@@ -152,8 +152,8 @@ pub trait Num: Copy + Add<Output = Self> + Sub<Output = Self> + Mul<Output = Sel
     fn splat(x: Self::One) -> Self;
     fn get(&self, i: usize) -> Self::One;
     fn set(&mut self, i: usize, x: Self::One);
-    /// acc + a u
-    fn muladd(acc: Self, a: Self::One, u: Self) -> Self;
+    /// out = m u, for a square m
+    fn apply(m: &Mat<Self::One>, u: &[Self], out: &mut [Self]);
 }
 
 /// what the field itself needs
@@ -179,9 +179,8 @@ macro_rules! plain {
             fn set(&mut self, i: usize, x: f64) {
                 Lane::set(self, i, x)
             }
-            #[inline(always)]
-            fn muladd(acc: $t, a: f64, u: $t) -> $t {
-                Lane::fused(<$t as Lane>::splat(a), u, acc)
+            fn apply(m: &Mat<f64>, u: &[$t], out: &mut [$t]) {
+                plain_apply(&m.row, u, out)
             }
         }
     };
@@ -190,7 +189,7 @@ plain!(f64);
 plain!(F4);
 
 macro_rules! double {
-    ($t:ty) => {
+    ($t:ty, $apply:ident) => {
         impl Num for Dd<$t> {
             type One = Dd<f64>;
             const WIDTH: usize = <$t as Lane>::WIDTH;
@@ -205,15 +204,49 @@ macro_rules! double {
                 Lane::set(&mut self.h, i, x.h);
                 Lane::set(&mut self.l, i, x.l);
             }
-            #[inline(always)]
-            fn muladd(acc: Dd<$t>, a: Dd, u: Dd<$t>) -> Dd<$t> {
-                acc + Self::splat(a) * u
+            fn apply(m: &Mat<Dd>, u: &[Dd<$t>], out: &mut [Dd<$t>]) {
+                $apply(m, u, out)
             }
         }
     };
 }
-double!(f64);
-double!(F4);
+double!(f64, field_apply);
+double!(F4, tangent_apply);
+
+fn field_apply(m: &Mat<Dd>, u: &[Dd], out: &mut [Dd]) {
+    let n = u.len();
+    let mut i = 0;
+    while i + 12 <= n {
+        dd_cols::<3>(m, i, u, out);
+        i += 12;
+    }
+    while i + 4 <= n {
+        dd_cols::<1>(m, i, u, out);
+        i += 4;
+    }
+    while i < n {
+        let (mut s, mut c) = (0.0, 0.0);
+        for (j, uj) in u.iter().enumerate() {
+            let a = m.row[i * n + j];
+            step(&mut s, &mut c, a.h, a.l, uj.h, uj.l);
+        }
+        out[i] = quick(s, c);
+        i += 1;
+    }
+}
+
+fn tangent_apply(m: &Mat<Dd>, u: &[Dd<F4>], out: &mut [Dd<F4>]) {
+    let n = u.len();
+    let mut i = 0;
+    while i + 4 <= n {
+        dd_rows::<4>(&m.row[i * n..(i + 4) * n], u, &mut out[i..i + 4]);
+        i += 4;
+    }
+    while i < n {
+        dd_rows::<1>(&m.row[i * n..(i + 1) * n], u, &mut out[i..i + 1]);
+        i += 1;
+    }
+}
 
 impl Field for f64 {
     const ZERO: f64 = 0.0;
@@ -267,38 +300,97 @@ struct Grid<N> {
     t: usize,
     x: Vec<N>,
     rx: Vec<N>,
-    der: Vec<Vec<N>>,
-    int: Vec<Vec<N>>,
+    der: Vec<Mat<N>>,
+    int: Vec<Mat<N>>,
     /// mean over [0, X] in the first domain
-    first: Vec<N>,
+    first: Mat<N>,
 }
 
-/// B rows of m (row by row) times u
+/// a matrix row by row, and for the double-double field also column by column with the two parts apart
+pub struct Mat<S> {
+    row: Vec<S>,
+    hi: Vec<f64>,
+    lo: Vec<f64>,
+}
+
+/// B rows of m times u, with fused multiply-add
 #[inline(always)]
-fn rows<V: Num, const B: usize>(m: &[V::One], u: &[V], out: &mut [V]) {
+fn rows<L: Lane + Num<One = f64>, const B: usize>(m: &[f64], u: &[L], out: &mut [L]) {
     let n = u.len();
     assert!(m.len() == B * n && out.len() == B);
-    let mut acc = [V::splat(V::One::ZERO); B];
+    let mut acc = [<L as Lane>::splat(0.0); B];
     for (j, &uj) in u.iter().enumerate() {
         for (r, a) in acc.iter_mut().enumerate() {
             // r < B and j < n, so r n + j < B n
-            *a = V::muladd(*a, unsafe { *m.get_unchecked(r * n + j) }, uj);
+            *a = L::fused(<L as Lane>::splat(unsafe { *m.get_unchecked(r * n + j) }), uj, *a);
         }
     }
     out.copy_from_slice(&acc);
 }
 
-#[inline(always)]
-fn apply<V: Num>(m: &[V::One], u: &[V], out: &mut [V]) {
+fn plain_apply<L: Lane + Num<One = f64>>(m: &[f64], u: &[L], out: &mut [L]) {
     let n = u.len();
     let mut i = 0;
     while i + 8 <= n {
-        rows::<V, 8>(&m[i * n..(i + 8) * n], u, &mut out[i..i + 8]);
+        rows::<L, 8>(&m[i * n..(i + 8) * n], u, &mut out[i..i + 8]);
         i += 8;
     }
     while i < n {
-        rows::<V, 1>(&m[i * n..(i + 1) * n], u, &mut out[i..i + 1]);
+        rows::<L, 1>(&m[i * n..(i + 1) * n], u, &mut out[i..i + 1]);
         i += 1;
+    }
+}
+
+/// adds a u to the sum s with the carry c: the product's error and the sum's go into c, which joins s only at the end
+#[inline(always)]
+fn step<T: Lane>(s: &mut T, c: &mut T, ah: T, al: T, uh: T, ul: T) {
+    let p = ah * uh;
+    let e = T::fused(al, uh, T::fused(ah, ul, T::mul_sub(ah, uh, p)));
+    let (sum, f) = two_sum(*s, p);
+    *s = sum;
+    *c = *c + (f + e);
+}
+
+/// B rows of m times the perturbations u, four to a lane
+#[inline(always)]
+fn dd_rows<const B: usize>(m: &[Dd], u: &[Dd<F4>], out: &mut [Dd<F4>]) {
+    let n = u.len();
+    assert!(m.len() == B * n && out.len() == B);
+    let zero = <F4 as Lane>::splat(0.0);
+    let (mut s, mut c) = ([zero; B], [zero; B]);
+    for (j, uj) in u.iter().enumerate() {
+        for r in 0..B {
+            let a = unsafe { *m.get_unchecked(r * n + j) };
+            step(&mut s[r], &mut c[r], <F4 as Lane>::splat(a.h), <F4 as Lane>::splat(a.l), uj.h, uj.l);
+        }
+    }
+    for r in 0..B {
+        out[r] = quick(s[r], c[r]);
+    }
+}
+
+/// 4 B rows of the field's product, four rows to a lane
+#[inline(always)]
+fn dd_cols<const B: usize>(m: &Mat<Dd>, i: usize, u: &[Dd], out: &mut [Dd]) {
+    let n = u.len();
+    assert!(i + 4 * B <= n && m.hi.len() == n * n && m.lo.len() == n * n);
+    let zero = <F4 as Lane>::splat(0.0);
+    let (mut s, mut c) = ([zero; B], [zero; B]);
+    for (j, uj) in u.iter().enumerate() {
+        let (uh, ul) = (<F4 as Lane>::splat(uj.h), <F4 as Lane>::splat(uj.l));
+        for b in 0..B {
+            // i + 4 b + 3 < n, so all four entries are in column j
+            let at = j * n + i + 4 * b;
+            let ah = F4(unsafe { *(m.hi.as_ptr().add(at) as *const [f64; 4]) });
+            let al = F4(unsafe { *(m.lo.as_ptr().add(at) as *const [f64; 4]) });
+            step(&mut s[b], &mut c[b], ah, al, uh, ul);
+        }
+    }
+    for b in 0..B {
+        let v = quick(s[b], c[b]);
+        for k in 0..4 {
+            out[i + 4 * b + k] = Dd { h: v.h.0[k], l: v.l.0[k] };
+        }
     }
 }
 
@@ -306,14 +398,14 @@ impl<S: Field> Grid<S> {
     fn deriv<V: Num<One = S>>(&self, u: &[V], out: &mut [V]) {
         for d in 0..self.n.len() {
             let q = self.lo[d]..self.lo[d] + self.n[d];
-            apply(&self.der[d], &u[q.clone()], &mut out[q]);
+            V::apply(&self.der[d], &u[q.clone()], &mut out[q]);
         }
     }
     /// integral from 0, each domain starting from the end of the one before
     fn integ<V: Num<One = S>>(&self, u: &[V], out: &mut [V]) {
         for d in 0..self.n.len() {
             let q = self.lo[d]..self.lo[d] + self.n[d];
-            apply(&self.int[d], &u[q.clone()], &mut out[q.clone()]);
+            V::apply(&self.int[d], &u[q.clone()], &mut out[q.clone()]);
             if d > 0 {
                 let c = out[self.lo[d] - 1];
                 for o in &mut out[q] {
@@ -327,7 +419,7 @@ impl<S: Field> Grid<S> {
         for (o, &r) in out.iter_mut().zip(&self.rx).skip(self.n[0]) {
             *o = *o * V::splat(r);
         }
-        apply(&self.first, &u[..self.n[0]], &mut out[..self.n[0]]);
+        V::apply(&self.first, &u[..self.n[0]], &mut out[..self.n[0]]);
     }
     fn join<V: Copy>(&self, u: &mut [V]) {
         for d in 1..self.n.len() {
@@ -504,18 +596,23 @@ unsafe fn grid<N: Field>(k: usize, n: *const u32, x: *const Dd, rx: *const Dd, d
         lo[d] = lo[d - 1] + n[d - 1];
     }
     let t = lo[k - 1] + n[k - 1];
-    let take = |p: *const Dd, len: usize| -> Vec<N> { std::slice::from_raw_parts(p, len).iter().map(|&v| N::of(v)).collect() };
-    let mats = |p: *const Dd| -> Vec<Vec<N>> {
+    let slice = |p: *const Dd, len: usize| std::slice::from_raw_parts(p, len);
+    let take = |p: *const Dd, len: usize| -> Vec<N> { slice(p, len).iter().map(|&v| N::of(v)).collect() };
+    let mat = |p: *const Dd, m: usize| {
+        let row = slice(p, m * m);
+        Mat { row: take(p, m * m), hi: (0..m * m).map(|a| row[a % m * m + a / m].h).collect(), lo: (0..m * m).map(|a| row[a % m * m + a / m].l).collect() }
+    };
+    let mats = |p: *const Dd| -> Vec<Mat<N>> {
         let mut at = 0;
         n.iter()
             .map(|&m| {
-                let out = take(p.add(at), m * m);
+                let out = mat(p.add(at), m);
                 at += m * m;
                 out
             })
             .collect()
     };
-    let (der, int, first) = (mats(der), mats(int), take(first, n[0] * n[0]));
+    let (der, int, first) = (mats(der), mats(int), mat(first, n[0]));
     Grid { x: take(x, t), rx: take(rx, t), der, int, first, lo, n, t }
 }
 

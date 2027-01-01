@@ -19,8 +19,8 @@ period, as the field does, + does not. The three numbers that are no modes are t
 `solve` is Newton on the pieces and the half period h (period 2 h), started from SOLUTION.txt with h moved by --move (relative) and h times --bump times its largest
 value added to the field at X = 0.3. It takes from flow_period the equation and that starting state; grid, evolution, linearization and arithmetic are its own.
 Kernel: cargo build --release --manifest-path solver/newmath/family_referee_kernel/Cargo.toml. It exits 1 unless the period found is within 1e-9 of solution K's
-(K from the file name, or --solution). The residual is in double-double; directions with a singular value below 1e-9 take their column from the linearization in
-double-double. The drift is the most h moves per unit of residual.
+(K from the file name, or --solution). The residual is in double-double; directions with a singular value below 1e-7 take their column from the linearization in
+double-double: the float64 Jacobian is off by about 1e-9 on them. The drift is the most h moves per unit of residual.
 """
 import csv
 import json
@@ -629,7 +629,7 @@ class Shooting:
         return Z[..., 0]
 
 
-def weak(J, lu, tau, k=8):
+def weak(J, lu, tau, k=16):
     """right singular vectors of J with singular values below tau, by inverse iteration, and the smallest values found. The block
     doubles while all of it is below tau."""
     from scipy.linalg import lu_solve
@@ -641,7 +641,7 @@ def weak(J, lu, tau, k=8):
         order = np.argsort(sv)
         V, sv = V @ wt.T[:, order], sv[order]
         low = int((sv < tau).sum())
-        if low < k or k >= 32:
+        if low < k or k >= 64:
             return V[:, :low], sv
         k *= 2
 
@@ -653,7 +653,7 @@ def solve(path):
     N = int(KW.get("N", 28))
     Nc = int(KW.get("Nc", N))
     ratio, last, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("cfl", 4))
-    move, bump, tau = float(KW.get("move", 0)), float(KW.get("bump", 0)), float(KW.get("tau", 1e-9))
+    move, bump, tau = float(KW.get("move", 0)), float(KW.get("bump", 0)), float(KW.get("tau", 1e-7))
     source = 1.0001 if MUT == "source" else 1.0
     t0 = time.time()
     out = Path(KW["out"])
@@ -673,14 +673,14 @@ def solve(path):
         print(f"{tag}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(rec['points'])}..{max(rec['points'])} steps {min(P.steps)}..{max(P.steps)} ({time.time() - t0:.0f} s to set up)", flush=True)
         E, ends = P.residual(u, h)
         J = V = None
-        fresh, k = True, 8
+        fresh, k = True, 16
         for it in range(int(KW.get("its", 30))):
             t1 = time.time()
             norm = abs(E).max()
             if fresh:
                 J = P.jacobian(u, h, ends)
                 V, sv = weak(J, lu_factor(J), tau, k)
-                k = max(8, V.shape[1] + 2)
+                k = max(16, V.shape[1] + 2)
                 rec["smallest"] = [float(v) for v in sv[:8]]
                 # J on the complement of the weak directions, and J V computed in double-double on them
                 if V.shape[1]:
@@ -813,7 +813,7 @@ def kerneltest():
     src = (1.0001, 0.0) if MUT == "source" else (1.0, 0.0)
     plain = evolve(d, np.vstack([H, v]), (t, 0.0), steps, src)
     exact = evolve(d, np.stack([dd(H), dd(v)]), (t, 0.0), steps, src)
-    e = 1e-9
+    e = 1e-18
     shifted = evolve(d, np.stack([dd_add(dd(H), dd(e * v))]), (t, 0.0), steps, src)
     quotient = dd_add(shifted[0], -exact[0])[:, 0] / e
     # seven perturbations fill two lane groups: each column against its own run
@@ -824,7 +824,7 @@ def kerneltest():
         together = evolve(d, V, (t, 0.0), steps, src)
         lanes = max(lanes, max(abs(evolve(d, V[[0, c]], (t, 0.0), steps, src)[1] - together[c]).max() for c in range(1, 8)))
     for name, x, limit in (("f64 kernel against numpy", abs(plain[0] - U[:, 0]).max(), 1e-11), ("double-double against f64", abs(exact[0][:, 0] - plain[0]).max(), 1e-11),
-                           ("f64 tangent against double-double", abs(plain[1] - exact[1][:, 0]).max(), 1e-10), ("tangent against a difference", abs(quotient - exact[1][:, 0]).max(), 1e-6),
+                           ("f64 tangent against double-double", abs(plain[1] - exact[1][:, 0]).max(), 1e-10), ("tangent against a difference of double-double runs", abs(quotient - exact[1][:, 0]).max(), 1e-10),
                            ("seven tangents in lanes against one at a time", lanes, 1e-14)):
         print(f"{name}: {x:.1e} (at most {limit:.0e})")
         good &= x < limit
