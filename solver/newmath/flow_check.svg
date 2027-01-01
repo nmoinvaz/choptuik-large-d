@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="960" height="600" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The second program's periods against the stored ones</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Half periods h. A mark: |h flow - h stored| at a state whose three solves agree. A colored line: the stored error of h. A mark under the dashed line is within the second program's own error.</text>
+<g><circle cx="26.0" cy="64.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1</title></g>
+<text x="36.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 1</text>
+<g><circle cx="131.0" cy="64.0" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2</title></g>
+<text x="141.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2</text>
+<g><circle cx="236.0" cy="64.0" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3</title></g>
+<text x="246.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<g><circle cx="341.0" cy="64.0" r="5.5" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4</title></g>
+<text x="351.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<g><circle cx="446.0" cy="64.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5</title></g>
+<text x="456.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<g><rect x="545.5" y="58.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>double-double</title></g>
+<text x="561.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">double-double</text>
+<line x1="251.5" y1="86.0" x2="251.5" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="251.5" y="521.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="574.6" y1="86.0" x2="574.6" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="574.6" y="521.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="897.7" y1="86.0" x2="897.7" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="897.7" y="521.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="90.0" y1="506.0" x2="930.0" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="510.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="499.3" x2="930.0" y2="499.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="503.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="490.5" x2="930.0" y2="490.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="494.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="483.9" x2="930.0" y2="483.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="487.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="477.2" x2="930.0" y2="477.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="481.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="468.4" x2="930.0" y2="468.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="472.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="461.8" x2="930.0" y2="461.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="465.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-21</text>
+<line x1="90.0" y1="455.1" x2="930.0" y2="455.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="459.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="446.3" x2="930.0" y2="446.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="450.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="439.7" x2="930.0" y2="439.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="443.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="433.0" x2="930.0" y2="433.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="437.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="424.2" x2="930.0" y2="424.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="428.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="417.6" x2="930.0" y2="417.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="421.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="410.9" x2="930.0" y2="410.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="414.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="402.1" x2="930.0" y2="402.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="406.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="395.5" x2="930.0" y2="395.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="399.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-18</text>
+<line x1="90.0" y1="388.8" x2="930.0" y2="388.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="392.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="380.0" x2="930.0" y2="380.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="384.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="373.4" x2="930.0" y2="373.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="377.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="366.7" x2="930.0" y2="366.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="370.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="357.9" x2="930.0" y2="357.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="361.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="351.3" x2="930.0" y2="351.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="355.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="344.6" x2="930.0" y2="344.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="348.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="335.8" x2="930.0" y2="335.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="339.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="329.2" x2="930.0" y2="329.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="333.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
+<line x1="90.0" y1="322.5" x2="930.0" y2="322.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="326.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="313.7" x2="930.0" y2="313.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="317.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="307.1" x2="930.0" y2="307.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="311.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="300.4" x2="930.0" y2="300.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="304.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="291.6" x2="930.0" y2="291.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="295.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="284.9" x2="930.0" y2="284.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="288.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="278.3" x2="930.0" y2="278.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="282.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="269.5" x2="930.0" y2="269.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="273.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="262.8" x2="930.0" y2="262.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="266.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<line x1="90.0" y1="256.2" x2="930.0" y2="256.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="260.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="247.4" x2="930.0" y2="247.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="251.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="240.7" x2="930.0" y2="240.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="244.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="234.1" x2="930.0" y2="234.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="238.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="225.3" x2="930.0" y2="225.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="229.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="218.6" x2="930.0" y2="218.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="222.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="212.0" x2="930.0" y2="212.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="203.2" x2="930.0" y2="203.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="207.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="196.5" x2="930.0" y2="196.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="200.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-9</text>
+<line x1="90.0" y1="189.9" x2="930.0" y2="189.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="193.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="181.1" x2="930.0" y2="181.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="185.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="174.4" x2="930.0" y2="174.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="178.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="167.8" x2="930.0" y2="167.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="171.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="159.0" x2="930.0" y2="159.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="163.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="152.3" x2="930.0" y2="152.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="156.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="145.7" x2="930.0" y2="145.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="149.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="136.9" x2="930.0" y2="136.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="140.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="130.2" x2="930.0" y2="130.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="134.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
+<line x1="90.0" y1="123.6" x2="930.0" y2="123.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="127.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="114.8" x2="930.0" y2="114.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="118.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="108.1" x2="930.0" y2="108.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="112.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="101.5" x2="930.0" y2="101.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="105.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="92.7" x2="930.0" y2="92.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="96.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="86.0" x2="930.0" y2="86.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="90.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="506.0" x2="930.0" y2="506.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="86.0" x2="90.0" y2="506.0" stroke="#52514e" stroke-width="1"/>
+<text x="510.0" y="540.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">space-time dimension D</text>
+<text x="40.1" y="296.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 296.0)">difference of h</text>
+<line x1="90.0" y1="240.7" x2="930.0" y2="240.7" stroke="#52514e" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="926.0" y="253.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">1e-11, least error of the second program</text>
+<path d="M251.5 489.6" fill="none" stroke="#4a3aa7" stroke-width="1.6"/>
+<path d="M144.5 304.2L147.5 317.3L151.6 313.7L175.8 358.7L208.1 363.8L240.4 388.6L251.5 398.9L272.7 419.7L418.1 378.3L434.3 383.0L450.4 387.7L466.6 391.6L482.7 395.0L498.9 395.5" fill="none" stroke="#2686bf" stroke-width="1.6"/>
+<path d="M122.3 176.6L125.5 176.6L132.0 176.6L138.5 176.6L146.5 176.6L154.6 176.6L162.7 176.6L170.8 225.7L178.8 225.6L186.9 224.4L195.0 215.4L203.1 222.8L211.2 217.7L219.2 216.1L227.3 223.5L235.4 223.5L243.5 223.5L251.5 223.5L259.6 194.0L267.7 193.3L277.4 194.0L287.1 194.0L296.8 194.0L306.5 194.0L316.2 194.0L324.2 186.3L332.3 183.7L340.4 194.0L364.6 221.4L388.8 215.1L413.1 267.7L445.4 251.0L477.7 215.1L510.0 215.1L542.3 215.1L574.6 215.1L606.9 215.1L639.2 215.1L687.7 222.1L736.2 222.1L784.6 221.4L833.1 221.4L881.5 208.7" fill="none" stroke="#84a83d" stroke-width="1.6"/>
+<path d="M122.3 229.0L130.4 184.2L138.5 215.8L146.5 227.4L154.6 226.8L162.7 227.1L170.8 192.3L186.9 226.6L203.1 225.7L219.2 226.2L235.4 147.2L251.5 139.3L267.7 139.3L283.8 150.6L300.0 150.6L316.2 166.4L332.3 171.5L348.5 169.3L364.6 151.4L380.8 151.4L396.9 162.3L413.1 155.7L426.0 167.8L442.2 176.6L458.3 177.8L461.5 186.8L476.1 180.2L493.8 205.8L574.6 176.0L736.2 154.5L816.9 166.6" fill="none" stroke="#ec7627" stroke-width="1.6"/>
+<path d="M574.6 163.0L594.8 174.0L615.0 205.4L631.2 182.1L642.5 192.6L655.4 198.7L671.5 184.4L687.7 188.1L703.0 200.0L736.2 170.5L816.9 196.5" fill="none" stroke="#e34948" stroke-width="1.6"/>
+<g><rect x="246.0" y="315.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, D 4, double-double: difference -2.46e-15, spread of the three solves 3.47e-14</title></g>
+<g><rect x="138.5" y="204.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.33438, double-double: difference -2.57e-10, spread of the three solves 9.96e-10</title></g>
+<g><rect x="139.0" y="202.4" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.3375, double-double: difference -3.07e-10, spread of the three solves 7.20e-10</title></g>
+<g><rect x="140.0" y="201.4" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.34375, double-double: difference -3.41e-10, spread of the three solves 6.12e-10</title></g>
+<g><rect x="142.0" y="214.4" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.35625, double-double: difference -8.76e-11, spread of the three solves 1.27e-09</title></g>
+<g><rect x="146.1" y="226.8" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.38125, double-double: difference -2.42e-11, spread of the three solves 1.29e-10</title></g>
+<g><rect x="170.3" y="242.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.53125, double-double: difference -4.88e-12, spread of the three solves 8.45e-11</title></g>
+<g><rect x="202.6" y="247.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.73125, double-double: difference 2.90e-12, spread of the three solves 6.80e-11</title></g>
+<g><rect x="234.9" y="296.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 3.93125, double-double: difference 1.77e-14, spread of the three solves 1.46e-12</title></g>
+<g><rect x="246.0" y="280.7" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4, double-double: difference 8.82e-14, spread of the three solves 9.46e-13</title></g>
+<g><rect x="267.2" y="292.7" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.13125, double-double: difference 2.51e-14, spread of the three solves 1.06e-12</title></g>
+<g><rect x="299.5" y="301.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.33125, double-double: difference 1.04e-14, spread of the three solves 5.80e-13</title></g>
+<g><rect x="315.7" y="297.3" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.43125, double-double: difference 1.56e-14, spread of the three solves 2.12e-13</title></g>
+<g><rect x="331.9" y="312.2" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.53125, double-double: difference -3.32e-15, spread of the three solves 2.61e-13</title></g>
+<g><rect x="348.0" y="318.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.63125, double-double: difference 1.80e-15, spread of the three solves 1.54e-14</title></g>
+<g><rect x="364.2" y="319.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.73125, double-double: difference 1.63e-15, spread of the three solves 5.71e-14</title></g>
+<g><rect x="380.3" y="369.5" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.83125, double-double: difference -8.47e-18, spread of the three solves 3.17e-14</title></g>
+<g><rect x="396.5" y="354.2" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 4.93125, double-double: difference -4.15e-17, spread of the three solves 1.26e-14</title></g>
+<g><rect x="412.6" y="324.7" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.03125, double-double: difference 8.97e-16, spread of the three solves 6.62e-15</title></g>
+<g><rect x="428.8" y="354.5" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.13125, double-double: difference -4.01e-17, spread of the three solves 2.42e-15</title></g>
+<g><rect x="444.9" y="334.8" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.23125, double-double: difference 3.12e-16, spread of the three solves 4.41e-16</title></g>
+<g><rect x="461.1" y="341.7" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.33125, double-double: difference 1.52e-16, spread of the three solves 2.68e-16</title></g>
+<g><rect x="477.2" y="346.9" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.43125, double-double: difference 8.92e-17, spread of the three solves 2.62e-16</title></g>
+<g><rect x="493.4" y="357.5" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.53125, double-double: difference 2.95e-17, spread of the three solves 2.25e-15</title></g>
+<g><rect x="509.5" y="348.2" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.63125, double-double: difference -7.73e-17, spread of the three solves 2.28e-15</title></g>
+<g><rect x="525.7" y="355.8" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.73125, double-double: difference -3.52e-17, spread of the three solves 3.21e-15</title></g>
+<g><rect x="541.9" y="335.4" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.83125, double-double: difference 2.93e-16, spread of the three solves 3.30e-15</title></g>
+<g><rect x="558.0" y="345.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, D 5.93125, double-double: difference 1.08e-16, spread of the three solves 5.21e-15</title></g>
+<g><rect x="133.0" y="175.0" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.3, double-double: difference -5.29e-09, spread of the three solves 3.66e-08</title></g>
+<g><rect x="141.0" y="194.4" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.35, double-double: difference -7.05e-10, spread of the three solves 7.17e-09</title></g>
+<g><rect x="149.1" y="206.9" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.4, double-double: difference -1.90e-10, spread of the three solves 5.51e-10</title></g>
+<g><rect x="157.2" y="258.7" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.45, double-double: difference 8.64e-13, spread of the three solves 9.38e-11</title></g>
+<g><rect x="165.3" y="252.9" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.5, double-double: difference -1.59e-12, spread of the three solves 2.16e-10</title></g>
+<g><rect x="173.3" y="236.8" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.55, double-double: difference -8.53e-12, spread of the three solves 3.94e-11</title></g>
+<g><rect x="181.4" y="226.1" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.6, double-double: difference 2.60e-11, spread of the three solves 3.79e-11</title></g>
+<g><rect x="189.5" y="228.0" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.65, double-double: difference -2.13e-11, spread of the three solves 3.28e-11</title></g>
+<g><rect x="197.6" y="204.8" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.7, double-double: difference -2.39e-10, spread of the three solves 5.18e-11</title></g>
+<g><rect x="205.7" y="228.8" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.75, double-double: difference -1.95e-11, spread of the three solves 5.18e-11</title></g>
+<g><rect x="213.7" y="237.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.8, double-double: difference 7.90e-12, spread of the three solves 3.88e-11</title></g>
+<g><rect x="221.8" y="263.1" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.85, double-double: difference 5.50e-13, spread of the three solves 1.29e-11</title></g>
+<g><rect x="229.9" y="253.1" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.9, double-double: difference 1.55e-12, spread of the three solves 1.32e-11</title></g>
+<g><rect x="238.0" y="263.2" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 3.95, double-double: difference 5.42e-13, spread of the three solves 1.00e-11</title></g>
+<g><rect x="246.0" y="266.4" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4, double-double: difference 3.88e-13, spread of the three solves 9.49e-12</title></g>
+<g><rect x="254.1" y="272.6" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.05, double-double: difference 2.04e-13, spread of the three solves 5.57e-12</title></g>
+<g><rect x="262.2" y="272.4" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.1, double-double: difference 2.09e-13, spread of the three solves 3.27e-12</title></g>
+<g><rect x="271.9" y="274.1" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.16, double-double: difference -1.74e-13, spread of the three solves 1.06e-11</title></g>
+<g><rect x="281.6" y="270.9" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.22, double-double: difference -2.44e-13, spread of the three solves 8.73e-13</title></g>
+<g><rect x="291.3" y="263.7" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.28, double-double: difference 5.15e-13, spread of the three solves 8.07e-12</title></g>
+<g><rect x="301.0" y="269.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.34, double-double: difference 2.83e-13, spread of the three solves 4.19e-12</title></g>
+<g><rect x="310.7" y="269.4" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.4, double-double: difference 2.84e-13, spread of the three solves 4.02e-13</title></g>
+<g><rect x="318.7" y="278.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.45, double-double: difference 1.11e-13, spread of the three solves 2.55e-12</title></g>
+<g><rect x="326.8" y="210.8" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.5, double-double: difference -1.27e-10, spread of the three solves 3.41e-12</title></g>
+<g><rect x="334.9" y="274.8" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.55, double-double: difference -1.62e-13, spread of the three solves 3.67e-12</title></g>
+<g><rect x="359.1" y="285.1" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.7, double-double: difference 5.54e-14, spread of the three solves 3.52e-12</title></g>
+<g><rect x="383.3" y="277.4" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 4.85, double-double: difference 1.23e-13, spread of the three solves 1.77e-12</title></g>
+<g><rect x="407.6" y="271.6" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 5, double-double: difference 2.25e-13, spread of the three solves 5.53e-13</title></g>
+<g><rect x="439.9" y="270.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 5.2, double-double: difference 2.54e-13, spread of the three solves 1.63e-13</title></g>
+<g><rect x="472.2" y="307.8" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 5.4, double-double: difference -5.19e-15, spread of the three solves 1.41e-13</title></g>
+<g><rect x="504.5" y="272.4" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 5.6, double-double: difference 2.09e-13, spread of the three solves 2.09e-14</title></g>
+<g><rect x="536.8" y="274.1" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 5.8, double-double: difference 1.74e-13, spread of the three solves 3.35e-14</title></g>
+<g><rect x="569.1" y="287.5" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 6, double-double: difference -4.33e-14, spread of the three solves 5.84e-15</title></g>
+<g><rect x="601.4" y="284.6" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 6.2, double-double: difference -5.87e-14, spread of the three solves 4.25e-15</title></g>
+<g><rect x="633.7" y="280.6" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 6.4, double-double: difference 8.90e-14, spread of the three solves 2.39e-14</title></g>
+<g><rect x="682.2" y="349.3" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 6.7, double-double: difference 6.90e-17, spread of the three solves 1.87e-13</title></g>
+<g><rect x="730.7" y="279.3" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 7, double-double: difference -1.01e-13, spread of the three solves 1.84e-13</title></g>
+<g><rect x="779.1" y="276.7" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 7.3, double-double: difference -1.34e-13, spread of the three solves 2.43e-13</title></g>
+<g><rect x="827.6" y="276.0" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 7.6, double-double: difference -1.43e-13, spread of the three solves 3.00e-13</title></g>
+<g><rect x="876.0" y="285.2" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, D 7.9, double-double: difference -5.51e-14, spread of the three solves 3.15e-13</title></g>
+<g><rect x="181.4" y="260.0" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.6, double-double: difference -7.55e-13, spread of the three solves 6.90e-11</title></g>
+<g><rect x="197.6" y="250.2" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.7, double-double: difference 2.12e-12, spread of the three solves 6.10e-11</title></g>
+<g><rect x="213.7" y="264.2" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.8, double-double: difference -4.91e-13, spread of the three solves 8.73e-12</title></g>
+<g><rect x="229.9" y="231.6" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.9, double-double: difference -1.47e-11, spread of the three solves 2.52e-11</title></g>
+<g><rect x="246.0" y="239.2" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4, double-double: difference 6.59e-12, spread of the three solves 1.77e-11</title></g>
+<g><rect x="262.2" y="236.7" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.1, double-double: difference 8.55e-12, spread of the three solves 9.00e-12</title></g>
+<g><rect x="278.3" y="251.7" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.2, double-double: difference -1.80e-12, spread of the three solves 4.03e-13</title></g>
+<g><rect x="294.5" y="262.9" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.3, double-double: difference -5.60e-13, spread of the three solves 1.13e-11</title></g>
+<g><rect x="310.7" y="270.7" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.4, double-double: difference 2.48e-13, spread of the three solves 1.49e-11</title></g>
+<g><rect x="326.8" y="266.1" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.5, double-double: difference -4.02e-13, spread of the three solves 2.51e-11</title></g>
+<g><rect x="343.0" y="288.7" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.6, double-double: difference -3.83e-14, spread of the three solves 2.08e-11</title></g>
+<g><rect x="359.1" y="260.8" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.7, double-double: difference 6.97e-13, spread of the three solves 1.28e-11</title></g>
+<g><rect x="375.3" y="263.7" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.8, double-double: difference 5.14e-13, spread of the three solves 2.02e-11</title></g>
+<g><rect x="391.4" y="267.1" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 4.9, double-double: difference -3.62e-13, spread of the three solves 1.07e-11</title></g>
+<g><rect x="407.6" y="247.6" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 5, double-double: difference -2.77e-12, spread of the three solves 3.87e-11</title></g>
+<g><rect x="420.5" y="162.4" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 5.08, double-double: difference -1.97e-08, spread of the three solves 4.79e-11</title></g>
+<g><rect x="436.7" y="201.7" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 5.18, double-double: difference 3.30e-10, spread of the three solves 5.24e-11</title></g>
+<g><rect x="452.8" y="172.2" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 5.28, double-double: difference 7.07e-09, spread of the three solves 5.18e-11</title></g>
+<g><rect x="456.0" y="194.0" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 5.3, double-double: difference 7.35e-10, spread of the three solves 5.07e-11</title></g>
+<g><rect x="470.6" y="200.0" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 5.39, double-double: difference 3.91e-10, spread of the three solves 4.11e-11</title></g>
+<g><rect x="488.3" y="276.0" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 5.5, double-double: difference 1.43e-13, spread of the three solves 2.55e-11</title></g>
+<g><rect x="569.1" y="220.8" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 6, double-double: difference -4.48e-11, spread of the three solves 7.00e-13</title></g>
+<g><rect x="730.7" y="215.1" width="11.0" height="11.0" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 7, double-double: difference -8.15e-11, spread of the three solves 2.35e-14</title></g>
+<g><rect x="569.1" y="87.0" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6, double-double: difference 5.09e-05, spread of the three solves 3.63e-10</title></g>
+<g><rect x="589.3" y="104.6" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.125, double-double: difference 8.16e-06, spread of the three solves 1.72e-10</title></g>
+<g><rect x="609.5" y="170.2" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.25, double-double: difference -8.78e-09, spread of the three solves 8.56e-11</title></g>
+<g><rect x="625.7" y="134.3" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.35, double-double: difference -3.69e-07, spread of the three solves 3.35e-11</title></g>
+<g><rect x="637.0" y="184.9" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.4205, double-double: difference -1.90e-09, spread of the three solves 2.16e-11</title></g>
+<g><rect x="649.9" y="138.9" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.5, double-double: difference 2.27e-07, spread of the three solves 1.56e-11</title></g>
+<g><rect x="666.0" y="154.5" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.6, double-double: difference -4.50e-08, spread of the three solves 5.65e-12</title></g>
+<g><rect x="682.2" y="127.1" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.7, double-double: difference -7.81e-07, spread of the three solves 2.35e-11</title></g>
+<g><rect x="697.5" y="121.3" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 6.7947, double-double: difference -1.42e-06, spread of the three solves 2.32e-11</title></g>
+<g><rect x="730.7" y="195.8" width="11.0" height="11.0" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 7, double-double: difference 6.06e-10, spread of the three solves 2.89e-11</title></g>
+<text x="16.0" y="588.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/flow_check.csv, #1326</text>
+<text x="16.0" y="572.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="572.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">No mark: 14 of 119 states without three solves that agree, 4 without a stored value · numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="944" y="588" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
