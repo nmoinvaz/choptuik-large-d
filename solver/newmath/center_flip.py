@@ -607,6 +607,8 @@ def cone(directory):
     rows, ok = [], True
     for key in ((1, 4.0), (2, 4.0), (3, 4.0), (4, 4.0), (3, 3.5), (4, 3.5), (3, 5.0), (4, 5.0), (3, 6.0), (4, 6.0), (5, 6.0)):
         test = key in ((2, 4.0), (3, 4.0))
+        if MUT and not test:
+            continue
         o = solution(directory, key, pieces=8 if key[0] < 3 else 12 if key[0] == 3 else 20, N=24 if test else 18)
         n, m = o.n, 24 * o.S
         g2, y = [], []
