@@ -10,7 +10,8 @@ center's harmonics 3..M and the conditions are harmonics 3..M of Y_(J+1); the fi
   miss_branch.py pick OUT DIR [DIR]                          states n1 .. n22 for the higher lines
   miss_branch.py scan STATES EXE OUT.csv ROOTS.csv [--mutate=shift]    many starts at 30 points of the map
   miss_branch.py bound STATES EXE OUT.csv [--mutate=far]    how far a contraction reaches at the same points
-  miss_branch.py line STATES EXE OUT.csv [--size=1.8] [--x=2:5.5:0.05] [--J=44] [--M=13] [--top=5] [--procs=4]
+  miss_branch.py zeros STATES EXE OUT.csv [--mutate=short]   zeros of g near solutions 8, 9, 10, and its winding round them
+  miss_branch.py line STATES EXE OUT.csv [--size=1.8,..] [--x=2:5.5:0.05] [--J=44] [--M=13] [--top=5] [--procs=4]
   miss_branch.py fit LINE.csv [...] [--mutate=oneway]       turning and backward-turning parts of g along a line
   miss_branch.py compare BASE.csv LINE.csv [...]            g of one line over g of another
   miss_branch.py build WORK                                 the solver with a planted second root, in WORK
@@ -35,10 +36,24 @@ The higher lines start from states up to 22: LAW holds the unpacked law_states.t
 (I1326-law2-mm5) of the first raw-data repository.
 
   miss_branch.py pick PICKED LAW
-  miss_branch.py line PICKED EXE data/miss_line_n13_J100.csv --x=13:15.5:0.05 --J=100 --top=22      (and J 130, 170, 220)
-  miss_branch.py line PICKED EXE data/miss_line_n18_J100.csv --x=18:20.5:0.05 --J=100 --top=22      (and J 130, 170, 220)
-  miss_branch.py line PICKED EXE data/miss_line_n13_J170_M21.csv --x=13:15.5:0.05 --J=170 --M=21 --top=22
-  miss_branch.py line PICKED EXE data/miss_line_n18_J170_M21.csv --x=18:20.5:0.05 --J=170 --M=21 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_paper_J100.csv --x=7.5:10.5:0.05 --size=0,-0.3,0.3 --J=100 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_paper_J140.csv --x=7.5:10.5:0.05 --size=0,-0.3,0.3 --J=140 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_paper_M17.csv --x=7.5:10.5:0.05 --size=0,-0.3,0.3 --J=100 --M=17 --top=22
+  miss_branch.py zeros PICKED EXE data/miss_zeros_J100_M13.csv --J=100 --top=22
+  miss_branch.py zeros PICKED EXE data/miss_zeros_J140_M13.csv --J=140 --top=22
+  miss_branch.py zeros PICKED EXE data/miss_zeros_J100_M17.csv --J=100 --M=17 --top=22
+  miss_branch.py zeros PICKED EXE data/miss_zeros_J100_M21.csv --J=100 --M=21 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_late_J120.csv --x=8:11.5:0.05 --size=1.8 --J=120 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_late_J150.csv --x=8:11.5:0.05 --size=1.8 --J=150 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_late_J120_M21.csv --x=8:11.5:0.05 --size=1.8 --J=120 --M=21 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n13_J100.csv --x=13:15.5:0.05 --J=100 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n13_J130.csv --x=13:15.5:0.05 --J=130 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n13_J170.csv --x=13:15.5:0.05 --J=170 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n13_J220.csv --x=13:15.5:0.05 --J=220 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n18_J100.csv --x=18:20.5:0.05 --J=100 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n18_J130.csv --x=18:20.5:0.05 --J=130 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n18_J170.csv --x=18:20.5:0.05 --J=170 --top=22
+  miss_branch.py line PICKED EXE data/miss_line_n18_J220.csv --x=18:20.5:0.05 --J=220 --top=22
 """
 
 import csv
@@ -397,14 +412,50 @@ def column(job):
 
 def line(states, exe, path):
     lo, hi, step = map(float, OPT.get("x", "2:5.5:0.05").split(":"))
-    size = float(OPT.get("size", 1.8))
-    jobs = [(states, exe, round(lo + step * i, 6), size) for i in range(int(round((hi - lo) / step)) + 1)]
+    sizes = [float(v) for v in OPT.get("size", "1.8").split(",")]
+    jobs = [(states, exe, round(lo + step * i, 6), size) for size in sizes for i in range(int(round((hi - lo) / step)) + 1)]
     with multiprocessing.get_context("fork").Pool(int(OPT.get("procs", 4))) as pool:
         rows = pool.map(column, jobs)
     write(path, ["number", "ln_size", "omega", "A", "g_re", "g_im"], rows)
     failed = [float(r[0]) for r in rows if r[4] == "nan"]
     print(f"{path}: {len(rows)} points, {len(failed)} not reached {failed[:10]}")
     return 0
+
+
+# the zeros of the misfit in a strip of the map
+def misfit(job):
+    states, exe, x, r = job
+    return held_point(m.known(states), exe, x, r)[-1]
+
+
+def zeros(states, exe, out):
+    """the zeros of g near solutions 8, 9, 10, and the winding of g round 7.5 <= number <= 10.5, |ln size| <= 0.3"""
+    lo, hi, wide, h = 7.5, 10.5, 0.3, 1e-4
+    end = 9.5 if MUTATE == "short" else hi
+    ns = np.linspace(lo, end, int(round((end - lo) / 0.025)) + 1)
+    ls = np.linspace(-wide, wide, 25)
+    loop = [(x, -wide) for x in ns] + [(ns[-1], r) for r in ls[1:]] + [(x, wide) for x in ns[::-1][1:]] + [(lo, r) for r in ls[::-1][1:]]
+    with multiprocessing.get_context("fork").Pool(int(OPT.get("procs", 4))) as pool:
+        edge = np.array(pool.map(misfit, [(states, exe, round(float(x), 6), round(float(r), 6)) for x, r in loop]))
+    step = np.angle(edge[1:] / edge[:-1])
+    winding = step.sum() / (2 * np.pi)
+    found, rows = [], []
+    for k in (8, 9, 10):
+        z = np.array([k, 0.0])
+        for it in range(12):
+            g0, gn, gl = (misfit((states, exe, z[0] + dn, z[1] + dl)) for dn, dl in ((0, 0), (h, 0), (0, h)))
+            D = np.array([[(gn - g0).real, (gl - g0).real], [(gn - g0).imag, (gl - g0).imag]]) / h
+            move = np.linalg.solve(D, [g0.real, g0.imag])
+            z = z - np.clip(move, -0.2, 0.2)
+            if max(abs(move)) < 1e-8:
+                break
+        found.append(max(abs(move)) < 1e-8 and abs(z[0] - k) < 0.3 and abs(z[1]) < wide)
+        rows.append([m.J, m.M, k, f"{z[0]:.6f}", f"{z[1]:.6f}", f"{max(abs(move)):.1e}", int(np.sign(np.linalg.det(D))), f"{winding:.4f}", f"{abs(step).max():.3f}"])
+        print(f"J {m.J} M {m.M}: zero from {k}: number {z[0]:.6f} ln size {z[1]:.6f}, last move {max(abs(move)):.1e}, sense {int(np.sign(np.linalg.det(D)))}", flush=True)
+    write(out, ["J", "M", "start", "number", "ln_size", "last_move", "sense", "winding", "largest_phase_step"], rows)
+    ok = all(found) and abs(winding - sum(r[6] for r in rows)) < 0.01 and abs(step).max() < 2 and len({r[6] for r in rows}) == 1
+    print(f"winding {winding:.4f} over {len(loop) - 1} steps, largest phase step {abs(step).max():.3f}; {sum(found)} zeros found: {'ok' if ok else 'FAIL'}")
+    return int(not ok)
 
 
 # many starts at one held point
@@ -414,8 +465,11 @@ STATES_USED = range(1, 10)
 
 def held_point(q, exe, x, r):
     """the map's root at number x and ln size r: (r, w, A, a, Y, Z, g)"""
-    got = list(walk(q, exe, x, ladder_to(r)))
-    assert len(got) == len(ladder_to(r)), f"the walk to ({x}, {r}) stops after {len(got)} steps"
+    rs = ladder_to(r)
+    if abs(rs[-1] - r) > 1e-12:
+        rs.append(float(r))
+    got = list(walk(q, exe, x, rs))
+    assert len(got) == len(rs), f"the walk to ({x}, {r}) stops after {len(got)} steps"
     return got[-1]
 
 
@@ -774,4 +828,4 @@ def compare(base, *paths):
 
 
 if __name__ == "__main__":
-    sys.exit(dict(repro=repro, acheck=acheck, pick=pick, line=line, fit=fit, compare=compare, build=build, plant=plant, scan=scan, bound=bound)[ARGS[0]](*ARGS[1:]))
+    sys.exit(dict(repro=repro, acheck=acheck, pick=pick, line=line, zeros=zeros, fit=fit, compare=compare, build=build, plant=plant, scan=scan, bound=bound)[ARGS[0]](*ARGS[1:]))
