@@ -422,3 +422,25 @@ read off at the same D as a function of the rate, one curve for odd modes, one f
 
 At D = 6 only the six fastest rates of solutions 4 and 5 are settled on two grids, and only those are used. The curves
 are read off, not derived.
+
+## 12. From D = 8 up: solutions 2 to 5
+
+The count 2k − 1 was made at D = 8 and above with the flow's own rates (`solver/newmath/midcount_count.py`, states
+walked up in D by `midcount_walk.py`). A rate counts when three grids have it. Solution 1 gives 1/γ to 10⁻¹⁰ at D = 6,
+8 and 10.
+
+| solution | D counted | growing modes | not reached |
+| --: | --- | --: | --- |
+| 2 | 8 to 18.895 | 3, all real | 19 is not settled, 20 |
+| 3 | 10 to 16 | 5, one complex pair from 14 | 9 and above 16.32 |
+| 4 | 8 to 11 | 7, all real | above 11 |
+| 5 | 8 to 9.375 | 9, all real | above 9.4 |
+
+The walks stop at these D. Why is open: the solutions go on to D = ∞ in other programs. The square of the gap between
+the two real rates of solution 2 near 2.4 is linear in D and reaches zero at D = 19.229, where the count from D = ∞ has
+its pair (19.2290).
+
+![growing rates of solutions 2 to 5 from D = 8 up](../solver/newmath/midcount_rates.svg)
+
+Data: `midcount_rates.csv`, `midcount_rates_all.csv`. Controls that exit 1: `midcount_count.py check` with
+`--mutate=drop`, `shift`, `cone`, `phase` and `solved`.

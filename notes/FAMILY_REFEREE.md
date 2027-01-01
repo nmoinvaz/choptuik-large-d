@@ -507,3 +507,19 @@ For a reader of Physical Review D who knows critical collapse. Pages are those o
 | 3 | a search at D = 4 for solutions outside the family: many initial guesses for the evolution program, or a phase count as at D = ∞ | days of computing |
 | 4 | the spacing at fixed D, with what is known of it (finding 8) | one paragraph |
 | 5 | Fig. 4 for all five solutions at D = 4, Fig. 5 to k/(D − 2) = 2.5 | an hour; the data are stored |
+
+## 7. Starting from the published file alone
+
+`solver/newmath/restart_harmonics.py` builds a start from `solution_harmonics.csv`, the file that goes with the paper,
+and solves with the referee's program. Solutions 2 and 3 come back in all ten printed decimals of the period
+(`restart_periods.csv`), and the field at the center and the radius of the cone agree within the file's own estimates
+(`restart_functions.csv`). Solution 4 was not reproduced: no run of Newton's method converged, since the program's
+Jacobian in double precision is too coarse there. Nothing in the file was found wrong.
+
+What somebody meets who starts from the file:
+
+- It holds the center and the cone, not the inside. The equation for the field's outgoing derivative on the cone is
+  needed and is not in the file's README.
+- Solution 3 needs 200 points or more in the radius and arithmetic beyond double precision. Solution 2 needs the latter
+  for the last two decimals.
+- The referee's program is in no repository, so this check cannot be repeated from here alone.
