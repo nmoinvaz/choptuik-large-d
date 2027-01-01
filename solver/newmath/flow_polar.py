@@ -10,7 +10,7 @@ The same c follows from the lapse, without that equation: c = e^(-y) (2 gb (1 + 
 
     flow_polar.py sample TABLE.npz ... --out=DIR [--Nq=3600] [--Nt=1536] [--mutate=g1|a]      the sample ring_waves.py reads, on x in [0, 1]
     flow_polar.py window TABLE.npz ... --out=DIR [--Nq=200] [--Nt=1024] [--lo=0.06] [--X=0.45]   the window sample ring_map.py reads
-    flow_polar.py rt TABLE.npz ... --out=DIR [--Nq=160] [--Nt=2048] [--nf=1024] [--floor=2e-11] [--lo=0.06] [--X=0.45] [--mutate=G]    the window sample in a double-null frame, for the
+    flow_polar.py rt TABLE.npz ... --out=DIR [--Nq=160] [--Nt=2048] [--nf=1024] [--floor=2e-11] [--lo=0.06] [--X=0.45] [--mutate=rho]    the window sample in a double-null frame, for the
         complex rings (below)
     flow_polar.py rings RT_SAMPLE.npz ... [--csv=OUT] [--terms=18]    the closed complex rays of rt samples, by multiple shooting, and the one with the smallest
         |Im turns| (rank 0, the largest ring-formula rate) again with 4 fewer radial terms: turns to 1e-3, ln |trace| to 0.15; for solution 4 at the D of
@@ -27,8 +27,8 @@ that reaches it at sigma.  Then t = tb + ln(1 - xi), tb = f(sigma) constant on a
     ds / dxi = -2 / (f'(s) (1 - xi^2)),   dX / dxi = (X - gb / g1) ds / dxi,   dK / dxi = (1 - d gb / dX / g1) K ds / dxi,   X(0) = 0, K(0) = 1,
 and the rays' a = alpha = rho is
     rho = (xi / X) sqrt(4 G K / (g1(s) g1(sigma) f'(s) f'(sigma) (1 - xi^2))),
-1 at the center.  The half period in t is f(s + h) - f(s).  rt --mutate=G (G - 1 times 1.001 in the table) must fail, and `rings` on its sample must miss the stored
-ring of solution 4.  Turns and traces of closed rays do not depend on the frame.
+1 at the center.  The half period in t is f(s + h) - f(s).  `rings` on a sample of rt --mutate=rho (rho times 1 + 0.02 X^2)
+must miss the stored ring of solution 4.  Turns and traces of closed rays do not depend on the frame.
 
 TABLE is `flow_rings.py table`'s.  A sample is checked: c from the slicing equation against c from the lapse to 1e-4 on 192 slices, at about 100 nodes and the
 innermost ones, with d y / d s_c from slices 1e-4 and 2e-4 to each side; the series through the nodes
@@ -213,8 +213,6 @@ class Tabled:
             f = (X[inner] / S.X0) ** 2
             G[inner] = 1 + (G[inner] - 1) * f
             gb[inner] = 1 + (gb[inner] - 1) * f
-        if MUT == "G":
-            G = 1 + (G - 1) * 1.001
         return G, gb, s.g1(t)
 
     def g1(s, t):
@@ -363,7 +361,7 @@ class NullFrame:
             u = s.u[float(xi)]
             X, K = u[:nt], u[nt:]
             v, lam, G, gb, g1 = s.point(float(xi), X)
-            ray = xi / X * np.sqrt(4 * G * K / (g1 * lam * end * (1 - xi * xi)))
+            ray = xi / X * np.sqrt(4 * G * K / (g1 * lam * end * (1 - xi * xi))) * (1 + 0.02 * X * X if MUT == "rho" else 1.0)
             out[i] = np.fft.irfft(np.fft.rfft(ray) * np.exp(-k * np.log1p(-xi)), n=nt)          # t = tb + ln(1 - xi)
         return out
 
