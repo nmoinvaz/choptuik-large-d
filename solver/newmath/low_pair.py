@@ -15,7 +15,8 @@ solver/inner_conv/data/mode_field.csv (solutions 2 to 11) and solver/newmath/cha
                                                       the list that `mode_field_dd.py walk STATE --list=` counts against; the walk says whether the list is whole
     low_pair.py table RECORDS... [--check] [--mutate=state]
                                                       the records of the folders RECORDS to low_pair_runs.csv (every root found), low_pair.csv (one row a
-                                                      solution, beside the stored values) and low_pair_limit.csv (fits carried to infinitely many bumps);
+                                                      solution, beside the stored values), low_pair_limit.csv (fits carried to infinitely many bumps) and
+                                                      low_pair_count.csv (each walk beside its root list);
                                                       --check compares, and must fail with --mutate=state
     low_pair.py plot [--check] [--mutate=state]       low_pair.svg from low_pair.csv
 
@@ -34,6 +35,7 @@ import csv
 import json
 import math
 import os
+import re
 import resource
 import sys
 import time
@@ -243,7 +245,7 @@ def records(folders):
             if name.endswith(".json"):
                 with open(os.path.join(folder, name)) as f:
                     r = json.load(f)
-                if r["ok"] and not r["mutate"]:
+                if "runs" in r and r["ok"] and not r["mutate"]:
                     out.append(r)
     return sorted(out, key=lambda r: (r["solution"], r["M"], r["J"], r["state"]))
 
@@ -299,6 +301,31 @@ def limit_rows(rows):
     return out
 
 
+def count_rows(folders):
+    """one row a winding count: the walk's count beside the roots listed, and how many of the listed rates lie in one period, -omega < Im <= omega; a second
+    copy of a rate, 2 i omega away, is then left out"""
+    lists, walks = {}, []
+    for folder in folders:
+        for name in sorted(os.listdir(folder)):
+            if not name.endswith(".json"):
+                continue
+            with open(os.path.join(folder, name)) as f:
+                r = json.load(f)
+            if name.startswith("roots_"):
+                lists[r["state_sha256"], r["J"], r["M"]] = r
+            elif name.startswith("walk_") and name.endswith("_summary.json") and not r["mutate"]:
+                walks.append(r)
+    out = []
+    for w in walks:
+        have = lists[w["state_sha256"], w["J"], w["M"]]
+        k, om = int(re.match(r"n(\d+)_", have["state"]).group(1)), have["omega"]
+        right = [complex(e["re"], e["im"]) for e in have["eigen"] if e["re"] >= w["line"] and abs(e["im"]) <= have["top"] * om]
+        period = sum(-om + 1e-6 < z.imag <= om + 1e-6 for z in right)
+        out.append([k, w["J"], w["M"], f"{w['line']:g}", w["count"], len(right), period, f"{period / 2:g}", k - 1,
+                    "yes" if w["ok"] and w["count"] == len(right) else "no"])
+    return sorted(out)
+
+
 def read_rows(path):
     with open(path, newline="") as f:
         return list(csv.reader(f))
@@ -313,13 +340,16 @@ def tables(folders):
                                                   "stored_lam", "stored_freq", "blocks"], rows)
     limit = (os.path.join(HERE, "low_pair_limit.csv"), ["quantity", "in_one_over", "degree", "from_solution", "points", "at_infinity", "largest_miss"],
              limit_rows(rows))
+    count = (os.path.join(HERE, "low_pair_count.csv"), ["solution", "J", "M", "line", "winding_count", "roots_listed", "rates_in_one_period", "growing_pairs",
+                                                        "solution_less_1", "list_whole"], count_rows(folders))
+    every = (runs, main_, limit, count)
     if "check" in OPT:
-        bad = [os.path.basename(p) for p, head, body in (runs, main_, limit) if read_rows(p) != [head] + [[str(v) for v in r] for r in body]]
-        say("FAIL " + ", ".join(bad) if bad else "PASS the three tables")
+        bad = [os.path.basename(p) for p, head, body in every if read_rows(p) != [head] + [[str(v) for v in r] for r in body]]
+        say("FAIL " + ", ".join(bad) if bad else "PASS the four tables")
         return 1 if bad else 0
-    for path, head, body in (runs, main_, limit):
+    for path, head, body in every:
         write(path, head, body)
-    for r in [main_[1]] + rows + [limit[1]] + limit[2]:
+    for r in [main_[1]] + rows + [limit[1]] + limit[2] + [count[1]] + count[2]:
         say(*r)
     return 0
 
@@ -361,7 +391,8 @@ def figure(rows):
     svg.line(88, ym(0), 788, ym(0), G.INK, 1)
     if first:
         G.callout(svg, xm(first["solution"]), ym(float(first["lam"])), f"solution {first['solution']}: {float(first['lam']):+.4f}", dx=10, dy=34)
-    y1 = G.caption(svg, 16, y0 + 320 + 70, "How fast it swings", "Frequency of the same pair. It keeps falling toward 1; the solution's own is 7 to 9.") + 14
+    y1 = G.caption(svg, 16, y0 + 320 + 70, "How fast it swings", "Frequency of the same pair. It falls slowly; the solution's own frequency is "
+                   f"{min(float(r['omega']) for r in rows):.0f} to {max(float(r['omega']) for r in rows):.0f}.") + 14
     ws = [float(r["freq"]) for r in rows]
     panel(y1, 220, "freq", (1.0, max(ws) + 0.02), "frequency", lambda v: f"{v:g}")
     y2 = G.caption(svg, 16, y1 + 220 + 70, "The next pair stays far from zero", "Growth rate of the second slowest pair, on the same solutions.") + 14
