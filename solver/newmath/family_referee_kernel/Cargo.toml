@@ -1,0 +1,16 @@
+[package]
+name = "family_referee_kernel"
+version = "0.1.0"
+edition = "2021"
+description = "The evolution of family_referee.py solve and its linearization, in f64 and double-double"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+panic = "abort"
