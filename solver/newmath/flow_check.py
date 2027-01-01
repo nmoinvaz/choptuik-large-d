@@ -18,7 +18,7 @@ Run from the repository's root:
                                                                                     after `dd`: the open states, by small steps in D
   python3 solver/newmath/flow_check.py table FLOWDIR OUT[,OUT2] TABLE               TABLE's CSV from the JSONs, without solving
   python3 solver/newmath/flow_check.py ddcontrol EXE FROM OUT                       the controls in double-double, from FROM's solutions
-  python3 solver/newmath/flow_check.py finer EXE FOUND OUT [--procs=8]              each state that differs, once more on a finer grid
+  python3 solver/newmath/flow_check.py finer EXE FOUND OUT [--procs=8]              the small differences, once more on a finer grid
   python3 solver/newmath/flow_check.py differ FLOWDIR THIRD OTHER FINER             what else says about each state that differs
   python3 solver/newmath/flow_check.py check [--mutate=shift|drop|stored|keep|same|differ]
                                                                                     the stored tables; a mutation must exit 1
@@ -39,7 +39,8 @@ different.
 flow_check_differ.csv, written by `differ FLOWDIR THIRD OTHER FINER` after `table` and `finer EXE FOUND FINER`: one row per state that differs from its stored
 value or has none. THIRD is the folder I1326-s5exact-win2 of the second raw-data repository (end values of
 solver/inner_conv/log_colloc.py --exact, a third program) and OTHER is solver/newmath/flow_period.csv from origin/main, the
-double-double program from other starts. FINER holds one more solve of each double-double state that differs: 4 more
+double-double program from other starts. FINER holds one more solve of each double-double state that differs by less than
+1e-8 in h: 4 more
 pieces than the second grid, 32 points next to the cone, rtol 1e-13 and half the time step (cfl 2.5).
 Float64; no np.longdouble. Needs numpy, scipy, python-flint, mpmath, gmpy2, multidouble and sympy.
 """
@@ -76,6 +77,7 @@ NEAR = 0.6  # farthest D of a solution that a double-double start is taken from
 ANCHOR = {1: 4.0, 2: 4.0, 3: 4.0, 4: 4.0, 5: 7.0}  # where each solution's queue begins, from the stored state
 FROM_STATE = 3.8  # from this D up solutions 1 to 4 start from their stored states, which takes the fewest Newton steps
 SLOW = 0.03  # a solve whose last two Newton steps are shorter than this fraction is stopped
+FINER_BELOW = 1e-8  # differences under this get one more, finer solve: a larger one is a thousand spreads
 WALK_PIECES = 20  # pieces of the solutions a walk in D predicts from
 WALK_STEP = {("down", 2): 0.1, ("down", 3): 0.08, ("down", 4): 0.08, ("up", 3): 0.1, ("up", 4): 0.25, ("up", 5): 0.25}
 WALK_ORDER = [("down", 2), ("up", 3), ("down", 3), ("up", 5), ("down", 4), ("up", 4)]  # which chain gets a free process first
@@ -492,13 +494,13 @@ def curve(points, D):
 
 
 def finer(exe, found, out):
-    """Each double-double state that differs or has no stored value, solved once more from its second grid's solution."""
+    """Each double-double state that differs by less than FINER_BELOW, solved once more from its second grid's solution."""
     os.makedirs(out, exist_ok=True)
     env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1"}
     low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
     queue, running = [], {}
     for r in best(rows_of(MAIN)):
-        if r["program"] == "double-double" and r["counted"] == "yes" and r["differs"] in ("yes", "no stored value"):
+        if r["program"] == "double-double" and r["differs"] == "yes" and abs(float(r["diff"])) < FINER_BELOW:
             k, D = int(r["solution"]), float(r["D"])
             if not os.path.exists(os.path.join(out, name(k, D, k, 0, "_finer"))):
                 queue.append((k, D))
