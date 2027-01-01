@@ -26,9 +26,9 @@ check: one SAMPLES folder each for the boxes from 1 on, or for the boxes --boxes
 the floats that box wrote to RAWDIR/nodes<n>.npz (left out for a box without that file). Exit 1 if one is below. --mutate=nearest rounds the json's numbers to 12 digits to nearest and must exit 1.
 extra: the Y parts of the center distances at the shared ends (yDist) and the distance of the D = infinity record's center from box 1's center at e = 0
 (recDist), in ball arithmetic, the upper end rounded up. CENTER.json holds the certified center rounded to float64, so recDist carries 2^-52 |Y| for that.
---check writes nothing and exits 1 if a stored number is below; --mutate=down rounds the stored ones down to 6 digits and must exit 1.
+With the check flag nothing is written, and the exit code is 1 if a stored number is below; --mutate=down rounds the stored ones down to 6 digits and must exit 1.
 --pair=45 makes only that pair's number, from the poly.json folders of its two boxes, and adds it to the json without touching the other numbers (the polys of boxes 1 to 3
-are on macmini-m5-pro); with --check it checks only that pair.
+are on macmini-m5-pro); with the check flag it checks only that pair.
 
 Folders: poly.json of boxes 1 and 2 is I361-modebox-mm5/first/poly_box1.json.xz and I361-joins-mm5/poly_box2.json.xz of the raw-data repository
 (git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw), box 4's poly.json and samples are

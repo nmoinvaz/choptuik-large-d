@@ -28,11 +28,12 @@ with equal weights. Ladder Deltas are differenced in double-double. Subcommands 
         Newton call, a walk point and 0.001 in D at that M (cost_exponent and walk_calls say where the times come from)
     python3 i1153/m_wall.py plot [--svg data/m_wall_lowD.svg]        the graph (i1153/m_wall_plot.py)
     python3 i1153/m_wall.py score --b384 REC.json [--state5 S5.json] [--source TEXT] [--csv data/m_wall_score.csv]
+    python3 i1153/m_wall.py score --selftest [--mutate=widen]
         B384 scored by criteria.md's rule against the registered forecast (forecast --registered): c_obs = Delta(B384)
         - Delta(W56, M 320 row of delta_tilted_lowD.csv). The rule scores only a record that passed the kit's bars, so a
         record that did not converge reads "not scored"; with --state5 (a state 4 + full step whose residual passed its
-        own bars) the same rule is also applied as a stated deviation. score --selftest [--mutate=widen]: planted c_obs at
-        every branch of the rule (exit 0); the control, rule 1 without its 1.25 widening, must fail (exit 1)
+        own bars) the same rule is also applied as a stated deviation. The score's selftest plants c_obs at every branch of
+        the rule (exit 0); its control, rule 1 without its 1.25 widening, must fail (exit 1)
 """
 import csv
 import json

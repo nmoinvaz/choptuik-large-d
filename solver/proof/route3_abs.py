@@ -30,7 +30,7 @@ m0: the tables give phi_m, X_m for m <= m0 only.  The sups over j are read on a 
 
 MODES
     --rmax                    rule 1: r_max, its derivation's numbers, the two readings
-    --check F [F17]           rule 3 (--mutate=abs_plant adds 3 x bound at four j: must fail): soundness of one step: tables below nu, bound >= table at nu = 7..13 (15, 17 from F17)
+    route3_abs.py --check F [F17]   rule 3 (--mutate=abs_plant adds 3 x bound at four j: must fail): soundness of one step: tables below nu, bound >= table at nu = 7..13 (15, 17 from F17)
     --forecast F [--m0=13] [--nmax=99] [--csv=P]   rule 4: the recursion from the tables at m <= m0 to nu = nmax, per-unit rates
     --closure F [--m0=13] [--nmax=99]   rule 5: the least (C, r) with phi_nu <= C r^nu, X_nu <= C_X r^nu on the forecast; the first failing step
     --lemmas                  rule 6: directions at small numbers (nu = 3, 5), planted objects
@@ -59,8 +59,8 @@ RULES (written before any run)
     classification fails), --planted --mutate=abs_nolog (the rate reader without the 1/nu^p: misreads).
  9. Every number quoted comes from this script's output; times from `date -u`.  Output paths are arguments.  Status words as in AGENTS.md.
 ADDED AFTER THE FIRST RUNS (the soundness gate and the forecast had been read; none of these loosens a gate)
-10. The first --check failed at j = 1: U_j, V'_j, V_j were summed from j = 2 and V_1 (one term, i = 2) was missing from the rest bound.  Fixed; the
-    gate is what found it.  Gates of --check, each with a direction (exact <= bound): g1 phi, g2 X peak, g3 B (the table's sup j^2 |Delta R_j / K| /
+10. The first run of the check failed at j = 1: U_j, V'_j, V_j were summed from j = 2 and V_1 (one term, i = 2) was missing from the rest bound.  Fixed; the
+    gate is what found it.  Gates of the check, each with a direction (exact <= bound): g1 phi, g2 X peak, g3 B (the table's sup j^2 |Delta R_j / K| /
     |rho_j|, j >= j0), g4 |Delta R_j / K| for 2 <= j < J (head bound hb_j below j0, |rho_j| (Lam + endsup)/j^2 from j0), g5 the six end terms against the
     exact ones of route3_open.Order at j0, j0 + 1, j0 + 3, j0 + 10, j0 + 40, 200, 400, J - 3 (N1 + M1 by the triangle inequality against the exact
     complex sum), g6 the exact |sum_m E_{nu-m} x_{m,0}| <= sum Ebar phi, g7 Ebar_k >= |E_k|, gt_k >= |g_1^(k)|, Ebar_{m-1} >= |q_m|, g8 near, dem, rest
