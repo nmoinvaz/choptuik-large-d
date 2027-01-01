@@ -331,7 +331,7 @@ def controls(mutate):
 
 def draw(rows):
     sys.path.insert(0, os.path.join(ROOT, "hp"))
-    from data_graphs import GRID, INK, INK_SOFT, SERIES, Axis, Svg, legend
+    from data_graphs import GRID, INK, INK_SOFT, SERIES, Axis, Svg, text_width
     inside, outside, allowed = SERIES[0], SERIES[7], SERIES[9]
     above = sum(r["verdict"].startswith("left out") for r in rows)
     rows = [r for r in rows if not r["verdict"].startswith("left out")]
@@ -341,8 +341,17 @@ def draw(rows):
     svg.text(20, 26, f"{bad} of {len(reached)} stored shooting periods differ from the flow program by more than both errors", size=15, fill=INK, weight="bold")
     svg.text(20, 45, f"One dot a stored D; {len(rows) - len(reached)} of the {len(rows)} stored points were not reached and are drawn on the bottom line. "
              f"D axis is logarithmic in D \u2212 3; {above} points above D 10 are left out.", size=11)
-    legend(svg, 880, 68, [("|flow \u2212 stored|, inside the errors", inside), ("|flow \u2212 stored|, outside", outside), ("stored error + grid error", allowed),
-                          ("not reached", GRID)])
+    lx = 24
+    for mark, label in (("dot", "blue: inside both errors"), ("bad", "red: outside them"),
+                        ("dash", "gray dash: stored error + grid error"), ("ring", "ring: not reached")):
+        if mark == "dash":
+            svg.line(lx - 4, 64, lx + 4, 64, allowed, 2)
+        elif mark == "ring":
+            svg.add(f'<circle cx="{lx}" cy="64" r="3" fill="{GRID}" stroke="{INK_SOFT}"/>')
+        else:
+            svg.add(f'<circle cx="{lx}" cy="64" r="3.2" fill="{inside if mark == "dot" else outside}"/>')
+        svg.text(lx + 10, 68, label, size=11, fill=INK)
+        lx += text_width(label, 11) + 34
     x = Axis(6e-5, 7, 86, 880, log=True)
     top = 92
     for solution in ("3", "2"):
