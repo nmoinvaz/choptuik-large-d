@@ -24,6 +24,8 @@ Run from the repository's root as `python3 solver/newmath/center_size.py CMD`. E
                                                  candidates for a(D) against the bound a <= the last slope; the known step 4 w0/n of
                                                  notes/PERIOD_CLOSURE.md at D 6 and 7.  swap reorders two slopes, shift puts
                                                  sqrt(D - 3/2) for sqrt(D - 1) in w0; each exits 1
+  plot [--check]                                 center_size.svg: the slope against 1/k with the fitted forms at six D; --check
+                                                 exits 1 when the file differs from what the table gives
 
 The slope s_k = (A_k+1 - A_k)/(h_k+1 - h_k) is between solutions k and k+1. At D = infinity it is of A sqrt(D - 2), not of A.
 
@@ -437,6 +439,7 @@ def agree():
 
 HOLDOUT = os.path.join(HERE, "center_size_holdout.csv")
 LIMITS = os.path.join(HERE, "center_size_limits.csv")
+SVG = os.path.join(HERE, "center_size.svg")
 # name: (numbers fitted, the k-dependence g in s = a + b g(k, q), the range searched for q)
 FORMS = {"1/k": (2, lambda k, q: 1 / k, None), "1/(k+1/2)": (2, lambda k, q: 1 / (k + 0.5), None),
          "ln k": (2, lambda k, q: np.log(k), None), "k^-q": (3, lambda k, q: k ** -q, (0.05, 8.0)),
@@ -576,18 +579,20 @@ def limit():
             k, s = [x[0] for x in v], [x[1] for x in v]
             a, b, q = fit(form, k, s)
             miss = max(abs(value(form, a, b, q, i) - y) for i, y in v)
+            end = None if form == "ln k" else a  # ln k keeps falling: its a is the slope at k = 1
             out.append((f"{D:.12g}", f"{D - 2:.12g}", form, k[0], k[-1], len(k), f"{a:.6f}", f"{b:.6f}",
-                        "" if q is None else f"{q:.4f}", f"{miss:.2e}"))
-            spread.setdefault(D, []).append((a, len(k)))
+                        "" if q is None else f"{q:.4f}", "" if end is None else f"{end:.6f}", f"{miss:.2e}"))
+            if end is not None:
+                spread.setdefault(D, []).append((a, len(k)))
     if not MUT:
         with open(LIMITS, "w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
-            w.writerow(("D", "n", "form", "k_from", "k_to", "slopes", "a", "b", "q", "largest_miss"))
+            w.writerow(("D", "n", "form", "k_from", "k_to", "slopes", "a", "b", "q", "limit", "largest_miss"))
             w.writerows(out)
         print(f"{len(out)} fits in {os.path.relpath(LIMITS, ROOT)}")
-    print("the limit a(D) by form, least and largest, where all five forms could be fitted:")
+    print("the limit a(D) of the four forms that have one, least and largest, where all four could be fitted:")
     for D, v in spread.items():
-        if len(v) == len(FORMS):
+        if len(v) == len(FORMS) - 1:
             lo, hi = min(x[0] for x in v), max(x[0] for x in v)
             print(f"  D {D:<5g} {v[0][1]} slopes  {lo:.3f} to {hi:.3f}")
 
@@ -622,5 +627,74 @@ def limit():
     return 0 if ok else 1
 
 
+PANELS = (4.0, 5.0, 6.0, 7.0, 16.0, 20.0)
+SERIES_OF = {"1/k": 0, "1/(k+1/2)": 1, "k^-q": 2, "1/(k+q)": 3, "ln k": 6}
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, footnote
+    got, u = slopes(), candidates(4.0)["G1"]
+    svg = Svg(1000)
+    svg.text(16, 28, "Size at the center against half the period: the slope falls with the solution's number, but its limit is not fixed",
+             size=15, fill=INK, weight=700)
+    svg.text(16, 48, "Dots: solved slopes (A of k+1 minus A of k) / (h of k+1 minus h of k). Curves: forms fitted to the dots of each D. "
+             "Squares at 1/k = 0: where each form ends.", size=12, fill=INK_SOFT)
+    x = 16
+    for form, i in SERIES_OF.items():
+        dash = ' stroke-dasharray="6 4"' if form == "ln k" else ""
+        svg.add(f'<line x1="{x}" y1="68" x2="{x + 24}" y2="68" stroke="{SERIES[i]}" stroke-width="3"{dash}/>')
+        label = "a + b ln k (no limit)" if form == "ln k" else {"1/k": "a + b/k", "1/(k+1/2)": "a + b/(k + 1/2)",
+                                                             "k^-q": "a + b k^-q", "1/(k+q)": "a + b/(k + q)"}[form]
+        svg.text(x + 30, 72, label, size=12, fill=INK)
+        x += 150 if form != "1/(k+q)" else 130
+    svg.add(f'<line x1="{x + 20}" y1="68" x2="{x + 44}" y2="68" stroke="{INK_SOFT}" stroke-width="2" stroke-dasharray="2 3"/>')
+    svg.text(x + 50, 72, f"large-D limit {u:.4f}", size=12, fill=INK)
+    W, H, top, yr = 258, 250, 122, (0.35, 1.05)
+    for j, D in enumerate(PANELS):
+        left, t = 66 + 316 * (j % 3), top + (H + 82) * (j // 3)
+        X, Y = axes(svg, left, t, W, H, (0.0, 0.55), yr, "1 / solution number k", "slope of size against half period",
+                    xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        ks = [k for k in sorted(got[D]) if k >= 2 and not got[D][k][1]]
+        s = [got[D][k][0] for k in ks]
+        svg.add(f'<line x1="{X(0):.1f}" y1="{Y(u):.1f}" x2="{X(0.55):.1f}" y2="{Y(u):.1f}" stroke="{INK_SOFT}" stroke-width="2" stroke-dasharray="2 3"/>')
+        ends = []
+        for form, i in SERIES_OF.items():
+            if len(ks) < FORMS[form][0] + 1:
+                continue
+            a, b, q = fit(form, ks, s)
+            pts = []
+            for inv in np.concatenate([np.geomspace(1e-6, 0.02, 60), np.linspace(0.021, 1 / ks[0], 80)]):
+                y = value(form, a, b, q, 1 / inv)
+                if yr[0] <= y <= yr[1]:
+                    pts.append((X(inv), Y(y)))
+            end = None if form == "ln k" else a
+            if end is not None:
+                pts.insert(0, (X(0), Y(a)))
+                ends.append(a)
+            dash = ' stroke-dasharray="6 4"' if form == "ln k" else ""
+            svg.add('<path d="' + "".join(("L" if i2 else "M") + f"{px:.1f} {py:.1f}" for i2, (px, py) in enumerate(pts))
+                    + f'" fill="none" stroke="{SERIES[i]}" stroke-width="2"{dash}/>')
+            if end is not None:
+                svg.add(f'<rect x="{X(0) - 5:.1f}" y="{Y(a) - 5:.1f}" width="10" height="10" fill="{SERIES[i]}" stroke="{SURFACE}">'
+                        f'<title>D {D:g}, {form}: limit {a:.4f}</title></rect>')
+        for k, y in zip(ks, s):
+            svg.add(f'<circle cx="{X(1 / k):.1f}" cy="{Y(y):.1f}" r="5" fill="{INK}" stroke="{SURFACE}" stroke-width="1.4">'
+                    f'<title>D {D:g}, solutions {k} and {k + 1}: slope {y:.4f}</title></circle>')
+        note = f"limits {min(ends):.2f} to {max(ends):.2f}" + ("" if len(ks) > 3 else " (two forms only)")
+        svg.text(left, t - 10, f"D = {D:g}:  {note}", size=13, fill=INK, weight=700)
+        print(f"D {D:g}  slopes " + " ".join(f"{k}:{y:.5f}" for k, y in zip(ks, s)) + "  limits " + " ".join(f"{a:.4f}" for a in ends))
+    bottom = top + 2 * (H + 82) - 20
+    end = footnote(svg, ["solver/newmath/center_size.csv, #1326"], None,
+                   ["numerical evidence; every value at 1/k = 0 is an extrapolation"], bottom, "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(end)
+    if "check" in KW:
+        same = os.path.exists(SVG) and open(SVG).read() == text
+        print("center_size.svg matches the table" if same else "center_size.svg is out of date")
+        return 0 if same else 1
+    open(SVG, "w").write(text)
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"read": read, "agree": agree, "holdout": holdout, "score": score, "limit": limit}[ARGS[0]]())
+    sys.exit({"read": read, "agree": agree, "holdout": holdout, "score": score, "limit": limit, "plot": plot}[ARGS[0]]())
