@@ -11,8 +11,8 @@ checks are `solver/newmath/family_referee.py`.
    in five-dimensional vacuum, and the conjecture of a countable family), and Clark and Pimentel (further continuously
    self-similar solutions of a fluid at D = ∞, one more growing mode each).
 2. **The solutions at D = 4 are right** (*numerical evidence*). A program written for this review evolves the stored
-   solutions 1 to 5 over half a period. The miss falls 20 to 110 times with every four more points per domain. It gives
-   the growth rates of Table V to all printed digits.
+   solutions 1 to 6 over half a period. The median miss falls 13 to 123 times with every four more points per domain. It
+   gives the growth rates of Table V to all printed digits.
 3. **Five things must change before submission** (findings 1 to 5): one claim is false as worded, two omissions concern
    prior work and the range of the scaling law, one table rests on a formula that is not printed, and six references do
    not exist yet.
@@ -279,15 +279,20 @@ stand in the acknowledgments. The journal's rule on this was not checked *(unver
 are those of raw I1326-flow-mm5 and I1326-flow-low-mm5. The evolution uses Christodoulou's equation, as the paper's
 fifth program does; the grid, the time steps and the code are others.
 
-| solution | N = 12 | N = 16 | N = 20 | N = 28 |
-|---|---|---|---|---|
-| 1 | 2.6×10⁻⁵ | 9.1×10⁻⁷ | | |
-| 2 | 7.7×10⁻⁶ | 8.9×10⁻⁸ | 3.3×10⁻⁹ | 2.5×10⁻¹² |
-| 3 | 3.9×10⁻⁶ | 5.9×10⁻⁸ | 8.7×10⁻¹⁰ | |
-| 4 | 3.1×10⁻⁶ | 7.2×10⁻⁸ | 7.5×10⁻¹⁰ | |
-| 5 | 1.5×10⁻⁶ | 2.1×10⁻⁸ | 2.0×10⁻¹⁰ | |
-| 2, source 10⁻⁴ too large | 1.8×10⁻⁵ | 1.6×10⁻⁵ | 1.6×10⁻⁵ | |
-| 2, half period 10⁻³ too long | 5.8×10⁻⁵ | 5.7×10⁻⁵ | 5.7×10⁻⁵ | |
+| solution | N = 12 | N = 16 | N = 20 | N = 24 | N = 28 |
+|---|---|---|---|---|---|
+| 1 | 2.6×10⁻⁵ | 9.1×10⁻⁷ |  |  |  |
+| 2 | 7.7×10⁻⁶ | 8.9×10⁻⁸ | 3.3×10⁻⁹ |  | 2.5×10⁻¹² |
+| 3 | 3.9×10⁻⁶ | 5.9×10⁻⁸ | 8.7×10⁻¹⁰ |  |  |
+| 4 | 3.1×10⁻⁶ | 7.2×10⁻⁸ | 7.5×10⁻¹⁰ |  |  |
+| 5 | 1.5×10⁻⁶ | 2.1×10⁻⁸ | 2.0×10⁻¹⁰ | 6.8×10⁻¹² |  |
+| 6 | 1.3×10⁻⁶ | 1.6×10⁻⁸ | 1.3×10⁻¹⁰ | 1.0×10⁻¹¹ | |
+| 2, source 10⁻⁴ too large | 1.8×10⁻⁵ | 1.6×10⁻⁵ | 1.6×10⁻⁵ |  |  |
+| 2, half period 10⁻³ too long | 5.8×10⁻⁵ | 5.7×10⁻⁵ | 5.7×10⁻⁵ |  |  |
+
+The largest miss of a piece falls too, for solution 6 from 2.1×10⁻³ at N = 12 to 7.4×10⁻⁷ at N = 24, and for solution 5
+from 2.5×10⁻³ to 1.6×10⁻⁶. With the source 10⁻⁴ too large or the half period 10⁻³ too long the median of solution 6
+stays at 6.4×10⁻⁵ and 4.6×10⁻⁵ on every grid. Its state is that of raw I1326-flow6-mm5.
 
 **Growth rates at D = 4.** Every growing mode changes sign after half a period, as the field does. The rates that are no
 modes (0 twice, and the rate at which light rays leave the cone: 0.61, 0.34, 0.23, 0.18 and 0.14 for solutions 1 to 5)
