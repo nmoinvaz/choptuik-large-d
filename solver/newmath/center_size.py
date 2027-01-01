@@ -20,6 +20,7 @@ Run from the repository's root as `python3 solver/newmath/center_size.py CMD`. E
                                                  writes center_size_holdout.csv. Exits 1 without writing when planted data is not
                                                  recovered, which the mutation makes happen
   score                                          the forecasts of center_size_holdout.csv against the slopes of center_size.csv
+  count                                          the table's rows and points, its coverage of the solved table, the slopes at D = infinity
   limit [--mutate=swap|shift]                    the five forms' limit a(D) for D 4 to 30, written to center_size_limits.csv; four
                                                  candidates for a(D) against the bound a <= the last slope; the known step 4 w0/n of
                                                  notes/PERIOD_CLOSURE.md at D 6 and 7.  swap reorders two slopes, shift puts
@@ -47,6 +48,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, minimize_scalar
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -425,7 +427,7 @@ def agree():
         fails += not spread < 1e-6
         print(("PASS " if spread < 1e-6 else "FAIL ") + f"solution {k} D {D:g}: "
               + ", ".join(f"{kind} {v:.10f}" for kind, v in sorted(got.items())) + f"; spread {spread:.1e}")
-    # only the flow state reaches the bar here, so its value is held to the one given with the task
+    # only the flow state reaches the bar here, so its value is held to an earlier one
     rows = {r["kind"]: r for r in by[5, 6.0]}
     off = abs(A[(5, 6.0), "flow"] / 3.992101971 - 1)
     fails += not off < 1e-6
@@ -604,6 +606,20 @@ def limit():
               + (f", D {min(bad):g} to {max(bad):g}" if bad else f"; a from {min(a for _, a, _ in used):.3f} "
                  f"to {max(a for _, a, _ in used):.3f}"))
 
+    law = list(csv.DictReader(open(os.path.join(ROOT, "solver", "inner_conv", "data", "limit_second.csv"))))
+    lx = np.log([float(r["x"]) for r in law])
+    F = CubicSpline(lx, [float(r["F"]) for r in law])
+    G = CubicSpline(lx, [math.log(2 / math.tanh(float(r["b0"]))) for r in law])
+    print("slope against the large-D law's slope at the same x = k/n, where the mean x of the two solutions is 0.7 or more:")
+    for D in (4.0, 5.0, 6.0, 7.0, 8.0, 8.5):
+        line = []
+        for k, s in strong[D]:
+            if (k + 0.5) / (D - 2) >= 0.7:
+                a, b = math.log(k / (D - 2)), math.log((k + 1) / (D - 2))
+                y = float((G(b) - G(a)) / (F(b) - F(a)))
+                line.append(f"x {(k + 0.5) / (D - 2):.2f}: {s:.4f} against {y:.4f} ({100 * (s / y - 1):+.1f}%)")
+        print(f"  D {D:<4g} " + "; ".join(line))
+
     rows = best()
     h = lambda k, D: float(rows[k, D]["h"])
     print("h of solutions 4 to 6 from solution 3 and equal steps: the step of notes/PERIOD_CLOSURE.md at G1's rate, f = 2 a")
@@ -625,6 +641,21 @@ def limit():
             ok &= near
             print(f"{'PASS' if near else 'FAIL'} at D {D:g} the solved step rises to the step above, within 1% at the last one")
     return 0 if ok else 1
+
+
+def count():
+    rows, b = list(csv.DictReader(open(CSV))), best()
+    print(f"{len(rows)} rows, {len(b)} points, of which {sum(bool(r['weak']) for r in b.values())} weak")
+    for k in range(1, 12):
+        Ds = sorted(D for j, D in b if j == k)
+        print(f"  solution {k:2d}: {len(Ds):3d} points, D {Ds[0]:g} to {max(D for D in Ds if not math.isinf(D)):g}" + (" and infinity" if math.isinf(Ds[-1]) else ""))
+    table = {(int(r["solution"]), float(r["D"])) for r in csv.DictReader(open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv")))}
+    table = {p for p in table if p[0] <= 11 and 3.3 <= p[1] <= 60}
+    lack = [k for k, D in table if (k, D) not in b]
+    print(f"{len(table)} points of solutions 1 to 11 in hp/data/solutions_all_D.csv from D 3.3 to 60: {len(table) - len(lack)} with a state read, "
+          f"{len(lack)} without, {lack.count(1)} of them solution 1")
+    print("slope of A sqrt(D - 2) against h at D = infinity: " + " ".join(f"{k}:{v[0]:.3f}" for k, v in sorted(slopes()[math.inf].items())))
+    return 0
 
 
 PANELS = (4.0, 5.0, 6.0, 7.0, 16.0, 20.0)
@@ -697,4 +728,4 @@ def plot():
 
 
 if __name__ == "__main__":
-    sys.exit({"read": read, "agree": agree, "holdout": holdout, "score": score, "limit": limit, "plot": plot}[ARGS[0]]())
+    sys.exit({"read": read, "agree": agree, "holdout": holdout, "score": score, "limit": limit, "plot": plot, "count": count}[ARGS[0]]())
