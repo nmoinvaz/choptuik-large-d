@@ -301,9 +301,116 @@ def cmd_rt():
     finish()
 
 
+def zero_beyond(Ds, fs):
+    """the zero of f(D) past the last D, by the line through the last two points and by the parabola through the last three (Newton form)"""
+    (d1, d2, d3), (f1, f2, f3) = Ds[-3:], fs[-3:]
+    lin = d3 - f3 * (d3 - d2) / (f3 - f2)
+    a = (f3 - f2) / (d3 - d2)
+    b = ((f3 - f2) / (d3 - d2) - (f2 - f1) / (d2 - d1)) / (d3 - d1)
+    A, B, C = b, a - b * (d3 - d2), f3
+    if abs(A) < 1e-300:
+        return lin, lin
+    disc = B * B - 4 * A * C
+    if disc < 0:
+        return lin, float("nan")
+    roots = [d3 + (-B + s * math.sqrt(disc)) / (2 * A) for s in (1, -1)]
+    roots = [r for r in roots if r > d3 - 1e-12]
+    return lin, (min(roots) if roots else float("nan"))
+
+
+def pair_of(rows):
+    """{(solution, m): {D: (ray, partner)}} from rows of ring_count.py rt: the ray has trace above 2 and rotation m, the partner is the other ring of pair m"""
+    out = {}
+    for r in rows:
+        out.setdefault((r["solution"], r["pair"], r["D"]), []).append(r)
+    res = {}
+    for (k, m, D), g in out.items():
+        ray = [r for r in g if r["trace"] > 2 and abs(r["rotation"] - m) < 1e-6]
+        oth = [r for r in g if r not in ray]
+        if len(ray) == 1 and len(oth) == 1:
+            res.setdefault((k, m), {})[D] = (ray[0], oth[0])
+    return res
+
+
+def sep2(ray, oth, log):
+    f = math.log if log else (lambda v: v)
+    return (f(ray["x"]) - f(oth["x"])) ** 2 + (f(ray["y"]) - f(oth["y"])) ** 2
+
+
+def read_rows(path):
+    import csv
+    return [dict(solution=int(r["solution"]), D=float(r["D"]), x=float(r["x"]), y=float(r["y"]), trace=float(r["trace"]), rotation=float(r["rotation"]), pair=int(r["pair"]),
+                 turns=float(r["turns"])) for r in csv.DictReader(open(path))]
+
+
+def cmd_fold():
+    """the end of each pair from the stored D that still hold both rings: the zero of the squared ray separation, by two extrapolations, and the bracket with the next stored D"""
+    import csv
+    rows = read_rows(ARGS[1])
+    log = "log" in KW
+    known = {}
+    if "known" in KW:
+        known = {(int(r["solution"]), int(r["pair"])): float(r["D"]) for r in csv.DictReader(open(KW["known"]))}
+    alls = sorted({r["D"] for r in rows})
+    out = []
+    for (k, m), byD in sorted(pair_of(rows).items()):
+        Ds = sorted(byD)
+        if len(Ds) < 3:
+            continue
+        fs = [sep2(*byD[D], log) for D in Ds]
+        lin, quad = zero_beyond(Ds, fs)
+        nxt = next((d for d in alls if d > Ds[-1] + 1e-9), float("nan"))
+        kn = known.get((k, m), float("nan")) + (0.2 if MUT == "bracket" else 0.0)
+        e = dict(solution=k, pair=m, D_last_both=Ds[-1], D_next_stored=nxt, end_from_line=lin, end_from_parabola=quad, end_known=kn)
+        out.append(e)
+        print(f"solution {k} pair {m}: both rings at D {Ds[-3]:g} {Ds[-2]:g} {Ds[-1]:g}, next stored D {nxt:g}; zero of separation^2: line {lin:.4f}, parabola {quad:.4f}; known {kn:.4f}")
+        check(f"s{k} pair {m}: line and parabola ends agree within 0.01 of each other", abs(lin - quad) < 0.01, f"{abs(lin - quad):.4f}")
+        if kn == kn and nxt == nxt:
+            check(f"s{k} pair {m}: known end lies between the last D with both rings and the next stored D", Ds[-1] <= kn <= nxt, f"{Ds[-1]:g} <= {kn:g} <= {nxt:g}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.DictWriter(h, list(out[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(out)
+    finish()
+
+
+def cmd_flow():
+    """the rings of a flow solution over a falling list of D, by continuation of the --seeds (X:P at the first D) and by wide nets at the D of --nets (D:n)"""
+    import csv
+    k = int(KW["solution"])
+    dirs = KW["tables"].split(",")
+    Ds = [float(v) for v in KW["Ds"].split(",")]
+
+    def met(D):
+        for d in dirs:
+            p = os.path.join(d, f"s{k}_{D:g}_G1.npz")
+            if os.path.exists(p):
+                return p
+        raise FileNotFoundError(f"no table of solution {k} at D {D:g} in {dirs}")
+
+    seeds = [tuple(float(t) for t in v.split(":")) for v in KW.get("seeds", "").split(",") if v]
+    nets = {float(v.split(":")[0]): (int(v.split(":")[1]), 1e-4, 5000.0) for v in KW.get("nets", "").split(",") if v}
+    rows = flow_follow(met, Ds, seeds, nets, log=lambda t: print(t, flush=True))
+    out = []
+    for r in rows:
+        m = int(math.floor(r["rotation"] + 1e-9))
+        out.append(dict(solution=k, D=f"{r['D']:.6f}", x=f"{r['X']:.10g}", y=f"{r['P']:.10g}", turns=f"{r['turns']:.8g}", trace=f"{r['trace']:.10g}", rotation=r["rotation"],
+                        kind=kind_of(r["trace"]), pair=m, found_by=r["found_by"]))
+    for D in Ds:
+        here = [r for r in out if float(r["D"]) == D]
+        print(f"D {D:g}: {len(here)} rings, index sum {index_sum(here)}")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.DictWriter(h, COLS, lineterminator="\n")
+            w.writeheader()
+            w.writerows(out)
+    finish()
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
-    {"selftest": selftest, "rt": cmd_rt}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
+    {"selftest": selftest, "rt": cmd_rt, "fold": cmd_fold, "flow": cmd_flow}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
 
 
 if __name__ == "__main__":
