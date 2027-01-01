@@ -3,7 +3,7 @@
 
     why_count.py identity [--mutate=field]        the miss of a weak field near the rate 0 against the miss of the solution itself
     why_count.py css [--top=20] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
-    why_count.py lemma [--mutate=curve]           the algebra of the proof that every passage is upward
+    why_count.py lemma [--mutate=curve]           the algebra of the proof that every passage is upward, and of the rate r - 1
     why_count.py speed [--mutate=law]             how fast the rate of the passing mode moves with the strength; writes why_count_speed.csv
     why_count.py lines [--mutate=tower|field|scan]     the same rates against the drift rate r, extrapolated in the number of powers (a few
                                                   minutes); writes why_count_lines.csv
@@ -170,7 +170,12 @@ def lemma():
     P, h = K * (1 - k**2) - a * (-r - A * k), dg - k * phi / r**2
     left = [sp.expand(P.diff(x).subs(sub) + A * P + 1 - k**2), sp.expand(h.diff(x).subs(sub) + A * h + k**2 / r**2)]
     print("P' + A P + A' =", left[0], "   h' + A h + k^2/r^2 =", left[1])
-    return 0 if verdict(left == [0, 0], "the two equations of the proof") else 1
+    # G = e^phi (A + k) is a weak mode with the rate r - 1 at every r, the one the table of `lines` adds to its scan
+    d = lambda f: f.diff(x).subs(sub)
+    G = sp.exp(phi) * (A + k)
+    left.append(sp.simplify((d(d(G)) + A * d(G) + (r - 1) * G) / sp.exp(phi)))
+    print("G'' + A G' + (r - 1) G, over e^phi, for G = e^phi (A + k):", left[2])
+    return 0 if verdict(left == [0, 0, 0], "the two equations of the proof, and the weak mode of rate r - 1") else 1
 
 
 def css():
@@ -400,6 +405,12 @@ def pairs(b, r, starts):
     return out
 
 
+def changes(x, v):
+    """the zeros of a table of v, by straight lines across its sign changes"""
+    i = np.where(v[1:] * v[:-1] < 0)[0]
+    return x[i] - v[i] * (x[i + 1] - x[i]) / (v[i + 1] - v[i])
+
+
 def lines():
     """rates at every drift rate in steps of 0.02, as the limit in the number of powers from up to 2000 and up to 4000 of them"""
     from scipy.special import gamma
@@ -426,10 +437,15 @@ def lines():
 
         K = nodes(1000)
         v = reduced(K)(grid)
-        i = np.where(v[1:] * v[:-1] < 0)[0]
+        start = changes(grid, v)
+        if MUT != "scan":
+            # a pair closer than the grid leaves no sign change, only a dip of |v|: look there again, 50 times finer
+            a, m, c = v[:-2], v[1:-1], v[2:]
+            for k in np.where((np.abs(m) < np.abs(a)) & (np.abs(m) < np.abs(c)) & (a * m > 0) & (m * c > 0))[0] + 1:
+                fine = grid[k] + np.arange(-50, 51) * 2e-4
+                start = np.append(start, changes(fine, reduced(K)(fine)))
         found = np.empty((2, 0))
-        if i.size:
-            start = grid[i] - v[i] * (grid[i + 1] - grid[i]) / (v[i + 1] - v[i])
+        if start.size:
             got = []
             for N in (1000, 2000, 4000):
                 K = nodes(N)
@@ -438,12 +454,16 @@ def lines():
             found = np.array(got[1:])
             if r in (1.3, 3.0, 4.0, 4.68):
                 sample[r] = got[0][-1]  # the largest rate, from up to 1000 powers
-        here = [(float(three), max(abs(three - two), 5e-7)) for two, three in zip(*found)]
+        here = []
+        for two, three in zip(*found):
+            if all(abs(three - v) > 1e-6 for v, _ in here):
+                here.append((float(three), max(abs(three - two), 5e-7)))
         if MUT != "scan":
             here.append((r - 1, 0.0))
             K = nodes(2000)
-            y = np.array([r - 1 or 1e-12])
-            at_line.append(abs(limit(misses(b, r, y, K), K, y)[0]))
+            y = np.array([r - 1 or 1e-12, r - 0.63])  # against the miss nearby: rounding grows with r like the miss itself
+            m = np.abs(limit(misses(b, r, y, K), K, y))
+            at_line.append(m[0] / m[1])
         here.sort()
         for rate, e in here:
             out.append((f"{r:.2f}", f"{rate:.6f}", f"{e:.0e}"))
@@ -466,7 +486,7 @@ def lines():
     if not verdict(not unpaired, "positive rates and complex pairs make up the number of CSS solutions below, at every drift rate" +
                    (f"; not at {len(unpaired)}: {unpaired[:8]}" if unpaired else "")):
         bad.append("count")
-    if MUT != "scan" and not verdict(max(at_line) < 1e-8, f"the miss at the exact rate r - 1 is zero, to {max(at_line):.1e}"):
+    if MUT != "scan" and not verdict(max(at_line) < 1e-5, f"the miss at the exact rate r - 1 is at most {max(at_line):.1e} of the miss 0.37 above it"):
         bad.append("line")
     K = nodes(1000)
     gap = []
