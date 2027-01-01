@@ -143,13 +143,48 @@ The formal series r = Σ r_k(t) δ^k, φ = Σ φ_k δ^k, c = Σ c_k δ^k of E1 t
   e^(2c₀)/8 for the pair, j = 0 to 3.
 
 It leaves φ₀(t), c₀(t) free, and gives φ₁ = c₁ = r₂ = c₃ = r₄ = 0 (parity), φ₂ = (c₀′φ₀′/3 + φ₀″/6), c₂ = c₀″/2 +
-φ₀′²/3, r₃ = (3c₀′² + 3c₀″ + φ₀′²) e^(c₀)/18, with no residual of E1 to E5. The pivots follow that pattern in j, so they
-do not vanish at any order and the parity holds to all orders (the pattern is read off four stages; its proof is the
-leading-coefficient computation of E1 and the 2 × 2 system, not written, and the program checks through δ³). The series
-converges, because the fields are analytic in δ near 0, so the parity r(u, v) = −r(v, u), φ(u, v) = φ(v, u), c(u, v) =
-c(v, u) holds for the functions. Smooth even functions of δ are smooth functions of δ² (Whitney), so φ, c are smooth
-functions of the spacetime near the center, and r = δ·(smooth of δ²). Elementary flatness is N = 1 at the center (M =
-O(s³)).
+φ₀′²/3, r₃ = (3c₀′² + 3c₀″ + φ₀′²) e^(c₀)/18, with no residual of E1 to E5.
+
+**The stages at every order** (`exrig_pivots.py`, `exrig_e5.py`). In (t, δ), ∂_u = (∂_t − ∂_δ)/2 and ∂_v = (∂_t + ∂_δ)/2, so
+φ_uv = (φ_tt − φ_δδ)/4 and r_uφ_v + r_vφ_u = (r_tφ_t − r_δφ_δ)/2. Put r = Σ_(k≥1) r_k δ^k with r₁ = e^(c₀) (from E2 at
+order 0), φ = Σ φ_k δ^k, c = Σ c_k δ^k, the r_k, φ_k, c_k functions of t. At stage j ≥ 0:
+
+1. E1 at δ^j. The unknown φ_(j+1) enters through −r φ_δδ/4 and −r_δφ_δ/2 only, each with r = r₁δ + … and r_δ = r₁ + …, so
+   its coefficient is −r₁ j(j+1)/4 − r₁(j+1)/2 = −(j+1)(j+2) e^(c₀)/4, never zero, and φ_(j+1) is not differentiated in t
+   (φ_tt and φ_t come with r_k δ^k, k ≥ 1, so they see φ_m with m ≤ j−1). The rest has φ_m, m ≤ j, and r_k, k ≤ j+1
+   (from r_δφ_δ with φ₁), and no c.
+2. E2 = r r_uv + r_u r_v + e^(2c)/4 at δ^(j+1), and E3 = r_vv − 2c_v r_v + rφ_v² at δ^j. The unknowns c_(j+1) and r_(j+2)
+   enter linearly with the matrix
+
+   ```math
+   \begin{pmatrix} e^{2c_0}/2 & -e^{c_0}(j+2)(j+3)/4 \\ -e^{c_0}(j+1)/2 & (j+1)(j+2)/4 \end{pmatrix}
+   ```
+
+   (rows E2, E3; columns c_(j+1), r_(j+2)): c_(j+1) through e^(2c)/4 and through −c_δ r_δ/2, r_(j+2) through −(r r_δδ + r_δ²)/4
+   (−(j+1)(j+2)/4 − (j+2)/2 times e^(c₀)) and through r_δδ/4. The determinant is −(j+1)(j+2)² e^(2c₀)/8 ≠ 0. The rest has
+   φ_m, m ≤ j, c_m, m ≤ j and r_k, k ≤ j+1, and neither new unknown is differentiated in t (r_tt and c_t come with a
+   factor δ^k, k ≥ 1 of the other factor).
+3. So stage j gives φ_(j+1), c_(j+1), r_(j+2) from the lower stages by algebra, with φ₀, c₀ free: the formal series
+   exists and is unique given (φ₀, c₀). `exrig_pivots.py` checks items 1 and 2 with generic functions r_k, φ_k, c_k for j ≤ J:
+   the coefficient, the 2 × 2 matrix and its determinant, the absence of every later unknown and of derivatives of the
+   new ones. The all-j statement is the order count above: each entry is a fixed polynomial in j, from ∂_δ^m δ^k.
+4. E5 and E4 are consequences. The identity (r E3)_u + 2 r_v E5 = 0 modulo E1 and E2 (A of `exrig_e5.py`, symbolic in the jets)
+   gives E5 from E1 to E3 wherever r_v ≠ 0 (r_v = e^(c₀)/2 at δ = 0). By (rK)_v = 0 of 3.3 (B1), rK is a function of u
+   alone; at δ = 0 it is 0 (r = 0 there and K is a series), so rK = 0 and E4 holds.
+5. Parity. The swap (r, φ, c)(u, v) → (−r, φ, c)(v, u) maps E1 to −E1, E2 to E2, E3 to −E4, E4 to −E3 and E5 to −E5 as
+   expressions (B1 to B5 of `exrig_e5.py`), so the swapped series solves the same system with the same r₁ = e^(c₀) and
+   the same φ₀, c₀ (it sends δ to −δ and r to −r, so r₁δ is unchanged). By the uniqueness of item 3 it is the series:
+   r is odd in δ, φ and c are even, at every order.
+
+**Status of the all-orders statement.** *Proved* (the order count, and the identities A and B of `exrig_e5.py`, *checked
+symbolically*); the table of the generic coefficients is *checked symbolically* for j ≤ 6. Runs: `exrig_pivots.py --J 2`,
+`--J 3`, `--J 4` and `--J 6` exit 0 (times in 12.1); mutations e1, e2, e3 exit 1; `exrig_e5.py` exit 0, its mutations
+e3, e5, swap exit 1.
+
+The series converges, because the fields are analytic in δ near 0, so the parity r(u, v) = −r(v, u), φ(u, v) = φ(v, u),
+c(u, v) = c(v, u) holds for the functions. Smooth even functions of δ are smooth functions of δ² (Whitney), so φ, c are
+smooth functions of the spacetime near the center, and r = δ·(smooth of δ²). Elementary flatness is N = 1 at the center
+(M = O(s³)).
 
 ### 3.5 Proof, part 5: the cone and the DSS
 
@@ -442,15 +477,67 @@ parts (A to E, docstring):
 - The profiles are multiplied by (1 + infl) with infl = 10⁻⁶: this absorbs the rounding of the profile inputs (statement
   2 of the note holds for coefficient functions up to 10⁻⁶ above those of x̄).
 
-**Open gap, plainly.** `Shells.bound` of `cone_defect.py`, which gives the profile bounds on the sets ξE, is float64,
-not interval arithmetic: it sums Chebyshev series in double at 1200 angles per shell with γ = 4(N + K + 8) 2⁻⁵³, takes
-the hull of cosh(e·n) with (1 + 10⁻¹²) and uses ρ as a Lipschitz margin, with sl = 1 + 10⁻⁹. This is not proved here;
-the margin 10⁻⁹ against the estimated error is about four orders over γ = 4(N + K + 8) 2⁻⁵³ = 2×10⁻¹³ at N + K = 450;
-the same `Tr` method could prove it. It was not done. So: `cone_tail.py` from the profiles is *certified up to the
-unproved float64 margin of `Shells.bound`*.
+**`Shells.bound` of `cone_defect.py`: a proved margin** (`exrig_shells.py`). The profile bounds on the sets ξE are computed
+in float64 by three lines (u = 2⁻⁵³, N the Chebyshev degree, K the degree in the part variable):
+`C = float(mid)`, `c = tensordot(C, u**arange)`, `V = hypot(c @ re.T, c @ im.T)`, and `err = (g · sumA + R) @ ab.T` with
+g = 4(N + K + 8) 2⁻⁵³, sumA the sum of |C|, R the sum of the ball radii and `sl` = 1 + 10⁻⁹. Let m_kn be the exact midpoints
+of the stored balls and p the part midpoint u₀. The exact value is f(u₀, s) = Σ_kn m_kn u₀^k T_n(t) (ball part aside),
+t = (s − s_c)/h on the boundary of ξE.
+
+*Statement.* At each angle point t_b, part i, function and shell, |V − |Σ m_kn u₀^k T_n(t_b)|| ≤ g/2 · Σ |m_kn| u₀^k |T_n(t_b)|,
+where V is the float value before the slack. With `sl`, the radii R (which are upper bounds of the ball radii, so
+they cover the difference of the ball midpoints and m_kn, in exact arithmetic) and the Lipschitz terms, `bound` is then at
+least the exact supremum of |f| over the part and the shell.
+
+*Proof.* Every quantity is a finite sum of nonnegative terms or the modulus of a complex number, and the errors add in
+the standard way (Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., sections 3.1 and 3.5, 4.2, and the
+hypot bound).
+
+1. Converting the 200-bit midpoint to float64 gives C_kn = m_kn(1 + ε), |ε| ≤ u.
+2. The powers u₀^k of `u ** arange` (u₀ = (i + 1/2)/parts, a float): `numpy` calls the C library's `pow`, which is within
+   1 ulp in glibc, so at most 2u relative error is allowed for every k ≤ K (u₀ itself is computed once, error u).
+3. The table T_n(t_b) stored as `re`, `im` carry at most 2u |T_n| absolute, measured 1.0×10⁻¹⁶ (check 2 below), the
+   recurrence of `Shells.__init__` being stable for |t| on the ellipse is not proved: the table is compared with
+   cos(n arccos t) in balls (check 2), not bounded by a theorem.
+4. The dot product over k (length K + 1) and then over n (length N + 1): by the standard bound |fl(Σ x_i y_i) −
+   Σ x_i y_i| ≤ γ_(n) Σ |x_i y_i|, γ_n = nu/(1 − nu). Composed, |c@re − Σ m u^k Re T_n| ≤ (γ_(N+K+2) + 3u + 2u)(1 + …)
+   Σ |m| u₀^k |Re T_n|, and the same for im.
+5. hypot(a, b) is within 1 ulp of the exact Euclidean norm (so ≤ u relative) and its input errors combine as √2 times the
+   larger: total ≤ (√2 γ_(N+K+6) + 3u)(1 + 3u) Σ |m| u₀^k |T_n| ≤ 2(N + K + 8) u Σ |m| u₀^k |T_n|, which is g/2.
+   (γ_(N+K+6) at N + K = 450 is below 5×10⁻¹⁴; the product 2(N+K+8)u is 1.0×10⁻¹³, g/2 is 1.2×10⁻¹³; the inequality
+   √2 γ + 3u ≤ 2(N+K+8)u holds because √2 γ_n ≤ 1.5 n u for n·u ≤ 10⁻¹³.)
+6. `g * sumA` in `err` is evaluated with `sumA` raised by `sl` = 1 + 10⁻⁹, and the nonnegative sums behind it (`A.sum`,
+   `@ ab.T`) carry a relative error of at most γ_(N+1) ≤ 5×10⁻¹⁴ < 10⁻⁹, so the float `err` is at least g times the exact
+   Σ |m| u₀^k ab_n, with ab_n the table's upper bound of |T_n| at the angle (it is at least |T_n| up to the table error of
+   item 3, which `sl` covers). That is twice the error of item 5.
+7. The radii R and r are used as upper bounds (`cd.up`), raised by `sl` the same way; the Lipschitz terms come from a
+   proof that was not changed: the hull ρ of |T_n| over a cell of the angle grid and the derivative bound D of the
+   Chebyshev series, each raised by `sl`.
+
+So the float64 value plus `err` at the angle points is at least the exact modulus there, and the margin is a factor 2 on the
+float error alone (g is twice the bound of item 5), with a further 10⁻⁹ relative from `sl`.
+
+*What is checked.* `exrig_shells.py` replicates the three float lines (`replica`), and on planted Enc with 100-bit midpoints
+and radii (kinds `decay` and `cancel`, the latter the Chebyshev series of a polynomial with real roots, so that the sum
+cancels by 10³ or more):
+
+| check | what | result |
+|---|---|---|
+| 1 | `replica` equals `Shells.bound` bit for bit | true |
+| 2 | stored T_n(t_b) against cos(n arccos t_b) in balls, relative, at N = 40 and N = 460 | 1.00×10⁻¹⁶ and 8.28×10⁻¹⁷, allowed 2.2×10⁻¹⁶ |
+| 3 | the float value against the exact modulus at every angle, part, function and shell, in units of g Σ \|m\| u₀^k \|T_n\| | largest ratio 1.622×10⁻², must be below 1/2 |
+| 4 | `bound` against the exact modulus at 1200 random boundary points | 0 of 4800 above the bound |
+
+Mutations (each exit 1): `f32` (float32 arrays: check 3), `nog` (g = 0: check 3), `nolip` (no Lipschitz term and 6 angles:
+check 4). Plain run exit 0, 4 s; `--bign 460` exit 0.
+
+**Status.** *Proved* (a Higham-type margin, by hand) for the three float lines of `Shells.bound`; the constants are
+*numerical evidence* to the extent that the powers' 2 u and the table's 2 u are read from library guarantees and tests, not proved;
+the claim is not a rewrite in ball arithmetic. What stays *not proved*: the library `power` and the recurrence table are
+tested (check 2, largest error 5 times below 2u), not bounded by a theorem.
 
 **Status.** Margin *proved* for B̄ and the scalars, *proved* by hand for `edge`, *certified* (ball arithmetic) for
-`schedule`; **not proved** for `Shells.bound`.
+`schedule`; a margin argument, *proved* given the library guarantees stated, for `Shells.bound` (above).
 
 ## 10. What the gaps come to
 
