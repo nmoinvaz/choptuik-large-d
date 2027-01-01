@@ -18,6 +18,7 @@ exp(i k (t + ln(1 - x)/mu)) and exp(i k (t - ln(1 + x)/mu)) keep their size; on 
     complex_dimension.py walk IN OUT KIND P1 P2 .. [--Nt=] from a state file through the points P (complex) in D (KIND D) or in the period (KIND T)
     complex_dimension.py join IN OUT                       from a state near a joining point: the zero of dD/dT, D*, T* and the second derivative
     complex_dimension.py state OUT [--Nt=48]               the state file of solution 2 at D 4 from complex_dimension_start.csv
+    complex_dimension.py kind [--mutate=swap]              a square root: near the joining point D is a polynomial in T; swap: T as a polynomial in D, which fails
     complex_dimension.py table NAME=LOG+LOG.. ..           the walks' printed points to complex_dimension_walks.csv
     complex_dimension.py points NAME=LOG ..                the joining points that `join` printed to complex_dimension_points.csv
     complex_dimension.py plot [--check]                    complex_dimension.svg from the tables; --check: the stored file is what the tables give
@@ -708,6 +709,26 @@ def points(items):
 REAL = ((1, 3.4454524022), (2, 7.6963085225), (3, 11.3249723454), (4, 15.0115195261))      # the stored periods at D 4, hp/data/solutions_all_D.csv
 
 
+def kind(mut=None):
+    """the solved points within 0.35 of T*: D as a polynomial of degree 7 in T, its held-back quarter, and its zero of dD/dT; swap: T as a polynomial in D"""
+    with open(POINTS) as f:
+        star = next(csv.DictReader(f))
+    T0, D0 = (complex(float(star[k + "_re"]), float(star[k + "_im"])) for k in "TD")
+    with open(WALKS) as f:
+        P = [(complex(float(r["D_re"]), float(r["D_im"])), complex(float(r["T_re"]), float(r["T_im"]))) for r in csv.DictReader(f) if r["walk"][:2] == "2 "]
+    Q = np.array([q for q in P if abs(q[1] - T0) < .35])
+    x, y = ((Q[:, 1] - T0)/.35, Q[:, 0]) if mut != "swap" else ((Q[:, 0] - D0)/abs(Q[:, 0] - D0).max(), Q[:, 1])
+    held = np.arange(len(Q)) % 4 == 2
+    V = np.vander(x, 8)
+    a = np.linalg.lstsq(V[~held], y[~held], rcond=1e-12)[0]
+    z = min(np.polyder(np.poly1d(a)).roots, key=abs)
+    print(f"{len(Q)} points, {held.sum()} held back; |D - D*| up to {abs(Q[:, 0] - D0).max():.3f}")
+    rows = [("the held-back points against the polynomial", abs(V[held]@a - y[held]).max(), 2e-4)]
+    if mut != "swap":
+        rows.append(("the polynomial's zero of dD/dT: D there less D*", abs(np.poly1d(a)(z) - D0), 1e-4))
+    return verdict(rows)
+
+
 def draw():
     """the picture: the walk in the plane of complex D, and the period along it"""
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
@@ -783,7 +804,7 @@ def plot(compare):
 def main():
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
     arg = [v for v in sys.argv[1:] if not v.startswith("--")]
-    if not arg or arg[0] not in ("check", "plant", "walk", "join", "state", "table", "points", "plot"):
+    if not arg or arg[0] not in ("check", "plant", "walk", "join", "state", "kind", "table", "points", "plot"):
         sys.exit(__doc__)
     what, mut, t0 = arg[0], kw.get("mutate"), time.time()
     if what == "check":
@@ -797,6 +818,9 @@ def main():
         w.begin('D')
         w.save(arg[1])
         print(f"D {w.value('D'):.8f} T {w.value('T'):.10f}")
+    if what == "kind":
+        assert mut in (None, "swap"), mut
+        sys.exit(kind(mut))
     if what == "table":
         table(arg[1:])
     if what == "points":
