@@ -781,8 +781,9 @@ def newton_run(P, u, h, rec, tau, save):
             new = abs(Et).max()
             # the natural test: the next whole step with the same matrix has to be shorter
             ratio_ = np.linalg.norm(F.newton(Et, mu=0.0)[0]) / size if np.isfinite(new) else np.inf
-            # far from the root, what is left of the strong part can swamp the natural test: a residual cut a hundredfold is taken too
-            good = ratio_ < 1 or new < 1e-19 or new < 1e-2 * norm
+            # on a kept matrix the next step has to halve. On a fresh one it has to shrink; far from the root, what is left of the strong part can swamp that
+            # test, and a residual cut a hundredfold is taken too
+            good = ratio_ < 1 or new < 1e-19 or new < 1e-2 * norm if fresh else ratio_ < 0.5
             if good or not fresh or cap < 1e-7:
                 break
             cap = min(cap, abs(step).max()) / 4
