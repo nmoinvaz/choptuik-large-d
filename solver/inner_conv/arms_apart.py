@@ -14,7 +14,13 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
     arms_apart.py N STATE [--exe=FILE] [--log=FILE] [--threads=1] [--write] [--slope=1.54] [--slope_tau=0]
         one solution N from its state file: runs the tangent (or reads --log) and prints and, with --write, updates its
         row in data/ladder_arms_apart.csv
-    arms_apart.py N STATE --digits=1e-20 [--exe=FILE]
+    arms_apart.py zero [--slope=0.911]
+        ln|tau| of the apart columns and of the tangent readings taken to S/S0 = 0, and the single tail solves corrected
+    arms_apart.py reach STATE --Js=90,120,...
+        S/S0 at each top power J for the state's shape
+    arms_apart.py law N
+        the readings of one solution at several J against powers of S/S0, and S/S0 against J
+arms_apart.py N STATE --digits=1e-20 [--exe=FILE]
         the same tangent at a state with every number moved by up to that much: the digits the tangent loses
     arms_apart.py N STATE --mutate=backward|power|swing ...
         each must end differently: the backward part for the source, a wrong power in the tail's growth, the swing left in
@@ -120,6 +126,22 @@ def jacobian(k, w, L, dL):
     return J
 
 
+def split(k, w, a, js, Yl, Yn, dell, slope=1.54, slope_tau=0.0, angle=0.0):
+    """the forward and the backward part of the first harmonics Yl, Yn (rows at the powers js, derivatives in l and in n
+    of the misfit): each after the swing is taken out, divided by e^(2 pi i) for n and by the slow terms, as the source
+    -tau; with the tail's own growth lt and the S of each power"""
+    S0 = tail.action(k)[1]
+    lt, S = tail.late(k, w, a, js, at=True, top=3 * S0)
+    ul = np.array([tail.unmixed(y, k, w, x) for y, x in zip(Yl, S)])
+    un = np.array([tail.unmixed(y, k, w, x) for y, x in zip(Yn, S)])
+    dK = (slope - slope_tau) * dell + 2j * np.pi * angle * dell
+    Sl, Sn = ul / (1 + dK[0]), un / (2j * np.pi + dK[1])
+    fw, bw = (Sl + Sn) / 2, (Sl - Sn) / 2
+    if mutate == "backward":
+        fw, bw = bw, fw
+    return fw, bw, lt, S
+
+
 def reading(n, state, log=None, threads=1, slope=1.54, slope_tau=0.0, angle=0.0, floor=5.0, powers=1):
     """the row of ladder_arms_apart.csv for one solution: the tangent's rows Y_(j+1) at the powers j = J, J - 5, ... that
     are above e^20, each read at its own S and averaged as ladder_law_tail.parts does"""
@@ -138,21 +160,14 @@ def reading(n, state, log=None, threads=1, slope=1.54, slope_tau=0.0, angle=0.0,
     Y = [np.array([Y[c][j + 1] for j in js]) for c in (0, 1)]
     big = np.log(np.abs(Y[0][:, 0])) + lnS > floor
     js, Y = js[big][:powers], [y[big][:powers] for y in Y]
-    lt, S = tail.late(k, w, a, js, at=True, top=3 * S0)
     Yl, Yn = (Y[0] * inv[0, c] + Y[1] * inv[1, c] for c in (0, 1))
-    ul = np.array([tail.unmixed(y, k, w, s) for y, s in zip(Yl, S)])
-    un = np.array([tail.unmixed(y, k, w, s) for y, s in zip(Yn, S)])
-    dK = (slope - slope_tau) * dell + 2j * np.pi * angle * dell
-    Sl, Sn = ul / (1 + dK[0]), un / (2j * np.pi + dK[1])
-    fw, bw = (Sl + Sn) / 2, (Sl - Sn) / 2
-    if mutate == "backward":
-        fw, bw = bw, fw
-
+    fw, bw, lt, S = split(k, w, a, js, Yl, Yn, dell, slope, slope_tau, angle)
     def mean(x):
         z = np.log(-x * np.exp(lnS)) - lt
         t = np.unwrap(z.imag) / 2 / np.pi
         return z.real.mean(), turn(t.mean()), z.real.std(), t.std()
 
+    Sl, Sn = fw + bw, fw - bw
     (lnf, tf, sd, st), (lnl, tl, _, _), (lnn, tn, _, _) = mean(fw), mean(Sl), mean(Sn)
     if "verbose" in OPT:
         for j, s_, x, y in zip(js, S, -fw * np.exp(lnS) / np.exp(lt), -bw * np.exp(lnS) / np.exp(lt)):
@@ -201,8 +216,143 @@ def write(r):
         o.writerows(rows)
 
 
+def planted():
+    """the reduction from the tangent's rows to tau on a planted source and tail: rows made from a known tau by the inverse
+    of `unmixed` under the unmutated equations, then read as asked by --mutate; returns the error in ln|tau| and in turns"""
+    M, J, a, w, Y0 = read_state(os.path.join(HERE, "data", "ladder_arms_planted_state.txt"))
+    k, _ = shape(Y0, w)
+    held = tail.OPT.pop("mutate", None)
+    js = np.array([J])
+    lt, S = tail.late(k, w, a, js, at=True, top=3 * tail.action(k)[1])
+    dell = np.array([0.037, 0.108])
+    slope = 1.54
+    dK = slope * dell
+    tau = np.exp(-3.5 + 2j * np.pi * 0.13)
+    fw = -tau * np.exp(lt)
+    bw = 0.3 * np.exp(0.4j) * fw
+    target = [(fw + bw) * (1 + dK[0]), (fw - bw) * (2j * np.pi + dK[1])]
+    size = 3 * np.arange(1)
+    unit = np.array([[tail.unmixed(np.array([v]), k, w, S[0]) for v in (1, 1j)]])[0]
+    A = np.array([[unit[0].real, unit[1].real], [unit[0].imag, unit[1].imag]])
+    rows = []
+    for t in target:
+        x = np.linalg.solve(A, [t[0].real, t[0].imag])
+        rows.append(np.array([[x[0] + 1j * x[1]]]))
+    if held:
+        tail.OPT["mutate"] = held
+    fw2, _, lt2, _ = split(k, w, a, js, rows[0], rows[1], dell, slope)
+    back = np.log(-fw2) - lt2
+    return abs(back.real[0] - np.log(abs(tau))), abs(turn(back.imag[0] / 2 / np.pi - 0.13))
+
+
+def digits(n, state, eps, threads=1):
+    """the same reading at a state with every number moved by up to eps (relative): what the tangent does to the digits"""
+    rng = np.random.default_rng(1)
+    mp.dps = 90
+    lines = open(state).read().split("\n")
+    out = lines[:2] + [mp.nstr(mp.mpf(v) * (1 + mp.mpf(eps) * float(rng.uniform(-1, 1))), 85, min_fixed=1, max_fixed=0) for v in lines[2:] if v]
+    path = tempfile.mktemp(suffix=".txt", dir=OPT.get("tmp", tempfile.gettempdir()))
+    open(path, "w").write("\n".join(out) + "\n")
+    r0 = reading(n, state, None, threads)
+    r1 = reading(n, path, None, threads)
+    os.replace(path, path + ".done")
+    d = abs(r1["ln_factor"] - r0["ln_factor"])
+    t = abs(turn(r1["turns_of_factor"] - r0["turns_of_factor"]))
+    return r0, r1, d, t
+
+
+def line(x, y):
+    """slope, intercept and rms of the least-squares line y = c + s x, from centered sums"""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    xm, ym = x.mean(), y.mean()
+    s = ((x - xm) * (y - ym)).sum() / ((x - xm) ** 2).sum()
+    return s, ym - s * xm, float(np.sqrt(((y - ym - s * (x - xm)) ** 2).mean()))
+
+
+def rows_of(path):
+    return list(csv.DictReader(open(f"{HERE}/data/{path}")))
+
+
+def zero(slope):
+    """ln|tau| taken to S/S0 = 0 with ln|tau| = c + slope sqrt(S/S0): the apart columns of ladder_law_parts_at_solutions.csv
+    at the middle of their S/S0 range, and the tangent's readings of ladder_arms_apart.csv at the smallest J of each solution"""
+    parts = rows_of("ladder_law_parts.csv")
+    apart = {int(r["solution"]): r for r in rows_of("ladder_law_parts_at_solutions.csv")}
+    arms = {}
+    for r in rows_of("ladder_arms_apart.csv"):
+        arms.setdefault(int(r["solution"]), []).append(r)
+    mid = lambda n: np.mean([(float(r["S_over_S0_from"]) + float(r["to"])) / 2 for r in parts if int(r["solution"]) == n] or [np.nan])
+    print(f"slope {slope} per sqrt(S/S0); apart = ln_factor_apart, read at the middle of its S/S0 range")
+    print("solution  x_apart  apart  apart_to_0  x_tangent  J   tangent  tangent_to_0  spread_l_n  tangent_to_0 - apart_to_0  turns_apart  turns_tangent  difference")
+    for n in sorted(arms):
+        r = min(arms[n], key=lambda r: int(r["J"]))
+        x, xt = mid(n), float(r["S_over_S0"])
+        ap, ta = (apart.get(n, {}).get(c) for c in ("ln_factor_apart", "turns_of_factor_apart"))
+        a0 = float(ap) - slope * x**0.5 if ap else float("nan")
+        t0 = float(r["ln_factor"]) - slope * xt**0.5
+        print(f"{n:>5} {x:9.3f} {float(ap or 'nan'):8.3f} {a0:9.3f} {xt:9.3f} {r['J']:>5} {float(r['ln_factor']):8.3f} {t0:9.3f} "
+              f"{float(r['spread_ln']):9.3f} {t0 - a0:9.3f}  "
+              + (f"{float(ta):9.4f} {float(r['turns_of_factor']):9.4f} {float(r['turns_of_factor']) - float(ta):9.4f}" if ta else ""))
+    print("\nsingle tail solves of ladder_law_parts.csv, each taken to zero at the middle of its own S/S0 range;"
+          " the line in alpha^2 is taken to the solution's alpha^2")
+    print("solution rows  at_solution_raw  at_solution_zero  slope_raw  slope_zero  (per unit alpha^2)")
+    for n in sorted({int(r["solution"]) for r in parts}):
+        t = [r for r in parts if int(r["solution"]) == n and r["part"] == "tail"]
+        if len(t) < 2 or n not in apart:
+            continue
+        a2 = np.array([float(r["alpha2"]) for r in t])
+        raw = np.array([float(r["ln_size"]) for r in t])
+        z = raw - slope * np.sqrt([(float(r["S_over_S0_from"]) + float(r["to"])) / 2 for r in t])
+        (sr, cr, _), (sz, cz, _) = line(a2, raw), line(a2, z)
+        a = float(apart[n]["alpha2"])
+        print(f"{n:>5} {len(t):4d} {cr + sr * a:14.3f} {cz + sz * a:16.3f} {sr:10.2f} {sz:10.2f}")
+
+
+def lawfit(n):
+    """the rows of one solution at several J: ln|tau| against sqrt(S/S0) and five other powers, 1/J, each as a line, for the
+    mean of the two readings and for l and n alone; and S/S0 against J"""
+    r = sorted((r for r in rows_of("ladder_arms_apart.csv") if int(r["solution"]) == n), key=lambda r: int(r["J"]))
+    J = np.array([float(x["J"]) for x in r])
+    x = np.array([float(x["S_over_S0"]) for x in r])
+    print(f"solution {n}: J {list(J.astype(int))}, S/S0 {np.round(x, 4).tolist()}")
+    for name, col in (("mean", "ln_factor"), ("l", "ln_factor_l"), ("n", "ln_factor_n")):
+        y = np.array([float(q[col]) for q in r])
+        print(f"{name}: ln|tau| = {', '.join(f'{c:.3f}' for c in y)}")
+        for lab, f in (("x^0.25", x**0.25), ("x^0.5", x**0.5), ("x^0.75", x**0.75), ("x", x), ("1/J", 1 / J)):
+            s, c, e = line(f, y)
+            print(f"   against {lab:7s}: limit {c:8.4f} slope {s:7.4f} rms {e:.4f}")
+    s, c, e = line(J[J >= 120], 1 / x[J >= 120])
+    print(f"1/(S/S0) against J (J >= 120): slope {s:.5f} per power, zero at J = {-c / s:.1f}, rms {e:.4f}")
+    print("local exponent of S/S0 in J:", np.round(-np.diff(np.log(x)) / np.diff(np.log(J)), 3).tolist())
+
+
+def reach(state, Js):
+    """S/S0 of the top power j = J of the tail's growth at this state's shape, for each J of Js"""
+    M, J0, a, w, Y0 = read_state(state)
+    k = shape(Y0, w)[0]
+    S0 = tail.action(k)[1]
+    for J in Js:
+        lt, S = tail.late(k, w, a, np.array([J]), at=True, top=3 * S0)
+        print(f"J {J:5d} S/S0 {float(S[0] / S0):.4f}")
+
+
 def main():
     a = [x for x in ARGS if not x.startswith("--")]
+    if a[:1] == ["reach"]:
+        return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
+    if a[:1] == ["zero"]:
+        return zero(float(OPT.get("slope", 0.911)))
+    if a[:1] == ["law"]:
+        return lawfit(int(a[1]))
+    if a == ["check"]:
+        e = planted()
+        print(f"planted tau: error in ln|tau| {e[0]:.3e}, in turns {e[1]:.3e}, mutate={mutate or 'none'}")
+        sys.exit(int(max(e) > 1e-9))
+    if "digits" in OPT:
+        r0, r1, d, t = digits(int(a[0]), a[1], float(OPT["digits"]), int(OPT.get("threads", 1)))
+        print(f"eps {OPT['digits']}: ln_factor {r0['ln_factor']:.12f} -> {r1['ln_factor']:.12f}, change {d:.3e}, turns change {t:.3e}, "
+              f"digits lost {np.log10(max(d, 1e-300) / float(OPT['digits'])):.1f}")
+        return
     r = reading(
         int(a[0]),
         a[1],
