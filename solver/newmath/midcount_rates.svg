@@ -1,0 +1,474 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="612" viewBox="0 0 1000 612" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="612" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Growing rates of solutions 2 to 5 against D</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Top: real part of every growing rate. Bottom: imaginary part of a complex pair. Filled: flow states of this task; open: stored rates.</text>
+<text x="149.0" y="72.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="700">solution 2, 3 growing modes</text>
+<line x1="92.3" y1="78.0" x2="92.3" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="92.3" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="139.6" y1="78.0" x2="139.6" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="139.6" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="186.8" y1="78.0" x2="186.8" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="186.8" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="234.0" y1="78.0" x2="234.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="234.0" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="64.0" y1="328.0" x2="234.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="332.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="64.0" y1="265.5" x2="234.0" y2="265.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="269.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="64.0" y1="203.0" x2="234.0" y2="203.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="207.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="64.0" y1="140.5" x2="234.0" y2="140.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="144.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="64.0" y1="78.0" x2="234.0" y2="78.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="82.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="64.0" y1="328.0" x2="234.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<line x1="64.0" y1="78.0" x2="64.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<text x="149.0" y="362.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="39.6" y="203.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 39.6 203.0)">growth rate, real part</text>
+<line x1="92.3" y1="398.0" x2="92.3" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="92.3" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="139.6" y1="398.0" x2="139.6" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="139.6" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="186.8" y1="398.0" x2="186.8" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="186.8" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="234.0" y1="398.0" x2="234.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="234.0" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="64.0" y1="508.0" x2="234.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="512.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="64.0" y1="471.3" x2="234.0" y2="471.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="475.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="64.0" y1="434.7" x2="234.0" y2="434.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="438.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="64.0" y1="398.0" x2="234.0" y2="398.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="58.0" y="402.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="64.0" y1="508.0" x2="234.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<line x1="64.0" y1="398.0" x2="64.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<text x="149.0" y="542.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="26.9" y="453.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 26.9 453.0)">imaginary part</text>
+<path d="M135.9 78.0V328.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M135.9 398.0V508.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="131.9" y="322.0" font-size="10.5" fill="#52514e" text-anchor="end" font-weight="normal">meeting 19.229</text>
+<g><path d="M64.0 143.2L69.0 148.2L64.0 153.2L59.0 148.2Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 4: 2.877418 (growth_flow)</title></g>
+<g><path d="M64.0 212.9L69.0 217.9L64.0 222.9L59.0 217.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 4: 1.761371 (growth_flow)</title></g>
+<g><path d="M64.0 253.4L69.0 258.4L64.0 263.4L59.0 258.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 4: 1.112950 (growth_flow)</title></g>
+<g><path d="M64.6 144.8L69.6 149.8L64.6 154.8L59.6 149.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 4.13125: 2.851238 (rt_modes)</title></g>
+<g><path d="M64.6 213.4L69.6 218.4L64.6 223.4L59.6 218.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 4.13125: 1.753282 (rt_modes)</title></g>
+<g><path d="M64.6 253.7L69.6 258.7L64.6 263.7L59.6 258.7Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 4.13125: 1.109129 (rt_modes)</title></g>
+<g><path d="M68.7 147.0L73.7 152.0L68.7 157.0L63.7 152.0Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 5: 2.815942 (growth_flow)</title></g>
+<g><path d="M68.7 213.0L73.7 218.0L68.7 223.0L63.7 218.0Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 5: 1.759400 (growth_flow)</title></g>
+<g><path d="M68.7 253.7L73.7 258.7L68.7 263.7L63.7 258.7Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 5: 1.109467 (growth_flow)</title></g>
+<g><path d="M73.4 144.8L78.4 149.8L73.4 154.8L68.4 149.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 6: 2.851177 (growth_flow)</title></g>
+<g><path d="M73.4 209.5L78.4 214.5L73.4 219.5L68.4 214.5Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 6: 1.816331 (growth_flow)</title></g>
+<g><path d="M73.4 251.9L78.4 256.9L73.4 261.9L68.4 256.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 6: 1.137386 (growth_flow)</title></g>
+<g><circle cx="82.9" cy="147.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 8: 2.883477 (flow states)</title></g>
+<g><circle cx="82.9" cy="208.0" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 8: 1.919980 (flow states)</title></g>
+<g><circle cx="82.9" cy="252.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 8: 1.213244 (flow states)</title></g>
+<g><path d="M82.9 142.8L87.9 147.8L82.9 152.8L77.9 147.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 8: 2.883477 (rt_modes)</title></g>
+<g><path d="M82.9 203.0L87.9 208.0L82.9 213.0L77.9 208.0Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 8: 1.919980 (rt_modes)</title></g>
+<g><path d="M82.9 247.2L87.9 252.2L82.9 257.2L77.9 252.2Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 8: 1.213244 (rt_modes)</title></g>
+<g><circle cx="87.6" cy="148.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 9: 2.877383 (flow states)</title></g>
+<g><circle cx="87.6" cy="205.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 9: 1.959231 (flow states)</title></g>
+<g><circle cx="87.6" cy="249.7" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 9: 1.252273 (flow states)</title></g>
+<g><circle cx="92.3" cy="149.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 10: 2.861656 (flow states)</title></g>
+<g><circle cx="92.3" cy="203.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 10: 1.992626 (flow states)</title></g>
+<g><circle cx="92.3" cy="247.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 10: 1.290605 (flow states)</title></g>
+<g><circle cx="101.8" cy="152.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 12: 2.810895 (flow states)</title></g>
+<g><circle cx="101.8" cy="199.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 12: 2.048921 (flow states)</title></g>
+<g><circle cx="101.8" cy="242.7" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 12: 1.364321 (flow states)</title></g>
+<g><path d="M101.8 147.3L106.8 152.3L101.8 157.3L96.8 152.3Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 12: 2.810895 (rt_modes)</title></g>
+<g><path d="M101.8 194.9L106.8 199.9L101.8 204.9L96.8 199.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 12: 2.048921 (rt_modes)</title></g>
+<g><path d="M101.8 237.7L106.8 242.7L101.8 247.7L96.8 242.7Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 12: 1.364321 (rt_modes)</title></g>
+<g><path d="M104.8 193.9L109.8 198.9L104.8 203.9L99.8 198.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 12.6413: 2.065430 (rt_modes)</title></g>
+<g><path d="M104.8 236.3L109.8 241.3L104.8 246.3L99.8 241.3Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 12.6413: 1.387071 (rt_modes)</title></g>
+<g><path d="M107.3 149.7L112.3 154.7L107.3 159.7L102.3 154.7Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 13.1786: 2.772276 (rt_modes)</title></g>
+<g><path d="M107.3 193.1L112.3 198.1L107.3 203.1L102.3 198.1Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 13.1786: 2.079080 (rt_modes)</title></g>
+<g><path d="M107.3 235.1L112.3 240.1L107.3 245.1L102.3 240.1Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 13.1786: 1.405799 (rt_modes)</title></g>
+<g><path d="M110.9 151.4L115.9 156.4L110.9 161.4L105.9 156.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 13.9241: 2.745022 (rt_modes)</title></g>
+<g><path d="M110.9 191.9L115.9 196.9L110.9 201.9L105.9 196.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 13.9241: 2.098094 (rt_modes)</title></g>
+<g><path d="M110.9 233.5L115.9 238.5L110.9 243.5L105.9 238.5Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 13.9241: 1.431288 (rt_modes)</title></g>
+<g><circle cx="111.2" cy="156.6" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 14: 2.742125 (flow states)</title></g>
+<g><circle cx="111.2" cy="196.7" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 14: 2.100051 (flow states)</title></g>
+<g><circle cx="111.2" cy="238.4" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 14: 1.433851 (flow states)</title></g>
+<g><path d="M115.6 154.0L120.6 159.0L115.6 164.0L110.6 159.0Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 14.9287: 2.704758 (rt_modes)</title></g>
+<g><path d="M115.6 190.2L120.6 195.2L115.6 200.2L110.6 195.2Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 14.9287: 2.124671 (rt_modes)</title></g>
+<g><circle cx="120.7" cy="162.0" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 16: 2.656613 (flow states)</title></g>
+<g><circle cx="120.7" cy="193.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 16: 2.155826 (flow states)</title></g>
+<g><circle cx="120.7" cy="234.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 16: 1.499255 (flow states)</title></g>
+<g><path d="M121.9 157.8L126.9 162.8L121.9 167.8L116.9 162.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 16.2684: 2.643507 (rt_modes)</title></g>
+<g><path d="M121.9 187.7L126.9 192.7L121.9 197.7L116.9 192.7Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 16.2684: 2.164382 (rt_modes)</title></g>
+<g><path d="M121.9 228.8L126.9 233.8L121.9 238.8L116.9 233.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 16.2684: 1.507721 (rt_modes)</title></g>
+<g><circle cx="130.1" cy="169.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18: 2.542014 (flow states)</title></g>
+<g><circle cx="130.1" cy="188.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18: 2.234620 (flow states)</title></g>
+<g><circle cx="130.1" cy="230.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18: 1.560537 (flow states)</title></g>
+<g><circle cx="130.4" cy="169.4" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.058: 2.537783 (flow states)</title></g>
+<g><circle cx="130.4" cy="188.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.058: 2.237763 (flow states)</title></g>
+<g><circle cx="130.4" cy="230.4" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.058: 1.562252 (flow states)</title></g>
+<g><path d="M130.4 183.1L135.4 188.1L130.4 193.1L125.4 188.1Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 18.058: 2.237763 (rt_modes)</title></g>
+<g><path d="M130.4 225.4L135.4 230.4L130.4 235.4L125.4 230.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 18.058: 1.562252 (rt_modes)</title></g>
+<g><circle cx="134.3" cy="174.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.895: 2.459848 (flow states)</title></g>
+<g><circle cx="134.3" cy="184.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.895: 2.299823 (flow states)</title></g>
+<g><circle cx="134.3" cy="228.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.895: 1.586578 (flow states)</title></g>
+<g><path d="M135.9 174.9L140.9 179.9L135.9 184.9L130.9 179.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.226: 2.369025 (large_d_rates_direct)</title></g>
+<g><path d="M135.9 174.5L140.9 179.5L135.9 184.5L130.9 179.5Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.232: 2.376608 +- 0.007518 i (large_d_rates_direct)</title></g>
+<g><path d="M135.9 502.4L140.9 507.4L135.9 512.4L130.9 507.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.232: 2.376608 +- 0.007518 i (large_d_rates_direct)</title></g>
+<g><path d="M135.9 174.5L140.9 179.5L135.9 184.5L130.9 179.5Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.232: 2.376608 +- 0.007518 i (large_d_rates_direct)</title></g>
+<g><path d="M135.9 502.4L140.9 507.4L135.9 512.4L130.9 507.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.232: 2.376608 +- 0.007518 i (large_d_rates_direct)</title></g>
+<text x="379.0" y="72.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="700">solution 3, 5 growing modes</text>
+<line x1="322.3" y1="78.0" x2="322.3" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="322.3" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="369.6" y1="78.0" x2="369.6" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="369.6" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="416.8" y1="78.0" x2="416.8" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="416.8" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="464.0" y1="78.0" x2="464.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="464.0" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="294.0" y1="328.0" x2="464.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="332.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="294.0" y1="265.5" x2="464.0" y2="265.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="269.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="294.0" y1="203.0" x2="464.0" y2="203.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="207.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="294.0" y1="140.5" x2="464.0" y2="140.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="144.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="294.0" y1="78.0" x2="464.0" y2="78.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="82.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="294.0" y1="328.0" x2="464.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<line x1="294.0" y1="78.0" x2="294.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<text x="379.0" y="362.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="269.6" y="203.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 269.6 203.0)">growth rate, real part</text>
+<line x1="322.3" y1="398.0" x2="322.3" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="322.3" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="369.6" y1="398.0" x2="369.6" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="369.6" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="416.8" y1="398.0" x2="416.8" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="416.8" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="464.0" y1="398.0" x2="464.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="464.0" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="294.0" y1="508.0" x2="464.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="512.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="294.0" y1="471.3" x2="464.0" y2="471.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="475.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="294.0" y1="434.7" x2="464.0" y2="434.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="438.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="294.0" y1="398.0" x2="464.0" y2="398.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="288.0" y="402.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="294.0" y1="508.0" x2="464.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<line x1="294.0" y1="398.0" x2="294.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<text x="379.0" y="542.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="256.9" y="453.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 256.9 453.0)">imaginary part</text>
+<path d="M396.5 78.0V328.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M396.5 398.0V508.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="392.5" y="322.0" font-size="10.5" fill="#52514e" text-anchor="end" font-weight="normal">meeting 25.6973</text>
+<g><path d="M294.0 129.7L299.0 134.7L294.0 139.7L289.0 134.7Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 4: 3.092527 (growth_flow)</title></g>
+<g><path d="M294.0 186.1L299.0 191.1L294.0 196.1L289.0 191.1Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 4: 2.190631 (growth_flow)</title></g>
+<g><path d="M294.0 218.0L299.0 223.0L294.0 228.0L289.0 223.0Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 4: 1.679340 (growth_flow)</title></g>
+<g><path d="M294.0 252.5L299.0 257.5L294.0 262.5L289.0 257.5Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 4: 1.127530 (growth_flow)</title></g>
+<g><path d="M294.0 278.5L299.0 283.5L294.0 288.5L289.0 283.5Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 4: 0.712621 (growth_flow)</title></g>
+<g><path d="M294.0 218.0L299.0 223.0L294.0 228.0L289.0 223.0Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 4: 1.679340 (rt_modes)</title></g>
+<g><path d="M294.0 252.5L299.0 257.5L294.0 262.5L289.0 257.5Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 4: 1.127530 (rt_modes)</title></g>
+<g><path d="M303.4 129.2L308.4 134.2L303.4 139.2L298.4 134.2Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 6: 3.100325 (growth_flow)</title></g>
+<g><path d="M303.4 180.9L308.4 185.9L303.4 190.9L298.4 185.9Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 6: 2.274264 (growth_flow)</title></g>
+<g><path d="M303.4 215.3L308.4 220.3L303.4 225.3L298.4 220.3Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 6: 1.723573 (growth_flow)</title></g>
+<g><path d="M303.4 249.3L308.4 254.3L303.4 259.3L298.4 254.3Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 6: 1.179601 (growth_flow)</title></g>
+<g><path d="M303.4 275.9L308.4 280.9L303.4 285.9L298.4 280.9Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 6: 0.753969 (growth_flow)</title></g>
+<g><circle cx="322.3" cy="127.9" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 10: 3.201308 (flow states)</title></g>
+<g><circle cx="322.3" cy="169.0" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 10: 2.543774 (flow states)</title></g>
+<g><circle cx="322.3" cy="203.5" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 10: 1.991661 (flow states)</title></g>
+<g><circle cx="322.3" cy="237.2" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 10: 1.453517 (flow states)</title></g>
+<g><circle cx="322.3" cy="268.6" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 10: 0.950739 (flow states)</title></g>
+<g><circle cx="331.8" cy="134.2" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 12: 3.100063 (flow states)</title></g>
+<g><circle cx="331.8" cy="163.5" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 12: 2.632261 (flow states)</title></g>
+<g><circle cx="331.8" cy="194.9" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 12: 2.129066 (flow states)</title></g>
+<g><circle cx="331.8" cy="229.8" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 12: 1.571146 (flow states)</title></g>
+<g><circle cx="331.8" cy="263.0" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 12: 1.039448 (flow states)</title></g>
+<g><circle cx="341.2" cy="151.4" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 2.825056 +- 0.139522 i (flow states)</title></g>
+<g><circle cx="341.2" cy="497.8" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 2.825056 +- 0.139522 i (flow states)</title></g>
+<g><circle cx="341.2" cy="186.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 2.270091 (flow states)</title></g>
+<g><circle cx="341.2" cy="223.6" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 1.670820 (flow states)</title></g>
+<g><circle cx="341.2" cy="258.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 1.119025 (flow states)</title></g>
+<g><circle cx="350.7" cy="154.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 2.781954 +- 0.366926 i (flow states)</title></g>
+<g><circle cx="350.7" cy="481.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 2.781954 +- 0.366926 i (flow states)</title></g>
+<g><circle cx="350.7" cy="179.4" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 2.377316 (flow states)</title></g>
+<g><circle cx="350.7" cy="218.3" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 1.754573 (flow states)</title></g>
+<g><circle cx="350.7" cy="253.5" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 1.191410 (flow states)</title></g>
+<g><path d="M390.7 150.7L395.7 155.7L390.7 160.7L385.7 155.7Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 24.4812: 2.757021 +- 0.897255 i (mode_finite_dd)</title></g>
+<g><path d="M390.7 437.2L395.7 442.2L390.7 447.2L385.7 442.2Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 24.4812: 2.757021 +- 0.897255 i (mode_finite_dd)</title></g>
+<g><path d="M390.7 232.7L395.7 237.7L390.7 242.7L385.7 237.7Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 24.4812: 1.445563 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M390.7 503.0L395.7 508.0L390.7 513.0L385.7 508.0Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 24.4812: 1.445563 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M396.5 187.3L401.5 192.3L396.5 197.3L391.5 192.3Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 25.702: 2.171431 +- 0.007401 i (large_d_rates_direct)</title></g>
+<g><path d="M396.5 502.5L401.5 507.5L396.5 512.5L391.5 507.5Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 25.702: 2.171431 +- 0.007401 i (large_d_rates_direct)</title></g>
+<text x="609.0" y="72.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="700">solution 4, 7 growing modes</text>
+<line x1="552.3" y1="78.0" x2="552.3" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="552.3" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="599.6" y1="78.0" x2="599.6" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="599.6" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="646.8" y1="78.0" x2="646.8" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="646.8" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="694.0" y1="78.0" x2="694.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="524.0" y1="328.0" x2="694.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="332.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="524.0" y1="265.5" x2="694.0" y2="265.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="269.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="524.0" y1="203.0" x2="694.0" y2="203.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="207.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="524.0" y1="140.5" x2="694.0" y2="140.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="144.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="524.0" y1="78.0" x2="694.0" y2="78.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="82.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="524.0" y1="328.0" x2="694.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<line x1="524.0" y1="78.0" x2="524.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<text x="609.0" y="362.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="499.6" y="203.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 499.6 203.0)">growth rate, real part</text>
+<line x1="552.3" y1="398.0" x2="552.3" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="552.3" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="599.6" y1="398.0" x2="599.6" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="599.6" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="646.8" y1="398.0" x2="646.8" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="646.8" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="694.0" y1="398.0" x2="694.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="524.0" y1="508.0" x2="694.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="512.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="524.0" y1="471.3" x2="694.0" y2="471.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="475.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="524.0" y1="434.7" x2="694.0" y2="434.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="438.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="524.0" y1="398.0" x2="694.0" y2="398.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="518.0" y="402.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="524.0" y1="508.0" x2="694.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<line x1="524.0" y1="398.0" x2="524.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<text x="609.0" y="542.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="486.9" y="453.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 486.9 453.0)">imaginary part</text>
+<path d="M657.5 78.0V328.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M657.5 398.0V508.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="653.5" y="322.0" font-size="10.5" fill="#52514e" text-anchor="end" font-weight="normal">meeting 32.2622</text>
+<g><path d="M524.0 122.2L529.0 127.2L524.0 132.2L519.0 127.2Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 3.212678 (growth_flow)</title></g>
+<g><path d="M524.0 170.4L529.0 175.4L524.0 180.4L519.0 175.4Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 2.442126 (growth_flow)</title></g>
+<g><path d="M524.0 197.1L529.0 202.1L524.0 207.1L519.0 202.1Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 2.013800 (growth_flow)</title></g>
+<g><path d="M524.0 225.6L529.0 230.6L524.0 235.6L519.0 230.6Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 1.558164 (growth_flow)</title></g>
+<g><path d="M524.0 247.8L529.0 252.8L524.0 257.8L519.0 252.8Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 1.203741 (growth_flow)</title></g>
+<g><path d="M524.0 271.3L529.0 276.3L524.0 281.3L519.0 276.3Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 0.827936 (growth_flow)</title></g>
+<g><path d="M524.0 290.0L529.0 295.0L524.0 300.0L519.0 295.0Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 0.527886 (growth_flow)</title></g>
+<g><path d="M524.0 122.2L529.0 127.2L524.0 132.2L519.0 127.2Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 3.212678 (rt_modes)</title></g>
+<g><path d="M524.0 247.8L529.0 252.8L524.0 257.8L519.0 252.8Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 1.203741 (rt_modes)</title></g>
+<g><path d="M524.0 290.0L529.0 295.0L524.0 300.0L519.0 295.0Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4: 0.527886 (rt_modes)</title></g>
+<g><path d="M526.4 124.4L531.4 129.4L526.4 134.4L521.4 129.4Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4.5: 3.178288 (growth_flow)</title></g>
+<g><path d="M526.4 169.8L531.4 174.8L526.4 179.8L521.4 174.8Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4.5: 2.451986 (growth_flow)</title></g>
+<g><path d="M526.4 196.9L531.4 201.9L526.4 206.9L521.4 201.9Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4.5: 2.018398 (growth_flow)</title></g>
+<g><path d="M526.4 225.3L531.4 230.3L526.4 235.3L521.4 230.3Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4.5: 1.563911 (growth_flow)</title></g>
+<g><path d="M526.4 247.5L531.4 252.5L526.4 257.5L521.4 252.5Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4.5: 1.208198 (growth_flow)</title></g>
+<g><path d="M526.4 271.0L531.4 276.0L526.4 281.0L521.4 276.0Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4.5: 0.832278 (growth_flow)</title></g>
+<g><path d="M526.4 289.6L531.4 294.6L526.4 299.6L521.4 294.6Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 4.5: 0.533948 (growth_flow)</title></g>
+<g><path d="M528.7 124.4L533.7 129.4L528.7 134.4L523.7 129.4Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 3.178291 (growth_flow)</title></g>
+<g><path d="M528.7 168.7L533.7 173.7L528.7 178.7L523.7 173.7Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 2.468503 (growth_flow)</title></g>
+<g><path d="M528.7 196.3L533.7 201.3L528.7 206.3L523.7 201.3Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 2.027286 (growth_flow)</title></g>
+<g><path d="M528.7 224.7L533.7 229.7L528.7 234.7L523.7 229.7Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 1.573044 (growth_flow)</title></g>
+<g><path d="M528.7 247.1L533.7 252.1L528.7 257.1L523.7 252.1Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 1.214318 (growth_flow)</title></g>
+<g><path d="M528.7 270.6L533.7 275.6L528.7 280.6L523.7 275.6Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 0.838622 (growth_flow)</title></g>
+<g><path d="M528.7 289.3L533.7 294.3L528.7 299.3L523.7 294.3Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 0.539899 (growth_flow)</title></g>
+<g><circle cx="542.9" cy="115.4" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 3.400814 (flow states)</title></g>
+<g><circle cx="542.9" cy="156.5" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 2.743420 (flow states)</title></g>
+<g><circle cx="542.9" cy="187.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 2.243233 (flow states)</title></g>
+<g><circle cx="542.9" cy="215.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 1.792853 (flow states)</title></g>
+<g><circle cx="542.9" cy="240.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 1.393216 (flow states)</title></g>
+<g><circle cx="542.9" cy="265.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 1.008068 (flow states)</title></g>
+<g><circle cx="542.9" cy="286.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 0.657486 (flow states)</title></g>
+<g><circle cx="550.0" cy="114.2" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 3.421244 (flow states)</title></g>
+<g><circle cx="550.0" cy="150.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 2.845662 (flow states)</title></g>
+<g><circle cx="550.0" cy="179.7" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 2.373333 (flow states)</title></g>
+<g><circle cx="550.0" cy="207.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 1.935916 (flow states)</title></g>
+<g><circle cx="550.0" cy="232.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 1.523940 (flow states)</title></g>
+<g><circle cx="550.0" cy="258.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 1.118722 (flow states)</title></g>
+<g><circle cx="550.0" cy="282.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 0.733819 (flow states)</title></g>
+<g><circle cx="552.3" cy="115.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 3.407415 (flow states)</title></g>
+<g><circle cx="552.3" cy="148.5" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 2.872147 (flow states)</title></g>
+<g><circle cx="552.3" cy="176.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 2.417415 (flow states)</title></g>
+<g><circle cx="552.3" cy="204.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 1.982991 (flow states)</title></g>
+<g><circle cx="552.3" cy="230.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 1.566563 (flow states)</title></g>
+<g><circle cx="552.3" cy="255.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 1.153536 (flow states)</title></g>
+<g><circle cx="552.3" cy="280.6" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 0.757851 (flow states)</title></g>
+<g><circle cx="557.1" cy="119.2" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 3.341446 (flow states)</title></g>
+<g><circle cx="557.1" cy="145.2" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 2.924978 (flow states)</title></g>
+<g><circle cx="557.1" cy="171.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 2.511404 (flow states)</title></g>
+<g><circle cx="557.1" cy="198.3" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 2.074675 (flow states)</title></g>
+<g><circle cx="557.1" cy="224.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 1.649272 (flow states)</title></g>
+<g><circle cx="557.1" cy="251.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 1.219683 (flow states)</title></g>
+<g><circle cx="557.1" cy="277.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 0.803738 (flow states)</title></g>
+<g><path d="M649.3 123.1L654.3 128.1L649.3 133.1L644.3 128.1Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 3.197705 +- 1.611018 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 160.7L654.3 165.7L649.3 170.7L644.3 165.7Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 2.597247 +- 0.881537 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 438.4L654.3 443.4L649.3 448.4L644.3 443.4Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 2.597247 +- 0.881537 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 186.8L654.3 191.8L649.3 196.8L644.3 191.8Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 2.179985 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 503.0L654.3 508.0L649.3 513.0L644.3 508.0Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 2.179985 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 201.7L654.3 206.7L649.3 211.7L644.3 206.7Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 1.940637 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 503.0L654.3 508.0L649.3 513.0L644.3 508.0Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 1.940637 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 260.5L654.3 265.5L649.3 270.5L644.3 265.5Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 0.999570 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M649.3 503.0L654.3 508.0L649.3 513.0L644.3 508.0Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 0.999570 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M689.0 121.1L694.0 126.1L689.0 131.1L684.0 126.1Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 38.9488: 3.229650 +- 1.884704 i (mode_finite_dd)</title></g>
+<g><path d="M689.0 158.8L694.0 163.8L689.0 168.8L684.0 163.8Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 38.9488: 2.627870 +- 1.098735 i (mode_finite_dd)</title></g>
+<g><path d="M689.0 422.4L694.0 427.4L689.0 432.4L684.0 427.4Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 38.9488: 2.627870 +- 1.098735 i (mode_finite_dd)</title></g>
+<g><path d="M689.0 193.8L694.0 198.8L689.0 203.8L684.0 198.8Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 38.9488: 2.067959 +- 0.240129 i (mode_finite_dd)</title></g>
+<g><path d="M689.0 485.4L694.0 490.4L689.0 495.4L684.0 490.4Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 38.9488: 2.067959 +- 0.240129 i (mode_finite_dd)</title></g>
+<g><path d="M689.0 225.2L694.0 230.2L689.0 235.2L684.0 230.2Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 38.9488: 1.564278 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M689.0 503.0L694.0 508.0L689.0 513.0L684.0 508.0Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 38.9488: 1.564278 +- 0.000000 i (mode_finite_dd)</title></g>
+<text x="839.0" y="72.0" font-size="13" fill="#0b0b0b" text-anchor="middle" font-weight="700">solution 5, 9 growing modes</text>
+<line x1="782.3" y1="78.0" x2="782.3" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="782.3" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="829.6" y1="78.0" x2="829.6" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="829.6" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="876.8" y1="78.0" x2="876.8" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="876.8" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="924.0" y1="78.0" x2="924.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="924.0" y="343.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="754.0" y1="328.0" x2="924.0" y2="328.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="332.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="754.0" y1="265.5" x2="924.0" y2="265.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="269.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="754.0" y1="203.0" x2="924.0" y2="203.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="207.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="754.0" y1="140.5" x2="924.0" y2="140.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="144.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="754.0" y1="78.0" x2="924.0" y2="78.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="82.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="754.0" y1="328.0" x2="924.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<line x1="754.0" y1="78.0" x2="754.0" y2="328.0" stroke="#52514e" stroke-width="1"/>
+<text x="839.0" y="362.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="729.6" y="203.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 729.6 203.0)">growth rate, real part</text>
+<line x1="782.3" y1="398.0" x2="782.3" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="782.3" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="829.6" y1="398.0" x2="829.6" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="829.6" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="876.8" y1="398.0" x2="876.8" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="876.8" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="924.0" y1="398.0" x2="924.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="924.0" y="523.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="754.0" y1="508.0" x2="924.0" y2="508.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="512.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="754.0" y1="471.3" x2="924.0" y2="471.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="475.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="754.0" y1="434.7" x2="924.0" y2="434.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="438.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="754.0" y1="398.0" x2="924.0" y2="398.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="748.0" y="402.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="754.0" y1="508.0" x2="924.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<line x1="754.0" y1="398.0" x2="754.0" y2="508.0" stroke="#52514e" stroke-width="1"/>
+<text x="839.0" y="542.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="716.9" y="453.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 716.9 453.0)">imaginary part</text>
+<path d="M919.2 78.0V328.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M919.2 398.0V508.0" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="915.2" y="322.0" font-size="10.5" fill="#52514e" text-anchor="end" font-weight="normal">meeting 38.9941</text>
+<g><path d="M754.0 117.5L759.0 122.5L754.0 127.5L749.0 122.5Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 3.287906 (growth_flow)</title></g>
+<g><path d="M754.0 160.0L759.0 165.0L754.0 170.0L749.0 165.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 2.608410 (growth_flow)</title></g>
+<g><path d="M754.0 183.3L759.0 188.3L754.0 193.3L749.0 188.3Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 2.235456 (growth_flow)</title></g>
+<g><path d="M754.0 208.0L759.0 213.0L754.0 218.0L749.0 213.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 1.839706 (growth_flow)</title></g>
+<g><path d="M754.0 227.3L759.0 232.3L754.0 237.3L749.0 232.3Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 1.531106 (growth_flow)</title></g>
+<g><path d="M754.0 247.5L759.0 252.5L754.0 257.5L749.0 252.5Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 1.207469 (growth_flow)</title></g>
+<g><path d="M754.0 264.3L759.0 269.3L754.0 274.3L749.0 269.3Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 0.939053 (growth_flow)</title></g>
+<g><path d="M754.0 282.2L759.0 287.2L754.0 292.2L749.0 287.2Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 0.652394 (growth_flow)</title></g>
+<g><path d="M754.0 296.9L759.0 301.9L754.0 306.9L749.0 301.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4: 0.417737 (growth_flow)</title></g>
+<g><path d="M755.4 118.5L760.4 123.5L755.4 128.5L750.4 123.5Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 3.271747 (growth_flow)</title></g>
+<g><path d="M755.4 159.2L760.4 164.2L755.4 169.2L750.4 164.2Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 2.620637 (growth_flow)</title></g>
+<g><path d="M755.4 182.7L760.4 187.7L755.4 192.7L750.4 187.7Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 2.244071 (growth_flow)</title></g>
+<g><path d="M755.4 207.4L760.4 212.4L755.4 217.4L750.4 212.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 1.848814 (growth_flow)</title></g>
+<g><path d="M755.4 226.9L760.4 231.9L755.4 236.9L750.4 231.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 1.537591 (growth_flow)</title></g>
+<g><path d="M755.4 247.2L760.4 252.2L755.4 257.2L750.4 252.2Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 1.213546 (growth_flow)</title></g>
+<g><path d="M755.4 264.0L760.4 269.0L755.4 274.0L750.4 269.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 0.944064 (growth_flow)</title></g>
+<g><path d="M755.4 281.9L760.4 286.9L755.4 291.9L750.4 286.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 0.657022 (growth_flow)</title></g>
+<g><path d="M755.4 296.6L760.4 301.6L755.4 306.6L750.4 301.6Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.3: 0.422308 (growth_flow)</title></g>
+<g><path d="M756.4 118.9L761.4 123.9L756.4 128.9L751.4 123.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 3.265752 (growth_flow)</title></g>
+<g><path d="M756.4 158.8L761.4 163.8L756.4 168.8L751.4 163.8Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 2.626469 (growth_flow)</title></g>
+<g><path d="M756.4 182.5L761.4 187.5L756.4 192.5L751.4 187.5Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 2.247989 (growth_flow)</title></g>
+<g><path d="M756.4 207.2L761.4 212.2L756.4 217.2L751.4 212.2Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 1.853004 (growth_flow)</title></g>
+<g><path d="M756.4 226.7L761.4 231.7L756.4 236.7L751.4 231.7Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 1.540538 (growth_flow)</title></g>
+<g><path d="M756.4 247.0L761.4 252.0L756.4 257.0L751.4 252.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 1.216234 (growth_flow)</title></g>
+<g><path d="M756.4 263.9L761.4 268.9L756.4 273.9L751.4 268.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 0.946358 (growth_flow)</title></g>
+<g><path d="M756.4 281.8L761.4 286.8L756.4 291.8L751.4 286.8Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 0.659224 (growth_flow)</title></g>
+<g><path d="M756.4 296.5L761.4 301.5L756.4 306.5L751.4 301.5Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 4.5: 0.424766 (growth_flow)</title></g>
+<g><path d="M758.7 118.9L763.7 123.9L758.7 128.9L753.7 123.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 3.266302 (growth_flow)</title></g>
+<g><path d="M758.7 157.8L763.7 162.8L758.7 167.8L753.7 162.8Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 2.642586 (growth_flow)</title></g>
+<g><path d="M758.7 181.9L763.7 186.9L758.7 191.9L753.7 186.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 2.257723 (growth_flow)</title></g>
+<g><path d="M758.7 206.6L763.7 211.6L758.7 216.6L753.7 211.6Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 1.862540 (growth_flow)</title></g>
+<g><path d="M758.7 226.4L763.7 231.4L758.7 236.4L753.7 231.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 1.546391 (growth_flow)</title></g>
+<g><path d="M758.7 246.7L763.7 251.7L758.7 256.7L753.7 251.7Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 1.221242 (growth_flow)</title></g>
+<g><path d="M758.7 263.6L763.7 268.6L758.7 273.6L753.7 268.6Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 0.949892 (growth_flow)</title></g>
+<g><path d="M758.7 281.6L763.7 286.6L758.7 291.6L753.7 286.6Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 0.663130 (growth_flow)</title></g>
+<g><path d="M758.7 293.6L763.7 298.6L758.7 303.6L753.7 298.6Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 5: 0.471158 (growth_flow)</title></g>
+<g><path d="M764.6 112.7L769.6 117.7L764.6 122.7L759.6 117.7Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 3.365220 (growth_flow)</title></g>
+<g><path d="M764.6 151.2L769.6 156.2L764.6 161.2L759.6 156.2Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 2.748409 (growth_flow)</title></g>
+<g><path d="M764.6 177.4L769.6 182.4L764.6 187.4L759.6 182.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 2.329009 (growth_flow)</title></g>
+<g><path d="M764.6 202.4L769.6 207.4L764.6 212.4L759.6 207.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 1.929215 (growth_flow)</title></g>
+<g><path d="M764.6 223.4L769.6 228.4L764.6 233.4L759.6 228.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 1.592888 (growth_flow)</title></g>
+<g><path d="M764.6 243.9L769.6 248.9L764.6 253.9L759.6 248.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 1.265490 (growth_flow)</title></g>
+<g><path d="M764.6 261.7L769.6 266.7L764.6 271.7L759.6 266.7Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 0.980923 (growth_flow)</title></g>
+<g><path d="M764.6 267.3L769.6 272.3L764.6 277.3L759.6 272.3Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 0.890470 (growth_flow)</title></g>
+<g><circle cx="772.9" cy="107.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 3.532123 (flow states)</title></g>
+<g><circle cx="772.9" cy="143.6" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 2.951183 (flow states)</title></g>
+<g><circle cx="772.9" cy="171.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 2.506465 (flow states)</title></g>
+<g><circle cx="772.9" cy="196.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 2.110460 (flow states)</title></g>
+<g><circle cx="772.9" cy="218.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 1.757745 (flow states)</title></g>
+<g><circle cx="772.9" cy="238.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 1.426553 (flow states)</title></g>
+<g><circle cx="772.9" cy="258.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 1.118818 (flow states)</title></g>
+<g><circle cx="772.9" cy="276.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 0.817485 (flow states)</title></g>
+<g><circle cx="772.9" cy="294.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 0.536037 (flow states)</title></g>
+<g><circle cx="776.4" cy="105.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 3.562921 (flow states)</title></g>
+<g><circle cx="776.4" cy="139.6" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 3.014962 (flow states)</title></g>
+<g><circle cx="776.4" cy="166.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 2.580538 (flow states)</title></g>
+<g><circle cx="776.4" cy="190.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 2.193807 (flow states)</title></g>
+<g><circle cx="776.4" cy="212.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 1.841000 (flow states)</title></g>
+<g><circle cx="776.4" cy="233.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 1.505781 (flow states)</title></g>
+<g><circle cx="776.4" cy="253.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 1.186893 (flow states)</title></g>
+<g><circle cx="776.4" cy="273.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 0.872392 (flow states)</title></g>
+<g><circle cx="776.4" cy="292.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 0.573149 (flow states)</title></g>
+<g><circle cx="777.6" cy="105.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 3.566699 (flow states)</title></g>
+<g><circle cx="777.6" cy="138.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 3.032830 (flow states)</title></g>
+<g><circle cx="777.6" cy="165.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 2.604804 (flow states)</title></g>
+<g><circle cx="777.6" cy="189.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 2.221992 (flow states)</title></g>
+<g><circle cx="777.6" cy="211.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 1.869295 (flow states)</title></g>
+<g><circle cx="777.6" cy="232.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 1.532247 (flow states)</title></g>
+<g><circle cx="777.6" cy="252.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 1.209429 (flow states)</title></g>
+<g><circle cx="777.6" cy="272.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 0.890286 (flow states)</title></g>
+<g><circle cx="777.6" cy="291.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 0.585224 (flow states)</title></g>
+<g><circle cx="778.2" cy="105.0" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 3.567302 (flow states)</title></g>
+<g><circle cx="778.2" cy="137.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 3.041182 (flow states)</title></g>
+<g><circle cx="778.2" cy="164.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 2.616931 (flow states)</title></g>
+<g><circle cx="778.2" cy="188.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 2.236171 (flow states)</title></g>
+<g><circle cx="778.2" cy="210.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 1.883496 (flow states)</title></g>
+<g><circle cx="778.2" cy="231.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 1.545442 (flow states)</title></g>
+<g><circle cx="778.2" cy="251.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 1.220631 (flow states)</title></g>
+<g><circle cx="778.2" cy="271.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 0.899142 (flow states)</title></g>
+<g><circle cx="778.2" cy="291.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 0.591199 (flow states)</title></g>
+<g><circle cx="779.4" cy="105.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 3.565818 (flow states)</title></g>
+<g><circle cx="779.4" cy="136.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 3.056819 (flow states)</title></g>
+<g><circle cx="779.4" cy="162.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 2.641293 (flow states)</title></g>
+<g><circle cx="779.4" cy="186.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 2.264706 (flow states)</title></g>
+<g><circle cx="779.4" cy="208.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 1.911958 (flow states)</title></g>
+<g><circle cx="779.4" cy="229.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 1.571719 (flow states)</title></g>
+<g><circle cx="779.4" cy="250.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 1.242879 (flow states)</title></g>
+<g><circle cx="779.4" cy="270.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 0.916665 (flow states)</title></g>
+<g><circle cx="779.4" cy="290.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 0.603024 (flow states)</title></g>
+<g><path d="M902.8 95.6L907.8 100.6L902.8 105.6L897.8 100.6Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 3.638979 +- 2.253449 i (mode_finite_dd)</title></g>
+<g><path d="M902.8 132.0L907.8 137.0L902.8 142.0L897.8 137.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 3.055849 +- 1.541892 i (mode_finite_dd)</title></g>
+<g><path d="M902.8 167.2L907.8 172.2L902.8 177.2L897.8 172.2Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 2.492577 +- 0.846129 i (mode_finite_dd)</title></g>
+<g><path d="M902.8 441.0L907.8 446.0L902.8 451.0L897.8 446.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 2.492577 +- 0.846129 i (mode_finite_dd)</title></g>
+<g><path d="M902.8 208.0L907.8 213.0L902.8 218.0L897.8 213.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 1.839348 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M902.8 503.0L907.8 508.0L902.8 513.0L897.8 508.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 1.839348 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M902.8 238.8L907.8 243.8L902.8 248.8L897.8 243.8Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 1.347484 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M902.8 503.0L907.8 508.0L902.8 513.0L897.8 508.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 1.347484 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 94.5L919.6 99.5L914.6 104.5L909.6 99.5Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 3.655773 +- 2.348351 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 94.5L919.6 99.5L914.6 104.5L909.6 99.5Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 3.655773 +- 2.348351 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 131.0L919.6 136.0L914.6 141.0L909.6 136.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 3.071713 +- 1.619371 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 131.0L919.6 136.0L914.6 141.0L909.6 136.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 3.071713 +- 1.619371 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 166.4L919.6 171.4L914.6 176.4L909.6 171.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 2.506342 +- 0.907928 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 436.4L919.6 441.4L914.6 446.4L909.6 441.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 2.506342 +- 0.907928 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 166.4L919.6 171.4L914.6 176.4L909.6 171.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 2.506342 +- 0.907928 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 436.4L919.6 441.4L914.6 446.4L909.6 441.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 2.506342 +- 0.907928 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 235.7L919.6 240.7L914.6 245.7L909.6 240.7Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 1.396392 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 503.0L919.6 508.0L914.6 513.0L909.6 508.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 1.396392 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 260.4L919.6 265.4L914.6 270.4L909.6 265.4Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 1.000937 +- 0.000000 i (mode_finite_dd)</title></g>
+<g><path d="M914.6 503.0L919.6 508.0L914.6 513.0L909.6 508.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 38: 1.000937 +- 0.000000 i (mode_finite_dd)</title></g>
+<text x="16.0" y="600.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">midcount_rates.csv (flow_period rates)  ·  rt_modes.csv, growth_flow.csv, large_d_rates_direct.csv, mode_finite_dd.csv  ·  large_d_rates_meet.csv (dashed)</text>
+<text x="16.0" y="584.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="584.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="600" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
