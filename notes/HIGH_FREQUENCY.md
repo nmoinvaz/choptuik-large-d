@@ -73,7 +73,7 @@ not reached.
 ## 5. Controls (run once; `final_controls.txt` of the raw folder)
 | control | exit |
 |---|---|
-| `gap_count.py selftest` / `--mutate=corners`; `hf_points.py selftest` / `--mutate=predictor` | 0 / 1 |
+| `gap_count.py selftest` / `--mutate=corners`; `hf_points.py selftest --seed=GRID` (GRID: its docstring) / `--mutate=predictor` | 0 / 1 |
 | `gap_count.py cells --dir=D` (areas 7–9) / `--mutate=sheet` | 0 / 1 |
 | `gap_count.py plant --dir=D --gaps=7,8,9` / `--mutate=noplant`; `noise --dir=D` (15 points) / `--mutate=noise` | 0 / 1 |
 | `path_check.py compare`: 14 paths 0; ρ 0.08 at 128 bits 1; `--differ=1e-3` (lower arc) ×2 0; `--mutate=shift` ×2 1 | see left |
