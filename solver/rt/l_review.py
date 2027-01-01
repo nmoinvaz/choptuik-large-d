@@ -31,7 +31,7 @@ profile of the second run times amp, where the chain below is the one of `run`.
 of degree 6) and requires B-bar not below it.
 
 Mutations (each must exit 1): smallell (the ellipse does not grow between the two ends of a step; the sampled inclusion check fires), sign
-(the sign of the g term of the link of dch), sign2 (the sign of the 2 chi dM term of the output for W), prof99 (`sets`: the stored profiles times 0.99), coefscale (`ball`: the coefficient
+(the sign of the g term of the link of dch), sign2 (the sign of the 2 chi dM term of the output for W), drop (the 2 sPsi dPsi term of the source of dch is dropped), prof99 (`sets`: the stored profiles times 0.99), coefscale (`ball`: the coefficient
 profiles divided by 20)."""
 import argparse
 import json
@@ -129,7 +129,7 @@ class Grid:
         r = {}
         r["dPsi"] = dPsi = A(1, q)
         sg = -1 if MUT == "sign" else 1
-        r["dch"] = dch = V(1, add(mul(c["c1"], W), sc(mul(c["sPsi"], dPsi), 2)), sc(c["skap"], sg))
+        r["dch"] = dch = V(1, add(mul(c["c1"], W), sc(mul(c["sPsi"], dPsi), 0 if MUT == "drop" else 2)), sc(c["skap"], sg))
         t = add(W, sc(dch, 2))
         r["dchi"] = dchi = mul(c["chi"], self.I(t))
         r["db"] = db = V(0, add(dchi, sc(mul(c["sbeta"], dch), 2)), sc(c["c"], 2))
@@ -537,6 +537,19 @@ def cmd_chain(a):
     bq, bw = np.array([float(t.mid()) for t in r["nq"]]), np.array([float(t.mid()) for t in r["nw"]])
     rq, rw = bq / tq, bw / tw
     print(f"part {part}: B-bar over the true profile of DN v: q in [{rq.min():.4f}, {rq.max():.4f}], W in [{rw.min():.4f}, {rw.max():.4f}]")
+    F = C.cone_funcs(x[:n1], x[n1:], jac=True)
+    vv = np.r_[np.polynomial.chebyshev.chebvander(u, 6) @ d[0], np.polynomial.chebyshev.chebvander(u, 6) @ d[1]]
+    lk = dict(dPsi="Psi", dch="chat", dchi="chi", db="beta", dZ="Z", dM="M")
+    bad = []
+    for name, fn in lk.items():
+        tr = prof(Vi @ (F[fn].j @ vv))
+        got = np.array([float(t.mid()) for t in r[name]])
+        rr = got / np.maximum(tr, 1e-300)
+        print(f"  link {name:5s} over the true profile of d{fn}: min {rr.min():.4f} at xi {xi[rr.argmin()]:.3f}, median {np.median(rr):.3f}")
+        if rr.min() < 1 - 1e-9:
+            bad.append(name)
+    if bad:
+        fail(f"the links {bad} lie below the true derivatives of their functions")
     if min(rq.min(), rw.min()) < 1 - 1e-9:
         fail("the chain lies below the true profile of the derivative at some xi")
     print("PASS chain")
