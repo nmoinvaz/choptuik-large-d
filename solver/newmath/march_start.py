@@ -6,7 +6,8 @@
 
 flow_period's unknown is H = d(r phi)/dr on outgoing rays as a function of X = r/R, R the radius of the past light cone, at equal steps of -ln R over
 half a period. H comes from march_from_center.py's march of the center values up to l = 0.99, and on the cone (X = 1) from the radius and the field there,
-by the equations along the cone. Closer to the cone the march's dh/dr divides its error by 1 - l and no Newton step is accepted."""
+by the equations along the cone. Closer to the cone the march's dh/dr divides its error by 1 - l and no Newton step is accepted. Solutions 5 and 6 are not solved from these starts:
+the solver cannot evolve a piece of them and stops (exit 101)."""
 import math
 import sys
 from pathlib import Path

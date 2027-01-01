@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """march_from_center.py: the equations solved outward from the center values of solution_harmonics.csv, compared with its cone values (notes/ANC_README.md, #1326).
 
-    march_from_center.py [K ...] [--points=M] [--mutate=center|sign|cone|radius|equation] [--data=FILE]   solutions 1 to 6; exits 1 on a miss
+    march_from_center.py [K ...] [--points=M] [--mutate=center|sign|cone|radius|equation] [--period-off=X] [--data=FILE]   solutions 1 to 6; exits 1 on a miss
 
 Python and numpy alone: about a minute for all six. It runs from solver/newmath or beside the data file in paper/family/anc.
     --mutate=center  the center function 0.01 % too large; sign: one sine coefficient of it turned; cone, radius: that function 0.01 % too large; equation:
     the factor 2 of the equation along the cone left out
+    --period-off=X   the period moved by the relative amount X; 1e-3 exits 1 for all six, 1e-5 for 5 and 6 only, 1e-6 for none
 
 Inside the cone the surfaces r = X(l, s) T with dX/ds = X - l gbar/2 are timelike for l < 1, and l = 1 is the cone. With h = d(r phi)/dr, w = h - phi,
 a = r phi / T, e = ln g, b = r gbar / T (phi, g, gbar as in the paper; the field equations in these coordinates are Christodoulou's [1]):
@@ -36,7 +37,7 @@ def read(k):
     beside = HERE / "solution_harmonics.csv"
     data = KW.get("data", beside if beside.parent.name == "anc" else HERE.parent.parent / "paper/family/anc/solution_harmonics.csv")
     for q in csv.DictReader(line for line in open(data, newline="") if not line.startswith("#")):
-        if int(q["solution"]) == k: P = float(q["period"]); F.setdefault(q["function"], []).append((int(q["n"]), float(q["cos_part"]), float(q["sin_part"])))
+        if int(q["solution"]) == k: P = float(q["period"]) * (1 + float(KW.get("period-off", 0))); F.setdefault(q["function"], []).append((int(q["n"]), float(q["cos_part"]), float(q["sin_part"])))
     F = {name: np.array(rows).T for name, rows in F.items()}
     if MUT in ("center", "cone", "radius"): F[MUT][1:] *= 1.0001
     if MUT == "sign": F["center"][2, 1] *= -1
