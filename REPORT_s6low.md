@@ -10,7 +10,7 @@ state, 1.6e-10 from the flow program's value on its second grid. At D 7.2, from 
 The walk stops at D 7.2 on t5's instruction. No value at D 7, 6.8 to 5, no score of the cone, w or f, and no points_rt_sixth.csv.
 *Numerical evidence.*
 
-## Commits (branch tip 5b7b97236 before this report's commit)
+## Commits (the report is the last commit)
 
 | hash | title |
 |---|---|
@@ -19,6 +19,8 @@ The walk stops at D 7.2 on t5's instruction. No value at D 7, 6.8 to 5, no score
 | 8bee6138e | notes: add D 7.2 of solution 6 |
 | 164d1d2d9 | notes: add the second D 7.2 start of solution 6 |
 | 5b7b97236 | notes: add the flow program's D 7.2 and 7.4 to solution 6 |
+| c896ad6a7 | notes: correct the sign of the D 7.2 forecast miss |
+| a4883f3b6 | notes: wrap the forecast sentence of solution 6 at 120 |
 
 ## Commands, exit codes, decisive lines
 
