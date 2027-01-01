@@ -30,9 +30,12 @@ A run that shares fewer zeros, or a known case that fails, decides nothing.
 
 ## Result
 
+Seven starts: four pass, one reaches solution 1 disturbed (mode 2, ε = +10⁻⁵), two are not resolved (mode 3, ε = +10⁻⁴,
+and no mode added).
+
 A collapse started next to solution 2 at D = 4 goes over to solution 1 once its strength is tuned
-and the scale is refit at every central zero. It does so with either sign of the added mode, and with no mode added,
-provided the computed domain reaches past the run's end point.
+and the scale is refit at every central zero. It does so with either sign of the added mode, if the computed domain
+reaches past the run's end point. With no mode added the run moves toward solution 1 but does not meet the bar.
 
 ## Method
 
@@ -65,6 +68,13 @@ D = 12 keeps its limit of 0.08. At 0.002 there, 43 of the 50 run ends give the s
 seven, one differs after the zeros its two ends share. Six are held-end controls, which still show no stretch on
 solution 1.
 
+## The known case
+
+Solution 1's own state, tuned the same way, stays on solution 1 for 12 half periods on J = 160 and on J = 240, both as
+it is and with 10⁻³ of its growing mode added. The gap ratio is 0.1786, and the two ends separate by 100.04 to 100.16
+per half period. Without the added mode the tuned strength is p = 4 × 10⁻⁹ on J = 160 and −2 × 10⁻¹⁵ on J = 240, as it
+should be for a start that is already on the border.
+
 ## The borders
 
 Bars: the two ends share 8 zeros; solution 1 for 3 half periods in a row (gap ratio within 0.01 of 0.1786, profile
@@ -85,16 +95,21 @@ within 0.1); the ends' difference grows by 100.15 per half period, within 2 %.
 
 Largest 2m/r on solution 1 is 0.533 in every row. The starts next to solution 2 stay near it for at most one zero.
 
-**No mode added.** Solution 2 times 1 + p (J = 160, p = −4.2 × 10⁻¹⁰) is the start that stays longest: its first four
-zeros have solution 2's gap ratio, 0.0213 to 0.0186. Then come 0.092, 0.200, 0.162, 0.158, 0.179 and 0.183, with the
-distance to solution 1 under 0.03 from the seventh zero on. The ratio still swings by 0.02, so only two half periods
-in a row meet the 0.01 bar, where its forecast asked for three. The ends separate by 102.3 per half period.
+**No mode added.** Solution 2 times 1 + p is the start that stays longest: on both grids its first four zeros have
+solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three half periods in a row.
+
+- J = 160, p = −4.2 × 10⁻¹⁰. The ratios go on as 0.092, 0.200, 0.162, 0.158, 0.179 and 0.183, and the distance to
+  solution 1 is under 0.03 from the seventh zero on. The ratio still swings by 0.02. The ends separate by 102.3 per half
+  period.
+- J = 240, p = −3.8 × 10⁻¹⁰. The ratios go on as 0.087, 0.017, 1.29, 8.09, 0.176 and 0.239. The sixth and seventh
+  zeros barely move the scale at the center: an extra pair of zeros inside one half period. The run does not repeat
+  J = 160, against its forecast. The lower end alone has an eleventh zero 4 × 10⁻³ from solution 1.
 
 **Missed.**
 
 - ε = +10⁻⁵ of mode 2, J = 240, wider domain. It reaches solution 1 at zeros 4 to 6, 10 and 13, but zeros 7 to 9 are
   disturbed (gap ratios 0.01, 2.3 and 7.8), so only one half period in a row passes and the ends separate by 78. The
-  check lists it as the only miss.
+  check lists it as the only miss among the judged runs.
 - ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
   wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
   place in the table.
