@@ -6,9 +6,9 @@ Second program for the result of notes/AIM_TUNE.md (branch wip/i1331-aim12), mad
 
 ## Verdict
 
-numerical evidence, negative. The collapse from solution 2 to solution 1 of notes/AIM_TUNE.md is **not reproduced** by this
-program at D 12 or at D 4, and the program does not contradict it either: its refit of the frame works while the run is on
-an orbit and is lost once the run leaves one.
+numerical evidence, negative. The collapse from solution 2 to solution 1 of notes/AIM_TUNE.md is **not reproduced** by
+this program at D 12 or at D 4, and the program does not contradict it either: its refit of the frame works while the
+run is on an orbit and is lost once the run leaves one.
 
 | Stage | Result |
 | :-- | :-- |
@@ -19,12 +19,12 @@ an orbit and is lost once the run leaves one.
 | 4. controls | `mutate=gain`, `mutate=drift`, `mutate=yext` fail 4, 5 and 1 of 7 checks (exit 1) at D 12 and at D 4 |
 | false multipliers | all 8 grids of D 12 solution 1 carry false growing multipliers, real or complex, sitting on the first nodes; two of the five n0 grids (18, 28) carry one above the physical 13.32, and the shared pair of modulus 1.173 depends on nn. At D 4 there are none. `cascade_dd.py modes` keeps real ones only, so complex ones were invisible |
 
-What this does and does not say about AIM_TUNE: the forecast (solution 1 for at least 8 half periods in double-double) is
-not met. Three things keep this program from testing the claim. It holds the frame by a continuous drift fitted to an orbit
-constant, so on no orbit the end point is off (y = -0.75 at the fifth reversal of the D 12 runs, 0.19 on solution 2);
-notes/AIM_TUNE.md cuts the domain exactly at each zero. Its ends are decided by amplified noise, not by tuning (below). A
-drift of e contaminates the state with about 6e-12 e of the fast mode, so a run on a drifted frame cannot dwell longer than
-about 12 half periods on solution 1 (stage 1).
+What this does and does not say about AIM_TUNE: the forecast (solution 1 for at least 8 half periods in double-double)
+is not met. Three things keep this program from testing the claim. It holds the frame by a continuous drift fitted to an
+orbit constant, so on no orbit the end point is off (y = -0.75 at the fifth reversal of the D 12 runs, 0.19 on solution
+2); notes/AIM_TUNE.md cuts the domain exactly at each zero. Its ends are decided by amplified noise, not by tuning
+(below). A drift of e contaminates the state with about 6e-12 e of the fast mode, so a run on a drifted frame cannot
+dwell longer than about 12 half periods on solution 1 (stage 1).
 
 ## Forecast
 
@@ -83,15 +83,15 @@ the D 4 runs use `qmax=3 bigmax=1e30`. The D 4 results of the other program have
 ## What was built
 
 Commands: `solver/newmath/aim_flow.py` (`calibrate`, `stage1`, `stage2`), on `cascade_dd.py` and `flow_cascade`.
-Conventions: H = φ + (2/n) r φ_r on a light ray, X = r/R with R(u) the radius of the frame's cone, s = -ln R the clock, n = D - 2.
-The frame cone drifts as dR/du = -κ/2 with κ = g1 (1 + e); the drift e (`set_drift`, key `plant=E:S` for a planted one) moves the
-end point of the frame without changing the solution, which is the claim stage 1 tests.
+Conventions: H = φ + (2/n) r φ_r on a light ray, X = r/R with R(u) the radius of the frame's cone, s = -ln R the clock,
+n = D - 2. The frame cone drifts as dR/du = -κ/2 with κ = g1 (1 + e); the drift e (`set_drift`, key `plant=E:S` for a
+planted one) moves the end point of the frame without changing the solution, which is the claim stage 1 tests.
 
-The refit (`ygain=1`): at each reversal n of H at the center (from the second) the program reads y_n = ln(R_n / (c g_n)), the
-distance of the frame's end point from the orbit's, and sets the drift to e = -μ y_n / b (deadbeat, clamped to 0.08), after the
-loop y_(n+1) = μ y_n + b e_n of the linearized frame. The constants μ, b, c and the extremum of H at the center belong to
-one orbit and come from `aim_flow.py calibrate` (a run kicked by 1e-5 against a reference): solution 1 and solution 2 each
-have their own, and the refit takes the orbit whose extremum the last reversal matched.
+The refit (`ygain=1`): at each reversal n of H at the center (from the second) the program reads y_n = ln(R_n / (c
+g_n)), the distance of the frame's end point from the orbit's, and sets the drift to e = -μ y_n / b (deadbeat, clamped
+to 0.08), after the loop y_(n+1) = μ y_n + b e_n of the linearized frame. The constants μ, b, c and the extremum of H at
+the center belong to one orbit and come from `aim_flow.py calibrate` (a run kicked by 1e-5 against a reference):
+solution 1 and solution 2 each have their own, and the refit takes the orbit whose extremum the last reversal matched.
 
 | Solution | Grid | c = exp(lnc) as lnc | H at center, extremum | μ | b | μ forecast |
 | :-- | :-- | --: | --: | --: | --: | --: |
@@ -102,20 +102,21 @@ have their own, and the refit takes the orbit whose extremum the last reversal m
 | D 4, solution 1 | n0 18 | -0.4565801125 | 1.546289 | 2.87807 | -2.98491 | 2.879177 |
 | D 4, solution 2 | n0 18 | -1.8083971521 | 2.901571 | 3.68528 | -8.04337 | 3.685744 |
 
-μ is the multiplier of the shift-like mode of the half-period map (`cascade_dd.py modes`); the calibration agrees with it to
-0.04% or better at n0 24 and at D 4, and 0.2% at n0 18 and 28 (D 12).
+μ is the multiplier of the shift-like mode of the half-period map (`cascade_dd.py modes`); the calibration agrees with
+it to 0.04% or better at n0 24 and at D 4, and 0.2% at n0 18 and 28 (D 12).
 
-Two settings decided old run ends and were removed from the classification. The quiet cut (`qmax`, default 0.3 of quiet clock)
-ended runs that dwell near an orbit with a small H at the center, and the series wall (`bigmax`, 1e3) ended runs at a size
-that is normal on the way to a horizon. Stage 1 runs with neither (`qmax=1e9 bigmax=1e30`), stage 2 with `qmax=2` or `3` (a
-dispersal is a quiet clock of that length) and no wall. AGENTS.md's classification is unchanged elsewhere.
+Two settings decided old run ends and were removed from the classification. The quiet cut (`qmax`, default 0.3 of quiet
+clock) ended runs that dwell near an orbit with a small H at the center, and the series wall (`bigmax`, 1e3) ended runs
+at a size that is normal on the way to a horizon. Stage 1 runs with neither (`qmax=1e9 bigmax=1e30`), stage 2 with
+`qmax=2` or `3` (a dispersal is a quiet clock of that length) and no wall. AGENTS.md's classification is unchanged
+elsewhere.
 
 ## Stage 1: a planted wrong end point on solution 1
 
-Command: `aim_flow.py stage1 STATE OUT --procs=N [--const=FILE] [--minvisit=M] [--mutate=...]`. The run starts on solution 1
-with its fast mode at the amplitude that makes it leave after about 15 half periods; a drift of 1e-4 or 3e-4 is planted for
-s < 0.6. Seven checks, each able to fail; the last column is the proper-time difference of the extrema of H at the center,
-reversals 3 to 8, from the unplanted run.
+Command: `aim_flow.py stage1 STATE OUT --procs=N [--const=FILE] [--minvisit=M] [--mutate=...]`. The run starts on
+solution 1 with its fast mode at the amplitude that makes it leave after about 15 half periods; a drift of 1e-4 or 3e-4
+is planted for s < 0.6. Seven checks, each able to fail; the last column is the proper-time difference of the extrema of
+H at the center, reversals 3 to 8, from the unplanted run.
 
 | Grid | Run | End s | max abs dtau | dy (reversals 3 to 6) | extrema within 2% of solution 1 |
 | :-- | :-- | --: | --: | --: | --: |
@@ -131,17 +132,17 @@ reversals 3 to 8, from the unplanted run.
 | D 4 n18 | refit, 3e-4 | 16.14 | 5.3e-8 | 3.0e-6 | 9 |
 | D 4 n18 | no refit, 3e-4 | open 45 | 5.8e-6 | 5.5e-2 | 9 |
 
-The bars: refit dtau below 1e-6, the run without refit 10 times further, drift left out (`mutate=drift`, the drift put in the
-equation and not in the series) 100 times further than the refit, frame kept dy below 1e-4 with the refit and above 1e-3
-without, and the detector finds the unplanted run's extrema. All seven pass on D 12 n14 and n24 and on D 4 n18 (exit 0, logs
-`fin/s1_d12n14.log`, `s1_d12n24.log`, `s1_d4n18.log`).
+The bars: refit dtau below 1e-6, the run without refit 10 times further, drift left out (`mutate=drift`, the drift put
+in the equation and not in the series) 100 times further than the refit, frame kept dy below 1e-4 with the refit and
+above 1e-3 without, and the detector finds the unplanted run's extrema. All seven pass on D 12 n14 and n24 and on D 4
+n18 (exit 0, logs `fin/s1_d12n14.log`, `s1_d12n24.log`, `s1_d4n18.log`).
 
-What it shows: the solution does not change with the frame, and the refit keeps the frame at the orbit's (dy 1e-6 to 2e-5
-against 6e-3 to 5e-2). What it does not show: a longer dwell. The runs with a planted drift end at s 13 to 14 (D 12) with the
-refit and 11 to 12.5 without it. The extra fast mode comes from the drift's operator (about 6e-12 e in the state), not from the
-frame's end point, so the refit cannot take it out. The forecast (end at least 20 with the refit, before 10 without it) is
-not met, and neither is it at D 4, where the planted runs with and without the refit both show 9 extrema of solution 1 and the
-refit one ends at a horizon (16.1) where the other goes open (45).
+What it shows: the solution does not change with the frame, and the refit keeps the frame at the orbit's (dy 1e-6 to
+2e-5 against 6e-3 to 5e-2). What it does not show: a longer dwell. The runs with a planted drift end at s 13 to 14 (D
+12) with the refit and 11 to 12.5 without it. The extra fast mode comes from the drift's operator (about 6e-12 e in the
+state), not from the frame's end point, so the refit cannot take it out. The forecast (end at least 20 with the refit,
+before 10 without it) is not met, and neither is it at D 4, where the planted runs with and without the refit both show
+9 extrema of solution 1 and the refit one ends at a horizon (16.1) where the other goes open (45).
 
 Controls (exit codes of the same command with `--mutate`, at D 12 n14 and at D 4 n18):
 
@@ -154,10 +155,11 @@ Controls (exit codes of the same command with `--mutate`, at D 12 n14 and at D 4
 ## False growing modes of the half-period map
 
 Command: `solver/newmath/false_spectrum.py MONO1 MONO2 ... --count=N` on the `.mono` files of `flow_cascade modes` (the
-half-period map with its eigenvalues, complex ones included). A multiplier of modulus above 1.05 is kept when every other grid
-has one within 1e-5 (relative) in the complex plane; its inner share is the part of the eigenvector's squared norm in the first 8
-entries, the innermost nodes of H. Exit 0 when every grid keeps exactly N (2k - 1 multipliers of the solution and the one of the cone's end point).
-Controls `--mutate=shift`, `drop`, `loose` each exit 1. CSVs: `fm/d12_s1.csv`, `d12_s2.csv`, `d4_s1.csv`, `d4_s2.csv` in the raw folder.
+half-period map with its eigenvalues, complex ones included). A multiplier of modulus above 1.05 is kept when every
+other grid has one within 1e-5 (relative) in the complex plane; its inner share is the part of the eigenvector's squared
+norm in the first 8 entries, the innermost nodes of H. Exit 0 when every grid keeps exactly N (2k - 1 multipliers of the
+solution and the one of the cone's end point). Controls `--mutate=shift`, `drop`, `loose` each exit 1. CSVs:
+`fm/d12_s1.csv`, `d12_s2.csv`, `d4_s1.csv`, `d4_s2.csv` in the raw folder.
 
 | Solution | Grids (n0, nn, nf, jn) | Kept (all grids) | Exit |
 | :-- | :-- | :-- | :-- |
@@ -166,8 +168,8 @@ Controls `--mutate=shift`, `drop`, `loose` each exit 1. CSVs: `fm/d12_s1.csv`, `
 | D 4, solution 1 | n0 18, 40; nn 44 | 100.153466, 2.879177 (0.028 to 0.030, 0.020 to 0.022) | 0 |
 | D 4, solution 2 | n0 18, 40; nn 44 | 64392.244, 878.336, 72.443, 3.6857 (0.014 to 0.021) | 0 |
 
-The kept multipliers are the physical ones (mode 13.3169 of the flow of solution 1, 2.318 the shift of the cone's end point).
-The false ones, D 12 solution 1 (modulus, inner share):
+The kept multipliers are the physical ones (mode 13.3169 of the flow of solution 1, 2.318 the shift of the cone's end
+point). The false ones, D 12 solution 1 (modulus, inner share):
 
 | Grid | False growing multipliers |
 | :-- | :-- |
@@ -180,34 +182,35 @@ The false ones, D 12 solution 1 (modulus, inner share):
 | nf 24 | pair 5.904; pair 1.173 |
 | jn 6 | pair 3.792 ± 1.475i (4.069, 0.999); pair 1.173 |
 
-Solution 2: real +20.036 on n0 14 and nn 36, -39.94 (n0 24), -304.9 and -36.06 (n0 28); a pair 4.8473 ± 5.8957i (7.633, share 0.17
-to 0.24) on every grid with nn 24 and none at nn 36.
+Solution 2: real +20.036 on n0 14 and nn 36, -39.94 (n0 24), -304.9 and -36.06 (n0 28); a pair 4.8473 ± 5.8957i (7.633,
+share 0.17 to 0.24) on every grid with nn 24 and none at nn 36.
 
 Readings:
 
-1. The physical multipliers agree across grids to 1e-9 (real ones printed above) and have no weight on the first nodes. Every
-   false multiplier of the first group (share above 0.9) sits on the first nodes, as the location check expects.
-2. **A pair of modulus 1.173 (solution 1) and one of modulus 7.63 (solution 2) are the same on every n0, nf and jn grid and
-   disappear or move with nn** (1.173 to 1.0914; 7.63 absent at nn 36). Their inner share is 0.2 to 0.6: they live across the
-   grid, not on the first nodes. The rule of growth_flow.py (two grids differing in n0) keeps them. So does the way a count of
-   growing modes from `cascade_dd.py modes` is made, except that this command keeps real multipliers only, so complex false
-   ones did not show. The rate of the 1.173 pair is 0.134 per unit of s (ln|m| over the half period 1.194595), against 2.167 for the physical mode:
-   it does not matter for a count of modes of the solution at D 12 but it is a counted one for anything that needs the spectrum
-   above 1.
-3. A grid with a false real multiplier above the physical one (n0 18 and 28 at D 12, 264 and 33) ruins stage 1: the run is
-   taken over by it. n0 14 and 24, whose false ones (5.90, 6.34) are below 13.3, give the stage 1 results above.
-4. At D 4 no false growing multiplier appears on three grids for either solution. `--mutate=shift` of the second grid: exit 1.
+1. The physical multipliers agree across grids to 1e-9 (real ones printed above) and have no weight on the first nodes.
+   Every false multiplier of the first group (share above 0.9) sits on the first nodes, as the location check expects.
+2. **A pair of modulus 1.173 (solution 1) and one of modulus 7.63 (solution 2) are the same on every n0, nf and jn grid
+   and disappear or move with nn** (1.173 to 1.0914; 7.63 absent at nn 36). Their inner share is 0.2 to 0.6: they live
+   across the grid, not on the first nodes. The rule of growth_flow.py (two grids differing in n0) keeps them. So does
+   the way a count of growing modes from `cascade_dd.py modes` is made, except that this command keeps real multipliers
+   only, so complex false ones did not show. The rate of the 1.173 pair is 0.134 per unit of s (ln|m| over the half
+   period 1.194595), against 2.167 for the physical mode: it does not matter for a count of modes of the solution at D
+   12 but it is a counted one for anything that needs the spectrum above 1.
+3. A grid with a false real multiplier above the physical one (n0 18 and 28 at D 12, 264 and 33) ruins stage 1: the run
+   is taken over by it. n0 14 and 24, whose false ones (5.90, 6.34) are below 13.3, give the stage 1 results above.
+4. At D 4 no false growing multiplier appears on three grids for either solution. `--mutate=shift` of the second grid:
+   exit 1.
 
 From which D on false ones appear: D 12 yes, D 4 no. D 6 and D 8 are checked below.
 
 ## Stage 2: solution 2 plus a growing mode, tuned in its strength
 
-Command: `aim_flow.py stage2 STATE MODES OUT --idx=K --eps=E [--norefit] [--const=FILE]`. Start: solution 2 plus E times (1 + x)
-of its mode K (`cascade_dd.py modes`, the double-double eigenvector), with x bisected over [-1e-2, 1e-2] on the class of the
-end (horizon against dispersal), 100 rounds, the coefficient held as a 40-digit decimal and parsed as a double-double. The
-run carries the refit of both orbits (solution 1's and solution 2's constants of the calibration above); `--norefit` holds the end
-point. The visit is the longest run of extrema of H at the center with alternating sign and height within 2% of 0.36378
-(solution 1). Exit 0 needs a run of 8 or more. Forecast: at least 8.
+Command: `aim_flow.py stage2 STATE MODES OUT --idx=K --eps=E [--norefit] [--const=FILE]`. Start: solution 2 plus E times
+(1 + x) of its mode K (`cascade_dd.py modes`, the double-double eigenvector), with x bisected over [-1e-2, 1e-2] on the
+class of the end (horizon against dispersal), 100 rounds, the coefficient held as a 40-digit decimal and parsed as a
+double-double. The run carries the refit of both orbits (solution 1's and solution 2's constants of the calibration
+above); `--norefit` holds the end point. The visit is the longest run of extrema of H at the center with alternating
+sign and height within 2% of 0.36378 (solution 1). Exit 0 needs a run of 8 or more. Forecast: at least 8.
 
 D 12, grid n0 24 (nn 24, nf 18, jn 4), the result of each start (raw `I1331-aim2p-dh610/s2g`, `s2f`):
 
@@ -223,8 +226,8 @@ D 12, grid n0 24 (nn 24, nf 18, jn 4), the result of each start (raw `I1331-aim2
 | K 1 (19.56), E 1e-3, n0 24 | yes | none: both ends horizon in [-1e-2, 1e-2] | | | | 2 |
 | E 0 (rounding), n0 14 and 24 (45 rounds) | yes | 0 (rounding) | dispersal 15.0 / horizon 17.6 and 19.0 | 8 to 12 | 0, 1 | 1 |
 
-The best visit to solution 1 is one extremum (two starts, one side each), and the bracket ends on a dispersal and a horizon.
-The mode index that starts the run changes x at the boundary and nothing else.
+The best visit to solution 1 is one extremum (two starts, one side each), and the bracket ends on a dispersal and a
+horizon. The mode index that starts the run changes x at the boundary and nothing else.
 
 What the reversals of the central field do (tuned ends of K 2, E 1e-3, n0 24; `s2g/reversals_d12.csv`, command
 `aim_flow.py reversals`):
@@ -238,32 +241,32 @@ What the reversals of the central field do (tuned ends of K 2, E 1e-3, n0 24; `s
 | 5 | 7.261 | -0.4123 | 1.726 | none |
 | end | 9.78 or 10.21 | | | |
 
-Solution 2's half period is 1.4513 and solution 1's 1.1946. The run follows solution 2 for three reversals, leaves it at the
-rate of its mode of multiplier 7.24 (E 1e-3 times 7.24^3.5 is about 1), and is on no orbit at the fourth and fifth reversals.
-The refit's y, read at the reversals 2 to 5, is -0.194, -0.190, -0.141 and -0.747: the frame is held to 0.2 while the run is on
-solution 2, and lost at the fifth reversal, where there is no orbit to refit to. The H extremum after the fifth, 0.41, is
-not 0.364.
+Solution 2's half period is 1.4513 and solution 1's 1.1946. The run follows solution 2 for three reversals, leaves it at
+the rate of its mode of multiplier 7.24 (E 1e-3 times 7.24^3.5 is about 1), and is on no orbit at the fourth and fifth
+reversals. The refit's y, read at the reversals 2 to 5, is -0.194, -0.190, -0.141 and -0.747: the frame is held to 0.2
+while the run is on solution 2, and lost at the fifth reversal, where there is no orbit to refit to. The H extremum
+after the fifth, 0.41, is not 0.364.
 
 Readings.
 
-1. **The bisection does not find a critical dwell.** On the same grid (n0 24, K 2, E 1e-3) a bracket of width 5.7e-18 (45
-   rounds, `a24e3r45`) and one of 2e-32 (100 rounds, `a24e3`) have ends at the same clocks, 9.775691 (dispersal) and 10.205958
-   (horizon), to the digits printed, and x* agrees to 4e-10 (relative). A run tuned to a critical solution lives for a time that
-   grows with the digits of x; these two ends are a step in x at a fixed clock, a fate that is decided after the run has left
-   solution 2 and depends on noise of the integration, not on the tuning. x* is reproduced to 1e-7 between n0 14 and 24
-   (-1.06542e-7, -1.06515e-7), the ends to 0.005%.
-2. **The refit does not matter at this stage.** With the end point held (`--norefit`) the run leaves solution 2 at the same
-   reversal, the ends are at 9.813 and 10.242, 0.4% from the refitted runs'. The frame is not what ends these runs.
-3. **Three growing modes and one tuned number.** Solution 2 has 59.11, 19.56 and 7.24. The start has 1e-3 of one of them, the
-   rest at rounding, and 1 - 1e-7 of the amplitude of the tuned one; the mode of multiplier 19.56 does not bracket at all (the
-   ends are both horizons), the one of 59.11 brackets at x = -1.3e-5. The run leaves solution 2 along whichever is largest.
-   AIM_TUNE.md tunes at a start that the refit keeps on an orbit.
+1. **The bisection does not find a critical dwell.** On the same grid (n0 24, K 2, E 1e-3) a bracket of width 5.7e-18
+   (45 rounds, `a24e3r45`) and one of 2e-32 (100 rounds, `a24e3`) have ends at the same clocks, 9.775691 (dispersal) and
+   10.205958 (horizon), to the digits printed, and x* agrees to 4e-10 (relative). A run tuned to a critical solution
+   lives for a time that grows with the digits of x; these two ends are a step in x at a fixed clock, a fate that is
+   decided after the run has left solution 2 and depends on noise of the integration, not on the tuning. x* is
+   reproduced to 1e-7 between n0 14 and 24 (-1.06542e-7, -1.06515e-7), the ends to 0.005%.
+2. **The refit does not matter at this stage.** With the end point held (`--norefit`) the run leaves solution 2 at the
+   same reversal, the ends are at 9.813 and 10.242, 0.4% from the refitted runs'. The frame is not what ends these runs.
+3. **Three growing modes and one tuned number.** Solution 2 has 59.11, 19.56 and 7.24. The start has 1e-3 of one of
+   them, the rest at rounding, and 1 - 1e-7 of the amplitude of the tuned one; the mode of multiplier 19.56 does not
+   bracket at all (the ends are both horizons), the one of 59.11 brackets at x = -1.3e-5. The run leaves solution 2
+   along whichever is largest. AIM_TUNE.md tunes at a start that the refit keeps on an orbit.
 4. **A run with nothing added stays near solution 2 for 8 to 12 reversals** (E 0, ends at 15 to 19 clock). So the three
    reversals above are the growth of the added mode and not a defect of the frame.
 
-The forecast (solution 1 for at least 8 half periods) is not met and neither is the weaker one (at least 2 on solution 2 is
-met, a visit to solution 1 is not). The program says nothing against AIM_TUNE: it does not follow the run after it has left
-solution 2, as described in the verdict.
+The forecast (solution 1 for at least 8 half periods) is not met and neither is the weaker one (at least 2 on solution 2
+is met, a visit to solution 1 is not). The program says nothing against AIM_TUNE: it does not follow the run after it
+has left solution 2, as described in the verdict.
 
 D 4 (n0 18, nn 36, nf 26, k 64; solution 2 has multipliers 64392, 878, 72.4, 3.69 with the last the shift of the frame):
 
@@ -276,11 +279,12 @@ D 4 (n0 18, nn 36, nf 26, k 64; solution 2 has multipliers 64392, 878, 72.4, 3.6
 | K 2 (72.4), E 1e-4 | n0 18 | none | | | | | 2 |
 | E 0 | n0 18 | none | | | | | 2 |
 
-Nothing beyond 1.3 half periods of solution 2 (3.848) at any start. At 1e-4 the same grid gives the dispersal end 4.851433 at 45 and at 100
-rounds and the horizon end 1.443 and 1.537: the dispersal side does not move, the horizon side does, so the observation of D 12
-holds less cleanly. The multiplier of the mode used (878) leaves solution 2 in under one half period if
-the start is not tuned in the other two modes (64392 and 72.4) to 1e-8. So two or three numbers are tuned with one: the
-forecast "stays near solution 2 for at least 2 half periods" is not met; "no visit to solution 1" is.
+Nothing beyond 1.3 half periods of solution 2 (3.848) at any start. At 1e-4 the same grid gives the dispersal end
+4.851433 at 45 and at 100 rounds and the horizon end 1.443 and 1.537: the dispersal side does not move, the horizon side
+does, so the observation of D 12 holds less cleanly. The multiplier of the mode used (878) leaves solution 2 in under
+one half period if the start is not tuned in the other two modes (64392 and 72.4) to 1e-8. So two or three numbers are
+tuned with one: the forecast "stays near solution 2 for at least 2 half periods" is not met; "no visit to solution 1"
+is.
 
 Controls of stage 2:
 
@@ -290,13 +294,13 @@ Controls of stage 2:
 | `--mutate=yext`, `gain` | detector height, sign of the refit | no visit either way, exit 1: not a discriminating control, since no run exits 0 |
 | detector of a visit | finds 26 (D 12) and 15 (D 4) extrema on the unplanted run of stage 1 | exit 1 with `--mutate=yext` there |
 
-Stage 2 has no run that exits 0, so its own pass criterion has not been seen to fire. The detector on the same height and
-with the same tolerance is the one of stage 1, where it does.
+Stage 2 has no run that exits 0, so its own pass criterion has not been seen to fire. The detector on the same height
+and with the same tolerance is the one of stage 1, where it does.
 
 ## Stage 3: D 4
 
-Setup: solution 1 (half period 1.7227262) and solution 2 (3.848154) of notes/CASCADE_DD.md on n0 18, nn 36, nf 26, k 64, the
-calibration of the table above, and `qmax=3 bigmax=1e30`. Results:
+Setup: solution 1 (half period 1.7227262) and solution 2 (3.848154) of notes/CASCADE_DD.md on n0 18, nn 36, nf 26, k 64,
+the calibration of the table above, and `qmax=3 bigmax=1e30`. Results:
 
 | Item | Result |
 | :-- | :-- |
@@ -306,11 +310,11 @@ calibration of the table above, and `qmax=3 bigmax=1e30`. Results:
 | unplanted solution 1 run | 15 extrema of solution 1 in a row, ends at horizon at s = 27.07 (15.7 half periods) |
 | solution 2, tuned strength, refit | no visit to solution 1, run of solution 2 of 0 (table of stage 2) |
 
-At D 4 the planted runs with and without the refit both show 9 visits: the frame error of the run without the refit costs
-the run nothing at the scale of the end (open at 45 against a horizon at 16.1 with the refit). The earlier D 4 runs of
-flow_cascade that held the end point missed solution 1 (notes/CASCADE_DD.md); the unplanted D 4 run here shows 15 visits
-with the end point fitted from the start, so at D 4 the missing visit of those runs was left to the end point, as found
-there, and stage 2 is a different question (nothing on solution 2 lasts beyond 1.3 half periods).
+At D 4 the planted runs with and without the refit both show 9 visits: the frame error of the run without the refit
+costs the run nothing at the scale of the end (open at 45 against a horizon at 16.1 with the refit). The earlier D 4
+runs of flow_cascade that held the end point missed solution 1 (notes/CASCADE_DD.md); the unplanted D 4 run here shows
+15 visits with the end point fitted from the start, so at D 4 the missing visit of those runs was left to the end point,
+as found there, and stage 2 is a different question (nothing on solution 2 lasts beyond 1.3 half periods).
 
 ## Scoring of the forecasts
 
@@ -335,9 +339,9 @@ there, and stage 2 is a different question (nothing on solution 2 lasts beyond 1
 ## What is not done
 
 1. No exact cut or rescale of the frame at a reversal (the refit here is a continuous drift with a clamp of 0.08 per
-   reversal, on orbit constants). While the run is on no solution only the geometry could hold the frame, and nothing here does.
-   So the claim of AIM_TUNE.md (the visit to solution 1 after 3 to 6 half periods on neither solution) is untested in this
-   program, not contradicted.
+   reversal, on orbit constants). While the run is on no solution only the geometry could hold the frame, and nothing
+   here does. So the claim of AIM_TUNE.md (the visit to solution 1 after 3 to 6 half periods on neither solution) is
+   untested in this program, not contradicted.
 2. Solution 2 with a second tuned number (two of its three modes tuned).
 3. D 12 with mode K 3 (the shift-like one) and with E above 1e-3; K 1 has no bracket in [-1e-2, 1e-2].
 4. The D 4 runs at other E, and at n0 40 (done for 1e-3 and 1e-4 only).
