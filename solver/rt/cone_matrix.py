@@ -297,13 +297,18 @@ def sweep_b(b, Us, F, B, A, idx, rs, J, km):
     return lam, V, Y, cvec, dB
 
 
-def margin(Us, F, B, A, idx, rs, J, km, tabs, G):
+def margin(Us, F, B, A, idx, rs, J, km, tabs, G, g=None, ug=None, gn=0.0):
     """A bound of the rounding error of the sums lam[c] of `sweep_b` (first order in u, no directed rounding, second-order terms
     left out): the error of each chain P(c, b) is sum_a |P(c, a+1)| g |U_a| |P(a, b)|, and with the left vector rs the sums
-    separate into matrix-matrix products over a, so that no triple product is formed. `tabs` is the list of (lam, V, Y, cvec, dB)."""
+    separate into matrix-matrix products over a, so that no triple product is formed. `tabs` is the list of (lam, V, Y, cvec, dB).
+    `g` and `ug` are the relative error of one product and of one elementwise operation when the chains are in double-double
+    (cone_matrix_dd.py); the sums of |K| in float64 keep the 2500 U53 term. `gn` is a relative entrywise error added to every group
+    map U_a in the chains (the noise of B, which is not rounding): it enters as g + gn where the chains' error sums do."""
     n = F.shape[1]
     ri = rs[idx]
-    g = gam(n)
+    dd = g is not None
+    g = g if dd else gam(n)
+    ug = ug if dd else U53
     nu = np.zeros((G, len(idx)))
     t3 = np.zeros(G)
     Dv = np.zeros(len(idx))
@@ -312,8 +317,8 @@ def margin(Us, F, B, A, idx, rs, J, km, tabs, G):
         Fa = np.abs(np.asarray(F[a])[:, idx]) / ri[None, :]
         if a + 1 < G:
             M = tabs[a + 1][1][a + 1:G]
-            nu[a + 1:G] += (M @ (g * Ua)) @ Fa
-        Z = g * (Ua @ np.stack([tabs[b][2][a] for b in range(a + 1)], axis=1))
+            nu[a + 1:G] += (M @ ((g + gn) * Ua)) @ Fa
+        Z = (g + gn) * (Ua @ np.stack([tabs[b][2][a] for b in range(a + 1)], axis=1))
         Wa = np.abs(np.asarray(B[a + 1])[idx]) @ Z
         Dv += rs[idx] * Wa.sum(1)
         if a + 1 < G and a >= 1:
@@ -329,7 +334,7 @@ def margin(Us, F, B, A, idx, rs, J, km, tabs, G):
         al = al[idx] / ri
         a1 = al @ Ap
         sub = sum(t[1][c][idx] @ (km / ri) for b, t in enumerate(tabs) if 1 <= b <= c)
-        mar[c] = (nu[c] @ Cs + a1 @ Dv + t3[c] + (2 * gam(len(idx)) + 2 * U53) * (a1 @ DBs + al @ km)
+        mar[c] = (nu[c] @ Cs + a1 @ Dv + t3[c] + (2 * (g if dd else gam(len(idx))) + 2 * ug) * (a1 @ DBs + al @ km)
                   + 2500 * U53 * (lam[c] + sub))
     return lam, 1.01 * mar
 
