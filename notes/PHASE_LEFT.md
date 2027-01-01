@@ -54,5 +54,6 @@ a step.
 ## 4. Open
 
 - The two logarithms are fitted, not derived. In the expansion behind the law the next term depends on k/(D − 2), up to
-  logarithms of ω. Such a form fits no better (scatter 0.015 over D = 7 to 40) and needs five numbers.
+  logarithms of ω. Such a form with five numbers fits little better: its scatter over D = 7 to 40 is 0.015 of a turn,
+  against 0.017 with the three.
 - The law is an expansion for large ω, while ω is 0.9 to 3 here. Why it works there is not known.

@@ -3,7 +3,7 @@
 **Verdict.** Solution 5 has shooting-form values at eleven points from D 7.5 down to D 6, on 96 points down to D 6.125
 and on 128 at D 6. They are replaced by the periods of [FLOW_PERIOD.md](FLOW_PERIOD.md): at D 6 the echo is 10.466094,
 and the 10.465991947 of this note is 1.02×10⁻⁴ too low. At D 6.125, 6.7 and 6.7947 the values here are off by 1.6×10⁻⁶
-to 1.6×10⁻⁵, more than their stated errors. The cause is in sections 9 and 15: the solver ends next to the state it
+to 1.6×10⁻⁵, more than their stated errors. The cause is in sections 9, 15 and 16: the solver ends next to the state it
 starts from and reports SOLVED. At D 6 two starts 2.4×10⁻⁵ apart each keep their own Δ. D 5.75 to 4 are not reached.
 *Numerical evidence.*
 
@@ -315,3 +315,37 @@ period above about D 5, and agreement of a second setting that starts from the p
 little. This solver cannot choose between 10.46597 and 10.46599 at D 6. The log grid decides it.
 
 The stored points above D 6 started from the log grid's states, so their agreement with it is not an independent check.
+
+## 16. At D 6 the Δ follows the start, and the printed error is the prior
+
+**This solver does not determine Δ at D 6.** From one start or another it ends `SOLVED` at values 8.3×10⁻⁵ apart, and
+prints errors of 10⁻⁷. *Numerical evidence.*
+
+All solves use 128 points, noise 10⁻¹², `--prior=1e-6` and `--fast=1`. "Held" is the point of section 12,
+10.465991947, moved through the last unknown alone.
+
+| start | start Δ | end Δ | error by the equations' rows | constraint |
+|---|---|---|---|---|
+| held, Δ moved by +10⁻³ | 10.466991947 | 10.465991947 | 9.9×10⁻⁸ | 5×10⁻¹¹ |
+| held, Δ moved by +1.02×10⁻⁴ | 10.466093814 | 10.465991947 | 9.9×10⁻⁸ | 5×10⁻¹¹ |
+| Δ moved by +1.02×10⁻⁴, fields moved with it | 10.466093814 | 10.466075163 | 9.9×10⁻⁸ | 5×10⁻⁹ |
+
+The fields of the third start move along the difference of the states at D 6.25 and 6.125.
+
+- The printed error is the prior's width. With `--prior=1e-4` it is 100 times larger in all three rows, and Δ moves by
+  1.2×10⁻⁷ at most.
+- The prior outweighs the equations' row for a direction with singular value below noise/prior, here 10⁻⁶. At least
+  241 of the 256 weak directions of the first row are at or below 4×10⁻¹².
+- One `SOLVED` line does not show it. The constraint is small in every row, and the smallest singular value goes
+  from 4×10⁻²⁰ to 5×10⁻¹⁴ with no relation to the miss.
+- What shows it is a second start with other fields, and a printed error that grows with `--prior`.
+- Without `--fast=1` the first row moves by 3×10⁻⁹ and stays `SOLVED`. The third start then stops on a pivot that is
+  not a number.
+- multidouble's `dd_matmul` rounded once, in place of its fast sums, moves Δ by 8×10⁻¹⁷ at most at D 6, 6.25 and 6.6.
+
+The third start was not carried to finer noise, so 10.466075163 is not a value of Δ either. The point of section 10
+ends at noise 10⁻²² with an error of 1.8×10⁻⁹, and every solve behind it started within 2×10⁻⁶ of it.
+
+The runs are in the folder `I1326-s5walk-mm5` of the raw-data repository `choptuik-large-d-raw2`. From that folder,
+`python3 why/table.py` prints them and exits 0. `--mutate=error` and `--mutate=prior` each break one of its two checks.
+
