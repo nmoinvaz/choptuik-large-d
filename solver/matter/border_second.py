@@ -460,7 +460,7 @@ def checkdd_cmd(prefix):
     ratios = [d[k + 1] / d[k] for k in range(len(d) - 1) if d[k] > 0]
     s2 = [math.exp(float(x) * arg("s2half", 3.8481542612570756, float)) for x in arg("rates", "", str).split(",") if x]
     expect = s2 + [math.exp(float(x) * S1_HALF) for x in arg("s1rate", "", str).split(",") if x]
-    ok, inside = growth_check(d, expect) if expect else (None, [])
+    ok, inside = growth_check(d, expect, lo=arg("win_lo", 1e-10, float)) if expect else (None, [])
     q = {nm: Fraction(float(r["q_hi"])) + Fraction(float(r["q_lo"])) for nm, r in sides.items()}
     print(f"border between q_lo and q_hi, width {float(q['hi'] - q['lo']):.3e}, p* = {float((q['lo'] + q['hi']) / 2 - 1):.12e} "
           f"(the double-double bisection's last bracket)")
@@ -496,7 +496,7 @@ def border_cmd(outdir, sol, modes_npz=None):
                                            width=arg("width", 0.0, float))
     d, ratios = difference_growth(ra, rb)
     expect = [math.exp(r * ref.half) for r in rates if r > 0.5] + [math.exp(float(x) * S1_HALF) for x in arg("s1rate", "", str).split(",") if x]
-    ok, inside = growth_check(d, expect) if expect else (None, [])
+    ok, inside = growth_check(d, expect, lo=arg("win_lo", 1e-10, float)) if expect else (None, [])
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, tag + "_hist.csv"), "w", newline="") as f:
         w = csv.writer(f)
