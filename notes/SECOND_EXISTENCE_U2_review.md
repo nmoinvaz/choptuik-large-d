@@ -219,9 +219,11 @@ measured ones are below the assumed ones (section 6.2).
 
 ## 7. Discrepancies and observations
 
-- The task says the closing test 4 S² K₂ ε is 0.36 with the chain u2 at 280 groups. `exb_close.py` gives K₂ total
-  8.85×10¹¹ against K₂ allowed 3.20×10¹² (ratio allowed/total 3.62), so 4 S² K₂ ε = 0.276; S = 5.1×10⁵ and ε = 3.0×10⁻²⁵
-  of `exist2_ball.csv`. Both values are below 1. I did not find where 0.36 comes from.
+- The task and relations.csv R228 say the closing test 4 S² K₂ ε is 0.36 with the chain u2 at 280 groups, and 3.5 with
+  the older b. The table of 7.2 (`exb_close.py`) gives K₂ total 8.85×10¹¹ against K₂ allowed 3.20×10¹² (allowed/total
+  3.62), so 1/3.62 = 0.276 if the test is linear in K₂, and 1/0.37 = 2.7 for the old b (line 22 of the note says 2.71).
+  I did not find where 0.36 and 3.5 come from (perhaps another S or ε). All four values agree that u2 is below 1 and the
+  old b is above 1.
 - L, ρ and S of `exist2_ball.csv` are float64 (`cone_ball` on E_η*, not an enclosure, and not on E_η_m): the closing
   test is *numerical evidence* beyond b, as the note says.
 - The bound b is 26 times the global true norm and 62 times the true value at its own window. The loss is the absolute
