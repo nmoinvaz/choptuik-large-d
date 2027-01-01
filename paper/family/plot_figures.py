@@ -96,6 +96,9 @@ def light(svg, x, y, w, h, X, Y, xname, yname, xticks, yticks, xfmt=plain, yfmt=
     svg.line(x, y + h, x + w, y + h, PALE); text(svg, x + w / 2, y + h + 34, xname, INK, "middle"); text(svg, x - left, y + h / 2, yname, INK, "middle", turn=-90)
 
 
+def inside(p, a, rim): return sum((v > a) != (t > a) and p < (q - u) * (a - v) / (t - v) + u for (u, v), (q, t) in zip(rim, rim[1:] + rim[:1])) % 2 == 1
+
+
 def badge(svg, x, y, s, r=7.5): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{INK}"/>'); text(svg, x, y + 4, s, "#ffffff", "middle", 11.5)
 
 
@@ -302,19 +305,18 @@ def separate():
     g = grid(lambda r: complex(float(r["g_re"]), float(r["g_im"]))); g = g / np.median(abs(g), axis=1)[:, None]; P, A = grid(lambda r: 2 * math.pi / float(r["omega"])), grid(lambda r: float(r["A"])); Q = np.c_[7 * P.ravel(), A.ravel()]; near, between = NearestNDInterpolator(Q, g.ravel()), LinearNDInterpolator(Q, g.ravel())
     def misfit(p, a): q = np.c_[7 * np.ravel(p), np.ravel(a)]; z = between(q); return np.where(np.isfinite(z), z, near(q)).reshape(np.shape(p))
     svg = sheet(COLUMN); x, y, w, h = 44, 8, 274, 214; lo, hi, a0, a1 = 1.18, 1.72, 2, 5.8; X, Y = span(lo, hi, x, x + w), span(a0, a1, y + h, y); rim = [(float(p), float(a)) for U, V in ((P[0], A[0]), (P[:, -1], A[:, -1]), (P[-1][::-1], A[-1][::-1]), (P[:, 0][::-1], A[:, 0][::-1])) for p, a in zip(U, V)]
-    def inside(p, a): return sum((v > a) != (t > a) and p < (q - u) * (a - v) / (t - v) + u for (u, v), (q, t) in zip(rim, rim[1:] + rim[:1])) % 2 == 1
     wheel = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (G.DARK.get(c, c) for c in [*ramp(list(range(12))).values()][:12] + [ramp(list(range(12)))[0]])], float); hue = lambda z: (lambda t: wheel[t.astype(int) % 12] * (1 - t % 1)[..., None] + wheel[t.astype(int) % 12 + 1] * (t % 1)[..., None])(np.angle(z) / 2 / np.pi % 1 * 12)
     z = misfit(*np.meshgrid(lo + (np.arange(3 * w) + 0.5) / (3 * w) * (hi - lo), a1 - (np.arange(3 * h) + 0.5) / (3 * h) * (a1 - a0))); strong = (1 - np.exp(-abs(z) / 0.55))[..., None]; picture = base64.b64encode(png((255 + strong * (hue(z) - 255)).round().clip(0, 255).astype("uint8"))).decode()
-    svg.add('<clipPath id="map"><polygon points="' + " ".join(f"{X(min(max(p, lo), hi)):.1f},{Y(min(max(a, a0), a1)):.1f}" for p, a in rim) + f'"/></clipPath><image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" clip-path="url(#map)" href="data:image/png;base64,{picture}"/>')
+    svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#efede8"/>'); svg.add('<clipPath id="map"><polygon points="' + " ".join(f"{X(min(max(p, lo), hi)):.1f},{Y(min(max(a, a0), a1)):.1f}" for p, a in rim) + f'"/></clipPath><image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" clip-path="url(#map)" href="data:image/png;base64,{picture}"/>')
     sol = {int(r["solution"]): (2 * math.pi / float(r["omega"]), float(r["A"])) for r in rows(IN + "ladder_law_solutions.csv") if int(r["solution"]) <= 5}; gap, size = 14.6, 4.9
     for i in range(int(w / gap)):
         for j in range(int(h / gap)):
             u, v = x + gap * (i + 0.72), y + gap * (j + 0.5); there = lambda u, v: (lo + (u - x) / w * (hi - lo), a1 - (v - y) / h * (a1 - a0))
-            if not all(inside(*there(u + 7 * c, v + 7 * d)) and x < u + 6 * c < x + w and v + 6 * d < y + h for c, d in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) or min(math.hypot(X(p) - u, Y(a) - v) for p, a in sol.values()) < 12: continue
+            if not all(inside(*there(u + 7 * c, v + 7 * d), rim) and x < u + 6 * c < x + w and v + 6 * d < y + h for c, d in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) or min(math.hypot(X(p) - u, Y(a) - v) for p, a in sol.values()) < 12: continue
             t = float(np.angle(misfit(*there(u, v)))); c, d = math.cos(t), -math.sin(t); e, f = u + size * c, v + size * d; n = 3.2
             svg.add(f'<path d="M{u - size * c:.1f} {v - size * d:.1f}L{e:.1f} {f:.1f}M{e - n * (0.86 * c - 0.5 * d):.1f} {f - n * (0.86 * d + 0.5 * c):.1f}L{e:.1f} {f:.1f}L{e - n * (0.86 * c + 0.5 * d):.1f} {f - n * (0.86 * d - 0.5 * c):.1f}" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>')
     for k, (p, a) in sol.items(): badge(svg, X(p), Y(a), str(k))
-    svg.line(x, y, x, y + h, PALE); text(svg, X(1.19), Y(3.35), "not computed", SOFT, size=11.5)
+    svg.line(x, y, x, y + h, PALE); text(svg, X(1.19), Y(3.35), "not computed", SOFT, size=11.5); text(svg, X(1.53), Y(5.15), "not computed", SOFT, size=11.5)
     for v in (2, 3, 4, 5): svg.line(x - 4, Y(v), x, Y(v), PALE)
     light(svg, x, y, w, h, X, Y, "echoing period Δ", "amplitude A", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), ()); [text(svg, x - 7, Y(v) + 4, str(v), SOFT, "end", 11.5) for v in (2, 3, 4, 5)]; save(svg, "separate", y + h + 40)
 
@@ -339,18 +341,21 @@ def law():
     for k in (3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17, 20, 25, 30, 40):
         one, two = (dict(S[k]), dict(S[k + 1])) if k < 11 else (L.get(k) or LN.periods(k, grid(k)), LN.periods(k + 1, grid(k))); n = np.exp(np.linspace(math.log(k / 0.3), math.log(k / 0.03), 2000)); u, v = (np.interp(np.log(n), [math.log(d - 2) for d in sorted(q) if d > 2], [math.log(q[d]) for d in sorted(q) if d > 2]) for q in (one, two))
         i = int(np.argmax(u > v)); equal[k] = (k / float(n[i]), math.exp(float(u[i])) * math.sqrt(float(n[i])))
-    shade = [equal[k] for k in sorted(equal)] + [least] + [q for q in F if q[0] > least[0]] + [q for q in reversed(at(3, L[3])) if q[0] > equal[3][0]]; svg.add('<polygon fill="#ece8dd" points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in shade) + '"/>')
+    shade = [equal[k] for k in sorted(equal)] + [least] + [q for q in F if q[0] > least[0]] + [q for q in reversed(at(3, dict(S[3]))) if equal[3][0] < q[0] <= hi]; svg.add('<polygon fill="#ece8dd" points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in shade) + '"/>')
+    for k in L:      # the next period is longer at the dots in the shaded part and shorter at the others
+        for a, b in at(k, dict((S if k < 12 else walk)[k])):
+            if lo <= a <= hi and abs(X(a) - X(equal[k][0])) > 2 and min(math.hypot(X(a) - X(u), Y(b) - Y(v)) for u, v in shade) > 2: assert inside(a, b, shade) == (a > equal[k][0]), f"Fig. 8: the dot of solution {k} at {a:.3f} is on the wrong side of the shaded part"
     light(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30)); line(svg, [(X(a), Y(b)) for a, b in F if b <= 32], INK, 1.5, "6 4")
     for k in L:
         c = COL.get(k) or beyond(k); line(svg, [(X(a), Y(b)) for a, b in at(k, L[k])], c, 1.7); dots(svg, [(X(a), Y(b)) for a, b in sorted(at(k, dict((S if k < 12 else walk)[k])), reverse=True) if lo <= a <= hi], c, 3.1, 12); text(svg, x + w + 5, Y(at(k, L[k])[-1][1]) + {3: 13, 5: 11, 10: 10, 20: 6, 40: -1}[k], str(k), c, size=12.5)
     for k in L: ring(svg, X(equal[k][0]), Y(equal[k][1]), COL.get(k) or beyond(k), 4.8, 1.8)
-    ring(svg, X(least[0]), Y(least[1]), INK, 4.8, 1.8); text(svg, x + w + 5, Y(28.9), "k =", SOFT); text(svg, X(0.034), Y(30) + 14, "limit for large k")
-    ring(svg, x + 6, 9, INK, 4.8, 1.8); text(svg, x + 17, 13, "the next solution has the same period"); svg.add(f'<rect x="{x}" y="20" width="12" height="12" fill="#ece8dd" stroke="{PALE}" stroke-width="0.8"/>'); text(svg, x + 17, 30, "shaded: it has a longer one, else a shorter one")
+    ring(svg, X(least[0]), Y(least[1]), INK, 4.8, 1.8); text(svg, x + w + 5, Y(28.9), "k =", SOFT); text(svg, X(0.034), Y(30) + 14, "F, the limit for large k")
+    ring(svg, x + 6, 9, INK, 4.8, 1.8); text(svg, x + 17, 13, "the next solution has the same period"); svg.add(f'<rect x="{x}" y="20" width="12" height="12" fill="#ece8dd" stroke="{PALE}" stroke-width="0.8"/>'); text(svg, x + 17, 30, "shaded: the next period is longer; white: shorter")
     text(svg, x - 2, y + h + 34, "← high D", SOFT, size=11.5); text(svg, x + w + 30, y + h + 34, "low D →", SOFT, "end", 11.5); save(svg, "law", y + h + 40)
 
 
 def passages():
-    svg = sheet(PAGE); y, h = 40, 220; warm, cold = "#e0662f", "#3f7fb5"; x, w = 50, 270; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.78, 3.28, x, x + w), span(-0.6, 1.35, y + h, y); text(svg, x, 12, "Without an echo: one more growing mode"); text(svg, x, 28, "from each solution to the next")
+    svg = sheet(PAGE); y, h = 38, 236; warm, cold = "#e0662f", "#3f7fb5"; x, w = 50, 270; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.78, 3.28, x, x + w), span(-0.6, 1.35, y + h, y); text(svg, x, 12, "Without an echo: one more growing mode"); text(svg, x, 28, "from each solution to the next")
     svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{Y(0) - y:.1f}" fill="#fdf0e4"/><rect x="{x}" y="{Y(0):.1f}" width="{w}" height="{y + h - Y(0):.1f}" fill="#eaf1f8"/>'); light(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), ()); at = {}; mode = {}
     for v in (-0.5, 0, 0.5, 1): text(svg, x - 7, Y(v) + 4, plain(v), SOFT, "end", 11.5)
     for q in rows(NEW + "why_count_lines.csv"): at.setdefault(float(q["r"]), []).append(float(q["rate"]))
@@ -366,7 +371,7 @@ def passages():
     for r in rows(IN + "mode_field.csv"):
         a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
         if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
-    x, w = 384, 282; X, Y = span(0.4, 11.6, x, x + w), span(-1.9, 5.3, y + h, y); light(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate of a test field", range(1, 12), (-1, 0, 1, 2, 3, 4, 5), left=30); text(svg, x, 12, "With an echo: two more from each to the next")
+    y, h = 54, 220; x, w = 384, 282; X, Y = span(0.4, 11.6, x, x + w), span(-1.9, 5.3, y + h, y); light(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate of a test field", range(1, 12), (-1, 0, 1, 2, 3, 4, 5), left=30); text(svg, x, 12, "With an echo: two more growing modes"); text(svg, x, 28, "from each solution to the next")
     # the solution's own field and its partner, exact (proof/A_all_modes_shift.md, "The three known rates")
     svg.line(x, Y(0), x + w, Y(0), INK, 1.4); svg.line(x, Y(-1), x + w, Y(-1), INK, 1); text(svg, x + 6, Y(0) + 15, "line at 0: the solution's own field"); text(svg, x + 6, Y(-1) + 15, "line at −1: its partner, no mode of the solution")
     for k in range(1, 12):
