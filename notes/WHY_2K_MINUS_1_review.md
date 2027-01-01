@@ -36,7 +36,7 @@ dies on both imaginary directions and the note's contour C is the right one.)
 1. The argument is sound: φ obeys the weak equation on its own c, ∂_ν of (−t)^(−ν)U at ν = 0 is −ln(−t) + ∂_νU, and a
    power series in z with given center value is unique, so ∂_νU = f/r as series.
 2. Coefficientwise check on my own series (`solver/newmath/why_review_css.py`, Proposition 1 part): at r = 1.7, ν =
-   10⁻²⁰, max over N = 1..40 of |U_N r/(ν f_N) − 1| = 6.7e-19 (it is O(ν)). It shares no code with `why_count.py`.
+   10⁻²⁰, max over N = 1..40 of |U_N r/(ν f_N) − 1| = 3.52e-18 (it is O(ν)). It shares no code with `why_count.py`.
 
 To add:
 
