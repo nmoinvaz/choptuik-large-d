@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="996" viewBox="0 0 1180 996" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1180" height="996" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The odd and even modes lag by two different amounts, and the linear wave in a rest does not yet give them</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">c is what a mode lags beyond its number of half turns. Filled dots: solved, odd modes. Open dots: solved, even modes. Color: the solution.</text>
+<circle cx="28" cy="90" r="7" fill="#2686bf"/>
+<text x="41.0" y="95.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2</text>
+<circle cx="138" cy="90" r="7" fill="#84a83d"/>
+<text x="151.0" y="95.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<circle cx="248" cy="90" r="7" fill="#ec7627"/>
+<text x="261.0" y="95.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<circle cx="358" cy="90" r="7" fill="#e34948"/>
+<text x="371.0" y="95.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<line x1="466.0" y1="90.0" x2="496.0" y2="90.0" stroke="#52514e" stroke-width="2"/>
+<text x="504.0" y="95.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">lines: wave with a wall at the core (odd solid, even dashed)</text>
+<rect x="886" y="83" width="30" height="14" fill="#52514e" fill-opacity=".18"/>
+<text x="924.0" y="95.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">grey band: estimate by hand, mean and odd-even width</text>
+<text x="66.0" y="132.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4, solution 4</text>
+<line x1="66.0" y1="146.0" x2="66.0" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="157.4" y1="146.0" x2="157.4" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="157.4" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="248.9" y1="146.0" x2="248.9" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="248.9" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="340.3" y1="146.0" x2="340.3" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="340.3" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="66.0" y1="476.0" x2="386.0" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="480.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="66.0" y1="381.7" x2="386.0" y2="381.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="385.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="66.0" y1="287.4" x2="386.0" y2="287.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="291.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="66.0" y1="193.1" x2="386.0" y2="193.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="197.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="476.0" x2="386.0" y2="476.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="146.0" x2="66.0" y2="476.0" stroke="#52514e" stroke-width="1"/>
+<text x="226.0" y="510.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth rate</text>
+<text x="28.9" y="311.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.9 311.0)">c, half turns</text>
+<polygon fill="#52514e" fill-opacity=".18" points="114.3,298.2 141.7,298.0 176.1,297.7 208.5,297.4 250.1,295.4 289.3,288.7 289.3,384.8 250.1,374.8 208.5,369.1 176.1,367.0 141.7,366.7 114.3,367.7"/>
+<polyline fill="none" stroke="#ec7627" stroke-width="2" points="114.3,271.1 176.1,275.9 250.1,259.5"/>
+<polyline fill="none" stroke="#ec7627" stroke-width="2" stroke-dasharray="6 4" points="141.7,395.8 208.5,394.1 289.3,398.4"/>
+<circle cx="114.3" cy="320.9" r="4.4" fill="#ec7627" stroke="#ec7627" stroke-width="2"><title>mode 1: rate 0.528, c 0.729</title></circle>
+<circle cx="141.7" cy="363.1" r="4.4" fill="#fcfcfb" stroke="#ec7627" stroke-width="2"><title>mode 2: rate 0.828, c 0.640</title></circle>
+<circle cx="176.1" cy="331.2" r="4.4" fill="#ec7627" stroke="#ec7627" stroke-width="2"><title>mode 3: rate 1.204, c 0.707</title></circle>
+<circle cx="208.5" cy="363.1" r="4.4" fill="#fcfcfb" stroke="#ec7627" stroke-width="2"><title>mode 4: rate 1.558, c 0.640</title></circle>
+<circle cx="250.1" cy="320.2" r="4.4" fill="#ec7627" stroke="#ec7627" stroke-width="2"><title>mode 5: rate 2.014, c 0.731</title></circle>
+<circle cx="289.3" cy="362.0" r="4.4" fill="#fcfcfb" stroke="#ec7627" stroke-width="2"><title>mode 6: rate 2.442, c 0.642</title></circle>
+<text x="440.0" y="132.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4, solution 3</text>
+<line x1="440.0" y1="146.0" x2="440.0" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="440.0" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="531.4" y1="146.0" x2="531.4" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="531.4" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="622.9" y1="146.0" x2="622.9" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="622.9" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="714.3" y1="146.0" x2="714.3" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="714.3" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="440.0" y1="476.0" x2="760.0" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="480.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="440.0" y1="381.7" x2="760.0" y2="381.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="385.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="440.0" y1="287.4" x2="760.0" y2="287.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="291.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="440.0" y1="193.1" x2="760.0" y2="193.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="197.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="440.0" y1="476.0" x2="760.0" y2="476.0" stroke="#52514e" stroke-width="1"/>
+<line x1="440.0" y1="146.0" x2="440.0" y2="476.0" stroke="#52514e" stroke-width="1"/>
+<text x="600.0" y="510.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth rate</text>
+<text x="402.9" y="311.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 402.9 311.0)">c, half turns</text>
+<polygon fill="#52514e" fill-opacity=".18" points="505.2,297.6 543.1,297.1 593.5,296.4 640.3,292.8 640.3,379.7 593.5,371.3 543.1,367.7 505.2,367.7"/>
+<polyline fill="none" stroke="#84a83d" stroke-width="2" points="505.2,241.6 593.5,251.0"/>
+<polyline fill="none" stroke="#84a83d" stroke-width="2" stroke-dasharray="6 4" points="543.1,437.2 640.3,430.8"/>
+<circle cx="505.2" cy="323.8" r="4.4" fill="#84a83d" stroke="#84a83d" stroke-width="2"><title>mode 1: rate 0.713, c 0.723</title></circle>
+<circle cx="543.1" cy="368.3" r="4.4" fill="#fcfcfb" stroke="#84a83d" stroke-width="2"><title>mode 2: rate 1.128, c 0.628</title></circle>
+<circle cx="593.5" cy="323.9" r="4.4" fill="#84a83d" stroke="#84a83d" stroke-width="2"><title>mode 3: rate 1.679, c 0.723</title></circle>
+<circle cx="640.3" cy="371.5" r="4.4" fill="#fcfcfb" stroke="#84a83d" stroke-width="2"><title>mode 4: rate 2.191, c 0.622</title></circle>
+<text x="814.0" y="132.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4, solution 5</text>
+<line x1="814.0" y1="146.0" x2="814.0" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="814.0" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="905.4" y1="146.0" x2="905.4" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="905.4" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="996.9" y1="146.0" x2="996.9" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="996.9" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="1088.3" y1="146.0" x2="1088.3" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1088.3" y="491.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="814.0" y1="476.0" x2="1134.0" y2="476.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="480.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="814.0" y1="381.7" x2="1134.0" y2="381.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="385.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="814.0" y1="287.4" x2="1134.0" y2="287.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="291.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="814.0" y1="193.1" x2="1134.0" y2="193.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="197.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="814.0" y1="476.0" x2="1134.0" y2="476.0" stroke="#52514e" stroke-width="1"/>
+<line x1="814.0" y1="146.0" x2="814.0" y2="476.0" stroke="#52514e" stroke-width="1"/>
+<text x="974.0" y="510.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth rate</text>
+<text x="776.9" y="311.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 776.9 311.0)">c, half turns</text>
+<polygon fill="#52514e" fill-opacity=".18" points="852.2,298.1 873.6,297.9 899.9,297.6 924.4,297.5 954.0,297.4 982.2,296.8 1018.4,293.7 1052.5,284.8 1052.5,389.8 1018.4,378.6 982.2,371.1 954.0,367.7 924.4,365.8 899.9,365.4 873.6,366.0 852.2,367.4"/>
+<polyline fill="none" stroke="#e34948" stroke-width="2" points="852.2,336.8 899.9,293.2 954.0,288.1 1018.4,264.0"/>
+<polyline fill="none" stroke="#e34948" stroke-width="2" stroke-dasharray="6 4" points="873.6,370.5 924.4,371.4 982.2,376.3 1052.5,380.1"/>
+<circle cx="852.2" cy="321.3" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 1: rate 0.418, c 0.728</title></circle>
+<circle cx="873.6" cy="362.3" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 2: rate 0.652, c 0.641</title></circle>
+<circle cx="899.9" cy="334.0" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 3: rate 0.939, c 0.701</title></circle>
+<circle cx="924.4" cy="363.3" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 4: rate 1.207, c 0.639</title></circle>
+<circle cx="954.0" cy="335.0" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 5: rate 1.531, c 0.699</title></circle>
+<circle cx="982.2" cy="364.4" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 6: rate 1.840, c 0.637</title></circle>
+<circle cx="1018.4" cy="319.3" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 7: rate 2.235, c 0.732</title></circle>
+<circle cx="1052.5" cy="358.3" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 8: rate 2.608, c 0.650</title></circle>
+<text x="66.0" y="552.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 5, solution 4 (the model has no wave)</text>
+<line x1="66.0" y1="566.0" x2="66.0" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="157.4" y1="566.0" x2="157.4" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="157.4" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="248.9" y1="566.0" x2="248.9" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="248.9" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="340.3" y1="566.0" x2="340.3" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="340.3" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="66.0" y1="896.0" x2="386.0" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="900.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="66.0" y1="801.7" x2="386.0" y2="801.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="805.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="66.0" y1="707.4" x2="386.0" y2="707.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="711.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="66.0" y1="613.1" x2="386.0" y2="613.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="617.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="896.0" x2="386.0" y2="896.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="566.0" x2="66.0" y2="896.0" stroke="#52514e" stroke-width="1"/>
+<text x="226.0" y="930.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth rate</text>
+<text x="28.9" y="731.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.9 731.0)">c, half turns</text>
+<polygon fill="#52514e" fill-opacity=".18" points="115.4,694.5 142.7,698.0 177.0,699.9 209.8,700.1 251.4,698.2 291.7,692.6 291.7,751.5 251.4,748.9 209.8,747.8 177.0,747.8 142.7,748.5 115.4,749.7"/>
+<circle cx="115.4" cy="727.5" r="4.4" fill="#ec7627" stroke="#ec7627" stroke-width="2"><title>mode 1: rate 0.540, c 0.757</title></circle>
+<circle cx="142.7" cy="776.0" r="4.4" fill="#fcfcfb" stroke="#ec7627" stroke-width="2"><title>mode 2: rate 0.839, c 0.654</title></circle>
+<circle cx="177.0" cy="750.0" r="4.4" fill="#ec7627" stroke="#ec7627" stroke-width="2"><title>mode 3: rate 1.214, c 0.710</title></circle>
+<circle cx="209.8" cy="781.5" r="4.4" fill="#fcfcfb" stroke="#ec7627" stroke-width="2"><title>mode 4: rate 1.573, c 0.643</title></circle>
+<circle cx="251.4" cy="744.8" r="4.4" fill="#ec7627" stroke="#ec7627" stroke-width="2"><title>mode 5: rate 2.027, c 0.721</title></circle>
+<circle cx="291.7" cy="775.9" r="4.4" fill="#fcfcfb" stroke="#ec7627" stroke-width="2"><title>mode 6: rate 2.469, c 0.655</title></circle>
+<text x="440.0" y="552.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 5, solution 5 (the model has no wave)</text>
+<line x1="440.0" y1="566.0" x2="440.0" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="440.0" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="531.4" y1="566.0" x2="531.4" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="531.4" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="622.9" y1="566.0" x2="622.9" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="622.9" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="714.3" y1="566.0" x2="714.3" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="714.3" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="440.0" y1="896.0" x2="760.0" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="900.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="440.0" y1="801.7" x2="760.0" y2="801.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="805.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="440.0" y1="707.4" x2="760.0" y2="707.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="711.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="440.0" y1="613.1" x2="760.0" y2="613.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="434.0" y="617.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="440.0" y1="896.0" x2="760.0" y2="896.0" stroke="#52514e" stroke-width="1"/>
+<line x1="440.0" y1="566.0" x2="440.0" y2="896.0" stroke="#52514e" stroke-width="1"/>
+<text x="600.0" y="930.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth rate</text>
+<text x="402.9" y="731.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 402.9 731.0)">c, half turns</text>
+<polygon fill="#52514e" fill-opacity=".18" points="479.2,692.8 500.6,696.7 526.8,699.5 551.7,700.8 581.4,701.1 610.3,700.1 646.4,696.7 681.6,689.3 681.6,752.0 646.4,749.1 610.3,747.7 581.4,747.2 551.7,747.2 526.8,747.6 500.6,748.4 479.2,749.6"/>
+<circle cx="479.2" cy="724.9" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 1: rate 0.429, c 0.763</title></circle>
+<circle cx="500.6" cy="772.0" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 2: rate 0.663, c 0.663</title></circle>
+<circle cx="526.8" cy="750.0" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 3: rate 0.950, c 0.710</title></circle>
+<circle cx="551.7" cy="780.8" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 4: rate 1.221, c 0.644</title></circle>
+<circle cx="581.4" cy="757.3" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 5: rate 1.546, c 0.694</title></circle>
+<circle cx="610.3" cy="782.0" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 6: rate 1.863, c 0.642</title></circle>
+<circle cx="646.4" cy="743.3" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 7: rate 2.258, c 0.724</title></circle>
+<circle cx="681.6" cy="771.0" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 8: rate 2.643, c 0.665</title></circle>
+<text x="814.0" y="552.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 6, solution 5 (the model has no wave)</text>
+<line x1="814.0" y1="566.0" x2="814.0" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="814.0" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="905.4" y1="566.0" x2="905.4" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="905.4" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="996.9" y1="566.0" x2="996.9" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="996.9" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="1088.3" y1="566.0" x2="1088.3" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1088.3" y="911.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="814.0" y1="896.0" x2="1134.0" y2="896.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="900.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="814.0" y1="801.7" x2="1134.0" y2="801.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="805.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="814.0" y1="707.4" x2="1134.0" y2="707.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="711.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="814.0" y1="613.1" x2="1134.0" y2="613.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="808.0" y="617.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="814.0" y1="896.0" x2="1134.0" y2="896.0" stroke="#52514e" stroke-width="1"/>
+<line x1="814.0" y1="566.0" x2="814.0" y2="896.0" stroke="#52514e" stroke-width="1"/>
+<text x="974.0" y="930.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">growth rate</text>
+<text x="776.9" y="731.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 776.9 731.0)">c, half turns</text>
+<polygon fill="#52514e" fill-opacity=".18" points="854.7,644.9 876.6,661.9 902.6,674.8 928.3,682.6 958.2,687.7 988.5,689.7 1025.0,688.3 1062.6,682.1 1062.6,731.4 1025.0,732.0 988.5,731.9 958.2,731.3 928.3,730.1 902.6,729.0 876.6,728.2 854.7,728.9"/>
+<circle cx="854.7" cy="710.8" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 1: rate 0.445, c 0.793</title></circle>
+<circle cx="876.6" cy="758.6" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 2: rate 0.685, c 0.692</title></circle>
+<circle cx="902.6" cy="755.8" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 3: rate 0.969, c 0.697</title></circle>
+<circle cx="928.3" cy="786.0" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 4: rate 1.250, c 0.633</title></circle>
+<circle cx="958.2" cy="777.0" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 5: rate 1.577, c 0.652</title></circle>
+<circle cx="988.5" cy="796.4" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 6: rate 1.909, c 0.611</title></circle>
+<circle cx="1025.0" cy="770.4" r="4.4" fill="#e34948" stroke="#e34948" stroke-width="2"><title>mode 7: rate 2.308, c 0.666</title></circle>
+<circle cx="1062.6" cy="782.2" r="4.4" fill="#fcfcfb" stroke="#e34948" stroke-width="2"><title>mode 8: rate 2.719, c 0.641</title></circle>
+<text x="16.0" y="984.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/phase_curves.csv, #1326</text>
+<text x="16.0" y="968.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="968.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; the fastest mode of each solution is left out; solutions 2 at D 4 and 3 at D 6 are in the CSV only</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1164" y="984" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

@@ -4,9 +4,14 @@ Mode j of a solution lags j half turns plus c behind the solution's own wave (no
 asks where c comes from. From the repository's root, with python-flint, at most three processes of one thread:
 
   python3 solver/newmath/phase_curves.py forecast                  the estimate by hand, at five rates; reads no table
-  python3 solver/newmath/phase_curves.py run TABLE                 writes phase_curves.csv from a table D,solution,mode,rate,lag (25 minutes)
-  python3 solver/newmath/phase_curves.py compare [--mutate=noR|swap|flipR|lead0]   what the note states, from the CSV; exits 1 when it fails
+  python3 solver/newmath/phase_curves.py run TABLE                 writes phase_curves.csv from a table D,solution,mode,rate,lag (15 minutes)
+  python3 solver/newmath/phase_curves.py compare [--mutate=NAME]           what the note states, from the CSV; exits 1 when it fails
   python3 solver/newmath/phase_curves.py plot [--check]            phase_curves.svg from the CSV
+
+Controls, each of which must make `compare` exit 1 (`plot --check --mutate=stale` must fail too): noR (the potential that
+reflects nothing in place of the reversal's), swap (the table with odd and even exchanged), lead0 (no reflected part in the
+estimate), low (the table 0.1 lower), split (solution 3 at D 6 lowered to solution 5), pt (the same l twice), wave (a wave
+invented at D 5).
 
 Rows of phase_curves.csv, by `kind` (c is taken at the distance that follows from the size, as in the table):
   table   rate and c of a solved mode; c_model is c again from the rate and the state in growth_low_d_path.csv
@@ -16,12 +21,16 @@ Rows of phase_curves.csv, by `kind` (c is taken at the distance that follows fro
   bare    the same with a potential that reflects nothing, -6 / cosh^2
   slope   the same potential as `wall`, the core's phase as a log slope at rho0; waves = real waves found
   scan    hard wall at f rho0, solution 4 at D 4: rate holds f, mode the count N of half turns, c_model the rest Phi/pi - N
+  pt      the same at rho0 with the potential -l (l + 1) / cosh^2 in place of the reversal's: rate holds l
+  at      the estimate by hand at five rates: c_model the mean, half as in `lead`
 """
 import csv
 import math
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -31,14 +40,16 @@ import growth_low_d as g  # noqa: E402
 OUT = os.path.join(HERE, "phase_curves.csv")
 SVG = os.path.join(HERE, "phase_curves.svg")
 FIELDS = ["kind", "D", "solution", "mode", "rate", "c", "rate_model", "c_model", "half", "waves"]
-STATES = [(4, 2), (4, 3), (4, 4), (4, 5), (5, 4), (5, 5), (6, 3), (6, 5)]
+STATES = [(4, 2), (4, 3), (4, 4), (4, 5), (5, 4), (5, 5), (6, 3), (6, 5), (6, 6)]
+# a state that growth_low_d_path.csv lacks: `growth_low_d.py path s6_6.txt 6` on the flow solution of solution 6 at D 6
+EXTRA = {(6, 6): dict(period="12.37506379", size="4.6791413", rho0="14.362893")}
 AT = [0.5, 1.0, 1.5, 2.0, 2.5]  # rates of the forecast
 
 
 class State:
     def __init__(o, D, k):
         from flint import arb  # noqa: F401  fails early without python-flint
-        r = {(int(r["solution"]), float(r["D"])): r for r in g.read(g.PATHS)}[(k, float(D))]
+        r = EXTRA.get((D, k)) or {(int(r["solution"]), float(r["D"])): r for r in g.read(g.PATHS)}[(k, float(D))]
         o.D, o.k, o.h, o.rho0 = float(D), k, float(r["period"]) / 2, float(r["rho0"])
         o.wall = g.Wall(o.D, float(r["period"]), o.rho0)
         o.seen = g.Wave(o.D, float(r["period"]), float(r["size"]))  # the table's distance
@@ -160,6 +171,31 @@ def scan_rows(f):
     return out
 
 
+def pt_rows(l):
+    from flint import arb
+    s, out, keep = State(4, 4), [], g.potential
+    g.potential = lambda c: arb(0) if abs(float(c)) > 40 else -arb(l) * arb(l + 1) / c.cosh() ** 2
+    try:
+        W = g.waves(s.D, s.h, s.rho0, None, 56, 160)
+    finally:
+        g.potential = keep
+    for nu, _ in W:
+        if -14 < nu < 4.5:
+            p = float(g.phase(nu, s.m * s.rho0)) / math.pi
+            out.append(dict(kind="pt", D=4, solution=4, mode=round(p), rate=f"{l:.2f}", c_model=f"{p - round(p):.5f}"))
+    return sorted(out, key=lambda r: r["mode"])
+
+
+def at_rows():
+    out = []
+    for D, k in [(4, 4), (5, 4), (6, 3), (6, 5), (6, 6)]:
+        s = State(D, k)
+        for rate in AT:
+            mean, half = s.lead(rate)
+            out.append(dict(kind="at", D=D, solution=k, rate=f"{rate:.1f}", c_model=f"{mean:.5f}", half=f"{half:.5f}"))
+    return out
+
+
 def run(table):
     T = {}
     for r in csv.DictReader(open(table)):
@@ -168,6 +204,8 @@ def run(table):
     with ProcessPoolExecutor(3) as pool:
         rows = [row for part in pool.map(state_rows, jobs, chunksize=1) for row in part]
         rows += [row for part in pool.map(scan_rows, [0.9, 1.0, 1.1, 1.2, 1.3, 1.4]) for row in part]
+        rows += [row for part in pool.map(pt_rows, [0.75, 1.0, 1.25]) for row in part]
+    rows += at_rows()
     with open(OUT, "w") as f:
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
         w.writeheader()
@@ -204,9 +242,69 @@ def curve(rows, kind, D, k, column="c_model"):
     return {j: float(r[column]) for (d, s, j), r in table_of(kind, rows).items() if (d, s) == (D, k) and j < 2 * k - 1 and r[column]}
 
 
+def at_rate(rows, D, k, odd, rate):
+    """the table's curve of one parity at a rate, and a mark where the rate lies outside its modes"""
+    p = sorted((float(r["rate"]), float(r["c"])) for (d, s, j), r in table_of("table", rows).items() if (d, s) == (D, k) and j % 2 == odd and j < 2 * k - 1)
+    x, y = [a for a, _ in p], [b for _, b in p]
+    return float(np.interp(rate, x, y)), "" if x[0] <= rate <= x[-1] else "*"
+
+
+def five_rates(rows, check):
+    at = {(int(r["D"]), int(r["solution"]), float(r["rate"])): r for r in rows if r["kind"] == "at"}
+    print("\nD | rate | c mean: by hand, table | odd-even: by hand (size), table   (* past the last mode of one curve)")
+    miss = {}
+    for D in (4, 5):
+        for rate in AT:
+            (a, u), (b, v) = at_rate(rows, D, 5, 1, rate), at_rate(rows, D, 5, 0, rate)
+            mean, half = float(at[D, 4, rate]["c_model"]), float(at[D, 4, rate]["half"])
+            miss.setdefault(D, []).append(mean - (a + b) / 2)
+            print(f"{D} | {rate:.1f} | {mean:.3f}, {(a + b) / 2:.3f}{u or v} | {2 * half:.3f}, {a - b:+.3f}{u or v}")
+    check(max(map(abs, miss[4])) < 0.04, f"five rates, D 4: the mean is within {max(map(abs, miss[4])):.3f}")
+    check(min(miss[5]) > 0.05, f"five rates, D 5: the mean misses, high by {min(miss[5]):.3f} to {max(miss[5]):.3f}")
+
+    print("\nD 6 | rate | odd modes, table: solutions 3, 5, 6 | mean by hand: solutions 3, 5, 6")
+    for rate in (1.0, 1.5, 2.0):
+        t = [at_rate(rows, 6, k, 1, rate)[0] for k in (3, 5, 6)]
+        m = [float(at[6, k, rate]["c_model"]) for k in (3, 5, 6)]
+        print(f"6 | {rate:.1f} | " + " ".join(f"{x:.3f}" for x in t) + " | " + " ".join(f"{x:.3f}" for x in m))
+        check(t[0] - t[1] > 0.1 and 4 * (max(m) - min(m)) < t[0] - t[1], f"D 6 at rate {rate:.1f}: solution 3 lies {t[0] - t[1]:.3f} above 5; by hand the three lie within {max(m) - min(m):.3f}")
+
+    print("\nfastest mode | c in the table | mean + |R|/pi by hand")
+    T, L, over = table_of("table", rows), table_of("lead", rows), []
+    for D, k in STATES:
+        j = 2 * k - 1
+        c, top = float(T[D, k, j]["c"]), float(L[D, k, j]["c_model"]) + float(L[D, k, j]["half"])
+        over.append(c - top)
+        print(f"{D} {k} | {c:.3f} | {top:.3f}")
+    low = [x for (D, _), x in zip(STATES, over) if D < 6]
+    check(min(low) > 0, f"D 4 and 5: the fastest mode lies above the estimate's band, by {min(low):.3f} to {max(low):.3f}")
+
+    z = {}
+    for l in (0.75, 1.25):
+        c = {int(r["mode"]): float(r["c_model"]) for r in rows if r["kind"] == "pt" and float(r["rate"]) == l}
+        z[l] = [(c[j] - (c[j - 1] + c[j + 1]) / 2) * (1 if j % 2 else -1) for j in sorted(c) if j - 1 in c and j + 1 in c]
+        print(f"-l(l+1)/cosh^2, l = {l}: odd-even zigzag " + " ".join(f"{x:+.3f}" for x in z[l]))
+    check(max(map(abs, z[1.25])) > 5 * max(map(abs, z[0.75])), "a reflection of equal size and opposite sign (l = 0.75 against 1.25) gives no mirrored alternation")
+
+
+def mutated(rows, mutate):
+    if mutate in ("low", "split"):
+        for r in rows:
+            if r["kind"] == "table" and (mutate == "low" or (r["D"], r["solution"]) == ("6", "3")):
+                r["c"] = str(float(r["c"]) - (0.1 if mutate == "low" else 0.13))
+    if mutate == "pt":
+        other = {r["mode"]: r["c_model"] for r in rows if r["kind"] == "pt" and r["rate"] == "1.25"}
+        for r in rows:
+            if r["kind"] == "pt" and r["rate"] == "0.75":
+                r["c_model"] = other.get(r["mode"], r["c_model"])
+    if mutate == "wave":
+        next(r for r in rows if r["kind"] == "wall" and r["D"] == "5")["c_model"] = "0.7"
+    return rows
+
+
 def compare(*_):
     mutate = KW.get("mutate", "")
-    rows = list(csv.DictReader(open(OUT)))
+    rows = mutated(list(csv.DictReader(open(OUT))), mutate)
     bad = []
 
     def check(ok, text):
@@ -220,8 +318,6 @@ def compare(*_):
     if mutate == "swap":
         tab = {s: {j: c[j + 1 if j % 2 else j - 1] for j in c if (j + 1 if j % 2 else j - 1) in c} for s, c in tab.items()}
     wall = {s: curve(rows, "bare" if mutate == "noR" and s[0] == 4 else "wall", *s) for s in STATES}
-    if mutate == "flipR":
-        wall = {s: {j: c[j + 1 if j % 2 else j - 1] for j in c if (j + 1 if j % 2 else j - 1) in c} for s, c in wall.items()}
 
     print("\nD solution | table odd-even | by hand: mean miss, largest 2|R|/pi | wall: odd-even, mean miss | bare: zigzag")
     ratios, size, misses = [], [], []
@@ -255,6 +351,7 @@ def compare(*_):
           f"D 4: without reflection no odd-even zigzag (at most {max(flat):.3f}); with it at least {min(zigzag(wall[s]) for s in four if s[1] > 2):.3f}")
     none = [r for r in rows if r["kind"] == "wall" and int(r["D"]) > 4 and r["c_model"]]
     check(not none, "wall, D 5 and 6: no mode has a wave")
+    five_rates(rows, check)
     return 1 if bad else 0
 
 
@@ -264,6 +361,8 @@ def plot():
     from solution_colors import ramp
     color = ramp([1, 2, 3, 4, 5])
     rows = list(csv.DictReader(open(OUT)))
+    if KW.get("mutate") == "stale":
+        next(r for r in rows if r["kind"] == "table" and r["D"] == "4" and r["solution"] == "4")["c"] = "0.9"
     svg = G.Svg(1180)
     y0 = G.caption(svg, 16, 26, "The odd and even modes lag by two different amounts, and the linear wave in a rest does not yet give them",
                    "c is what a mode lags beyond its number of half turns. Filled dots: solved, odd modes. Open dots: solved, even modes. Color: the solution.")
