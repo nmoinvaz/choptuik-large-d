@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-242 relations. 181 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 130 numerical evidence, 6
+243 relations. 182 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 130 numerical evidence, 7
 conjecture). 40 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -19,7 +19,7 @@ in this repository.
 |---|---|
 | [Echoing period](#echoing-period) | 19 |
 | [Critical exponent](#critical-exponent) | 6 |
-| [Growing modes](#growing-modes) | 21 |
+| [Growing modes](#growing-modes) | 22 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
 | [Reversals and rests](#reversals-and-rests) | 24 |
 | [Center](#center) | 18 |
@@ -101,6 +101,7 @@ in this repository.
 | <a id="r240"></a>R240 | growth of a kink \|1 − y\|^s at the past light cone ↔ rate a at which light rays leave the cone | Such a perturbation has the rate (D − 2)/2 − a s for every s. So the count of growing modes holds only for perturbations smoother than s = (D − 2)/(2a). | *every DSS and CSS solution.* an evolution of solutions 1 and 2 follows it to 2 % in the coefficient; the limits at D 4 are 1.63, 2.95, 4.30, 5.70, 7.10 and 8.50 for solutions 1 to 6 ([source](notes/KINK_RATE.md)) | law, checked symbolically | [F1446](FINDINGS.md#f1446) |
 | <a id="r241"></a>R241 | smoothness that a perturbation needs at the past light cone ↔ period Δ | The limit is (D − 2) Δ/(8 arcoth √(D − 1)). With the step 8w/(D − 2) of the period it rises by exactly 2 from each solution to the next, as the number of growing modes does, but only from D = 6 up. | *solutions 3 and up, D 4 to 7.* within 0.14 % from D 4 to 5.5, 1 to 2.4 % at D 7; steps 1.992 and 1.998 at D 6, 1.40 at D 4 ([source](notes/KINK_RATE.md)) | law, numerical evidence | [F1449](FINDINGS.md#f1449), G054 |
 | <a id="r242"></a>R242 | kink at the light cone of a DSS solution at D = 4 ↔ kink at the sonic point of a collapsing isothermal gas (Ori and Piran 1988) | Both grow at 1 − a s. For the field s is its exponent and a the rate at which light leaves the cone. For the gas s is the exponent of the velocity potential and a the rate at which sound leaves the sonic point. | *D = 4, and Newton's gas in three space dimensions.* their Eq. (22), (N + 1)V′ − N, is 1 − a s with a = 1 − V′ and s = N + 1, exactly ([source](notes/KINK_RATE.md)) | equality, checked symbolically | [F1451](FINDINGS.md#f1451) |
+| <a id="r243"></a>R243 | complex rates of the flow program that change with the grid ↔ kinks at the light cone | On each grid the leading complex pairs of solutions 5 and 6 have the rate 1 − a s of a kink with one s, 6.5 on one grid and 7.1 on a finer one. So they are taken for kinks cut off by the grid and not counted. | *solutions 5 and 6, D = 4.* s 6.528 and 6.531 on one grid, 7.141 and 7.141 on the finer one, where solution 5's pair no longer grows (−0.0064) ([source](notes/KINK_RATE.md)) | law, conjecture | [F1446](FINDINGS.md#f1446) [F1453](FINDINGS.md#f1453) |
 
 ## Nonspherical modes
 
