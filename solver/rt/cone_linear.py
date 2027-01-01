@@ -11,10 +11,13 @@ Printed, for columns m <= k1 in the basis of eta_star:
   M            largest multipliers, the norm of the map J U, the norm of the approximate inverse A_fin
   rounding     |A_fin| D, D = sum_a |P(n, a+1)| E_a |P(a, 0)|, E_a = gamma |V| of the 8 substeps of a window: what the
                rounding of matrix products in double precision (u = 2^-53) adds to Z1; --bits sets another precision
+  composed     the same with A_fin multiplied into P(n, a+1) before absolute values are taken, so that the growing modes cancel
   outside      |A_fin| times the part that the cut at degree n_c discards, carried to the end by the comparison flow
                (cone_majorant.py) from its profile at the time it is made
   rows         the rows of degree above k1
   tail         the columns m > k1, by the comparison flow
+  S            with --S: the norm of the inverse of the shooting operator of `groups` groups as his Eqs. (45) to (47) bound
+               it: sum over the groups b and the degrees m <= k1 of (1 + e^(-2 m eta_star)) |G(c, b) e_m|, the largest over c
 Z1 is the largest column sum; the reduction to degree k1 works when Z1 < 1.
 
     python3 cone_linear.py ORBIT.npz --nc 400 --k1 300 [--eta_star 0.215] [--eta_a 0.22] [--windows 70] [--steps 4]
@@ -229,6 +232,8 @@ def main():
     ap.add_argument("--bits", type=int, default=53)
     ap.add_argument("--label", default="")
     ap.add_argument("--csv")
+    ap.add_argument("--S", action="store_true")
+    ap.add_argument("--groups", type=int, default=35)
     ap.add_argument("--save")
     ap.add_argument("--mutate")
     a = ap.parse_args()
@@ -291,8 +296,24 @@ def main():
         st = max(int((nw - w) * 8), 8)
         gr.append(np.log(maj.run(P0, w * T / nw, T, st, False, E.g1)[0].max()))
     back = np.eye(2 * N)
+    kl = [int(v) for v in a.k1.split(",")]
+    As, comp_ = {}, {}
+    for k1 in kl:
+        idx = np.r_[np.arange(k1 + 1), N + np.arange(k1 + 1)]
+        Mf = np.zeros((2 * k1 + 3, 2 * k1 + 3))
+        Mf[:-1, :-1] = Mst[np.ix_(idx, idx)] - np.eye(2 * k1 + 2)
+        Mf[:-1, -1], Mf[-1, :-1] = vc[idx], psi[idx]
+        As[k1] = (idx, np.linalg.inv(Mf))
+        comp_[k1] = np.zeros((2 * k1 + 3, 2 * k1 + 2))
+    gw = nw // a.groups
+    Ub = {}
     for w in range(nw - 1, -1, -1):
         Va = np.abs(V[w])
+        if (w + 1) % gw == 0:
+            Ub[(w + 1) // gw] = back.copy() if a.S else None
+        for k1, (idx, A) in As.items():
+            L = np.abs(A[:, :-1] @ ((J * rs)[idx, None] * back[idx]))
+            comp_[k1] += (8 * gam * L) @ (Va @ (np.abs(F[w][:, idx]) / rs[None, idx]))
         D += np.abs(back) @ ((8 * gam) * (Va @ np.abs(F[w])))
         if w % 5 == 2 or w == nw - 1:
             dn = big.DN(big.data((w + 0.5) * T / nw))[np.ix_(hi, lo)]
@@ -310,13 +331,31 @@ def main():
     eta0 = schedule(a.eta_a, T, E.sc, E.h)[1][0]
     g10 = Ellipse(C.sa, C.sb, eta0).g1
     rows = []
-    for k1 in [int(v) for v in a.k1.split(",")]:
-        idx = np.r_[np.arange(k1 + 1), N + np.arange(k1 + 1)]
-        Mf = np.zeros((2 * k1 + 3, 2 * k1 + 3))
-        Mf[:-1, :-1] = Mst[np.ix_(idx, idx)] - np.eye(2 * k1 + 2)
-        Mf[:-1, -1], Mf[-1, :-1] = vc[idx], psi[idx]
-        A = np.linalg.inv(Mf)
+    for k1 in kl:
+        idx, A = As[k1]
         AA = np.abs(A)
+        cmp_ = comp_[k1].sum(0).max()
+        Sn = np.nan
+        if a.S and k1 == kl[0]:
+            km = np.r_[1.0, 1 + np.exp(-2 * a.eta_star * np.arange(1, k1 + 1))]
+            km = np.r_[km, km]
+            g = a.groups
+            lam = np.zeros(g)
+            Us = {b_: np.eye(2 * N)[:, idx] for b_ in range(1, g)}
+            comps = {b_: A[:-1, :-1] @ ((J * rs)[idx, None] * Ub[b_][np.ix_(idx, idx)] / rs[None, idx]) for b_ in range(1, g)}
+            comps[0] = A[:-1, :-1]
+            for c_ in range(g):
+                left = (rs[:, None] * F[c_ * gw][:, idx]) / rs[None, idx]
+                for b_ in range(g):
+                    K = left @ comps[b_]
+                    if 1 <= b_ <= c_:
+                        if b_ < c_:
+                            for w in range((c_ - 1) * gw, c_ * gw):
+                                Us[b_] = V[w] @ Us[b_]
+                        K = K - rs[:, None] * Us[b_] / rs[None, idx]
+                    lam[c_] += np.abs(K).sum(0) @ km
+            Sn = lam.max()
+            print(f"S as the proof bounds it, degrees <= {k1}: {Sn:.3e} (smallest over the nodes {lam.min():.2e})", flush=True)
         rnd = (AA[:, :-1] @ Ds[np.ix_(idx, idx)]).sum(0)
         out = (AA[:, :-1] @ np.r_[kap[:k1 + 1], kap[:k1 + 1]]).sum() * cs[idx]
         rest = np.ones(2 * N, bool)
@@ -327,18 +366,20 @@ def main():
         ksum = 2 * np.exp(-(k1 + 1) * (a.eta_a - a.eta_star)) / (1 - np.exp(-(a.eta_a - a.eta_star)))
         tail = chi_ * ((AA[:, :-1] @ np.r_[kap[:k1 + 1], kap[:k1 + 1]]).sum() + 2 * ksum) + AA[:, -1].sum() * 2 * np.exp(-(k1 + 1) * a.eta_star)
         z = max((rnd + out + row).max(), tail)
+        zc = max((comp_[k1].sum(0) + out + row).max(), tail)
         print(f"k1 {k1}: ||A_fin|| {AA.sum(0).max():.2e}  sum |A| kappa {(AA[:, :-1] @ np.r_[kap[:k1 + 1], kap[:k1 + 1]]).sum():.2e}  "
-              f"rounding {rnd.max():.2e}  outside {out.max():.2e}  rows {row.max():.2e}  tail {tail:.2e}  Z1 {z:.2e}")
+              f"rounding {rnd.max():.2e}  composed {cmp_:.2e}  outside {out.max():.2e}  rows {row.max():.2e}  tail {tail:.2e}  Z1 {z:.2e}"
+              f"  (composed {zc:.2e})")
         rows.append([a.label, tg.C.n, a.nc, k1, a.eta_star, a.eta_a, nw, a.steps, a.bits, f"{abs(ev[0]):.4f}", f"{abs(ev[1]):.4f}",
                      f"{abs(ev[2]):.4f}", f"{np.abs(Mst).sum(0).max():.3e}", f"{AA.sum(0).max():.3e}", f"{rnd.max():.3e}", f"{out.max():.3e}",
-                     f"{row.max():.3e}", f"{tail:.3e}", f"{z:.3e}"])
+                     f"{row.max():.3e}", f"{tail:.3e}", f"{z:.3e}", f"{cmp_:.3e}", f"{zc:.3e}", "" if np.isnan(Sn) else f"{Sn:.3e}"])
     if a.csv:
         new = not os.path.exists(a.csv)
         with open(a.csv, "a", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
             if new:
                 w.writerow("solution,n,n_c,k1,eta_star,eta_a,windows,steps,bits,mu1,mu2,mu3,norm_JU,norm_A,rounding,outside,rows,"
-                           "tail,Z1".split(","))
+                           "tail,Z1,rounding_composed,Z1_composed,S".split(","))
             w.writerows(rows)
     if a.save:
         np.savez(a.save, M=Mst, Ds=Ds, vc=vc, psi=psi, cs=cs)

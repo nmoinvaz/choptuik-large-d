@@ -12,7 +12,11 @@ xi^-(k+1) int_0^xi t^k p dt, every sign by +. The transport becomes P(xi) -> e^-
     python3 cone_majorant.py ORBIT.npz [--eta_star 0.215] [--eta_a 0.22] [--m 100,200,300] [--grid 400] [--steps 560]
                              [--windows 70] [--csv OUT.csv] [--label 1] [--expect one=29.0,edge=10] [--mutate=NAME]
 
-Prints ln of the growth over half an echo and over its quarters. --expect compares with published numbers (within 3 %
+  groups    the bound L_i of the linearized flow over one of --groups shooting groups, data bounded by 1 on eta_star. It gives
+            K2 = 2 L / rho, the change of the derivative on a ball of radius rho (his text: L is several hundred for
+            solution 1 and 35 groups, and rho = 1e-5)
+
+Prints ln of the growth over half an echo and over its eighths. --expect compares with published numbers (within 3 %
 for `one`, 1.5 in the exponent for `edge`) and exits 1 when they differ. Mutations, each of which must then exit 1:
 sign (half of the terms dropped: signs kept instead of +, modeled by the coefficient of delta c' set to 0), jump (the
 coefficients of solution W scaled by 1.2).
@@ -226,6 +230,7 @@ def main():
     ap.add_argument("--steps", type=int, default=560)
     ap.add_argument("--windows", type=int, default=70)
     ap.add_argument("--upper", action="store_true", help="coefficients rounded up to the next shell and over neighboring times")
+    ap.add_argument("--groups", default="", help="numbers of shooting groups, such as 35,70")
     ap.add_argument("--label", default="")
     ap.add_argument("--csv")
     ap.add_argument("--expect")
@@ -248,6 +253,17 @@ def main():
         p, _ = M.run(one, i * M.T / 8, (i + 1) * M.T / 8, a.steps // 8, False, E.g1)
         eight.append(float(np.log(p.max())))
     print("one, restarted at each eighth: " + " ".join(f"{v:.1f}" for v in eight))
+    gs = Ellipse(M.C.sa, M.C.sb, a.eta_star).g1
+    groups = {}
+    for G in [int(v) for v in a.groups.split(",") if v]:
+        Lg = []
+        for i in range(G):
+            p, hh = M.run(one, i * M.T / G, (i + 1) * M.T / G, max(8, a.steps // G), True, gs)
+            Lg.append(max(p.max(), hh.max()))
+        L = max(Lg)
+        groups[G] = L
+        print(f"{G} groups: largest L {L:.3e} (group {int(np.argmax(Lg)) + 1}), median {np.median(Lg):.2e};  K2 = 2 L / rho at "
+              f"rho = 0.1 / L: {20 * L * L:.2e}")
     ms = [int(v) for v in a.m.split(",")]
     g10 = Ellipse(M.C.sa, M.C.sb, eta0).g1
     P0 = M.edge(ms, a.eta_star, eta0)
