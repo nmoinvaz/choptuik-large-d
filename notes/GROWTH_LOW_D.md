@@ -9,9 +9,10 @@ the field, F is the rate $`\sqrt2\,d\phi/d\ln T`$ at the center. Growth rates λ
 
 **Verdict.**
 
-1. **All growth rates of a solution come out at once,** and 41 of 47 states from D 3.3 to 7 have exactly 2k − 1 growing
+1. **All growth rates of a solution come out at once,** and 43 of 51 states from D 3.3 to 7 have exactly 2k − 1 growing
    modes, all real (*numerical evidence*). No state shows more, and no pair meets and turns complex between D 3.3 and 7.
-   The slowest modes of solutions 4 and 5 at D = 6 and above do not all settle (section 3).
+   All nine modes of solution 5 at D = 4 are settled. The slowest modes of solution 5 from D = 5 up and of solution 4
+   from D = 6 up do not all settle (section 3).
 2. **The complex rates that an earlier search gave for solution 5 at D = 6 are no modes.** Seven of its nine modes are
    settled and real. The eighth is probably near 0.71, the ninth is not seen.
 3. **The half-turn rule holds.** With two constants fitted at D = 4 it gives every mode but the fastest within 3 % from
@@ -19,7 +20,7 @@ the field, F is the rate $`\sqrt2\,d\phi/d\ln T`$ at the center. Growth rates λ
 4. **The half turn has an explanation, and the size of the constants too** (*numerical evidence* with a *formal*
    argument). During a rest the center stays at a constant distance from a fixed point, like a wall, and its field
    answers a perturbation with a phase that can be calculated. Without any constant this gives the rates within 5 % from
-   D 3.4 to 5.5.
+   D 3.4 to 5.4.
 5. **Not derived:** the difference between odd and even modes, a leftover of about a quarter turn in the solution's own
    wave, and the fastest mode of each solution.
 
@@ -49,7 +50,7 @@ in every domain, of coefficients kept at the light cone and in the step control.
 
 ## 2. The table
 
-Rates of some states. All 47 are in `growth_low_d.csv`, with every number of each run, true or false, and are printed by
+Rates of some states. All 51 are in `growth_low_d.csv`, with every number of each run, true or false, and are printed by
 `table`. An ellipsis stands for slow modes that two grids do not give alike.
 
 | solution | D | modes found of 2k − 1 | growth rates |
@@ -72,17 +73,41 @@ Rates of some states. All 47 are in `growth_low_d.csv`, with every number of eac
 | 4 | 5.5 | 7 of 7 | 0.5471 0.8488 1.2241 1.5885 2.0437 2.4969 3.2020 |
 | 4 | 6 | 6 of 7 | … 0.8684 1.2433 1.6164 2.0727 2.5419 3.2445 |
 | 4 | 7 | 5 of 7 | … 1.3090 1.6973 2.1531 2.6474 3.3358 |
+| 5 | 4 | 9 of 9 | 0.4177 0.6524 0.9391 1.2075 1.5311 1.8397 2.2355 2.6084 3.2879 |
+| 5 | 4.5 | 9 of 9 | 0.4250 0.6592 0.9464 1.2162 1.5405 1.8530 2.2480 2.6265 3.2658 |
+| 5 | 5 | 8 of 9 | … 0.6633 0.9499 1.2212 1.5464 1.8625 2.2577 2.6426 3.2663 |
+| 5 | 5.45 | 8 of 9 | … 0.6664 0.9548 1.2293 1.5553 1.8770 2.2734 2.6680 3.2873 |
 | 5 | 6 | 7 of 9 | … 0.9694 1.2505 1.5774 1.9090 2.3078 2.7192 3.3371 |
 | 5 | 6.25 | 6 of 9 | … 1.2655 1.5929 1.9292 2.3290 2.7484 3.3652 |
 | 5 | 6.5 | 6 of 9 | … 1.2835 1.6114 1.9521 2.3527 2.7795 3.3943 |
 | 5 | 7 | 6 of 9 | … 1.3267 1.6552 2.0025 2.4035 2.8418 3.4496 |
 
-- **The count.** 41 of the 47 states show 2k − 1 real growing modes, and no state shows more. The six others are
-  solution 4 at D = 6 and 7 and solution 5 at D = 6, 6.25, 6.5 and 7.
-- **No meeting of two modes.** Over the whole range the modes stay apart, by 0.28 at least. The complex pairs of these
+- **The count.** 43 of the 51 states show 2k − 1 real growing modes, and no state shows more. The eight others are
+  solution 4 at D = 6 and 7 and solution 5 at D = 5, 5.45, 6, 6.25, 6.5 and 7.
+- **No meeting of two modes.** Over the whole range the modes stay apart, by 0.23 at least. The complex pairs of these
   solutions at D = ∞ belong to larger D ([DOTS_MOVE.md](DOTS_MOVE.md)).
 - **The rates hardly depend on D.** From D 3.5 to 5 the modes below the fastest change by less than 4 %. Toward D = 3
   the fastest one rises.
+
+**Solution 5 from D = 4 to 5.45.** These four were computed on solutions of
+[flow_period](../solver/newmath/flow_period/README.md), solved in double-double, and not on stored states. Their periods
+are 18.688166, 15.994277, 13.819781 and 12.159675 at D = 4, 4.5, 5 and 5.45. The rates do not check them (section 1).
+Solution 4 at D = 4 read in the same way gives its seven rates again, to all four digits above. At D = 4 the nine rates
+of solution 5 are 0.417735, 0.652394, 0.939053, 1.207469, 1.531106, 1.839706, 2.235456, 2.608410 and 3.287906. Grid a on
+one solution and grid e on another, solved with fewer points, agree within 1×10⁻⁶, at the slowest mode within 7×10⁻⁶.
+None is complex, and the next number in either list is below 0.15. Both forecasts were written before the runs:
+
+| mode | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| solved, D = 4 | 0.4177 | 0.6524 | 0.9391 | 1.2075 | 1.5311 | 1.8397 | 2.2355 | 2.6084 | 3.2879 |
+| half-turn rule (section 4) | 0.4172 | 0.6518 | 0.9459 | 1.2075 | 1.5397 | 1.8405 | 2.2330 | 2.6038 | 3.2798 |
+| miss | −0.1 % | −0.1 % | +0.7 % | 0.0 % | +0.6 % | 0.0 % | −0.1 % | −0.2 % | −0.2 % |
+| no constant (section 5) | 0.4116 | 0.6694 | 0.9405 | 1.2273 | 1.5328 | 1.8618 | 2.2219 | 2.6279 | 3.1202 |
+| miss | −1.5 % | +2.6 % | +0.2 % | +1.6 % | +0.1 % | +1.2 % | −0.6 % | +0.7 % | −5.1 % |
+
+At D = 4.5 all nine settle, the slowest within 0.0011. At D = 5 and 5.45 eight do, and the slowest sinks among false
+numbers: 0.459 and 0.446 at D = 5, where the rule has 0.420. Grid d has ten pieces. At D = 4 that is too few, since the
+core shrinks out of its own grid within a piece, and its slowest mode is 0.438.
 
 ## 3. Numbers that are no modes
 
@@ -124,16 +149,17 @@ The rule says that mode j, the slowest first, lags behind the solution's own wav
 with b the distance that follows from the size at the center. The two constants are *fitted* to seven modes at D = 4.
 The fastest mode j = 2k − 1 needs 0.32 (λ − 2.455) more, also fitted there, to three modes. The forecasts for 50 states
 are in `growth_low_d_forecast.csv`, which was committed before the runs. The rates of four of them were known (solution
-3 at D = 4, 4 at D = 4 and 5, 5 at D = 6), and parts of two more.
+3 at D = 4, 4 at D = 4 and 5, 5 at D = 6), and parts of two more. Those of solution 5 from D = 4 to 5.45 were added
+later, also before their runs.
 
-| | D 3.3 | D 3.4 to 5.5 | D 5.5 to 7 |
+| | D 3.3 | D 3.4 to 5.4 | D 5.45 to 7 |
 |---|---|---|---|
-| modes below the fastest: median miss | 2.2 % | 0.5 % | 2.4 % |
+| modes below the fastest: median miss | 2.2 % | 0.5 % | 1.7 % |
 | largest miss | +4.0 % | −3.7 % | −21 % (solution 2, D = 7) |
-| fastest mode: median miss | 2.7 % | 0.5 % | 2.7 % |
+| fastest mode: median miss | 2.7 % | 0.4 % | 2.7 % |
 | largest miss | −4.8 % | −2.4 % | −20 % (solution 2, D = 7) |
 
-From D 3.4 to 5 the largest of 114 misses is 2.7 %. Three states were dropped before a result because their runs took
+From D 3.4 to 5 the largest of 137 misses is 2.7 %. Three states were dropped before a result because their runs took
 too long: solution 3 at D = 3.4 and solution 4 at D = 3.25 and 3.35. With m² = 2 in place of 2 − n/4 the largest miss
 from D 3.4 to 5 is 5 %, with √(D − 3/2) in place of √(D − 1) 25 %, and with a whole turn per mode nothing fits. Above D
 5.5 the rests are short and the rule fails.
@@ -154,7 +180,7 @@ F = \coth\eta ,
 ```
 
 and at the angle $`\eta_*`$ below the solved rate is within 10 % of that. The distance b of section 4 is another number,
-11 % to 29 % larger.
+8 % to 29 % larger.
 
 **No free choice is left.** The solution's own wave has a steady size on the wall at one angle only, and there the wave
 of a perturbation grows at exactly the rate λ (*by hand*):
@@ -178,22 +204,22 @@ number per mode works at all, and why the rates hardly depend on D or on the sol
 | D | modes below the fastest | median miss | largest miss |
 |---|---|---|---|
 | 3.3 | 4 | 2.3 % | +2.7 % |
-| 3.4 to 5.5 | 126 | 1.8 % | +5.1 % |
-| 5.5 to 7 | 32 | 2.6 % | +5.3 % |
+| 3.4 to 5.4 | 149 | 1.6 % | +5.1 % |
+| 5.45 to 7 | 39 | 2.6 % | +5.6 % |
 
 This is no blind test. The place $`\rho_0`$ and the angle were chosen after the phase had been read at the distance b,
 where it fails above D 4, and after about a third of the table was known. They were not chosen for these rates: seven
 states had been compared with the formula before the others.
 
-The fastest modes miss by 4.9 % (median) and up to 14 %. The formula gives 2k − 1 modes at 24 of the 44 states and one
-too many at 20.
+The fastest modes miss by 4.8 % (median) and up to 14 %. The formula gives 2k − 1 modes at 25 of the 48 states and one
+too many at 23.
 
 *How much hangs on the choice of F.* Between the least and the mean rate of solution 4 at D = 4 (1.42 to 2.05) the shift
 moves by 0.06 of a half turn, but arg A by 0.14 of a turn. So the modes hardly feel the choice and the solution's own
 wave does.
 
 **The solution's own wave.** At $`\eta_*`$ the same condition reads $`\Phi_0(\mu) + \arg A = 2\pi(k + g)`$. The leftover
-g is −0.21 to −0.285 of a turn at the 38 states from D 3.4 to 6, −0.319 for solution 4 at D = 3.25 and −0.18 for
+g is −0.21 to −0.285 of a turn at the 42 states from D 3.4 to 6, −0.319 for solution 4 at D = 3.25 and −0.18 for
 solution 3 at D = 6.4. It is close to −1/4, and *not* shown to be −1/4: at D = 3.5 it moves away from it from solution 3
 to solution 4, at D = 4 and 6 toward it. Read at the distance b, as in PERIOD_CLOSURE.md, the constant needs 0.25 to
 0.58 instead. This is one relation between h and $`\rho_0`$. It gives no period.
@@ -201,7 +227,7 @@ to solution 4, at D = 4 and 6 toward it. Read at the distance b, as in PERIOD_CL
 **The upper end** (*by hand*). The tail oscillates only for $`|\lambda - \frac n2| < m\sqrt{n(F_*^2-1)}`$, and with F =
 coth η this is $`|\nu| < m\rho_0`$ at every η, the turning point of the wave. So a growing mode of this kind is slower
 than $`\frac n2 + m\sqrt{n(F_*^2-1)}`$, 3.85 at D = 4, 4.05 at D = 5 and 4.28 at D = 6. The fastest solved ones are
-3.21, 3.18 and 3.34. That there are 2k − 1 modes and not one more is counted, not derived.
+3.29, 3.27 and 3.34, all of solution 5. That there are 2k − 1 modes and not one more is counted, not derived.
 
 ## 6. What is not derived
 
@@ -226,7 +252,7 @@ than $`\frac n2 + m\sqrt{n(F_*^2-1)}`$, 3.85 at D = 4, 4.05 at D = 5 and 4.28 at
 
 ## 7. Forecasts that failed
 
-- The rule within 2 % at every mode below the fastest from D 3.4 to 6.5: 143 of 165 are.
+- The rule within 2 % at every mode below the fastest from D 3.4 to 6.5: 173 of 195 are.
 - More points at the light cone make the false numbers smaller: they make them larger. Shorter time steps: no effect.
 - 19 digits settle the slowest modes of solution 5 at D = 6: no, twice.
 - The constant of PERIOD_CLOSURE.md is −arg A/2π at the distance b: 0.216, 0.287, 0.453 and 0.651 at D 3.5, 4, 5 and 6
@@ -241,7 +267,7 @@ than $`\frac n2 + m\sqrt{n(F_*^2-1)}`$, 3.85 at D = 4, 4.05 at D = 5 and 4.28 at
 
 The states are in choptuik-large-d-raw2 at 272feae3, in the folders I1326-quiet-mm5, I1326-lowd-mm5, I1326-low4-mm5,
 I1326-low5-mm5, I1326-s4low-win2, I1326-whole-d-dh170 and I1335-waves2-surface. One state takes 1 to 10 minutes per
-grid.
+grid, and solution 5 at D = 4 up to 50. A solution file of flow_period (.txt) is read in the place of a state.
 
 ```sh
 python3 solver/newmath/growth_low_d.py selftest
