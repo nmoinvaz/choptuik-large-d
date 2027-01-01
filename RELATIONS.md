@@ -5,8 +5,8 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-209 relations. 151 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 106 numerical evidence, 4
-conjecture). 33 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+215 relations. 155 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 109 numerical evidence, 5
+conjecture). 35 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 16 are open. *Asked* marks the 110 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
@@ -19,27 +19,27 @@ in this repository.
 |---|---|
 | [Echoing period](#echoing-period) | 16 |
 | [Critical exponent](#critical-exponent) | 6 |
-| [Growing modes](#growing-modes) | 15 |
+| [Growing modes](#growing-modes) | 16 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
 | [Reversals and rests](#reversals-and-rests) | 21 |
-| [Center](#center) | 17 |
+| [Center](#center) | 18 |
 | [Light rings](#light-rings) | 18 |
 | [Waves and light rings](#waves-and-light-rings) | 6 |
 | [CSS solutions](#css-solutions) | 9 |
-| [Light cones and horizons](#light-cones-and-horizons) | 7 |
+| [Light cones and horizons](#light-cones-and-horizons) | 8 |
 | [Structure of the problem](#structure-of-the-problem) | 9 |
 | [Near-critical collapse](#near-critical-collapse) | 2 |
 | [Other fields](#other-fields) | 7 |
 | [Other models](#other-models) | 7 |
-| [Computation](#computation) | 3 |
+| [Computation](#computation) | 4 |
 
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 5 |
-| [Refuted](#refuted) | 33 |
+| [Refuted](#refuted) | 35 |
 | [Coincidences](#coincidences) | 9 |
-| [Asked, not yet answered](#asked-not-yet-answered) | 13 |
-| [Also open](#also-open) | 3 |
+| [Asked, not yet answered](#asked-not-yet-answered) | 12 |
+| [Also open](#also-open) | 4 |
 
 ## Echoing period
 
@@ -77,7 +77,8 @@ in this repository.
 
 | id | between | relation | where and how well | status | findings, graphs |
 |---|---|---|---|---|---|
-| <a id="r033"></a>R033 | number of growing spherical modes ↔ solution number k | Solution k has 2k − 1 growing spherical modes: 1, 3, 5, 7, 9, … | *k = 1 to 11 at D = ∞; k = 1 to 5 at finite D.* certified for solution 1 at every D from 771.3 up and for solution 2 at D = ∞; at D 4 all seven of solution 4 are found above the rate 0.21 ([source](notes/MODES_6_7.md)) | law, numerical evidence (asked) | [F1167](FINDINGS.md#f1167) [F1244](FINDINGS.md#f1244) [F1217](FINDINGS.md#f1217) [F1143](FINDINGS.md#f1143) [F1069](FINDINGS.md#f1069) [F1376](FINDINGS.md#f1376), G001 G005 |
+| <a id="r033"></a>R033 | number of growing spherical modes ↔ solution number k | Solution k has 2k − 1 growing spherical modes: 1, 3, 5, 7, 9, … | *k = 1 to 11 at D = ∞; k = 1 to 5 at finite D.* certified for solution 1 at every D from 771.3 up and for solution 2 at D = ∞; all of them are found, all real, at 41 of 47 states of solutions 2 to 5 from D 3.3 to 7, and no state has more ([source](notes/MODES_6_7.md)) | law, numerical evidence (asked) | [F1167](FINDINGS.md#f1167) [F1244](FINDINGS.md#f1244) [F1217](FINDINGS.md#f1217) [F1143](FINDINGS.md#f1143) [F1069](FINDINGS.md#f1069) [F1376](FINDINGS.md#f1376) [F1401](FINDINGS.md#f1401), G001 G005 G046 |
+| <a id="r035"></a>R035 | number of growing modes at low D ↔ half turns of the phase of the waves between reversals | Counted by the phase of the linear waves on the static regions, one growing mode follows the next after half a turn. A further solution adds one whole turn, so two modes. | *solutions 2 to 5, D 3.5 to 6.* within 3 % from D 3.4 to 5 with two constants fitted at D 4, all but the fastest mode of each solution; fails above D 5.5; with no constant within 5.1 % from D 3.4 to 5.5 ([source](notes/GROWTH_LOW_D.md)) | law, numerical evidence (asked) | [F1402](FINDINGS.md#f1402), G043 G044 G045 G046 |
 | <a id="r037"></a>R037 | pairs of growing modes at D = ∞ ↔ an integral between two turning points | The pairs of solution k sit where an integral of the averaged center between two turning points is −(m + 1/2), m = 0, 1, …. That gives k − 1 pairs. | *solutions 2 to 20, D = ∞.* pairs 0.6 to 0.8 off, mostly from the simplified center; the count rests on a remainder read from solves up to k = 125 ([source](notes/MODE_COUNT_RULE.md)) | law, numerical evidence | [F1350](FINDINGS.md#f1350), G040 G041 |
 | <a id="r038"></a>R038 | rates of the growing modes at D = ∞ ↔ the solution averaged over a period | All rates but the one equal to 2 are those of a weak field on the solution averaged over a period. | *solutions 2 to 12 and 15, D = ∞.* within 0.07 to 0.15; with the pulsing put back at second order 0.005 to 0.064 ([source](notes/MODE_TONES.md)) | law, numerical evidence | [F1265](FINDINGS.md#f1265), G014 |
 | <a id="r039"></a>R039 | rates of spherical modes ↔ rates of a weak test field on the solution | At D = ∞ every spherical mode of rate λ is a mode of a weak test field of rate λ − 2, for λ other than 1 and 2. | *every DSS solution, D = ∞.* solution 2: the pair agrees to 1.3e-8 ([source](proof/A_all_modes_shift.md)) | equality, proved (asked) | [F1108](FINDINGS.md#f1108) [F1119](FINDINGS.md#f1119), G001 |
@@ -144,7 +145,7 @@ in this repository.
 | <a id="r094"></a>R094 | distance δ of the pole from real time ↔ D − 3 | For solution 1 the pole comes closer to real time like 0.136 √(D − 3) as D falls to 3.0003. Next to D = 3 it turns away again, so the field at the center does not blow up at real time in any solved state. | *solution 1, D 3.0000057 to 3.01.* 0.133 to 0.137 over a factor 40 in D − 3; the turn, near D 3.000007, where the period rises too, has no finding yet ([source](solver/newmath/center_pole.csv)) | law, numerical evidence (asked) | [F1388](FINDINGS.md#f1388) [F601](FINDINGS.md#f601), C006 |
 | <a id="r095"></a>R095 | shape of the reversal at the center ↔ distance δ of the pole | Measured in units of δ the reversal of the center is one curve for the higher solutions at one D. The pole pair alone misses it by a third: the center leaves a reversal faster than it enters. | *solutions 3 and 4 at D 3.5, 5 and 6; 2 to 4 at D 4.* within three δ of the reversal the curves differ by 2 to 3 % of their height, 7 % at D 4; solution 1 by 16 %; no finding of its own ([source](solver/newmath/center_pole_shape.csv)) | law, numerical evidence (asked) | C007 |
 | <a id="r096"></a>R096 | core of a higher solution at one moment ↔ self-similar solution of the momentary rate F | Near the center a higher solution is at each moment the regular self-similar solution of the rate that the center has then. The rate is not constant during a rest. | *solutions 2 to 5, D 3.5 to 6.* miss 0.014 to 0.060 with nothing fitted, falling like one over the period; the rate varies by 18 to 69 % ([source](notes/REVERSAL_CORE.md)) | law, numerical evidence | [F1368](FINDINGS.md#f1368), C003 |
-| <a id="r098"></a>R098 | size of the field at the center ↔ period Δ | They obey one relation: a phase of the linear waves on the static regions grows by one full turn from each solution to the next. | *solutions 2 to 5, D 3.3 to 5.4.* to 0.022 of a turn; one constant per D is read off, and the formal argument has a gap ([source](notes/PERIOD_CLOSURE.md)) | law, numerical evidence | [F1374](FINDINGS.md#f1374), P015 |
+| <a id="r098"></a>R098 | size of the field at the center ↔ period Δ | They obey one relation: a phase of the linear waves on the static regions grows by one full turn from each solution to the next. | *solutions 2 to 5, D 3.3 to 5.4.* read at the center's distance from the fixed point, the leftover is −0.21 to −0.285 of a turn from D 3.4 to 6; still one relation, which gives no period; the formal argument has a gap ([source](notes/PERIOD_CLOSURE.md)) | law, numerical evidence | [F1374](FINDINGS.md#f1374) [F1402](FINDINGS.md#f1402), P015 |
 | <a id="r099"></a>R099 | small wave between two reversals ↔ field at the center | The small wave that is left on the light cone during a rest is the outer tail of the core's field. One linear equation carries it out to the light cone. | *solutions 3 to 5, D 3.15 to 8.* correlation 0.947 to 0.996 at 48 states; the size is derived in part only ([source](notes/REST_WAVE.md)) | equality, numerical evidence (asked) | [F1385](FINDINGS.md#f1385), F019 |
 | <a id="r101"></a>R101 | late harmonics of the field at the center ↔ dimension D | In proper time the late harmonics tend to the size 2√((D − 2)/(D − 1)) for every solution, which is the logarithm at the pole. | *solutions 1 to 5, D 4 to ∞.* 1.6446 at D 4, harmonic 43, against the limit 1.6330 ([source](notes/NEW_MATH.md)) | law, numerical evidence | [F1001](FINDINGS.md#f1001) [F1388](FINDINGS.md#f1388) |
 | <a id="r102"></a>R102 | size of the harmonics at D = ∞ ↔ a pole pair at complex time | The harmonics of solution 1 fall almost geometrically, as for a pole pair at the distance 1.429 from real time. So the pulse is close to a form with one pole pair, but not equal to it. | *solution 1, D = ∞ and D 4000 to 50,000.* ratio of neighbors 17.49 to 17.41 ([source](notes/EEG_PROFILE.md)) | law, numerical evidence | [F414](FINDINGS.md#f414) [F412](FINDINGS.md#f412) [F526](FINDINGS.md#f526) |
@@ -153,6 +154,7 @@ in this repository.
 | <a id="r203"></a>R203 | reversal of the center without the rest of a DSS solution ↔ core of constant rate | It bounces: the core leaves at the rate at which it came, and no second rest follows. | *D 4 to 7.* rates equal within 0.06 ([source](notes/CENTER_FLIP.md)) | law, numerical evidence (asked) | [F1398](FINDINGS.md#f1398), C011 |
 | <a id="r204"></a>R204 | pole number δ√(F₊F₋) of the DSS solutions ↔ time-symmetric bounce with the core rate √(D − 1) | The bounce gives nearly this number, and nothing in it comes from a DSS solution. | *D 3.2 to 10.* within 2.1 %, not equal; extrapolated from two runs below D 5 ([source](notes/CENTER_FLIP.md)) | law, numerical evidence (asked) | [F1398](FINDINGS.md#f1398) |
 | <a id="r205"></a>R205 | shrinking rate of the core just after a reversal ↔ dimension D | It depends on D and hardly on the solution: rapidity −0.15, −0.01, 0.18 and 0.30 at D 3.5, 4, 5 and 6. | *solutions 2 to 5.* solutions differ by at most 0.05 ([source](notes/CENTER_FLIP.md)) | law, numerical evidence | [F1398](FINDINGS.md#f1398) |
+| <a id="r210"></a>R210 | center during a rest ↔ fixed point of a boost | The center stays at a constant distance from the fixed point, so its rate is F = coth of the boost angle. | *solutions 2 to 5, D 3.25 to 6.5.* distance constant within 0.5 to 2.6 % for solutions 3 to 5 and 3.9 to 5.5 % for solution 2 ([source](notes/GROWTH_LOW_D.md)) | law, numerical evidence | [F1402](FINDINGS.md#f1402) |
 
 ## Light rings
 
@@ -213,6 +215,7 @@ in this repository.
 | <a id="r157"></a>R157 | angle of the lines where the null energy condition is met with equality ↔ dimension D | At the center these lines make the angle 2 arccot(D − 1). | *solution 1, D 3.04 to 1000.* 1.1e-9 off at D 4, 1.7e-13 at D 1000 ([source](hp/nec_angle.py)) | equality, numerical evidence | [F364](FINDINGS.md#f364) [F816](FINDINGS.md#f816) |
 | <a id="r159"></a>R159 | DSS solution with a regular center ↔ D = 3 | At D = 3 itself the rescaled equations have no solution with a regular center and a field that is not zero, apart from a possible layer at the center. So the solutions are followed to D 3.000006 and not to 3. | *D = 3.* by hand, equations checked symbolically twice; every start at D = 3 failed ([source](notes/LOW_D_AT_3.md)) | condition, proved (asked) | [F1009](FINDINGS.md#f1009) [F1010](FINDINGS.md#f1010) |
 | <a id="r202"></a>R202 | error near the past light cone that is not a smooth function ↔ period Δ of a higher solution | Such an error grows by exp((D − 2)Δ/4 − w) in half a period, while the ray that carries it moves inward by the factor exp(w) only. It reaches the center 1e10 to 1e13 times larger, so double precision cannot fix the period. | *solution 5, D 6 to 7.5.* kinks of 1e-17 moved the period by 5e-7 to 1e-6 ([source](notes/FLOW_PERIOD.md)) | condition, numerical evidence | [F1395](FINDINGS.md#f1395) |
+| <a id="r215"></a>R215 | error near the past light cone that is not a smooth function ↔ solver that reports a wrong period as solved | A part that is not smooth on the cone allows every period nearby (R087), so a solver that damps this direction keeps the period it was given. | *solution 5, D 6.* not tested on that solver ([source](notes/CENTER_FLIP.md)) | condition, conjecture | [F1397](FINDINGS.md#f1397) [F1399](FINDINGS.md#f1399) |
 
 ## Structure of the problem
 
@@ -266,6 +269,7 @@ in this repository.
 | <a id="r194"></a>R194 | false growing mode of a solver ↔ momentum constraint | A momentum constraint that is left to rounding grows like r^(−(D−3)), the mode of a central mass. Imposing it removes the mode. | *every spherical solver.* the residual obeys x E' = −(D − 3) a² E exactly ([source](notes/FACTORED_HORIZON.md)) | equality, checked symbolically (asked) | [F246](FINDINGS.md#f246) [F249](FINDINGS.md#f249) [F366](FINDINGS.md#f366) |
 | <a id="r195"></a>R195 | wrong period from a converged solve ↔ grid at the light cone | If the last coefficients at the light cone exceed the smallest singular value, the solve converges to a wrong period without a warning. Their ratio must be below 1. | *solutions 2 and up, low D.* solution 8 at D 23: ratio below 1 gives 1e-10, ratio 1.1e6 gives no solution ([source](notes/LOW_D_MATH.md)) | condition, numerical evidence | [F1229](FINDINGS.md#f1229) [F1078](FINDINGS.md#f1078), M007 |
 | <a id="r196"></a>R196 | number of points in time ↔ solution number k | Each higher solution needs a finer grid than the one before. At D 46 the step from 32 to 48 points moves the period by 1e-12, 3e-8, 3e-6 and 1e-3 for solutions 3 to 6. | *solutions 3 to 6, D 46.* measured ([source](notes/ECHO_LADDER.md)) | law, numerical evidence | [F1012](FINDINGS.md#f1012) |
+| <a id="r214"></a>R214 | false growth rates of the linearized flow ↔ rounding in the multiplied-out matrix | The false rates are rounding. They vanish when the product of the pieces is never formed. More points made them larger. | *solution 4, D 4.* at D 6 two more kinds appear, at the light cone and at the joints of the inner grid ([source](notes/GROWTH_LOW_D.md)) | equality, numerical evidence | [F1401](FINDINGS.md#f1401) |
 
 ## Relations that disagree with each other
 
@@ -319,6 +323,8 @@ Tested, and not so.
 | <a id="r197"></a>R197 | small residual of a solve ↔ a right period | A residual at the rounding floor does not show that the solution is right. With too few powers, points or harmonics the solver converges to a spurious one. The period must stay on a finer grid. | *all solvers.* solution 9 at D 200: residual 1e-14, period 2.9e-3 off; 48 stored periods were withdrawn for this ([source](notes/DERIVED_PERIOD.md)) | refuted | [F1056](FINDINGS.md#f1056) [F1078](FINDINGS.md#f1078) [F1007](FINDINGS.md#f1007), M007 |
 | <a id="r200"></a>R200 | error that the shooting solver prints ↔ true error of the period | The printed error is the width of the prior and not a distance from the solution. It grows 100 times with a prior 100 times wider while the period stays. The solver ends near the fields it starts from and says SOLVED. | *solution 5, D 6 to 7.5.* too small at 9 of 11 dimensions; at D 6 two starts end 8.3e-5 apart, each printed 9.9e-8 ([source](notes/FIFTH_SOLUTION_RT.md)) | refuted | [F1395](FINDINGS.md#f1395) [F1397](FINDINGS.md#f1397) |
 | <a id="r208"></a>R208 | period Δ ↔ core rate and distance of the reversal | A map of these two numbers from one reversal to the next does not repeat itself, so they do not give the period. | *D 4.* the reversal bounces ([source](notes/CENTER_FLIP.md)) | refuted (asked) | [F1398](FINDINGS.md#f1398) |
+| <a id="r211"></a>R211 | leftover quarter turn of the wave of a solution ↔ phase of the wave that passes one reversal | They have the same sign and nearly the same size, and they are not equal. | *D 3.4 to 6.* off by 0.03 to 0.10 of a turn ([source](notes/GROWTH_LOW_D.md)) | refuted | [F1402](FINDINGS.md#f1402) |
+| <a id="r213"></a>R213 | fastest growing mode of a solution ↔ field in the core | The fastest mode does not live in the core. | *solution 4, D 5.* 14 % of its field lies within 1.6 core radii, from an unscripted run ([source](notes/GROWTH_LOW_D.md)) | refuted | [F1402](FINDINGS.md#f1402) |
 
 ## Coincidences
 
@@ -346,7 +352,6 @@ Questions the work set out from that have no answer, or none that is written up 
 | <a id="r021"></a>R021 | singular points of Δ at complex D ↔ the D where the derived series fails | Rational fits of the solved periods show pairs of singular points beside the real axis for solutions 2, 3 and 4, near D 3.6, 4.8, and 3.9 and 5.2. The series from D = ∞ works just above them. Solution 1 has none in reach. | *solutions 1 to 4.* a planted pair came back within 0.3; no finding or script in this repository yet ([source](notes/DERIVED_PERIOD.md)) | condition, open | P017 |
 | <a id="r022"></a>R022 | two DSS solutions ↔ one common point at complex D | Are the solutions sheets of one function of D? No pair is shown to be joined. For 1 and 2, and 1 and 3, none was found where planted joins are found. 2 and 3 are undecided. | *solutions 1 to 3, \|1/(D − 2)\| up to 0.45.* planted joins are found for \|1/(D − 2)\| up to 0.45 at some angles only; the negative real axis is not covered ([source](notes/SOLUTION_SHEETS.md)) | open | [F958](FINDINGS.md#f958) |
 | <a id="r029"></a>R029 | critical exponent γ ↔ the limit D → 3 | γ falls to 0.0681 at D 3.0000111 and rises below it. Whether it has a limit at D = 3 is not known. | *solution 1, D above 3.0000097.* 64 and 96 points in time agree to 2.2e-8 near the minimum ([source](notes/RT_LOW_END.md)) | open | [F1194](FINDINGS.md#f1194) [F817](FINDINGS.md#f817), S002 |
-| <a id="r035"></a>R035 | number of growing modes at low D ↔ half turns of the phase of the waves between reversals | Counted by the phase of the linear waves on the static regions, one growing mode follows the next after half a turn. A further solution adds one whole turn, so two modes. | *solutions 2 to 5, D 3.5 to 6.* steps of 0.93 to 1.05 half turns; 20 of 22 rates met a forecast within 2 %, the two slowest of solution 5 are not settled; no finding or script here yet ([source](notes/PERIOD_CLOSURE.md)) | law, open | G043 G044 G045 |
 | <a id="r062"></a>R062 | the value D = 3.973 ↔ a property of solution 1 | What sets the D below which the ℓ = 2 mode grows? It is a place on a smooth line, and ℓ = 2 is not special among real ℓ. No argument gives the value. | *solution 1.* two programs give 3.9729; the change of the background with D carries most of the slope ([source](notes/WHY_TWO_LOBES.md)) | open | [F1329](FINDINGS.md#f1329) [F1361](FINDINGS.md#f1361), N004 |
 | <a id="r065"></a>R065 | strong distortion of a collapse below D 3.973 ↔ its end state | What does a strongly distorted near-critical collapse turn into? Not known: a collapse with 2m/r up to 0.99 can still disperse, so the threshold needs a slicing that can hold an apparent horizon. | *D 3.4 to 3.9.* the earlier black holes of this kind are withdrawn ([source](notes/AXI_COLLAPSE.md)) | open | [F1340](FINDINGS.md#f1340) [F1381](FINDINGS.md#f1381), K007 |
 | <a id="r151"></a>R151 | solutions that both repeat and climb ↔ DSS and CSS solutions | Does a solution exist whose field repeats and also grows by a constant each period? None branches off the solutions studied. One that stands apart from them is not excluded. | *DSS solutions 1 to 10 at D = ∞, solution 1 at D ≥ 771.3; CSS solutions 1 to 4.* the only rate 0 found is the constant shift of the field; certified for solution 1 ([source](notes/WINDING_MODES.md)) | open | [F1200](FINDINGS.md#f1200) [F1202](FINDINGS.md#f1202) [F1227](FINDINGS.md#f1227), S003 |
@@ -360,6 +365,7 @@ Questions the work set out from that have no answer, or none that is written up 
 
 | id | between | relation | where and how well | status | findings, graphs |
 |---|---|---|---|---|---|
-| <a id="r036"></a>R036 | constants 0.726 and 0.639 of the half-turn rule ↔ answer of the core to a growing perturbation | Where in the phase the odd and the even modes sit is read off, not derived. The core's answer gives the mean place, about 0.7 of a half turn, but not the difference between odd and even. | *solutions 2 to 4, D 3.5 to 5.* the calculated mean agrees within 0.12 of a half turn; the alternation of about 0.09 is missed ([source](notes/PERIOD_CLOSURE.md)) | open | G045 |
+| <a id="r036"></a>R036 | constants 0.726 and 0.639 of the half-turn rule ↔ answer of the core to a growing perturbation | Where in the phase the odd and the even modes sit is read off, not derived. The core's answer gives the mean place, about 0.7 of a half turn, but not the difference between odd and even. | *solutions 2 to 4, D 3.5 to 5.* the core's answer, read at the center's own place, gives the mean; the difference between odd and even stays open ([source](notes/GROWTH_LOW_D.md)) | open | [F1402](FINDINGS.md#f1402), G045 |
 | <a id="r110"></a>R110 | D where the last pair of light rings ends ↔ D = 4 | Do the last ends of higher solutions stay below D = 4? The distances to 4 are 0.54, 0.26, 0.13 and 0.07. Six rules of one or two constants miss the fourth end and give limits between 3.92 and 4.41. | *solutions 1 to 4.* the rules miss by 0.009 or more in D; the end of solution 4 is known to 4e-4 ([source](notes/RING_MAP.md)) | open | [F1393](FINDINGS.md#f1393) [F1304](FINDINGS.md#f1304), L028 |
 | <a id="r174"></a>R174 | homogeneous collapse ↔ end of every collapsing center | The center of a collapsing run seems to end on the homogeneous collapse, which has no growing spherical mode. Runs leave it at the rate (D − 2)/(D − 1), that of a wrong aim of the end point. | *D 12.* rate 0.909 measured, 10/11 by hand; the test that separates this from a second threshold is not done ([source](notes/REVERSAL_FORMULA.md)) | law, open |  |
+| <a id="r212"></a>R212 | leftover quarter turn, and the difference between odd and even modes ↔ passage of the wave through all reversals of a rest | The reversals make both with the right sign. How large they come out depends on the condition set at the core. Open. | *solutions 3 and 4, D 3.5 and 4.* 0.02 to 0.08 of a turn is left; it fails for solution 2 and at D 5 ([source](notes/GROWTH_LOW_D.md)) | law, open | [F1402](FINDINGS.md#f1402) |

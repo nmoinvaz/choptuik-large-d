@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-84 discovery · 879 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+84 discovery · 881 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -97,6 +97,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1402"></a>F1402 | 2027-01-01 | At low D the growing modes of a solution come one per half turn of a wave between the light cone and the center. With two constants fitted at D 4 the rule gives all but the fastest mode within 3 % from D 3.4 to 5, and it fails above 5.5. The center stays at a constant distance from a fixed point during a rest, and its phase shift gives the rates with no constant within 5.1 % from D 3.4 to 5.5. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1401"></a>F1401 | 2027-01-01 | All growing spherical modes of solutions 2 to 5 come out at once from the linearized flow. At 41 of 47 states from D 3.3 to 7 two grids give exactly 2k - 1 of them, all real, and no state has more. No pair meets and turns complex there. The complex rates once read for solution 5 at D 6 are rounding: seven of its nine modes are real, the eighth is near 0.71 and the ninth is not seen. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1400"></a>F1400 | 2027-01-01 | The size that the scaling law leaves over for a solution at D = infinity holds at D 9 to 34 too. Changed on purpose by a factor, a shift or a drift with D, the phases of solutions 4 to 11 scatter least at 0.996 times that size, at a shift of -0.04 and at a drift of +0.004. The sizes run from 5.7 for solution 4 to 7.6 for solution 11. Nothing in the method forces this. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1399"></a>F1399 | 2027-01-01 | At low D too the period is held by smoothness on the past light cone. With a part \|v\|^N there, N = (D - 2) Delta/(4 w), small changes of a solution repeat after any period nearby. N is 1.6, 2.9, 4.3 and 5.7 for solutions 1 to 4 at D 4. At D 4 solution 3's half period made 0.02 too long is held by a push that falls to 2e-7 as it sharpens at the cone. It is a condition and no formula. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1398"></a>F1398 | 2027-01-01 | The center's reversal by itself is a bounce: a self-similar core that meets the exact reversal leaves at the rate at which it came, within 0.06 at D 4 to 7, and no second rest follows. In solutions 2 to 4 at D 4 a small field around the core leaves it standing. The time-symmetric bounce has the core rate sqrt(D - 1), and its pole number K is within 2.1 % of the solutions' at D 3.2 to 10. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
