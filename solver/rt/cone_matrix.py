@@ -6,7 +6,7 @@ rounding bound of the propagator (a bound with a margin, no directed rounding) o
 
     python3 cone_matrix.py orbit  --out DIR [--keep 129]                  windows of the certified orbit as float64 (q, W coefficients)
     python3 cone_matrix.py check  --orbit DIR/orbit.npz --float ORBIT.npz    the windows against the float64 orbit, and their joints
-    python3 cone_matrix.py group  --orbit DIR/orbit.npz --float ORBIT.npz --c C --out DIR   one group's propagator and its bound
+    python3 cone_matrix.py group  --orbit DIR/orbit.npz --float ORBIT.npz --c C --out DIR [--cut 1e-13] [--dd]   one group's propagator and its bound
     python3 cone_matrix.py gcheck --orbit DIR/orbit.npz --float ORBIT.npz [--nc 120]       the group code against Runge-Kutta, and the bound
     python3 cone_matrix.py chain  --gdir DIR --cdir DIR --G 280             the products P(c, 0) and P(G, b) of the groups' matrices
     python3 cone_matrix.py sweep  ... --cdir DIR --k1 400 --procs 10 --out DIR   the table of S, one file per column b (restartable)
@@ -15,7 +15,8 @@ rounding bound of the propagator (a bound with a margin, no directed rounding) o
     python3 cone_matrix.py mult   ... --out FILE.json                        the multipliers of the half-echo map against the float64 orbit's
     python3 cone_matrix.py scheck ... --out DIR                              S at sample groups from its definition, against the sweep
     python3 cone_matrix.py close  ... --out DIR --mult FILE.json --ball LOG --tlog TPART.log [--csv data/exist2_matrix_close.csv]  the closing test, each entry's class (close.json)
-    python3 cone_matrix.py interp F8.npz F14.npz F20.npz --out FILE.json     one group's map against the number of nodes of B in the time
+    python3 cone_matrix.py nodes REF.npz OTHER.npz ... --out FILE.json [--expect above] [--bar 1e-8]   maps made with fewer nodes against a reference
+    python3 cone_matrix.py interp F8.npz F14.npz F20.npz --out FILE.json [--expect below]   one group's map against the number of nodes of B in the time
     python3 cone_matrix.py ztest   the composition bound of z1 on planted data (--mutate=first or swap must exit 1)
     python3 cone_matrix.py stest   the sweep and its margin on a small random case against the definition and 80-bit sums
     python3 cone_matrix.py cost   --out data/exist2_matrix_cost.csv [--gdir DIR] LOG...  the timing logs of cone_pilot.py and the groups as rows
@@ -173,16 +174,19 @@ def group_prop(tg, t0, w, NS, times, kt=None):
     return U, D, dict(tail=max(tails), rho=max(rhos), KT=max(kts), interp_estimate=est, terms=len(bs), w=w)
 
 
-def cmd_group(orbit, flt, c, G, nc, NS, times, out):
+def cmd_group(orbit, flt, c, G, nc, NS, times, out, cut=1e-13, dd=False):
     t0_ = time.time()
-    tg = tangent_class()(orbit, flt, 0.22, nc)
+    tg = tangent_class()(orbit, flt, 0.22, nc, cut)
+    if dd:
+        import cone_dd
+        tg.DN = lambda x: cone_dd.dn(tg, x).f64()
     w = tg.T / G
     U, D, info = group_prop(tg, c * w, w, NS, times)
     os.makedirs(out, exist_ok=True)
     name = os.path.join(out, f"g{c:03d}.npz")
     np.savez(name + ".tmp.npz", U=U, D=D)
     os.replace(name + ".tmp.npz", name)
-    info.update(c=c, G=G, nc=nc, NS=NS, times=times, seconds=time.time() - t0_, bound="float64 rounding of the recurrences + Taylor tail, "
+    info.update(c=c, G=G, nc=nc, NS=NS, times=times, cut=cut, dd=dd, seconds=time.time() - t0_, bound="float64 rounding of the recurrences + Taylor tail, "
                 "composed by (56)-(57), factor 1 + 1e-9; interpolation of B in the time and the cut of its coefficients NOT in it",
                 maxD=float(D.max()), maxU=float(np.abs(U).max()))
     with open(os.path.join(out, f"g{c:03d}.json"), "w") as f:
@@ -722,12 +726,14 @@ def cmd_scheck(orbit, flt, gdir, cdir, G, nc, k1, sdir):
     print("PASS")
 
 
-def cmd_interp(files, out):
+def cmd_interp(files, out, expect="above"):
     """One group's map made with different numbers of interpolation nodes of B in the time (`group --times 8, 14, 20`, files given
     in that order): the largest difference of two maps in the weights of the norm, against the same norm of the group's rounding bound D.
-    The difference is the float64 evaluation noise of B, which no bound here covers (an estimate); `ratio` is the factor that the group bounds
-    would have to grow by to cover it, and `close` scales Z1 by it. Exit 1 when the bound covers the differences (ratio <= 1 must not happen
-    with real noise: `--mutate=same` compares a file with itself and must exit 1)."""
+    `ratio` is the largest difference over that norm: the factor that the group bounds would have to grow by to cover the differences
+    (an estimate from one group), and `close` scales Z1 by it. `--expect above` (the default) exits 1 when the bound covers the
+    differences (`--mutate=same` compares a file with itself and must exit 1), as for files made by float64 DN: the noise is there.
+    `--expect below` exits 1 when it does not: the differences of files made with DN in double-double and the cut 1e-30
+    (`group --dd --cut 1e-30`) must fall below the bound, and those of the same run with the cut 1e-13 must make it exit 1."""
     N = np.load(files[0])["U"].shape[0] // 2
     J, rs, km = weights(N)
     nrm = lambda M: float((np.abs(M) * rs[:, None] / rs[None, :]).sum(0).max())
@@ -737,13 +743,45 @@ def cmd_interp(files, out):
     d = [nrm(Ms[i]["U"] - Ms[j]["U"]) for i in range(len(Ms)) for j in range(i + 1, len(Ms))]
     Dn = max(nrm(m["D"]) for m in Ms)
     r = dict(files=[os.path.basename(os.path.dirname(f)) + "/" + os.path.basename(f) for f in files], differences=d, largest_difference=max(d),
-             norm_D=Dn, ratio=max(d) / Dn, norm_U=nrm(Ms[0]["U"]), cls="estimate: the noise is measured on one group")
+             norm_D=Dn, ratio=max(d) / Dn, norm_U=nrm(Ms[0]["U"]), expect=expect, cls="estimate: the noise is measured on one group")
     print(json.dumps(r))
     with open(out, "w") as f:
         json.dump(r, f, indent=1)
-    if r["ratio"] <= 1:
+    if expect == "above" and r["ratio"] <= 1:
         fail("the node-count differences are inside the bound: the control for the noise did not see noise")
-    print("the differences are above the bound by the factor", f"{r['ratio']:.0f}", "(finding, not a pass)")
+    if expect == "below" and r["ratio"] > 1:
+        fail(f"the node-count differences are above the bound by the factor {r['ratio']:.0f}")
+    print(f"the differences are {'above' if r['ratio'] > 1 else 'below'} the bound by the factor", f"{r['ratio']:.3g}" if r["ratio"] < 1 else f"{r['ratio']:.0f}")
+
+
+def cmd_nodes(files, out, expect="below", bar=1e-8):
+    """One group's map made with different numbers of nodes of B in the time (`group --times`), the first file the reference: the change of
+    the weighted norm of U and the weighted norm of the difference over that of the reference, for each other file. `--expect below` exits 1
+    unless both are at most `bar` (the maps made with fewer nodes may replace the reference); `--expect above` exits 1 unless one is over
+    it (the control: too few nodes must miss). `--mutate=scale` multiplies the second map by 1 + 1e-6 and must exit 1 under `below`."""
+    N = np.load(files[0])["U"].shape[0] // 2
+    J, rs, km = weights(N)
+    nrm = lambda M: float((np.abs(M) * rs[:, None] / rs[None, :]).sum(0).max())
+    R = np.load(files[0])["U"]
+    nR = nrm(R)
+    rows = []
+    for f in files[1:]:
+        U = np.load(f)["U"]
+        if MUT == "scale":
+            U = U * (1 + 1e-6)
+        rows.append(dict(file=os.path.basename(os.path.dirname(f)) + "/" + os.path.basename(f), norm_change=abs(nrm(U) / nR - 1),
+                         difference=nrm(U - R) / nR))
+    worst = max(max(r["norm_change"], r["difference"]) for r in rows)
+    r = dict(reference=files[0], norm_reference=nR, rows=rows, worst=worst, bar=bar, expect=expect,
+             cls="estimate: a comparison of computed maps, not a bound")
+    print(json.dumps(r))
+    with open(out, "w") as f:
+        json.dump(r, f, indent=1)
+    if expect == "below" and worst > bar:
+        fail(f"a map differs from the reference by {worst:.2e} > {bar:.0e}")
+    if expect == "above" and worst <= bar:
+        fail(f"no map differs from the reference by more than {bar:.0e} (largest {worst:.2e})")
+    print("PASS", f"largest {worst:.2e}")
 
 
 def t_part(G, L, K2, tlog):
@@ -919,9 +957,13 @@ def main():
     ap.add_argument("--nc", type=int, default=550)
     ap.add_argument("--NS", type=int, default=4)
     ap.add_argument("--times", type=int, default=14)
+    ap.add_argument("--cut", type=float, default=1e-13, help="group: the relative cut of the coefficient functions of B")
+    ap.add_argument("--dd", action="store_true", help="group: DN in double-double (cone_dd.py), rounded once to float64")
     ap.add_argument("--ft", help="the float64 orbit of cone_orbit.py for the comparison flow (the same file as --float)")
     ap.add_argument("--csv", help="ssum: data/exist2_matrix_S.csv; close: data/exist2_matrix_close.csv")
     ap.add_argument("--interp", help="the output of `interp`, for `close`")
+    ap.add_argument("--bar", type=float, default=1e-8, help="nodes: the relative bar")
+    ap.add_argument("--expect", choices=["above", "below"], default="above", help="interp: exit 1 unless the differences are above (float64 DN) or below the bound")
     ap.add_argument("--mult", help="the output of `mult`")
     ap.add_argument("--ball", help="the log of cone_ball.py for 280 groups")
     ap.add_argument("--tlog", help="close: the log of exrig_tpart.py, for the enclosed b")
@@ -935,7 +977,7 @@ def main():
     if a.cmd == "orbit":
         cmd_orbit(a.out, a.keep)
     elif a.cmd == "group":
-        cmd_group(a.orbit, a.flt, a.c, a.G, a.nc, a.NS, a.times, a.out)
+        cmd_group(a.orbit, a.flt, a.c, a.G, a.nc, a.NS, a.times, a.out, a.cut, a.dd)
     elif a.cmd == "gcheck":
         cmd_gcheck(a.orbit, a.flt, a.nc)
     elif a.cmd == "chain":
@@ -952,8 +994,10 @@ def main():
         cmd_z1(a.orbit, a.flt, a.ft, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.out + "/z1.json")
     elif a.cmd == "ssum":
         cmd_ssum(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.csv)
+    elif a.cmd == "nodes":
+        cmd_nodes(a.files, a.out, a.expect, a.bar)
     elif a.cmd == "interp":
-        cmd_interp(a.files, a.out)
+        cmd_interp(a.files, a.out, a.expect)
     elif a.cmd == "ztest":
         cmd_ztest()
     elif a.cmd == "stest":
