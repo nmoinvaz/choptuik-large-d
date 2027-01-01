@@ -3824,10 +3824,11 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,2934.83,1.307736527026,1.8e-09,series,33,422,solved,1,all_D_nodes.csv
 4,inf,1.2986142107235038465428767,1e-13,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 4,inf,1.2986141345,,inner,,,estimate,0,fit in 1/D of ladder_high_D.csv (#1326)
-5,4,18.6881664279009430,7.6e-10,flow,,,solved,1,solver/newmath/flow_period.csv
+5,4,18.6881664279010339,7.6e-10,flow,,,solved,1,solver/newmath/flow_period.csv
+5,4.3,16.9899348133659916,8.7e-10,flow,,,solved,1,solver/newmath/flow_period.csv
 5,4.5,15.9942769342582298,6.3e-10,flow,,,solved,1,solver/newmath/flow_period.csv
 5,4.8,14.6436790703831744,1.5e-9,flow,,,solved,1,solver/newmath/flow_period.csv
-5,5,13.8197807519037175,3.8e-9,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5,13.8197807519079411,3.8e-9,flow,,,solved,1,solver/newmath/flow_period.csv
 5,5.225,12.9578603860674033,7.7e-9,flow,,,solved,1,solver/newmath/flow_period.csv
 5,5.35,12.5068258003151130,3.9e-9,flow,,,solved,1,solver/newmath/flow_period.csv
 5,5.45,12.1596745780140267,3.3e-9,flow,,,solved,1,solver/newmath/flow_period.csv

@@ -127,8 +127,8 @@ all5 = {(r["D"], r["method"]): r for r in rows("hp/data/solutions_all_D.csv") if
 off5 = {D: abs(float(r["Delta"]) - float(all5[D, "flow"]["Delta"])) for (D, m), r in all5.items() if m == "RT" and r["grade"] == "preliminary" and (D, "flow") in all5}
 has("solution 5 at D = 6", "four of the second for $k=5$ between $D=6$ and 6.8, which deviate by up to $1.0\\times10^{-4}$", ok=set(off5) == {"6", "6.125", "6.7", "6.7947"} and 0.95e-4 < max(off5.values()) < 1.05e-4 and all5["6", "flow"]["best"] == "1")
 flow4 = {r["solution"]: r for r in rows("solver/newmath/flow_period.csv") if r["D"] == "4"}; both = lambda r: "+" in r["moved_starts"] and "-" in r["moved_starts"].replace("e-", "e")
-has("the five at D = 4", "Solution 5 comes from one of them, on two grids", "from $D=4$ to 7.5, on two or three grids and from starts moved to both sides", "returns the periods of solutions 1 to 4, within $2\\times10^{-11}$",
-    ok=sorted(flow4) == list("12345") and all(int(r["grids"]) >= 2 and both(r) for r in flow4.values()) and max(abs(float(flow4[k]["new_minus_stored"])) for k in "1234") < 2e-11 and not flow4["5"]["stored"])
+has("the five at D = 4", "Solution 5 comes from one of them, on three grids", "from $D=4$ to 7.5, on two or three grids and from starts moved to both sides", "returns the periods of solutions 1 to 4, within $2\\times10^{-11}$",
+    ok=sorted(flow4) == list("12345") and all(int(r["grids"]) >= 2 and both(r) for r in flow4.values()) and max(abs(float(flow4[k]["new_minus_stored"])) for k in "1234") < 2e-11 and not flow4["5"]["stored"] and flow4["5"]["grids"] == "3")
 has("published period", "\\Delta=3.445452402(3)")
 # in the text for another reason than a result
 FREE = {"$k/(D-2)\\le0.2$": "the range of tabblind, asserted by make_values.py", "to $10^{-6}$ for 5 to 7": "the same", "$D-2=1000$": "the end of Fig. 1", "one part in $10^8$": "the bar of the comparison, counted by make_values.py", "at $D=4.13$": "rt_modes.csv, D 4.13125, checked by make_values.py", "for 8 to 10 and by one for 11": "MODES_6_7.md", "$1\\%$": "the limit of the spread, large_d_period.py", "solutions 1 to 11 at $D=\\infty$": "the count checked above"}
