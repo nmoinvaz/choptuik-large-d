@@ -5,6 +5,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 
 | note | title |
 |---|---|
+| [AIM_FLOW.md](AIM_FLOW.md) | strength tuned near solution 2 with the frame refitted inside the run, in the flow program (D 12 and D 4, #1331) |
 | [AIM_TUNE.md](AIM_TUNE.md) | strength and aim tuned together, starting near solution 2 at D = 12 (#1331) |
 | [AIM_TUNE_D4.md](AIM_TUNE_D4.md) | strength tuned and end point refitted, starting near solution 2 at D = 4 (#1331) |
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |

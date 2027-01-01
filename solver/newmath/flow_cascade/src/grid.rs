@@ -10,6 +10,14 @@ pub static MUTATE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 pub fn mutate(name: &str) -> bool {
     MUTATE.get().is_some_and(|m| m == name)
 }
+/// the frame's drift e: the cone shrinks as dR/du = -g1 (1 + e)/2, and is the characteristic of the true tip at e = 0
+pub static DRIFT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub fn drift() -> f64 {
+    f64::from_bits(DRIFT.load(std::sync::atomic::Ordering::Relaxed))
+}
+pub fn set_drift(e: f64) {
+    DRIFT.store(e.to_bits(), std::sync::atomic::Ordering::Relaxed);
+}
 pub fn f(x: f64) -> DD {
     DD::from_f64(x)
 }

@@ -22,7 +22,7 @@ mod flow;
 mod grid;
 mod tableau;
 use flow::{stage, tangent, Stage};
-use grid::{f, Cache, Grid, Spec};
+use grid::{f, set_drift, Cache, Grid, Spec};
 use multidouble::dd::DD;
 use multidouble::dot::{dd_matmul, dd_matvec};
 use multidouble::linalg::DDLu;
@@ -58,6 +58,10 @@ fn add(u: &[DD], ks: &[&Vec<DD>], c: &[DD], dt: DD) -> Vec<DD> {
             s.finish()
         })
         .collect()
+}
+static BIGMAX: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0x408F400000000000);
+fn bigmax() -> f64 {
+    f64::from_bits(BIGMAX.load(std::sync::atomic::Ordering::Relaxed))
 }
 fn big(u: &[DD]) -> f64 {
     u.iter().fold(0.0, |a, v| if v.hi.is_finite() { a.max(v.hi.abs()) } else { f64::INFINITY })
@@ -131,7 +135,7 @@ fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> 
             dt = (t - s) / 2.0;
         }
         let (yn, mut ks, _) = step(g, &y, Some(k0.clone()), f(dt), false);
-        if !big(&yn).is_finite() || big(&yn) > 1e3 {
+        if !big(&yn).is_finite() || big(&yn) > bigmax() {
             dt *= 0.2;
             if dt < 1e-9 {
                 return None;
@@ -182,7 +186,7 @@ fn fixed(g: &Grid, u: &[DD], t: DD, fr: &[f64]) -> Option<Vec<DD>> {
     let mut y = u.to_vec();
     for dt in cut(t, fr) {
         y = step(g, &y, None, dt, false).0;
-        if !(big(&y) < 1e3) {
+        if !(big(&y) < bigmax()) {
             return None;
         }
     }
@@ -895,6 +899,29 @@ fn main() {
                 ["rec", "dev", "states"].map(|e| std::io::BufWriter::new(std::fs::File::create(format!("{p}.{e}")).unwrap()))
             });
             let (mut clock, mut quiet, mut minf_all, mut nstep, mut wraps) = (0.0f64, 0.0f64, f64::INFINITY, 0usize, 0usize);
+            // the frame: drift e of the cone, planted for s < plant_s, then set at each reversal of the field at the center by
+            // e = gain (ln(R/g) - ln c), R the cone's radius and g the central proper time since the last reversal, or at each
+            // half period e = sgain times the amplitude of mode sidx in lvec (the shift-like one)
+            let qmax = num("qmax", 0.3);
+            BIGMAX.store(num("bigmax", 1e3).to_bits(), std::sync::atomic::Ordering::Relaxed);
+            let (lnc, gain, emax, refit_from, kick) = (num("lnc", 0.0), num("gain", 0.0), num("emax", 0.08), int("refit_from", 1), num("kick", 0.0));
+            let (sgain, sidx, sfrom) = (num("sgain", 0.0), int("sidx", 1), int("sfrom", 1));
+            // phase-free refit on y at each reversal, from the second on: y is the shift amplitude of the orbit the extrema
+            // of H(0) sit on (within ytol of yext, or of yext2 with the constant ylnc2 of the second orbit) twice running,
+            // and e = -ymu y / yb takes it out; with the extrema on neither, e is 0
+            let (ygain, ymu, yb, yext, ytol) = (num("ygain", 0.0), num("ymu", 2.3185), num("yb", -1.794), num("yext", 0.0), num("ytol", 0.02));
+            let yforce1 = num("yforce1", 0.0) != 0.0;
+            let (yext2, ylnc2, ymu2, yb2) = (num("yext2", 0.0), num("ylnc2", 0.0), num("ymu2", 2.2065), num("yb2", -2.0747));
+            let (plant_e, plant_s) = kw.get("plant").map_or((0.0, 0.0), |v| {
+                let (a, b) = v.split_once(':').expect("plant=E:S");
+                (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())
+            });
+            let mut e = if plant_s > 0.0 { plant_e } else { 0.0 };
+            set_drift(e);
+            let mut ys = (f64::NAN, 0.0f64, 0usize, 0usize);
+            let (mut tau, mut tau_rev, mut rho_prev, mut p_prev, mut clock_prev, mut nrev) = (0.0f64, 0.0f64, f64::NAN, f64::NAN, 0.0f64, 0usize);
+            let mut rev = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.rev")).unwrap()));
+            let mut tauf = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.tau")).unwrap()));
             let mut outcome = "open";
             let (mut refined_pieces, mut label) = (0usize, String::new());
             let t0 = Instant::now();
@@ -915,13 +942,15 @@ fn main() {
                         g = g2;
                     }
                     let (u_s, clock_s, quiet_s, n_s, mf_s) = (u.clone(), clock, quiet, nstep, minf_all);
+                    let fs_s = (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e, ys);
                     let (mut kk, mut buf, mut stop) = (1usize, String::new(), None);
+                    let (mut revbuf, mut taubuf) = (String::new(), String::new());
                     loop {
                         let fine_fr: Vec<f64> = fr[j].iter().flat_map(|x| std::iter::repeat(x / kk as f64).take(kk)).collect();
                         let mut fail = false;
                         for dt in cut(t, &fine_fr) {
                             u = step(&g, &u, None, dt, false).0;
-                            if !(big(&u) < 1e3) {
+                            if !(big(&u) < bigmax()) {
                                 fail = true;
                                 break;
                             }
@@ -931,7 +960,49 @@ fn main() {
                             let minf = (0..g.m).map(|i| (st.gb[i] / st.g[i]).hi).fold(f64::INFINITY, f64::min);
                             minf_all = minf_all.min(minf);
                             let core = (0..g.m).find(|i| (st.p[*i] * g.x[*i]).hi.abs() > 0.25).map_or(1.0, |i| g.x[i].hi);
-                            let rho = st.g[0].hi * (-clock).exp() / st.g1.hi;
+                            let rho = st.g[0].hi * (-clock).exp() / (st.g1.hi * (1.0 + e));
+                            let tau_new = if rho_prev.is_nan() { tau + rho * dt.hi } else { tau + 0.5 * (rho + rho_prev) * dt.hi };
+                            let p0 = st.p[0].hi;
+                            if !p_prev.is_nan() && p_prev * p0 < 0.0 {
+                                let w = p_prev / (p_prev - p0);
+                                let (s_n, t_n) = (clock_prev + w * dt.hi, tau + w * (tau_new - tau));
+                                nrev += 1;
+                                let gn = t_n - tau_rev;
+                                let y = -s_n - gn.ln() - lnc;
+                                tau_rev = t_n;
+                                if kick != 0.0 && (nrev == refit_from || nrev == refit_from + 1) {
+                                    e = if nrev == refit_from { kick } else { 0.0 };
+                                    set_drift(e);
+                                }
+                                if gain != 0.0 && nrev >= refit_from && clock > plant_s {
+                                    e = (gain * y).clamp(-emax, emax);
+                                    if grid::mutate("gain") {
+                                        e = -e;
+                                    }
+                                    set_drift(e);
+                                }
+                                if ygain != 0.0 && clock > plant_s {
+                                    let (mut h1, mut h2) = (ys.2, ys.3);
+                                    let hit = |x: f64| x > 0.0 && (u[0].hi.abs() - x).abs() <= ytol * x;
+                                    h1 = if hit(yext) { h1 + 1 } else { 0 };
+                                    h2 = if hit(yext2) { h2 + 1 } else { 0 };
+                                    // orbit 2 is tried first when both hit; with neither, the drift is taken off
+                                    let (on, a, mu, b) = if nrev < 2 { (false, 0.0, 1.0, 1.0) } else if h2 >= 2 { (true, y + lnc - ylnc2, ymu2, yb2) } else { (h1 >= 2 || yforce1, y, ymu, yb) };
+                                    e = if on { (-ygain * mu * a / b).clamp(-emax, emax) } else { 0.0 };
+                                    if grid::mutate("gain") {
+                                        e = -e;
+                                    }
+                                    set_drift(e);
+                                    ys = (y, e, h1, h2);
+                                }
+                                let _ = writeln!(revbuf, "{nrev} {s_n:?} {t_n:?} {gn:?} {y:e} {e:e}");
+                            }
+                            if plant_s > 0.0 && clock_prev < plant_s && clock >= plant_s {
+                                e = 0.0;
+                                set_drift(e);
+                            }
+                            (tau, rho_prev, p_prev, clock_prev) = (tau_new, rho, p0, clock);
+                            let _ = writeln!(taubuf, "{clock:?} {tau:?} {:?} {e:e}", u[0].hi);
                             if out.is_some() {
                                 let _ = writeln!(buf, "{clock:?} {rho:e} {:?} {minf:e} {core:e} {} {:e}", u[0].hi, g.j, st.p[0].hi);
                             }
@@ -939,7 +1010,7 @@ fn main() {
                             let horizon = if grid::mutate("sign") { minf > thr } else { minf < thr };
                             if horizon {
                                 stop = Some("horizon");
-                            } else if quiet > 0.3 {
+                            } else if quiet > qmax {
                                 stop = Some("dispersal");
                             }
                             if stop.is_some() || clock >= smax {
@@ -960,13 +1031,21 @@ fn main() {
                             eprintln!("retry at clock {clock:.6} piece {j}: steps split {kk}");
                         }
                         (u, clock, quiet, nstep, minf_all) = (u_s.clone(), clock_s, quiet_s, n_s, mf_s);
-                        buf.clear();
+                        (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e, ys) = fs_s;
+                        set_drift(e);
+                        (buf.clear(), revbuf.clear(), taubuf.clear());
                     }
                     if kk > 1 {
                         refined_pieces += 1;
                     }
                     if let Some([rec, _, _]) = out.as_mut() {
                         let _ = rec.write_all(buf.as_bytes());
+                    }
+                    if let Some(w) = rev.as_mut() {
+                        let _ = w.write_all(revbuf.as_bytes());
+                    }
+                    if let Some(w) = tauf.as_mut() {
+                        let _ = w.write_all(taubuf.as_bytes());
                     }
                     if let Some(o) = stop {
                         outcome = o;
@@ -991,6 +1070,13 @@ fn main() {
                     let (dp, ds) = (dv(0, m1), dv(m1, g.mm));
                     let nl = if nx == 0 && g.mm > 0 { lvec.len() / g.mm } else { 0 };
                     let ck: Vec<f64> = (0..nl).map(|k| (0..g.mm).fold(DD::ZERO, |a, i| a + f(lvec[k * g.mm + i]) * (u[i] - sg * r[i])).hi).collect();
+                    if sgain != 0.0 && nl > sidx && wraps >= sfrom && clock > plant_s {
+                        e = (sgain * ck[sidx]).clamp(-emax, emax);
+                        if grid::mutate("gain") {
+                            e = -e;
+                        }
+                        set_drift(e);
+                    }
                     if let Some([_, dev, _]) = out.as_mut() {
                         let cs = ck.iter().map(|c| format!("{c:e}")).collect::<Vec<_>>().join(" ");
                         let _ = writeln!(dev, "{clock:?} {nx} {dp:e} {ds:e} {:e} {cs}", (u[0] - sg * r[0]).hi);
@@ -1004,6 +1090,9 @@ fn main() {
             }
             if let Some(o) = out.as_mut() {
                 o.iter_mut().for_each(|w| w.flush().unwrap());
+            }
+            for w in [rev.as_mut(), tauf.as_mut()].into_iter().flatten() {
+                w.flush().unwrap();
             }
             println!("END {outcome} s {clock:.6} steps {nstep} min_f {minf_all:.4e} refined_pieces {refined_pieces} c {label} {:.1} s", t0.elapsed().as_secs_f64());
         }
