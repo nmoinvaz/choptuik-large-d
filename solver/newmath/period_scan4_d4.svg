@@ -66,7 +66,7 @@
 <polyline fill="none" stroke="#eda100" stroke-width="2" points="525.0,475.5 526.6,457.8 534.2,429.6 541.8,464.9 549.4,444.8 557.0,445.6 564.6,438.2 572.2,425.8 579.7,418.0 587.3,507.1 594.9,533.6 602.5,525.6 610.1,502.9 617.7,549.2 625.3,562.0"/>
 <polyline fill="none" stroke="#eda100" stroke-width="2" points="625.3,562.0 632.9,526.0 640.4,451.8 648.0,427.4 655.6,456.8 663.2,454.6 670.8,460.7 678.4,457.0 686.0,454.1"/>
 <polyline fill="none" stroke="#eb6834" stroke-width="2" points="685.5,321.6 704.0,340.9 734.4,418.5 764.7,562.0"/>
-<polyline fill="none" stroke="#eb6834" stroke-width="2" points="764.7,562.0 795.1,372.8 825.4,287.8"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="764.7,562.0 795.1,372.8 825.4,287.8 837.2,277.7"/>
 <polyline fill="none" stroke="#e34948" stroke-width="2" points="829.7,242.2 859.6,274.7 890.0,329.2 905.2,562.0"/>
 <polyline fill="none" stroke="#e34948" stroke-width="2" points="905.2,562.0 920.3,360.1 950.7,295.7 966.2,278.6"/>
 <circle cx="186.6" cy="562.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1.2"><title>solution 1: period 3.445452, misfit 4.1e-17</title></circle>

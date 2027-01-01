@@ -19,7 +19,8 @@ about 1e-18 (misfit.rs prints 4e-19 at the converged solution 1).
   period_scan4.py blend STATE --other STATE2 --h H --w W --q Q  minimize from a mix of two solutions' fields
   period_scan4.py sweep STATE_DIR --out DIR --dim 4             every branch of the dimension as a job (states s<k>_c20.txt)
   period_scan4.py confirm STATE_DIR --out DIR --grids F1 F2     Newton solves of the period on finer grids from starts moved by +-dh
-  period_scan4.py verify CSV --dim 4                            exit 1 if a zero row has mu >= 1e-10 or a period off the known one
+  period_scan4.py verify CSV --dim 4 [--mutate=period]                          exit 1 if a zero row has mu >= 1e-10 or a period off the known one;
+                                                                for a confirm CSV, if the sides, grids or known period disagree
   period_scan4.py selftest STATE --label s1 --out DIR           the clean zero verifies, both controls must not (exit 1 if one does)
 
 The tracked tables are made from the runs' CSVs (the raw-data folder I1326-scan4-dh610/) by
@@ -318,10 +319,11 @@ def main():
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--maxit", type=int, default=6)
     ap.add_argument("--grids", nargs="*", default=["F1", "F2"])
-    ap.add_argument("--only", type=int, nargs="*", help="sweep: these solutions only")
+    ap.add_argument("--only", type=int, nargs="*", help="sweep, verify: these solutions only")
     ap.add_argument("--csv-in", nargs="*", default=[])
     ap.add_argument("--floor", type=float, default=1e-10, help="verify: mu below this is a zero")
     ap.add_argument("--ptol", type=float, default=2e-3, help="verify: the zero's period may differ from the solution's by this")
+    ap.add_argument("--mutate", help="verify a confirm CSV: period adds 1e-6 to one period, which must fail")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -522,13 +524,43 @@ def selftest(a):
 def verify(a):
     """Exit 0 when every row of the zero CSV `a.state` is a zero (mu below a.floor) at the period of its solution."""
     known = SOLUTIONS_D4 if a.dim == "4" else SOLUTIONS_D12
+    rows = list(csv.DictReader(open(a.state)))
+    if rows and "drift_per_residual" in rows[0]:
+        return verify_confirm([r for r in rows if not a.only or int(r["label"].lstrip("s")) in a.only], known, a.mutate)
     bad = 0
-    for r in csv.DictReader(open(a.state)):
+    for r in rows:
         k = int(r["label"].lstrip("s"))
         p, mu = float(r["period"]), float(r["mu"])
         ok = mu < a.floor and abs(p - 2 * known[k]) < a.ptol
         bad += not ok
         print(f"{r['label']} {r['grid']} period {p:.6f} known {2 * known[k]:.6f} mu {mu:.3e} {'ok' if ok else 'FAILS'}")
+    return 1 if bad else 0
+
+
+def verify_confirm(rows, known, mutate=None, tol=1e-9, drift_max=100.0):
+    """Exit 0 when, on every grid, the solves from both sides of each solution end at one period (to tol), the two grids
+    agree (to tol), the period is the solution's (to tol), and the drift per unit residual has opposite signs on the two sides
+    and is below drift_max in size. Prints a table."""
+    from decimal import Decimal as Dec
+    if mutate == "period":
+        rows[0]["period"] = str(Dec(rows[0]["period"]) + Dec("1e-6"))
+    by = {}
+    for r in rows:
+        by.setdefault((int(r["label"].lstrip("s")), r["grid"]), []).append(r)
+    bad = 0
+    print("| solution | grid | period | sides differ by | grids differ by | known period differs by | drift per residual | verdict |")
+    print("|---|---|---|---|---|---|---|---|")
+    for (k, g), rs in sorted(by.items()):
+        ps = [Dec(r["period"]) for r in rs]
+        dr = [float(r["drift_per_residual"]) for r in rs]
+        side = float(abs(ps[0] - ps[-1]))
+        other = [Dec(r["period"]) for r in rows if int(r["label"].lstrip("s")) == k and r["grid"] != g]
+        grids = f"{float(abs(ps[0] - other[0])):.1e}" if other else "-"
+        kd = float(abs(ps[0] - Dec(repr(2 * known[k]))))
+        ok = (len(rs) == 2 and side < tol and kd < tol and dr[0] * dr[1] < 0 and max(map(abs, dr)) < drift_max
+              and (not other or float(abs(ps[0] - other[0])) < tol) and all(r["status"] == "solved" for r in rs))
+        bad += not ok
+        print(f"| {k} | {g} | {float(ps[0]):.13f} | {side:.1e} | {grids} | {kd:.1e} | {dr[0]:+.2f}, {dr[1]:+.2f} | {'ok' if ok else 'FAILS'} |")
     return 1 if bad else 0
 
 
