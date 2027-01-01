@@ -738,7 +738,7 @@ def verify(a):
             if a.profiles:
                 prof.append(Sh.bound(info["coef"]))
             if a.ichi:
-                pich.append(Sh.bound([info["ichi"].scale(1 if MUT != "ichiprof" else arb(99) / 100)]))
+                pich.append(Sh.bound([info["ichi"]]))
             if j in (a.first, a.last - 1) or (j + 1) % 10 == 0 or not max(rq, rW) < bar:
                 print(f"  window {j + 1}: residual q {rq.str(3, radius=False)}  W {rW.str(3, radius=False)}  errors c_hat {info['c_hat'].str(2, radius=False)}"
                       f"  M {info['M'].str(2, radius=False)}  |1/a| {info['a_inv'].str(3, radius=False)}  {time.time() - t0:.0f} s", flush=True)
