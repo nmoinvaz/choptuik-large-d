@@ -1,6 +1,12 @@
 # A second program for the periods at D = 4, in polar slices (#1326)
 
-**Verdict** (*numerical evidence*). RESULTS-PENDING
+![periods and drifts](../solver/newmath/polar_period/polar_period.svg)
+
+**Verdict** (*numerical evidence*). This is no second check of solution 5. A second program, in polar slices with
+double-double states, finds the flow program's periods of solutions 1 and 2, to 4×10⁻¹⁶ and 2×10⁻¹¹, on three grids or
+more and again from converged states moved by ±0.1 %. Solution 3 is not established: a solve reaches 11.3249790,
+7×10⁻⁶ above the flow program's period, but its residual does not fix the period (section 5). Solutions 4 and 5 were not
+run.
 
 ## 1. Equations
 
@@ -45,11 +51,36 @@ on the cone and the other leaves the domain.
 
 ## 3. Periods
 
-PERIODS-PENDING
+| solution | flow program | M | S | Δ here | minus the flow program's | momentum residual |
+|---|---|---|---|---|---|---|
+| 1 | 3.445452402227821 | 64 | 32 | 3.445452323847467 | −8×10⁻⁸ | 8×10⁻⁹ |
+| 1 | | 80 | 32 | 3.445452401968487 | −3×10⁻¹⁰ | 3×10⁻¹¹ |
+| 1 | | 96 | 32 | 3.445452402228332 | +5×10⁻¹³ | 2×10⁻¹³ |
+| 1 | | 128 | 32 | 3.445452402227821 | +4×10⁻¹⁶ | 1×10⁻¹⁷ |
+| 2 | 7.696308522514200 | 192 | 32 | 7.696309534404809 | +1×10⁻⁶ | 6×10⁻¹⁴ |
+| 2 | | 224 | 32 | 7.696308581974277 | +6×10⁻⁸ | 2×10⁻¹⁶ |
+| 2 | | 256 | 32 | 7.696308522536430 | +2×10⁻¹¹ | 9×10⁻²⁰ |
+| 3 | 11.324972345442 | 320 | 48 | 11.324979029438 | +7×10⁻⁶ (not established) | 5×10⁻⁹ |
 
-The first start of each solution comes from the fields of a flow_period solution file, moved to polar slices by
-[start.py](../solver/newmath/polar_period/start.py). The other runs start from that start with its period and fields
-moved by ±0.1 %, or from another grid's solution.
+| solution | M | start moved by | Δ here | minus the unmoved run's |
+|---|---|---|---|---|
+| 1 | 96 | +0.1 % | 3.445452402228336 | +4×10⁻¹⁵ |
+| 1 | 96 | −0.1 % | 3.445452402228338 | +6×10⁻¹⁵ |
+| 2 | 224 | +0.1 % | 7.696308581971614 | −3×10⁻¹² |
+| 2 | 224 | −0.1 % | 7.696308581972254 | −2×10⁻¹² |
+
+Every run is in [polar_period.csv](../solver/newmath/polar_period/polar_period.csv), from
+[runs.py](../solver/newmath/polar_period/runs.py) and [table.py](../solver/newmath/polar_period/table.py). The errors of
+solution 1 fall 300 and 500 times per 16 points. Those of solution 2 fall 17 and then 2700 times per 32 points, which is
+no clean rate.
+
+The first start of each solution comes from the fields and the period of a flow_period solution file, moved to polar
+slices by [start.py](../solver/newmath/polar_period/start.py). The other grids start from the first grid's solution. A
+moved start is a converged state with its period and fields both moved by ±0.1 %. Moved before it has converged, a start
+does not return: Newton's method wanders. So the moved runs test that the period is not free near the solution.
+
+`table.py check --solutions 1,2` exits 0, and exits 1 with each of `--mutate grid`, `moved`, `other` and `shift`.
+`table.py check` on all three solutions exits 1, for solution 3.
 
 ## 4. Controls
 
@@ -73,15 +104,31 @@ program is built, not on a control.
 
 ## 5. Where it stops
 
-The program solves solutions 1 and 2 well and solution 3 loosely. Solutions 4 and 5 are not reached, and neither was
-run. Two things grow with the solution.
+The program solves solutions 1 and 2. It does not settle solution 3.
 
-**The system becomes singular to working accuracy.** The smallest singular value of the reduced linear system, over
-the largest, is 2e-15 for solution 2 (M 224) and 3e-17 for solution 3 (M 448, B 0.01). The linear solve itself holds:
-along the Newton step J δx = −r to 1e-8 of r, by differences of the residual. But the second-order term is large along
-the weak directions. From the flow start of solution 3 the full step takes the residual from 0.85 to 0.12, and the
-next step is as large as the fields. Damping gets past this for solution 3. A smooth continuum of small singular values,
-with no gap, is what a continuum of almost-solutions that are not smooth on the cone would give (*conjecture*).
+**The residual stops fixing the period.** `runs.py --drift` takes the row of J⁻¹ that gives Δ/2, for the matrix J of
+the whole linear system, and checks it with one solve; `--mutate adjoint` spoils the row and makes it exit 1. The row
+says how far Δ moves per unit of residual. Times the converged state's own residual, it says how far one more undamped
+Newton step would move Δ.
+
+| solution | M | Δ per unit of residual, at worst | by the state's own residual |
+|---|---|---|---|
+| 1 | 128 | 1.6×10⁵ | 5×10⁻¹⁶ or less |
+| 2 | 256 | 1.1×10¹¹ | 7×10⁻¹³ |
+| 3 | 320 | 3.2×10¹³ | 0.17 |
+
+For solutions 1 and 2 the error left is the grid's. For solution 3 the step of 0.17 is a linear estimate far outside
+where it holds, and it says that the state does not fix Δ. The solve converges only because the damping holds the weak
+directions. They stay near the start, which carries the flow program's fields and period. So 11.3249790 is not an
+independent number. MOVED3-PENDING
+
+**The system is singular to working accuracy.** The smallest singular value of the reduced linear system, over the
+largest, is 2×10⁻¹⁵ for solution 2 (M 224) and 3×10⁻¹⁷ for solution 3 (M 448, B 0.01). The second is below the rounding
+of double, 10⁻¹⁶. By differences of the residual, J δx = −r holds to 10⁻⁸ of r along the Newton step; that bounds the
+backward error and not the error of δx in the weak directions. From the flow start of solution 3 the full step takes the
+residual from 0.85 to 0.12, and the next step is as large as the fields. A smooth continuum of small singular values,
+with no gap, is what a continuum of almost-solutions that are not smooth on the cone would give (*conjecture*). A Newton
+matrix in double-double is the next thing to try. It was not done.
 
 **The fields need more radial points.** [resolution.py](../solver/newmath/polar_period/resolution.py) reads the
 starting fields and gives the Chebyshev degree from which every coefficient stays small, at the best map
@@ -93,7 +140,7 @@ starting fields and gives the Chebyshev degree from which every coefficient stay
 | degree for 1e-5 of the field | 21 | 23 | 40 | 184 | 1024 or more |
 
 The solve needs many times this: errors of the discrete equations are amplified, and solutions 2 and 3 were run at
-M 192 to 288 and 288 to 384. Memory rises as M² S. At M 1024 and S 96, solution 5 would take about 24 GB at 5 threads
+M 192 to 288 and 320 to 448. Memory rises as M² S. At M 1024 and S 96, solution 5 would take about 24 GB at 5 threads
 (*estimate*, from the sizes of the matrices), with no sign that this M would be enough.
 
 ## 6. What is shared with the other programs

@@ -30,6 +30,7 @@
 <g><circle cx="485.2" cy="132.5" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M192: 1.0e-06</title></g>
 <g><circle cx="568.4" cy="161.3" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M224: 5.9e-08</title></g>
 <g><circle cx="651.6" cy="241.2" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M256: 2.2e-11</title></g>
+<g><rect x="549.9" y="155.8" width="11.0" height="11.0" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M224_minus: 5.9e-08</title></g>
 <g><rect x="575.9" y="155.8" width="11.0" height="11.0" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M224_plus: 5.9e-08</title></g>
 <polyline fill="none" stroke="#84a83d" stroke-width="2" points="818.0,113.4"/>
 <g><circle cx="818.0" cy="113.4" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>s3_M320: 6.7e-06</title></g>
