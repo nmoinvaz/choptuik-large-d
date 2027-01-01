@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""midcount_walk.py SOL GRID OUTDIR STATE... -- TARGET...: walk flow states of solution SOL up in D (#1326).
+
+STATE files are solved flow states (D = line 2 + 2); the three highest are the predictor's. A step in D starts at
+STEP0 (default 0.25), doubles after a solve up to MAXSTEP (1.0) and halves when predict refuses or the solve stalls
+(a first residual above 1, or one that falls by less than 40 % after the fourth step). Writes
+OUTDIR/s<SOL>_<D>_<GRID>.txt and a line per solve in OUTDIR/walk_s<SOL>_<GRID>.log. FLOW_BIN names the program,
+CMIN the predict's cmin (default -1.5).
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BIN = os.environ.get("FLOW_BIN", os.path.join(HERE, "flow_period", "target", "release", "flow_period"))
+MAXSTEP = float(os.environ.get("MAXSTEP", "1.0"))
+MINSTEP = 0.03
+MAXSTEP_NOW = [float(os.environ.get("STEP0", "0.25"))]
+
+def dof(path):
+    return float(open(path).read().split("\n")[1].split()[0]) + 2
+
+def name(sol, d, grid, out):
+    return f"{out}/s{sol}_{d:g}_{grid}.txt"
+
+IT = re.compile(r"\s+it (\d+) residual (\S+)")
+
+def run(args, log, watch=False):
+    t = time.time()
+    with open(log, "a") as lf:
+        lf.write("$ " + " ".join(args) + "\n")
+        lf.flush()
+        p = subprocess.Popen(args, stdout=lf, stderr=subprocess.STDOUT)
+        while p.poll() is None:
+            time.sleep(5)
+            if watch and bad(log):
+                p.kill()
+                p.wait()
+                lf.write("# killed: residual not falling\n")
+                return 1, time.time() - t
+    return p.returncode, time.time() - t
+
+def bad(log):
+    L = [m.groups() for m in map(IT.match, open(log).read().split("$")[-1].split("\n")) if m]
+    r = [float(v) for _, v in L]
+    if r and r[0] > 1.0:
+        return True
+    return len(r) > 3 and r[-1] > 0.6 * r[-2] and r[-1] > 1e-9
+
+def main():
+    sol, grid, out = sys.argv[1:4]
+    rest = sys.argv[4:]
+    i = rest.index("--")
+    states, targets = rest[:i], [float(x) for x in rest[i + 1:]]
+    os.makedirs(out, exist_ok=True)
+    log = f"{out}/walk_s{sol}_{grid}.log"
+    chain = sorted(states, key=dof)
+    for tgt in targets:
+        while dof(chain[-1]) < tgt - 1e-9:
+            cur = dof(chain[-1])
+            step = min(MAXSTEP_NOW[0], tgt - cur)
+            while True:
+                d = cur + step
+                if abs(d - tgt) < 1e-9 or step >= tgt - cur - 1e-9:
+                    d = tgt
+                dst = name(sol, d, grid, out)
+                pre = dst + ".pre"
+                use = chain[-3:]
+                rc, _ = run([BIN, "predict", pre] + use + [f"d={d!r}", "cmin=" + os.environ.get("CMIN", "-1.5")], log)
+                if rc == 0:
+                    rc, dt = run([BIN, "solve", pre, dst], log, True)
+                    with open(log, "a") as lf:
+                        lf.write(f"# D {d} rc {rc} {dt:.0f} s {time.strftime('%H:%M', time.gmtime())} UTC\n")
+                    if rc == 0:
+                        chain.append(dst)
+                        MAXSTEP_NOW[0] = min(MAXSTEP, step * 2)
+                        break
+                step /= 2
+                if step < MINSTEP:
+                    with open(log, "a") as lf:
+                        lf.write(f"# STOP at D {cur}: step below {MINSTEP}\n")
+                    sys.exit(2)
+    print("done", chain[-1])
+
+main()
