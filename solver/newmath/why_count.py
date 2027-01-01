@@ -5,7 +5,7 @@
     why_count.py css [--top=39] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
     why_count.py lines                            the same rates against the drift rate r; writes why_count_lines.csv
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
-    why_count.py toy [--mutate=count|field]       a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
+    why_count.py toy [--top=10] [--mutate=count|field]   a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
     why_count.py full [--mutate=count|metric]     all spherical modes of that model, metric included; writes why_count_full.csv
     why_count.py curves                           where each weak mode of that model is marginal; writes why_count_curves.csv
     why_count.py weak STATE.rts K [--grid=a|b|c] [--keeps=18,14] [--mutate=ray] [--out=FILE.csv]   weak modes on a stored DSS solution (1 to 3 minutes)
@@ -281,36 +281,50 @@ def toy_solution(a, w, K):
         fa, fw = (own(a + h, w, K) - f) / h, (own(a, w + h, K) - f) / h
         det = fa.real * fw.imag - fa.imag * fw.real
         da, dw = (f.imag * fw.real - f.real * fw.imag) / det, (fa.imag * f.real - fa.real * f.imag) / det
-        a, w = (a + da).mid(), (w + dw).mid()
-        if max(abs(float(da)), abs(float(dw))) < 1e-16:
+        big = max(abs(float(da)), abs(float(dw)))
+        a, w = (a + da * min(1, 0.03 / big)).mid(), (w + dw * min(1, 0.03 / big)).mid()
+        if big < 1e-16:
             return a, w, float(det / abs(fa) / abs(fw))
     raise RuntimeError("no solution")
 
 
 def toy():
-    flint(420)
+    flint(700)
     from flint import acb, arb
-    K, bad, out, sol = 150, 0, [], []
-    for m, g in enumerate(GUESS):
+    bad, out, sol, low = 0, [], [], None
+    for m in range(int(KW.get("top", 10)) + 1):
+        K = 130 + 12 * m
+        g = GUESS[m] if m < len(GUESS) else tuple(float(3 * (sol[-1][i] - sol[-2][i]) + sol[-3][i]) for i in (0, 1))
         a, w, o = toy_solution(*g, K)
         sol.append((a, w))
-        q = (a * w) ** 2 / 2
+        q, y = (a * w) ** 2 / 2, 3 * float(w) + 8
         b, _ = background(a, acb(0, w), K)
         own_miss = abs(complex(miss(b, q, acb(0, w), K)))
-        N = growing(b, q, K, 0.05, float(q) / 2 + 4, 3 * float(w) + 8)
+        N = growing(b, q, K, 0.01, float(q) / 2 + 4, y, 120)
+        pair = ""
+        if m:  # the slowest growing pair, by Newton's method from that of the solution below
+            z = complex(0.7, float(w) + 1.1) if low is None else low + 1j * float(w - sol[-2][1])
+            for _ in range(40):
+                v, h = complex(miss(b, q, z, K)), 1e-9
+                d = v / ((complex(miss(b, q, z + h, K)) - v) / h)
+                z -= d * min(1, 0.1 / abs(d))
+                if abs(d) < 1e-11:
+                    break
+            low, pair = z, f"{z.real:.6f}"
+            bad += abs(d) > 1e-9 or not z.real > 0
         bad += abs(N - 2 * m - (MUT == "count")) > 1e-6 or not o > 0 or own_miss > 1e-12
-        out.append((m, "at", f"{float(a):.9f}", f"{float(w):.9f}", f"{o:.4f}", f"{N:.6f}"))
-        print(f"solution {m}: strength {float(a):.9f}, frequency {float(w):.9f}, orientation {o:+.3f}, growing weak modes {N:.4f}, the field's own miss {own_miss:.0e}", flush=True)
-    way = [(arb(0.3), arb(2))] + sol
+        out.append((m, "at", f"{float(a):.9f}", f"{float(w):.9f}", f"{o:.4f}", f"{N:.6f}", pair))
+        print(f"solution {m}: strength {float(a):.9f}, frequency {float(w):.9f}, orientation {o:+.3f}, growing weak modes {N:.4f}, the slowest at {pair or '-'}, the field's own miss {own_miss:.0e}", flush=True)
+    way = [(arb(0.3), arb(2))] + sol[:6]
     for m, (p, s) in enumerate(zip(way, way[1:])):
         for x in (0.1, 0.5, 0.9):
-            a, w = p[0] + arb(x) * (s[0] - p[0]), p[1] + arb(x) * (s[1] - p[1])
+            a, w, K = p[0] + arb(x) * (s[0] - p[0]), p[1] + arb(x) * (s[1] - p[1]), 150
             q = (a * w) ** 2 / 2
             N = growing(background(a, acb(0, w), K)[0], q, K, 0.0, float(q) / 2 + 4, 3 * float(w) + 8)
             bad += abs(N - 2 * m - (MUT == "count")) > 1e-6
-            out.append((m, "before", f"{float(a):.9f}", f"{float(w):.9f}", "", f"{N:.6f}"))
+            out.append((m, "before", f"{float(a):.9f}", f"{float(w):.9f}", "", f"{N:.6f}", ""))
             print(f"   before solution {m}, at {x:.1f} of the way: {N:.4f}", flush=True)
-    write("toy", ["index", "place", "strength", "frequency", "orientation", "growing"], out)
+    write("toy", ["index", "place", "strength", "frequency", "orientation", "growing", "slowest_rate"], out)
     return 0 if verdict(not bad, "solution m has 2m growing weak modes, two more after it, and all orientations are alike") else 1
 
 
