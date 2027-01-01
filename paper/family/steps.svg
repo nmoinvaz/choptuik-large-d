@@ -25,7 +25,7 @@
 <text x="182.0" y="230.0" font-size="12" fill="#0b0b0b" text-anchor="middle">number k of the solution</text>
 <text x="12.0" y="103.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 12.0 103.0)">step of ω² to the next solution</text>
 <polyline fill="none" stroke="#0b0b0b" stroke-width="1.3" stroke-dasharray="5 4" stroke-linejoin="round" points="46.00,170.98 318.00,170.98"/>
-<text x="50.0" y="164.0" font-size="12" fill="#0b0b0b" text-anchor="start">calculated for large k: 1.895</text>
+<text x="50.0" y="186.0" font-size="12" fill="#0b0b0b" text-anchor="start">calculated for large k: 1.895</text>
 <polyline fill="none" stroke="#dcd8d0" stroke-width="1.6" stroke-linejoin="round" points="70.36,25.31 99.96,37.91 118.64,50.01 132.40,59.94 143.33,68.02 152.40,74.68 160.15,80.26 166.92,85.02 172.93,89.13 178.34,92.72 183.25,95.89 187.76,98.71 191.91,101.25 195.77,103.54 199.36,105.62 202.74,107.53 205.91,109.28 208.91,110.89 211.75,112.39 214.44,113.78 217.01,115.08 219.46,116.29 221.81,117.43 224.05,118.50 226.21,119.51 228.29,120.47 230.28,121.37 232.21,122.22 234.07,123.04 235.86,123.81 237.60,124.55 239.29,125.25 240.92,125.92 242.51,126.56 244.05,127.18 245.54,127.77 247.00,128.33 248.42,128.88 249.80,129.40 251.15,129.91 252.46,130.39 253.75,130.86 255.00,131.31 256.23,131.75 257.42,132.17 258.60,132.58 259.74,132.97 260.87,133.35 261.97,133.73 265.08,134.76 269.99,136.33 274.49,137.71 278.65,138.91 282.50,139.95 286.10,140.94 289.47,141.81 292.65,142.62 295.65,143.33 298.48,144.00 302.43,144.90 308.45,146.20"/>
 <circle cx="308.4" cy="146.2" r="2.5" fill="#52132d" stroke="#ffffff" stroke-width="0.35"/>
 <circle cx="302.4" cy="144.9" r="2.5" fill="#58152f" stroke="#ffffff" stroke-width="0.35"/>
@@ -89,8 +89,7 @@
 <circle cx="100.0" cy="37.9" r="4.8" fill="#3a59be" stroke="#ffffff" stroke-width="1"/>
 <circle cx="70.4" cy="25.3" r="4.8" fill="#4a3aa7" stroke="#ffffff" stroke-width="1"/>
 <text x="77.4" y="20.3" font-size="12" fill="#4a3aa7" text-anchor="start">1 to 2</text>
-<text x="107.0" y="32.9" font-size="12" fill="#3a59be" text-anchor="start">2 to 3</text>
-<text x="125.6" y="45.0" font-size="12" fill="#2a78d6" text-anchor="start">3 to 4</text>
+<text x="113.0" y="41.9" font-size="12" fill="#3a59be" text-anchor="start">2 to 3</text>
 <text x="150.3" y="63.0" font-size="12" fill="#1baf7a" text-anchor="start">5 to 6</text>
 <text x="190.3" y="90.9" font-size="12" fill="#e34948" text-anchor="start">11 to 12</text>
 </svg>

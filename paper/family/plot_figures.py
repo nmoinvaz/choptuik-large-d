@@ -99,7 +99,7 @@ def light(svg, x, y, w, h, X, Y, xname, yname, xticks, yticks, xfmt=plain, yfmt=
 def inside(p, a, rim): return sum((v > a) != (t > a) and p < (q - u) * (a - v) / (t - v) + u for (u, v), (q, t) in zip(rim, rim[1:] + rim[:1])) % 2 == 1
 
 
-def badge(svg, x, y, s, r=7.5): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{INK}"/>'); text(svg, x, y + 4, s, "#ffffff", "middle", 11.5)
+def badge(svg, x, y, s, r=7.5, open_=False): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{"#ffffff" if open_ else INK}" stroke="{INK}" stroke-width="{1.4 if open_ else 0}"/>'); text(svg, x, y + 4, s, INK if open_ else "#ffffff", "middle", 11.5)
 
 
 def png(A):
@@ -269,7 +269,7 @@ def modesfour():
     frame(svg, x, y2, w, h2, X, V, "time, in periods of solution 1", "", (0, 0.5, 1, 1.5), (0, 1)); text(svg, x - 31, y2 + h2 / 2, "gravity", at="middle", turn=-90); line(svg, [(x, V(1)), (x + w, V(1))], "#8a857c", 1.1, "5 4")
     for k, c, t in (("solution", tint(COL[1], 0.5), 5.5), ("more", COL[1], 2.4), ("less", less, 2.4)): line(svg, [(X(a), Y(b)) for a, b, _ in T[k]], c, t); line(svg, [(X(a), V(b)) for a, _, b in T[k]], c, t)
     a, b, c = T["more"][-1]; dot(svg, X(a), Y(b), COL[1], 3.4); dot(svg, X(a), V(c), COL[1], 4); text(svg, X(a) - 9, V(c) + 3, "more field", COL[1], "end"); text(svg, X(1.25) - 4, V(0) - 5, "less field", less, "end")
-    text(svg, X(0.66), Y(0.75), "solution 1", COL[1]); text(svg, x + 6, y + h - 3, "at the center"); text(svg, x + 6, V(1) + 14, "2m/r = 1: black hole"); y, h = y2, h2
+    text(svg, X(0.53) - 4, Y(0.75) - 2.5, "band: solution 1", tint(COL[1], 0.75)); text(svg, x + 6, y + h - 3, "at the center"); text(svg, x + 6, V(1) + 14, "2m/r = 1: black hole"); y, h = y2, h2
     y += h + 80; h = 151; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.5, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
     for r in rows(NEW + "growth_flow_forecast.csv"):
         if r["solution"] == "6" and float(r["D"]) == 4: svg.line(X(6) - 12, Y(float(r["forecast"])), X(6) + 12, Y(float(r["forecast"])), INK, 1.3)
@@ -323,11 +323,11 @@ def separate():
 
 def steps():
     I = infinite(); ks = sorted(I); svg = sheet(COLUMN); x, y, w, h = 46, 10, 272, 186; X, Y = span(0.9, 140, x, x + w, True), span(1.7, 3.15, y + h, y); light(svg, x, y, w, h, X, Y, "number k of the solution", "step of ω² to the next solution", (1, 2, 5, 10, 20, 50, 100), (2, 2.5, 3))
-    line(svg, [(x, Y(1.89506)), (x + w, Y(1.89506))], INK, 1.3, "5 4"); text(svg, x + 4, Y(1.89506) - 7, "calculated for large k: 1.895")
+    line(svg, [(x, Y(1.89506)), (x + w, Y(1.89506))], INK, 1.3, "5 4"); text(svg, x + 4, Y(1.89506) + 15, "calculated for large k: 1.895")
     p = [(a, math.sqrt(a * b), (I[b][1] ** 2 - I[a][1] ** 2) / (b - a)) for a, b in zip(ks, ks[1:])]; line(svg, [(X(m), Y(v)) for _, m, v in p], "#dcd8d0", 1.6)
     for k, m, v in reversed(p): dot(svg, X(m), Y(v), COL.get(k) or beyond(k), *((4.8, 1) if k < 12 else (2.5, 0.35)))
     for k, m, v in p:
-        if k in (1, 2, 3, 5, 11): text(svg, X(m) + 7, Y(v) - 5, f"{k} to {k + 1}", COL[k])
+        if k in (1, 2, 5, 11): text(svg, X(m) + (13 if k == 2 else 7), Y(v) + (4 if k == 2 else -5), f"{k} to {k + 1}", COL[k])
     save(svg, "steps", y + h + 40)
 
 
@@ -355,8 +355,8 @@ def law():
 
 
 def passages():
-    svg = sheet(PAGE); y, h = 38, 236; warm, cold = "#e0662f", "#3f7fb5"; x, w = 50, 270; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.78, 3.28, x, x + w), span(-0.6, 1.35, y + h, y); text(svg, x, 12, "Without an echo: one more growing mode"); text(svg, x, 28, "from each solution to the next")
-    svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{Y(0) - y:.1f}" fill="#fdf0e4"/><rect x="{x}" y="{Y(0):.1f}" width="{w}" height="{y + h - Y(0):.1f}" fill="#eaf1f8"/>'); light(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), ()); at = {}; mode = {}
+    svg = sheet(PAGE); y, h = 38, 236; warm, cold = "#9c2a86", "#8a857c"; x, w = 50, 270; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.78, 3.28, x, x + w), span(-0.6, 1.35, y + h, y); text(svg, x, 12, "Without an echo: one more growing mode"); text(svg, x, 28, "from each solution to the next")
+    svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{Y(0) - y:.1f}" fill="#f8eaf5"/><rect x="{x}" y="{Y(0):.1f}" width="{w}" height="{y + h - Y(0):.1f}" fill="#ffffff"/>'); light(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), ()); at = {}; mode = {}
     for v in (-0.5, 0, 0.5, 1): text(svg, x - 7, Y(v) + 4, plain(v), SOFT, "end", 11.5)
     for q in rows(NEW + "why_count_lines.csv"): at.setdefault(float(q["r"]), []).append(float(q["rate"]))
     for r in sorted(at):
@@ -366,7 +366,7 @@ def passages():
             q = [(X(a), Y(b)) for a, b in p if part(b) and 0.78 <= a <= 3.28 and -0.6 <= b <= 1.35]
             if len(q) > 1: line(svg, q, c, 2.4)
     svg.line(x, Y(0), x + w, Y(0), INK, 1.2); text(svg, x + 8, y + 18, "grows", warm, size=13); text(svg, x + 8, y + h - 9, "decays", cold, size=13)
-    for i, r in enumerate(r_): badge(svg, X(r), Y(0), str(i), 8)
+    for i, r in enumerate(r_): badge(svg, X(r), Y(0), str(i), 8, True)
     M = {}
     for r in rows(IN + "mode_field.csv"):
         a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
@@ -379,7 +379,7 @@ def passages():
             if b > 1e-6: dot(svg, X(k) - 4.3, Y(a - 2), COL[k], 3.1, 0.5); dot(svg, X(k) + 4.3, Y(a - 2), COL[k], 3.1, 0.5)
         text(svg, X(k), y - 7, str(2 * sum(b > 1e-6 for _, b in M[k])), at="middle", size=13)
     text(svg, x - 6, y - 7, "growing:", SOFT, "end", 11.5)
-    text(svg, x + 6, Y(3) + 18, "two dots side by side:"); text(svg, x + 6, Y(3) + 33, "a pair of modes"); save(svg, "passages", y + h + 42)
+    text(svg, x + 6, Y(3) + 13, "two dots side by side:"); text(svg, x + 6, Y(3) + 27, "a pair of modes"); save(svg, "passages", y + h + 42)
 
 
 def derived():
@@ -387,14 +387,17 @@ def derived():
     fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
     for r in rows(IN + "large_d_period_test.csv"):
         if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
-    svg = sheet(COLUMN); x, y, w, h = 46, 10, 272, 190; X0, Y = span(1.02, 19.5, x, x + w, True), span(1.45, 13, y + h, y, True); X = lambda d: X0(d - 2); light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
+    svg = sheet(COLUMN); x, y, w, h = 46, 10, 272, 190; X0, Y = span(1.02, 19.5, x, x + w, True), span(1.3, 13, y + h, y, True); X = lambda d: X0(d - 2); light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
     for k in who:
         P = LP.Period(k, series); p = []; low = min(test[k])[0]
         for i in range(160):
             d = 2 + 1.05 * (19 / 1.05) ** (i / 159); v, off = P(d)
             if d >= low and float(off) < 0.01 and 1.9 <= float(v) <= 13: p.append((X(d), Y(float(v))))
-        q = [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13]; line(svg, p, COL[k], 2); dots(svg, q, COL[k], 3.2, 15); a, b = q[0]; text(svg, *((a - 9, b + 3, str(k), COL[k], "end") if k < 6 else (a + 3, b - 9, str(k), COL[k], "middle")), 13)
-    text(svg, x + 6, Y(1.82), "lines: calculated from D = ∞"); text(svg, x + 6, Y(1.82) + 15, "dots: computed on their own"); save(svg, "derived", y + h + 40)
+        q = [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13]; last = None
+        for u, v in q:
+            if last is None or math.hypot(u - last[0], v - last[1]) >= 27: ring(svg, u, v, COL[k], 3.6, 1.3); last = (u, v)
+        line(svg, p, COL[k], 1.5); a, b = q[0]; text(svg, *((a - 9, b + 3, str(k), COL[k], "end") if k < 6 else (a + 3, b - 9, str(k), COL[k], "middle")), 13)
+    text(svg, x + 6, Y(2) + 14, "lines: calculated from D = ∞"); text(svg, x + 6, Y(2) + 29, "rings: computed on their own"); save(svg, "derived", y + h + 40)
 
 
 DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, derived=derived)

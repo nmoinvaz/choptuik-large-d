@@ -57,7 +57,7 @@ A massless scalar field at the threshold of black-hole formation approaches Chop
 
 Choptuik tuned one parameter of a spherical massless scalar field, such as its amplitude, to the threshold between dispersal and a black hole. He found that the collapse then approaches one critical solution, whatever the shape of the initial field~\cite{Choptuik1993}.
 
-Figure~\ref{fig:echo} shows this solution. Each oscillation at the center repeats the one before on a smaller scale. Such a solution is called \emph{discretely self-similar} (DSS). In four spacetime dimensions ($D=4$) the scale is 31 times smaller, in space and in time (Fig.~\ref{fig:echo}, box). Infinitely many oscillations fit into a finite time, which ends in a singularity at the center. Let $T$ be the time left at the center until the singularity. Plotted against $-\ln T$, all oscillations are equally long (Fig.~\ref{fig:echo}, bottom). Their length is the \emph{echoing period} $\Delta$, and each repetition is smaller by the factor $e^{-\Delta}$. Choptuik's solution has $\Delta=3.445$~\cite{MartinGarciaGundlach2003}.
+Figure~\ref{fig:echo} shows this solution. Each oscillation at the center repeats the one before on a smaller scale. Such a solution is called \emph{discretely self-similar} (DSS). In four spacetime dimensions ($D=4$) the scale is 31 times smaller, in space and in time (Fig.~\ref{fig:echo}, small corner). Infinitely many oscillations fit into a finite time, which ends in a singularity at the center. Let $T$ be the time left at the center until the singularity. Plotted against $-\ln T$, all oscillations are equally long (Fig.~\ref{fig:echo}, bottom). Their length is the \emph{echoing period} $\Delta$, and each repetition is smaller by the factor $e^{-\Delta}$. Choptuik's solution has $\Delta=3.445$~\cite{MartinGarciaGundlach2003}.
 
 Does the scalar field have other solutions of this kind? Gundlach constructed Choptuik's solution from the equations and expected at most a discrete set of solutions~\cite{Gundlach1997}. He called a global search ``desirable, but not possible with the present algorithm''~\cite{Gundlach1995}. Ecker et al.\ computed Choptuik's solution for dimensions from 3.05 to 5.5, integer or not, and write that ``for any $D$ there exists a unique solution for a specific value of the echoing period''~\cite{EckerEtAl2026}.
 
@@ -166,7 +166,7 @@ Selection by exponentially small terms is known from viscous fingering and cryst
 
 \begin{figure}[H]
 \includegraphics[width=\columnwidth]{steps.pdf}
-\caption{The step of $\omega^2$ at $D=\infty$ from each solution to the next. Each dot stands between its two solutions. Beyond $k=\Nallto$ we skipped some; there the dots are mean steps. Dashed: the limit of Eq.~\eqref{eq:limitstep}. The last step is still $10\%$ above it.}
+\caption{The step of $\omega^2$ at $D=\infty$ from each solution to the next. Each dot stands between its two solutions and has the color of the first. Beyond $k=\Nallto$ we skipped some; there the dots are mean steps. Dashed: the limit of Eq.~\eqref{eq:limitstep}. The last step is still $10\%$ above it.}
 \label{fig:steps}
 \end{figure}
 
@@ -199,7 +199,7 @@ Choptuik's solution has only the mode with the rate 2.
 \vspace*{2pt}
 \begin{figure}[H]
 \includegraphics[width=\textwidth]{passages.pdf}
-\caption{Growth rates of a test field at $D=\infty$. Left: on CSS spacetimes, against the rate at which the field rises at the center. Each line is one mode, joined through its computed rates; where it passes to growth there is a CSS solution (numbered from 0). Right: on solutions 1 to \Nmodes. Two dots side by side: a complex-conjugate pair. The lowest pairs lie just above zero, from $0.21$ for solution 2 to $0.05$ for solution~\Nmodes. Above: the number of growing modes of the test field; the solution has one more, from the line at 0. The rates 0 and $-1$ hold for every solution; that they come from one pair was computed for 1 to 6.}
+\caption{Growth rates of a test field at $D=\infty$. Left: on CSS spacetimes, against the rate at which the field rises at the center. Each line is one mode, joined through its computed rates; where it passes to growth there is a CSS solution (open discs, numbered from 0). Right: on solutions 1 to \Nmodes. Two dots side by side: a complex-conjugate pair. The lowest pairs lie just above zero, from $0.21$ for solution 2 to $0.05$ for solution~\Nmodes. Above: the growing modes of the test field; the solution has one more, from the line at 0. The rates 0 and $-1$ hold for every solution; that they come from one pair was computed for 1 to 6.}
 \label{fig:passages}
 \end{figure}
 \end{across}
@@ -215,11 +215,11 @@ The rule of Sec.~\ref{sec:equations}, one more turn of a phase for one more solu
  \Delta_k(D)\approx\frac{1}{\sqrt{D-2}}\,F\!\left(\frac k{D-2}\right) .
 \label{eq:law}
 \end{equation}
-The function $F$ falls, passes a minimum at $k/(D-2)=\FminX$ and rises (Fig.~\ref{fig:law}). At a fixed dimension the next solution lies further to the right. At high $D$ the ratio is small and $F$ falls, so the next period is shorter. At low $D$ the ratio is large and $F$ rises, so the next period is longer. For large $k$ the order therefore reverses at the minimum. For lower solutions each curve in Fig.~\ref{fig:law} lies above the one before, which makes the next period longer. So the order reverses further to the left, where the fall of the curves makes up for this (circles). For the first \Nfin{} this happens between $D=44$ and $93$ (Fig.~\ref{fig:family}).
+The function $F$ falls, passes a minimum at $k/(D-2)=\FminX$ and rises (Fig.~\ref{fig:law}). At a fixed dimension the next solution lies to the right, not straight above. At high $D$ the ratio is small and $F$ falls, so the next period is shorter. At low $D$ the ratio is large and $F$ rises, so the next period is longer. For large $k$ the order reverses at the minimum. For lower solutions each curve in Fig.~\ref{fig:law} lies above the one before, which makes the next period longer. So the order reverses further to the left, where the fall of the curves makes up for this (circles). For the first \Nfin{} this happens between $D=44$ and $93$ (Fig.~\ref{fig:family}).
 
 \begin{figure}[H]
 \includegraphics[width=\columnwidth]{law.pdf}
-\caption{Scaling law. Dots: some of the computed periods. Lines: next-to-leading order, with two quantities taken from the solutions at $D=\infty$. Dashed: the function $F$ of Eq.~\eqref{eq:law}, the limit of the lines for large $k$. Circles: here the order reverses (for $k=20$ and 40 read from the lines; on $F$, its minimum). At the same $D$ the next solution lies to the right, not straight above. Not shown: at larger $k/(D-2)$ the computed values of solution 3 level off and fall while $F$ rises.}
+\caption{Scaling law. Height: the period times $\sqrt{D-2}$. Dots: some of the computed periods. Lines: next-to-leading order. Dashed: $F$ of Eq.~\eqref{eq:law}. Circles: the order reverses (for $k=20$ and 40 read from the lines; on $F$, its minimum). From $k/(D-2)=0.3$ on, the periods of solutions 3 and 5 lie more than $1\%$ below their lines, at the right end $28\%$ and $13\%$. Further right, not shown, the height of solution 3 levels off and falls while $F$ rises.}
 \label{fig:law}
 \end{figure}
 
@@ -422,7 +422,7 @@ We computed 42 to 60 orders for solutions 1 to 7. The sum agrees with the period
 
 \begin{figure}[H]
 \includegraphics[width=\columnwidth]{derived.pdf}
-\caption{Periods of solutions 1 to 7. Lines: resummed expansion around $D=\infty$, drawn where its estimated error is below $1\%$ (6 and 7: down to the lowest $D$ compared). Dots: some of the computed periods. Solutions 1 to 6 continue to lower $D$ (Fig.~\ref{fig:family}).}
+\caption{Periods of solutions 1 to 7. Lines: resummed expansion around $D=\infty$, drawn where its estimated error is below $1\%$ (6 and 7: down to the lowest $D$ compared). Rings: some of the computed periods; the lines run through them. Solutions 1 to 6 continue to lower $D$ (Fig.~\ref{fig:family}).}
 \label{fig:derived}
 \end{figure}
 

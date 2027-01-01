@@ -40,7 +40,7 @@
 <circle cx="268.2" cy="82.6" r="4" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.7"/>
 <text x="259.2" y="85.6" font-size="12" fill="#4a3aa7" text-anchor="end">more field</text>
 <text x="232.6" y="123.0" font-size="12" fill="#4a8cdc" text-anchor="end">less field</text>
-<text x="147.1" y="32.9" font-size="12" fill="#4a3aa7" text-anchor="start">solution 1</text>
+<text x="123.4" y="30.4" font-size="12" fill="#776bbd" text-anchor="start">band: solution 1</text>
 <text x="53.0" y="59.0" font-size="12" fill="#0b0b0b" text-anchor="start">at the center</text>
 <text x="53.0" y="88.4" font-size="12" fill="#0b0b0b" text-anchor="start">2m/r = 1: black hole</text>
 <line x1="69.8" y1="208.0" x2="69.8" y2="359.0" stroke="#e7e6e2" stroke-width="1"/>
