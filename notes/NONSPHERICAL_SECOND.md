@@ -2,15 +2,19 @@
 
 ![Growth rates of the nonspherical modes found on solution 2 against D](../solver/newmath/nonspherical_second.svg)
 
-**Verdict** (*numerical evidence*). Nonspherical modes grow on solution 2 on both sides of D = 4. At D = 4.13125 every
-type and every l tried (l = 2, 3, 4) has growing modes: two scalar-type modes at each l, one test-field mode and one
-vector-type mode at each l. At D = 3.93125 the scalar type has two growing modes at l = 4 and one at l = 3 that pass the
-constraint bar, and three more growing modes at l = 2 and 3 that miss it by a factor of 1 to 3 (section 4). They are
-found, not counted: no winding count was made. The scalar-type modes stop growing one l after another as D rises. At l =
-4 none is left at D = 4.53, at l = 3 none at D = 4.73, and the second l = 2 mode is at +0.008 at D = 4.73 and gone at D
-= 4.93. One scalar-type l = 2 mode is still growing at D = 5.93125, the highest state of the set, with Re λ falling from
-+0.55 at D = 4.13 to +0.125. A straight line through its last three rates reaches zero near D = 7; that is a line
-through three points and no result.
+**Verdict** (*numerical evidence*). Nonspherical modes grow on solution 2 at D = 4 and on both sides of it. At D = 4
+there are two growing scalar-type modes at l = 2, 3, 4 and 6 and one at l = 8, and one growing vector-type mode and one
+test-field mode at each l from 2 to 7. The vector type and the test field have none at l = 8, 10 and 12 (section 8). The
+set at D = 4 rests on an assumption: it is what the time map's leading eigenvalues show with 14 and with 28 vectors, and
+no winding count was made.
+
+At D = 4.13125 every type and every l tried (l = 2, 3, 4) has growing modes: two scalar-type modes at each l, one
+test-field mode and one vector-type mode at each l. At D = 3.93125 the scalar type has two growing modes at l = 4 and one
+at l = 3 that pass the constraint bar, and three more growing modes at l = 2 and 3 that miss it by a factor of 1 to 3
+(section 4). The scalar-type modes stop growing one l after another as D rises. At l = 4 none is left at D = 4.53, at l =
+3 none at D = 4.73, and the second l = 2 mode is at +0.008 at D = 4.73 and gone at D = 4.93. One scalar-type l = 2 mode is
+still growing at D = 5.93125, the highest state of the set, with Re λ falling from +0.55 at D = 4.13 to +0.125. A
+straight line through its last three rates reaches zero near D = 7; that is a line through three points and no result.
 
 The test field and the vector type stop earlier: the test field ends at D = 4.607 (l = 2) and 4.190 (l = 4), as stored
 ([WAVES_HIGHER.md](WAVES_HIGHER.md)); the vector type has +0.096 at D = 4.53 (l = 2) and no converged mode above.
@@ -208,9 +212,11 @@ near D = 5; it is above 5.93.
 
 - D = 3.73125 and anything below: the background fails `bg`, see the verdict. D = 3.93125 has the scalar type only.
 - The floor of M_t at D = 3.93125 (three marginal modes) is not explained.
-- Winding counts: none. "Found" means the subspace iteration returned the mode with a residual below 10⁻⁴ and it passed
-  the filter and the checks of section 4; a growing mode that the iteration misses would not be in the table.
-- l ≥ 5, and l = 3 and 4 at D = 5.43125 and 5.73125, are not run.
+- Winding counts: none, at any D. "Found" means the subspace iteration returned the mode with a residual below 10⁻⁴ and
+  it passed the filter and the checks of section 4; a growing mode that the iteration misses would not be in the table.
+  Section 8 adds the comparison of 14 and 28 vectors at D = 4.
+- At D other than 4, l ≥ 5, and l = 3 and 4 at D = 5.43125 and 5.73125, are not run. At D = 4 the scalar type at l = 5, 7
+  and above 10 is not run, so "nothing grows at high l" is read from the fall of the rates with l and is not shown.
 - The vector type and test field above D = 4.7 need a finer grid at the outer edge or another outer condition.
 - The extrapolation of the l = 2 mode to D ≈ 7 is a line through three rates.
 - The error bars here are checks, not enclosures: each "±" is the change of a rate under a refinement.
