@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="662" viewBox="0 0 1000 662" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2a78d6"]{fill:#2a78d6}[stroke="#2a78d6"]{stroke:#2a78d6}[fill="#1baf7a"]{fill:#1baf7a}[stroke="#1baf7a"]{stroke:#1baf7a}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1000" height="662" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Misfit against period at D = 12</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Least closing error at a held period, zero only at a solution. Lines: minimizers followed from each solution (upper bounds). Dots: the solutions, on the lower edge. Diamonds: blends of two solutions' fields.</text>
+<line x1="237.4" y1="102.0" x2="237.4" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="237.4" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="610.8" y1="102.0" x2="610.8" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="610.8" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
+<line x1="90.0" y1="562.0" x2="970.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="566.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-03</text>
+<line x1="90.0" y1="527.4" x2="970.0" y2="527.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="531.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-03</text>
+<line x1="90.0" y1="481.6" x2="970.0" y2="481.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="485.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-03</text>
+<line x1="90.0" y1="447.0" x2="970.0" y2="447.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="451.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-02</text>
+<line x1="90.0" y1="412.4" x2="970.0" y2="412.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="416.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-02</text>
+<line x1="90.0" y1="366.6" x2="970.0" y2="366.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="370.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-02</text>
+<line x1="90.0" y1="332.0" x2="970.0" y2="332.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="336.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-01</text>
+<line x1="90.0" y1="297.4" x2="970.0" y2="297.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="301.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-01</text>
+<line x1="90.0" y1="251.6" x2="970.0" y2="251.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="255.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-01</text>
+<line x1="90.0" y1="217.0" x2="970.0" y2="217.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="221.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e+00</text>
+<line x1="90.0" y1="182.4" x2="970.0" y2="182.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="186.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e+00</text>
+<line x1="90.0" y1="136.6" x2="970.0" y2="136.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="140.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e+00</text>
+<line x1="90.0" y1="102.0" x2="970.0" y2="102.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="106.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e+01</text>
+<line x1="90.0" y1="562.0" x2="970.0" y2="562.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="102.0" x2="90.0" y2="562.0" stroke="#52514e" stroke-width="1"/>
+<text x="530.0" y="596.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">period</text>
+<text x="40.1" y="332.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 332.0)">misfit</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="530.0,145.4"/>
+<rect x="526.5" y="141.9" width="7" height="7" fill="#0b0b0b" transform="rotate(45 530.0 145.4)"><title>s2s4w0.5q0: period 3.391827, misfit 4.19e+00</title></rect>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="530.0,156.2"/>
+<rect x="526.5" y="152.7" width="7" height="7" fill="#0b0b0b" transform="rotate(45 530.0 156.2)"><title>s2s4w0.5q20: period 3.391827, misfit 3.38e+00</title></rect>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="530.0,144.9"/>
+<rect x="526.5" y="141.4" width="7" height="7" fill="#0b0b0b" transform="rotate(45 530.0 144.9)"><title>s2s4w0.7q0: period 3.391827, misfit 4.24e+00</title></rect>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="164.7,562.0 224.4,521.2 284.1,291.1 343.9,237.4"/>
+<polyline fill="none" stroke="#eda100" stroke-width="2" points="716.1,349.9 775.9,431.8 835.6,488.7 895.3,562.0"/>
+<polyline fill="none" stroke="#eda100" stroke-width="2" points="656.4,248.7 775.9,323.8 895.3,562.0"/>
+<circle cx="164.7" cy="562.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 2: period 2.902559, misfit 2.1e-18</title></circle>
+<text x="164.7" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">2</text>
+<circle cx="895.3" cy="562.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4: period 3.881094, misfit 1.2e-12</title></circle>
+<text x="895.3" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">4</text>
+<text x="16.0" y="650.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/period_scan4_d12.csv</text>
+<text x="16.0" y="634.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="634.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence · coarse grid, local minimizers</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="650" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

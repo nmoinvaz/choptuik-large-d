@@ -13,8 +13,21 @@ the rms forcing per unit of H needed to close the orbit in the time h, and it do
 (to O(1/S^2), checked in the notes). mu is zero only at a solution; at the double-double rounding of the residual it is
 about 1e-18 (misfit.rs prints 4e-19 at the converged solution 1).
 
-  period_scan4.py branch STATE --h0 H --to H1 [--dh D]   follow the minimizer from STATE's h to H1
-  period_scan4.py selftest STATE --label s1 --out DIR         the clean zero verifies, both controls must not (exit 1 if one does)
+  period_scan4.py branch STATE --to H1 [--dh D]                 follow the minimizer from STATE's h to H1
+  period_scan4.py run STATE --to H1 --dh D --label s4down --out DIR --csv DIR/branch.csv   the same, one row per step, resumable
+  period_scan4.py zero STATE --label s4 --kind zero --csv F     the misfit of the state's own field at its own h
+  period_scan4.py blend STATE --other STATE2 --h H --w W --q Q  minimize from a mix of two solutions' fields
+  period_scan4.py sweep STATE_DIR --out DIR --dim 4             every branch of the dimension as a job (states s<k>_c20.txt)
+  period_scan4.py confirm STATE_DIR --out DIR --grids F1 F2     Newton solves of the period on finer grids from starts moved by +-dh
+  period_scan4.py verify CSV --dim 4                            exit 1 if a zero row has mu >= 1e-10 or a period off the known one
+  period_scan4.py selftest STATE --label s1 --out DIR           the clean zero verifies, both controls must not (exit 1 if one does)
+
+The tracked tables are made from the runs' CSVs (the raw-data folder I1326-scan4-dh610/) by
+  period_scan4.py collect solver/newmath/period_scan4_d4.csv --csv-in r2/s*/branch.csv r3/zero.csv r4/blend.csv
+  period_scan4.py collect solver/newmath/period_scan4_d12.csv --csv-in d12/r1/zero.csv d12/r1/s4down08.csv d12/r2/blend_*.csv d12/r3/s*/branch.csv
+  period_scan4.py collect solver/newmath/period_scan4_confirm_d4.csv --csv-in r5/confirm.csv r5/confirm_f2*.csv
+(d12/r1/s4down08.csv is d12/r1/s4down/branch.csv, made with --dh 0.08, with its label s4down changed to s4down08 by sed)
+and the figures by plot_period_scan4.py --dim 4 and --dim 12.
 
 Needs the flow_period binary (FLOW_PERIOD_BIN, default solver/newmath/flow_period/target/release/flow_period). Floats are
 float64 except the residuals, which the program forms in double-double; no np.longdouble.
@@ -443,13 +456,17 @@ TRACKED = [f for f in FIELDS if f != "state"]
 
 def collect(a):
     """collect OUT_CSV --csv-in FILE...: the rows of the branch and zero CSVs without their state paths, sorted by kind,
-    label and h"""
+    label and h; the confirm CSVs sorted by dim, label, grid and dh"""
     rows = []
     for path in a.csv_in:
         rows += list(csv.DictReader(open(path)))
-    rows.sort(key=lambda r: (r["kind"], r["label"], r["grid"], float(r["h"])))
+    conf = bool(rows) and "drift_per_residual" in rows[0]
+    if conf:
+        rows.sort(key=lambda r: (r["dim"], r["label"], r["grid"], float(r["dh"])))
+    else:
+        rows.sort(key=lambda r: (r["kind"], r["label"], r["grid"], float(r["h"])))
     with open(a.state, "w", newline="") as fh:
-        wr = csv.DictWriter(fh, TRACKED, extrasaction="ignore", lineterminator="\n")
+        wr = csv.DictWriter(fh, CONFIRM_FIELDS if conf else TRACKED, extrasaction="ignore", lineterminator="\n")
         wr.writeheader()
         wr.writerows(rows)
     print(f"{len(rows)} rows to {a.state}")

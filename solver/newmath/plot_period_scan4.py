@@ -34,7 +34,7 @@ def main():
     svg = G.Svg(1000)
     y = G.caption(svg, 16, 26, f"Misfit against period at D = {dim}",
                   "Least closing error at a held period, zero only at a solution. Lines: minimizers followed from each solution "
-                  "(upper bounds). Dots: the six solutions, on the lower edge.")
+                  "(upper bounds). Dots: the solutions, on the lower edge. Diamonds: blends of two solutions' fields.")
     allmu = [float(r["mu"]) for r in rows if float(r["mu"]) > 0 and r["kind"] != "zero"]
     lo, hi = 10 ** (int(__import__("math").floor(__import__("math").log10(min(allmu))))), 10 ** (int(__import__("math").ceil(__import__("math").log10(max(allmu)))))
     ps = [float(r["period"]) for r in rows]
@@ -49,6 +49,11 @@ def main():
         pts.sort(key=lambda r: float(r["period"]))
         svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="2" points="' + " ".join(
             f"{X(float(r['period'])):.1f},{Y(max(float(r['mu']), lo)):.1f}" for r in pts if float(r["mu"]) > 0) + '"/>')
+        if kind == "blend":
+            for r in pts:
+                svg.add(f'<rect x="{X(float(r["period"])) - 3.5:.1f}" y="{Y(float(r["mu"])) - 3.5:.1f}" width="7" height="7" '
+                        f'fill="{G.INK}" transform="rotate(45 {X(float(r["period"])):.1f} {Y(float(r["mu"])):.1f})">'
+                        f'<title>{label}: period {float(r["period"]):.6f}, misfit {float(r["mu"]):.2e}</title></rect>')
         m = [float(r["mu"]) for r in pts if r["kind"] != "zero"]
         print(f"| {label} {grid} | {len(pts)} | {float(pts[0]['period']):.3f} to {float(pts[-1]['period']):.3f} | {min(m):.2e} to {max(m):.2e} |")
     for r in zeros:
