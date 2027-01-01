@@ -68,6 +68,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [GOOD_LINES_REVIEW.md](GOOD_LINES_REVIEW.md) | a review of GOOD_LINES.md, and where an ingoing ray would close (#1326) |
 | [GPU_FEASIBILITY.md](GPU_FEASIBILITY.md) | GPUs for multidouble's arithmetic: a feasibility study for the solver (2026-11-05) |
 | [GROWING_MODES_LOW_D.md](GROWING_MODES_LOW_D.md) | the growing modes of solutions 1, 2 and 3 between D 4 and D 3 |
+| [GROWTH_LOW_D.md](GROWTH_LOW_D.md) | The growing modes of solutions 2 to 5 at low D come half a turn of a wave apart (#1326) |
 | [HARMONY.md](HARMONY.md) | what neighbouring fields and this project can do for each other (2026-11-07) |
 | [HELD_HARMONICS.md](HELD_HARMONICS.md) | Held harmonics: what holding them costs Δ at large D, and a better way to hold them (2026-11-06) |
 | [HIDDEN_HORIZON.md](HIDDEN_HORIZON.md) | The horizon at complex distance, and what ends the light rings (#1335) |

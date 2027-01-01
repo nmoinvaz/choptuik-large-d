@@ -9,7 +9,19 @@ the field, F is the rate $`\sqrt2\,d\phi/d\ln T`$ at the center. Growth rates λ
 
 **Verdict.**
 
-@@VERDICT@@
+1. **All growth rates of a solution come out at once,** and 41 of 47 states from D 3.3 to 7 have exactly 2k − 1 growing
+   modes, all real (*numerical evidence*). No state shows more, and no pair meets and turns complex between D 3.3 and 7.
+   The slowest modes of solutions 4 and 5 at D = 6 and above do not all settle (section 3).
+2. **The complex rates that an earlier search gave for solution 5 at D = 6 are no modes.** Seven of its nine modes are
+   settled and real. The eighth is probably near 0.71, the ninth is not seen.
+3. **The half-turn rule holds.** With two constants fitted at D = 4 it gives every mode but the fastest within 3 % from
+   D 3.4 to 5. The written forecast, 2 % up to D 6.5, was missed.
+4. **The half turn has an explanation, and the size of the constants too** (*numerical evidence* with a *formal*
+   argument). During a rest the center stays at a constant distance from a fixed point, like a wall, and its field
+   answers a perturbation with a phase that can be calculated. Without any constant this gives the rates within 5 % from
+   D 3.4 to 5.5.
+5. **Not derived:** the difference between odd and even modes, a leftover of about a quarter turn in the solution's own
+   wave, and the fastest mode of each solution.
 
 ![Left: growth rates of the modes of solutions 2 to 5 against D, with the half-turn rule. Right: the same modes as half turns of the wave, on one straight line](../solver/newmath/growth_low_d.svg)
 
@@ -22,39 +34,75 @@ $`e^{\lambda h}`$, for all spherical perturbations and both symmetries at once. 
 least-squares step joins the 12 to 20 pieces of the half period to about $`10^{-10}`$. It leaves h where the state has
 it, so **nothing here is a check of a period**.
 
-Three numbers in each list are no modes: twice the rate 0 (the time's origin, and a constant added to φ), and the rate at
-which light rays next to the light cone leave it (the free choice of the ray X = 1). The last one is read off the
+Three numbers in each list are no modes: twice the rate 0 (the time's origin, and a constant added to φ), and the rate
+at which light rays next to the light cone leave it (the free choice of the ray X = 1). The last one is read off the
 solution as an average along the light cone and equals $`4\pi\mu/\Delta`$ of [MODE_COUNT.md](MODE_COUNT.md).
 
 **A mode** is a real positive rate that two grids give within 0.2 %. The grids differ in the number of pieces, of points
 in every domain, of coefficients kept at the light cone and in the step control.
 
 - *Flat space* has the rates 0, −1, −2, −3, … at every D. They come out to $`10^{-7}`$ at D = 4, 5 and 6 (`selftest`).
-- *Another program.* The @@NRT@@ rates of `rt_modes.csv` at these states, found with other unknowns by a search in λ, are
-  met within @@RTMISS@@ (`table`).
-- *The period.* With h held 0.001 above the stored value for solution 4, @@SHIFT@@
+- *Another program.* The 13 rates of `rt_modes.csv` at these states, found with other unknowns by a search in λ, are
+  met within 5×10⁻⁷ (`table`).
+- *The period.* With h held 0.001 above the stored value for solution 4, no rate moves by more than 0.0002 at D = 4 (the
+  pieces then join to 4×10⁻⁹, so this family of orbits hardly feels h).
 
 ## 2. The table
 
-@@TABLE@@
+Rates of some states. All 47 are in `growth_low_d.csv`, with every number of each run, true or false, and are printed by
+`table`. An ellipsis stands for slow modes that two grids do not give alike.
+
+| solution | D | modes found of 2k − 1 | growth rates |
+|---|---|---|---|
+| 2 | 3.334 | 3 of 3 | 1.1710 1.8502 3.3144 |
+| 2 | 3.531 | 3 of 3 | 1.1425 1.8144 3.0930 |
+| 2 | 4 | 3 of 3 | 1.1130 1.7614 2.8774 |
+| 2 | 4.931 | 3 of 3 | 1.1083 1.7564 2.8144 |
+| 2 | 6 | 3 of 3 | 1.1374 1.8163 2.8512 |
+| 2 | 7 | 3 of 3 | 1.1742 1.8727 2.8761 |
+| 3 | 3.3 | 5 of 5 | 0.7165 1.1407 1.7060 2.1927 3.4004 |
+| 3 | 3.5 | 5 of 5 | 0.7112 1.1307 1.6892 2.1877 3.2376 |
+| 3 | 4 | 5 of 5 | 0.7126 1.1275 1.6793 2.1906 3.0925 |
+| 3 | 5 | 5 of 5 | 0.7265 1.1385 1.6844 2.2060 3.0429 |
+| 3 | 6 | 5 of 5 | 0.7540 1.1796 1.7236 2.2743 3.1003 |
+| 3 | 7 | 5 of 5 | 0.8002 1.2467 1.7874 2.3613 3.1665 |
+| 4 | 3.5 | 7 of 7 | 0.5203 0.8219 1.1983 1.5498 2.0075 2.4254 3.3268 |
+| 4 | 4 | 7 of 7 | 0.5279 0.8279 1.2037 1.5582 2.0138 2.4421 3.2127 |
+| 4 | 5 | 7 of 7 | 0.5399 0.8386 1.2143 1.5730 2.0273 2.4685 3.1783 |
+| 4 | 5.5 | 7 of 7 | 0.5471 0.8488 1.2241 1.5885 2.0437 2.4969 3.2020 |
+| 4 | 6 | 6 of 7 | … 0.8684 1.2433 1.6164 2.0727 2.5419 3.2445 |
+| 4 | 7 | 5 of 7 | … 1.3090 1.6973 2.1531 2.6474 3.3358 |
+| 5 | 6 | 7 of 9 | … 0.9694 1.2505 1.5774 1.9090 2.3078 2.7192 3.3371 |
+| 5 | 6.25 | 6 of 9 | … 1.2655 1.5929 1.9292 2.3290 2.7484 3.3652 |
+| 5 | 6.5 | 6 of 9 | … 1.2835 1.6114 1.9521 2.3527 2.7795 3.3943 |
+| 5 | 7 | 6 of 9 | … 1.3267 1.6552 2.0025 2.4035 2.8418 3.4496 |
+
+- **The count.** 41 of the 47 states show 2k − 1 real growing modes, and no state shows more. The six others are
+  solution 4 at D = 6 and 7 and solution 5 at D = 6, 6.25, 6.5 and 7.
+- **No meeting of two modes.** Over the whole range the modes stay apart, by 0.28 at least. The complex pairs of these
+  solutions at D = ∞ belong to larger D ([DOTS_MOVE.md](DOTS_MOVE.md)).
+- **The rates hardly depend on D.** From D 3.5 to 5 the modes below the fastest change by less than 4 %. Toward D = 3
+  the fastest one rises.
 
 ## 3. Numbers that are no modes
 
-The first version of this tool gave extra multipliers of size about 10 for solution 4 at D = 4, and an earlier search in λ
-ended at four complex rates for solution 5 at D = 6. Both are artifacts.
+The first version of this tool gave extra multipliers of size about 10 for solution 4 at D = 4, and an earlier search in
+λ ended at four complex rates for solution 5 at D = 6. Both are artifacts.
 
 - **Rounding.** The largest multiplier is $`10^{10}`$ times the wanted ones and the matrix is far from normal. If the
-  matrices of the pieces are multiplied out, the eigenvalue routine's rounding makes a ring of false numbers. The product
-  is therefore never formed: a subspace is carried around and its small matrix is solved with 50 digits. For solution 4
-  at D = 4 this alone removes the ring. More points at the light cone had made it larger.
+  matrices of the pieces are multiplied out, the eigenvalue routine's rounding makes a ring of false numbers. The
+  product is therefore never formed: a subspace is carried around and its small matrix is solved with 50 digits. For
+  solution 4 at D = 4 this alone removes the ring. More points at the light cone had made it larger.
 - **The light cone.** A perturbation that behaves like $`(1-X)^p`$ there grows at the rate
-  $`\frac n2 - \lambda_g(1+p)`$, $`\lambda_g`$ being the light cone's own rate. For p above 0 it is continuous, but it is
-  no regular perturbation. To tell a mode of rate λ from these the map must be right in the first
-  $`p = (\frac n2-\lambda)/\lambda_g - 1`$ derivatives at the light cone. For the slowest mode p is 1.7 for solution 4 at
-  D = 4 and 7.5 for solution 5 at D = 6, and each derivative costs about two digits.
+  $`\frac n2 - \lambda_g(1+p)`$, $`\lambda_g`$ being the light cone's own rate. For p above 0 it is continuous, but it
+  is no regular perturbation. To tell a mode of rate λ from these the map must be right in the first
+  $`p = (\frac n2-\lambda)/\lambda_g - 1`$ derivatives at the light cone. For the slowest mode p is 1.7 for solution 4
+  at D = 4 and 7.5 for solution 5 at D = 6, and each derivative costs about two digits.
 - **The inside.** On the static solution light rays stand still in X. So false numbers can also sit at the joints of the
   inner domains, and move when these are changed.
-- @@LONG@@
+- **What did not help** for the two slowest modes of solution 5 at D = 6: 19-digit arithmetic (`--real=long`), wider
+  outer domains, and matching derivatives at the joints (`--kinks=2`). Seven rates stand in all of these, the seventh at
+  0.970 ± 0.002 (range over settings). A real number at 0.70 to 0.71 stands in the cleanest cuts, next to false ones.
 
 ## 4. The rule against the table
 
@@ -72,27 +120,39 @@ The rule says that mode j, the slowest first, lags behind the solution's own wav
 \frac{\Phi(\mu) - \Phi(\nu_j)}{\pi} = j + 0.726\ (j\ \text{odd}),\qquad j + 0.639\ (j\ \text{even}),
 ```
 
-with b the distance that follows from the size at the center. The two constants are *fitted* to seven modes at D = 4. The
-fastest mode j = 2k − 1 needs 0.32 (λ − 2.455) more, also fitted there, to three modes. The forecasts for @@NSTATES@@
-states are in `growth_low_d_forecast.csv`, which was committed before the runs.
+with b the distance that follows from the size at the center. The two constants are *fitted* to seven modes at D = 4.
+The fastest mode j = 2k − 1 needs 0.32 (λ − 2.455) more, also fitted there, to three modes. The forecasts for 50 states
+are in `growth_low_d_forecast.csv`, which was committed before the runs.
 
-@@SCORE@@
+| | D 3.3 | D 3.4 to 5.5 | D 5.5 to 7 |
+|---|---|---|---|
+| modes below the fastest: median miss | 2.2 % | 0.5 % | 2.4 % |
+| largest miss | +4.0 % | −3.7 % | −21 % (solution 2, D = 7) |
+| fastest mode: median miss | 2.7 % | 0.5 % | 2.7 % |
+| largest miss | −4.8 % | −2.4 % | −20 % (solution 2, D = 7) |
+
+From D 3.4 to 5 the largest of 114 misses is 2.7 %. Three states were dropped before a result because their runs took
+too long: solution 3 at D = 3.4 and solution 4 at D = 3.25 and 3.35. With m² = 2 in place of 2 − n/4 the largest miss
+from D 3.4 to 5 is 5 %, with √(D − 3/2) in place of √(D − 1) 25 %, and with a whole turn per mode nothing fits. Above D
+5.5 the rests are short and the rule fails.
 
 ## 5. Where the half turn comes from
 
-**One condition at the core.** A perturbation has no fixed sign. A linear condition at the core therefore fixes the phase
-of its wave modulo π, half a turn, and each further mode adds one. The solution itself has a fixed sign, so its own phase
-is fixed modulo 2π. That is why a further solution adds two modes (*formal*: it takes the core for a wall at a fixed
-distance ρ and the wave for one with a single index).
+**One condition at the core.** A perturbation has no fixed sign. A linear condition at the core therefore fixes the
+phase of its wave modulo π, half a turn, and each further mode adds one. The solution itself has a fixed sign, so its
+own phase is fixed modulo 2π. That is why a further solution adds two modes (*formal*: it takes the core for a wall at a
+fixed distance ρ and the wave for one with a single index).
 
 **The core is such a wall** (*numerical evidence*, `path`). During a rest the center keeps a constant distance
-$`\rho_0`$ from O: @@SPREAD@@ over the middle half of the rest. On such a path the center's rate is
+$`\rho_0`$ from O: within 0.5 % to 2.6 % for solutions 3 to 5 and 3.9 % to 5.5 % for solution 2, over the middle half of
+the rest. On such a path the center's rate is
 
 ```math
 F = \coth\eta ,
 ```
 
-which is met within @@COTH@@. The distance b of section 4 is another number, 5 % to 25 % larger.
+and at the angle $`\eta_*`$ below the solved rate is within 10 % of that. The distance b of section 4 is another number,
+11 % to 29 % larger.
 
 **No free choice is left.** The solution's own wave has a steady size on the wall at one angle only, and there the wave
 of a perturbation grows at exactly the rate λ (*by hand*):
@@ -103,8 +163,8 @@ of a perturbation grows at exactly the rate λ (*by hand*):
 
 **The core's phase** (*numerical evidence*, `core`). Take the self-similar solution of the constant rate $`F_*`$ with a
 regular center. Its own field and a perturbation $`e^{\lambda\tau}`$ of it leave the core as
-$`\mathrm{Re}\,A\,(r/T)^{\gamma(0)}`$ and $`\mathrm{Re}\,B(\lambda)\,(r/T)^{\gamma(\lambda)}`$, with γ from the quadratic
-equation of PERIOD_CLOSURE.md section 4. Then the lag of mode j should be
+$`\mathrm{Re}\,A\,(r/T)^{\gamma(0)}`$ and $`\mathrm{Re}\,B(\lambda)\,(r/T)^{\gamma(\lambda)}`$, with γ from the
+quadratic equation of PERIOD_CLOSURE.md section 4. Then the lag of mode j should be
 
 ```math
 \frac{\Phi_0(\mu) - \Phi_0(\nu_j)}\pi = j + \frac{\arg B(\lambda_j) - \arg A}\pi ,\qquad \Phi_0 \text{ at } m\rho_0 ,
@@ -113,40 +173,73 @@ equation of PERIOD_CLOSURE.md section 4. Then the lag of mode j should be
 with no constant. The shift is nearly flat: 0.73 to 0.74 for λ from 0.5 to 1.6 at D = 4, 0.66 at 2.44. That is why one
 number per mode works at all, and why the rates hardly depend on D or on the solution.
 
-@@CORESCORE@@
+| D | modes below the fastest | median miss | largest miss |
+|---|---|---|---|
+| 3.3 | 4 | 2.3 % | +2.7 % |
+| 3.4 to 5.5 | 126 | 1.8 % | +5.1 % |
+| 5.5 to 7 | 32 | 2.6 % | +5.3 % |
 
-**The solution's own wave.** At $`\eta_*`$ the same condition reads $`\Phi_0(\mu) + \arg A = 2\pi(k + g)`$. The leftover g
-is @@GAP@@. It is near −1/4 everywhere, and *not* shown to be −1/4: at D = 3.5 it moves away from it with the solution
-number. Read at the distance b, as in PERIOD_CLOSURE.md, the constant needs 0.25 to 0.58 instead. This is one relation
-between h and $`\rho_0`$. It gives no period.
+This is no blind test. The place $`\rho_0`$ and the angle were chosen after the phase had been read at the distance b,
+where it fails above D 4, and after about a third of the table was known. They were not chosen for these rates: seven
+states had been compared with the formula before the others.
 
-**The upper end** (*by hand*). The tail oscillates only for $`|\lambda - \frac n2| < m\sqrt{n(F_*^2-1)}`$, and with
-F = coth η this is $`|\nu| < m\rho_0`$ at every η, the turning point of the wave. So a growing mode of this kind is slower
-than $`\frac n2 + m\sqrt{n(F_*^2-1)}`$, 3.85 at D = 4, 4.05 at D = 5 and 4.28 at D = 6. The fastest solved ones are 3.21,
-3.18 and 3.34. That there are 2k − 1 modes and not one more is counted, not derived.
+The fastest modes miss by 4.9 % (median) and up to 14 %. The formula gives 2k − 1 modes at 24 of the 44 states and one
+too many at 20.
+
+*How much hangs on the choice of F.* Between the least and the mean rate of solution 4 at D = 4 (1.42 to 2.05) the shift
+moves by 0.06 of a half turn, but arg A by 0.14 of a turn. So the modes hardly feel the choice and the solution's own
+wave does.
+
+**The solution's own wave.** At $`\eta_*`$ the same condition reads $`\Phi_0(\mu) + \arg A = 2\pi(k + g)`$. The leftover
+g is −0.21 to −0.285 of a turn at the 38 states from D 3.4 to 6, −0.319 for solution 4 at D = 3.25 and −0.18 for
+solution 3 at D = 6.4. It is close to −1/4, and *not* shown to be −1/4: at D = 3.5 it moves away from it from solution 3
+to solution 4, at D = 4 and 6 toward it. Read at the distance b, as in PERIOD_CLOSURE.md, the constant needs 0.25 to
+0.58 instead. This is one relation between h and $`\rho_0`$. It gives no period.
+
+**The upper end** (*by hand*). The tail oscillates only for $`|\lambda - \frac n2| < m\sqrt{n(F_*^2-1)}`$, and with F =
+coth η this is $`|\nu| < m\rho_0`$ at every η, the turning point of the wave. So a growing mode of this kind is slower
+than $`\frac n2 + m\sqrt{n(F_*^2-1)}`$, 3.85 at D = 4, 4.05 at D = 5 and 4.28 at D = 6. The fastest solved ones are
+3.21, 3.18 and 3.34. That there are 2k − 1 modes and not one more is counted, not derived.
 
 ## 6. What is not derived
 
 - **The alternation.** Odd and even modes differ by 0.09 of a half turn at D = 4. The core's shift is a smooth function
-  of the rate and cannot do that. For solution 4 at D = 4 the lags are 0.640 and 0.707 (rates 0.83 and 1.20), the shift is
-  0.734 at both. The phase of the transmission factor of a reversal (PERIOD_CLOSURE.md section 3) at the modes' own
-  frequencies does not alternate either (−0.60 to −0.66 of a half turn for modes 1 to 7). The part that a reversal
-  reflects has the size 0.23 to 0.30 there. That is enough, but whether it is the cause is open.
-- **The leftover −1/4.** The same transmission factor at the solution's own frequency has the phase −0.29 to −0.33 of a
-  turn at D 3.5 to 6. Sign and size are right, but it misses by 0.03 to 0.10.
-- **The fastest modes** turn 0.05 to 0.26 of a half turn further than the core's shift allows. They do not live in the
-  core: for solution 4 at D = 5 a share of 0.14 of the field lies within 1.6 core radii, against 0.03 to 0.07 for the
-  others.
+  of the rate and cannot do that. For solution 4 at D = 4 the lags are 0.640 and 0.707 (rates 0.83 and 1.20), the shift
+  is 0.734 at both. The phase of the transmission factor of a reversal (PERIOD_CLOSURE.md section 3) at the modes' own
+  frequencies does not alternate either (`passage`: −0.60 to −0.66 of a half turn for modes 1 to 7). The part that a
+  reversal reflects has the size 0.23 to 0.30 for modes 1 to 6. That is enough, but whether it is the cause is open.
+- **The leftover near −1/4.** The same transmission factor at the solution's own frequency has the phase −0.29 to −0.33
+  of a turn at D 3.5 to 6. Sign and size are right, but it misses by 0.03 to 0.10.
+- **Both come from the reversals, it seems** (`wall`, a lead). Take the waves of [REST_WAVE.md](REST_WAVE.md) section 1
+  between the light cone and a hard wall at $`\rho_0`$, for solution 4 at D = 4. Without the reversals' potential their
+  phases are 0.5, 1.5, 2.5, … half turns. With it they are 1.040, 1.886, 3.055, 3.930, 5.052, 5.936: moved by half a
+  half turn on average and alternating, with the same modes ahead as in the table. With the core's own condition at the
+  wall the potential takes the gap of solutions 3 and 4 at D 3.5 and 4 from −0.25…−0.285 to +0.02…+0.08 of a turn. But
+  it leaves +0.13 for solution 2. At D = 5 two ways to set the condition no longer agree, and the alternation changes
+  its size and sign with that condition. So this is no derivation.
+- **The fastest modes** turn 0.05 to 0.26 of a half turn further than the core's shift allows. They do not live in
+  the core: most of their field, as that of the others, lies between core and light cone (looked at for solution 4 at
+  D = 5, without a script here).
 - **At D = 6 and above** the rests are short, and the core's shift misses by up to 0.18 of a half turn.
 
 ## 7. Forecasts that failed
 
-@@FAILED@@
+- The rule within 2 % at every mode below the fastest from D 3.4 to 6.5: 143 of 165 are.
+- More points at the light cone make the false numbers smaller: they make them larger. Shorter time steps: no effect.
+- 19 digits settle the slowest modes of solution 5 at D = 6: no, twice.
+- The constant of PERIOD_CLOSURE.md is −arg A/2π at the distance b: 0.216, 0.287, 0.453 and 0.651 at D 3.5, 4, 5 and 6
+  against 0.25, 0.31, 0.43 and 0.52 to 0.58.
+- The gap of the solution's own wave stays between −0.20 and −0.29 at all states: three are outside.
+- The quarter turn is the phase of the transmission factor: off by 0.03 to 0.10 of a turn.
+- The reversals take the gap away at every state (section 6): only near D 3.5 and 4.
+- The alternation is proportional to the reflected part: the ratio changes by a factor of two over six states.
+- The fastest mode lives in the core: no.
 
 ## 8. Reproduce
 
 The states are in choptuik-large-d-raw2 at 272feae3, in the folders I1326-quiet-mm5, I1326-lowd-mm5, I1326-low4-mm5,
-I1326-low5-mm5, I1326-s4low-win2, I1326-whole-d-dh170 and I1335-waves2-surface. One state takes 1 to 10 minutes per grid.
+I1326-low5-mm5, I1326-s4low-win2, I1326-whole-d-dh170 and I1335-waves2-surface. One state takes 1 to 10 minutes per
+grid.
 
 ```sh
 python3 solver/newmath/growth_low_d.py selftest
@@ -155,4 +248,6 @@ python3 solver/newmath/growth_low_d.py path ../core-states/I1326-low4-mm5/s4walk
 for c in table rule core "plot --check"; do python3 solver/newmath/growth_low_d.py $c; done
 ```
 
-@@CONTROLS@@
+`table` needs the CSV only. `core` takes about two minutes and `wall` six, with python-flint. Controls that exit 1:
+`selftest --mutate=source` and `sign`, `table --mutate=grid`, `rule --mutate=mass`, `turn` and `boost`,
+`core --mutate=mass`, `wall --mutate=static`.
