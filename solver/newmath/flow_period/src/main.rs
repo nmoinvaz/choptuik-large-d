@@ -776,6 +776,7 @@ fn main() {
                 println!("{:e}", x.hi);
             }
         }
+        "multicheck" => std::process::exit(!multi::check(&Sol::load(&a[1]), num("cfl", 5.0), num("rtol", 1e-14)) as i32),
         "lin" => {
             let s = Sol::load(&a[1]);
             let (mut w1, mut w2) = (0.0f64, 0.0f64);
