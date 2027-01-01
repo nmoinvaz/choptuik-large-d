@@ -180,6 +180,7 @@ paper/light/check_paper.py,paper/light/make_values.py,python3 make_values.py --c
 paper/light/plot_figures.py,,python3 plot_figures.py --check,paper/light,no,docstring,,,pass,0,0.1,,figures are current
 paper/lowd/check_paper.py,paper/lowd/make_values.py,python3 make_values.py --check,paper/lowd,no,docstring,,,pass,0,0.6,,values.tex is current
 paper/lowd/plot_figures.py,,python3 plot_figures.py --check,paper/lowd,no,docstring,,,pass,0,0.2,,figures are current
+paper/math/plot_curve.py,,python3 plot_curve.py --check,paper/math,no,docstring,,,pass,0,0.2,,PASS
 paper/physics/check_paper.py,paper/physics/make_values.py,python3 make_values.py --check,paper/physics,no,docstring,,,pass,0,0.1,,values.tex is up to date
 proof/A_series_convergence.md,,python3 proof/check_series_convergence.py all --check,.,no,inline code,,,not run here: time limit,124,1500.0,,convolution lemma: worst ratio 0.1099 (needs <= 1)
 proof/plot_series_cone.py,,python3 proof/plot_series_cone.py --check,.,no,docstring,,,pass,0,0.1,,pass
@@ -392,6 +393,7 @@ notes/SIX_ALL_D.md,,"python3 solver/inner_conv/six_poly.py --check --only=held,d
 solver/inner_conv/six_poly.py,,python3 solver/inner_conv/six_poly.py --check --write --main=main.csv,.,no,docstring,,,fail,1,0.1,,FileNotFoundError: [Errno 2] No such file or directory: 'main.csv'
 solver/inner_conv/six_walk.py,,python3 six_walk.py check OUT --main=CSV,solver/inner_conv,no,docstring,,an argument the text does not give,,,,,
 notes/STEP_FIXED_D.md,solver/inner_conv/step_dip.py,python3 step_dip.py check,solver/inner_conv,no,inline code,,,pass,0,7.4,,"ok crossing of k and k + 1, the law's D less the solved one: k 3 +12.0 %, k 5 +7.4 %, k 7 +5.4 %, k 10 +3.8 %"
+notes/LADDER_LAW.md,solver/inner_conv/step_limit.py,python3 step_limit.py --check,solver/inner_conv,no,inline code,,,pass,0,2.5,,ok step limit
 notes/CONVERGENT_SERIES.md,solver/inner_conv/weak2.py,python3 weak2.py check DIR,solver/inner_conv,no,inline code,,raw data or an input file,,,,,
 notes/FIRST_ORDER.md,,python3 first_order_mp.py check --M=3 --rho=0.12,solver/inner_pert,no,inline code,,,pass,0,108.4,,stored omega_1 -23.708935: relative difference 4.97e-09; dx max relative difference 2.04e-09; PASS (bar 0.002)
 solver/inner_pert/first_order_mp.py,,python3 first_order_mp.py check --M=5,solver/inner_pert,no,docstring,,,not run here: time limit,-9,300.1,,
@@ -432,6 +434,13 @@ notes/LOW_D_FORM_S.md,solver/lowd_form/pulse_forms.py,python3 solver/lowd_form/p
 notes/LOW_D_FORM_S.md,solver/lowd_form/scaling.py,python3 solver/lowd_form/scaling.py selftest,.,no,code block,,,pass,0,0.4,,selftest PASS
 solver/lowd_law/part2.py,,python3 part2.py selftest,solver/lowd_law,no,docstring,,,fail,1,0.7,,FileNotFoundError: [Errno 2] No such file or directory: '/home/nathan/Worktrees/choptuik-large-d/checks3-run/solver/results/delta_table.csv'
 notes/AIM_THREE.md,solver/matter/aim_three.py,python3 solver/matter/aim_three.py check,.,no,code block,,,pass,0,0.4,,ok
+notes/AIM_TUNE.md,solver/matter/aim_tune.py,python3 solver/matter/aim_tune.py check,.,no,inline code,,,pass,0,0.7,,ok
+notes/AIM_TUNE.md,,python3 aim_tune.py check --mutate=aim,solver/matter,no,"inline code, script from the text",,,control fired,1,0.5,,4 missed
+notes/AIM_TUNE.md,,python3 aim_tune.py check --mutate=horizon,solver/matter,no,"inline code, script from the text",,,control fired,1,0.5,,4 missed
+notes/AIM_TUNE.md,,python3 aim_tune.py check --mutate=known,solver/matter,no,"inline code, script from the text",,,control fired,1,0.6,,1 missed
+notes/AIM_TUNE.md,,python3 aim_tune.py check --mutate=rate,solver/matter,no,"inline code, script from the text",,,control fired,1,0.6,,8 missed
+notes/AIM_TUNE.md,,python3 aim_tune.py check --mutate=swap,solver/matter,no,"inline code, script from the text",,,control fired,1,0.5,,1 missed
+solver/matter/aim_tune_d4.py,,python3 aim_tune_d4.py check,solver/matter,no,docstring,,,pass,0,0.6,,"3 bars missed, by ['p_m2_J240']; the note lists ['p_m2_J240'] as the only miss"
 notes/AXI_COLLAPSE.md,,python3 solver/matter/axi_compare.py solver/matter/data/axi_eps0.01_envelope.csv eps0.01_per60 0.01 solver/matter/data/axi_compare.svg --check,.,no,code block,,,fail,1,0.1,,ok stored picture
 solver/matter/axi_converge.py,,python3 solver/matter/axi_converge.py - solver/matter/data/axi_converge.csv --check --stored,.,no,docstring,,,pass,0,0.1,,ok stored table
 solver/matter/axi_converge.py,,python3 axi_converge.py BIN solver/matter/data/axi_converge.csv --check,solver/matter,no,docstring,,an argument the text does not give,,,,,
@@ -508,6 +517,9 @@ notes/WHICH_SOLUTION.md,solver/matter/one_strength_exponent.py,python3 one_stren
 notes/WHICH_SOLUTION.md,solver/matter/one_strength_jump.py,python3 one_strength_jump.py selftest,solver/matter,no,inline code,,,pass,0,0.3,,planted growth 59 per 400 rows: ratio 59.000000 PASS; jump None PASS
 notes/WHICH_SOLUTION.md,solver/matter/one_strength_plateau.py,python3 one_strength_plateau.py selftest,solver/matter,no,inline code,,,pass,0,0.3,,planted rc 0.2132 lam 0.9092: read rc 0.21320 lam 0.90920 PASS
 notes/WHICH_SOLUTION.md,solver/matter/one_strength_slope.py,python3 one_strength_slope.py selftest,solver/matter,no,inline code,,,pass,0,0.3,,planted 1.1: lo 1.1000 hi 1.1000 PASS
+notes/AIM_THREE.md,solver/matter/plot_aim_three.py,python3 solver/matter/plot_aim_three.py --check,.,no,code block,,,pass,0,0.1,,"PASS: 255 points, the stored picture is the same"
+solver/matter/plot_aim_tune.py,,python3 plot_aim_tune.py --check,solver/matter,no,docstring,,,pass,0,0.1,,"PASS: 222 points, the stored picture is the same"
+solver/matter/plot_aim_tune_d4.py,,python3 plot_aim_tune_d4.py --check,solver/matter,no,docstring,,,pass,0,0.2,,"PASS: 231 points, the stored picture is the same"
 solver/matter/plot_one_strength.py,,python3 plot_one_strength.py --check,solver/matter,no,docstring,,,pass,0,0.1,,"PASS: 52 points, the stored picture is the same"
 notes/NEAR_SECOND.md,solver/matter/rt_shape.py,python3 rt_shape.py check data/near_start_modes.csv,solver/matter,no,code block,,,pass,0,0.8,,passed
 matter/SIGMA.md,solver/matter/sigma_inner.py,python3 sigma_inner.py check,solver/matter,no,inline code,,,pass,0,4.1,,"perturbation jump at A = 2, eta = 0: lam = 0.9, 1, 1.1: ['-3.49e-02', '+1.10e-09', '+3.99e-02']"
@@ -515,45 +527,75 @@ matter/STRUCTURE.md,solver/matter/struct_css.py,python3 struct_css.py check,solv
 solver/newmath/cascade.py,,python3 cascade.py --check,solver/newmath,no,docstring,,,fail,1,0.2,,"set CASCADE_FLOW (the flow program's folder), FLOW_REPO (this repository) and FLOW_STATES (the solved states)"
 solver/newmath/cascade_aim.py,,python3 cascade_aim.py --check,solver/newmath,no,docstring,,,fail,1,0.2,,"set CASCADE_FLOW (the flow program's folder), FLOW_REPO (this repository) and FLOW_STATES (the solved states)"
 notes/CASCADE.md,solver/newmath/cascade_aim.py,python3 cascade_aim.py check,solver/newmath,no,inline code,,,fail,1,0.2,,"set CASCADE_FLOW (the flow program's folder), FLOW_REPO (this repository) and FLOW_STATES (the solved states)"
+notes/CASCADE_DD.md,,python3 cascade_dd.py check,solver/newmath,no,inline code,,,fail,1,0.4,,IndexError: list index out of range
 notes/CASCADE.md,solver/newmath/cascade_drift.py,python3 cascade_drift.py check,solver/newmath,no,inline code,,,pass,0,0.2,,PASS
 notes/CORE_RINGS.md,solver/newmath/center_rate.py,python3 solver/newmath/center_rate.py --check,.,no,inline code,,,pass,0,1.6,,PASS
 solver/newmath/center_shift.py,,python3 center_shift.py check,solver/newmath,no,docstring,,,pass,0,52.6,,PASS
 notes/CENTER_SHIFT.md,,python3 center_shift.py check RAW,solver/newmath,no,inline code,,raw data or an input file,,,,,
+notes/CENTER_SIZE.md,,python3 solver/newmath/center_size.py plot --check,.,no,code block,,,pass,0,3.0,,center_size.svg matches the table
 notes/CHAIN_BEND.md,,python3 chain_bend.py check,solver/newmath,no,inline code,,,pass,0,59.7,,PASS
 solver/newmath/chain_finite.py,notes/CHAIN_FINITE_D.md,python3 solver/newmath/chain_finite.py check,.,no,docstring,,,pass,0,0.3,,"planted power series recovered: yes; real data 28 series, worst 4-term residual 5.46e-05 (k 3, m 0, omega), bar 1e-04"
 notes/COMPLEX_DIMENSION.md,solver/newmath/complex_dimension.py,python3 solver/newmath/complex_dimension.py check,.,no,code block,,,pass,0,278.7,,T(conj D) less conj T(D) 2.5e-12 (bar 1e-07) ok
 notes/COMPLEX_DIMENSION.md,,python3 solver/newmath/complex_dimension.py plot --check,.,no,code block,,,pass,0,0.7,,the picture is what the tables give
 solver/newmath/cone_field.py,,python3 cone_field.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"ok center against family_fields.csv: 7.4e-04, allowed 0.002"
+notes/REVERSAL_FORMULA.md,solver/newmath/cone_gravity.py,python3 solver/newmath/cone_gravity.py --check,.,no,code block,,,pass,0,6.7,,PASS
 notes/WHY_TWO_LOBES.md,,python3 cone_match.py check,solver/newmath,no,"inline code, script from the text",,,fail,1,0.2,,KeyError: 'd5'
 notes/OUT_OF_ROUND_PUZZLE.md,,python3 solver/newmath/cone_match.py check --d5=D5/lift1231_D5.0000_M96.npz,.,no,code block,,raw data or an input file,,,,,
 notes/WHY_TWO_LOBES.md,,python3 cone_match.py check --d5=RAW2/I1332-horizon/st/lift1231_D5.0000_M96.npz,solver/newmath,no,inline code,,raw data or an input file,,,,,
 solver/newmath/cone_match.py,,python3 cone_match.py check --d5=STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 solver/newmath/cone_waves.py,,python3 cone_waves.py check,solver/newmath,no,docstring,,,pass,0,0.8,,"PASS solution 3 at D 4: largest difference 2.7e-06, half periods 5.662486173 5.662486173"
+notes/DECAY_SOLUTION1.md,solver/newmath/decay1/aim_fit.py,python3 aim_fit.py check,solver/newmath/decay1,no,inline code,,,pass,0,0.1,,"aim_fit check: planted 0.33, recovered 0.33022678125274146 passed"
+notes/DECAY_SOLUTION1.md,solver/newmath/decay1/collapse_d4.py,python3 collapse_d4.py check,solver/newmath/decay1,no,inline code,,,not run here: time limit,-9,306.7,new solver/matter/__pycache__/ell_collapse.cfl_dt-119.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.cfl_dt-119.py314.nbi; new solver/matter/__pycache__/ell_collapse.compute_rhs-68.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.compute_rhs-68.py314.nbi; new solver/matter/__pycache__/ell_collapse.evolve-132.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.evolve-132.py314.nbi; new solver/matter/__pycache__/ell_collapse.solve_constraints-31.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.solve_constraints-31.py314.nbi,
+notes/DECAY_SOLUTION1.md,,python3 decay_rates.py check,solver/newmath/decay1,no,inline code,,,fail,2,0.1,,bar sets BAR to 1e-12: each must exit 1.
+solver/newmath/delay_core.py,,python3 delay_core.py check,solver/newmath,no,docstring,,,pass,0,2.8,,delay_core check: passed
 solver/newmath/dot_slope.py,,python3 dot_slope.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 notes/DOT_SLOPE.md,,python3 dot_slope.py check n2.txt '--states=…',solver/newmath,no,inline code,,an argument the text does not give,,,,,
 notes/DOTS_MOVE.md,solver/newmath/dots_move.py,python3 solver/newmath/dots_move.py --check,.,no,code block,,,pass,0,0.2,,PASS
 notes/DOTS_MOVE.md,,python3 solver/newmath/dots_move.py --check --mutate=shift,.,no,code block,,,control fired,1,0.2,,FAIL
 solver/newmath/echo_lower.py,,python3 echo_lower.py check,solver/newmath,no,docstring,,,pass,0,0.1,,PASS
 solver/newmath/family_fields.py,,python3 family_fields.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"ok solution 6: period 22.391725, size 7.935, sign change after half a period within 0.0e+00"
+notes/REVERSAL_FORMULA.md,solver/newmath/flip_shell.py,python3 solver/newmath/flip_shell.py --check,.,no,code block,,,pass,0,3.6,,PASS
+notes/SIXTH_SEVENTH_FLOW.md,,python3 solver/newmath/flow67_periods.py check,.,no,inline code,,,fail,1,0.1,,"when the file is not what the data draws, and with --mutate=period, which moves one new period by 0.01, it must"
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/flow_against_rt.py plot solver/newmath/flow_against_rt.csv --check,.,no,code block,,,pass,0,0.1,,solver/newmath/flow_against_rt.svg: matches solver/newmath/flow_against_rt.csv
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/flow_against_rt.py plot solver/newmath/flow_against_rt.csv --check --mutate=point,.,no,code block,,,control fired,1,0.1,,solver/newmath/flow_against_rt.svg: DIFFERS from solver/newmath/flow_against_rt.csv
+notes/FLOW_CHECK.md,solver/newmath/flow_check.py,python3 solver/newmath/flow_check.py check,.,no,code block,,,pass,0,0.2,,PASS flow_check_differ.csv has a row for each of the 15 states that differ or have no stored value
+notes/RING_MAP.md,,python3 flow_ends.py plot --check,solver/newmath,no,inline code,,,pass,0,0.5,,all checks passed
+notes/RING_END_SIXTH.md,,python3 flow_ends_sixth.py plot --check,solver/newmath,no,inline code,,,pass,0,1.2,,all checks passed
+notes/RING_END_SIXTH.md,,python3 flow_ends_sixth.py plot --check --mutate=drop,solver/newmath,no,inline code,,,control fired,1,1.2,,FAILED
+notes/FLOW_PERIOD.md,solver/newmath/flow_engines.py,python3 flow_engines.py check,solver/newmath,no,inline code,,,pass,0,0.1,,PASS
 notes/FLOW_PERIOD.md,solver/newmath/flow_period.py,python3 flow_period.py check,solver/newmath,no,inline code,,,pass,0,0.2,,PASS
 solver/newmath/flow_period/README.md,notes/FLOW_PERIOD.md solver/newmath/flow_period.py,python3 ../flow_period.py selftest,solver/newmath/flow_period,no,inline code,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: '/home/nathan/Worktrees/choptuik-large-d/checks3-run/solver/newmath/flow_period/target/release/flow_period'
+notes/RING_END_SIXTH.md,notes/RING_MAP.md solver/newmath/flow_rings.py,python3 flow_rings.py selftest,solver/newmath,no,inline code,,,pass,0,2.2,,selftest: ok
+notes/RING_END_SIXTH.md,,python3 flow_rings.py selftest --mutate=angle,solver/newmath,no,inline code,,,control fired,1,2.2,,selftest: FAILED
+notes/RING_END_SIXTH.md,,python3 flow_rings.py selftest --mutate=clock,solver/newmath,no,inline code,,,control fired,1,2.3,,selftest: FAILED
+notes/FLOW_SEVEN.md,solver/newmath/flow_seven.py,python3 solver/newmath/flow_seven.py check,.,no,code block,,,pass,0,0.1,,"D 9.3 s7_9.3_G3_up: drift 2.7073e17, Newton step 2.7073e17"
+notes/FLOW_SEVEN.md,,python3 solver/newmath/flow_seven.py plot --check,.,no,code block,,,pass,0,0.1,,flow_seven.svg matches the table
+solver/newmath/flow_shell.py,,python3 flow_shell.py --check,solver/newmath,no,docstring,,,pass,0,3.0,,PASS
 proof/FRONT_SLOPE.md,,python3 front_slope.py check,solver/newmath,no,inline code,,,fail,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md,python3 front_slope.py check --mutate=r1,solver/newmath,no,inline code,,,control fired,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md solver/newmath/front_slope.py,python3 solver/newmath/front_slope.py check STATE,.,no,inline code,,raw data or an input file,,,,,
+solver/newmath/growth_flow.py,,python3 growth_flow.py check,solver/newmath,no,docstring,,,pass,0,0.1,,PASS
 notes/GROWTH_LOW_D.md,solver/newmath/growth_low_d.py,python3 solver/newmath/growth_low_d.py selftest,.,no,code block,,,pass,0,2.7,,PASS the phase is that of J_-nu: 3e-16
 notes/HIDDEN_HORIZON.md,solver/newmath/hidden_horizon.py,python3 solver/newmath/hidden_horizon.py check,.,no,code block,,,pass,0,0.2,,all checks passed
 solver/newmath/integer_relations.py,,python3 integer_relations.py check,solver/newmath,no,docstring,,,pass,0,8.1,,"planted failures: 0 of 273 (basis, digits)"
 solver/newmath/integer_relations.py,,python3 integer_relations.py check --mutate=cap,solver/newmath,no,docstring,,,control fired,1,10.2,,"planted failures: 272 of 273 (basis, digits)"
 solver/newmath/integer_relations.py,,python3 integer_relations.py check --mutate=lastdigit,solver/newmath,no,docstring,,,control fired,1,25.8,,"planted failures: 266 of 273 (basis, digits)"
 notes/KINK_RATE.md,solver/newmath/kink_limit.py,python3 solver/newmath/kink_limit.py --check,.,no,code block,,,pass,0,0.1,,PASS
+notes/KINK_RATE.md,solver/newmath/kinkrate/grid_rates.py,python3 grid_rates.py check,solver/newmath/kinkrate,no,code block,,,pass,0,0.1,,grid_rates: passed
+notes/KINK_RATE.md,,python3 grid_rates.py check --extra=s6_4_G3_e.csv --extra=s6_4_G3_a.csv --tol=0.05,solver/newmath/kinkrate,no,code block,,,fail,1,0.1,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/newmath/s6_4_G3_e.csv'
 notes/L2_LINE.md,,python3 l2_line.py plot l2_line.csv --check,solver/newmath,no,code block,,,pass,0,0.6,,l2_line.svg is current
+solver/newmath/largest_gravity.py,,python3 largest_gravity.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"PASS {1: 0.53283, 2: 0.54953, 3: 0.5483, 4: 0.54756, 5: 0.54708, 6: 0.54677}"
+solver/newmath/light_and_waves.py,,python3 light_and_waves.py --check,solver/newmath,no,docstring,,,pass,0,2.2,,PASS
 notes/LIGHT_MOVIE.md,solver/newmath/light_movie.py,python3 solver/newmath/light_movie.py --check --bg=DIR,.,no,code block,,raw data or an input file,,,,,
 notes/LIGHT_MOVIE.md,solver/newmath/light_movie_pair.py,python3 solver/newmath/light_movie_pair.py --check,.,no,inline code,,,pass,0,0.8,,PASS
 notes/LIGHT_MOVIE.md,solver/newmath/light_movie_second.py,python3 solver/newmath/light_movie_second.py --check --bg=DIR,.,no,code block,,raw data or an input file,,,,,
 solver/newmath/light_rays_higher.py,,python3 light_rays_higher.py selftest SAMPLE.npz,solver/newmath,no,docstring,,raw data or an input file,,,,,
 notes/LIGHT_RAYS_HIGHER.md,solver/newmath/light_rays_higher_collapse.py,python3 light_rays_higher_collapse.py --selftest,solver/newmath,no,inline code,,,pass,0,0.3,,"planted in k/(D-2): median spread in D 1.3246, in k/(D-2) 0.0000: ok"
+solver/newmath/light_ring_size.py,,python3 light_ring_size.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"ok the ray at D = 4: 1.3682 turns from light cone to light cone, stored 1.3699, closest at xi 0.358"
 notes/LIGHT_TRAP.md,solver/newmath/light_trap_draw.py,python3 solver/newmath/light_trap_draw.py --check --bg=DIR,.,no,code block,,raw data or an input file,,,,,
 notes/LOCKED_PAIRS.md,solver/newmath/locked_pairs.py,python3 solver/newmath/locked_pairs.py check,.,no,inline code,,,pass,0,0.7,,PASS
+notes/LOW_COUNT.md,solver/newmath/low_count.py,python3 solver/newmath/low_count.py check,.,no,code block,,,pass,0,0.1,,check passed (18 rows)
+notes/LOW_COUNT.md,,python3 solver/newmath/low_count.py plot --check,.,no,code block,,,pass,0,0.2,,plot matches solver/newmath/low_count.svg
 solver/newmath/miss_shapes.py,notes/MISS_SHAPES.md,python3 miss_shapes.py check,solver/newmath,no,docstring,,,pass,0,25.5,,PASS
 notes/MODE_REACTION.md,solver/newmath/mode_reaction.py,python3 mode_reaction.py check,solver/newmath,no,inline code,,,fail,1,0.4,,states of s2 D 18.058: []
 notes/MODE_COUNT_RULE.md,solver/newmath/mode_rule.py,python3 solver/newmath/mode_rule.py check,.,no,code block,,,pass,0,38.2,,PASS check
@@ -566,8 +608,11 @@ solver/newmath/no_echo_phase_D.py,,python3 no_echo_phase_D.py check,solver/newma
 solver/newmath/one_law.py,notes/ONE_LAW.md,python3 one_law.py check,solver/newmath,no,docstring,,,pass,0,8.0,changed solver/newmath/one_law_collapse.csv; changed solver/newmath/one_law_echo.csv; changed solver/newmath/one_law_far.csv,check: PASS (0 commands failed)
 solver/newmath/period_all.py,notes/PERIOD_ALL.md,python3 period_all.py check,solver/newmath,no,docstring,,,pass,0,3.9,,PASS
 solver/newmath/period_every.py,notes/PERIOD_EVERY.md,python3 period_every.py check,solver/newmath,no,docstring,,,pass,0,2.9,,PASS
+notes/PERIOD_CLOSURE.md,solver/newmath/period_step.py,python3 period_step.py check,solver/newmath,no,inline code,,,pass,0,0.1,,PASS
+notes/PHASE_CURVES.md,,python3 solver/newmath/phase_curves.py plot --check,.,no,code block,,,pass,0,0.5,,phase_curves.svg matches the CSV
 solver/newmath/plot_at_ring_end.py,,python3 plot_at_ring_end.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,at_ring_end_wave.svg is current
 solver/newmath/plot_dot_slope.py,,python3 plot_dot_slope.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,dot_slope.svg is current
+solver/newmath/plot_flow_shell.py,,python3 plot_flow_shell.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,flow_shell.svg is current
 notes/FLUID_RINGS.md,solver/newmath/plot_fluid_rings.py,python3 solver/newmath/plot_fluid_rings.py --check,.,no,code block,,,pass,0,0.1,,fluid_rings.svg is current
 notes/HIDDEN_HORIZON.md,solver/newmath/plot_hidden_horizon.py,python3 solver/newmath/plot_hidden_horizon.py --check,.,no,code block,,,pass,0,0.1,,"PASS 46 of 46 and 32 of 32 dots, 78 of 78 values found in the picture"
 notes/LIGHT_RAYS_HIGHER.md,solver/newmath/plot_light_rings_higher.py,python3 plot_light_rings_higher.py --check,solver/newmath,no,inline code,,,pass,0,0.2,,"ok: 220 dots, smallest 8.00 px, 49 ring dots, 150 turn dots, five colors"
@@ -575,6 +620,7 @@ solver/newmath/plot_locked_pairs.py,,python3 plot_locked_pairs.py --check,solver
 solver/newmath/plot_mode_reaction.py,,python3 plot_mode_reaction.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,mode_reaction.svg is current
 notes/MODE_COUNT_RULE.md,solver/newmath/plot_mode_rule.py,python3 solver/newmath/plot_mode_rule.py --check,.,no,code block,,,pass,0,0.1,,mode_rule_pairs.svg is current
 solver/newmath/plot_nonspherical_second.py,,python3 plot_nonspherical_second.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,nonspherical_second.svg is current
+solver/newmath/plot_nonspherical_third.py,,python3 plot_nonspherical_third.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,nonspherical_third.svg is current
 notes/OUT_OF_ROUND_PUZZLE.md,solver/newmath/plot_out_of_round.py,python3 solver/newmath/plot_out_of_round.py --check,.,no,code block,,,pass,0,0.1,,out_of_round.svg is current
 solver/newmath/plot_pair_pull.py,,python3 plot_pair_pull.py --check,solver/newmath,no,docstring,,,pass,0,0.3,,pair_pull.svg is current
 notes/PULL_AVERAGE.md,solver/newmath/plot_pull_average.py,python3 plot_pull_average.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,pull_average.svg is current
@@ -593,10 +639,17 @@ solver/newmath/plot_wave_lobes.py,,python3 plot_wave_lobes.py --check,solver/new
 solver/newmath/plot_wave_second.py,,python3 plot_wave_second.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,wave_second.svg is current
 solver/newmath/plot_wave_vector.py,,python3 plot_wave_vector.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,wave_second_vector.svg is current
 solver/newmath/plot_waves_higher.py,,python3 plot_waves_higher.py --check,solver/newmath,no,docstring,,,pass,0,1.2,,"ok waves_higher.svg: 15 dots match the CSVs, three named ring-end lines"
+notes/WHY_2K_MINUS_1.md,solver/newmath/plot_why_count.py,python3 solver/newmath/plot_why_count.py --check,.,no,code block,,,pass,0,0.4,,why_count.svg matches the CSVs
 notes/WHY_TWO_LOBES.md,solver/newmath/plot_why_two.py,python3 plot_why_two.py --check,solver/newmath,no,inline code,,,pass,0,0.3,,why_two_split.svg is current
 notes/WHY_TWO_LOBES.md,,python3 plot_why_two.py --check --mutate=move,solver/newmath,no,inline code,,,control fired,1,0.1,,FAIL: a figure differs from its tables
+solver/newmath/polar_period/README.md,solver/newmath/polar_period/plot.py,python3 plot.py --check,solver/newmath/polar_period,no,inline code,,,pass,0,0.1,,solver/newmath/polar_period/polar_period.svg agrees with the table
+solver/newmath/polar_period/README.md,notes/POLAR_PERIOD.md solver/newmath/polar_period/table.py,python3 table.py check,solver/newmath/polar_period,no,inline code,,,fail,1,0.1,,FAIL solution 3: nothing converged
+notes/POLAR_PERIOD.md,,"python3 table.py check --solutions 1,2",solver/newmath/polar_period,no,inline code,,,pass,0,0.1,,all checks pass
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/prior_check.py plot solver/newmath/prior_check_pilot.csv --check,.,no,code block,,,pass,0,0.2,,solver/newmath/prior_check.svg: matches solver/newmath/prior_check_pilot.csv
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/prior_check.py plot solver/newmath/prior_check_pilot.csv --check --mutate=ratio,.,no,code block,,,control fired,1,0.2,,solver/newmath/prior_check.svg: DIFFERS from solver/newmath/prior_check_pilot.csv
 solver/newmath/pull_average.py,,python3 pull_average.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 solver/newmath/pull_strength.py,,python3 pull_strength.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
+solver/newmath/rest_shape.py,,python3 rest_shape.py --check,solver/newmath,no,docstring,,,pass,0,0.8,,PASS
 notes/REVERSAL_CORE.md,,python3 solver/newmath/reversal_core.py plot --check,.,no,code block,,,pass,0,0.8,,reversal_core.svg matches the CSV
 notes/REVERSAL_PUSH.md,,python3 solver/newmath/reversal_push.py plot --check,.,no,code block,,,pass,0,0.3,,reversal_push.svg matches the CSV
 notes/REVERSAL_SWITCH.md,,python3 solver/newmath/reversal_switch.py plot --check,.,no,code block,,,pass,0,0.2,,reversal_switch.svg matches the CSV
@@ -609,9 +662,17 @@ solver/newmath/ring_map.py,,python3 ring_map.py check --raw=CLONE --out=DIR --wa
 solver/newmath/ring_map_ends_plot.py,,python3 ring_map_ends_plot.py --out=ring_map_ends.svg --check,solver/newmath,no,docstring,,,pass,0,0.1,,check: marks at the D of their titles to 5.3e-05; 0 off by more than 2e-3
 solver/newmath/ring_map_fourth.py,,python3 ring_map_fourth.py selftest,solver/newmath,no,docstring,,,pass,0,0.5,,ok
 notes/RING_THRESHOLD.md,solver/newmath/ring_threshold_draw.py,python3 ring_threshold_draw.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,all checks passed
+solver/newmath/ring_turn.py,,python3 ring_turn.py check,solver/newmath,no,docstring,,,pass,0,12.9,,all checks passed
+notes/RING_TURN.md,,python3 ring_turn.py plot --check,solver/newmath,no,inline code,,,pass,0,2.4,,all checks passed
+notes/RING_TURN.md,,python3 ring_turn.py plot --check --mutate=drop,solver/newmath,no,inline code,,,control fired,1,2.2,,FAILED
+notes/RING_TURN.md,solver/newmath/ring_turn.py,python3 ring_turn.py selftest,solver/newmath,no,inline code,,,pass,0,6.6,,selftest: ok
+notes/RING_TURN.md,,python3 ring_turn.py selftest --mutate=null,solver/newmath,no,inline code,,,control fired,1,6.5,,selftest: FAILED
+notes/RING_TURN.md,,python3 ring_turn.py selftest --mutate=sign,solver/newmath,no,inline code,,,control fired,1,6.6,,selftest: FAILED
 notes/OUT_OF_ROUND_EDGES.md,solver/newmath/round_edges.py,python3 round_edges.py check,solver/newmath,no,inline code,,,not run here: time limit,124,1500.0,,"[ok] and the equations not imposed hold to cone_match's bar, 1e-2: largest residual 1.6e-03"
+notes/FLOW_PERIOD.md,solver/newmath/second_method.py,python3 second_method.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,PASS
 notes/OUT_OF_ROUND_PUZZLE.md,solver/newmath/size_curves.py,python3 solver/newmath/size_curves.py --b18=1807.10342.pdf --gbh=2404.15839.pdf --check,.,no,code block,,,fail,1,0.3,,FileNotFoundError: [Errno 2] No such file or directory: '1807.10342.pdf'
 solver/newmath/solution_harmonics.py,,python3 solution_harmonics.py --check,solver/newmath,no,docstring,,,pass,0,0.2,,"ok solution 1, field on the cone against cone_field.csv: 5.4e-06, allowed 5e-05"
+solver/newmath/threshold_copies.py,,python3 threshold_copies.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"ok less: the difference grows 91.5 times in half a period, e^(lambda Delta/2) = 100.2; the largest 2m/r ends at 0.000 (tau 5.89)"
 solver/newmath/wave_lobes.py,,python3 solver/newmath/wave_lobes.py check --out=solver/newmath/wave_lobes_checks.csv,.,no,docstring,,,pass,0,378.4,,"ok D = 3.475, l = 32, background from its neighbours against the stored state 1.016e-03 (bar 2e-03)"
 solver/newmath/wave_second.py,,python3 wave_second.py check,solver/newmath,no,docstring,,,pass,0,220.6,,"ok D=3.6 field of solution 1: Pi +- W_x against p/x, -m/x 1.552e-06 (bar 1e-03)"
 notes/WHY_TWO_LOBES.md,,python3 why_two.py check,solver/newmath,no,inline code,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: 'None/lift1231_D5.0000_M96.npz'
@@ -779,6 +840,13 @@ notes/QUADRATIC_FORMULA.md,solver/quadform/algfit.py,python3 algfit.py selftest,
 solver/quadform/cut_compare.py,solver/quadform/formula.py,python3 formula.py check,solver/quadform,no,docstring,,,pass,0,0.3,,check formula_q11.json: PASS
 solver/rt/cone_core.py,,python3 cone_core.py --selftest,solver/rt,no,docstring,,,pass,0,1.2,,"PASS: operators, semigroup, Jacobian and monodromy"
 solver/rt/cone_extrap.py,notes/EXISTENCE_LOW_D.md,python3 cone_extrap.py --selftest,solver/rt,no,docstring,,,pass,0,0.3,,PASS
+notes/SECOND_EXISTENCE_D4.md,solver/rt/cone_linear.py,python3 cone_linear.py --selftest,solver/rt,no,inline code,,,cannot run as written,2,1.3,,cone_linear.py: error: the following arguments are required: orbit
+solver/rt/cone_matrix.py,,python3 cone_matrix.py check,solver/rt,no,docstring,,,fail,1,0.5,,"TypeError: expected str, bytes or os.PathLike object, not NoneType"
+notes/SECOND_EXISTENCE_D4.md,notes/SECOND_EXISTENCE_D4_review.md solver/rt/cone_tail.py,python3 cone_tail.py --selftest,solver/rt,no,inline code,,,cannot run as written,2,0.5,,cone_tail.py: error: the following arguments are required: profiles
+solver/rt/exb_split.py,,python3 exb_split.py --selftest,solver/rt,no,docstring,,,cannot run as written,2,1.2,,exb_split.py: error: argument --selftest: expected one argument
+notes/SECOND_EXISTENCE_PROOF_STEPS.md,,python3 exb_split.py --selftest --chain u2,solver/rt,no,inline code,,,cannot run as written,2,1.2,,exb_split.py: error: argument --selftest: expected one argument
+notes/SECOND_EXISTENCE_PROOF_STEPS.md,,python3 exb_split.py --selftest --mutate=rec,solver/rt,no,inline code,,,cannot run as written,2,1.2,,exb_split.py: error: argument --selftest: expected one argument
+notes/SECOND_EXISTENCE_D4.md,solver/rt/plot_exist2.py,python3 plot_exist2.py --check,solver/rt,no,code block,,,pass,0,0.1,,current
 notes/EXISTENCE_LOW_D.md,solver/rt/plot_rt_nk_z.py,python3 plot_rt_nk_z.py --check,solver/rt,no,code block,,,pass,0,0.1,,rt_nk_z.svg is current
 solver/rt/rt_angles.py,,python3 solver/rt/rt_angles.py --selftest,.,no,docstring,,,pass,0,0.2,,selftest: smallest principal cosine 0.999995502: PASS
 solver/rt/rt_angles.py,,python3 solver/rt/rt_angles.py --selftest --complement,.,no,docstring,,,pass,0,0.3,,"selftest --complement: 2 directions, largest cosine with the chords 7.2e-16, part outside the span 1.5e-15: PASS"
