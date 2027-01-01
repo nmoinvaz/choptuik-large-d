@@ -41,7 +41,8 @@ The program and its commands: [solver/newmath/flow_period](../solver/newmath/flo
 
 A period is accepted when it holds on two grids or more, and when starts with the period moved to both sides return to
 it. The error is the spread over all solves of that D. Where an independent period is known and is farther away, that
-distance is the error, which is the case at D = 7.5. It is no rigorous bound.
+distance is the error, which is the case at D = 7.5. It is no rigorous bound. The first grid makes most of it: for
+solution 5 the second and the third agree to 10⁻¹³ at D = 4 and to 4×10⁻¹² at D = 5.
 
 | solution | D | period Δ | error | new − stored | stored error |
 |---|---|---|---|---|---|
@@ -52,6 +53,7 @@ distance is the error, which is the case at D = 7.5. It is no rigorous bound.
 | 4 | 4.5 | 12.889412937849 | 4.9×10⁻¹¹ | +2.1×10⁻¹³ | 2.7×10⁻⁸ |
 | 4 | 5 | 11.169551460686 | 7.5×10⁻¹¹ | −3.6×10⁻¹² | 1.4×10⁻⁷ |
 | 5 | 4 | 18.68816642790 | 7.6×10⁻¹⁰ | none stored |  |
+| 5 | 4.3 | 16.98993481337 | 8.7×10⁻¹⁰ | none stored |  |
 | 5 | 4.5 | 15.99427693426 | 6.3×10⁻¹⁰ | none stored |  |
 | 5 | 4.8 | 14.6436790704 | 1.5×10⁻⁹ | none stored |  |
 | 5 | 5 | 13.8197807519 | 3.8×10⁻⁹ | none stored |  |
@@ -92,9 +94,9 @@ long piece at the light cone (raw I1326-s5exact-win2 b96880e2). The program was 
 The last column is the tail of the harmonics that the independent solve reports. The differences follow it, so most of
 each comes from the other program's harmonics.
 
-**A smooth curve.** Each period of solution 5 from D = 6.25 to 6.8 lies within 2.3×10⁻⁹ of the polynomial in ln(D − 2)
-through its other periods. The stored values miss the same curve by up to 2.8×10⁻⁶ (`flow_period.py smooth`; with one
-stored value put in, `--mutate=stored`, it exits 1). This test needs no other program.
+**A smooth curve.** Each period of solution 5 from D = 6.25 to 6.8 lies within 1.3×10⁻⁹ of the polynomial in ln(D − 2)
+through the 14 nearest others. The stored values miss the same curve by up to 2.8×10⁻⁶ (`flow_period.py smooth`; with
+one stored value put in, `--mutate=stored`, it exits 1). This test needs no other program.
 
 **Time steps.** Their error is separate from the grid's and is set by the bound on step × spectral radius, not by the
 tolerance. Half the steps move D = 6.25 by 6×10⁻¹³ on the first grid and by 3×10⁻¹⁴ on the second, and D = 6 by
@@ -114,6 +116,7 @@ $`1/\sqrt{D-1}`$. All accepted solutions have it to 1.3 %.
 
 ## 4. Open
 
+- Below D = 6 no other program has a period of solution 5 yet, and nothing here looks for a sixth solution at D = 4.
 - At D = 7.5 the two programs differ by 2.2×10⁻¹⁰, as much as the other one's harmonics leave out. A third grid with 24
   pieces moves the period here by 2×10⁻¹⁴. The independent solve with more harmonics would confirm it.
 - A predicted start with a small residual can still fail, as at D = 6.35 from five solutions. Smaller steps in D work.
