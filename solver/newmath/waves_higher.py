@@ -49,6 +49,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py spectrum SAMPLE.npz L --out=CSV [--kappa=6] [--degrees=]    all eigenvalues of the second program from the right, smooth or not
     waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV [--smooth]    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
     waves_higher.py onsets AGREE.csv RATES.csv ... --out=CSV [--solution=K]    where growth ends on each grid of both programs
+    waves_higher.py ends4 ONSETS.csv --out=CSV         one end per solution and l over the grids of ring_waves.py with damping 1000
     waves_higher.py gather OUT.csv IN.csv ...          the rows of several CSVs with one header in one table
     waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
     waves_higher.py residual SAMPLE.npz PART.npz --out=CSV [--mutate=l|speed]    that mode carried over half an echo by wave_second.py's operator
@@ -1277,6 +1278,24 @@ def cmd_onsets():
     return 0 if out else 1
 
 
+def cmd_ends4():
+    """one end per solution and l from an `onsets` table, over the grids of ring_waves.py with damping 1000: ends4 ONSETS.csv --out=CSV.  D_end is the coarsest grid's; lo and hi
+    are the range of the ends over all those grids, a spread over grids and not an error bar"""
+    got = {}
+    for r in csv.DictReader(open(ARGS[1])):
+        if r["program"] == "ring_waves" and r["grid"].endswith("damping 1000"):
+            got.setdefault((int(r["solution"]), int(r["l"])), []).append((float(r["grid"].split()[1].rstrip(",")), float(r["D_end"])))
+    out = []
+    for (sol, l), v in sorted(got.items()):
+        v.sort(reverse=True)
+        ends = [d for _, d in v]
+        out.append([sol, l, "%.4f" % ends[0], "%.4f" % v[0][0], len(v), "%.4f" % min(ends), "%.4f" % max(ends), "%+.4f" % (ends[0] - RING_END[sol]), "two grids" if len(v) > 1 else "one grid"])
+    write_table(KW["out"], ["solution", "l", "D_end", "dxi", "grids", "lo", "hi", "minus_ring_end", "bracket"], out)
+    for r in out:
+        say(*r)
+    return 0 if out else 1
+
+
 def cmd_gather():
     """the rows of several CSVs with one header in one file, sorted and each row once: gather OUT.csv IN.csv ..."""
     head, rows = None, []
@@ -1364,4 +1383,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "ends4": cmd_ends4, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
