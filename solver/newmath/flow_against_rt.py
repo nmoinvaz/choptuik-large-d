@@ -27,7 +27,16 @@ difference in memory, so the check must fail).
 
 The third grid's difference is a column of its own and does not enter the verdict.
 
-The committed files: compare writes solver/newmath/flow_against_rt.csv and plot draws solver/newmath/flow_against_rt.svg from it.
+    python3 solver/newmath/flow_against_rt.py offset TABLE DIR --bin=FLOW_PERIOD --out=OFFSET.csv [--one=5.13125] [--mutate=label]
+
+Shooting walks that add up their steps stand a few ulps beside the D they are listed at (D_solved of solver/rt/data/rt_values.csv; the table of
+all D keeps only D). For every point of TABLE that is outside and has such a row, offset takes the slope of the stored periods in D times that
+offset out of the difference. It tests this on the one point --one: the flow program solves it at the exact value of the D_solved double, on the
+second grid from the walk's solution in DIR, and must give the stored period within the stored error + the point's grid error. --mutate=label
+takes that one value at the listed D and must exit 1. compare with --offset=OFFSET.csv adds the corrected differences as columns.
+
+The committed files: compare writes solver/newmath/flow_against_rt.csv, offset writes solver/newmath/flow_against_rt_offset.csv, and plot draws
+solver/newmath/flow_against_rt.svg from the first.
 """
 import contextlib
 import csv
@@ -131,13 +140,13 @@ class Walk:
             if len(runs) > 1 and read_log(runs[-2])[4] == "SOLVED":
                 return runs[-2]
 
-    def solve(self, d, grid, start, nodes):
+    def solve(self, d, grid, start, nodes, at=None):
         """solve at d on one grid from the file start, or take up an earlier run's solve; returns (ok, period, solution file)"""
         out, log = self.files(d, grid)
         text = self.earlier(d, grid)
         new = text is None
         if new:
-            _, text = self.call(log, grid == "G1", "solve", start, out, f"d={d}", *GRIDS[grid], f"tol={TOL}", "it=12")
+            _, text = self.call(log, grid == "G1", "solve", start, out, f"d={at or d}", *GRIDS[grid], f"tol={TOL}", "it=12")
         first, period, last, steps, outcome = read_log(text)
         moved = None if period is None else period - first
         # a period far from its start is another solution
@@ -288,7 +297,64 @@ def judge(rows, solves, solution):
         yield out
 
 
-def compare(directory, out, mutate):
+def solved_at():
+    """(solution, D) -> (stored Delta, D_solved) of every shooting row of rt_values.csv"""
+    out = {}
+    with open(os.path.join(ROOT, "solver", "rt", "data", "rt_values.csv"), newline="") as f:
+        for r in csv.DictReader(f):
+            out.setdefault((r["solution"], Decimal(r["D"])), []).append((Decimal(r["Delta"]), r["D_solved"]))
+    return out
+
+
+def offset(table, directory, binary, out, one, mutate):
+    if mutate not in (None, "label"):
+        sys.exit(__doc__)
+    with open(table, newline="") as f:
+        rows = list(csv.DictReader(f))
+    known, result, tested = solved_at(), [], None
+    for solution in ("2", "3"):
+        periods = sorted((Decimal(r["D"]), Decimal(r["stored_period"]), r) for r in rows if r["solution"] == solution)
+        for i, (d, period, r) in enumerate(periods):
+            if not r["verdict"].startswith("outside"):
+                continue
+            at = next((a for delta, a in known.get((solution, d), []) if a and abs(delta - period) < Decimal("1e-20")), None)
+            if at is None or Decimal(float(at)) == d:
+                continue
+            below, above = periods[max(i - 1, 0)], periods[min(i + 1, len(periods) - 1)]
+            slope = (above[1] - below[1]) / (above[0] - below[0])
+            shift = Decimal(float(at)) - d
+            corrected = Decimal(r["difference"]) + slope * shift
+            allowed = Decimal(r["stored_error"] or 0) + Decimal(r["grid_error"])
+            row = dict(solution=solution, D=r["D"], D_solved=at, offset=f"{shift:.3e}", slope=f"{slope:.4f}", stored_period=r["stored_period"], stored_error=r["stored_error"],
+                       grid_error=r["grid_error"], difference_at_D=r["difference"], difference_at_D_solved=f"{corrected:.3e}", flow_solved_at_D_solved="",
+                       verdict="inside" if abs(corrected) <= allowed else "outside")
+            result.append(row)
+            if d == Decimal(one):
+                tested = (row, r, allowed)
+    if tested is None:
+        sys.exit(f"D {one} is not one of the points outside at the listed D with a D_solved")
+    row, r, allowed = tested
+    walk = Walk(row["solution"], "offset", binary, os.path.join(directory, "offset"), Gate(os.path.join(directory, "offset-jobs"), 1), None)
+    ok, value, _ = walk.solve(Decimal(row["D"]), "G2", os.path.join(directory, "sol", f"s{row['solution']}_{row['D']}_G2.txt"), [], at=Decimal(float(row["D_solved"])))
+    if not ok:
+        sys.exit(f"D {one}: no solve at D_solved")
+    row["flow_solved_at_D_solved"] = value
+    if mutate:
+        value = Decimal(r["flow_period"])
+    miss = value - Decimal(row["stored_period"])
+    passed = abs(miss) <= allowed
+    print(f"solution {row['solution']} D {row['D']} solved at D {row['D_solved']}: flow - stored {miss:.2e}, allowed {allowed:.2e}, {'passes' if passed else 'FAILS'}")
+    if not mutate:
+        with open(out, "w", newline="") as f:
+            w = csv.DictWriter(f, list(result[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(result)
+        v = [x["verdict"] for x in result]
+        print(f"{len(result)} points corrected by offset times slope: " + ", ".join(f"{v.count(x)} {x}" for x in sorted(set(v))))
+    return 0 if passed else 1
+
+
+def compare(directory, out, mutate, offsets=None):
     if mutate not in (None, "moved"):
         sys.exit(__doc__)
     solves, table, marked = last_solves(directory), [], None
@@ -299,6 +365,13 @@ def compare(directory, out, mutate):
             rows[i] = dict(rows[i], Delta=str(Decimal(rows[i]["Delta"]) + Decimal("1e-6")))
             marked = (solution, rows[i]["D"])
         table += list(judge(rows, solves, solution))
+    again = {}
+    if offsets:
+        with open(offsets, newline="") as f:
+            again = {(r["solution"], r["D"]): r for r in csv.DictReader(f)}
+    for r in table:
+        row = again.get((r["solution"], r["D"]), {})
+        r.update(D_solved=row.get("D_solved", ""), difference_at_D_solved=row.get("difference_at_D_solved", ""), verdict_at_D_solved=row.get("verdict", ""))
     if mutate:
         row = next(r for r in table if (r["solution"], r["D"]) == marked)
         print(f"solution {marked[0]} D {marked[1]} moved by 1e-6: {row['verdict']}, difference {row['difference']}")
@@ -336,22 +409,25 @@ def draw(rows):
     above = sum(r["verdict"].startswith("left out") for r in rows)
     rows = [r for r in rows if not r["verdict"].startswith("left out")]
     reached = [r for r in rows if r["difference"]]
-    bad = sum(r["verdict"].startswith("outside") for r in reached)
+    explained = sum(r.get("verdict_at_D_solved") == "inside" for r in reached)
+    bad = sum(r["verdict"].startswith("outside") for r in reached) - explained
+    rounded = SERIES[1]
     svg = Svg(900)
-    svg.text(20, 26, f"{bad} of {len(reached)} stored shooting periods differ from the flow program by more than both errors", size=15, fill=INK, weight="bold")
+    svg.text(20, 26, f"{bad} of {len(reached)} stored shooting periods disagree with the flow program; {explained} more are listed at a rounded D", size=15, fill=INK, weight="bold")
     svg.text(20, 45, f"One dot a stored D; {len(rows) - len(reached)} of the {len(rows)} stored points were not reached and are drawn on the bottom line. "
              f"D axis is logarithmic in D \u2212 3; {above} points above D 10 are left out.", size=11)
     lx = 24
     for mark, label in (("dot", "blue: inside both errors"), ("bad", "red: outside them"),
+                        ("rounded", "orange: outside at the listed D, inside at the solved D"),
                         ("dash", "gray dash: stored error + grid error"), ("ring", "ring: not reached")):
         if mark == "dash":
             svg.line(lx - 4, 64, lx + 4, 64, allowed, 2)
         elif mark == "ring":
             svg.add(f'<circle cx="{lx}" cy="64" r="3" fill="{GRID}" stroke="{INK_SOFT}"/>')
         else:
-            svg.add(f'<circle cx="{lx}" cy="64" r="3.2" fill="{inside if mark == "dot" else outside}"/>')
+            svg.add(f'<circle cx="{lx}" cy="64" r="3.2" fill="{dict(dot=inside, bad=outside, rounded=rounded)[mark]}"/>')
         svg.text(lx + 10, 68, label, size=11, fill=INK)
-        lx += text_width(label, 11) + 34
+        lx += text_width(label, 11) * 0.9 + 22
     x = Axis(6e-5, 7, 86, 880, log=True)
     top = 92
     for solution in ("3", "2"):
@@ -373,7 +449,7 @@ def draw(rows):
             if r["grid_error"]:
                 bound = min(max(float(r["stored_error"] or 0) + float(r["grid_error"]), 1e-19), 1e-3)
                 svg.line(px - 4, y(bound), px + 4, y(bound), allowed, 2)
-            color = outside if r["verdict"].startswith("outside") else inside
+            color = rounded if r.get("verdict_at_D_solved") == "inside" else outside if r["verdict"].startswith("outside") else inside
             svg.add(f'<circle cx="{px:.1f}" cy="{y(value):.1f}" r="3.2" fill="{color}"><title>D {r["D"]}: difference {r["difference"]}, {r["verdict"]}</title></circle>')
         top = bottom + 44
     svg.add(f'<text x="24" y="320" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 24 320)">size of the difference in the period \u0394</text>')
@@ -404,7 +480,9 @@ def main():
     if args[:1] == ["walks"] and len(args) == 2 and {"bin", "dir"} <= set(kw):
         return walks(args[1], kw["bin"], kw["dir"], int(kw.get("jobs", 6)))
     if args[:1] == ["compare"] and len(args) == 2 and "out" in kw:
-        return compare(args[1], kw["out"], kw.get("mutate"))
+        return compare(args[1], kw["out"], kw.get("mutate"), kw.get("offset"))
+    if args[:1] == ["offset"] and len(args) == 3 and {"bin", "out"} <= set(kw):
+        return offset(args[1], args[2], kw["bin"], kw["out"], kw.get("one", "5.13125"), kw.get("mutate"))
     if args[:1] == ["plot"] and len(args) == 2:
         return plot(args[1], "check" in kw, kw.get("mutate"))
     if args == ["controls"]:
