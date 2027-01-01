@@ -15,6 +15,7 @@ w = (n - 1)/2 int_0^1 t^(n - 2) e(x t) dt with e = exp(-delta), g = 2 w/e, s phi
 The edge x = 1 is a characteristic when b >= w(1): nothing enters there and no condition is set (Hernanz 2026, sect. 2.2
 for D = 4: the anchor is an ingoing null ray).  With --floor=1 the edge speed is b = max(law, w(1)), so that holds at every step.
 BASE is a file of rows `r phi S h` with a first line `# R1 value`; the data are phi + p S h on r <= s.
+--flat=X ends a run that has crossed twice as a fade when 1 - g is below X everywhere (the field has left and the edge runs in on a null ray).
 With --final=1 a run's side is its ending alone: collapse +1, fade -1, steps and past u* 0.  --q=auto takes q of the
 aim from the last three crossings, kept between .15 and .40.
 Without it a run's side is the first peak of 1 - g outside [low, high] after the swings the data's own solution fills: above +1, below -1;
@@ -101,12 +102,14 @@ def at(B, v, t):
 
 
 class Template:
-    """ln r_c as a function of the time to go T = u* - u, from the first period of a cone and the echo period in ln T:
+    """ln r_c as a function of the time to go T = u* - u, from the first period of a cone and the echo period in ln T (ext: past the
+    cone's own start, T above u* - u_first, the table's end slope is continued; without it the periodic rule gives a jump there):
     r_c(T) = T h(ln T) with h periodic, so ln G(T e^per) = ln G(T) + per; the period is closed on the cone's own data"""
 
-    def __init__(s, cone, per):
+    def __init__(s, cone, per, ext=0):
         T = cone[2] - np.asarray(cone[0])
         s.hi = T[0]
+        s.ext = ext
         for _ in range(8):
             per = float(np.interp(s.hi, T[::-1], cone[1][::-1]) - np.interp(s.hi * np.exp(-per), T[::-1], cone[1][::-1]))
         s.per = per
@@ -114,12 +117,16 @@ class Template:
         s.T, s.L = T[k][::-1], np.asarray(cone[1])[k][::-1]
 
     def f(s, T):
+        if s.ext and T > s.hi:
+            return float(s.L[-1] + (T - s.hi) * (s.L[-1] - s.L[-2]) / (s.T[-1] - s.T[-2]))
         m = np.floor(np.log(s.hi / T) / s.per)
         return float(np.interp(T * np.exp(m * s.per), s.T, s.L) - m * s.per)
 
     def mp(s, T):
         import gmpy2
         from gmpy2 import mpfr
+        if s.ext and T > s.hi:
+            return mpfr(float(s.L[-1])) + (T - mpfr(s.hi)) * mpfr(float((s.L[-1] - s.L[-2]) / (s.T[-1] - s.T[-2])))
         per = mpfr(s.per)
         m = int(np.floor(float(gmpy2.log(mpfr(s.hi) / T) / per)))
         Tp = T * gmpy2.exp(m * per)
@@ -160,7 +167,7 @@ def run(name, p, cfg=None, cone=None, keep=False):
     aim = cf.get("aim", 0)
     aims = []
     if aim:
-        tpl = Template(cone, cf["per"])
+        tpl = Template(cone, cf["per"], cf.get("ext", 0))
         q0 = float(np.exp(-tpl.per / 2))
         us = cone[2] + cf.get("ushift", 0.0)
         cone = (cone[0], cone[1], us)
@@ -225,6 +232,9 @@ def run(name, p, cfg=None, cone=None, keep=False):
                 why = "end"
                 break
             if len(zs) > 1 and pk[-1] < .02:
+                why = "fade"
+                break
+            if len(zs) > 1 and o < cf.get("flat", 0):
                 why = "fade"
                 break
             if n > cf.get("maxn", 150000):
@@ -377,7 +387,7 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
     aim = cf.get("aim", 0)
     aims = []
     if aim:
-        tpl = Template(cone, cf["per"])
+        tpl = Template(cone, cf["per"], cf.get("ext", 0))
         q0 = float(np.exp(-tpl.per / 2))
         us = mpfr(cone[2]) + mpfr(cf.get("ushift", 0.0))
     s = mm * gmpy2.exp(tpl.mp(us) if aim else mpfr(float(cone[1][0]))) if cone is not None else mpfr(R1)
@@ -497,6 +507,9 @@ def run_dd(name, p, cfg=None, cone=None, keep=False):
                 why = "end"
                 break
             if len(zs) > 1 and pk[-1] < .02:
+                why = "fade"
+                break
+            if len(zs) > 1 and o < cf.get("flat", 0):
                 why = "fade"
                 break
             if n > cf.get("maxn", 150000):
@@ -650,10 +663,10 @@ def args(argv):
 
 def configure(kw):
     cfg = {}
-    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "aim", "aimfrom", "probe", "final", "trace"):
+    for k in ("J", "end", "floor", "dd", "snap", "early", "drop", "maxn", "ext", "aim", "aimfrom", "probe", "final", "trace"):
         if k in kw:
             cfg[k] = int(kw[k])
-    for k in ("c", "d", "low", "high", "q", "ocol", "per", "ushift", "ref", "band", "floorf"):
+    for k in ("c", "d", "low", "high", "q", "ocol", "flat", "per", "ushift", "ref", "band", "floorf"):
         if k in kw and not (k == "q" and kw[k] == "auto"):
             cfg[k] = float(kw[k])
     if kw.get("q") == "auto":

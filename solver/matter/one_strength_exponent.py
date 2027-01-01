@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""one_strength_exponent.py fit PSTAR RUN.npz... [--n=10 --J=80 --bar=.01]: the size s at which a run of one_strength_jump.py leaves
+"""one_strength_exponent.py fit PSTAR RUN.npz... [--n=10 --J=80 --bar=.01 --x=ushift]: the size s at which a run of one_strength_jump.py leaves
 the uniform collapse (#1331; notes/WHICH_SOLUTION.md), against its distance |p - p*| to the threshold.
 s_leave is the first s after the run's closest approach to the uniform collapse at which max_x |F(x) - F(0) - F_unif(x)| passes
 bar times the uniform field step F(1) - F(0).  The fit is log s_leave on log |p - p*| per side (p below or above p*), with the
 spread of the slope over the leave-one-out fits as its error.  PSTAR is a file holding p*.
+--x=ushift reads the end point shift stored with each run instead of p, PSTAR holds its threshold, and the runs share one p.
 one_strength_exponent.py selftest [--mutate=enter]: planted departures with s_leave = k |p - p*|^1.1 return 1.1; --mutate=enter
 reads the size at which the run enters the bar instead, which does not depend on p, and must fail (exit 1)."""
 import sys
@@ -56,7 +57,7 @@ def fit(kw, A):
     for f in A[2:]:
         s, dev = series(G, f, n, step)
         X = np.load(f)
-        d = Decimal(str(X["p"])) - ps
+        d = Decimal(str(X["ushift" if kw.get("x") == "ushift" else "p"])) - ps
         sl = leave(s, dev, bar)
         k = int(np.argmin(dev))
         print(f"{f[-28:]:>28} {float(abs(d)):10.3e} {sl:10.3e} {dev[k]:9.2e} {s[k]:9.2e}")
