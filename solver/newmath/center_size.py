@@ -16,6 +16,12 @@ Run from the repository's root as `python3 solver/newmath/center_size.py CMD`. E
                                                  named s<solution>_<D> at a point the table lacks; writes center_size.csv
   agree --raw=DIR --raw2=DIR --bin=flow_period [--mutate=norm|half|periodic|twice|coarse]
                                                  the same solution and D from two kinds of state agree to 1e-6; each mutation exits 1
+  holdout [--mutate=planted]                     five forms for the slope against k, each fitted below the highest slope of every D;
+                                                 writes center_size_holdout.csv. Exits 1 without writing when planted data is not
+                                                 recovered, which the mutation makes happen
+  score                                          the forecasts of center_size_holdout.csv against the slopes of center_size.csv
+
+The slope s_k = (A_k+1 - A_k)/(h_k+1 - h_k) is between solutions k and k+1. At D = infinity it is of A sqrt(D - 2), not of A.
 
 DIR is a clone of choptuik-large-d-raw (--raw) or -raw2 (--raw2); the states are read with `git cat-file` at the commits in REPOS, so
 nothing is checked out. flow_period is the binary built in solver/newmath/flow_period. Float64. Needs numpy, scipy.
@@ -34,6 +40,7 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from scipy.optimize import minimize_scalar
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -419,5 +426,115 @@ def agree():
     return 1 if fails else 0
 
 
+# the slope against k
+
+HOLDOUT = os.path.join(HERE, "center_size_holdout.csv")
+# name: (numbers fitted, the k-dependence g in s = a + b g(k, q), the range searched for q)
+FORMS = {"1/k": (2, lambda k, q: 1 / k, None), "1/(k+1/2)": (2, lambda k, q: 1 / (k + 0.5), None),
+         "ln k": (2, lambda k, q: np.log(k), None), "k^-q": (3, lambda k, q: k ** -q, (0.05, 8.0)),
+         "1/(k+q)": (3, lambda k, q: 1 / (k + q), (-1.9, 30.0))}
+
+
+def slopes():
+    """{D: {k: (s_k, whether a side is weak)}}"""
+    rows = best()
+    out = {}
+    for (k, D), x in rows.items():
+        y = rows.get((k + 1, D))
+        if y:
+            col = "A_sqrt_n" if math.isinf(D) else "A"
+            s = (float(y[col]) - float(x[col])) / (float(y["h"]) - float(x["h"]))
+            out.setdefault(D, {})[k] = (s, x["weak"] or y["weak"])
+    return out
+
+
+def fit(form, k, s):
+    """a, b, q of the least squares fit of s = a + b g(k, q)"""
+    _, g, span = FORMS[form]
+    k, s = np.asarray(k, float), np.asarray(s, float)
+
+    def at(q):
+        M = np.stack([np.ones_like(k), g(k, q)], 1)
+        c = np.linalg.lstsq(M, s, rcond=None)[0]
+        return float(((M @ c - s) ** 2).sum()), c
+
+    q = None
+    if span:
+        grid = np.linspace(*span, 400)
+        i = int(np.argmin([at(v)[0] for v in grid]))
+        q = minimize_scalar(lambda v: at(v)[0], bounds=(grid[max(i - 1, 0)], grid[min(i + 1, 399)]), method="bounded",
+                            options={"xatol": 1e-11}).x
+    a, b = at(q)[1]
+    return a, b, q
+
+
+def value(form, a, b, q, k):
+    return a + b * FORMS[form][1](float(k), q)
+
+
+def planted():
+    """each form gets back its own numbers from data made with them"""
+    worst = 0
+    k = np.arange(2.0, 8.0)
+    for form, (count, g, span) in FORMS.items():
+        q = 1.7 if span else None
+        s = 0.7 + 0.2 * g(k, q)
+        if MUT == "planted":
+            s[1] += 1e-3
+        a, b, q2 = fit(form, k[:-1], s[:-1])
+        worst = max(worst, abs(a - 0.7), abs(value(form, a, b, q2, k[-1]) - s[-1]))
+    return worst
+
+
+def holdout():
+    worst = planted()
+    print(f"planted data: largest error {worst:.1e}")
+    if not worst < 1e-6:
+        return 1
+    out = []
+    for D, got in sorted(slopes().items()):
+        ks = [k for k in sorted(got) if k >= 2 and not got[k][1]]
+        for form, (count, _, _) in FORMS.items():
+            if len(ks) < count + 1:
+                continue
+            train = ks[:-1]
+            a, b, q = fit(form, train, [got[k][0] for k in train])
+            out.append((f"{D:.12g}", form, ks[-1], " ".join(map(str, train)), f"{a:.8g}", f"{b:.8g}",
+                        "" if q is None else f"{q:.6g}", f"{value(form, a, b, q, ks[-1]):.8f}"))
+    with open(HOLDOUT, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(("D", "form", "k", "fitted_to", "a", "b", "q", "forecast"))
+        w.writerows(out)
+    print(f"{len(out)} forecasts in {os.path.relpath(HOLDOUT, ROOT)}")
+    return 0
+
+
+def score():
+    all_ = slopes()
+    err = {}
+    for r in csv.DictReader(open(HOLDOUT)):
+        D, k = float(r["D"]), int(r["k"])
+        err.setdefault(D, {})[r["form"]] = float(r["forecast"]) - all_[D][k][0]
+        ks = [int(v) for v in r["fitted_to"].split()]
+        last = all_[D][ks[-1]][0]
+        err[D]["same"] = last - all_[D][k][0]
+        if len(ks) > 1:
+            err[D]["line"] = last + (last - all_[D][ks[-2]][0]) * (k - ks[-1]) / (ks[-1] - ks[-2]) - all_[D][k][0]
+    names = list(FORMS) + ["same", "line"]
+    groups = (("D <= 16", lambda D: D <= 16), ("16 < D <= 40", lambda D: 16 < D <= 40), ("40 < D < inf", lambda D: 40 < D < math.inf),
+              ("D = inf", math.isinf))
+    for title, inside in groups:
+        Ds = [D for D in sorted(err) if inside(D)]
+        print(f"{title}: forecast minus slope, median and largest size, over the D the form could be fitted at")
+        for name in names:
+            v = [abs(err[D][name]) for D in Ds if name in err[D]]
+            if v:
+                print(f"  {name:10s} {len(v):3d} D  median {np.median(v):.1e}  largest {max(v):.1e}")
+    print("D       " + " ".join(f"{n:>10s}" for n in names))
+    for D in sorted(err):
+        print(f"{D:<8g}" + " ".join(f"{err[D][n]:+10.1e}" if n in err[D] else " " * 10 for n in names))
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"read": read, "agree": agree}[ARGS[0]]())
+    sys.exit({"read": read, "agree": agree, "holdout": holdout, "score": score}[ARGS[0]]())
