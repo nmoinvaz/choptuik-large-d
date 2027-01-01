@@ -4890,3 +4890,29 @@ passage on any.
 The arXiv and INSPIRE records were screened by title and abstract with a list of words, not read one by one. A work
 that describes the stays in other words could be missed. Google Scholar was not opened. No text addressed to an AI agent
 was seen.
+
+### Bibliography check
+
+Checked in the form of [REF_CHECK.md](REF_CHECK.md). An OK is about the record, not about the work having been read.
+
+| Key | Verdict | Finding and source |
+|---|---|---|
+| Christodoulou 1993 (CPAM 46, 1131–1220, doi:10.1002/cpa.3160460803) | OK, not read | Crossref |
+| Christodoulou 1994 (Ann. Math. 140, 607–653, doi:10.2307/2118619) | OK | Crossref, zbMATH 0822.53066 |
+| Brady 1995 (Phys. Rev. D 51, 4168–4176, doi:10.1103/PhysRevD.51.4168) | OK | Crossref, INSPIRE gr-qc/9409035 |
+| Hayward 2000 (Class. Quantum Grav. 17, 4021–4030, doi:10.1088/0264-9381/17/19/304) | OK | INSPIRE gr-qc/0004038 |
+| Shlapentokh-Rothman, arXiv:2204.09891 | OK as a preprint | arXiv API, INSPIRE: no journal reference in either |
+| Sulem, Sulem, Frisch 1983 (J. Comput. Phys. 50, 138–161, doi:10.1016/0021-9991(83)90045-1) | OK, not read | Crossref |
+| Nakatsukasa, Sète, Trefethen 2018 (SIAM J. Sci. Comput. 40, A1494–A1522, doi:10.1137/16M1106122) | OK | Crossref |
+| Lushnikov, Silantyev, Siegel 2021 (J. Nonlinear Sci. 31, 82, doi:10.1007/s00332-021-09737-x) | OK | Crossref, arXiv:2010.01201 |
+| Nakatsukasa, Trefethen 2026 (Acta Numerica 35, 459–601, doi:10.1017/S0962492925100263) | OK | Crossref, arXiv:2510.16237 |
+| Viswanath, Şahutoğlu 2010 (SIAM Review 52, 294–314, doi:10.1137/090753474) | OK | Crossref, arXiv:0901.4968 |
+| Fasondini, King, Weideman 2024 (Nonlinearity 37, 105005, doi:10.1088/1361-6544/ad700b) | OK | Crossref, arXiv:2308.03452 |
+| Belinskii, Khalatnikov 1973 (Sov. Phys. JETP 36, 591–597) | OK, not read | INSPIRE |
+| Damour, Henneaux, Rendall, Weaver 2002 (Ann. Henri Poincaré 3, 1049–1111, doi:10.1007/s000230200000) | OK | Crossref, INSPIRE gr-qc/0202069 |
+| Damour, Henneaux, Nicolai 2003 (Class. Quantum Grav. 20, R145–R200, doi:10.1088/0264-9381/20/9/201) | OK | Crossref, arXiv:hep-th/0212256 |
+| Lechner, Thornburg, Husa, Aichelburg 2002 (Phys. Rev. D 65, 081501, doi:10.1103/PhysRevD.65.081501) | OK | Crossref, INSPIRE gr-qc/0112008 |
+| Aichelburg, Bizoń, Tabor 2006 (Class. Quantum Grav. 23, S299–S306, doi:10.1088/0264-9381/23/16/S01) | OK | Crossref, INSPIRE gr-qc/0512136 |
+| Price, Pullin 1996 (Phys. Rev. D 54, 3792–3799, doi:10.1103/PhysRevD.54.3792) | OK | Crossref, arXiv:gr-qc/9601009 |
+
+Singh and Rodnianski, Shlapentokh-Rothman (exterior) are already in REF_CHECK.md.
