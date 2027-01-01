@@ -4,6 +4,8 @@
 The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and the logs in logs/. Run from the repository's root as
 `python3 solver/newmath/flow_seven.py CMD`.
 
+  known STATE FOLDER --bin=PROGRAM [--mutate=known]  the known case: STATE is solution 6 at D 7, solved as `moved` solves; exits 1 unless
+                                                     both periods are within 1e-10 of flow_period.csv
   walk FOLDER --bin=PROGRAM [--to=4] [--step=0.05]   solves on the coarse grid G1 at falling D, each start extrapolated from the
                                                      states before it
   moved FOLDER D... --bin=PROGRAM [--dh=0.001]       at each D, from the walk's state: grid G2 with the start's half period up by dh,
@@ -84,6 +86,23 @@ def stored_period(D):
     with open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")) as f:
         rows = sorted((float(r["D"]), float(r["Delta"])) for r in csv.DictReader(f) if r["solution"] == "7" and r["best"] == "1")[:3]
     return sum(P * math.prod((D - b) / (a - b) for b, _ in rows if b != a) for a, P in rows)
+
+
+def known(source, folder):
+    want = next(Decimal(r["period"]) for r in read("flow_period.csv") if r["solution"] == "6" and float(r["D"]) == 7)
+    want += Decimal("1e-9") if MUT == "known" else 0
+    ok = True
+    for grid, side, sign in (("G2", "up", 1), ("G3", "down", -1)):
+        name = os.path.join(folder, f"s6_7_{grid}_{side}")
+        if not os.path.exists(name + ".log"):
+            solve(os.path.expanduser(KW["bin"]), source, name + ".txt", name + ".log", f"dh={sign * MOVED}", "it=30", *GRIDS[grid].split(), cpu=20000)
+        with open(name + ".log") as f:
+            end = re.search(r"^SOLVED D \S+ period (\S+) ", f.read(), re.M)
+        off = Decimal(end[1]) - want if end else None
+        good = off is not None and abs(off) <= Decimal("1e-10")
+        print(f"solution 6 at D 7, {grid} moved {side}:", f"{off:.1e} from the stored period" if end else "not solved", "" if good else " FAIL")
+        ok &= good
+    return ok
 
 
 def walk(folder):
@@ -271,6 +290,6 @@ def drift(*states):
 
 
 if __name__ == "__main__":
-    commands = {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:]),
+    commands = {"known": lambda: known(*ARGS[1:3]), "build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:]),
                 "table": lambda: table(ARGS[1]), "check": check, "plot": plot, "drift": lambda: drift(*ARGS[1:])}
     sys.exit(1 if commands[ARGS[0]]() is False else 0)
