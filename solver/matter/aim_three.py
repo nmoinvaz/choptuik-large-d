@@ -289,6 +289,88 @@ def refs(kw):
     return 0 if ok else 1
 
 
+def write_csv(path, rows):
+    with open(path, "w", encoding="utf-8", newline="\n") as h:
+        h.write("\n".join(rows) + "\n")
+    print(f"{os.path.basename(path)}: {len(rows) - 1} rows")
+
+
+def table(kw):
+    """aim_three_runs.csv (one row per border), aim_three_zeros.csv (every zero of both ends, with its distance to solutions 1, 2
+    and 3), aim_three_field.csv (the field at the center, for --field) and aim_three_refs.csv (the three reference states) from the
+    border runs in the folders of --dir"""
+    paths = kw["refs"].split(",")
+    refs_ = dict(np.load(paths[0]))
+    out = kw.get("out", os.path.join(HERE, "data"))
+    os.makedirs(out, exist_ok=True)
+    zr = ["run,end,zero,u,T_minus_u,gap_ratio,peak,domain_over_gap,dist_solution1,dist_solution2,dist_solution3,amp_center,"
+          "lo_hi_difference,change_from_last_zero"]
+    ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,mu_max_lo,mu_max_hi,zeros_lo,zeros_hi,zeros_shared,seconds"]
+    fl = ["run,end,u,T_minus_u,phi_center,T_minus_u_dphidu,mu_max"]
+    for root in kw["dir"].split(","):
+        for name in sorted(os.listdir(root)):
+            path = os.path.join(root, name, "border.json")
+            if not os.path.exists(path):
+                continue
+            j = json.load(open(path, encoding="utf-8"))
+            if "failed" in j:
+                ru.append(f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
+                          f"{j['aim'] or ''},,,{j['failed']},,,,,,,")
+                continue
+            E = {t: AT.load_end(root, name, t) for t in ("lo", "hi")}
+            shared = j["bracket"][-1]["shared"]
+            top = {v["p"]: v["top"] for v in j["steps"]}
+            ru.append(f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
+                      f"{j['aim'] or ''},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{top[j['lo']]:.4f},{top[j['hi']]:.4f},"
+                      f"{len(E['lo']['u'])},{len(E['hi']['u'])},{shared},{j['seconds']:.0f}")
+            # the end point from the run itself, as in aim_tune.table
+            n = max(shared - 1, 1)
+            for t, e in E.items():
+                other = E["hi" if t == "lo" else "lo"]
+                if len(e["u"]) > n:
+                    ratio = min(max(e["gap"][n] / e["gap"][n - 1], 0.1), 0.5)
+                    T = e["u"][n] + e["gap"][n] * ratio / (1 - ratio)
+                else:
+                    T = float(e["end"])
+                rec = e["record"]
+                for i in range(len(e["u"])):
+                    dom, gap = e["s"][i], e["gap"][i]
+                    d = [AT.aligned(refs_, k, (e["S"][i], dom, gap))[0] for k in (1, 2, 3)]
+                    seg = rec[(rec[:, 0] >= (e["u"][i - 1] if i else 0.0)) & (rec[:, 0] <= e["u"][i])]
+                    amp = (np.abs(seg[:, 2]) * np.maximum(T - seg[:, 0], 0)).max() if len(seg) else np.nan
+                    diff = np.abs(e["S"][i] - other["S"][i]).max() if i < len(other["u"]) else np.nan
+                    change = np.abs(e["S"][i] - e["S"][i - 1]).max() if i else np.nan
+                    ratio = f"{gap / e['gap'][i - 1]:.6f}" if i else ""
+                    zr.append(f"{name},{t},{i + 1},{e['u'][i]:.12f},{T - e['u'][i]:.6e},{ratio},{e['peak'][i]:.6f},{dom / gap:.4f},"
+                              f"{d[0]:.6e},{d[1]:.6e},{d[2]:.6e},{amp:.5f},{diff:.3e},{change:.4e}")
+                if name in kw.get("field", "").split(","):
+                    for row in rec[::max(len(rec) // 1500, 1)]:
+                        if T - row[0] > 0:
+                            fl.append(f"{name},{t},{row[0]:.12f},{T - row[0]:.6e},{row[1]:.6f},{(T - row[0]) * row[2]:.6f},{row[3]:.6f}")
+    rf = ["solution,J,Delta,domain_over_gap,amp_center,mode,factor_re,factor_im,rate,from_first_grid,dist_to_solution1,"
+          "dist_to_solution2"]
+    first = _states(refs_)
+    for path in paths:
+        other = dict(np.load(path))
+        J = int(other["J"])
+        for k, (S, C) in _states(other).items():
+            g, h = AT._flow(int(refs_["J"])), AT._flow(J)
+            d = AT.OS.bary(h.x, h.bw, g.x) @ S - first[k][0]
+            off = float(np.abs(d[g.x <= float(refs_[f"x{k}"])]).max() / np.abs(first[k][0]).max())
+            # the distance between two solutions, in the frame of the one with the smaller domain
+            apart = ["" if j >= k else f"{AT.aligned(other, k, (other[f'S{j}'], float(other[f'C{j}']), 1.0))[0]:.4f}" for j in (1, 2)]
+            for i, e in enumerate(other[f"mu{k}_more" if k < 3 else f"mu{k}"][:4]):
+                rf.append(f"{k},{J},{float(other[f'D{k}']):.9f},{C:.6f},{float(other[f'amp{k}']):.5f},{i + 1},{e.real:.6f},{e.imag:.6f},"
+                          f"{2 * np.log(abs(e)) / float(other[f'D{k}']):.6f},{off:.2e},{apart[0]},{apart[1]}")
+    for stem, rows in (("runs", ru), ("zeros", zr), ("field", fl), ("refs", rf)):
+        write_csv(os.path.join(out, f"aim_three_{stem}.csv"), rows)
+    return 0
+
+
+def _states(refs_):
+    return {k: (refs_[f"S{k}"], float(refs_[f"C{k}"])) for k in (1, 2, 3)}
+
+
 def main(argv):
     kw, A = AT.OS.args(argv)
     A = [v for v in A if not v.startswith('--')]
@@ -297,7 +379,7 @@ def main(argv):
              'dir', 'field', 'data'}
     if set(kw) - known:
         raise SystemExit(f'unknown option: {sorted(set(kw) - known)}')
-    commands = {"cone": cone, "compare": compare, "refs": refs}
+    commands = {"cone": cone, "compare": compare, "refs": refs, "table": table}
     if not A or A[0] not in commands:
         print(__doc__)
         return 2
