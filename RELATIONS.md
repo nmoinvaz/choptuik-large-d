@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-250 relations. 187 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 135 numerical evidence, 7
+252 relations. 189 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 137 numerical evidence, 7
 conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -21,8 +21,8 @@ in this repository.
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 22 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
-| [Reversals and rests](#reversals-and-rests) | 24 |
-| [Center](#center) | 18 |
+| [Reversals and rests](#reversals-and-rests) | 25 |
+| [Center](#center) | 19 |
 | [Light rings](#light-rings) | 18 |
 | [Waves and light rings](#waves-and-light-rings) | 8 |
 | [CSS solutions](#css-solutions) | 9 |
@@ -144,6 +144,7 @@ in this repository.
 | <a id="r234"></a>R234 | gravity at a reversal ↔ dimension D | In the middle of the exact reversal 2m/r^(D−3) falls to 1/(D − 2)², the square of its steady value, and the field's rate \|g\| is 1/√(D − 1) there. | *exact for the exact reversal; DSS solutions 5 and 6 at D 4 and 5.* solutions 5 and 6 meet it within 7e-4 at D 4 and 5, solution 6 within 1.3e-5 at D 4; off by 0.2 to 1 % at D 6 and 7 ([source](notes/REVERSAL_FORMULA.md)) | law, checked symbolically | [F1432](FINDINGS.md#f1432), F023 |
 | <a id="r237"></a>R237 | place of the reversal inside the light cone ↔ time since the reversal on the cone | The reversal is a shell that runs inward. The exact reversal gives its path with no free number. Far inside, r/R falls like the power (s + 1)/(s − 1) of the cone's radius, s = √(D − 1). | *solutions 3 to 6 at D 4, solutions 4 to 6 from D 4 to 6.* exact for the exact reversal; within 2 % in r/R down to 1.5 core sizes, at D 6 within 0.2 %; fails near the core at D 3.5 and 3.7 by 0.11 and 0.05 in ln r/R ([source](notes/REVERSAL_FORMULA.md)) | law, numerical evidence | [F1441](FINDINGS.md#f1441) [F1442](FINDINGS.md#f1442), F025 |
 | <a id="r238"></a>R238 | delay of the strongest gravity in the core ↔ arrival of the reversal at the core | The largest 2m/r in the core comes a fixed time after the shell of the reversal has reached that radius, the same for every solution at one D. The time depends on D only. Four derivations of it fail. | *solutions 3 to 6, D 3.5 to 6.* 1.29 in −ln R at D 3.5 to 4, 1.22 to 1.24 at D 5 to 5.5, 1.25 at D 6; solutions differ by at most 1.4 %; fails at D 7 ([source](notes/DELAY_FORMULA.md)) | equality, numerical evidence | [F1442](FINDINGS.md#f1442) [F1458](FINDINGS.md#f1458) |
+| <a id="r251"></a>R251 | rate of the center in the middle of a rest ↔ share of the half period that is over | Stretched to the length of their half periods, the curves of solutions 4, 5 and 6 agree in the middle of the rest. The rate is not a function of itself alone. | *solutions 4 to 6 at D 4 and 5, 5 and 6 at D 6, shares 0.3 to 0.5.* within 0.029, 0.047 and 0.011 of rates near 1.4 to 2; D 5 and 6 were forecast ([source](notes/CORE_RINGS.md)) | law, numerical evidence | [F1464](FINDINGS.md#f1464), C019 |
 
 ## Center
 
@@ -167,6 +168,7 @@ in this repository.
 | <a id="r204"></a>R204 | pole number δ√(F₊F₋) of the DSS solutions ↔ time-symmetric bounce with the core rate √(D − 1) | The bounce gives nearly this number, and nothing in it comes from a DSS solution. | *D 3.2 to 10.* within 2.1 %, not equal; extrapolated from two runs below D 5 ([source](notes/CENTER_FLIP.md)) | law, numerical evidence (asked) | [F1398](FINDINGS.md#f1398) |
 | <a id="r205"></a>R205 | shrinking rate of the core just after a reversal ↔ dimension D | It depends on D and hardly on the solution: rapidity −0.15, −0.01, 0.18 and 0.30 at D 3.5, 4, 5 and 6. | *solutions 2 to 5.* solutions differ by at most 0.05 ([source](notes/CENTER_FLIP.md)) | law, numerical evidence | [F1398](FINDINGS.md#f1398) |
 | <a id="r210"></a>R210 | center during a rest ↔ fixed point of a boost | The center stays at a constant distance from the fixed point, so its rate is F = coth of the boost angle. | *solutions 2 to 5, D 3.25 to 6.5.* distance constant within 0.5 to 2.6 % for solutions 3 to 5 and 3.9 to 5.5 % for solution 2 ([source](notes/GROWTH_LOW_D.md)) | law, numerical evidence | [F1402](FINDINGS.md#f1402) |
+| <a id="r252"></a>R252 | distance of the center from the fixed point of the boost in a rest ↔ half period h | The distance is nearly the same multiple of h for all solutions at one D. A path of exactly constant distance would fix the curve of the rate, but the solved curves are flatter. | *solutions 2 to 5 at D 4, 3 to 5 at D 5 and 6.* 1.754 to 1.783 at D 4, 2.05 to 2.09 at D 5, 2.36 to 2.42 at D 6; slope of the curve short by 6 to 45 % ([source](notes/CORE_RINGS.md)) | law, numerical evidence | [F1464](FINDINGS.md#f1464), C019 |
 
 ## Light rings
 

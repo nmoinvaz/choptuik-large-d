@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-94 discovery · 919 result · 136 negative · 140 correction · 8 retraction · 83 superseded
+95 discovery · 919 result · 136 negative · 140 correction · 8 retraction · 83 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1464"></a>F1464 | 2027-01-01 | In the middle of a rest the rate of the center depends on the share of the half period that is over: for shares 0.3 to 0.5 solutions 4, 5, 6 agree within 0.029 at D 4 and 0.047 at D 5, solutions 5, 6 within 0.011 at D 6 (D 5 and 6 were forecast). It is not a function of itself alone, and a center at constant distance from the boost's fixed point, 1.75 to 1.78 h at D 4, does not give it. | numerical evidence | center | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1463"></a>F1463 | 2027-01-01 | At D 12 a collapse that starts 1e-3 from solution 3 along one of its first two growing modes, tuned in strength alone, goes to Choptuik's solution and follows it for 5 to 15 half periods. It does not stay near solution 2: the closest pass is 0.14 to 0.26 of its field, at one zero. Each border parts at the rate of solution 1's mode. Starts 1e-2 away mostly have no border. One program. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1459"></a>F1459 | 2027-01-01 | At D 4 a collapse that starts next to solution 2, tuned in its strength alone, goes over to Choptuik's solution if the end point follows the run: four of seven starts pass every test, with 6 or 7 half periods on it. One more reaches it disturbed. Two are not resolved; one of them, with no mode added, looked better on the coarser grid. One program. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1456"></a>F1456 | 2027-01-01 | The last light rings of solutions 5 and 6 end at D 3.94036 and 3.93628, after 3.25 and 3.95 turns of light in half a period. So the ends rise from solution 1 to 5 (3.463 3.740 3.870 3.927 3.940) and fall at 6, and none of six solutions has light rings at D 4. Nine rules from the lower solutions miss by 0.007 or more. One program. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
