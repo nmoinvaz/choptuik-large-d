@@ -751,7 +751,7 @@ def fit(*paths):
         n = np.array([float(r["number"]) for r in rows])
         g = np.array([complex(float(r["g_re"]), float(r["g_im"])) for r in rows])
         fits = [three_parts(n, g, d) for d in (1, 2, 3)]
-        marks = [v for v in (2, 3, 4, 5, 5.5, 8, 9, 10, 11, 12) if n[0] <= v <= n[-1]]
+        marks = [v for v in (2, 3, 4, 5, 5.5, 8, 9, 10, 11, 12, 13, 14, 15, 15.5, 18, 19, 20, 20.5) if n[0] <= v <= n[-1]]
         print(f"{os.path.basename(path)}: left over {100 * fits[1][1]:.1f}% (envelope degree 1, 3: {100 * fits[0][1]:.1f}%, {100 * fits[2][1]:.1f}%)")
         for v in marks:
             r = [back_over_turn(f[0], v, n.mean()) for f in fits]
