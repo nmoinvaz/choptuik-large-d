@@ -34,8 +34,8 @@
 <text x="536.4" y="147.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 4: 3.9272</text>
 <g><circle cx="649.9" cy="138.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>solution 5: ends at D 3.94036 +- 0.00006, 3.249 turns</title></g>
 <text x="663.9" y="142.8" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 5: 3.9404</text>
-<g><circle cx="777.4" cy="140.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 6: ends at D 3.93658 +- 0.00032, 3.945 turns</title></g>
-<text x="791.4" y="144.3" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 6: 3.9366</text>
+<g><circle cx="777.4" cy="140.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 6: ends at D 3.93628 +- 0.00003, 3.946 turns</title></g>
+<text x="791.4" y="144.4" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 6: 3.9363</text>
 <text x="76.0" y="404.0" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="700">2. Turns of light in half a period, at the end</text>
 <line x1="267.3" y1="418.0" x2="267.3" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="267.3" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
@@ -65,8 +65,8 @@
 <text x="536.4" y="511.3" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 4: 2.603</text>
 <g><circle cx="649.9" cy="473.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>solution 5: 3.2491 turns at D 3.94036</title></g>
 <text x="663.9" y="477.3" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 5: 3.249</text>
-<g><circle cx="777.4" cy="436.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 6: 3.9447 turns at D 3.93658</title></g>
-<text x="791.4" y="440.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 6: 3.945</text>
+<g><circle cx="777.4" cy="436.6" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 6: 3.9459 turns at D 3.93628</title></g>
+<text x="791.4" y="440.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 6: 3.946</text>
 <text x="16.0" y="714.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/flow_ends_sixth.py, flow_ends_sixth.csv, #1326, #1335</text>
 <text x="16.0" y="698.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="698.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solutions 1 to 4: rings of the RT states; solutions 5 and 6: rings of the flow states, end fitted through three pairs (numerical evidence)</text>
