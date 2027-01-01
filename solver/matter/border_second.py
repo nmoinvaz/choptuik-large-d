@@ -5,6 +5,7 @@
     border_second.py modes SOL.txt OUT.npz [--N=18 --m=11 --turns=5]   the growing modes of a stored solution, as profiles at piece 0
     border_second.py border OUTDIR SOL.txt [options]          one strength-tuned border, and the difference of its two sides
     border_second.py sched OUTDIR SOL.txt [options] --q=Q     the schedule and start files of one run, for border_second_dd/
+    border_second.py fitdd PREFIX SOL [MODES] --sched=F      test 1 on the states of that bisection: the cone fits and whether the domain is used up
     border_second.py checkdd PREFIX [--rates= --s1rate=]      the report of a border_second_dd bisection (test 2 on its differences)
 
 The unknown is h = d(r phi)/dr on outgoing cones, X = r/R with R the radius of the domain's last ray, as in
@@ -447,6 +448,37 @@ def read_dd_states(path):
     return [np.array(out[k]) for k in sorted(out)]
 
 
+def fitdd_cmd(prefix, sol, modes_npz=None):
+    """test 1 on the states the Rust bisection dumped at each zero of its two last runs (PREFIX_states_lo.txt, _hi.txt, with --sched):
+    the cone fit of each to the two references, and whether the domain is used up, meaning X_c of the better fit is not below
+    --xmax (0.95) at a zero whose fit misses by less than --fit_max (0.03).  --mutate=scale multiplies the states by 1.3 and must fail; --name0 names the first reference"""
+    N, ref, cones, start, _ = setup(sol, modes_npz)
+    sched = [tuple(float(x) for x in l.split()) for l in open(arg("sched")) if l.strip()]
+    xmax, fit_max, mutate = arg("xmax", 0.95, float), arg("fit_max", 0.03, float), arg("mutate", None)
+    names = [arg("name0", "S2"), "S1"]
+    ok, good = True, 0
+    for side in ("lo", "hi"):
+        st = {}
+        for l in open(f"{prefix}_states_{side}.txt"):
+            k, a, b = l.split()
+            st.setdefault(int(k), []).append(float(a) + float(b))
+        for k in sorted(st):
+            seg = Segment(sched[min(k - 1, len(sched) - 1)][1], N)
+            H = np.array(st[k]) * (1.3 if mutate == "scale" else 1.0)
+            fits = [c.fit(seg, H) for c in cones]
+            j = int(np.argmin([f[1] for f in fits]))
+            fine = fits[j][1] < fit_max
+            good += fine
+            ok = ok and not (fine and fits[j][0] >= xmax)
+            print(f"{side} zero {k}: " + "  ".join(f"{names[i]} Xc {f[0]:.4f} rms {f[1]:.2e}" for i, f in enumerate(fits))
+                  + f"  best {names[j]}{' (fits)' if fine else ''}")
+    ok = ok and good > 0
+    if mutate:
+        print(f"mutate={mutate}: the check must fail, and it {'fails' if not ok else 'passes'}")
+    print("domain not used up at every fitted zero (test 1):", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 def checkdd_cmd(prefix):
     """the report of a border_second_dd bisection: p*, the difference of the two sides per zero and its ratios against the solutions'
     own factors, the u-gap ratios, the last 2m/r of the ten runs nearest the border on each side, and test 2 on the differences"""
@@ -535,6 +567,8 @@ if __name__ == "__main__":
             print(f"rate {r:.6f} lambda {lam.real:+.6e} imag of vector {im:.1e}")
         np.savez(sys.argv[3], rates=[r for r, *_ in res], lam=[x.real for _, x, *_ in res], coef=[c for *_, c, _ in res])
         sys.exit(0)
+    if cmd == "fitdd":
+        sys.exit(fitdd_cmd(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith("--") else None))
     if cmd == "checkdd":
         sys.exit(checkdd_cmd(sys.argv[2]))
     if cmd == "sched":
