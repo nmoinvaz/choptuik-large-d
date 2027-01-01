@@ -7,7 +7,7 @@ The core is the regular continuously self-similar solution whose field at the ce
 Light sees ds^2 / r^2, where the scaling field xi is a Killing field. A light ring is an extremum of V = -xi^2 / r^2.
 
     core_rings.py derive [--mutate=exponent|factor]    sympy: V in the fields of the core, its value far out, and the exponent of its ripples
-    core_rings.py count  [--mutate=exponent|factor]    rings against kappa and D; the ripples' ratio and spacing against the exponent
+    core_rings.py count  [--mutate=exponent]           rings against kappa and D; the ripples' ratio and spacing against the exponent
     core_rings.py rays   [--mutate=factor]             null geodesics of the core's metric, kappa 2, D 3.2: a ray stays on a dip of V, leaves a
                                                        hump, and turns back between them -> core_rings_rays.csv
     core_rings.py rates  --raw2=DIR                    mean and least rate of the solutions near the ends of their pairs -> core_rings_rates.csv
@@ -327,7 +327,8 @@ def cmd_place():
             t, x = np.array([q[0] for q in path]), np.array([q[1][0].real for q in path])
             u = np.array([(bg.lnr(a, b) - bg.lnT(a - math.log1p(b) / bg.mu)).real for a, b in zip(t, x)])
             out.append(dict(solution=k, pair=m, D=D, trace=float(w["trace"].real), least=float(math.exp(u.min())), mean=float(math.exp(u.mean())), largest=float(math.exp(u.max())),
-                            dip=float(math.exp(r[0][0])), hump=float(math.exp(r[0][1])), own_ripple_dip=float(math.exp(r[m][0]))))
+                            dip=float(math.exp(r[0][0])), hump=float(math.exp(r[0][1])), own_ripple_dip=float(math.exp(r[m][0])),
+                            ripples_x=" ".join(f"{math.exp(v):.4g}" for a in r[:3] for v in a[:2])))
             q = out[-1]
             print(f"solution {k}, pair {m}, D {D:g}, trace {q['trace']:.3f}: r/T_u {q['least']:.3f} to {q['largest']:.3f}, mean {q['mean']:.3f}; mean core: first ripple {q['dip']:.3f} to {q['hump']:.3f}, ripple {m + 1} from {q['own_ripple_dip']:.3g}", flush=True)
     verdict(all(q["dip"] * 0.9 < q["mean"] < q["hump"] for q in out), "the mean place of every ring lies between the first dip (less 10 %) and the first hump of the mean core")
@@ -353,7 +354,8 @@ def cmd_slopes():
         print(f"S{q['solution']} D {q['D']:.5f}: half period {q['half_period']:.4f}, omega_least {q['omega_least']:+.4f}, half period x slope {q['half_period'] * q['core_slope']:.4f} at x {q['place_x']:.3f}, sum {q['reversal_adds']:.4f}")
     spread = {}
     for D in (4.0, 5.0, 6.0):
-        v = [q["reversal_adds"] for q in out if abs(q["D"] - D) < 0.08 and q["solution"] != "1"]
+        near = {k: min((q for q in out if q["solution"] == k), key=lambda q: abs(q["D"] - D)) for k in "2345"}
+        v = [q["reversal_adds"] for q in near.values() if abs(q["D"] - D) < 0.08]
         spread[D] = max(v) / min(v) - 1
         print(f"D {D:g}: what the reversal adds, solutions 2 and up: {', '.join(f'{a:.3f}' for a in v)}")
     verdict(max(spread.values()) < 0.08, f"at D 4, 5, 6 it agrees between solutions 2 and up within {max(spread.values()):.3f} (bar 0.08)")
@@ -367,9 +369,9 @@ def cmd_plot():
     C, svgfile = solution_colors.ramp([1, 2, 3, 4, 5]), os.path.join(HERE, "core_rings.svg")
     drop, kappa, D = MUT == "drop", 2.0, 3.2
     l, V, *_ = core(kappa, D, 12.0)
-    rings, ends = ripples(kappa, D, 12.0), rows("core_rings_ends.csv")
+    rings, lie = ripples(kappa, D, 12.0), rows("core_rings_place.csv")
     dots = [(q, k) for a, b, _ in rings[:4] for q, k in ((a, 0), (b, 1))]
-    marks = [(int(r["solution"]), int(r["pair"]), float(r["half_period"]), float(r["strength"])) for r in ends]
+    marks = [(int(r["solution"]), int(r["pair"]), float(r["D"]), float(r["least"]), float(r["mean"]), float(r["largest"])) for r in lie]
     if "check" in KW and not drop:
         text = open(svgfile).read()
     else:
@@ -393,25 +395,32 @@ def cmd_plot():
         svg.add(f'<circle cx="{X(9.1):.1f}" cy="{top + 24}" r="7" fill="{C[4]}" stroke="{G.INK}" stroke-width="1.5"/>')
         svg.text(X(9.1) + 14, top + 29, "unstable light ring", size=14, fill=G.INK)
         top += 300 + 104
-        svg.text(76, top - 14, "2. Solutions that reverse lose a pair while its ripple is still this strong", size=16, fill=G.INK, weight=700)
-        X, Y = G.axes(svg, 76, top, 880, 280, (0, 11), (1e-4, 2, "log"), "half period between two reversals", "strength of the ripple in the mean core", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-        for m in range(4):
-            q = sorted((h, s, k) for k, j, h, s in marks if j == m)
-            svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="1.6" stroke-dasharray="5 5" points="{" ".join(f"{X(h):.1f},{Y(s):.1f}" for h, s, _ in q)}"/>')
-            svg.text(X(q[-1][0]) + 14, Y(q[-1][1]) + 5, ("first ripple" if m == 0 else ("second", "third", "fourth")[m - 1]), size=13.5, fill=G.INK)
-            for h, s, k in q:
-                svg.add(f'<circle class="e" cx="{X(h):.1f}" cy="{Y(s):.1f}" r="7.5" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1.2"><title>solution {k}, pair {m}: {s:.4g}</title></circle>')
-        x = 96
-        for k in (1, 2, 3, 4):
-            svg.add(f'<circle cx="{x}" cy="{top + 262}" r="7" fill="{C[k]}"/>')
-            svg.text(x + 13, top + 267, "Choptuik's solution" if k == 1 else f"solution {k}", size=14, fill=G.INK)
-            x += 176 if k == 1 else 112
-        h = G.footnote(svg, ["solver/newmath/core_rings.py, core_rings_ends.csv, #1335"], None, ["panel 1 is an exact property of the core's equations, integrated; panel 2 is numerical evidence, no law is claimed"], top + 280 + 56, "https://github.com/nmoinvaz/choptuik-large-d")
+        svg.text(76, top - 14, "2. The rings of solutions that reverse all lie in the first ripple", size=16, fill=G.INK, weight=700)
+        groups = sorted({(m, k, d) for k, m, d, *_ in marks})
+        X, _ = G.axes(svg, 232, top, 724, 26 * len(groups) + 40, (0.08, 300, "log"), (0, 1), "distance from the center, r / time left", "one row per pair of rings", xfmt=lambda v: f"{v:g}", yfmt=lambda v: "")
+        for i, (m, k, d) in enumerate(groups):
+            y0 = top + 32 + 26 * i
+            svg.text(40, y0 + 5, ("Choptuik's solution" if k == 1 else f"solution {k}") + f", D = {d:.2f}", size=13, fill=G.INK)
+            q = [r for r in lie if (int(r["pair"]), int(r["solution"]), float(r["D"])) == (m, k, d)]
+            for j, v in enumerate(map(float, q[0]["ripples_x"].split())):
+                if v < 300:
+                    svg.line(X(v), y0 - 9, X(v), y0 + 9, C[2] if j % 2 == 0 else C[4], 3)
+            for r in q:
+                svg.line(X(float(r["least"])), y0, X(float(r["largest"])), y0, G.INK_SOFT, 2)
+            for r in q:
+                svg.add(f'<circle class="e" cx="{X(float(r["mean"])):.1f}" cy="{y0}" r="5.5" fill="{G.INK}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, pair {m}, D {d:g}: {float(r["mean"]):.4f}</title></circle>')
+        y0 = top + 26 * len(groups) + 40 + 62
+        svg.add(f'<circle cx="46" cy="{y0}" r="5.5" fill="{G.INK}"/>')
+        svg.text(58, y0 + 5, "a light ring of the solution: mean place, line from least to largest", size=13.5, fill=G.INK)
+        svg.line(520, y0 - 9, 520, y0 + 9, C[2], 3)
+        svg.line(528, y0 - 9, 528, y0 + 9, C[4], 3)
+        svg.text(538, y0 + 5, "stable and unstable ring of a core that never reverses", size=13.5, fill=G.INK)
+        h = G.footnote(svg, ["solver/newmath/core_rings.py, core_rings_place.csv, #1335"], None, ["panel 1: the core's equations, integrated; panel 2: numerical evidence, core at the solution's mean rate"], y0 + 36, "https://github.com/nmoinvaz/choptuik-large-d")
         text = svg.finish(h)
     if "check" in KW or drop:
         a, b = len(re.findall('class="r"', text)), len(re.findall('class="e"', text))
-        named = sum(f"solution {k}, pair {m}: {s:.4g}" in text for k, m, _, s in marks)
-        verdict(a == len(dots) and b == len(marks) and named == len(marks), f"{a} of {len(dots)} rings and {b} of {len(marks)} ends in the picture, {named} with their values")
+        named = sum(f"solution {k}, pair {m}, D {d:g}: {v:.4f}" in text for k, m, d, _, v, _ in marks)
+        verdict(a == len(dots) and b == len(marks) and named == len(marks), f"{a} of {len(dots)} rings of the core and {b} of {len(marks)} rings of the solutions in the picture, {named} with their values")
         return
     with open(svgfile, "w") as f:
         f.write(text)
