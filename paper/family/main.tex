@@ -19,6 +19,8 @@
 \DeclareRobustCommand{\file}{\filename}
 % a page-wide figure at its place in the text; figures of one column are fixed there with [H]
 \newenvironment{across}[1][10pt]{\def\below{#1}\onecolumngrid\noindent\begin{minipage}[b]{\textwidth}}{\end{minipage}\par\vspace{\below}\twocolumngrid}
+% for a table at the head of a column: its caption stands level with the text beside it
+\newcommand{\levelhead}{\vspace*{-27pt}}
 \newcommand{\dth}{\partial_\theta}
 \input{values.tex}
 \raggedbottom
@@ -473,7 +475,7 @@ $k$ & $\Delta(\infty)$ & $A$ & modes & lowest $D$ & $\Delta$ there \\ \hline
 \end{table}
 
 \newpage
-\vspace*{-27pt}
+\levelhead
 \begin{table}[H]
 \caption{Rates $\lambda$ of the growing modes in four dimensions.}
 \label{tab:rates}
