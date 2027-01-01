@@ -26,7 +26,7 @@ The Python scripts need numpy, scipy, sympy and gmpy2.
 | `python3 runs.py ... --solution N --drift [--mutate adjoint]` | how far each period moves per unit of residual, and by its own residual |
 | `python3 resolution.py --flow DIR` | writes `polar_resolution.csv`, the radial degree the fields need |
 | `python3 table.py collect DIR...` | writes `polar_period.csv` from the runs' logs |
-| `python3 table.py check [--mutate grid]` | checks the table; `moved` and `other` are the other mutations |
+| `python3 table.py check --solutions 1,2 [--mutate grid]` | checks the table; `moved`, `other` and `shift` are the other mutations |
 | `python3 controls.py --exe ./polar --flow FILE --work DIR --set coefficient` | the controls on solution 1 |
 
 Options of `polar`:

@@ -2,11 +2,13 @@
 """polar_period.csv, the periods of polar.cpp, from the logs of runs.py, and the checks on it.
 
     python3 table.py collect LOGDIR... [--out polar_period.csv]
-    python3 table.py check [--mutate grid|moved|other]
+    python3 table.py check [--solutions 1,2] [--mutate grid|moved|other|shift]
 
-check exits 1 unless, for every solution in the table, three grids or more converged, the two finest agree to TOL_GRID,
-both moved starts return to their grid's period to TOL_MOVED, and the finest grid agrees with the flow program
-(notes/FLOW_PERIOD.md) to TOL_OTHER. The mutations shift one number and must make it exit 1.
+check exits 1 unless, for each solution asked for, three grids or more converged, the two finest agree to TOL_GRID,
+both moved starts return to their grid's period to TOL_MOVED, the finest grid agrees with the flow program
+(notes/FLOW_PERIOD.md) to TOL_OTHER, and no state's own residual moves its period by more than TOL_OTHER (the shift of
+runs.py --drift; without one the solution fails). The mutations shift one number and must make it exit 1. Solutions 1
+and 2 pass and solution 3 does not.
 """
 import argparse
 import csv
@@ -55,17 +57,26 @@ def collect(dirs, out):
     print("%d runs written to %s" % (len(rows), out))
 
 
-def check(mutate):
+def check(mutate, solutions):
     rows = list(csv.DictReader(open(CSV)))
     bad = []
-    for sol in sorted({int(r["solution"]) for r in rows}):
+    for sol in solutions or sorted({int(r["solution"]) for r in rows}):
         mine = [r for r in rows if int(r["solution"]) == sol and r["status"] == "converged"]
         grids = sorted((int(r["M"]), float(r["period"])) for r in mine if float(r["move"]) == 0)
         moved = [(int(r["M"]), float(r["move"]), float(r["period"])) for r in mine if float(r["move"]) != 0]
         if len(grids) < 3:
             bad.append("solution %d: %d grids" % (sol, len(grids)))
         if not grids:
+            bad.append("solution %d: nothing converged" % sol)
             continue
+        shifts = [abs(float(r["shift"])) + (10 * TOL_OTHER[sol] if mutate == "shift" else 0) for r in mine if r["shift"]]
+        if not shifts:
+            bad.append("solution %d: no drift was measured" % sol)
+        else:
+            print("solution %d: drift at most %.1e, own residual moves the period by %.1e"
+                  % (sol, max(float(r["drift"]) for r in mine if r["drift"]), max(shifts)))
+            if not max(shifts) <= TOL_OTHER[sol]:
+                bad.append("solution %d: the residual does not fix the period" % sol)
         at = dict(grids)
         finest = grids[-1][1]
         if mutate == "grid":
@@ -97,12 +108,14 @@ def main():
     ap.add_argument("what", choices=["collect", "check"])
     ap.add_argument("dirs", nargs="*")
     ap.add_argument("--out", default=CSV)
-    ap.add_argument("--mutate", default="none", choices=["none", "grid", "moved", "other"])
+    ap.add_argument("--solutions", type=lambda s: [int(k) for k in s.split(",")], help="for check; default all")
+    ap.add_argument("--mutate", default="none", choices=["none", "grid", "moved", "other", "shift"])
     a = ap.parse_args()
     if a.what == "collect":
         collect(a.dirs, a.out)
     else:
-        check(a.mutate)
+        check(a.mutate, a.solutions)
 
 
-main()
+if __name__ == "__main__":
+    main()
