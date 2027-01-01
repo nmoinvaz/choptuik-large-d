@@ -181,10 +181,11 @@ def family():
     svg.add(f'<rect x="{X(44.4):.1f}" y="{y}" width="{X(92.6) - X(44.4):.1f}" height="{h}" fill="#f1efe9"/>')
     frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3, 4, 5, 7, 10, 20, 50, 100, 200, 500, 1000), (1, 2, 5, 10, 20), left=30); svg.line(X(4), y, X(4), y + h, SOFT, 1); text(svg, X(4) + 5, y + h - 8, "four dimensions")
     for i, t in enumerate(("the order", "reverses")): text(svg, (X(44.4) + X(92.6)) / 2, y + 16 + 15 * i, t, at="middle")
+    for i, t in enumerate(("curves 4 to 11 end where", "the computation ends")): text(svg, X(8.6), Y(19) + 15 * i, t)
     text(svg, X(13), Y(1.3), "higher number k: longer period", at="middle"); text(svg, X(330), Y(2.5), "higher number k: shorter period", at="middle")
     text(svg, far, y + h + 16, "∞", SOFT, "middle", 14)
     for k in sorted(S, reverse=True):
-        p = [(X(d), Y(v)) for d, v in S[k] if d <= 1002]; line(svg, p, COL[k], 1.3); dots(svg, p, COL[k], 2.7); dot(svg, far, Y(I[k][0]), COL[k], 3.2)
+        p = [(X(d), Y(v)) for d, v in S[k] if 3.01 <= d <= 1002]; line(svg, p, COL[k], 1.3); dots(svg, p, COL[k], 2.7); dot(svg, far, Y(I[k][0]), COL[k], 3.2)
     for k, d in ((1, 3.5), (2, 3.25), (3, 3.2), (4, 3.16)): v = min(S[k], key=lambda t: abs(t[0] - d))[1]; text(svg, X(d), Y(v) - 8, str(k), COL[k], "middle", 13)
     for k, dx, dy in ((5, -10, 4), (6, -10, 4), (7, 9, -4), (8, 9, -4), (11, 10, -5)): d, v = S[k][0]; text(svg, X(d) + dx, Y(v) + dy, str(k), COL[k], "middle", 13)
     text(svg, far + 9, Y(I[1][0]) + 1, "1", COL[1], size=13); text(svg, far + 9, Y(I[11][0]) + 7, "11", COL[11], size=13)
