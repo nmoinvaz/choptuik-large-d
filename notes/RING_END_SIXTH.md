@@ -6,7 +6,8 @@ and traces are read as in [RING_MAP.md](RING_MAP.md), here from the flow states 
 `solver/newmath/flow_rings.py`. Code [flow_ends_sixth.py](../solver/newmath/flow_ends_sixth.py) (its docstring has the
 commands), tables `solver/newmath/flow_ends_sixth*.csv` and `flow_rings.csv`, figure
 [flow_ends_sixth.svg](../solver/newmath/flow_ends_sixth.svg). Logs, solutions and ring tables are in the raw folder
-`I1326-six_low-dh170/` of choptuik-large-d-raw2.
+`I1326-six_low-dh170/` of choptuik-large-d-raw2; the solves and tables of solution 4 near its end, in
+`I1335-ringfix-dh170/`.
 
 **Verdict** (*numerical evidence*).
 
@@ -62,7 +63,8 @@ bracket (3.936, 3.9365] is 5×10⁻⁴ wide.
 The pairs at D 3.93 and 3.935 were solved again on a second grid (nn 30, nf 22; `flow_ends_sixth_grids.csv`). X agrees
 with the first grid to 5×10⁻⁸ relative and the turns to 5×10⁻⁹. The two tables differ in the distance of the rings by
 2×10⁻⁵ of it at D 3.935, so the squared distance moves by about 4×10⁻⁵ of itself, far below the spread of the fit. The
-end is **not** read on a second grid, since no second-grid state below D 3.93 has a table.
+end of solution 6 is **not** read on a second grid, since no second-grid state below D 3.93 has a table. The pair of
+solution 4 at D 3.9273 is on both grids (section 7).
 
 ## 2. Rules for the ends
 
@@ -150,6 +152,11 @@ Written before the runs (`forecast.md` in the raw folder); the rule forecast was
 | `flow_ends_sixth.py fit --mutate=grid` | 1 | FAILED |
 | `flow_ends_sixth.py plot --check` | 0 | all checks passed |
 | `flow_ends_sixth.py plot --check --mutate=drop` | 1 | FAILED |
+| `flow_ends.py fit` | 0 | all checks passed |
+| `flow_ends.py fit --mutate=pair` | 1 | FAILED |
+| `flow_ends.py fit --mutate=power` | 1 | FAILED |
+| `flow_ends.py plot --check` | 0 | all checks passed |
+| `flow_ends.py plot --check --mutate=drop` | 1 | FAILED |
 
 ## 6. What this does and does not show
 
@@ -160,3 +167,45 @@ Written before the runs (`forecast.md` in the raw folder); the rule forecast was
   the rules' limits run from 3.934 to 4.32, five of them above 4 and one with no limit.
 - Why the end falls is not explained. The turns still rise by 0.70, and the period at the end by 3.8, against 3.6 to 3.7
   at the steps from solution 2 to 5.
+
+## 7. The end of solution 4
+
+The end of solution 4 is 3.92747 ± 0.00003 (*numerical evidence*), as in [HIDDEN_HORIZON.md](HIDDEN_HORIZON.md). The
+value 3.9272 of `ring_map_fourth_ends.csv` (rows `stored`, 3.92716 to 3.92720) is low by 2.6×10⁻⁴: its RT states are
+solved at D 3.8, 3.9, 4.0 and 4.1, and the rings at D 3.91, 3.92 and 3.925 are those of a state interpolated in D. The
+interpolation moves the pair at D 3.92 by 1.5 % of its separation.
+
+The pair at D 3.92 from three sources (`ring_map_fourth.csv`, rows `stored`, `new`; `flow_rings.csv`, table
+`s4_3.92_G1.npz`):
+
+| source | turns of the two rings | traces |
+|---|---|---|
+| RT, interpolated from the stored states | 2.620436, 2.620720 | −17.174, +25.055 |
+| RT, state solved at D 3.92 | 2.620753, 2.621051 | −17.475, +25.481 |
+| flow, solved at D 3.92 (first grid) | 2.620753, 2.621051 | −17.475, +25.482 |
+
+The two solved states agree to 10⁻⁷ in the turns and the interpolated one is off by 3×10⁻⁴. The flow states of solution
+4 were solved at D 3.92, 3.925, 3.9273 and 3.9274 (`flow_period solve`, first grid). A pair of closed rays exists at D
+3.9273 (X = 0.1165010 and 0.1172866, traces −1.004 and +5.088) and at 3.9274. Both D lie above 3.9272, so that end is
+refuted by a ring, not only by a fit.
+
+| source | end of the last pair |
+|---|---|
+| RT, interpolated stored states (`ring_map_fourth_ends.csv`, set stored) | 3.92716 to 3.92720 |
+| RT, states solved at D 3.92 and 3.94 (set new) | 3.92746 to 3.92749 |
+| the four variants of that set (raw folder `I1335-ring4-dh170/r5/ends.csv`) | 3.92744 to 3.92750 |
+| flow, line and parabola through D 3.925, 3.9273, 3.9274 (`flow_ends.csv`) | 3.92746019, spread 6×10⁻⁷ |
+| flow, through D 3.92, 3.925, 3.9273 | 3.92747, spread 1×10⁻⁵ |
+| flow, through D 3.92, 3.925, 3.9273, 3.9274 | 3.92747, spread 8×10⁻⁶ |
+
+The end is 3.92747 ± 0.00003, where the ± is the spread over the sets of states and the choice of three D (not an
+enclosure). The spread of the fit alone, 6×10⁻⁷, is smaller than that because the three D lie within 0.0025 of the end.
+The grids: the second flow grid (nn 30, nf 22) solved at D 3.9273 gives the pair with X equal to 5×10⁻⁹ relative and the
+same end to 10⁻⁸ (`flow_ends_sixth_grids.csv`, `flow_ends_sixth.py fit`, which exits 1 under `--mutate=grid`). The
+three RT states of D 3.9 of different harmonic counts and node sets (M 96, nodes128, fine128b of `I1326-low4-mm5`) give
+the same two rings to 10⁻⁹ in x (`I1335-ringfix-dh170/rtgrid/rtgrid.log`; the state of D 3.8 in its place gives other
+rings, which is the control).
+
+The period at the end of solution 4 in the table of section 1 is from the quadratic through three stored periods 0.02
+apart. The solves of D 3.9273 and 3.9274 give 15.364402 and 15.363907, which continue to about 15.36361 at D 3.92746, so
+15.3634 is low by 2×10⁻⁴. That is the only column of the table not read from a solved state near the end.
