@@ -13,9 +13,10 @@ state of solution 3 in a frame wide enough for its past light cone.
 SOL is the folder I1326-flow-low-mm5/sol of the raw data.  --w widens the domain the method cuts to by that factor (--cut = 0.55 W in
 border): at w = 1 solution 3's domain is a fraction of its past light cone, which fixes its end point.
 
-The state.  The stored slice five before a zero of the central d phi/dr, on LEAD_MARGIN cone radii (the series at the cone is good to
-1e-13 up to there; past 1.6 it diverges for solutions 2 and 3), is evolved to the zero on J 800.  Delta is read from that zero and the
-next.  The modes are those of the half-period map at that state, brought to J.
+The state.  The stored slice five before a zero of the central d phi/dr is evolved to the zero on J 800.  Its data reach LEAD_MARGIN
+cone radii, since a tuned run's own end point can lie past solution 3's: the series at the cone gives them to SERIES_TO, and past it a
+rational approximant of the values below (approximants of the values up to 1.3 and up to 1.4 differ by 3e-6 at 3 cone radii).  Delta is
+read from that zero and the next.  The modes are those of the half-period map at that state, brought to J.
 """
 import csv
 import json
@@ -34,7 +35,8 @@ import aim_tune_d4 as D4                # noqa: E402
 A = D4.A
 D4.DELTA[3] = 11.324972345442           # solver/newmath/flow_period.csv, solution 3 at D 4
 D4.FILES[3] = "s3_4_G3.txt"
-LEAD_MARGIN = 1.4                       # the slice's data in cone radii
+LEAD_MARGIN = {1: 1.4, 2: 2.8, 3: 2.8}   # the slice's data in cone radii
+SERIES_TO = 1.4                          # past this the slice is continued by a rational approximant
 FD_STEP = {1: 1e-7, 2: 1e-9, 3: 1e-10}   # of the central differences
 RESOLVED = {1: 1, 2: 3, 3: 3}            # growing modes above the derivative's noise
 RATES_CSV = os.path.join(HERE, "..", "newmath", "growth_flow.csv")
@@ -57,7 +59,8 @@ def evolved(folder, sol, J):
     """the slice five before a zero, evolved on J to its first two zeros.  Returns the flow, the state at the first on all of the
     domain left there, the part frame() keeps, and Delta from the two domains"""
     f = A._flow(J)
-    F = D4.data(folder, sol, f, LEAD_MARGIN, D4.before_zero(folder, sol, 5))
+    D4.FAR = SERIES_TO
+    F = D4.data(folder, sol, f, LEAD_MARGIN[sol], D4.before_zero(folder, sol, 5))
     one = A.evolve(f, F, A.CUT, stop_at=1, cutting=False)
     two = A.evolve(f, F, A.CUT, stop_at=2, always=True)
     if one["why"] != "zeros" or two["why"] != "zeros":
