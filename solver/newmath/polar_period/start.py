@@ -3,13 +3,14 @@
 
 Only the starting fields are taken from it. The file holds H = d(r phi)/dr on S clocks s = -ln R over half a period,
 R the radius of the past light cone on the ray u, X = r/R. The node positions below are that file's layout; the metric,
-the time derivative and the polar slices are integrated here, in double precision, which is enough for a guess.
+the time derivative, the evolution between the file's clocks (--fine points per piece) and the polar slices are
+integrated here, in double precision, which is enough for a guess.
 
 Bondi form: ds^2 = -g G du^2 - 2 g du dr + r^2 dOmega^2, G = (1/r) int_0^r g dr, (ln g)_r = r phi_r^2 for the
 field of polar.cpp. Polar slices are du/dr = -1/G, and on them a phi_t/alpha = phi_u/G, phi_r|_t = phi_r - phi_u/G.
 The slice through the cone point of clock s0 is the polar time tau = s0 of polar.cpp (the cone is r = -t).
 
-    python3 start.py IN OUT --M 120 --S 24 [--h H] [--map B]
+    python3 start.py IN OUT --M 120 --S 24 [--h H] [--map B] [--fine n]
 
 --h replaces the half period written into OUT; the fields are unchanged. The half period of IN is never printed.
 """
@@ -148,6 +149,60 @@ def fields(g, H, kap):
     return hX, hbar, Q, gg, G
 
 
+def refine(g, H, h, n):
+    """the file's states are the starts of S0 shooting pieces; evolve each to the next and keep n points of it.
+
+    Method of lines on my grid, RK4. Characteristics run inward, so each domain takes its outer value from the next."""
+    t = g.t
+    V = np.linalg.inv(C.chebvander(t, DEG))
+    Dm = C.chebvander(t, DEG - 1) @ C.chebder(np.eye(DEG + 1), axis=0) @ V
+    Im = C.chebvander(t, DEG + 1) @ C.chebint(np.eye(DEG + 1), lbnd=-1, axis=0) @ V
+    w = np.diff(EDGES)[:, None]
+    X = g.X
+    safe = np.where(X > 0, X, 1.0)
+
+    def integral(f):
+        loc = (f @ Im.T) * w / 2
+        base = np.cumsum(loc[..., :, -1], axis=-1)
+        loc[..., 1:, :] += base[..., :-1, None]
+        return loc
+
+    def rhs(H):
+        hX = (H @ Dm.T) * 2 / w
+        hbar = integral(H) / safe
+        hbar[..., 0, 0] = H[..., 0, 0]
+        dif = H - hbar
+        Q = dif / safe
+        Q[..., 0, 0] = hX[..., 0, 0] / 2
+        gg = np.exp(2.0 * integral(dif * Q))
+        G = integral(gg) / safe
+        G[..., 0, 0] = gg[..., 0, 0]
+        G1 = G[..., -1:, -1:]
+        r = (G / G1 - X) * hX + (gg - G) * Q / G1
+        r[..., :-1, -1] = r[..., 1:, 0]
+        return r
+
+    piece = h / len(H)
+    dt = 2.5 * np.diff(EDGES).min() / DEG**2
+    steps = int(np.ceil(piece / n / dt))
+    dt = piece / n / steps
+    y, out = H.copy(), [H.copy()]
+    for _ in range(n):
+        for _ in range(steps):
+            k1 = rhs(y)
+            k2 = rhs(y + dt / 2 * k1)
+            k3 = rhs(y + dt / 2 * k2)
+            k4 = rhs(y + dt * k3)
+            y = y + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        out.append(y.copy())
+    nxt = np.concatenate([H[1:], -H[:1]])
+    gap = np.abs(out[-1] - nxt).max(axis=(1, 2)) / np.abs(H).max()
+    print("pieces evolved to the next clock: largest miss %.1e, median %.1e (%d steps each)"
+          % (gap.max(), np.median(gap), n * steps))
+    assert gap.max() < 1e-2, "the evolution does not reproduce the file"
+    return np.array(out[:-1]).transpose(1, 0, 2, 3).reshape((-1,) + g.X.shape)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("inp")
@@ -156,37 +211,15 @@ def main():
     ap.add_argument("--S", type=int, default=24)
     ap.add_argument("--h", type=float, default=None)
     ap.add_argument("--map", type=float, default=0.0)
+    ap.add_argument("--fine", type=int, default=8)
     a = ap.parse_args()
     h, S0, spec, pieces = read(a.inp)
     g = Grid()
     H = np.array([Piece(spec, j, u)(g.X.ravel().copy()).reshape(g.X.shape) for j, u in pieces])
-    # anti-periodic in s with period h: Fourier in odd harmonics of pi s / h
-    full = np.concatenate([H, -H])
-    n2 = len(full)
-    m = np.fft.fftfreq(n2, 1.0 / n2)
-    cf = np.fft.fft(full, axis=0) / n2
-    odd = np.abs(m) % 2 == 1
-    spec_size = np.abs(cf).max(axis=(1, 2))
-    print("s-harmonics: largest %.2e, at the top %.2e, even ones %.2e"
-          % (spec_size.max(), spec_size[np.abs(m) > n2 / 2 - 5].max(), spec_size[~odd].max()))
-
-    # the field's normalization, from the flow equation H_s = (G/G1 - X) H_X + (g - G)(H - Hbar)/(G1 X)
-    mm = m.copy()
-    mm[n2 // 2] = 0
-    Hs = np.fft.ifft(cf * (1j * np.pi * mm / h)[:, None, None] * n2, axis=0).real[:S0]
-
-    def miss(kap, k):
-        hX, hbar, Q, gg, G = fields(g, H[k], kap)
-        G1 = G[-1, -1]
-        rhs = (G / G1 - g.X) * hX + (gg - G) * Q / G1
-        return np.abs(rhs - Hs[k]).max() / np.abs(Hs[k]).max()
-
-    trial = [0.5, 1.0, 2.0, 4.0]
-    table = [max(miss(kp, k) for k in (0, S0 // 3, 2 * S0 // 3)) for kp in trial]
-    kap = trial[int(np.argmin(table))]
-    print("flow equation miss for (ln g)_r = kap (H - Hbar)^2 / r: "
-          + ", ".join("kap %g: %.1e" % p for p in zip(trial, table)))
-    assert min(table) < 1e-2, "no normalization fits"
+    H = refine(g, H, h, a.fine)
+    S0 = len(H)
+    m = np.fft.fftfreq(2 * S0, 1.0 / (2 * S0))
+    kap = 2.0          # (ln g)_r = kap (H - Hbar)^2 / r for the field of polar.cpp
 
     # per clock: G, P/G = R phi_u/G and Q - P/G = R phi_r|_t, as Chebyshev coefficients
     data = np.empty((S0, 3) + g.X.shape)
@@ -215,17 +248,17 @@ def main():
     if a.map:
         y = a.map * y / (1 + a.map - y)
     z = np.sqrt(y)
-    # v = e^-tau phi_r / z loses all its digits at the center: below z = 0.02 it is a cubic in y fitted on [0.02, 0.08]
-    near = z < 0.02
-    zfit = np.linspace(0.02, 0.08, 9)
-    zc = np.concatenate([z, zfit])
+    # v = e^-tau phi_r / z loses its digits at the center. Where X = r/R < 0.002 it is a cubic in y fitted at
+    # 0.002 <= X <= 0.008; X = z e^sigma, and sigma at the center can be large, so these radii differ from slice to slice.
     out = []
     for k in range(a.S):
         s0 = k * h / a.S
-        order = np.argsort(-zc, kind="stable")
-        sol = solve_ivp(slope, (1.0, zc.min()), [0.0], t_eval=zc[order], args=(s0,), rtol=1e-11, atol=1e-13)
-        sg = np.empty(len(zc))
-        sg[order] = sol.y[0]
+        sol = solve_ivp(slope, (1.0, 1e-9), [0.0], args=(s0,), rtol=1e-11, atol=1e-13, dense_output=True)
+        s_center = sol.sol(1e-9)[0]
+        zfit = np.linspace(0.002, 0.008, 9) * np.exp(-s_center)
+        zc = np.concatenate([z, zfit])
+        sg = sol.sol(np.maximum(zc, 1e-9))[0]
+        near = z * np.exp(sg[:M + 1]) < 0.002
         U, v = np.empty(len(zc)), np.empty(len(zc))
         for j in range(len(zc)):
             X = zc[j] * np.exp(sg[j])
@@ -233,7 +266,7 @@ def main():
             scale = np.sqrt(kap) * np.exp(sg[j])
             U[j] = scale * pu
             v[j] = scale * pr / zc[j] if zc[j] > 0 else 0.0
-        v[:M + 1][near] = np.polyval(np.polyfit(zfit**2, v[M + 1:], 3), y[near])
+        v[:M + 1][near] = np.polyval(np.polyfit((zfit / zfit[-1])**2, v[M + 1:], 3), y[near] / zfit[-1]**2)
         U, v = U[:M + 1], v[:M + 1]
         out.append((U, v))
         print("slice %2d: center at s - s0 = %.4f, U(0) %.3f v(0) %.3f" % (k, sg[0], U[0], v[0]))

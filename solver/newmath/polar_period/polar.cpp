@@ -499,7 +499,7 @@ static void parallel_for(int n, int threads, const std::function<void(int)> &job
 struct Cyclic {
     int n = 0, S = 0;
     vector<vector<double>> qr, tau, T, U, u;  // per eliminated block
-    vector<double> last;                      // the system left for (d_0, dh)
+    vector<double> last, reduced;             // the system left for (d_0, dh), factored and not
     vector<__LAPACK_int> piv;
 
     static void apply(const vector<double> &qr, const vector<double> &tau, double *C, int m, int n, int cols) {
@@ -573,6 +573,7 @@ struct Cyclic {
             last[n + size_t(j) * N1] = phase[j];
         }
         for (int i = 0; i < n; i++) last[i + size_t(n) * N1] = g[i];
+        reduced = last;
         __LAPACK_int nn = N1, info = 0;
         piv.resize(N1);
         dgetrf_(&nn, &nn, last.data(), &nn, piv.data(), &info);
@@ -734,6 +735,36 @@ int main(int argc, char **argv) {
             for (int p = 0; p < n; p++) c[k][p] = f[p].hi / S;
         }
         lin.factor(M, c, phase);
+        if (getenv("POLAR_LINEAR")) {  // is the linear solve accurate, and is the system near singular
+            const int N1 = n + 1;
+            vector<double> f(m), x, A(lin.reduced), sv(N1), work(8 * N1), vt(size_t(N1) * N1), dummy(1);
+            for (int i = 0; i < m; i++) f[i] = std::sin(1.0 + i);
+            lin.solve(f, x);
+            double worst = 0, big = 0;
+            for (int k = 0; k < S; k++)
+                for (int i = 0; i < n; i++) {
+                    double v = c[k][i] * x[m - 1];
+                    for (int j = 0; j < n; j++) v += M[k][i + size_t(j) * n] * x[size_t(k) * n + j];
+                    v += k + 1 < S ? -x[size_t(k + 1) * n + i] : x[i];
+                    worst = std::max(worst, std::fabs(v - f[size_t(k) * n + i]));
+                }
+            for (double v : x) big = std::max(big, std::fabs(v));
+            char no = 'N', all = 'A';
+            __LAPACK_int nn = N1, one = 1, lwork = 8 * N1, info = 0;
+            dgesvd_(&no, &all, &nn, &nn, A.data(), &nn, sv.data(), dummy.data(), &one, vt.data(), &nn, work.data(),
+                    &lwork, &info);
+            printf("linear: residual %.2e for solution %.2e; reduced singular values %.2e ... %.2e %.2e %.2e\n", worst,
+                   big, sv[0], sv[N1 - 3], sv[N1 - 2], sv[N1 - 1]);
+            for (int r = N1 - 1; r >= N1 - 2; r--) {
+                int at = 0, atv = o.N;
+                for (int i = 1; i < o.N; i++)
+                    if (std::fabs(vt[r + size_t(i) * N1]) > std::fabs(vt[r + size_t(at) * N1])) at = i;
+                for (int i = o.N; i < n; i++)
+                    if (std::fabs(vt[r + size_t(i) * N1]) > std::fabs(vt[r + size_t(atv) * N1])) atv = i;
+                printf("  weak direction: U %.2e at y %.4f, v %.2e at y %.4f, dh %.2e\n", vt[r + size_t(at) * N1],
+                       o.dy[at], vt[r + size_t(atv) * N1], o.dy[atv - o.N], vt[r + size_t(n) * N1]);
+            }
+        }
     };
     auto solve = [&](const vector<double> &r, vector<double> &dx) {
         vector<double> f(r);
@@ -742,7 +773,7 @@ int main(int argc, char **argv) {
     };
     auto norm = [](const vector<double> &v) {
         double a = 0;
-        for (double x : v) a = std::max(a, std::fabs(x));
+        for (double x : v) a = std::isfinite(x) ? std::max(a, std::fabs(x)) : HUGE_VAL;
         return a;
     };
     auto moved = [&](const vector<double> &dx, double lam) {
@@ -805,7 +836,7 @@ int main(int argc, char **argv) {
         printf("it %d lambda %g %s: max|res| %.3e max|step| %.3e next %.3e period %.17g %+.3e  (%.0f s)\n", it,
                ok ? lam : 0, fresh ? "new J" : "chord", norm(r), size, ok ? norm(dxt) : size, P.hi, P.lo, secs());
         fflush(stdout);
-        if (ok && norm(dxt) < tol) {
+        if (ok && norm(dxt) < tol && norm(r) < 1e-12) {
             converged = true;
             break;
         }
