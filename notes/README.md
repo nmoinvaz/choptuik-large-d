@@ -185,6 +185,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PERIOD_ALL.md](PERIOD_ALL.md) | One formula for the period of every echoing solution (#1326) |
 | [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md) | What fixes the period of the higher echoing solutions: one relation of two (#1326) |
 | [PERIOD_EVERY.md](PERIOD_EVERY.md) | One formula for the period of every echoing solution, 1 to 50, from low D up (#1326) |
+| [PHASE_CURVES.md](PHASE_CURVES.md) | The two curves of the half-turn rule: not derived |
 | [PHASE_LEFT.md](PHASE_LEFT.md) | The phase that the scaling law leaves over at low D (#1326) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [POINTS_1326s3.md](POINTS_1326s3.md) | The third echoing solution below D 14 (#1326) |
