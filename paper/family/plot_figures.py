@@ -108,9 +108,14 @@ def fields():
 STEPS = (0, 0.25, 0.5, 0.75, 1, 1.25, 1.5)
 
 
+def tint(color, share):
+    """a color mixed into white"""
+    return "#%02x%02x%02x" % tuple(round(255 + share * (int(color[i:i + 2], 16) - 255)) for i in (1, 3, 5))
+
+
 def tone(n, sign):
-    """the n-th step of |field|: purple, the color of solution 1, where the field is positive, and blue where it is negative"""
-    t = (0.07 + 0.125 * n) if sign > 0 else (0.10 + 0.14 * n); a = (0x4a, 0x3a, 0xa7) if sign > 0 else (0x3f, 0xa9, 0xd4); return "#%02x%02x%02x" % tuple(round(255 + t * (q - 255)) for q in a)
+    """the n-th step of |field| in the color of solution 1: every step is darker where the field is positive than any where it is negative"""
+    return tint("#4a3aa7", 0.30 + 0.09 * n if sign > 0 else 0.05 + 0.04 * n)
 
 
 def finer(ray, parts=6):
@@ -198,9 +203,13 @@ def six():
     for v in (0, 5, 10, 15, 20): svg.line(X(v), y, X(v), y + h, GRID); svg.line(X(v), y + h, X(v), y + h + 4, SOFT); text(svg, X(v), y + h + 16, plain(v), SOFT, "middle", 11.5)
     svg.line(x, y + h, x + w, y + h, SOFT); text(svg, x + w / 2, y + h + 32, "time −ln T at the center", at="middle")
     for k in sorted(F):
-        y0 = -12.2 * (k - 1) - 1; svg.line(x, Y(y0), x + w, Y(y0), GRID); d = period[k]
+        y0 = -12.2 * (k - 1) - 1; d = period[k]
+        for sign, share, a, b in ((1, 0.38, 0, d / 2), (-1, 0.13, d / 2, d)):
+            svg.add(f'<polygon fill="{tint(COL[k], share)}" points="{X(a):.2f},{Y(y0):.2f} ' + " ".join(f"{X(t):.2f},{Y(y0 + v):.2f}" for t, v in F[k] if a < t < b and sign * v > 0) + f' {X(b):.2f},{Y(y0):.2f}"/>')
+        svg.line(x, Y(y0), x + w, Y(y0), SOFT, 0.6)
         line(svg, [(X(t + m * d), Y(y0 + v)) for m in range(1, 7) for t, v in F[k] if t + m * d <= 23.4], COL[k], 1); line(svg, [(X(t), Y(y0 + v)) for t, v in F[k]], COL[k], 2.6); dot(svg, X(d), Y(y0), COL[k], 4)
         text(svg, x - 8, Y(y0) - 3, f"solution {k}", COL[k], "end"); text(svg, x - 8, Y(y0) + 12, f"Δ = {d:.2f}", COL[k], "end")
+        if k > 3: text(svg, X(d * 0.3), Y(y0 + 0.9), "ϕ > 0" if k == 6 else "+", at="middle", size=12 if k == 6 else 14); text(svg, X(d * 0.8), Y(y0 - 2.9), "ϕ < 0" if k == 6 else "−", at="middle", size=12 if k == 6 else 14)
     text(svg, X(23.3), Y(-7.6), "thin: the next periods", at="end"); svg.line(X(0.7), Y(-72.5), X(0.7), Y(-67.5), INK, 2.5); text(svg, X(1.3), Y(-70) + 4, "height of the bar: ϕ = 5")
     save(svg, "six", y + h + 38)
 
