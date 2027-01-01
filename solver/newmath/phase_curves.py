@@ -367,22 +367,23 @@ def plot():
     y0 = G.caption(svg, 16, 26, "The odd and even modes lag by two different amounts, and the linear wave in a rest does not yet give them",
                    "c is what a mode lags beyond its number of half turns. Filled dots: solved, odd modes. Open dots: solved, even modes. Color: the solution.")
     x = 22
-    for k in (2, 3, 4, 5):
+    for k in (3, 4, 5):
         svg.add(f'<circle cx="{x + 6}" cy="{y0 + 18}" r="7" fill="{color[k]}"/>')
         svg.text(x + 19, y0 + 23, f"solution {k}", size=14, fill=G.INK)
         x += 110
+    x = 22
     for text, dash in (("lines: wave with a wall at the core (odd solid, even dashed)", None), ("grey band: estimate by hand, mean and odd-even width", "band")):
         if dash:
-            svg.add(f'<rect x="{x + 4}" y="{y0 + 11}" width="30" height="14" fill="{G.INK_SOFT}" fill-opacity=".18"/>')
+            svg.add(f'<rect x="{x + 4}" y="{y0 + 37}" width="30" height="14" fill="{G.INK_SOFT}" fill-opacity=".18"/>')
         else:
-            svg.line(x + 4, y0 + 18, x + 34, y0 + 18, G.INK_SOFT, 2)
-        svg.text(x + 42, y0 + 23, text, size=14, fill=G.INK)
-        x += 420
+            svg.line(x + 4, y0 + 44, x + 34, y0 + 44, G.INK_SOFT, 2)
+        svg.text(x + 42, y0 + 49, text, size=14, fill=G.INK)
+        x += 440
 
     def dot(px, py, k, odd, title):
         svg.add(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.4" fill="{color[k] if odd else G.SURFACE}" stroke="{color[k]}" stroke-width="2"><title>{title}</title></circle>')
 
-    top, H = y0 + 74, 330
+    top, H = y0 + 100, 330
     panels = [(4, 4, 66, top), (4, 3, 440, top), (4, 5, 814, top), (5, 4, 66, top + H + 90), (5, 5, 440, top + H + 90), (6, 5, 814, top + H + 90)]
     T, L, W = table_of("table", rows), table_of("lead", rows), table_of("wall", rows)
     for D, k, px, py in panels:
@@ -401,7 +402,7 @@ def plot():
             r = T[D, k, j]
             dot(X(float(r["rate"])), Y(float(r["c"])), k, j % 2, f"mode {j}: rate {float(r['rate']):.3f}, c {float(r['c']):.3f}")
     end = G.footnote(svg, ["solver/newmath/phase_curves.csv, #1326"], None,
-                     ["numerical evidence; the fastest mode of each solution is left out; solutions 2 at D 4 and 3 at D 6 are in the CSV only"],
+                     ["numerical evidence; the fastest mode of each solution is left out; solutions 2 at D 4 and 3 and 6 at D 6 are in the CSV only"],
                      top + 2 * H + 90 + 56, "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(end)
     if "check" in KW:
