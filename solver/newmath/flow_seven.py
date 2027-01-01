@@ -236,6 +236,9 @@ def table(folder):
     for r in best:
         print(" ".join(f"{k}={r[k]}" for k in ACCEPTED))
     print(len(rows), "solves,", len(best), "accepted")
+    walk = {(float(r["D"]), r["grid"]): r["period"] for r in rows if r["grid"] in WALKS}
+    for D in sorted({d for d, g in walk if all((d, w) in walk for w in WALKS)}, reverse=True):
+        print(f"D {D:g}: walk on G1 minus on W {float(walk[D, 'G1']) - float(walk[D, 'W']):+.1e}")
     if "write" in KW:
         write("flow_seven_solves.csv", SOLVES, rows)
         write("flow_seven.csv", ACCEPTED, best)

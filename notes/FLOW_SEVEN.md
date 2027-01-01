@@ -59,6 +59,19 @@ period by:
 | nn 24 to 27 | +1.1×10⁻⁵ |
 | nf 18 to 21 | +1.9×10⁻⁵ |
 
+Below D = 6 the error of G1 grows and jumps from one D to the next (walk states on G1 and on W at the same D):
+
+| D | G1 minus W |
+|---:|---:|
+| 5.9568 | −1.0×10⁻⁴ |
+| 5.9058 | −2.3×10⁻⁵ |
+| 5.856 | +4.6×10⁻⁶ |
+| 5.8085 | +7.5×10⁻⁶ |
+| 5.7925 | −1.4×10⁻⁴ |
+
+A start extrapolated from G1 states carries this noise into the next solve. The walk's steps in D shrank for that reason,
+and on W they grew again.
+
 ## 4. Growing modes at D = 6
 
 Solution 7 at D = 6 has 13 growing modes above the light cone's rate, on G2 and on G3. The 14 real rates agree on the
