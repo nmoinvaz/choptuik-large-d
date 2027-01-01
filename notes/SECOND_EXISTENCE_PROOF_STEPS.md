@@ -656,10 +656,11 @@ exit 1). The chain has no subtraction of tracked values.
 | 280 | old | 2.1215×10⁵ | 8.69×10¹² | 3.20×10¹² | 0.37 | 7.385×10⁴ |
 | 280 | u2 | 1.5356×10⁴ | 8.85×10¹¹ | 3.20×10¹² | 3.62 | 7.385×10⁴ |
 
-At 140 groups u2 still fails, by 2.1. At 280 groups it passes by 3.6 (b may be 4.8 times larger). The largest b the test
-allows grows as G^3.93 between the two computed counts (two points: an estimate). By that law the test needs about 366
-groups with the old b (an extrapolation beyond the computed counts; L, c_D and S, ε are not computed there) and about
-188 with u2.
+At 140 groups u2 still fails, by 2.1. At 280 groups it passes by 3.6 (b may be 4.8 times larger), that is 4S²K₂ε = 0.28
+with the S = 4.56×10⁵ of section 7. With S = 5.20×10⁵ of the matrix step
+([SECOND_EXISTENCE_D4_matrix.md](SECOND_EXISTENCE_D4_matrix.md)) it is 0.36. The largest b the test allows grows as
+G^3.93 between the two computed counts (two points: an estimate). By that law the test needs about 366 groups with the
+old b (an extrapolation beyond the computed counts; L, c_D and S, ε are not computed there) and about 188 with u2.
 
 **Cost.** The matrix step of the exmat run (`wip/i1326-exmat`, notes/SECOND_EXISTENCE_D4_matrix.md 1) at 280 groups took
 39.8 CPU h for the propagators (10 processes, about 4 h wall), 1066 s for the sweep and 2463 s for Δ and Z₁ on 10
@@ -667,6 +668,13 @@ threads: about 50 CPU h in all. The propagators depend on the windows, not on th
 366 groups that is about 50 CPU h times a factor between 1 and 1.7: the same order. At 5 threads the 280-group run takes
 about 10 h of wall time. The closing test is not limited by machine time, but by the analytic constants: with the chain
 u2 the 280-group run that exists serves.
+
+**Independent review** ([SECOND_EXISTENCE_U2_review.md](SECOND_EXISTENCE_U2_review.md), `u2_review.py`). A second
+program in ball arithmetic puts all 560 parts of b_u2 at or above the exact value of the chain. Two sentences belong
+here. The ray reading follows from the chain: each link is a product at z or an integral along the segment from 0 to z,
+and contains no derivative, so |DN v(z)| ≤ b for |v| ≤ 1 on that segment. And b is the bound at the stored orbit. The
+closing test needs it on the ball around the orbit, whose radius is of order 2Sε; the term that carries it there is not
+written down yet.
 
 **Status.** The chain u2: its identity *checked symbolically*; b_u2 *certified* in the sense of 7.1, that is
 *conditional* on the ray reading of Lemma 2 and 3 and with the rounding margin of section 9 rerun for this chain

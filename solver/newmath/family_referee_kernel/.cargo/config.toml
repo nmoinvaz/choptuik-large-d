@@ -1,0 +1,3 @@
+# fused multiply-add for the double-double products
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=native"]
