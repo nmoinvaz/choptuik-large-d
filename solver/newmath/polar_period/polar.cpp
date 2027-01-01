@@ -5,7 +5,7 @@
 // Time: Radau IIA collocation. Period: multiple shooting over S pieces of the half period h, Newton for all pieces and h
 // at once (double-double states and residuals, double Jacobian).
 //
-//   polar OPS START OUT [--steps n] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef]
+//   polar OPS START OUT [--steps n] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef] [--damp natural|residual|full]
 //
 // --move s starts from the period times (1 + s), --scale s from the fields times (1 + s). --mutate changes one coefficient of the equations by 1e-4.
 // Build: c++ -O3 -std=c++20 -ffp-contract=off polar.cpp -framework Accelerate -o polar   (macOS)
@@ -660,7 +660,7 @@ int main(int argc, char **argv) {
     }
     int steps = 16, threads = 5, maxit = 30;
     double move = 0, scale = 0, tol = 1e-22;
-    std::string mutate = "none";
+    std::string mutate = "none", damp = "natural";
     for (int i = 4; i + 1 < argc; i += 2) {
         std::string k = argv[i];
         if (k == "--steps") steps = atoi(argv[i + 1]);
@@ -670,6 +670,7 @@ int main(int argc, char **argv) {
         else if (k == "--maxit") maxit = atoi(argv[i + 1]);
         else if (k == "--tol") tol = atof(argv[i + 1]);
         else if (k == "--mutate") mutate = argv[i + 1];
+        else if (k == "--damp") damp = argv[i + 1];  // natural (next step shrinks), residual (residual shrinks), full
         else {
             fprintf(stderr, "unknown option %s\n", k.c_str());
             return 2;
@@ -820,7 +821,7 @@ int main(int argc, char **argv) {
     solve(r, dx);
     auto check_step = [&] {  // J dx = -r, against differences of the residual along dx
         if (!getenv("POLAR_FD")) return;
-        for (double eps : {1e-4, 1e-6, 1e-8}) {
+        for (double eps : {1.0, 0.1, 0.01, 1e-3, 1e-5, 1e-7, 1e-9}) {
             vector<double> re;
             vector<Flow> fe;
             if (!residual(moved(dx, eps), re, fe, false)) continue;
@@ -840,7 +841,10 @@ int main(int argc, char **argv) {
             x = moved(dx, lam);
             if (residual(x, rt, flt, false)) {
                 solve(rt, dxt);
-                if (size_of(dxt) < (1 - lam / 4) * size || size_of(dxt) < tol) {
+                bool down = damp == "full" ? std::isfinite(size_of(dxt))
+                            : damp == "residual" ? norm(rt) < (1 - lam / 4) * norm(r) || size_of(dxt) < tol
+                                                 : size_of(dxt) < (1 - lam / 4) * size || size_of(dxt) < tol;
+                if (down) {
                     ok = true;
                     break;
                 }
@@ -866,7 +870,7 @@ int main(int argc, char **argv) {
             converged = true;
             break;
         }
-        if (ok && (lam == 1 && rate < 0.05)) {
+        if (ok && lam == 1 && rate < 0.05) {
             dx = dxt;
             fresh = false;
         } else {
