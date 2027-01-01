@@ -4,7 +4,7 @@
 //!   flow_cascade polish IN OUT [tol= it= refine=]  Newton with the frozen steps of IN.fr, to a tolerance far below solve's
 //!   flow_cascade modes IN OUT [pieces=1]           the half-period map (sign flip included) as f64 hi then lo, little endian;
 //!                                                  with pieces=1 also the map of each piece, without the flip, in OUT.jK
-//!   flow_cascade run IN vec=F coef=c0,c1,.. smax= [refine= out= thr= fine= lvec=F theta= thetad= nmin=]
+//!   flow_cascade run IN vec=F coef=c0,c1,.. smax= [refine= out= thr= fine= lvec=F nvec=F theta= thetad= nmin=]
 //!                                                  the evolution on the solution's frozen steps; with lvec F (left vectors, one per
 //!                                                  mode) it stops at the first half period n >= nmin where the first amplitude passes
 //!                                                  theta, or the distance to the solution passes thetad, and prints every amplitude;
@@ -13,7 +13,9 @@
 //!                                                  phase=2 does so at the start and where the amplitudes are read only
 //!                                                  with read=M and phase=2 it stops where the nearest clock of the solution is
 //!                                                  M pieces and adds to OUT.phase "read M clock shift distance amplitudes", the
-//!                                                  left vectors being those of piece M
+//!                                                  left vectors being those of piece M.  With nvec F, the left vector of the
+//!                                                  motion along the solution, the shift is the one at which the difference has no
+//!                                                  part along that motion, not the one of the smallest distance
 //!
 //! The commands below are flow_period's:
 //!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol
@@ -934,6 +936,7 @@ fn main() {
             // the piece of each half period at whose start the amplitudes are read, with left vectors that belong to it
             let at = int("at", 0);
             let read = kw.get("read").map(|v| v.parse::<usize>().expect("read"));
+            let nvec: Vec<f64> = kw.get("nvec").map_or(Vec::new(), |p| std::fs::read(p).unwrap().chunks(8).map(|x| f64::from_le_bytes(x.try_into().unwrap())).collect());
             let mut g = s.g[0].clone();
             let mut out: Option<[std::io::BufWriter<std::fs::File>; 3]> = kw.get("out").map(|p| {
                 ["rec", "dev", "states"].map(|e| std::io::BufWriter::new(std::fs::File::create(format!("{p}.{e}")).unwrap()))
@@ -993,8 +996,32 @@ fn main() {
                                 }
                                 let (mj, n) = (m % sn, m / sn);
                                 let gm = &s.g[mj];
-                                let vm = if g.j == gm.j { v } else { gm.take(&g, &v) };
                                 let sg = if n % 2 == 1 { -DD::ONE } else { DD::ONE };
+                                let mut vm = if g.j == gm.j { v } else { gm.take(&g, &v) };
+                                if !nvec.is_empty() {
+                                    // the clock at which the difference has no part along the solution's motion, by the left vector of the motion
+                                    let dot = |x: &[DD]| (0..gm.mm).fold(DD::ZERO, |a, i| a + f(nvec[i]) * x[i]).hi;
+                                    let stored: Vec<DD> = s.u[mj].iter().map(|x| sg * *x).collect();
+                                    let speed = dot(&stage(gm, &stored).out);
+                                    let mut end = tau - d - clock;
+                                    for _ in 0..5 {
+                                        let diff: Vec<DD> = vm.iter().zip(&stored).map(|(a, b)| *a - *b).collect();
+                                        end -= dot(&diff) / speed;
+                                        if end <= 0.0 {
+                                            outcome = "passed";
+                                            break 'run;
+                                        }
+                                        let Some(w) = onward(&u, end) else {
+                                            outcome = "blowup";
+                                            break 'run;
+                                        };
+                                        vm = if g.j == gm.j { w } else { gm.take(&g, &w) };
+                                    }
+                                    d = tau - clock - end;
+                                    let r = vm.iter().zip(&stored).take(gm.m - 1).map(|(a, b)| (*a - *b).hi);
+                                    let (lo, hi) = r.fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(v), h.max(v)));
+                                    dist = (hi - lo) / 2.0;
+                                }
                                 let ck: Vec<String> = (0..lvec.len() / gm.mm)
                                     .map(|k| (0..gm.mm).fold(DD::ZERO, |a, i| a + f(lvec[k * gm.mm + i]) * (vm[i] - sg * s.u[mj][i])))
                                     .map(|c| format!("{:e}", c.hi))

@@ -105,15 +105,23 @@ def cmd_prep(args):
         z = np.load(os.path.join(d, "modes.npz"))
         st = State(state)
         mult, w = z["mult"], z["l"].copy()
-        left = {}
+        maps = [np.fromfile(os.path.join(d, f"m.mono.j{j}")).reshape(len(st.u[(j + 1) % PIECES]), len(st.u[j])) for j in range(PIECES)]
+        P = np.eye(len(st.u[0]))
+        for M in maps:
+            P = M @ P
+        ev, V = np.linalg.eig(P.T)
+        i0 = int(np.argmin(np.abs(ev + 1)))  # the motion along the solution: H(s + h) = -H(s)
+        n = np.real(V[:, i0])
+        print(f"solution {k}: multiplier of the motion along the solution {ev[i0].real:.12f}")
+        left, motion = {}, {}
         for j in range(PIECES - 1, -1, -1):
-            mm, m2 = len(st.u[j]), len(st.u[(j + 1) % PIECES])
-            w = w @ np.fromfile(os.path.join(d, f"m.mono.j{j}")).reshape(m2, mm)
+            w, n = w @ maps[j], n @ maps[j]
             left[str(j)] = w / (-mult[:, None])
+            motion[f"n{j}"] = n
         err = [float(np.abs(left["0"][i] - z["l"][i]).max() / np.abs(z["l"][i]).max()) for i in range(len(mult))]
         print(f"solution {k}: left vectors carried once round the half period come back to " + " ".join(f"{v:.1e}" for v in err))
         left["0"] = z["l"]
-        np.savez(os.path.join(d, "left.npz"), **left)
+        np.savez(os.path.join(d, "left.npz"), **left, **motion)
         for j in range(PIECES):
             os.remove(os.path.join(d, f"m.mono.j{j}"))
     return 0
@@ -165,7 +173,9 @@ class Case:
         the run ends before"""
         n, J = divmod(T, PIECES)
         self.runs += 1
-        keys = [f"lvec={self.lvec(J)}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000"]
+        nvec = os.path.join(self.dir, f"nvec{J}")
+        np.ascontiguousarray(self.left[f"n{J}"]).tofile(nvec)
+        keys = [f"lvec={self.lvec(J)}", f"nvec={nvec}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000"]
         self.flow(p, T * self.h / PIECES + 1.5, tag, keys, phase=2)
         for ln in open(f"{self.dir}/{tag}.phase"):
             f = ln.split()
@@ -240,7 +250,7 @@ def cmd_solve(args):
     sol, nk = int(opt(args, "sol", "2")), int(opt(args, "nk", "3"))
     shape, eps = opt(args, "shape", "g1_15"), Decimal(opt(args, "eps"))
     modes = [int(v) for v in opt(args, "modes", ",".join(str(m) for m in SOLS[sol]["phys"][:nk])).split(",")]
-    tol = float(opt(args, "tol", "1e-5"))
+    tol = float(opt(args, "tol", "1e-4"))
     src = opt(args, "from")
     knobs = opt(args, "knobs", KNOBS)
     case = Case(raw, out, name, sol, shape, eps, nk, modes, knobs)
@@ -286,7 +296,7 @@ def cmd_ramp(args):
     marks = [Decimal(v) for v in opt(args, "to").split(",")]
     done = [(Decimal(0), [Decimal(0)] * (nk + 1)), (Decimal(src["eps"]), [Decimal(v) for v in at["p"]])]
     step, runs = done[1][0], 0
-    tol = float(opt(args, "tol", "1e-5"))
+    tol = float(opt(args, "tol", "1e-4"))
     with ThreadPoolExecutor(PROCS) as pool:
         while marks:
             (e0, p0), (e1, p1) = done[-2:]
