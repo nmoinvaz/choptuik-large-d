@@ -109,3 +109,54 @@ A DSS orbit is x(σ + T) = J x(σ), and the metric functions have period T, the 
 4. **Near the center.** Not checked here: A = r_v and N = 1 − 2M/R stay positive along the orbit (it is what makes the
    division by A in the ray ODEs harmless). The note's Lemma 1 bounds 1/a on the ellipse (column `sup_1_over_a` of
    data/exist2_defect.csv, at most 2.3).
+
+## 2. Claim A: the defect of the stored orbit
+
+**Statement under review.** The stored orbit solves the flow x_σ = ∂_s((1 − s)x) + N(x) with a defect at most 9.7×10⁻²⁷ on the
+complex ellipse E_0.22 (foci −1/4 and 21/20, so s runs over the image of the Bernstein ellipse η = 0.22 of [−1/4, 21/20]) in
+all 140 windows, with a closing error x(T) − J x(0) of 1.1×10⁻³⁰.
+
+### 2.1 What is enclosed
+
+- The defect is a sup over all window times u ∈ [0, 1] and all s ∈ E_0.22, not over nodes. `cone_defect.py` keeps the defect as a
+  polynomial in (u, s) with a scalar remainder. Its norm is Σ|c_n| cosh(0.22 n) over the Chebyshev degrees in s and a triangle
+  inequality over u ∈ [0, 1], which bounds the sup on the ellipse.
+- Every step of the claim-A enclosure (propagation of the cone functions, Lemma 1 for 1/a, the Riccati condition 4ab < 1) is ball
+  arithmetic in python-flint. The orbit file stores only x₀ and T as hex integers; the windows are rebuilt from them by `cd.walk`.
+  No float enters the enclosure of claim A.
+- Floats enter only in `Shells.bound`, used for the profile data of claim B (section 3): 1200 boundary angles, a maximum-principle
+  argument and a Lipschitz margin. I read it in full and found it sound as a margin argument. It is not interval arithmetic.
+
+### 2.2 My own evaluation
+
+`solver/rt/exrev_defect.py` imports nothing from `cone_*.py`. It reads the polynomial rows of a window (from `exrev_dump.py`, which
+calls `cd.walk`, so the window polynomials are the note's), and follows the ray s → τ s* from the center by Picard-iterated Taylor
+steps in s (700 bits, 60 terms, 30 steps) for the ray ODEs of section 1.3. It forms N_q and N_W from those, and the residual
+d_σ x − (1 − s) x_s + x − N(x) with d_σ = (N_w / T) d_u. It shares with the note only the stored orbit and the window polynomials.
+The cone functions β, Z, χ, M̂, a are not used.
+
+| window | points | my max q | note's bound q | my max W | note's bound W | exit |
+|---|---|---|---|---|---|---|
+| 1 | 3 angles, u = 0.5 (20 steps) | 2.6e-32 | 7.2e-28 | 3.6e-33 | 8.3e-30 | 0 |
+| 40 | 5 angles × u ∈ {0, 1} | 1.8e-41 | 9.8e-39 | 7.9e-42 | 5.6e-39 | 0 |
+| 105 | 5 angles × u ∈ {0, 1} | 8.5e-30 | 1.6e-29 | 1.8e-29 | 2.2e-29 | 0 |
+| 128 (worst q) | 5 angles × u ∈ {0, 1}; and 2 points at 60 steps | 3.9e-30 | 9.6e-27 | 3.6e-29 | 2.7e-27 | 0 |
+| 140 | 5 angles × u ∈ {0, 1} | 1.7e-33 | 9.8e-28 | 1.6e-33 | 1.1e-27 | 0 |
+
+The angles are θ = kπ/4 on the upper half of E_0.22 (the conjugate half is the same by symmetry of real coefficients). Data:
+`r1/def*.log`. Two things follow.
+
+1. In no window does my value exceed the bound, so the bound is not contradicted.
+2. In window 105 my value at ten points is 53% (q) and 82% (W) of the bound, so the enclosure is not loose there. In window 128 it is
+   0.04% (q) and 1.3% (W) of the bound. I cannot tell how close the sup over the whole ellipse is to the bound in window 105.
+   This is where a sampled check is weakest.
+
+Controls (`--mutate=`, each exit 1, window 1): `coef` (q row 3 scaled by 1 + 1e-20), `sign` (N_W sign), `window` (time derivative of
+the next window), `mass` (M' without 1/A). The unmutated run exits 0. The B′ computed from the series and from −Ω² M/(2R²) agree
+to 10⁻¹²⁶ or better in every window, which checks the ray-ODE solver itself.
+
+### 2.3 Verdict on A
+
+**Stands.** What stands is the statement about the stored orbit on E_0.22 and all u in a window, at the bound quoted. My check is a
+sampled independent evaluation (ten points per window in five of 140 windows), with one shared input (the stored orbit and window
+polynomials): it could fail but did not, and it is not a second enclosure. The closing error 1.1×10⁻³⁰ I did not recompute.
