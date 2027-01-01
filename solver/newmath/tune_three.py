@@ -16,6 +16,7 @@ is then moved out stage by stage.
                                                 T counts pieces, 24 to a half period.  Writes OUT/NAME.json
   ramp   NAME --from=NAME2 --T=6 --to=E1,E2    the solve at T carried from NAME2's eps to larger ones; writes OUT/NAME_E.json
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
+  table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
 """
 import json
 import math
@@ -283,7 +284,7 @@ class Case:
             log(f"T {T} it {it} largest slow amplitude at the stage {res:.3e}  p " + " ".join(f"{float(v):+.9e}" for v in self.numbers(p)))
             if res < tol:
                 return self.numbers(p), res
-            above = [j for j in range(1, len(p)) if abs(a[j] * g[j]) > tol / 2]
+            above = [j for j in range(1, len(p)) if abs(a[j] * g[j]) > tol]
             if S is None or not set(above) <= set(act):
                 act = above
                 r = self.reduced(p, a, J, T, pool, tol0, act)
@@ -418,8 +419,23 @@ def cmd_curve(args):
     return 0
 
 
+def cmd_table(args):
+    """gather runs' curves into one file: each NAME:LABEL is a run and the number of numbers it tunes"""
+    out, path = opt(args, "out"), opt(args, "csv")
+    with open(path, "w") as f:
+        f.write("case,tuned,clock,distance\n")
+        for a in args:
+            if a.startswith("--"):
+                continue
+            name, label = a.split(":")
+            for row in list(open(os.path.join(out, name + ".curve.csv")))[1:]:
+                c, _, dist, _ = row.split(",")
+                f.write(f"{name},{label},{c},{dist}\n")
+    return 0
+
+
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2
