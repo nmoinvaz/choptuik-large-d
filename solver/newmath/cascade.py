@@ -11,12 +11,14 @@ repository).  Set CASCADE_FLOW to its folder, FLOW_REPO to this repository and F
   undisturbed STATE [--csv=FILE] [--smax=9] [--mutate=rate]   the stored solution evolved from its own values: the distance to it against s, and the slope of its log between the crossings of 1e-5 and 1e-2 after s 3.5,
                                                                which must be the fastest growing rate of the solution's half-period map
   circle STATE --csv=FILE [--eps=1e-3] [--n=24] [--smax=8]     the outcome for n angles a of STATE + eps (cos a v1 + sin a v2), v1, v2 the two fastest growing modes
-  border STATE LO HI OUT.npz [--eps=1e-3] [--smax=24] [--amp] [--b=0 --idx=K]  bisect the angle (or with --amp the amplitude along v1) between two ends of different outcome;
-                                                               with --b the data also hold b times the mode K of the half-period map (the shift of u);
+  border STATE LO HI OUT.npz [--eps=1e-3] [--smax=24] [--amp] [--x2=X] [--b=0 --idx=K]  bisect the angle (or with --amp the amplitude along v1) between two ends of different outcome;
+                                                               with --amp --x2 the start also holds X times the second growing mode; with --b the data also hold b times the mode K of the half-period map (the shift of u);
                                                                OUT.npz holds the records (s, u, tau, H0, g, core, M) of both ends
   readout OUT.npz [--csv=FILE] [--curve=FILE] [--mutate=drop]           the center's field against the center's proper time tau on the border: extrema, zero crossings, and the
                                                                half period from three extrema with the end time tau* fitted
-  scan RUN.npz... [--csv=FILE]                                  where each border run ended, and the slope of H0 over the last 3 of s\n  dwell LOG... [--csv=FILE]                                     the end clock after each bisection step, from the logs of border\n  svg [--check] [--mutate=flip]                                cascade.svg from the tracked CSVs; --check exits 1 when the file is not what they give
+  scan RUN.npz... [--csv=FILE]                                  where each border run ended, and the slope of H0 over the last 3 of s
+  dwell LOG... [--csv=FILE]                                     the end clock after each bisection step, from the logs of border
+  svg [--check] [--mutate=flip]                                cascade.svg from the tracked CSVs; --check exits 1 when the file is not what they give
 
 The clock: s = -ln R, R the radius of the cone; u the time of the flow and tau the center's proper time, both summed along the run: du/ds = 2R/gb(1),
 dtau/ds = G(0) R/gb(1) (lapse alpha = sqrt(gb G)/2 at the center, from the metric functions of the flow; not checked against another program).
@@ -24,7 +26,7 @@ The outcome is 'horizon' when min over X of |grad r|^2 = gb/G falls below 0.05, 
 gb/G > 0.8 for 0.3 in s), 'open' when neither happens by smax.  A dispersal that is the structure leaving the cone of a fixed end point is not a proof
 of dispersal (notes/CASCADE.md).
 
-Files, all made by the commands above: cascade_modes_s1.csv and cascade_modes_s2.csv (modes), cascade_undisturbed_s2.csv (undisturbed), cascade_circle_s2.csv and cascade_circle_s3.csv (circle), cascade_events_s1.csv and
+Files, all made by the commands above: cascade_modes_s1.csv, cascade_modes_s2.csv and cascade_modes_s3.csv (modes), cascade_undisturbed_s2.csv (undisturbed), cascade_circle_s2.csv and cascade_circle_s3.csv (circle), cascade_events_s1.csv and
 cascade_events_s2.csv, cascade_curve_s1.csv and cascade_curve_s2.csv (readout), cascade_scan.csv (scan), cascade_dwell.csv (dwell), cascade.svg (svg)."""
 import csv
 import math

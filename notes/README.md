@@ -14,6 +14,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [BIAS.md](BIAS.md) | The held harmonics' bias |
 | [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
+| [CASCADE.md](CASCADE.md) | Perturbed solutions 2 and 3 in the cone frame: where they go, and whether solution 1 is on the threshold |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
 | [CENTER_FLIP.md](CENTER_FLIP.md) | The center's reversal by itself is a bounce; what holds the period (#1326) |
