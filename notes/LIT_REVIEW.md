@@ -4847,7 +4847,9 @@ rests at a self-similar or static state with passages between them.
 
 **Before 2024: the picture is known, in another model.** In the self-gravitating SU(2) σ-model at D = 4, the DSS
 critical solution stays near the continuously self-similar (CSS) solution and near its negative in turn, and its period
-diverges as the coupling η falls to about 0.17. Neither this file nor the notes on the reversal had these works.
+diverges as the coupling η falls to about 0.17. The repository has P14 elsewhere
+([matter/LITERATURE.md](../matter/LITERATURE.md), finding F1221 of [FINDINGS.md](../FINDINGS.md), and the paper in
+`paper/lowd`). This file and the notes on the reversal did not have it.
 
 | Row | Work | Read | Has | Lacks |
 |---|---|---|---|---|
