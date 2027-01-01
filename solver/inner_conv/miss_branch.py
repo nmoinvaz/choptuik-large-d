@@ -46,6 +46,7 @@ The higher lines start from states up to 22: LAW holds the unpacked law_states.t
   miss_branch.py line PICKED EXE data/miss_line_late_J120.csv --x=8:11.5:0.05 --size=1.8 --J=120 --top=22
   miss_branch.py line PICKED EXE data/miss_line_late_J150.csv --x=8:11.5:0.05 --size=1.8 --J=150 --top=22
   miss_branch.py line PICKED EXE data/miss_line_late_J120_M21.csv --x=8:11.5:0.05 --size=1.8 --J=120 --M=21 --top=22
+  miss_branch.py center PICKED EXE data/miss_line_center.csv --J=120 --top=22
   miss_branch.py line PICKED EXE data/miss_line_n13_J100.csv --x=13:15.5:0.05 --J=100 --top=22
   miss_branch.py line PICKED EXE data/miss_line_n13_J130.csv --x=13:15.5:0.05 --J=130 --top=22
   miss_branch.py line PICKED EXE data/miss_line_n13_J170.csv --x=13:15.5:0.05 --J=170 --top=22
@@ -473,6 +474,40 @@ def held_point(q, exe, x, r):
     return got[-1]
 
 
+def center_job(job):
+    states, exe, x, r = job
+    _, w, A, _, Y, _, _ = held_point(m.known(states), exe, x, r)
+    theta = 2 * np.pi * np.arange(4096) / 4096
+    E0 = np.fft.fft((2 * (np.exp(1j * np.outer(theta, 2 * np.arange(Y.shape[1]) + 1)) @ Y[0]).real) ** 2 / 2)
+    h = np.fft.fftfreq(4096, 1 / 4096)
+    F = np.fft.ifft(np.where(h != 0, E0 / (1j * np.where(h != 0, h, 1)), 0)).real
+    lost = np.fft.fft(np.exp(-(0.5 if MUTATE == "half" else 1) * F / (2 * w)))
+    return x, r, w, A, float(abs(lost[2]) / abs(lost[0]))
+
+
+def center(states, exe, out):
+    """c = second harmonic of 1/K over its mean at the map's own root, K = exp[(1/(2 w)) int (E0 - mean) dtheta],
+    on the solutions' size (ln_size 0) and on the late line's (1.8)"""
+    import miss_share
+
+    jobs = [(states, exe, float(x), r) for r in (0.0, 1.8) for x in (5, 8, 9, 10, 11)]
+    with multiprocessing.get_context("fork").Pool(min(int(OPT.get("procs", 3)), 4)) as pool:
+        got = pool.map(center_job, jobs, chunksize=1)
+    ok = True
+    with open(out, "w") as f:
+        f.write("J,M,number,ln_size,omega,A,c\n")
+        for x, r, w, A, c in got:
+            f.write(f"{m.J},{m.M},{x:g},{r:g},{w:.6f},{A:.6f},{c:.4f}\n")
+            if r == 0.0:
+                off = abs(c - miss_share.formula(f"{states}/n{x:.0f}.txt"))
+                ok &= off < 1e-3
+                print(f"number {x:g}: c {c:.4f} at the map's root, off the solution's own state by {off:.1e}")
+            else:
+                print(f"number {x:g}: c {c:.4f} at ln_size {r:g}")
+    print("ok" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 def starts(point, states, seed, trials):
     """(family, size, Y, Z) at the point's omega and a, all with the point's first harmonic at the center"""
     _, _, A, b, Y, Z, _ = point
@@ -828,4 +863,4 @@ def compare(base, *paths):
 
 
 if __name__ == "__main__":
-    sys.exit(dict(repro=repro, acheck=acheck, pick=pick, line=line, zeros=zeros, fit=fit, compare=compare, build=build, plant=plant, scan=scan, bound=bound)[ARGS[0]](*ARGS[1:]))
+    sys.exit(dict(repro=repro, acheck=acheck, pick=pick, line=line, zeros=zeros, center=center, fit=fit, compare=compare, build=build, plant=plant, scan=scan, bound=bound)[ARGS[0]](*ARGS[1:]))
