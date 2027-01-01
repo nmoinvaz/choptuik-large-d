@@ -22,7 +22,7 @@
 //! LADDER_DRAFT=1 writes a draft once a taken step is below tol although |R| is not small enough, and exits 3. Its first line is
 //! "M J a draft". It is a start for a solve with more fraction words, not a solution.
 
-use ladder::ladder::{newton_step, top_of, values, Fault, Problem, Run, Step, Tables};
+use ladder::ladder::{newton_step, top_of, values, Drive, Fault, Problem, Run, Step, Tables};
 use ladder::num::{Binary, Double, DoubleDouble, Fix, Num, OctoDouble};
 use ladder::scalar::Scalar;
 use ladder::text::{self, Drand48};
@@ -121,6 +121,42 @@ fn residual<N: Num>(r1: &[Vec<N::T>], r2: &[Vec<N::T>], held: bool) -> f64 {
     res
 }
 
+/// The first harmonic of Y_(J+1) in the tangent of the held problem (every higher harmonic of Y_(J+1) stays 0, the higher
+/// harmonics of Y_0 move to keep it so) for a unit change of A and for a unit change of omega, one line each: the name, then
+/// the real and imaginary part with every digit, and the change of L, the sum of the squares of Y_0's parts, which the
+/// unit change makes with those higher harmonics.
+fn tangent<N: Num>(t: &Tables<N>, y: &[Vec<N::T>], z: &[Vec<N::T>], w: N::T, threads: usize) -> i32 {
+    let mut v = Run::of(t, y, z);
+    let (r1, r2) = values(t, &mut v, w);
+    let mut parts: Vec<Run<N>> = Vec::new();
+    parts.resize_with(2 * t.k - 1, Run::new);
+    for (name, drive) in [("A", Drive::A), ("omega", Drive::Omega)] {
+        let start = Instant::now();
+        match newton_step(t, &v, &mut parts, 2, threads, w, &r1, &r2, drive) {
+            Ok(d) => {
+                let mut dl = N::T::ZERO;
+                for (&a, &b) in y[0].iter().zip(&d.y[0]) {
+                    dl = dl + a * b;
+                }
+                println!(
+                    "tangent {name} {} {} {}  {} eliminations over {} decades, {} s",
+                    N::text(d.g[0]),
+                    N::text(d.g[1]),
+                    N::text(dl),
+                    d.count,
+                    text::f(d.grown, 0),
+                    text::f(start.elapsed().as_secs_f64(), 1)
+                )
+            }
+            Err(e) => {
+                println!("{}", e.0);
+                return 1;
+            }
+        }
+    }
+    0
+}
+
 /// the exit code, or None when a number passed the largest size of the type
 fn solve<N: Num>(args: &[String]) -> Option<i32> {
     let arg = |i: usize| args.get(i).map(String::as_str);
@@ -196,6 +232,9 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
         return Some(2);
     }
 
+    if env("LADDER_TANGENT") == "1" {
+        return Some(tangent(&tables, &y, &z, w, threads));
+    }
     let o = if held { 2 } else { 0 };
     let m = n - o;
     // part p starts from harmonic p + o; part 1 of a free solve is driven by omega
@@ -259,7 +298,7 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
             };
             let about = v.cast::<Double>(|x| x.to_f64());
             let (r1, r2) = (cut(&r1), cut(&r2));
-            let Ok(s) = newton_step(t, &about, &mut rough, o, threads, w.to_f64(), &r1, &r2) else {
+            let Ok(s) = newton_step(t, &about, &mut rough, o, threads, w.to_f64(), &r1, &r2, Drive::Residual) else {
                 unreachable!("floats have no largest size here");
             };
             let widen = |a: &[Vec<f64>]| -> Vec<Vec<N::T>> {
@@ -277,7 +316,7 @@ fn solve<N: Num>(args: &[String]) -> Option<i32> {
             }
         } else {
             parts.resize_with(m + 1, Run::new);
-            match newton_step(&tables, &v, &mut parts, o, threads, w, &r1, &r2) {
+            match newton_step(&tables, &v, &mut parts, o, threads, w, &r1, &r2, Drive::Residual) {
                 Ok(d) => d,
                 Err(e) => {
                     println!("{}", e.0);
