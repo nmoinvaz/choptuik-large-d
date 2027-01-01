@@ -182,9 +182,10 @@ cuts of the series). The cuts agree in the trace to 2×10⁻⁴, except 0.14 at 
 solution 3. Each has one harmonic count and 160 nodes.
 
 **Solution 4.** Its last pair ends at D = 3.92746 ([RING_END_SIXTH.md](RING_END_SIXTH.md), section 7). Stored states
-that are interpolated in D give 3.9272 (`ring_map_fourth.py`, `ring_map_fourth_ends.csv`), and two states solved at
-D = 3.92 and 3.94 give 3.92746 to 3.92749. The estimate from the averaged background in [RING_RESONANCES.md](RING_RESONANCES.md) was
-3.9275. Above the end the ring goes on at complex x, 0.1708 − 0.0258i at D = 4 and 0.1728 − 0.0424i at D = 4.1.
+that are interpolated in D give 3.9272 (`ring_map_fourth.py`, `ring_map_fourth_ends.csv`), and two states solved at D =
+3.92 and 3.94 give 3.92746 to 3.92749. The estimate from the averaged background in
+[RING_RESONANCES.md](RING_RESONANCES.md) was 3.9275. Above the end the ring goes on at complex x, 0.1708 − 0.0258i at D
+= 4 and 0.1728 − 0.0424i at D = 4.1.
 
 | solution | its last pair ends at D | step | turns there |
 |---|---|---|---|
