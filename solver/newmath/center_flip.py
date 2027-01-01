@@ -16,7 +16,8 @@ Run from the repository's root as `python3 solver/newmath/center_flip.py CMD`. A
   rays    DIR [--mutate=slope]        three numbers per ray: rms against the solved field, and the place of the next reversal from straight lines
   numbers DIR                         one solved ray kept by m numbers only and evolved through the reversal. Exits 0 when m = 4 bounces and m = 24 does not
   flow    DIR [--mutate=dimension]    the flow of one function: mismatch of the stored states, period by Newton, growing rates against rt_modes.csv
-  push    DIR [--mutate=place]        the push mu that a half period h asks for, near the solved one; --walk=K,H,STEP follows it from solution K to h = H
+  push    DIR [--mutate=place]        the push mu that a half period h asks for, next to the solved ones; --walk=K,H,STEP follows it from solution K to h = H
+  cone    DIR [--mutate=order]        how a change that is rough on the light cone grows over half a period, against the exact exponents
   plot    [--check]                   center_flip.svg from center_flip.csv
 
 DIR holds the raw folders that reversal_core.py lists. The rows go to center_flip.csv. Float64; numpy, scipy, sympy (exact) and the packages of
@@ -34,7 +35,7 @@ CSV, SVG = (os.path.join(HERE, f) for f in ("center_flip.csv", "center_flip.svg"
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
 FIELDS = ["table", "D", "solution", "at", "name", "value"]
-TABLES = ("repeat", "curve", "bounce", "speed", "rays", "ray", "numbers", "flow", "push")
+TABLES = ("repeat", "curve", "bounce", "speed", "rays", "ray", "numbers", "flow", "push", "cone")
 QUIET, LOWD, S4LOW, LOW4, LOW5 = "I1326-quiet-mm5/", "I1326-lowd-mm5/rt/rtwalk/", "I1326-s4low-win2/walk/", "I1326-low4-mm5/s4walk/", "I1326-low5-mm5/"
 STATES = {(1, 4.0): QUIET + "s1_D4_M48.rts", (2, 4.0): QUIET + "s2_D4_M96.rts", (3, 4.0): QUIET + "s3_D4_M128.rts", (4, 4.0): QUIET + "s4_D4_M192.rts",
           (3, 3.5): LOWD + "M192_oldnodes/3.5.rts", (4, 3.5): S4LOW + "nodes160/3.5.rts", (3, 5.0): LOWD + "s3/M96/5.rts", (4, 5.0): LOW4 + "M128/5.rts",
@@ -340,7 +341,8 @@ class Ray:
 
     def __call__(s, th, x):
         lw, b, L = th[:3]
-        q = s.core.ev(np.clip(b, 0.02, 2.2), np.clip(x + lw, -7, 9)) + 1 + s.turn(np.clip(x - L, -9, 9))
+        y = np.clip(x + lw, -40, 9)
+        q = np.where(y < -7, -np.exp(y), s.core.ev(np.clip(b, 0.02, 2.2), np.maximum(y, -7))) + 1 + s.turn(np.clip(x - L, -9, 9))
         if len(th) > 3:
             r = np.exp(np.clip(x + lw, -40, 40))
             z = 2 * np.log1p(r) / math.log1p(math.exp(lw)) - 1
@@ -473,30 +475,37 @@ class Pushed:
         u = (np.log(np.maximum(p.f[0].g.X, 1e-300)) - p.X0) / 0.3
         return (erf(u) + 1) / 2 / math.sqrt(2) + 2 / p.n * np.exp(-u * u) / (0.3 * math.sqrt(math.pi)) / math.sqrt(2)
 
+    def matrix(p):
+        """the closing matrix with mu as its last unknown, the residual, its size, and the change of the residual with h"""
+        off = np.cumsum([0] + [f.M for f in p.f])
+        T = off[-1]
+        A, b, dh, v = np.zeros((T + 1, T + 1)), np.zeros(T + 1), np.zeros(T + 1), p.shape()
+        for j, f in enumerate(p.f):
+            k = (j + 1) % p.S
+            to, sg = slice(off[k], off[k + 1]), 1 if k else -1
+            _, st = f.evolve(p.H[j], p.h / p.S, p.rtol)
+            H, Z = f.tangent(p.H[j], st)
+            I = f.g.matrix(p.f[k].g.X)
+            A[to, off[j]:off[j + 1]] += I @ Z
+            A[to, to] -= sg * np.eye(p.f[k].M)
+            b[to], dh[to] = sg * p.H[k] - I @ H, I @ f.rhs(H) / p.S
+            if k == 0:
+                b[to] += p.mu * v
+                A[to, T] = -v
+        c = p.f[0].g.slope[0] * p.f[0].g.X1 * 5
+        A[T, :off[1]], b[T] = c, -c @ p.H[0]
+        return A, b, T, dh
+
     def solve(p, steps=9, bar=3e-5):
         """Newton's method for the pieces and mu at fixed h; True when the last step is below the bar"""
-        for i in range(steps):
-            off = np.cumsum([0] + [f.M for f in p.f])
-            T = off[-1]
-            A, b, v = np.zeros((T + 1, T + 1)), np.zeros(T + 1), p.shape()
-            for j, f in enumerate(p.f):
-                k = (j + 1) % p.S
-                to, sg = slice(off[k], off[k + 1]), 1 if k else -1
-                _, st = f.evolve(p.H[j], p.h / p.S, p.rtol)
-                H, Z = f.tangent(p.H[j], st)
-                I = f.g.matrix(p.f[k].g.X)
-                A[to, off[j]:off[j + 1]] += I @ Z
-                A[to, to] -= sg * np.eye(p.f[k].M)
-                b[to] = sg * p.H[k] - I @ H
-                if k == 0:
-                    b[to] += p.mu * v
-                    A[to, T] = -v
-            c = p.f[0].g.slope[0] * p.f[0].g.X1 * 5
-            A[T, :off[1]], b[T] = c, -c @ p.H[0]
+        for _ in range(steps):
+            A, b, T, _ = p.matrix()
             x = np.linalg.solve(A, b)
             size = abs(x[:T]).max()
-            cut = min(1.0, 0.25 / size)
-            p.H = [H + cut * x[off[j]:off[j + 1]] for j, H in enumerate(p.H)]
+            cut, at = min(1.0, 0.25 / size), 0
+            for j, H in enumerate(p.H):
+                p.H[j] = H + cut * x[at:at + len(H)]
+                at += len(H)
             p.mu += cut * x[T]
             if size < bar:
                 return True
@@ -546,21 +555,70 @@ def push(directory):
         p = Pushed(o, 20 if int(k) < 4 else 26)
         p.solve()
         got = follow(p, float(end), float(step), say=lambda t: print(t, flush=True))
-        kept = [r for r in rows_of("push") if not min(got)[0] - 1e-9 <= float(r["at"]) <= max(got)[0] + 1e-9]
-        save("push", sorted([(float(r["D"]), r["solution"], r["at"], r["name"], r["value"]) for r in kept] + [(4.0, k, f"{h:.5f}", "mu", f"{m:.5e}") for h, m in got], key=lambda r: float(r[2])))
+        kept = [r for r in rows_of("push") if r["name"] == "slope" or not min(got)[0] - 1e-9 <= float(r["at"]) <= max(got)[0] + 1e-9]
+        save("push", sorted([(float(r["D"]), r["solution"], r["at"], r["name"], r["value"]) for r in kept] + [(4.0, k, f"{h:.5f}", "mu", f"{m:.5e}") for h, m in got], key=lambda r: float(r[2] or 0)))
         return 0
     if MUT == "place":
         Pushed.X0 = -2.5
-    o = solution(directory, (3, 4.0))
-    stored = sorted((float(r["at"]), float(r["value"])) for r in rows_of("push"))
-    p = Pushed(o, 20)
-    ok = verdict(p.solve() and abs(p.mu) < 1e-7, f"at solution 3's half period {o.h:.6f} no push is needed: {p.mu:.1e}")
-    for step in (0.02, -0.02):
+    stored, ok, rows, slopes = sorted((float(r["at"]), float(r["value"])) for r in rows_of("push") if r["name"] == "mu"), True, [], {}
+    for k, S in ((2, 14), (3, 20), (4, 28)):
+        o = solution(directory, (k, 4.0), pieces=max(8, 6 * k - 6))
+        got = []
+        for N in (16, 20):
+            p = Pushed(o, S, N=N, rtol=1e-10)
+            A, _, T, v = p.matrix()
+            got.append(float(np.linalg.solve(A, -v)[T]))
+        slopes[k] = got[1]
+        ok &= verdict(abs(got[0] / got[1] - 1) < 0.1, f"solution {k}: the push per unit of h is {got[0]:+.3e} on 16 points per domain, {got[1]:+.3e} on 20")
+        rows.append((4.0, k, "", "slope", f"{slopes[k]:.4e}"))
+    for step in (0.01, -0.01):
+        o = solution(directory, (3, 4.0))
         p = Pushed(o, 20)
         p.h += step
-        good = p.solve()
-        want = float(np.interp(p.h, *zip(*stored)))
-        ok &= verdict(good and abs(p.mu / want - 1) < 0.05, f"h {p.h:.4f}: push {p.mu:+.3e}, stored curve {want:+.3e}")
+        ok &= verdict(p.solve(), f"solution 3, h {p.h:.6f}: push {p.mu:+.3e}, from the slope {slopes[3] * step:+.3e}")
+        ok &= verdict(abs(p.mu / (slopes[3] * step) - 1) < 0.05 and abs(np.interp(p.h, *zip(*stored)) / p.mu - 1) < 0.05, "the slope and the stored curve agree with it")
+    ok &= verdict(abs(slopes[3] / slopes[2]) < 0.2 and abs(slopes[4] / slopes[3]) < 0.2, "a higher solution's period is held by a smaller push, by more than a factor 5 per solution")
+    kept = [(float(r["D"]), r["solution"], r["at"], r["name"], r["value"]) for r in rows_of("push") if r["name"] == "mu"]
+    save("push", kept + rows)
+    return 0 if ok else 1
+
+
+def cone(directory):
+    from center_flow import flow as flow_on
+    rows, ok = [], True
+    for key in ((1, 4.0), (2, 4.0), (3, 4.0), (4, 4.0), (3, 3.5), (4, 3.5), (3, 5.0), (4, 5.0), (3, 6.0), (4, 6.0), (5, 6.0)):
+        o = solution(directory, key, pieces=8 if key[0] < 3 else 12 if key[0] == 3 else 20)
+        n, m = o.n, 24 * o.S
+        g2, y = [], []
+        for j in range(m):
+            f, H = o.at(j * o.h / m)
+            _, G, Gb = f.g.terms(H)
+            g2.append(2 * (f.g.P @ f.rhs(H))[-1]**2)        # g^2 on the cone, from the field's change along it
+            y.append((n - 1) * (G[-1] / Gb[-1] - 1))
+        w, apart = o.h * (1 - np.mean(g2)), o.h * (1 - np.mean(y))
+        order = n * o.h / (2 * w)
+        rows += [(key[1], key[0], "", nm, f"{v:.5f}") for nm, v in (("w", w), ("separation", apart), ("order", order))]
+        text, good = "", abs(apart / w - 1) < 2e-4
+        if key in ((1, 4.0), (2, 4.0), (3, 5.0)):
+            # a change (-x)^nu at the cone, x = ln X, carried by the linearized flow; each piece starts anew, so that growing modes stay out
+            nu, total = 1.5, 1.0
+            for q, H in zip(o.f, o.H):
+                f = flow_on(n, q.g.X1, N=64)
+                x = np.log(np.maximum(f.g.X, 1e-300))
+                A = np.c_[q.g.at(H, f.g.X), (-x)**nu * np.exp(-(x / 0.6)**2)]
+                for dt in f.evolve(A[:, 0], o.h / o.S, 1e-9)[1]:
+                    A, _ = f.step(A, dt)
+                t = -x[-64:]
+                near = (t > 1e-3) & (t < 0.2)
+                t = t[near] / 0.2
+                basis = np.array([t**j for j in range(5)] + [t**(nu + j) for j in range(4)]).T
+                total *= np.linalg.lstsq(basis, A[-64:, 1][near], rcond=None)[0][5] / 0.2**nu
+            want = math.exp(n * o.h / 2 - (nu + (2 if MUT == "order" else 1)) * w)
+            good &= abs(total / want - 1) < 0.1
+            text = f"; a change (-x)^1.5 is multiplied by {total:.3f} in half a period, expected {want:.3f}"
+            rows += [(key[1], key[0], "", "rough", f"{total:.4f}"), (key[1], key[0], "", "rough_expected", f"{want:.4f}")]
+        ok &= verdict(good, f"solution {key[0]} D {key[1]:g}: w {w:.5f}, rays near the cone separate by exp({apart:.5f}); marginal power of v in the field n h/(2 w) = {order:.3f}{text}")
+    save("cone", rows)
     return 0 if ok else 1
 
 
@@ -619,7 +677,7 @@ def plot():
         k = max(k for d, k in got if d == D)
         svg.text(X(got[D, k]["h"]) + 14, Y(got[D, k]["T_over_r"]) + 5, f"D = {D:g}, solution {k}", size=13, fill=INK)
 
-    q = sorted((float(r["at"]), 1e4 * float(r["value"])) for r in rows_of("push"))
+    q = sorted((float(r["at"]), 1e4 * float(r["value"])) for r in rows_of("push") if r["name"] == "mu")
     big = 1.15 * max(abs(y) for _, y in q)
     X, Y = axes(svg, right, t2, W, H, (math.floor(q[0][0] * 2) / 2, math.ceil(q[-1][0] * 2) / 2), (-big, big), "half the period asked for", "push needed, in 1/10000", xfmt=num, yfmt=num)
     head(right, t2, "The period is where no push is needed", ((0, "line", INK_SOFT, "push on the field near the light cone"),))
@@ -641,7 +699,7 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     dirs = [a for a in sys.argv[2:] if not a.startswith("--")]
     alone = {"exact": exact, "core": core, "bounce": bounce, "plot": plot}
-    with_states = {"repeat": repeat, "speed": speed, "rays": rays, "numbers": numbers, "flow": flow, "push": push}
+    with_states = {"repeat": repeat, "speed": speed, "rays": rays, "numbers": numbers, "flow": flow, "push": push, "cone": cone}
     if cmd in alone:
         return alone[cmd]()
     if cmd in with_states and dirs:
