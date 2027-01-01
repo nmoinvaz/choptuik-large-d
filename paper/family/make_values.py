@@ -49,10 +49,6 @@ four = [float(whole[k, 4.0]) for k in (1, 2, 3, 4, 5)]; step = [b - a for a, b i
 peak = {}
 for k in (1, 2, 3):  # the polynomial through the five solved points nearest to the highest one
     h = max(fin[k], key=lambda t: float(t[1]["Delta"]))[0]; near = [(d, float(r["Delta"])) for d, r in sorted(fin[k], key=lambda t: abs(t[0] - h))[:5]]; f = lambda x: sum(v * math.prod((x - b) / (a - b) for j, (b, _) in enumerate(near) if j != i) for i, (a, v) in enumerate(near)); x = max((h + 1e-5 * i for i in range(-3000, 3001)), key=f); peak[k] = (f(x), x)
-wave = {}
-for r in rows("solver/cauchy/data/cone_data.csv"):
-    if (r["solution"], r["D"], r["M"]) in (("1", "4", "192"), ("2", "4.13125", "64"), ("3", "4", "96")): wave[r["solution"]] = max(wave.get(r["solution"], 0), abs(float(r["m"])))
-for name, k in (("One", "1"), ("Two", "2"), ("Three", "3")): mac("Wave" + name, f"{wave[k]:.3f}")
 for name, k in (("One", 1), ("Two", 2), ("Three", 3)): mac("Peak" + name, f"{peak[k][0]:.2f}"); mac("PeakD" + name, f"{peak[k][1]:.2f}")
 four = {k: next(r["Delta"] for d, r in fin[k] if d == 4) for k in (1, 3)}
 
@@ -94,7 +90,7 @@ mac("OffFour", sci(near(1, 4)[1])); mac("OffTen", sci(near(1, 10)[1])); mac("Nte
 for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4), ("Five", 5)): d = min(t[0] for t in T[k]); mac("DerivedLow" + name, short(d) if k != 2 else f"{d:.2f}")
 ten = [float(next(r["Delta"] for d, r in fin[k] if d == 10)) for k in range(2, 8) if any(d == 10 for d, _ in fin[k])]; st = [b - a for a, b in zip(ten, ten[1:])]; assert len(st) >= 4; mac("StepsTen", f"{min(st):.2f}$ to ${max(st):.2f}")
 G = {k: max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] == str(k)) for k in range(1, 5)}
-for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): mac("Agree" + name, sci(G[k]))
+mac("AgreeOne", sci(G[1])); assert max(G[k] for k in G if k > 1) <= 1.05e-6, G
 S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("SingOne", f"{S[1]:.2f}"); mac("SingFour", f"{S[4]:.1f}"); mac("SingSeven", f"{S[7]:.1f}"); N_ = {int(r["solution"]): int(r["terms"]) for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("TermsFive", N_[5]); mac("TermsSix", N_[6]); mac("TermsSeven", N_[7]); assert max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] in "567" and int(r["order"]) < N_[int(r["solution"])]) < 1e-6 and all(min(t[0] for t in T[k]) == fin[k][0][0] for k in (6, 7))
 
 # growing rates derived from infinite D: the exponent of solution 1 and the meetings
@@ -121,7 +117,8 @@ v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "4" and 
 five = {g: sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("5", "4", g) and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.2) for g in "ae"}
 nine = five["a"]; assert len(nine) == 9 and all(abs(x - y) < 1e-4 for x, y in zip(nine, five["e"], strict=True)), five
 low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
-mac("tabrates", "%\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
+one = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "1" and abs(float(r["D"]) - 4) < 1e-6 and float(r["lambda"]) > 0}); two = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("2", "4", "c") and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.5); assert len(two) == 3 and len(one) == 1, (one, two)
+mac("tabrates", "%\n1 & 4 & $" + f"{one[0]:.2f}$ \\\\\n2 & 4 & $" + "$, $".join(f"{x:.2f}" for x in two) + "$ \\\\\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
     + "\n5 & 4 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\")
 
 # light rings
