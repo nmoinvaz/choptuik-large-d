@@ -2,7 +2,7 @@
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
 What it does not see: a coefficient in a formula, words, an exchange of two macros. The formulas of App. A are computed again below.
-Mutations, each must fail: digit (a number of the text changed), steps (the largest step at D = 4 1% larger), waves (the fields of Fig. 1 with the wrong symmetry), eleven (the forecast for solution 6 1% larger), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), cite (an unused reference)"""
+Mutations, each must fail: digit (a number of the text changed), steps (the largest step at D = 4 1% larger), waves (the fields of Fig. 1 with the wrong symmetry), eleven (the forecast for solution 6 1% larger), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), gaps (the gaps between the zeros at D = 4 10% larger), cite (an unused reference)"""
 import cmath
 import csv
 import math
@@ -154,7 +154,29 @@ has("the six at D = 4", "finds solutions 5 and 6 from starts on both sides of th
 P4 = {int(r["solution"]): float(r["Delta"]) for r in csv.DictReader(open(ROOT / "hp/data/solutions_all_D.csv", newline="", encoding="utf-8")) if r["D"] == "4" and r["best"] == "1" and int(r["solution"]) < 7}; st4 = [P4[k + 1] - P4[k] for k in range(2, 6)]
 has("the repetition and the steps at D = 4", "the scale is 31 times smaller, in space and in time", "The small box, 31 times smaller, holds the same picture again", "From solution 2 on the periods are nearly equally spaced, about $3.7$ apart", "Choptuik's solution repeats itself 31 times smaller", "solution 2 about 2200 times and solution 3 about 83\\,000 times", ok=round(math.exp(P4[1])) == 31 and round(math.exp(P4[2]), -2) == 2200 and round(math.exp(P4[3]), -3) == 83000 and f"{min(st4):.2f}" == "3.63" and f"{max(st4) * (1.01 if mut == 'steps' else 1):.2f}" == "3.70")
 half_ = (P4[1] / 2, next(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv") if (r["solution"], r["D"], r["rank"]) == ("1", "4", "1")))
-has("collapses at D = 4 that go from solution 2 to solution 1", "follow Choptuik's solution for six or seven half periods", "shrink by the factor $0.179$, as on solution 1, and the two sides of the threshold separate by a factor of $100$ per half period", ok=f"{math.exp(-half_[0]):.3f} {math.exp(half_[0] * half_[1]):.0f}" == "0.179 100" and (ROOT / "notes/AIM_TUNE_D4.md").exists())
+
+def four(note_, runs_, zeros_):
+    """the starts next to solution 2 at D = 4 that pass the bars, from the zeros themselves: gap ratio within 0.01 of solution 1's for six zeros in a row, ends apart at its rate within 2 %; and what the note's table says"""
+    import statistics
+    want, grow, good, Z = math.exp(-half_[0]), math.exp(half_[0] * half_[1]), set(), {}
+    if mut == "gaps": zeros_ = [dict(r, gap_ratio=str(1.1 * float(r["gap_ratio"] or "nan"))) for r in zeros_]
+    for r in zeros_:
+        if r["end"] == "lo": Z.setdefault(r["run"], []).append(r)
+    starts = {(r["mode"], r["eps"]) for r in runs_ if r["sol"] == "2"}
+    for r in runs_:
+        if r["sol"] != "2" or r["aim"] or r["run"] not in Z: continue
+        best = now = []
+        for z in Z[r["run"]]:
+            now = now + [z] if abs(float(z["gap_ratio"] or "nan") - want) < 0.01 and float(z["dist_solution1"]) < 0.1 else []
+            best = max(best, now, key=len)
+        d = [float(z["lo_hi_difference"]) for z in best]; g = [b / a for a, b in zip(d, d[1:]) if a > 1e-12 and b < 0.1]
+        if len(best) >= 6 and len(g) >= 3 and abs(statistics.median(g) / grow - 1) < 0.02: good.add((r["mode"], r["eps"]))
+    table = [l.split("|")[3:6] for l in note_.splitlines() if l.startswith("| mode") and l.count("|") == 6]
+    return len(good), len(starts), {int(t[0]) for t in table if t[0].strip().isdigit()}, "+10⁻⁴ of mode 3: not resolved" in note_
+
+
+d4 = ROOT / "solver/matter/data/aim_tune_d4_runs.csv"; d4 = four((ROOT / "notes/AIM_TUNE_D4.md").read_text(encoding="utf-8"), rows("solver/matter/data/aim_tune_d4_runs.csv"), rows("solver/matter/data/aim_tune_d4_zeros.csv")) if d4.exists() else None
+has("collapses at D = 4 that go from solution 2 to solution 1", "follow Choptuik's solution for six or seven half periods", "four of seven such starts pass all our tests", "shrink by the factor $0.179$, as on solution 1, and the two sides of the threshold separate by a factor of $100$ per half period", ok=f"{math.exp(-half_[0]):.3f} {math.exp(half_[0] * half_[1]):.0f}" == "0.179 100" and d4 == (4, 6, {6, 7}, True))
 has("growth of Choptuik's mode in one period", "with $\\lambda=2.674$. In one period it makes a deviation about $10^4$ times larger", "$\\gamma=1/\\lambda=0.374$", ok="2.674 0.374" == (lambda v: f"{v:.3f} {1 / v:.3f}")(next(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv") if (r["solution"], r["D"], r["rank"]) == ("1", "4", "1"))) and 9000 < math.exp(next(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv") if (r["solution"], r["D"], r["rank"]) == ("1", "4", "1")) * P4[1]) < 11000)
 has("published period", "$\\Delta=3.445$")
 # in the text for another reason than a result
