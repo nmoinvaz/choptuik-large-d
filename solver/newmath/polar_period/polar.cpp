@@ -5,7 +5,7 @@
 // Time: Radau IIA collocation. Period: multiple shooting over S pieces of the half period h, Newton for all pieces and h
 // at once (double-double states and residuals, double Jacobian).
 //
-//   polar OPS START OUT [--steps n] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef] [--damp natural|residual|full]
+//   polar OPS START OUT [--steps n] [--refine k:f,...] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef] [--damp natural|residual|full]
 //
 // --move s starts from the period times (1 + s), --scale s from the fields times (1 + s). --mutate changes one coefficient of the equations by 1e-4.
 // Build: c++ -O3 -std=c++20 -ffp-contract=off polar.cpp -framework Accelerate -o polar   (macOS)
@@ -693,10 +693,11 @@ int main(int argc, char **argv) {
     }
     int steps = 16, threads = 5, maxit = 30;
     double move = 0, scale = 0, tol = 1e-22;
-    std::string mutate = "none", damp = "natural";
+    std::string mutate = "none", damp = "natural", refine;
     for (int i = 4; i + 1 < argc; i += 2) {
         std::string k = argv[i];
         if (k == "--steps") steps = atoi(argv[i + 1]);
+        else if (k == "--refine") refine = argv[i + 1];  // piece k takes f times the steps; k < 0 counts from the end
         else if (k == "--threads") threads = atoi(argv[i + 1]);
         else if (k == "--move") move = atof(argv[i + 1]);
         else if (k == "--scale") scale = atof(argv[i + 1]);
@@ -726,10 +727,20 @@ int main(int argc, char **argv) {
         return 2;
     }
     const int S = st.S, N = o.N, n = 2 * N, m = S * n + 1;
+    vector<int> count(S, steps);
+    for (const char *p = refine.c_str(); *p;) {
+        int k, f, used;
+        if (sscanf(p, "%d:%d%n", &k, &f, &used) != 2 || k < -S || k >= S || f < 1) {
+            fprintf(stderr, "bad --refine %s\n", refine.c_str());
+            return 2;
+        }
+        count[(k + S) % S] = f * steps;
+        p += used + (p[used] == ',');
+    }
     auto t0 = std::chrono::steady_clock::now();
     auto secs = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
-    printf("M %d S %d map %g steps %d stages %d threads %d mutate %s move %g scale %g unknowns %d\n", N - 1, S, o.B,
-           steps, o.s, threads, mutate.c_str(), move, scale, m);
+    printf("M %d S %d map %g steps %d refine %s stages %d threads %d mutate %s move %g scale %g unknowns %d\n", N - 1, S, o.B,
+           steps, refine.empty() ? "none" : refine.c_str(), o.s, threads, mutate.c_str(), move, scale, m);
 
     // phase condition: the first state stays orthogonal, around its start, to its own time derivative
     vector<dd> ref = st.w[0];
@@ -748,9 +759,10 @@ int main(int argc, char **argv) {
     lin.w.assign(n, 1.0);  // v counts as z v near the center
     for (int i = 0; i < N; i++) lin.w[N + i] = std::sqrt(o.dy[i] + o.dy[1]);
     auto residual = [&](const State &x, vector<double> &r, vector<Flow> &fl, bool tangent) {
-        dd dt = x.h / dd{double(S) * steps, 0};
         fl.assign(S, Flow{});
-        parallel_for(S, threads, [&](int k) { fl[k] = integrate(o, x.w[k], dt, steps, 1.0 / (double(S) * steps), tangent); });
+        parallel_for(S, threads, [&](int k) {
+            fl[k] = integrate(o, x.w[k], x.h / dd{double(S) * count[k], 0}, count[k], 1.0 / (double(S) * count[k]), tangent);
+        });
         r.assign(m, 0.0);
         for (int k = 0; k < S; k++) {
             if (!fl[k].ok) return false;
@@ -830,6 +842,16 @@ int main(int argc, char **argv) {
 
     vector<double> r, dx, rt, dxt;
     vector<Flow> fl, flt;
+    if (const char *path = getenv("POLAR_RES")) {  // the residual of the start alone: y, U, v for every piece
+        if (!residual(st, r, fl, false)) return 1;
+        FILE *f = fopen(path, "w");
+        for (int k = 0; k < S; k++)
+            for (int i = 0; i < o.N; i++)
+                fprintf(f, "%d %.17g %.10e %.10e\n", k, o.dy[i], r[size_t(k) * n + i], r[size_t(k) * n + o.N + i]);
+        fclose(f);
+        printf("residual of the start: max %.6e  (%.0f s)\n", norm(r), secs());
+        return 0;
+    }
     if (!residual(st, r, fl, true)) {
         printf("the start cannot be integrated\n");
         return 1;
