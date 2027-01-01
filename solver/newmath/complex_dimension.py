@@ -19,6 +19,7 @@ exp(i k (t + ln(1 - x)/mu)) and exp(i k (t - ln(1 + x)/mu)) keep their size; on 
     complex_dimension.py join IN OUT                       from a state near a joining point: the zero of dD/dT, D*, T* and the second derivative
     complex_dimension.py state OUT [--Nt=48]               the state file of solution 2 at D 4 from complex_dimension_start.csv
     complex_dimension.py kind [--mutate=swap]              a square root: near the joining point D is a polynomial in T; swap: T as a polynomial in D, which fails
+    complex_dimension.py second [--mutate=cut]             a fit: the next joining point on the partner's sheet, near real D 4; cut: the root's cut laid across the walk
     complex_dimension.py table NAME=LOG+LOG.. ..           the walks' printed points to complex_dimension_walks.csv
     complex_dimension.py points NAME=LOG ..                the joining points that `join` printed to complex_dimension_points.csv
     complex_dimension.py plot [--check]                    complex_dimension.svg from the tables; --check: the stored file is what the tables give
@@ -729,6 +730,34 @@ def kind(mut=None):
     return verdict(rows)
 
 
+def second(mut=None):
+    """a fit T = P(D) + sqrt(D - D2) Q(D) to the partner's solved points near real D 4: the next joining point of its sheet; cut: the root's cut laid across the
+    walk, which cannot fit"""
+    from scipy.optimize import least_squares
+    with open(WALKS) as f:
+        P = np.array([(complex(float(r["D_re"]), float(r["D_im"])), complex(float(r["T_re"]), float(r["T_im"]))) for r in csv.DictReader(f)
+                      if r["walk"] == "partner real D" or r["walk"] == "2 down" and abs(float(r["D_re"]) - 4) < 1e-6])
+    places, misses, turn = [], [], 1j if mut == "cut" else -1j
+    for radius in (.1, .15, .2, .3):
+        q = P[abs(P[:, 0] - 4.05) < radius]
+        for a, b in ((4, 3), (5, 3)):
+            def fit(v, whole=False):
+                u = q[:, 0] - v[0] - 1j*v[1]
+                M = np.column_stack([u**k for k in range(a)] + [np.sqrt(turn*u)*u**k for k in range(b)])
+                x = np.linalg.lstsq(M, q[:, 1], rcond=None)[0]
+                e = M@x - q[:, 1]
+                return (x, np.abs(e).max()) if whole else np.r_[e.real, e.imag]*1e4
+            best = min((least_squares(fit, v, x_scale=.02) for v in ((4.05, -.05), (4.03, -.03), (4.06, -.1))), key=lambda r: r.cost).x
+            x, miss = fit(best, True)
+            u = 4 - best[0] - 1j*best[1]
+            other = sum(x[k]*u**k for k in range(a)) - np.sqrt(turn*u)*sum(x[a + k]*u**k for k in range(b))
+            places.append(complex(*best))
+            misses.append(miss)
+            print(f"  {len(q)} points within {radius}, {a} + {b} numbers: joining point {complex(*best):.4f}, miss {miss:.1e}, the other solution at D 4: T {other:.2f}")
+    m = np.mean(places)
+    return verdict([("largest miss of the eight fits", max(misses), 1e-4), ("largest distance of their places from the mean " + f"{m:.4f}", max(abs(v - m) for v in places), .01)])
+
+
 def draw():
     """the picture: the walk in the plane of complex D, and the period along it"""
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
@@ -804,7 +833,7 @@ def plot(compare):
 def main():
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
     arg = [v for v in sys.argv[1:] if not v.startswith("--")]
-    if not arg or arg[0] not in ("check", "plant", "walk", "join", "state", "kind", "table", "points", "plot"):
+    if not arg or arg[0] not in ("check", "plant", "walk", "join", "state", "kind", "second", "table", "points", "plot"):
         sys.exit(__doc__)
     what, mut, t0 = arg[0], kw.get("mutate"), time.time()
     if what == "check":
@@ -818,6 +847,9 @@ def main():
         w.begin('D')
         w.save(arg[1])
         print(f"D {w.value('D'):.8f} T {w.value('T'):.10f}")
+    if what == "second":
+        assert mut in (None, "cut"), mut
+        sys.exit(second(mut))
     if what == "kind":
         assert mut in (None, "swap"), mut
         sys.exit(kind(mut))

@@ -1,2 +1,3 @@
 what,D_re,D_im,T_re,T_im,second_derivative_re,second_derivative_im,slope_left
-"join of solution 2, 48 times",3.9963494,1.0954583,7.4913594,-3.0840695,0.45728,0.58046,5e-05
+"solution 2, 64 times",3.9963494,1.0954583,7.4914023,-3.0841167,0.47330,0.59571,1e-06
+"solution 2, 48 times",3.9963494,1.0954583,7.4913594,-3.0840695,0.45728,0.58046,5e-05
