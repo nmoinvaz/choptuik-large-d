@@ -3,6 +3,7 @@
 
     why_count.py identity [--mutate=field]        the miss of a weak field near the rate 0 against the miss of the solution itself
     why_count.py css [--top=20] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
+    why_count.py lemma [--mutate=curve]           the algebra of the proof that every passage is upward
     why_count.py speed [--mutate=law]             how fast the rate of the passing mode moves with the strength; writes why_count_speed.csv
     why_count.py lines                            the same rates against the drift rate r; writes why_count_lines.csv
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
@@ -154,6 +155,19 @@ def identity():
         bad += abs(float(v) - 1) > 1e-12
         print(f"  {float(r):.2f}  {float(own):+.6e}  {float(v):.15f}")
     return 0 if verdict(not bad, "a weak field's miss is rate x (the solution's miss)/r near the rate 0, at drift rates that are no solutions too") else 1
+
+
+def lemma():
+    """the two first-order equations in the proof of Proposition 2, with the system k' = -r - A k, A' = 1 - k^2 put in"""
+    import sympy as sp
+    x, r = sp.symbols("x r")
+    k, A, K, a, phi, dg = (sp.Function(n)(x) for n in ("k", "A", "K", "a", "phi", "dg"))
+    one = sp.Rational(1, 2) if MUT == "curve" else 1
+    sub = {k.diff(x): -r - A * k, A.diff(x): 1 - one * k**2, K.diff(x): -1 - a * k - A * K, a.diff(x): -2 * k * K, phi.diff(x): k, dg.diff(x): -A * dg - phi / r}
+    P, h = K * (1 - k**2) - a * (-r - A * k), dg - k * phi / r**2
+    left = [sp.expand(P.diff(x).subs(sub) + A * P + 1 - k**2), sp.expand(h.diff(x).subs(sub) + A * h + k**2 / r**2)]
+    print("P' + A P + A' =", left[0], "   h' + A h + k^2/r^2 =", left[1])
+    return 0 if verdict(left == [0, 0], "the two equations of the proof") else 1
 
 
 def css():
@@ -564,4 +578,4 @@ if __name__ == "__main__":
         sys.exit(weak_state(ARGS[1], int(ARGS[2])))
     if cmd == "collect":
         sys.exit(collect(ARGS[1:]))
-    sys.exit({"identity": identity, "css": css, "speed": speed, "lines": lines, "finite": finite, "toy": toy, "full": full, "curves": curves, "table": lambda: table()}[cmd]())
+    sys.exit({"identity": identity, "lemma": lemma, "css": css, "speed": speed, "lines": lines, "finite": finite, "toy": toy, "full": full, "curves": curves, "table": lambda: table()}[cmd]())

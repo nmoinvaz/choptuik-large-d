@@ -78,17 +78,19 @@ N changes only when a zero meets the imaginary axis: at ν = 0, which happens at
 **Proposition 2** (*proved*). At a simple zero r_j > 0 of S the passing mode moves with dν/dr = r_j. So it passes upward.
 
 *Proof.* On a slice s = const > 0 let x be the arclength over √(2s) and k = dφ/dx. The equations become ordinary ones,
-k′ = −r − Ak, A′ = 1 − k², and for a weak mode G″ + AG′ + νG = 0. Put E = exp ∫A dx. The center, z → 0, is |A| → ∞. Let C be the
-path from A → −i∞ to A → +i∞ through large negative A. E dies at both ends. The solution that is smooth at z = 0 for z < 0
-is given at each end, and the miss is the difference of the two where C crosses the real axis, in units of 1/E.
+k′ = −r − Ak, A′ = 1 − k², and for a weak mode G″ + AG′ + νG = 0. Put E = exp ∫A dx. The center, z → 0, is |A| → ∞: along the
+negative axis for z > 0, along the imaginary axis for z < 0. Let C run from A = −i∞ to +i∞ through large negative A. E dies at
+both ends, so each end fixes one solution, the one that is smooth at z = 0 for z < 0. The *miss* of a quantity is the
+difference of the two where they meet on the negative axis, times E. For y′ + Ay = q it is −∫_C Eq dx.
 
-1. (Ek)′ = −rE. So the miss of k is −r∫_C E dx, and **r is a solution exactly when ∫_C E dx = 0.**
+1. k′ + Ak = −r. At a solution k has no miss, so **∫_C E dx = 0.**
 2. *The miss against r.* Let K, α be the derivatives of k, A in r: K′ = −1 − αk − AK, α′ = −2kK. Then P = KA′ − αk′ obeys
-   P′ + AP = −A′. For |A| → ∞ A′ → 1 and αk′ is smaller than K by two powers of A, so K and P have the same miss,
-   −∫_C E(1 − k²)dx = ∫_C Ek²dx at a solution.
-3. *The weak mode.* G = 1 + νφ/r + ν²g, with g″ + Ag′ = −φ/r. So h = g′ − kφ/r² obeys h′ + Ah = −k²/r². At a solution kφ has no
-   miss, and g′ has the miss −r⁻²∫_C Ek²dx.
-4. At r_j + ε the miss of G′ is (ν/r)·ε∫_C Ek² − (ν²/r²)∫_C Ek². The factor is not 0 at a simple zero. So ν = r_jε. ∎
+   P′ + AP = −A′, and P/A′ is the derivative of k in r at a fixed A. Since A′ → 1 at the center, the miss of k at r_j + ε is
+   ε∫_C E(1 − k²)dx = −εI to first order, with I = ∫_C Ek²dx. At a simple zero I ≠ 0.
+3. *The weak mode.* G = 1 + νφ/r + ν²g + …, with g″ + Ag′ = −φ/r. At a solution h = g′ − kφ/r² obeys h′ + Ah = −k²/r², and kφ has
+   no miss. So g′ has the miss I/r².
+4. Together the miss of G′ at r_j + ε is −νεI/r + ν²I/r² to second order. It vanishes at ν = 0, the constant, and at
+   ν = r_jε. ∎
 
 *Checked numerically* (`speed`): the ratio dν/dr over r_j is 1 within 10⁻⁴ for nine solutions from j = 0 to 20.
 
