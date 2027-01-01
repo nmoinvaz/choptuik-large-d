@@ -8,6 +8,7 @@
 //!   flow_random check STATE [mutate=tangent]       float64 against flow_period's double-double; exits 1 when they differ
 //!
 //! Keys of solve: sign (minus: H(h) = -H(0), plus: H(h) = +H(0) + mu with H(center, 0) = 0), it, tmax (seconds), rtol,
+//! res (dd, or f64 to keep the residual in float64), hmax (the largest h),
 //! fine, freeze, max (largest change per step), lmin (smallest damping), tol, d, h, pieces, and the grid's
 //! n0 nn nf jn wn wf x1 xs k.
 mod flow;
@@ -647,6 +648,7 @@ struct Opts {
     lmin: f64,
     it: usize,
     tmax: f64,
+    hmax: f64,
     trace: bool,
 }
 struct End {
@@ -746,7 +748,7 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
         if p.field() < 0.02 {
             return end("zero", i + 1, nrm(&r), left);
         }
-        if p.h.hi < 0.3 || p.h.hi > 14.0 {
+        if p.h.hi < 0.3 || p.h.hi > o.hmax {
             return end("period_out", i + 1, nrm(&r), left);
         }
         if p.field() > 50.0 {
@@ -843,6 +845,7 @@ fn main() {
                 lmin: num("lmin", 1.0 / 300.0),
                 it: int("it", 40),
                 tmax: num("tmax", 900.0),
+                hmax: num("hmax", 14.0),
                 trace: int("trace", 0) == 1,
             };
             let end = newton(&mut p, &o);
