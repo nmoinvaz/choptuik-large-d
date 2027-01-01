@@ -43,6 +43,7 @@ Options of `polar_period`:
 | `--tol x`, `--maxit n` | 1e-20, 30 | Newton stops when the 2-norm of the next step is below `tol`, at its floor, or after `n` steps |
 | `--rtol x` | 1e-20 | largest residual of a converged run, at `tol` or at the floor |
 | `--damp natural\|residual` | natural | what a damped step must make smaller: the next step, or the residual |
+| `--halvings n` | 10 | the smallest damping factor tried is 2⁻ⁿ |
 | `--weight none\|field` | none | `field` scales the f64 factors by the size of the field |
 | `--mutate ucoef\|vcoef\|adjoint` | none | one coefficient 1.0001 times too large; `adjoint` spoils the drift |
 

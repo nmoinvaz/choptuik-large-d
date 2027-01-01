@@ -22,6 +22,8 @@ pub struct Settings {
     pub rtol: f64,
     pub maxit: usize,
     pub damping: Damping,
+    /// the smallest damping factor tried is 2^-halvings
+    pub halvings: usize,
     /// scale unknowns and equations of the f64 factors by the size of the field
     pub field: bool,
     pub wrong_adjoint: bool,
@@ -212,10 +214,12 @@ impl Factored<Double> for Logged<'_, '_> {
         let x = self.inner.try_solve_neg(r)?;
         let info = self.inner.last.borrow();
         println!(
-            "  solve: {} products, last change {:.1e}{}  ({:.0} s)",
+            "  solve: {} products, last change {:.1e}{}, period {:+.3e}, largest field {:.1e}  ({:.0} s)",
             info.products,
             info.changes.last().copied().unwrap_or(0.0),
             if info.converged { "" } else { " NOT converged" },
+            2.0 * x[x.len() - 1].hi,
+            max_abs(&x[..x.len() - 1]),
             self.t0.elapsed().as_secs_f64()
         );
         Ok(x)
@@ -269,6 +273,7 @@ pub fn newton(pr: &Shoot, out: &str, t0: Instant) -> Result<Solved, String> {
         floor_dz: 1e-12,
         max_iter: set.maxit,
         damping: set.damping,
+        max_halvings: set.halvings,
         ..NewtonOpts::default()
     };
     let gcr = GcrOpts { step_tol: 1e-9, max_products: 40, ..GcrOpts::default() };

@@ -23,7 +23,7 @@ use std::time::Instant;
 const USAGE: &str = "polar_period OPS START OUT [options]
 polar_period confirm OPS FINER STATE [options]
 options: --steps n --refine k:f,... --threads n --move s --scale s --maxit n --tol x --rtol x
-         --damp natural|residual --weight none|field --mutate ucoef|vcoef|adjoint";
+         --damp natural|residual --halvings n --weight none|field --mutate ucoef|vcoef|adjoint";
 
 struct Args {
     set: Settings,
@@ -43,6 +43,7 @@ fn parse(rest: &[String]) -> Result<Args, String> {
             rtol: 1e-20,
             maxit: 30,
             damping: damping("natural")?,
+            halvings: 10,
             field: false,
             wrong_adjoint: false,
         },
@@ -75,6 +76,7 @@ fn parse(rest: &[String]) -> Result<Args, String> {
             "--tol" => a.set.tol = real()?,
             "--rtol" => a.set.rtol = real()?,
             "--damp" => a.set.damping = damping(v)?,
+            "--halvings" => a.set.halvings = whole()?,
             "--weight" => {
                 a.set.field = match v.as_str() {
                     "field" => true,
