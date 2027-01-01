@@ -37,7 +37,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 FLOW = os.environ.get("CASCADE_FLOW")
 if not FLOW or not os.path.isdir(FLOW) or not os.environ.get("FLOW_REPO") or not os.environ.get("FLOW_STATES"):
-    if len(sys.argv) > 1 and sys.argv[1] not in ("svg", "readout"):
+    if len(sys.argv) > 1 and sys.argv[1] not in ("svg", "readout", "scan", "dwell"):
         sys.exit("set CASCADE_FLOW (the flow program's folder), FLOW_REPO (this repository) and FLOW_STATES (the solved states)")
 else:
     sys.path.insert(0, FLOW)
@@ -433,8 +433,8 @@ def svg_text(mutate=None):
     import data_graphs as G
 
     svg = G.Svg(1000)
-    y = G.caption(svg, 16, 26, "Disturbed solutions 2 and 3: the outcome at each angle, and the field at the center on the border",
-                  "Top: solution + 0.001 (cos a v1 + sin a v2), v1 and v2 the two fastest growing modes, a in radians. Bottom: the border of solution 1 (one number tuned) and of solution 2 (angle tuned).")
+    y = G.caption(svg, 16, 26, "Perturbed solutions 2 and 3: the outcome at each angle, and the field at the center on the threshold",
+                  "Top: solution + 0.001 (cos a v1 + sin a v2), v1 and v2 the two fastest growing modes, a in radians. Bottom: the threshold of solution 1 (amplitude tuned) and of solution 2 (angle tuned), between horizon and dispersal.")
     col = {"horizon": G.SERIES[1], "dispersal": G.SERIES[0]}
     X, Yp = G.axes(svg, 100, y + 6, 840, 110, (0, 2 * math.pi), (0.5, 2.5), "angle a (rad)", "solution", xfmt=lambda v: "%.2f" % v, yfmt=lambda v: {1: "2", 2: "3"}.get(round(v), "") if abs(v - round(v)) < 1e-9 else "")
     for row, name in ((1, "cascade_circle_s2.csv"), (2, "cascade_circle_s3.csv")):
