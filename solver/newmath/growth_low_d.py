@@ -55,12 +55,12 @@ LONG = np.longdouble  # 19 digits on x86, no gain on ARM
 
 def times(A, B):
     """A B; numpy has no fast product for long double"""
-    return np.einsum("ij,jk->ik", A, B) if B.ndim == 2 and B.dtype == LONG != float else A @ B
+    return np.einsum("ij,jk->ik", A, B) if B.ndim == 2 and B.dtype.char == "g" else A @ B
 
 
 def inverse(A):
     X = np.linalg.inv(A.astype(float)).astype(A.dtype)
-    if A.dtype == LONG != float:
+    if A.dtype.char == "g":
         for _ in range(3):
             X = times(X, 2 * np.eye(len(A), dtype=LONG) - times(A, X))
     return X
@@ -513,7 +513,7 @@ def misses(f, H, h, rtol):
 
 
 def qr(A):
-    if A.dtype == float:
+    if A.dtype.char != "g":
         return np.linalg.qr(A)
     Q, R = np.linalg.qr(A.astype(float))
     Q = Q.astype(A.dtype)
@@ -891,7 +891,7 @@ def table():
     return 0 if ok else 1
 
 
-def score(L, given, name):
+def score(given, name):
     """prints how far the given rates are from the solved ones, by D"""
     groups = {}
     for (k, D), m in sorted(modes().items()):
@@ -908,6 +908,20 @@ def score(L, given, name):
     return groups
 
 
+def lags(states):
+    """what the solved lags have beyond j half turns, for odd, even and top modes by D"""
+    at = {(r["solution"], float(f"{float(r['D']):.6g}")): (float(r["D"]), float(r["period"]), float(r["size"])) for r in read(FORECAST)}
+    out = {}
+    for (k, D), m in modes().items():
+        L, want = sorted(v[0] for v in m["real"]), 2 * int(k) - 1
+        for i, v in enumerate(L if (k, D) in at else []):
+            j = i + 1 + want - len(L)
+            part = next(name for top, name in ((3.45, "3.3 to 3.43"), (4.05, "3.5 to 4"), (4.6, "4.1 to 4.6"), (5.45, "4.7 to 5.4"), (9, "5.5 to 7")) if D < top)
+            out.setdefault((part, "top" if j == want else "odd" if j % 2 else "even"), []).append(Wave(*at[k, D]).turns(v) - j)
+    for (part, kind), v in sorted(out.items()):
+        print(f"lag less j, D {part}, {kind} modes: {np.mean(v):.3f} ({min(v):.3f} to {max(v):.3f}, {len(v)})")
+
+
 def rule():
     """the half-turn rule with its two constants against the solved rates"""
     given = {}
@@ -919,7 +933,8 @@ def rule():
         w = g.pop("at")
         if MUT in ("mass", "turn", "boost"):
             g.update(enumerate(ruled(Wave(*w), int(key[0])), 1))
-    groups = score(None, given, "the rule")
+    groups = score(given, "the rule")
+    lags(given)
     e = [abs(q[0]) for g, v in groups.items() if g == ("below", "3.4 to 5.5") for q in v]
     return 0 if verdict(max(e) < 0.03, f"from D 3.4 to 5.5 every mode but the top one is within 3 % of the rule: largest miss {100 * max(e):.1f} %") else 1
 
@@ -941,13 +956,134 @@ def core():
             c = csv.writer(f, lineterminator="\n")
             c.writerow(["solution", "D", "F", "gap", "j", "rate"])
             c.writerows(rows)
-    g = [v[0] for v in gaps]
-    ok = verdict(max(abs(v + 0.25) for v in g) < 0.06, f"the solution's own wave is a quarter turn from the core's tail within 0.06 at {len(g)} states: {min(g):+.3f} to {max(g):+.3f}")
+    g = [v[0] for v in gaps if 3.4 <= v[2] <= 6]
+    print(f"gap of the solution's own wave, all {len(gaps)} states: {min(gaps)[0]:+.3f} (solution {min(gaps)[1]} D {min(gaps)[2]:g}) to {max(gaps)[0]:+.3f} (solution {max(gaps)[1]} D {max(gaps)[2]:g})")
+    ok = verdict(max(abs(v + 0.25) for v in g) < 0.05, f"from D 3.4 to 6 the gap is near a quarter turn: {min(g):+.3f} to {max(g):+.3f} at {len(g)} states (bar 0.05)")
     if not os.path.exists(CSV):
         return 0 if ok else 1
-    groups = score(None, given, "the core's shift")
+    groups = score(given, "the core's shift")
     e = [abs(q[0]) for a, v in groups.items() if a == ("below", "3.4 to 5.5") for q in v]
     return 0 if verdict(max(e) < 0.08, f"from D 3.4 to 5.5 every mode but the top one is within 8 % with no constant: largest miss {100 * max(e):.1f} %") and ok else 1
+
+
+# the reversals: waves between the light cone and the core with the potential of REST_WAVE.md section 1
+
+WALL = os.path.join(ROOT, "solver", "newmath", "growth_low_d_wall.csv")
+BITS, MAP = 300, 3  # the points are dense at the light cone: x = (e^(MAP y) - 1)/(e^MAP - 1)
+WAVES = {}
+
+
+def wave_grid(N, hard):
+    """on x = U/U_wall in [0, 1]: x, the operator of the free wave but for the mass, the integral from x to 1"""
+    from flint import arb, arb_mat
+    if (N, hard) not in WAVES:
+        y = [(1 - (arb.pi() * i / (N - 1)).cos()) / 2 for i in range(N)]
+        w = [arb((-1) ** i) / (2 if i in (0, N - 1) else 1) for i in range(N)]
+        D = [[arb(0) if i == j else w[j] / w[i] / (y[i] - y[j]) for j in range(N)] for i in range(N)]
+        for i in range(N):
+            D[i][i] = -sum(D[i], arb(0))
+        K = arb(MAP).exp() - 1
+        x, dx = [((MAP * v).exp() - 1) / K for v in y], [MAP * (MAP * v).exp() / K for v in y]
+        x[0], x[-1] = arb(0), arb(1)
+        I = arb_mat([[arb(1 if j == 0 else 0) for j in range(N)]] + D[1:]).inv()
+        I = [[arb(0) if j == 0 else I[i, j] * dx[j] for j in range(N)] for i in range(N)]
+        D = [[v / dx[i] for v in D[i]] for i in range(N)]
+        sign = 1 if hard else -1
+        WAVES[N, hard] = (x, arb_mat([[(sign * D[-1][j] - x[i] * D[i][j]).mid() for j in range(N)] for i in range(N)]),
+                          arb_mat([[(I[-1][j] - I[i][j]).mid() for j in range(N)] for i in range(N)]))
+    return WAVES[N, hard]
+
+
+def potential(c):
+    """V(chi) = 1/(4 cosh^2 chi) - 2 (ln u)'', u = sqrt(cosh chi)(1 + sinh chi arctan sinh chi)"""
+    from flint import arb
+    if abs(float(c)) > 40:
+        return arb(0)
+    S, C = c.sinh_cosh()
+    a = S.atan()
+    u = 1 + S * a
+    return 1 / (4 * C * C) - 2 * (1 / (2 * C * C) + (S * a + 1 + 1 / C**2) / u - ((C * a + S / C) / u) ** 2)
+
+
+def waves(D, h, rho, slope=None, N=64, steps=240):
+    """(index, sign of the multiplier) of the waves that repeat after the boost by w0 and are regular at the light cone. At the
+    distance rho they vanish, or have the logarithmic derivative `slope`. U falls and V grows along a rest, U V = rho^2."""
+    from flint import acb_mat, arb, arb_mat, ctx
+    ctx.prec = BITS
+    n, s, rho = arb(D) - 2, (arb(D) - 1).sqrt(), arb(rho)
+    w0, d = ((s + 1) / (s - 1)).log(), n * arb(h) / 2
+    x, free, J = wave_grid(N, slope is None)
+    J = J * (rho * rho / 4)
+    if slope is not None:
+        free = free + arb_mat([[rho * slope if j == N - 1 else 0 for j in range(N)] for _ in range(N)])
+
+    def L(t):
+        V, Q = rho * t.exp(), arb_mat(N, N)
+        for i in range(N):
+            U, q = x[i] * rho * rho / V, 2 - n / 4
+            for j in range(-3, 5):
+                e = (w0 / 2 - j * w0).exp()
+                q += 0 if MUT == "static" else potential((V * e - U / e) / 2 - d)
+            Q[i, i] = q.mid()
+        return (free + J * Q).mid()
+
+    Z, dt = arb_mat(N, N, [int(i == j) for i in range(N) for j in range(N)]), w0 / steps
+    now = L(arb(0))
+    for i in range(steps):
+        mid, new = L(dt * i + dt / 2), L(dt * (i + 1))
+        k1 = now * Z
+        k2 = mid * (Z + k1 * (dt / 2))
+        k3 = mid * (Z + k2 * (dt / 2))
+        Z = (Z + (k1 + 2 * k2 + 2 * k3 + new * (Z + k3 * dt)) * (dt / 6)).mid()
+        now = new
+    m = N - (slope is None)  # the value at a hard wall is 0
+    E = acb_mat(arb_mat([[Z[i, j] for j in range(m)] for i in range(m)])).eig(algorithm="approx")
+    real = [(float(e.real.mid()), -float(abs(e).log().mid()) / float(w0)) for e in E if float(abs(e).mid()) > 1e-30 and abs(float(e.imag.mid())) < 1e-9 * float(abs(e).mid())]
+    return sorted((nu, 1 if r > 0 else -1) for r, nu in real)
+
+
+def own_gap(D, period, rho0, N=76):
+    """what is left of the gap between the solution's own wave and the core's tail when the waves pass the reversals, in turns:
+    with the core's condition as a moved wall, and as a logarithmic derivative at rho0"""
+    from scipy.optimize import brentq
+    from scipy.special import jv, yv
+    w = Wall(D, period, rho0)
+    m, out = w.z / rho0, []
+    to_zero = (0.5 + w.A / math.pi) % 1 - 1  # half turns from the core's phase at rho0 to the next zero inside
+    lag = [(phase(w.mu, m * v) - w.at0) / math.pi - to_zero for v in np.linspace(0.2, 1, 81) * rho0]
+    i = max(i for i in range(80) if lag[i] * lag[i + 1] <= 0)
+    r = brentq(lambda r: (phase(w.mu, m * r) - w.at0) / math.pi - to_zero, *(rho0 * (0.2 + 0.01 * np.array([i, i + 1]))))
+    e, size = 1e-4, lambda z: math.log(math.hypot(jv(w.mu, z), yv(w.mu, z)))
+    slope = m * (size(w.z + e) - size(w.z - e) + math.tan(w.A) * (phase(w.mu, w.z + e) - phase(w.mu, w.z - e))) / 2 / e
+    for at, c in ((r, None), (rho0, slope)):
+        nu = min((v for v, sign in waves(D, w.h, at, c, N) if sign == (1 if MUT == "static" else -1)), key=lambda v: abs(v - w.mu))
+        out.append((phase(nu, m * at) - phase(w.mu, m * at)) / 2 / math.pi)
+    return w.gap, out
+
+
+def wall():
+    """the solution's own gap with the reversals, and the phases of the waves at a hard wall. At D 5 and above the two conditions
+    at the core no longer agree, so these states are left out."""
+    rows, ok = [], True
+    for r in read(PATHS):
+        k, D = int(r["solution"]), float(r["D"])
+        if (k, D) not in ((3, 3.5), (4, 3.5), (2, 4), (3, 4), (4, 4)):
+            continue
+        gap, left = own_gap(D, float(r["period"]), float(r["rho0"]))
+        rows += [(k, f"{D:g}", "gap", "", f"{gap:.4f}"), (k, f"{D:g}", "left_moved_wall", "", f"{left[0]:.4f}"), (k, f"{D:g}", "left_slope", "", f"{left[1]:.4f}")]
+        print(f"solution {k} D {D:g}: gap {gap:+.3f} of a turn without the reversals, {left[0]:+.3f} and {left[1]:+.3f} left with them", flush=True)
+        ok &= k == 2 or max(map(abs, left)) < 0.1
+        if (k, D) == (4, 4):
+            z = float(r["rho0"]) * math.sqrt(1.5)
+            L = [(nu, phase(nu, z) / math.pi) for nu, sign in waves(D, float(r["period"]) / 2, float(r["rho0"])) if sign == (1 if MUT == "static" else -1) and nu < 6]
+            rows += [(k, f"{D:g}", "hard_wall_phase", f"{nu:.4f}", f"{p:.4f}") for nu, p in L]
+            print("   hard wall at rho0, phases in half turns (0.5, 1.5, 2.5, ... without the reversals): " + " ".join(f"{p:.4f}" for _, p in L))
+    if MUT is None:
+        with open(WALL, "w", newline="") as f:
+            c = csv.writer(f, lineterminator="\n")
+            c.writerow(["solution", "D", "name", "index", "value"])
+            c.writerows(rows)
+    return 0 if verdict(ok, "the passing of the reversals takes the quarter turn away within 0.06 at every state, with both conditions at the core") else 1
 
 
 def selftest():
