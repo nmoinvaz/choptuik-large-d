@@ -294,11 +294,15 @@ def plot():
     Ds = [4 + k * 0.02 for k in range(266)]
     svg = G.Svg(960)
     y = G.caption(svg, 16, 26, "Step of the period from solution 6 to solution 7",
-                  "Dots: solved, two grids and moved starts. Line: the step rule, which has no fitted number and used nothing of solution 7.")
+                  "Dots: solved, two grids and moved starts. Rings: forecast, not solved. Line: the step rule, no fitted number.")
     top, hh = y + 20, 330
     X, Y = G.axes(svg, 86, top, 840, hh, (3.8, 9.5), (0, 4), "dimension D", "step of the period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     pts = " ".join(f"{X(D):.1f},{Y(period_step.rule(D)):.1f}" for D in Ds)
     svg.add(f'<polyline points="{pts}" fill="none" stroke="{G.INK}" stroke-width="1.5"/>')
+    for D in (4, 4.5):
+        if not any(float(r["D"]) == D for r in rows):
+            svg.add(f'<circle cx="{X(D):.1f}" cy="{Y(period_step.rule(D)):.1f}" r="7" fill="none" stroke="{col[7]}" stroke-width="2.5">'
+                    f'<title>D {D:g}: rule {period_step.rule(D):.3f}, not solved</title></circle>')
     for r in rows:
         svg.add(f'<circle cx="{X(float(r["D"])):.1f}" cy="{Y(float(r["step"])):.1f}" r="7" fill="{col[7]}" stroke="{G.SURFACE}" stroke-width="2">'
                 f'<title>D {r["D"]}: step {r["step"]}, rule {r["rule"]}</title></circle>')

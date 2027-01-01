@@ -2,14 +2,16 @@
 
 **Verdict** (*numerical evidence*).
 
-1. Solution 7 is accepted at D = 6 and D = 7, where it was not solved before. The periods are 14.29184997090 and
-   11.03354122179, with errors of 3×10⁻⁹ and 2×10⁻⁹.
-2. The steps from solution 6 there are 1.91679 and 1.37972. The step rule of
-   [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md) section 5 is 0.42 % and 0.54 % above them.
+1. Solution 7 is accepted at D = 5, 6 and 7, where it was not solved before. The periods are 19.1368872216, 14.29184997090
+   and 11.03354122179, with errors of 1×10⁻⁸, 3×10⁻⁹ and 2×10⁻⁹.
+2. The step from solution 6 at D = 5 is 2.657478. The step rule of [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md) section 5 had
+   given 2.658 before this solve, 0.010 % above. At D = 6 and 7 the rule is 0.42 % and 0.54 % above.
+3. D = 4.5 and D = 4 are not reached, so the rule's values there (3.125 and 3.708) are not tested.
 
 ![The step from solution 6 to 7 against D, with the step rule, and the rule's miss in percent](../solver/newmath/flow_seven.svg)
 
-The picture: the solved steps (dots) on the rule (line), and below, how far the rule is from each.
+The picture: the solved steps (dots) on the rule (line), the two forecasts not reached (rings), and below, how far the rule
+is from each solved step.
 
 ## 1. Method
 
@@ -77,15 +79,23 @@ Below D = 6 the error of G1 grows and jumps from one D to the next (walk states 
 A start extrapolated from G1 states carries this noise into the next solve. The walk's steps in D shrank for that reason,
 and on W they grew again.
 
-## 4. Growing modes at D = 6
+## 4. Where the walk stopped
 
-Solution 7 at D = 6 has 13 growing modes above the light cone's rate, on G2 and on G3. The 14 real rates agree on the
-two grids within 1.1×10⁻⁸. The smallest of them times the half period is the cone's 0.963189, within 2×10⁻⁴. It belongs
-to the cone and is no mode. Complex rates with a positive real part differ between the grids and are not counted. The
-program is that of [GROWTH_LOW_D.md](GROWTH_LOW_D.md) section 9 (`flow_seven.py modes` and `count`, table
-`flow_seven_modes.csv`).
+The walk reached D = 4.69 (period 20.964761442057, one solve, not accepted). At D = 4.6848 Newton's method starts at
+residual 1.6×10⁻⁶ and stalls at 1.9×10⁻⁷, where it refuses every damped step. The steps in D had shrunk from 0.022 to
+0.0052. The periods on W are still smooth there: their third divided differences from D = 4.937 to 4.69 lie between
+−0.556 and −0.525. The cause of the stall is not found.
 
-## 5. How far a residual fixes the period
+## 5. Growing modes at D = 5 and 6
+
+Solution 7 has 13 growing modes above the light cone's rate at D = 5 and at D = 6, on G2 and on G3. At each D there are
+14 real rates. They agree on the two grids within 2.0×10⁻⁹ at D = 5 and 1.1×10⁻⁸ at D = 6. The smallest of them times
+the half period is the cone's value, 1.098589 at D = 5 and 0.963189 at D = 6, within 2×10⁻⁴. It belongs to the cone and
+is no mode. Complex rates with a positive real part differ between the grids and are not counted. The program is that of
+[GROWTH_LOW_D.md](GROWTH_LOW_D.md) section 9 (`flow_seven.py modes` and `count`, table `flow_seven_modes.csv`). The
+count of 13 expected at D = 4 is not tested.
+
+## 6. How far a residual fixes the period
 
 The drift is how far the period can move per unit of the largest residual, from the Newton matrix
 (`flow_seven.py drift`, which adds a command to a copy of the program through `flow_seven.patch`).
@@ -99,13 +109,13 @@ The drift is how far the period can move per unit of the largest residual, from 
 These are worst cases, and each is far above what the solves show: they agree to 10⁻⁸ or better. A small residual by
 itself therefore says nothing about the period. The acceptance rests on the moved starts on two grids.
 
-## 6. What did not work
+## 7. What did not work
 
 A start built without a walk, from two shorter solutions, cutting the longer rest in its middle and inserting the piece
 by which it exceeds the shorter one. Newton's first step had length 0 in all three tries: solution 6 at D = 4 and 4.5
 from solutions 4 and 5 (residual 1.65 and 0.92), and solution 7 at D = 7 from solutions 5 and 6 (residual 273).
 
-## 7. Reproduce
+## 8. Reproduce
 
 The states and logs are `I1326-flow7-mm5` of choptuik-large-d-raw2. From the repository's root:
 
