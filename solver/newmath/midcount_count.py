@@ -2,8 +2,8 @@
 """Counts the growing rates of flow states between D = 8 and D = 20 (#1326).
 
 The rates are the output of `flow_period rates STATE count=26` (multipliers of the closed orbit, multishoot babe110), one file
-sK_D_GRID.out per state and grid, with the state sK_D_GRID.txt beside it or in STATES. The grids differ in the points next to the
-center (G1 20, G2 and G4 26, G3 28, G5 32 in the innermost domain; G4 and G5 keep the outer grid of G1; G6, G7, G8 change only nn, nf or k of G1), so a rate that sits on the first nodes moves when the grid changes.
+sK_D_GRID.out per state and grid, with the state sK_D_GRID.txt beside it or in STATES. The grids differ in the points next to the center (G1 20, G2 and G4 26, G3 28, G5 32 in the innermost domain; G4 and G5 keep the
+outer grid of G1; G6, G7, G8 change only nn, nf or k of G1), so a rate that sits on the first nodes moves when the grid changes.
 
   midcount_count.py table DIR... [--states=DIR] [--write]   midcount_rates.csv: every settled line above the cone's rate of every
                         output, and whether every other grid has the same line; prints the lines kept and the lines of one grid only
@@ -25,12 +25,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = KW.get("mutate")
+ITER = re.compile(r"\s+it (\d+) residual (\S+)")
+FLOOR = 1e-22
 LINE = re.compile(r"\s+rate (\S+) phase (\S+) residual (\S+) change (\S+)")
 NAME = re.compile(r"s(\d+)_([0-9.]+)_(G\d)\.out$")
 N0 = {"G1": 20, "G2": 26, "G3": 28, "G4": 26, "G5": 32, "G6": 20, "G7": 20, "G8": 20}
 SETTLED = 1e-10
 TOL = 1e-3
-FIELDS = ["solution", "D", "grid", "n0", "kind", "rate", "phase", "residual", "change", "agreed", "cone"]
+FIELDS = ["solution", "D", "grid", "n0", "kind", "rate", "phase", "im", "residual", "change", "agreed", "cone", "h"]
 CSV = os.path.join(HERE, "midcount_rates.csv")
 BIN = os.path.expanduser(os.environ.get("FLOW_BIN", os.path.join(HERE, "flow_period", "target", "release", "flow_period")))
 
@@ -96,7 +98,7 @@ def collect(dirs):
             print(f"no state for {p}", file=sys.stderr)
             continue
         log = p[:-4] + ".solve"
-        if os.path.exists(log) and not any(r.startswith("SOLVED") for r in open(log)):
+        if os.path.exists(log) and not solved(log):
             print(f"not solved, skipped: {p}", file=sys.stderr)
             continue
         cone, lines = read(p, st)
@@ -105,14 +107,21 @@ def collect(dirs):
             lines = lines[1:]
         if MUT == "shift" and g == "G4" and lines:
             lines[0] = (lines[0][0] + 0.01, *lines[0][1:])
-        by.setdefault((k, D), {})[g] = (cone, lines)
+        by.setdefault((k, D), {})[g] = (cone, lines, head(st))
     return by
+
+
+def solved(log):
+    """the solve printed SOLVED, or stopped at the floor of the arithmetic (a residual under 1e-22)"""
+    lines = open(log).read().split("\n")
+    res = [float(m[1]) for m in map(ITER.match, lines) if m]
+    return any(r.startswith("SOLVED") for r in lines) or bool(res) and min(res) < FLOOR
 
 
 def split(G):
     """per grid: the lines every other grid has too, and the lines one of them lacks"""
     out = {}
-    for g, (cone, lines) in G.items():
+    for g, (cone, lines, _) in G.items():
         keep = [v for v in lines if all(any(same(v, w) for w in G[o][1]) for o in G if o != g)]
         out[g] = (keep, [v for v in lines if v not in keep])
     return out
@@ -126,9 +135,9 @@ def rows(by):
     out = []
     for (k, D), G in sorted(by.items(), key=lambda x: (x[0][0], float(x[0][1]))):
         sp = split(G)
-        for g, (cone, lines) in G.items():
+        for g, (cone, lines, h) in G.items():
             for v in lines:
-                out.append([k, D, g, N0[g], kind(v[1]), f"{v[0]:.9f}", f"{v[1]:.6f}", f"{v[2]:.0e}", f"{v[3]:.0e}", int(v in sp[g][0]) if len(G) > 1 else "", f"{cone[0]:.9f}"])
+                out.append([k, D, g, N0[g], kind(v[1]), f"{v[0]:.9f}", f"{v[1]:.6f}", f"{v[1] / h:.6f}", f"{v[2]:.0e}", f"{v[3]:.0e}", int(v in sp[g][0]) if len(G) > 1 else "", f"{cone[0]:.9f}", f"{h:.12f}"])
     return out
 
 
@@ -136,7 +145,7 @@ def table():
     by = collect(ARGS[1:])
     for (k, D), G in sorted(by.items(), key=lambda x: (x[0][0], float(x[0][1]))):
         sp = split(G)
-        for g, (cone, _) in G.items():
+        for g, (cone, _, _) in G.items():
             keep, drop = sp[g]
             pairs = sum(kind(v[1]) == "complex" for v in keep) // 2
             print(f"s{k} D {D} {g}: cone {cone[0] if cone else None}, {len(keep)} in every grid ({pairs} complex pairs): " + " ".join(map(show, keep)) + (" | in one grid only: " + " ".join(map(show, drop)) if drop else ""))
@@ -155,7 +164,7 @@ def check():
         if len(G) < 3:
             print(f"FAIL s{k} D {D}: {len(G)} grids, fewer than 3")
             ok = False
-        for g, (cone, _) in G.items():
+        for g, (cone, _, _) in G.items():
             if cone is None:
                 print(f"FAIL s{k} D {D} {g}: no line at the cone's rate")
                 ok = False
