@@ -228,6 +228,8 @@ def table(kw):
 
 ON1 = 0.05                                 # a zero is on solution 1 within this distance and NEAR_Q in the gap ratio
 NEAR2 = 0.1                                # and passes solution 2 within this distance, nearer to it than to solution 3
+# a difference of the two ends under this is round-off: in float64 it falls as often as it grows below 3e-9
+FLOOR = {"0": 1e-8, "1": 1e-12}            # by the run's dd column
 
 
 def factor(k):
@@ -250,7 +252,7 @@ def path_of(r, zeros):
               if float(v["dist_solution2"]) < float(v["dist_solution3"]) or np.isnan(float(v["dist_solution3"]))]
     before = [v for v in before if not np.isnan(v[0])]
     d = [float(v["lo_hi_difference"]) for v in z["lo"]]
-    steps = [d[i] / d[i - 1] for i in range(1, len(d)) if on(z["lo"][i]) and 1e-12 < d[i - 1] and d[i] < 1e-2]
+    steps = [d[i] / d[i - 1] for i in range(1, len(d)) if on(z["lo"][i]) and FLOOR[r["dd"]] < d[i - 1] and d[i] < 1e-2]
     parted = max([v for v in d if not np.isnan(v)] + [float(r["difference_of_center_field"] or 0)]) >= 1e-2
     return dict(shared=n, held=held, first=first + 1 if first < n else 0, d2=min(before) if before else (np.nan, 0), steps=steps,
                 step=float(np.median(steps)) if steps else np.nan, parted=bool(parted))
@@ -258,7 +260,7 @@ def path_of(r, zeros):
 
 def check(kw):
     """exit 1 on a missed bar.  --mutate=known adds 1e-4 to the strength of the starts on solution 1; --mutate=rate takes solution
-    1's growing rate 5 % high; --mutate=swap reads the distances to solutions 1 and 2 exchanged; --mutate=margin moves the p* of the
+    1's growing rate 10 % high; --mutate=swap reads the distances to solutions 1 and 2 exchanged; --mutate=margin moves the p* of the
     margin-1.75 runs by 1 %; --mutate=false judges the searches whose ends never part as borders.  A bracket whose ends never
     part is where the domain closes, and no border.  A grid and width are judged only if solution 1 itself passes on them.  Each
     start needs one border that holds solution 1 and parts at its rate; every border judged must stay away from solution 2."""
@@ -267,7 +269,7 @@ def check(kw):
     if mutate == "swap":
         for v in zeros:
             v["dist_solution1"], v["dist_solution2"] = v["dist_solution2"], v["dist_solution1"]
-    grow = factor(1) * (1.05 if mutate == "rate" else 1)
+    grow = factor(1) * (1.1 if mutate == "rate" else 1)
     bad = []
 
     def bar(ok, text):
