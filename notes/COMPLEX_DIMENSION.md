@@ -39,8 +39,9 @@ point" found nothing closer.
 
 The equations are those of Reiterer and Trubowitz in the form of Ecker, Ecker and Grumiller
 ([RT_FORMULATION.md](RT_FORMULATION.md)). They are polynomials in D, in μ and in the fields. No step takes a real part
-or a conjugate, so the period that comes out is an analytic function of D. Three things were needed beyond the real
-solver.
+or a conjugate, so the period that comes out is an analytic function of D. Only the elimination of the linear systems
+uses a conjugate transpose. That matters only as far as the equations and the added constraint disagree, and `check`
+finds the Cauchy–Riemann equations met to 6×10⁻⁹. Three things were needed beyond the real solver.
 
 - **A path that lets no wave grow** (*derived*). On real ξ, waves of frequency k in t change their size like
   exp(k arg μ · ln(1 ∓ ξ)/|μ|) and swamp the solve at once. Along artanh ξ = e^(i arg μ) w, with the line of times
