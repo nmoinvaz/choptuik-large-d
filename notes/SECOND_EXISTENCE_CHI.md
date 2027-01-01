@@ -14,7 +14,8 @@ parts of time, with ball arithmetic for the candidate and the defect, and the fl
 its proved margin. Fact F1 of the note on L (1/χ is at most 1.1 times the float profile) is replaced by this profile,
 which is at most 1.0187 times the float one. With it, L is enclosed again for all 280 groups at ρ = 10⁻⁷:
 largest L = 7.944×10³ (group 261) at 80 steps per part, and 4 S² K₂ ε = 0.4983 at S = 5.199×10⁵ (0.4999 with F1). The
-test closes at every step count. *Certified* up to the float64 margin and the assumed facts of section 3; no longer
+test closes at every step count. At ρ = 3×10⁻⁷ (the best of the scan at 10 steps) the product is 0.4669 at 80
+steps, with L = 8.149×10³. *Certified* up to the float64 margin and the assumed facts of section 3; no longer
 *conditional* on F1.
 
 | item | value |
@@ -27,7 +28,7 @@ test closes at every step count. *Certified* up to the float64 margin and the as
 | 4 S² K₂ ε at S = 5.199×10⁵ | 0.4983 at 80 steps (0.5748 at 10, 0.5286 at 20, 0.5080 at 40) |
 | S at which the product is 1, L fixed | 7.365×10⁵ |
 | ρ = 3.162×10⁻⁶, 40 steps | 24 groups do not close (0 to 7, 264 to 279), r₂/(2 rec) from 1.0013 to 1.0644 |
-| best ρ at 10 steps | 3×10⁻⁷ (0.5418); at 80 steps: @P80@ |
+| best ρ at 10 steps | 3×10⁻⁷ (0.5418); at 80 steps: 0.4669 (L 8.149×10³, group 261) |
 | planted errors (section 5) | each exits 1; the correct runs exit 0 |
 
 Three things differ from the forecast:
@@ -195,9 +196,9 @@ and 2L/ρ larger. At 10 steps:
 | 10⁻⁶ | 1.052×10⁴ | 2.104×10¹⁰ | 1.412×10¹² | 0.5828 |
 
 The product has its minimum near ρ = 3×10⁻⁷ at 10 steps, 5.7% below the value at 10⁻⁷. At 80 steps and ρ = 3×10⁻⁷ it is
-@P80@. So the smaller ball costs through 2L/ρ only; at ρ = 10⁻⁷ that term is 13% of K₂, at ρ = 10⁻⁸ it is the
-larger part, and at 3×10⁻⁹ the test fails by a factor of 2.9. The ρ of 10⁻⁷ is a choice by hand from this table, not an
-optimum proved.
+0.4669 (L 8.149×10³; 2L/ρ = 5.43×10¹⁰, 4.7% of K₂ = 1.148×10¹²; the product is 1 at S = 7.609×10⁵). So the smaller ball
+costs through 2L/ρ only; at ρ = 10⁻⁷ that term is 13% of K₂, at ρ = 10⁻⁸ it is the larger part, and at 3×10⁻⁹ the test
+fails by a factor of 2.9. The ρ of 10⁻⁷ is a choice by hand from this table, not an optimum proved.
 
 ### 6.3 Sensitivity to the 1/χ profile (10 steps, groups 274 and 261)
 
@@ -226,7 +227,7 @@ Written 2027-01-01 19:41, before the run (`r2/../forecast.md`), with an addendum
 | every group closes at ρ = 10⁻⁷ | right |
 | the same 47 groups fail at ρ = 3.162×10⁻⁶ | wrong: 24 fail (0 to 7, 264 to 279); the reason is r₂ < 2 rec, as forecast |
 | 25 to 30 min wall for the profile run | wrong: 91 min (3× the serial times, machine load about 9) |
-| ρ = 3×10⁻⁷ at 80 steps: L about 8.2×10³, product about 0.470 | @SC@ |
+| ρ = 3×10⁻⁷ at 80 steps: L about 8.2×10³, product about 0.470 | L 8.149×10³ (+2.6%), product 0.4669, r₂/(2 rec) 0.5436: right |
 
 ## 8. What the proof still takes without a bound
 
@@ -266,8 +267,7 @@ task), what is left is every line below except its S part.
 1. No second implementation of the certified profile (the candidate, its defect and Lemma 1 are the program's own). The
    comparison with the float orbit and the positive product with χ are the only cross-checks. They share no code with
    `check_window`, but they would not catch an error of less than 1.8%.
-2. The run at 80 steps and ρ = 10⁻⁷ is the only record at that step count with the new profile. The run at ρ = 3×10⁻⁷
-   and 80 steps has the same profiles.
+2. At 80 steps only ρ = 10⁻⁷ and 3×10⁻⁷ were run; the scan over ρ is at 10 steps.
 3. ρ was not optimized beyond the scan of section 6.2.
 4. The profile bound was made on E for all ξ; a bound per ξ would be smaller by a factor that was not measured.
 
