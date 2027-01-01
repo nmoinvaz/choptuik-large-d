@@ -269,7 +269,8 @@ python3 $S push ../core-states --walk=3,8.1,0.025
 python3 $S push ../core-states --walk=3,5.28,-0.02
 ```
 
-All exit 0. The last two write the curve of section 5 and take about an hour each. Planted faults that exit 1:
-`exact --mutate=rate`, `core --mutate=dimension`, `bounce --mutate=rate`, `repeat --mutate=kick` and `dimension`,
-`speed --mutate=boost`, `rays --mutate=slope`, `flow --mutate=dimension`, `push --mutate=place`, `cone --mutate=order`,
-`sharp --mutate=order`.
+All exit 0. The last two follow the push from solution 3 and take hours. The stored curve was computed with an earlier
+version of this program, on other grids. The commands repeat it within 0.13 % from h = 5.34 to 6.45, and were stopped
+there. Planted faults that exit 1: `exact --mutate=rate`, `core --mutate=dimension`, `bounce --mutate=rate`,
+`repeat --mutate=kick` and `dimension`, `speed --mutate=boost`, `rays --mutate=slope`, `flow --mutate=dimension`,
+`push --mutate=place`, `cone --mutate=order`, `sharp --mutate=order`.
