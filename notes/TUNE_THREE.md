@@ -140,7 +140,7 @@ cargo build --release --manifest-path solver/newmath/flow_cascade/Cargo.toml
 R="--raw=../choptuik-large-d-raw2/I1331-cascade_dd-dh610 --out=W"
 T=solver/newmath/tune_three.py
 python3 $T curve c1 --smax=16 $R
-python3 $T precision c1 --d=0,1e-6,1.552988e-11,2.4117e-16 --csv=data/tune_three_precision.csv $R
+python3 $T precision c1 --d=0,1e-6,1.5529880e-11,2.4117e-16 --csv=data/tune_three_precision.csv $R
 python3 $T spacing --csv=data/tune_three_precision.csv --out=W
 python3 $T rates c1 --csv=data/tune_three_rates.csv $R
 python3 $T summary a8 c1 c3 c8 c9 c4 k1 k2 kh --csv=data/tune_three_runs.csv $R
