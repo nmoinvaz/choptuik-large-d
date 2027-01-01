@@ -166,16 +166,20 @@ Shared with the real program `rtshoot`: the equations, which
 
 ## 7. Reproduce
 
+The values of section 3 come from an earlier form of the program. Run again from the start file with the commands below,
+it gave 7.46096346 − 2.47718990i at 4 + 1i, the same D\* to seven decimals, and 9.9627327 − 2.9798152i at 4 + 0.5i. The
+last leg, from 4 + 0.5i to 4, was not finished in that repetition.
+
 From the repository root, with numpy and scipy:
 
 ```
 python3 solver/newmath/complex_dimension.py check                     # 40 s
 python3 solver/newmath/complex_dimension.py plant                     # 1 s
 python3 solver/newmath/complex_dimension.py state S2.npz --Nt=48
-python3 solver/newmath/complex_dimension.py walk S2.npz A.npz D 4+1j                            # about 20 minutes
-python3 solver/newmath/complex_dimension.py walk A.npz B.npz T 7.42-3.2j 7.517-3.523j
+python3 solver/newmath/complex_dimension.py walk S2.npz A.npz D 4+1j                            # 6 minutes, CORES=9
+python3 solver/newmath/complex_dimension.py walk A.npz B.npz T 7.42-3.2j 7.517-3.523j           # 6 minutes
 python3 solver/newmath/complex_dimension.py join B.npz J.npz
-python3 solver/newmath/complex_dimension.py walk B.npz C.npz D 3.985+0.7j 4+0.5j 4
+python3 solver/newmath/complex_dimension.py walk B.npz C.npz D 3.985+0.7j 4+0.5j 4              # over 15 minutes
 python3 solver/newmath/complex_dimension.py moved A.npz --by=1e-3
 python3 solver/newmath/complex_dimension.py kind
 python3 solver/newmath/complex_dimension.py second
