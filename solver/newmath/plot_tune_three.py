@@ -19,7 +19,7 @@ from data_graphs import INK_SOFT, SERIES, Svg, axes, footnote  # noqa: E402
 
 CSV = os.path.join(ROOT, "data", "tune_three_distance.csv")
 OUT = os.path.join(HERE, "tune_three.svg")
-LABELS = {"3": "three tuned numbers", "2": "two tuned numbers", "1": "one tuned number", "w": "three, one on a wrong mode"}
+LABELS = {"3": "three tuned numbers", "2": "two tuned numbers", "1": "one tuned number", "w": "two tuned, third set for a wrong mode"}
 COLORS = {"3": SERIES[0], "2": SERIES[1], "1": SERIES[2], "w": SERIES[3]}
 
 
@@ -33,7 +33,7 @@ def load(mutate):
 
 
 def draw(rows):
-    svg = Svg(860)
+    svg = Svg(940)
     svg.text(16, 24, "Collapse data 1 % away from solution 2: how long each stays near it", size=15, fill=INK_SOFT, weight="bold")
     svg.text(16, 42, "same smooth shape added to solution 2 in all three; only the number of tuned numbers differs "
              "(each also tunes where the collapse ends)", size=11)
