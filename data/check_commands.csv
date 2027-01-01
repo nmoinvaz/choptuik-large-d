@@ -562,22 +562,32 @@ notes/FLOW_PERIOD.md,solver/newmath/flow_period.py,python3 flow_period.py check,
 solver/newmath/flow_period/README.md,notes/FLOW_PERIOD.md solver/newmath/flow_period.py,python3 ../flow_period.py selftest,solver/newmath/flow_period,no,inline code,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: '/home/nathan/Worktrees/choptuik-large-d/checks3-run/solver/newmath/flow_period/target/release/flow_period'
 notes/RING_END_SIXTH.md,notes/RING_MAP.md solver/newmath/flow_rings.py,python3 flow_rings.py selftest,solver/newmath,no,inline code,,,pass,0,2.2,,selftest: ok
 notes/RING_END_SIXTH.md,,python3 flow_rings.py selftest --mutate=angle,solver/newmath,no,inline code,,,control fired,1,2.2,,selftest: FAILED
+notes/RING_END_SIXTH.md,,python3 flow_rings.py selftest --mutate=clock,solver/newmath,no,inline code,,,control fired,1,2.3,,selftest: FAILED
+solver/newmath/flow_shell.py,,python3 flow_shell.py --check,solver/newmath,no,docstring,,,pass,0,3.0,,PASS
 proof/FRONT_SLOPE.md,,python3 front_slope.py check,solver/newmath,no,inline code,,,fail,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md,python3 front_slope.py check --mutate=r1,solver/newmath,no,inline code,,,control fired,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md solver/newmath/front_slope.py,python3 solver/newmath/front_slope.py check STATE,.,no,inline code,,raw data or an input file,,,,,
+solver/newmath/growth_flow.py,,python3 growth_flow.py check,solver/newmath,no,docstring,,,pass,0,0.1,,PASS
 notes/GROWTH_LOW_D.md,solver/newmath/growth_low_d.py,python3 solver/newmath/growth_low_d.py selftest,.,no,code block,,,pass,0,2.7,,PASS the phase is that of J_-nu: 3e-16
 notes/HIDDEN_HORIZON.md,solver/newmath/hidden_horizon.py,python3 solver/newmath/hidden_horizon.py check,.,no,code block,,,pass,0,0.2,,all checks passed
 solver/newmath/integer_relations.py,,python3 integer_relations.py check,solver/newmath,no,docstring,,,pass,0,8.1,,"planted failures: 0 of 273 (basis, digits)"
 solver/newmath/integer_relations.py,,python3 integer_relations.py check --mutate=cap,solver/newmath,no,docstring,,,control fired,1,10.2,,"planted failures: 272 of 273 (basis, digits)"
 solver/newmath/integer_relations.py,,python3 integer_relations.py check --mutate=lastdigit,solver/newmath,no,docstring,,,control fired,1,25.8,,"planted failures: 266 of 273 (basis, digits)"
+notes/KINK_RATE.md,solver/newmath/kinkrate/grid_rates.py,python3 grid_rates.py check,solver/newmath/kinkrate,no,code block,,,pass,0,0.1,,grid_rates: passed
+notes/KINK_RATE.md,,python3 grid_rates.py check --extra=s6_4_G3_e.csv --extra=s6_4_G3_a.csv --tol=0.05,solver/newmath/kinkrate,no,code block,,,fail,1,0.1,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/newmath/s6_4_G3_e.csv'
 notes/L2_LINE.md,,python3 l2_line.py plot l2_line.csv --check,solver/newmath,no,code block,,,pass,0,0.6,,l2_line.svg is current
+solver/newmath/largest_gravity.py,,python3 largest_gravity.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"PASS {1: 0.53283, 2: 0.54953, 3: 0.5483, 4: 0.54756, 5: 0.54708, 6: 0.54677}"
+solver/newmath/light_and_waves.py,,python3 light_and_waves.py --check,solver/newmath,no,docstring,,,pass,0,2.2,,PASS
 notes/LIGHT_MOVIE.md,solver/newmath/light_movie.py,python3 solver/newmath/light_movie.py --check --bg=DIR,.,no,code block,,raw data or an input file,,,,,
 notes/LIGHT_MOVIE.md,solver/newmath/light_movie_pair.py,python3 solver/newmath/light_movie_pair.py --check,.,no,inline code,,,pass,0,0.8,,PASS
 notes/LIGHT_MOVIE.md,solver/newmath/light_movie_second.py,python3 solver/newmath/light_movie_second.py --check --bg=DIR,.,no,code block,,raw data or an input file,,,,,
 solver/newmath/light_rays_higher.py,,python3 light_rays_higher.py selftest SAMPLE.npz,solver/newmath,no,docstring,,raw data or an input file,,,,,
 notes/LIGHT_RAYS_HIGHER.md,solver/newmath/light_rays_higher_collapse.py,python3 light_rays_higher_collapse.py --selftest,solver/newmath,no,inline code,,,pass,0,0.3,,"planted in k/(D-2): median spread in D 1.3246, in k/(D-2) 0.0000: ok"
+solver/newmath/light_ring_size.py,,python3 light_ring_size.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"ok the ray at D = 4: 1.3682 turns from light cone to light cone, stored 1.3699, closest at xi 0.358"
 notes/LIGHT_TRAP.md,solver/newmath/light_trap_draw.py,python3 solver/newmath/light_trap_draw.py --check --bg=DIR,.,no,code block,,raw data or an input file,,,,,
 notes/LOCKED_PAIRS.md,solver/newmath/locked_pairs.py,python3 solver/newmath/locked_pairs.py check,.,no,inline code,,,pass,0,0.7,,PASS
+notes/LOW_COUNT.md,solver/newmath/low_count.py,python3 solver/newmath/low_count.py check,.,no,code block,,,pass,0,0.1,,check passed (18 rows)
+notes/LOW_COUNT.md,,python3 solver/newmath/low_count.py plot --check,.,no,code block,,,pass,0,0.2,,plot matches solver/newmath/low_count.svg
 solver/newmath/miss_shapes.py,notes/MISS_SHAPES.md,python3 miss_shapes.py check,solver/newmath,no,docstring,,,pass,0,25.5,,PASS
 notes/MODE_REACTION.md,solver/newmath/mode_reaction.py,python3 mode_reaction.py check,solver/newmath,no,inline code,,,fail,1,0.4,,states of s2 D 18.058: []
 notes/MODE_COUNT_RULE.md,solver/newmath/mode_rule.py,python3 solver/newmath/mode_rule.py check,.,no,code block,,,pass,0,38.2,,PASS check
@@ -590,8 +600,11 @@ solver/newmath/no_echo_phase_D.py,,python3 no_echo_phase_D.py check,solver/newma
 solver/newmath/one_law.py,notes/ONE_LAW.md,python3 one_law.py check,solver/newmath,no,docstring,,,pass,0,8.0,changed solver/newmath/one_law_collapse.csv; changed solver/newmath/one_law_echo.csv; changed solver/newmath/one_law_far.csv,check: PASS (0 commands failed)
 solver/newmath/period_all.py,notes/PERIOD_ALL.md,python3 period_all.py check,solver/newmath,no,docstring,,,pass,0,3.9,,PASS
 solver/newmath/period_every.py,notes/PERIOD_EVERY.md,python3 period_every.py check,solver/newmath,no,docstring,,,pass,0,2.9,,PASS
+notes/PERIOD_CLOSURE.md,solver/newmath/period_step.py,python3 period_step.py check,solver/newmath,no,inline code,,,pass,0,0.2,,PASS
+notes/PHASE_CURVES.md,,python3 solver/newmath/phase_curves.py plot --check,.,no,code block,,,pass,0,0.5,,phase_curves.svg matches the CSV
 solver/newmath/plot_at_ring_end.py,,python3 plot_at_ring_end.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,at_ring_end_wave.svg is current
 solver/newmath/plot_dot_slope.py,,python3 plot_dot_slope.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,dot_slope.svg is current
+solver/newmath/plot_flow_shell.py,,python3 plot_flow_shell.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,flow_shell.svg is current
 notes/FLUID_RINGS.md,solver/newmath/plot_fluid_rings.py,python3 solver/newmath/plot_fluid_rings.py --check,.,no,code block,,,pass,0,0.1,,fluid_rings.svg is current
 notes/HIDDEN_HORIZON.md,solver/newmath/plot_hidden_horizon.py,python3 solver/newmath/plot_hidden_horizon.py --check,.,no,code block,,,pass,0,0.1,,"PASS 46 of 46 and 32 of 32 dots, 78 of 78 values found in the picture"
 notes/LIGHT_RAYS_HIGHER.md,solver/newmath/plot_light_rings_higher.py,python3 plot_light_rings_higher.py --check,solver/newmath,no,inline code,,,pass,0,0.2,,"ok: 220 dots, smallest 8.00 px, 49 ring dots, 150 turn dots, five colors"
@@ -599,6 +612,7 @@ solver/newmath/plot_locked_pairs.py,,python3 plot_locked_pairs.py --check,solver
 solver/newmath/plot_mode_reaction.py,,python3 plot_mode_reaction.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,mode_reaction.svg is current
 notes/MODE_COUNT_RULE.md,solver/newmath/plot_mode_rule.py,python3 solver/newmath/plot_mode_rule.py --check,.,no,code block,,,pass,0,0.1,,mode_rule_pairs.svg is current
 solver/newmath/plot_nonspherical_second.py,,python3 plot_nonspherical_second.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,nonspherical_second.svg is current
+solver/newmath/plot_nonspherical_third.py,,python3 plot_nonspherical_third.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,nonspherical_third.svg is current
 notes/OUT_OF_ROUND_PUZZLE.md,solver/newmath/plot_out_of_round.py,python3 solver/newmath/plot_out_of_round.py --check,.,no,code block,,,pass,0,0.1,,out_of_round.svg is current
 solver/newmath/plot_pair_pull.py,,python3 plot_pair_pull.py --check,solver/newmath,no,docstring,,,pass,0,0.3,,pair_pull.svg is current
 notes/PULL_AVERAGE.md,solver/newmath/plot_pull_average.py,python3 plot_pull_average.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,pull_average.svg is current
@@ -617,6 +631,7 @@ solver/newmath/plot_wave_lobes.py,,python3 plot_wave_lobes.py --check,solver/new
 solver/newmath/plot_wave_second.py,,python3 plot_wave_second.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,wave_second.svg is current
 solver/newmath/plot_wave_vector.py,,python3 plot_wave_vector.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,wave_second_vector.svg is current
 solver/newmath/plot_waves_higher.py,,python3 plot_waves_higher.py --check,solver/newmath,no,docstring,,,pass,0,1.2,,"ok waves_higher.svg: 15 dots match the CSVs, three named ring-end lines"
+notes/WHY_2K_MINUS_1.md,solver/newmath/plot_why_count.py,python3 solver/newmath/plot_why_count.py --check,.,no,code block,,,pass,0,0.4,,why_count.svg matches the CSVs
 notes/WHY_TWO_LOBES.md,solver/newmath/plot_why_two.py,python3 plot_why_two.py --check,solver/newmath,no,inline code,,,pass,0,0.3,,why_two_split.svg is current
 notes/WHY_TWO_LOBES.md,,python3 plot_why_two.py --check --mutate=move,solver/newmath,no,inline code,,,control fired,1,0.1,,FAIL: a figure differs from its tables
 solver/newmath/pull_average.py,,python3 pull_average.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
