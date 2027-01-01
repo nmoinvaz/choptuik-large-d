@@ -38,7 +38,8 @@ period is within 1e-6 of `solutions_all_D.csv`. In the gauge c(0) = 1, t is the 
 $`\Pi(0)=e^\tau Y(0,\theta)/(2\sqrt n)`$, $`s=\sqrt u\,|Y(0)|/2`$, and $`x_c=r_ce^{\tau}=2\sqrt n/|Y(0)|`$. The cone
 ($`\omega x_h'=x_h-c`$) is at $`x_h`$ = 2.6 to 5.7, so u = 1 to 4. The evaluator is checked by the Y and Z equations at
 points (3e-5 for the text states), the cone equation (1e-13 text, 4e-8 npz) and the least d on the cone against
-`plateau.csv` (2e-4). `ball_slice.py check RAW/I1326-lowd-mm5/series/s3/states/s3_D8.5_M41_J1100.txt.gz 8.5 3`, with `RAW` a clone of choptuik-large-d-raw; `--mutate=omega|cone` each exit 1.
+`plateau.csv` (2e-4). `ball_slice.py check RAW/I1326-lowd-mm5/series/s3/states/s3_D8.5_M41_J1100.txt.gz 8.5 3`, with
+`RAW` a clone of choptuik-large-d-raw; `--mutate=omega|cone` each exit 1.
 
 **Forecast, written before the run** (`forecast.md`): refuted; r_c changes by more than 30%; the profile misses by more
 than 2%. **Window:** the plateau is the stretch with d < 0.1 on the cone; its middle third in τ. **Pass:** every profile

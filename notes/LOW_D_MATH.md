@@ -198,7 +198,8 @@ bound**.
 Solution 3 agrees with the RT solver to 4e-11 at D 12 and 3.6e-9 at D 5.4. The stored solution 4 at D 12,
 3.881116833604, is 2.8e-8 too high: 3.881116805639 at M 57, J 800.
 
-**Checks,** all exit 0, and their controls, all exit 1: `log_chain.py check RAW/I1326-ninth-mm5/newton/low/j1/s1_D12_M17_J200_a0.1.txt` (the tangent, M 9), `--mutate=lnc`;
+**Checks,** all exit 0, and their controls, all exit 1:
+`log_chain.py check RAW/I1326-ninth-mm5/newton/low/j1/s1_D12_M17_J200_a0.1.txt` (the tangent, M 9), `--mutate=lnc`;
 `compare` (the step against one dense matrix) `--plant=1+2`, `--mutate=noshift` and `nosmall`; `exact` (M 9: tangent
 9e-37, step 4e-56), `--mutate=round`; `$TEST tables`, `--mutate=entry` and `cache`; `$TEST solver`, `--mutate=blind` and
 `double`; `$TEST tails` and `log_colloc.py rows`, `--mutate=one`, `zero` (rows); `log_colloc.py against`,
