@@ -236,9 +236,29 @@ continuum would be cut by the grid (one s_eff per grid for solutions 5 and 6; gr
 Status: the formula is *checked symbolically*; the evolution is *numerical evidence*; the grid statement is *conjecture*
 supported by growth_flow and not confirmed by growth_low_d.
 
+## 6. The limit from the period alone
+
+The limit is $`S = n/(2a)`$, n = D − 2. In a solution whose half period h holds one exact reversal, light rays leave the
+cone by the factor $`e^{w}`$ in a half period, $`w = 2\,\mathrm{arcoth}\sqrt{D-1}`$
+([REVERSAL_FORMULA.md](REVERSAL_FORMULA.md), section 3). So a h = w and
+
+```math
+S = \frac{(D-2)\,\Delta}{8\,\mathrm{arcoth}\sqrt{D-1}} .
+```
+
+Against the computed a (`solver/newmath/kink_limit.py`) it holds within 0.14 % for solutions 3 and up from D = 4 to 5.5,
+misses solution 2 by 1 % and solution 1 by 25 % at D = 4, and is 1 to 2.4 % too high at D = 7.
+
+**Two per solution.** From D = 6 up the step of the period between neighbors tends to 8w/n
+([PERIOD_CLOSURE.md](PERIOD_CLOSURE.md), not proved). Then S grows by exactly 2 from each solution to the next. At D = 6
+the computed steps are 1.992 and 1.998 (solutions 4 to 6), at D = 6.35 to 7.5 they are 2.009 to 2.027. Below D = 6 they
+are smaller: 1.81 at D = 5 and 1.40 at D = 4, while the number of growing modes still rises by 2. So neither follows
+from the other.
+
 ## Reproduce
 
 ```sh
+python3 solver/newmath/kink_limit.py --check    # the limit from the period; --mutate=area, step, ray must fail
 cd solver/newmath/kinkrate
 python3 kink_formula.py all
 python3 kink_evolve.py fit

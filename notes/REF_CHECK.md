@@ -668,7 +668,7 @@ Read in the free copies named. Journal data are from Crossref, and Voros's from 
 | K. R. Meyer, Trans. Am. Math. Soc. 149, 95 (1970) | the journal's page | title, volume and pages agree |
 | D. Garfinkle, Phys. Rev. D 63, 044007 (2001), arXiv:gr-qc/0008023 | arXiv source and Crossref | title, volume and article number agree |
 | D. Garfinkle, C. Gundlach, Phys. Rev. D 66, 044015 (2002), arXiv:gr-qc/0205107 | arXiv source and Crossref | title, volume and article number agree |
-| T. Koike, T. Hara, S. Adachi, Phys. Rev. D 59, 104008 (1999), arXiv:gr-qc/9607010 | arXiv source and Crossref | title, volume and article number agree |
+| T. Hara, T. Koike, S. Adachi, arXiv:gr-qc/9607010 (1996) | arXiv page | "Renormalization group and critical behaviour in gravitational collapse". No journal reference. Phys. Rev. D 59, 104008 (1999), "Critical behavior in gravitational collapse of a perfect fluid" by the same authors, is another paper |
 | T. Harada, H. Maeda, Phys. Rev. D 63, 084022 (2001), arXiv:gr-qc/0101064 | arXiv source and Crossref | title, volume and article number agree |
 | H. Maeda, T. Harada, Phys. Rev. D 64, 124024 (2001), arXiv:gr-qc/0109095 | arXiv source and Crossref | title, volume and article number agree |
 | P. Bizoń, A. Wasserman, Class. Quantum Grav. 19, 3309 (2002), arXiv:gr-qc/0201046 | arXiv source and Crossref | title, volume and page agree |
