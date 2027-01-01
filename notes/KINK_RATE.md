@@ -1,17 +1,17 @@
 # A kink at the past light cone grows at the rate n/2 − a s, and the counts 2k − 1 hold among smoother perturbations (#1326)
 
-Status words are those of the README. The formula of section 1 is *checked symbolically* (sympy) and derived by hand; sections 2
-and 4 are *numerical evidence*.
+Status words are those of the README. The formula of section 1 is *checked symbolically* (sympy) and derived by hand;
+sections 2 and 4 are *numerical evidence*.
 
-A referee points out that a perturbation $`|1-y|^s`$ of the field near the past light cone $`y = 1`$, with s not an integer, has to
-leading order the real rate $`\lambda = \frac n2 - a s`$, where a is the rate at which light rays leave the cone. The counts 1, 3,
-5, 7, 9, 11 of growing modes of solutions 1 to 6 (GROWTH_LOW_D.md) would then hold only among perturbations smoother than
-$`s = n/(2a)`$, and the complex rates that move with the grid might be this continuum.
+A referee points out that a perturbation $`|1-y|^s`$ of the field near the past light cone $`y = 1`$, with s not an
+integer, has to leading order the real rate $`\lambda = \frac n2 - a s`$, where a is the rate at which light rays leave
+the cone. The counts 1, 3, 5, 7, 9, 11 of growing modes of solutions 1 to 6 (GROWTH_LOW_D.md) would then hold only among
+perturbations smoother than $`s = n/(2a)`$, and the complex rates that move with the grid might be this continuum.
 
-Notation as in [GROWTH_LOW_D.md](GROWTH_LOW_D.md): $`n = D - 2`$, $`X = r/R`$ on the outgoing cones, R the radius of the past light
-cone, clock $`\sigma = -\ln R`$, $`H = \phi + \frac2n X\phi_X`$, half period h, $`\kappa`$ the exponent a ray next to the cone collects
-in h ($`w`$ of R012), $`a = \lambda_g = \kappa/h`$ (`Flow.cone`). s is the exponent of the field: $`\delta\phi \sim y^s`$,
-$`y = 1 - X`$, so $`\delta H \sim y^{s-1}`$, and the flow's exponent is $`q = s - 1`$.
+Notation as in [GROWTH_LOW_D.md](GROWTH_LOW_D.md): $`n = D - 2`$, $`X = r/R`$ on the outgoing cones, R the radius of the
+past light cone, clock $`\sigma = -\ln R`$, $`H = \phi + \frac2n X\phi_X`$, half period h, $`\kappa`$ the exponent a ray
+next to the cone collects in h ($`w`$ of R012), $`a = \lambda_g = \kappa/h`$ (`Flow.cone`). s is the exponent of the
+field: $`\delta\phi \sim y^s`$, $`y = 1 - X`$, so $`\delta H \sim y^{s-1}`$, and the flow's exponent is $`q = s - 1`$.
 
 ## Result
 
@@ -30,43 +30,46 @@ At D = 4 the edge of growth, $`s = n/(2a) = 1/a`$:
 | a | 0.61385 | 0.33899 | 0.23232 | 0.17549 | 0.14094 | 0.11763 |
 | $`1/a`$ | 1.629 | 2.950 | 4.304 | 5.698 | 7.095 | 8.501 |
 
-The referee's 8.3 for solution 6 is from a = 0.12. The stored rate is 0.117628, so the edge is 8.50. The edge of solution 5 is 7.09.
-These are the same numbers as the exponents $`p + 1 = 1/a`$ of λ = 0 in GROWTH_LOW_D.md §3 and the N of R087: the formula contains
-both.
+The referee's 8.3 for solution 6 is from a = 0.12. The stored rate is 0.117628, so the edge is 8.50. The edge of
+solution 5 is 7.09. These are the same numbers as the exponents $`p + 1 = 1/a`$ of λ = 0 in GROWTH_LOW_D.md §3 and the N
+of R087: the formula contains both.
 
 ## 1. The formula
 
 **By hand.** Take ds² = −2 e^{2σ} du dv + r² dΩ_n, with the past light cone at $`v = v_0`$. The wave operator is
-$`\Box\phi = -e^{-2\sigma}[2\phi_{uv} + \frac nr (r_u\phi_v + r_v\phi_u)]`$. Let $`\delta\phi = A(u)\,|v - v_0|^s`$ with s not an
-integer. The terms of order $`|v-v_0|^{s-1}`$ are the ones with a $`v`$ derivative of $`\delta\phi`$:
-$`s\,[\,2A' + n (r_0'/r_0) A\,]\,|v-v_0|^{s-1}`$, where $`r_0(u) = r(u, v_0)`$. The term $`r_v\phi_u`$ is of order $`|v-v_0|^s`$, and
-the metric responds one order higher: the constraint $`R_{vv}`$ gives $`\delta r \sim |v-v_0|^{s+1}`$ and
-$`\delta\sigma \sim |v-v_0|^s`$, so no term of order $`s - 2`$ or $`s - 1`$ comes from the metric. So
+$`\Box\phi = -e^{-2\sigma}[2\phi_{uv} + \frac nr (r_u\phi_v + r_v\phi_u)]`$. Let $`\delta\phi = A(u)\,|v - v_0|^s`$ with
+s not an integer. The terms of order $`|v-v_0|^{s-1}`$ are the ones with a $`v`$ derivative of $`\delta\phi`$:
+$`s\,[\,2A' + n (r_0'/r_0) A\,]\,|v-v_0|^{s-1}`$, where $`r_0(u) = r(u, v_0)`$. The term $`r_v\phi_u`$ is of order
+$`|v-v_0|^s`$, and the metric responds one order higher: the constraint $`R_{vv}`$ gives $`\delta r \sim |v-v_0|^{s+1}`$
+and $`\delta\sigma \sim |v-v_0|^s`$, so no term of order $`s - 2`$ or $`s - 1`$ comes from the metric. So
 
 ```math
 A(u) \propto r_0(u)^{-n/2}.
 ```
 
-The amplitude is the spherical spreading $`r^{-n/2}`$ of a wave along the cone, and it grows as $`R^{-n/2} = e^{n\sigma/2}`$ because
-$`r_0 \propto R`$. The "1" of $`\lambda = 1 - a s`$ at D 4 is this $`n/2`$. In the variable $`y = 1 - X`$ the width of the kink is
-stretched: a ray at fixed $`v - v_0 = \varepsilon`$ leaves the cone, $`y = \varepsilon e^{a\sigma}`$, so $`\varepsilon^s = y^s e^{-as\sigma}`$.
-Hence the coefficient of $`y^s`$ changes as $`e^{(n/2 - a s)\sigma}`$.
+The amplitude is the spherical spreading $`r^{-n/2}`$ of a wave along the cone, and it grows as
+$`R^{-n/2} = e^{n\sigma/2}`$ because $`r_0 \propto R`$. The "1" of $`\lambda = 1 - a s`$ at D 4 is this $`n/2`$. In the
+variable $`y = 1 - X`$ the width of the kink is stretched: a ray at fixed $`v - v_0 = \varepsilon`$ leaves the cone,
+$`y = \varepsilon e^{a\sigma}`$, so $`\varepsilon^s = y^s e^{-as\sigma}`$. Hence the coefficient of $`y^s`$ changes as
+$`e^{(n/2 - a s)\sigma}`$.
 
-**From the flow equation.** With $`\delta H = c(\sigma)\,y^q`$ in $`\partial_\sigma H = \frac{2}{g_1}[\,p\,b/n + a_X H_X]`$ (the
-right side of `growth_low_d.Flow.rhs`, with $`a_X(X) \approx -a_1 y`$ near the cone, $`a_1`$ from $`g_X(1) = (n-1)(G_1 - g_1)`$), the
-coefficient of $`y^q`$ gives $`c'/c = n/2 - \lambda_g (1 + q)`$, and $`\lambda_g = -2a_X'(1)/g(1) = n - (n-1)G_1/g_1`$ is
-`Flow.cone`. With $`q = s - 1`$ this is $`n/2 - a s`$. It is GROWTH_LOW_D.md §3 ($`\frac n2 - \lambda_g(1+p)`$, p the exponent of H).
+**From the flow equation.** With $`\delta H = c(\sigma)\,y^q`$ in
+$`\partial_\sigma H = \frac{2}{g_1}[\,p\,b/n + a_X H_X]`$ (the right side of `growth_low_d.Flow.rhs`, with
+$`a_X(X) \approx -a_1 y`$ near the cone, $`a_1`$ from $`g_X(1) = (n-1)(G_1 - g_1)`$), the coefficient of $`y^q`$ gives
+$`c'/c = n/2 - \lambda_g (1 + q)`$, and $`\lambda_g = -2a_X'(1)/g(1) = n - (n-1)G_1/g_1`$ is `Flow.cone`. With
+$`q = s - 1`$ this is $`n/2 - a s`$. It is GROWTH_LOW_D.md §3 ($`\frac n2 - \lambda_g(1+p)`$, p the exponent of H).
 
 Two consequences:
 
-- **Growth** for $`s < n/(2a)`$. Over a half period the multiplier is $`\pm e^{(n/2) h - \kappa s}`$, so $`s = 1`$ gives $`e^{n\Delta/4 - w}`$
-  (R202) and $`s = n/(2a)`$ gives 1, the N of R087.
-- **The kink is closed under the flow.** The characteristics near the cone move away from it on both sides (inward for X < 1 where
-  a > 0, outward for X > 1). The coefficient c of the singular part is carried along by a one-dimensional ordinary equation and
-  nothing feeds it from the smooth part, so the kink is a separate invariant of the linear flow: for every real λ below the edge
-  $`\frac n2 - a s_{\min}`$ there is a function with that growth, and the spectrum below the edge is a continuum (each λ with a
-  power $`s = (n/2 - \lambda)/a`$). The regular modes are isolated points of the spectrum of the analytic functions. The counts of
-  GROWTH_LOW_D.md are counts of those, among functions with $`s > n/(2a)`$, for which no kink grows.
+- **Growth** for $`s < n/(2a)`$. Over a half period the multiplier is $`\pm e^{(n/2) h - \kappa s}`$, so $`s = 1`$ gives
+  $`e^{n\Delta/4 - w}`$ (R202) and $`s = n/(2a)`$ gives 1, the N of R087.
+- **The kink is closed under the flow.** The characteristics near the cone move away from it on both sides (inward for X
+  < 1 where a > 0, outward for X > 1). The coefficient c of the singular part is carried along by a one-dimensional
+  ordinary equation and nothing feeds it from the smooth part, so the kink is a separate invariant of the linear flow:
+  for every real λ below the edge $`\frac n2 - a s_{\min}`$ there is a function with that growth, and the spectrum below
+  the edge is a continuum (each λ with a power $`s = (n/2 - \lambda)/a`$). The regular modes are isolated points of the
+  spectrum of the analytic functions. The counts of GROWTH_LOW_D.md are counts of those, among functions with
+  $`s > n/(2a)`$, for which no kink grows.
 
 `solver/newmath/kinkrate/kink_formula.py`:
 
@@ -79,23 +82,25 @@ Two consequences:
 | `flow --mutate=sign` / `drop` / `shift` | 1 each | fails (plus sign, n/2 dropped, s − 1 for s) |
 | `files --mutate=a` / `shift` | 1 each | a scaled 2%, shifted exponent |
 
-The full log is in the raw folder (`ev/controls.txt`). What the code does not show: the double-null coefficients assume smooth
-background functions at the cone (r, σ analytic in v), and the check "alpha does not enter" in `orders` is a structural test of the
-sympy solution. The order count of the constraint is checked, and the ρ determination is weaker than the rest.
+The full log is in the raw folder (`ev/controls.txt`). What the code does not show: the double-null coefficients assume
+smooth background functions at the cone (r, σ analytic in v), and the check "alpha does not enter" in `orders` is a
+structural test of the sympy solution. The order count of the constraint is checked, and the ρ determination is weaker
+than the rest.
 
 ## 2. The planted kink in an evolution
 
-`solver/newmath/kinkrate/kink_evolve.py run`. A kink $`\delta\phi = y^s e^{-(y/0.2)^2}`$ is planted as $`\delta H`$ on the state of a
-solution and evolved with the linearized flow of `growth_low_d.Flow` (the background H and $`\delta H`$ together, Dormand and
-Prince of order 8, steps of the background), for two half periods. At every h/8 the coefficient c of $`y^{s-1}`$ in $`\delta H`$ is
-read by a QR least-squares fit of $`y^j`$ ($`j \le 6`$) and $`y^{s-1+j}`$ ($`j \le 2`$) to $`\delta H`$ on the last 0.06 of the
-domain, 120 points, with the grid's points packed in the last domain of ln X (`--outer`). The formula gives
-$`c(t)/c(0) = \exp(\frac n2 t - s\kappa(t))`$, with $`\kappa(t)`$ the integral of `Flow.cone` along the background: one number per
-half period is $`e^{(n/2)h - s\kappa}`$. The reference $`c(0)`$ is the planted one, $`2s/n`$ (`--ref=exact`); the fit's own $`c(0)`$
-is off from it by 0.06% (s = 2.5), 0.19% (s = 1.2), 0.46% (s = 1.6) and 1.5% (s = 3.5) at 384 points, and the table moves by that constant.
+`solver/newmath/kinkrate/kink_evolve.py run`. A kink $`\delta\phi = y^s e^{-(y/0.2)^2}`$ is planted as $`\delta H`$ on
+the state of a solution and evolved with the linearized flow of `growth_low_d.Flow` (the background H and $`\delta H`$
+together, Dormand and Prince of order 8, steps of the background), for two half periods. At every h/8 the coefficient c
+of $`y^{s-1}`$ in $`\delta H`$ is read by a QR least-squares fit of $`y^j`$ ($`j \le 6`$) and $`y^{s-1+j}`$
+($`j \le 2`$) to $`\delta H`$ on the last 0.06 of the domain, 120 points, with the grid's points packed in the last
+domain of ln X (`--outer`). The formula gives $`c(t)/c(0) = \exp(\frac n2 t - s\kappa(t))`$, with $`\kappa(t)`$ the
+integral of `Flow.cone` along the background: one number per half period is $`e^{(n/2)h - s\kappa}`$. The reference
+$`c(0)`$ is the planted one, $`2s/n`$ (`--ref=exact`); the fit's own $`c(0)`$ is off from it by 0.06% (s = 2.5), 0.19%
+(s = 1.2), 0.46% (s = 1.6) and 1.5% (s = 3.5) at 384 points, and the table moves by that constant.
 
-Measured against the formula, ln of the ratio (measured over formula), outer 384 points in the last domain, at 0.5, 1, 1.5 and 2
-half periods, inside the cone (X ≤ 1, the domain ends at the cone):
+Measured against the formula, ln of the ratio (measured over formula), outer 384 points in the last domain, at 0.5, 1,
+1.5 and 2 half periods, inside the cone (X ≤ 1, the domain ends at the cone):
 
 | solution | s | formula multiplier over h | 0.5 h | 1 h | 1.5 h | 2 h |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -108,35 +113,38 @@ half periods, inside the cone (X ≤ 1, the domain ends at the cone):
 | 2 | 2.5 | 1.799 | +0.0003 | +0.0002 | +0.0021 | +0.0537 |
 | 2 | 3.5 | 0.488 | +0.0018 | +0.0004 | −0.5031 | +3.2839 |
 
-(`ev2/summary_o384.csv` of the raw folder). Multipliers above 1 for s = 1.2 and 1.6 (growth) and below 1 for s = 2.5 and 3.5
-(decay) are all met, with the sign of the exponent: the kink grows where $`s < n/(2a)`$ = 1.63 (solution 1) and 2.95 (solution 2)
-and decays above. Every row up to one half period is within 0.02 of the formula in the logarithm. The later rows lose the
-coefficient to the smooth part of δH, which grows with the background's own growing modes (max |δH| at 2 h for s = 2.5: 54.9 for solution 1,
-1.1e6 for solution 2; the kink of solution 2 at s = 3.5 is 0.49 of its start at 1 h and buried at 1.5 h). These errors are those of the read-out,
-not of the formula: they move with `--outer` and with the smooth growth.
+(`ev2/summary_o384.csv` of the raw folder). Multipliers above 1 for s = 1.2 and 1.6 (growth) and below 1 for s = 2.5 and
+3.5 (decay) are all met, with the sign of the exponent: the kink grows where $`s < n/(2a)`$ = 1.63 (solution 1) and 2.95
+(solution 2) and decays above. Every row up to one half period is within 0.02 of the formula in the logarithm. The later
+rows lose the coefficient to the smooth part of δH, which grows with the background's own growing modes (max |δH| at 2 h
+for s = 2.5: 54.9 for solution 1, 1.1e6 for solution 2; the kink of solution 2 at s = 3.5 is 0.49 of its start at 1 h
+and buried at 1.5 h). These errors are those of the read-out, not of the formula: they move with `--outer` and with the
+smooth growth.
 
-**Resolution.** A grid holds $`y^{s-1}`$ only through its last domain. Solution 1, s = 2.5, one half period, ln difference against the
-formula:
+**Resolution.** A grid holds $`y^{s-1}`$ only through its last domain. Solution 1, s = 2.5, one half period, ln
+difference against the formula:
 
 | points in the last domain | 96 | 192 | 384 |
 | :-- | :-- | :-- | :-- |
 | ln difference at 1 h | +0.0537 | +0.0028 | +0.0001 |
 
-and at s = 1.2 it is −0.0649 (192) and +0.0039 (384), at s = 1.6 +0.0729 and +0.0121. The smaller s is, the more points the
-last domain needs, which is the item of section 4: a grid holds a kink only down to a least smooth exponent $`s_{\rm eff}`$.
+and at s = 1.2 it is −0.0649 (192) and +0.0039 (384), at s = 1.6 +0.0729 and +0.0121. The smaller s is, the more points
+the last domain needs, which is the item of section 4: a grid holds a kink only down to a least smooth exponent
+$`s_{\rm eff}`$.
 
-**A domain that passes the cone.** `--through=0.3` adds a domain in ln X from X = 1 to 1.3 (`Through`, a copy of `Flow`'s
-`__init__`, `rhs` and `cone` with one more domain), plants the same $`|1 - X|^s`$ on both sides and reads the coefficient in
-$`w = X - 1`$ outside as well. The inside is unchanged to the last digit (the operators march outward from the origin, so X ≤ 1 cannot
-see X > 1; `through_check` gives 6e-14 in the right sides). The outside follows the same law:
+**A domain that passes the cone.** `--through=0.3` adds a domain in ln X from X = 1 to 1.3 (`Through`, a copy of
+`Flow`'s `__init__`, `rhs` and `cone` with one more domain), plants the same $`|1 - X|^s`$ on both sides and reads the
+coefficient in $`w = X - 1`$ outside as well. The inside is unchanged to the last digit (the operators march outward
+from the origin, so X ≤ 1 cannot see X > 1; `through_check` gives 6e-14 in the right sides). The outside follows the
+same law:
 
 | solution 1, s = 2.5, outer 192 | 0.5 h | 1 h | 1.5 h | 2 h |
 | :-- | :-- | :-- | :-- | :-- |
 | inside, ln difference | +0.0011 | +0.0028 | +0.0094 | +0.0350 |
 | outside, ln difference | +0.0005 | +0.0011 | +0.0034 | +0.0117 |
 
-so the rate is the same on both sides of the cone, as expected, since the cone is a characteristic of the flow and the kink
-coefficient rides along it.
+so the rate is the same on both sides of the cone, as expected, since the cone is a characteristic of the flow and the
+kink coefficient rides along it.
 
 | command | exit | decisive line |
 | :-- | :-- | :-- |
@@ -150,10 +158,10 @@ coefficient rides along it.
 | `table k_s1_s2.5_o384.csv --ref=exact --bar=0.01` | 0 | passed |
 | `table adv_s1_s2.5_o192.csv --ref=exact --bar=0.01`, run with `--mut=advect` | 1 | −3.08e-2 at 1 h |
 
-The `advect` run drops the advective term of the flow at the cone, which changes the answer by only 3%, so that control needs the
-bar at 0.01. The forecast (raw folder, `forecast.md`) said agreement to 1e-3 for s ≥ 1.6 and 1e-2 for s = 1.2: it held for s = 2.5
-(1e-4 to 2e-3 to 1.5 h at 384 points) and missed for s = 1.6 (1.2e-2 to 1.9e-2 at 1 h, 384 points) and for the fit's own c(0) at
-s = 3.5 (1.5%, hence `--ref=exact`). The formula itself was not wrong anywhere.
+The `advect` run drops the advective term of the flow at the cone, which changes the answer by only 3%, so that control
+needs the bar at 0.01. The forecast (raw folder, `forecast.md`) said agreement to 1e-3 for s ≥ 1.6 and 1e-2 for s = 1.2:
+it held for s = 2.5 (1e-4 to 2e-3 to 1.5 h at 384 points) and missed for s = 1.6 (1.2e-2 to 1.9e-2 at 1 h, 384 points)
+and for the fit's own c(0) at s = 3.5 (1.5%, hence `--ref=exact`). The formula itself was not wrong anywhere.
 
 ## 3. Which functions the programs hold
 
@@ -163,53 +171,59 @@ s = 3.5 (1.5%, hence `--ref=exact`). The formula itself was not wrong anywhere.
 | `growth_low_d.py` | Chebyshev in ln X, a domain ending at X = 1 | 12 to 24 per domain | no |
 | `solver/rt/shoot` (program 2) | power series in $`y = 1 - \xi`$ | kc = ks = 80 (runs 90 to 506 use 320), kt = 40 | no |
 
-All three need K above $`1/a`$ = 8.5 (for solution 6), and have it. But each holds an analytic function at the cone, so the functions
-with $`s < n/(2a)`$ cannot be in them except as the grid's error. The exponents $`p`$ of GROWTH_LOW_D.md §3 to §8 are the same
-statement: a rate λ is a regular mode only if the map is right in the first $`(n/2 - \lambda)/a - 1`$ derivatives.
+All three need K above $`1/a`$ = 8.5 (for solution 6), and have it. But each holds an analytic function at the cone, so
+the functions with $`s < n/(2a)`$ cannot be in them except as the grid's error. The exponents $`p`$ of GROWTH_LOW_D.md
+§3 to §8 are the same statement: a rate λ is a regular mode only if the map is right in the first
+$`(n/2 - \lambda)/a - 1`$ derivatives.
 
 ## 4. The complex rates that move with the grid
 
-`solver/newmath/kinkrate/grid_rates.py`. If a grid holds analytic functions only up to an exponent $`s_{\rm eff}`$, its cut of the
-continuum should give complex pairs at $`\lambda = n/2 - a s_{\rm eff} + i\omega`$ with the same $`s_{\rm eff}`$ for every solution on that
-grid, whatever a is. The complex pairs (phase between 0.05 and 3.1) of `growth_flow.csv` (D = 4, solutions 4 to 6) and of
-`growth_low_d.csv`, inverted by $`s_{\rm eff} = (n/2 - \mathrm{Re}\,\lambda)/a`$:
+`solver/newmath/kinkrate/grid_rates.py`. If a grid holds analytic functions only up to an exponent $`s_{\rm eff}`$, its
+cut of the continuum should give complex pairs at $`\lambda = n/2 - a s_{\rm eff} + i\omega`$ with the same
+$`s_{\rm eff}`$ for every solution on that grid, whatever a is. The complex pairs (phase between 0.05 and 3.1) of
+`growth_flow.csv` (D = 4, solutions 4 to 6) and of `growth_low_d.csv`, inverted by
+$`s_{\rm eff} = (n/2 - \mathrm{Re}\,\lambda)/a`$:
 
 | grid | solution 5 | solution 6 |
 | :-- | :-- | :-- |
 | growth_flow G2 | 6.5283 | 6.5308 |
 | growth_flow G3 | 7.1404 | 7.1406 |
 
-(a is the flow's own cone rate of each state: 0.140944 and 0.117628.) The two pairs of each grid agree to 0.0026 (G2) and 0.0002 (G3), and 0 of 76
-pairs across different grids of one program fall within 0.01 (the control). The solution-6 pair at G2 with s_eff 8.7633 has no partner (unexplained).
+(a is the flow's own cone rate of each state: 0.140944 and 0.117628.) The two pairs of each grid agree to 0.0026 (G2)
+and 0.0002 (G3), and 0 of 76 pairs across different grids of one program fall within 0.01 (the control). The solution-6
+pair at G2 with s_eff 8.7633 has no partner (unexplained).
 
-Held out (the forecast was written before these runs): `growth_low_d.py rates STATE 6 --grid=e --out=FILE.csv` (solution 6 at D = 4, period 22.39173, 2574 s):
+Held out (the forecast was written before these runs): `growth_low_d.py rates STATE 6 --grid=e --out=FILE.csv` (solution
+6 at D = 4, period 22.39173, 2574 s):
 
 | grid e | pair of solution 5: Re, s_eff | pair of solution 6: Re, s_eff | forecast Re for solution 6 |
 | :-- | :-- | :-- | :-- |
 | first | +0.1440, 6.0652 | +0.2874, 6.0323 | 0.285 |
 | second | +0.1077, 6.3226 | +0.2628, 6.2412 | 0.255 |
 
-Both forecasts are within 0.01 in Re (the bar was 0.03): +0.0024 and +0.0078. The s_eff of the two solutions agree to 0.5% and 1.3% (0.033 and 0.081),
-not to the 0.01 of growth_flow: `growth_low_d` takes the cone rate from each grid (0.141132 and 0.118124 here, 0.14% and 0.42% from
-κ/h) and places its joints from the solution's own state. With the tolerance at 0.05 the check passes, with a control of 2 of 76
-pairs. Solution 6 on grid e also has pairs at Re +0.1403 (7.28), +0.0097 (8.38) and −0.0010 (8.47), which have no partner in
-solution 5 (whose grid e has only two pairs). Grid d of solution 6 failed with a Cholesky error (`potrf`, info 3510) and gives no
-test. Grid a of solution 6 was still running at the time of writing.
+Both forecasts are within 0.01 in Re (the bar was 0.03): +0.0024 and +0.0078. The s_eff of the two solutions agree to
+0.5% and 1.3% (0.033 and 0.081), not to the 0.01 of growth_flow: `growth_low_d` takes the cone rate from each grid
+(0.141132 and 0.118124 here, 0.14% and 0.42% from κ/h) and places its joints from the solution's own state. With the
+tolerance at 0.05 the check passes, with a control of 2 of 76 pairs. Solution 6 on grid e also has pairs at Re +0.1403
+(7.28), +0.0097 (8.38) and −0.0010 (8.47), which have no partner in solution 5 (whose grid e has only two pairs). Grid d
+of solution 6 failed with a Cholesky error (`potrf`, info 3510) and gives no test. Grid a of solution 6 was still
+running at the time of writing.
 
-So the grid-dependent complex rates are consistent with being the continuum cut by the grid: *numerical evidence*, for the pairs
-of solutions 5 and 6. The states are solved with a polynomial of order K in the last domain, and the pair sits at $`s_{\rm eff}`$ = 6.5 at
-G2 (K 60) and 7.1 at G3 (K 64). That s_eff is a property of the grid, not of K alone: it is the same number for two solutions whose a
-differ by 20%. It is not shown that the pair *is* a kink, only that its rate obeys the kink law with an s_eff that the grid fixes.
-The G1 grid of solution 6 was not run: the `rates` command that wrote those rows is in the raw folder I1326-growthdd (`program/`) and
-not in the source of `flow_period`.
+So the grid-dependent complex rates are consistent with being the continuum cut by the grid: *numerical evidence*, for
+the pairs of solutions 5 and 6. The states are solved with a polynomial of order K in the last domain, and the pair sits
+at $`s_{\rm eff}`$ = 6.5 at G2 (K 60) and 7.1 at G3 (K 64). That s_eff is a property of the grid, not of K alone: it is
+the same number for two solutions whose a differ by 20%. It is not shown that the pair *is* a kink, only that its rate
+obeys the kink law with an s_eff that the grid fixes. The G1 grid of solution 6 was not run: the `rates` command that
+wrote those rows is in the raw folder I1326-growthdd (`program/`) and not in the source of `flow_period`.
 
 ## 5. The class of the counts
 
-**The counts 1, 3, 5, 7, 9, 11 of growing modes of solutions 1 to 6 are counts of the discrete modes among perturbations smoother than
-$`s = n/(2a)`$ at the light cone (φ in $`C^s`$ with s above 1.63, 2.95, 4.30, 5.70, 7.09, 8.50 at D = 4); below that, a kink $`|1-X|^s`$
-grows at $`n/2 - a s`$ for every s, so the perturbations that are not that smooth have a continuum of growing rates and no count, and
-the grid-dependent complex rates of `growth_flow.py` are that continuum cut at the grid's least smooth exponent.** Status: the
-formula is *checked symbolically*; the evolution and the grid statement are *numerical evidence*.
+**The counts 1, 3, 5, 7, 9, 11 of growing modes of solutions 1 to 6 are counts of the discrete modes among perturbations
+smoother than $`s = n/(2a)`$ at the light cone (φ in $`C^s`$ with s above 1.63, 2.95, 4.30, 5.70, 7.09, 8.50 at D = 4);
+below that, a kink $`|1-X|^s`$ grows at $`n/2 - a s`$ for every s, so the perturbations that are not that smooth have a
+continuum of growing rates and no count, and the grid-dependent complex rates of `growth_flow.py` are that continuum cut
+at the grid's least smooth exponent.** Status: the formula is *checked symbolically*; the evolution and the grid
+statement are *numerical evidence*.
 
 ## Reproduce
 
@@ -225,5 +239,5 @@ python3 grid_rates.py check
 python3 grid_rates.py check --extra=s6_4_G3_e.csv --tol=0.05
 ```
 
-The states and the runs are in choptuik-large-d-raw2, folder I1326-kinkrate-dh370 (`in/`, `ev2/`, `gl/`, `ev/controls.txt` with every
-exit code, `forecast.md`). The state files are those of I1326-growthdd/states.
+The states and the runs are in choptuik-large-d-raw2, folder I1326-kinkrate-dh370 (`in/`, `ev2/`, `gl/`,
+`ev/controls.txt` with every exit code, `forecast.md`). The state files are those of I1326-growthdd/states.
