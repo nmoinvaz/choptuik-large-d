@@ -39,7 +39,7 @@ moved while I worked: the CSV gained `#` header lines and its data rows are unch
 - `8ee5b56a1` paper: add the ancillary files of the family paper
 - `abe1f5594` paper: tighten the wording of the ancillary files
 - `eb6678966` paper: state the light rays' rate as an average over ln r
-- two last commits with this file at the branch root (drop both)
+- three last commits, which touch only this file at the branch root (drop them)
 
 ## Commands
 
