@@ -776,6 +776,13 @@ int main(int argc, char **argv) {
         for (double x : v) a = std::isfinite(x) ? std::max(a, std::fabs(x)) : HUGE_VAL;
         return a;
     };
+    // size of a step in the fields: U, and z v = e^-tau phi_r, which is what a step in v changes
+    auto size_of = [&](const vector<double> &dx) {
+        vector<double> w(dx);
+        for (int k = 0; k < S; k++)
+            for (int i = 0; i < o.N; i++) w[size_t(k) * n + o.N + i] *= std::sqrt(o.dy[i] + 1e-3);
+        return norm(w);
+    };
     auto moved = [&](const vector<double> &dx, double lam) {
         State x = st;
         for (int k = 0; k < S; k++)
@@ -801,20 +808,38 @@ int main(int argc, char **argv) {
                    std::fabs(r[size_t(k) * n + at]), at < N ? 'U' : 'v', at % N, o.dy[at % N], g);
         }
     }
+    if (const char *d = getenv("POLAR_DUMP")) {  // one piece's residual and end state against y
+        int k = atoi(d);
+        for (int i = 0; i < o.N; i++)
+            printf("dump %.6e %.6e %.6e %.10g %.10g\n", o.dy[i], r[size_t(k) * n + i], r[size_t(k) * n + o.N + i],
+                   fl[k].end[i].hi, fl[k].end[o.N + i].hi);
+    }
     assemble(fl);
     bool fresh = true, converged = false;
     solve(r, dx);
-    printf("start: max|res| %.3e max|step| %.3e period %.20g  (%.0f s)\n", norm(r), norm(dx), 2 * st.h.hi, secs());
+    auto check_step = [&] {  // J dx = -r, against differences of the residual along dx
+        if (!getenv("POLAR_FD")) return;
+        for (double eps : {1e-4, 1e-6, 1e-8}) {
+            vector<double> re;
+            vector<Flow> fe;
+            if (!residual(moved(dx, eps), re, fe, false)) continue;
+            double worst = 0;
+            for (int i = 0; i < m; i++) worst = std::max(worst, std::fabs((re[i] - r[i]) / eps + r[i]));
+            printf("difference %g: |dr/eps + r| %.3e of |r| %.3e\n", eps, worst, norm(r));
+        }
+    };
+    check_step();
+    printf("start: max|res| %.3e max|step| %.3e period %.20g  (%.0f s)\n", norm(r), size_of(dx), 2 * st.h.hi, secs());
     fflush(stdout);
     for (int it = 1; it <= maxit; it++) {
-        double lam = 1, size = norm(dx);
+        double lam = 1, size = size_of(dx);
         State x;
         bool ok = false;
         for (; lam > 1e-3; lam /= 2) {
             x = moved(dx, lam);
             if (residual(x, rt, flt, false)) {
                 solve(rt, dxt);
-                if (norm(dxt) < (1 - lam / 4) * size || norm(dxt) < tol) {
+                if (size_of(dxt) < (1 - lam / 4) * size || size_of(dxt) < tol) {
                     ok = true;
                     break;
                 }
@@ -831,12 +856,12 @@ int main(int argc, char **argv) {
             r = rt;
             save_state(argv[3], st);
         }
-        double rate = ok ? norm(dxt) / size : 1;
+        double rate = ok ? size_of(dxt) / size : 1;
         dd P = st.h + st.h;
         printf("it %d lambda %g %s: max|res| %.3e max|step| %.3e next %.3e period %.17g %+.3e  (%.0f s)\n", it,
-               ok ? lam : 0, fresh ? "new J" : "chord", norm(r), size, ok ? norm(dxt) : size, P.hi, P.lo, secs());
+               ok ? lam : 0, fresh ? "new J" : "chord", norm(r), size, ok ? size_of(dxt) : size, P.hi, P.lo, secs());
         fflush(stdout);
-        if (ok && norm(dxt) < tol && norm(r) < 1e-12) {
+        if (ok && size_of(dxt) < tol && norm(r) < 1e-12) {
             converged = true;
             break;
         }
@@ -848,6 +873,7 @@ int main(int argc, char **argv) {
             assemble(fl);
             solve(r, dx);
             fresh = true;
+            check_step();
         }
     }
     double mom, tail, gmax, a2cone;
