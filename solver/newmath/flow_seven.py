@@ -6,8 +6,8 @@ The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and t
 
   known STATE FOLDER --bin=PROGRAM [--mutate=known]  the known case: STATE is solution 6 at D 7, solved as `moved` solves; exits 1 unless
                                                      both periods are within 1e-10 of flow_period.csv
-  walk FOLDER --bin=PROGRAM [--to=4] [--step=0.05]   solves on the coarse grid G1 at falling D, each start extrapolated from the
-                                                     states before it
+  walk FOLDER --bin=PROGRAM [--to=4] [--grid=G1|W]   solves on a walk grid at falling D, each start extrapolated from
+                                                     --states=4 earlier states at least --gap=0.04 apart in D
   moved FOLDER D... --bin=PROGRAM [--dh=0.001]       at each D, from the walk's state: grid G2 with the start's half period up by dh,
                                                      and grid G3 (more points and pieces) with it down by dh
   table FOLDER [--write]                             flow_seven_solves.csv (every solve) and flow_seven.csv (each D that has two
@@ -66,7 +66,9 @@ def start(out, high, low, period):
     subprocess.run([os.path.expanduser(KW["bin"]), "predict", out, high, low, f"p={period}", "cmin=-2", *extra], check=True)
 
 
-GRIDS = {"G1": "n0=20 nn=24 nf=18 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=50",
+WALKS = ("G1", "W")  # the walk's grids, which carry no accepted period
+GRIDS = {"W": "n0=20 nn=28 nf=22 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=50",
+         "G1": "n0=20 nn=24 nf=18 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=50",
          "G2": "n0=26 nn=30 nf=22 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=60",
          "G3": "n0=28 nn=36 nf=26 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=64 pieces=24"}
 STOPS = (7.0, 6.0, 5.0, 4.5, 4.0)  # each walk solves these D exactly
@@ -111,23 +113,37 @@ def known(source, folder):
     return ok
 
 
+def walked_states(sol):
+    """the walk's states, lowest D first; at a D solved on both walk grids the finer one"""
+    found = {}
+    for name in WALKS[::-1]:
+        for p in glob.glob(os.path.join(sol, f"s7_*_{name}.txt")):
+            found.setdefault(float(re.search(r"s7_([\d.]+)_", os.path.basename(p))[1]), p)
+    return sorted(found.items())
+
+
 def walk(folder):
     bin, to = os.path.expanduser(KW["bin"]), float(KW.get("to", "4"))
     step, most = float(KW.get("step", "0.05")), float(KW.get("max-step", "0.4"))
     sol, logs = os.path.join(folder, "sol"), os.path.join(folder, "logs")
-    done = sorted((float(m[1]), p) for p in glob.glob(os.path.join(sol, "s7_*_G1.txt")) if (m := re.search(r"s7_([\d.]+)_G1", p)))
+    grid = KW.get("grid", "G1")
+    done = walked_states(sol)
     assert done, "no solved state in DIR/sol"
     while done[0][0] > to + 1e-9:
         last = done[0][0]
         D = round(max([last - step, to, *(s for s in STOPS if s < last - 1e-9)]), 4)
-        start, out = os.path.join(folder, "start.txt"), os.path.join(sol, f"s7_{D:g}_G1.txt")
-        log = os.path.join(logs, f"s7_{D:g}_G1_walk.log")
+        start, out = os.path.join(folder, "start.txt"), os.path.join(sol, f"s7_{D:g}_{grid}.txt")
+        log = os.path.join(logs, f"s7_{D:g}_{grid}_walk.log")
         trial = os.path.join(folder, "trial.txt")  # the program saves unfinished states, so a state is named solved only at the end
-        said = subprocess.run([bin, "predict", start, *[p for _, p in done[:int(KW.get("states", "6"))]], f"d={D:g}", "cmin=-2"], capture_output=True, text=True)
+        near = [done[0]]
+        for q in done[1:]:  # states close together differ by their grids' errors, which the extrapolation would magnify
+            if q[0] - near[-1][0] >= float(KW.get("gap", "0.04")):
+                near.append(q)
+        said = subprocess.run([bin, "predict", start, *[p for _, p in near[:int(KW.get("states", "4"))]], f"d={D:g}", "cmin=-2"], capture_output=True, text=True)
         guess = re.search(r"^start at D \S+ period (\S+)", said.stdout, re.M)
         want = stored_period(D) if len(done) < 3 else float(guess[1]) if guess else 0.0
         keys = [f"h={want / 2:.12f}"] if len(done) < 3 else []
-        P = solve(bin, start, trial, log, f"d={D:g}", *keys, f"it={KW.get('it', '30' if len(done) < 3 else '12')}", *GRIDS["G1"].split()) if guess else None
+        P = solve(bin, start, trial, log, f"d={D:g}", *keys, f"it={KW.get('it', '30' if len(done) < 3 else '12')}", *GRIDS[grid].split()) if guess else None
         if P is not None and abs(P - want) < 0.02:
             iterations = len(re.findall(r"^  it \d", open(log).read(), re.M))
             print(f"D {D:g} period {P:.12f} start off by {P - want:+.1e} iterations {iterations} step {last - D:g}", flush=True)
@@ -145,7 +161,7 @@ def walk(folder):
 def moved(folder, *Ds):
     bin, dh = os.path.expanduser(KW["bin"]), float(KW.get("dh", "0.001"))
     for D in Ds:
-        source = os.path.join(folder, "sol", f"s7_{float(D):g}_G1.txt")
+        source = dict(walked_states(os.path.join(folder, "sol")))[float(D)]
         for grid, start, sign in (("G2", "up", 1), ("G3", "down", -1)):
             name = f"s7_{float(D):g}_{grid}_{start}"
             P = solve(bin, source, os.path.join(folder, "sol", name + ".txt"), os.path.join(folder, "logs", name + ".log"), f"dh={sign * dh}", "it=30",
@@ -170,7 +186,7 @@ def read_log(path):
     with open(path) as f:
         t = f.read()
     end = re.search(r"^SOLVED D \S+ period (\S+) \S+ (\d+) s", t, re.M)
-    name = re.match(r"s7_([\d.]+)_(G\d)_(\w+)\.log$", os.path.basename(path))
+    name = re.match(r"s7_([\d.]+)_(G\d|W)_(\w+)\.log$", os.path.basename(path))
     if not end or not name:
         return None
     first = t.split("\n")[0]
@@ -184,7 +200,7 @@ def read_log(path):
 
 def accept(q, factor=1.0):
     """the row of flow_seven.csv for the solves q at one D, or None without two grids and starts moved to both sides"""
-    fine = [r for r in q if r["grid"] != "G1"]
+    fine = [r for r in q if r["grid"] not in WALKS]
     if len({(r["nn"], r["nf"]) for r in fine}) < 2:
         return None
     top = max(fine, key=lambda r: (int(r["nn"]), int(r["pieces"]), r["start"]))
@@ -194,7 +210,7 @@ def accept(q, factor=1.0):
         return None
     D = float(top["D"])
     p = [Decimal(r["period"]) for r in fine]
-    walked = [Decimal(r["period"]) for r in q if r["grid"] == "G1"]
+    walked = [Decimal(r["period"]) for r in q if r["grid"] in WALKS]
     six = {float(r["D"]): Decimal(r["period"]) for r in read("flow_period.csv") if r["solution"] == "6"}.get(D)
     want = factor * period_step.rule(D)
     return dict(zip(ACCEPTED, (top["D"], top["period"], f"{max(p) - min(p):.1e}", len(fine), " ".join(f"{x:+.0e}" for x in sorted(moved)),
