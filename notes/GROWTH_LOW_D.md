@@ -9,10 +9,12 @@ the field, F is the rate $`\sqrt2\,d\phi/d\ln T`$ at the center. Growth rates λ
 
 **Verdict.**
 
-1. **All growth rates of a solution come out at once,** and 43 of 51 states from D 3.3 to 7 have exactly 2k − 1 growing
+1. **All growth rates of a solution come out at once,** and 43 of 53 states from D 3.3 to 7 have exactly 2k − 1 growing
    modes, all real (*numerical evidence*). No state shows more, and no pair meets and turns complex between D 3.3 and 7.
-   All nine modes of solution 5 at D = 4 are settled. The slowest modes of solution 5 from D = 5 up and of solution 4
-   from D = 6 up do not all settle (section 3).
+   All nine modes of solution 5 at D = 4 are settled. The slowest modes of solution 5 from D = 5 up, of solution 4 from
+   D = 6 up and of solution 6 at D = 6 and 7 do not all settle (sections 3 and 8). **Solution 6 has eleven real modes**
+   at D = 5, 6 and 7 (section 8, *numerical evidence*): the other program (double-double, about 32 digits) gives them,
+   and this one settles the seven fastest at D = 6 and 7, the same rates within 1×10⁻⁴.
 2. **The complex rates that an earlier search gave for solution 5 at D = 6 are no modes.** Seven of its nine modes are
    settled and real. The eighth is probably near 0.71, the ninth is not seen.
 3. **The half-turn rule holds.** With two constants fitted at D = 4 it gives every mode but the fastest within 3 % from
@@ -39,8 +41,10 @@ Three numbers in each list are no modes: twice the rate 0 (the time's origin, an
 at which light rays next to the light cone leave it (the free choice of the ray X = 1). The last one is read off the
 solution as an average along the light cone and equals $`4\pi\mu/\Delta`$ of [MODE_COUNT.md](MODE_COUNT.md).
 
-**A mode** is a real positive rate that two grids give within 0.2 %. The grids differ in the number of pieces, of points
-in every domain, of coefficients kept at the light cone and in the step control.
+**A mode** is a real positive rate that two grids give within 0.2 % (relative above 1; `--bar=` sets it, and at 0.1 %
+the count of the table falls from 43 to 42 of 53: solution 5 at D = 4.5 leaves it, and solution 5 at D = 5.45 and 7
+and solution 6 at D = 7 lose one mode each). The grids differ in the number
+of pieces, of points in every domain, of coefficients kept at the light cone and in the step control.
 
 - *Flat space* has the rates 0, −1, −2, −3, … at every D. They come out to $`10^{-7}`$ at D = 4, 5 and 6 (`selftest`).
 - *Another program.* The 23 rows of `rt_modes.csv` for solution 2 at D = 4.13 and solutions 3 and 4 at D = 4, found with
@@ -50,7 +54,7 @@ in every domain, of coefficients kept at the light cone and in the step control.
 
 ## 2. The table
 
-Rates of some states. All 51 are in `growth_low_d.csv`, with every number of each run, true or false, and are printed by
+Rates of some states. All 53 are in `growth_low_d.csv`, with every number of each run, true or false, and are printed by
 `table`. An ellipsis stands for slow modes that two grids do not give alike.
 
 | solution | D | modes found of 2k − 1 | growth rates |
@@ -81,9 +85,11 @@ Rates of some states. All 51 are in `growth_low_d.csv`, with every number of eac
 | 5 | 6.25 | 6 of 9 | … 1.2655 1.5929 1.9292 2.3290 2.7484 3.3652 |
 | 5 | 6.5 | 6 of 9 | … 1.2835 1.6114 1.9521 2.3527 2.7795 3.3943 |
 | 5 | 7 | 6 of 9 | … 1.3267 1.6552 2.0025 2.4035 2.8418 3.4496 |
+| 6 | 6 | 7 of 11 | … 1.2721 1.5287 1.8219 2.1209 2.4779 2.8460 3.4015 |
+| 6 | 7 | 7 of 11 | … 1.3442 1.6124 1.9084 2.2237 2.5848 2.9804 3.5283 |
 
-- **The count.** 43 of the 51 states show 2k − 1 real growing modes, and no state shows more. The eight others are
-  solution 4 at D = 6 and 7 and solution 5 at D = 5, 5.45, 6, 6.25, 6.5 and 7.
+- **The count.** 43 of the 53 states show 2k − 1 real growing modes, and no state shows more. The ten others are
+  solution 4 at D = 6 and 7, solution 5 at D = 5, 5.45, 6, 6.25, 6.5 and 7, and solution 6 at D = 6 and 7.
 - **No meeting of two modes.** Over the whole range the modes stay apart, by 0.23 at least. The complex pairs of these
   solutions at D = ∞ belong to larger D ([DOTS_MOVE.md](DOTS_MOVE.md)).
 - **The rates hardly depend on D.** From D 3.5 to 5 the modes below the fastest change by less than 4 %. Toward D = 3
@@ -125,6 +131,7 @@ The first version of this tool gave extra multipliers of size about 10 for solut
   at D = 4 and 7.5 for solution 5 at D = 6, and each derivative costs about two digits.
 - **The inside.** On the static solution light rays stand still in X. So false numbers can also sit at the joints of the
   inner domains, and move when these are changed.
+- **The derivatives at the light cone** set where the slow modes are lost (section 8).
 - **Solution 5 at D = 6.** Six rates stand on every setting tried. The seventh is 0.969 on grids a and b, 0.969 to 0.970
   with 19 digits (`--real=long`) and 0.970 with an outer domain 2.5 to 3.5 times as wide, and it wanders in poorer cuts.
   For the two slowest modes none of these helped, nor did matching derivatives at the joints (`--kinks=2`). A real
@@ -262,21 +269,101 @@ than $`\frac n2 + m\sqrt{n(F_*^2-1)}`$, 3.85 at D = 4, 4.05 at D = 5 and 4.28 at
 - The reversals take the gap away at every state (section 6): only near D 3.5 and 4.
 - The alternation is proportional to the reflected part: the ratio changes by a factor of two over six states.
 - The fastest mode lives in the core: no.
+- Solution 6 at D = 6 and 7: eight and six modes settle, the rule within 3 % of every mode. Seven and six (0.1 %)
+  settle, and the rule misses the slow modes at D = 7 by up to 15 %.
+- The shift of h by 10⁻⁴ moves the slowest mode of solution 5 at D = 4 by −3.1×10⁻⁴: −2.4×10⁻⁴.
+- The slow modes are lost in the rounding of the largest multiplier: no, its size is 2.5×10⁻⁹ (section 8). Nor is the
+  noise of the joints times the norm the size of the loss at solution 5, D = 6.25.
 
-## 8. Reproduce
+## 8. Solution 6, and the other program (#1326)
+
+Solution 6 should have eleven growing modes. Both programs read the same states (the files `s6_7.txt`, `s6_7_G2.txt`,
+`s6_6.txt`, `s6_6_G2.txt` of two solved copies). The other program is multishoot's `ClosedOrbit::multipliers` in
+double-double, about 32 digits, one to five minutes a state. A rate counts there when its phase is 0 and both files give
+it. The lowest positive rate it gives is the light cone's rate, no mode.
+
+**The count.** At D = 5, 6 and 7 the other program gives eleven real modes each, and nine for solution 5 at D = 4. Its
+two files agree to 3×10⁻⁹ or better. This program settles seven at D = 6 and 7 (grid a on the first file, grid b on the
+second, the pieces and points differ). `versus` sets them against each other; *a difference* below is the largest
+distance from a settled rate to the nearest rate of the other program, not an error bar of either.
+
+| state | modes of the other program | settled here | largest difference | rule's rates: median, largest miss |
+|---|---|---|---|---|
+| solution 5, D 4 | 9 | 9 | 1.5×10⁻⁶ | 0.1 %, +0.7 % |
+| solution 6, D 7 | 11 | 7 | 1.0×10⁻⁴ | 4.3 %, −15.2 % |
+| solution 6, D 6 | 11 | 7 | 2.5×10⁻⁶ | 1.5 %, −4.0 % |
+
+| mode | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| D 7, other program | 0.405784 | 0.618700 | 0.851223 | 1.087412 | 1.344078 | 1.612413 | 1.908366 | 2.223692 | 2.584772 | 2.980439 | 3.528331 |
+| D 7, settled here | | | | | 1.3442 | 1.6124 | 1.9084 | 2.2237 | 2.5848 | 2.9804 | 3.5283 |
+| D 7, rule | 0.3441 | 0.5399 | 0.7872 | 1.0076 | 1.2866 | 1.5361 | 1.8541 | 2.1417 | 2.5144 | 2.8604 | 3.4898 |
+| D 6, other program | 0.367924 | 0.564379 | 0.792421 | 1.017224 | 1.272083 | 1.528734 | 1.821878 | 2.120922 | 2.477911 | 2.845985 | 3.401503 |
+| D 6, settled here | | | | | 1.2721 | 1.5287 | 1.8219 | 2.1209 | 2.4779 | 2.8460 | 3.4015 |
+| D 6, rule | 0.3531 | 0.5522 | 0.8014 | 1.0218 | 1.2991 | 1.5463 | 1.8605 | 2.1447 | 2.5141 | 2.8598 | 3.5083 |
+
+At D = 7 the fifth mode, 1.3441, comes out as 1.3442 on grid a with the first file and 1.3423 on grid b with the second,
+so it is in the table by the 0.2 % bar. On five grids it wanders over 1.3292 to 1.3594, and two grids within 0.1 % do
+not give it. At D = 6 the slowest settled rate is 1.2721; the mode 1.0172 came out as 1.0044 to 1.0241 and once as
+0.806. No complex pair came out on two grids for either state. The rule, fitted at D = 4, misses the slow modes at D = 7
+by up to 15 % and is within 4 % at D = 6, in line with section 4: above D 5.5 it fails. The forecast written before the
+runs was six settled at D = 7 and eight at D = 6. With every grid within 0.1 % it is six (held) and seven (one short).
+
+**The shift of h.** `--shift=δ` holds h at the state's value plus δ. For solution 5 at D = 4 all rates but the slowest
+move by 1.6×10⁻⁴ or less at δ = 10⁻³ and 2×10⁻⁵ at δ = 10⁻⁴. The slowest moves by −3.05×10⁻³ and −2.44×10⁻⁴, a slope of
+−3.05 and −2.44 per unit of h. The two slopes agree to 25 % only, so the error of the slowest mode from the error of h
+(10⁻¹²) is 3×10⁻¹², an order of magnitude and not a digit. A bar of 10⁻³ on the shift of 10⁻³ assumed a slope of about 1
+and is not the check: `slope` gives the largest slope times the error of h, 3.1×10⁻¹², against a bar of 10⁻⁹. The
+forecast of the shift 10⁻⁴ (slowest −3.1×10⁻⁴) was missed by 20 %.
+
+**Why the slow modes are lost here.** The first explanation was written down before it was checked, the second after the
+norms were in. Neither holds.
+
+- *Rounding of the largest multiplier:* the noise would be the double-double's 1.1×10⁻¹⁶ times the largest multiplier,
+  2.5×10⁻⁹ at D = 7, and a mode of rate 0.4 has a multiplier of 7. Refuted by the norms that `sink` reads. The forecast
+  put the norm of the half-period map at 10⁸ to 10¹² times the largest multiplier; it is 10¹·³ to 10²·⁹ times. Also 19
+  digits (`--real=long`) did not settle the slowest modes of solution 5 at D = 6 (section 7).
+- *The joints' error times the norm:* the noise N = joints after closing × the largest singular value σ₁ of the map
+  moves a rate by N / (e^{λh} h). It puts the sink at 1.3 (D 7) and 0.6 (D 6), which is met (this was made after seeing
+  the norms, so it is weak), and at 0.13 for solution 5 at D = 6.25, where the other program has a mode of rate 0.452827
+  and this program gives 0.4890 on grid b, 0.4413 and 0.5493 on grid d and 0.5646 on grid a: errors of 2.5 % to 25 %
+  against a noise estimate of 2×10⁻⁴ to 2×10⁻³ (`sink`). Its forecast of the sink, 0.67 to 1.14, used a σ₁ one to two
+  orders too high. The σ₁ itself depends on the grid, 10⁸·⁵ on grids b and d and 10¹⁰·⁰ on a. Not explained.
+
+What fits is section 3's light cone. A mode of rate λ needs the map right in the first
+$`p = (\frac n2-\lambda)/\lambda_g - 1`$ derivatives there, each costing about two digits. The p of the slowest settled
+and the fastest lost modes:
+
+| state | slowest settled | p | fastest lost | p |
+|---|---|---|---|---|
+| solution 5, D 4 | 0.4177 | 3.1 | none | |
+| solution 6, D 6 | 1.2721 | 3.7 | 1.0172 | 5.3 |
+| solution 6, D 7 | 1.3441 | 5.4 | 1.0874 | 6.8 |
+| solution 5, D 6.25 | 0.981 (grids a, b, d within 0.12 %) | 5.0 | 0.4528 | 7.7 |
+
+The edge lies near p = 5. *That is read off the table after the fact, not forecast*, and it rests on three states. The
+runs' tolerance is 10⁻¹² and a derivative costs about two digits, so p of 5 to 6 uses it up. That reading fits the edge.
+It was not tested by tightening the tolerance.
+
+## 9. Reproduce
 
 The states are in choptuik-large-d-raw2 at 272feae3, in the folders I1326-quiet-mm5, I1326-lowd-mm5, I1326-low4-mm5,
 I1326-low5-mm5, I1326-s4low-win2, I1326-whole-d-dh170 and I1335-waves2-surface. One state takes 1 to 10 minutes per
-grid, and solution 5 at D = 4 up to 50. A solution file of flow_period (.txt) is read in the place of a state.
+grid, and solution 5 at D = 4 up to 50. The runs of section 8 are in the folder I1326-growth6-dh170 of the same
+repository. A solution file of flow_period (.txt) is read in the place of a state.
 
 ```sh
 python3 solver/newmath/growth_low_d.py selftest
 python3 solver/newmath/growth_low_d.py rates ../core-states/I1326-low4-mm5/s4walk/M128/5.rts 4 --grid=c
 python3 solver/newmath/growth_low_d.py rates ../core-states/I1326-quiet-mm5/s4_D4_M192.rts 4 --grid=c --shift=1e-3
+python3 solver/newmath/growth_low_d.py rates ../choptuik-large-d-raw2/I1326-growth6-dh170/in/s6_7.txt 6 --grid=a --norm=1 --out=/tmp/s6_7_a.csv
+python3 solver/newmath/growth_low_d.py slope ../choptuik-large-d-raw2/I1326-growth6-dh170/r1/s5_4_a.csv 1e-3 ../choptuik-large-d-raw2/I1326-growth6-dh170/r1/s5_4_a_shift.csv 1e-4 ../choptuik-large-d-raw2/I1326-growth6-dh170/r1/s5_4_a_shift1e-4.csv
+python3 solver/newmath/growth_low_d.py versus ../choptuik-large-d-raw2/I1326-growth6-dh170/multi/0cb39af
+python3 solver/newmath/growth_low_d.py sink ../choptuik-large-d-raw2/I1326-growth6-dh170/r3/s6_7_a.log ../choptuik-large-d-raw2/I1326-growth6-dh170/r3/s5_6.25_b.log --lam=0.452826566
 python3 solver/newmath/growth_low_d.py path ../core-states/I1326-low4-mm5/s4walk/M128/5.rts 4
 for c in table rule core "plot --check"; do python3 solver/newmath/growth_low_d.py $c; done
 ```
 
 `table` needs the CSV only. `core` takes about two minutes and `wall` six, with python-flint. Controls that exit 1:
 `selftest --mutate=source` and `sign`, `table --mutate=grid`, `rule --mutate=mass`, `turn` and `boost`,
-`core --mutate=mass`, `wall --mutate=static`.
+`core --mutate=mass`, `wall --mutate=static`, `slope --mutate=rate`, `versus --mutate=other` and `sink --mutate=joint`.
