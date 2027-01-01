@@ -15,7 +15,7 @@ So a solution exists only where a weak mode is exactly marginal. As the field is
 another passes from decay to growth, and each passage gives one solution. Solution k is the place where number k passes.
 The k − 1 that passed before it grow. In a field that oscillates the passing mode oscillates too, so it is a complex
 pair: two modes each time. Gravity adds one: the field's own mode, marginal as a weak field, grows as a mode of the full
-equations. The mechanism fixes the count at D = ∞. Down to finite D the full count is carried by another fact: its
+equations. The mechanism explains the count at D = ∞. Down to finite D the full count is carried by another fact: its
 marginal rate is protected (section 6).
 
 ```math
