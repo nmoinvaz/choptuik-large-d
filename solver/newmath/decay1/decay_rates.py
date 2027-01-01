@@ -2,7 +2,8 @@
 """decay_rates.py: which decaying rates of solution 1 settle when the grid changes, D 4 to 12 (#1331; notes/DECAY_SOLUTION1.md).
 
     decay_rates.py collect OUT.csv CSV...     (rates CSVs of growth_low_d.py; the file stem SOLUTION_D_STATE_GRID names the source)
-    decay_rates.py settle ALL.csv OUT.csv     (real rates that every source of a D gives within the bar; cone class p of each)
+    decay_rates.py settle ALL.csv OUT.csv [--skip=_c,_d --bar=2e-3]   (real rates that every source of a D gives within the bar; cone class p of each;
+                                                              --skip leaves out the sources whose stem ends in a suffix)
     decay_rates.py check ALL.csv [--rt=FILE] [--mutate=shift|sign|drop|bar]   (known cases at D 4; exit 1 on a miss)
 
 A rate is read per unit of -ln T.  Its multiplier per half period is exp(rate h), negative when the phase is pi (the field's sign
@@ -54,9 +55,11 @@ def collect(out, paths):
     print(f"{len(rows)} rows from {len(paths)} files -> {out}")
 
 
-def read(path):
+def read(path, skip=()):
     by = {}
     for r in csv.DictReader(open(path, newline="")):
+        if any(r["source"].endswith(t) for t in skip):
+            continue
         by.setdefault((float(r["D"]), r["source"]), []).append(
             dict(rank=int(r["rank"]), rate=float(r["rate"]), phase=float(r["phase"]), cone=float(r["cone_rate"]), D=float(r["D"]),
                  period=float(r["period"]), joint=float(r["joint_after"])))
@@ -106,8 +109,8 @@ def settle_rows(by, bar=BAR):
     return out
 
 
-def settle(all_csv, out):
-    rows = settle_rows(read(all_csv))
+def settle(all_csv, out, skip=(), bar=BAR):
+    rows = settle_rows(read(all_csv, skip), bar)
     with open(out, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["D", "kind", "rate", "spread", "sources", "imag", "cone_rate", "cone_class_p", "period"])
@@ -119,9 +122,9 @@ def settle(all_csv, out):
         print(f"D {D:g}: settled decaying", ", ".join(f"{r['rate']:.4f}{'-' if r['kind'] == 'real-' else ''}(p {r['p']:.2f})" for r in dec))
 
 
-def check(all_csv, mutate, rt=RT):
+def check(all_csv, mutate, rt=RT, skip=()):
     global BAR
-    by = read(all_csv)
+    by = read(all_csv, skip)
     if mutate == "bar":
         BAR = 1e-12
     if mutate == "drop":
@@ -164,13 +167,15 @@ def check(all_csv, mutate, rt=RT):
 def main(argv):
     mut = next((a[9:] for a in argv if a.startswith("--mutate=")), "")
     rt = next((a[5:] for a in argv if a.startswith("--rt=")), RT)
+    bar = float(next((a[6:] for a in argv if a.startswith("--bar=")), BAR))
+    skip = tuple(next((a[7:] for a in argv if a.startswith("--skip=")), "").split(",")) if any(a.startswith("--skip=") for a in argv) else ()
     args = [a for a in argv if not a.startswith("--")]
     if len(args) >= 3 and args[0] == "collect":
         collect(args[1], args[2:])
     elif len(args) == 3 and args[0] == "settle":
-        settle(args[1], args[2])
+        settle(args[1], args[2], skip, bar)
     elif len(args) == 2 and args[0] == "check":
-        return check(args[1], mut, rt)
+        return check(args[1], mut, rt, skip)
     else:
         print(__doc__)
         return 2
