@@ -683,7 +683,7 @@ def check(kw):
     mutate = kw.get("mutate", "")
     runs, zeros = read(data, "runs"), read(data, "zeros")
     kind = {"aim": "aim", "horizon": "turned"}.get(mutate, "tuned")
-    chosen = [r for r in runs if r["run"].startswith("s2_m") and (("_T" in r["run"]) == (kind == "aim"))
+    chosen = [r for r in runs if r["run"].startswith("s2_") and (("_T" in r["run"]) == (kind == "aim"))
               and (("turned" in r["run"]) == (kind == "turned"))]
     q1 = np.exp(-DELTA[1] / 2)
     refs_ = read(data, "refs")
