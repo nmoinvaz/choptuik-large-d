@@ -34,7 +34,7 @@ import time
 from fractions import Fraction
 
 import numpy as np
-from flint import arb, arb_poly, ctx, fmpz, fmpz_poly
+from flint import arb, arb_poly, ctx, fmpz, fmpz_mat
 
 ETA = Fraction(22, 100)
 SA, SB = Fraction(-1, 4), Fraction(21, 20)
@@ -44,45 +44,12 @@ MUT = None
 
 # ------------------------------------------------------------------------------------- integers scaled by 2^P
 class Fix:
-    """Polynomials in s as lists of Chebyshev coefficients (ints scaled by 2^P), degree <= N, cut after every product."""
+    """Operators on polynomials in s given by Chebyshev coefficients (ints scaled by 2^P), degree <= N."""
 
     def __init__(self, N, P):
         self.N, self.P, self.one = N, P, 1 << P
         q = lambda f: int(f.numerator * self.one // f.denominator)
         self.al, self.h, self.sc, self.hi = q(SC / H), q(H), q(SC), q(1 / H)
-
-    def poly(self, f):
-        return fmpz_poly(f), fmpz_poly(f[::-1])
-
-    def unpack(self, conv, corr):
-        """Coefficients of a sum of products from the sums of f*g and of f*reversed(g)."""
-        N, sh = self.N, self.P + 1
-        a = [int(v) for v in conv.coeffs()]
-        b = [int(v) for v in corr.coeffs()]
-        a += [0] * (N + 1 - len(a))
-        b += [0] * (2 * N + 1 - len(b))
-        out = [(a[0] + b[N]) >> sh]
-        out += [(a[n] + b[N + n] + b[N - n]) >> sh for n in range(1, N + 1)]
-        return out
-
-    def mul(self, f, g):
-        return self.unpack(fmpz_poly(f) * fmpz_poly(g), fmpz_poly(f) * fmpz_poly(g[::-1]))
-
-    def conv(self, F, G, i0, i1, k):
-        """sum over i0 <= i <= i1 of F_i G_(k-i); F, G lists of (poly, reversed poly)."""
-        a = b = fmpz_poly([])
-        for i in range(i0, i1 + 1):
-            a += F[i][0] * G[k - i][0]
-            b += F[i][0] * G[k - i][1]
-        return self.unpack(a, b)
-
-    def s(self, f):
-        """s f, cut at degree N."""
-        N, P = self.N, self.P
-        g = f + [0, 0]
-        out = [(self.sc * f[0] + self.h * g[1] // 2) >> P, (self.sc * f[1] + self.h * (f[0] + g[2] // 2)) >> P]
-        out += [(self.sc * f[n] + self.h * ((f[n - 1] + g[n + 1]) // 2)) >> P for n in range(2, N + 1)]
-        return out
 
     def A(self, k, f):
         """A_k f = s^-(k+1) int_0^s t^k f dt: (s d/ds + k + 1) y = f, solved from the top degree down."""
@@ -112,11 +79,6 @@ class Fix:
         return out
 
 
-add = lambda *f: [sum(v) for v in zip(*f)]
-sub = lambda f, g: [a - b for a, b in zip(f, g)]
-sca = lambda c, f: [c * v for v in f]
-
-
 def float_start(fx, q, W, n=72):
     """The cone functions at the data (q, W) in double precision, as a start of the iteration."""
     from cone_closing import cheb_coef_matrix
@@ -126,136 +88,172 @@ def float_start(fx, q, W, n=72):
     V = np.polynomial.chebyshev.chebvander((C.s - float(SC)) / float(H), n)
     f = C.cone_funcs(*(V @ np.array([v / fx.one for v in p[:n + 1]]) for p in (q, W)))
     Cm = cheb_coef_matrix(n)
-    out = {}
-    for k, v in (("ch", f["chat"].v), ("chi", f["chi"].v), ("ichi", 1 / f["chi"].v), ("a", f["a"].v), ("ia", 1 / f["a"].v)):
-        out[k] = [int(Fraction(float(c)) * fx.one) for c in Cm @ v] + [0] * (fx.N - n)
-    return out
+    return [[int(Fraction(float(c)) * fx.one) for c in Cm @ v] + [0] * (fx.N - n)
+            for v in (f["chat"].v, f["chi"].v, 1 / f["chi"].v, f["a"].v, 1 / f["a"].v)]
+
+
+class Nodal:
+    """The same functions as values at the Chebyshev points t_j = cos(pi j / N) (integers scaled by 2^P), products point by point.
+    What a product has above degree N folds back, which is as small as the last coefficients."""
+
+    def __init__(self, N, P):
+        self.N, self.P, self.one = N, P, 1 << P
+        fx = self.fx = Fix(N, P)
+        pr = ctx.prec
+        ctx.prec = P + 40
+        sc = arb(fmpz(self.one))
+        cs = [int((arb(fmpz(k)) / N).cos_pi().__mul__(sc).mid().unique_fmpz() or 0) if k in (0, N, 2 * N) else
+              int((((arb(fmpz(k)) / N).cos_pi() * sc) + arb(0.5)).floor().mid().unique_fmpz()) for k in range(2 * N + 1)]
+        ctx.prec = pr
+        n = self.n = N + 1
+        V = [[cs[(j * m) % (2 * N)] for m in range(n)] for j in range(n)]
+        half = lambda k: 2 if k in (0, N) else 1
+        VI = [[2 * cs[(j * m) % (2 * N)] // (N * half(j) * half(m)) for j in range(n)] for m in range(n)]
+        self.V, self.VI = fmpz_mat(V), fmpz_mat(VI)
+
+        def nodal(op):
+            cols = [op([self.one if i == m else 0 for i in range(n)]) for m in range(n)]
+            return self.shift(self.shift(self.V * fmpz_mat([[c[i] for c in cols] for i in range(n)])) * self.VI)
+        self.Am = [nodal(lambda f, k=k: fx.A(k, f)) for k in (0, 1, 2)]
+        self.TR = nodal(fx.transport)
+        self.s = np.array([(fx.sc * self.one + fx.h * cs[j]) >> P for j in range(n)], dtype=object)
+
+    def shift(self, M):
+        r, c, P = M.nrows(), M.ncols(), self.P
+        return fmpz_mat(r, c, [v >> P for v in M.entries()])
+
+    def mv(self, M, v):
+        return np.array([int(x) >> self.P for x in (M * fmpz_mat(len(v), 1, list(v))).entries()], dtype=object)
+
+    def A(self, k, v):
+        return self.mv(self.Am[k], v)
+
+    def to(self, c):
+        return self.mv(self.V, c)
+
+    def back(self, rows):
+        """Chebyshev coefficients of a list of nodal arrays."""
+        M = self.VI * fmpz_mat([[r[j] for r in rows] for j in range(self.n)])
+        t = M.transpose().tolist() if hasattr(M, "tolist") else [[M[i, j] for i in range(self.n)] for j in range(len(rows))]
+        return [[int(v) >> self.P for v in r] for r in t]
 
 
 class Window:
-    """Taylor coefficients in the time u of a window (length w) of x and of its cone functions."""
+    """Taylor coefficients in the time u of a window (length w) of x and of its cone functions, as nodal values."""
+    NAMES = ("q", "W", "Psi", "ch", "Wmch", "kap", "chih", "chi", "ichi", "beta", "bh", "bch", "bPsi", "Z", "M", "P2", "P2i", "a", "ia", "bp",
+             "cp", "br", "q2P")
 
-    def __init__(self, fx, q0, W0, w, K, guess=None):
-        self.fx, self.K = fx, K
-        self.F = {k: [] for k in ("q", "W", "Psi", "ch", "chi", "ichi", "chih", "beta", "bh", "Z", "M", "P2", "P2i")}
-        self.pol = {k: [] for k in ("Psi", "ch", "Wmch", "kap", "chi", "ichi", "beta", "Z", "M", "P2", "P2i", "bp", "bh",
-                                    "q2P", "cp", "br")}
-        self.w = w
-        self.put("q", q0), self.put("W", W0)
+    def __init__(self, nd, q0, W0, w, K, guess=None, last=False):
+        self.nd, self.K, self.P, self.s = nd, K, nd.P, nd.s
+        self.F = F = {k: [] for k in self.NAMES}
+        F["q"].append(q0), F["W"].append(W0)
         self.start(guess)
         for m in range(K):
             if m:
                 self.cone(m)
             nq, nw = self.N(m)
-            lq, lw = fx.transport(self.F["q"][m]), fx.transport(self.F["W"][m])
-            self.put("q", [(w * (a + b) // (m + 1)) >> fx.P for a, b in zip(lq, nq)])
-            self.put("W", [(w * (a + b) // (m + 1)) >> fx.P for a, b in zip(lw, nw)])
+            F["q"].append((w * (nd.mv(nd.TR, F["q"][m]) + nq) // (m + 1)) >> nd.P)
+            F["W"].append((w * (nd.mv(nd.TR, F["W"][m]) + nw) // (m + 1)) >> nd.P)
+        if last:
+            self.cone(K)
 
-    def put(self, name, f):
-        self.F[name].append(f)
-        if name in self.pol:
-            self.pol[name].append(self.fx.poly(f))
-
-    def tail(self, a, b, m):
-        """sum over i, j >= 1, i + j = m of a_i b_j."""
-        return self.fx.conv(self.pol[a], self.pol[b], 1, m - 1, m) if m > 1 else [0] * (self.fx.N + 1)
+    def conv(self, a, b, i0, i1, m):
+        """sum over i0 <= i <= i1 of a_i b_(m-i), before the shift."""
+        A, B = self.F[a], self.F[b]
+        t = A[i0] * B[m - i0]
+        for i in range(i0 + 1, i1 + 1):
+            t = t + A[i] * B[m - i]
+        return t
 
     def full(self, a, b, m):
-        return self.fx.conv(self.pol[a], self.pol[b], 0, m, m)
+        return self.conv(a, b, 0, m, m) >> self.P
+
+    def tail(self, a, b, m, x, y):
+        """(sum over i, j >= 1, i + j = m, of a_i b_j, and x y)."""
+        t = x * y
+        return (t + self.conv(a, b, 1, m - 1, m) if m > 1 else t) >> self.P
+
+    def mul(self, a, b):
+        return (a * b) >> self.P
 
     def start(self, guess):
-        """The cone functions at the start of the window, by iteration with approximate integrating factors."""
-        fx, one = self.fx, [self.fx.one] + [0] * self.fx.N
-        q, W = self.F["q"][0], self.F["W"][0]
-        Psi = fx.A(1, q)
-        P2 = fx.mul(Psi, Psi)
-        g = guess or float_start(fx, q, W)
-        ch, chi, ichi, a, ia = (g[k] for k in ("ch", "chi", "ichi", "a", "ia"))
-        tol = 1 << 24
+        nd, F, mul, A = self.nd, self.F, self.mul, self.nd.A
+        one, s = nd.one, self.s
+        q, W = F["q"][0], F["W"][0]
+        Psi = A(1, q)
+        P2 = mul(Psi, Psi)
+        ch, chi, ichi, a, ia = guess or [nd.to(f) for f in float_start(nd.fx, *nd.back([q, W]))]
         size = lambda f: max(map(abs, f))
-        for it in range(200):
-            kap = sub(W, sca(2, ch))
-            d = sub(fx.A(1, add(W, fx.s(sub(fx.mul(sub(W, ch), ch), P2)))), ch)
-            e = add(d, fx.mul(chi, fx.A(1, fx.mul(ichi, fx.s(fx.mul(kap, d))))))
-            ch = add(ch, e)
-            kap = sub(W, sca(2, ch))
-            d1 = sub(add(one, fx.s(fx.A(0, fx.mul(kap, chi)))), chi)
-            chi = add(chi, d1, fx.mul(chi, fx.s(fx.A(0, fx.mul(ichi, fx.mul(kap, d1))))))
-            d2 = sub(sub(one, fx.s(fx.A(0, fx.mul(kap, ichi)))), ichi)
-            ichi = add(ichi, sub(d2, fx.mul(ichi, fx.s(fx.A(0, fx.mul(chi, fx.mul(kap, d2)))))))
-            d3 = sub(add(one, fx.s(fx.A(0, fx.mul(ch, a)))), a)
-            a = add(a, d3, fx.mul(a, fx.s(fx.A(0, fx.mul(ia, fx.mul(ch, d3))))))
-            d4 = sub(sub(one, fx.s(fx.A(0, fx.mul(ch, ia)))), ia)
-            ia = add(ia, sub(d4, fx.mul(ia, fx.s(fx.A(0, fx.mul(a, fx.mul(ch, d4)))))))
-            if max(map(size, (d, d1, d2, d3, d4))) < tol:
+        last = None
+        for it in range(60):
+            kap = W - 2 * ch
+            d = A(1, W + mul(s, mul(W - ch, ch) - P2)) - ch
+            ch = ch + d + mul(chi, A(1, mul(ichi, mul(s, mul(kap, d)))))
+            kap = W - 2 * ch
+            d1 = one + mul(s, A(0, mul(kap, chi))) - chi
+            chi = chi + d1 + mul(chi, mul(s, A(0, mul(ichi, mul(kap, d1)))))
+            d2 = one - mul(s, A(0, mul(kap, ichi))) - ichi
+            ichi = ichi + d2 - mul(ichi, mul(s, A(0, mul(chi, mul(kap, d2)))))
+            d3 = one + mul(s, A(0, mul(ch, a))) - a
+            a = a + d3 + mul(a, mul(s, A(0, mul(ia, mul(ch, d3)))))
+            d4 = one - mul(s, A(0, mul(ch, ia))) - ia
+            ia = ia + d4 - mul(ia, mul(s, A(0, mul(a, mul(ch, d4)))))
+            big = max(map(size, (d, d1, d2, d3, d4)))
+            if big < 1 << 24 or (last and big < 1 << 40 and big > last // 4):
                 break
+            last = big
         else:
             raise RuntimeError("the cone functions at the start of a window did not converge")
-        self.a, self.ia, self.ia2, self.a2 = a, ia, fx.mul(ia, ia), fx.mul(a, a)
-        kap = sub(W, sca(2, ch))
-        chih = fx.A(0, fx.mul(kap, chi))
-        b = fx.mul(self.ia2, fx.A(0, fx.mul(self.a2, chi)))
-        bh = fx.A(1, sub(chih, sca(2, fx.mul(b, ch))))
-        Z = fx.mul(ia, fx.A(0, fx.mul(a, fx.mul(b, Psi))))
-        P2i = fx.mul(P2, ichi)
-        M = fx.mul(ia, fx.A(2, fx.mul(a, fx.mul(P2i, b))))
-        for n, f in (("Psi", Psi), ("P2", P2), ("ch", ch), ("chi", chi), ("ichi", ichi), ("chih", chih), ("beta", b), ("bh", bh),
-                     ("Z", Z), ("P2i", P2i), ("M", M)):
-            self.put(n, f)
-        self.pol["Wmch"].append(fx.poly(sub(W, ch)))
-        self.pol["kap"].append(fx.poly(kap))
+        kap = W - 2 * ch
+        self.a2, self.ia2 = mul(a, a), mul(ia, ia)
+        chih = A(0, mul(kap, chi))
+        b = mul(self.ia2, A(0, mul(self.a2, chi)))
+        bch, bPsi = mul(b, ch), mul(b, Psi)
+        P2i = mul(P2, ichi)
+        for n, f in (("Psi", Psi), ("P2", P2), ("ch", ch), ("Wmch", W - ch), ("kap", kap), ("chi", chi), ("ichi", ichi), ("chih", chih),
+                     ("beta", b), ("bch", bch), ("bPsi", bPsi), ("bh", A(1, chih - 2 * bch)), ("Z", mul(ia, A(0, mul(a, bPsi)))), ("P2i", P2i),
+                     ("M", mul(ia, A(2, mul(a, mul(P2i, b))))), ("a", a), ("ia", ia)):
+            F[n].append(f)
 
     def cone(self, m):
-        fx = self.fx
-        q, W = self.F["q"][m], self.F["W"][m]
-        ch0, chi0, ic0, b0, Z0, M0 = (self.F[k][0] for k in ("ch", "chi", "ichi", "beta", "Z", "M"))
-        W0 = self.F["W"][0]
-        self.put("Psi", fx.A(1, q))
-        self.put("P2", self.full("Psi", "Psi", m))
-        # c_hat: y = A_1[g + s kap_0 y]
-        t = add(self.tail("Wmch", "ch", m), fx.mul(W, ch0))                # sum (W - ch)_i ch_j without the two terms in ch_m
-        g = add(W, fx.s(sub(t, self.F["P2"][m])))
-        self.put("ch", fx.mul(chi0, fx.A(1, fx.mul(ic0, g))))
-        ch = self.F["ch"][m]
-        self.pol["Wmch"].append(fx.poly(sub(W, ch)))
-        kap = sub(W, sca(2, ch))
-        self.pol["kap"].append(fx.poly(kap))
-        # chi_hat = A_0[kap chi], chi = 1 + s chi_hat
-        g = add(self.tail("kap", "chi", m), fx.mul(kap, chi0))
-        y = fx.mul(chi0, fx.A(0, fx.mul(ic0, g)))
-        self.put("chih", y)
-        self.put("chi", fx.s(y))
-        g = add(self.tail("kap", "ichi", m), fx.mul(kap, ic0))             # 1 / chi = 1 - s A_0[kap / chi]
-        self.put("ichi", sca(-1, fx.mul(ic0, fx.s(fx.A(0, fx.mul(chi0, g))))))
-        # beta = A_0[chi - 2 s ch beta]
-        g = sub(self.F["chi"][m], sca(2, fx.s(add(self.tail("ch", "beta", m), fx.mul(ch, b0)))))
-        self.put("beta", fx.mul(self.ia2, fx.A(0, fx.mul(self.a2, g))))
-        self.put("bh", fx.A(1, sub(self.F["chih"][m], sca(2, self.full("beta", "ch", m)))))
-        g = sub(self.full("beta", "Psi", m), fx.s(add(self.tail("ch", "Z", m), fx.mul(ch, Z0))))
-        self.put("Z", fx.mul(self.ia, fx.A(0, fx.mul(self.a, g))))
-        self.put("P2i", self.full("P2", "ichi", m))
-        g = sub(self.full("P2i", "beta", m), fx.s(add(self.tail("ch", "M", m), fx.mul(ch, M0))))
-        self.put("M", fx.mul(self.ia, fx.A(2, fx.mul(self.a, g))))
+        F, mul, A, s, tail, full = self.F, self.mul, self.nd.A, self.s, self.tail, self.full
+        q, W = F["q"][m], F["W"][m]
+        ch0, chi0, ic0, b0, Z0, M0, a0, ia0 = (F[k][0] for k in ("ch", "chi", "ichi", "beta", "Z", "M", "a", "ia"))
+        F["Psi"].append(A(1, q))
+        F["P2"].append(full("Psi", "Psi", m))
+        # c_hat = A_1[g + s kap_0 c_hat]; the other cone functions solve equations of the same kind
+        ch = mul(chi0, A(1, mul(ic0, W + mul(s, tail("Wmch", "ch", m, W, ch0) - F["P2"][m]))))
+        F["ch"].append(ch)
+        F["Wmch"].append(W - ch)
+        kap = W - 2 * ch
+        F["kap"].append(kap)
+        F["chih"].append(mul(chi0, A(0, mul(ic0, tail("kap", "chi", m, kap, chi0)))))
+        F["chi"].append(mul(s, F["chih"][m]))
+        F["ichi"].append(-mul(ic0, mul(s, A(0, mul(chi0, tail("kap", "ichi", m, kap, ic0))))))
+        F["a"].append(mul(a0, mul(s, A(0, mul(ia0, tail("ch", "a", m, ch, a0))))))
+        F["ia"].append(-mul(ia0, mul(s, A(0, mul(a0, tail("ch", "ia", m, ch, ia0))))))
+        F["beta"].append(mul(self.ia2, A(0, mul(self.a2, F["chi"][m] - 2 * mul(s, tail("ch", "beta", m, ch, b0))))))
+        F["bch"].append(full("beta", "ch", m))
+        F["bPsi"].append(full("beta", "Psi", m))
+        F["bh"].append(A(1, F["chih"][m] - 2 * F["bch"][m]))
+        F["Z"].append(mul(ia0, A(0, mul(a0, F["bPsi"][m] - mul(s, tail("ch", "Z", m, ch, Z0))))))
+        F["P2i"].append(full("P2", "ichi", m))
+        F["M"].append(mul(ia0, A(2, mul(a0, full("P2i", "beta", m) - mul(s, tail("ch", "M", m, ch, M0))))))
 
     def N(self, m):
-        fx, F = self.fx, self.F
-        bch = self.full("beta", "ch", m)
-        bp = sub(sub(F["chih"][m], F["bh"][m]), sca(2, bch))
-        t = self.full("Wmch", "ch", m)
-        cp = add(sub(F["W"][m], F["ch"][m]), fx.s(sub(t, F["P2"][m])))
-        br = sub(sub(self.full("beta", "Psi", m), F["Z"][m]), fx.s(self.full("ch", "Z", m)))
-        q2P = sub(F["q"][m], sca(2, F["Psi"][m]))
-        for n, f in (("bp", bp), ("cp", cp), ("br", br), ("q2P", q2P)):
-            self.pol[n].append(fx.poly(f))
-        nq = add(self.full("bp", "Psi", m), self.full("bh", "q2P", m), sca(-1, self.full("cp", "Z", m)), sca(-1, self.full("ch", "br", m)))
-        nw = sca(2, sub(self.full("chi", "M", m), self.full("Z", "Psi", m)))
-        return nq, nw
+        F, s, mul, full = self.F, self.s, self.mul, self.full
+        F["bp"].append(F["chih"][m] - F["bh"][m] - 2 * F["bch"][m])
+        F["cp"].append(F["Wmch"][m] + mul(s, full("Wmch", "ch", m) - F["P2"][m]))
+        F["br"].append(F["bPsi"][m] - F["Z"][m] - mul(s, full("ch", "Z", m)))
+        F["q2P"].append(F["q"][m] - 2 * F["Psi"][m])
+        nq = self.conv("bp", "Psi", 0, m, m) + self.conv("bh", "q2P", 0, m, m) - self.conv("cp", "Z", 0, m, m) - self.conv("ch", "br", 0, m, m)
+        nw = 2 * (self.conv("chi", "M", 0, m, m) - self.conv("Z", "Psi", 0, m, m))
+        return nq >> self.P, nw >> self.P
 
     def end(self):
-        """Values at u = 1: x, and starts for the next window's cone functions."""
-        s = {k: add(*self.F[k]) for k in ("q", "W", "ch", "chi", "ichi")}
-        s["a"], s["ia"] = self.a, self.ia
-        return s
+        """Values at u = 1: x, and the start of the next window's cone functions."""
+        s = lambda k: sum(self.F[k][1:], self.F[k][0])
+        return s("q"), s("W"), [s(k) for k in ("ch", "chi", "ichi", "a", "ia")]
 
 
 def to_float(f, P):
@@ -267,20 +265,17 @@ def rescale(f, P, P2, N2):
     return (f + [0] * (N2 + 1 - len(f)))[:N2 + 1]
 
 
-def orbit(q, W, T, N, K, P, Nw, keep=None, log=None):
-    fx = Fix(N, P)
-    g, t0 = None, time.time()
-    w = T // Nw
+def orbit(q, W, T, N, K, P, Nw, log=None):
+    nd, t0 = Nodal(N, P), time.time()
+    g, w = None, T // Nw
+    q, W = nd.to(q), nd.to(W)
     for j in range(Nw):
-        win = Window(fx, q, W, w, K, g)
-        if keep:
-            keep(j, win)
-        g = win.end()
-        q, W = g["q"], g["W"]
+        win = Window(nd, q, W, w, K, g)
+        q, W, g = win.end()
         if log and j in (0, Nw // 2):
             log(f"    window {j + 1} of {Nw}: {time.time() - t0:.0f} s, last time coefficient {max(map(abs, win.F['q'][K])) / 2.0 ** P:.1e}, "
-                f"last degree {max(abs(v) for f in win.F['q'] for v in f[-4:]) / 2.0 ** P:.1e}")
-    return q, W
+                f"last degree {max(abs(v) for v in nd.back([win.F['q'][0]])[0][-4:]) / 2.0 ** P:.1e}")
+    return nd.back([q, W])
 
 
 def polish(a):
@@ -655,7 +650,7 @@ def verify(a):
     if MUT == "time":
         w_ball = (arb(fmpz(T)) * sc + arb(10) ** -15) / Nw
     worst, jump = [arb(0), arb(0)], arb(0)
-    fx = Fix(N, P)
+    nd = Nodal(N, P)
     ser = lambda F: [[arb(fmpz(v)) * sc for v in row] for row in F]
     g, t0 = None, time.time()
     if a.profiles:
@@ -665,25 +660,18 @@ def verify(a):
     q0, W0 = q, W
     jn = lambda f, h_: up(sum((abs(arb(fmpz(u - v)) * sc * S.w[n]) for n, (u, v) in enumerate(zip(f, h_))), arb(0)))
     info = None
+    vq, vW = nd.to(q), nd.to(W)
     for j in range(Nw):
-        win = Window(fx, q, W, w, K, g)
-        # a and 1/a as series in the time
-        if a.first <= j < a.last:
-            A_, iA = [win.a], [win.ia]
-            pc = [fx.poly(f) for f in win.F["ch"]] if len(win.F["ch"]) > K else None
-            if pc is None:
-                win.cone(K)
-                pc = [fx.poly(f) for f in win.F["ch"]]
-            pa, pi = [fx.poly(win.a)], [fx.poly(win.ia)]
-            for m in range(1, K + 1):
-                t = fx.conv(pc, pa, 1, m, m)
-                A_.append(fx.mul(win.a, fx.s(fx.A(0, fx.mul(win.ia, t)))))
-                pa.append(fx.poly(A_[-1]))
-                t = fx.conv(pc, pi, 1, m, m)
-                iA.append(sca(-1, fx.mul(win.ia, fx.s(fx.A(0, fx.mul(win.a, t))))))
-                pi.append(fx.poly(iA[-1]))
-            cand = {k: ser(win.F[k]) for k in ("q", "W", "ch", "chi", "ichi", "beta", "Z", "M")}
-            cand["a"], cand["ia"] = ser(A_), ser(iA)
+        check = a.first <= j < a.last
+        win = Window(nd, vq, vW, w, K, g, last=check)
+        rows = nd.back(win.F["q"] + win.F["W"])                               # x_bar: these integers, its first row the last window's end
+        Fq, FW = rows[:K + 1], rows[K + 1:]
+        Fq[0], FW[0] = q, W
+        if check:
+            keys = ("ch", "chi", "ichi", "beta", "Z", "M", "a", "ia")
+            rows = nd.back([r for k in keys for r in win.F[k]])
+            cand = {k: ser(rows[i * (K + 1):(i + 1) * (K + 1)]) for i, k in enumerate(keys)}
+            cand["q"], cand["W"] = ser(Fq), ser(FW)
             if MUT == "coef" and j == a.first:
                 cand["q"][0][3] += arb(10) ** -15
             try:
@@ -700,8 +688,8 @@ def verify(a):
             if not max(rq, rW) < bar:
                 print(f"FAIL: the residual on window {j + 1} exceeds {a.bar}")
                 sys.exit(1)
-        g = win.end()
-        q, W = g["q"], g["W"]                                                # the next window starts at the value at u = 1: no jump
+        vq, vW, g = win.end()
+        q, W = ([sum(c) for c in zip(*F)] for F in (Fq, FW))                   # the next window starts at the value at u = 1: no jump
     close = max(jn([-v for v in q], q0), jn(W, W0))
     print(f"windows {a.first + 1} to {a.last} of {Nw}: residual on E at most q {worst[0].str(3, radius=False)}, W {worst[1].str(3, radius=False)}")
     print(f"closing error |J x(T) - x(0)| on E at most {close.str(3, radius=False)}; jumps between the windows: none (each starts at the end of the last)")
