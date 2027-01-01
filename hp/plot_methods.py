@@ -16,8 +16,8 @@ from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, caption, esc,
 
 METHODS = [("Choptuik", "Choptuik's equations on a grid"), ("Gundlach", "Gundlach's equations on a grid"),
            ("RT", "Reiterer and Trubowitz's equations"), ("series", "power series from the center"),
-           ("pieces", "grid on a log radius"), ("fit", "fitted between solved points")]
-COLOR = dict(zip([m for m, _ in METHODS], [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[8], SERIES[-1]]))
+           ("pieces", "grid on a log radius"), ("flow", "flow on light rays"), ("fit", "fitted between solved points")]
+COLOR = dict(zip([m for m, _ in METHODS], [SERIES[0], SERIES[1], SERIES[2], SERIES[3], SERIES[8], SERIES[7], SERIES[-1]]))
 TICKS = [(3.00001, "3.00001"), (3.0001, "3.0001"), (3.001, "3.001"), (3.01, "3.01"), (3.1, "3.1"), (4, "4"), (6, "6"), (10, "10"), (20, "20"), (50, "50"),
          (100, "100"), (1000, "1,000"), (10000, "10,000"), (100000, "100,000")]
 LO, HI = math.log10(4e-6), math.log10(1.6e5)
@@ -54,7 +54,7 @@ def main(argv):
     y += 4
     for i, (m, label) in enumerate([q for q in METHODS if count[q[0]]]):
         cx = 24 + 326 * (i % 3); cy = y + 20 * (i // 3); svg.add(f'<circle cx="{cx}" cy="{cy}" r="5" fill="{COLOR[m]}"/>'); svg.text(cx + 11, cy + 4, f"{label}: {count[m]:,}", size=12, fill=INK)
-    y += 48; h = 470; ylo, yhi = math.log(0.92), math.log(16.5); Y = lambda v: y + h * (1 - (math.log(v) - ylo) / (yhi - ylo))
+    y += 8 + 20 * math.ceil(len([q for q in METHODS if count[q[0]]]) / 3); h = 470; ylo, yhi = math.log(0.92), math.log(1.08 * max(p[2] for p in pts)); Y = lambda v: y + h * (1 - (math.log(v) - ylo) / (yhi - ylo))
 
     def frame(top_, bottom):
         for D, lab in TICKS: svg.line(X(D), top_, X(D), bottom, GRID); svg.text(X(D), bottom + 16, lab, size=11, fill=INK_SOFT, anchor="middle", tabular=True)
@@ -77,7 +77,7 @@ def main(argv):
     for s, D, v, m, ok in sorted(drawn.values(), key=above):
         dot(svg, X(D), Y(v), COLOR[m], ok, f"solution {s}, D {D:g}: {v:.6f}, {m}" + ("" if ok else ", not final"))
     low = {s: min((p for p in pts if p[0] == s and p[3] != "fit"), key=lambda p: p[1]) for s in range(1, top + 1)}
-    for s in (1, 2, 3): svg.text(X(low[s][1]) - (0 if s == 1 else 9), Y(low[s][2]) + (-9 if s == 1 else 4), str(s), size=13, fill=INK, anchor="middle" if s == 1 else "end", weight=700)
+    for s in (1, 2, 3, 4): svg.text(X(low[s][1]) - (0 if s == 1 else 9), Y(low[s][2]) + (-9 if s == 1 else 4), str(s), size=13, fill=INK, anchor="middle" if s == 1 else "end", weight=700)
     svg.text((X(ZOOM[0]) + X(ZOOM[1])) / 2, y + 14, "below", size=10, fill=INK_SOFT, anchor="middle")
 
     y = caption(svg, 16, y + h + 78, "The shaded part, stretched sideways", f"D from {ZOOM[0]:g} to {ZOOM[1]:g}, with the same vertical scale. All the solutions change order between D = 44 and 93."); y += 4
