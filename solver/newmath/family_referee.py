@@ -9,7 +9,7 @@
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
     family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --cap=1e-6 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
-                      --from=END.state.npz --resume --mutate=source]    solve for a period at D = 4, from each moved start in turn
+                      --from=END.state.npz --resume --mutate=source --block=N]    solve for a period at D = 4, from each moved start in turn
     family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52] [--mutate=inward]    growth rates of one linearized piece under the two couplings
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2); a start that took another start's factorization does not
 
@@ -762,7 +762,7 @@ def newton_run(P, u, h, rec, tau, save):
         if fresh:
             # a resumed run starts from the last count, as an unbroken one does: a smaller block can miss a direction near tau
             last = F.V.shape[1] if F else rec["history"][-1]["weak"] if rec["history"] else 14
-            F = Factors(P, u, h, tau, max(16, last + 2))
+            F = Factors(P, u, h, tau, max(int(KW.get("block", 16)), last + 2))
             cap = max(cap, float(KW.get("cap", 1e-6)))
         while True:
             step, mu = F.newton(E, cap)
