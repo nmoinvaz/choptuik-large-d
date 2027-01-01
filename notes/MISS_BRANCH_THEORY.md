@@ -8,11 +8,12 @@ solutions.
 
 **A second choice exists.** Read solution k over three of its periods: its frequency is then ω_k/3, its first harmonic
 is 0, and its third harmonic is large. So at A = 0 and ω = ω_k/3 the higher harmonics can be 0, or those of solution k.
-For A > 0 this second choice continues as a branch of its own, which fills a narrow strip in the plane of ω and A.
+For A > 0 this second choice continues as a branch of its own, which fills a strip in the plane of ω and A. It was
+computed for solutions 1 to 3, at frequencies below those of the map.
 
 **The map's own branch has no fold.** From A = 0 over the whole region of the map to well beyond its edge the equations
-for the higher harmonics stay regular. So no second choice branches off from ours there, and a second one must lie on a
-branch that never meets it.
+for the higher harmonics stay regular. So no second choice branches off from ours there. A second one must lie on a
+branch that meets ours far outside the map, if at all.
 
 **Whether other branches hold solutions is open.** On the strip of solution 1 the misfit has no zero up to A = 1.4,
 which is half the solution's own amplitude. The map's region needs the strips of solutions 23 and up, which were not
