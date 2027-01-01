@@ -228,6 +228,14 @@ def accept(q, factor=1.0):
                                f"{want:.6f}", f"{want / float(P - six) - 1:+.5f}" if six else "")))
 
 
+def third(points):
+    """the third divided difference over four (x, y)"""
+    x, v = [p[0] for p in points], [p[1] for p in points]
+    for k in range(1, 4):
+        v = [(v[i + 1] - v[i]) / (x[i + k] - x[i]) for i in range(len(v) - 1)]
+    return v[0]
+
+
 def table(folder):
     rows = [r for r in map(read_log, sorted(glob.glob(os.path.join(folder, "logs", "*.log")))) if r]
     rows.sort(key=lambda r: (float(r["D"]), r["grid"], r["start"]))
@@ -241,6 +249,10 @@ def table(folder):
     walk = {(float(r["D"]), r["grid"]): r["period"] for r in rows if r["grid"] in WALKS}
     for D in sorted({d for d, g in walk if all((d, w) in walk for w in WALKS)}, reverse=True):
         print(f"D {D:g}: walk on G1 minus on W {float(walk[D, 'G1']) - float(walk[D, 'W']):+.1e}")
+    smooth = sorted((D, float(P)) for (D, g), P in walk.items() if g == "W" and D <= 4.95)
+    thirds = [third(smooth[i:i + 4]) for i in range(len(smooth) - 3)]
+    if thirds:
+        print(f"walk on W, D {smooth[0][0]:g} to {smooth[-1][0]:g}: third divided differences of the period {min(thirds):.3f} to {max(thirds):.3f}")
     if "write" in KW:
         write("flow_seven_solves.csv", SOLVES, rows)
         write("flow_seven.csv", ACCEPTED, best)
