@@ -70,6 +70,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FLOW_AGAINST_RT.md](FLOW_AGAINST_RT.md) | The stored shooting periods of solutions 2 and 3 against the flow program (#1326) |
 | [FLOW_CHECK.md](FLOW_CHECK.md) | The periods of solutions 2 to 5 at low D from a second program (#1326) |
 | [FLOW_PERIOD.md](FLOW_PERIOD.md) | Periods of solutions 1 to 6 from the flow of one function (#1326) |
+| [FLOW_SEVEN.md](FLOW_SEVEN.md) | Solution 7 below D = 9.3 from the flow of one function (#1326) |
 | [FLUID_RINGS.md](FLUID_RINGS.md) | Light rings in the critical collapse of a perfect fluid (#1335) |
 | [FORMULAS.md](FORMULAS.md) | The formulas of the project, in one place (#1326) |
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
@@ -240,6 +241,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RING_STATIC.md](RING_STATIC.md) | Light in the static and reversal solutions, and its turns against the wait (#1335) |
 | [RING_STAY.md](RING_STAY.md) | How long light stays just above the end of the light rings (#1335) |
 | [RING_THRESHOLD.md](RING_THRESHOLD.md) | does a black hole start to form when the first light ring appears? (#1335) |
+| [RING_TURN.md](RING_TURN.md) | Why the last light rings stop climbing at solution 5: what the second-order boost does at solutions 5 and 6 (#1335) |
 | [RING_WAVES.md](RING_WAVES.md) | Do waves with many lobes grow around the light ring of solution 1? (#1335) |
 | [RING_WAVES_CAUSE.md](RING_WAVES_CAUSE.md) | What feeds the growth of waves on solution 1 at D = 3.5, where no light circles? (#1335) |
 | [RING_WAVES_SECOND.md](RING_WAVES_SECOND.md) | A second look at waves on solution 1 near D = 3.5 (#1335) |

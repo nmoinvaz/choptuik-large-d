@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-95 discovery · 919 result · 136 negative · 140 correction · 8 retraction · 83 superseded
+95 discovery · 920 result · 137 negative · 140 correction · 8 retraction · 83 superseded
 
 ## Discovery
 
@@ -108,6 +108,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1465"></a>F1465 | 2027-01-01 | Solution 7 is solved at D 5, 6 and 7: periods 19.1368872216, 14.2918499709 and 11.0335412218 on two grids from starts moved to both sides, with 13 growing modes at D 5 and 6, as 2k - 1 says. The step from solution 6 at D 5, 2.657478, had been forecast as 2.658 before it was solved. The walk down stops at D 4.69; the cause is not found. One program. | numerical evidence | solutions | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1462"></a>F1462 | 2027-01-01 | The bound b on the linearized operator, which made the closing test of an existence proof of solution 2 at D 4 fail, falls from 2.12e5 to a certified 1.5356e4 when a cancellation is kept (an identity checked symbolically). The true value is about 580. With it the test passes at 280 groups, 4 S^2 K2 eps = 0.36, but for the float64 rounding margin of S (5.8 with it). Nothing is proved yet. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1461"></a>F1461 | 2027-01-01 | On solution 5 test waves of large l grow above four dimensions: at D 4.2 for l 8, 12 and 16 (0.627 0.536 0.441), and for l 16 at D 4.3 and 4.4. Their rates are 0.05 to 0.10 below those of its light rings at complex radius, which hold on solution 4 to 0.005. Where the growth ends on solutions 5 and 6 is not measured: near there the runs change with the grid. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1455"></a>F1455 | 2027-01-01 | A third program, in polar slices and with its own unknowns and time stepping, confirms solutions 1 and 2 at D 4: the periods 3.445452402227821 and 7.696308522514229 on the finest of four grids, 2e-16 and 7e-14 from the flow program. Its first start came from that program's fields, and it finds the period again from starts 0.1 % off. Solution 3 is not reached. | numerical evidence | echoing period | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -1032,6 +1033,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1466"></a>F1466 | 2027-01-01 | Why the last light rings stop climbing at solution 5 is not explained by the boost to second order: the estimate finds the end of solution 4 but has no zero at the ends of 5 and 6 (+0.21 and +0.89). What lifts it is the long fall of the center's rate after its first peak. No formula passes the six ends, and there is no forecast for solution 7. | numerical evidence | light rings | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1460"></a>F1460 | 2027-01-01 | A second program, the flow on light rays, cannot test whether a collapse next to solution 2 goes over to Choptuik's solution. Its borders are false: a timer at D 12, and at D 4 two sides that are bit for bit equal until clock 1.28 and then part at once, while the fastest mode makes a difference 40 times larger at most. So the result of F1435 and F1459 still rests on one program. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1458"></a>F1458 | 2027-01-01 | The time from the arrival of the reversal's shell to the strongest gravity in the core depends on D only: solutions 3 to 6 agree within 0.3 to 1.4 % at D 3.5 to 6 while their half periods differ by 23 to 66 %. Four derivations of its value (a light ray to the center, an isolated bounce, the rate of the core, the constants of the exact reversal) fail. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1457"></a>F1457 | 2027-01-01 | Two reasons for the end of the last light rings fail on solutions 5 and 6. The slope of the steady core times half a period, about 2 at the ends of solutions 1 to 4, is 2.9 and 3.4 there. And the center never gets slower than the critical rate 1.155 of rings: its least rate at D 4 is 2.38 1.65 1.52 1.42 1.37 1.32 for solutions 1 to 6. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
