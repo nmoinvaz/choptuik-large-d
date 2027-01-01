@@ -119,8 +119,8 @@ eleven = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv")
 nine = five["a"]; assert len(nine) == 9 and all(abs(x - y) < 1e-4 for x, y in zip(nine, five["e"], strict=True)), five
 low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
 one = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "1" and abs(float(r["D"]) - 4) < 1e-6 and float(r["lambda"]) > 0}); two = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("2", "4", "c") and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.5); assert len(two) == 3 and len(one) == 1, (one, two)
-mac("tabrates", "%\n1 & 4 & $" + f"{one[0]:.2f}$ \\\\\n2 & 4 & $" + "$, $".join(f"{x:.2f}" for x in two) + "$ \\\\\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
-    + "\n5 & 4 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\\n6 & 4 & $" + "$, $".join(f"{x:.2f}" for x in eleven[:6]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in eleven[6:]) + "$ \\\\")
+mac("tabrates", "%\n1 & $" + f"{one[0]:.2f}$ \\\\\n2 & $" + "$, $".join(f"{x:.2f}" for x in two) + "$ \\\\\n" + "\n".join(f"{s} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
+    + "\n5 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\\n6 & $" + "$, $".join(f"{x:.2f}" for x in eleven[:6]) + "$, \\\\\n & $" + "$, $".join(f"{x:.2f}" for x in eleven[6:]) + "$ \\\\")
 
 # light rings
 P = {}
