@@ -57,6 +57,7 @@ DD_MORE = ["n0=22", "nf=20"]
 DD_LEAST_ERR = Decimal("1e-11")  # least error of a double-double h: its time step at cfl 5 is off by a few 1e-12
 NEAR = 0.6  # farthest D of a solution that a double-double start is taken from
 ANCHOR = {1: 4.0, 2: 4.0, 3: 4.0, 4: 4.0, 5: 7.0}  # where each solution's queue begins, from the stored state
+FROM_STATE = 3.8  # from this D up solutions 1 to 4 start from their stored states, which takes the fewest Newton steps
 SLOW = 0.03  # a solve whose last two Newton steps are shorter than this fraction is stopped
 DD_BAR = 1e-11  # largest final residual of a double-double solve that counts: its two known cases end below 2e-14
 FINE = (22, 3e-13, 4)  # points, rtol and extra pieces on the second
@@ -356,7 +357,8 @@ def main_row(k, D, M, record, stored):
         seconds += e.get("seconds", 0.0) + e.get("earlier_seconds", 0.0) if e else 0.0
         if e:
             d = e.get("from_D", record["D"])
-            begun.append(f"D{d:g}" if d != record["D"] else "self" if e.get("from_solution", "state") != "state" else "state")
+            two = f",{e['from_D2']:g}" if "from_D2" in e else ""
+            begun.append(f"D{d:g}{two}" if d != record["D"] else "self" if e.get("from_solution", "state") != "state" else "state")
     row["start_from"] = " ".join(begun) if program == "double-double" else ""
     row["gain"], row["seconds"] = gain_of(solves.get(label((*a, "up")))), round(seconds)
     return {**row, **judge(row)}
@@ -520,9 +522,10 @@ def dd_entry(text, exit_code):
 
 
 def dd(exe, starter, flowdir, statesdir, out):
-    """The queue of the double-double program, one thread a solve. States are taken outward in D from those that solve: the two
-    solves on the first grid start from the nearest solved D of the solution with D and h set to the state's own, or from its stored
-    state where none is near, with h moved up and down. The second grid starts from the first grid's solution, h moved up."""
+    """The queue of the double-double program, one thread a solve. The two solves on the first grid start with h moved up and down,
+    from the stored state for solutions 1 to 4 from D 3.8 up. Elsewhere the states are taken outward in D from those that solve:
+    each starts from the nearest solved D of its solution, extrapolated with the next one where there is one, with D and h set to
+    its own. The second grid starts from the first grid's solution, h moved up."""
     os.makedirs(out, exist_ok=True)
     env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1",
            "PYTHONPATH": HERE}
@@ -572,6 +575,9 @@ def dd(exe, starter, flowdir, statesdir, out):
         for k, D in idle:
             if done_at[k, D] and label(wanted(k, D)[2]) not in records[k, D]["solves"]:
                 return k, D, "self"
+        here = [(count[k], k, D) for k, D in idle if k < 5 and D >= FROM_STATE and "state" not in records[k, D]["tried"]]
+        if here:
+            return (*min(here)[1:], "state")
         for k in sorted(count):
             if not count[k] and not any(v and j == k for (j, _), v in done_at.items()) and seed(k):
                 return seed(k)
@@ -615,6 +621,13 @@ def dd(exe, starter, flowdir, statesdir, out):
     def sol(k, D, v):
         return f"{stem(k, D)}.{v[3]}{v[0]}.sol"
 
+    def beyond(k, D, near):
+        """The solved D next past near, seen from D, on the same number of pieces; None without one."""
+        pieces = grids_dd(records[k, near]["h_state"])[0][0]
+        past = [(abs(d - near), d) for (j, d) in files if j == k and (near - d) * (D - near) > 0 and abs(d - near) <= NEAR and solved(j, d)
+                and solved(j, d)[0] == pieces]
+        return min(past)[1] if past and solved(k, near)[0] == pieces else None
+
     def launch(k, D, what, source):
         log = stem(k, D) + (".start.log" if what == "start" else f".{what[3]}{what[0]}.log")
         if what == "start":
@@ -629,6 +642,12 @@ def dd(exe, starter, flowdir, statesdir, out):
                 begin, extra = sol(k, D, solved(k, D)), [f"h={h!r}"]
             else:
                 begin, extra = sol(k, source, solved(k, source)), [f"d={D!r}", f"h={h!r}"]
+                far = beyond(k, D, source)
+                if far is not None:
+                    guess = sol(k, D, what) + ".from"
+                    ran = subprocess.run([exe, "predict", guess, begin, sol(k, far, solved(k, far)), f"d={D!r}"], capture_output=True, text=True, env=env)
+                    if not ran.returncode:
+                        begin, used[k, D, what] = guess, far
             shift = h * MOVE * (1 if kind == "up" else -1)
             cmd = [exe, "solve", begin, sol(k, D, what), *extra, f"dh={shift!r}", f"pieces={s}", f"nn={n}", f"rtol={rtol:g}", "it=14"]
             cmd += DD_MORE if n == DD_FINE[0] else []
@@ -641,7 +660,7 @@ def dd(exe, starter, flowdir, statesdir, out):
             steps = re.findall(r"^  it \d+ residual (\S+) .*? step (\S+) of ", lf.read(), re.M)
         return len(steps) > 1 and all(float(q) < SLOW for _, q in steps[-2:]) and float(steps[-1][0]) > 1e-3
 
-    paper_h, procs = paper(), int(KW.get("procs", 7))
+    paper_h, procs, used = paper(), int(KW.get("procs", 7)), {}
     while True:
         while len(running) < procs:
             if queue:
@@ -686,6 +705,8 @@ def dd(exe, starter, flowdir, statesdir, out):
                          from_D=D if source in ("state", "self") else source, from_solution="state" if source == "state" else "solution")
             if stopped:
                 entry["status"] = stopped
+            if (k, D, what) in used:
+                entry["from_D2"] = used.pop((k, D, what))
             old = records[k, D]["solves"].get(label(what))
             if old:
                 entry["earlier_seconds"] = old.get("seconds", 0.0) + old.get("earlier_seconds", 0.0)
