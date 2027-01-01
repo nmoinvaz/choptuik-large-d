@@ -224,7 +224,7 @@ def modesfour():
 
 
 def family():
-    S, I = solved(), infinite(); svg = sheet(PAGE); x, y, w, h = 44, 8, 556, 252; X0, Y = span(0.985, 1100, x, x + w, True), span(0.9, 26, y + h, y, True); X = lambda d: X0(d - 2); far = x + w + 22
+    S, I = solved(), infinite(); svg = sheet(PAGE); x, y, w, h = 44, 8, 556, 276; X0, Y = span(0.985, 1100, x, x + w, True), span(0.9, 26, y + h, y, True); X = lambda d: X0(d - 2); far = x + w + 22
     svg.add(f'<rect x="{X(44.4):.1f}" y="{y}" width="{X(92.6) - X(44.4):.1f}" height="{h}" fill="#f1efe9"/>')
     frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3, 4, 5, 7, 10, 20, 50, 100, 200, 500, 1000), (1, 2, 5, 10, 20), left=30); svg.line(X(4), y, X(4), y + h, SOFT, 1); text(svg, X(4) + 5, Y(1) - 5, "four dimensions")
     for i, t in enumerate(("the order", "reverses")): text(svg, (X(44.4) + X(92.6)) / 2, y + 16 + 15 * i, t, at="middle")
