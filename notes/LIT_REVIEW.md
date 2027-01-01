@@ -4793,3 +4793,33 @@ Read for a short paper on the reversals of the field ([REVERSAL_FORMULA.md](REVE
 | P4 | **J. Singh**, arXiv:2210.11325 | Sec. 1.1, Theorem 3, App. A in part, text search of the rest | p. 5: "The case with k ≠ 0 does not lend itself to analytical expressions for the solution." p. 67: "we will work exclusively with k ∈ R+ satisfying k² ∈ (0, 1/3)". p. 67: "the so called scale-invariant solutions with k = 0 can be written down explicitly". p. 73: 2m/r near the past cone is k²/(1 + k²) + O(abs(z)^(1 − 3k²)), with "1 − 3k² > 0" used | the value k² = 1/3, the reversal, 1/(D − 1), complex time |
 
 At D = 4 the reversal has k² = 1/3 and a closed form, so P4's sentence on k ≠ 0 is about the range that paper uses.
+
+### Singularities at complex time of a computed solution
+
+[CENTER_POLE.md](CENTER_POLE.md) section 3 reads the pole twice: from the Fourier coefficients and from a rational fit.
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| P5 | **C. Sulem, P.-L. Sulem, H. Frisch**, J. Comput. Phys. 50, 138 (1983) | **not read** (closed at the publisher, no repository copy by OpenAlex). Crossref record; P8 and P10 | The reading from the Fourier coefficients: "examination of the rate of decay of the Fourier coefficients" (P10, p. 6) gives the height and the power of the nearest singularity | not seen |
+| P6 | **Y. Nakatsukasa, O. Sète, L. N. Trefethen**, SIAM J. Sci. Comput. 40, A1494 (2018), arXiv:1612.00337 | Abstract, introduction | The AAA algorithm. p. 1: rational approximation extracts "information about poles" beyond the set where the function is known | relativity |
+| P7 | **P. M. Lushnikov, D. A. Silantyev, M. Siegel**, J. Nonlinear Sci. 31, 82 (2021), arXiv:2010.01201 | Abstract, pp. 24–25, 33–36 | AAA applied to computed blow-up solutions. p. 36: AAA "simply provides a set of poles" for a branch cut, which moves with the precision | relativity; the time variable |
+| P8 | **Y. Nakatsukasa, L. N. Trefethen**, *Applications of AAA rational approximation*, Acta Numerica 35, 459 (2026), arXiv:2510.16237 | Sec. 6 in part, Sec. 14 in part, text search | p. 58: "use numerical analytic continuation to move from real to complex variables"; lists Sulem, Sulem and Frisch among the studies of complex singularities. Sec. 6: a branch point shows as a line of interlacing zeros and poles | relativity |
+
+Two to cite: P5 for the reading from the Fourier coefficients and P6 for the rational fit. P8 is the third, if a
+sentence on computed solutions of differential equations is wanted.
+
+### The name of the point
+
+The point of [CENTER_POLE.md](CENTER_POLE.md) has the leading term c/(ln T − u₀) and, beside it, a cut
+x^((D−3)/(D−1)) (A + B ln x). For D > 3 the rest after the leading term goes to 0 there.
+
+| Row | Work | Read | Its words for such a point |
+|---|---|---|---|
+| P9 | **D. Viswanath, S. Şahutoğlu**, SIAM Review 52, 294 (2010), arXiv:0901.4968 | pp. 1–3 | Lorenz system in complex time, leading term P/(t − t₀). Title: "complex singularities". p. 2: "of none these types" (pole, algebraic or logarithmic branch point) "but are given by psi series representations". p. 3: such singularities "were called pseudopoles by Hille" |
+| P10 | **M. Fasondini, J. R. King, J. A. C. Weideman**, Nonlinearity 37, 105005 (2024), arXiv:2308.03452 | pp. 5–10, 25 | p. 8: the log term means "the singularity is actually a branch point. However, the double-pole nature of the dominant term in (9) significantly precedes this". p. 25: "movable logarithmic branch point singularities (which have the behaviour of second-order poles to leading order, however)". p. 9: "leading-order simple pole nature of the singularity" |
+
+- **So:** call it a branch point, or a singularity, whose leading term is a simple pole. "Pole" alone is wrong for D > 3,
+  since the point is not isolated. "Pseudopole" is used for integer powers with logarithms, which is not this case.
+- **"Residue":** P10 uses it once for the coefficient of a 1/ζ term inside such an expansion (p. 8), which is not its
+  leading term. No text read uses it for the leading term. It is safe if defined, as the coefficient of 1/(ln T − u₀):
+  the rest vanishes at the point for D > 3, so that coefficient is the limit of the integral over a small circle.
