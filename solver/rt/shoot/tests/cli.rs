@@ -78,7 +78,9 @@ fn the_whole_matrix_gives_the_staircases_determinant() {
         assert!(ok, "{text}");
         text.split("ln|det| ").nth(1).unwrap().lines().next().unwrap().to_string()
     };
-    assert_eq!(det(&[]), det(&["--lu=dense"]));
+    let stairs = det(&[]);
+    assert_eq!(stairs, det(&["--lu=dense"]));
+    assert_ne!(stairs, det(&["--lu=dense", "--mutate=coef"]));
 }
 
 #[test]
