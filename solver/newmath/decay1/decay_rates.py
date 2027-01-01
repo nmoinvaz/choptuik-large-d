@@ -8,7 +8,8 @@
 A rate is read per unit of -ln T.  Its multiplier per half period is exp(rate h), negative when the phase is pi (the field's sign
 symmetry, marked "-" in growth_low_d.py).  A rate *settles* at a D when every source (state file x quadrature grid) that ran at
 that D has a real rate within BAR of it (relative above 1), a complex pair when both members are within BAR in real part and in
-imaginary part.  Rates that do not settle are not reported as modes.
+imaginary part.  At least MIN_SOURCES = 3 sources are required: two grids agree by chance at deep rates (D 8: -5.49 and -7.14).
+Rates that do not settle are not reported as modes.
 
 The cone class.  A perturbation (1 - X)^p at the outgoing cone grows at n/2 - lam_g (1 + p), lam_g the light cone's rate
 (the ray X = 1 is a free choice, so lam_g is no mode).  A rate lam is therefore defined on functions with p of
@@ -26,6 +27,8 @@ import os
 import sys
 
 BAR = 2e-3
+MIN_SOURCES = 3
+ZERO = 1e-3
 KNOWN_GROW = 2.674078
 KNOWN_CONE = 0.613855
 KNOWN_RT = -0.8946910705
@@ -95,7 +98,7 @@ def settle_rows(by, bar=BAR):
                     ok = False
                     break
                 vals.append(hit[0]["rate"])
-            if ok and len(srcs) > 1:
+            if ok and len(srcs) >= MIN_SOURCES:
                 cone = r["cone"]
                 out.append(dict(D=D, kind=k, rate=sum(vals) / len(vals), spread=max(vals) - min(vals), sources=len(srcs),
                                 imag=r["phase"] / r["period"] * 2 if k == "pair" else 0.0, cone=cone,
@@ -112,7 +115,7 @@ def settle(all_csv, out):
             w.writerow([f"{r['D']:g}", r["kind"], f"{r['rate']:.6f}", f"{r['spread']:.1e}", r["sources"], f"{r['imag']:.6f}",
                         f"{r['cone']:.6f}", f"{r['p']:.3f}", f"{r['period']:.9f}"])
     for D in sorted({r["D"] for r in rows}):
-        dec = [r for r in rows if r["D"] == D and r["rate"] < -1e-5]
+        dec = [r for r in rows if r["D"] == D and r["rate"] < -ZERO]
         print(f"D {D:g}: settled decaying", ", ".join(f"{r['rate']:.4f}{'-' if r['kind'] == 'real-' else ''}(p {r['p']:.2f})" for r in dec))
 
 
@@ -139,10 +142,10 @@ def check(all_csv, mutate, rt=RT):
             fails.append(f"{s}: growing rate {g[:1]} not {KNOWN_GROW}")
         if not any(abs(r["rate"] - KNOWN_CONE) < 1e-5 and kind(r) == "real" for r in rs):
             fails.append(f"{s}: no real rate {KNOWN_CONE}")
-        z = sorted(kind(r) for r in rs if abs(r["rate"]) < 1e-5)
+        z = sorted(kind(r) for r in rs if abs(r["rate"]) < ZERO)
         if z != ["real", "real-"]:
             fails.append(f"{s}: rate 0 kinds {z}, not one of each sign")
-    rows = [r for r in settle_rows(by) if r["D"] == 4.0 and r["rate"] < -1e-5]
+    rows = [r for r in settle_rows(by) if r["D"] == 4.0 and r["rate"] < -ZERO]
     if rows:
         if not near(rows[0]["rate"], KNOWN_RT, BAR) or rows[0]["kind"] != "real-":
             fails.append(f"slowest settled decaying {rows[0]['rate']:.6f} {rows[0]['kind']} not {KNOWN_RT} real-")
