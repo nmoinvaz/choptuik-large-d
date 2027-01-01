@@ -28,12 +28,12 @@ for k, D in sorted(period.items()):
     dds = np.fft.ifft(ik[:, None] * np.fft.fft(np.eye(512), axis=0), axis=0).real
     mu = np.linalg.solve(dds + np.diag((1 + 2 * p**2) * dL), 2 * p**2 * dL)  # mu = 2m/r from the field equation
     a = np.mean(-dL * (1 - 2 * mu) / (1 - mu))
-    odd = max(np.abs(f(k, n, s + D / 2) + g * f(k, n, s)).max() for n, g in (("center", 1), ("cone", 1), ("radius", -1)))
+    gap = max(np.abs(f(k, n, s + D/2) + g * f(k, n, s)).max() for n, g in (("center", 1), ("cone", 1), ("radius", -1)))
     slopes, T = f(k, "radius", fine) - f(k, "radius", fine, True), np.exp(-np.array([0, D / 4, D / 2]))
     print(f"solution {k}: period {D:.10f}, largest |phi| at the center {np.abs(f(k, 'center', fine)).max():.6f}")
     print("    cone radius " + ", ".join(f"{r:.6g} at T = {t:.6g}" for t, r in zip(T, T * f(k, "radius", -np.log(T)))))
     print(f"    dr_c/dT {slopes.min():.4f} to {slopes.max():.2f}, largest 2m/r on cone {mu.max():.5f}, 1/a {1 / a:.5f}")
-    checks = {"period as in the paper": abs(D - PERIOD[k - 1]) < 1e-9, "sign change after half a period": odd < 1e-9,
+    checks = {"period as in the paper": abs(D - PERIOD[k - 1]) < 1e-9, "sign change after half a period": gap < 1e-9,
               "dr_c/dT >= 1/2": slopes.min() >= 0.5, "1/a as in the paper": abs(1 / a - INVERSE_A[k - 1]) < 0.0051}
     bad += [f"FAIL solution {k}: {what}" for what, ok in checks.items() if not ok]
 print("\n".join(bad) or "all checks passed")

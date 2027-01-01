@@ -16,7 +16,7 @@ DEFINITIONS
   After s -> s + Delta/2, center and cone change sign and radius repeats.
   phi is as in the paper, G_ab = 4 (d_a phi d_b phi - g_ab (d phi)^2/2): sqrt(2 pi G) times the usual field.
 
-ACCURACY: estimates from two grids, not bounds. Largest difference over a period. radius is relative.
+ACCURACY: estimates, not bounds: largest difference over a period between two computations. radius is relative.
   k          1       2       3       4       5       6
   Delta    7e-14   2e-12   2e-11   4e-11   8e-10   2e-12
   center   9e-12   7e-10   2e-9    2e-7    3e-9    4e-9
@@ -28,7 +28,7 @@ ON THE CONE. Metric ds^2 = -g gbar du^2 - 2 g du dr + r^2 dOmega^2, u = proper t
 g = 1 there, gbar = mean of g from 0 to r. With mu = 2m/r and p = d phi/d ln r, both taken along the cone:
   d mu/d ln r = 2 p^2 (1 - mu) - mu     (one periodic solution)
   dr_c/dT = radius - d radius/ds = gbar/2 >= 1/2     (1/2 in flat space)
-  a = average over a period of (1 - 2 mu)/(1 - mu) (-d ln r_c/ds); 1/a is in the paper's table of the six
+  a = average over a period in s of (1 - 2 mu)/(1 - mu) (-d ln r_c/ds); 1/a is in the paper's table of the six
 
 START OF A NEWTON ITERATION, in the paper's variables at the center: omega = 2 pi/Delta, theta = omega s,
   Y(0, theta) = 2 sqrt(2) d center/ds     (Y = 2 sqrt(n) |t| (d phi/dt)/c with n = 2, c = 1)
