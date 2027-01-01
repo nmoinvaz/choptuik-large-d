@@ -159,4 +159,5 @@ python3 solver/newmath/reversal_panels.py table
 python3 solver/newmath/reversal_panels.py plot --check
 ```
 
-The raw-data commits read here are c88f06e8e (raw) and e9c09059b (raw2).
+The raw-data commits read here are c88f06e8e (raw) and e9c09059b (raw2). The logs of these runs are in raw2's folder
+`I1326-pole6-m3`, at commit 88f968a6.
