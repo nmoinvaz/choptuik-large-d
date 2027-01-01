@@ -4839,3 +4839,52 @@ D = 4 to 9.
 | P13 | **V. A. Belinskii, I. M. Khalatnikov**, Sov. Phys. JETP 36, 591 (1973) | **not read**: the journal's archive did not answer; record on INSPIRE | by P11's reference [14], the D = 4 source for the scalar field | |
 
 **To cite.** P11 for the exponent and the field's coefficient in D dimensions, with P13 as the D = 4 origin.
+
+### Echoing solutions as long stays and passages
+
+**Since 2024: none found.** No work found since 2024 describes a DSS solution of gravity with a scalar field as long
+rests at a self-similar or static state with passages between them.
+
+**Before 2024: the picture is known, in another model.** In the self-gravitating SU(2) σ-model at D = 4, the DSS
+critical solution stays near the continuously self-similar (CSS) solution and near its negative in turn, and its period
+diverges as the coupling η falls to about 0.17. Neither this file nor the notes on the reversal had these works.
+
+| Row | Work | Read | Has | Lacks |
+|---|---|---|---|---|
+| P14 | **C. Lechner, J. Thornburg, S. Husa, P. C. Aichelburg**, PRD 65, 081501 (2002), [gr-qc/0112008](https://arxiv.org/abs/gr-qc/0112008) | in full | "episodic self-similarity": "φ ≈ +φ_CSS and φ ≈ −φ_CSS episodes always alternate". The period is Δ = 2T + T_turn, with T_turn "the time spent in the (nonlinear) turnover from one of ±φ_CSS to the other", and Δ = −(2/λ) ln(η − η_c) + const. A "global heteroclinic bifurcation" (pp. 2 to 4) | the massless scalar; D ≠ 4; a sequence of solutions at fixed coupling; the turnover in closed form |
+| P15 | **P. C. Aichelburg, P. Bizoń, Z. Tabor**, CQG 23, S299 (2006), [gr-qc/0512136](https://arxiv.org/abs/gr-qc/0512136) | pp. 1 to 6 | confirms the divergence of Δ; calls it a "homoclinic loop bifurcation" and conjectures a Shil'nikov bifurcation (p. 6) | the same |
+| P16 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, [arXiv:2507.07636](https://arxiv.org/abs/2507.07636) | p. 16 | the review's account: "the overall DSS includes episodes of approximate CSS", of increasing length, and "the duration of the CSS epochs, and hence the overall DSS period Δ diverges" | nothing of it for the massless scalar |
+| P17 | **R. H. Price, J. Pullin**, PRD 54, 3792 (1996), [gr-qc/9601009](https://arxiv.org/abs/gr-qc/9601009) | abstract, Sec. 1 | Choptuik's solution split into a "quiescent" and an "oscillatory" region with a moving "transition edge", each close to a flat-space scalar field | these are regions of spacetime, not successive stays; no higher solutions |
+
+**So for the paper.** Do not present as new the picture of an echoing solution as two long stays, at a self-similar
+state and at its negative, joined by a turnover. Cite P14 and P15 for it. What P14 to P16 do not have is the massless
+scalar in any D, a sequence of solutions in one theory, and a turnover along an exact solution.
+
+**Opened, not closer:** H. Yang and L. Zou, arXiv:2207.04373 (DSS as a limit cycle of the renormalization group; the
+passage to CSS is in parameter space). F. Pretorius, arXiv:2612.21206 (vacuum: approximately DSS episodes between
+bifurcations). J. Thornburg and others, gr-qc/0012043 (a two-page form of P14). C. Ecker and others,
+arXiv:2611.07007, 2601.14358 and 2602.10185, searched for plateaus, static states and heteroclinic orbits, with no
+passage on any.
+
+### Searches of this addendum
+
+| Channel (2027-01-01 UTC) | What | Result |
+|---|---|---|
+| Wiley, OpenAlex, Semantic Scholar, INSPIRE, Crossref, zbMATH | Christodoulou 1993 by DOI and title | records only; the publisher answers 403 and no open copy is listed |
+| Web search, extended | the 1993 title with "pdf" | no copy |
+| Web search, standard | the 1993 paper's scale-invariant solutions; the 1994 paper's "type k" | no copy of 1993 |
+| Annals site, zbMATH | Christodoulou 1994 | record; read before (row R10) |
+| Web search, standard; Crossref; OpenAlex | Sulem, Sulem, Frisch, a free copy | none |
+| Crossref, arXiv API | records of the method and naming works | P5 to P10 |
+| INSPIRE; journal archive (jetp.ras.ru) | Belinskii and Khalatnikov 1973 | record on INSPIRE; the archive did not answer |
+| Web search, extended | DSS collapse as transitions between static or CSS states with long plateaus | nothing of that form |
+| Web search, extended | higher DSS solutions with quasi-static phases, heteroclinic cycles, large echoing period | nothing of that form |
+| arXiv API, since 2024 | "critical collapse", "discretely self-similar", "Choptuik" in abstracts (94 records), and with "static", "plateau", "limit cycle", "heteroclinic", "transition", "Kasner" | nothing of that form |
+| INSPIRE, since 2024 | the same words; all that cites Choptuik 1993 (294) and Gundlach 1995 or 1997 (43) | nothing of that form |
+| INSPIRE, since 2024 | all that cites P14 or P15 (5) | P16; none on the massless scalar |
+| arXiv API, all years | "episodic self-similarity", "Shilnikov", "heteroclinic loop" | P14, and Lechner's thesis, gr-qc/0507009 (not read) |
+| Web search, extended | "episodic self-similarity", heteroclinic loop in critical collapse | P14, P15, gr-qc/0012043; nothing newer |
+
+The arXiv and INSPIRE records were screened by title and abstract with a list of words, not read one by one. A work
+that describes the stays in other words could be missed. Google Scholar was not opened. No text addressed to an AI agent
+was seen.
