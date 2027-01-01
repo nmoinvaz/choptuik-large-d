@@ -18,8 +18,8 @@ exact reversal is $`dg/d\tau = (1-g^2)(\sqrt{D-1}+g)`$ ([REVERSAL_FORMULA.md](RE
 2. **Its number K = δ√(F₊F₋) is that of the other solutions.** It is within 0.33 % of each of solutions 2 to 5 at the
    same D.
 3. **Its reversal on the light cone has the exact area at D = 4.** The area is within 6.7×10⁻⁶ of 2 arcoth √3.
-4. **The higher the solution, the closer its reversal is to the exact one.** This holds for every neighboring pair at
-   every solved D from 3.2 to 8 (45 pairs).
+4. **The higher the solution, the closer its reversal is to the exact one.** This holds at every D from 3.2 to 8, for
+   all 45 pairs that are next to each other among the solutions solved there.
 5. **The higher solutions here are 4 and up.** Solutions 1 and 2 are nowhere within 6 % of the exact reversal, and
    solution 3 passes 1 % at 27 of its 44 states.
 
@@ -35,7 +35,7 @@ F at the center from `flow_period.center` and gives it to the two readings of `c
 The intended known case, solution 5 at D = 4, is in one program only: the other one has no state of solution 5 below
 D = 6. The known cases are four others.
 
-| solution, D | grids | δ against the other program, of itself | residue against the other program |
+| solution, D | grids | δ against the other program, of itself | residue less the other program's |
 |---|---|---|---|
 | 3, 4 | 2, 3 | 1.8×10⁻⁵, 4×10⁻⁶ | +2.0×10⁻³, −9.6×10⁻⁴ |
 | 4, 4 | 1, 2 | 1.2×10⁻⁵, 2.2×10⁻⁵ | +1.2×10⁻², +2.6×10⁻³ |
@@ -82,7 +82,7 @@ own g, as a share of the largest exact rate. Nothing is aligned or fitted.
 |---|---|---|---|---|---|---|
 | 1 | 12 | 3.3 to 8 | 65.9 % at D 3.3 | all | all | all |
 | 2 | 14 | 3.2975 to 7 | 11.8 % at D 7 | all | all | D 7 |
-| 3 | 44 | 3.2 to 7.9 | 5.4 % at D 7.9 | 27, from D 3.2 to 7.9 | 6, from D 6.4 | none |
+| 3 | 44 | 3.2 to 7.9 | 5.4 % at D 7.9 | 27: D ≤ 3.45 and D ≥ 4.4 | 6, from D 6.4 | none |
 | 4 | 31 | 3.35 to 8 | 3.6 % at D 8 | 4, from D 6 | D 8 | none |
 | 5 | 25 | 4 to 8 | 2.5 % at D 8 | 8, from D 6.5 | none | none |
 | 6 | 6 | 4 to 8 | 1.7 % at D 8 | D 8 | none | none |
