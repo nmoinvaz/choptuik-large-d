@@ -129,7 +129,42 @@ Periods from the two sides agree to the last printed digits. @@CONFIRM_NOTE@@
 
 ## 6. Known case at D = 12
 
-@@D12@@
+The task for this check was: start from solutions 2 and 4 of D = 12 only, and the scan must find solution 3
+(period 3.396246, half period 1.698123) without being told. **It did not.** The check failed, and the scan's finding at
+D = 4 has to be read with that in mind (section 3).
+
+*Starts.* Solutions 2 and 4 were carried to D = 12 on the coarse grid by `walk_d.py` (solution 2 from its D = 4 state in
+steps of 0.1 to 0.8 in D, solution 4 from the D = 8 state of the raw-data repository, `I1326-flow6-mm5/s4flow/g2_8.txt`,
+turned onto the coarse grid). Their periods on the coarse grid are 2.90255918 and 3.88109449, against the known 2.902559 and
+3.881117 (for solution 4, $`-2.3\times10^{-5}`$). `period_scan4.py verify` passes both zero rows (exit 0). Solution 4's own
+field has $`\mu = 1.2\times10^{-12}`$ (status `flat`), not $`10^{-17}`$: the floor at D = 12 is 11 decades, $`10^{-11}`$, not the $`10^{-13}`$ of D = 4.
+
+*What was run* (all `c20`, 20 pieces; `period_scan4_d12.csv`):
+
+| run | from | step in $`h`$ | reached | $`\mu`$ there |
+|---|---|---|---|---|
+| branch | solution 4, down | 0.08 | $`h`$ = 1.7805 | 0.53 (`flat`) |
+| branch | solution 4, down | 0.04 | $`h`$ = 1.8205 | 0.070 (`flat`) |
+| branch | solution 2, up | 0.04 | $`h`$ = 1.5713 | 0.66 (`flat`) |
+| blend | 2 and 4, weights 0.5 and 0.7, clock shift 0 | none | at $`h`$ = 1.695913 | 4.2 (`flat`) |
+| blend | 2 and 4, weight 0.5, the second field with its sign flipped (clock shift 20 of 20 pieces) | none | at $`h`$ = 1.695913 | 3.4 (`flat`) |
+
+Solution 3's half period is 1.698123, 0.0022 above the blends' $`h`$ (the mean of the half periods of 2 and 4).
+
+*Why it failed, as far as the data show.* Solution 4's branch at step 0.04 has $`\mu`$ = 4.3e-3, 1.4e-2 and 7.0e-2 at
+$`h`$ = 1.9005, 1.8605 and 1.8205; solution 2's has 2.3e-3, 0.23 and 0.66 at 1.4913, 1.5313 and 1.5713. Both rise as they
+approach solution 3, and both stall (`flat`) at 0.12 and 0.13 in $`h`$ from it. At the same $`h`$ = 1.8605 the step of 0.08
+ends at $`\mu`$ = 0.12 against 1.4e-2 for the step of 0.04: $`\mu`$ on a branch is an upper bound that depends on the step,
+and at D = 12 it depends on it strongly. A blend of the two fields is not near any orbit ($`\mu`$ above 3).
+
+What this shows: at D = 12 a chain of local minimizers in $`h`$ with steps of 0.04 to 0.08 does not reach the solution
+between the two it started from, and the two-field blends tried do not either. What it does not show: that no chain
+would. The steps were not reduced below 0.04, the minimizer ends each step unconverged, and no other start was tried. Not
+run: steps below 0.04, a walk in D of a half-way orbit, starts from fields of other D.
+
+*Consequence.* The scan as built has not been shown to find an unlabeled solution from its neighbors, so its negative result at
+D = 4 (section 4) cannot be read as "there is none": it says that no zero was met on the branches followed and on the
+few blends tried. At D = 4 the solutions are 1.8 to 2.1 apart in $`h`$ (0.24 at D = 12) and the steps were 0.1 to 0.4.
 
 ## 7. Timings and forecast scoring
 

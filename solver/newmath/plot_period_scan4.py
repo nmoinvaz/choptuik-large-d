@@ -18,6 +18,31 @@ KNOWN = {"4": [3.445452402227821, 7.6963085225142, 11.324972345442, 15.011519051
          "12": [2.389189, 2.902559, 3.396246, 3.881117, 4.361442, 4.839179]}
 
 
+def envelope(branches, zero_period):
+    """Per gap between neighboring solutions: the lower envelope of the branches from the two sides (log-linear between
+    their points), its largest value and where, and how many local maxima it has on the points of the branches."""
+    import math
+    print("\n| gap (periods) | branches | envelope maximum | at period | local maxima |\n|---|---|---|---|---|")
+    for k in sorted(zero_period):
+        if k + 1 not in zero_period:
+            continue
+        lo, hi = zero_period[k], zero_period[k + 1]
+        cur = [sorted(((float(r["period"]), float(r["mu"])) for r in pts if lo <= float(r["period"]) <= hi))
+               for (kind, label, grid), pts in branches.items()
+               if kind == "branch" and (label == f"s{k}up" or label == f"s{k + 1}down")]
+        cur = [c for c in cur if len(c) > 1]
+
+        def at(c, p):
+            for (p0, m0), (p1, m1) in zip(c, c[1:]):
+                if p0 <= p <= p1:
+                    return math.exp(math.log(m0) + (math.log(m1) - math.log(m0)) * (p - p0) / (p1 - p0))
+        grid = sorted({p for c in cur for p, _ in c})
+        env = [(p, min(v for v in (at(c, p) for c in cur) if v is not None)) for p in grid]
+        mx = max(env, key=lambda t: t[1])
+        nmax = sum(1 for a, b, c in zip(env, env[1:], env[2:]) if b[1] > a[1] and b[1] > c[1])
+        print(f"| {lo:.3f} to {hi:.3f} | {len(cur)} | {mx[1]:.2e} | {mx[0]:.3f} | {nmax} |")
+
+
 def main():
     dim = sys.argv[sys.argv.index("--dim") + 1] if "--dim" in sys.argv else "4"
     src = os.path.join(HERE, f"period_scan4_d{dim}.csv")
@@ -56,6 +81,7 @@ def main():
                         f'<title>{label}: period {float(r["period"]):.6f}, misfit {float(r["mu"]):.2e}</title></rect>')
         m = [float(r["mu"]) for r in pts if r["kind"] != "zero"]
         print(f"| {label} {grid} | {len(pts)} | {float(pts[0]['period']):.3f} to {float(pts[-1]['period']):.3f} | {min(m):.2e} to {max(m):.2e} |")
+    envelope(branches, {int(z["label"][1]): float(z["period"]) for z in zeros})
     for r in zeros:
         k = int(r["label"][1])
         svg.add(f'<circle cx="{X(float(r["period"])):.1f}" cy="{Y(max(float(r["mu"]), lo)):.1f}" r="5.5" fill="{COLOR[k]}" '
