@@ -12,13 +12,13 @@ reversal is at the core's radius $`X_{\rm core}`$ (relation R238, `flow_shell.py
 
 1. **No lead gives the lag** (*numerical evidence*). Against the mean lag of solutions 3 to 6, with nothing fitted, no
    lead is within 0.05 at D 3.5, 4, 5 and 6 (section 1).
-2. **The lag depends on D only** (*numerical evidence*). At one D the lag of solutions 3 to 6 agrees within 1.0 %
-   (D 4) to 1.4 % (D 5) and C at the peak within 0.3 %, while the half period h differs by 23 to 66 % and the rate F of the
-   center at its maximum by 5 to 15 %. So the delay is set by the equations at that D and not by the solution's
-   timing (section 2).
+2. **The lag depends on D only** (*numerical evidence*). At one D the lag of solutions 3 to 6 agrees within 1.0 % (D 4)
+   to 1.4 % (D 5) and C at the peak within 0.3 %, while the half period h differs by 23 to 66 % and the rate F of the
+   center at its maximum by 5 to 15 %. So the delay is set by the equations at that D and not by the solution's timing
+   (section 2).
 3. **What the lag means in space** (*derived*, from the definition): the exact shell is at
-   $`r_{\rm shell}/r_{\rm core} = e^{-{\rm lag}\,e^{w}}`$ at the peak, far inside. It is 1/312, 1/121, 1/40 and 1/27 of the
-   core radius at D 3.5, 4, 5 and 6. So the strongest gravity does not come when the shell reaches the core's
+   $`r_{\rm shell}/r_{\rm core} = e^{-{\rm lag}\,e^{w}}`$ at the peak, far inside. It is 1/312, 1/121, 1/40 and 1/27 of
+   the core radius at D 3.5, 4, 5 and 6. So the strongest gravity does not come when the shell reaches the core's
    radius, but after the shell has gone far in. lag $`e^w`$ is not constant, lag is.
 
 ## 1. The leads
@@ -43,18 +43,20 @@ lag to another measured time, and it is the wrong one (the peak comes 0.01 to 0.
 growing with D). It misses the bar at D 3.5 (+0.06), 4 (+0.10), 5 (+0.26) and 6 (+0.33).
 
 **Lead 2, the center's own bounce** ([CENTER_FLIP.md](CENTER_FLIP.md)). An isolated core of rate s meets the exact
-reversal at the distance L, and the lag is read in the same way. It has a free parameter and its lag falls with L: at D 4,
-1.40, 1.09, 1.03, 0.91 for L = 0.8, 1.15, 1.5, 2. At D 5 and 6 the L = 0.8 run leaves the grid. No L gives the four lags
-with one value of the distance, so the bounce does not fix the lag. It fails.
+reversal at the distance L, and the lag is read in the same way. It has a free parameter and its lag falls with L: at D
+4, 1.40, 1.09, 1.03, 0.91 for L = 0.8, 1.15, 1.5, 2. At D 5 and 6 the L = 0.8 run leaves the grid. No L gives the four
+lags with one value of the distance, so the bounce does not fix the lag. It fails.
 
-**Lead 3, a ray from the shell to the center and back.** The ingoing ray from the shell's place at arrival to the
-center takes 3.81, 4.28 and 4.95 (s4) at D 4, 5, 6 in clock, 3.0 to 4.1 times the lag, and it grows with D while the lag is
-flat. The way back along the cone takes no clock (constant s slices are the outgoing cones), so the round trip is the same
-number. D 7 does not converge, and the D 3.5 ray starts at a radius 2.8×10⁻³ that is at the table's floor 2.5×10⁻³. It
-fails by a factor 3 to 4.
+**Lead 3, a ray from the shell to the center and back.** The ingoing ray from the shell's place at arrival to the center
+takes 3.81, 4.28 and 4.95 (s4) at D 4, 5, 6 in clock, 3.0 to 4.1 times the lag, and it grows with D while the lag is
+flat. The way back along the cone takes no clock (constant s slices are the outgoing cones), so the round trip is the
+same number. D 7 does not converge, and the D 3.5 ray starts at a radius 2.8×10⁻³ that is at the table's floor 2.5×10⁻³.
+It fails by a factor 3 to 4.
 
 **Lead 4, constants of the exact reversal.** w is within 0.05 only at D 4 (+0.033), at D 3.5 (+0.198), 5 (−0.133) and 6
-(−0.293) it is not, and it is monotone where the lag is not (minimum near D 5.4). 1/n and ln 2/n miss by 0.6 to 1.1. The clock $`\sigma = s\,w/(2n) - \ln\cosh(w/2)/n`$ of the exact shell at its parameter d = w (`flip_shell.curve`), taken twice, misses by 0.06, 0.35, 0.60 and 0.77 (D 3.5 to 6). It fails.
+(−0.293) it is not, and it is monotone where the lag is not (minimum near D 5.4). 1/n and ln 2/n miss by 0.6 to 1.1. The
+clock $`\sigma = s\,w/(2n) - \ln\cosh(w/2)/n`$ of the exact shell at its parameter d = w (`flip_shell.curve`), taken
+twice, misses by 0.06, 0.35, 0.60 and 0.77 (D 3.5 to 6). It fails.
 
 ## 2. What the delay depends on
 
@@ -65,9 +67,9 @@ fails by a factor 3 to 4.
 | 5 | 3 | 1.4 % | 0.0 % | 5.4 % | 38.4 % |
 | 6 | 3 | 0.3 % | 0.1 % | 4.9 % | 36.3 % |
 
-The spread is the range over solutions divided by the mean, a spread over solutions and not an error bar. What is
-left is a function of D that the notes do not derive: the C at the peak and the lag, both the same for all solutions at a
-D, with the lag not monotone in D (1.29, 1.22, 1.25 at D 3.5, 5.4, 6).
+The spread is the range over solutions divided by the mean, a spread over solutions and not an error bar. What is left
+is a function of D that the notes do not derive: the C at the peak and the lag, both the same for all solutions at a D,
+with the lag not monotone in D (1.29, 1.22, 1.25 at D 3.5, 5.4, 6).
 
 ## 3. What is not done
 
