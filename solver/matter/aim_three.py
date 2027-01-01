@@ -3,7 +3,7 @@
 The collapse, the aim and the bisection are aim_tune.py's.  This file makes the data of solution 3 and reads the distance to solutions
 1, 2 and 3.
 
-    aim_three.py cone  --state=FILE --out=FILE [--D=12] [--like=FILE] [--steps=2000] [--zero] [--mutate=omega]
+    aim_three.py cone  --state=FILE --out=FILE [--D=12] [--like=FILE] [--steps=2000] [--zero] [--xe=1.01] [--mutate=omega]
                                       (phi(r) of a series solution on an outgoing null cone, out to its end point's past light cone;
                                       --zero: the cone that starts at a zero of d phi/du at the center)
     aim_three.py compare --cone=FILE --stored=FILE [--bar=1e-7]                   (exit 1 when the two cones differ by more)
@@ -13,7 +13,10 @@ The collapse, the aim and the bisection are aim_tune.py's.  This file makes the 
     aim_three.py table --refs=FILE,FILE --dir=DIR [--out=data] [--field=NAME,...]     (CSV files from DIR's runs)
     aim_three.py check [--data=data] [--mutate=swap|aim|rate|known|period]            (exit 1 on a missed bar)
 
-The runs themselves are `aim_tune.py border --sol=3 --refs=REFS3`.  A --state file is the series solver's text (gzipped or not) or the
+    aim_three.py border --cone=FILE --refs=REFS3 --name=NAME --out=DIR --mode=M --eps=E --J=J [--margin=1.1] [--deg=12]
+                                      (the runs: aim_tune.border with solution 3's start from the series; cone --zero --xe=1.4)
+
+A --state file is the series solver's text (gzipped or not) or the
 npz of conv_v.py.  The stored CSV files come from, with RAW the folder I1331-aim3-surface of choptuik-large-d-raw2:
     aim_three.py table --refs=RAW/refs/refs3_J80.npz,RAW/refs/refs3_J60.npz --dir=RAW/runs --field=s3_m1_e1e-3_J80
 
@@ -38,6 +41,8 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..", "inner_conv")]
 import aim_tune as AT                   # noqa: E402
 
 DELTA3 = 3.396245950236                 # hp/data/points_series_low.csv, solution 3 at D 12
+MARGIN3 = 1.1                           # how far past solution 3's light cone the start data reaches
+DEG = 12                                # of the mode's polynomial: off by 1e-5 inside the cone, no larger outside it to 1.1
 AT.DELTA[3] = DELTA3
 
 
@@ -157,7 +162,7 @@ def cone(kw):
         tau0 = central_zero(s, delta)
         # the central proper time left at the cone's start, in the units of r
         more = f"# T {1 / float(s.X(s.back(np.array([s.f.w * tau0 + s.shift])))[0])!r}\n"
-    r, phi, R1, x1, c1 = cone_of(s, steps, tau0=tau0)
+    r, phi, R1, x1, c1 = cone_of(s, steps, xe=float(kw.get("xe", 1.01)), tau0=tau0)
     with open(out, "w", encoding="utf-8", newline="\n") as h:
         h.write(f"# R1 {R1!r}\n{more}# Delta {delta!r}\n# state {os.path.basename(state)} D {D:g} M {int(z['M'])} J {int(z['J'])} tau0 {tau0!r}\n")
         for a, b in zip(r, phi):
@@ -289,6 +294,55 @@ def refs(kw):
     return 0 if ok else 1
 
 
+def state_out(f, A, R1, margin):
+    """the series' data at a zero (a cone --zero file) on a domain that passes the past light cone by the factor margin"""
+    if margin * R1 > A[0][-1] * (1 + 1e-12):
+        raise SystemExit(f"the cone file ends at {A[0][-1] / R1:.3f} R1, before the margin {margin}: make it with cone --xe")
+    H = AT.OS.at(A, A[1], margin * R1 * f.x)
+    H = H - H[0]
+    return np.sign(f.D20 @ H) * H
+
+
+def mode_out(f, R, sol, mode, margin, deg):
+    """growing mode number mode of the reference, beyond the light cone too, as its least-squares polynomial of degree deg"""
+    g = AT._flow(int(R["J"]))
+    c = np.polynomial.chebyshev.chebfit(2 * g.x / float(R[f"x{sol}"]) - 1, R[f"v{sol}"][mode - 1], deg)
+    return np.polynomial.chebyshev.chebval(2 * margin * f.x - 1, c)
+
+
+def series_start(cone, deg=DEG, scale=1.0):
+    """aim_tune.start for solution 3 from the series' data at a zero (a cone --zero file; scale: the cone's radius times this)"""
+    A, R1 = read_cone(cone)
+    R1 *= scale
+
+    def start(R, f, sol, mode, eps, margin):
+        F = state_out(f, A, R1, margin)
+        if eps:
+            F = F + eps * np.abs(R[f"S{sol}"]).max() * mode_out(f, R, sol, mode, margin, deg)
+        return F - F[0]
+    return start
+
+
+def border(kw):
+    """aim_tune.border with solution 3's start made from the series: the state inside the past light cone and beyond it is the
+    series' own (--cone), the mode a polynomial of degree --deg (12).  At D = 12 small features beyond the cone focus into black
+    holes, so the data reach only 1.1 times the cone (notes/AIM_THREE.md).  Exits 1 before the run when the start differs from
+    the reference inside the cone (--mutate=radius: the cone's radius off by 1e-3)."""
+    kw = dict(kw, margin=kw.get("margin", str(MARGIN3)), sol="3")
+    margin = float(kw["margin"])
+    start = series_start(kw["cone"], int(kw.get("deg", DEG)), 1.001 if kw.get("mutate") == "radius" else 1.0)
+    R = np.load(kw["refs"])
+    g = AT._flow(int(R["J"]))
+    H = start(R, g, 3, 1, 0.0, margin)
+    back = AT.OS.bary(g.x, g.bw, g.x / margin) @ H
+    off = float(np.abs(back - R["S3"]).max() / np.abs(R["S3"]).max())
+    print(f"{'pass' if off < 1e-6 else 'FAIL'}  the start inside the light cone differs from the reference state by {off:.1e} (bar 1e-6)")
+    if not off < 1e-6:
+        return 1
+    AT.start = start
+    return AT.border(kw)
+
+
 def write_csv(path, rows):
     with open(path, "w", encoding="utf-8", newline="\n") as h:
         h.write("\n".join(rows) + "\n")
@@ -376,10 +430,10 @@ def main(argv):
     A = [v for v in A if not v.startswith('--')]
     kw.update({v[2:]: '1' for v in argv if v.startswith('--') and '=' not in v})
     known = {'state', 'out', 'D', 'like', 'steps', 'tau0', 'mutate', 'cone', 'stored', 'bar', 'refs12', 'J', 'zero', 'run', 'sol', 'procs', 'refs',
-             'dir', 'field', 'data'}
+             'dir', 'field', 'data', 'xe', 'name', 'mode', 'eps', 'dd', 'mid', 'width', 'step', 'cut', 'bh', 'tol', 'aim', 'margin', 'deg'}
     if set(kw) - known:
         raise SystemExit(f'unknown option: {sorted(set(kw) - known)}')
-    commands = {"cone": cone, "compare": compare, "refs": refs, "table": table}
+    commands = {"cone": cone, "compare": compare, "refs": refs, "table": table, "border": border}
     if not A or A[0] not in commands:
         print(__doc__)
         return 2
