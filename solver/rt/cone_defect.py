@@ -114,6 +114,21 @@ sub = lambda f, g: [a - b for a, b in zip(f, g)]
 sca = lambda c, f: [c * v for v in f]
 
 
+def float_start(fx, q, W, n=72):
+    """The cone functions at the data (q, W) in double precision, as a start of the iteration."""
+    from cone_closing import cheb_coef_matrix
+    from cone_core import Cone
+    n = min(n, fx.N)
+    C = Cone(4.0, n, float(SA), float(SB))
+    V = np.polynomial.chebyshev.chebvander((C.s - float(SC)) / float(H), n)
+    f = C.cone_funcs(*(V @ np.array([v / fx.one for v in p[:n + 1]]) for p in (q, W)))
+    Cm = cheb_coef_matrix(n)
+    out = {}
+    for k, v in (("ch", f["chat"].v), ("chi", f["chi"].v), ("ichi", 1 / f["chi"].v), ("a", f["a"].v), ("ia", 1 / f["a"].v)):
+        out[k] = [int(Fraction(float(c)) * fx.one) for c in Cm @ v] + [0] * (fx.N - n)
+    return out
+
+
 class Window:
     """Taylor coefficients in the time u of a window (length w) of x and of its cone functions."""
 
@@ -151,9 +166,8 @@ class Window:
         q, W = self.F["q"][0], self.F["W"][0]
         Psi = fx.A(1, q)
         P2 = fx.mul(Psi, Psi)
-        g = guess or {}
-        ch = g.get("ch") or fx.A(1, W)
-        chi, ichi, a, ia = (g.get(k) or list(one) for k in ("chi", "ichi", "a", "ia"))
+        g = guess or float_start(fx, q, W)
+        ch, chi, ichi, a, ia = (g[k] for k in ("ch", "chi", "ichi", "a", "ia"))
         tol = 1 << 24
         size = lambda f: max(map(abs, f))
         for it in range(200):
@@ -164,12 +178,12 @@ class Window:
             kap = sub(W, sca(2, ch))
             d1 = sub(add(one, fx.s(fx.A(0, fx.mul(kap, chi)))), chi)
             chi = add(chi, d1, fx.mul(chi, fx.s(fx.A(0, fx.mul(ichi, fx.mul(kap, d1))))))
-            d2 = sub(one, fx.mul(chi, ichi))
-            ichi = add(ichi, fx.mul(ichi, d2))
+            d2 = sub(sub(one, fx.s(fx.A(0, fx.mul(kap, ichi)))), ichi)
+            ichi = add(ichi, sub(d2, fx.mul(ichi, fx.s(fx.A(0, fx.mul(chi, fx.mul(kap, d2)))))))
             d3 = sub(add(one, fx.s(fx.A(0, fx.mul(ch, a)))), a)
             a = add(a, d3, fx.mul(a, fx.s(fx.A(0, fx.mul(ia, fx.mul(ch, d3))))))
-            d4 = sub(one, fx.mul(a, ia))
-            ia = add(ia, fx.mul(ia, d4))
+            d4 = sub(sub(one, fx.s(fx.A(0, fx.mul(ch, ia)))), ia)
+            ia = add(ia, sub(d4, fx.mul(ia, fx.s(fx.A(0, fx.mul(a, fx.mul(ch, d4)))))))
             if max(map(size, (d, d1, d2, d3, d4))) < tol:
                 break
         else:
@@ -208,8 +222,8 @@ class Window:
         y = fx.mul(chi0, fx.A(0, fx.mul(ic0, g)))
         self.put("chih", y)
         self.put("chi", fx.s(y))
-        t = add(self.tail("chi", "ichi", m), fx.mul(self.F["chi"][m], ic0))
-        self.put("ichi", sca(-1, fx.mul(ic0, t)))
+        g = add(self.tail("kap", "ichi", m), fx.mul(kap, ic0))             # 1 / chi = 1 - s A_0[kap / chi]
+        self.put("ichi", sca(-1, fx.mul(ic0, fx.s(fx.A(0, fx.mul(chi0, g))))))
         # beta = A_0[chi - 2 s ch beta]
         g = sub(self.F["chi"][m], sca(2, fx.s(add(self.tail("ch", "beta", m), fx.mul(ch, b0)))))
         self.put("beta", fx.mul(self.ia2, fx.A(0, fx.mul(self.a2, g))))
@@ -571,7 +585,8 @@ def verify(a):
                 t = fx.conv(pc, pa, 1, m, m)
                 A_.append(fx.mul(win.a, fx.s(fx.A(0, fx.mul(win.ia, t)))))
                 pa.append(fx.poly(A_[-1]))
-                iA.append(sca(-1, fx.mul(win.ia, fx.conv(pa, pi, 1, m, m))))
+                t = fx.conv(pc, pi, 1, m, m)
+                iA.append(sca(-1, fx.mul(win.ia, fx.s(fx.A(0, fx.mul(win.a, t))))))
                 pi.append(fx.poly(iA[-1]))
             cand = {k: ser(win.F[k]) for k in ("q", "W", "ch", "chi", "ichi", "beta", "Z", "M")}
             cand["a"], cand["ia"] = ser(A_), ser(iA)
