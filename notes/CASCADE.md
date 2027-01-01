@@ -126,14 +126,36 @@ For positive x2 the end clock is ln(1/x2)/1.76 plus a constant: solution 2 is le
 settled, with no later dwell. For negative x2 the orbit stays near solution 2 for the same clock, then goes to a state
 in which u and τ stay within 10⁻⁴ of solution 2's end values (0.466 and 0.233), the core sits at X ≈ 0.6 and H(0) drifts
 linearly in s with slope ±0.41. The end clock grows with the bisection steps there (x2 = −10⁻⁵: 7.0 at step 10, 19.3 at
-step 40), and the run ends in a horizon or dispersal at s 19 to 23 as that state itself leaves. It is not a DSS
-solution and not solution 1: H(0) does not oscillate. Table: `cascade_scan.csv`.
+step 40), and the run ends in a horizon or dispersal at s 19 to 23 as that state itself leaves. It is the homogeneous
+collapse (section 3.7). Table: `cascade_scan.csv`.
 
 ### 3.6 Solution 3
 
 The same two arcs (section 3.2). The threshold at amplitude 10⁻³ is a = 1.521929. Its run has one extremum of H(0),
 −4.163, at s about 2, after which the core leaves and the same drifting state appears (slope +0.41, end clock 22.5 after
 21 steps). Solution 2's extrema (±2.90) do not appear. No nested tuning (a threshold of the threshold) was done.
+
+### 3.7 The drifting state is the homogeneous collapse
+
+![Least |∇r|² on a cone, the field at the center, and the gap between two nearly equal runs, for runs started near solutions 2 and 3, on the lines of the homogeneous collapse](../solver/newmath/cascade_drift.svg)
+
+The flat homogeneous collapse of a massless field has no free number. On outgoing cones, in this frame, it gives four
+numbers at n = 2 (*by hand*, derivation in `cascade_drift.py`). All four are met by the runs of sections 3.5 and 3.6
+(*numerical evidence*):
+
+| quantity | homogeneous collapse | run near solution 2 | run near solution 3 |
+|---|---|---|---|
+| slope of φ at the center | 1/√(2(n + 1)) = 0.40825 | 0.4092, 0.4093 | 0.4086, 0.4087 |
+| least abs(∇r)² | 1 − 1/n² = 0.75 | 0.7494, 0.7505 | 0.7494, 0.7505 |
+| place of the core | 0.6189, the next grid point is 0.6245 | 0.6245 | 0.6245 |
+| rate at which the two ends of a bisection part | n/(n + 1) = 0.6667 | 0.6664 | 0.6666 |
+
+The last rate is that of a shifted end point. It is the only growing spherical mode of the homogeneous collapse (*by
+hand*). So with the frame fixed to an end point, tuning one number tunes the aim: the run then stays on the homogeneous
+collapse, where the center of a collapse without an echo goes. This says nothing for or against a cascade. That needs
+the end point as a second tuned number, as the limits below say.
+
+`cascade_drift.py check` exits 0, and with `--mutate=slope`, `aim` and `dimension` it exits 1.
 
 ## 4. Limits
 
