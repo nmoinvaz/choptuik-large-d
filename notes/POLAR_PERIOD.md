@@ -79,7 +79,9 @@ near 2×10⁻⁸ with residuals of 2×10⁻¹⁵, so that grid starts from M 256
 The first start of each solution comes from the fields and the period of a flow_period solution file, moved to polar
 slices by [start.py](../solver/newmath/polar_period/start.py). The other grids start from the first grid's solution. A
 moved start is a converged state with its period and fields both moved by ±0.1 %. Moved before it has converged, a start
-does not return: Newton's method wanders. So the moved runs test that the period is not free near the solution.
+does not return: Newton's method wanders. So the moved runs test that the period is not free near the solution. The first grid starts at the flow program's
+period and leaves it: solution 2 ends 1×10⁻⁶ away at M 192 and comes back as M rises. So the period is set by the
+discrete equations and not held by the start.
 
 `table.py check --solutions 1,2` exits 0, and exits 1 with each of `--mutate grid`, `moved`, `other` and `shift`.
 `table.py check` on all three solutions exits 1, for solution 3.
@@ -141,8 +143,8 @@ starting fields and gives the Chebyshev degree from which every coefficient stay
 | degree for 1e-3 of the field | 12 | 12 | 23 | 85 | 323 |
 | degree for 1e-5 of the field | 21 | 23 | 40 | 184 | 1024 or more |
 
-The solve needs many times this: errors of the discrete equations are amplified, and solutions 2 and 3 were run at
-M 192 to 288 and 320 to 448. Memory rises as M² S. At M 1024 and S 96, solution 5 would take about 24 GB at 5 threads
+The solve needs many times this: errors of the discrete equations are amplified, solution 2 was run at M 192 to
+288, and solution 3 was tried up to M 448. Memory rises as M² S. At M 1024 and S 96, solution 5 would take about 24 GB at 5 threads
 (*estimate*, from the sizes of the matrices), with no sign that this M would be enough.
 
 ## 6. What is shared with the other programs
