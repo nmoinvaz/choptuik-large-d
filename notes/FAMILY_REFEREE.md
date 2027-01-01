@@ -23,9 +23,9 @@ The diffs below replace exact strings of `main.tex`. Applied together they compi
 
 **Finding 1. A one-parameter family can reach a solution with three growing modes** (abstract, pages 4 and 7). Liebling
 (Phys. Rev. D 58, 084015) tuned one parameter and reached a CSS solution of a complex scalar field with three growing
-modes. His data are special: they already suppress the other two. The same holds here for data on the right surface. The
-statement is true for generic families. The abstract also rests it on the count at D = ∞ alone, while the
-count at D = 4 is now there.
+modes. His data are special: they already suppress the other two. In the same way, data in which two of the three modes
+are already absent would reach solution 2. The statement is true for generic families. The abstract also rests it on the
+count at D = ∞ alone, while the count at D = 4 is now there.
 
 ```diff
 - growing spherical modes for $k\le\Nmodes$. By this count only Choptuik's among them can be the critical solution of a one-parameter family of spherical data.
@@ -73,9 +73,9 @@ did not reach this paper.
 + \bibitem{ClarkPimentel2026a} C. R. Clark and G. L. Pimentel, To infinity and beyond: The perfect fluid critical spacetime, arXiv:2612.11914 (2026).
 ```
 
-**Finding 3. The scaling law fails where the headline is, and the paper does not say so** (pages 4 to 6, Fig. 5).
-Solutions 2 to 5 at D = 4 have k/(D − 2) = 1 to 2.5. Figure 5 ends near 1.1. The text says that the law's large-k/n
-limit makes the periods equally spaced and leaves the reader to compare. The law computed again from App. A:
+**Finding 3. The scaling law does not hold at D = 4, and the paper does not say so** (pages 4 to 6, Fig. 5). Solutions 2
+to 5 at D = 4 have k/(D − 2) = 1 to 2.5. Figure 5 ends near 1.1. The text says that the law's large-k/n limit makes the
+periods equally spaced and leaves the reader to compare. The law computed again from App. A:
 
 | D | solved steps, 2–3, 3–4, 4–5 | steps of F | limit 16/n^(3/2) | limit over the last step | solution 5: solved, from F |
 |---|---|---|---|---|---|
@@ -298,9 +298,13 @@ are left out.
 | 2 | 2.87742 1.76137 1.11295 | not in a table |
 | 3 | 3.09253 2.19063 1.67934 1.12753 0.71263 | 3.09 2.19 1.68 1.13 0.71 |
 | 4 | 3.21270 2.44203 2.01391 1.55810 1.20377 0.82792 0.52790 | 3.21 2.44 2.01 1.56 1.20 0.83 0.53 |
-| 5 | 3.28791 2.60837 2.23553 1.83964 1.53114 1.20745 0.93907 0.65238 0.41991 | 3.29 2.61 2.24 1.84 1.53 1.21 0.94 0.65 0.42 |
+| 5 | 3.28791 2.60842 2.23543 1.83975 1.53106 1.20751 0.93901 0.65247 0.41766 | 3.29 2.61 2.24 1.84 1.53 1.21 0.94 0.65 0.42 |
 
-FILLNOTE
+Solutions 2, 3 and 5 were counted on two grids (N = 18, and N = 22 with 26 points next to the cone:
+`--N=22 --Nc=26 --last=0.4 --ratio=1.8`, with `--m=14` for solution 5). The rates of solutions 2 and 3 agree within
+3×10⁻⁵, those of solution 5 within 1×10⁻⁴ and the slowest within 0.0023. For solution 5 the coarser grid also gives
+three false numbers, a pair at 0.58 and one at 0.49. On the finer one they are gone: nine modes, the cone's own rate
+0.139, and nothing else above 0.02. So the new row of Table V holds.
 
 **A third road, for solution 1 only.** Equations (5) to (8) were also solved with Chebyshev points in ln(1 + s/h), s =
 u/u_e(θ), and harmonics of θ, Newton's method for all fields and ω, and no condition at the cone. Solution 1 comes out
