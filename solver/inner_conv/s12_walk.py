@@ -6,8 +6,10 @@
                                                 D: solved at D 30.01, which must fail
     s12_walk.py walk OUT D,D,... --inf=STATE.txt [--sol=12] [--J=160] [--M=57] [--dJ=40] [--Jmax=2600] [--a-scale=0.93] [--seed=STATE:D,...] [--tol=1e-7] [--no-a]
     s12_walk.py pred OUT D                      the period that the accepted points of OUT predict at D
-    s12_walk.py grid STATE D SPEC OUT.npz        a series state on log_chain.py's grid SPEC = M:pieces:uend:u0:bend:cut, not solved: a point for its
-                                                predictor, so that a chain solve can start below the lowest series state
+    s12_walk.py grid STATE D SPEC OUT.npz [--cone=N]
+                                                a series state on log_chain.py's grid SPEC = M:pieces:uend:u0:bend:cut, not solved: a start or a point
+                                                for its predictor.  A series gives the light cone to about 1e-5; --cone takes N steps on the cone
+                                                alone, the fields held (cone_it.py of raw2 folder I1326-highlow-mm5), and prints its residual
     s12_walk.py refused OUT WALKDIR [--mutate=D]
                                                 the roots that the walk refused at D <= 50 are solution 11: each within 1e-6 of the polynomial through
                                                 its five nearest points of WALKDIR.  D: read 0.01 higher, which must fail
@@ -166,12 +168,37 @@ def refused(out, walkdir, mutate):
     return 0 if ok else 1
 
 
-def grid(state, D, spec, out):
+def cone_steps(C, s, x, state, count):
+    """count steps on the light cone's own equations with the series' fields held: each is one residual and one small solve"""
+    lc, DD = C.lc, C.DD
+    a, w, Y, Z = lc.series(state); k = min(2 * s.K, Y.shape[1]); B = s.B[:, :k]
+
+    def make(l):
+        h = lc.exp(s.C @ l); h0 = lc.exp(l[:1, 0]); u = (h0 * s.a0 + h * s.a1) * s.u; v = u / (u + s.num([lc.mp.mpf(a)])); out = []
+        for F in (Y, Z):
+            q = s.arr(np.zeros(v.shape)); Cf = F[:, :k] @ B.T
+            for j in range(F.shape[0] - 1, -1, -1): q = q * v + Cf[j][:, None]
+            out.append(s.P @ q)
+        return out
+
+    l = x[s.nf:s.size].reshape(-1, 1)
+    for it in range(count):
+        y, z = make(l); X = s.pack(y, z, l[:, 0], w); s.join(X); f = s.res(X); r = f.h[s.nf:s.size]
+        if it % 5 == 0 or it == count - 1: print(f"cone step {it}: residual of the cone {np.abs(r).max():.1e}, of the fields {np.abs(f.h[:s.nf]).max():.1e}", flush=True)
+        yy, zz, ll, ww = s.unpack(X); g = s.fields(yy, zz, ll)[10]; c1 = lc.exp(g @ s.at1.T); xh = lc.exp((s.C @ l + lc.ln(s.nd)) * 0.5); q = (c1 / xh).h
+        A = s.PC.h @ (-0.5 * q * s.C.h + 0.5 * X.h[-1] * s.Ct.h)
+        l = l - DD(np.linalg.solve(A, r)[:, None])
+    y, z = make(l)
+    return s.pack(y, z, l[:, 0], w)
+
+
+def grid(state, D, spec, out, cone):
     import log_chain as C
     M, pieces, ue, u0, bend, cut = spec.split(":")
     if u0 == "auto": u0 = f"{C.lc.CENTER / C.lc.near_scale(D, M, ue, state):.3g}"
     g = C.Pieces(D, int(M), pieces, ue, u0, bend, cut=cut)
     x = C.lc.start(g, state)
+    if cone: x = cone_steps(C, g, x, state, cone)
     g.save(out, x)
     print(f"D {D} M {M} {pieces} uend {ue} u0 {u0}: period {g.period(x):.13f} from {os.path.basename(state)}")
     return 0
@@ -356,7 +383,7 @@ if __name__ == "__main__":
         print(pred_delta(pts, x_of(args[2])))
         sys.exit(0)
     if args[0] == "grid":
-        sys.exit(grid(os.path.abspath(args[1]), args[2], args[3], args[4]))
+        sys.exit(grid(os.path.abspath(args[1]), args[2], args[3], args[4], int(kw.get("cone", 0))))
     if args[0] == "refused":
         sys.exit(refused(args[1], args[2], kw.get("mutate", "")))
     if args[0] == "revar":
