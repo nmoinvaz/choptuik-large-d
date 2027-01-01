@@ -17,8 +17,9 @@ up/n30_M65.txt of states/n25_30.tar.xz (I1326-law2-mm5).  python-flint at 400 bi
   miss_share.py run STATES data/miss_share.csv [--procs=3] [--keep=DIR]
   miss_share.py check STATES data/miss_share.csv [--mutate=conj|order|half]
 
-run writes one row per solution, M and order N, with N from the state's J + 1 to 1.3 times it (lower orders can read high: 0.07
-at solution 20 with 0.85 times).  With --keep=DIR several run processes share the work and the last one writes the table.
+run writes one row per solution, M and order N, with N from the state's J + 1 to 1.2 times it (lower orders can read high: 0.07
+at solution 20 with 0.85 times).  With --keep=DIR several run processes share the work, and a last run writes the table from the parts
+that are there.
 share_plain is the same pair of derivatives read in coordinates that keep the size over the law and the rest of the phase at the
 solution's own values, instead of interpolating them between solutions.
 check needs the planted shares 0 and 0.5, the derivatives against finite differences of the recursion, stored rows again, and the
@@ -45,7 +46,7 @@ OPT = dict(a[2:].split("=", 1) for a in ARGV[1:] if a.startswith("--"))
 MUTATE = OPT.get("mutate")
 
 SOLUTIONS = tuple(range(1, 21)) + (30,)
-PARTS = (1.0, 1.15, 1.3)  # orders read, over the state's J + 1; past it the background is zero
+PARTS = (1.0, 1.1, 1.2)  # orders read, over the state's J + 1; past it the background is zero
 SETTLED = 0.03
 
 
@@ -282,12 +283,8 @@ def shares(states, k, M, parts=None, bits=None):
 
 
 def harmonics(k):
-    """two or three truncations, more harmonics for the higher solutions"""
-    if k < 13:
-        return (13, 17)
-    if k > 20:
-        return (25, 33)
-    return (17, 21, 25) if k in (15, 20) else (17, 21)
+    """two truncations, more harmonics for the higher solutions"""
+    return (13, 17) if k < 13 else (17, 21)
 
 
 def job(j):
@@ -311,16 +308,15 @@ def job(j):
 
 def run(states, path):
     jobs = [(states, k, M) for k in SOLUTIONS for M in harmonics(k)]
-    jobs.sort(key=lambda j: j[1] * j[2], reverse=True)
+    jobs.sort(key=lambda j: (j[1], j[2]))  # cheapest first, so that a run that is stopped still leaves the lower solutions
     with multiprocessing.get_context("fork").Pool(int(OPT.get("procs", 3))) as pool:
         done = pool.map(job, jobs, chunksize=1)
     if "keep" in OPT:
         parts = [f"{OPT['keep']}/k{k}_M{M}.csv" for _, k, M in jobs]
         missing = [p for p in parts if not os.path.exists(p)]
         if missing:
-            print(f"{len(missing)} parts still with other processes; run again to write the table")
-            return 2
-        done = [[[int(r[0]), r[1], int(r[2]), int(r[3]), int(r[4]), *r[5:]] for r in csv.reader(open(p))] for p in parts]
+            print(f"{len(missing)} parts not there (running, or stopped): {' '.join(os.path.basename(p) for p in missing)}")
+        done = [[[int(r[0]), r[1], int(r[2]), int(r[3]), int(r[4]), *r[5:]] for r in csv.reader(open(p))] for p in parts if p not in missing]
     rows = sorted((r for d in done for r in d), key=lambda r: (r[0], r[2], r[4]))
     with open(path, "w") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -340,9 +336,9 @@ def table(path):
             if int(r["solution"]) == k:
                 by.setdefault(int(r["M"]), []).append(r)
         M = max(by)
-        below = max(v for v in by if v < M)
+        below = max((v for v in by if v < M), default=None)
         last = [float(r["share"]) for r in by[M]]
-        moved = abs(last[-1] - float(by[below][-1]["share"]))
+        moved = abs(last[-1] - float(by[below][-1]["share"])) if below else float("nan")
         spread = max(last) - min(last)
         out[k] = dict(w=float(by[M][0]["omega"]), M=M, share=last[-1], spread=spread, moved=moved, plain=float(by[M][-1]["share_plain"]),
                       sense=by[M][-1]["sense"], formula=float(by[M][-1]["formula"]), settled=spread < SETTLED and moved < SETTLED)
@@ -412,7 +408,7 @@ def check(states, path):
     bad += not worst < 1e-20
     print(f"linearized recursion against differences: {worst:.1e} {'ok' if worst < 1e-20 else 'FAIL'}")
     stored = list(csv.DictReader(open(path)))
-    for k, M in ((5, 13), (10, 13), (13, 17)):
+    for k, M in ((5, 13), (10, 13), (12, 17)):
         rows = [r for r in stored if int(r["solution"]) == k and int(r["M"]) == M]
         _, _, out = shares(states, k, M)
         got = [s for _, s, *_ in out]

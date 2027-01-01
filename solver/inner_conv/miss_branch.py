@@ -9,7 +9,7 @@ center's harmonics 3..M and the conditions are harmonics 3..M of Y_(J+1); the fi
   miss_branch.py acheck STATES EXE OUT.csv [--mutate=dead]  A moves the field; a second code gives the same g
   miss_branch.py pick OUT DIR [DIR]                          states n1 .. n22 for the higher lines
   miss_branch.py scan STATES EXE OUT.csv ROOTS.csv [--mutate=shift]    many starts at 30 points of the map
-  miss_branch.py bound STATES EXE OUT.csv [--mutate=far]    how far a contraction reaches at the same points
+  miss_branch.py bound STATES EXE OUT.csv [--points=x:r,..] [--mutate=far]    how far a contraction reaches
   miss_branch.py zeros STATES EXE OUT.csv [--mutate=short]   zeros of g near solutions 8, 9, 10, and its winding round them
   miss_branch.py line STATES EXE OUT.csv [--size=1.8,..] [--x=2:5.5:0.05] [--J=44] [--M=13] [--top=5] [--procs=4]
   miss_branch.py fit LINE.csv [...] [--mutate=oneway]       turning and backward-turning parts of g along a line
@@ -22,7 +22,7 @@ The data:
   miss_branch.py acheck STATES EXE data/miss_branch_a.csv
   miss_branch.py plant STATES EXE WORK/target/release/ladder data/miss_branch_planted.csv
   miss_branch.py scan STATES EXE data/miss_branch.csv data/miss_branch_roots.csv
-  miss_branch.py bound STATES EXE data/miss_branch_bound.csv
+  miss_branch.py bound STATES EXE data/miss_branch_bound.csv --points=3.5:1.2,0.5:-2.4,5.5:2.4,0.5:2.4,5.5:-2.4,3.5:0
   miss_branch.py line STATES EXE data/miss_line_J30.csv --J=30
   miss_branch.py line STATES EXE data/miss_line_J44.csv
   miss_branch.py line STATES EXE data/miss_line_J60.csv --J=60
@@ -797,14 +797,16 @@ def bound_at(job):
 
 def bound(states, exe, out):
     q = m.known(states)
-    jobs = []
-    for x in NUMBERS:
-        for r in SIZES_LN:
-            _, w, _, b, Y, _, _ = held_point(q, exe, x, r)
-            jobs.append((x, r, w, b, list(Y[0])))
+    jobs, rows = [], []
+    points = [tuple(float(v) for v in p.split(":")) for p in OPT["points"].split(",")] if "points" in OPT else [(x, r) for x in NUMBERS for r in SIZES_LN]
+    for x, r in points:
+        _, w, _, b, Y, _, _ = held_point(q, exe, x, r)
+        jobs.append((x, r, w, b, list(Y[0])))
     with multiprocessing.get_context("fork").Pool(int(OPT.get("procs", 3))) as pool:
-        rows = pool.map(bound_at, jobs, chunksize=1)
-    write(out, ["number", "ln_size", "omega", "L", "radius_1_over_L", "norm_at_half_radius", "polish_last_step"], rows)
+        for row in pool.imap(bound_at, jobs):
+            rows.append(row)
+            write(out, ["number", "ln_size", "omega", "L", "radius_1_over_L", "norm_at_half_radius", "polish_last_step"], rows)
+            print(f"({row[0]}, {row[1]}): radius {row[4]}, norm at half of it {row[5]}", flush=True)
     bad = [(r[0], r[1]) for r in rows if not float(r[5]) < 1]
     print(f"radius 1/L in units of each harmonic: {min(float(r[4]) for r in rows):.2e} to {max(float(r[4]) for r in rows):.2e}")
     print(f"norm of I - J^-1 DF at half of it: at most {max(float(r[5]) for r in rows):.3f}")

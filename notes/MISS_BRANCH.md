@@ -69,7 +69,7 @@ same g to 4.9×10⁻¹².
 | 100, 13 | 8.0095, +0.044 | 9.0072, +0.120 | 9.9742, +0.185 | −3 |
 | 140, 13 | 8.0095, +0.044 | 9.0084, +0.121 | 9.9930, +0.186 | −3 |
 | 100, 17 | 7.9979, −0.007 | 8.9973, −0.022 | 9.9815, −0.038 | −3 |
-| 100, 21 | 8.0003, −0.000 | 8.9993, +0.002 | 9.9806, +0.003 | −3 |
+| 100, 21 | 8.0003, −0.0004 | 8.9993, +0.002 | 9.9806, +0.003 | −3 |
 
 Each run finds three zeros of the same sense, and the loop turns three times: the net count inside is three. A pair of
 zeros of opposite sense would not show in the count.
@@ -108,3 +108,34 @@ More terms and more harmonics do not move these. They stay 0.016 to 0.023 above 
 (`data/miss_line_center.csv`). That difference is not explained.
 
 Control: `fit ... --mutate=oneway` fits no backward part and fails (exit 1).
+
+## 8. The sentence for Appendix B
+
+In place of "All this holds for one choice of the higher harmonics, followed from point to point. A second choice for the
+same period and A is not excluded." (`paper/family/main.tex`, Appendix B, *Zeros of the misfit*):
+
+> All this counts zeros for one choice of the higher harmonics, followed from point to point; at 30 points of the map
+> between numbers 0.5 and 5.5, 8160 starts of Newton's method found no second choice that stays with more harmonics and
+> more terms.
+
+It says nothing about points outside that strip of the map, or about a root that no start reaches.
+
+## 9. Runs and controls
+
+All commands are in the docstrings of `miss_branch.py`, `miss_share.py` and `plot_miss_branch.py`. The states come from
+the two raw-data repositories, and the solver is `ladder/`.
+
+`repro` gives three columns of the stored map again: numbers 3.0 and 5.5 digit for digit, number 0.5 to 3.6×10⁻⁷ in g.
+
+Each control below must fail, and does (exit 1):
+
+| command | control | what is broken |
+|---|---|---|
+| `repro` | `--mutate=conj` | g conjugated |
+| `acheck` | `--mutate=dead` | A has no effect |
+| `plant` | `--mutate=noplant` | no second root planted |
+| `scan` | `--mutate=shift` | the stored root taken 1% off; fails at all 30 points |
+| `zeros` | `--mutate=short` | the loop ends before number 10 |
+| `fit` | `--mutate=oneway` | no backward part in the fit |
+| `center` | `--mutate=half` | the exponent of K halved |
+| `plot_miss_branch.py --check` | `--mutate=drop` | a point left out of the picture |
