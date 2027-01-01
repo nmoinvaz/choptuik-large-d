@@ -24,7 +24,7 @@ STATE is a state of the ladder; the block keeps the powers 0..J and the odd harm
 repository choptuik-large-d-raw2, folder I1326-lowpair-mm5:
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
-    python3 solver/newmath/low_pair.py table ../choptuik-large-d-raw2/I1326-lowpair-mm5/runs --check
+    python3 solver/newmath/low_pair.py table ../choptuik-large-d-raw2/I1326-lowpair-mm5/runs ../choptuik-large-d-raw2/I1326-lowpair-mm5/count --check
 
 lam_spread and freq_spread in low_pair.csv are the largest difference between the finest block and every other block, state and scaling: a spread, not a
 bound.  zero_root is how far from 0 the exact root 0 comes out on the same blocks.  The spread of fits is a spread over fit choices, not an error bar.
