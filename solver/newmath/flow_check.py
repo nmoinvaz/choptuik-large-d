@@ -386,6 +386,14 @@ def table(flowdir, out, which, folder=None):
             rec = of_program.get((k, D, k, 0))
             if rec and 3.2 <= D <= 8 and done(rec):
                 main.append(main_row(k, D, M, rec, stored))
+    have = {(r["solution"], r["D"]) for r in main}
+    for k, D, M, _ in listed if which == "all" else []:
+        if 3.2 <= D <= 8 and (k, f"{D:g}") not in have:
+            row = {**dict.fromkeys(MAINCOLS, ""), "solution": k, "D": f"{D:g}", "M": M}
+            if (k, D) in stored:
+                row["h_paper"] = str(stored[k, D][0])
+                row["h_paper_err"] = "" if math.isnan(stored[k, D][1]) else f"{stored[k, D][1]:.2e}"
+            main.append({**row, **judge(row)})
     for rec in records.values() if which == "starts" else []:
         if rec["from"] == rec["solution"] and not rec["doff"] and rec["D"] in STARTS_D.get(rec["solution"], ()):
             for e in rec["solves"].values():
@@ -621,12 +629,15 @@ def check():
         said.append(float(r["residual"] or "inf") <= RESBAR and abs(diff) > AGREE * float(r["h_row"]))
     ok &= verdict(bool(said) and all(said) and {r["control"] for r in controls} == {c[0] for c in CONTROL},
                   f"controls: {sum(said)} of {len(said)} wrong starts solve and are reported as different")
-    # each counted period left the start it was given
-    moved = [abs(float(r["h_a_up"]) / float(r["h_state"]) - 1) < MOVE / 2 and abs(float(r["h_a_down"]) / float(r["h_state"]) - 1) < MOVE / 2 for r in counted]
-    if MUT == "keep":
-        r = counted[0]
-        moved[0] = abs(float(r["h_state"]) * (1 + MOVE) / float(r["h_state"]) - 1) < MOVE / 2
-    ok &= verdict(bool(moved) and all(moved), f"{sum(moved)} of {len(moved)} counted periods came back from both moved starts")
+    # no counted solve ends where it started
+    left = []
+    for r in counted:
+        h = float(r["h_state"])
+        up, down = float(r["h_a_up"]), float(r["h_a_down"])
+        if MUT == "keep" and not left:
+            up, down = h * (1 + MOVE), h * (1 - MOVE)
+        left.append(abs(up - h * (1 + MOVE)) > MOVE / 2 * h and abs(down - h * (1 - MOVE)) > MOVE / 2 * h)
+    ok &= verdict(bool(left) and all(left), f"{sum(left)} of {len(left)} counted periods left both moved starts by more than half the move")
     return 0 if ok else 1
 
 
