@@ -325,7 +325,7 @@ def table(kw):
     return 0
 
 
-MISSES = {"p_m2_J240"}                   # reaches solution 1 with its zeros 7 to 9 disturbed: a miss, and the check fails if it or another run changes sides
+MISSES = {"p_m2_J240"}                   # zeros 7 to 9 disturbed on this grid, the same start passes on J = 320; the check fails if it or another run changes sides
 
 
 def check(kw):
