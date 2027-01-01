@@ -25,7 +25,7 @@ PROBE = os.path.join(HERE, "polar_probe.csv")
 FIELDS = ["run", "solution", "M", "S", "map", "steps", "refine", "move", "status", "period", "residual", "momentum",
           "tail", "seconds", "drift", "shift"]
 # solver/newmath/flow_period, notes/FLOW_PERIOD.md section 2
-OTHER = {1: 3.445452402227821, 2: 7.6963085225142, 3: 11.324972345442421}
+OTHER = {1: 3.445452402227821, 2: 7.6963085225141584, 3: 11.324972345442421}
 TOL_GRID = {1: 1e-11, 2: 1e-8, 3: 1e-5}
 TOL_MOVED = {1: 1e-11, 2: 1e-8, 3: 1e-5}
 TOL_OTHER = {1: 1e-11, 2: 1e-8, 3: 1e-5}

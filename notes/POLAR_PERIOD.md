@@ -4,7 +4,7 @@
 
 **Verdict.** A program in polar slices and double-double, which shares no code with the flow program and the program in
 Reiterer and Trubowitz's coordinates, finds the same periods of solutions 1 and 2 as the flow program, to 2×10⁻¹⁶ and
-3×10⁻¹⁴ on the finest of four grids, and again from converged states moved by ±0.1 %. The flow program's own errors
+7×10⁻¹⁴ on the finest of four grids, and again from converged states moved by ±0.1 %. The flow program's own errors
 there are 6×10⁻¹⁴ and 2×10⁻¹². Solution 3 is not established: its Newton step, with the matrix applied in double-double,
 helps only up to a fraction 10⁻¹² of itself (section 5). Solutions 4 and 5 were not run.
 
@@ -61,10 +61,10 @@ on the cone and the other leaves the domain.
 | 1 | | 80 | 32 | 3.445452401968487 | −3×10⁻¹⁰ | 3×10⁻¹¹ |
 | 1 | | 96 | 32 | 3.445452402228332 | +5×10⁻¹³ | 2×10⁻¹³ |
 | 1 | | 128 | 32 | 3.445452402227821 | +2×10⁻¹⁶ | 1×10⁻¹⁷ |
-| 2 | 7.6963085225142 | 192 | 32 | 7.696309534404805 | +1×10⁻⁶ | 6×10⁻¹⁴ |
+| 2 | 7.69630852251416 | 192 | 32 | 7.696309534404805 | +1×10⁻⁶ | 6×10⁻¹⁴ |
 | 2 | | 224 | 32 | 7.696308581971931 | +6×10⁻⁸ | 2×10⁻¹⁶ |
 | 2 | | 256 | 32 | 7.696308522535686 | +2×10⁻¹¹ | 9×10⁻²⁰ |
-| 2 | | 288 | 32 | 7.696308522514229 | +3×10⁻¹⁴ | 1×10⁻²⁰ |
+| 2 | | 288 | 32 | 7.696308522514229 | +7×10⁻¹⁴ | 1×10⁻²⁰ |
 | 3 | 11.324972345442 | | | not established | | |
 
 | solution | M | start moved by | Δ here | minus the unmoved run's |

@@ -26,11 +26,11 @@
 <g><circle cx="318.8" cy="350.9" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>s1_M128: 4.4e-16</title></g>
 <g><rect x="217.1" y="274.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>s1_M96_minus: 5.1e-13</title></g>
 <g><rect x="243.1" y="274.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>s1_M96_plus: 5.1e-13</title></g>
-<polyline fill="none" stroke="#2686bf" stroke-width="2" points="485.2,132.5 568.4,161.3 651.6,241.6 734.8,308.7"/>
+<polyline fill="none" stroke="#2686bf" stroke-width="2" points="485.2,132.5 568.4,161.3 651.6,241.6 734.8,299.6"/>
 <g><circle cx="485.2" cy="132.5" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M192: 1.0e-06</title></g>
 <g><circle cx="568.4" cy="161.3" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M224: 5.9e-08</title></g>
-<g><circle cx="651.6" cy="241.6" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M256: 2.1e-11</title></g>
-<g><circle cx="734.8" cy="308.7" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M288: 2.8e-14</title></g>
+<g><circle cx="651.6" cy="241.6" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M256: 2.2e-11</title></g>
+<g><circle cx="734.8" cy="299.6" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M288: 7.0e-14</title></g>
 <g><rect x="549.9" y="155.8" width="11.0" height="11.0" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M224_minus: 5.9e-08</title></g>
 <g><rect x="575.9" y="155.8" width="11.0" height="11.0" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>s2_M224_plus: 5.9e-08</title></g>
 <text x="860.0" y="102.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 2</text>
