@@ -307,7 +307,9 @@ pub fn newton(pr: &Shoot, out: &str, t0: Instant) -> Result<Solved, String> {
     state.save(out)?;
     let residual = max_abs(&pr.residual(&refs, true)?);
     println!("stop: {:?}", report.stop);
-    Ok(Solved { state, converged: report.converged && residual < set.rtol, residual, report })
+    // at its floor the step is below 1e-12 and no longer gains, and the residual's bound decides
+    let ended = report.converged || matches!(report.stop, Stop::Floor { .. });
+    Ok(Solved { state, converged: ended && residual < set.rtol, residual, report })
 }
 
 /// the damping rules offered

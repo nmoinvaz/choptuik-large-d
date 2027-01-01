@@ -40,7 +40,7 @@ fn parse(rest: &[String]) -> Result<Args, String> {
             steps: 16,
             refine: Vec::new(),
             tol: 1e-20,
-            rtol: 1e-12,
+            rtol: 1e-20,
             maxit: 30,
             damping: damping("natural")?,
             field: false,

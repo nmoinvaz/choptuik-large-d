@@ -21,7 +21,7 @@ SOLUTIONS = {
     1: ("s1_4_G3.txt", 96, 32, "0.1", "0.1", ["--steps", "6"], [64, 80, 96, 128], 96),
     2: ("s2_4_G3.txt", 224, 32, "0.01", "0.01", FINE, [192, 224, 256, 288], 224),
     # solution 3 is near singular: the factors scale by the field
-    3: ("s3_4_G3.txt", 448, 48, "0.01", "0.003", FINE + ["--weight", "field", "--tol", "1e-16"],
+    3: ("s3_4_G3.txt", 448, 48, "0.01", "0.003", FINE + ["--weight", "field"],
         [320, 288, 384], 320),  # a start on 0.003 is noisy
 }
 
