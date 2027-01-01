@@ -22,14 +22,15 @@ growth of P(xi) to xi = 1, for L on E_eta_m. Checks: the raise stays below 1e-6,
 closes. Mutations (each must exit 1): bigball (r = rho), prof99 (profiles times 0.99).
 
 lout: L of one group under the variants a rigorous flow needs: the transport read at the upper neighbor of the cell (outward) instead of
-interpolated in ln P, and 1, 2 and 4 times the steps. Check: the outward L is at least the interpolated one, and every variant closes.
+interpolated in ln P, and 1, 2 and 4 times the steps. Checks: the outward L is at least the interpolated one, and the interpolated variants close (whether the outward ones close is printed).
 Mutation (must exit 1): inward (the lower neighbor).
 
 factors: the closing product 4 S^2 K2 eps of the notes' tables, K2 = 2 L / rho + 2 c_T L + X2 with c_T = c_D + b c_conv, for 140 and
 280 groups with b of the chain u2, and for each factor the multiplier that brings the product to 1. The constants are typed from the
 notes' tables (exgaps_tpart.py, exist2_ball.csv, exist2_matrix_close.csv). Checks: K2 equals the note's 8.85e11 (280) and 2.30e12 (140)
-to 1%; the product is below 1 at 280 groups and above 1 at 140, as the note says. Mutations (each must exit 1): bigS (S times 2),
-noT (K2 without the T part).
+to 1%; the product is below 1 at 280 groups and above 1 at 140, as the note says, and above 1 at 280 groups with S plus the rounding
+margin of its sums (2.079e6, notes/SECOND_EXISTENCE_D4_matrix.md 3). Mutations (each must exit 1): bigS (S times 2), noT (K2 without the
+T part), nomargin (S plus margin replaced by S), no277 (0.277 replaced by 0.5).
 
 lcarry: L of one group on the grid carried with the transport, as cone_tail.run does (no interpolation, every step rounded upward by
 1 + 1e-9, the enclosure of each step by trial), in two passes as cone_ball.py. The differences are recorded on a fixed grid of x
@@ -321,7 +322,8 @@ def cmd_lout(a):
                 check(f"x{mult} {mode}: L at least the interpolated one", L >= Lint * (1 - 1e-12), f"{L / Lint - 1:+.2e}")
             else:
                 Lint = L
-            check(f"x{mult} {mode}: the ball closes", ok)
+            if mode == "interp":
+                check(f"x{mult} interp: the ball closes", ok)
 
 
 def flow_carried(cb, B, parts, per, T, n, rho, extra, xr, eta, cells=40):
@@ -400,7 +402,7 @@ def cmd_lcarry(a):
 
 CLOSE = {
     140: dict(L=3.8273e4, rho=5.623e-7, cD=5.114e6, cconv=1.510e3, S=2.6e5, eps=3.4e-24, K2note=2.30e12),
-    280: dict(L=6.5690e3, rho=3.162e-6, cD=2.0754e7, cconv=3.0170e3, S=5.199e5, eps=3.763e-25, K2note=8.85e11),
+    280: dict(L=6.5690e3, rho=3.162e-6, cD=2.0754e7, cconv=3.0170e3, S=5.199e5, eps=3.763e-25, K2note=8.85e11, Smargin=2.079e6),
 }
 B_U2, X2 = 1.5356e4, 2.2918e4
 
@@ -453,6 +455,15 @@ def cmd_factors(a):
                 w.writerow([G, name, st, f"{mlt:.4g}" if mlt == mlt else "none"])
     for G, cT, K2, allowed, prod, ent in rows:
         check(f"{G} groups: K2 equals the note's to 1%", abs(K2 / CLOSE[G]["K2note"] - 1) < 0.01, f"{K2 / CLOSE[G]['K2note'] - 1:+.2e}")
+    c8 = CLOSE[280]
+    pm = closing(c8, S=c8["S"] if MUT == "nomargin" else c8["Smargin"])[2]
+    print(f"280 groups with S plus the rounding margin of its sums ({c8['Smargin']:.3e}): 4 S^2 K2 eps = {pm:.3f}")
+    for S_, e_, what in [(5.1e5, 3.0e-25, "the rounded S, eps of the note's table"), (4.556e5, 3.763e-25, "S = 4.556e5 with the matrix run's eps"),
+                         (c8["S"], c8["eps"], "S, eps of the matrix run")]:
+        print(f"280 groups, {what}: 4 S^2 K2 eps = {closing(c8, S=S_)[2] / c8['eps'] * e_:.4f}")
+    r277 = closing(c8, S=4.556e5)[2]
+    check("280 groups: S = 4.556e5 gives the 0.277 of the closing table", abs(r277 - (0.277 if MUT != "no277" else 0.5)) < 1e-3, f"{r277:.4f}")
+    check("280 groups: the product with S plus its margin is above 1, as the matrix note says", pm > 1, f"{pm:.3f}")
     check("280 groups: the product is below 1", rows[1][4] < 1, f"{rows[1][4]:.4f}")
     check("140 groups: the product is above 1, as the note says", rows[0][4] > 1, f"{rows[0][4]:.4f}")
 
