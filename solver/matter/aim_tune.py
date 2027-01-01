@@ -3,9 +3,11 @@
 
     aim_tune.py refs   --in=DIR --out=DIR [--J=80]      (reference states of solutions 1 and 2, their maps and growing modes)
     aim_tune.py border --refs=FILE --name=NAME --out=DIR [--sol=2] [--mode=3] [--eps=1e-3] [--J=80] [--cut=0.356] [--margin=1.25]
-                       [--bh=0.5] [--tol=1e-15] [--aim=T] [--dd] [--mid=P] [--width=W] [--mutate=horizon]   (bisection in p)
+                       [--bh=0.8] [--tol=1e-15] [--aim=T] [--dd] [--mid=P] [--width=W] [--step=S] [--mutate=horizon]   (bisection in p)
 
     aim_tune.py table  --refs=FILE --dir=DIR [--out=data] [--field=NAME,...]     (the CSV files from DIR's border runs)
+
+    aim_tune.py check  [--data=data] [--mutate=swap|aim|horizon]                 (exit 1 on a missed bar)
 
 DIR of --in holds s1_c_2.txt and s2_c_2.txt of raw I1331-cutpick-dh370/in/cone (rows r phi S h, first line # R1 value).
 The field and the flow are one_strength.py's grid: phi(x) on an outgoing null cone, x = r/s, and the edge r = s is an ingoing
@@ -28,9 +30,14 @@ The start field reaches past the light cone by the factor margin, by rational co
 center before the end point, but the grid is spectral and the field there must be smooth: a join or a damped tail sends a short
 wave inward, and it forms a black hole of its own.
 
-The one tuned strength p multiplies the start field by 1 + p.  A run is a black hole when 2m/r^(D-3) passes bh and has dispersed
+The one tuned strength p multiplies the start field by 1 + p.  A run is a black hole when 2m/r^(D-3) passes bh, or breaks down from above BROKE,
+and has dispersed
 when a half echo's largest stays
-under QUIET, or the edge has fallen by 1000 since the last cut with no black hole.  The border is found by bisection in p between the two.
+under QUIET.  When the edge has fallen by 1000 since the last cut with no horizon, the run has dispersed if it is under QUIET
+then and is "late" otherwise:
+it collapses later than the domain reaches, and counts with the black holes.  Below the border a run disperses quietly, with 2m/r never above the solutions' own 0.08.  Above it there are
+black holes, and pockets where a pulse with 2m/r up to 0.75 still disperses, so a dispersal that passed PULSE counts as above.
+p goes up from -width in steps to the first such run, and that step is bisected.
 """
 import json
 import os
@@ -49,8 +56,15 @@ import one_strength as OS               # noqa: E402
 N = OS.N
 CUT = 0.356             # C: puts the past light cone of the end point at x = 0.75 in solution 1 and 0.62 in solution 2
 KAPPA = 0.82            # the domain over T - u for a held end time: the same margin
-BH = 0.5                # 2m/r^(D-3) of a black hole
+SOON = 0.08             # a second zero this soon after the last, in half echoes, does not count
+FLAT = 0.05             # the field of a dispersed run is this close to a constant (the solutions swing by 0.5)
+PULSE = 0.2             # a dispersal that passed this 2m/r belongs above the border
+BH = 0.8                # 2m/r^(D-3) of a black hole: a passing pulse reaches 0.5 and disperses
+BROKE = 0.4             # a run that breaks down from above this has collapsed
 GONE = np.log(1e-3)     # the domain's fall since the last cut at which the run has dispersed
+NEAR = 0.1              # the distance under which a state is on a solution (solutions 1 and 2 are 0.6 apart)
+NEAR_Q = 0.035          # and the gap ratio's allowed distance from exp(-Delta/2)
+HELD = 3                # half echoes on solution 1 for a run to have reached it
 QUIET = 0.01            # largest 2m/r over a half echo under which the run has dispersed (the solutions reach 0.055)
 FIRST = 0.1             # the first half echo is longer than this, for data on s = 1
 MODES = 20              # the smooth functions of the map's Jacobian
@@ -207,7 +221,7 @@ def root(f, F, ls, u, h, c0, c1):
 
 
 def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=None, sample=0, turned=False):
-    """one collapse from phi on x in [0, 1] with s = 1 at u = 0.  Returns a dict: why ("collapse", "disperse", "nan", "steps",
+    """one collapse from phi on x in [0, 1] with s = 1 at u = 0.  Returns a dict: why ("collapse", "disperse", "late", "nan", "steps",
     "zeros" after stop_at of them), zeros, end (u at the end), record (every sample steps: u, phi(0), d phi/du at the center,
     largest 2m/r, s).  Each zero: u, ls (of the domain after the cut), S (the canonical state), gap (u since the last zero), peak
     (largest 2m/r since then).  always: cut also when it widens the domain a little (the map must be smooth).  turned: the horizon
@@ -220,22 +234,24 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
     if not abs(u_zero) < 0.05:
         u_zero = 0.0
     sign = 0.0
-    zeros, record, peak, n = [], [], 0.0, 0
+    zeros, record, peak, n, m, top = [], [], 0.0, 0, 0.0, 0.0
     h = f.dt
 
     def done(why):
-        return dict(why=why, zeros=zeros, end=float(np.real(u)), record=record)
+        return dict(why=why, zeros=zeros, end=float(np.real(u)), top=top, record=record)
     with np.errstate(all="ignore"):
         while True:
             F1, ls1, u1, mu = f.step(F, ls, u, h)
-            m = mu.real.max()
-            peak = max(peak, m)
-            if not np.isfinite(f.high(F1)[0]):
-                return done("nan")
+            m, before = mu.real.max(), m
+            if not (np.isfinite(m) and np.isfinite(f.high(F1)).all()):
+                # outgoing null coordinates cannot pass a horizon: the field blows up close to one
+                return done("collapse" if before > BROKE and not turned else "nan")
+            peak, top = max(peak, m), max(top, m)
             if (-m if turned else m) > bh:
                 return done("collapse")
             if (ls1 - ls_cut).real < GONE or (aim is not None and aim - u1.real < 1e-4 * aim):
-                return done("disperse")
+                # the edge is about to reach the center with no horizon: a run that is not quiet collapses later than that
+                return done("disperse" if m < QUIET or aim is not None else "late")
             if n > 600_000:
                 return done("steps")
             if sample and n % sample == 0:
@@ -253,7 +269,12 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                     F, ls, u = F1, ls1, u1
                     n += 1
                     continue
-                if peak < QUIET:
+                if zeros and (uz - u_zero).real < SOON * zeros[-1]["gap"].real:      # a wiggle, not a half echo
+                    sign = -sign
+                    F, ls, u = F1, ls1, u1
+                    n += 1
+                    continue
+                if peak < QUIET and np.abs(f.high(F) - f.high(F)[0]).max() < FLAT:
                     return done("disperse")
                 lam = C * (uz - u_zero) / np.exp(lsz)
                 if cutting and aim is None and (lam.real < 1 or always):
@@ -452,23 +473,42 @@ def border(kw):
 
     def one(p):
         r = evolve(f, f.load(F0, p), C, bh=bh, aim=aim, turned=turned)
-        side = {"collapse": 1, "disperse": -1}.get(r["why"])
+        side = {"collapse": 1, "late": 1, "disperse": 1 if r["top"] > PULSE else -1}.get(r["why"])
         if side is None:
             raise RuntimeError(f"p {p!r}: the run ended in {r['why']}")
-        steps.append(dict(p=str(p), why=r["why"], zeros=len(r["zeros"]), end=r["end"]))
+        steps.append(dict(p=str(p), why=r["why"], zeros=len(r["zeros"]), end=r["end"], top=float(r["top"])))
         return side, r
 
-    mid, w = number(kw.get("mid", "0")), float(kw.get("width", 0.05))
-    while True:
-        (sl, rl), (sh, rh) = one(mid - w), one(mid + w)
-        if sl == -1 and sh == 1:
-            break
-        if w >= 0.4:
-            print(f"{kw['name']}: no change of side between p = -{w} and {w}: {rl['why']}, {rh['why']}")
-            json.dump(dict(meta, steps=steps, failed="no change of side"), open(os.path.join(out, "border.json"), "w"))
-            return 1
-        w *= 10 if w < 0.01 else 2
-    lo, hi = mid - w, mid + w
+    if "mid" in kw:                                   # a bracket around a known border, widened until the ends differ
+        mid, w = number(kw["mid"]), float(kw.get("width", 1e-8))
+        while True:
+            (sl, rl), (sh, rh) = one(mid - w), one(mid + w)
+            if sl == -1 and sh == 1:
+                break
+            if w >= 0.01:
+                w = None
+                break
+            w *= 10
+        if w is not None:
+            lo, hi = mid - w, mid + w
+    else:                                             # the smallest strength that does not disperse: up from -width in steps
+        w, step = float(kw.get("width", 0.05)), float(kw.get("step", 5e-4))
+        lo, hi = None, None
+        p = number(-w)
+        while p <= w:
+            side, r = one(p)
+            if side > 0:
+                if lo is not None:
+                    hi, rh = p, r
+                break
+            lo, rl = p, r
+            p = p + step
+        if hi is None:
+            w = None
+    if w is None:
+        print(f"{kw['name']}: no change of side: {[v['why'] for v in steps[-2:]]}")
+        json.dump(dict(meta, steps=steps, failed="no change of side"), open(os.path.join(out, "border.json"), "w"))
+        return 1
     log = []
     while hi - lo > tol:
         p = (lo + hi) / 2
@@ -586,18 +626,68 @@ def table(kw):
     return 0
 
 
+def read(data, stem):
+    import csv
+    return list(csv.DictReader(open(os.path.join(data, f"aim_tune_{stem}.csv"), encoding="utf-8")))
+
+
+def longest(flags):
+    best = n = 0
+    for f in flags:
+        n = n + 1 if f else 0
+        best = max(best, n)
+    return best
+
+
+def check(kw):
+    """exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's; --mutate=aim judges the runs with a held
+    end point in the place of the tuned ones; --mutate=horizon judges the runs with the horizon test turned."""
+    data = kw.get("data", os.path.join(HERE, "data"))
+    mutate = kw.get("mutate", "")
+    runs, zeros = read(data, "runs"), read(data, "zeros")
+    kind = {"aim": "aim", "horizon": "turned"}.get(mutate, "tuned")
+    chosen = [r for r in runs if r["run"].startswith("s2_m") and (("_T" in r["run"]) == (kind == "aim"))
+              and (("turned" in r["run"]) == (kind == "turned"))]
+    q1 = np.exp(-DELTA[1] / 2)
+    bad = []
+
+    def bar(ok, text):
+        print(("pass  " if ok else "FAIL  ") + text)
+        if not ok:
+            bad.append(text)
+    bar(len(chosen) >= 3, f"{len(chosen)} runs of kind {kind}")
+    held = 0
+    for r in chosen:
+        name = r["run"]
+        if r["why_lo"] != "disperse" or r["why_hi"] != "collapse":
+            bar(False, f"{name}: no bracket between collapse and dispersal ({r['why_lo']})")
+            continue
+        n = int(r["zeros_shared"])
+        stretch = []
+        for end in ("lo", "hi"):
+            z = [v for v in zeros if v["run"] == name and v["end"] == end][:n]
+            key = "dist_solution2" if mutate == "swap" else "dist_solution1"
+            stretch.append(longest([float(v[key]) < NEAR and v["gap_ratio"] != "" and abs(float(v["gap_ratio"]) - q1) < NEAR_Q
+                                    for v in z]))
+        print(f"      {name}: ends share {n} zeros; longest stretch on solution 1: {stretch[0]} and {stretch[1]} half echoes")
+        held += min(stretch) >= HELD
+    bar(held >= 2, f"solution 1 held for {HELD} half echoes by both ends in {held} runs (bar: 2)")
+    print("ok" if not bad else f"{len(bad)} missed")
+    return 1 if bad else 0
+
+
 def main(argv):
     kw, A = OS.args(argv)
     A = [v for v in A if not v.startswith('--')]
     kw.update({v[2:]: '1' for v in argv if v.startswith('--') and '=' not in v})
-    known = {'in', 'out', 'J', 'procs', 'refs', 'name', 'sol', 'mode', 'eps', 'cut', 'margin', 'bh', 'tol', 'aim', 'dd', 'mid', 'width',
+    known = {'in', 'out', 'J', 'procs', 'refs', 'name', 'sol', 'mode', 'eps', 'cut', 'margin', 'bh', 'tol', 'aim', 'dd', 'mid', 'width', 'step',
              'mutate', 'dir', 'field', 'data', 'check'}
     if set(kw) - known:
         raise SystemExit(f'unknown option: {sorted(set(kw) - known)}')
-    if not A or A[0] not in ("refs", "border", "table"):
+    if not A or A[0] not in ("refs", "border", "table", "check"):
         print(__doc__)
         return 2
-    return {"refs": refs, "border": border, "table": table}[A[0]](kw)
+    return {"refs": refs, "border": border, "table": table, "check": check}[A[0]](kw)
 
 
 if __name__ == "__main__":
