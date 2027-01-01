@@ -418,8 +418,8 @@ def draw(rows):
              f"D axis is logarithmic in D \u2212 3; {above} points above D 10 are left out.", size=11)
     lx = 24
     for mark, label in (("dot", "blue: inside both errors"), ("bad", "red: outside them"),
-                        ("rounded", "orange: outside at the listed D, inside at the solved D"),
-                        ("dash", "gray dash: stored error + grid error"), ("ring", "ring: not reached")):
+                        ("rounded", "orange: only the listed D is off"),
+                        ("dash", "gray dash: stored + grid error"), ("ring", "ring: not reached")):
         if mark == "dash":
             svg.line(lx - 4, 64, lx + 4, 64, allowed, 2)
         elif mark == "ring":
