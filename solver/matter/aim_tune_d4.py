@@ -33,6 +33,7 @@ NUMBERS = dict(N=D - 2, DELTA=DELTA, RT_RATES=RT_RATES,
                FIRST=0.01,          # solution 1's half period is under 0.1 long in this frame
                MARGIN=1.0,          # the references reach 1.59 cone radii
                LATE=-1,             # only a horizon counts: a dispersing run may still be at 2m/r 0.01 when the edge arrives
+               KAPPA=4.5,           # with a held end time: solution 2's past light cone is 3.74 (T - u)
                SOON=0.002)          # solution 2's gap ratio is 0.021: aim_tune.py's 0.08 would drop every zero after its first
 STEP = 2.0                                                          # the time step over the least node spacing times 4 (D = 12: 0.25)
 
@@ -324,13 +325,14 @@ def table(kw):
 
 def check(kw):
     """the forecast's bars on the CSV files.  Exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's;
-    --mutate=aim judges the runs with a held end point in the place of the tuned ones; --mutate=horizon judges the runs with the
+    --mutate=aim judges the runs with the end point held wrong in the place of the tuned ones; --mutate=horizon judges the runs with the
     horizon test turned; --mutate=rate takes solution 1's growing rate 5 % high; --mutate=known adds 1e-4 to the strength of a start
     on solution 1."""
     data, mutate = kw.get("data", os.path.join(A.HERE, "data")), kw.get("mutate", "")
     runs, zeros = ([*csv.DictReader(open(os.path.join(data, name), encoding="utf-8"))] for name in CSV[:2])
     kind = {"aim": "aim", "horizon": "turned"}.get(mutate, "tuned")
-    chosen = [r for r in runs if r["run"].startswith(("s1_", "s2_")) and ("_T" in r["run"]) == (kind == "aim")
+    wrong = ("_Tearly", "_Tlate")          # _Tright holds the end where the tuned run puts it: a check of the holding, judged by no bar
+    chosen = [r for r in runs if r["run"].startswith(("s1_", "n_")) and (r["run"].endswith(wrong) if kind == "aim" else "_T" not in r["run"])
               and ("turned" in r["run"]) == (kind == "turned")]
     q1 = math.exp(-DELTA[1] / 2)
     grow = math.exp(RT_RATES[1][0] * (1.05 if mutate == "rate" else 1) * DELTA[1] / 2)
