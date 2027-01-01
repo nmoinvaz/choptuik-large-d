@@ -3,6 +3,9 @@
 
     python3 solver/newmath/prior_check.py list TREE ... --repos=REPO,REPO --out=POINTS.csv
 
+    python3 solver/newmath/prior_check.py pilot TREE ... --repos=REPO,REPO --out=CASES.csv
+    python3 solver/newmath/prior_check.py run CASES.csv DIR --repos=REPO,REPO --exe=RTSHOOT [--priors=1e-5,1e-3] [--jobs=2 --threads=3 --memory=8 --cap=5400]
+
 TREE is a folder holding raw folders of the two raw-data repositories (I1328-rt-logs, I1326-third-dh610, I1326-lowd-mm5, I1326-third96-mm5,
 I1326-low4-mm5, I1326-fourth-checks-mm5, I1326-s4low-win2), as `git archive` writes them. list finds for each point of hp/data/solutions_all_D.csv with
 method RT, best 1 and grade solved the log of its solve, and from the log's lines which of rtshoot's three Newton paths made it:
@@ -10,6 +13,9 @@ noise (--noise, the weak directions fit with a prior), cut (--cut, the weak dire
 It finds the stored state of each point among the .rts files of the REPOs (clones of the raw-data repositories, read from origin/main), by the period the
 state itself gives, and the values other programs have at the same D: solutions_all_D.csv, solver/newmath/flow_period.csv, and the running check of the
 flow program (flow_check_starts.csv of origin/wip/i1326-flowcheck).
+
+A case is one stored state with the flags of one noise stage: the stored solve's last, or, for a state made without --noise, the ladder's flags at its M
+with noise 1e-26. run solves each case once for each --prior into DIR/<case>.p<prior>.log, and skips the logs that are already complete.
 """
 import csv
 import glob
@@ -20,6 +26,8 @@ import statistics
 import struct
 import subprocess
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -67,7 +75,7 @@ def solves(tree):
             own = lines[first:i + 1]
             # without an M on its line: the walk's, or from 7 fields at each of 8 nodes, 3 at the center, 4 at the light cone, and mu
             M = int(m[3]) if m[3] else walked or ((size - 1) // 63 if size else 0)
-            yield dict(D=Decimal(m[1]), Delta=Decimal(m[2]), M=M, log=os.path.relpath(path, tree), mode=mode_of(own), command=command_of(own), tree=tree)
+            yield dict(D=Decimal(m[1]), Delta=Decimal(m[2]), M=M, log=os.path.relpath(path, tree), mode=mode_of(own), command=command_of(own), lines=own, tree=tree)
             first = i + 1
 
 
@@ -162,10 +170,102 @@ def list_points(trees, repos, out):
     return 0
 
 
+# rtshoot's peak memory in GB by harmonics, from the time -l lines of earlier solves, 192 and up estimated by the square of M
+MEMORY = {48: 1.0, 64: 1.5, 96: 2.5, 128: 4.2, 160: 5.5, 192: 7.5, 224: 10.0, 256: 13.0}
+PILOT = (("5", "6", "I1326-low5-mm5/walk/M128/6", "-1.0e-4"), ("5", "6.25", "I1326-low5-mm5/walk/M96/6.25", "-1.8e-8"),
+         ("4", "4", "I1326-low4-mm5/s4walk/fine128b/4", "+1.4e-11"), ("4", "5", "I1326-fourth-checks-mm5/s4/fine128/5", "+4e-14"))
+NOTE = re.compile(r"by the rows ([\d.e+-]+)")
+STAGE = re.compile(r"noise (\S+): strong .*; C (\S+); weak step (\S+), Delta (\S+) (\S+) \+- (\S+); (\d+) s")
+
+
+def flags_of(lines, M):
+    """the flags of one noise stage for the state this log made"""
+    flags = dict(w[2:].split("=", 1) for w in command_of(lines).split() if w.startswith("--"))
+    if "noise" not in flags:
+        flags = dict(kc=str(max(120, 2 * M)), ks="240", weak=str(2 * M + 32), fast="1", iter="8", noise="1e-26", tau_c="1e-9", tol="1e-8")
+        flags["pass"] = "1e-4"
+    # a wrapper of the stored runs added this one and said so
+    if any("and --full=1" in line for line in lines): flags["full"] = "1"
+    kept = next((m[1] for line in lines if (m := re.search(r"stage (\S+) kept", line))), None)
+    flags["noise"] = kept or flags["noise"].split(",")[-1]
+    flags.pop("accept", None)
+    flags.pop("prior", None)
+    return " ".join(f"--{k}={v}" for k, v in flags.items())
+
+
+def case(found, solution, D, M, Delta, log, state, mode, off=""):
+    # a log may hold several solves one after another: the one of this state is the one that ended at its period
+    lines = next(s["lines"] for s in found if s["log"] == log and abs(float(s["Delta"]) - float(Delta)) < 1e-11)
+    notes = [m[1] for line in lines if line.startswith("SOLVED") and (m := NOTE.search(line))]
+    return dict(case=f"s{solution}_D{D}_M{M}", solution=solution, D=D, M=M, Delta=Delta, mode=mode, off=off, state=state,
+                error=notes[-1] if notes and mode == "noise" else "", flags=flags_of(lines, int(M)))
+
+
+def write_rows(path, rows):
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def pilot(trees, repos, out):
+    held = {(h[0], h[1]): h for h in states(repos)}
+    found = [s for t in trees for s in solves(t)]
+    rows = []
+    for solution, D, base, off in PILOT:
+        h = next(h for (repo, name), h in held.items() if name == base + ".rts")
+        rows.append(case(found, solution, D, h[3], f"{h[4]:.13f}", base + ".log", f"{h[0]}:{h[1]}", "noise", off))
+    write_rows(out, rows)
+    for r in rows: print(r["case"], r["error"], r["flags"])
+    return 0
+
+
+def run(cases, out, repos, exe, priors, jobs, threads, memory, cap):
+    os.makedirs(os.path.join(out, "states"), exist_ok=True)
+    where = {os.path.basename(r.rstrip("/")): r for r in repos}
+    free, cond = [memory], threading.Condition()
+
+    def one(job):
+        c, prior = job
+        stem = os.path.join(out, f"{c['case']}.p{prior}")
+        if os.path.exists(stem + ".log"):
+            with open(stem + ".log", errors="replace") as f:
+                if "END rc 0" in f.read(): return
+        start = os.path.join(out, "states", c["case"] + ".rts")
+        repo, name = c["state"].split(":", 1)
+        with open(start, "wb") as f: f.write(git(where[repo], "show", "origin/main:" + name))
+        need = min(MEMORY[int(c["M"])], memory)
+        with cond:
+            cond.wait_for(lambda: free[0] >= need)
+            free[0] -= need
+        cmd = ["/usr/bin/time", "-l", exe, "newton", start, stem + ".rts", *c["flags"].split(), "--prior=" + prior]
+        with open(stem + ".log", "w") as f:
+            f.write(" ".join(cmd) + "\n")
+            f.flush()
+            try:
+                rc = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, RAYON_NUM_THREADS=str(threads)), timeout=cap).returncode
+            except subprocess.TimeoutExpired:
+                rc = "cap"
+            f.write(f"END rc {rc}\n")
+        with cond:
+            free[0] += need
+            cond.notify_all()
+        print(f"{c['case']} prior {prior}: rc {rc}", flush=True)
+
+    with ThreadPoolExecutor(jobs) as pool:
+        list(pool.map(one, [(c, prior) for c in read(cases) for prior in priors]))
+    return 0
+
+
 def main():
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[:1] == ["list"] and len(args) > 1 and "out" in kw: return list_points(args[1:], kw.get("repos", "").split(","), kw["out"])
+    repos = kw.get("repos", "").split(",")
+    if args[:1] == ["pilot"] and len(args) > 1 and "out" in kw: return pilot(args[1:], repos, kw["out"])
+    if args[:1] == ["run"] and len(args) == 3 and "exe" in kw:
+        return run(args[1], args[2], repos, kw["exe"], kw.get("priors", "1e-5,1e-3").split(","), int(kw.get("jobs", 2)), int(kw.get("threads", 3)),
+                   float(kw.get("memory", 8)), float(kw.get("cap", 5400)))
     sys.exit(__doc__)
 
 
