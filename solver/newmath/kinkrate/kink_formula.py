@@ -6,12 +6,15 @@
     kink_formula.py orders   [--mutate=sign|order]   phi = A(u)|v - v0|^s: the orders of the linearized equations at the cone
     kink_formula.py flow     [--mutate=sign|drop|shift]   the same law from the linearized flow equation at X = 1
     kink_formula.py files    [--mutate=a|shift]  a = kappa / h against the stored rates and exponents
+    kink_formula.py gas      [--mutate=slope|power]   the same law at the sonic point of a collapsing isothermal gas
     kink_formula.py all
 
 s is the exponent of delta phi, delta phi ~ |1 - X|^s, so H = phi + (2/n) X phi_X ~ |1 - X|^(s-1). On the outgoing cone u = const
 the perturbation grows as e^(lambda (-ln R)) with lambda = n/2 - a s, a the rate at which light rays leave the cone, n = D - 2.
 `orders` derives it in double-null coordinates, `flow` from the flow equation of growth_low_d.Flow, `files` ties a to the stored
-numbers. Every mode of `--mutate` must exit 1. Status: checked symbolically (sympy)."""
+numbers. `gas` linearizes Eqs. (A1a) and (A1b) of Ori and Piran, Mon. Not. R. Astron. Soc. 234, 821 (1988), for a velocity ~ x^N behind
+the sonic point: the rate is their Eq. (22), (N + 1)V' - N, and equals 1 - a s with a = 1 - V' and s = N + 1, the exponent of the
+velocity potential. Every mode of `--mutate` must exit 1. Status: checked symbolically (sympy)."""
 import csv
 import math
 import os
@@ -23,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 NEW = os.path.join(ROOT, "solver", "newmath")
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
+A_RAY = sp.Symbol("a")
 
 
 def verdict(ok, text):
@@ -178,6 +182,24 @@ def flow_law(argv=None):
     return ok
 
 
+def gas(argv=None):
+    """delta V = c x^N + c1 x^(N+1), delta E = -c x^N + e1 x^(N+1) in the linearized equations at x = X - X_s > 0, where
+    V_b - X = 1 + (V' - 1) x and E_b' = -V'; their difference at order x^N holds no c1 and no e1"""
+    x, V, c, c1, e1 = sp.symbols("x V c c_1 e_1")
+    ok = True
+    for N in range(1, 7):
+        dV, dE = c * x ** N + c1 * x ** (N + 1), -c * x ** N + e1 * x ** (N + 1)
+        speed, slope = 1 + (V - 1) * x, (1 if MUT == "slope" else -1) * V
+        a1 = speed * sp.diff(dV, x) + V * dV + sp.diff(dE, x)
+        a2 = speed * sp.diff(dE, x) + slope * dV + sp.diff(dV, x)
+        low = [sp.expand(e).coeff(x, N - 1) for e in (a1, a2)]
+        rate = sp.expand((sp.expand(a1 - a2)).coeff(x, N) / (2 * c))
+        s = N if MUT == "power" else N + 1
+        good = low == [0, 0] and sp.expand(rate - ((N + 1) * V - N)) == 0 and sp.expand(rate.subs(V, 1 - A_RAY) - (1 - A_RAY * s)) == 0
+        ok &= verdict(good, f"N = {N}: rate {rate} = 1 - {s} a with a = 1 - V'")
+    return ok
+
+
 def values():
     cone = {(r["solution"], r["D"]): r for r in csv.DictReader(open(os.path.join(NEW, "flow_period_cone.csv")))}
     per = {(r["solution"], r["D"]): r for r in csv.DictReader(open(os.path.join(NEW, "flow_period.csv")))}
@@ -214,7 +236,7 @@ def files(argv=None):
 
 def main():
     what = [a for a in sys.argv[1:] if not a.startswith("--")]
-    fns = dict(wave=wave, ricci=ricci_vv, orders=orders, flow=flow_law, files=files)
+    fns = dict(wave=wave, ricci=ricci_vv, orders=orders, flow=flow_law, files=files, gas=gas)
     todo = list(fns) if what == ["all"] else what
     if not todo or any(w not in fns for w in todo):
         print(__doc__)

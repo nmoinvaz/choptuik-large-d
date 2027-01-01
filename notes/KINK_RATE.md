@@ -87,6 +87,15 @@ smooth background functions at the cone (r, σ analytic in v), and the check "al
 structural test of the sympy solution. The order count of the constraint is checked, and the ρ determination is weaker
 than the rest.
 
+**Prior work.** Ori and Piran (1988) found this instability at the sonic point of a self-similar isothermal collapse in
+Newton's gravity. Their Eq. (22) gives the N-th derivative of the velocity, in a perturbation that vanishes inside, the
+rate (N + 1)V′ − N, with V′ the slope of the velocity at the sonic point. Sound leaves that point at the rate a = 1 −
+V′, and the velocity is the gradient of a potential, so the potential has the kink $`|x|^s`$ with s = N + 1. Then their
+rate is $`1 - a s`$, the formula above at D = 4 (`kink_formula.py gas`, *checked symbolically*). Harada and Maeda (2004)
+have it at s = 2 for CSS solutions of the scalar field. Ori and Piran add two cautions that hold here too. A growing
+derivative of order two or more does not show that the perturbation itself grows without bound, and smooth growing modes
+may dominate.
+
 ## 2. The planted kink in an evolution
 
 `solver/newmath/kinkrate/kink_evolve.py run`. A kink $`\delta\phi = y^s e^{-(y/0.2)^2}`$ is planted as $`\delta H`$ on

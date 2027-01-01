@@ -4791,11 +4791,12 @@ Read in their sources for the introduction of the paper on the family, after a r
 | Maeda, Harada 2001 (gr-qc/0109095) | "each Hunter solution has the same number of unstable modes as the number of oscillations" | one more for each member, Newtonian fluid |
 | Bizoń, Wasserman 2002 (gr-qc/0201046) | Theorem 1: for every n ≥ 0 an analytic self-similar wave map coupled to gravity with n oscillations | the proof of that family |
 | Olabarrieta, Ventrella, Choptuik, Unruh 2007 (0708.0513) | a DSS critical solution for each angular number l, the period falls with l | DSS solutions for other matter |
+| Ori, Piran 1988 (Mon. Not. R. Astron. Soc. 234, 821, read in full) | Newtonian isothermal collapse: the N-th derivative of a perturbation at the sonic point grows at (N + 1)V′ − N, Eq. (22). "This analysis does not imply, however, that a 'kink' will actually develop". Also: "only a discrete family of secondary-direction and saddle solutions" | the kink instability. It is 1 − a s of [KINK_RATE.md](KINK_RATE.md) with a = 1 − V′, s = N + 1. The introduction has the two inequalities for V′ the other way round than Sec. 5 |
 | Harada, Maeda 2004 (gr-qc/0311014) | a jump in the second derivative at the similarity horizon of a CSS solution of this scalar field grows at 8πκ² − 1 | the kink instability. It is n/2 − a s of [KINK_RATE.md](KINK_RATE.md) at s = 2, with a = 1 − 4πκ² |
 | Choptuik, Hirschmann, Liebling, Pretorius 2003 (gr-qc/0305003) | "indications of a growing, non-spherical mode", left open in the continuum limit | nonspherical evolutions at D = 4 |
 | Baumgarte 2018 (1807.10342) | small deformations decay, large ones "become unstable and grow" | the same |
 
-Not read: Ori and Piran (1988, 1990), Hunter (1977), Christodoulou (1994). The publishers' pages refused.
+Not read: Ori and Piran (1990), Hunter (1977), Christodoulou (1994). The publishers' pages refused.
 
 No work read has a second DSS solution of the Einstein equations with a real massless scalar field. Ecker, Ecker,
 Grumiller and Jechtl (2602.10185, section 4.1) state that for any D there is a unique one.
