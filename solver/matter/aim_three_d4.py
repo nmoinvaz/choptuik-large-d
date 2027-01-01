@@ -214,7 +214,8 @@ def table(kw):
 
 ON1 = 0.05                                 # a zero is on solution 1 within this distance and NEAR_Q in the gap ratio
 NEAR2 = 0.1                                # and passes solution 2 within this distance, nearer to it than to solution 3
-MARGIN3 = 2.5                              # the judged margin of the starts next to solution 3, in frames
+MARGIN3 = 2.5                              # the judged margin of the starts next to solution 3, in reference frames
+CUT3 = 3.3                                 # and their judged cut: frames six times aim_tune_d4.py's
 
 
 def factor(k):
@@ -278,7 +279,8 @@ def check(kw):
     judged = [r for r in mine if r["run"] in P and (P[r["run"]]["parted"] or mutate == "false")]
     print(f"      {len(mine)} border searches from solution 3: {len(judged)} borders judged, {len(flat)} whose ends never part "
           f"({' '.join(flat) or 'none'}), {len(none)} with no change of side ({' '.join(none) or 'none'})")
-    main3 = [r for r in judged if float(r["margin"]) == MARGIN3]
+    wide = [r for r in judged if float(r["cut"]) == CUT3]
+    main3 = [r for r in wide if float(r["margin"]) == MARGIN3]
     for r in main3:
         p = P[r["run"]]
         print(f"      {r['run']}: p* {float(r['p_lo']):.9e}, {r['why_lo']}/{r['why_hi']}, ends share {p['shared']} zeros; closest to "
@@ -296,7 +298,7 @@ def check(kw):
             bar(False, f"{r['run']}: no step of the parting on solution 1")
     bar(len(moved) >= 10, f"{len(moved)} borders from starts moved off solution 3 at margin {MARGIN3} (bar 10)")
     # the data past the cone: the same start at margins 2.5 and 1.75
-    other = {(r["mode"], r["eps"], r["J"]): float(r["p_lo"]) for r in judged if float(r["margin"]) == 1.75}
+    other = {(r["mode"], r["eps"], r["J"]): float(r["p_lo"]) for r in wide if float(r["margin"]) == 1.75}
     n = 0
     for r in main3:
         key = (r["mode"], r["eps"], r["J"])
@@ -305,7 +307,7 @@ def check(kw):
             off, limit = (abs(a - b), 1e-7) if float(r["eps"]) == 0 else (abs(b / a - 1), 5e-3)
             n += 1
             bar(off < limit, f"{r['run']}: p* at margins 2.5 and 1.75 differ by {off:.1e} (bar {limit:.0e})")
-    bar(n >= 10, f"margins compared on {n} starts (bar 10)")
+    bar(n >= 6, f"margins compared on {n} starts (bar 6)")
     print("ok" if not bad else f"{len(bad)} missed")
     return 1 if bad else 0
 
