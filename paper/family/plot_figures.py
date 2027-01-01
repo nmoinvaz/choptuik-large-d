@@ -378,6 +378,7 @@ def passages():
         for a, b in M[k]:
             if b > 1e-6: dot(svg, X(k) - 4.3, Y(a - 2), COL[k], 3.1, 0.5); dot(svg, X(k) + 4.3, Y(a - 2), COL[k], 3.1, 0.5)
         text(svg, X(k), y - 7, str(2 * sum(b > 1e-6 for _, b in M[k])), at="middle", size=13)
+    text(svg, x - 6, y - 7, "growing:", SOFT, "end", 11.5)
     text(svg, x + 6, Y(3) + 18, "two dots side by side:"); text(svg, x + 6, Y(3) + 33, "a pair of modes"); save(svg, "passages", y + h + 42)
 
 
