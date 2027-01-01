@@ -8,7 +8,7 @@ run blocks of .github/workflows. Forms without such an argument (check_x.py alon
     python3 check_commands.py collect                          write data/check_commands.csv, nothing is run
     python3 check_commands.py run --trees=A,B --logs=DIR       run what is not left out, then write the table
     python3 check_commands.py record --trees=A,B --logs=DIR    write DIR's results into the table's own list
-    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath|noinput|cut|prose|redirect|noexpect]
+    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath|noinput|cut|prose|redirect|noexpect|onepath]
 
 A command that reads a raw-data folder is run when the text that names the command also names the folder and a commit; the
 column `input` says which, and the clones have to be beside the worktree. Without a commit the command is left out.
@@ -404,10 +404,15 @@ def top_imports(repo, path, seen):
     return out
 
 
-def raw_input(repo, args, files):
+def paths_in(arg, mutate=""):
+    """The paths of an argument whose value may join several with ':' or ','."""
+    return [arg] if mutate == "onepath" else re.split(r"[:,]", arg)
+
+
+def raw_input(repo, args, files, mutate=""):
     """(the raw folders the arguments read, each with the commit a naming file states; whether every input is so named)."""
     named, all_named = set(), True
-    for a in args:
+    for a in [p for arg in args for p in paths_in(arg, mutate)]:
         m = RAWARG.match(a)
         if not m:
             if INPUT.search(a) and (not TOKEN.match(a) or "=" in a):
@@ -423,9 +428,9 @@ def raw_input(repo, args, files):
     return "; ".join(sorted(named)), bool(named) and all_named
 
 
-def missing_input(command, cwd):
+def missing_input(command, cwd, mutate=""):
     """The first raw path of the command that is not there."""
-    for a in shlex.split(command):
+    for a in [p for arg in shlex.split(command) for p in paths_in(arg, mutate)]:
         m = RAWARG.match(a)
         if m and not os.path.exists(os.path.join(cwd, m[1])):
             return m[1]
@@ -480,7 +485,7 @@ def table_rows(repo, found, mutate=""):
               if (script, token) in ci_mode else "no")
         unfound = sorted({x["file"] for x in cs if x["source"] == "code block" and x["how"].startswith("name")})
         as_written = "path not found from the stated folder in " + " ".join(unfound) if unfound else ""
-        source, c["input_named"] = ("", False) if mutate == "noinput" else raw_input(repo, c["args"], [x["file"] for x in cs])
+        source, c["input_named"] = ("", False) if mutate == "noinput" else raw_input(repo, c["args"], [x["file"] for x in cs], mutate)
         reason = left_out(repo, c)
         if not reason:
             long = max(stated_minutes(x["comment"]) for x in cs)
@@ -703,7 +708,8 @@ PLANTED = {
                       "MODES = ['check', 'selftest']\n",
     "other/tool.py": "MODES = []\n",
     "notes/R.md": "Folder `I1-x-m` of choptuik-large-d-raw2, commit 0123abcd.\n\n`solver/read.py check ../choptuik-large-d-raw2/I1-x-m/a.npz`\n\n"
-                  "`solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz`, whose commit nothing names.\n",
+                  "`solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz`, whose commit nothing names.\n\n"
+                  "`solver/read.py check --parts=../choptuik-large-d-raw2/I1-x-m/b.gz:../choptuik-large-d-raw2/I1-x-m/c:3`\n",
     "solver/read.py": "MODES = ['check']\n",
     "solver/two.py": '''"""T.\n\n    two.py check  --fast    quick\n    two.py [--check]     --check draws\n"""\nMODES = ['check']\nFLAGS = ['--check']\n''',
     "solver/both.py": '''"""B.\n\n    python3 both.py --selftest STATE.npz    controls\n\nFor --selftest a link is dropped.\n"""\nFLAGS = ['--selftest']\n''',
@@ -722,7 +728,8 @@ EXPECTED = {("python3 solver/tool.py check", "."), ("python3 tool.py selftest --
             ("python3 more.py --selftest --deep", "solver"), ("python3 more.py --selftest", "solver"),
             ("python3 solver/tool.py check '<the' 'folder>'", "."),
             ("python3 solver/read.py check ../choptuik-large-d-raw2/I1-x-m/a.npz", "."),
-            ("python3 solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz", ".")}
+            ("python3 solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz", "."),
+            ("python3 solver/read.py check --parts=../choptuik-large-d-raw2/I1-x-m/b.gz:../choptuik-large-d-raw2/I1-x-m/c:3", ".")}
 
 
 def selftest(python, mutate):
@@ -751,6 +758,18 @@ def selftest(python, mutate):
             bad.append("a raw input with no commit named was not left out")
         if missing_input("python3 x.py check ../choptuik-large-d-raw2/I1-x-m/a.npz", d) != "../choptuik-large-d-raw2/I1-x-m/a.npz":
             bad.append("an absent raw input was not seen")
+        joined = "--parts=../choptuik-large-d-raw2/I1-x-m/b.gz:../choptuik-large-d-raw2/I1-x-m/c:3"
+        r = by.get(f"python3 solver/read.py check {joined}")
+        if r and (r["left_out"] or r["input"] != "choptuik-large-d-raw2 I1-x-m at 0123abcd"):
+            bad.append("two raw paths in one argument were left out or not recorded")
+        here = os.path.join(d, "run", "cwd")
+        os.makedirs(here)
+        os.makedirs(os.path.join(d, "run", "choptuik-large-d-raw2", "I1-x-m", "c"))
+        open(os.path.join(d, "run", "choptuik-large-d-raw2", "I1-x-m", "b.gz"), "w").close()
+        if missing_input(f"python3 x.py check {joined}", here, mutate):
+            bad.append("two present raw paths in one argument were reported missing")
+        if missing_input(f"python3 x.py check {joined.replace('/c:3', '/e:3')}", here, mutate) != "../choptuik-large-d-raw2/I1-x-m/e":
+            bad.append("an absent second path of one argument was not seen")
         r = by.get("python3 solver/tool.py check")
         if r and r["ci"] != "yes":
             bad.append("the workflow's command was not marked as run by CI")
@@ -783,7 +802,7 @@ def main():
     p.add_argument("--python", default=sys.executable)
     p.add_argument("--first-core", type=int, default=max(0, (os.cpu_count() or 2) - 2))
     p.add_argument("--out", default=os.path.join(ROOT, TABLE))
-    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath", "noinput", "cut", "prose", "redirect", "noexpect"])
+    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath", "noinput", "cut", "prose", "redirect", "noexpect", "onepath"])
     opt = p.parse_args()
     if opt.mode == "selftest":
         return selftest(opt.python, opt.mutate)
