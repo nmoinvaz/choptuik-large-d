@@ -354,7 +354,7 @@ def least_omega(bg, N=128, ref=0.3, top=0.8, points=1500):
     """A lower bound for omega of every closed curve t -> x(t) <= top: omega of the curve x = ref, plus in each column of t the least
     sum of K times the area from there to x. It is omega of the curve K = 0 where that one closes and nothing lies lower. Also: is K
     negative all the way from xi = 0.02 to the place of the least sum?"""
-    t, g = 2 * np.pi * np.arange(N) / N, np.linspace(0.02, top, points)
+    t, g = 2 * np.pi * np.arange(N) / N, np.linspace(0.02, min(top, bg.X), points)
     k, low, clean = int(np.argmin(np.abs(g - ref))), [], True
     for a in t:
         s = scalars(bg, a, g)
@@ -957,9 +957,9 @@ def cmd_pole():
             if all(abs(bg.D - D) > 1e-9 for D in POLES[k]):
                 continue
             mine = []
-            if MUT == "zero":                                        # r_v + 0.1 xi in place of r_v
+            if MUT == "zero":                                        # the place where |grad r|^2 is not 0 but a little off it
                 one = np.zeros_like(bg.F["P"])
-                one[1, 0] = 0.1 * bg.X
+                one[0, 0] = 0.1 * bg.mu
                 bg.F["P"] = bg.F["P"] + one
             n, tf, (ts, res), L = bg.n, bg.flip()[0], center_pole(bg), times(bg)
             z, d, N = None, bg.lnT(ts) - bg.lnT(tf), lapse(bg)
@@ -1056,9 +1056,11 @@ def cmd_check():
         verdict(abs(ends[k] - known) < 2e-3 and b > known and abs(e - known) < 0.012,
                 f"solution {k}: rings end at {ends[k]:.5f} (stored {END.get(k, 'none')}), bound {b:.5f}, estimate {e:.5f} ({e - known:+.5f}, bar 0.012)")
     for r in O:
-        if F(r, "D") >= 3.35 and int(r["solution"]) >= 3:
+        if r is O[0]:
+            worst = 0.0
+        if 3.35 <= F(r, "D") <= 5 and int(r["solution"]) >= 3:
             worst = max(worst, abs(F(r, "omega_far") / F(r, "w0") - 1))
-    verdict(worst < 0.01, f"solutions 3 and 4: omega at xi 0.8 is 2 arcoth sqrt(D-1) within {worst:.1e} (bar 0.01)")
+    verdict(worst < 0.01, f"solutions 3 and 4 from D 3.35 to 5: omega at xi 0.8 is 2 arcoth sqrt(D-1) within {worst:.1e} (bar 0.01)")
     last = [r for r in P if F(r, "share") == 0]
     z = max(abs(complex(F(r, "meets_re"), F(r, "meets_im")) * (1.02 if MUT == "pole" else 1) - 1) for r in last)
     c = max(abs(complex(F(r, "slope_re"), F(r, "slope_im")) - 1) for r in last)

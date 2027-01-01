@@ -33,7 +33,7 @@
 <line x1="76.0" y1="514.0" x2="956.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
 <line x1="76.0" y1="134.0" x2="76.0" y2="514.0" stroke="#52514e" stroke-width="1"/>
 <text x="516.0" y="548.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">spacetime dimension D</text>
-<text x="32.5" y="324.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.5 324.0)">boost omega, from the curvature alone</text>
+<text x="32.5" y="324.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.5 324.0)">boost omega with its second-order term</text>
 <line x1="76.0" y1="314.0" x2="956.0" y2="314.0" stroke="#0b0b0b" stroke-width="2.6"/>
 <polyline fill="none" stroke="#4a3aa7" stroke-width="2.2" points="94.1,450.4 184.6,357.6 207.3,339.2 230.0,322.3 230.2,322.1 237.0,317.2 239.2,315.8 241.3,314.3 241.7,314.0 243.4,312.9 252.9,306.5 266.5,297.7 275.6,292.1 298.3,278.8 389.0,234.4 479.7,200.9 570.4,175.2 593.1,169.7 638.5,159.8 729.2,143.4"/>
 <circle class="p1" cx="94.1" cy="450.4" r="5" fill="#4a3aa7" stroke="#ffffff" stroke-width="1"><title>solution 1, D 3.3: -0.6819</title></circle>

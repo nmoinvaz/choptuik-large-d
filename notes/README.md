@@ -25,6 +25,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
 | [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) | The echoing solution as a convergent series at the center (#361) |
+| [CORE_RINGS.md](CORE_RINGS.md) | Light rings of a steady self-similar core, and what reversals leave of them (#1335) |
 | [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md) | The corrector's basin: Kantorovich estimates of the chain's attempts (#655) |
 | [CRATE_SURVEY.md](CRATE_SURVEY.md) | What could move into the crates, and what can be sped up |
 | [CRAWL.md](CRAWL.md) | The crawl at the chain's front: where the residual jumps along the Newton step (#700) |
@@ -67,6 +68,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [GROWING_MODES_LOW_D.md](GROWING_MODES_LOW_D.md) | the growing modes of solutions 1, 2 and 3 between D 4 and D 3 |
 | [HARMONY.md](HARMONY.md) | what neighbouring fields and this project can do for each other (2026-11-07) |
 | [HELD_HARMONICS.md](HELD_HARMONICS.md) | Held harmonics: what holding them costs Δ at large D, and a better way to hold them (2026-11-06) |
+| [HIDDEN_HORIZON.md](HIDDEN_HORIZON.md) | The horizon at complex distance, and what ends the light rings (#1335) |
 | [HIGH_FREQUENCY.md](HIGH_FREQUENCY.md) | Echoing solutions at much higher frequency? (#1326) |
 | [HIGH_M.md](HIGH_M.md) | Larger τ resolutions for the double-double solver (`hp/`), and how far toward D = 3 they get |
 | [HORIZON_RADIUS.md](HORIZON_RADIUS.md) | The horizon series' radius at the chain's front (#693) |
