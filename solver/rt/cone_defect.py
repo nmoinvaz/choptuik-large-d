@@ -7,10 +7,13 @@ the file holds only those, and every machine gets the same polynomials.
 
     python3 cone_defect.py polish ORBIT.npz|OLD.json MAP.npz OUT.json [--stages N:K:passes:P,...] [--Nw 140]
         x_0 and T by Newton steps on J x(T) = x(0): the closing error in integers, the inverse from cone_linear.py's map (--save)
-    python3 cone_defect.py verify OUT.json [--bar 1e-20] [--first 0 --last 140] [--log DIR] [--mutate=NAME]
+    python3 cone_defect.py verify OUT.json [--bar 1e-20] [--first 0 --last 140] [--mutate=NAME]
         ball arithmetic (python-flint): for every window an upper bound, over the closed ellipse E with the foci -1/4 and 21/20
         and eta = 0.22 and over all times of the window, of |d_sigma x_bar - d_s((1 - s) x_bar) - N(x_bar)|; the jumps
         between windows and the closing error J x_bar(T) - x_bar(0) in the same norm. Exits 1 when a bound exceeds --bar.
+
+        --profiles OUT.npz also writes, for each window and each quarter of it, upper bounds of every coefficient function of the
+        linearized flow on 40 sets xi E, xi = 0.025 to 1 (class Shells), which cone_tail.py takes
 
 What `verify` proves, when it exits 0: x_bar solves the flow up to a residual below the bar on E, with jumps below the bar, and
 its cone functions exist on E (a has no zero there). It proves no solution: the inverse of the linearized problem is
@@ -472,6 +475,82 @@ class Enc:
         return Enc(self.S, self.c, up(self.r + e))
 
 
+class Shells:
+    """Upper bounds of |f| on the closed sets xi E, xi in `xi`, for the functions Enc, on each of `parts` parts of 0 <= u <= 1.
+
+    By the maximum principle the boundary of xi E is enough. At `angles` points b of its upper half f is summed in double
+    precision with the bound gamma sum |c_n| |T_n|. Between them |f(s) - f(b)| <= rho sup |f'|, rho the half length of an arc,
+    with |f'| <= sum |c'_n| cosh(n eta_xi) on xi E, eta_xi the largest elliptic coordinate there. The time enters through
+    the middle of each part and half its length times sup |df/du|. Every sum of nonnegative doubles is raised by 1e-9."""
+
+    def __init__(self, S, xi, angles=1200, parts=4):
+        from flint import acb
+        self.S, self.xi, self.parts = S, xi, parts
+        N = S.N
+        p = ctx.prec
+        ctx.prec = 200
+        eta = arb(ETA.numerator) / ETA.denominator
+        pts, re, im = [], [], []
+        ch, sh = eta.cosh(), eta.sinh()
+        self.hull = np.zeros((len(xi), N + 2))
+        for a_, x in enumerate(xi):
+            x = arb(fmpz(round(x * 1000))) / 1000
+            big = arb(0)
+            for j in range(angles):
+                th = arb.pi() * (2 * j + 1) / (2 * angles)
+                s = acb((S.sc + S.h * ch * th.cos()) * x, S.h * sh * th.sin() * x)
+                t = (s - S.sc) / S.h
+                big = up(max((abs(t - 1) + abs(t + 1)).upper(), big.upper()))
+                T0, T1 = acb(1), t
+                r_, i_ = [1.0, float(t.real)], [0.0, float(t.imag)]
+                for n in range(2, N + 1):
+                    T0, T1 = T1, 2 * t * T1 - T0
+                    r_.append(float(T1.real))
+                    i_.append(float(T1.imag))
+                re.append(np.array(r_))
+                im.append(np.array(i_))
+            rho = x * S.h * ch * arb.pi() / (2 * angles)                     # |ds/dtheta| <= x h cosh(eta)
+            c = up((big + 2 * rho / S.h) / 2)                                 # cosh of the largest elliptic coordinate on xi E
+            e = up((c + (c * c - 1).sqrt()).log())
+            self.hull[a_] = [float(up((e * n).cosh())) * (1 + 1e-12) for n in range(N + 2)]
+            pts.append(float(up(rho)) * (1 + 1e-12))
+        ctx.prec = p
+        self.rho = np.array(pts)
+        self.re, self.im, self.angles = np.array(re), np.array(im), angles
+        self.ab = np.hypot(self.re, self.im)
+
+    def bound(self, fs):
+        """(part, function, shell)."""
+        N, K = self.S.N, self.S.K
+        sl, X = 1 + 1e-9, len(self.xi)
+        C = np.array([[[float(v.mid()) for v in row] for row in f.c] for f in fs])           # (function, time power, degree)
+        R = np.array([[[float(v.rad()) for v in row] for row in f.c] for f in fs]).sum(axis=1) * sl
+        r = np.array([float(up(f.r)) for f in fs]) * sl
+        A = np.abs(C)
+        out = np.zeros((self.parts, len(fs), X))
+        du = (np.arange(K + 1)[None, :, None] * A).sum(axis=1) * sl
+        sumA = A.sum(axis=1) * sl
+        D = np.zeros((N + 3, N + 1))                                         # |d/dt| of sum c_n T_n by degree: 2 n at n - 1, n - 3, ...
+        for n in range(1, N + 1):
+            D[np.arange(n - 1, -1, -2), n] = 2 * n
+        D = D[:N + 1]
+        dabs = (sumA @ D.T) / float(H) * sl                                  # coefficients of df/ds, all signs +
+        g = 4.0 * (N + K + 8) * 2.0 ** -53
+        for i in range(self.parts):
+            u = (i + 0.5) / self.parts
+            c = np.tensordot(C, u ** np.arange(K + 1), axes=(1, 0))
+            V = np.hypot(c @ self.re.T, c @ self.im.T)
+            err = (g * sumA + R) @ self.ab.T
+            V = ((V + err) * sl).reshape(len(fs), X, self.angles).max(axis=2)
+            V += (dabs @ self.hull[:, :N + 1].T) * self.rho[None, :] + (du @ self.hull[:, :N + 1].T) * (0.5 / self.parts)
+            out[i] = np.maximum.accumulate((V + r[:, None]) * sl, axis=1)
+        return out
+
+
+PROFILE = ("Psi", "sPsi", "ch", "c", "c1", "skap", "kap", "chi", "beta", "sbeta", "Z", "sZ", "M", "sM", "bh", "bp", "cp", "q2P", "sWc",
+           "bPcZ", "PboX", "P2oX", "P2boX2")
+
+
 class Failure(Exception):
     pass
 
@@ -492,7 +571,7 @@ def growth(S, y, yi, d, di, k, what):
     return G
 
 
-def check_window(S, cand, w, last, mut=None):
+def check_window(S, cand, w, shells=False, mut=None):
     """Upper bounds of the residual of (q, W) on a window of length w."""
     e = {k: Enc(S, [[arb(v) for v in row] for row in cand[k]], arb(0)) for k in cand}
     q, W, one = e["q"], e["W"], S.const(1)
@@ -553,7 +632,12 @@ def check_window(S, cand, w, last, mut=None):
     for f, Nf in ((q, Nq), (W, NW)):
         rows = [[(m + 1) * v / w for v in f.c[m + 1]] for m in range(S.K)] + [[arb(0)] * (S.N + 1)]
         out.append((Enc(S, rows, arb(0)) - f.transport() - Nf).norm())
-    return out, dict(c_hat=2 * a_, chi=chi.r, beta=beta.r, Z=Z.r, M=M.r, G=G, Ga=Ga, a_inv=up(ia.norm() + dai * (1 + S.sbar * ch.norm() * Ga)))
+    coef = None
+    if shells:
+        sP = Psi.s()
+        coef = [Psi, sP, ch, c, one + c, kap.s(), kap, chi, beta, beta.s(), Z, Z.s(), M, M.s(), bh, bp, cp, q - Psi.scale(2),
+                (W - ch).s(), bP - Z - c * Z, bP * ichi, P2i, P2i * beta * ichi]
+    return out, dict(coef=coef, c_hat=2 * a_, chi=chi.r, beta=beta.r, Z=Z.r, M=M.r, G=G, Ga=Ga, a_inv=up(ia.norm() + dai * (1 + S.sbar * ch.norm() * Ga)))
 
 
 def verify(a):
@@ -574,6 +658,10 @@ def verify(a):
     fx = Fix(N, P)
     ser = lambda F: [[arb(fmpz(v)) * sc for v in row] for row in F]
     g, t0 = None, time.time()
+    if a.profiles:
+        xi = np.arange(1, 41) * 0.025
+        Sh, prof = Shells(S, xi), []
+        print(f"  tables for the sets xi E: {time.time() - t0:.0f} s", flush=True)
     q0, W0 = q, W
     jn = lambda f, h_: up(sum((abs(arb(fmpz(u - v)) * sc * S.w[n]) for n, (u, v) in enumerate(zip(f, h_))), arb(0)))
     info = None
@@ -599,11 +687,13 @@ def verify(a):
             if MUT == "coef" and j == a.first:
                 cand["q"][0][3] += arb(10) ** -15
             try:
-                (rq, rW), info = check_window(S, cand, w_ball, None, MUT)
+                (rq, rW), info = check_window(S, cand, w_ball, bool(a.profiles), MUT)
             except Failure as ex:
                 print(f"FAIL: window {j + 1}: {ex}")
                 sys.exit(1)
             worst = [max(worst[0], rq), max(worst[1], rW)]
+            if a.profiles:
+                prof.append(Sh.bound(info["coef"]))
             if j in (a.first, a.last - 1) or (j + 1) % 10 == 0 or not max(rq, rW) < bar:
                 print(f"  window {j + 1}: residual q {rq.str(3, radius=False)}  W {rW.str(3, radius=False)}  errors c_hat {info['c_hat'].str(2, radius=False)}"
                       f"  M {info['M'].str(2, radius=False)}  |1/a| {info['a_inv'].str(3, radius=False)}  {time.time() - t0:.0f} s", flush=True)
@@ -616,6 +706,9 @@ def verify(a):
     print(f"windows {a.first + 1} to {a.last} of {Nw}: residual on E at most q {worst[0].str(3, radius=False)}, W {worst[1].str(3, radius=False)}")
     print(f"closing error |J x(T) - x(0)| on E at most {close.str(3, radius=False)}; jumps between the windows: none (each starts at the end of the last)")
     print(f"T {arb_str(T, P, 36)}")
+    if a.profiles:
+        np.savez(a.profiles, prof=np.concatenate(prof), xi=xi, first=a.first, last=a.last, Nw=Nw, parts=Sh.parts,
+                 T=float(arb(fmpz(T)) * sc), names=np.array(PROFILE))
     if not close < bar:
         print(f"FAIL: the closing error exceeds {a.bar}")
         sys.exit(1)
@@ -639,6 +732,7 @@ def main():
     v.add_argument("--bar", default="1e-20")
     v.add_argument("--first", type=int, default=0)
     v.add_argument("--last", type=int, default=10 ** 6)
+    v.add_argument("--profiles")
     v.add_argument("--mutate")
     a = ap.parse_args()
     if a.cmd == "polish":
