@@ -10,7 +10,9 @@ cone_core.py (forward-mode derivative of its N, one direction), and exrev_flow.p
 Printed: the closing error |x(T) - J x0| (J = diag(-1, 1)), and for each k the sup of |v(T)| on the ellipse eta = 0.22 (sampled, both
 components) and the sum |c_n| cosh(0.22 n) of its Chebyshev coefficients (the bound's norm), against the bound of
 data/exist2_tail.csv for m = 400 (k > 400), 350 and so on. Exits 1 if a value is above the bound of its m.
-Mutations: sign (the DN term of v with the opposite sign), semi (the transport without its factor e^-t); both change the
+A check that cannot pass by accident: the smooth data (T_3, T_2) through the same stepper, against the difference of two runs of the
+nonlinear flow (x0 and x0 + eps data, eps = 1e-8), must agree to 1e-3 of their size. Mutations (each must exit 1): sign (the DN term of v with the
+opposite sign), semi (the transport without its factor e^-t); both fail that check.
 """
 import argparse
 import csv
@@ -81,6 +83,7 @@ def main():
     ap.add_argument("--dt", type=float, default=0.01)
     ap.add_argument("--eta_star", type=float, default=0.215)
     ap.add_argument("--out")
+    ap.add_argument("--eps", type=float, default=1e-8)
     ap.add_argument("--mutate")
     a = ap.parse_args()
     mut = a.mutate
@@ -101,15 +104,11 @@ def main():
             v = np.zeros(2 * n1)
             v[comp * n1:(comp + 1) * n1] = C.chebval(tt, np.r_[np.zeros(k), 1.0]) / np.cosh(k * a.eta_star)
             vs.append((k, comp, v))
-    X = x0.copy()
-    V = [v for _, _, v in vs]
     dsg = -1.0 if mut == "sign" else 1.0
-    # the orbit at the four stages of each step is needed by every v: one pass with the v's carried along
-    t0 = time.time()
-    xs = []
-    for step in range(ns_):
-        xs.append(X)
-        f = lambda y, w: (lambda r: (r[0], dsg * r[1]))(jvp(cn, y, w))
+    f = lambda y, w: (lambda r: (r[0], dsg * r[1]))(jvp(cn, y, w))
+
+    def rk(X, V):
+        """One Lawson-RK4 step of the orbit X and of the linearized solutions V along it (the first right-hand side of V sets X)."""
         F1 = [f(X, w) for w in V]
         k1x = F1[0][0]
         y2 = E2 @ (X + dt / 2 * k1x)
@@ -124,21 +123,40 @@ def main():
         V4 = [E3 @ w + dt * (E2 @ r[1]) for w, r in zip(V, F3)]
         F4 = [f(y4, w) for w in V4]
         k4x = F4[0][0]
-        Vn = []
-        for w, r1, r2, r3, r4 in zip(V, F1, F2, F3, F4):
-            Vn.append(E3 @ w + dt / 6 * (E3 @ r1[1] + 2 * E2 @ (r2[1] + r3[1]) + r4[1]))
-        X = E3 @ X + dt / 6 * (E3 @ k1x + 2 * E2 @ (k2x + k3x) + k4x)
-        V = Vn
+        Vn = [E3 @ w + dt / 6 * (E3 @ r1[1] + 2 * E2 @ (r2[1] + r3[1]) + r4[1]) for w, r1, r2, r3, r4 in zip(V, F1, F2, F3, F4)]
+        return E3 @ X + dt / 6 * (E3 @ k1x + 2 * E2 @ (k2x + k3x) + k4x), Vn
+
+    X = x0.copy()
+    lin = np.zeros(2 * n1)
+    lin[:n1] = C.chebval(tt, [0.0, 0.0, 0.0, 1.0])
+    lin[n1:] = C.chebval(tt, [0.0, 0.0, 1.0])
+    V = [lin] + [v for _, _, v in vs]
+    t0 = time.time()
+    xs = []
+    for step in range(ns_):
+        xs.append(X)
+        X, V = rk(X, V)
         if step % 20 == 0:
             print(f"step {step + 1}/{ns_}  {time.time() - t0:.0f} s", flush=True)
+    lin_T, V = V[0], V[1:]
+    eps = a.eps
+    X2, zero = x0 + eps * lin, [np.zeros(2 * n1)]
+    for step in range(ns_):
+        X2, _ = rk(X2, zero)
+    fd = (X2 - X) / eps
+    lin_err = np.abs(fd - lin_T).max() / np.abs(lin_T).max()
+    print(f"linearization check (smooth data, eps {eps:.0e}): |(x_eps(T) - x(T)) / eps - v(T)| / |v(T)| = {lin_err:.2e}")
     close = np.r_[-C.chebval(tt, q0), C.chebval(tt, W0)] - X
     print(f"closing |x(T) - J x0| = {np.abs(close).max():.2e} (scale {np.abs(x0).max():.2f}); T = {Tn:.10f}, {ns_} steps of {dt:.5f}")
+    w0 = np.array([C.chebval((0.0 - SC) / H, C.chebfit(tt, x[n1:], a.n)) for x in xs + [X]])
+    simp = dt / 3 * (w0[0] + w0[-1] + 4 * w0[1:-1:2].sum() + 2 * w0[2:-1:2].sum()) if ns_ % 2 == 0 else float("nan")
+    print(f"int_0^T W(sigma, 0) dsigma = {simp:.8f}; T - int = {Tn - simp:.8f} (half the proper-time period if Delta/2 = T - int W)")
     bounds = {}
     for r in csv.DictReader(open(os.path.join(HERE, "data", "exist2_tail.csv"))):
         if r["solution"] == "2" and r["kind"] == "certified":
             bounds[int(r["m"])] = float(r["bound"])
     res = []
-    bad = False
+    bad = not lin_err < 1e-3
     for (k, comp, _), w in zip(vs, V):
         out = []
         for c in (0, 1):
