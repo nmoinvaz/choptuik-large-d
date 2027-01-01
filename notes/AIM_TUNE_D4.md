@@ -65,6 +65,13 @@ D = 12 keeps its limit of 0.08. At 0.002 there, 43 of the 50 run ends give the s
 seven, one differs after the zeros its two ends share. Six are held-end controls, which still show no stretch on
 solution 1.
 
+## The known case
+
+Solution 1's own state, tuned the same way, stays on solution 1 for 12 half periods on J = 160 and on J = 240, both as
+it is and with 10⁻³ of its growing mode added. The gap ratio is 0.1786, and the two ends separate by 100.04 to 100.16
+per half period. Without the added mode the tuned strength is p = 4 × 10⁻⁹ on J = 160 and −2 × 10⁻¹⁵ on J = 240, as it
+should be for a start that is already on the border.
+
 ## The borders
 
 Bars: the two ends share 8 zeros; solution 1 for 3 half periods in a row (gap ratio within 0.01 of 0.1786, profile
