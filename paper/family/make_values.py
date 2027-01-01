@@ -118,8 +118,11 @@ for name, s, d in (("TwoFour", "2", "4.13"), ("TwoEight", "2", "8")):
     v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and r["D"].startswith(d) and (d != "8" or r["D"] == "8")}); assert len(v) == 3 and any(r["basis"] == "winding" for r in B if r["solution"] == s and r["D"].startswith(d)), v
 v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5
 v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "4" and float(r["D"]) == 4}); assert len(v) == 7
+five = {g: sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("5", "4", g) and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.2) for g in "ae"}
+nine = five["a"]; assert len(nine) == 9 and all(abs(x - y) < 1e-4 for x, y in zip(nine, five["e"], strict=True)), five
 low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
-mac("tabrates", "%\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4))))
+mac("tabrates", "%\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
+    + "\n5 & 4 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\")
 
 # light rings
 P = {}

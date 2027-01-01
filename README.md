@@ -375,7 +375,7 @@ for every real D ≥ 10,002 and at D = ∞.
 
 **Five solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250, 15.0115 and 18.6882. Two
 programs with different formulations agree on the first four to 2×10⁻¹¹. The fifth comes from one of them, on three
-grids ([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)). The first four have 1, 3, 5 and 7 growing modes there, as the
+grids ([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)). They have 1, 3, 5, 7 and 9 growing modes there, as the
 count 2n − 1 below gives ([notes/GROWTH_LOW_D.md](notes/GROWTH_LOW_D.md)).
 
 [![Every DSS solution found so far: the echoing period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
