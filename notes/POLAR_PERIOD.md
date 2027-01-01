@@ -3,8 +3,8 @@
 ![periods and drifts](../solver/newmath/polar_period/polar_period.svg)
 
 **Verdict** (*numerical evidence*). This is no second check of solution 5. A second program, in polar slices with
-double-double states, finds the flow program's periods of solutions 1 and 2, to 4×10⁻¹⁶ and 2×10⁻¹¹, on three grids or
-more and again from converged states moved by ±0.1 %. Solution 3 is not established: a solve reaches 11.3249790,
+double-double states, finds the flow program's periods of solutions 1 and 2, within 4×10⁻¹⁶ and 2×10⁻¹², on four
+grids each and again from converged states moved by ±0.1 %. Solution 3 is not established: a solve reaches 11.3249790,
 7×10⁻⁶ above the flow program's period, but its residual does not fix the period (section 5). Solutions 4 and 5 were not
 run.
 
@@ -60,6 +60,7 @@ on the cone and the other leaves the domain.
 | 2 | 7.696308522514200 | 192 | 32 | 7.696309534404809 | +1×10⁻⁶ | 6×10⁻¹⁴ |
 | 2 | | 224 | 32 | 7.696308581974277 | +6×10⁻⁸ | 2×10⁻¹⁶ |
 | 2 | | 256 | 32 | 7.696308522536430 | +2×10⁻¹¹ | 9×10⁻²⁰ |
+| 2 | | 288 | 32 | 7.696308522516539 | +2×10⁻¹² | 1×10⁻²⁰ |
 | 3 | 11.324972345442 | 320 | 48 | 11.324979029438 | +7×10⁻⁶ (not established) | 5×10⁻⁹ |
 
 | solution | M | start moved by | Δ here | minus the unmoved run's |
@@ -72,7 +73,8 @@ on the cone and the other leaves the domain.
 Every run is in [polar_period.csv](../solver/newmath/polar_period/polar_period.csv), from
 [runs.py](../solver/newmath/polar_period/runs.py) and [table.py](../solver/newmath/polar_period/table.py). The errors of
 solution 1 fall 300 and 500 times per 16 points. Those of solution 2 fall 17 and then 2700 times per 32 points, which is
-no clean rate.
+no clean rate. The last grid changes Δ by 2×10⁻¹¹. At M 288 the step of a solve from the first grid's solution stays
+near 2×10⁻⁸ with residuals of 2×10⁻¹⁵, so that grid starts from M 256 and stops at a step of 10⁻⁷.
 
 The first start of each solution comes from the fields and the period of a flow_period solution file, moved to polar
 slices by [start.py](../solver/newmath/polar_period/start.py). The other grids start from the first grid's solution. A
