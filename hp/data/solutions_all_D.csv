@@ -3493,7 +3493,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,3.55,13.080819392682,9.7e-11,RT,128,122,solved,1,points_rt_third.csv
 3,3.6,12.866087881731,1.1e-10,RT,96,246,solved,1,points_rt_third.csv
 3,3.65,12.655954032381,2.8e-10,RT,96,255,solved,1,points_rt_third.csv
-3,3.7,12.450702375732,1.3e-10,RT,96,189,solved,1,points_rt_third.csv
+3,3.7,12.450702375732,4.8e-10,RT,96,189,solved,1,points_rt_third.csv
 3,3.75,12.250490922651,2.2e-10,RT,96,228,solved,1,points_rt_third.csv
 3,3.8,12.055382081853,2.6e-10,RT,96,228,solved,1,points_rt_third.csv
 3,3.85,11.865364846081,1.2e-10,RT,96,291,solved,1,points_rt_third.csv
