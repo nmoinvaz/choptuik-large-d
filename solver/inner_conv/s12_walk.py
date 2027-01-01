@@ -19,6 +19,12 @@
                                                 start moved by off (fields and omega times 1 + off).  With off the solve must come back to STATE's period
                                                 within 1e-9, else Delta may move by 1e-6.  stay compares the start itself and must fail.  The record goes
                                                 to OUT/checks.jsonl, states and solver log to OUT/checks/
+    s12_walk.py low DIR [--write | --mutate=shift]
+                                                data/s12_low.csv, the single solves at D 25 and below: period from each state under DIR/walk12/states,
+                                                predictor miss and seconds from DIR/walk12.log, and the moves under each check of DIR/walk12/checks.jsonl.
+                                                Without --write the stored table is compared, and exit 1 means a difference; shift moves one period by
+                                                1e-6 and must give it.  The committed table, run from the root:
+                                                python3 solver/inner_conv/s12_walk.py low ../choptuik-large-d-raw2/I1326-s12-win2 --write
     s12_walk.py refused OUT WALKDIR [--mutate=D]
                                                 the roots that the walk refused at D <= 50 are solution 11: each within 1e-6 of the polynomial through
                                                 its five nearest points of WALKDIR.  D: read 0.01 higher, which must fail
@@ -43,6 +49,7 @@ unless LADDER_NUM names another arithmetic, on THREADS (environment, 6) threads 
 import ctypes
 import ctypes.wintypes as wt
 import glob
+import gzip
 import json
 import math
 import os
@@ -416,6 +423,55 @@ def again(out, state, D, sol, M, J, a, off, mutate):
     return 0 if ok else 1
 
 
+LOW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "s12_low.csv")
+LOW_HEAD = "solution,D,Delta,M,J,a,off_prediction,seconds,M_step,J_step,a_step,return_diff"
+
+
+def header(path):
+    """M, J, a and the period from a state's head, plain or gzipped"""
+    with (gzip.open(path + ".gz", "rt") if not os.path.exists(path) else open(path)) as f:
+        M, J, a = f.readline().split(); w = f.readline().split()[0]
+    return int(M), int(J), float(a), 2 * math.pi / float(w)
+
+
+def low_rows(d):
+    """the last good solve of each D in the log, and the walk's own solve of D 25 at J 1600"""
+    got = {"25": ("s12_D25_M97_J1600_a0.036456.txt", "", "1003")}
+    with open(f"{d}/walk12.log", encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r"solution 12 D (\S+): start (\S+)  Delta \S+  off prediction (\S+)  (\d+) s", line)
+            if m and abs(float(m[3])) < 1e-3: got[m[1]] = (m[2], m[3], m[4])
+    checks = []
+    if os.path.exists(f"{d}/walk12/checks.jsonl"):
+        with open(f"{d}/walk12/checks.jsonl", encoding="utf-8") as f: checks = [json.loads(v) for v in f]
+    out = []
+    for D, (name, off, sec) in sorted(got.items(), key=lambda v: -float(v[0])):
+        M, J, a, delta = header(f"{d}/walk12/states/{name}")
+        step = dict.fromkeys(("M", "J", "a", "off"), "")
+        for c in checks:
+            if c["state"] != name or c["D"] != D: continue
+            kind = "off" if c["off"] else next(k for k, was in (("M", M), ("J", J), ("a", a)) if c[k] != was)
+            step[kind] = f"{c['difference']:+.1e}"
+        out.append(f"12,{D},{delta:.12f},{M},{J},{a:g},{off},{sec},{step['M']},{step['J']},{step['a']},{step['off']}")
+    return out
+
+
+def low(d, write, mutate):
+    rows = [LOW_HEAD] + low_rows(d)
+    if mutate == "shift":
+        v = rows[1].split(","); v[2] = f"{float(v[2]) + 1e-6:.12f}"; rows[1] = ",".join(v)
+    if write and not mutate:
+        with open(LOW, "w", encoding="utf-8", newline="\n") as f: f.write("\n".join(rows) + "\n")
+        print(f"{len(rows) - 1} rows in data/s12_low.csv")
+        return 0
+    with open(LOW, encoding="utf-8") as f: stored = f.read().split()
+    bad = [(a, b) for a, b in zip(rows, stored) if a != b]
+    ok = not bad and len(rows) == len(stored)
+    print(("PASS" if ok else "FAIL") + f": {len(rows) - 1} rows made, {len(stored) - 1} stored, {len(bad)} differ")
+    for a, b in bad[:3]: print(f"  made   {a}\n  stored {b}")
+    return 0 if ok else 1
+
+
 def known_case(walkdir, mutate):
     """solution 11 at D 30 from the stored states at D 31 to 34"""
     recs = {}
@@ -447,6 +503,8 @@ if __name__ == "__main__":
         print(pred_delta(pts, x_of(args[2])))
         sys.exit(0)
     F64 = kw.get("f64", "1") != "0"
+    if args[0] == "low":
+        sys.exit(low(args[1], "write" in kw, kw.get("mutate", "")))
     if args[0] == "again":
         sys.exit(again(os.path.abspath(args[1]), os.path.abspath(args[2]), args[3], int(kw.get("sol", 12)), int(kw.get("M", 0)), int(kw.get("J", 0)),
                        float(kw.get("a", 0)), float(kw.get("off", 0)), kw.get("mutate", "")))
