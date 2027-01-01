@@ -568,6 +568,8 @@ solver/newmath/flow_period/README.md,notes/FLOW_PERIOD.md solver/newmath/flow_pe
 notes/RING_END_SIXTH.md,notes/RING_MAP.md solver/newmath/flow_rings.py,python3 flow_rings.py selftest,solver/newmath,no,inline code,,,pass,0,2.2,,selftest: ok
 notes/RING_END_SIXTH.md,,python3 flow_rings.py selftest --mutate=angle,solver/newmath,no,inline code,,,control fired,1,2.2,,selftest: FAILED
 notes/RING_END_SIXTH.md,,python3 flow_rings.py selftest --mutate=clock,solver/newmath,no,inline code,,,control fired,1,2.3,,selftest: FAILED
+notes/FLOW_SEVEN.md,solver/newmath/flow_seven.py,python3 solver/newmath/flow_seven.py check,.,no,code block,,,pass,0,0.1,,"D 9.3 s7_9.3_G3_up: drift 2.7073e17, Newton step 2.7073e17"
+notes/FLOW_SEVEN.md,,python3 solver/newmath/flow_seven.py plot --check,.,no,code block,,,pass,0,0.1,,flow_seven.svg matches the table
 solver/newmath/flow_shell.py,,python3 flow_shell.py --check,solver/newmath,no,docstring,,,pass,0,3.0,,PASS
 proof/FRONT_SLOPE.md,,python3 front_slope.py check,solver/newmath,no,inline code,,,fail,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md,python3 front_slope.py check --mutate=r1,solver/newmath,no,inline code,,,control fired,1,0.4,,IndexError: list index out of range
@@ -606,7 +608,7 @@ solver/newmath/no_echo_phase_D.py,,python3 no_echo_phase_D.py check,solver/newma
 solver/newmath/one_law.py,notes/ONE_LAW.md,python3 one_law.py check,solver/newmath,no,docstring,,,pass,0,8.0,changed solver/newmath/one_law_collapse.csv; changed solver/newmath/one_law_echo.csv; changed solver/newmath/one_law_far.csv,check: PASS (0 commands failed)
 solver/newmath/period_all.py,notes/PERIOD_ALL.md,python3 period_all.py check,solver/newmath,no,docstring,,,pass,0,3.9,,PASS
 solver/newmath/period_every.py,notes/PERIOD_EVERY.md,python3 period_every.py check,solver/newmath,no,docstring,,,pass,0,2.9,,PASS
-notes/PERIOD_CLOSURE.md,solver/newmath/period_step.py,python3 period_step.py check,solver/newmath,no,inline code,,,pass,0,0.2,,PASS
+notes/PERIOD_CLOSURE.md,solver/newmath/period_step.py,python3 period_step.py check,solver/newmath,no,inline code,,,pass,0,0.1,,PASS
 notes/PHASE_CURVES.md,,python3 solver/newmath/phase_curves.py plot --check,.,no,code block,,,pass,0,0.5,,phase_curves.svg matches the CSV
 solver/newmath/plot_at_ring_end.py,,python3 plot_at_ring_end.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,at_ring_end_wave.svg is current
 solver/newmath/plot_dot_slope.py,,python3 plot_dot_slope.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,dot_slope.svg is current
@@ -660,6 +662,12 @@ solver/newmath/ring_map.py,,python3 ring_map.py check --raw=CLONE --out=DIR --wa
 solver/newmath/ring_map_ends_plot.py,,python3 ring_map_ends_plot.py --out=ring_map_ends.svg --check,solver/newmath,no,docstring,,,pass,0,0.1,,check: marks at the D of their titles to 5.3e-05; 0 off by more than 2e-3
 solver/newmath/ring_map_fourth.py,,python3 ring_map_fourth.py selftest,solver/newmath,no,docstring,,,pass,0,0.5,,ok
 notes/RING_THRESHOLD.md,solver/newmath/ring_threshold_draw.py,python3 ring_threshold_draw.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,all checks passed
+solver/newmath/ring_turn.py,,python3 ring_turn.py check,solver/newmath,no,docstring,,,pass,0,12.9,,all checks passed
+notes/RING_TURN.md,,python3 ring_turn.py plot --check,solver/newmath,no,inline code,,,pass,0,2.4,,all checks passed
+notes/RING_TURN.md,,python3 ring_turn.py plot --check --mutate=drop,solver/newmath,no,inline code,,,control fired,1,2.2,,FAILED
+notes/RING_TURN.md,solver/newmath/ring_turn.py,python3 ring_turn.py selftest,solver/newmath,no,inline code,,,pass,0,6.6,,selftest: ok
+notes/RING_TURN.md,,python3 ring_turn.py selftest --mutate=null,solver/newmath,no,inline code,,,control fired,1,6.5,,selftest: FAILED
+notes/RING_TURN.md,,python3 ring_turn.py selftest --mutate=sign,solver/newmath,no,inline code,,,control fired,1,6.6,,selftest: FAILED
 notes/OUT_OF_ROUND_EDGES.md,solver/newmath/round_edges.py,python3 round_edges.py check,solver/newmath,no,inline code,,,not run here: time limit,124,1500.0,,"[ok] and the equations not imposed hold to cone_match's bar, 1e-2: largest residual 1.6e-03"
 notes/FLOW_PERIOD.md,solver/newmath/second_method.py,python3 second_method.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,PASS
 notes/OUT_OF_ROUND_PUZZLE.md,solver/newmath/size_curves.py,python3 solver/newmath/size_curves.py --b18=1807.10342.pdf --gbh=2404.15839.pdf --check,.,no,code block,,,fail,1,0.3,,FileNotFoundError: [Errno 2] No such file or directory: '1807.10342.pdf'
