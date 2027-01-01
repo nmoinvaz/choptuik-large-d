@@ -19,8 +19,12 @@ a connected piece of the solutions (omega, A, a_3, ...) of these held equations.
     miss_fold.py turns FILE... [--plant=1.0]         turns of g/A round the circle of phases at each A; 1 turn more is a zero below that A.
                                                      --plant multiplies g by a factor with one zero at that A, which must show
     miss_fold.py powers                              a_nu of the first branch at small A goes like A^nu
+    miss_fold.py arc W A0 [--points=60]              the first branch at frequency W from A0 on, in arc length, and the A at which it turns
     miss_fold.py synthetic                           a fold that was built in is found and gone round; a closed branch is not seen
     miss_fold.py check [--mutate=sign|conj|rows]     F against ladder/'s g, the derivatives against differences, the state in conv_v.py
+Stored: data/miss_fold_map.csv (map --part=0/25), data/miss_fold_grid.csv (grid 1.0 6.0 0.1 7 0.1), data/miss_fold_orders.csv,
+data/miss_fold_second.csv and data/miss_fold_tongues.csv, the rows of: 1 5 44 0.75 --step=45, 1 9 44 0.16 --step=90, 1 5 60 0.65 --step=45,
+1 5 80 0.16 --step=90, 1 3 44 0.3 --m=5 --step=90, 2 5 44 0.28 --step=90 and 3 5 44 0.28 --step=90.
 Options: --lib=FILE the built library, --ladder=FILE the built solver ladder/ (map, grid, orders, check), --M=13 --J=44."""
 import csv
 import ctypes
@@ -490,6 +494,16 @@ class Arc:
         return out
 
 
+def run_arc(w, A0):
+    with tempfile.TemporaryDirectory() as d:
+        Y, Z, g, a = list(climb(w, [A0], M0, J0, d))[-1][1]
+    s = Arc(w, M0, J0, a)
+    out = s.follow(s.cv.pack(Y, Z, w), lambda x: x[0] > 9 or x[0] < 0.1, n=int(OPT.get("points", 60)))
+    A, t = np.array([(x[0], t) for x, t in out]).T
+    k = [i for i in range(len(t) - 1) if t[i] * t[i + 1] < 0]
+    print(f"omega {w}, M {M0}, J {J0}: {len(A)} points from A {A[0]:.3f} to {A[-1]:.3f}, lowest A {A.min():.3f}; turns at A = {[round(float(max(A[i], A[i + 1]) if t[i] > 0 else min(A[i], A[i + 1])), 4) for i in k]}")
+
+
 class Synthetic(Arc):
     """the real part t of F_3/L_3 no longer has to be 0 but solves
     fold:   t - b t^2 = A/(4 b A_f), two roots that meet at A = A_f;
@@ -599,6 +613,8 @@ if __name__ == "__main__":
         sys.exit(run_second(rest[0]))
     elif do == "fit":
         fit(rest)
+    elif do == "arc":
+        run_arc(float(rest[0]), float(rest[1]))
     elif do == "turns":
         turns(rest)
     elif do in ("powers", "synthetic", "check"):
