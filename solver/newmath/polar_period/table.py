@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""polar_period.csv, the periods of polar_period, from the logs of runs.py, and the checks on it.
+"""polar_period.csv, the periods of polar_period, from the logs of runs.py, and the checks on it; and polar_probe.csv,
+the probe of the Newton step, from logs of polar_period with POLAR_PROBE=1.
 
     python3 table.py collect LOGDIR... [--out polar_period.csv]
+    python3 table.py probe SOLUTION=LOG[,DRIFTLOG]... [--out polar_probe.csv]
     python3 table.py check [--solutions 1,2] [--mutate grid|moved|other|shift]
 
 check exits 1 unless, for each solution asked for, three grids or more converged, the two finest agree to TOL_GRID,
 both moved starts return to their grid's period to TOL_MOVED, the finest grid agrees with the flow program
 (notes/FLOW_PERIOD.md) to TOL_OTHER, and no state's own residual moves its period by more than TOL_OTHER (the shift of
 runs.py --drift; without one the solution fails). The mutations shift one number and must make it exit 1. Solutions 1
-and 2 pass and solution 3 does not.
+and 2 pass. Solution 3 fails: no run of it converged.
 """
 import argparse
 import csv
@@ -19,6 +21,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "polar_period.csv")
+PROBE = os.path.join(HERE, "polar_probe.csv")
 FIELDS = ["run", "solution", "M", "S", "map", "steps", "refine", "move", "status", "period", "residual", "momentum",
           "tail", "seconds", "drift", "shift"]
 # solver/newmath/flow_period, notes/FLOW_PERIOD.md section 2
@@ -57,10 +60,34 @@ def collect(dirs, out):
     print("%d runs written to %s" % (len(rows), out))
 
 
+def probe(logs, out):
+    """one row per step length e: the largest residual r at the state, and of r(z + e dz) - (1 - e) r"""
+    rows = []
+    for item in logs:
+        sol, paths = item.split("=", 1)
+        path, _, log = paths.partition(",")
+        drift = ("", "")  # of the same state, from polar_period with POLAR_DRIFT=1
+        if log:
+            drift = re.search(r"^drift: period moves (\S+) .* moves it by (\S+); solve \S+ agrees$", open(log).read(),
+                              re.M).groups()
+        text = open(path).read()
+        M = re.match(r"M (\d+) ", text)[1]
+        size = re.search(r"^probe: max\|r\| (\S+), step", text, re.M)[1]
+        if "the step is Newton's" not in text:
+            sys.exit(path + ": the probe failed")
+        rows += [(sol, M, e, size, off, *drift) for e, off in
+                 re.findall(r"^probe: e (\S+): max\|r\(z \+ e dz\) - \(1 - e\) r\| (\S+)", text, re.M)]
+    with open(out, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["solution", "M", "e", "residual", "rest", "drift", "shift"])
+        w.writerows(rows)
+    print("%d rows written to %s" % (len(rows), out))
+
+
 def check(mutate, solutions):
     rows = list(csv.DictReader(open(CSV)))
     bad = []
-    for sol in solutions or sorted({int(r["solution"]) for r in rows}):
+    for sol in solutions or sorted(OTHER):
         mine = [r for r in rows if int(r["solution"]) == sol and r["status"] == "converged"]
         grids = sorted((int(r["M"]), float(r["period"])) for r in mine if float(r["move"]) == 0)
         moved = [(int(r["M"]), float(r["move"]), float(r["period"])) for r in mine if float(r["move"]) != 0]
@@ -105,14 +132,16 @@ def check(mutate, solutions):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["collect", "check"])
+    ap.add_argument("what", choices=["collect", "check", "probe"])
     ap.add_argument("dirs", nargs="*")
-    ap.add_argument("--out", default=CSV)
+    ap.add_argument("--out")
     ap.add_argument("--solutions", type=lambda s: [int(k) for k in s.split(",")], help="for check; default all")
     ap.add_argument("--mutate", default="none", choices=["none", "grid", "moved", "other", "shift"])
     a = ap.parse_args()
     if a.what == "collect":
-        collect(a.dirs, a.out)
+        collect(a.dirs, a.out or CSV)
+    elif a.what == "probe":
+        probe(a.dirs, a.out or PROBE)
     else:
         check(a.mutate, a.solutions)
 
