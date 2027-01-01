@@ -7,7 +7,7 @@
 
     aim_tune.py table  --refs=FILE --dir=DIR [--out=data] [--field=NAME,...]     (the CSV files from DIR's border runs)
 
-    aim_tune.py check  [--data=data] [--mutate=swap|aim|horizon]                 (exit 1 on a missed bar)
+    aim_tune.py check  [--data=data] [--mutate=swap|aim|horizon|rate]            (exit 1 on a missed bar)
 
 table writes aim_tune_runs.csv (one row per border), aim_tune_zeros.csv (every zero of both ends), aim_tune_bracket.csv (how each
 bracket shrank), aim_tune_field.csv (the field at the center, for --field) and aim_tune_refs.csv (the reference states and maps).
@@ -678,7 +678,8 @@ def summary(name, zeros, n):
 
 def check(kw):
     """exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's; --mutate=aim judges the runs with a held
-    end point in the place of the tuned ones; --mutate=horizon judges the runs with the horizon test turned."""
+    end point in the place of the tuned ones; --mutate=horizon judges the runs with the horizon test turned; --mutate=rate takes
+    solution 1's growing rate 2 % high.  The growth bar is on the runs of J >= 80: J = 60 reads it 2.5 to 5 % high."""
     data = kw.get("data", os.path.join(HERE, "data"))
     mutate = kw.get("mutate", "")
     runs, zeros = read(data, "runs"), read(data, "zeros")
@@ -691,7 +692,7 @@ def check(kw):
         r = next(v for v in refs_ if v["solution"] == str(k))
         print(f"      solution {k}: gap ratio {np.exp(-DELTA[k] / 2):.4f}, (T - u) |d phi/du| {r['amp_center']} (homogeneous collapse "
               f"{1 / np.sqrt(22):.4f}), Delta {r['Delta']} on the grid against {r['Delta_stored']} stored")
-    grow1 = float(np.exp(RT_RATES[1][0] * DELTA[1] / 2))
+    grow1 = float(np.exp(RT_RATES[1][0] * (1.02 if mutate == "rate" else 1) * DELTA[1] / 2))
     bad = []
 
     def bar(ok, text):
@@ -699,7 +700,7 @@ def check(kw):
         if not ok:
             bad.append(text)
     bar(len(chosen) >= 3, f"{len(chosen)} runs of kind {kind}")
-    held = 0
+    held = measured = 0
     for r in chosen:
         name = r["run"]
         if not r["zeros_shared"]:
@@ -727,8 +728,15 @@ def check(kw):
         d = [float(v["lo_hi_difference"]) for v in z[first:first + at] if 1e-13 < float(v["lo_hi_difference"]) < 1e-2]
         if len(d) >= 4:
             g, off = rate(d)
-            bar(abs(g / grow1 - 1) < 0.05, f"{name}: the ends separate by {g:.2f} per half echo over {len(d)} zeros on it, one step at most "
-                                           f"{off:.2f} off (solution 1's growing mode {grow1:.2f}, bar 5 %)")
+            text = (f"{name}: the ends separate by {g:.2f} per half echo over {len(d)} zeros on it, one step at most {off:.2f} off "
+                    f"(solution 1's growing mode {grow1:.2f}, {g / grow1 - 1:+.2%})")
+            if int(r["J"]) >= 80:
+                measured += 1
+                bar(abs(g / grow1 - 1) < 0.01, text + ", bar 1 %")
+            else:
+                print("      " + text)
+    if kind == "tuned":
+        bar(measured >= 4, f"growth measured on {measured} runs of J >= 80 (bar: 4)")
     rows = read(data, "bracket")
     for r in chosen:
         seq = [v for v in rows if v["run"] == r["run"]]

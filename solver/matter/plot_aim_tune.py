@@ -54,7 +54,7 @@ def draw(drop=False):
     path(svg, [(X(x), Y(max(-1.5, min(1.5, y)))) for x, y in pts], G.INK, 1.2)
     G.legend(svg, 870, y0 - 6, [("solution 1", one), ("solution 2", two), ("homogeneous collapse", NEUTRAL)])
 
-    names = [r["run"] for r in runs if r["run"].startswith("s2_m") and r["run"].endswith("_J80")]
+    names = [r["run"] for r in runs if r["run"].startswith("s2_m") and r["run"].endswith("_J80") and float(r["eps"]) >= 1e-3]
     y1 = G.caption(svg, 60, y0 + 320, "Distance of each zero's state to the two solutions",
                    "Largest difference inside the past light cone over the solution's largest φ, same frame, nothing fitted. "
                    "Lower end of each border.")
