@@ -1,5 +1,5 @@
 //! dH/ds of the flow and its linearization.
-use crate::grid::{dot, f, mutate, Grid};
+use crate::grid::{dot, drift, f, mutate, Grid};
 use multidouble::dd::{DdAcc, DD};
 use multidouble::native::{DDotAcc, DV};
 
@@ -108,10 +108,11 @@ pub fn stage(g: &Grid, u: &[DD]) -> Stage {
     }
     let gbs = g.eg.solve(&gs, gb[m - 1], &g.v);
     let g1 = gbs[0];
-    let ig = f(2.0) / g1;
+    let kap = g1 * (DD::ONE + f(drift()));
+    let ig = f(2.0) / kap;
     let half = f(0.5);
     let mut a: Vec<DD> = conv(&g.em, &gbs).iter().map(|v| *v * half).collect();
-    a[0] = DD::ZERO;
+    a[0] = if mutate("drift") { DD::ZERO } else { (g1 - kap) * half };
     let wrong = if mutate("field") { f(1.0 + 1e-6) } else { DD::ONE };
     let bs: Vec<DD> = (0..=k).map(|i| (n1 * gs[i] - n2 * gbs[i]) * wrong / dim).collect();
     let ew = conv(&g.em, &w);
@@ -127,7 +128,7 @@ pub fn stage(g: &Grid, u: &[DD]) -> Stage {
     let c2: Vec<DD> = (0..=k).map(|i| hem[i] * half - ew[i] * half).collect();
     // the points
     let bb: Vec<DD> = (0..m).map(|i| (n1 * gg[i] - n2 * gb[i]) * wrong / dim).collect();
-    let speed: Vec<DD> = (0..m).map(|i| (gb[i] - g.x[i] * g1) * half).collect();
+    let speed: Vec<DD> = (0..m).map(|i| (gb[i] - g.x[i] * kap) * half).collect();
     let (mut adv, mut der, mut inner) = (speed.clone(), vec![DD::ZERO; m], vec![false; m]);
     mv(&g.core.d, n0, &h[..n0], &mut der[..n0]);
     for d in &g.doms {

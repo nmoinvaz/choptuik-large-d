@@ -22,7 +22,7 @@ mod flow;
 mod grid;
 mod tableau;
 use flow::{stage, tangent, Stage};
-use grid::{f, Cache, Grid, Spec};
+use grid::{f, set_drift, Cache, Grid, Spec};
 use multidouble::dd::DD;
 use multidouble::dot::{dd_matmul, dd_matvec};
 use multidouble::linalg::DDLu;
@@ -895,6 +895,18 @@ fn main() {
                 ["rec", "dev", "states"].map(|e| std::io::BufWriter::new(std::fs::File::create(format!("{p}.{e}")).unwrap()))
             });
             let (mut clock, mut quiet, mut minf_all, mut nstep, mut wraps) = (0.0f64, 0.0f64, f64::INFINITY, 0usize, 0usize);
+            // the frame: drift e of the cone, planted for s < plant_s, then set at each reversal of the field at the center by
+            // e = gain (ln(R/g) - ln c), R the cone's radius and g the central proper time since the last reversal
+            let (lnc, gain, emax, refit_from) = (num("lnc", 0.0), num("gain", 0.0), num("emax", 0.08), int("refit_from", 1));
+            let (plant_e, plant_s) = kw.get("plant").map_or((0.0, 0.0), |v| {
+                let (a, b) = v.split_once(':').expect("plant=E:S");
+                (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())
+            });
+            let mut e = if plant_s > 0.0 { plant_e } else { 0.0 };
+            set_drift(e);
+            let (mut tau, mut tau_rev, mut rho_prev, mut p_prev, mut clock_prev, mut nrev) = (0.0f64, 0.0f64, f64::NAN, f64::NAN, 0.0f64, 0usize);
+            let mut rev = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.rev")).unwrap()));
+            let mut tauf = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.tau")).unwrap()));
             let mut outcome = "open";
             let (mut refined_pieces, mut label) = (0usize, String::new());
             let t0 = Instant::now();
@@ -915,7 +927,9 @@ fn main() {
                         g = g2;
                     }
                     let (u_s, clock_s, quiet_s, n_s, mf_s) = (u.clone(), clock, quiet, nstep, minf_all);
+                    let fs_s = (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e);
                     let (mut kk, mut buf, mut stop) = (1usize, String::new(), None);
+                    let (mut revbuf, mut taubuf) = (String::new(), String::new());
                     loop {
                         let fine_fr: Vec<f64> = fr[j].iter().flat_map(|x| std::iter::repeat(x / kk as f64).take(kk)).collect();
                         let mut fail = false;
@@ -931,7 +945,31 @@ fn main() {
                             let minf = (0..g.m).map(|i| (st.gb[i] / st.g[i]).hi).fold(f64::INFINITY, f64::min);
                             minf_all = minf_all.min(minf);
                             let core = (0..g.m).find(|i| (st.p[*i] * g.x[*i]).hi.abs() > 0.25).map_or(1.0, |i| g.x[i].hi);
-                            let rho = st.g[0].hi * (-clock).exp() / st.g1.hi;
+                            let rho = st.g[0].hi * (-clock).exp() / (st.g1.hi * (1.0 + e));
+                            let tau_new = if rho_prev.is_nan() { tau + rho * dt.hi } else { tau + 0.5 * (rho + rho_prev) * dt.hi };
+                            let p0 = st.p[0].hi;
+                            if !p_prev.is_nan() && p_prev * p0 < 0.0 {
+                                let w = p_prev / (p_prev - p0);
+                                let (s_n, t_n) = (clock_prev + w * dt.hi, tau + w * (tau_new - tau));
+                                nrev += 1;
+                                let gn = t_n - tau_rev;
+                                let y = -s_n - gn.ln() - lnc;
+                                tau_rev = t_n;
+                                if gain != 0.0 && nrev >= refit_from && clock > plant_s {
+                                    e = (gain * y).clamp(-emax, emax);
+                                    if grid::mutate("gain") {
+                                        e = -e;
+                                    }
+                                    set_drift(e);
+                                }
+                                let _ = writeln!(revbuf, "{nrev} {s_n:?} {t_n:?} {gn:?} {y:e} {e:e}");
+                            }
+                            if plant_s > 0.0 && clock_prev < plant_s && clock >= plant_s {
+                                e = 0.0;
+                                set_drift(e);
+                            }
+                            (tau, rho_prev, p_prev, clock_prev) = (tau_new, rho, p0, clock);
+                            let _ = writeln!(taubuf, "{clock:?} {tau:?} {:?} {e:e}", u[0].hi);
                             if out.is_some() {
                                 let _ = writeln!(buf, "{clock:?} {rho:e} {:?} {minf:e} {core:e} {} {:e}", u[0].hi, g.j, st.p[0].hi);
                             }
@@ -960,13 +998,21 @@ fn main() {
                             eprintln!("retry at clock {clock:.6} piece {j}: steps split {kk}");
                         }
                         (u, clock, quiet, nstep, minf_all) = (u_s.clone(), clock_s, quiet_s, n_s, mf_s);
-                        buf.clear();
+                        (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e) = fs_s;
+                        set_drift(e);
+                        (buf.clear(), revbuf.clear(), taubuf.clear());
                     }
                     if kk > 1 {
                         refined_pieces += 1;
                     }
                     if let Some([rec, _, _]) = out.as_mut() {
                         let _ = rec.write_all(buf.as_bytes());
+                    }
+                    if let Some(w) = rev.as_mut() {
+                        let _ = w.write_all(revbuf.as_bytes());
+                    }
+                    if let Some(w) = tauf.as_mut() {
+                        let _ = w.write_all(taubuf.as_bytes());
                     }
                     if let Some(o) = stop {
                         outcome = o;
@@ -1004,6 +1050,9 @@ fn main() {
             }
             if let Some(o) = out.as_mut() {
                 o.iter_mut().for_each(|w| w.flush().unwrap());
+            }
+            for w in [rev.as_mut(), tauf.as_mut()].into_iter().flatten() {
+                w.flush().unwrap();
             }
             println!("END {outcome} s {clock:.6} steps {nstep} min_f {minf_all:.4e} refined_pieces {refined_pieces} c {label} {:.1} s", t0.elapsed().as_secs_f64());
         }
