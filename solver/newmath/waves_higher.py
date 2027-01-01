@@ -77,6 +77,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py rings4 R4/ring/w --work=R4/ring/interp --out=waves_higher_rings4.csv     (R4 = the raw folder I1335-waves4-surface; the states of solution 4 at D 3.8 to 4.6
         are the files fine128b/D.rts of I1326-low4-mm5/s4walk, copied as st/s4_D<D>.rts)
     waves_higher.py forecast4 waves_higher_rings4.csv --out=waves_higher_forecast4.csv
+    waves_higher.py ringrates4 waves_higher_rings4.csv --out=waves_higher_ringrates4.csv
     waves_higher.py echo R4/st/s4_*.rts --solution=4 --out=waves_higher_echo_s4.csv     (the stored states and R4/states/s4_*.rts, solved between them)
     waves_higher.py known R4/rw/s3_D4.1_l16_dxi0.0075.csv --value=0.1816,0.0501 "--case=solution 3, D 4.1, l 16" --out=waves_higher_known4.csv     (one line
         per case; the controls append theirs)
@@ -726,6 +727,16 @@ def cmd_forecast4():
     return 0
 
 
+def cmd_ringrates4():
+    """the ring formula's rate on solution 4 at each D of waves_higher_rings4.csv from 4.1 to 4.5, beside the runs: ringrates4 RINGS4.csv --out=CSV"""
+    out = [[4, l, "%.8g" % D, "%+.4f" % ring_rate(D, l, half_echo_of(4, D), float(r["turns_im"]), complex(float(r["trace_re"]), float(r["trace_im"])))]
+           for l in (16, 32) for r in csv.DictReader(open(ARGS[1])) if r["radial_terms"] == "45" and r["kind"] == "complex" for D in [float(r["D"])] if 4.1 - 1e-9 <= D <= 4.5 + 1e-9]
+    write_table(KW["out"], ["solution", "l", "D", "re"], out)
+    for r in out:
+        say(*r)
+    return 0 if out else 1
+
+
 def write_table(path, head, rows):
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
@@ -1305,19 +1316,22 @@ def cmd_onsets():
     return 0 if out else 1
 
 
+END_DAMPING = {(3, 64): 100}          # the damping `ends4` reads, 1000 where not named: at l = 64 a damping of 1000 takes the wave itself down on these grids
+
+
 def cmd_ends4():
-    """one end per solution and l from an `onsets` table, over the grids of ring_waves.py with damping 1000: ends4 ONSETS.csv --out=CSV.  D_end is the coarsest grid's; lo and hi
-    are the range of the ends over all those grids, a spread over grids and not an error bar"""
+    """one end per solution and l from an `onsets` table, over the grids of ring_waves.py with damping 1000 (END_DAMPING where named): ends4 ONSETS.csv --out=CSV.  D_end is the
+    coarsest grid's; lo and hi are the range of the ends over all those grids, a spread over grids and not an error bar"""
     got = {}
     for r in csv.DictReader(open(ARGS[1])):
-        if r["program"] == "ring_waves" and r["grid"].endswith("damping 1000"):
+        if r["program"] == "ring_waves" and r["grid"].endswith("damping %d" % END_DAMPING.get((int(r["solution"]), int(r["l"])), 1000)):
             got.setdefault((int(r["solution"]), int(r["l"])), []).append((float(r["grid"].split()[1].rstrip(",")), float(r["D_end"])))
     out = []
     for (sol, l), v in sorted(got.items()):
         v.sort(reverse=True)
         ends = [d for _, d in v]
-        out.append([sol, l, "%.4f" % ends[0], "%.4f" % v[0][0], len(v), "%.4f" % min(ends), "%.4f" % max(ends), "%+.4f" % (ends[0] - RING_END[sol]), "two or more grids" if len(v) > 1 else "one grid"])
-    write_table(KW["out"], ["solution", "l", "D_end", "dxi", "grids", "lo", "hi", "minus_ring_end", "bracket"], out)
+        out.append([sol, l, "%.4f" % ends[0], "%.4f" % v[0][0], len(v), "%.4f" % min(ends), "%.4f" % max(ends), "%+.4f" % (ends[0] - RING_END[sol]), "two or more grids" if len(v) > 1 else "one grid", END_DAMPING.get((sol, l), 1000)])
+    write_table(KW["out"], ["solution", "l", "D_end", "dxi", "grids", "lo", "hi", "minus_ring_end", "bracket", "damping"], out)
     for r in out:
         say(*r)
     return 0 if out else 1
@@ -1410,4 +1424,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "ends4": cmd_ends4, "limit4": cmd_limit4, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "ringrates4": cmd_ringrates4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "ends4": cmd_ends4, "limit4": cmd_limit4, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
