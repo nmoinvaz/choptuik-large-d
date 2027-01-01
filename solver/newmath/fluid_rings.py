@@ -581,6 +581,9 @@ def verdict(ok, text):
 
 
 def write(name, q):
+    if MUT:
+        print(f"{len(q)} rows not written to {name} (mutated run)")
+        return
     with open(os.path.join(HERE, name), "w", newline="") as fh:
         w = csv.DictWriter(fh, list(q[0]), lineterminator="\n")
         w.writeheader()
