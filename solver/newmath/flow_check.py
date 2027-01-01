@@ -54,6 +54,7 @@ DD_PIECE, DD_LEAST = 0.4, 20  # the double-double program: largest piece and few
 DD_BASE = (24, 1e-12)  # its points per domain next to the cone and rtol: the program's defaults
 DD_FINE = (28, 3e-13, 4)  # points, rtol and extra pieces on the second grid, with 22 points inside and 20 in the other domains
 DD_MORE = ["n0=22", "nf=20"]
+DD_LEAST_ERR = Decimal("1e-11")  # least error of a double-double h: its time step at cfl 5 is off by a few 1e-12
 DD_BAR = 1e-11  # largest final residual of a double-double solve that counts: its two known cases end below 2e-14
 FINE = (22, 3e-13, 4)  # points, rtol and extra pieces on the second
 STEPS = 14  # most Newton steps
@@ -63,7 +64,7 @@ AGREE = 1e-6  # largest spread of h over the three solves of a state, relative t
 RESBAR = 5e-9  # largest final residual of a solve that counts: 5 times the floor of the two known cases
 MOVE = 1e-3  # relative move of h in the up and down starts
 MAINCOLS = ["solution", "D", "program", "M", "h_state", "h_paper", "h_paper_err", "pieces_a", "n_a", "h_a_up", "h_a_down", "res_a_up", "res_a_down",
-            "pieces_b", "n_b", "h_b_up", "res_b_up", "restarted", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "diff", "differs"]
+            "pieces_b", "n_b", "h_b_up", "res_b_up", "restarted", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "h_flow_err", "diff", "differs"]
 STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "h_minus_state", "residual", "gain", "steps", "status", "seconds"]
 CONTROLCOLS = ["control", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
 
@@ -323,14 +324,15 @@ def judge(row):
         why = "the three solves disagree"
     else:
         why = ""
-    out = {"spread": "" if spread is None else f"{float(spread):.2e}", "counted": "no" if why else "yes", "why_not": why, "h_flow": "", "diff": "", "differs": ""}
+    out = {"spread": "" if spread is None else f"{float(spread):.2e}", "counted": "no" if why else "yes", "why_not": why, "h_flow": "", "h_flow_err": "", "diff": "", "differs": ""}
     if not why:
         h = Decimal(row["h_b_up"])
         paper_h = row["h_paper"]
         diff = h - Decimal(paper_h or row["h_state"])
         err = row["h_paper_err"]
-        said = "no stored error" if not err else "yes" if abs(diff) > spread + Decimal(err) else "no"
-        out.update(h_flow=row["h_b_up"], diff=f"{float(diff):.3e}", differs=said)
+        own = max(spread, DD_LEAST_ERR) if row["program"] == "double-double" else spread
+        said = "no stored error" if not err else "yes" if abs(diff) > own + Decimal(err) else "no"
+        out.update(h_flow=row["h_b_up"], h_flow_err=f"{float(own):.2e}", diff=f"{float(diff):.3e}", differs=said)
     return out
 
 
@@ -644,7 +646,7 @@ def check():
     if MUT == "same":
         controls[0]["h"] = controls[0]["h_row"]
     ok = True
-    bad = [r for r in main if any(judge(r)[c] != r[c] for c in ("spread", "counted", "why_not", "h_flow", "diff", "differs"))]
+    bad = [r for r in main if any(judge(r)[c] != r[c] for c in ("spread", "counted", "why_not", "h_flow", "h_flow_err", "diff", "differs"))]
     ok &= verdict(not bad, f"{len(main)} rows, {len(counted)} counted: counted, spread, diff and differs follow from the solves in the row"
                   + (f"; wrong for {[(r['solution'], r['D']) for r in bad][:5]}" if bad else ""))
     off = [r for r in main if (int(r["solution"]), float(r["D"])) in stored and r["h_paper"] != str(stored[int(r["solution"]), float(r["D"])][0])]
