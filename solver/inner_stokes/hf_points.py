@@ -14,9 +14,10 @@ and then tuned by third_zero.py tune --p. The records are those of third_zero.py
         records), else the (up to 5) valued points of its A nearest in w (the same in w through log(B3/A^3),
         log(C3/A^3)). Seeds are starts only. A point that ends after --cpu_limit seconds of CPU is recorded as
         "no value" with the arc's last step. A list point that no predictor reaches is reported and left.
-    python3 hf_points.py selftest [--mutate=predictor]
+    python3 hf_points.py selftest --seed=GRID [--mutate=predictor]
         the predictors on the stored row of 15 points (no tune): the held-out point's B3, C3 against the bars
         (relative) printed. --mutate=predictor moves one node by 1e-3: must exit 1.
+        GRID is seed3/g_grid.jsonl of the run's raw folder, with its "file" paths pointed at seed3/pts/.
 """
 import json
 import math
