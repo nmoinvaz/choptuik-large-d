@@ -14,7 +14,7 @@ import solution_colors      # noqa: E402
 
 DATA = os.path.join(HERE, "data")
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
-NEAR = 0.01
+NEAR = 0.05          # a zero is on solution 1 within this
 FLOOR, TOP = 1e-4, 2
 
 
@@ -37,14 +37,15 @@ def label(run):
 
 def chosen(runs, grow):
     """each start's border: one that passes the border test before one that does not, then double-double, the finer grid and the
-    larger margin"""
+    larger margin.  The start on solution 3 itself has no border on solution 1: the one with the most zeros"""
     best = {}
     for r in runs:
         if r["aim"] or not r["zeros_shared"] or r["parted"] != "1" or int(r["sol"]) != 3:
             continue
         key = (int(r["mode"]) if float(r["eps"]) else 0, -float(r["eps"]))
         passes = int(r["held"]) >= 2 and abs(float(r["parting"]) / grow - 1) < 0.05
-        rank = (passes, int(r["dd"]), int(r["J"]), float(r["margin"]), float(r["cut"]))
+        most = 0 if float(r["eps"]) else int(r["zeros_shared"])
+        rank = (passes, int(r["dd"]), most, int(r["J"]), float(r["margin"]), float(r["cut"]))
         if key not in best or rank > best[key][0]:
             best[key] = (rank, r)
     return [best[k][1] for k in sorted(best)]
@@ -58,7 +59,7 @@ def draw(drop=False):
     svg = G.Svg(900)
     y = G.caption(svg, 60, 30, "Where a collapse goes that starts next to solution 3, D = 4",
                   "Distance of the state at each zero of dφ/du at the center to solutions 1, 2 and 3 (largest difference inside the "
-                  f"past light cone over the solution's largest φ). Dashed: {NEAR:g}.")
+                  f"past light cone over the solution's largest φ). Dashed: {NEAR:g}, on a solution.")
     nmax = max(int(r["zeros_shared"]) for r in picked)
     G.legend(svg, 870, y - 4, [(f"solution {k}", colors[k]) for k in (1, 2, 3)])
     y += 16
