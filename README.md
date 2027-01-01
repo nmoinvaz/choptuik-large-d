@@ -14,7 +14,7 @@ exponent γ are the same for all initial data and depend on D.
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
 - **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷ (numerical
   evidence).
-- **There are more DSS solutions.** Four are solved at D = 4, and at D = ∞ 62 are solved, up to number 125, and the
+- **There are more DSS solutions.** Five are solved at D = 4, and at D = ∞ 62 are solved, up to number 125, and the
   first eleven are followed to finite D (numerical evidence). The second exists for every real D ≥ 10,002 and at D = ∞
   (certified, computer-assisted).
 - **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 it
@@ -27,6 +27,10 @@ exponent γ are the same for all initial data and depend on D.
 The echoing period and the critical exponent of Choptuik's solution at every D solved, the error of each period, and the
 range of each solver, formula and proof. The outlined ranges were published by others.
 [METHODS.md](METHODS.md#the-points-of-the-detailed-figure) shows the fit up to D = 79 in detail.
+
+**[All graphs](https://github.com/nmoinvaz/choptuik-large-d-graphs)** of the project, by topic, each with what it shows.
+Some move, such as the [two light rings](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/light/L019-choptuik-two-rings-merge.svg)
+of Choptuik's solution below D = 3.463.
 
 Papers (PDF drafts, not reviewed outside this project):
 
