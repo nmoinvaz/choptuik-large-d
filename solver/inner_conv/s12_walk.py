@@ -27,8 +27,10 @@ in x is then halved.  a is --a-scale times the a of solution 11's walk (0.93 is 
 --tol is the solver's: Newton ends with a whole step below it (1e-6 is enough for 1e-12).  --no-a leaves out the solve at the smaller a, and the point
 records no a step.
 
-OUT/walk.jsonl has the columns that series_low.py table reads, so the table is
-    python3 series_low.py table OUT --write=../../hp/data/points_series_s12.csv
+OUT/walk.jsonl has the columns that series_low.py table reads.  The committed table, from a clone of choptuik-large-d-raw2 beside this
+repository, run from the root:
+    python3 solver/inner_conv/series_low.py table ../choptuik-large-d-raw2/I1326-s12-win2/walk12 --write=hp/data/points_series_s12.csv
+Its controls --mutate=jump, --mutate=step and --mutate=state must each exit 1.
 
 LADDER in the environment names the solver binary (ladder_n.py says how to build it).  The solves are in double-double with the float64 first pass,
 unless LADDER_NUM names another arithmetic, on THREADS (environment, 6) threads at below-normal priority; the last two of a point share them."""
