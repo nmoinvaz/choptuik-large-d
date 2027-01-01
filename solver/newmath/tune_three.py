@@ -18,7 +18,8 @@ is then moved out stage by stage.
                                                 the solve at T carried from the sources' eps to larger ones; writes OUT/NAME_E.json
                                                 at each E and OUT/NAME_last.json at every size solved
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
-  modes  NAME ... --T=.. --csv=FILE             the sizes of the growing modes along each run's last solve
+  rates  NAME --csv=FILE [--sets=..]            the three rates at which small changes of a tuned run's data grow;
+                                                --mutate=mode compares each with another mode's rate
   precision NAME --d=D1,D2 --csv=FILE           the clock of leaving with the first number moved off by each D
   spacing --csv=FILE --out=DIR [--mutate=mode]  checks the precision table against the fastest mode's rate
   table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
@@ -491,8 +492,8 @@ def cmd_spacing(args):
     return 0 if worst < 0.01 else 1
 
 
-def mode_sizes(case, p, T, tag):
-    """the clock at the stage T of the run with the numbers p and the size there of the part along each of the three growing modes, or None if it ends before"""
+def mode_readings(case, p, T, tag):
+    """the parts along the three growing modes, signed, of the run with the numbers p at the stage T, or None if it ends before"""
     J, modes = T % PIECES, SOLS[2]["phys"]
     lvec, nvec = (os.path.join(case.dir, f"{tag}.{e}") for e in ("lvec", "nvec"))
     np.ascontiguousarray(case.left[str(J)][modes]).tofile(lvec)
@@ -502,26 +503,62 @@ def mode_sizes(case, p, T, tag):
     for ln in open(f"{case.dir}/{tag}.phase"):
         f = ln.split()
         if f and f[0] == "read":
-            return float(f[2]), [abs(float(f[5 + i])) * abs(case.mult[k]) ** (J / PIECES) for i, k in enumerate(modes)]
+            return [float(f[5 + i]) for i in modes]
     return None
 
 
-def cmd_modes(args):
-    """solution 2 only: the sizes of the growing modes along each run's last solve, at the stages --T"""
-    names = [a for a in args if not a.startswith("--")]
-    stages = [int(v) for v in opt(args, "T").split(",")]
-    with open(opt(args, "csv"), "w") as f, ThreadPoolExecutor(PROCS) as pool:
-        f.write("case,stage,clock,mode,size\n")
-        for name in names:
-            case, d = load_case(opt(args, "raw"), opt(args, "out"), name)
-            p = [Decimal(v) for v in d["stages"][-1]["p"]]
-            for T, r in zip(stages, pool.map(lambda T: mode_sizes(case, p, T, f"modes{T}"), stages)):
-                if r is None:
-                    continue
-                for k, v in enumerate(r[1]):
-                    f.write(f"{name},{T},{r[0]:.6f},{k},{v:.6e}\n")
-                print(f"{name} stage {T} clock {r[0]:.3f}  " + "  ".join(f"{v:.3e}" for v in r[1]), flush=True)
-    return 0
+RATE_SETS = "24:1e-14:1e-12:1e-10,24:1e-15:1e-13:1e-11,24:1e-13:1e-11:1e-9,36:1e-15:1e-13:1e-11,12:1e-14:1e-12:1e-10"
+
+
+def half_period_factors(case, p, T, sizes):
+    """moves the data with the numbers p a little in three ways, reads the parts of the change along the three growing modes at the stage T
+    and half a period later, and returns the factors of the linear map from one reading to the other, the largest first.  Each move is chosen
+    to be mostly one mode, the fastest taken out of the slower two with the earlier reading"""
+    stages = (T, T + PIECES)
+
+    def read(item):
+        tag, move, T = item
+        q = [v + Decimal(sum(float(case.to_numbers[j, m]) * s for m, s in enumerate(move))) for j, v in enumerate(p)]
+        got = mode_readings(case, q, T, f"{tag}_{T}")
+        if got is None:
+            raise RuntimeError(f"{tag}: the run ends before the stage {T}")
+        return np.array(got)
+
+    moves = [[sizes[m] if k == m else 0.0 for k in range(3)] for m in range(3)]
+    with ThreadPoolExecutor(PROCS) as pool:
+        base = list(pool.map(read, [("rest", [0.0, 0.0, 0.0], s) for s in stages]))
+        fast = list(pool.map(read, [("move0", moves[0], s) for s in stages]))
+        first = list(pool.map(read, [(f"try{m}", moves[m], T) for m in (1, 2)]))
+        for m, got in zip((1, 2), first):
+            moves[m][0] = -sizes[0] * (got[0] - base[0][0]) / (fast[0][0] - base[0][0])
+        slow = [list(pool.map(read, [(f"move{m}", moves[m], s) for s in stages])) for m in (1, 2)]
+    early, late = (np.array([got[i] - base[i] for got in (fast, *slow)]).T for i in (0, 1))
+    return sorted(np.linalg.eigvals(late @ np.linalg.inv(early)), key=abs, reverse=True)
+
+
+def cmd_rates(args):
+    """the rates at which small changes of the last solved data of NAME grow, for several stages and sizes of the move (--sets, each
+    STAGE:D0:D1:D2), written to --csv.  Exit 1 if the middle rate of a mode over the sets is more than 2 % from the mode's own"""
+    name, wrong = args[0], opt(args, "mutate") == "mode"
+    case, d = load_case(opt(args, "raw"), opt(args, "out"), name)
+    p = [Decimal(v) for v in d["stages"][-1]["p"]]
+    rows = [[], [], []]
+    known = [math.log(abs(case.mult[m])) / case.h for m in ((1, 2, 0) if wrong else (0, 1, 2))]
+    with open(opt(args, "csv"), "w") as f:
+        f.write("case,stage,move0,move1,move2,mode,factor,rate,rate_of_mode\n")
+        for one in opt(args, "sets", RATE_SETS).split(","):
+            T, *sizes = one.split(":")
+            for m, factor in enumerate(half_period_factors(case, p, int(T), [float(v) for v in sizes])):
+                rate = math.log(abs(factor)) / case.h
+                rows[m].append(rate)
+                f.write(f"{name},{T},{','.join(sizes)},{m},{factor.real:.6e},{rate:.5f},{known[m]:.5f}\n")
+            f.flush()
+    ok = True
+    for m, got in enumerate(rows):
+        middle = float(np.median(got))
+        ok &= abs(middle / known[m] - 1) < 0.02
+        print(f"mode {m}: middle rate {middle:.5f}, from {min(got):.5f} to {max(got):.5f}; the mode's own {known[m]:.5f}", flush=True)
+    return 0 if ok else 1
 
 
 def cmd_table(args):
@@ -540,7 +577,7 @@ def cmd_table(args):
 
 
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, modes=cmd_modes, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2
