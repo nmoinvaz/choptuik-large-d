@@ -17,8 +17,8 @@ field: $`\delta\phi \sim y^s`$, $`y = 1 - X`$, so $`\delta H \sim y^{s-1}`$, and
 
 | item | result |
 | :-- | :-- |
-| 1 | $`\lambda = n/2 - a s`$ for $`\delta\phi = A(u)|v - v_0|^s`$, $`s > 1`$ not an integer. Two derivations agree (double null, flow equation), the sign and the $`n/2`$ included. |
-| 2 | Planted $`|1-y|^s`$ on solutions 1 and 2 (s = 1.2, 1.6, 2.5, 3.5) evolves at the formula's rate: ln of measured over formula is at most 0.019 through one half period (384 points in the last domain), 0.0017 or less through two for s = 2.5 on solution 1. Kinks with s below the edge grow (multiplier 1.57 for s = 1.2 on solution 1), those above decay. The same rate holds on the outer side when the domain passes the cone. |
+| 1 | $`\lambda = n/2 - a s`$ for $`\delta\phi = A(u)\vert v - v_0\vert^s`$, $`s > 1`$ not an integer. Two derivations agree (double null, flow equation), the sign and the $`n/2`$ included. |
+| 2 | Planted $`\vert 1-y\vert^s`$ on solutions 1 and 2 (s = 1.2, 1.6, 2.5, 3.5) evolves at the formula's rate: ln of measured over formula is at most 0.019 through one half period (384 points in the last domain), 0.0017 or less through two for s = 2.5 on solution 1. Kinks with s below the edge grow (multiplier 1.57 for s = 1.2 on solution 1), those above decay. The same rate holds on the outer side when the domain passes the cone. |
 | 3 | K is 50 to 64 (flow_period, growth_flow), 12 to 24 per domain (growth_low_d), 80 (rt/shoot) against $`n/(2a)`$ = 1.63 to 8.50. No program holds a non-integer power at the cone. |
 | 4 | The complex pairs of solutions 5 and 6 at one grid share one $`s_{\rm eff} = (n/2 - {\rm Re})/a`$: 6.528 and 6.531 (growth_flow G2), 7.140 and 7.141 (G3). A held-out grid of growth_low_d (e) gives the forecast Re within 0.01 but the $`s_{\rm eff}`$ of the two solutions only to 0.033 and 0.081, so the bar of 0.01 is missed (0.05 holds). |
 | 5 | The counts 1, 3, 5, 7, 9, 11 are counts of discrete modes among perturbations smoother than $`s = n/(2a)`$ (section 5). |
