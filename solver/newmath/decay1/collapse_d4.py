@@ -5,6 +5,8 @@
     collapse_d4.py bisect LO HI --out=DIR [--dx=1e-4 --Lg=1e-3 --cdt=1e-4 --rounds=20 --procs=2 --keep=2]
                                                                    (bracket shrinks by procs + 1 each round; DIR/bis_DX_LG.jsonl)
     collapse_d4.py extrema FILE.npz ...                             (the extrema of phi(0, t) in the files)
+    collapse_d4.py approach FILE.npz ...                            (gaps between extrema and their ratios against exp(-Delta/2), the
+                                                                   deviations and the ratio of successive deviations)
     collapse_d4.py check [--mutate=sign|gauge]                      (D 4 controls; exit 1 on a miss)
 
 The equations and the grid are those of `solver/matter/ell_collapse.py` (polar-areal gauge, central proper time t, RK4, a grid
@@ -12,9 +14,10 @@ r = Lg sinh(x/Lg)) with l = 0, D = n + 2 = 4.  ell_collapse.py builds r^(2l-1) a
 entry is set to 0 (its factor is r^2 (X^2 + Pt^2) / r there).  Data: a Gaussian shell in phi, exp(-((r - 3)/1)^2) times A.
 A run is a black hole when status is 1 or 2 (1 - 1/a^2 passes 0.9999 or the step collapses); status 0 is a dispersal.
 The grid has spacing dx at the center (r < Lg) and steps of relative size dx/Lg beyond; it resolves the scale r about 20 dx.
-`check` runs the coarse grid and tests: the bracket of A stays where the run's own fate changes, the critical data shows
-the central extrema alternating in sign, and the time between the last two extrema shrinks as exp(-Delta/2) of 3.4454524
-within 10%.  --mutate=sign flips every extremum's sign, --mutate=gauge takes the extrema over the wrong column."""
+`check` runs dx 1e-4 with Lg 5e-3 (Lg 1e-3 is too coarse at dx 1e-4: the gap ratio of the first four extrema came out 1.28) and tests: the bracket of A stays where the run's own fate changes, the critical data shows
+the first four central extrema alternating in sign, and the last two gaps between them in the ratio exp(-Delta/2) of 3.4454524
+within 10% (the bracket after 14 rounds is 1e-9 wide and each extremum multiplies an error of A by about 100, so later extrema
+are off: the fifth gap ratio came out 0.90).  --mutate=sign flips every extremum's sign, --mutate=gauge takes the extrema over the wrong column."""
 import json
 import os
 import sys
@@ -58,6 +61,20 @@ def extrema(central, column=2):
     return out
 
 
+def approach(central):
+    """Rows (k, gap ratio, its deviation from exp(-DELTA/2), deviation over the previous deviation, |extremum|) of the central extrema."""
+    ex = extrema(central)
+    gaps = [ex[i + 1][0] - ex[i][0] for i in range(len(ex) - 1)]
+    want = float(np.exp(-DELTA / 2))
+    rows, prev = [], None
+    for k in range(len(gaps) - 1):
+        r = gaps[k + 1] / gaps[k]
+        dev = r - want
+        rows.append((k, r, dev, dev / prev if prev else float("nan"), abs(ex[k + 2][1])))
+        prev = dev
+    return want, gaps, rows
+
+
 def kw_of(argv):
     return {a[2:].split("=", 1)[0]: a[2:].split("=", 1)[1] for a in argv if a.startswith("--") and "=" in a}
 
@@ -98,7 +115,7 @@ def bisect(lo, hi, out, dx, Lg, rounds, procs, keep, cdt):
 
 
 def check(mutate):
-    dx, Lg = 1e-4, 1e-3
+    dx, Lg = 1e-4, 5e-3
     fails = []
     for A, want in ((0.1, 0), (0.3, 1)):
         o = run(A, dx=dx, Lg=Lg)
@@ -113,17 +130,17 @@ def check(mutate):
     ex = extrema(o["central"], 3 if mutate == "gauge" else 2)
     if mutate == "sign":
         ex = [(t, -v if i % 2 else v) for i, (t, v) in enumerate(ex)]
-    if len(ex) < 3:
-        fails.append(f"{len(ex)} extrema, 3 needed")
+    ex = ex[:4]
+    if len(ex) < 4:
+        fails.append(f"{len(ex)} extrema, 4 needed")
     else:
         if any(ex[i][1] * ex[i + 1][1] >= 0 for i in range(len(ex) - 1)):
             fails.append("extrema do not alternate in sign")
-        T = o["t"]
-        g = [(T - ex[i][0]) for i in range(len(ex))]
+        g = [ex[i + 1][0] - ex[i][0] for i in range(len(ex) - 1)]
         ratio = g[-1] / g[-2]
         want = float(np.exp(-DELTA / 2))
         if abs(ratio - want) > 0.1 * want:
-            fails.append(f"last two gaps to the end ratio {ratio:.4f}, {want:.4f} wanted")
+            fails.append(f"last two gaps between the first four extrema ratio {ratio:.4f}, {want:.4f} wanted")
     for f in fails:
         print("FAIL", f)
     print("collapse_d4 check:", "FAILED" if fails else "passed", f"({len(ex)} extrema)")
@@ -150,6 +167,13 @@ def main(argv):
             print(p, "A", float(z["A"]), "status", int(z["status"]))
             for t, v in extrema(z["central"]):
                 print(f"  {t:.6f} {v:.8f}")
+    elif len(args) >= 2 and args[0] == "approach":
+        for p in args[1:]:
+            z = np.load(p)
+            want, gaps, rows = approach(z["central"])
+            print(p, "A", float(z["A"]), f"exp(-Delta/2) {want:.6f}", "gaps", " ".join(f"{g:.6f}" for g in gaps))
+            for k, r, dev, q, v in rows:
+                print(f"  k {k}: gap ratio {r:.6f} deviation {dev:+.6f} deviation over previous {q:+.4f} |extremum| {v:.5f}")
     elif args == ["check"]:
         return check(kw.get("mutate", ""))
     else:

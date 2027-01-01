@@ -12,6 +12,7 @@ every c_k exceeds FLOOR and before the growing mode takes over (the window ends 
 1e-8 of its last value).  Reported per run and end: the median m over windows and the range of m over windows.  That range is a
 spread over fit choices, not an error bar; the tuned bracket fixes when the growing mode takes over, and the floor is where
 the runs stop resolving the change (about 1e-6 at J 80).  rate = ln m / h is compared with the slowest settled decaying rate.
+data/aim_fit_s1.csv is `aim_fit.py fit solver/matter/data/aim_tune_zeros.csv --rate=-0.976 --runs='^s1_' --out=data/aim_fit_s1.csv`.
 check plants c_k = 0.01 m^k + 1e-7 with m = 0.33 and requires the recovered m within 3%; --mutate=floor plants a floor of 1e-4,
 --mutate=ratio plants m = 0.5: each must exit 1."""
 import csv

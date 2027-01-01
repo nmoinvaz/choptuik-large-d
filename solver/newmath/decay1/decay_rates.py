@@ -22,6 +22,11 @@ functions decay at every rate below n/2 - lam_g, so no rate is defined for them.
 `check` reads ALL.csv (the collected table) and tests at D 4: the growing rate 2.674078 (CASCADE_DD.md), the light cone's rate
 0.613855, a double rate 0 (one of each sign), the slowest decaying rate against the independent program of solver/rt
 (rt_modes.csv, solution 1, D 4, kind physical), and that exactly the settled decaying rates are the three of the table.
+The tables data/decay1_settled_bar2e-3.csv and data/decay1_settled_bar5e-3.csv are written by
+`decay_rates.py settle ALL.csv data/decay1_settled_bar2e-3.csv --skip=_c,_d` and the same with `--bar=5e-3` and
+data/decay1_settled_bar5e-3.csv; ALL.csv is `decay_rates.py collect ALL.csv` of the rates CSVs of raw I1331-decay1-dh370 (grids a, b,
+e, g at every D, h, i, j at D 9 to 12, c and d left out for D 8 and up: too coarse there, see notes/DECAY_SOLUTION1.md).
+data/aim_fit_s1.csv is written by aim_fit.py (its docstring gives the command).
 --mutate=shift adds 1e-2 to every rate of one source, sign turns every phase of one source, drop removes all but one source, and
 bar sets BAR to 1e-12: each must exit 1."""
 import csv
