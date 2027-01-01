@@ -14,6 +14,11 @@
                                                 a series state on log_chain.py's grid SPEC = M:pieces:uend:u0:bend:cut, not solved: a start or a point
                                                 for its predictor.  A series gives the light cone to about 1e-5; --cone takes N steps on the cone
                                                 alone, the fields held (cone_it.py of raw2 folder I1326-highlow-mm5), and prints its residual
+    s12_walk.py again OUT STATE D [--M=N] [--J=N] [--a=A] [--off=1e-5] [--mutate=stay]
+                                                STATE solved again at D with another M, J or map parameter a, each kept where not given, or from a
+                                                start moved by off (fields and omega times 1 + off).  With off the solve must come back to STATE's period
+                                                within 1e-9, else Delta may move by 1e-6.  stay compares the start itself and must fail.  The record goes
+                                                to OUT/checks.jsonl, states and solver log to OUT/checks/
     s12_walk.py refused OUT WALKDIR [--mutate=D]
                                                 the roots that the walk refused at D <= 50 are solution 11: each within 1e-6 of the polynomial through
                                                 its five nearest points of WALKDIR.  D: read 0.01 higher, which must fail
@@ -383,6 +388,32 @@ def start_state(out, sol, D, inf, M, J, scale, seeds, only_guess, cut):
     return 0
 
 
+def again(out, state, D, sol, M, J, a, off, mutate):
+    M0, J0, a0, w0, _, _ = L.read(state)
+    M, J, a = M or M0, J or J0, a or a0
+    w, Y, Z = load(state, M, J, a)
+    guess = (w * (1 + off), Y * (1 + off), Z * (1 + off))
+    was, bar = 2 * math.pi / w0, 1e-9 if off and (M, J, a) == (M0, J0, a0) else 1e-6
+    if mutate == "stay":
+        got, sec = 2 * math.pi / guess[0], 0.0
+    else:
+        tag = f"{out}/checks/D{D}_M{M}_J{J}_a{a:g}_off{off:g}"
+        os.makedirs(f"{tag}/states", exist_ok=True)
+        path, rec = solve(tag, sol, D, M, J, a, guess)
+        if path is None:
+            print(f"FAIL: solution {sol} D {D}: no solve at M {M} J {J} a {a:g} off {off:g}, exit {rec['exit']}")
+            return 1
+        got, sec = rec["Delta"], rec["seconds"]
+    ok = abs(got - was) < bar
+    if not mutate:
+        with open(f"{out}/checks.jsonl", "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(dict(solution=sol, D=D, M=M, J=J, a=a, off=off, Delta=f"{got:.12f}", from_M=M0, from_J=J0, from_a=a0, from_Delta=f"{was:.12f}",
+                                    difference=got - was, bar=bar, ok=ok, seconds=sec, state=os.path.basename(state), utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))) + "\n")
+    print(("PASS" if ok else "FAIL") + f": solution {sol} D {D} M {M} J {J} a {a:g} off {off:g}: Delta {got:.12f}, from M {M0} J {J0} a {a0:g} {was:.12f}, "
+          f"difference {got - was:+.1e} (bar {bar:g}), {sec:.0f} s")
+    return 0 if ok else 1
+
+
 def known_case(walkdir, mutate):
     """solution 11 at D 30 from the stored states at D 31 to 34"""
     recs = {}
@@ -413,6 +444,9 @@ if __name__ == "__main__":
         pts = [(x, d) for x, (_, d, _) in read_points(os.path.abspath(args[1]), int(kw.get("sol", 12))).items()]
         print(pred_delta(pts, x_of(args[2])))
         sys.exit(0)
+    if args[0] == "again":
+        sys.exit(again(os.path.abspath(args[1]), os.path.abspath(args[2]), args[3], int(kw.get("sol", 12)), int(kw.get("M", 0)), int(kw.get("J", 0)),
+                       float(kw.get("a", 0)), float(kw.get("off", 0)), kw.get("mutate", "")))
     if args[0] == "start":
         sys.exit(start_state(os.path.abspath(args[1]), int(kw.get("sol", 12)), args[2], os.path.abspath(kw["inf"]), int(kw.get("M", 97)), int(kw.get("J", 1420)),
                              float(kw.get("a-scale", 0.93)), [v for v in kw.get("seed", "").split(",") if v], "guess" in kw, int(kw.get("cut", 0))))
