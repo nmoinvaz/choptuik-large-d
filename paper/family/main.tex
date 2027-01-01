@@ -39,7 +39,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-A massless scalar field at the threshold of black-hole formation approaches Choptuik's critical solution, which repeats itself on ever smaller scales. We compute further spherical solutions with this property, called discrete self-similarity. They form a numbered family that begins with Choptuik's, and we have six members in four spacetime dimensions and \Ninf{} in infinite dimension. As far as we counted, solution $k$ has $2k-1$ growing modes, so tuning one parameter of generic spherical data can reach only Choptuik's. Starting from infinite dimension we explain, without a proof, why the solutions are separate and how their periods depend on number and dimension, and we describe how the growing modes add up. We do not prove that the family is infinite.
+A massless scalar field at the threshold of black-hole formation approaches Choptuik's critical solution, which repeats itself on ever smaller scales. We compute further spherical solutions with this property, called discrete self-similarity. They form a numbered family that begins with Choptuik's, and we have six members in four dimensions and \Ninf{} in infinite dimension. As far as we counted, solution $k$ has $2k-1$ growing modes (small deviations that grow), so tuning one parameter of generic data can reach only Choptuik's. Starting from infinite dimension we explain, without a proof, why the solutions are separate and how their periods depend on number and dimension, and describe how the modes add up. We do not prove that the family is infinite.
 \end{abstract}
 
 \maketitle
@@ -49,7 +49,7 @@ A massless scalar field at the threshold of black-hole formation approaches Chop
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{echo.pdf}
-\caption{Choptuik's solution in four dimensions. Top: the field $\phi$ inside the past light cone of the singularity, in steps of 0.25 (purple: positive, blue: negative). A vertical line is an outgoing light ray, drawn at the time $T$ that is left when it leaves the center. The slope of the cone varies because gravity varies with the field. Bottom: the field at the center. Normalization of $\phi$: Eq.~\eqref{eq:einstein}.}
+\caption{Choptuik's solution in four dimensions. Top: the field $\phi$ inside the past light cone, in steps of 0.25. A vertical line is an outgoing light ray, drawn at the time $T$ at which it leaves the center. The slope of the cone varies because gravity varies with the field. Bottom: $\phi$ at the center. Scale of $\phi$: Eq.~\eqref{eq:einstein}.}
 \label{fig:echo}
 \end{figure}
 
@@ -57,16 +57,16 @@ Choptuik tuned one parameter of a spherical massless scalar field, such as its a
 
 Figure~\ref{fig:echo} shows this solution. Each oscillation at the center repeats the one before on a smaller scale. In four spacetime dimensions ($D=4$) the scale is 31 times smaller, in space and in time (Fig.~\ref{fig:echo}, box). Infinitely many oscillations fit into a finite time, which ends in a singularity at the center. Such a solution is called \emph{discretely self-similar} (DSS). Let $T$ be the time left at the center until the singularity. Against $-\ln T$ all oscillations are equally long (Fig.~\ref{fig:echo}, bottom). Their length is the \emph{echoing period} $\Delta$, and each repetition is smaller by the factor $e^{-\Delta}$. Choptuik's solution has $\Delta=3.445$~\cite{MartinGarciaGundlach2003}.
 
-Does the scalar field have other solutions of this kind? Gundlach constructed Choptuik's solution directly from the equations and expected them to have at most a discrete set of solutions~\cite{Gundlach1997}. He called a global search ``desirable, but not possible with the present algorithm''~\cite{Gundlach1995}. Ecker et al.\ computed Choptuik's solution for dimensions from 3.05 to 5.5, integer or not, and write that ``for any $D$ there exists a unique solution for a specific value of the echoing period''~\cite{EckerEtAl2026}. We find more than one.
+Does the scalar field have other solutions of this kind? Gundlach constructed Choptuik's solution from the equations and expected them to have at most a discrete set of solutions~\cite{Gundlach1997}. He called a global search ``desirable, but not possible with the present algorithm''~\cite{Gundlach1995}. Ecker et al.\ computed Choptuik's solution for dimensions from 3.05 to 5.5 and write that ``for any $D$ there exists a unique solution for a specific value of the echoing period''~\cite{EckerEtAl2026}.
 
 Other systems are known to have several. For vacuum gravity in five dimensions Bizo\'n, Chmaj and Schmidt found a second DSS solution and conjectured ``a countable family of DSS solutions with increasing number of unstable modes''~\cite{BizonChmajSchmidt2006}. For a wave-map equation without gravity such a family is proved to exist~\cite{GlogicHilditchWallauch2025}. Families of \emph{continuously self-similar} (CSS) solutions, which shrink without an echo, are known for fluids~\cite{HaraKoikeAdachi1996,HaradaMaeda2001,MaedaHarada2001,ClarkPimentel2026a,ClarkPimentel2026b}, for the gravitating $\sigma$-model~\cite{AichelburgBizonTabor2006,BizonWasserman2002} and for a massless scalar field in three spacetime dimensions~\cite{Garfinkle2001,GarfinkleGundlach2002}. Higher members have more growing modes, one more for each in Refs.~\cite{AichelburgBizonTabor2006,ClarkPimentel2026b,MaedaHarada2001,GarfinkleGundlach2002}. A model with angular momentum has a DSS critical solution for each angular number~\cite{OlabarrietaEtAl2007}.
 
-We find that Choptuik's solution is the first of a family of separate DSS solutions, numbered \mbox{$k=1,2,3,\dots$} In the literature we found only the first, which is proved to exist in four dimensions~\cite{ReitererTrubowitz2019} (further proofs: Sec.~\ref{sec:open}). All are spherically symmetric, their field changes sign after half a period, and we compute them inside the past light cone. Our results (checks in Sec.~\ref{sec:checks}):
+We find that Choptuik's solution is the first of a family of separate DSS solutions, numbered \mbox{$k=1,2,3,\dots$} In the literature we found only the first, which is proved to exist in four dimensions~\cite{ReitererTrubowitz2019}. These solutions are spherically symmetric, change sign after half a period and are computed inside the past light cone. All results are computed (Sec.~\ref{sec:checks}) unless called proved or derived:
 \begin{itemize}
 \item We have six solutions in four dimensions (Sec.~\ref{sec:four}).
-\item Solution $k$ has $2k-1$ growing modes as far as counted, so one tuned parameter gives only the first (Sec.~\ref{sec:modes}).
+\item Solution $k$ has $2k-1$ growing modes (small deviations that grow) as far as we counted, so generic data with one tuned parameter reach only the first (Sec.~\ref{sec:modes}).
 \item At low $D$ a higher solution has the longer period, at high $D$ the shorter (Secs.~\ref{sec:finite} and~\ref{sec:law}).
-\item At $D=\infty$ we argue, without a proof, why solutions are separate and how modes add up (Secs.~\ref{sec:equations}, \ref{sec:why}).
+\item At $D=\infty$ the equations are simpler. There we can argue, without a proof, why the solutions are separate and how the modes add up (Secs.~\ref{sec:equations}, \ref{sec:why}).
 \end{itemize}
 
 \section{Six solutions in four dimensions}
@@ -84,15 +84,17 @@ A longer period means a larger step in scale. Choptuik's solution repeats itself
 
 The solutions are separate. We know of none with a period in between, and Sec.~\ref{sec:equations} explains why none is expected, but in four dimensions we made no systematic search. We number them by the amplitude of the field at $D=\infty$ (Sec.~\ref{sec:equations}). In four dimensions this is also the order of their periods.
 
-All results are computed unless we call them proved or derived. Solutions 5 and 6 rest on one program, the others on two or three (Sec.~\ref{sec:checks}, Table~\ref{tab:six}). In each solution $2m/r$ is at most $0.550$ inside the past light cone, with $m$ the mass inside the radius $r$. So none has a trapped surface there.
+Solutions 5 and 6 rest on one program, the others on two or three (Sec.~\ref{sec:checks}, Table~\ref{tab:six}).
+
+In each solution $2m/r$ is at most $0.550$ inside the past light cone, with $m$ the mass inside the radius $r$. So none has a trapped surface there.
 
 \newpage
 \section{Growing modes}
 \label{sec:modes}
 
-All six solve the field equations, and yet simulations of collapse have shown only the first. The reason is their stability.
+All six solve the field equations, and yet simulations of collapse have shown only the first. The others are less stable: they have more growing modes.
 
-\emph{Definition.} A small spherical deviation from a DSS solution is a sum of \emph{modes}. Each mode behaves like $T^{-\lambda}$ times a function that repeats with the solution, and it grows if the real part of its rate $\lambda$ is positive. If Choptuik's solution is changed slightly, the collapse leaves it: with slightly more field a black hole forms, with slightly less the field disperses (Fig.~\ref{fig:modesfour}, top). We count only modes that are analytic at the past light cone, as the solutions are, and not the one that only shifts the time of the singularity (Appendix~\ref{app:tables}).
+\emph{Definition.} If Choptuik's solution is changed slightly, the collapse leaves it: with more field a black hole forms, with less the field disperses (Fig.~\ref{fig:modesfour}, top). Such a small spherical deviation is a sum of \emph{modes}. Each behaves like $T^{-\lambda}$ times a function that repeats with the solution, and it grows if the real part of its rate $\lambda$ is positive. We count only modes that are analytic at the past light cone, as the solutions are. A mode that only shifts the time of the singularity is not counted (Appendix~\ref{app:tables}).
 
 \emph{Count.} Choptuik's solution has one growing mode~\cite{Gundlach1997}. In four dimensions solution 2 has three, solution 3 has five, and each further solution has two more (Fig.~\ref{fig:modesfour}, bottom). So solution $k$ has $2k-1$ growing modes. The same rule holds in the other dimensions in which we counted, and at $D=\infty$ for the first \Nmodes{} solutions (Appendix~\ref{app:tables}). The eleven rates of solution 6 were predicted within $0.4\%$ from solutions 3 to 5, before they were computed.
 
@@ -104,7 +106,11 @@ All six solve the field equations, and yet simulations of collapse have shown on
 
 \emph{Tuning.} A collapse approaches a solution only if no growing mode is present in it, so each growing mode requires one parameter of the initial data to be tuned. The growing mode of Choptuik's solution has the rate $\lambda=2.674$. In one period it makes a deviation about $10^4$ times larger. The critical exponent is $\gamma=1/\lambda=0.374$: close to the threshold the mass of the black hole grows like the distance from it to the power $\gamma$~\cite{Choptuik1993}.
 
-\emph{Consequence.} With generic smooth data solution 2 can be reached only if three parameters are tuned at once. Of the solutions we counted, generic spherical data with one tuned parameter can therefore reach only the first. Our evolutions agree with this. In four dimensions we started seven collapses close to solution 2, with only one parameter tuned. Four leave it within one half period and then follow Choptuik's solution for six or seven half periods; the other three do not pass every test (Sec.~\ref{sec:checks}). In twelve dimensions four such collapses leave it within two half periods and follow Choptuik's for more than ten. Special data that suppress the other growing modes can reach another solution: Liebling reached a self-similar solution of a complex scalar field with three growing modes~\cite{HirschmannEardley1995} by tuning one parameter~\cite{Liebling1998}.
+\emph{Consequence.} With generic smooth data solution 2 can be reached only if three parameters are tuned at once. Of the solutions we counted, generic spherical data with one tuned parameter can therefore reach only the first.
+
+Our evolutions agree with this. In four dimensions we started seven collapses close to solution 2, with only one parameter tuned. Four leave it within one half period and then follow Choptuik's solution for six or seven half periods; the other three do not pass every test (Sec.~\ref{sec:checks}). In twelve dimensions four such collapses leave it within two half periods and follow Choptuik's for more than ten.
+
+Special data that suppress the other growing modes can reach another solution: Liebling reached a self-similar solution of a complex scalar field with three growing modes~\cite{HirschmannEardley1995} by tuning one parameter~\cite{Liebling1998}.
 
 This may also be a reason why the higher solutions have not been met before: evolutions lead to the first, and Gundlach's direct construction started from Choptuik's evolutions~\cite{Gundlach1995}.
 
@@ -132,6 +138,8 @@ In spherical symmetry the dimension $D$ of spacetime enters the equations as a n
 \section{Why the solutions are separate}
 \label{sec:equations}
 
+In four dimensions we can only compute the solutions. At $D=\infty$ the equations are simpler, and there we can explain, without a proof, why the solutions are separate.
+
 A critical solution forms from smooth initial data, so it is smooth itself until the singularity. We require a little more, that it is analytic at the two places where the equations are singular: the center and the past light cone of the singularity (Fig.~\ref{fig:echo}). Solutions that are analytic at one of the two places exist for every period. Solutions that are analytic at both exist, as far as we can see, for separate periods only. Solutions that are not analytic may exist for other periods; we did not look for them. Counting free functions gives as many conditions as unknowns~\cite{Gundlach1995}, so isolated solutions are expected (Appendix~\ref{app:equations}).
 
 \emph{Selection at $D=\infty$.} In high dimension the field varies on a scale that is larger than the light cone by the factor $\sqrt{D-2}$. On this scale the cone moves into the center as $D\to\infty$. For every period the equations at $D=\infty$ have a power series at the center, but in general it converges nowhere. What remains of the two conditions is that it converges (Appendix~\ref{app:equations}). This is one complex condition for each harmonic of the field.
@@ -144,12 +152,16 @@ For a given period and a given amplitude $A$ of the first harmonic at the center
 \label{fig:separate}
 \end{figure}
 
+We computed \Ninf{} solutions at $D=\infty$, the first \Nallto{} and some up to number \Ntop{}. The number $k$ counts them by increasing amplitude $A$. Choptuik's solution has the smallest. Up to $k=\Nallto$ we found no other solution between them (Appendix~\ref{app:complete}).
+
 \emph{One solution after another.} For large $k$ the misfit is the sum of two terms, both exponentially small in $k$. One comes from the region near the center, the other from far outside the light cone. They cancel only if they have the same size and opposite phase. For each period one amplitude makes the sizes equal, and then the phase depends on the period. As the frequency $\omega=2\pi/\Delta$ increases, one of them turns against the other, and every full turn gives one more solution (Fig.~\ref{fig:steps}). For large $k$ one turn takes a fixed amount of $\omega^2$:
 \begin{equation}
  \omega_{k+1}^2-\omega_k^2\to1.895\qquad(k\to\infty) .
 \label{eq:limitstep}
 \end{equation}
-A fit that does not use this value extrapolates the computed steps to $1.97$. Two artificial lists with the limit $1.895$ give $1.97$ and $2.02$ in the same fit, so the steps are compatible with it. The argument is not a proof. It compares orders of magnitude and gives no error bounds (Appendix~\ref{app:law}). Selection by exponentially small terms is known from viscous fingering and crystal growth~\cite{KruskalSegur1991,Chapman1999} and from perfect fluids~\cite{ClarkPimentel2026a}, and conditions on amplitude and phase from a cubic wave equation~\cite{BizonEtAl2010}.
+The argument is not a proof. It compares orders of magnitude and gives no error bounds (Appendix~\ref{app:law}). A fit that does not use this limit extrapolates the computed steps to $1.97$. Two artificial lists with the limit $1.895$ give $1.97$ and $2.02$ in the same fit, so the steps are compatible with it.
+
+Selection by exponentially small terms is known from viscous fingering and crystal growth~\cite{KruskalSegur1991,Chapman1999} and from perfect fluids~\cite{ClarkPimentel2026a}, and conditions on amplitude and phase from a cubic wave equation~\cite{BizonEtAl2010}.
 
 \begin{figure}[H]
 \includegraphics[width=\columnwidth]{steps.pdf}
@@ -157,20 +169,9 @@ A fit that does not use this value extrapolates the computed steps to $1.97$. Tw
 \label{fig:steps}
 \end{figure}
 
-We computed \Ninf{} solutions at $D=\infty$, the first \Nallto{} and some up to number \Ntop{}. The number $k$ counts them by increasing amplitude $A$. Choptuik's solution has the smallest. Up to $k=\Nallto$ we found no other solution between them (Appendix~\ref{app:complete}).
-
 Ecker, Ecker and Grumiller keep the radius in units of the light cone fixed as $D\to\infty$. At leading order every periodic function of time, with any period, then gives a DSS solution, and the next order ties the period to the shape of that function~\cite{EckerEckerGrumiller2026}. The condition of convergence at the center does not appear on that scale. At finite $D$ they expect one solution.
 
 \clearpage
-\begin{across}
-\vspace*{-\intextsep}
-\begin{figure}[H]
-\includegraphics[width=\textwidth]{passages.pdf}
-\caption{Growth rates of a test field at $D=\infty$; above, the number of growing modes. Left: on CSS spacetimes, against the rate at which the field at the center rises with $-\ln T$. Small dots: computed rates; the first lines go on above the panel. Large dots: the CSS solutions, numbered from 0, where the next rate passes zero; on number $j$ the test field has $j$ growing modes. Right: on solutions 1 to \Nmodes, against their amplitude $A$. Full dots at zero: the solution's own field. Full dots at $-1$: the other member of the passing pair, which gives no mode of the solution. Both rates follow from the equations (Appendix~\ref{app:tables}); that they belong to one pair is computed for 1 to 6. Open dots: real part of a pair of complex rates, which counts twice. Nothing is computed between the solutions.}
-\label{fig:passages}
-\end{figure}
-\end{across}
-
 \section{How the growing modes add up}
 \label{sec:why}
 
@@ -179,6 +180,15 @@ This section interprets the count $2k-1$ at $D=\infty$. It does not prove it.
 \emph{Test fields.} Consider a second scalar field on the spacetime of a solution, so weak that it does not change the metric. Such a \emph{test field} has modes of its own. At $D=\infty$ they determine the stability of the solution: each growing mode that we count belongs to a mode of a test field, and its rate $\lambda$ is larger by exactly 2~\cite{math}. Appendix~\ref{app:tables} gives the main step.
 
 The field of the solution is itself a test field on its own spacetime. It repeats, so its rate is zero. A solution therefore exists only where a test field has a mode with the rate zero.
+
+\begin{across}
+\vspace*{6pt}
+\begin{figure}[H]
+\includegraphics[width=\textwidth]{passages.pdf}
+\caption{Growth rates of a test field at $D=\infty$; above, the number of growing modes. Left: on CSS spacetimes, against the rate at which the field at the center rises with $-\ln T$. Small dots: computed rates. Large dots: the CSS solutions, numbered from 0. Right: on solutions 1 to \Nmodes, against their amplitude $A$. Full dots at zero: the solution's own field. Full dots at $-1$: its partner in the passing pair, which gives no mode of the solution. Open dots: real part of a pair of complex rates, which counts twice. Nothing is computed between the solutions.}
+\label{fig:passages}
+\end{figure}
+\end{across}
 
 \emph{One mode after another.} This is easiest to draw for CSS solutions, which have no echo (Fig.~\ref{fig:passages}, left). Let the rate at which the field rises at the center grow, through spacetimes that obey the equations but whose power series converges only at the solutions. In our computation one mode of the test field after another then passes from decay to growth, and each passage gives one solution. The modes that passed before it grow. Each CSS solution that we counted has one growing mode more than the one before.
 
@@ -240,6 +250,12 @@ Open questions:
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
 checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 
+\begin{itemize}
+\item \emph{Errors.} The error of a computed value is its change on a finer grid or with more harmonics. It is an estimate, not a bound. With too few points or harmonics Newton's method can converge to a spurious solution, with a residual at the level of rounding, so we accept a solution only if its period stays the same on a finer grid.
+\item \emph{Solutions at finite $D$.} We computed \Npoints{} pairs of solution and dimension, \NpointsOne{} of them for solution 1, with the five programs of Table~\ref{tab:programs}. For solution 1, programs 1 and 2 can be compared at \NtwoPrograms{} dimensions, and the two forms of program 1, which differ in the field equation used for the metric, at \NtwoForms. All agree to one part in $10^8$. For the other solutions there are \NtwoOther{} comparisons. All but \NfarOther{} agree to that accuracy, and the largest difference is $\WorstTwo$. Programs 1 and 2 share the integrator and the arithmetic. We leave out 68 solutions with too few harmonics or points in time. They deviate from converged ones by up to $1.6\times10^{-3}$ and are listed in Ref.~\cite{repo}.
+\item \emph{Four dimensions.} Program 2 gives solutions 1 to 4 and program 5 all six (Table~\ref{tab:six}), within $2\times10^{-11}$ of each other for the first four. A sixth program, in polar slices, finds solutions 1 and 2 again within $10^{-13}$ of program 5. Solutions 5 and 6 rest here on program 5 alone, which finds them from starts on both sides of the period. At higher $D$ program 4 agrees with it, on solution 5 at five values of $D$ from 6.125 to 7.5 within $2.2\times10^{-10}$ and on solution 6 at four from 7.4 to 8 within $10^{-12}$. A separately written program evolves the six solutions of program 5 piece by piece over half a period, by the same equation on another grid. Each arrives at its negative: for solution 6 the largest miss of a piece falls from $2.1\times10^{-3}$ to $7.4\times10^{-7}$ on finer grids. With a changed period it does not. Programs 2 and 5 expand the solution in powers at the light cone. This excludes the singular solutions that the equations allow there~\cite{EckerEtAl2026}. The ancillary file \file{solution_harmonics.csv} gives the Fourier coefficients in $-\ln T$ of the field at the center and on the light cone and of the cone's radius divided by $T$, as starting data for a second computation.
+\end{itemize}
+
 \begin{table}[H]
 \caption{The six solutions in four dimensions, from program 5 (Table~\ref{tab:programs}): period $\Delta$ on the finest grid, its change on two coarser ones, and the largest $2m/r$ inside the past light cone. Grids 1, 2 and 3 have 20, 20 and 24 pieces in half a period and up to 24, 30 and 36 points in each domain of the radius. The finest is the third, for $k=4$ the second. A dash: no such run. Residuals are below $10^{-13}$.}
 \label{tab:six}
@@ -250,10 +266,8 @@ $k$ & $\Delta$ & grid 1 & grid 2 & $2m/r$ \\ \hline
 \end{tabular}
 \end{ruledtabular}
 \end{table}
+
 \begin{itemize}
-\item \emph{Errors.} The error of a computed value is its change on a finer grid or with more harmonics. It is an estimate, not a bound. With too few points or harmonics Newton's method can converge to a spurious solution, with a residual at the level of rounding, so we accept a solution only if its period stays the same on a finer grid.
-\item \emph{Solutions at finite $D$.} We computed \Npoints{} pairs of solution and dimension, \NpointsOne{} of them for solution 1, with the five programs of Table~\ref{tab:programs}. For solution 1, programs 1 and 2 can be compared at \NtwoPrograms{} dimensions, and the two forms of program 1, which differ in the field equation used for the metric, at \NtwoForms. All agree to one part in $10^8$. For the other solutions there are \NtwoOther{} comparisons. All but \NfarOther{} agree to that accuracy, and the largest difference is $\WorstTwo$. Programs 1 and 2 share the integrator and the arithmetic. We leave out 68 solutions with too few harmonics or points in time. They deviate from converged ones by up to $1.6\times10^{-3}$ and are listed in Ref.~\cite{repo}.
-\item \emph{Four dimensions.} Program 2 gives solutions 1 to 4 and program 5 all six, within $2\times10^{-11}$ of each other for the first four. A sixth program, in polar slices, finds solutions 1 and 2 again within $10^{-13}$ of program 5. Solutions 5 and 6 rest here on program 5 alone, which finds them from starts on both sides of the period. At higher $D$ program 4 agrees with it, on solution 5 at five values of $D$ from 6.125 to 7.5 within $2.2\times10^{-10}$ and on solution 6 at four from 7.4 to 8 within $10^{-12}$. A separately written program evolves the six solutions of program 5 piece by piece over half a period, by the same equation on another grid. Each arrives at its negative: for solution 6 the largest miss of a piece falls from $2.1\times10^{-3}$ to $7.4\times10^{-7}$ on finer grids. With a changed period it does not. Programs 2 and 5 expand the solution in powers at the light cone. This excludes the singular solutions that the equations allow there~\cite{EckerEtAl2026}. The ancillary file \file{solution_harmonics.csv} gives the Fourier coefficients in $-\ln T$ of the field at the center and on the light cone and of the cone's radius divided by $T$, as starting data for a second computation.
 \item \emph{Growing modes.} At $D=\infty$ and at high $D$ the rates are the zeros of a determinant, and the turns of its phase along a closed curve count them~\cite{Gundlach1997}. We use such a computation only if it reproduces the two known rates 0 and 1 (Appendix~\ref{app:tables}) to $2\times10^{-3}$. With the perturbed metric we counted solutions 1 to 7, by two programs up to 5. With a test field~\cite{math} we counted all \Nmodes, by two programs for 8 to 10. Near four dimensions we linearize program 5. This gives all rates above about $0.2$ at once, also for perturbations that do not change sign after half a period, and two grids agree to $10^{-9}$ for solution 6 at $D=4$. Program 2 gives the same rates for 2 to 4, and the separate program for 1 to 5.
 \item \emph{Evolutions.} In twelve dimensions each of the three growing modes of solution 2, excited alone, has the predicted amplitude after half a period, within $0.6\%$. Four collapses that start near solution 2, with only one parameter tuned, follow solution 1 for 11 to 15 half periods. Two runs on either side of the threshold then separate by a factor of $13.3$ per half period, the rate of its growing mode. In four dimensions four of seven such starts pass all our tests: the gaps between successive zeros of the field at the center shrink by the factor $0.179$ and the two sides of the threshold separate by a factor of $100$ per half period, both as on solution 1. One other reaches solution 1 but does not pass every test, and two are not resolved. All this rests on one program. A second one reproduced one of the runs in four dimensions, which checks the equations but not the tuning.
 \item \emph{Scaling law.} Two programs, written independently, calculate $F$ along different paths of integration. They agree to $1.3\times10^{-5}$ at 20 arguments.
@@ -287,7 +301,7 @@ Put $n=D-2$, $\epsilon=1/n$ and $\epsilon_1=1/(n-1)$. Let $t<0$ be the proper ti
 \begin{equation}
  u=\frac{r^2}{n\,t^2},\qquad \theta=-\omega\ln(-t),\qquad \omega=\frac{2\pi}{\Delta}.
 \end{equation}
-The time left in the main text is $T=-t$. The field equations are
+In the main text $T=-t$. The field equations are
 \begin{equation}
  G_{ab}=2n\bigl(\partial_a\phi\,\partial_b\phi-\tfrac12g_{ab}(\partial\phi)^2\bigr),\qquad \Box\phi=0.
 \label{eq:einstein}
@@ -296,7 +310,7 @@ In four dimensions this $\phi$ is $\sqrt{2\pi G}$ times the field in its usual n
 \begin{equation}
  ds^2=-c^2b\,dt^2+b\,dr^2+r^2d\Omega_n^2,\qquad b=1+\frac{uE}{n-1}.
 \end{equation}
-Radial light rays have the coordinate speed $c$, and $c=b=1$ at the center. At $D=4$ one has $1-1/b=2m/r$ with the mass $m$. A DSS solution is one for which $c$, $E$ and
+Radial light rays have the coordinate speed $c$, and $c=b=1$ at the center. At $D=4$ one has $1-1/b=2m/r$ with the mass $m$. For a DSS solution $c$, $E$ and
 \begin{equation}
  Y=2\sqrt n\,|t|\,\frac{\partial_t\phi}{c},\qquad Z=\frac{2n\,|t|}{\sqrt u}\,\partial_r\phi
 \end{equation}
@@ -323,7 +337,7 @@ The past light cone lies at $u=\epsilon$ for $D\to\infty$ and further out at low
 
 Up to $k=\Nallto$ we found no solution between the computed ones. Three checks support this.
 \begin{itemize}
-\item \emph{Phase count up to $k=\Nallto$.} We assume that each further turn of the phase gives one more solution (Sec.~\ref{sec:equations}). Taken at the computed solutions this phase grows by about one turn from each to the next. A missing solution would appear as two turns. Above \Nallto{} we computed \NaboveAll{} solutions and none between them. From the same phase their numbers are integers within $0.004$.
+\item \emph{Phase count up to $k=\Nallto$.} We assume that each further turn of the phase gives one more solution (Sec.~\ref{sec:equations}). At the computed solutions this phase grows by about one turn from each to the next. A missing one would show as two turns. Above \Nallto{} we computed \NaboveAll{} solutions and none between them. From the same phase their numbers are integers within $0.004$.
 \item \emph{Zeros of the misfit.} The turns of the phase of the misfit along a closed curve in the plane of $A$ and $\omega$ count the solutions inside. In a strip around the known solutions none is missing between 1 and 9. A coarser search away from them confirmed no other solution, but it left $14\%$ of its area undecided.
 \item \emph{A second program.} It computed solutions 1 to 11 again, from $A$ and $\omega$ rounded to four or five decimals for 2 to 11, and agrees in every digit of the periods and amplitudes listed in Appendix~\ref{app:tables}. It shares with the first the equations, the scale of $u$ and the rule for the number of powers, but no code.
 \end{itemize}
