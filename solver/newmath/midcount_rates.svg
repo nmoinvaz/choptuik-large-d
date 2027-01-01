@@ -61,6 +61,9 @@
 <g><path d="M73.4 144.8L78.4 149.8L73.4 154.8L68.4 149.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 6: 2.851177 (growth_flow)</title></g>
 <g><path d="M73.4 209.5L78.4 214.5L73.4 219.5L68.4 214.5Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 6: 1.816331 (growth_flow)</title></g>
 <g><path d="M73.4 251.9L78.4 256.9L73.4 261.9L68.4 256.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 6: 1.137386 (growth_flow)</title></g>
+<g><circle cx="82.9" cy="147.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 8: 2.883477 (flow states)</title></g>
+<g><circle cx="82.9" cy="208.0" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 8: 1.919980 (flow states)</title></g>
+<g><circle cx="82.9" cy="252.2" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 8: 1.213244 (flow states)</title></g>
 <g><path d="M82.9 142.8L87.9 147.8L82.9 152.8L77.9 147.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 8: 2.883477 (rt_modes)</title></g>
 <g><path d="M82.9 203.0L87.9 208.0L82.9 213.0L77.9 208.0Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 8: 1.919980 (rt_modes)</title></g>
 <g><path d="M82.9 247.2L87.9 252.2L82.9 257.2L77.9 252.2Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 8: 1.213244 (rt_modes)</title></g>
@@ -95,8 +98,17 @@
 <g><path d="M121.9 157.8L126.9 162.8L121.9 167.8L116.9 162.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 16.2684: 2.643507 (rt_modes)</title></g>
 <g><path d="M121.9 187.7L126.9 192.7L121.9 197.7L116.9 192.7Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 16.2684: 2.164382 (rt_modes)</title></g>
 <g><path d="M121.9 228.8L126.9 233.8L121.9 238.8L116.9 233.8Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 16.2684: 1.507721 (rt_modes)</title></g>
+<g><circle cx="130.1" cy="169.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18: 2.542014 (flow states)</title></g>
+<g><circle cx="130.1" cy="188.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18: 2.234620 (flow states)</title></g>
+<g><circle cx="130.1" cy="230.5" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18: 1.560537 (flow states)</title></g>
+<g><circle cx="130.4" cy="169.4" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.058: 2.537783 (flow states)</title></g>
+<g><circle cx="130.4" cy="188.1" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.058: 2.237763 (flow states)</title></g>
+<g><circle cx="130.4" cy="230.4" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.058: 1.562252 (flow states)</title></g>
 <g><path d="M130.4 183.1L135.4 188.1L130.4 193.1L125.4 188.1Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 18.058: 2.237763 (rt_modes)</title></g>
 <g><path d="M130.4 225.4L135.4 230.4L130.4 235.4L125.4 230.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 18.058: 1.562252 (rt_modes)</title></g>
+<g><circle cx="134.3" cy="174.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.895: 2.459848 (flow states)</title></g>
+<g><circle cx="134.3" cy="184.3" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.895: 2.299823 (flow states)</title></g>
+<g><circle cx="134.3" cy="228.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 2, D 18.895: 1.586578 (flow states)</title></g>
 <g><path d="M135.9 174.9L140.9 179.9L135.9 184.9L130.9 179.9Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.226: 2.369025 (large_d_rates_direct)</title></g>
 <g><path d="M135.9 174.5L140.9 179.5L135.9 184.5L130.9 179.5Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.232: 2.376608 +- 0.007518 i (large_d_rates_direct)</title></g>
 <g><path d="M135.9 502.4L140.9 507.4L135.9 512.4L130.9 507.4Z" fill="#ffffff" stroke="#4a3aa7" stroke-width="1.8"/><title>solution 2, D 19.232: 2.376608 +- 0.007518 i (large_d_rates_direct)</title></g>
@@ -175,6 +187,11 @@
 <g><circle cx="341.2" cy="186.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 2.270091 (flow states)</title></g>
 <g><circle cx="341.2" cy="223.6" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 1.670820 (flow states)</title></g>
 <g><circle cx="341.2" cy="258.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 14: 1.119025 (flow states)</title></g>
+<g><circle cx="350.7" cy="154.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 2.781954 +- 0.366926 i (flow states)</title></g>
+<g><circle cx="350.7" cy="481.1" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 2.781954 +- 0.366926 i (flow states)</title></g>
+<g><circle cx="350.7" cy="179.4" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 2.377316 (flow states)</title></g>
+<g><circle cx="350.7" cy="218.3" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 1.754573 (flow states)</title></g>
+<g><circle cx="350.7" cy="253.5" r="5.5" fill="#209d99" stroke="#ffffff" stroke-width="2"/><title>solution 3, D 16: 1.191410 (flow states)</title></g>
 <g><path d="M390.7 150.7L395.7 155.7L390.7 160.7L385.7 155.7Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 24.4812: 2.757021 +- 0.897255 i (mode_finite_dd)</title></g>
 <g><path d="M390.7 437.2L395.7 442.2L390.7 447.2L385.7 442.2Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 24.4812: 2.757021 +- 0.897255 i (mode_finite_dd)</title></g>
 <g><path d="M390.7 232.7L395.7 237.7L390.7 242.7L385.7 237.7Z" fill="#ffffff" stroke="#209d99" stroke-width="1.8"/><title>solution 3, D 24.4812: 1.445563 +- 0.000000 i (mode_finite_dd)</title></g>
@@ -251,6 +268,34 @@
 <g><path d="M528.7 247.1L533.7 252.1L528.7 257.1L523.7 252.1Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 1.214318 (growth_flow)</title></g>
 <g><path d="M528.7 270.6L533.7 275.6L528.7 280.6L523.7 275.6Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 0.838622 (growth_flow)</title></g>
 <g><path d="M528.7 289.3L533.7 294.3L528.7 299.3L523.7 294.3Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 5: 0.539899 (growth_flow)</title></g>
+<g><circle cx="542.9" cy="115.4" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 3.400814 (flow states)</title></g>
+<g><circle cx="542.9" cy="156.5" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 2.743420 (flow states)</title></g>
+<g><circle cx="542.9" cy="187.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 2.243233 (flow states)</title></g>
+<g><circle cx="542.9" cy="215.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 1.792853 (flow states)</title></g>
+<g><circle cx="542.9" cy="240.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 1.393216 (flow states)</title></g>
+<g><circle cx="542.9" cy="265.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 1.008068 (flow states)</title></g>
+<g><circle cx="542.9" cy="286.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 8: 0.657486 (flow states)</title></g>
+<g><circle cx="550.0" cy="114.2" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 3.421244 (flow states)</title></g>
+<g><circle cx="550.0" cy="150.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 2.845662 (flow states)</title></g>
+<g><circle cx="550.0" cy="179.7" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 2.373333 (flow states)</title></g>
+<g><circle cx="550.0" cy="207.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 1.935916 (flow states)</title></g>
+<g><circle cx="550.0" cy="232.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 1.523940 (flow states)</title></g>
+<g><circle cx="550.0" cy="258.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 1.118722 (flow states)</title></g>
+<g><circle cx="550.0" cy="282.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 9.5: 0.733819 (flow states)</title></g>
+<g><circle cx="552.3" cy="115.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 3.407415 (flow states)</title></g>
+<g><circle cx="552.3" cy="148.5" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 2.872147 (flow states)</title></g>
+<g><circle cx="552.3" cy="176.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 2.417415 (flow states)</title></g>
+<g><circle cx="552.3" cy="204.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 1.982991 (flow states)</title></g>
+<g><circle cx="552.3" cy="230.1" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 1.566563 (flow states)</title></g>
+<g><circle cx="552.3" cy="255.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 1.153536 (flow states)</title></g>
+<g><circle cx="552.3" cy="280.6" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 10: 0.757851 (flow states)</title></g>
+<g><circle cx="557.1" cy="119.2" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 3.341446 (flow states)</title></g>
+<g><circle cx="557.1" cy="145.2" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 2.924978 (flow states)</title></g>
+<g><circle cx="557.1" cy="171.0" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 2.511404 (flow states)</title></g>
+<g><circle cx="557.1" cy="198.3" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 2.074675 (flow states)</title></g>
+<g><circle cx="557.1" cy="224.9" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 1.649272 (flow states)</title></g>
+<g><circle cx="557.1" cy="251.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 1.219683 (flow states)</title></g>
+<g><circle cx="557.1" cy="277.8" r="5.5" fill="#ec8e11" stroke="#ffffff" stroke-width="2"/><title>solution 4, D 11: 0.803738 (flow states)</title></g>
 <g><path d="M649.3 123.1L654.3 128.1L649.3 133.1L644.3 128.1Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 3.197705 +- 1.611018 i (mode_finite_dd)</title></g>
 <g><path d="M649.3 160.7L654.3 165.7L649.3 170.7L644.3 165.7Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 2.597247 +- 0.881537 i (mode_finite_dd)</title></g>
 <g><path d="M649.3 438.4L654.3 443.4L649.3 448.4L644.3 443.4Z" fill="#ffffff" stroke="#ec8e11" stroke-width="1.8"/><title>solution 4, D 30.5369: 2.597247 +- 0.881537 i (mode_finite_dd)</title></g>
@@ -357,6 +402,51 @@
 <g><path d="M764.6 243.9L769.6 248.9L764.6 253.9L759.6 248.9Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 1.265490 (growth_flow)</title></g>
 <g><path d="M764.6 261.7L769.6 266.7L764.6 271.7L759.6 266.7Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 0.980923 (growth_flow)</title></g>
 <g><path d="M764.6 267.3L769.6 272.3L764.6 277.3L759.6 272.3Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 6.25: 0.890470 (growth_flow)</title></g>
+<g><circle cx="772.9" cy="107.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 3.532123 (flow states)</title></g>
+<g><circle cx="772.9" cy="143.6" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 2.951183 (flow states)</title></g>
+<g><circle cx="772.9" cy="171.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 2.506465 (flow states)</title></g>
+<g><circle cx="772.9" cy="196.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 2.110460 (flow states)</title></g>
+<g><circle cx="772.9" cy="218.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 1.757745 (flow states)</title></g>
+<g><circle cx="772.9" cy="238.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 1.426553 (flow states)</title></g>
+<g><circle cx="772.9" cy="258.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 1.118818 (flow states)</title></g>
+<g><circle cx="772.9" cy="276.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 0.817485 (flow states)</title></g>
+<g><circle cx="772.9" cy="294.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8: 0.536037 (flow states)</title></g>
+<g><circle cx="776.4" cy="105.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 3.562921 (flow states)</title></g>
+<g><circle cx="776.4" cy="139.6" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 3.014962 (flow states)</title></g>
+<g><circle cx="776.4" cy="166.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 2.580538 (flow states)</title></g>
+<g><circle cx="776.4" cy="190.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 2.193807 (flow states)</title></g>
+<g><circle cx="776.4" cy="212.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 1.841000 (flow states)</title></g>
+<g><circle cx="776.4" cy="233.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 1.505781 (flow states)</title></g>
+<g><circle cx="776.4" cy="253.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 1.186893 (flow states)</title></g>
+<g><circle cx="776.4" cy="273.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 0.872392 (flow states)</title></g>
+<g><circle cx="776.4" cy="292.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 8.75: 0.573149 (flow states)</title></g>
+<g><circle cx="777.6" cy="105.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 3.566699 (flow states)</title></g>
+<g><circle cx="777.6" cy="138.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 3.032830 (flow states)</title></g>
+<g><circle cx="777.6" cy="165.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 2.604804 (flow states)</title></g>
+<g><circle cx="777.6" cy="189.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 2.221992 (flow states)</title></g>
+<g><circle cx="777.6" cy="211.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 1.869295 (flow states)</title></g>
+<g><circle cx="777.6" cy="232.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 1.532247 (flow states)</title></g>
+<g><circle cx="777.6" cy="252.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 1.209429 (flow states)</title></g>
+<g><circle cx="777.6" cy="272.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 0.890286 (flow states)</title></g>
+<g><circle cx="777.6" cy="291.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9: 0.585224 (flow states)</title></g>
+<g><circle cx="778.2" cy="105.0" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 3.567302 (flow states)</title></g>
+<g><circle cx="778.2" cy="137.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 3.041182 (flow states)</title></g>
+<g><circle cx="778.2" cy="164.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 2.616931 (flow states)</title></g>
+<g><circle cx="778.2" cy="188.2" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 2.236171 (flow states)</title></g>
+<g><circle cx="778.2" cy="210.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 1.883496 (flow states)</title></g>
+<g><circle cx="778.2" cy="231.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 1.545442 (flow states)</title></g>
+<g><circle cx="778.2" cy="251.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 1.220631 (flow states)</title></g>
+<g><circle cx="778.2" cy="271.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 0.899142 (flow states)</title></g>
+<g><circle cx="778.2" cy="291.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.125: 0.591199 (flow states)</title></g>
+<g><circle cx="779.4" cy="105.1" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 3.565818 (flow states)</title></g>
+<g><circle cx="779.4" cy="136.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 3.056819 (flow states)</title></g>
+<g><circle cx="779.4" cy="162.9" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 2.641293 (flow states)</title></g>
+<g><circle cx="779.4" cy="186.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 2.264706 (flow states)</title></g>
+<g><circle cx="779.4" cy="208.5" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 1.911958 (flow states)</title></g>
+<g><circle cx="779.4" cy="229.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 1.571719 (flow states)</title></g>
+<g><circle cx="779.4" cy="250.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 1.242879 (flow states)</title></g>
+<g><circle cx="779.4" cy="270.7" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 0.916665 (flow states)</title></g>
+<g><circle cx="779.4" cy="290.3" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5, D 9.375: 0.603024 (flow states)</title></g>
 <g><path d="M902.8 95.6L907.8 100.6L902.8 105.6L897.8 100.6Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 3.638979 +- 2.253449 i (mode_finite_dd)</title></g>
 <g><path d="M902.8 132.0L907.8 137.0L902.8 142.0L897.8 137.0Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 3.055849 +- 1.541892 i (mode_finite_dd)</title></g>
 <g><path d="M902.8 167.2L907.8 172.2L902.8 177.2L897.8 172.2Z" fill="#ffffff" stroke="#e34948" stroke-width="1.8"/><title>solution 5, D 35.5: 2.492577 +- 0.846129 i (mode_finite_dd)</title></g>
