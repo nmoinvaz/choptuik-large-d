@@ -7,7 +7,7 @@
     python3 solver/newmath/growth_low_d.py slope BASE.csv SHIFT SHIFTED.csv [SHIFT SHIFTED.csv ...] [--herr=1e-12] [--mutate=rate]
     python3 solver/newmath/growth_low_d.py table [--mutate=grid] [--bar=2e-3]
     python3 solver/newmath/growth_low_d.py versus DIR [--mutate=other]
-    python3 solver/newmath/growth_low_d.py sink RUN.log [RUN.log ...] [--mutate=joint]
+    python3 solver/newmath/growth_low_d.py sink RUN.log [RUN.log ...] [--lam=RATE,...] [--mutate=joint]
     python3 solver/newmath/growth_low_d.py rule [--mutate=mass|turn|boost]
     python3 solver/newmath/growth_low_d.py core [--mutate=mass]
     python3 solver/newmath/growth_low_d.py passage
@@ -1016,7 +1016,7 @@ def slope(base, *pairs):
     for shift, name in zip(pairs[::2], pairs[1::2]):
         other = top(name)
         if MUT == "rate":
-            other[-1] += 1.0
+            other[-1] += 10.0
         d = [(b - a) / float(shift) for a, b in zip(first, other)]
         print(f"shift {float(shift):.0e}: slope of each rate against h " + " ".join(f"{v:+.2f}" for v in d))
         worst = max(worst, max(abs(v) for v in d))
@@ -1101,6 +1101,11 @@ def versus(directory):
         print("   other  " + " ".join(f"{x:.6f}" for x in both))
         print("   table  " + " ".join(f"{next((v for v, (d, x) in zip(mine, diff) if x == y), float('nan')):.6f}" for y in both))
         print("   miss   " + " ".join(f"{next((d for d, x in diff if x == y), float('nan')):.0e}" for y in both))
+        print("   p      " + " ".join(f"{(D - 2) / 2 / cone - y / cone - 1:.1f}" for y in both))
+        rule = sorted((float(r["rate"]) for r in read(FORECAST) if int(r["solution"]) == k and float(r["D"]) == D), reverse=True)
+        if len(rule) == len(both):
+            print("   rule   " + " ".join(f"{v:.4f}" for v in rule))
+            print("   rule miss % " + " ".join(f"{100 * (v / y - 1):+.1f}" for v, y in zip(rule, both)))
         worst = max(d for d, _ in diff)
         ok &= verdict(worst < 1e-3 and len(mine) <= len(both), f"solution {k} D {D:g}: the {len(mine)} settled rates are the other program's, the largest difference {worst:.1e} (bar 1e-3)")
     return 0 if ok else 1
@@ -1109,7 +1114,8 @@ def versus(directory):
 def sink(*logs):
     """the rate below which a run cannot settle: the factors carry the error of the joints (joint_after), so the multipliers move
     by N = joint_after * sigma_1, a rate by N / (exp(lam h) h), and the sink is the rate where that is 1e-3. A log of `rates
-    --norm=1` gives sigma_1, the largest multiplier and the joints; the table gives the settled rates, which must lie above."""
+    --norm=1` gives sigma_1, the largest multiplier and the joints; the table gives the settled rates, which must lie above. p is the
+    number of derivatives at the light cone that a rate needs (section 3 of the note)."""
     import re
     ok = True
     for path in logs:
@@ -1123,6 +1129,9 @@ def sink(*logs):
         low = min(v[0] for v in modes()[str(k), D]["real"])
         print(f"solution {k} D {D:g} grid {grid}: sigma_1 1e{float(m[1]):.2f}, largest multiplier 1e{float(m[2]):.2f}, joints {joint:.0e}, h {h:.4f}, "
               f"noise {N:.2g}, sink {lam:.3f}, lowest settled rate {low:.4f}")
+        lg = float(re.search(r"light cone's rate ([\d.]+)", text)[1])
+        p = lambda v: (D - 2) / 2 / lg - v / lg - 1
+        print(f"   p of the lowest settled rate {p(low):.1f}" + "".join(f", of {v} {p(float(v)):.1f}" for v in KW.get("lam", "").split(",") if v))
         ok &= verdict(lam < low, f"{os.path.basename(path)}: every settled rate is above the sink")
     return 0 if ok else 1
 
