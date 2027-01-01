@@ -1,8 +1,8 @@
 """Decay rate and frequency of the l = 2 distortion of a slightly out-of-round near-critical run at D = 4 (#1335).
 
     python3 axi_rates.py thin PROFILE.csv solver/matter/data/axi_eps0.01_profile.csv
-    python3 axi_rates.py fit solver/matter/data/axi_eps0.01_profile.csv solver/matter/data/axi_eps0.01_rates.csv
-                             [--D 4|3.9|3.8] [--check] [--mutate=sign|delta]
+    python3 solver/matter/axi_rates.py fit solver/matter/data/axi_eps0.01_profile.csv solver/matter/data/axi_eps0.01_rates.csv --check
+        (the last flag left off writes the table; also --D 4|3.9|3.8 and --mutate=sign|delta)
     python3 axi_rates.py below WORK PROFILE.csv RATES.csv [--D ...] [--check] [--mutate=sign|delta]
 
 `below` takes u* from the maxima and minima of the run below the threshold alone (WORK/below.csv), so that nothing of

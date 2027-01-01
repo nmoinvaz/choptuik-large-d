@@ -1,8 +1,8 @@
 """Thresholds and accumulation times of the out-of-round families at D = 4 against paper II (#1335).
 
     python3 axi_thresholds.py collect solver/matter/data/axi_families_extrema.csv EPS=WORKDIR ...
-    python3 axi_thresholds.py table solver/matter/data/axi_families_extrema.csv
-                              solver/matter/data/axi_families_thresholds.csv [--check] [--mutate=swap|round]
+    python3 solver/matter/axi_thresholds.py table solver/matter/data/axi_families_extrema.csv solver/matter/data/axi_families_thresholds.csv --check
+        (the last flag left off writes the table; also --mutate=swap|round)
 
 `collect` reads the histories below.csv and above.csv that axi_families.py left in each WORKDIR and lists the maxima
 and minima of the central field.  `table` takes p* from the bisection tables at 40 nodes per e-folding (axi_bisect.py),

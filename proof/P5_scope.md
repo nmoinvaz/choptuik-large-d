@@ -857,8 +857,8 @@ were found, in the order the runs met them.
    (singular values 6.5×10⁴ and 3.3×10⁻² per unit of F_3) and is curved over 10⁻⁵ of F_3: one Newton step from the same
    start cuts |F| by 0.75 with the tuner's forward difference at 10⁻⁶ of F_3, by 0.09 at 10⁻⁷, 0.01 at 10⁻⁸, and by
    5×10⁻⁴ with a central difference at 3×10⁻⁸. `complex_amp_rays.py` now uses central differences at 10⁻⁷ (`C.FD_H`,
-   `C.FD_CENTRAL`; the defaults of `complex_amp.py` are unchanged and its `check` still exits 0). Both imaginary rays
-   then pass 10i (ρ 6×10⁻¹⁰ at 9.63i, 7×10⁻¹¹ at −10.0i). The Jacobian's condition number rises like e^{1.2 Im x}:
+   `C.FD_CENTRAL`; the defaults of `complex_amp.py` are unchanged and its `--M=3 check` still exits 0). Both imaginary
+   rays then pass 10i (ρ 6×10⁻¹⁰ at 9.63i, 7×10⁻¹¹ at −10.0i). The Jacobian's condition number rises like e^{1.2 Im x}:
    8.8×10³ (6i), 1.7×10⁵ (8i), 7.9×10⁵ (9i), 1.9×10⁶ (9.5i), 2.9×10⁶ (9.75i), with the weak singular value falling only
    from 1.5×10⁻² to 3.7×10⁻³ (per relative change of F_3).
 2. **What remains after that.** The ray at arg −π/4 stops at 7.54 − 7.54i: from the converged point the quadratic

@@ -16,7 +16,8 @@ sum of |[s^k] gamma_j|; `check` recomputes them 40 digits higher and compares.  
 positive, `check` also compares the series with tanh-sinh quadrature of the integrals.
 Planting (Family) is #214's shift in w: S_p(x; w) = S(x; w - (w_p - w_nat)), where Im x1(w_nat) = 0.
 
-    python3 rich_family.py check --kind arc3 --data <dir with I82-win2's sigF_*.json> [--mutate=wrong_node]
+    python3 rich_family.py check --kind arc3 --data DIR [--mutate=wrong_node]
+    (DIR holds I82-win2's sigF_*.json)
 
 prints the family's max over n = 1..22 of |log(sigma_family/sigma_data)| at each node, its exact zero x1 at the nodes
 and w_nat, and the precision and quadrature checks, and exits 0 when the fit is within FIT_BAR (1e-5) at every node,
