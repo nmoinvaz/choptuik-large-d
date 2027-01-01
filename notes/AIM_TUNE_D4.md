@@ -214,6 +214,13 @@ mode 2 start does not. The data reach 1.77 light cones, so a true border needs d
 data to 2.5 light cones, leveled off past 1.77, a split appears whose two sides end before the domain does, and on
 J = 320 in double-double it holds solution 1 for 3 half periods or more. I give that two chances in three.
 
+**Mode 3 in double-double, written at 19:40 UTC.** In float64 the data's width turned out not to matter: every run ends
+at the same time, set by the cuts, so the forecast of data to 2.5 light cones is missed. With cuts four times as wide
+(`--cut=2.2`) a split appears whose lower side disperses and whose upper side forms a horizon, at p = −1.4996 × 10⁻⁸ on
+J = 320. Forecast for J = 320 in double-double: 10 zeros shared, and after the disturbed zeros 3 to 5 solution 1 from
+zero 6 for 3 to 5 half periods, the ends separating by 100.15 within 2 %. I give a pass 0.6: cuts this wide may leave J
+= 320 too coarse, and then the growth factor shows it.
+
 ## Reproduce
 
 Runs, logs and reference states are in the folder `I1331-aim4-win2` of choptuik-large-d-raw2. Its README gives the
