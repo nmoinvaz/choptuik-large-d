@@ -4,6 +4,7 @@
     aim_tune_d4.py border --refs=NPZ ... --margin=1                            (as aim_tune.py border)
     aim_tune_d4.py table --dir=DIR --refs=NPZ[,NPZ] [--out=data]               (data/aim_tune_d4_*.csv)
     aim_tune_d4.py check [--data=data] [--mutate=swap|aim|horizon|rate|known|replaced]  (the forecast's bars)
+    aim_tune_d4.py split --refs=NPZ --J=240 --mode=3 --eps=1e-4 --margin=1.75 --cut=1.1 --p=LO,HI [--mutate=same]
 
 SOL is the folder sol/ of the raw data I1326-flow-low-mm5.  A stored solution is H = d(r phi)/dr on an outgoing cone inside the
 past light cone, in X = r / R, on slices of half a period (solver/newmath/flow_period).  So phi(X) is the mean of H over [0, X],
@@ -405,6 +406,26 @@ def check(kw):
     return 1 if bad else 0
 
 
+def split(kw):
+    """two float64 runs from solution 2 at the strengths --p=LO,HI: how far their states differ at each zero and how they end.  Exit 0
+    when they part into a dispersal and a horizon (a border lies between them), else 1.  --mutate=same runs LO twice."""
+    R = dict(np.load(kw["refs"]))
+    f = A._flow(int(kw.get("J", 240)))
+    F0 = start(R, f, 2, int(kw["mode"]), float(kw["eps"]), float(kw.get("margin", 1)))
+    lo, hi = (float(v) for v in kw["p"].split(","))
+    hi = lo if kw.get("mutate") == "same" else hi
+    a, b = (A.evolve(f, f.load(F0, p), A.CUT, sample=1) for p in (lo, hi))
+    for i, (x, y) in enumerate(zip(a["zeros"], b["zeros"])):
+        d = np.max(np.abs(np.real(x["S"]) - np.real(y["S"]))) / np.max(np.abs(np.real(x["S"])))
+        print(f"zero {i + 1}: gap {float(np.real(x['gap'])):.3e}, the states differ by {float(d):.1e}")
+    ends = [(v["why"], float(v["record"][-1][3]), v["end"]) for v in (a, b)]
+    for side, (why, mu, u) in zip(("lower", "upper"), ends):
+        print(f"{side}: {why} at u {u:.9f}, last 2m/r {mu:.4f}")
+    border = ends[0][0] == "disperse" and ends[1][0] == "collapse"
+    print("a border: one side disperses, the other forms a horizon" if border else "no border: the two sides do not end apart")
+    return 0 if border else 1
+
+
 def main(argv):
     kw, words = OS.args(argv)
     words = [v for v in words if not v.startswith("--")]
@@ -414,11 +435,11 @@ def main(argv):
         if unknown:
             raise SystemExit(f"unknown option: {sorted(unknown)}")
         return refs(kw)
-    if words[:1] == ["border"]:
+    if words[:1] in (["border"], ["split"]):
         global FRAME, LIVE
         wider = float(kw.get("cut", NUMBERS["CUT"])) / NUMBERS["CUT"]
         FRAME, LIVE = wider * FRAME, wider * LIVE
-        return A.main(argv)
+        return A.main(argv) if words[0] == "border" else split(kw)
     if words[:1] == ["table"]:
         return table(kw)
     if words[:1] == ["check"]:
