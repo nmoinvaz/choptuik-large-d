@@ -96,8 +96,8 @@ and the certified profiles. Commands: `inputs`, `ichi`, `run`, `table`, `selftes
 1. **Grid.** As in `cone_tail.run`: ε = (1 − e^(−h)) g₁ (1 + 10⁻¹⁴) with g₁ = 1/(SC + H cosh η\*), at the smallest
    ellipse of the group as `cone_tail.run` does at its η₀; cells of ratio 1/(1 − ε) from 10⁻⁷ to 1, 40 per e-fold; h =
    T/(560 per) with `per` steps per part. Each step multiplies the cell widths by fac = (1 + 10⁻¹⁴)/(1 − ε) and drops
-   cells that reach 1. `cone_tail.run` also adds a cell every 40 steps; a group has 20 to 160 steps of at most 1.0002
-   each, so the program adds none.
+   cells that reach 1. `cone_tail.run` also adds a cell every 40 steps; the program adds none, since any partition of ξ
+   is valid.
 2. **Step.** `b0 = B̄(nx(P))`; a trial enclosure Q = (P + h b0)(1 + 10⁻³) is iterated up to 60 times with
    Q ≥ (P + h B̄(nx(Q))) UP; then P = max-accumulate((e^(−h) P + h b0 + ½h² B̄(nx(bQ))) UP). The profiles start at ρ on
    every cell for q and W.
@@ -141,8 +141,8 @@ The three planted errors that were asked for are caught as follows.
 - *A Volterra link with the wrong sign* by `Links.volterra`, which asserts the hypothesis of the maximum principle
   (nonnegative source and coefficient).
 
-A planted error that is not caught: dropping the 1/χ term from the raise (F1 set to 0) lowers L by 2.2% (group 274) and
-1.9% (group 261), and the test still passes. That is a sensitivity (section 6.3), and the reason F1 must be certified,
+A planted error that is not caught: dropping the 1/χ term from the raise (F1 set to 0) lowers L by 1.7% (group 274) and
+1.5% (group 261), and the test still passes. That is a sensitivity (section 6.3), and the reason F1 must be certified,
 not a control.
 
 ## 6. Results
