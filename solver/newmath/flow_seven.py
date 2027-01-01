@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
-"""Solution 7 of the flow of one function, built from solutions 5 and 6 (notes/FLOW_SEVEN.md, #1326).
+"""Solution 7 of the flow of one function, walked down in D from its solved state (notes/FLOW_SEVEN.md, #1326).
 
-The program is solver/newmath/flow_period with solver/newmath/flow_seven.patch on a copy of it. The patch adds cone=WIDTH to its
-predict command and a drift command (how far the period moves per unit of residual). Run from the repository's root as `python3 solver/newmath/flow_seven.py CMD`.
+The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and the logs in logs/. Run from the repository's root as
+`python3 solver/newmath/flow_seven.py CMD`.
 
-  build DIR                                  copies the program to DIR, applies the patch and builds it; prints the program's path
-  start OUT HIGH LOW PERIOD --bin=PROGRAM    a start at the period PERIOD from two solutions at one D, HIGH the one with the longer
-       [--cone=0.7]                          period; --cone=0 leaves the cone correction out
+  walk FOLDER --bin=PROGRAM [--to=4] [--step=0.05]   solves on the coarse grid G1 at falling D, each start extrapolated from the
+                                                     states before it
+  moved FOLDER D... --bin=PROGRAM [--dh=0.001]       at each D, from the walk's state: grid G2 with the start's half period up by dh,
+                                                     and grid G3 (more points and pieces) with it down by dh
+  table FOLDER [--write]                             flow_seven_solves.csv (every solve) and flow_seven.csv (each D that has two
+                                                     grids and starts moved to both sides, with the step from solution 6 and the
+                                                     rule of period_step.py)
+  check [--mutate=grid|side|period|rule|drift]       exits 1 unless flow_seven.csv follows from flow_seven_solves.csv by that
+                                                     rule, every step is within 1.2 % of period_step.rule, and the two drift numbers of
+                                                     flow_seven_drift.csv agree
+
+  build DIR                                          copies the program to DIR, applies flow_seven.patch and builds it; prints its path
+  drift STATE... --bin=PATCHED [--write] [--mutate=drift]   flow_seven_drift.csv: how far the period can move per unit of
+                                                     residual, from the Newton matrix; exits 1 unless a Newton step gives it back
+  start OUT HIGH LOW PERIOD --bin=PATCHED [--cone=0.7]   a start at the period PERIOD from two solutions at one D, HIGH the one
+                                                     with the longer period (it did not work; see the note)
 """
 import csv
 import glob
@@ -17,6 +30,9 @@ import resource
 import shutil
 import subprocess
 import sys
+from decimal import Decimal
+
+import period_step
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
@@ -46,6 +62,11 @@ GRIDS = {"G1": "n0=20 nn=24 nf=18 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=50",
          "G2": "n0=26 nn=30 nf=22 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=60",
          "G3": "n0=28 nn=36 nf=26 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=64 pieces=24"}
 STOPS = (7.0, 6.0, 5.0, 4.5, 4.0)  # each walk solves these D exactly
+MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
+MUT = KW.get("mutate")
+SOLVES = ["D", "grid", "start", "start_period", "n0", "nn", "nf", "k", "pieces", "period", "residual", "last_step", "seconds"]
+ACCEPTED = ["D", "period", "error", "solves", "moved_starts", "walk_minus_period", "period6", "step", "rule", "miss"]
+DRIFT = ["D", "state", "period", "residual", "drift", "check"]
 
 
 def solve(bin, source, out, log, *keys, cpu=3600):
@@ -106,5 +127,113 @@ def moved(folder, *Ds):
             print(name, "not solved" if P is None else f"period {P:.12f}", flush=True)
 
 
+def read(name):
+    with open(os.path.join(HERE, name)) as f:
+        return list(csv.DictReader(f))
+
+
+def write(name, fields, rows):
+    with open(os.path.join(HERE, name), "w", newline="") as f:
+        w = csv.DictWriter(f, fields, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def read_log(path):
+    """one converged solve from its log s7_<D>_<grid>_<start>.log, else None"""
+    with open(path) as f:
+        t = f.read()
+    end = re.search(r"^SOLVED D \S+ period (\S+) \S+ (\d+) s", t, re.M)
+    name = re.match(r"s7_([\d.]+)_(G\d)_(\w+)\.log$", os.path.basename(path))
+    if not end or not name:
+        return None
+    first = t.split("\n")[0]
+    its = re.findall(r"(?:-> |same matrix: residual )(\S+) .*?next (\S+)", t)
+    row = {k: re.search(rf"\b{k}: (\d+)", first)[1] for k in ("n0", "nn", "nf", "k")}
+    row.update(D=name[1], grid=name[2], start=name[3], start_period=f"{float(re.search(r'start period (\S+)', first)[1]):.9f}",
+               pieces=re.search(r"pieces (\d+)", first)[1], period=str(round(Decimal(end[1]), 14)), residual=its[-1][0],
+               last_step=its[-1][1], seconds=end[2])
+    return row
+
+
+def accept(q, factor=1.0):
+    """the row of flow_seven.csv for the solves q at one D, or None without two grids and starts moved to both sides"""
+    fine = [r for r in q if r["grid"] != "G1"]
+    if len({(r["nn"], r["nf"]) for r in fine}) < 2:
+        return None
+    top = max(fine, key=lambda r: (int(r["nn"]), int(r["pieces"]), r["start"]))
+    P = Decimal(top["period"])
+    moved = [float(r["start_period"]) - float(P) for r in fine if abs(float(r["start_period"]) - float(P)) >= MOVED]
+    if not (any(x > 0 for x in moved) and any(x < 0 for x in moved)):
+        return None
+    D = float(top["D"])
+    p = [Decimal(r["period"]) for r in fine]
+    walked = [Decimal(r["period"]) for r in q if r["grid"] == "G1"]
+    six = {float(r["D"]): Decimal(r["period"]) for r in read("flow_period.csv") if r["solution"] == "6"}.get(D)
+    want = factor * period_step.rule(D)
+    return dict(zip(ACCEPTED, (top["D"], top["period"], f"{max(p) - min(p):.1e}", len(fine), " ".join(f"{x:+.0e}" for x in sorted(moved)),
+                               f"{walked[-1] - P:.1e}" if walked else "", six or "", f"{P - six:.9f}" if six else "",
+                               f"{want:.6f}", f"{want / float(P - six) - 1:+.5f}" if six else "")))
+
+
+def table(folder):
+    rows = [r for r in map(read_log, sorted(glob.glob(os.path.join(folder, "logs", "*.log")))) if r]
+    rows.sort(key=lambda r: (float(r["D"]), r["grid"], r["start"]))
+    best = []
+    for D in sorted({r["D"] for r in rows}, key=float):
+        row = accept([r for r in rows if r["D"] == D])
+        best += [row] if row else []
+    for r in best:
+        print(" ".join(f"{k}={r[k]}" for k in ACCEPTED))
+    print(len(rows), "solves,", len(best), "accepted")
+    if "write" in KW:
+        write("flow_seven_solves.csv", SOLVES, rows)
+        write("flow_seven.csv", ACCEPTED, best)
+
+
+def check():
+    solves, rows, drifts = read("flow_seven_solves.csv"), read("flow_seven.csv"), read("flow_seven_drift.csv")
+    first = rows[0]["D"]
+    if MUT == "grid":
+        solves = [r for r in solves if not (r["D"] == first and r["grid"] == "G3")]
+    if MUT == "side":
+        solves = [r for r in solves if not (r["D"] == first and r["start"] == "down")]
+    if MUT == "period":
+        rows[0]["period"] = str(Decimal(rows[0]["period"]) + Decimal("1e-8"))
+    if MUT == "drift":
+        drifts[0]["check"] = f"{0.99 * float(drifts[0]['check']):.4e}"
+    ok = True
+    for r in rows:
+        again = accept([s for s in solves if s["D"] == r["D"]], 1.05 if MUT == "rule" else 1.0)
+        bad = ["not accepted by its solves"] if again is None else [k for k in ACCEPTED if str(again[k]) != r[k]]
+        miss = again and again["miss"]
+        bad += ["step further than 1.2 % from the rule"] if miss and abs(float(miss)) > 0.012 else []
+        print(f"D {r['D']}: {r['period']} +- {r['error']}" + (f", step {r['step']} rule {r['rule']}" if r["step"] else "")
+              + ("  FAIL: " + ", ".join(bad) if bad else ""))
+        ok &= not bad
+    for r in drifts:
+        agree = abs(float(r["drift"]) - float(r["check"])) <= 1e-3 * float(r["drift"])
+        print(f"D {r['D']} {r['state']}: drift {r['drift']}, Newton step {r['check']}" + ("" if agree else "  FAIL"))
+        ok &= agree
+    return ok
+
+
+def drift(*states):
+    rows, ok = [], True
+    for state in states:
+        extra = ["mutate=drift"] if MUT == "drift" else []
+        said = subprocess.run([os.path.expanduser(KW["bin"]), "drift", state, *extra], capture_output=True, text=True, check=True).stdout
+        m = re.search(r"^drift D (\S+) period (\S+) residual (\S+) drift (\S+) check (\S+)", said, re.M)
+        rows.append(dict(zip(DRIFT, (m[1], os.path.basename(state)[:-4], f"{float(m[2]):.12f}", m[3], m[4], m[5]))))
+        agree = abs(float(m[4]) - float(m[5])) <= 1e-3 * float(m[4])
+        print(m[0] + ("" if agree else "  FAIL"), flush=True)
+        ok &= agree
+    if "write" in KW:
+        write("flow_seven_drift.csv", DRIFT, rows)
+    return ok
+
+
 if __name__ == "__main__":
-    {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:])}[ARGS[0]]()
+    commands = {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:]),
+                "table": lambda: table(ARGS[1]), "check": check, "drift": lambda: drift(*ARGS[1:])}
+    sys.exit(1 if commands[ARGS[0]]() is False else 0)

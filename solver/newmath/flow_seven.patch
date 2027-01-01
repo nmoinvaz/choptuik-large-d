@@ -1,9 +1,10 @@
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -683,6 +683,37 @@
+@@ -682,6 +682,40 @@
+             let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]));
              println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
              std::process::exit(!ok as i32);
-         }
++        }
 +        "drift" => {
 +            // the period's largest move per unit of residual (max norm), at the state's own linear system
 +            let s = Sol::load(&a[1]);
@@ -23,6 +24,9 @@
 +                    -b[l.ps]
 +                })
 +                .collect();
++            if kw.contains_key("mutate") {
++                v.iter_mut().skip(1).step_by(2).for_each(|x| *x = DD::ZERO - *x);
++            }
 +            let (mut sum, mut worst) = (0.0, vec![Vec::new(); p.s()]);
 +            for k in (0..p.s()).rev() {
 +                let (mm, m2) = (p.g[k].mm, p.g[(k + 1) % p.s()].mm);
@@ -34,11 +38,10 @@
 +            let check = p.correct(&l, &worst).1.hi / 1e-20;
 +            let norm = r.iter().map(|v| big(v)).fold(0.0, f64::max);
 +            println!("drift D {} period {} residual {norm:.1e} drift {:.4e} check {:.4e}", (p.dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(16), 2.0 * sum, 2.0 * check);
-+        }
+         }
          "predict" => {
              // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
-             let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
-@@ -721,7 +752,48 @@
+@@ -721,7 +755,48 @@
                  let g = o.cache.get(&o.sp, o.dim, n);
                  let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
                  let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th.min(num("cmin", -1.0)))).collect();
