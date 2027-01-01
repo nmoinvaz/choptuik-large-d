@@ -11,6 +11,9 @@
 // Build: c++ -O3 -std=c++20 -ffp-contract=off polar.cpp -framework Accelerate -o polar   (macOS)
 #define ACCELERATE_NEW_LAPACK
 #include <Accelerate/Accelerate.h>
+#ifdef __aarch64__
+#include <arm_neon.h>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -78,12 +81,35 @@ static dd dd_exp(dd x) {
     return {std::ldexp(s.hi, int(k)), std::ldexp(s.lo, int(k))};
 }
 
-// y = M x for a row-major dd matrix
+// y = M x for a row-major dd matrix. Eight running sums (NEON on arm64), added at the end.
 static void matvec(const vector<dd> &M, const dd *x, dd *y, int n) {
     for (int i = 0; i < n; i++) {
         const dd *row = &M[size_t(i) * n];
         double s = 0, c = 0;
-        for (int j = 0; j < n; j++) {
+        int j = 0;
+#ifdef __aarch64__
+        float64x2_t vs[4], vc[4];
+        for (int k = 0; k < 4; k++) vs[k] = vc[k] = vdupq_n_f64(0);
+        for (; j + 8 <= n; j += 8)
+            for (int k = 0; k < 4; k++) {
+                float64x2x2_t a = vld2q_f64(&row[j + 2 * k].hi), b = vld2q_f64(&x[j + 2 * k].hi);
+                float64x2_t p = vmulq_f64(a.val[0], b.val[0]);
+                float64x2_t pe = vfmaq_f64(vnegq_f64(p), a.val[0], b.val[0]);
+                pe = vaddq_f64(pe, vmulq_f64(a.val[0], b.val[1]));
+                pe = vaddq_f64(pe, vmulq_f64(a.val[1], b.val[0]));
+                float64x2_t t = vaddq_f64(vs[k], p), bb = vsubq_f64(t, vs[k]);
+                float64x2_t e = vaddq_f64(vsubq_f64(vs[k], vsubq_f64(t, bb)), vsubq_f64(p, bb));
+                vs[k] = t;
+                vc[k] = vaddq_f64(vc[k], vaddq_f64(e, pe));
+            }
+        for (int k = 0; k < 8; k++) {
+            double t, e;
+            two_sum(s, vs[k / 2][k % 2], t, e);
+            s = t;
+            c += e + vc[k / 2][k % 2];
+        }
+#endif
+        for (; j < n; j++) {
             double p = row[j].hi * x[j].hi;
             double pe = std::fma(row[j].hi, x[j].hi, -p) + row[j].hi * x[j].lo + row[j].lo * x[j].hi;
             double t, e;
@@ -301,7 +327,7 @@ static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, doub
     vector<vector<cplx>> lu(s);
     vector<vector<__LAPACK_int>> piv(s);
     vector<double> J(size_t(n) * n);
-    bool fresh = false, have_prev = false;
+    bool have_prev = false;
     __LAPACK_int ln = n, info = 0, one = 1;
     auto factor = [&]() {
         jacobian(o, y.data(), J.data());
@@ -312,9 +338,7 @@ static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, doub
             piv[i].resize(n);
             zgetrf_(&ln, &ln, reinterpret_cast<__LAPACK_double_complex *>(lu[i].data()), &ln, piv[i].data(), &info);
         }
-        fresh = true;
     };
-    int age = 0;
     for (int step = 0; step < steps; step++) {
         double scale = 0;
         for (auto &x : y) scale = std::max(scale, std::fabs(x.hi));
@@ -330,11 +354,7 @@ static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, doub
         } else {
             std::fill(Z.begin(), Z.end(), dd{});
         }
-        if (lu[uniq[0]].empty() || age >= 4) {
-            factor();
-            age = 0;
-        }
-        age++;
+        factor();  // a fresh Jacobian each step costs less than the extra iterations with an old one
         double prev = 1e300;
         bool done = false;
         for (int it = 0; it < 80 && !done; it++) {
@@ -368,19 +388,12 @@ static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, doub
                 }
             if (!std::isfinite(delta) || delta > 1e6) break;
             if (delta < 1e-25 * (1 + scale) || (delta < 1e-21 * (1 + scale) && delta > 0.5 * prev)) done = true;
-            else if (delta > 0.25 * prev && it > 1) {
-                if (!fresh) {
-                    factor();
-                    age = 1;
-                }
-            }
             prev = delta;
         }
         if (!done) {
             out.ok = false;
             return out;
         }
-        fresh = false;
         if (tangent) {
             __LAPACK_int m = s * n;
             vector<double> S(size_t(m) * m, 0.0), B(size_t(m) * (n + 1), 0.0), Jj(size_t(n) * n), JV(size_t(n) * (n + 1));
@@ -402,12 +415,16 @@ static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, doub
             }
             for (int d = 0; d < m; d++) S[d + size_t(d) * m] += 1;
             vector<__LAPACK_int> p(m);
-            char tr = 'N';
             __LAPACK_int mm = m, nc = n + 1;
             dgetrf_(&mm, &mm, S.data(), &mm, p.data(), &info);
-            dgetrs_(&tr, &mm, &nc, S.data(), &mm, p.data(), B.data(), &mm, &info);
+            // only the last stage is used, so the back substitution stops after its diagonal block
+            dlaswp_(&nc, B.data(), &mm, &one, &mm, p.data(), &one);
+            cblas_dtrsm(CblasColMajor, CblasLeft, CblasLower, CblasNoTrans, CblasUnit, m, n + 1, 1.0, S.data(), m, B.data(), m);
+            size_t last = size_t(s - 1) * n;
+            cblas_dtrsm(CblasColMajor, CblasLeft, CblasUpper, CblasNoTrans, CblasNonUnit, n, n + 1, 1.0,
+                        S.data() + last + last * m, m, B.data() + last, m);
             for (int q = 0; q <= n; q++)
-                for (int k = 0; k < n; k++) V[k + size_t(q) * n] += B[((s - 1) * n + k) + size_t(q) * m];
+                for (int k = 0; k < n; k++) V[k + size_t(q) * n] += B[last + k + size_t(q) * m];
         }
         for (int k = 0; k < n; k++) y[k] = y[k] + Z[size_t(s - 1) * n + k];
         have_prev = true;

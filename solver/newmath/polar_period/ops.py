@@ -17,7 +17,8 @@ cone exist. Everything follows from the derivative matrix:
     e1  the value at y = 1
     and the Radau IIA tableau with the eigenvectors of its inverse.
 
---enrich P replaces the highest polynomial by (1 - q)^P, which is not smooth on the cone (a control).
+Two controls let the fields be non-smooth on the cone. --enrich P replaces the highest polynomial by (1 - q)^P.
+--beyond Y,M2 adds a second polynomial on 1 <= y <= Y that shares only the value at the cone with the first.
 
     python3 ops.py --M 96 --stages 5 [--map=-1e-5] [--enrich 1.5] OUT
 """
@@ -86,7 +87,7 @@ def derivative(M, enrich):
     return q, solve(V, VD)
 
 
-def matrices(M, B, enrich):
+def matrices(M, B, enrich, beyond=None):
     q, Dq = derivative(M, enrich)
     N = M + 1
     if B < 0:
@@ -100,13 +101,30 @@ def matrices(M, B, enrich):
         y, dq = q, [ONE] * N
     y[M] = ONE
     D = [[dq[i] * Dq[i][j] for j in range(N)] for i in range(N)]
+    cone = M
+    if beyond:
+        # a second polynomial on 1 <= y <= Y that only shares the value at the cone: the derivative may jump there
+        Y, M2 = mpfr(beyond[0]), int(beyond[1])
+        q2, D2 = derivative(M2, None)
+        N = M + M2 + 1
+        inner = D
+        D = [[mpfr(0)] * N for _ in range(N)]
+        for i in range(M + 1):
+            D[i][: M + 1] = inner[i]
+        for i in range(M2 + 1):
+            share = mpfr("0.5") if i == 0 else ONE
+            if i == 0:
+                D[cone] = [share * v for v in D[cone]]
+            for j in range(M2 + 1):
+                D[cone + i][cone + j] += share * D2[i][j] / (Y - 1)
+        y = y + [1 + (Y - 1) * v for v in q2[1:]]
     unit = lambda i: [ONE if j == i else mpfr(0) for j in range(N)]
     A = [unit(0)] + D[1:]
     rhs = [[mpfr(0)] * N] + [unit(i) for i in range(1, N)]
     I = solve_left(A, rhs)
     A = [[2 * y[i] * D[i][j] + (1 if i == j else 0) for j in range(N)] for i in range(N)]
     K = solve_left(A, [unit(i) for i in range(N)])
-    return y, D, I, K, unit(M)
+    return y, D, I, K, unit(cone)
 
 
 def radau(s):
@@ -148,14 +166,15 @@ def main():
     ap.add_argument("--stages", type=int, default=5)
     ap.add_argument("--map", type=str, default="0", help="B of the map: positive rational, negative logarithmic, 0 none")
     ap.add_argument("--enrich", type=str, default=None)
+    ap.add_argument("--beyond", type=str, default=None, help="Y,M2: a second piece on 1 <= y <= Y, continuous at the cone")
     a = ap.parse_args()
-    y, D, I, K, e1 = matrices(a.M, mpfr(a.map), a.enrich)
+    y, D, I, K, e1 = matrices(a.M, mpfr(a.map), a.enrich, a.beyond and a.beyond.split(","))
     c, A = radau(a.stages)
     Ad = np.array([[float(v) for v in r] for r in A])
     lam, T = np.linalg.eig(np.linalg.inv(Ad))
     Ti = np.linalg.inv(T)
     with open(a.out, "w") as f:
-        f.write("ops 2\n%d %d %.17g\n" % (a.M + 1, a.stages, float(a.map)))
+        f.write("ops 2\n%d %d %.17g\n" % (len(y), a.stages, float(a.map)))
         for row in [y, *D, *I, *K, e1, *A]:
             f.write("\n".join(dd(v) for v in row) + "\n")
         for v in list(lam) + list(T.ravel()) + list(Ti.ravel()):
