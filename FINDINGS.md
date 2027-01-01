@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-84 discovery · 882 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+85 discovery · 882 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1404"></a>F1404 | 2027-01-01 | Five echoing solutions are computed at D 4. The fifth has the period 18.6881664279, +-7.6e-10 over two grids, and starts moved by 0.1 % to both sides return to it. It was followed from D 6 down by one program, and no other has a value there. The same program confirms the first four, 3.44545240, 7.69630852, 11.32497235 and 15.01151905, against stored values of another formulation within 1.4e-11. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1392"></a>F1392 | 2027-01-01 | A self-similar collapse with a constant rate kappa at the center has infinitely many light rings exactly when kappa^2 > 8/(10 - D): derived from the approach to the static solution, and confirmed by light rays in one case. The light rings of the echoing solutions all lie in the first ripple of such a core. Their further pairs are not its later ripples. | checked symbolically | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1391"></a>F1391 | 2027-01-01 | Solutions 1 to 4 have a horizon (\|grad r\|^2 = 0) at a complex distance, at every time and on both sides of the D where their light rings end. It does not end them. Followed to complex time it meets the center at the pole of the field, within 0.4 % of the way in 13 states, with the derived slope D - 1 within 4 %. Above that D the ring at complex distance stays nearer to real distances. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1390"></a>F1390 | 2027-01-01 | The dimension where the last pair of light rings ends follows from curvature, without following light. Rings are closed geodesics of a two-dimensional metric, and omega, the boost after one turn around the center, is zero on each. Its least value, to second order, crosses zero at D 3.4627, 3.7422, 3.8812 and 3.9346 for solutions 1 to 4. The rings end at 3.4627, 3.7412, 3.8704 and 3.9275. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
