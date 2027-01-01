@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Counts the growing rates of flow states between D = 8 and D = 20 (#1326).
 
-The rates are the output of `flow_period rates STATE count=26` (multipliers of the closed orbit, multishoot babe110), one file
-sK_D_GRID.out per state and grid, with the state sK_D_GRID.txt beside it or in STATES. The grids differ in the points next to the center (G1 20, G2 and G4 26, G3 28, G5 32 in the innermost domain; G4 and G5 keep the
-outer grid of G1; G6, G7, G8 change only nn, nf or k of G1), so a rate that sits on the first nodes moves when the grid changes.
+The rates are the output of `flow_period rates STATE count=26` (multipliers of the closed orbit, multishoot babe110), one
+file sK_D_GRID.out per state and grid, with the state sK_D_GRID.txt beside it or in STATES. The grids differ in the points
+next to the center (innermost domain: G1 20, G2 and G4 26, G3 28, G5 32; G4 and G5 keep the outer grid of G1; G6, G7, G8
+change only nn, nf or k of G1), so a rate that sits on the first nodes moves when the grid changes.
 
-  midcount_count.py table DIR... [--states=DIR] [--write]   midcount_rates.csv: every settled line above the cone's rate of every
-                        output, and whether every other grid has the same line; prints the lines kept and the lines of one grid only
-  midcount_count.py check [--mutate=drop|shift|cone|phase]   exits 1 unless every state has three grids, a settled real line at the
-                        cone's rate kappa / h within 1e-3 (`track` of the state; FLOW_BIN names the program), and 2k - 1 lines
-                        above it that every grid has within 1e-3 in rate and phase. A line one grid lacks is a false mode of the
-                        grid and is printed, not counted.
+  midcount_count.py table DIR... [--states=DIR] [--write]
+      midcount_rates.csv: every settled line above the cone's rate of every output, and whether every other grid has the
+      same line. Prints the lines kept and the lines of one grid only. The command that writes the file is
+      `FLOW_BIN=... python3 solver/newmath/midcount_count.py table DIR... --write`.
+  midcount_count.py check [--mutate=drop|shift|cone|phase]
+      exits 1 unless every state has three grids, a settled real line at the cone's rate kappa / h within 1e-3 (`track` of
+      the state; FLOW_BIN names the program), and 2k - 1 lines above it that every grid has within 1e-3 in rate and phase.
+      A line one grid lacks is a false mode of the grid and is printed, not counted.
 The rates come out per unit of -ln R, the clock of solver/rt/data/rt_modes.csv, and for solution 1 equal 1/gamma.
 """
 import csv
