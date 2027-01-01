@@ -48,7 +48,7 @@ def figure(drop):
     svg.add(
         f'<rect x="{xm(0.5):.1f}" y="{ym(2.4):.1f}" width="{xm(5.5) - xm(0.5):.1f}" height="{ym(-2.4) - ym(2.4):.1f}" fill="none" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/>'
     )
-    svg.text(xm(0.5) + 4, ym(2.4) - 6, "edge of the map", size=10)
+    svg.text(xm(1), ym(2.4) - 6, "edge of the map", size=10, anchor="middle")
     for n in range(1, 6):
         svg.add(f'<circle cx="{xm(n):.1f}" cy="{ym(0):.1f}" r="5" fill="#ffffff" stroke="#000000" stroke-width="1.5"><title>solution {n}</title></circle>')
     for p in points:
