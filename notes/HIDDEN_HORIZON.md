@@ -178,7 +178,8 @@ time, can reach the center only at a singular time.
 
 **How it leaves it (*derived*).** Near its nearest singular time t* the center is a homogeneous collapse with the scale
 factor η^(1/n), η the conformal time from the singularity. Its field has the strength √(n + 1)/n in η, or 1/√(D − 1) in
-ln T. There r_v = 0 lies at the conformal distance −nη and r_u = 0 at +nη. Both have
+ln T ([CENTER_POLE.md](CENTER_POLE.md), which also finds the cut that makes the fits of the strength below up to 1.4 %
+high). There r_v = 0 lies at the conformal distance −nη and r_u = 0 at +nη. Both have
 
 ```math
 r=(D-1)\,|T-T_*| .
