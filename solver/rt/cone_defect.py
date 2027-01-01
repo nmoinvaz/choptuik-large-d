@@ -5,7 +5,7 @@ Nw windows of length T / Nw the stored function x_bar is a polynomial of degree 
 degree N in s. Everything follows from its value x_0 at sigma = 0 and T by integer arithmetic (numbers scaled by 2^P), so
 the file holds only those, and every machine gets the same polynomials.
 
-    python3 cone_defect.py polish ORBIT.npz MAP.npz OUT.json [--stages 120:20:30:128,...] [--passes 3] [--Nw 140]
+    python3 cone_defect.py polish ORBIT.npz|OLD.json MAP.npz OUT.json [--stages N:K:passes:P,...] [--Nw 140]
         x_0 and T by Newton steps on J x(T) = x(0): the closing error in integers, the inverse from cone_linear.py's map (--save)
     python3 cone_defect.py verify OUT.json [--bar 1e-20] [--first 0 --last 140] [--log DIR] [--mutate=NAME]
         ball arithmetic (python-flint): for every window an upper bound, over the closed ellipse E with the foci -1/4 and 21/20
@@ -281,7 +281,6 @@ def orbit(q, W, T, N, K, P, Nw, keep=None, log=None):
 
 
 def polish(a):
-    d = np.load(a.orbit)
     m = np.load(a.map)
     M, vc, psi = m["M"], m["vc"], m["psi"]
     n_c = M.shape[0] // 2 - 1
@@ -293,17 +292,24 @@ def polish(a):
     Mf[:-1, -1], Mf[-1, :-1] = vc[idx], psi[idx]
     A = np.linalg.inv(Mf)
     ws = np.cosh(eta_s * np.arange(k1 + 1))
-    from cone_closing import cheb_coef_matrix
-    n = int(d["n"])
-    Cm = cheb_coef_matrix(n)
-    x0 = d["X"][0]
     st = [tuple(int(v) for v in s.split(":")) for s in a.stages.split(",")]
     N, K, passes, P = st[0]
-    cut = lambda c: [int(Fraction(float(v)) * (1 << P)) if i <= 60 else 0 for i, v in enumerate(c)]
-    q, W = (rescale(cut(Cm @ x0[i * (n + 1):(i + 1) * (n + 1)]), P, P, N) for i in (0, 1))
-    T = int(Fraction(a.T) * (1 << P))
+    if a.orbit.endswith(".json"):
+        with open(a.orbit) as f:
+            d = json.load(f)
+        N, P, T = d["N"], d["P"], int(d["T"], 16)
+        q, W = ([int(v, 16) for v in d[k]] for k in ("q", "W"))
+    else:
+        from cone_closing import cheb_coef_matrix
+        d = np.load(a.orbit)
+        n = int(d["n"])
+        Cm = cheb_coef_matrix(n)
+        x0 = d["X"][0]
+        cut = lambda c: [int(Fraction(float(v)) * (1 << P)) if i <= 60 else 0 for i, v in enumerate(c)]
+        q, W = (rescale(cut(Cm @ x0[i * (n + 1):(i + 1) * (n + 1)]), P, P, N) for i in (0, 1))
+        T = int(Fraction(a.T) * (1 << P))
     for N2, K, passes, P2 in st:
-        q, W, T = rescale(q, P, P2, N2), rescale(W, P, P2, N2), (T << (P2 - P))
+        q, W, T = rescale(q, P, P2, N2), rescale(W, P, P2, N2), (T << (P2 - P) if P2 >= P else T >> (P - P2))
         N, P = N2, P2
         for it in range(passes):
             t0 = time.time()
