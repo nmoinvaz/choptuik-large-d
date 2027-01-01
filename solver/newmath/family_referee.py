@@ -743,10 +743,11 @@ def newton_run(P, u, h, rec, F, tau, save):
             trial, ht = move(u, h, step)
             Et, endt = P.residual(trial, ht)
             back, before = 0, np.inf
-            while F.V.shape[1] and back < 6 and np.isfinite(Et).all():
+            while F.V.shape[1] and back < 8 and np.isfinite(Et).all():
                 strong = F.newton(Et, mu=1e30)[0]
                 part = np.linalg.norm(strong)
-                if not part < 0.5 * before or part < 1e-4 * np.linalg.norm(F.newton(Et, mu=0.0)[0]) or part < 1e-16:
+                # what is left of the strong part counts through its square over the weakest singular value, so it goes to the floor
+                if not part < 0.5 * before or part < 1e-13:
                     break
                 trial, ht = move(trial, ht, strong)
                 Et, endt = P.residual(trial, ht)
@@ -755,7 +756,7 @@ def newton_run(P, u, h, rec, F, tau, save):
             # the natural test: the next whole step with the same matrix has to be shorter
             ratio_ = np.linalg.norm(F.newton(Et, mu=0.0)[0]) / size if np.isfinite(new) else np.inf
             good = ratio_ < 1 or new < 1e-19
-            if good or not fresh or cap < 1e-9:
+            if good or not fresh or cap < 1e-7:
                 break
             cap = min(cap, abs(step).max()) / 4
         if not good and not fresh:
