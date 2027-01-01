@@ -723,6 +723,8 @@ def cmd_round(a):
     h = T / prof.shape[0] / per * (1 + 1e-14)
     dl0, fac = lc.grid_for(h, lc.ETA_STAR)
     LD = np.longdouble
+    if np.finfo(LD).nmant < 63:
+        sys.exit("round needs an 80-bit np.longdouble (x86-64 Linux); here it is float64, so the comparison would be empty")
     Bf = lc.Links(prof, xi, lc.sbar_up())
     Bl = lc.Links(prof, xi.astype(LD), LD(lc.sbar_up()))
     nx = lambda Q: np.concatenate([Q[:, 1:], Q[:, -1:]], axis=1)
