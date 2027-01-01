@@ -1,0 +1,345 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="986" viewBox="0 0 1000 986" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="986" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">V falls from the center to the light cone at every k from 0.01 to 0.88: the critical collapse of a fluid has no light ring</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Light circles where V = -xi^2/r^2 is level. V is infinite at the center and zero at the similarity light cone. D = 4, float64.</text>
+<text x="76.0" y="100.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">V against distance from the center</text>
+<line x1="76.0" y1="112.0" x2="76.0" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.001</text>
+<line x1="147.6" y1="112.0" x2="147.6" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="147.6" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.002</text>
+<line x1="242.3" y1="112.0" x2="242.3" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="242.3" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="313.9" y1="112.0" x2="313.9" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="313.9" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="385.5" y1="112.0" x2="385.5" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="385.5" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="480.2" y1="112.0" x2="480.2" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="480.2" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="551.8" y1="112.0" x2="551.8" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="551.8" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="623.4" y1="112.0" x2="623.4" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="623.4" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="718.1" y1="112.0" x2="718.1" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="718.1" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="789.7" y1="112.0" x2="789.7" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="789.7" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="861.3" y1="112.0" x2="861.3" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="861.3" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="956.0" y1="112.0" x2="956.0" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="956.0" y="407.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="76.0" y1="392.0" x2="956.0" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="396.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-2</text>
+<line x1="76.0" y1="382.6" x2="956.0" y2="382.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="386.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="370.3" x2="956.0" y2="370.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="374.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="360.9" x2="956.0" y2="360.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="364.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-1</text>
+<line x1="76.0" y1="351.5" x2="956.0" y2="351.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="355.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="339.1" x2="956.0" y2="339.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="343.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="329.8" x2="956.0" y2="329.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="333.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e0</text>
+<line x1="76.0" y1="320.4" x2="956.0" y2="320.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="324.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="308.0" x2="956.0" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="312.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="298.7" x2="956.0" y2="298.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="302.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e1</text>
+<line x1="76.0" y1="289.3" x2="956.0" y2="289.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="293.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="276.9" x2="956.0" y2="276.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="280.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="267.6" x2="956.0" y2="267.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="271.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e2</text>
+<line x1="76.0" y1="258.2" x2="956.0" y2="258.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="262.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="245.8" x2="956.0" y2="245.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="249.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="236.4" x2="956.0" y2="236.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="240.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e3</text>
+<line x1="76.0" y1="227.1" x2="956.0" y2="227.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="231.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="214.7" x2="956.0" y2="214.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="218.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="205.3" x2="956.0" y2="205.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="209.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e4</text>
+<line x1="76.0" y1="196.0" x2="956.0" y2="196.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="200.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="183.6" x2="956.0" y2="183.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="187.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="174.2" x2="956.0" y2="174.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="178.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e5</text>
+<line x1="76.0" y1="164.9" x2="956.0" y2="164.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="168.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="152.5" x2="956.0" y2="152.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="156.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="143.1" x2="956.0" y2="143.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="147.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e6</text>
+<line x1="76.0" y1="133.7" x2="956.0" y2="133.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="137.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="121.4" x2="956.0" y2="121.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="125.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="76.0" y1="112.0" x2="956.0" y2="112.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="116.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e7</text>
+<line x1="76.0" y1="392.0" x2="956.0" y2="392.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="112.0" x2="76.0" y2="392.0" stroke="#52514e" stroke-width="1"/>
+<text x="516.0" y="426.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">distance from the center, r / time left (log scale)</text>
+<text x="32.5" y="252.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.5 252.0)">V (1 / time left squared, log scale)</text>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2.2" points="76.0,143.1 104.4,150.5 133.6,158.1 162.0,165.4 191.2,173.0 219.6,180.2 248.8,187.6 277.2,194.6 306.3,201.6 334.7,208.3 363.9,215.1 391.0,223.0 394.4,223.8 397.7,224.6 401.1,225.5 404.5,226.3 407.8,227.1 411.2,228.0 414.6,228.8 418.0,229.6 421.3,230.4 424.7,231.3 428.1,232.1 431.5,232.9 434.8,233.7 438.3,234.5 441.6,235.3 445.0,236.1 448.4,236.9 451.7,237.7 455.1,238.5 458.4,239.3 461.9,240.1 465.2,240.9 468.6,241.7 472.0,242.5 475.4,243.3 478.7,244.1 482.1,244.9 485.5,245.7 488.9,246.4 492.2,247.2 495.7,248.0 499.0,248.8 502.3,249.6 505.8,250.3 509.1,251.1 512.5,251.9 515.8,252.7 519.3,253.5 522.6,254.2 526.0,255.0 529.4,255.8 532.8,256.6 536.1,257.4 539.5,258.1 542.9,258.9 546.3,259.7 549.6,260.5 553.0,261.3 556.4,262.1 559.7,262.8 563.2,263.6 566.5,264.4 569.9,265.2 573.2,266.0 576.7,266.8 580.0,267.6 583.4,268.4 586.8,269.2 590.2,270.0 593.5,270.8 596.9,271.6 600.3,272.4 603.6,273.2 607.0,274.0 610.4,274.8 613.8,275.6 617.1,276.4 620.6,277.2 622.7,277.7 623.6,278.0 624.6,278.2 625.5,278.4 626.5,278.6 627.4,278.9 628.3,279.1 629.3,279.3 630.2,279.6 631.2,279.8 632.1,280.0 634.1,280.5 637.1,281.2 639.9,281.9 642.9,282.7 645.8,283.4 648.8,284.1 651.7,284.8 654.6,285.5 657.5,286.3 660.5,287.0 663.4,287.7 666.3,288.5 669.3,289.2 672.1,289.9 675.1,290.7 678.0,291.4 681.0,292.2 683.9,292.9 686.8,293.7 689.7,294.5 692.7,295.2 695.6,296.0 698.6,296.8 701.5,297.6 704.4,298.3 707.3,299.1 710.2,299.9 713.2,300.7 716.1,301.5 719.0,302.3 721.9,303.1 724.9,304.0 727.8,304.8 730.8,305.7 733.7,306.5 736.6,307.4 739.5,308.2 742.5,309.1 745.4,310.0 748.4,310.9 751.2,311.8 754.1,312.7 757.1,313.7 760.0,314.6 763.0,315.6 765.9,316.6 768.8,317.7 771.7,318.7 774.7,319.8 777.6,320.9 780.6,322.1 783.4,323.2 786.4,324.5 789.3,325.8 792.2,327.1 795.2,328.5 798.1,330.0 801.0,331.6 803.9,333.2 806.9,335.1 809.8,337.0 812.8,339.2 815.6,341.7 818.6,344.5 821.5,347.9 824.5,352.2 827.4,358.0 830.3,367.9"/>
+<circle class="c" cx="830.3" cy="367.9" r="5" fill="#2a78d6" stroke="#ffffff" stroke-width="2"><title>k = 0.05: V = 0 at the light cone, r / time left = 1.5238</title></circle>
+<circle cx="836.0" cy="132" r="5" fill="#2a78d6"/>
+<text x="848.0" y="136.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 0.05</text>
+<polyline fill="none" stroke="#eb6834" stroke-width="2.2" points="76.0,143.1 103.9,150.4 132.5,157.9 160.3,165.2 189.0,172.7 216.8,179.9 245.5,187.4 273.3,194.7 302.0,202.1 329.8,209.4 358.5,216.8 385.0,223.6 389.1,224.6 393.2,225.7 397.3,226.7 401.3,227.7 405.4,228.7 409.5,229.8 413.5,230.8 417.7,231.8 421.7,232.8 425.8,233.9 429.9,234.9 434.0,235.9 438.0,236.9 442.2,237.9 446.2,238.9 450.4,239.9 454.4,240.8 458.4,241.8 462.6,242.8 466.6,243.7 470.7,244.7 474.8,245.7 478.9,246.6 482.9,247.6 487.1,248.5 491.1,249.4 495.3,250.4 499.3,251.3 503.4,252.2 507.5,253.1 511.6,254.0 515.6,254.9 519.7,255.7 523.8,256.6 527.8,257.5 532.0,258.3 536.0,259.2 540.1,260.1 544.2,260.9 548.3,261.8 552.3,262.6 556.5,263.4 560.5,264.3 564.7,265.1 568.7,265.9 572.8,266.8 576.9,267.6 580.9,268.4 585.0,269.2 589.1,270.1 593.2,270.9 597.2,271.7 601.4,272.6 605.4,273.4 609.6,274.3 613.6,275.1 617.7,275.9 621.8,276.8 625.9,277.7 629.9,278.5 634.1,279.4 638.1,280.2 642.1,281.1 646.3,282.0 650.3,282.9 654.4,283.8 658.5,284.6 662.6,285.5 665.1,286.1 666.1,286.3 667.0,286.5 667.9,286.7 668.9,286.9 669.8,287.1 670.8,287.4 671.7,287.6 672.6,287.8 673.6,288.0 674.5,288.2 676.3,288.6 678.9,289.2 681.5,289.8 684.1,290.4 686.7,291.0 689.3,291.6 691.9,292.2 694.5,292.8 697.0,293.4 699.7,294.0 702.2,294.6 704.8,295.2 707.4,295.8 709.9,296.5 712.6,297.1 715.1,297.7 717.8,298.4 720.3,299.0 722.9,299.7 725.5,300.3 728.1,301.0 730.7,301.6 733.3,302.3 735.8,302.9 738.5,303.6 741.0,304.3 743.6,305.0 746.2,305.7 748.8,306.4 751.4,307.1 753.9,307.8 756.6,308.5 759.1,309.3 761.7,310.0 764.3,310.8 766.9,311.5 769.5,312.3 772.1,313.1 774.7,313.9 777.3,314.7 779.8,315.5 782.4,316.4 785.0,317.2 787.6,318.1 790.2,319.0 792.8,319.9 795.4,320.9 797.9,321.9 800.6,322.9 803.1,323.9 805.7,325.0 808.3,326.1 810.9,327.2 813.5,328.4 816.0,329.7 818.7,331.0 821.2,332.4 823.8,333.9 826.4,335.5 829.0,337.3 831.6,339.2 834.2,341.3 836.8,343.7 839.4,346.5 841.9,349.8 844.6,354.1 847.1,359.8 849.7,369.7"/>
+<circle class="c" cx="849.7" cy="369.7" r="5" fill="#eb6834" stroke="#ffffff" stroke-width="2"><title>k = 0.1: V = 0 at the light cone, r / time left = 1.8325</title></circle>
+<circle cx="836.0" cy="150" r="5" fill="#eb6834"/>
+<text x="848.0" y="154.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 0.1</text>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2.2" points="76.0,143.1 106.0,151.0 136.8,159.0 166.8,166.9 197.6,174.9 227.6,182.8 258.4,190.8 288.4,198.6 319.2,206.7 349.2,214.5 380.0,222.5 408.6,229.9 413.2,231.1 417.7,232.3 422.3,233.5 426.8,234.6 431.3,235.8 435.9,237.0 440.4,238.1 445.0,239.3 449.5,240.5 454.1,241.6 458.6,242.8 463.2,244.0 467.7,245.1 472.3,246.3 476.8,247.4 481.4,248.5 485.9,249.7 490.4,250.8 495.0,251.9 499.5,253.0 504.1,254.2 508.6,255.2 513.2,256.4 517.7,257.4 522.3,258.5 526.8,259.6 531.4,260.7 535.9,261.7 540.5,262.8 545.0,263.8 549.7,264.9 554.1,265.9 558.6,266.9 563.3,267.9 567.7,268.8 572.4,269.8 576.9,270.7 581.5,271.7 586.0,272.6 590.6,273.5 595.1,274.3 599.7,275.2 604.2,276.0 608.8,276.9 613.3,277.7 617.9,278.5 622.4,279.3 626.9,280.1 631.5,280.8 636.0,281.6 640.6,282.3 645.1,283.1 649.7,283.8 654.2,284.5 658.8,285.3 663.3,286.0 667.9,286.7 672.4,287.4 677.0,288.2 681.5,288.9 686.1,289.7 690.6,290.4 695.1,291.2 699.7,292.0 704.2,292.7 708.8,293.5 713.3,294.3 718.0,295.2 720.7,295.7 721.6,295.9 722.6,296.0 723.5,296.2 724.4,296.4 725.4,296.6 726.3,296.7 727.3,296.9 728.2,297.1 729.1,297.3 730.1,297.4 731.7,297.8 734.0,298.2 736.3,298.6 738.6,299.1 740.8,299.5 743.2,300.0 745.4,300.5 747.7,300.9 750.0,301.4 752.3,301.9 754.5,302.4 756.8,302.8 759.1,303.3 761.3,303.8 763.7,304.3 765.9,304.8 768.2,305.4 770.5,305.9 772.8,306.4 775.0,306.9 777.3,307.5 779.6,308.0 781.9,308.6 784.2,309.1 786.5,309.7 788.7,310.2 791.0,310.8 793.3,311.4 795.5,312.0 797.8,312.6 800.1,313.2 802.4,313.8 804.6,314.4 807.0,315.1 809.2,315.7 811.5,316.4 813.8,317.1 816.1,317.8 818.3,318.5 820.6,319.2 822.9,319.9 825.1,320.7 827.5,321.5 829.7,322.2 832.0,323.1 834.3,323.9 836.6,324.7 838.8,325.6 841.1,326.6 843.4,327.5 845.7,328.5 848.0,329.5 850.3,330.6 852.5,331.7 854.8,332.9 857.1,334.2 859.3,335.5 861.6,336.9 863.9,338.4 866.2,340.1 868.5,342.0 870.8,344.0 873.0,346.3 875.3,349.1 877.6,352.3 879.9,356.5 882.1,362.2 884.5,372.0"/>
+<circle class="c" cx="884.5" cy="372.0" r="5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"><title>k = 0.2: V = 0 at the light cone, r / time left = 2.5568</title></circle>
+<circle cx="836.0" cy="168" r="5" fill="#1baf7a"/>
+<text x="848.0" y="172.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 0.2</text>
+<polyline fill="none" stroke="#eda100" stroke-width="2.2" points="76.0,143.1 112.5,152.6 149.9,162.4 186.4,172.0 223.9,181.8 260.3,191.3 297.8,201.1 334.3,210.6 371.7,220.4 408.2,230.0 445.7,239.7 480.3,248.7 484.5,249.8 488.6,250.8 492.7,251.9 496.8,252.9 500.9,254.0 505.1,255.1 509.1,256.1 513.3,257.2 517.4,258.2 521.6,259.3 525.6,260.3 529.8,261.4 533.9,262.4 538.1,263.5 542.1,264.5 546.3,265.5 550.4,266.5 554.4,267.6 558.6,268.6 562.7,269.6 566.9,270.6 570.9,271.6 575.1,272.6 579.2,273.6 583.4,274.6 587.4,275.6 591.6,276.6 595.7,277.5 599.9,278.5 603.9,279.4 608.1,280.4 612.2,281.3 616.3,282.2 620.4,283.1 624.5,284.0 628.7,284.9 632.8,285.7 636.9,286.6 641.0,287.4 645.2,288.3 649.3,289.1 653.4,289.9 657.5,290.6 661.7,291.4 665.8,292.1 669.9,292.8 674.0,293.5 678.1,294.1 682.3,294.8 686.3,295.4 690.5,296.0 694.6,296.6 698.8,297.2 702.8,297.8 707.0,298.3 711.1,298.9 715.3,299.4 719.3,299.9 723.5,300.5 727.6,301.0 731.8,301.5 735.8,302.0 739.9,302.5 744.1,303.1 748.1,303.6 752.3,304.1 756.4,304.7 760.6,305.3 763.1,305.6 764.0,305.8 765.0,305.9 765.9,306.1 766.8,306.2 767.8,306.3 768.7,306.5 769.7,306.6 770.6,306.8 771.5,306.9 772.5,307.1 774.0,307.3 776.0,307.6 777.9,307.9 779.9,308.2 781.9,308.6 783.9,308.9 785.8,309.2 787.8,309.6 789.8,309.9 791.8,310.3 793.7,310.6 795.6,311.0 797.6,311.4 799.6,311.7 801.6,312.1 803.5,312.5 805.5,312.9 807.5,313.3 809.5,313.7 811.4,314.1 813.4,314.6 815.4,315.0 817.4,315.4 819.3,315.9 821.3,316.3 823.3,316.8 825.2,317.3 827.2,317.8 829.2,318.2 831.2,318.8 833.1,319.3 835.1,319.8 837.1,320.3 839.1,320.9 841.0,321.4 843.0,322.0 845.0,322.6 847.0,323.2 848.9,323.8 850.9,324.4 852.9,325.1 854.8,325.7 856.8,326.4 858.8,327.1 860.8,327.8 862.7,328.6 864.7,329.4 866.7,330.1 868.7,331.0 870.6,331.9 872.6,332.8 874.5,333.7 876.5,334.7 878.5,335.8 880.4,336.9 882.4,338.1 884.4,339.3 886.4,340.7 888.3,342.1 890.3,343.7 892.3,345.5 894.3,347.5 896.2,349.7 898.2,352.4 900.2,355.6 902.2,359.7 904.1,365.3 906.1,375.0"/>
+<circle class="c" cx="906.1" cy="375.0" r="5" fill="#eda100" stroke="#ffffff" stroke-width="2"><title>k = 0.333333: V = 0 at the light cone, r / time left = 3.1443</title></circle>
+<circle cx="836.0" cy="186" r="5" fill="#eda100"/>
+<text x="848.0" y="190.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 0.333333</text>
+<polyline fill="none" stroke="#e87ba4" stroke-width="2.2" points="76.0,143.1 112.5,152.6 149.9,162.4 186.4,172.0 223.9,181.8 260.3,191.3 297.8,201.1 334.3,210.7 371.8,220.5 408.2,230.0 445.7,239.8 480.4,248.8 485.0,250.0 489.5,251.2 494.1,252.4 498.5,253.6 503.0,254.7 507.6,255.9 512.1,257.1 516.7,258.3 521.2,259.5 525.8,260.7 530.3,261.8 534.9,263.0 539.3,264.2 543.9,265.4 548.4,266.5 553.0,267.7 557.5,268.9 562.0,270.0 566.6,271.2 571.1,272.4 575.7,273.5 580.1,274.7 584.7,275.9 589.2,277.0 593.8,278.2 598.3,279.3 602.9,280.5 607.4,281.6 612.0,282.8 616.5,283.9 621.1,285.1 625.5,286.2 630.0,287.3 634.6,288.4 639.1,289.5 643.7,290.7 648.2,291.7 652.8,292.9 657.3,293.9 661.9,295.0 666.4,296.1 671.0,297.1 675.4,298.2 680.0,299.2 684.5,300.2 689.1,301.2 693.6,302.2 698.1,303.1 702.7,304.1 707.2,305.0 711.8,305.9 716.2,306.8 720.8,307.6 725.3,308.5 729.9,309.3 734.4,310.0 739.0,310.8 743.5,311.5 748.1,312.1 752.6,312.8 757.2,313.4 761.6,314.0 766.1,314.6 770.7,315.1 775.2,315.7 779.8,316.2 784.3,316.8 788.9,317.3 791.6,317.7 792.5,317.8 793.5,317.9 794.4,318.0 795.4,318.2 796.3,318.3 797.2,318.4 798.2,318.5 799.1,318.7 800.1,318.8 801.0,318.9 802.2,319.1 803.8,319.3 805.3,319.5 806.8,319.8 808.3,320.0 809.9,320.2 811.4,320.4 812.9,320.7 814.4,320.9 815.9,321.2 817.4,321.4 818.9,321.7 820.5,322.0 822.0,322.2 823.5,322.5 825.0,322.8 826.5,323.1 828.0,323.4 829.6,323.7 831.1,324.0 832.6,324.4 834.1,324.7 835.7,325.0 837.2,325.4 838.7,325.7 840.2,326.1 841.7,326.4 843.2,326.8 844.7,327.2 846.3,327.6 847.8,328.0 849.3,328.4 850.8,328.9 852.3,329.3 853.8,329.8 855.4,330.2 856.9,330.7 858.4,331.2 859.9,331.7 861.5,332.3 863.0,332.8 864.4,333.4 866.0,334.0 867.5,334.6 869.0,335.2 870.5,335.8 872.1,336.5 873.6,337.2 875.1,338.0 876.6,338.8 878.1,339.6 879.6,340.4 881.2,341.4 882.7,342.3 884.2,343.3 885.7,344.4 887.2,345.6 888.7,346.9 890.2,348.2 891.8,349.8 893.3,351.4 894.8,353.4 896.3,355.5 897.9,358.1 899.4,361.2 900.9,365.2 902.4,370.8 903.9,380.4"/>
+<circle class="c" cx="903.9" cy="380.4" r="5" fill="#e87ba4" stroke="#ffffff" stroke-width="2"><title>k = 0.5: V = 0 at the light cone, r / time left = 3.0649</title></circle>
+<circle cx="836.0" cy="204" r="5" fill="#e87ba4"/>
+<text x="848.0" y="208.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 0.5</text>
+<polyline fill="none" stroke="#008300" stroke-width="2.2" points="76.0,143.1 112.5,152.6 149.9,162.4 186.4,172.0 223.9,181.8 260.3,191.3 297.8,201.1 334.3,210.7 371.8,220.5 408.2,230.0 445.7,239.8 480.4,248.9 485.2,250.1 489.9,251.4 494.7,252.6 499.4,253.8 504.0,255.1 508.9,256.3 513.5,257.6 518.4,258.8 523.0,260.0 527.8,261.3 532.5,262.5 537.3,263.8 542.0,265.0 546.8,266.3 551.5,267.5 556.3,268.8 561.0,270.0 565.7,271.2 570.5,272.5 575.2,273.7 580.0,275.0 584.7,276.2 589.5,277.4 594.2,278.7 599.0,279.9 603.7,281.2 608.5,282.4 613.2,283.6 618.0,284.9 622.7,286.1 627.5,287.4 632.2,288.6 636.9,289.9 641.7,291.1 646.4,292.4 651.2,293.6 655.9,294.8 660.7,296.1 665.4,297.3 670.2,298.6 674.9,299.8 679.7,301.1 684.4,302.3 689.2,303.6 693.9,304.9 698.7,306.1 703.3,307.4 708.0,308.6 712.8,309.9 717.5,311.1 722.3,312.4 727.0,313.6 731.8,314.9 736.5,316.1 741.3,317.4 746.0,318.6 750.8,319.9 755.5,321.1 760.3,322.3 765.0,323.5 769.8,324.7 774.5,325.9 779.2,327.1 784.0,328.2 788.7,329.3 793.5,330.4 798.2,331.5 803.0,332.6 805.8,333.3 806.8,333.5 807.7,333.7 808.6,333.9 809.6,334.1 810.5,334.4 811.5,334.6 812.4,334.8 813.4,335.0 814.3,335.2 815.2,335.5 816.1,335.7 816.9,335.9 817.7,336.1 818.5,336.3 819.3,336.5 820.1,336.7 820.9,336.9 821.7,337.1 822.5,337.4 823.3,337.6 824.1,337.8 824.8,338.0 825.7,338.3 826.4,338.5 827.2,338.7 828.0,339.0 828.8,339.2 829.6,339.5 830.4,339.7 831.2,340.0 832.0,340.3 832.8,340.6 833.6,340.8 834.4,341.1 835.2,341.4 836.0,341.7 836.8,342.0 837.6,342.4 838.4,342.7 839.2,343.0 840.0,343.4 840.8,343.7 841.6,344.1 842.4,344.5 843.2,344.8 844.0,345.2 844.8,345.6 845.6,346.1 846.3,346.5 847.2,347.0 847.9,347.4 848.7,347.9 849.5,348.4 850.3,349.0 851.1,349.5 851.9,350.1 852.7,350.7 853.5,351.3 854.3,352.0 855.1,352.7 855.9,353.4 856.7,354.2 857.5,355.0 858.3,355.9 859.1,356.8 859.9,357.8 860.7,358.9 861.5,360.1 862.3,361.4 863.1,362.8 863.9,364.4 864.7,366.2 865.5,368.3 866.3,370.8 867.0,373.8 867.9,377.8 868.6,383.2"/>
+<circle class="c" cx="868.6" cy="383.2" r="5" fill="#008300" stroke="#ffffff" stroke-width="2"><title>k = 0.7: V = 0 at the light cone, r / time left = 2.1800</title></circle>
+<circle cx="836.0" cy="222" r="5" fill="#008300"/>
+<text x="848.0" y="226.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 0.7</text>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="2.2" points="76.0,143.1 112.5,152.6 149.9,162.4 186.4,172.0 223.9,181.8 260.3,191.3 297.8,201.1 334.3,210.7 371.7,220.5 408.2,230.0 445.7,239.8 480.4,248.9 485.2,250.2 489.9,251.4 494.8,252.7 499.5,253.9 504.2,255.1 509.1,256.4 513.8,257.7 518.7,258.9 523.4,260.2 528.3,261.4 533.0,262.7 537.8,264.0 542.6,265.2 547.4,266.5 552.2,267.7 557.0,269.0 561.7,270.2 566.5,271.5 571.3,272.8 576.0,274.0 580.9,275.3 585.6,276.5 590.5,277.8 595.2,279.1 600.1,280.3 604.8,281.6 609.6,282.9 614.4,284.1 619.2,285.4 623.9,286.7 628.8,288.0 633.5,289.2 638.3,290.5 643.1,291.8 647.8,293.1 652.7,294.4 657.4,295.7 662.3,297.0 667.0,298.3 671.9,299.6 676.6,300.9 681.4,302.3 686.2,303.6 691.0,305.0 695.7,306.3 700.6,307.7 705.3,309.0 710.0,310.4 714.9,311.8 719.6,313.2 724.5,314.7 729.2,316.1 734.1,317.6 738.8,319.1 743.7,320.7 748.4,322.2 753.2,323.9 758.0,325.5 762.8,327.3 767.5,329.0 772.4,330.9 777.1,332.8 781.8,334.9 786.7,337.1 791.4,339.4 796.3,342.0 801.0,344.9 805.9,348.2 808.7,350.3 809.6,351.1 810.6,351.9 811.5,352.8 812.5,353.7 813.4,354.7 814.4,355.6 815.3,356.7 816.2,357.8 817.2,359.0 818.1,360.4 818.6,361.1 818.8,361.3 818.9,361.6 819.0,361.8 819.2,362.0 819.3,362.2 819.4,362.4 819.6,362.7 819.7,362.9 819.9,363.1 820.0,363.4 820.1,363.6 820.3,363.9 820.4,364.1 820.5,364.4 820.7,364.6 820.8,364.9 820.9,365.2 821.1,365.5 821.2,365.7 821.4,366.0 821.5,366.3 821.6,366.6 821.8,366.9 821.9,367.2 822.0,367.6 822.2,367.9 822.3,368.2 822.4,368.6 822.6,368.9 822.7,369.3 822.9,369.6 823.0,370.0 823.1,370.4 823.3,370.8 823.4,371.2 823.5,371.6 823.7,372.1 823.8,372.5 823.9,373.0 824.1,373.5 824.2,374.0 824.4,374.5 824.5,375.0 824.6,375.6 824.8,376.2 824.9,376.8 825.0,377.4 825.2,378.1 825.3,378.8 825.4,379.5 825.6,380.3 825.7,381.1 825.8,382.0 826.0,382.9 826.1,384.0 826.3,385.0 826.4,386.2 826.5,387.5 826.7,389.0 826.8,390.5"/>
+<circle class="c" cx="826.8" cy="390.5" r="5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"><title>k = 0.88: V = 0 at the light cone, r / time left = 1.4471</title></circle>
+<circle cx="836.0" cy="240" r="5" fill="#4a3aa7"/>
+<text x="848.0" y="244.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">k = 0.88</text>
+<text x="117.9" y="377.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dots: where V reaches 0, at the light cone. No curve goes level.</text>
+<text x="76.0" y="470.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">Level points of V</text>
+<line x1="76.0" y1="482.0" x2="76.0" y2="592.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="607.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="271.6" y1="482.0" x2="271.6" y2="592.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="271.6" y="607.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="467.1" y1="482.0" x2="467.1" y2="592.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="467.1" y="607.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="662.7" y1="482.0" x2="662.7" y2="592.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="662.7" y="607.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="858.2" y1="482.0" x2="858.2" y2="592.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="858.2" y="607.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="76.0" y1="573.7" x2="956.0" y2="573.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="577.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="76.0" y1="537.0" x2="956.0" y2="537.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="541.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="76.0" y1="500.3" x2="956.0" y2="500.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="504.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="76.0" y1="592.0" x2="956.0" y2="592.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="482.0" x2="76.0" y2="592.0" stroke="#52514e" stroke-width="1"/>
+<text x="516.0" y="626.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">pressure over density, k</text>
+<text x="51.6" y="537.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 51.6 537.0)">level points of V</text>
+<circle class="n" cx="85.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.01: 0 level points, largest dV/d ln r = -2.0215</title></circle>
+<circle class="n" cx="95.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.02: 0 level points, largest dV/d ln r = -2.0385</title></circle>
+<circle class="n" cx="105.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.03: 0 level points, largest dV/d ln r = -2.0516</title></circle>
+<circle class="n" cx="115.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.04: 0 level points, largest dV/d ln r = -2.0611</title></circle>
+<circle class="n" cx="124.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.05: 0 level points, largest dV/d ln r = -2.0677</title></circle>
+<circle class="n" cx="134.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.06: 0 level points, largest dV/d ln r = -2.0716</title></circle>
+<circle class="n" cx="144.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.07: 0 level points, largest dV/d ln r = -2.0732</title></circle>
+<circle class="n" cx="154.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.08: 0 level points, largest dV/d ln r = -2.0729</title></circle>
+<circle class="n" cx="164.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.09: 0 level points, largest dV/d ln r = -2.0709</title></circle>
+<circle class="n" cx="173.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.1: 0 level points, largest dV/d ln r = -2.0674</title></circle>
+<circle class="n" cx="183.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.11: 0 level points, largest dV/d ln r = -2.0626</title></circle>
+<circle class="n" cx="193.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.12: 0 level points, largest dV/d ln r = -2.0568</title></circle>
+<circle class="n" cx="203.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.13: 0 level points, largest dV/d ln r = -2.0501</title></circle>
+<circle class="n" cx="212.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.14: 0 level points, largest dV/d ln r = -2.0426</title></circle>
+<circle class="n" cx="222.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.15: 0 level points, largest dV/d ln r = -2.0344</title></circle>
+<circle class="n" cx="232.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.16: 0 level points, largest dV/d ln r = -2.0257</title></circle>
+<circle class="n" cx="242.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.17: 0 level points, largest dV/d ln r = -2.0165</title></circle>
+<circle class="n" cx="252.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.18: 0 level points, largest dV/d ln r = -2.0069</title></circle>
+<circle class="n" cx="261.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.19: 0 level points, largest dV/d ln r = -1.9970</title></circle>
+<circle class="n" cx="271.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.2: 0 level points, largest dV/d ln r = -1.9868</title></circle>
+<circle class="n" cx="281.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.21: 0 level points, largest dV/d ln r = -1.9763</title></circle>
+<circle class="n" cx="291.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.22: 0 level points, largest dV/d ln r = -1.9657</title></circle>
+<circle class="n" cx="300.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.23: 0 level points, largest dV/d ln r = -1.9549</title></circle>
+<circle class="n" cx="310.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.24: 0 level points, largest dV/d ln r = -1.9439</title></circle>
+<circle class="n" cx="320.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.25: 0 level points, largest dV/d ln r = -1.9328</title></circle>
+<circle class="n" cx="330.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.26: 0 level points, largest dV/d ln r = -1.9216</title></circle>
+<circle class="n" cx="340.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.27: 0 level points, largest dV/d ln r = -1.9103</title></circle>
+<circle class="n" cx="349.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.28: 0 level points, largest dV/d ln r = -1.8989</title></circle>
+<circle class="n" cx="359.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.29: 0 level points, largest dV/d ln r = -1.8874</title></circle>
+<circle class="n" cx="369.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.3: 0 level points, largest dV/d ln r = -1.8759</title></circle>
+<circle class="n" cx="379.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.31: 0 level points, largest dV/d ln r = -1.8642</title></circle>
+<circle class="n" cx="388.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.32: 0 level points, largest dV/d ln r = -1.8525</title></circle>
+<circle class="n" cx="398.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.33: 0 level points, largest dV/d ln r = -1.8406</title></circle>
+<circle class="n" cx="401.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.333333: 0 level points, largest dV/d ln r = -1.8367</title></circle>
+<circle class="n" cx="408.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.34: 0 level points, largest dV/d ln r = -1.8287</title></circle>
+<circle class="n" cx="418.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.35: 0 level points, largest dV/d ln r = -1.8166</title></circle>
+<circle class="n" cx="428.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.36: 0 level points, largest dV/d ln r = -1.8044</title></circle>
+<circle class="n" cx="437.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.37: 0 level points, largest dV/d ln r = -1.7921</title></circle>
+<circle class="n" cx="447.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.38: 0 level points, largest dV/d ln r = -1.7797</title></circle>
+<circle class="n" cx="457.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.39: 0 level points, largest dV/d ln r = -1.7671</title></circle>
+<circle class="n" cx="467.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.4: 0 level points, largest dV/d ln r = -1.7543</title></circle>
+<circle class="n" cx="476.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.41: 0 level points, largest dV/d ln r = -1.7414</title></circle>
+<circle class="n" cx="486.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.42: 0 level points, largest dV/d ln r = -1.7283</title></circle>
+<circle class="n" cx="496.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.43: 0 level points, largest dV/d ln r = -1.7149</title></circle>
+<circle class="n" cx="506.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.44: 0 level points, largest dV/d ln r = -1.7014</title></circle>
+<circle class="n" cx="516.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.45: 0 level points, largest dV/d ln r = -1.6876</title></circle>
+<circle class="n" cx="525.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.46: 0 level points, largest dV/d ln r = -1.6736</title></circle>
+<circle class="n" cx="535.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.47: 0 level points, largest dV/d ln r = -1.6594</title></circle>
+<circle class="n" cx="545.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.48: 0 level points, largest dV/d ln r = -1.6448</title></circle>
+<circle class="n" cx="555.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.49: 0 level points, largest dV/d ln r = -1.6300</title></circle>
+<circle class="n" cx="564.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.5: 0 level points, largest dV/d ln r = -1.6149</title></circle>
+<circle class="n" cx="574.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.51: 0 level points, largest dV/d ln r = -1.5995</title></circle>
+<circle class="n" cx="584.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.52: 0 level points, largest dV/d ln r = -1.5838</title></circle>
+<circle class="n" cx="594.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.53: 0 level points, largest dV/d ln r = -1.5677</title></circle>
+<circle class="n" cx="604.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.54: 0 level points, largest dV/d ln r = -1.5513</title></circle>
+<circle class="n" cx="613.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.55: 0 level points, largest dV/d ln r = -1.5346</title></circle>
+<circle class="n" cx="623.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.56: 0 level points, largest dV/d ln r = -1.5175</title></circle>
+<circle class="n" cx="633.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.57: 0 level points, largest dV/d ln r = -1.5000</title></circle>
+<circle class="n" cx="643.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.58: 0 level points, largest dV/d ln r = -1.4822</title></circle>
+<circle class="n" cx="652.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.59: 0 level points, largest dV/d ln r = -1.4640</title></circle>
+<circle class="n" cx="662.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.6: 0 level points, largest dV/d ln r = -1.4454</title></circle>
+<circle class="n" cx="672.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.61: 0 level points, largest dV/d ln r = -1.4264</title></circle>
+<circle class="n" cx="682.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.62: 0 level points, largest dV/d ln r = -1.4071</title></circle>
+<circle class="n" cx="692.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.63: 0 level points, largest dV/d ln r = -1.3874</title></circle>
+<circle class="n" cx="701.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.64: 0 level points, largest dV/d ln r = -1.3673</title></circle>
+<circle class="n" cx="711.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.65: 0 level points, largest dV/d ln r = -1.3392</title></circle>
+<circle class="n" cx="721.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.66: 0 level points, largest dV/d ln r = -1.3060</title></circle>
+<circle class="n" cx="731.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.67: 0 level points, largest dV/d ln r = -1.2756</title></circle>
+<circle class="n" cx="740.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.68: 0 level points, largest dV/d ln r = -1.2476</title></circle>
+<circle class="n" cx="750.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.69: 0 level points, largest dV/d ln r = -1.2219</title></circle>
+<circle class="n" cx="760.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.7: 0 level points, largest dV/d ln r = -1.1983</title></circle>
+<circle class="n" cx="770.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.71: 0 level points, largest dV/d ln r = -1.1766</title></circle>
+<circle class="n" cx="780.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.72: 0 level points, largest dV/d ln r = -1.1569</title></circle>
+<circle class="n" cx="789.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.73: 0 level points, largest dV/d ln r = -1.1388</title></circle>
+<circle class="n" cx="799.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.74: 0 level points, largest dV/d ln r = -1.1223</title></circle>
+<circle class="n" cx="809.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.75: 0 level points, largest dV/d ln r = -1.1072</title></circle>
+<circle class="n" cx="819.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.76: 0 level points, largest dV/d ln r = -1.0936</title></circle>
+<circle class="n" cx="828.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.77: 0 level points, largest dV/d ln r = -1.0812</title></circle>
+<circle class="n" cx="838.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.78: 0 level points, largest dV/d ln r = -1.0701</title></circle>
+<circle class="n" cx="848.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.79: 0 level points, largest dV/d ln r = -1.0601</title></circle>
+<circle class="n" cx="858.2" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.8: 0 level points, largest dV/d ln r = -1.0511</title></circle>
+<circle class="n" cx="868.0" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.81: 0 level points, largest dV/d ln r = -1.0432</title></circle>
+<circle class="n" cx="877.8" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.82: 0 level points, largest dV/d ln r = -1.0363</title></circle>
+<circle class="n" cx="887.6" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.83: 0 level points, largest dV/d ln r = -1.0308</title></circle>
+<circle class="n" cx="897.3" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.84: 0 level points, largest dV/d ln r = -1.0283</title></circle>
+<circle class="n" cx="907.1" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.85: 0 level points, largest dV/d ln r = -1.0292</title></circle>
+<circle class="n" cx="916.9" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.86: 0 level points, largest dV/d ln r = -1.0336</title></circle>
+<circle class="n" cx="926.7" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.87: 0 level points, largest dV/d ln r = -1.0415</title></circle>
+<circle class="n" cx="936.4" cy="573.7" r="4" fill="#2a78d6" stroke="#ffffff" stroke-width="1.5"><title>k = 0.88: 0 level points, largest dV/d ln r = -1.0529</title></circle>
+<text x="76.0" y="670.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">Most turns around the center that light makes before it leaves through the light cone</text>
+<line x1="76.0" y1="682.0" x2="76.0" y2="882.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="76.0" y="897.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="271.6" y1="682.0" x2="271.6" y2="882.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="271.6" y="897.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="467.1" y1="682.0" x2="467.1" y2="882.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="467.1" y="897.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="662.7" y1="682.0" x2="662.7" y2="882.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="662.7" y="897.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="858.2" y1="682.0" x2="858.2" y2="882.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="858.2" y="897.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="76.0" y1="865.3" x2="956.0" y2="865.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="869.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="76.0" y1="782.0" x2="956.0" y2="782.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="786.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="76.0" y1="698.7" x2="956.0" y2="698.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="702.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.5</text>
+<line x1="76.0" y1="882.0" x2="956.0" y2="882.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="682.0" x2="76.0" y2="882.0" stroke="#52514e" stroke-width="1"/>
+<text x="516.0" y="916.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">pressure over density, k</text>
+<text x="38.9" y="782.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 38.9 782.0)">turns around the center</text>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="85.8,862.2 95.6,858.8 105.3,855.4 115.1,852.0 124.9,848.6 134.7,845.2 144.4,841.9 154.2,838.5 164.0,835.2 173.8,831.9 183.6,828.7 193.3,825.4 203.1,822.2 212.9,819.1 222.7,815.9 232.4,812.8 242.2,809.7 252.0,806.6 261.8,803.6 271.6,800.6 281.3,797.7 291.1,794.8 300.9,792.0 310.7,789.2 320.4,786.4 330.2,783.7 340.0,781.1 349.8,778.5 359.6,776.0 369.3,773.6 379.1,771.2 388.9,769.0 398.7,766.8 401.9,766.1 408.4,764.7 418.2,762.7 428.0,760.7 437.8,758.9 447.6,757.3 457.3,755.7 467.1,754.2 476.9,752.9 486.7,751.7 496.4,750.7 506.2,749.8 516.0,749.0 525.8,748.4 535.6,748.0 545.3,747.7 555.1,747.7 564.9,747.8 574.7,748.0 584.4,748.5 594.2,749.1 604.0,750.0 613.8,751.0 623.6,752.2 633.3,753.6 643.1,755.3 652.9,757.1 662.7,759.1 672.4,761.3 682.2,763.7 692.0,766.3 701.8,769.1 711.6,772.0 721.3,775.2 731.1,778.5 740.9,782.0 750.7,785.6 760.4,789.4 770.2,793.3 780.0,797.3 789.8,801.5 799.6,805.8 809.3,810.1 819.1,814.5 828.9,819.0 838.7,823.5 848.4,827.9 858.2,832.4 868.0,836.7 877.8,840.9 887.6,845.0 897.3,848.8 907.1,852.4 916.9,855.7 926.7,858.6 936.4,861.2"/>
+<circle class="t" cx="85.8" cy="862.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.01: 0.5186 turns at energy 81.796</title></circle>
+<circle class="t" cx="95.6" cy="858.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.02: 0.5390 turns at energy 50.232</title></circle>
+<circle class="t" cx="105.3" cy="855.4" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.03: 0.5595 turns at energy 37.075</title></circle>
+<circle class="t" cx="115.1" cy="852.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.04: 0.5799 turns at energy 29.514</title></circle>
+<circle class="t" cx="124.9" cy="848.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.05: 0.6003 turns at energy 24.508</title></circle>
+<circle class="t" cx="134.7" cy="845.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.06: 0.6206 turns at energy 20.915</title></circle>
+<circle class="t" cx="144.4" cy="841.9" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.07: 0.6407 turns at energy 18.198</title></circle>
+<circle class="t" cx="154.2" cy="838.5" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.08: 0.6607 turns at energy 16.067</title></circle>
+<circle class="t" cx="164.0" cy="835.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.09: 0.6806 turns at energy 14.349</title></circle>
+<circle class="t" cx="173.8" cy="831.9" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.1: 0.7003 turns at energy 12.933</title></circle>
+<circle class="t" cx="183.6" cy="828.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.11: 0.7199 turns at energy 11.748</title></circle>
+<circle class="t" cx="193.3" cy="825.4" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.12: 0.7393 turns at energy 10.740</title></circle>
+<circle class="t" cx="203.1" cy="822.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.13: 0.7586 turns at energy 9.874</title></circle>
+<circle class="t" cx="212.9" cy="819.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.14: 0.7777 turns at energy 9.122</title></circle>
+<circle class="t" cx="222.7" cy="815.9" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.15: 0.7966 turns at energy 8.463</title></circle>
+<circle class="t" cx="232.4" cy="812.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.16: 0.8153 turns at energy 7.881</title></circle>
+<circle class="t" cx="242.2" cy="809.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.17: 0.8338 turns at energy 7.364</title></circle>
+<circle class="t" cx="252.0" cy="806.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.18: 0.8522 turns at energy 6.902</title></circle>
+<circle class="t" cx="261.8" cy="803.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.19: 0.8703 turns at energy 6.486</title></circle>
+<circle class="t" cx="271.6" cy="800.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.2: 0.8881 turns at energy 6.111</title></circle>
+<circle class="t" cx="281.3" cy="797.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.21: 0.9058 turns at energy 5.770</title></circle>
+<circle class="t" cx="291.1" cy="794.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.22: 0.9231 turns at energy 5.460</title></circle>
+<circle class="t" cx="300.9" cy="792.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.23: 0.9402 turns at energy 5.176</title></circle>
+<circle class="t" cx="310.7" cy="789.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.24: 0.9570 turns at energy 4.915</title></circle>
+<circle class="t" cx="320.4" cy="786.4" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.25: 0.9735 turns at energy 4.675</title></circle>
+<circle class="t" cx="330.2" cy="783.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.26: 0.9896 turns at energy 4.454</title></circle>
+<circle class="t" cx="340.0" cy="781.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.27: 1.0054 turns at energy 4.249</title></circle>
+<circle class="t" cx="349.8" cy="778.5" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.28: 1.0208 turns at energy 4.058</title></circle>
+<circle class="t" cx="359.6" cy="776.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.29: 1.0359 turns at energy 3.881</title></circle>
+<circle class="t" cx="369.3" cy="773.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.3: 1.0505 turns at energy 3.715</title></circle>
+<circle class="t" cx="379.1" cy="771.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.31: 1.0646 turns at energy 3.561</title></circle>
+<circle class="t" cx="388.9" cy="769.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.32: 1.0783 turns at energy 3.416</title></circle>
+<circle class="t" cx="398.7" cy="766.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.33: 1.0914 turns at energy 3.280</title></circle>
+<circle class="t" cx="401.9" cy="766.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.333333: 1.0957 turns at energy 3.236</title></circle>
+<circle class="t" cx="408.4" cy="764.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.34: 1.1040 turns at energy 3.152</title></circle>
+<circle class="t" cx="418.2" cy="762.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.35: 1.1161 turns at energy 3.031</title></circle>
+<circle class="t" cx="428.0" cy="760.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.36: 1.1275 turns at energy 2.918</title></circle>
+<circle class="t" cx="437.8" cy="758.9" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.37: 1.1383 turns at energy 2.810</title></circle>
+<circle class="t" cx="447.6" cy="757.3" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.38: 1.1485 turns at energy 2.708</title></circle>
+<circle class="t" cx="457.3" cy="755.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.39: 1.1579 turns at energy 2.612</title></circle>
+<circle class="t" cx="467.1" cy="754.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.4: 1.1666 turns at energy 2.520</title></circle>
+<circle class="t" cx="476.9" cy="752.9" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.41: 1.1745 turns at energy 2.433</title></circle>
+<circle class="t" cx="486.7" cy="751.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.42: 1.1817 turns at energy 2.350</title></circle>
+<circle class="t" cx="496.4" cy="750.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.43: 1.1879 turns at energy 2.270</title></circle>
+<circle class="t" cx="506.2" cy="749.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.44: 1.1933 turns at energy 2.195</title></circle>
+<circle class="t" cx="516.0" cy="749.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.45: 1.1978 turns at energy 2.123</title></circle>
+<circle class="t" cx="525.8" cy="748.4" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.46: 1.2014 turns at energy 2.054</title></circle>
+<circle class="t" cx="535.6" cy="748.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.47: 1.2039 turns at energy 1.987</title></circle>
+<circle class="t" cx="545.3" cy="747.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.48: 1.2055 turns at energy 1.924</title></circle>
+<circle class="t" cx="555.1" cy="747.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.49: 1.2060 turns at energy 1.863</title></circle>
+<circle class="t" cx="564.9" cy="747.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.5: 1.2055 turns at energy 1.805</title></circle>
+<circle class="t" cx="574.7" cy="748.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.51: 1.2038 turns at energy 1.748</title></circle>
+<circle class="t" cx="584.4" cy="748.5" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.52: 1.2011 turns at energy 1.694</title></circle>
+<circle class="t" cx="594.2" cy="749.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.53: 1.1972 turns at energy 1.642</title></circle>
+<circle class="t" cx="604.0" cy="750.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.54: 1.1922 turns at energy 1.592</title></circle>
+<circle class="t" cx="613.8" cy="751.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.55: 1.1860 turns at energy 1.544</title></circle>
+<circle class="t" cx="623.6" cy="752.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.56: 1.1787 turns at energy 1.497</title></circle>
+<circle class="t" cx="633.3" cy="753.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.57: 1.1701 turns at energy 1.452</title></circle>
+<circle class="t" cx="643.1" cy="755.3" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.58: 1.1604 turns at energy 1.408</title></circle>
+<circle class="t" cx="652.9" cy="757.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.59: 1.1495 turns at energy 1.366</title></circle>
+<circle class="t" cx="662.7" cy="759.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.6: 1.1374 turns at energy 1.326</title></circle>
+<circle class="t" cx="672.4" cy="761.3" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.61: 1.1242 turns at energy 1.287</title></circle>
+<circle class="t" cx="682.2" cy="763.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.62: 1.1098 turns at energy 1.249</title></circle>
+<circle class="t" cx="692.0" cy="766.3" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.63: 1.0942 turns at energy 1.212</title></circle>
+<circle class="t" cx="701.8" cy="769.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.64: 1.0776 turns at energy 1.177</title></circle>
+<circle class="t" cx="711.6" cy="772.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.65: 1.0598 turns at energy 1.142</title></circle>
+<circle class="t" cx="721.3" cy="775.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.66: 1.0410 turns at energy 1.110</title></circle>
+<circle class="t" cx="731.1" cy="778.5" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.67: 1.0211 turns at energy 1.078</title></circle>
+<circle class="t" cx="740.9" cy="782.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.68: 1.0003 turns at energy 1.048</title></circle>
+<circle class="t" cx="750.7" cy="785.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.69: 0.9785 turns at energy 1.018</title></circle>
+<circle class="t" cx="760.4" cy="789.4" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.7: 0.9558 turns at energy 0.991</title></circle>
+<circle class="t" cx="770.2" cy="793.3" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.71: 0.9323 turns at energy 0.964</title></circle>
+<circle class="t" cx="780.0" cy="797.3" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.72: 0.9080 turns at energy 0.939</title></circle>
+<circle class="t" cx="789.8" cy="801.5" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.73: 0.8830 turns at energy 0.916</title></circle>
+<circle class="t" cx="799.6" cy="805.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.74: 0.8573 turns at energy 0.894</title></circle>
+<circle class="t" cx="809.3" cy="810.1" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.75: 0.8312 turns at energy 0.875</title></circle>
+<circle class="t" cx="819.1" cy="814.5" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.76: 0.8047 turns at energy 0.857</title></circle>
+<circle class="t" cx="828.9" cy="819.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.77: 0.7780 turns at energy 0.842</title></circle>
+<circle class="t" cx="838.7" cy="823.5" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.78: 0.7511 turns at energy 0.829</title></circle>
+<circle class="t" cx="848.4" cy="827.9" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.79: 0.7243 turns at energy 0.820</title></circle>
+<circle class="t" cx="858.2" cy="832.4" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.8: 0.6978 turns at energy 0.815</title></circle>
+<circle class="t" cx="868.0" cy="836.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.81: 0.6718 turns at energy 0.815</title></circle>
+<circle class="t" cx="877.8" cy="840.9" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.82: 0.6465 turns at energy 0.821</title></circle>
+<circle class="t" cx="887.6" cy="845.0" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.83: 0.6222 turns at energy 0.834</title></circle>
+<circle class="t" cx="897.3" cy="848.8" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.84: 0.5991 turns at energy 0.857</title></circle>
+<circle class="t" cx="907.1" cy="852.4" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.85: 0.5776 turns at energy 0.894</title></circle>
+<circle class="t" cx="916.9" cy="855.7" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.86: 0.5579 turns at energy 0.950</title></circle>
+<circle class="t" cx="926.7" cy="858.6" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.87: 0.5403 turns at energy 1.037</title></circle>
+<circle class="t" cx="936.4" cy="861.2" r="3.5" fill="#eb6834" stroke="#ffffff" stroke-width="1.5"><title>k = 0.88: 0.5251 turns at energy 1.179</title></circle>
+<text x="16.0" y="974.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/fluid_rings.py  ·  fluid_rings_curves.csv  ·  fluid_rings_scan.csv</text>
+<text x="16.0" y="958.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="958.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">equations checked symbolically; solutions: numerical evidence, float64</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="974" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
