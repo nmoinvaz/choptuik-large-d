@@ -182,15 +182,6 @@ This section interprets the count $2k-1$ at $D=\infty$. It does not prove it.
 
 The field of the solution is itself a test field on its own spacetime. It repeats, so its rate is zero. A solution therefore exists only where a test field has a mode with the rate zero.
 
-\begin{across}
-\vspace*{6pt}
-\begin{figure}[H]
-\includegraphics[width=\textwidth]{passages.pdf}
-\caption{Growth rates of a test field at $D=\infty$; above, the number of growing modes. Left: on CSS spacetimes, against the rate at which the field at the center rises with $-\ln T$. Small dots: computed rates. Large dots: the CSS solutions, numbered from 0. Right: on solutions 1 to \Nmodes, against their amplitude $A$. Full dots at zero: the solution's own field. Full dots at $-1$: its partner in the passing pair (computed for 1 to 6), which gives no mode of the solution. Open dots: real part of a pair of complex rates, which counts twice. Nothing is computed between the solutions.}
-\label{fig:passages}
-\end{figure}
-\end{across}
-
 \emph{One mode after another.} This is easiest to draw for CSS solutions, which have no echo (Fig.~\ref{fig:passages}, left). Let the rate at which the field rises at the center grow, through spacetimes that obey the equations but whose power series converges only at the solutions. In our computation one mode of the test field after another then passes from decay to growth, and each passage gives one solution. The modes that passed before it grow. Each CSS solution that we counted has one growing mode more than the one before.
 
 \emph{Two at a time.} In a DSS solution the field oscillates, and so does the mode that passes. Such a mode comes with its complex conjugate, and the two pass together. So each passage adds two growing modes. Solution $k$ lies at passage number $k$, and the $k-1$ pairs that passed before grow (Fig.~\ref{fig:passages}, right).
@@ -204,6 +195,15 @@ Choptuik's solution has only this last mode.
 
 \emph{Limits.} The counts for the first \Nmodes{} solutions agree with this picture, but they do not test it. For an oscillating field we followed the passage, with rising amplitude, only in a model whose metric does not oscillate. We also assume that no mode passes at any other place, and that no other mode of a test field has a rate with real part between $-2$ and 0. In four dimensions the picture does not apply as it stands. There the rates are real (Fig.~\ref{fig:modesfour}); on the way from $D=\infty$ the slowest pair splits into two real rates (Appendix~\ref{app:tables}). The test field on solution 4 has five growing modes and not six, while the solution itself has seven, as the rule says.
 
+\begin{across}[0pt]
+\vspace*{6pt}
+\begin{figure}[H]
+\includegraphics[width=\textwidth]{passages.pdf}
+\caption{Growth rates of a test field at $D=\infty$; above, the number of growing modes. Left: on CSS spacetimes, against the rate at which the field at the center rises with $-\ln T$. Small dots: computed rates. Large dots: the CSS solutions, numbered from 0. Right: on solutions 1 to \Nmodes, against their amplitude $A$. Full dots at zero: the solution's own field. Full dots at $-1$: its partner in the passing pair (computed for 1 to 6), which gives no mode of the solution. Open dots: real part of a pair of complex rates, which counts twice. Nothing is computed between the solutions.}
+\label{fig:passages}
+\end{figure}
+\end{across}
+\nointerlineskip\vbox to 0pt{}
 \clearpage
 \section{Periods at finite dimension}
 \label{sec:law}
@@ -486,7 +486,6 @@ $k$ & \multicolumn{11}{l}{rates $\lambda$} \\ \hline
 
 \emph{Complex and real rates.} At $D=\infty$ one growing rate is real, $\lambda=2$, and the others form complex pairs. In four dimensions all growing rates of solutions 2 to 6 are real. In between we followed the slowest pair. It meets on the real axis and splits, and the count stays the same (Table~\ref{tab:finite}).
 
-\vspace{6pt}
 \begin{table}[H]
 \caption{Growing modes at finite $D$. Second column: the lowest $D$ at which the count $2k-1$ was made from the determinant. Third and fourth: the $D$ at which the pair with the smallest real part becomes real, and $k/(D-2)$ there. A dash: not counted. The counts for solutions 4 and 5 rest on one number of powers and harmonics. At lower $D$ the counts come from program 5 (Tables~\ref{tab:programs} and~\ref{tab:rates}).}
 \label{tab:finite}
