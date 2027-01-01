@@ -106,6 +106,7 @@ def known(source, folder):
     want = next(Decimal(r["period"]) for r in read("flow_period.csv") if r["solution"] == "6" and float(r["D"]) == 7)
     want += Decimal("1e-9") if MUT == "known" else 0
     ok = True
+    os.makedirs(folder, exist_ok=True)
     for grid, side, sign in (("G2", "up", 1), ("G3", "down", -1)):
         name = os.path.join(folder, f"s6_7_{grid}_{side}")
         if not os.path.exists(name + ".log"):
