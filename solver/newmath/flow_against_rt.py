@@ -17,6 +17,11 @@ both grids were solved, and else the larger of that number at the two nearest su
 
 controls: a period moved by 1e-6 against a grid error of 1e-12 and a stated error of 1e-10, and solution 5's old shooting value at D 6 from
 solver/newmath/flow_period.csv, must both be marked; exits 1 otherwise (--mutate=loose adds 1e-3 to the grid error).
+
+plot draws flow_against_rt.svg next to the table; --check exits 1 unless the file on disk is what the table gives (--mutate=point changes one
+difference in memory, so the check must fail).
+
+The committed files: compare writes solver/newmath/flow_against_rt.csv and plot draws solver/newmath/flow_against_rt.svg from it.
 """
 import csv
 import os
@@ -231,6 +236,64 @@ def controls(mutate):
     return 0 if good else 1
 
 
+def draw(rows):
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import GRID, INK, INK_SOFT, SERIES, Axis, Svg, legend
+    inside, outside, allowed = SERIES[0], SERIES[7], SERIES[9]
+    reached = [r for r in rows if r["difference"]]
+    bad = sum(r["verdict"].startswith("outside") for r in reached)
+    svg = Svg(900)
+    svg.text(20, 26, f"{bad} of {len(reached)} stored shooting periods differ from the flow program by more than both errors", size=15, fill=INK, weight="bold")
+    svg.text(20, 45, f"One dot a stored D; {len(rows) - len(reached)} of the {len(rows)} stored points were not reached and are drawn on the bottom line. "
+             "D axis is logarithmic in D \u2212 3.", size=11)
+    legend(svg, 880, 68, [("|flow \u2212 stored|, inside the errors", inside), ("|flow \u2212 stored|, outside", outside), ("stored error + grid error", allowed),
+                          ("not reached", GRID)])
+    x = Axis(6e-5, 30, 86, 880, log=True)
+    top = 92
+    for solution in ("3", "2"):
+        bottom = top + 220
+        y = Axis(1e-19, 1e-3, bottom, top + 14, log=True)
+        svg.text(86, top + 4, f"solution {solution}", size=12, fill=INK)
+        for e in range(-18, -2, 3):
+            svg.line(86, y(10.0 ** e), 880, y(10.0 ** e), GRID)
+            svg.text(78, y(10.0 ** e) + 4, f"1e{e}", size=11, anchor="end", tabular=True)
+        for d in (3.0001, 3.001, 3.01, 3.1, 4, 8, 23):
+            svg.line(x(d - 3), top + 14, x(d - 3), bottom, GRID)
+            svg.text(x(d - 3), bottom + 16, f"D {d:g}", size=11, anchor="middle", tabular=True)
+        for r in (r for r in rows if r["solution"] == solution):
+            px = x(float(Decimal(r["D"]) - 3))
+            if not r["difference"]:
+                svg.add(f'<circle cx="{px:.1f}" cy="{bottom:.1f}" r="3" fill="{GRID}" stroke="{INK_SOFT}"><title>D {r["D"]}: not reached</title></circle>')
+                continue
+            value = min(max(abs(float(r["difference"])), 1e-19), 1e-3)
+            if r["grid_error"]:
+                bound = min(max(float(r["stored_error"] or 0) + float(r["grid_error"]), 1e-19), 1e-3)
+                svg.line(px - 4, y(bound), px + 4, y(bound), allowed, 2)
+            color = outside if r["verdict"].startswith("outside") else inside
+            svg.add(f'<circle cx="{px:.1f}" cy="{y(value):.1f}" r="3.2" fill="{color}"><title>D {r["D"]}: difference {r["difference"]}, {r["verdict"]}</title></circle>')
+        top = bottom + 44
+    svg.add(f'<text x="24" y="320" font-size="12" fill="{INK}" text-anchor="middle" transform="rotate(-90 24 320)">size of the difference in the period \u0394</text>')
+    return svg.finish(top)
+
+
+def plot(path, check, mutate):
+    if mutate not in (None, "point"):
+        sys.exit(__doc__)
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    if mutate:
+        next(r for r in rows if r["difference"])["difference"] = "1e-4"
+    text, out = draw(rows), os.path.join(os.path.dirname(os.path.abspath(path)), "flow_against_rt.svg")
+    if check:
+        with open(out) as f:
+            same = f.read() == text
+        print(f"{out}: {'matches' if same else 'DIFFERS from'} {path}")
+        return 0 if same else 1
+    with open(out, "w") as f:
+        f.write(text)
+    return 0
+
+
 def main():
     kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -239,6 +302,8 @@ def main():
         return walk.run(args[3], Decimal(kw["stop"]) if "stop" in kw else None)
     if args[:1] == ["compare"] and len(args) == 2 and "out" in kw:
         return compare(args[1], kw["out"], kw.get("mutate"))
+    if args[:1] == ["plot"] and len(args) == 2:
+        return plot(args[1], "check" in kw, kw.get("mutate"))
     if args == ["controls"]:
         return controls(kw.get("mutate"))
     sys.exit(__doc__)
