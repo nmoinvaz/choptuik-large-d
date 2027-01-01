@@ -12,9 +12,11 @@ The free constants are Phi's (c_nk, even part) and the third derivative's at z =
 number each for a complex alpha.  "obstruction" is the part of alpha that the real constant cannot remove.
 u's terms at n = 1 hold any heat polynomial in (f, ln Y); a_j is the weight of the one that starts at f^j.
 
-    python3 source_inner.py [--mutate=NAME]           writes data/source_inner.csv (not with --mutate), about 3 min
+    python3 source_inner.py                           writes data/source_inner.csv, about 3 min
     python3 source_inner.py --check [--mutate=NAME]   exit 1 on a failed check, about 1 min
     python3 source_inner.py --plot                    writes data/source_inner.svg from the two tables
+
+Any other word, an unknown NAME or --mutate without --check exits 2 and writes nothing.
 
 Controls, each of which makes --check exit 1:
     flow      the curve flow in p with a wrong coefficient
@@ -45,6 +47,7 @@ FIGURE = os.path.join(HERE, "data", "source_inner.svg")
 COLUMNS = ["case", "a1", "a2", "a3", "a4", "level", "parity", "tail_re", "tail_im", "per_re", "per_im",
            "obstruction", "predicted"]
 MUTATE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
+MUTATIONS = ("flow", "center", "turn", "phase", "noshift", "odd", "nologs", "exponent", "quad", "figure")
 
 M = 44       # Taylor terms at z = 0
 Z0 = 0.25    # where the series hands over to the integrator
@@ -572,6 +575,11 @@ def check():
 
 
 def main():
+    args = sys.argv[1:]
+    allowed = [[], ["--plot"], ["--check"]] + [sorted(["--check", f"--mutate={m}"]) for m in MUTATIONS]
+    if sorted(args) not in allowed:
+        print("usage: source_inner.py [--plot | --check [--mutate=NAME]], NAME one of", *MUTATIONS, file=sys.stderr)
+        return 2
     if "--check" in sys.argv:
         return check()
     if "--plot" in sys.argv:
@@ -589,12 +597,11 @@ def main():
         for r in got:
             print(f"{name:14s} level {r['level']}{r['parity']} obstruction {r['obstruction']:12.6f}"
                   f"  predicted {r['predicted']:12.6f}", flush=True)
-    if not MUTATE:
-        with open(OUT, "w", newline="") as fh:
-            w = csv.DictWriter(fh, COLUMNS, lineterminator="\n")
-            w.writeheader()
-            w.writerows(rows)
-        print("wrote", os.path.relpath(OUT, HERE))
+    with open(OUT, "w", newline="") as fh:
+        w = csv.DictWriter(fh, COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print("wrote", os.path.relpath(OUT, HERE))
     return 0
 
 
