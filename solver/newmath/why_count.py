@@ -462,7 +462,7 @@ def lines():
                 got.append(np.where(ok, start, np.inf))
             found = np.array(got[1:])
             if r in (1.3, 3.0, 4.0, 4.68):
-                sample[r] = got[0][-1]  # the largest rate, from up to 1000 powers
+                sample[r] = got[0].max()  # the largest rate, from up to 1000 powers
         here = []
         for two, three in zip(*found):
             if all(abs(three - v) > 1e-6 for v, _ in here):
