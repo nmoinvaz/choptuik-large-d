@@ -204,7 +204,7 @@ def fdiff(v, h):
     return np.fft.ifft(1j * k * np.fft.fft(v)).real
 
 
-def flat_curve(M, n=1024, lo=None, m=500, top=-0.05):
+def flat_curve(M, n=256, lo=None, m=500, top=-0.05, kmax=40):
     """the curve K = 0 where K first turns positive going out from the table's lower end, at n even steps of s: x(s), or None"""
     lo = M.w0 + 0.02 if lo is None else lo
     s = (np.arange(n) + 0.5) * M.h / n
@@ -221,7 +221,17 @@ def flat_curve(M, n=1024, lo=None, m=500, top=-0.05):
         c = 0.5 * (a + b)
         neg = M.K(s, c) < 0
         a, b = np.where(neg, c, a), np.where(neg, b, c)
-    return s, 0.5 * (a + b)
+    f = np.fft.rfft(0.5 * (a + b))
+    f[kmax + 1:] = 0
+    return s, np.fft.irfft(f, n)
+
+
+def omega_null(M, s, x, dx):
+    """omega of the closed curve x(s) from the null frame d/dx, which is parallel up to a scale: minus the integral of Gamma^x_sx +
+    Gamma^x_xx x' ds. It needs no timelike curve."""
+    j = M.jets(s, x)
+    G = christoffel(j, np.exp(x))
+    return -float(np.sum(G[1, 0, 1] + G[1, 1, 1] * dx)) * M.h / len(s)
 
 
 def on_curve(M, s, x):
@@ -233,11 +243,11 @@ def on_curve(M, s, x):
     ddx = fdiff(dx, h)
     alpha, N, chk = acceleration(M, s, x, dx, ddx)
     tl = bool(np.all(np.isfinite(N)))
-    return -float(np.nansum(alpha * N)) * h / n, tl, alpha, N, chk, dx, ddx
+    return omega_null(M, s, x, dx), tl, alpha, N, chk, dx, ddx
 
 
-def normal_slope(M, s, x, dx, e=1e-4):
-    """dK/dy along the outward unit normal (y proper length in h) at the points of the curve"""
+def normal_slope(M, s, x, dx, e=5e-3):
+    """dK/dy along the outward unit normal (y proper length in h) at the points of the curve, by central differences of step e in x and s"""
     j = M.jets(s, x)
     X = np.exp(x)
     P = pq(j, X)
@@ -250,29 +260,47 @@ def normal_slope(M, s, x, dx, e=1e-4):
     return ns * Ks + nx * Kx
 
 
-def second_order(M, s, x):
-    """omega of the closed curve x(s), the second-order term of F1390 that is added before comparing with 0, and the proper length"""
+def second_order(M, s, x, e=5e-3):
+    """omega of the closed timelike curve x(s), its estimate of the least omega of the constant-acceleration curves near it (the second-order
+    formula of F1390, with the first-order term K y kept, which is 0 on the curve K = 0), the proper length, alpha, N and the check"""
     h, n = M.h, len(s)
     om, tl, alpha, N, chk, dx, ddx = on_curve(M, s, x)
     if not tl:
         return om, float("nan"), float("nan"), alpha, N, chk
-    ky = normal_slope(M, s, x, dx)
+    ky = normal_slope(M, s, x, dx, e)
+    Kc = M.K(s, x)
     ds = N * h / n
     L = ds.sum()
     mean = lambda v: float((v * ds).sum() / L)
     k = np.fft.fftfreq(n, 1 / n) * (2 * np.pi / h)
 
-    def back(v, w):
-        f = np.fft.fft(v * w)
+    def back(v):
+        f = np.fft.fft(v * N)
         f = np.where(k == 0, 0, f / np.where(k == 0, 1, 1j * k))
         return np.fft.ifft(f).real
-    dtau = N
-    first = back(-(alpha - mean(alpha)), dtau)
+    first = back(-(alpha - mean(alpha)))
     first -= mean(first)
-    v = back(first, dtau)
+    v = back(first)
     v -= mean(v)
-    est = L * (mean(ky * v * v) / 2 - mean(ky * v) ** 2 / 2 / mean(ky))
-    return om, est, L, alpha, N, chk
+    est = L * (mean(Kc * v) + mean(ky * v * v) / 2 - (mean(Kc) + mean(ky * v)) ** 2 / 2 / mean(ky))
+    return om, om + est, L, alpha, N, chk
+
+
+def timelike_hull(M, s, x, margin=0.05, kmax=40):
+    """the lowest closed curve on or above x(s) whose slope stays above the null slope by margin: it may not fall faster than light"""
+    n, h = len(s), M.h
+    ds = h / n
+    y = x.copy()
+    for lap in range(3):
+        for i in range(1, 2 * n + 1):
+            a, b = (i - 1) % n, i % n
+            j = M.jets(s[a:a + 1], y[a:a + 1])
+            X = np.exp(y[a])
+            lim = 1 - j["b_00"][0] / (X * j["g_0"][0]) + margin
+            y[b] = max(x[b], y[a] + lim * ds)
+    f = np.fft.rfft(y)
+    f[kmax + 1:] = 0
+    return np.fft.irfft(f, n)
 
 
 def selftest():
