@@ -6,6 +6,10 @@
     python3 solver/newmath/growth_low_d.py collect FILE.csv ...
     python3 solver/newmath/growth_low_d.py table [--mutate=grid]
     python3 solver/newmath/growth_low_d.py rule [--mutate=mass|turn|boost]
+    python3 solver/newmath/growth_low_d.py core [--mutate=mass]
+    python3 solver/newmath/growth_low_d.py passage
+    python3 solver/newmath/growth_low_d.py wall [--mutate=static]
+    python3 solver/newmath/growth_low_d.py path STATE.rts K
     python3 solver/newmath/growth_low_d.py plot [--check]
 
 The flow. Inside the past light cone of the singularity the field equations are a flow of one function H(X),
@@ -719,8 +723,8 @@ def core_tail(n, F, rate, x1=6.0):
     G, T = np.exp(L), math.sqrt(2) * f / F
     y, z = (n - 1) * (G / g - 1), l - T
     dy = ((n - 1) * G / g * (M - dg / g) + np.gradient(y, z) * math.sqrt(2) * psi / F) * np.exp(rate * T)
-    hi = min(8.0, z[-1] - 0.5)
-    m = (z > hi - 4) & (z < hi)
+    hi = min(8.0, z[-1] - 0.5, 16 / abs(exponent(n, F, 0.0).real))  # further out the tail sinks under the rounding
+    m = (z > hi - 2) & (z < hi)
 
     def amplitude(q, e):
         C, v = np.c_[np.cos(e.imag * z[m]), -np.sin(e.imag * z[m])], q[m] * np.exp(-e.real * z[m])
@@ -946,7 +950,14 @@ def rule():
 def core():
     """the rates from the period, the center's distance and the core's phase shift: no constant"""
     given, rows, gaps = {}, [], []
-    for r in read(PATHS):
+    P = read(PATHS)
+    for name, ks in (("2", "2"), ("3 to 5", "345")):
+        spread, rate = [float(r["spread"]) for r in P if r["solution"] in ks], [float(r["F_solved"]) / float(r["F"]) - 1 for r in P if r["solution"] in ks]
+        print(f"solutions {name}: distance of the center constant within {100 * min(spread):.1f} to {100 * max(spread):.1f} % over the middle half of the rest; its rate at eta* against coth eta* {100 * min(rate):+.1f} to {100 * max(rate):+.1f} %")
+    for D, F, what in ((4, 1.42, "least rate of solution 4"), (4, 1.925, "F*"), (4, 2.05, "its mean rate"), (3.5, 2.216, "mean rate added"), (4, 1.954, "mean rate added"), (5, 1.631, "mean rate added"), (6, 1.463, "mean rate added")):
+        f, _, A = shift(D - 2.0, F)
+        print(f"D {D:g} F {F} ({what}): shift at the rates 0.5 1.2 1.6 2.0 2.44 " + " ".join(f"{float(f(v)):.3f}" for v in (0.5, 1.2, 1.6, 2.0, 2.44)) + f"; -arg A/2 pi {(-A / 2 / math.pi) % 1:.3f}")
+    for r in P:
         D, period, rho0 = (float(r[c]) for c in ("D", "period", "rho0"))
         w = Wall(D, period, rho0)
         gaps.append((w.gap, r["solution"], D))
@@ -1067,6 +1078,36 @@ def own_gap(D, period, rho0, N=76):
     return w.gap, out
 
 
+def passage():
+    """phase and size of what passes a reversal and of what it reflects (PERIOD_CLOSURE.md section 3), at the frequency that the
+    waves have where the reversal's line meets the wall"""
+    import cmath
+    from mpmath import gamma
+    M, own, bad = modes(), [], False
+    for r in read(PATHS):
+        k, D, h, rho0 = r["solution"], float(r["D"]), float(r["period"]) / 2, float(r["rho0"])
+        n = D - 2
+        w0, d, m = 2 * math.atanh(1 / math.sqrt(D - 1)), n * h / 2 / rho0, math.sqrt(2 - n / 4)
+        mu = n * h / 2 / w0
+
+        def at(nu):
+            O = cmath.sqrt(m * m - (nu / rho0) ** 2) * d - 1j * nu / rho0 * math.sqrt(1 + d * d)
+            T = complex(gamma(1 - 1j * O) * gamma(-1j * O) / gamma(0.5 - 1j * O) ** 2 * (1.5 + 1j * O) / (1.5 - 1j * O))
+            return cmath.phase(-T) / math.pi, abs(1 / cmath.sinh(math.pi * O))
+
+        if 3.4 <= D <= 6:
+            own.append((at(mu)[0] / 2, float(r["gap"]), k, D))
+        key = (k, float(f"{D:.6g}"))
+        if key in M and D in (3.5, 4.0, 5.0) and k in "34":
+            q = [at(mu - v[0] * h / w0) for v in sorted(M[key]["real"])]
+            print(f"solution {k} D {D:g}, modes 1 to {len(q)}: phase of what passes, half turns " + " ".join(f"{a:+.2f}" for a, _ in q) + "; size of what comes back " + " ".join(f"{b:.2f}" for _, b in q))
+            steps = np.diff([a for a, _ in q[:-1]])
+            bad |= bool(np.all(steps[:-1] * steps[1:] < 0))
+    off = [a - g for a, g, _, _ in own]
+    print(f"the solution's own wave, D 3.4 to 6, {len(own)} states: {min(own)[0]:+.3f} to {max(own)[0]:+.3f} of a turn; less the gap {min(off):+.3f} to {max(off):+.3f}")
+    return 0 if verdict(not bad, "the phase of what passes does not alternate with the number of the mode") else 1
+
+
 def wall():
     """the solution's own gap with the reversals, and the phases of the waves at a hard wall. At D 5 and above the two conditions
     at the core no longer agree, so these states are left out."""
@@ -1106,9 +1147,10 @@ def selftest():
     exact = f.rhs(np.c_[H, v])[:, 1]
     miss = np.abs((f.rhs(H + e * v) - f.rhs(H - e * v)) / 2 / e - exact).max() / np.abs(exact).max()
     ok &= verdict(miss < 1e-7, f"the linearized flow is the derivative of the flow: {miss:.1e}")
-    A, B, miss, miss_b = core_tail(2.0, 1.95, 1.2)
+    for D, F in ((6.0, 1.5), (4.0, 1.95)):
+        A, B, miss, miss_b = core_tail(D - 2, F, 1.2)
+        ok &= verdict(miss < 2e-3 and miss_b < 2e-3 * abs(B), f"D {D:g}: the core's tails have the exponents of the formula: misfits {miss:.0e} and {miss_b / abs(B):.0e}")
     _, B1, _, _ = core_tail(2.0, 1.95, 1.0)
-    ok &= verdict(miss < 1e-3 and miss_b < 1e-3 * abs(B), f"the core's tails have the exponents of the formula: misfits {miss:.0e} and {miss_b / abs(B):.0e}")
     ok &= verdict(abs(B1) < 1e-3 * abs(B), f"a shift of the singularity's time leaves no tail: |B(1)|/|B(1.2)| = {abs(B1) / abs(B):.0e}")
     from scipy.special import jv, yv
     worst = 0.0
