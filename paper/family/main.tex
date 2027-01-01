@@ -244,7 +244,7 @@ Put $n=D-2$, $\epsilon=1/n$ and $\epsilon_1=1/(n-1)$. Let $t<0$ be the proper ti
 \begin{equation}
  u=\frac{r^2}{n\,t^2},\qquad \theta=-\omega\ln(-t),\qquad \omega=\frac{2\pi}{\Delta}.
 \end{equation}
-The field equations are
+The time left in the main text is $T=-t$. The field equations are
 \begin{equation}
  G_{ab}=2n\bigl(\partial_a\phi\,\partial_b\phi-\tfrac12g_{ab}(\partial\phi)^2\bigr),\qquad \Box\phi=0,
 \end{equation}
@@ -263,14 +263,14 @@ depend on $u$ and $2\pi$-periodically on $\theta$ only. We require that $\phi$ c
  \bigl(1+\epsilon_1(2U+2)\bigr)E&=P+\epsilon_1uE(P-E),\label{eq:E}\\
  c&=\exp\Bigl(\tfrac12\int_0^uE\,du\Bigr),\label{eq:c}
 \end{align}
-where $P=\frac12(Y^2+\epsilon\,uZ^2)$. The time left in the main text is $T=-t$ at the center. The remaining field equation then holds for solutions that are regular at the center.
+where $P=\frac12(Y^2+\epsilon\,uZ^2)$. The remaining field equation then holds for solutions that are regular at the center.
 
 The equations also have a limit $\epsilon=0$, and by the solution at $D=\infty$ we mean a solution of that limit~\cite{math}. Rozali and Way took this limit for oscillating
 scalar stars~\cite{RozaliWay2018}. Its solutions are curves in the Minkowski plane that move along their normal with a speed equal to their curvature, with $r^2$ as the time, and a DSS solution is a curve that repeats itself on smaller scales~\cite{math}.
 
 \emph{Counting conditions.} Near the center a solution is fixed by one periodic function, $Y$ at the center. Near the light cone it is fixed by two, the position of the cone and the field along it. The last unknown is $\omega$. The solutions that start from the two places must agree between them, which gives three periodic functions of conditions. The origin of $\theta$ is free and removes one number from the unknowns. So there are as many unknowns as conditions, as in Gundlach's count~\cite{Gundlach1995}.
 
-\emph{Solution at $D=\infty$.} For every period the equations at $D=\infty$ have a formal power series in $u$~\cite{math}. In general its coefficients grow like factorials, and it converges for no $u>0$. A smooth solution is one for which it converges. Clark and Pimentel select the self-similar solutions of perfect fluids at large $D$ by the same requirement~\cite{ClarkPimentel2026a}. In the computation the unknowns are $\omega$ and all coefficients up to some power, and the next coefficient is set to zero. The misfit of Fig.~\ref{fig:separate} is the first harmonic of this next coefficient. There $\omega$ and $A$ are given, where $A$ is the coefficient of $e^{i\theta}$ in $Y$ at the center, half the amplitude of the first harmonic.
+\emph{Solution at $D=\infty$.} For every period the equations at $D=\infty$ have a formal power series in $u$~\cite{math}. In general its coefficients grow like factorials, and it converges for no $u>0$. A smooth solution is one for which it converges. Clark and Pimentel select the self-similar solutions of perfect fluids at large $D$ by the same requirement~\cite{ClarkPimentel2026a}. In the computation the unknowns are $\omega$ and all coefficients up to some power, and the next coefficient is set to zero. The misfit of Fig.~\ref{fig:separate} is the first harmonic of this next coefficient. There $\omega$ and $A$ are given, where $A$ is the coefficient of $e^{i\theta}$ in $Y$ at the center, half the amplitude of the first harmonic. Figure~\ref{fig:separate} shows the misfit divided by its median over the strengths computed.
 
 The past light cone lies at $u=\epsilon$ for $D\to\infty$ and moves outward as $D$ falls. At finite $D$ we expand in powers of a variable like $u$ and in harmonics of $\theta$, or solve on a grid, by Newton's method.
 
@@ -325,11 +325,11 @@ For $n\to\infty$ the light cone joins the center, and $\omega^2$ grows by $8/(C^
 \end{equation}
 on the same path as $I$, the two conditions are
 \begin{gather}
- \mathrm{Re}\,L=a_k,\qquad \mathrm{Im}\,L=2\pi\,[k+b(\omega)],\\
+ \mathrm{Re}\,L=a_k,\qquad \mathrm{Im}\,L=2\pi\,[k+\beta(\omega)],\\
  L=-\omega^2I-i\omega J+\tfrac{\pi\omega}2\nonumber\\
  \quad{}-i\,\mathrm{Im}\ln\bigl[2^{i\omega}\,\Gamma(\tfrac{n+1}2+i\omega)\,\Gamma(-i\omega)\bigr] .\nonumber
 \end{gather}
-The derivation does not give the constants $a_k$ and $b$. We take their values at the solutions of $D=\infty$, with $b$ interpolated in $\omega$, and assume that they are the same at finite $D$.
+The derivation does not give the constants $a_k$ and $\beta$. We take their values at the solutions of $D=\infty$, with $\beta$ interpolated in $\omega$, and assume that they are the same at finite $D$.
 
 \emph{Comparison.} The corrections to Eq.~\eqref{eq:law} are of relative order $k^{-1/2}\ln k$ and decrease slowly. Solutions 3 to 11 lie below $F$ by $\FbelowLow\%$ to $\FbelowHigh\%$. At next-to-leading order the ten periods of Table~\ref{tab:blind} were predicted within $\WorstBlind\%$. This does not single out our derivation: a fit with the same variables and powers, adjusted to the computed periods of solutions 3 to 11, performs equally well. Whether the deviations vanish as $k\to\infty$ is open. At larger $k/n$ they grow, to $12\%$ for solution 5 at $k/n=1$. With $x=k/n$ the limits of $F$ are
 \begin{equation}
@@ -358,7 +358,7 @@ $k$ & $D$ & $k/(D-2)$ & computed $\Delta$ & deviation (\%) \\ \hline
 \end{figure}
 
 \begin{table*}[t]
-\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals. A dash: not computed there.}
+\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals.}
 \label{tab:whole}
 \begin{ruledtabular}
 \begin{tabular}{lllllll}
@@ -391,7 +391,7 @@ $k$ & rates $\lambda$ \\ \hline
 \end{table}
 
 \begin{table}[t]
-\caption{Growing modes at finite $D$. Second column: the lowest $D$ at which the count $2k-1$ was made from the determinant. Third and fourth: the $D$ at which the pair with the smallest real part becomes real, and $k/(D-2)$ there. A dash: not counted. The counts for solutions 4 and 5 rest on one number of powers and harmonics.}
+\caption{Growing modes at finite $D$. Second column: the lowest $D$ at which the count $2k-1$ was made from the determinant. Third and fourth: the $D$ at which the pair with the smallest real part becomes real, and $k/(D-2)$ there. A dash: not counted. The counts for solutions 4 and 5 rest on one number of powers and harmonics. At lower $D$ the counts come from program 5 (Tables~\ref{tab:programs} and~\ref{tab:rates}).}
 \label{tab:finite}
 \begin{ruledtabular}
 \begin{tabular}{llll}
