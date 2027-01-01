@@ -605,14 +605,14 @@ def verdict(ok, text):
         BAD.append(text)
 
 
-def write(name, q, path=None):
+def write(name, q, path=None, digits=10):
     if MUT:
         print(f"{len(q)} rows not written to {name} (mutated run)")
         return
     with open(path or os.path.join(KW.get("outdir", HERE), name), "w", newline="") as fh:
         w = csv.DictWriter(fh, list(q[0]), lineterminator="\n")
         w.writeheader()
-        w.writerows([{kk: f"{v:.10g}" if isinstance(v, float) else v for kk, v in r.items()} for r in q])
+        w.writerows([{kk: f"{v:.{digits}g}" if isinstance(v, float) else v for kk, v in r.items()} for r in q])
     print(f"{len(q)} rows into {name}")
 
 
@@ -753,18 +753,14 @@ def cmd_rays():
     return tmax
 
 
-def track_root(k, yp, half=6e-4, n=25, tries=6):
-    """Root y near the predicted yp: scan a narrow window, refine the grid and then widen the window when no sign change is found
-    (the window in y that reaches the centre is about 1e-4 wide at k = 0.85 and narrows as k grows)."""
+def track_root(k, yp, schedule=((6e-4, 25), (6e-4, 75), (4e-5, 161), (1.2e-3, 225), (2.4e-3, 243))):
+    """Root y near the predicted yp: scan a window (half width, points), then a finer one, a tight one and wider ones
+    (the window in y that reaches the centre is about 1e-4 wide at k = 0.85 and about 1e-6 at k = 0.88)."""
     f = fns(FMUT)
-    for t in range(tries):
+    for half, n in schedule:
         r = find_root(k, np.linspace(yp - half, yp + half, n), f=f, eps0=0.02, mutate=FMUT)
         if r:
             return r
-        if t % 2 == 0:
-            n = min(3 * n, 243)
-        else:
-            half *= 2
     return None
 
 
@@ -777,7 +773,7 @@ def predict(kk, yy, k):
     return yy[-1] + ((yy[-1] - yy[-2]) / (kk[-1] - kk[-2]) if len(yy) > 1 else 0.62) * (k - kk[-1])
 
 
-def chain(k0, y0, ks, done=()):
+def chain(k0, y0, ks, done=(), save=None):
     """Roots along ks (ordered away from k0); done is earlier solutions of the chain, (k, y) nearest k0 first."""
     kk, yy, out = [k0] + [d[0] for d in done], [y0] + [d[1] for d in done], []
     for k in ks:
@@ -791,6 +787,8 @@ def chain(k0, y0, ks, done=()):
         yy.append(y)
         out.append(dict(k=k, y=y, R0=d['R0'], x_s=d['xs'], defect=float(d['d']), y_predicted=yp))
         print(f"k = {k:g}: y = {y:.13f} (predicted {yp:.6f}), R0 = {d['R0']:.10f}", flush=True)
+        if save:
+            save(out)
     return out
 
 
@@ -807,9 +805,16 @@ def cmd_track():
     old = sorted(old, key=lambda r: r['k'], reverse=not up)
     ks = klist(0.34, 0.88, 0.01) if up else klist(0.01, 0.33, 0.01)[::-1]
     ks = [k for k in ks if all(abs(k - r['k']) > 1e-9 for r in old)]
-    new = chain(k0, y0, ks, [(r['k'], r['y']) for r in old])
+    path = os.path.join(KW.get("outdir", HERE), name)
+
+    def save(new):
+        if not MUT:
+            write(name, sorted(old + new, key=lambda r: r['k']), path, digits=16)
+
+    new = chain(k0, y0, ks, [(r['k'], r['y']) for r in old], save)
     rows = sorted(old + new, key=lambda r: r['k'])
-    write(name, rows)
+    if not new:
+        save(new)
     for r in rows:
         ref = ec_row(round(r['k'], 4))
         if ref is not None:
