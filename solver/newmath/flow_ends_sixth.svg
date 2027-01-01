@@ -30,8 +30,8 @@
 <text x="281.3" y="220.2" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 2: 3.7405</text>
 <g><circle cx="394.8" cy="165.9" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>solution 3: ends at D 3.87042 +- 0.00006, 2.026 turns</title></g>
 <text x="408.8" y="169.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 3: 3.8704</text>
-<g><circle cx="522.4" cy="143.9" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>solution 4: ends at D 3.92721 +- 0.00004, 2.603 turns</title></g>
-<text x="536.4" y="147.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 4: 3.9272</text>
+<g><circle cx="522.4" cy="143.8" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>solution 4: ends at D 3.92746 +- 0.00000, 2.603 turns</title></g>
+<text x="536.4" y="147.8" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 4: 3.9275</text>
 <g><circle cx="649.9" cy="138.8" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>solution 5: ends at D 3.94036 +- 0.00006, 3.249 turns</title></g>
 <text x="663.9" y="142.8" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 5: 3.9404</text>
 <g><circle cx="777.4" cy="140.4" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 6: ends at D 3.93628 +- 0.00003, 3.946 turns</title></g>
@@ -61,7 +61,7 @@
 <text x="281.3" y="568.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 2: 1.512</text>
 <g><circle cx="394.8" cy="537.7" r="5.5" fill="#1baf7a" stroke="#ffffff" stroke-width="2"/><title>solution 3: 2.0264 turns at D 3.87042</title></g>
 <text x="408.8" y="541.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 3: 2.026</text>
-<g><circle cx="522.4" cy="507.3" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>solution 4: 2.6033 turns at D 3.92721</title></g>
+<g><circle cx="522.4" cy="507.3" r="5.5" fill="#eda100" stroke="#ffffff" stroke-width="2"/><title>solution 4: 2.6032 turns at D 3.92746</title></g>
 <text x="536.4" y="511.3" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 4: 2.603</text>
 <g><circle cx="649.9" cy="473.3" r="5.5" fill="#eb6834" stroke="#ffffff" stroke-width="2"/><title>solution 5: 3.2491 turns at D 3.94036</title></g>
 <text x="663.9" y="477.3" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">solution 5: 3.249</text>

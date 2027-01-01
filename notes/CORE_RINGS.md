@@ -151,6 +151,12 @@ rise from solution 1 to 5 and fall at 6. Two explanations were tested after the 
 
 `python3 solver/newmath/center_rate.py --check` (`--mutate=norm`, `half`, `slope` exit 1).
 
+The mean rate of `center_rate.csv` is a mean over ln T, T the proper time left at the center, at equal steps of ln T. A
+`flow_period track` is sampled in the flow clock s = −ln R at uneven steps, so the mean of its samples (2.3178 for solution 4
+at D = 4) and its mean over s (2.4024) are means over other things; weighted by −d ln T / ds = 2 / (g1 T/R) the track gives
+2.0492, equal to the table's to 3×10⁻⁶ (`python3 solver/newmath/center_mean.py mean TRK 7.50576 --solution=4`, TRK the file
+`track/s4_4_G1.trk` of the raw folder `I1335-ringturn-dh170`; `selftest --mutate=clock`, `samples`, `open`, `g1` exit 1).
+
 ## 4b. The middle of a rest depends on its share only
 
 Between two reversals the rate F of the center falls, reaches its least value and rises again. In their own time the
