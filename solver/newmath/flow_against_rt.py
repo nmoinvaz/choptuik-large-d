@@ -8,9 +8,8 @@
 
 walks takes the solutions of the flow program at D 4, ANCHORS/s2_4_G1.txt and ANCHORS/s3_4_G1.txt, and goes from each through the stored
 dimensions on both sides, in steps of at most 0.1 in D. Each start is the polynomial in D through up to three solutions already found (the program's
-predict), so no start comes from a stored state. Above D 10 solution 3 has stored points only from D 17.6 on. There a fifth walk, in
-steps of at most 1, starts from the stored states at D 17.6407 and 25.1407, read from ANCHORS/s3_D_start.txt (made from the .rts of the raw
-data by `flow_period.py start STATE OUT`). A step that fails is halved, six times at most. Every dimension is solved on the first grid; every
+predict), so no start comes from a stored state. Stored points above D 10 are left out: the flow program is tested at D 4 to 8, and at
+D 17.6 its period moves by 1e-3 with the half width of the series on the cone. A step that fails is halved, six times at most. Every dimension is solved on the first grid; every
 third stored one, and every one whose period differs from the stored one by more than the stored error, on the second grid too; and on a third grid
 where the second still differs by more than both errors, as a check of the verdict. Each solve uses one thread, at most --jobs of them at a time
 (DIR/jobs, if written, replaces the number while the walks run), the walks' own solves first. DIR gets sol/, logs/, solves.csv and progress.txt;
@@ -48,7 +47,7 @@ G2 = ["n0=26", "nn=30", "nf=22", "k=60"]
 G3 = ["n0=28", "nn=36", "nf=26", "k=64", "pieces=24"]
 GRIDS = {"G1": G1, "G2": G2, "G3": G3}
 STEP, TOL, HALVINGS = Decimal("0.1"), "1e-15", 6
-FAR, FAR_STEP, FAR_SEEDS = Decimal(10), Decimal(1), ("17.6407", "25.1407")
+TOP = Decimal(10)  # stored points above this D are left out
 SOLVES = ["solution", "branch", "D", "grid", "nodes", "start_period", "period", "moved", "last_step", "steps", "seconds", "outcome", "file"]
 
 
@@ -195,31 +194,35 @@ class Walk:
             ok, three, _ = self.solve(target, "G3", path, [])
             self.say(f"OUTSIDE {self.solution} {target} G2 {two - stored_period:.1e} G3 {three - stored_period:.1e}" if ok else f"FAIL {self.solution} {target} G3")
 
-    def run(self, seeds, targets, step):
-        """walk through the stored dimensions in targets; seeds are start files by D"""
+    def run(self, anchor):
+        four, up = Decimal(4), self.branch == "up"
         rows = {Decimal(r["D"]): r for r in stored(self.solution)}
-        solved, count = [(d, f) for d, f in seeds.items() if d not in targets], 0
+        targets = sorted((d for d in rows if (four < d <= TOP if up else d <= four)), reverse=not up)
+        solved, count = [(four, anchor)], 0
         for target in targets:
             halvings = 0
             while True:
-                if target in seeds:
-                    last = d = target
+                last = solved[-1][0]
+                if target == four:
+                    d = four
                 else:
-                    last = min((x for x, _ in solved), key=lambda x: abs(x - target))
-                    n = int((abs(target - last) / step).to_integral_value(rounding="ROUND_CEILING"))
+                    n = int((abs(target - last) / STEP).to_integral_value(rounding="ROUND_CEILING"))
                     d = target if n <= 1 and not halvings else (last + (target - last) / max(n, 1) / 2**halvings).quantize(Decimal("1e-12"))
                 start, nodes = None, []
                 if self.earlier(d, "G1") is None:
-                    start, nodes = (seeds[d], []) if d in seeds else self.start(solved, d)
+                    start, nodes = (anchor, []) if d == four else self.start(solved, d)
                     ok, period, path = (False, None, None) if start is None else self.solve(d, "G1", start, nodes)
                 else:
                     ok, period, path = self.solve(d, "G1", start, nodes)
                 if not ok:
                     halvings += 1
-                    if halvings > HALVINGS or target in seeds:
+                    if halvings > HALVINGS or target == four:
                         return self.say(f"STOP {self.solution} {self.branch} at D {target}: no solve at D {d} from D {last} after {halvings - 1} halvings")
                     continue
-                solved = [s for s in solved if s[0] != d] + [(d, path)]
+                if d != four:
+                    solved.append((d, path))
+                else:
+                    solved = [(four, path)]
                 halvings = max(halvings - 1, 0)
                 if d == target:
                     break
@@ -238,17 +241,9 @@ class Walk:
 def walks(anchors, binary, out, jobs):
     os.makedirs(out, exist_ok=True)
     gate = Gate(os.path.join(out, "jobs"), jobs)
-    four, plans = Decimal(4), []
-    for solution in ("3", "2"):
-        seeds = {four: os.path.join(anchors, f"s{solution}_4_G1.txt")}
-        ds = [Decimal(r["D"]) for r in stored(solution)]
-        plans.append((solution, "down", seeds, sorted((d for d in ds if d <= four), reverse=True), STEP))
-        plans.append((solution, "up", seeds, sorted(d for d in ds if four < d < FAR), STEP))
-        far = {Decimal(d): os.path.join(anchors, f"s{solution}_{d}_start.txt") for d in FAR_SEEDS}
-        if any(d > FAR for d in ds):
-            plans.append((solution, "far", far, sorted((d for d in ds if d > FAR), key=lambda d: (d not in far, d)), FAR_STEP))
     with ThreadPoolExecutor(8) as finer:
-        threads = [threading.Thread(target=Walk(solution, branch, binary, out, gate, finer).run, args=plan) for solution, branch, *plan in plans]
+        threads = [threading.Thread(target=Walk(solution, branch, binary, out, gate, finer).run, args=(os.path.join(anchors, f"s{solution}_4_G1.txt"),))
+                   for solution in ("3", "2") for branch in ("down", "up")]
         for t in threads:
             t.start()
         for t in threads:
@@ -272,7 +267,7 @@ def judge(rows, solves, solution):
             for k in solves if k[0] == solution and k[2] == "G2" and (solution, k[1], "G1") in solves}
     for r in rows:
         d = Decimal(r["D"])
-        out = dict(solution=solution, D=r["D"], stored_period=r["Delta"], stored_error=r["error"], flow_period="", grid_error="", grids="", difference="", third_grid_difference="", verdict="not reached")
+        out = dict(solution=solution, D=r["D"], stored_period=r["Delta"], stored_error=r["error"], flow_period="", grid_error="", grids="", difference="", third_grid_difference="", verdict="left out, above D 10" if d > TOP else "not reached")
         one, two, three = (solves.get((solution, d, g)) for g in ("G1", "G2", "G3"))
         if one:
             if two:
@@ -338,15 +333,17 @@ def draw(rows):
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     from data_graphs import GRID, INK, INK_SOFT, SERIES, Axis, Svg, legend
     inside, outside, allowed = SERIES[0], SERIES[7], SERIES[9]
+    above = sum(r["verdict"].startswith("left out") for r in rows)
+    rows = [r for r in rows if not r["verdict"].startswith("left out")]
     reached = [r for r in rows if r["difference"]]
     bad = sum(r["verdict"].startswith("outside") for r in reached)
     svg = Svg(900)
     svg.text(20, 26, f"{bad} of {len(reached)} stored shooting periods differ from the flow program by more than both errors", size=15, fill=INK, weight="bold")
     svg.text(20, 45, f"One dot a stored D; {len(rows) - len(reached)} of the {len(rows)} stored points were not reached and are drawn on the bottom line. "
-             "D axis is logarithmic in D \u2212 3.", size=11)
+             f"D axis is logarithmic in D \u2212 3; {above} points above D 10 are left out.", size=11)
     legend(svg, 880, 68, [("|flow \u2212 stored|, inside the errors", inside), ("|flow \u2212 stored|, outside", outside), ("stored error + grid error", allowed),
                           ("not reached", GRID)])
-    x = Axis(6e-5, 30, 86, 880, log=True)
+    x = Axis(6e-5, 7, 86, 880, log=True)
     top = 92
     for solution in ("3", "2"):
         bottom = top + 220
@@ -355,7 +352,7 @@ def draw(rows):
         for e in range(-18, -2, 3):
             svg.line(86, y(10.0 ** e), 880, y(10.0 ** e), GRID)
             svg.text(78, y(10.0 ** e) + 4, f"1e{e}", size=11, anchor="end", tabular=True)
-        for d in (3.0001, 3.001, 3.01, 3.1, 4, 8, 23):
+        for d in (3.0001, 3.001, 3.01, 3.1, 4, 8):
             svg.line(x(d - 3), top + 14, x(d - 3), bottom, GRID)
             svg.text(x(d - 3), bottom + 16, f"D {d:g}", size=11, anchor="middle", tabular=True)
         for r in (r for r in rows if r["solution"] == solution):
