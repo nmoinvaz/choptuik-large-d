@@ -34,19 +34,26 @@ omega^2 = a0 k + a1 sqrt(k) + a2 + a3/sqrt(k) + a4/k + a5 k^(-3/2) (form INF, si
     period_every.py limits              c1 = n (Delta - Delta_inf) at the largest D of each solution against the formula: period_every_limits.csv
     period_every.py cont                how well the linear continuation holds with the cut lowered: period_every_cont.csv
     period_every.py table [FORM ...]    the stored forms as markdown on the screen
-    period_every.py plant               a planted table (stored formula plus the rows' own errors, capped at 1e-5) is refit and must come back within 0.005%
-    period_every.py check [--mutate=NAME]   stored forms against their bars, 40-digit evaluation, planted table.  NAME: flat (no lower cut for the high solutions), move (solution 6 moved by 0.05%), labels
+    period_every.py plant               a planted table (stored formula plus the rows' own errors, not capped) is refit; above 0.001% it exits 1, as it does
+                                        on these rows (notes/PERIOD_EVERY.md; `check` runs the capped one, bar 0.005%)
+    period_every.py fitrows --at=c81636486 --out=solver/newmath/period_every_rows.csv
+                                        the rows (solution, D) of the tables at the commit the stored forms were fitted at: period_every_rows.csv
+    period_every.py check [--mutate=NAME]   stored forms against their bars on the rows they were fitted on (values from today's tables; rows added later
+                                        are printed and do not gate), 40-digit evaluation, planted table.  NAME: flat (no lower cut for the high solutions), move (solution 6 moved by 0.05%), labels
                                         (solutions 6 and 7 exchanged), coef (one stored coefficient changed by 0.1%), plant (a term outside the family planted),
-                                        formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4); each must exit 1
+                                        formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4), gone (one fitted row dropped from the tables);
+                                        each must exit 1
     --dmin=3.5 (scan, pareto, recheck) works at a lower D and writes the same files with _D35 added to the name.
 
 An error bar here is the worst miss over left-out solutions, blocks of D or solved points (a spread over fit choices, not an enclosure).  The scan is
 float64 least squares; every stored fit goes through la.lstsq (Lawson's weights, minimax in the limit).  No 80-bit longdouble is used."""
 
 import csv
+import io
 import itertools
 import math
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -64,6 +71,8 @@ np.seterr(over="ignore", divide="ignore", invalid="ignore")
 STEP = 1.89506
 FORMS = "solver/newmath/period_every_forms.csv"
 COEF = "solver/newmath/period_every_coef.csv"
+FITROWS = "solver/newmath/period_every_rows.csv"
+TABLES = ("hp/data/solutions_all_D.csv", "solver/inner_conv/data/limit_miss_table.csv", "solver/newmath/period_all_unseen.csv")
 NTH = 150
 DMIN = float(OPT.get("dmin", "4"))
 SUF = "" if DMIN == 4.0 else "_D" + OPT["dmin"].replace(".", "")
@@ -78,6 +87,16 @@ def rd(p):
     return list(csv.DictReader(open(path(p))))
 
 
+def fit_rows():
+    return {(int(q["solution"]), float(q["D"])) for q in rd(FITROWS)}
+
+
+def cmd_fitrows(commit, out):
+    old = {p: list(csv.DictReader(io.StringIO(subprocess.check_output(["git", "-C", ROOT, "show", f"{commit}:{p}"], text=True)))) for p in TABLES}
+    keys = Rows(min(S["Dmin"] for S in load_forms()[0].values()), tables=old).keys
+    write(out, ["solution", "D"], [[k, f"{D:g}" if float(f"{D:g}") == D else repr(D)] for k, D in keys])
+
+
 def num(s, d=float("nan")):
     try:
         return float(s)
@@ -88,19 +107,21 @@ def num(s, d=float("nan")):
 class Rows:
     """solved rows: k, D, n = D - 2, Delta; the table of D = infinity (state of each solution)"""
 
-    def __init__(self, Dmin=4.0, move=None, swap=None):
+    def __init__(self, Dmin=4.0, move=None, swap=None, only=None, tables=None):
+        tab = (lambda p: tables[p]) if tables else rd
         r, e = {}, {}
-        for q in rd("hp/data/solutions_all_D.csv"):
+        for q in tab(TABLES[0]):
             if q["best"] == "1" and q["grade"] == "solved" and q["D"] not in ("inf", ""):
                 r[(int(q["solution"]), float(q["D"]))] = float(q["Delta"]); e[(int(q["solution"]), float(q["D"]))] = num(q["error"], 0.0) / float(q["Delta"])
-        for q in rd("solver/inner_conv/data/limit_miss_table.csv"):
+        for q in tab(TABLES[1]):
             if q["suspect"] != "1" and (int(q["solution"]), float(q["D"])) not in r:
                 r[(int(q["solution"]), float(q["D"]))] = float(q["Delta_solved"]); e[(int(q["solution"]), float(q["D"]))] = num(q["error_percent"], 0.0) / 100
-        for q in rd("solver/newmath/period_all_unseen.csv"):
+        for q in tab(TABLES[2]):
             r[(int(q["solution"]), float(q["D"]))] = float(q["Delta_solved"])
         st = states()
         self.states = st
-        keys = sorted(key for key in r if 1 <= key[0] <= 50 and Dmin <= key[1] < 1e5)
+        keys = sorted(key for key in r if 1 <= key[0] <= 50 and Dmin <= key[1] < 1e5 and (only is None or key in only))
+        self.keys = keys
         self.kk = np.array([a for a, _ in keys], int)
         self.k = self.kk.astype(float)
         self.D = np.array([b for _, b in keys])
@@ -700,11 +721,11 @@ def cmd_fit(out):
     write(COEF, ["name", "i", "j", "l", "coefficient"], coefs)
 
 
-def stored_miss(name, move=None, swap=None, tweak=False):
+def stored_miss(name, move=None, swap=None, tweak=False, only=None):
     forms, coefs = load_forms(); S = forms[name]; tm, co = coefs[name]
     if tweak:
         co = co.copy(); co[len(co) // 2] *= 1.001
-    R = Rows(S["Dmin"], move, swap)
+    R = Rows(S["Dmin"], move, swap, only)
     return S, tm, co, R, miss_rows(S, co, tm, R)
 
 
@@ -748,14 +769,14 @@ def est_rows(perrow, R, name):
 
 def cmd_plant(name="E010", amp=0.0, seed=1326, cap=None):
     """stored formula plus noise of the rows' own errors (floor 3e-6 relative), refit by the same code; the worst departure of the refit from the truth, percent"""
-    forms, coefs = load_forms(); S = forms[name]; tm, co = coefs[name]; R = Rows(S["Dmin"])
+    forms, coefs = load_forms(); S = forms[name]; tm, co = coefs[name]; only = fit_rows(); R = Rows(S["Dmin"], only=only)
     w, dinf = rows_view(S, R); truth = predict(S, co, tm, R.k, R.n, w, dinf)
     rng = np.random.default_rng(seed)
     sd = np.maximum(R.err if cap is None else np.minimum(R.err, cap), 3e-6)
     d = truth * (1 + sd * rng.standard_normal(len(truth)))
     if amp:
         d = d * (1 + amp * np.sin(20 * np.log(R.D)))
-    R2 = Rows(S["Dmin"]); R2.d = d
+    R2 = Rows(S["Dmin"], only=only); R2.d = d
     co2, tm2 = fit(S, R2, R2.thin(), IT, True)
     back = predict(S, co2, tm2, R.k, R.n, w, dinf)
     return float(100 * abs(back / truth - 1).max())
@@ -780,7 +801,7 @@ def eval_mp(S, tm, co, K, D, step):
 
 
 def mp_agreement(name, step):
-    S, tm, co, R, miss = stored_miss(name)
+    S, tm, co, R, miss = stored_miss(name, only=fit_rows())
     idx = np.arange(0, len(R.k), 7)
     w, dinf = rows_view(S, R)
     f = predict(S, co, tm, R.k[idx], R.n[idx], w[idx], dinf[idx])
@@ -791,12 +812,21 @@ def mp_agreement(name, step):
 def cmd_check():
     bad = 0
     mut = MUT
+    listed = fit_rows()
+    used = listed - {max(listed)} if mut == "gone" else listed
     for name in ["E100", "E030", "E010"] + sorted(n for n in load_forms()[0] if n.startswith("L")):
-        S, tm, co, R, miss = stored_miss(name, move=6 if mut == "move" else None, swap=(6, 7) if mut == "labels" else None, tweak=(mut == "coef" and name == "E010"))
+        S, tm, co, R, miss = stored_miss(name, move=6 if mut == "move" else None, swap=(6, 7) if mut == "labels" else None, tweak=(mut == "coef" and name == "E010"), only=used)
+        n = sum(D >= S["Dmin"] for _, D in listed); ok = len(R.k) == n; bad += not ok
+        if not ok:
+            print(f"{name}: {len(R.k)} of the {n} fitted rows are in the tables: FAIL")
         if mut in ("move", "labels"):
             co, tm = fit(S, R, R.thin(), IT, True); miss = miss_rows(S, co, tm, R)
         worst = float(abs(miss).max()); ok = worst <= S["bar"]; bad += not ok
-        print(f"{name}: {len(tm)} numbers, worst miss {worst:.5f}% over {len(R.k)} rows (bar {S['bar']}%): {'ok' if ok else 'FAIL'}")
+        print(f"{name}: {len(tm)} numbers, worst miss {worst:.5f}% over {len(R.k)} fitted rows (bar {S['bar']}%): {'ok' if ok else 'FAIL'}")
+        _, _, _, A, every = stored_miss(name)
+        later = abs(every[[key not in listed for key in A.keys]])
+        if len(later):
+            print(f"    {len(later)} rows added later (not gated): worst miss {later.max():.5f}%, {(later > S['bar']).sum()} over the bar")
     dmp, nmp = mp_agreement("E010", 1.89506 * (1 + 1e-4) if mut == "formula" else 1.89506)
     ok = dmp <= 1e-9; bad += not ok
     print(f"E010 at {nmp} rows in 40-digit mpmath against float64: largest relative difference {dmp:.2e} (bar 1e-9): {'ok' if ok else 'FAIL'}")
@@ -968,6 +998,8 @@ def main():
         cmd_limits(OPT.get("out"), OPT.get("form", "E010")); return 0
     if cmd == "forecast":
         cmd_forecast(OPT.get("out")); return 0
+    if cmd == "fitrows":
+        cmd_fitrows(OPT["at"], OPT.get("out")); return 0
     if cmd == "plant":
         d = cmd_plant("E010"); print(d); return int(d > 1e-3)
     if cmd == "check":
