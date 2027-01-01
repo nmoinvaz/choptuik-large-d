@@ -119,7 +119,7 @@ full-system states. These are the double-double states of `hp/data/states` and o
 quad-double states of T84-mac and T81. The form is the centre scaling p ≈ x F(θ)/√n, with F converging as D grows
 (README, "How the solution scales with D"). `pinning.HeldFit` evaluates the fit and its Taylor coefficients in D by
 power-series arithmetic in mpmath, and `anm_run.py --held_fit FILE` holds the harmonics on it. As with the trend, the
-held values are taken relative to the base, v(D) = v(D₀) + fit(D) − fit(D₀). `held_fit.py check` compares the Taylor
+held values are taken relative to the base, v(D) = v(D₀) + fit(D) − fit(D₀). `held_fit.py check . data/held_fit.json` (it reads no folder of states) compares the Taylor
 coefficients with the values (2.2e-16 relative, pass below 1e-14), and its control `--mutate=jet` fails at 1.4e-10.
 
 There are two versions.
