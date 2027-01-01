@@ -151,6 +151,31 @@ rise from solution 1 to 5 and fall at 6. Two explanations were tested after the 
 
 `python3 solver/newmath/center_rate.py --check` (`--mutate=norm`, `half`, `slope` exit 1).
 
+## 4b. The middle of a rest depends on its share only
+
+Between two reversals the rate F of the center falls, reaches its least value and rises again. In their own time the
+curves of the solutions differ. Against the share σ = s/h of the way to the next reversal, with h the half period, those
+of solutions 4, 5 and 6 agree in the middle (`solver/newmath/rest_shape.py`, `rest_shape.csv`):
+
+| D | solutions | largest difference of F, σ 0.3 to 0.5 | F at σ = 0.5 |
+| --: | :-- | --: | --: |
+| 4 | 4, 5, 6 | 0.029 | 1.573, 1.573, 1.568 |
+| 5 | 4, 5, 6 | 0.047 | 1.458, 1.456, 1.457 |
+| 6 | 5, 6 | 0.011 | 1.360, 1.351 |
+
+- The rows at D 5 and 6 were forecast from those at D 4 (bar 0.05). No state of solution 4 at D 6 is stored.
+- Solution 3 differs by up to 0.1 at D 4 and by 0.06 to 0.09 at D 6.
+- From σ = 0.6 on the curves part, and the least rate is the lower the longer the rest.
+- F is not a function of itself alone: at the same F the slopes dF/ds of solutions 4 and 6 differ by 50 %. So the
+  center does not relax by a law of its own. The length of the whole rest enters from its start.
+- The center's distance ρ₀ from the fixed point of the boost ([GROWTH_LOW_D.md](GROWTH_LOW_D.md), section 5) is nearly
+  the same multiple of h for every solution: 1.754 to 1.783 at D 4, 2.05 to 2.09 at D 5 (`growth_low_d_path.csv`). On a
+  path of constant distance F/√(F² − 1) would be a straight line in time with the slope √n/ρ₀. That was forecast and
+  failed: the slope is 10 % short of it for solution 4 at D 4, 6 % for solution 5 and 22 % for solution 5 at D 5
+  (`rest_shape.py line`).
+- Why this is so is not derived. At D 4, 1/(F² − 1) is 0.12 + 2.23 σ² for solution 5 within 0.003 for σ 0.25 to 0.5.
+  That is a fit.
+
 ## 5. Predictions and outcomes
 
 | prediction, written before its run | outcome |
