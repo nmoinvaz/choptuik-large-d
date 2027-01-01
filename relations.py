@@ -111,14 +111,15 @@ def graph_list():
 def mutate(R, page, graphs, how):
     R = [dict(r) for r in R]
     first = next(r for r in R if r["findings"] and r["graph"] and r["status"] != "open")
-    bare = next(r for r in R if not r["findings"] and r["source"].endswith(".md") and r["status"] == "open")
     change = {"finding": (first, "findings", "F9999"), "superseded": (first, "findings", "F1243"), "source": (first, "source", "notes/NONE.md"),
               "graph": (first, "graph", "Q9999"), "long": (first, "relation", "x" * 301), "status": (first, "status", "certain"),
-              "word": (first, "relation", first["relation"] + " " + check_terms.words()[0]), "claim": (bare, "status", "proved"),
+              "word": (first, "relation", first["relation"] + " " + check_terms.words()[0]),
               "reference": (first, "how_well", "disagrees with R999")}
     if how in change:
         r, c, v = change[how]
         r[c] = v
+    elif how == "claim":
+        next(r for r in R if r["source"].endswith(".md")).update(findings="", kind="equality", status="proved")
     elif how == "repeat":
         R[1]["thing_a"], R[1]["thing_b"] = R[0]["thing_b"].upper(), R[0]["thing_a"]
     elif how != "stale":
