@@ -49,5 +49,12 @@ or 7.8 exists). It is not tapered. *Numerical evidence.*
 | D | start | max \|F\| of the start | Δ | rows error | time |
 |---|---|---|---|---|---|
 | 7.2 | ln(D − 2) | 3.5×10⁻⁵ | 9.246608112082 | 1.5×10⁻⁹ | 5:11:52 |
+| 7.2 | 1/D, taper 12 | 2.1×10⁻⁵ | 9.246605971960 | 5.6×10⁻⁹ | 5:32:51 |
 
 The forecast of the ratio to solution 5 was 9.2467 (−9×10⁻⁵ from the solve); the last step at noise 10⁻¹⁹ moved Δ by 1.6×10⁻¹².
+
+The two D 7.2 solves both end SOLVED and their last steps at noise 10⁻¹⁹ move Δ by 1.6×10⁻¹² and 8.5×10⁻¹², but they
+differ by 2.1×10⁻⁶. Each moved 1.6×10⁻⁵ and 9×10⁻⁶ from its start (9.246592 and 9.246597). So at noise 10⁻¹⁹ with
+tolerance 3×10⁻⁵ the weak directions stay near the start, and D 7.2 is not a settled value: the rule "two starts within
+10⁻⁷" fails by a factor 20. The D 7.4 starts met to 2×10⁻¹¹ because they began from a converged log-grid state. *Numerical
+evidence.*
