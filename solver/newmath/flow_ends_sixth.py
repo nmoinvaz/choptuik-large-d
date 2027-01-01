@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """flow_ends_sixth.py: where the last pair of light rings of solutions 1 to 6 ends (#1326, #1335; notes/RING_END_SIXTH.md)
 
-    flow_ends_sixth.py fit [--mutate=pair|power]   the end of the last pair of solution 6 from flow_rings.csv (the rings of flow_rings.py of
-                                                     its first-grid states, _G1), the ends of solutions 1 to 5 from flow_ends.csv -> flow_ends_sixth.csv;
-                                                     each rule fitted to solutions 1 to 4 and forecasting the end of 5, fitted to 1 to 5 and
-                                                     forecasting that of 6 -> flow_ends_sixth_rules.csv
+    flow_ends_sixth.py fit [--mutate=pair|power|trace]   the end of the last pair of solution 6 from flow_rings.csv (the rings of
+                                                     flow_rings.py of its first-grid states, _G1), the ends of solutions 1 to 5 from
+                                                     flow_ends.csv -> flow_ends_sixth.csv (with the D where the mean of the pair's two
+                                                     traces reaches 2, for 5 and 6); each rule fitted to solutions 1 to 4 and forecasting
+                                                     the end of 5, fitted to 1 to 5 and forecasting that of 6 -> flow_ends_sixth_rules.csv
     flow_ends_sixth.py plot [--check] [--mutate=drop]   flow_ends_sixth.svg
 
 The end is read as flow_ends.py reads it: near a fold the squared distance of the two rings is linear in D, so the end is where a line,
@@ -71,6 +72,17 @@ def fold(D, sep2, turns):
         ends.append(e)
         tt.append(float(np.polyval(la.polyfit(D, turns, deg), e)))
     return float(np.mean(ends)), float(abs(ends[1] - ends[0]) / 2), float(np.mean(tt)), float(abs(tt[1] - tt[0]) / 2)
+
+
+def trace_end(solution, D):
+    """the D where the mean of the two traces of the pair reaches 2 (0 under --mutate=trace), by a line and a parabola through the same D; their mean"""
+    pair = {d: q for d, q in pairs(solution).items() if len(q) == 2}
+    m = [np.mean([float(r["trace"]) for r in pair[d]]) - (0 if MUT == "trace" else 2) for d in D]
+    e = []
+    for deg in (1, 2):
+        z = [x.real for x in np.roots(la.polyfit(np.array(D), np.array(m), deg)) if abs(x.imag) < 1e-12 and x.real > max(D)]
+        e.append(min(z) if z else float("nan"))
+    return float(np.mean(e)), float(abs(e[1] - e[0]) / 2)
 
 
 def end_of_six():
@@ -224,7 +236,16 @@ def cmd_fit():
             f"solution 6: end {e6:.5f} +- {r6['end_spread']:.5f} (line against parabola) lies, within that spread, between {b:g}, the highest D with a pair, "
             f"and {min(none) if none else float('nan'):g}, the lowest D above it without (none at: {' '.join(f'{d:g}' for d in none)})")
     pairs6 = {d: q for d, q in pairs(6).items() if len(q) == 2}
+    for k in (5, 6):
+        Dk = sorted(d for d, q in pairs(k).items() if len(q) == 2)[-NEAR:]
+        te, ts = trace_end(k, Dk)
+        e = [r["end"] for r in out if r["solution"] == k][0]
+        out[k - 1]["trace_end"] = te
+        verdict(abs(te - e) < 1e-3, f"solution {k}: the mean of the two traces reaches 2 at D {te:.5f} +- {ts:.5f} (line against parabola), the squared distance reaches 0 at {e:.5f}; "
+                f"the two ends agree to 1e-3")
     verdict(all(abs(float(r["det"])) < 1e-3 for q in pairs6.values() for r in q), "every ring of solution 6 counted has a return map with determinant 1 within 1e-3 (the column det is the distance from 1)")
+    for r in out:
+        r.setdefault("trace_end", float("nan"))
     E = [r["end"] for r in out]
     periods = []
     for k in range(1, 7):

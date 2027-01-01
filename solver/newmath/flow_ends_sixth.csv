@@ -1,7 +1,7 @@
-solution,pair,end,end_spread,turns,turns_spread,rings_used,rings_none_from,period_at_end
-1,last,3.46268,1e-05,0.9834,0,ring_map_merger.csv,0,3.4054436
-2,last,3.74047,0.00276,1.5118,0,ring_map_merger.csv,0,8.2438915
-3,last,3.87042,6e-05,2.0264,0,ring_map_merger.csv,0,11.789207
-4,last,3.9272078,4.464061e-05,2.6032578,0.00017729619,ring_map_fourth.csv stored D 3.91 3.92 3.925,3.93,15.364694
-5,last,3.940361,6.3588446e-05,3.2491139,0.0002086403,flow_rings.csv D 3.93 3.9375 3.94,3.9405,19.062971
-6,last,3.9365811,0.00032119999,3.9446855,0.0012851306,flow_rings.csv D 3.92 3.93 3.935,3.9365,22.881129
+solution,pair,end,end_spread,turns,turns_spread,rings_used,rings_none_from,trace_end,period_at_end
+1,last,3.46268,1e-05,0.9834,0,ring_map_merger.csv,0,nan,3.4054436
+2,last,3.74047,0.00276,1.5118,0,ring_map_merger.csv,0,nan,8.2438915
+3,last,3.87042,6e-05,2.0264,0,ring_map_merger.csv,0,nan,11.789207
+4,last,3.9272078,4.464061e-05,2.6032578,0.00017729619,ring_map_fourth.csv stored D 3.91 3.92 3.925,3.93,nan,15.364694
+5,last,3.940361,6.3588446e-05,3.2491139,0.0002086403,flow_rings.csv D 3.93 3.9375 3.94,3.9405,3.9402708,19.062971
+6,last,3.936279,2.8745249e-05,3.9458919,0.00011419688,flow_rings.csv D 3.93 3.935 3.936,3.9365,3.9362381,22.883507
