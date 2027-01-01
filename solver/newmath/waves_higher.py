@@ -83,7 +83,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py collect R4/rw/*.csv --bygrid --ranks=4 --out=waves_higher_rates4.csv     (solutions 3 and 4, most with --diss=1000)
     waves_higher.py collect R4/rw/*.csv --bygrid --off-cone --out=waves_higher_lead4.csv
     waves_higher.py gather waves_higher_spectrum4.csv R4/spec/*.csv
-    waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=waves_higher_lead4.csv --smooth --out=waves_higher_agree4.csv     (one line per point; the spectra
+    waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=waves_higher_lead4.csv --smooth --diss=1000 --out=waves_higher_agree4.csv     (one line per point; the spectra
         of each are in R4/README.md)
     waves_higher.py onsets waves_higher_agree4.csv waves_higher_lead4.csv --out=waves_higher_onsets4.csv
     waves_higher.py ends4 waves_higher_onsets4.csv --out=waves_higher_ends4.csv
@@ -1214,8 +1214,8 @@ def spectrum_rows(paths):
 
 
 def cmd_agree():
-    """wave_second.py's leading mode from `spectrum` files against ring_waves.py's leading rate on one grid per row of RING.csv: agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV
-    The spectra are one sample and l at degrees N1 < N2 and nt steps, and at N1 and 2 nt steps.  Passes when the leading eigenvalue at (N1, nt), smooth or not, is found again at N2 and at 2 nt
+    """wave_second.py's leading mode from `spectrum` files against ring_waves.py's leading rate on one grid per row of RING.csv: agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV [--diss=G]
+    (--diss: only the rate rows with that damping)  The spectra are one sample and l at degrees N1 < N2 and nt steps, and at N1 and 2 nt steps.  Passes when the leading eigenvalue at (N1, nt), smooth or not, is found again at N2 and at 2 nt
     within 1e-3, and lies within 5e-3 of ring_waves.py's"""
     got = spectrum_rows(KW["spectra"].split(","))
     N1, nt = min(got)
@@ -1238,6 +1238,8 @@ def cmd_agree():
     for path in KW["rings"].split(","):
         for r in csv.DictReader(open(path)):
             if r["rank"] != "1" or int(r["l"]) != l or abs(float(r["D"]) - float(lead["D"])) > 6e-4 or r.get("solution", name[1]) != name[1]:
+                continue
+            if "diss" in KW and float(r.get("diss") or 5) != float(KW["diss"]):
                 continue
             theirs = complex(float(r["re"]), float(r["im_folded"]))
             diff = abs(z - theirs)

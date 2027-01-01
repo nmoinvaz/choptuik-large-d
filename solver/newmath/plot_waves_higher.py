@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""plot_waves_higher.py: where the leading wave of angular number l stops growing on solutions 1, 2 and 3, against the D where each solution's rings end
+"""plot_waves_higher.py: where the leading wave of angular number l stops growing on solutions 1 to 4, against the D where each solution's rings end
 (notes/WAVES_HIGHER.md).
 
-    plot_waves_higher.py [--out=waves_higher.svg]     draws wave_second_zeros.csv and wave_lobes_zeros.csv (solution 1) and waves_higher_ends.csv (2 and 3),
-                                                      and prints the points
+    plot_waves_higher.py [--out=waves_higher.svg]     draws wave_second_zeros.csv and wave_lobes_zeros.csv (solution 1), waves_higher_ends.csv (2 and 3)
+                                                      and waves_higher_ends4.csv (3 and 4, damping 1000), and prints the points
     plot_waves_higher.py --check [--out=...] [--mutate=drop|move]   reads the SVG back: its dots are the CSVs' rows at their D, each solution has its color and its
                                                       named ring-end line.  Exit 1 when not (--mutate=drop leaves a dot out, --mutate=move shifts one by 0.01)
 """
@@ -22,8 +22,9 @@ from waves_higher import RING_END  # noqa: E402
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 OUT = KW.get("out", os.path.join(HERE, "waves_higher.svg"))
 MUT = KW.get("mutate")
-COLOR = ramp([1, 2, 3])
-SHAPE = {1: "circle", 2: "square", 3: "diamond"}
+SOLUTIONS = (1, 2, 3, 4)
+COLOR = ramp(list(SOLUTIONS))
+SHAPE = {1: "circle", 2: "square", 3: "diamond", 4: "triangle"}
 
 
 def rows(name):
@@ -31,10 +32,11 @@ def rows(name):
 
 
 def points():
-    """(solution, l, D where growth ends, both sides of the sign change converged)"""
+    """(solution, l, D where growth ends, converged: both sides of the sign change, and for waves_higher_ends4.csv two grids)"""
     out = [(1, int(r["l"]), float(r["D"]), True) for r in rows("wave_second_zeros.csv") if r["quantity"] == "growth ends"]
     out += [(1, int(r["l"]), float(r["D_end"]), True) for r in rows("wave_lobes_zeros.csv") if int(r["l"]) >= 32]
     out += [(int(r["solution"]), int(r["l"]), float(r["D_end"]), r["bracket"] == "both converged") for r in rows("waves_higher_ends.csv") if r["D_end"]]
+    out += [(int(r["solution"]), int(r["l"]), float(r["D_end"]), r["bracket"] != "one grid") for r in rows("waves_higher_ends4.csv")]
     return sorted(out)
 
 
@@ -45,8 +47,8 @@ def title(s, l, D, ok):
 def build(pts):
     svg = G.Svg(940)
     G.caption(svg, 16, 24, "The dimension where a test field stops growing, against its angular number, and where the light rings end",
-              "Dots: the D at which the largest growth rate crosses zero. Dashed: the D at which the last pair of light rings merges. Hollow: one side of the crossing not converged.")
-    G.legend(svg, 924, 62, [("solution %d" % s, COLOR[s]) for s in (1, 2, 3)])
+              "Dots: the D at which the largest growth rate crosses zero. Dashed: the D at which the last pair of light rings merges. Hollow: not converged on one side of the crossing, or one grid only.")
+    G.legend(svg, 924, 62, [("solution %d" % s, COLOR[s]) for s in SOLUTIONS])
     lmax = max(p[1] for p in pts)
     ticks = [l for l in (2, 4, 8, 16, 32, 64, 128) if l <= lmax]
     top = 80
@@ -70,7 +72,7 @@ def build(pts):
         svg.text(x0 + w / 2, top + h + 34, "angular number l", fill=G.INK, anchor="middle")
         svg.add('<text x="%.1f" y="%.1f" font-size="12" fill="%s" text-anchor="middle" transform="rotate(-90 %.1f %.1f)">%s</text>'
                 % (x0 - 48, top + h / 2, G.INK, x0 - 48, top + h / 2, ylabel))
-        for s in (1, 2, 3):
+        for s in SOLUTIONS:
             mine = [(l, D if i == 0 else D - RING_END[s], ok, D) for t, l, D, ok in pts if t == s and (i == 0 or D > RING_END[s])]
             if i == 0:
                 y = ymap(RING_END[s])
@@ -86,7 +88,7 @@ def build(pts):
                     G.marker(svg, SHAPE[s], xmap(l), ymap(v), COLOR[s] if ok else G.SURFACE, "solution %d, l = %d: %.4f above the ring end" % (s, l, v))
                 if not ok:
                     svg.add('<circle cx="%.1f" cy="%.1f" r="4.5" fill="none" stroke="%s" stroke-width="2"/>' % (xmap(l), ymap(v), COLOR[s]))
-    bottom = G.footnote(svg, ["solution 1: wave_second.py and wave_lobes.py", "solutions 2, 3: ring_waves.py on backgrounds of waves_higher.py"], G.host_specs(), [],
+    bottom = G.footnote(svg, ["solution 1: wave_second.py and wave_lobes.py", "solutions 2 to 4: ring_waves.py on backgrounds of waves_higher.py"], G.host_specs(), [],
                         top + h + 50, "https://github.com/nmoinvaz/choptuik-large-d")
     return svg.finish(bottom)
 
@@ -98,7 +100,7 @@ def check(pts):
     want = sorted(title(*p) for p in pts)
     if got != want:
         bad.append("the dots are not the rows: missing %s, extra %s" % (sorted(set(want) - set(got)), sorted(set(got) - set(want))))
-    for s in (1, 2, 3):
+    for s in SOLUTIONS:
         if 'stroke="%s" stroke-width="1.5" stroke-dasharray="6 4"><title>solution %d rings end at D %.4f' % (COLOR[s], s, RING_END[s]) not in text:
             bad.append("solution %d has no ring-end line of its color" % s)
         if "light rings of solution %d end at D = %.4f" % (s, RING_END[s]) not in text:
@@ -106,7 +108,7 @@ def check(pts):
     for b in bad:
         print("FAIL", b)
     if not bad:
-        print("ok   %s: %d dots match the CSVs, three named ring-end lines" % (os.path.basename(OUT), len(want)))
+        print("ok   %s: %d dots match the CSVs, four named ring-end lines" % (os.path.basename(OUT), len(want)))
     return 1 if bad else 0
 
 
