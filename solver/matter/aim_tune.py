@@ -68,6 +68,8 @@ PULSE = 0.2             # a dispersal that passed this 2m/r belongs above the bo
 BH = 0.8                # 2m/r^(D-3) of a black hole: a passing pulse reaches 0.5 and disperses
 BROKE = 0.4             # a run that breaks down from above this has collapsed
 GONE = np.log(1e-3)     # the domain's fall since the last cut at which the run has dispersed
+LATE = 1                # the side of a run whose edge reaches the center while not quiet: 1 with collapse, -1 with dispersal
+BLOWN = None            # the side of a held-end run whose field blows up before T with no horizon found
 NEAR = 0.1              # the distance under which a state is on a solution (solutions 1 and 2 are 0.6 apart)
 NEAR_Q = 0.035          # and the gap ratio's allowed distance from exp(-Delta/2)
 HELD = 3                # half echoes on solution 1 for a run to have reached it
@@ -76,6 +78,14 @@ FIRST = 0.1             # the first half echo is longer than this, for data on s
 MODES = 20              # the smooth functions of the map's Jacobian
 DELTA = {1: 2.3891885536406158, 2: 2.902559228038}      # hp/data/solutions_all_D.csv, D 12
 RT_RATES = {1: (2.167,), 2: (2.81089499480221, 2.0489209410602074, 1.3643211435287659)}  # notes/WHICH_SOLUTION.md; rt_modes.csv
+
+
+def frame(f, C, Fz, lsz, gap):
+    """the length of the domain after a zero: C times the time since the last zero (aim_tune_d4.py has its own)"""
+    return C * gap
+
+
+live = None             # or live(f, F, ls): the factor to cut the domain by, asked every 20 steps between zeros (aim_tune_d4.py)
 
 
 class Flow:
@@ -284,14 +294,15 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                     continue
                 if peak < QUIET and np.abs(f.high(F) - f.high(F)[0]).max() < FLAT:
                     return done("disperse")
-                lam = C * (uz - u_zero) / np.exp(lsz)
+                dom = frame(f, C, Fz, lsz, uz - u_zero)
+                lam = dom / np.exp(lsz)
                 if cutting and aim is None and (lam.real < 1 or always):
                     Fz = f.cut(Fz, lam)
                     lsz = lsz + np.log(lam)
                     ls_cut = lsz
                 H = f.high(Fz)
                 sz = np.sign((f.D20 @ H).real)
-                zeros.append(dict(u=base + uz, ls=lsz, S=sz * (H - H[0]), gap=uz - u_zero, peak=peak))
+                zeros.append(dict(u=base + uz, ls=lsz, S=sz * (H - H[0]), gap=uz - u_zero, peak=peak, dom=dom))
                 base, u_zero, peak = base + uz, 0.0, 0.0
                 sign = -sign
                 n += 1
@@ -303,11 +314,12 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                 sign = np.sign(c1)
             F, ls, u = F1, ls1, u1
             n += 1
-            if aim is not None and n % 20 == 0:
-                lam = KAPPA * (aim - (base + u).real) / np.exp(ls.real)
-                if 0 < lam < 1:
+            if (aim is not None or (live is not None and cutting)) and n % 20 == 0:
+                lam = KAPPA * (aim - (base + u).real) / np.exp(ls.real) if aim is not None else live(f, F, ls)
+                if 0 < lam.real < 1:
                     F = f.cut(F, lam)
                     ls = ls + np.log(lam)
+                    ls_cut = ls_cut + np.log(lam)       # GONE is for the edge's own approach to the center
 
 
 def half_map(args):
@@ -317,7 +329,7 @@ def half_map(args):
     if r["why"] != "zeros":
         raise RuntimeError(f"the map's run ended in {r['why']}")
     z = r["zeros"][0]
-    return z["S"], C * z["gap"]
+    return z["S"], z["dom"]
 
 
 def basis(f, modes=MODES):
@@ -481,7 +493,8 @@ def border(kw):
 
     def one(p):
         r = evolve(f, f.load(F0, p), C, bh=bh, aim=aim, turned=turned)
-        side = {"collapse": 1, "late": 1, "disperse": 1 if r["top"] > PULSE and aim is None else -1}.get(r["why"])
+        side = {"collapse": 1, "late": LATE, "disperse": 1 if r["top"] > PULSE and aim is None else -1,
+                "nan": BLOWN if aim is not None else None}.get(r["why"])
         if side is None:
             print(f"{kw['name']}: no border: the run at p {p} ended in {r['why']}")
             failed = f"a run ended in {r['why']}"
@@ -533,6 +546,8 @@ def border(kw):
         log.append(ends(rl, rh, lo, hi))
         if len(log) % 5 == 0:
             e = log[-1]
+            # a stopped run resumes with --mid=lo --width=hi-lo
+            json.dump(dict(lo=str(lo), hi=str(hi)), open(os.path.join(out, "progress.json"), "w"))
             print(f"{kw['name']}: width {hi - lo:.1e} zeros {e['zeros_lo']} {e['zeros_hi']} shared {e['shared']} "
                   f"[{time.time() - t0:.0f} s]", flush=True)
     for tag, p in (("lo", lo), ("hi", hi)):

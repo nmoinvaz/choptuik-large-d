@@ -1,5 +1,8 @@
 # Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331)
 
+[AIM_TUNE_D4.md](AIM_TUNE_D4.md) has the later result: with the end point refitted inside the run, starts next to solution 2
+go over to solution 1 at D = 4. The runs of this note hold the end point or tune it from outside.
+
 Status: *numerical evidence* for the negative result; the flow code is `solver/newmath/flow_cascade/`, the tuning and
 the readouts `solver/newmath/cascade_dd.py`, the raw output is the folder `I1331-cascade_dd-dh610/` of the raw-data
 repository (second one). The float64 runs this follows up are in [CASCADE.md](CASCADE.md) (sections 3.7 to 3.9).
