@@ -6,6 +6,7 @@ of the proof steps): a certificate up to the float64 margin and the assumed fact
     l_cert.py ichi    ORBIT.npz --out ICHI.npy
     l_cert.py run     --exist2 DIR --ichi ICHI.npy [--groups 280] [--group 274 | --all] [--per 10] [--procs N] --out OUT.jsonl
     l_cert.py table   OUT.jsonl [--groups 280] [--S 5.199e5]
+    l_cert.py selftest --exist2 DIR
 
 `inputs` compares the certified profiles with the float orbit's profiles and the 14 links of the chain, with data 1 and the
 partition of the run, with the values recorded by exb_split.py, which shares no code with this file. `run` starts each group
@@ -16,7 +17,7 @@ ellipse E_eta_m of the end of the group, whose growth from eta* the ellipse sche
 
 Mutations (each must exit 1): prof99[:NAME] (the profile NAME, default PboX, times 0.99; `inputs`), smallell (the output ellipse
 is E_eta*, not E_eta_m; `run`), volsign (one Volterra link with the sign of its coefficient turned), once (r2 compared with rec,
-not 2 rec). --ics X sets the factor on the float profile of 1/chi (1.1 by default): a sensitivity, not a control.
+not 2 rec), swap (selftest: q and W exchanged). --ics X sets the factor on the float profile of 1/chi (1.1 by default): a sensitivity, not a control.
 """
 import argparse
 import csv
@@ -305,7 +306,42 @@ def cmd_table(a):
     gm = int(L.argmax())
     print(f"largest L {L.max():.6e} (group {gm}), smallest {L.min():.4e} (group {int(L.argmin())}), largest r2/(2 rec) "
           f"{max(r['ratio'] for r in rows.values()):.4f}, eta_m {rows[gm]['eta_m']:.6f}")
-    print(f"4 S^2 K2 eps with S = {s['S']:.4g}: {closing(s, L.max()):.4f}")
+    prod = closing(s, L.max())
+    print(f"4 S^2 K2 eps with S = {s['S']:.4g}: {prod:.4f}")
+    a1 = 2 / s["rho"] + 2 * (s["cD"] + B_U2 * s["cconv"])
+    print(f"the product is 1 at S = {s['S'] / prod ** 0.5:.4g} (L fixed) and at L = {(1 / (4 * s['S'] ** 2 * s['eps']) - X2) / a1:.4g} (S fixed)")
+
+
+def cmd_selftest(a):
+    """The differences of chain() against cone_ball.differences (two implementations of the same links, the second written for the
+    float run) on random nonnegative data, and the raised profiles against cone_ball.raise_by where 1/chi does not enter."""
+    import cone_ball as cb
+    prof, xi, T = load_cert(a.exist2)
+    prof = prof * (1 + INFL)
+    rng = np.random.default_rng(7)
+    B = Links(prof, xi, sbar_up())
+    C = cb.Cells(prof, xi, sbar_up())
+    dl, _ = grid_for(T / 5600, ETA_STAR)
+    B.grid(dl)
+    C.grid(dl)
+    worst = 0.0
+    for p in (0, 274, 559):
+        B.at(p)
+        C.at(p)
+        q, W = rng.random((len(dl), 1)), rng.random((len(dl), 1))
+        d = chain(B, B.c, *((W, q) if MUT == "swap" else (q, W)))["diff"]
+        e = cb.differences(C, C.c, q, W)
+        for k, v in e.items():
+            if v is not None:
+                worst = max(worst, float(np.max(np.abs(d[k] / v - 1))))
+        r1, r2 = raise_c(B.c, d, np.zeros_like(q)), cb.raise_by(C.c, e, 2.0)
+        for k in PROFILE:
+            if k not in ("PboX", "P2oX", "P2boX2"):
+                worst = max(worst, float(np.max(np.abs(r1[k] / (r2[k] * UP) - 1))))
+    print(f"chain and raise_c against cone_ball: largest relative difference {worst:.3e}")
+    if not worst < 1e-12:
+        fail("chain or raise_c differs from cone_ball")
+    print("PASS selftest")
 
 
 def cmd_ichi(a):
@@ -391,6 +427,8 @@ def main():
         cmd_table(a)
     elif a.cmd == "ichi":
         cmd_ichi(a)
+    elif a.cmd == "selftest":
+        cmd_selftest(a)
     elif a.cmd == "inputs":
         cmd_inputs(a)
     else:
