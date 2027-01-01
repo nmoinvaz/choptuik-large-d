@@ -235,7 +235,7 @@ period:
 From the repository's root. FLOWDIR is the folder of the float64 program and STATES the folder of its states; neither is
 in this repository. EXE is the built crate `solver/newmath/flow_period` and STARTER `solver/newmath/flow_period.py`,
 both of `wip/i1326-flow5` at cd4628ad0. F64, STARTS, CTL, BUMP, DD and FINER are output folders. The runs' outputs are
-in the folder `I1326-flowcheck-win2` of the second raw-data repository.
+in the folder `I1326-flowcheck-win2` of the second raw-data repository, at 7e102cf.
 
 ```
 python3 solver/newmath/flow_check.py run FLOWDIR STATES STARTS starts
