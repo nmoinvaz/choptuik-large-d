@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-236 relations. 174 hold (17 proved, 4 certified, 16 checked symbolically, 6 conditional, 125 numerical evidence, 6
+237 relations. 175 hold (17 proved, 4 certified, 16 checked symbolically, 6 conditional, 126 numerical evidence, 6
 conjecture). 41 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -21,7 +21,7 @@ in this repository.
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 18 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
-| [Reversals and rests](#reversals-and-rests) | 22 |
+| [Reversals and rests](#reversals-and-rests) | 23 |
 | [Center](#center) | 18 |
 | [Light rings](#light-rings) | 18 |
 | [Waves and light rings](#waves-and-light-rings) | 7 |
@@ -138,6 +138,7 @@ in this repository.
 | <a id="r206"></a>R206 | field on a light ray during a rest ↔ three numbers | The size of the core, its rapidity and the place of the next reversal give the whole ray out to the light cone. What is left decides whether the center bounces. | *solutions 3 and 4, D 4.* rms 0.004 to 0.013; 16 to 24 numbers are needed to leave the core standing ([source](notes/CENTER_FLIP.md)) | law, numerical evidence | [F1398](FINDINGS.md#f1398) |
 | <a id="r207"></a>R207 | place of the next reversal on a light ray ↔ path of the center | In the static plane they are joined by straight lines of slope 1/√(D − 1), up to one constant. | *solutions 2 to 4, D 4.* the constant is −1.0 to −1.2 while the place runs from 0.1 to 4.7 ([source](notes/CENTER_FLIP.md)) | law, numerical evidence | [F1398](FINDINGS.md#f1398) |
 | <a id="r234"></a>R234 | gravity at a reversal ↔ dimension D | In the middle of the exact reversal 2m/r^(D−3) falls to 1/(D − 2)², the square of its steady value, and the field's rate \|g\| is 1/√(D − 1) there. | *exact for the exact reversal; DSS solutions 5 and 6 at D 4 and 5.* solutions 5 and 6 meet it within 7e-4 at D 4 and 5, solution 6 within 1.3e-5 at D 4; off by 0.2 to 1 % at D 6 and 7 ([source](notes/REVERSAL_FORMULA.md)) | law, checked symbolically | [F1432](FINDINGS.md#f1432), F023 |
+| <a id="r237"></a>R237 | place of the reversal inside the light cone ↔ time since the reversal on the cone | The reversal is a shell that runs inward. The exact reversal gives its path with no free number. Far inside, r/R falls like the power (s + 1)/(s − 1) of the cone's radius, s = √(D − 1). | *solutions 3 to 6, D 4.* exact for the exact reversal; solutions 3 to 6 within 2 % in r/R down to 1.5 core sizes, solution 6 within 0.07 % in the median ([source](notes/REVERSAL_FORMULA.md)) | law, numerical evidence | [F1441](FINDINGS.md#f1441), F025 |
 
 ## Center
 

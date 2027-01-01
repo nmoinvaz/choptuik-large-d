@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-90 discovery · 908 result · 132 negative · 140 correction · 8 retraction · 79 superseded
+91 discovery · 908 result · 132 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1441"></a>F1441 | 2027-01-01 | A reversal runs inward as a shell, from the light cone to the core, on the path of the exact reversal with nothing fitted. At D 4 solutions 3 to 6 follow it within 2 % in radius down to 1.5 core sizes, solution 6 within 0.07 % in the median, down to 0.0035 of the cone. Far inside the radius falls as the power 2 + sqrt 3 of the cone's. Solution 1 does not follow. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1435"></a>F1435 | 2027-01-01 | At D 12 a collapse that starts next to solution 2, tuned in its strength alone, goes over to solution 1, stays 11 to 15 half periods and leaves it at the critical rate (13.32 to 13.36 per half period, expected 13.32). So do all four starts. The end point of the frame must be refitted inside the run: with it held 2 % early the same data show nothing of solution 1. One program. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1423"></a>F1423 | 2027-01-01 | The eleven growth rates of solution 6 at D 4 were forecast before it was solved there, from the modes of solutions 3 to 5, and all hold within 0.4 %. What the half-turn rule leaves over is one function of the rate for odd modes and one for even modes, the same for solutions 3 to 6 within 0.015 of a half turn at D 4 and 5, not at D 6. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1422"></a>F1422 | 2027-01-01 | At D 4 solutions 1 to 6 have 1, 3, 5, 7, 9 and 11 growing spherical modes, all with real rates, counted in double-double. At 25 states of 18 pairs of solution and D the count is 2k - 1 each time, two grids agree within 3e-7, and the rate 0 comes out twice. Complex rates in the lists are never the same on two grids. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
