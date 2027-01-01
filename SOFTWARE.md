@@ -405,6 +405,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `paper/` | 2 | check_floats.py [--mutate=uncited\|order\|label\|bare\|stale]: the figures and tables of the six papers and how the texts refer to them. |
 | `paper/echofree/` | 4 | check_paper.py [--mutate=table\|modes\|bound\|quote\|real\|lean\|poly\|accuracy\|degree]: the numbers printed in main.tex against the files of solver/newmath. |
 | `paper/family/` | 3 | check_paper.py [--mutate=NAME \| --selftest]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
+| `paper/family/anc/` | 1 | python3 example.py [--mutate=even\|cone\|radius\|period]: print and check the six solutions; exit 1 on a miss. |
 | `paper/light/` | 4 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
 | `paper/lowd/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
 | `paper/math/` | 4 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |

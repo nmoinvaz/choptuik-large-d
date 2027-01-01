@@ -17,6 +17,8 @@ check: main.tex values.tex
 	python3 make_values.py --check
 	python3 plot_figures.py --check
 	python3 check_paper.py
+	cmp anc/solution_harmonics.csv ../../solver/newmath/solution_harmonics.csv
+	python3 anc/example.py
 
 clean:
 	rm -f main.aux main.log main.out main.pdf

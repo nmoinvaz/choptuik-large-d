@@ -5,7 +5,7 @@
                                          s1, s2, s3, s5 _4_G3, I1326-flowperiods-mm5 s4_4_G2, I1326-flow6-mm5 s6_4_G3). Exits 1 when the sums miss the stored states
     solution_harmonics.py --check [--mutate=drop|phase|scale|cone|radius]    the sums against family_fields.csv (center) and cone_field.csv (cone, solution 1), and the size of the last harmonics; exit 1 on a miss
 
-Each function is the sum over the rows of cos_part cos(n x) + sin_part sin(n x), x = 2 pi u / period, u = -ln T, T the proper time left at the center when an outgoing light ray leaves it, u = 0 where the
+Each function is the sum over the rows of cos_part cos(n x) + sin_part sin(n x), x = 2 pi s / period, s = -ln T, T the proper time left at the center when an outgoing light ray leaves it, s = 0 where the
 field at the center passes zero upward:
     center   phi at the center, odd n                          phi as in G_ab = 4 (d_a phi d_b phi - g_ab (d phi)^2 / 2); with G = 1 units (G_ab = 8 pi T_ab) the field is phi / sqrt(2 pi)
     cone     phi where the ray meets the past light cone of the singularity, odd n
@@ -19,8 +19,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; OUT = HERE / "solution_harmonics.csv"; GRID, DROP = 8192, 1e-11
 HEAD = """# Discretely self-similar solutions 1 to 6 of the spherically symmetric massless scalar field with gravity in four dimensions, D = 4.
-# Each function is the sum over its rows of cos_part cos(n x) + sin_part sin(n x), x = 2 pi u / period, u = -ln T. T is the proper time left at the center when an outgoing light ray leaves it.
-# u = 0 where the field at the center passes zero upward. Coefficients below 1e-11 are left out.
+# Each function is the sum over its rows of cos_part cos(n x) + sin_part sin(n x), x = 2 pi s / period, s = -ln T. T is the proper time left at the center when an outgoing light ray leaves it.
+# s = 0 where the field at the center passes zero upward. The period is the paper's Delta; after half of it center and cone change sign. Coefficients below 1e-11 are left out.
 # center: the field phi at the center. cone: phi where that ray meets the past light cone of the singularity. radius: the area radius there, divided by T.
 # phi is scaled so that G_ab = 4 (d_a phi d_b phi - g_ab (d phi)^2 / 2). With G_ab = 8 pi T_ab the field is phi / sqrt(2 pi).
 """
