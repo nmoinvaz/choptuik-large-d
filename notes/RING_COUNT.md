@@ -164,8 +164,9 @@ Three checks, each of which can fail, and one limit.
    is followed through all stored D), on the index sum and on the second check, not on a net's silence. A window net
    around the pair is a stronger local test. Control: at D 3.5 the window X 0.0033 to 0.0052, P 400 to 560 starts 369
    times and finds the m = 2 partner at the first try and the ray at the sixth. The same window at D 3.533 has 25 starts
-   and finds nothing; at D 3.567 and 3.6 the windows X 0.0025 to 0.0065, P 200 to 700 (119 and 289 starts) find only the
-   m = 1 partner WINDOWS.
+   and finds nothing; at D 3.567 and 3.6 the windows X 0.0025 to 0.0065, P 200 to 700 (119 and 289 starts) find no m = 2
+   ring. They find the m = 1 partner (both m = 1 rings at D 3.6, only the partner at D 3.567), so they miss rings too
+   (`win_m2_*.log` in the raw folder).
 
 Solution 5 has no n(D): no RT samples of it were made here (only flow tables), so check 2 is not
 available and its count rests on checks 1 and 4 and on continuation.
@@ -191,16 +192,16 @@ rings and the next stored D without the pair.
   is an estimate from the stored D only. It agrees to 10⁻³ for m = 3 (spread over order 0.0007). For m = 1 and 2 the
   three orders lie within 0.017 and 0.014 of the end (spread over order 0.026 and 0.0125). For m = 0 it is no test: it
   uses D 3.5 to 3.8, at least 0.13 below the end (spread 0.11).
-- Solution 5, m = 0: the fold 3.9403 and `flow_ends.csv`'s 3.94036 use the same three tables (D 3.93, 3.9375, 3.94) with
-  different functions (squared separation against the turns and trace), so they agree but are not independent.
+- Solution 5, m = 0: the fold 3.9403 and `flow_ends.csv`'s 3.94036 use the same three tables (D 3.93, 3.9375, 3.94), so
+  they agree but are not independent. The pair is not found at D 3.9405.
 - Solution 5, m = 1: the fold gives 3.7431 ± 0.0013. `flow_ends.csv` gives 3.7451 ± 0.0015 from the same tables. The two
   overlap. The pair is found at D 3.74 (ray trace 7.83, partner −2.85) and is not found at D 3.745 by continuation or by
   the wide net (37 starts, which finds only the m = 0 ray). A non-detection by a net is weak; the end is taken from the
   fold, with the spread over order as its ±.
 - Solution 5, m = 2: found at D 3.5 only. It is not found at D 3.533 by continuation, by the wide net or by the window
   net, nor at D 3.567 and 3.6 by window nets (section 3). The end is in (3.5, 3.533). The partner is stable at D 3.5,
-  with rotation number 2.4291 in (2, 2.5): the same window as solution 4's m = 2 partner just above its end 3.3869
-  (rotation 2.5 at D 3.35), which puts the end a few hundredths above D 3.5. That is an analogy and not a measurement.
+  with rotation number 2.4291 and trace −1.805. One point does not give a fold, so no end is estimated inside the
+  bracket. Solution 4's m = 2 partner is no guide: it is hyperbolic at D 3.35 and stable only at D 3.25 and 3.3.
 
 ## 5. What could not be measured to 10⁻³
 
@@ -217,11 +218,12 @@ results (`interp/m2_o*.log` in the raw folder). A state solved at D about 3.51 t
   of the table do not test it. What tests it is the partner's rotation number while it is stable: (rotation − m)² is
   close to linear in D, and its zero is the end. It is available for one pair, solution 4's m = 3 (partner 3.3309 at D
   3.175 and 3.1336 at 3.2): the zero is 3.2049, the end is 3.2028, a difference of 2.1×10⁻³. That is *numerical
-  evidence* for R105 at one end, at 2×10⁻³, not the 10⁻³ forecast. The partners of the other ends are unstable at every
-  stored D (rotation number m + 1/2), except solution 5's m = 2 at D 3.5, whose single point cannot give a zero. So R105
-  is not tested at solution 5.
+  evidence* for R105 at one end, at 2×10⁻³, not the 10⁻³ forecast. The other partners are hyperbolic (rotation number
+  m + 1/2) at every stored D, with two exceptions. Solution 4's m = 2 partner is stable at D 3.25 and 3.3, but at
+  rotation numbers 2.5634 and 2.6248, past the edge at 2.5, so the same zero does not apply (it would fall at D 3.03).
+  Solution 5's m = 2 partner is stable at D 3.5 only, a single point. So R105 is not tested at solution 5.
 - **R106** (the end from the strength of the pulsing). It needs κ and F from the RT samples of `ring_resonance.py`; only
-  solution 4 has them, and only its ends m = 1 to 3 were compared with the leading formula in
+  solution 4 has them, and its ends m = 1 and 2 were compared with the leading formula in
   [RING_RESONANCES.md](RING_RESONANCES.md) (3.597 and 3.37 against 3.6496 and 3.3869, low by 0.053 and 0.017). Not
   redone here. For solution 5 it is not tested: no RT samples.
 - **n − m at the ends of solution 4** is 0.883, 0.689, 0.565, 0.388, not a constant: δ shrinks by 0.2, 0.12, 0.18 from
@@ -250,7 +252,7 @@ results (`interp/m2_o*.log` in the raw folder). A state solved at D about 3.51 t
 | solution 5 pairs at D 3.6: 2 (60 %) | 2 | met |
 | solution 5 pairs at D 3.5: 3 | 3 | met |
 | solution 5 pairs at D 3.45: 3 (55 %) | not stored | not made |
-| solution 5 m = 2 end at 3.58 ± 0.04 | between 3.5 and 3.533 | **missed** (0.007 outside the band) |
+| solution 5 m = 2 end at 3.58 ± 0.04 | between 3.5 and 3.533 | **missed** (at least 0.007 outside the band) |
 | solution 5 m = 3 end at 3.44 ± 0.05 | below D 3.5, not stored | not made |
 | R105 whole to 10⁻³ at each new end (75 %) | a fold is whole by definition; the partner test gives 2×10⁻³ at one end | **missed** as a test; vacuous otherwise |
 | R106 low by 0.03 to 0.05 (70 %) | not redone; back-test of n − m: low by 0.010 to 0.023 | not scored |
@@ -261,9 +263,10 @@ results (`interp/m2_o*.log` in the raw folder). A state solved at D about 3.51 t
 - Solution 5 has no n(D), so no upper bound on its pairs from swings.
 - R106 was not re-tested at any end.
 - `flow_rings.py check` crashes on main (a findings row was added); this task does not call it.
-- `flow_ends.csv` lists solution 4 "last" as 3.9272078 ± 4.5×10⁻⁵; the corrected end is 3.92747 (`core_rings_ends.csv`,
+- `flow_ends.csv` lists solution 4 "last" as 3.9272078 with spread 4.5×10⁻⁵; the end is 3.92747 (`core_rings_ends.csv`,
   #1335 ringfix). The older value is superseded.
-- A window net at D 3.533, 3.567 and 3.6 is a negative result; nets have about 50 % recall.
+- A window net that finds no m = 2 ring at D 3.533, 3.567 and 3.6 is a negative result, and nets miss rings: the wide
+  nets of solution 5 found 8 of the 14 rings at D 3.5, 3.533 and 3.6.
 
 ## 9. Relations
 
