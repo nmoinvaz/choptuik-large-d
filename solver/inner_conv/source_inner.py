@@ -43,6 +43,7 @@ from scipy.integrate import solve_ivp
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "source_inner.csv")
 PARTS = os.path.join(HERE, "data", "ladder_law_parts_at_solutions.csv")
+SOLVES = os.path.join(HERE, "data", "ladder_law_parts.csv")
 FIGURE = os.path.join(HERE, "data", "source_inner.svg")
 COLUMNS = ["case", "a1", "a2", "a3", "a4", "level", "parity", "tail_re", "tail_im", "per_re", "per_im",
            "obstruction", "predicted"]
@@ -398,6 +399,14 @@ def agrees(rows, name, unit):
 
 # ---------------------------------------------------------------- figure
 
+def read_at(n):
+    """The range of S/S0 behind a solution's ln_K_apart: the solves `ladder_law_tail.py parts` takes below it."""
+    with open(SOLVES, newline="") as fh:
+        below = [r for r in csv.DictReader(fh) if r["part"] == "tail" and int(r["solution"]) == n]
+    below = sorted(below, key=lambda r: float(r["l"]))[-3:]
+    return min(r["S_over_S0_from"] for r in below), max(r["to"] for r in below)
+
+
 def picture():
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
     import data_graphs as G
@@ -434,7 +443,11 @@ def picture():
     top2 = y + side + 66
     top2 = G.caption(svg, 16, top2, "Bottom: the measured size of the source, solutions 8 to 28 (dots).",
                      "No computed curve is drawn: this problem gives none. Dashed: where solutions 50 and 100 sit.")
-    y2, w, hh = top2 + 12, 640, 240
+    svg.text(16, top2 + 2, "Each was read at a finite S/S0, not taken to S/S0 = 0. Solution: range of S/S0.",
+             size=12, fill=G.INK)
+    ranges = (f"{n}: {lo} to {hi}" for lo, hi, n in ((*read_at(n), n) for _, _, n in measured))
+    svg.text(16, top2 + 19, ",   ".join(ranges), size=11, fill=G.INK)
+    y2, w, hh = top2 + 34, 640, 240
     xm, ym = G.axes(svg, 84, y2, w, hh, (5.0, 7.0), (3.0, 6.0), "l = ln(2 omega / artanh k)", "ln of the source's size",
                     xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     for ell, n in ((6.405, 50), (6.818, 100)):
@@ -444,7 +457,8 @@ def picture():
     for ell, ln_k, n in measured:
         G.marker(svg, "circle", xm(ell), ym(ln_k), blue, f"solution {n}: l {ell:.4f}, ln size {ln_k:.4f}")
         svg.text(xm(ell), ym(ln_k) - 10, str(n), size=11, fill=G.INK, anchor="middle")
-    bottom = G.footnote(svg, ["source_inner.py", "data/source_inner.csv", "data/ladder_law_parts_at_solutions.csv"],
+    bottom = G.footnote(svg, ["source_inner.py", "data/source_inner.csv", "data/ladder_law_parts_at_solutions.csv",
+                              "data/ladder_law_parts.csv"],
                         "", [], y2 + hh + 50, "https://github.com/nmoinvaz/choptuik-large-d")
     return svg.finish(bottom)
 

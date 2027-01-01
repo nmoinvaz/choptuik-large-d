@@ -1,7 +1,15 @@
 # The source at −S₀: its inner problem has no series to read it from (#1326)
 
-![Top: every tail reachable with the free constant is a line that misses zero. Bottom: the measured size of the
-source at solutions 8 to 28, with no computed curve.](../solver/inner_conv/data/source_inner.svg)
+![Top: every tail reachable with the free constant is a line that misses zero. Bottom: the size of the source at
+solutions 8 to 28, read at S/S₀ between 0.16 and 0.64, with no computed
+curve.](../solver/inner_conv/data/source_inner.svg)
+
+The sizes in the bottom panel are the stored `ln_K_apart` of `data/ladder_law_parts_at_solutions.csv`. Each was read
+from solves below the solution, at a finite S/S₀, and is not taken to S/S₀ = 0 (`data/ladder_law_parts.csv`):
+
+| solution | 8 | 12 | 16 | 20 | 28 |
+|---|---|---|---|---|---|
+| S/S₀ | 0.163 to 0.273 | 0.228 to 0.355 | 0.293 to 0.463 | 0.331 to 0.550 | 0.423 to 0.638 |
 
 **Verdict: the problem cannot be closed as it stands, and no forecast of the source's size is made**
 (*numerical evidence*). [LADDER_LAW.md](LADDER_LAW.md), "Open question: the amplitude of the source at −S₀", would read
