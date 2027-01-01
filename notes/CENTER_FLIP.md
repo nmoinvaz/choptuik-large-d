@@ -15,9 +15,9 @@ rate is $`q_v = \sqrt2\,d\phi/d\ln r`$ along an outgoing light ray.
    comes in at the rate β and goes out at the same rate. No second rest follows. So the core's rate and the distance of
    the reversal, two numbers, give no map that repeats itself, and no period.
 2. **One bounce is symmetric in time with no wave added** (*derived for the core's tail; numerical evidence for the
-   core*). Its core has the rate κ = √(D−1). Nothing in it comes from a DSS solution. Its product of pole distance and
-   largest rates, the K of section 2, is within 0.8 % of that of the DSS solutions at D 7.9, 1.6 % at 6.2, 2.3 % at 5
-   and 5 % at 4.
+   core*). Its core has the rate κ = √(D−1). Nothing in it comes from a DSS solution. Its K, the distance of the pole
+   times the root of the product of the two largest rates ([CENTER_POLE.md](CENTER_POLE.md)), is that of the DSS
+   solutions within 0.5 % at D 10, 0.9 % at 7, 2.2 % at 5 and 4 % at 4.
 3. **In the DSS solutions the core does not bounce** (*numerical evidence*). At D 4 it comes in at β = 0.79 to 0.85 and
    is left standing, β = 0.00, in solutions 2, 3 and 4 alike.
 4. **Why the pole's distance δ falls with the solution's number:** the reversal hardly changes, but a longer rest leaves
@@ -69,19 +69,20 @@ rough errors there grow.
 The data on a ray are a self-similar core of rate κ and size 1 plus 1 + q of the exact reversal that starts at ln r = L
 (`bounce`). They have no free number but κ and L.
 
-| D | κ | β in | β out | after/before | K√(D−1) | DSS solutions |
+| D | κ | β in | β out | after/before | K s | highest DSS solution |
 |---|---|---|---|---|---|---|
 | 4 | 1.2 | 0.833 | 0.846 | 0.932 | 0.961 | |
 | 4 | 1.5 | 0.667 | 0.677 | 0.946 | 1.058 | |
-| 4 | √3 | 0.577 | 0.541 | 0.925 | 1.101 | 1.154 |
-| 5 | 2 | 0.500 | 0.448 | 0.994 | 1.186 | 1.214 |
-| 6.2 | √5.2 | 0.439 | 0.391 | 0.995 | 1.242 | 1.262 |
-| 7.9 | √6.9 | 0.381 | 0.421 | 1.000 | 1.298 | 1.308 |
+| 4 | √3 | 0.577 | 0.541 | 0.925 | 1.101 | 1.148 |
+| 5 | 1.5 | 0.667 | 0.708 | 0.951 | 1.088 | |
+| 5 | 2 | 0.500 | 0.448 | 0.994 | 1.187 | 1.214 |
+| 6 | √5 | 0.447 | 0.385 | 0.994 | 1.234 | 1.254 |
+| 7 | √6 | 0.408 | 0.409 | 0.996 | 1.270 | 1.282 |
+| 10 | 3 | 0.333 | 0.17 at 2.5 | 1.012 | 1.346 | 1.339 |
 
-"after/before" compares the largest rates of the field at the center. K is the distance of the nearest pole in complex
-time times the root of the product of the two largest rates. The pole's strength is $`1/\sqrt{D-1}`$ within 2.4 %. β out
-is read up to 5 core times after the reversal. The static region outside is unstable, and small errors of the data end
-some of the runs soon after.
+"after/before" compares the largest rates of the field at the center. K s is that of CENTER_POLE.md section 4, here with
+the proper time in place of ln T. The pole's strength is 1/s within 1.7 %. β out is read up to 5 core times after the
+reversal. The static region outside is unstable, and small errors of the data end some of the runs soon after.
 
 **Why it is a bounce** (*by hand*). The exact reversal is symmetric in time (χ → −χ). Its own frame moves at the
 rapidity w₀/2 against the static frames before and after. A core at rest in that frame has
@@ -207,9 +208,9 @@ beyond κ derivatives picks the solved h.
 | w | 1.0575 | 1.3045 | 1.3155 | 1.3172 |
 | κ | 1.63 | 2.95 | 4.30 | 5.70 |
 
-At D 3.5 κ is KA35 for solutions 3 and 4, at D 5 KA5, at D 6 KA6 for solutions 3 to 5. For self-similar solutions the
-same is known: smoothness at the cone or the sonic point selects a discrete list ([NEW_MATH.md](NEW_MATH.md), section on
-prior work).
+At D 3.5 κ is 3.3 and 4.5 for solutions 3 and 4, at D 5 5.8 and 7.6, and at D 6 6.9, 8.8 and 10.8 for solutions 3 to 5.
+For self-similar solutions the same is known: smoothness at the cone or the sonic point selects a discrete list
+([NEW_MATH.md](NEW_MATH.md), section on prior work).
 
 **What follows.**
 
@@ -234,11 +235,11 @@ prior work).
 - **The next reversal at a node of the core's tail:** the phase between solutions 3 and 4 is 1.1, 0.9, 0.6 and 0.4 of π
   at D 3.5, 4, 5 and 6.
 
-The last six were done without a script in this repository, so few numbers are given.
-
 - **A cut of the ray to m numbers** in the repeating map itself: no repeating point was found for m up to 20 (solution
-  2), and with 28 numbers the search did not settle (solution 3). After this section's result that is no surprise: a cut
-  is a rough change at the cone.
+  2), and with 28 numbers the search did not settle (solution 3). After section 5 that is no surprise: a cut is a rough
+  change at the cone.
+
+The last seven were done without a script in this repository, so few numbers are given.
 
 **Open.** The size of the field that is not smooth, as a functional of F for long rests. With it the condition of
 section 5 would be an equation for h. It needs the wave of REST_WAVE.md through the core's reversal, where the core is
