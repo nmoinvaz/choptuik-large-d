@@ -407,3 +407,18 @@ for c in table rule core "plot --check"; do python3 solver/newmath/growth_low_d.
 `table` needs the CSV only. `core` takes about two minutes and `wall` six, with python-flint. Controls that exit 1:
 `selftest --mutate=source` and `sign`, `table --mutate=grid`, `rule --mutate=mass`, `turn` and `boost`,
 `core --mutate=mass`, `wall --mutate=static`, `slope --mutate=rate`, `versus --mutate=other` and `sink --mutate=joint`.
+
+## 11. Solution 7 from solutions 4 to 6
+
+The method that gave solution 6 at D = 4 (section 9), unchanged: the lag of each mode is its number plus a small part,
+read off at the same D as a function of the rate, one curve for odd modes, one for even ones, one line for the fastest
+(`solver/newmath/growth_next.py`, `growth_next.csv`). The forecasts were written before the rates of solution 7
+([FLOW_SEVEN.md](FLOW_SEVEN.md)) were read, apart from the three fastest at D = 5, which had been seen.
+
+| D | control: solution 6 from 4 and 5 | bar | the thirteen rates of solution 7, from 4 to 6 |
+| --: | --: | --: | --: |
+| 5 | 0.32 % | 0.5 % | within 0.40 % |
+| 6 | 3.2 % | 1.5 % | within 1.49 % |
+
+At D = 6 only the six fastest rates of solutions 4 and 5 are settled on two grids, and only those are used. The curves
+are read off, not derived.

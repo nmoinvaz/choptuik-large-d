@@ -160,10 +160,14 @@ of solutions 4, 5 and 6 agree in the middle (`solver/newmath/rest_shape.py`, `re
 | D | solutions | largest difference of F, σ 0.3 to 0.5 | F at σ = 0.5 |
 | --: | :-- | --: | --: |
 | 4 | 4, 5, 6 | 0.029 | 1.573, 1.573, 1.568 |
-| 5 | 4, 5, 6 | 0.047 | 1.458, 1.456, 1.457 |
-| 6 | 5, 6 | 0.011 | 1.360, 1.351 |
+| 4.5 | 4, 5, 6 | 0.051 | 1.524, 1.516, 1.528 |
+| 5 | 5, 6, 7 | 0.037 | 1.456, 1.457, 1.467 |
+| 6 | 5, 6, 7 | 0.015 | 1.360, 1.351, 1.348 |
 
-- The rows at D 5 and 6 were forecast from those at D 4 (bar 0.05). No state of solution 4 at D 6 is stored.
+- The bar was 0.05, set before D 5 and 6 were read. D 4.5 was read later and misses it by 0.001.
+- **Solution 7 is a blind test.** F at σ = 0.3, 0.4, 0.5, 0.6 at D 5 was forecast as 1.724, 1.575, 1.459, 1.372 (±0.008)
+  and is 1.716, 1.578, 1.467, 1.379. Its least rate was forecast as 1.311 and is 1.3107, and at D 6 as 1.290 and is
+  1.288 (`rest_least.csv`).
 - Solution 3 differs by up to 0.1 at D 4 and by 0.06 to 0.09 at D 6.
 - From σ = 0.6 on the curves part, and the least rate is the lower the longer the rest.
 - F is not a function of itself alone: at the same F the slopes dF/ds of solutions 4 and 6 differ by 50 %. So the
@@ -173,6 +177,9 @@ of solutions 4, 5 and 6 agree in the middle (`solver/newmath/rest_shape.py`, `re
   path of constant distance F/√(F² − 1) would be a straight line in time with the slope √n/ρ₀. That was forecast and
   failed: the slope is 10 % short of it for solution 4 at D 4, 6 % for solution 5 and 22 % for solution 5 at D 5
   (`rest_shape.py line`).
+- Two further ideas failed. A steady push on the center would make F/√(F² − 1) a straight line of the slope √n h/ρ₀; its
+  slope differs from solution to solution. And the boost angle arcoth F grows nearly evenly only for solutions 5 to 7 at
+  D 4 to 5 (straight within 0.8 % for σ 0.25 to 0.6), not at D 6 and 7 (up to 3.6 % off; `rest_shape.py line`).
 - Why this is so is not derived. At D 4, 1/(F² − 1) is 0.12 + 2.23 σ² for solution 5 within 0.003 for σ 0.25 to 0.5.
   That is a fit.
 
