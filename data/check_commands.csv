@@ -540,13 +540,28 @@ notes/OUT_OF_ROUND_PUZZLE.md,,python3 solver/newmath/cone_match.py check --d5=D5
 notes/WHY_TWO_LOBES.md,,python3 cone_match.py check --d5=RAW2/I1332-horizon/st/lift1231_D5.0000_M96.npz,solver/newmath,no,inline code,,raw data or an input file,,,,,
 solver/newmath/cone_match.py,,python3 cone_match.py check --d5=STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 solver/newmath/cone_waves.py,,python3 cone_waves.py check,solver/newmath,no,docstring,,,pass,0,0.8,,"PASS solution 3 at D 4: largest difference 2.7e-06, half periods 5.662486173 5.662486173"
+notes/DECAY_SOLUTION1.md,solver/newmath/decay1/aim_fit.py,python3 aim_fit.py check,solver/newmath/decay1,no,inline code,,,pass,0,0.1,,"aim_fit check: planted 0.33, recovered 0.33022678125274146 passed"
+notes/DECAY_SOLUTION1.md,solver/newmath/decay1/collapse_d4.py,python3 collapse_d4.py check,solver/newmath/decay1,no,inline code,,,not run here: time limit,-9,306.7,new solver/matter/__pycache__/ell_collapse.cfl_dt-119.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.cfl_dt-119.py314.nbi; new solver/matter/__pycache__/ell_collapse.compute_rhs-68.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.compute_rhs-68.py314.nbi; new solver/matter/__pycache__/ell_collapse.evolve-132.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.evolve-132.py314.nbi; new solver/matter/__pycache__/ell_collapse.solve_constraints-31.py314.1.nbc; new solver/matter/__pycache__/ell_collapse.solve_constraints-31.py314.nbi,
+notes/DECAY_SOLUTION1.md,,python3 decay_rates.py check,solver/newmath/decay1,no,inline code,,,fail,2,0.1,,bar sets BAR to 1e-12: each must exit 1.
+solver/newmath/delay_core.py,,python3 delay_core.py check,solver/newmath,no,docstring,,,pass,0,2.8,,delay_core check: passed
 solver/newmath/dot_slope.py,,python3 dot_slope.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 notes/DOT_SLOPE.md,,python3 dot_slope.py check n2.txt '--states=…',solver/newmath,no,inline code,,an argument the text does not give,,,,,
 notes/DOTS_MOVE.md,solver/newmath/dots_move.py,python3 solver/newmath/dots_move.py --check,.,no,code block,,,pass,0,0.2,,PASS
 notes/DOTS_MOVE.md,,python3 solver/newmath/dots_move.py --check --mutate=shift,.,no,code block,,,control fired,1,0.2,,FAIL
 solver/newmath/echo_lower.py,,python3 echo_lower.py check,solver/newmath,no,docstring,,,pass,0,0.1,,PASS
+notes/REVERSAL_FORMULA.md,solver/newmath/flip_shell.py,python3 solver/newmath/flip_shell.py --check,.,no,code block,,,pass,0,3.6,,PASS
+notes/SIXTH_SEVENTH_FLOW.md,,python3 solver/newmath/flow67_periods.py check,.,no,inline code,,,fail,1,0.1,,"when the file is not what the data draws, and with --mutate=period, which moves one new period by 0.01, it must"
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/flow_against_rt.py plot solver/newmath/flow_against_rt.csv --check,.,no,code block,,,pass,0,0.1,,solver/newmath/flow_against_rt.svg: matches solver/newmath/flow_against_rt.csv
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/flow_against_rt.py plot solver/newmath/flow_against_rt.csv --check --mutate=point,.,no,code block,,,control fired,1,0.1,,solver/newmath/flow_against_rt.svg: DIFFERS from solver/newmath/flow_against_rt.csv
+notes/FLOW_CHECK.md,solver/newmath/flow_check.py,python3 solver/newmath/flow_check.py check,.,no,code block,,,pass,0,0.2,,PASS flow_check_differ.csv has a row for each of the 15 states that differ or have no stored value
+notes/RING_MAP.md,,python3 flow_ends.py plot --check,solver/newmath,no,inline code,,,pass,0,0.5,,all checks passed
+notes/RING_END_SIXTH.md,,python3 flow_ends_sixth.py plot --check,solver/newmath,no,inline code,,,pass,0,1.2,,all checks passed
+notes/RING_END_SIXTH.md,,python3 flow_ends_sixth.py plot --check --mutate=drop,solver/newmath,no,inline code,,,control fired,1,1.2,,FAILED
+notes/FLOW_PERIOD.md,solver/newmath/flow_engines.py,python3 flow_engines.py check,solver/newmath,no,inline code,,,pass,0,0.1,,PASS
 notes/FLOW_PERIOD.md,solver/newmath/flow_period.py,python3 flow_period.py check,solver/newmath,no,inline code,,,pass,0,0.2,,PASS
 solver/newmath/flow_period/README.md,notes/FLOW_PERIOD.md solver/newmath/flow_period.py,python3 ../flow_period.py selftest,solver/newmath/flow_period,no,inline code,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: '/home/nathan/Worktrees/choptuik-large-d/checks3-run/solver/newmath/flow_period/target/release/flow_period'
+notes/RING_END_SIXTH.md,notes/RING_MAP.md solver/newmath/flow_rings.py,python3 flow_rings.py selftest,solver/newmath,no,inline code,,,pass,0,2.2,,selftest: ok
+notes/RING_END_SIXTH.md,,python3 flow_rings.py selftest --mutate=angle,solver/newmath,no,inline code,,,control fired,1,2.2,,selftest: FAILED
 proof/FRONT_SLOPE.md,,python3 front_slope.py check,solver/newmath,no,inline code,,,fail,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md,python3 front_slope.py check --mutate=r1,solver/newmath,no,inline code,,,control fired,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md solver/newmath/front_slope.py,python3 solver/newmath/front_slope.py check STATE,.,no,inline code,,raw data or an input file,,,,,
