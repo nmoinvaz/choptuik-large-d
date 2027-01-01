@@ -20,11 +20,16 @@ Run from the repository's root as `python3 solver/newmath/center_size.py CMD`. E
                                                  writes center_size_holdout.csv. Exits 1 without writing when planted data is not
                                                  recovered, which the mutation makes happen
   score                                          the forecasts of center_size_holdout.csv against the slopes of center_size.csv
+  limit [--mutate=swap|shift]                    the five forms' limit a(D) for D 4 to 30, written to center_size_limits.csv; four
+                                                 candidates for a(D) against the bound a <= the last slope; the known step 4 w0/n of
+                                                 notes/PERIOD_CLOSURE.md at D 6 and 7.  swap reorders two slopes, shift puts
+                                                 sqrt(D - 3/2) for sqrt(D - 1) in w0; each exits 1
 
 The slope s_k = (A_k+1 - A_k)/(h_k+1 - h_k) is between solutions k and k+1. At D = infinity it is of A sqrt(D - 2), not of A.
 
 DIR is a clone of choptuik-large-d-raw (--raw) or -raw2 (--raw2); the states are read with `git cat-file` at the commits in REPOS, so
-nothing is checked out. flow_period is the binary built in solver/newmath/flow_period. Float64. Needs numpy, scipy.
+nothing is checked out. flow_period is the binary built in solver/newmath/flow_period. The fits are solved in double-double by
+solver/proof/la.py (requirements-dd.txt); the rest is float64. Needs numpy, scipy.
 """
 import csv
 import functools
@@ -40,10 +45,12 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
-from scipy.optimize import minimize_scalar
+from scipy.optimize import brentq, minimize_scalar
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+import la  # noqa: E402
 CSV = os.path.join(HERE, "center_size.csv")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
@@ -429,6 +436,7 @@ def agree():
 # the slope against k
 
 HOLDOUT = os.path.join(HERE, "center_size_holdout.csv")
+LIMITS = os.path.join(HERE, "center_size_limits.csv")
 # name: (numbers fitted, the k-dependence g in s = a + b g(k, q), the range searched for q)
 FORMS = {"1/k": (2, lambda k, q: 1 / k, None), "1/(k+1/2)": (2, lambda k, q: 1 / (k + 0.5), None),
          "ln k": (2, lambda k, q: np.log(k), None), "k^-q": (3, lambda k, q: k ** -q, (0.05, 8.0)),
@@ -455,7 +463,10 @@ def fit(form, k, s):
 
     def at(q):
         M = np.stack([np.ones_like(k), g(k, q)], 1)
-        c = np.linalg.lstsq(M, s, rcond=None)[0]
+        try:
+            c = la.lstsq(M, s, cov=False).x
+        except la.IllConditioned:  # the two columns coincide at this q
+            return math.inf, np.zeros(2)
         return float(((M @ c - s) ** 2).sum()), c
 
     q = None
@@ -536,5 +547,80 @@ def score():
     return 0
 
 
+def candidates(D):
+    """a(D) of the four candidates; None where one does not apply"""
+    n = D - 2
+    u = brentq(lambda v: v - 1 / math.tanh(v), 1.1, 1.3)  # f = coth f: equal wave sizes at large D
+    z2, w0 = u * u - 1, 2 * math.atanh(1 / math.sqrt(n + 1))
+    return {"G1": u / 2, "G2": math.sqrt(2 / n),
+            "G3": math.sqrt(1 + z2 / ((n / 4 - 2) * w0 * w0)) / 2 if n > 8 else None,
+            "G4": math.sqrt(1 + 4 * z2 / (n * w0 * w0)) / 2}
+
+
+def limit():
+    got = slopes()
+    if MUT == "swap":
+        got[6.0][3], got[6.0][4] = got[6.0][4], got[6.0][3]
+    strong = {D: [(k, v[k][0]) for k in sorted(v) if k >= 2 and not v[k][1]] for D, v in sorted(got.items()) if 4 <= D <= 47}
+    strong = {D: v for D, v in strong.items() if v}
+    falls = [D for D, v in strong.items() if any(b[1] >= a[1] for a, b in zip(v, v[1:]))]
+    ok = not falls
+    print(f"{'PASS' if ok else 'FAIL'} the slope falls with k (k >= 2) at every D from 4 to 47 ({len(strong)} values of D)"
+          + (f"; not at D {', '.join(f'{D:g}' for D in falls)}" if falls else ""))
+
+    out, spread = [], {}
+    for D, v in strong.items():
+        for form, (count, _, _) in FORMS.items():
+            if D > 30 or len(v) < count + 1:
+                continue
+            k, s = [x[0] for x in v], [x[1] for x in v]
+            a, b, q = fit(form, k, s)
+            miss = max(abs(value(form, a, b, q, i) - y) for i, y in v)
+            out.append((f"{D:.12g}", f"{D - 2:.12g}", form, k[0], k[-1], len(k), f"{a:.6f}", f"{b:.6f}",
+                        "" if q is None else f"{q:.4f}", f"{miss:.2e}"))
+            spread.setdefault(D, []).append((a, len(k)))
+    if not MUT:
+        with open(LIMITS, "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(("D", "n", "form", "k_from", "k_to", "slopes", "a", "b", "q", "largest_miss"))
+            w.writerows(out)
+        print(f"{len(out)} fits in {os.path.relpath(LIMITS, ROOT)}")
+    print("the limit a(D) by form, least and largest, where all five forms could be fitted:")
+    for D, v in spread.items():
+        if len(v) == len(FORMS):
+            lo, hi = min(x[0] for x in v), max(x[0] for x in v)
+            print(f"  D {D:<5g} {v[0][1]} slopes  {lo:.3f} to {hi:.3f}")
+
+    print("candidates against the bound a(D) <= last slope:")
+    for name in ("G1", "G2", "G3", "G4"):
+        used = [(D, candidates(D)[name], v[-1][1]) for D, v in strong.items() if D <= 30 and candidates(D)[name] is not None]
+        bad = [D for D, a, s in used if a > s]
+        print(f"  {name}: above the last slope at {len(bad)} of {len(used)} D"
+              + (f", D {min(bad):g} to {max(bad):g}" if bad else f"; a from {min(a for _, a, _ in used):.3f} "
+                 f"to {max(a for _, a, _ in used):.3f}"))
+
+    rows = best()
+    h = lambda k, D: float(rows[k, D]["h"])
+    print("h of solutions 4 to 6 from solution 3 and equal steps: the step of notes/PERIOD_CLOSURE.md at G1's rate, f = 2 a")
+    for D in (4.0, 5.0, 6.0, 7.0):
+        n, root = D - 2, math.sqrt(D - (1.5 if MUT == "shift" else 1))
+        w0, m2 = 2 * math.atanh(1 / root), 2 - n / 4
+        z = math.sqrt(m2 * ((2 * candidates(D)["G1"]) ** 2 - 1))
+        step = 4 * w0 / n if z * w0 <= 1 else 2 * math.pi / (n / 2 * (math.sqrt(z * z - 1 / w0 ** 2)
+                                                             + (math.pi - math.acos(1 / (w0 * z))) / w0))
+        line = []
+        for k in (4, 5, 6):
+            if (k, D) in rows:
+                p = h(3, D) + (k - 3) * step
+                line.append(f"{k}: {p:.4f} against {h(k, D):.4f} ({100 * (p / h(k, D) - 1):+.1f}%)")
+        ratios = [(h(k + 1, D) - h(k, D)) / step for k in range(2, 11) if (k, D) in rows and (k + 1, D) in rows]
+        print(f"  D {D:g}  step {step:.4f}  " + "  ".join(line) + "  solved steps over it: " + " ".join(f"{r:.4f}" for r in ratios))
+        if D >= 6:
+            near = all(b > a for a, b in zip(ratios, ratios[1:])) and abs(ratios[-1] - 1) < 0.01
+            ok &= near
+            print(f"{'PASS' if near else 'FAIL'} at D {D:g} the solved step rises to the step above, within 1% at the last one")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    sys.exit({"read": read, "agree": agree, "holdout": holdout, "score": score}[ARGS[0]]())
+    sys.exit({"read": read, "agree": agree, "holdout": holdout, "score": score, "limit": limit}[ARGS[0]]())
