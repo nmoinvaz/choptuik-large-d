@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """The stored shooting periods (method RT) of solutions 2 and 3 against the flow program, which shares no method with the shooting (#1326).
 
-    python3 solver/newmath/flow_against_rt.py walk SOLUTION up|down ANCHOR --bin=FLOW_PERIOD --dir=DIR [--threads=2] [--stop=D]
+    python3 solver/newmath/flow_against_rt.py walks ANCHORS --bin=FLOW_PERIOD --dir=DIR [--jobs=6]
     python3 solver/newmath/flow_against_rt.py compare DIR --out=solver/newmath/flow_against_rt.csv [--mutate=moved]
     python3 solver/newmath/flow_against_rt.py controls [--mutate=loose]
     python3 solver/newmath/flow_against_rt.py plot solver/newmath/flow_against_rt.csv [--check] [--mutate=point]
 
-walk goes from ANCHOR, a solution of the flow program at D 4, through the stored dimensions on one side, in steps of at most 0.1 in D. Each
-start is the polynomial in D through up to three solutions already found (the program's predict), so no start comes from a stored state. A step
-that fails is halved, six times at most. Every dimension is solved on the first grid; every third stored one, and every one whose period
-differs from the stored one by more than the stored error, on the second grid too. DIR gets sol/, logs/, solves.csv and progress.txt.
+walks takes the solutions of the flow program at D 4, ANCHORS/s2_4_G1.txt and ANCHORS/s3_4_G1.txt, and goes from each through the stored
+dimensions on both sides, in steps of at most 0.1 in D. Each start is the polynomial in D through up to three solutions already found (the program's
+predict), so no start comes from a stored state. A step that fails is halved, six times at most. Every dimension is solved on the first grid; every
+third stored one, and every one whose period differs from the stored one by more than the stored error, on the second grid too; and on a third grid
+where the second still differs by more than both errors, as a check of the verdict. Each solve uses one thread, at most --jobs of them at a time
+(DIR/jobs, if written, replaces the number while the walks run), the walks' own solves first. DIR gets sol/, logs/, solves.csv and progress.txt;
+a second run takes up the solves already made.
 
 compare writes one row per stored point. The pass criterion is |flow - stored| <= stored error + grid error. The grid error is |G2 - G1| where
 both grids were solved, and else the larger of that number at the two nearest such dimensions of the same walk, an estimate. With
@@ -21,13 +24,18 @@ solver/newmath/flow_period.csv, must both be marked; exits 1 otherwise (--mutate
 plot draws flow_against_rt.svg next to the table; --check exits 1 unless the file on disk is what the table gives (--mutate=point changes one
 difference in memory, so the check must fail).
 
+The third grid's difference is a column of its own and does not enter the verdict.
+
 The committed files: compare writes solver/newmath/flow_against_rt.csv and plot draws solver/newmath/flow_against_rt.svg from it.
 """
+import contextlib
 import csv
 import os
 import re
 import subprocess
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, getcontext
 
 getcontext().prec = 34
@@ -35,6 +43,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 G1 = ["n0=20", "nn=24", "nf=18", "k=50"]
 G2 = ["n0=26", "nn=30", "nf=22", "k=60"]
+G3 = ["n0=28", "nn=36", "nf=26", "k=64", "pieces=24"]
+GRIDS = {"G1": G1, "G2": G2, "G3": G3}
 STEP, TOL, HALVINGS = Decimal("0.1"), "1e-15", 6
 SOLVES = ["solution", "branch", "D", "grid", "nodes", "start_period", "period", "moved", "last_step", "steps", "seconds", "outcome", "file"]
 
@@ -42,7 +52,7 @@ SOLVES = ["solution", "branch", "D", "grid", "nodes", "start_period", "period", 
 def stored(solution):
     """the best shooting rows of one solution, by D"""
     with open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv"), newline="") as f:
-        rows = [r for r in csv.DictReader(f) if r["solution"] == solution and r["method"] == "RT" and r["best"] == "1"]
+        rows = [r for r in csv.DictReader(f) if r["solution"] == solution and r["method"] == "RT" and r["best"] == "1" and r["grade"] == "solved"]
     return sorted(rows, key=lambda r: Decimal(r["D"]))
 
 
@@ -58,35 +68,78 @@ def read_log(text):
     return Decimal(start[1]), Decimal(end[2]), (again if last and again else steps or [""])[-1], len(steps), end[1]
 
 
+class Gate:
+    """at most DIR/jobs solves at a time, the walks' own before the finer grids"""
+
+    def __init__(self, path, jobs):
+        self.path, self.jobs, self.running, self.urgent, self.cond = path, jobs, 0, 0, threading.Condition()
+
+    def limit(self):
+        try:
+            with open(self.path) as f:
+                return int(f.read())
+        except (OSError, ValueError):
+            return self.jobs
+
+    @contextlib.contextmanager
+    def slot(self, urgent):
+        with self.cond:
+            self.urgent += urgent
+            while self.running >= self.limit() or (not urgent and self.urgent):
+                self.cond.wait(30)
+            self.urgent -= urgent
+            self.running += 1
+            self.cond.notify_all()
+        try:
+            yield
+        finally:
+            with self.cond:
+                self.running -= 1
+                self.cond.notify_all()
+
+
+LOCK = threading.Lock()
+
+
 class Walk:
-    def __init__(self, solution, branch, binary, out, threads):
-        self.solution, self.branch, self.bin, self.out = solution, branch, binary, out
-        self.env = dict(os.environ, RAYON_NUM_THREADS=str(threads))
+    def __init__(self, solution, branch, binary, out, gate, finer):
+        self.solution, self.branch, self.bin, self.out, self.gate, self.finer = solution, branch, binary, out, gate, finer
+        self.env = dict(os.environ, RAYON_NUM_THREADS="1")
         for d in ("sol", "logs"):
             os.makedirs(os.path.join(out, d), exist_ok=True)
 
-    def call(self, log, *args):
-        r = subprocess.run([self.bin, *args], capture_output=True, text=True, env=self.env)
+    def call(self, log, urgent, *args):
+        cmd = ["/usr/bin/time", "-l", self.bin, *args]
+        with self.gate.slot(urgent):
+            r = subprocess.run(cmd, capture_output=True, text=True, env=self.env)
         with open(log, "a") as f:
-            f.write(" ".join([self.bin, *args]) + "\n" + r.stdout + r.stderr + f"END rc {r.returncode}\n")
+            f.write(" ".join(cmd) + "\n" + r.stdout + r.stderr + f"END rc {r.returncode}\n")
         return r.returncode, r.stdout
 
-    def solve(self, d, grid, start, nodes):
-        """solve at d on one grid from the file start, or take up an earlier run's solve; returns (ok, period, solution file)"""
+    def files(self, d, grid):
         stem = f"s{self.solution}_{d}_{grid}"
-        out, log = os.path.join(self.out, "sol", stem + ".txt"), os.path.join(self.out, "logs", stem + ".log")
-        text, new = "", True
+        return os.path.join(self.out, "sol", stem + ".txt"), os.path.join(self.out, "logs", stem + ".log")
+
+    def earlier(self, d, grid):
+        """the log text of an earlier run's solve that succeeded"""
+        out, log = self.files(d, grid)
         if os.path.exists(log) and os.path.exists(out):
             with open(log) as f:
                 runs = f.read().split("END rc")
             if len(runs) > 1 and read_log(runs[-2])[4] == "SOLVED":
-                text, new = runs[-2], False
+                return runs[-2]
+
+    def solve(self, d, grid, start, nodes):
+        """solve at d on one grid from the file start, or take up an earlier run's solve; returns (ok, period, solution file)"""
+        out, log = self.files(d, grid)
+        text = self.earlier(d, grid)
+        new = text is None
         if new:
-            _, text = self.call(log, "solve", start, out, f"d={d}", *(G1 if grid == "G1" else G2), f"tol={TOL}", "it=12")
+            _, text = self.call(log, grid == "G1", "solve", start, out, f"d={d}", *GRIDS[grid], f"tol={TOL}", "it=12")
         first, period, last, steps, outcome = read_log(text)
         moved = None if period is None else period - first
         # a period far from its start is another solution
-        if outcome == "SOLVED" and nodes and abs(moved) > Decimal("0.02") * abs(first):
+        if outcome == "SOLVED" and abs(moved) > Decimal("0.02") * abs(first):
             outcome = "jumped"
         if new:
             seconds = re.search(r" (\d+) s\s*$", text)
@@ -94,6 +147,10 @@ class Walk:
         return outcome == "SOLVED", period, out
 
     def record(self, *row):
+        with LOCK:
+            self.write(*row)
+
+    def write(self, *row):
         path = os.path.join(self.out, "solves.csv")
         new = not os.path.exists(path)
         with open(path, "a", newline="") as f:
@@ -105,9 +162,10 @@ class Walk:
                         os.path.basename(name)])
 
     def say(self, line):
-        with open(os.path.join(self.out, "progress.txt"), "a") as f:
-            f.write(line + "\n")
-        print(line, flush=True)
+        with LOCK:
+            with open(os.path.join(self.out, "progress.txt"), "a") as f:
+                f.write(line + "\n")
+            print(line, flush=True)
 
     def start(self, solved, d):
         """a start at d from the nearest solutions, none closer to another than half the step"""
@@ -121,25 +179,39 @@ class Walk:
         if len(nodes) == 1:
             return nodes[0][1], [nodes[0][0]]
         out = os.path.join(self.out, "sol", f"s{self.solution}_{d}_start.txt")
-        rc, _ = self.call(os.path.join(self.out, "logs", f"s{self.solution}_{d}_start.log"), "predict", out, *[p for _, p in nodes], f"d={d}")
+        rc, _ = self.call(os.path.join(self.out, "logs", f"s{self.solution}_{d}_start.log"), True, "predict", out, *[p for _, p in nodes], f"d={d}")
         return (out if rc == 0 else None), [x for x, _ in nodes]
 
-    def run(self, anchor, stop):
+    def fine(self, row, target, period, path):
+        """the second grid at a stored dimension, and the third where the second still differs"""
+        ok, two, path = self.solve(target, "G2", path, [])
+        if not ok:
+            return self.say(f"FAIL {self.solution} {target} G2")
+        stored_period, error = Decimal(row["Delta"]), Decimal(row["error"] or 0)
+        if abs(two - stored_period) > error + abs(two - period):
+            ok, three, _ = self.solve(target, "G3", path, [])
+            self.say(f"OUTSIDE {self.solution} {target} G2 {two - stored_period:.1e} G3 {three - stored_period:.1e}" if ok else f"FAIL {self.solution} {target} G3")
+
+    def run(self, anchor):
         four, up = Decimal(4), self.branch == "up"
         rows = {Decimal(r["D"]): r for r in stored(self.solution)}
-        targets = sorted((d for d in rows if (d > four if up else d <= four) and (stop is None or (d <= stop if up else d >= stop))), reverse=not up)
+        targets = sorted((d for d in rows if (d > four if up else d <= four)), reverse=not up)
         solved, count = [(four, anchor)], 0
         for target in targets:
             halvings = 0
             while True:
                 last = solved[-1][0]
                 if target == four:
-                    d, start, nodes = four, anchor, []
+                    d = four
                 else:
                     n = int((abs(target - last) / STEP).to_integral_value(rounding="ROUND_CEILING"))
                     d = target if n <= 1 and not halvings else (last + (target - last) / max(n, 1) / 2**halvings).quantize(Decimal("1e-12"))
-                    start, nodes = self.start(solved, d)
-                ok, period, path = (False, None, None) if start is None else self.solve(d, "G1", start, nodes)
+                start, nodes = None, []
+                if self.earlier(d, "G1") is None:
+                    start, nodes = (anchor, []) if d == four else self.start(solved, d)
+                    ok, period, path = (False, None, None) if start is None else self.solve(d, "G1", start, nodes)
+                else:
+                    ok, period, path = self.solve(d, "G1", start, nodes)
                 if not ok:
                     halvings += 1
                     if halvings > HALVINGS or target == four:
@@ -155,9 +227,26 @@ class Walk:
             row, count = rows[target], count + 1
             differs = abs(period - Decimal(row["Delta"])) > Decimal(row["error"] or 0)
             if count % 3 == 1 or differs:
-                self.solve(target, "G2", path, [])
+                self.finer.submit(self.fine, row, target, period, path).add_done_callback(self.failed)
             self.say(f"POINT {self.solution} {target} {self.branch} {period - Decimal(row['Delta']):.1e}")
         self.say(f"END {self.solution} {self.branch} {count} points")
+
+    def failed(self, future):
+        if future.exception():
+            self.say(f"FAIL {self.solution} {self.branch}: {future.exception()!r}")
+
+
+def walks(anchors, binary, out, jobs):
+    os.makedirs(out, exist_ok=True)
+    gate = Gate(os.path.join(out, "jobs"), jobs)
+    with ThreadPoolExecutor(8) as finer:
+        threads = [threading.Thread(target=Walk(solution, branch, binary, out, gate, finer).run, args=(os.path.join(anchors, f"s{solution}_4_G1.txt"),))
+                   for solution in ("3", "2") for branch in ("down", "up")]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    print("END walks", flush=True)
 
 
 def last_solves(directory):
@@ -176,8 +265,8 @@ def judge(rows, solves, solution):
             for k in solves if k[0] == solution and k[2] == "G2" and (solution, k[1], "G1") in solves}
     for r in rows:
         d = Decimal(r["D"])
-        out = dict(solution=solution, D=r["D"], stored_period=r["Delta"], stored_error=r["error"], flow_period="", grid_error="", grids="", difference="", verdict="not reached")
-        one, two = solves.get((solution, d, "G1")), solves.get((solution, d, "G2"))
+        out = dict(solution=solution, D=r["D"], stored_period=r["Delta"], stored_error=r["error"], flow_period="", grid_error="", grids="", difference="", third_grid_difference="", verdict="not reached")
+        one, two, three = (solves.get((solution, d, g)) for g in ("G1", "G2", "G3"))
         if one:
             if two:
                 period, error, grids = Decimal(two["period"]), both[two["branch"], d], "G1 G2"
@@ -186,6 +275,8 @@ def judge(rows, solves, solution):
                 period, error, grids = Decimal(one["period"]), max((e for _, e in near), default=None), "G1"
             difference = period - Decimal(r["Delta"])
             out.update(flow_period=period, grids=grids, difference=f"{difference:.3e}")
+            if three:
+                out.update(third_grid_difference=f"{Decimal(three['period']) - Decimal(r['Delta']):.3e}")
             if error is None:
                 out.update(verdict="no grid error")
             else:
@@ -297,9 +388,8 @@ def plot(path, check, mutate):
 def main():
     kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if args[:1] == ["walk"] and len(args) == 4 and args[2] in ("up", "down") and {"bin", "dir"} <= set(kw):
-        walk = Walk(args[1], args[2], kw["bin"], kw["dir"], int(kw.get("threads", 2)))
-        return walk.run(args[3], Decimal(kw["stop"]) if "stop" in kw else None)
+    if args[:1] == ["walks"] and len(args) == 2 and {"bin", "dir"} <= set(kw):
+        return walks(args[1], kw["bin"], kw["dir"], int(kw.get("jobs", 6)))
     if args[:1] == ["compare"] and len(args) == 2 and "out" in kw:
         return compare(args[1], kw["out"], kw.get("mutate"))
     if args[:1] == ["plot"] and len(args) == 2:
