@@ -114,8 +114,13 @@ def tint(color, share):
 
 
 def tone(n, sign):
-    """the n-th step of |field| in the color of solution 1: every step is darker where the field is positive than any where it is negative"""
-    return tint("#4a3aa7", 0.30 + 0.09 * n if sign > 0 else 0.05 + 0.04 * n)
+    """the n-th step of |field| from the palette of family.svg: warm where the field is positive, cold where it is negative"""
+    return tint(ramp(list(range(-7, 8)))[sign * (n + 1)], 0.50 + 0.06 * n)
+
+
+def beyond(k):
+    """solutions after 11: from the red of 11 to a dark red at 125"""
+    t = math.log(k / 11) / math.log(125 / 11); return "#%02x%02x%02x" % tuple(round(u + t * (v - u)) for u, v in zip((int(COL[11][i:i + 2], 16) for i in (1, 3, 5)), (0x4a, 0x10, 0x2c)))
 
 
 def finer(ray, parts=6):
@@ -261,15 +266,16 @@ def separate():
     g = grid(lambda r: complex(float(r["g_re"]), float(r["g_im"]))); g = abs(fine(g / np.median(abs(g), axis=1)[:, None])); P = 2 * math.pi / fine(grid(lambda r: float(r["omega"]))); edge = np.linspace(1.2, 1.7, 251); I = infinite(); low = []
     for a, b in zip(edge, edge[1:]): i = np.argmin(np.where((P >= a) & (P < b), g, 9)); low.append((float(P.flat[i]), float(g.flat[i])))
     svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 178; X, Y = span(1.19, 1.71, x, x + w), span(0, 0.55, y + h, y); frame(svg, x, y, w, h, X, Y, "echoing period Δ", "misfit (0: solution)", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), (0, 0.2, 0.4))
-    line(svg, [(X(a), Y(b)) for a, b in sorted([q for q in low if q[1] > 0.01] + [(I[k][0], 0) for k in range(1, 6)])], SOFT, 1.8)
+    path = sorted([q for q in low if q[1] > 0.01] + [(I[k][0], 0) for k in range(1, 6)]); tops = [1] + [max((q for q in path if I[k + 1][0] < q[0] < I[k][0]), key=lambda q: q[1])[0] for k in range(4, 0, -1)] + [2]
+    for k, a, b in zip((5, 4, 3, 2, 1), tops, tops[1:]): line(svg, [(X(u), Y(v)) for u, v in path if a <= u <= b], COL[k], 2)
     for k in range(1, 6): dot(svg, X(I[k][0]), Y(0), COL[k], 4.5); text(svg, X(I[k][0]), Y(0) - 78, str(k), COL[k], "middle", 13)
     text(svg, x, 12, "Solutions only at separate periods"); save(svg, "separate", y + h + 38)
 
 
 def steps():
     I = infinite(); svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 194; X, Y = span(0, 130, x, x + w), span(0, 310, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, 12, "Nearly equal steps from each solution to the next")
-    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(81), "dashed: the slope calculated"); text(svg, X(56), Y(81) + 15, "for large k, 1.895"); text(svg, X(56), Y(20), "in color: solutions 1 to 11")
-    for k in sorted(I, reverse=True): dot(svg, X(k), Y(I[k][1] ** 2), COL.get(k, PALE), 3)
+    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(81), "dashed: the slope calculated"); text(svg, X(56), Y(81) + 15, "for large k, 1.895"); text(svg, X(56), Y(20), "colors of Fig. 4, then darker")
+    for k in sorted(I, reverse=True): dot(svg, X(k), Y(I[k][1] ** 2), COL.get(k) or beyond(k), 3)
     save(svg, "steps", y + h + 38)
 
 
@@ -281,7 +287,7 @@ def law():
     f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (lo * (hi / lo) ** (i / 120) for i in range(121))]
     frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4"); equal = [(*min(F, key=lambda q: q[1]), INK)]
     for k in (3, 5, 10, 20, 40):
-        c = COL.get(k, SOFT if k == 20 else INK); D = [k / (lo * (hi / lo) ** (j / 60)) + 2 for j in range(61)]; L = LN.periods(k, D); line(svg, [(X(k / (d - 2)), Y(L[d] * math.sqrt(d - 2))) for d in sorted(L)], c, 1.6); first = max(L)
+        c = COL.get(k) or beyond(k); D = [k / (lo * (hi / lo) ** (j / 60)) + 2 for j in range(61)]; L = LN.periods(k, D); line(svg, [(X(k / (d - 2)), Y(L[d] * math.sqrt(d - 2))) for d in sorted(L)], c, 1.6); first = max(L)
         p = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in sorted((S if k < 12 else walk)[k])]; dots(svg, [(X(a), Y(b)) for a, b in p if lo <= a <= hi], c, 3, 11); text(svg, X(lo) - 4, Y(L[first] * math.sqrt(first - 2)) + 3, f"k = {k}", c, "end")
         # the place where the next solution has the same period: between solved periods up to solution 11, between calculated ones above
         one, two = (dict(S[k]), dict(S[k + 1])) if k < 11 else (L, LN.periods(k + 1, D)); n = np.exp(np.linspace(math.log(k / 0.3), math.log(k / 0.03), 2000)); u, v = (np.interp(np.log(n), [math.log(d - 2) for d in sorted(q) if d > 2], [math.log(q[d]) for d in sorted(q) if d > 2]) for q in (one, two))
