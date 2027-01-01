@@ -1,0 +1,104 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -682,6 +682,40 @@
+             let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]));
+             println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
+             std::process::exit(!ok as i32);
++        }
++        "drift" => {
++            // the period's largest move per unit of residual (max norm), at the state's own linear system
++            let s = Sol::load(&a[1]);
++            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
++            let p = s.turn(sp, s.dim, s.h, int("pieces", s.s()), fine, rtol);
++            let mut fr = Vec::new();
++            let maps = p.maps();
++            let e = p.ends(&mut fr, false, rtol).expect("the state cannot be evolved");
++            let r = p.residual(&maps, &e);
++            let l = p.linear(&maps, &e, &fr);
++            let mut v: Vec<DD> = (0..l.ps)
++                .into_par_iter()
++                .map(|i| {
++                    let mut b = vec![DD::ZERO; l.ps + 1];
++                    b[i] = DD::ONE;
++                    l.lu.solve(&mut b);
++                    -b[l.ps]
++                })
++                .collect();
++            if kw.contains_key("mutate") {
++                v.iter_mut().skip(1).step_by(2).for_each(|x| *x = DD::ZERO - *x);
++            }
++            let (mut sum, mut worst) = (0.0, vec![Vec::new(); p.s()]);
++            for k in (0..p.s()).rev() {
++                let (mm, m2) = (p.g[k].mm, p.g[(k + 1) % p.s()].mm);
++                sum += v.iter().map(|x| x.hi.abs()).sum::<f64>();
++                worst[k] = v.iter().map(|x| f(1e-20f64.copysign(x.hi))).collect();
++                v = (0..mm).map(|c| (0..m2).fold(DD::ZERO, |s, i| s + v[i] * DD { hi: l.j[k].0[i * mm + c], lo: l.j[k].1[i * mm + c] })).collect();
++            }
++            // the same number from the Newton step itself, on the worst residual
++            let check = p.correct(&l, &worst).1.hi / 1e-20;
++            let norm = r.iter().map(|v| big(v)).fold(0.0, f64::max);
++            println!("drift D {} period {} residual {norm:.1e} drift {:.4e} check {:.4e}", (p.dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(16), 2.0 * sum, 2.0 * check);
+         }
+         "predict" => {
+             // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
+@@ -721,7 +755,48 @@
+                 let g = o.cache.get(&o.sp, o.dim, n);
+                 let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
+                 let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th.min(num("cmin", -1.0)))).collect();
+-                o.u.push((0..g.mm).map(|i| mix(us.iter().map(|u| u[i]).collect()) * sign).collect());
++                let mut u: Vec<DD> = (0..g.mm).map(|i| mix(us.iter().map(|u| u[i]).collect())).collect();
++                if kw.contains_key("cone") {
++                    // a cubic next to the cone sets the signed q there (the sign of the cone rate w) to the sources' value,
++                    // extrapolated in atanh q so that q^2 stays below 1
++                    let q_of = |dim: DD, g: &Grid, u: &[DD]| {
++                        let st = stage(g, u);
++                        ((dim - DD::ONE) * (st.gs1 / st.g1 - DD::ONE)).to_f64().max(0.0).sqrt().copysign(st.w[0].hi)
++                    };
++                    let atanh = |q: f64| f(q.clamp(-1.0 + 1e-12, 1.0 - 1e-12).atanh());
++                    let want = mix(q.iter().zip(&s).map(|(q, s)| atanh(q_of(s.dim, &q.0, &q.1))).collect()).to_f64().tanh();
++                    let xa = num("cone", 0.7);
++                    let add = |d: f64| {
++                        let mut v = u.clone();
++                        for i in 0..g.m - 1 {
++                            let x = g.x[i].ln().hi;
++                            if x > -xa {
++                                v[i] = v[i] + f(d * (1.0 + x / xa).powi(3));
++                            }
++                        }
++                        let r = g.sp.xs / xa;
++                        for (i, c) in [1.0, 3.0 * r, 3.0 * r * r, r * r * r].iter().enumerate() {
++                            v[g.m - 1 + i] = v[g.m - 1 + i] + f(d * c);
++                        }
++                        v
++                    };
++                    let miss = |d: f64| q_of(o.dim, &g, &add(d)) - want;
++                    let (mut a, mut fa) = (0.0, miss(0.0));
++                    let (mut b, mut fb) = (1e-3, miss(1e-3));
++                    let first = fa;
++                    for _ in 0..40 {
++                        if fb.abs() < 1e-10 || fb == fa {
++                            break;
++                        }
++                        let step = (fb * (b - a) / (fb - fa)).clamp(-0.05, 0.05);
++                        (a, fa) = (b, fb);
++                        b -= step;
++                        fb = miss(b);
++                    }
++                    println!("piece {j} q wanted {want:.9} missed {first:+.2e} left {fb:+.2e} added {b:+.6}");
++                    u = add(b);
++                }
++                o.u.push(u.iter().map(|v| *v * sign).collect());
+                 o.g.push(g);
+             }
+             println!("start at D {} period {}", (o.dim + f(2.0)).hi, (o.h * f(2.0)).to_sci(16));
+--- a/src/flow.rs
++++ b/src/flow.rs
+@@ -17,7 +17,7 @@
+     pub g1: DD,
+     pub gs1: DD,
+     ig: DD,
+-    w: Vec<DD>,
++    pub w: Vec<DD>,
+     gs: Vec<DD>,
+     gbs: Vec<DD>,
+     c0: Vec<DD>,
