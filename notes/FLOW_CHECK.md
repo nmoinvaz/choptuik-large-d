@@ -309,3 +309,68 @@ N = 28, 40 and 52 on piece 9 of solution 4. With the value taken from upwind the
 
 `close` asks only how far one piece misses the next, and it falls with N as FAMILY_REFEREE.md records. That note's
 `modes` counts use the outer value and were not rerun here.
+
+### Periods
+
+Grid A has degree 32 in every domain of the cone side (`--N=32 --Nc=32`), grid B 36 and 40. Each run starts from the
+stored state with h moved by 0.1 % up or down. The miss is the period minus the one `flow_period` stores. The records
+are in `solver/newmath/family_referee_solve.csv`.
+
+| solution | flow_period's Δ | miss on grid A | miss on grid B | drift |
+|---|---|---|---|---|
+| 1 | 3.445452402228 | +3.0e-10 | -8.0e-12 | 2.4e4 |
+| 2 | 7.696308522514 | -1.3e-10 | +6.1e-12 | 1.0e8 |
+| 4 | 15.011519051880 | -2.6e-10 | +2.0e-11 | 1.1e15 |
+| 5 | 18.688166427901 | -2.8e-9 | not decided | 3.2e19 |
+| 6 | 22.391725483007 | not tried | not tried | |
+
+The drift is grid A's. Solutions 1, 2 and 4 are met within 1e-9 from both moved starts on both grids, and the two
+starts end within 4e-13 of each other.
+
+Solution 5 does not count. On grid A both moved starts and the stored start end within 1e-11 of each other at
+18.68816642511, which is 2.8e-9 from `flow_period`'s and so outside the forecast's 1e-9. There the drift times the
+last residual is up to 0.05, so the residual does not fix the period; the next step would move h by less than 1e-11.
+Grid B's solve from a moved start did not settle in the time given. From the stored start, h unmoved, grid B comes to
+18.6881664280, 1.0e-10 from `flow_period`'s, so grid A's difference is its own. A start that was not moved does not
+count, and that run had not reached its floor.
+
+Solution 6 was not tried, so the forecast is not decided for it. For solution 5 it is not met on grid A and not
+decided on a finer grid.
+
+### Where the moved starts go wrong
+
+From a start with h moved, the fields are still close to the answer. A first step that takes them 1e-2 along the weak
+directions leaves them there: solution 5 then crept to 18.688057 with the drift jumping between 4.9e16 and 3e19, and
+did not settle. With the first weak step held to 1e-6 (`--cap`) the same start comes to the stored start's answer.
+The moved starts of solutions 1 and 2, and those of solution 4 on grid A, ran with `--cap=1e-2`; everything else with
+the default 1e-6. The stopped and failed runs of solution 5 are in the CSV with that status.
+
+### Other starts and controls
+
+With ∂_r(rφ) changed by 0.1 % (a Gaussian at X = 0.3 of width 0.08) and h unmoved, solutions 1 and 2 come back to
++3.0e-10 and -1.3e-10 on grid A. Solution 4 comes back to -2.6e-10.
+
+Each of these exits 1:
+
+- the source term times 1.0001 (`--mutate=source`): solution 2 converges, to a period off by -9.4e-4;
+- solution 1's state asked for as solution 2 (`--solution=2`): reported as solution 1;
+- a residual test alone: on N = 20 solution 2 converges to a residual of 2.3e-19 and a period off by -1.3e-7;
+- `kernel --mutate=source`, `spectrum --mutate=inward` and `table --mutate=target`.
+
+A halved time step (`--cfl=2`) leaves solution 2's period within 1e-12. The degree of the cone side matters on
+solution 4: 24 leaves its period 1.0e-7 off, 32 leaves 2.6e-10.
+
+### Run it
+
+The starting states are `flow_period`'s, in the raw-data repository choptuik-large-d-raw2, folders
+`I1326-flow-low-mm5/sol` (solutions 1, 2, 5) and `I1326-flow-mm5/sol` (solution 4). The records of these runs are in
+its folder `I1326-secondsix-win2`.
+
+```
+cd solver/newmath/family_referee_kernel && cargo build --release && cd ../../..
+python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=0.001,-0.001 [--N=36 --Nc=40]
+python3 solver/newmath/family_referee.py table DIR
+```
+
+A solve takes seconds for solution 1, about a minute for 2 and 20 to 35 minutes for 4 and 5, on 2 to 8 threads and
+about 1 GB.
