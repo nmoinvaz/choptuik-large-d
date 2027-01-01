@@ -90,6 +90,33 @@ On the rays $`\theta = \chi + \text{const}`$ of section 1, $`g = -(1 + sT)/(s + 
   $`dg/d\tau`$ from the formula falls from solution to solution. At D = 4 it is 0.147, 0.014 and 0.002 for solutions 2,
   3 and 4, where the largest rate is 1.86 (*numerical evidence*). Solution 1 is off by 0.85.
 
+**Gravity at a reversal.** With $`C = 2m/r^{n-1} = 1 - |\nabla r|^2`$ the metric of section 1 gives
+
+```math
+C = \frac{1 + (n-1)\,T^2}{n^2},\qquad \frac1{n^2} \le C \lt \frac1n .
+```
+
+So C stands near 1/n, the value of the static solution, between two reversals, and falls to 1/n² in the middle of one.
+At D = 4 it falls from 1/2 to 1/4. There $`|g| = 1/\sqrt{n+1}`$. This is checked in two ways: from the metric by sympy,
+and by integrating $`dC/d\tau = C(n-1+g^2) - g^2`$ along the formula above.
+
+The DSS solutions come close to it at low D ([cone_gravity.csv](../solver/newmath/cone_gravity.csv)). The table gives
+the least C on the past light cone times n², less 1.
+
+| Solution | D = 4 | D = 5 | D = 6 | D = 7 |
+|---|---|---|---|---|
+| 2 | +2.1×10⁻³ | | | |
+| 3 | +1.2×10⁻³ | | | |
+| 4 | −5.0×10⁻⁴ | +1.3×10⁻³ | | |
+| 5 | −1.7×10⁻⁴ | +6.6×10⁻⁴ | −4.2×10⁻³ | |
+| 6 | −1.3×10⁻⁵ | +2.2×10⁻⁴ | −1.9×10⁻³ | −1.0×10⁻² |
+
+Solution 1 is no such case: its C lies between 0.21 and 0.33 at D = 4. A forecast of 10⁻³ for solutions 5 and 6 was
+written before D = 5, 6 and 7 were read. It held at D = 5 and missed at 6 and 7.
+
+What is steady between two reversals is thus the rate $`d\phi/d\ln r`$ and C. The field itself is not at rest: it
+changes by $`1/\sqrt2`$ for each unit of ln r.
+
 ## 4. The echoing solutions against it
 
 The states are those of the raw-data repositories (section 9). Area w of one reversal:
@@ -252,6 +279,7 @@ From the repository root, with the raw-data repositories at choptuik-large-d-raw
 choptuik-large-d-raw2 beb7ba3e. Float64 only; numpy, and sympy for `exact` and `family`.
 
 ```sh
+python3 solver/newmath/cone_gravity.py --check    # gravity at a reversal; --mutate=level, orbit, data must fail
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
 R=(../choptuik-large-d-raw2/I1326-{quiet-mm5,low4-mm5,s4low-win2,low5-mm5,third96-mm5}
