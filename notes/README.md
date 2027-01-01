@@ -62,6 +62,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FIFTH_SOLUTION_RT.md](FIFTH_SOLUTION_RT.md) | The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326) |
 | [FIRST_ORDER.md](FIRST_ORDER.md) | The 1/n coefficients of ω and γ from the inner problem |
 | [FLOW_PERIOD.md](FLOW_PERIOD.md) | Periods of solutions 1 to 6 from the flow of one function (#1326) |
+| [FLOW_SEVEN.md](FLOW_SEVEN.md) | Solution 7 below D = 9.3 from the flow of one function (#1326) |
 | [FLUID_RINGS.md](FLUID_RINGS.md) | Light rings in the critical collapse of a perfect fluid (#1335) |
 | [FORMULAS.md](FORMULAS.md) | The formulas of the project, in one place (#1326) |
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
