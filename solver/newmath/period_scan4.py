@@ -14,7 +14,7 @@ the rms forcing per unit of H needed to close the orbit in the time h, and it do
 about 1e-18 (misfit.rs prints 4e-19 at the converged solution 1).
 
   period_scan4.py branch STATE --h0 H --to H1 [--dh D]   follow the minimizer from STATE's h to H1
-  period_scan4.py selftest                                   the mutated runs must fail (exit 1 when a control passes)
+  period_scan4.py selftest STATE --label s1 --out DIR         the clean zero verifies, both controls must not (exit 1 if one does)
 
 Needs the flow_period binary (FLOW_PERIOD_BIN, default solver/newmath/flow_period/target/release/flow_period). Floats are
 float64 except the residuals, which the program forms in double-double; no np.longdouble.
@@ -315,6 +315,8 @@ def main():
         return sweep(a)
     if a.cmd == "confirm":
         return confirm(a)
+    if a.cmd == "selftest":
+        return selftest(a)
     if a.cmd == "verify":
         return verify(a)
     if a.cmd == "collect":
@@ -445,6 +447,29 @@ def collect(a):
         wr.writeheader()
         wr.writerows(rows)
     print(f"{len(rows)} rows to {a.state}")
+
+
+def selftest(a):
+    """selftest STATE --out DIR: the zero of the state must verify, and the two controls must not: the source of the field
+    equations 1e-3 too large (mutate=field with FLOW_FIELD_EPS=1e-3 moves every zero), and the period written with a wrong
+    factor (--plabel 1.01). Exit 0 only when the clean run passes and both controls fail."""
+    me = os.path.abspath(__file__)
+    k = a.label.lstrip("s")
+    want = {"clean": 0, "field": 1, "label": 1}
+    got = {}
+    for name, extra, env in (("clean", [], {}), ("field", ["--keys", "mutate=field"], {"FLOW_FIELD_EPS": "1e-3"}),
+                             ("label", ["--plabel", "1.01"], {})):
+        out = os.path.join(a.out, f"selftest_{name}.csv")
+        if os.path.exists(out):
+            os.replace(out, out + ".old")
+        e = dict(os.environ, **env)
+        subprocess.run([sys.executable, me, "zero", a.state, "--label", a.label, "--grid", a.grid, "--dim", a.dim,
+                        "--kind", "zero", "--out", a.out, "--csv", out] + extra, env=e, check=True, stdout=subprocess.DEVNULL)
+        v = subprocess.run([sys.executable, me, "verify", out, "--dim", a.dim, "--floor", str(a.floor), "--ptol", str(a.ptol)],
+                           capture_output=True, text=True)
+        got[name] = v.returncode
+        print(f"{name}: verify exit {v.returncode} (want {want[name]}) {v.stdout.strip().splitlines()[-1]}", flush=True)
+    return 0 if got == want else 1
 
 
 def verify(a):
