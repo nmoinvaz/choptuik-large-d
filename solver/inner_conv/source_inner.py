@@ -14,6 +14,7 @@ u's terms at n = 1 hold any heat polynomial in (f, ln Y); a_j is the weight of t
 
     python3 source_inner.py [--mutate=NAME]           writes data/source_inner.csv (not with --mutate), about 3 min
     python3 source_inner.py --check [--mutate=NAME]   exit 1 on a failed check, about 2 min
+    python3 source_inner.py --plot                    writes data/source_inner.svg from the two tables
 
 Controls, each of which makes --check exit 1:
     center    the center's exact solution with a wrong constant
@@ -21,6 +22,8 @@ Controls, each of which makes --check exit 1:
     odd       the first order's odd part scaled by 1.01 in the residual test
     nologs    the ln Y terms of R left out of the residual test
     exponent  the exact tail computed with a wrong hypergeometric parameter
+    quad      the quadratic terms of the second order scaled by 1.01
+    figure    one measured point moved: the stored figure no longer matches its tables
 """
 import csv
 import math
@@ -34,6 +37,8 @@ from scipy.integrate import solve_ivp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "source_inner.csv")
+PARTS = os.path.join(HERE, "data", "ladder_law_parts_at_solutions.csv")
+FIGURE = os.path.join(HERE, "data", "source_inner.svg")
 COLUMNS = ["case", "a1", "a2", "a3", "a4", "level", "parity", "tail_re", "tail_im", "per_re", "per_im",
            "obstruction", "predicted"]
 MUTATE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
@@ -162,7 +167,8 @@ def source(J, n, k, p, val, c, mul):
                 if ki in val and kj in val:
                     ri, di, _, ai = val[ki]
                     rj, dj, qj, _ = val[kj]
-                    tot = tot - (mul(ai, qj) - mul(di, dj) / 2 - 2 * mul(ri, rj))
+                    weight = 1.01 if MUTATE == "quad" else 1.0
+                    tot = tot - weight * (mul(ai, qj) - mul(di, dj) / 2 - 2 * mul(ri, rj))
     return 2 * tot
 
 
@@ -384,6 +390,59 @@ def agrees(rows, name, unit):
     return close and rows and min(int(r["level"]) for r in rows) == level and math.hypot(even, odd) > 1e-3
 
 
+# ---------------------------------------------------------------- figure
+
+def picture():
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G
+    with open(OUT, newline="") as fh:
+        row = next(r for r in csv.DictReader(fh) if r["case"] == "no logs" and r["parity"] == "e")
+    a0 = complex(float(row["tail_re"]), float(row["tail_im"]))
+    h = complex(float(row["per_re"]), float(row["per_im"]))
+    near = a0 - (h.conjugate() * a0).real / abs(h) ** 2 * h
+    with open(PARTS, newline="") as fh:
+        measured = [(float(r["l"]), float(r["ln_K_apart"]), int(r["solution"])) for r in csv.DictReader(fh)
+                    if r["ln_K_apart"]]
+    if MUTATE == "figure":
+        measured[0] = (measured[0][0], measured[0][1] + 0.05, measured[0][2])
+
+    svg = G.Svg(760)
+    blue, red = G.SERIES[0], G.SERIES[1]
+    svg.text(16, 24, "The source at the zigzag: its own small problem has no series to read it from",
+             size=14, fill=G.INK, weight="bold")
+    top = G.caption(svg, 16, 50, "Top: the tail at order 1/Y^3 that the series leaves behind.",
+                    "Blue line: every tail that the one free real constant c reaches. It misses zero, so no c removes it.")
+    x, y, side = 200, top + 12, 360
+    xm, ym = G.axes(svg, x, y, side, side, (-0.5, 2.5), (-1.0, 2.0), "real part of the tail", "imaginary part of the tail",
+                    xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    ends = [a0 - 1.45 * h, a0 + 0.95 * h]
+    svg.line(xm(ends[0].real), ym(ends[0].imag), xm(ends[1].real), ym(ends[1].imag), blue, 2.5)
+    svg.line(xm(0), ym(0), xm(near.real), ym(near.imag), red, 2.5)
+    G.marker(svg, "circle", xm(a0.real), ym(a0.imag), blue, f"c = 0: {a0.real:.5f} + {a0.imag:.5f}i")
+    G.marker(svg, "diamond", xm(0), ym(0), red, "zero tail: what a series needs")
+    svg.text(xm(0) - 10, ym(0) + 18, "no tail", size=11, fill=G.INK, anchor="end")
+    svg.text(xm(a0.real) + 10, ym(a0.imag) - 4, "c = 0", size=11, fill=G.INK)
+    svg.text(xm(0.12), ym(-0.28), "red: the closest it comes,", size=12, fill=red)
+    svg.text(xm(0.12), ym(-0.45), f"{abs(near):.4f} from zero", size=12, fill=red)
+
+    top2 = y + side + 66
+    top2 = G.caption(svg, 16, top2, "Bottom: the measured size of the source, solutions 8 to 28 (dots).",
+                     "No computed curve is drawn: this problem gives none. Dashed: where solutions 50 and 100 sit.")
+    y2, w, hh = top2 + 12, 640, 240
+    xm, ym = G.axes(svg, 84, y2, w, hh, (5.0, 7.0), (3.0, 6.0), "l = ln(2 omega / artanh k)", "ln of the source's size",
+                    xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    for ell, n in ((6.405, 50), (6.818, 100)):
+        svg.add(f'<line x1="{xm(ell):.1f}" y1="{y2}" x2="{xm(ell):.1f}" y2="{y2 + hh}" stroke="{G.INK_SOFT}" '
+                'stroke-width="1" stroke-dasharray="4 4"/>')
+        svg.text(xm(ell) + 4, y2 + 14, f"solution {n}", size=11)
+    for ell, ln_k, n in measured:
+        G.marker(svg, "circle", xm(ell), ym(ln_k), blue, f"solution {n}: l {ell:.4f}, ln size {ln_k:.4f}")
+        svg.text(xm(ell), ym(ln_k) - 10, str(n), size=11, fill=G.INK, anchor="middle")
+    bottom = G.footnote(svg, ["source_inner.py", "data/source_inner.csv", "data/ladder_law_parts_at_solutions.csv"],
+                        "", [], y2 + hh + 50, "https://github.com/nmoinvaz/choptuik-large-d")
+    return svg.finish(bottom)
+
+
 # ---------------------------------------------------------------- checks
 
 def check_symbols():
@@ -419,45 +478,51 @@ def check_residual():
     scale = []
     for q in points:
         res = []
-        for eta in (50.0, 200.0):
+        for eta in (1e5, 4e5):
             ln = math.log(eta)
 
-            def terms(z):
+            # each R_nk is differenced by itself: differencing the sum loses more than the residual
+            def column(n, k, p, deriv):
+                if deriv < 2:
+                    return y[q][n, k, p][deriv]
+                v = [y[q + i * h][n, k, p][1] for i in (-2, -1, 1, 2)]
+                return (v[0] - 8 * v[1] + 8 * v[2] - v[3]) / (12 * h)
+
+            def terms():
                 for n, k, p in keys(J, 2):
                     if MUTATE == "nologs" and k:
                         continue
                     odd = 1.01 if MUTATE == "odd" and n == 1 and p == "o" else 1.0
-                    yield n, k, odd * y[z][n, k, p][0]
+                    yield n, k, [odd * column(n, k, p, d) for d in (0, 1, 2)]
 
-            def value(z):
-                return math.tanh(z) ** 2 / 2 / eta + sum(r * ln ** k / eta ** (n + 1) for n, k, r in terms(z))
-
-            v = [value(q + i * h) for i in range(-2, 3)]
-            fz = (v[0] - 8 * v[1] + 8 * v[3] - v[4]) / (12 * h)
-            fzz = (-v[0] + 16 * v[1] - 30 * v[2] + 16 * v[3] - v[4]) / (12 * h * h)
             t, s2 = math.tanh(q), 1 / math.cosh(q) ** 2
+            lead = (t * t / 2, t * s2, s2 * (s2 - 2 * t * t))
+            f, fz, fzz = (lead[d] / eta + sum(r[d] * ln ** k / eta ** (n + 1) for n, k, r in terms())
+                          for d in (0, 1, 2))
             f_chi = fz / t
             f_chichi = (fzz - s2 / t * fz) / t ** 2
             slope = lambda n, k: ((k * ln ** (k - 1) if k else 0.0) - n * ln ** k) / eta ** (n + 1)
             f_eta = -t * t / 2 / eta ** 2 + sum(
-                r * ((k * ln ** (k - 1) if k else 0.0) - (n + 1) * ln ** k) / eta ** (n + 2) for n, k, r in terms(q))
+                r[0] * ((k * ln ** (k - 1) if k else 0.0) - (n + 1) * ln ** k) / eta ** (n + 2) for n, k, r in terms())
             phi = -0.5 / eta + sum(val * slope(n, k) for (n, k), val in c.items())
-            r = f_eta + phi * f_chi - (v[2] * f_chichi - f_chi ** 2 / 2 - 2 * v[2] ** 2)
+            r = f_eta + phi * f_chi - (f * f_chichi - f_chi ** 2 / 2 - 2 * f ** 2)
             res.append(abs(r) * eta ** 5 / ln ** 6)
         scale.append(res[1] / res[0])
-    print("  residual eta^5 / ln^6 eta, value at 200 over value at 50:", " ".join(f"{s:.3g}" for s in scale))
+    print("  residual eta^5 / ln^6 eta, value at 4e5 over value at 1e5:", " ".join(f"{s:.3g}" for s in scale))
     return [("series to order 2 in the equation", max(scale) < 1.5)]
 
 
 def check():
     results = check_symbols()
-    per = integrate(0, 2, {(2, 0): 1.0}, {(1, 0): 2 / 3}, [Z2])
-    base = integrate(0, 2, {}, {(1, 0): 2 / 3}, [Z2])
+    # read at z = 16: below it the cut at finite z shows, above it the roundoff, which grows like e^(z/2)
+    per = integrate(0, 2, {(2, 0): 1.0}, {(1, 0): 2 / 3}, [16])
+    base = integrate(0, 2, {}, {(1, 0): 2 / 3}, [16])
     far = farfields(0, {}, {})
-    numeric = tail(per, far, Z2, 0, "e") - tail(base, far, Z2, 0, "e")
+    numeric = tail(per, far, 16, 0, "e") - tail(base, far, 16, 0, "e")
     exact = complex(exact_tail())
-    print(f"  tail per unit constant: ODE {numeric:.12f}, hypergeometric {exact:.12f}")
-    results.append(("tail against the hypergeometric formula", abs(numeric - exact) < 1e-8 * abs(exact)))
+    miss = abs(numeric - exact) / abs(exact)
+    print(f"  tail per unit constant: ODE {numeric:.12f}, hypergeometric {exact:.12f}, relative miss {miss:.1e}")
+    results.append(("tail against the hypergeometric formula", miss < 1e-8))
     _, beta = order1(1, {1: 1.0})
     results.append(("order 1 constant of the ln Y term against -2/(3 pi)",
                     abs(beta[1, 1] + 2 / (3 * math.pi)) < 1e-9))
@@ -466,6 +531,12 @@ def check():
     results += check_residual()
     unit = unit_obstruction()
     print(f"  obstruction without logs from the integral: {unit * math.pi ** 2 / 4:.10f}")
+    # a planted case: with a2 = 1 the highest level solves with no tail, and its constant is (a2 / 4)^2
+    top = order2(CASES["a2"])[0]
+    print(f"  planted case: level {top['level']}{top['parity']}, miss {top['obstruction']:.1e},"
+          f" constant {top['constant']:.7f}")
+    results.append(("planted case, the top level of a2",
+                    abs(top["obstruction"]) < 1e-4 and abs(top["constant"] - 1 / 16) < 1e-4))
     for name in ("no logs", "a2", "a1 = pi a2"):
         rows = case_rows(name, unit)
         results.append((f"obstruction, {name}", agrees(rows, name, unit)))
@@ -476,6 +547,12 @@ def check():
     except OSError:
         ok = False
     results.append(("stored table against the prediction", ok))
+    try:
+        with open(FIGURE) as fh:
+            ok = fh.read() == picture()
+    except OSError:
+        ok = False
+    results.append(("stored figure against its tables", ok))
     for name, ok in results:
         print(f"{'ok  ' if ok else 'FAIL'} {name}")
     return 0 if all(ok for _, ok in results) else 1
@@ -484,6 +561,11 @@ def check():
 def main():
     if "--check" in sys.argv:
         return check()
+    if "--plot" in sys.argv:
+        with open(FIGURE, "w") as fh:
+            fh.write(picture())
+        print("wrote", os.path.relpath(FIGURE, HERE))
+        return 0
     value = quadrature_obstruction()
     unit = float(value) / (math.pi ** 2 / 4)
     print(f"obstruction without logs, from the integral: {mp.nstr(value, 20)}")
