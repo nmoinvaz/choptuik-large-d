@@ -8,7 +8,8 @@ l ≤ 64 does not pin the limit. A formula that uses the light rings alone, writ
 64 to 0.007.
 
 On solution 3 two programs give the same ends: 4.157 at l = 16 and 4.045 at l = 32, 0.286 and 0.175 above its ring end
-3.870. The distance falls by about the same factor as on solution 2. Two points are too few for a limit.
+3.870. The distance falls by about the same factor as on solution 2. Two points are too few for a limit. With l = 64,
+added later on one grid (section 10), the rule puts solution 3's limit at 3.881, 0.011 above its ring end.
 
 Solution 4 took no part in any of this. The forecast from its light rings alone, written first, was 4.353 and 4.185 for
 l = 16 and 32. Growth ends at 4.347 to 4.364 and at 4.183 to 4.190, over the grids and dampings run. The forecast that
@@ -16,7 +17,7 @@ moves solution 3's distances over said 4.213 and 4.102 and missed. These ends re
 damping used above; the second program does not confirm them (section 10).
 
 Nothing here puts growth far above a ring end. The reading "light that stays feeds the field" passes on solutions 2 and
-4 and is not contradicted on solution 3.
+4, and on solution 3 with its l = 64 end from one grid.
 
 ![Where growth ends against the angular number](../solver/newmath/waves_higher.svg)
 
@@ -496,7 +497,11 @@ on this solution; why is not explained.
 | 8 | 4.34 | 0.01, 0.0075 | 1000 | +0.033 + 0.570i |
 | 8 | 4.4 | 0.01 | 1000 | −0.069 + 0.033i |
 | 8 | 4.4 | 0.0075 | 1000 | −0.070 + 0.032i |
-@@L64ROWS@@
+| 64 | 3.95 | 0.0059 | 1000 | +0.175 + 0.059i |
+| 64 | 3.97 | 0.0059 | 1000 | +0.007 + 0.063i |
+| 64 | 3.97 | 0.0059 | 100 | +0.074 + 0.070i |
+| 64 | 4 | 0.0059 | 1000 | −0.276 + 0.202i |
+| 64 | 4 | 0.0059 | 100 | −0.213 + 0.206i |
 
 **l = 8 stops growing at D 4.359** on both grids, 0.49 above the ring end. The leading wave at D 4.4 has another
 frequency than at D 4.34. The wave at D 4.34, followed from D 4.22 alone, would cross zero at 4.360.
@@ -505,7 +510,14 @@ frequency than at D 4.34. The wave at D 4.34, followed from D 4.22 alone, would 
 of 1000 takes the wave itself down: at D 3.95 the grid of step 0.0059 gives +0.175 and that of 0.0075 gives −0.194. The
 runs at damping 1000 are in the table of rates and are not used for the end.
 
-@@L64END@@
+**l = 64 stops growing at D 3.978** (damping 100, one grid, between D 3.97 and 4), 0.107 above the ring end; damping 1000
+on the same grid gives 3.971.
+
+**The limit in l** ([`waves_higher_limit4.csv`](../solver/newmath/waves_higher_limit4.csv)). The distances at l = 16, 32
+and 64 are 0.286, 0.175 and 0.107. By the rule of section 4, read through these three, D∞ = 3.881, 0.011 above the ring
+end against a bar of 0.02: solution 3's ends also tend to its ring end. It is no better pinned than solution 2's. The
+same fit through l = 8, 16 and 32 gives 3.916, the other fits give 3.54 to 3.94, and with the over-damped 3.971 in place
+of 3.978 the rule would land 0.05 below the ring end.
 
 **Controls**, each of which ends with a FAIL line and exit 1:
 
