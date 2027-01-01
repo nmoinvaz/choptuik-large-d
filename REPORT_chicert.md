@@ -88,7 +88,9 @@ Raw: `I1326-chicert-dh370` in choptuik-large-d-raw2, commit 76100477 (no colon n
 
 ## 8. Proposed findings row (status: certified up to float64)
 
-`The profile of 1/χ of solution 2 at D 4 is certified on the same sets as the 23 other profiles, at most 1.0187 times the float one. With it L is enclosed for all 280 groups at ρ = 1e-7: largest 7.944e3 (group 261), 4 S² K₂ ε = 0.4983 (0.4669 at ρ = 3e-7) at S = 5.199e5, S not certified.`
+`The profile of 1/χ of solution 2 at D 4 is certified on the same sets as the 23 other profiles, at most 1.0187
+times the float one. With it L is enclosed for all 280 groups at ρ = 1e-7: largest 7.944e3 (group 261), 4 S² K₂ ε =
+0.4983 (0.4669 at ρ = 3e-7) at S = 5.199e5, S not certified.`
 
 ## 9. Proposed issue comment
 
