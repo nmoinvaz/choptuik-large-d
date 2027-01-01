@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="688" viewBox="0 0 1000 688" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1000" height="688" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solutions 2 and 3 are unstable to disturbances that are not round</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Growth rate of each nonspherical mode found, with l = 2, 3 or 4 lobes (the small number beside a mark is l). Above the line at 0 the mode grows. Found, not counted.</text>
+<circle cx="22" cy="88" r="6" fill="#4a3aa7"/>
+<text x="33.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2</text>
+<circle cx="132" cy="88" r="6" fill="#84a83d"/>
+<text x="143.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<g><circle cx="266.0" cy="88.0" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>gravity with the field</title></g>
+<text x="277.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">gravity with the field</text>
+<g><rect x="454.5" y="82.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>gravity alone, vector type</title></g>
+<text x="471.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">gravity alone, vector type</text>
+<g><polygon points="682.0,81.5 688.5,88.0 682.0,94.5 675.5,88.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>a test field</title></g>
+<text x="693.0" y="92.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">a test field</text>
+<line x1="137.4" y1="124.0" x2="137.4" y2="584.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="137.4" y="599.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="342.0" y1="124.0" x2="342.0" y2="584.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="342.0" y="599.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4.5</text>
+<line x1="546.7" y1="124.0" x2="546.7" y2="584.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="546.7" y="599.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="751.3" y1="124.0" x2="751.3" y2="584.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="751.3" y="599.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5.5</text>
+<line x1="956.0" y1="124.0" x2="956.0" y2="584.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="956.0" y="599.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="76.0" y1="430.7" x2="956.0" y2="430.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="434.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="76.0" y1="239.0" x2="956.0" y2="239.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="243.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="76.0" y1="584.0" x2="956.0" y2="584.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="124.0" x2="76.0" y2="584.0" stroke="#52514e" stroke-width="1"/>
+<text x="516.0" y="618.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="38.9" y="354.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 38.9 354.0)">growth rate per unit of similarity time</text>
+<line x1="76.0" y1="430.7" x2="956.0" y2="430.7" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="137.4" y1="124" x2="137.4" y2="584" stroke="#0b0b0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="143.4" y="140.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">four dimensions</text>
+<g><circle cx="109.3" cy="302.8" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 3, D 3.93125: +0.3337</title></g>
+<text x="117.3" y="296.8" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="109.3" cy="310.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 4, D 3.93125: +0.3135</title></g>
+<text x="117.3" y="304.5" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="109.3" cy="253.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 4, D 3.93125: +0.4611</title></g>
+<text x="117.3" y="247.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="191.1" cy="355.1" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 4.13125: +0.1972</title></g>
+<text x="199.1" y="349.1" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="191.1" cy="219.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 4.13125: +0.5522</title></g>
+<text x="199.1" y="213.0" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="191.1" cy="375.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 3, D 4.13125: +0.1442</title></g>
+<text x="199.1" y="369.4" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="191.1" cy="286.8" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 3, D 4.13125: +0.3754</title></g>
+<text x="199.1" y="280.8" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="191.1" cy="409.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 4, D 4.13125: +0.0552</title></g>
+<text x="199.1" y="403.5" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="191.1" cy="342.8" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 4, D 4.13125: +0.2293</title></g>
+<text x="199.1" y="336.8" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="354.8" cy="412.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 4.53125: +0.0482</title></g>
+<text x="362.8" y="406.2" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="354.8" cy="276.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 4.53125: +0.4029</title></g>
+<text x="362.8" y="270.2" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="354.8" cy="394.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 3, D 4.53125: +0.0957</title></g>
+<text x="362.8" y="388.0" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="354.8" cy="498.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 4, D 4.53125: -0.1779</title></g>
+<text x="362.8" y="492.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="436.7" cy="427.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 4.73125: +0.0081</title></g>
+<text x="444.7" y="421.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="436.7" cy="300.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 4.73125: +0.3398</title></g>
+<text x="444.7" y="294.4" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="436.7" cy="438.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 3, D 4.73125: -0.0205</title></g>
+<text x="444.7" y="432.5" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="518.6" cy="321.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 4.93125: +0.2848</title></g>
+<text x="526.6" y="315.5" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="518.6" cy="477.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 3, D 4.93125: -0.1225</title></g>
+<text x="526.6" y="471.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="559.5" cy="330.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 5.03125: +0.2604</title></g>
+<text x="567.5" y="324.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="559.5" cy="495.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 3, D 5.03125: -0.1687</title></g>
+<text x="567.5" y="489.3" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="723.2" cy="360.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 5.43125: +0.1835</title></g>
+<text x="731.2" y="354.3" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="846.0" cy="375.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 5.73125: +0.1448</title></g>
+<text x="854.0" y="369.2" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="927.9" cy="382.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity with the field, l 2, D 5.93125: +0.1253</title></g>
+<text x="935.9" y="376.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><rect x="185.6" y="329.2" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity alone, vector type, l 2, D 4.13125: +0.2504</title></g>
+<text x="199.1" y="328.7" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><rect x="185.6" y="364.1" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity alone, vector type, l 3, D 4.13125: +0.1593</title></g>
+<text x="199.1" y="363.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><rect x="185.6" y="401.4" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity alone, vector type, l 4, D 4.13125: +0.0619</title></g>
+<text x="199.1" y="400.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><rect x="349.3" y="388.4" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, gravity alone, vector type, l 2, D 4.53125: +0.0959</title></g>
+<text x="362.8" y="387.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><polygon points="191.1,320.3 197.6,326.8 191.1,333.3 184.6,326.8" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, a test field, l 2, D 4.13125: +0.2709</title></g>
+<text x="199.1" y="320.8" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><polygon points="191.1,357.1 197.6,363.6 191.1,370.1 184.6,363.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, a test field, l 3, D 4.13125: +0.1749</title></g>
+<text x="199.1" y="357.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><polygon points="191.1,396.1 197.6,402.6 191.1,409.1 184.6,402.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, a test field, l 4, D 4.13125: +0.0732</title></g>
+<text x="199.1" y="396.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><polygon points="354.8,407.1 361.3,413.6 354.8,420.1 348.3,413.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, a test field, l 2, D 4.53125: +0.0445</title></g>
+<text x="362.8" y="407.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><polygon points="354.8,568.1 361.3,574.6 354.8,581.1 348.3,574.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, a test field, l 3, D 4.53125: -0.3754</title></g>
+<text x="362.8" y="568.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><polygon points="354.8,545.1 361.3,551.6 354.8,558.1 348.3,551.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, a test field, l 4, D 4.53125: -0.3154</title></g>
+<text x="362.8" y="545.6" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="178.3" cy="227.2" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 3, D 4.1: +0.5308</title></g>
+<text x="186.3" y="221.2" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="178.3" cy="167.7" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 3, D 4.1: +0.6859</title></g>
+<text x="186.3" y="161.7" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="178.3" cy="230.8" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 4, D 4.1: +0.5214</title></g>
+<text x="186.3" y="224.8" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="178.3" cy="187.7" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 4, D 4.1: +0.6339</title></g>
+<text x="186.3" y="181.7" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="362.5" cy="309.9" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 3, D 4.55: +0.3150</title></g>
+<text x="370.5" y="303.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="362.5" cy="244.5" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 3, D 4.55: +0.4857</title></g>
+<text x="370.5" y="238.5" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><circle cx="362.5" cy="305.7" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 4, D 4.55: +0.3259</title></g>
+<text x="370.5" y="299.7" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><circle cx="546.7" cy="276.2" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 2, D 5: +0.4031</title></g>
+<text x="554.7" y="270.2" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><circle cx="546.7" cy="213.4" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity with the field, l 2, D 5: +0.5668</title></g>
+<text x="554.7" y="207.4" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><rect x="172.8" y="214.7" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 2, D 4.1: +0.5491</title></g>
+<text x="186.3" y="214.2" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><rect x="172.8" y="213.9" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 3, D 4.1: +0.5510</title></g>
+<text x="186.3" y="213.4" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><rect x="172.8" y="222.8" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 4, D 4.1: +0.5280</title></g>
+<text x="186.3" y="222.3" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><rect x="357.0" y="250.6" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 2, D 4.55: +0.4554</title></g>
+<text x="370.5" y="250.1" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><rect x="357.0" y="396.3" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 3, D 4.55: +0.0753</title></g>
+<text x="370.5" y="395.8" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><rect x="357.0" y="384.9" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 3, D 4.55: +0.1050</title></g>
+<text x="370.5" y="384.4" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><rect x="357.0" y="301.2" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 3, D 4.55: +0.3234</title></g>
+<text x="370.5" y="300.7" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><rect x="357.0" y="419.2" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 4, D 4.55: +0.0155</title></g>
+<text x="370.5" y="418.7" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><rect x="357.0" y="416.6" width="11.0" height="11.0" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, gravity alone, vector type, l 4, D 4.55: +0.0223</title></g>
+<text x="370.5" y="416.1" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><polygon points="178.3,198.9 184.8,205.4 178.3,211.9 171.8,205.4" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 2, D 4.1: +0.5876</title></g>
+<text x="186.3" y="199.4" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><polygon points="178.3,204.0 184.8,210.5 178.3,217.0 171.8,210.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 3, D 4.1: +0.5743</title></g>
+<text x="186.3" y="204.5" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><polygon points="178.3,215.4 184.8,221.9 178.3,228.4 171.8,221.9" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 4, D 4.1: +0.5446</title></g>
+<text x="186.3" y="215.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><polygon points="227.4,251.2 233.9,257.7 227.4,264.2 220.9,257.7" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 4, D 4.22: +0.4513</title></g>
+<text x="235.4" y="251.7" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<g><polygon points="362.5,388.9 369.0,395.4 362.5,401.9 356.0,395.4" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 2, D 4.55: +0.0919</title></g>
+<text x="370.5" y="389.4" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><polygon points="362.5,257.8 369.0,264.3 362.5,270.8 356.0,264.3" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 2, D 4.55: +0.4340</title></g>
+<text x="370.5" y="258.3" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">2</text>
+<g><polygon points="362.5,303.8 369.0,310.3 362.5,316.8 356.0,310.3" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 3, D 4.55: +0.3140</title></g>
+<text x="370.5" y="304.3" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">3</text>
+<g><polygon points="362.5,350.4 369.0,356.9 362.5,363.4 356.0,356.9" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, a test field, l 4, D 4.55: +0.1924</title></g>
+<text x="370.5" y="350.9" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal">4</text>
+<text x="16.0" y="676.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/nonspherical_second_verdict.csv, nonspherical_third_verdict.csv, #1335</text>
+<text x="16.0" y="660.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="660.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence · only modes that pass the constraint test (scalar) or converge (vector, test) are drawn</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="676" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
