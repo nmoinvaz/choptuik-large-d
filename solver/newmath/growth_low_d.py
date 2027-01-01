@@ -423,6 +423,87 @@ class Rays:
         return out
 
 
+class Saved:
+    """H(s, X) of a solution of solver/newmath/flow_period: H at Chebyshev points inside ln X = -x1 and its Taylor coefficients in
+    ln X at the light cone, on S pieces of the half period. Between the starts of the pieces the flow carries it on."""
+
+    M = ""
+    FINE_GRID = (24, 24)
+
+    def __init__(o, path):
+        words = iter(open(path).read().split())
+        take = lambda kind=float: kind(next(words))
+        assert take(str) == "flow" and take(int) == 1, path
+        o.n = take() + take()
+        o.h, S = take() + take(), take(int)
+        n0, nn, nf, jn = (take(int) for _ in range(4))
+        wn, wf, o.x1, o.xs, k = take(), take(), take(), take(), take(int)
+        o.D, o.seg = o.n + 2, []
+        for _ in range(S):
+            j, mm = take(int), take(int)
+            u = np.array([take() + take() for _ in range(mm)])
+            edge = -o.x1 - np.concatenate([[0.0], np.cumsum([wn if i < jn else wf for i in range(j)])])
+            inner, cone = np.r_[u[:-k - 1], np.polynomial.polynomial.polyval(-o.x1 / o.xs, u[-k - 1:])], u[-k - 1:]
+            doms, at = [(None, math.exp(edge[j]), inner[:n0])], n0 - 1
+            for i in range(j - 1, -1, -1):
+                N = nn if i < jn else nf
+                doms.append((edge[i + 1], edge[i], inner[at:at + N]))
+                at += N - 1
+            assert at == len(inner) - 1, path
+            o.seg.append((doms, cone))
+        c = o.trace()
+        from scipy.interpolate import CubicSpline
+        around = CubicSpline(np.r_[c["s"], c["s"] + o.h, 2 * o.h], np.r_[c["center"], -c["center"], c["center"][0]])
+        o.size = float(np.abs(around(np.linspace(0, 2 * o.h, 200001))).max())
+
+    def piece(o, j, X):
+        """H at the start of piece j"""
+        doms, cone = o.seg[j]
+        out, l = np.empty(len(X)), np.log(np.maximum(X, 1e-300))
+        for a, b, H in doms:
+            m = (X <= b) if a is None else (l > a) & (l <= b + 1e-14)
+            if m.any():
+                x, w, _ = cheb(len(H))
+                out[m] = bary(X[m] / b * 2 - 1 if a is None else (l[m] - a) / (b - a) * 2 - 1, x, w, H)
+        m = l > -o.x1
+        out[m] = np.polynomial.polynomial.polyval(l[m] / o.xs, cone)
+        return out
+
+    def own(o, j):
+        """a grid of this program that fits piece j, and H on it"""
+        g = flow(o.n, 0.02, *o.FINE_GRID)
+        for _ in range(6):
+            g2 = flow(o.n, g.core(o.piece(j, g.X)) * FINE, *o.FINE_GRID)
+            if g2 is g:
+                break
+            g = g2
+        return g, o.piece(j, g.X)
+
+    def __call__(o, s, X):
+        S, turn = len(o.seg), math.floor(s / o.h + 1e-12)
+        t = (s - turn * o.h) / (o.h / S)
+        j = min(S - 1, math.floor(t + 1e-9))
+        if abs(t - j) < 1e-9:
+            H = o.piece(j, X)
+        else:
+            g, H = o.own(j)
+            H = g.interp(evolve(g, H, (t - j) * o.h / S, 1e-12)[0], X)
+        return H * (-1) ** turn
+
+    def trace(o, sub=16):
+        """along half a period: the clock, sqrt2 phi at the center and on the light cone, and d(time at the center)/ds times e^s"""
+        S, rows = len(o.seg), []
+        for j in range(S):
+            g, H = o.own(j)
+            for i in range(sub):
+                G = np.exp(g.lnG @ (g.p @ H) ** 2)
+                rows.append(((j + i / sub) * o.h / S, math.sqrt(2) * H[0], math.sqrt(2) * (g.phi @ H)[-1], 2 / (g.avg @ G)[-1]))
+                if i < sub - 1:
+                    H = evolve(g, H, o.h / S / sub, 1e-11)[0]
+        o.along = dict(zip(("s", "center", "cone", "time"), np.array(rows).T))
+        return o.along
+
+
 def invert(z, w, D, key, q):
     """where the increasing function key on the points z has the values q"""
     x, d = np.interp(q, key, z), D @ key
@@ -432,6 +513,10 @@ def invert(z, w, D, key, q):
         if np.abs(step).max() < 1e-14:
             break
     return x
+
+
+def solution(path):
+    return Rays(path) if path.endswith(".rts") else Saved(path)
 
 
 def chain():
@@ -574,7 +659,7 @@ def show(E, h):
 def solve(path, grid, shift=0.0, seed=0):
     """the state, h, the joints before and after closing, the light cone's rate, the spectrum. --real=long repeats the closed
     orbit, its linearization and the spectrum with 19 digits."""
-    o = Rays(path)
+    o = solution(path)
     f, H = pieces(o.n, o.h, o, grid)
     h, rtol = o.h + shift, grid[4]
     Zs, miss, end = factors(f, H, h, grid)
@@ -669,6 +754,9 @@ def ruled(o, k):
 
 
 def size_period(path):
+    if not path.endswith(".rts"):
+        o = Saved(path)
+        return o.D, 2 * o.h, o.size
     Q, rt_limit, rs = chain().modules()
     st = rt_limit.load_state(path)
     f = rs.fourier(st["f"]["d4"][0.0], 2 * np.pi * np.arange(chain().NQ) / chain().NQ, True) / 2
@@ -783,28 +871,60 @@ class Wall:
 
 def center_path(o):
     """the center during one rest: its distance and boost angle from the origin that the light cone fixes, and its rate"""
-    n, s, Q = o.n, math.sqrt(o.n + 1), len(o.k)
-    d, t0 = n * o.h / 2, 2 * np.pi * np.arange(Q) / Q
-    T = np.fft.ifft(o.lapse / (o.a - 1j * o.k)).real * Q
-    ph = math.sqrt(2) * (np.fft.ifft(o.cphi) * Q * np.exp(0.5j * t0)).real
-    t = np.concatenate([t0 + 2 * np.pi * j for j in range(3)])
-    f = np.concatenate([ph * (-1) ** j for j in range(3)])
-    lT = np.concatenate([np.log(T) - o.a * t0 - o.h * j for j in range(3)])
+    n, s = o.n, math.sqrt(o.n + 1)
+    d = n * o.h / 2
+    t, lT, f, ray, half = along_saved(o) if isinstance(o, Saved) else along_state(o)
     F = np.gradient(f, t) / np.gradient(lT, t)
     i = np.where(F[:-1] * F[1:] < 0)[0]
-    i = i[t[i] > 1]
+    i = i[t[i] > half / (2 * np.pi)]
     a, b = i[0] + 1, i[1] + 1
     up = np.sign(f[b] - f[a])
-    cone = []
-    for u in np.linspace(t[a] - 2 * np.pi, t[b], 50):
-        o.ray(u)
-        cone.append((u, o.end[0], up * math.sqrt(2) * o.end[1]))
-    u, lr, fc = np.array(cone).T
+    u, lr, fc = ray(t[a] - half, t[b])
+    fc = up * fc
     g = -np.gradient(fc, lr)
-    rest = (g > 0.97) & (u > t[a] - np.pi)
+    rest = (g > 0.97) & (u > t[a] - half / 2)
     origin = np.median((lr + fc)[rest]) + d * s / n
     X, Y = math.sqrt(n) * (lT[a:b] - origin), math.sqrt(n) * up * f[a:b] + d * s / math.sqrt(n)
     return (lT[a] - lT[a:b]) / (lT[a] - lT[b - 1]), np.sqrt(np.maximum(X * X - Y * Y, 0)), np.arctanh(np.clip(-Y / X, -1 + 1e-9, 1 - 1e-9)), np.abs(F[a:b]), g.max()
+
+
+def along_state(o):
+    """of a stored state, over three half periods: a clock, ln T and sqrt2 phi at the center, the same rays' ln r and sqrt2 phi on
+    the light cone, and the length of half a period on that clock"""
+    Q = len(o.k)
+    t0 = 2 * np.pi * np.arange(Q) / Q
+    T = np.fft.ifft(o.lapse / (o.a - 1j * o.k)).real * Q
+    ph = math.sqrt(2) * (np.fft.ifft(o.cphi) * Q * np.exp(0.5j * t0)).real
+
+    def ray(first, last):
+        rows = []
+        for u in np.linspace(first, last, 50):
+            o.ray(u)
+            rows.append((u, o.end[0], math.sqrt(2) * o.end[1]))
+        return np.array(rows).T
+
+    return (np.concatenate([t0 + 2 * np.pi * j for j in range(3)]), np.concatenate([np.log(T) - o.a * t0 - o.h * j for j in range(3)]),
+            np.concatenate([ph * (-1) ** j for j in range(3)]), ray, 2 * np.pi)
+
+
+def along_saved(o):
+    """the same for a solution of flow_period, whose clock is s = -ln r on the light cone"""
+    from scipy.interpolate import CubicSpline
+    c = o.along
+    s = np.concatenate([c["s"] + o.h * j for j in range(-2, 5)])
+    sign = np.repeat([(-1.0) ** j for j in range(-2, 5)], len(c["s"]))
+    center, cone, time = (CubicSpline(s, q) for q in (np.tile(c["center"], 7) * sign, np.tile(c["cone"], 7) * sign, np.tile(c["time"], 7)))
+    t = np.arange(0, 3 * o.h, o.h / 4096)
+    fine = np.arange(0, 4 * o.h + 1e-9, o.h / 4096)  # T = integral of time e^-s from s on, and T(s + h) = e^-h T(s)
+    y = time(fine) * np.exp(-fine)
+    I = np.concatenate([[0.0], np.cumsum((y[1:] + y[:-1]) / 2 * np.diff(fine) - np.diff(np.gradient(y, fine)) * np.diff(fine) ** 2 / 12)])
+    whole = I[4096] / (1 - math.exp(-o.h))
+
+    def ray(first, last):
+        u = np.linspace(first, last, 200)
+        return u, -u, cone(u)
+
+    return t, np.log(whole - I[:len(t)]), center(t), ray, o.h
 
 
 PATH_FIELDS = ["solution", "D", "period", "size", "rho0", "spread", "cone_rate_max", "eta", "F", "F_solved", "gap"]
@@ -812,7 +932,7 @@ PATH_FIELDS = ["solution", "D", "period", "size", "rho0", "spread", "cone_rate_m
 
 def path(state, k):
     """one row of the center's path, printed as CSV"""
-    o = Rays(state)
+    o = solution(state)
     at, rho, eta, F, g = center_path(o)
     mid = (at > 0.25) & (at < 0.75)
     r0 = float(np.median(rho[mid]))
