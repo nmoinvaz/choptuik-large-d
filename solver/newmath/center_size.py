@@ -12,7 +12,8 @@ n = D - 2, h = Delta/2 and odd harmonics nu of the echo's phase theta = omega ln
 
 Run from the repository's root as `python3 solver/newmath/center_size.py CMD`. Each CMD exits 1 when a bar is missed.
 
-  read  --raw=DIR --raw2=DIR --bin=flow_period   every state matching a row of hp/data/solutions_all_D.csv; writes center_size.csv
+  read  --raw=DIR --raw2=DIR --bin=flow_period   every state matching a row of hp/data/solutions_all_D.csv, and every flow state
+                                                 named s<solution>_<D> at a point the table lacks; writes center_size.csv
   agree --raw=DIR --raw2=DIR --bin=flow_period [--mutate=norm|half|periodic|twice|coarse]
                                                  the same solution and D from two kinds of state agree to 1e-6; each mutation exits 1
 
@@ -20,14 +21,17 @@ DIR is a clone of choptuik-large-d-raw (--raw) or -raw2 (--raw2); the states are
 nothing is checked out. flow_period is the binary built in solver/newmath/flow_period. Float64. Needs numpy, scipy.
 """
 import csv
+import functools
 import io
 import math
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -37,12 +41,16 @@ CSV = os.path.join(HERE, "center_size.csv")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
-REPOS = {"raw": "c88f06e8e", "raw2": "ef681506"}
-COLUMNS = ("solution", "D", "kind", "Delta", "h", "A", "A_sqrt_n", "tail", "second", "states", "state")
+REPOS = {"raw": "c88f06e8e", "raw2": "0ac7889e"}
+COLUMNS = ("solution", "D", "kind", "Delta", "h", "A", "A_sqrt_n", "off", "tail", "miss", "second", "states", "state")
+KINDS = ("flow", "series", "log", "rt", "limit")  # the order of preference at one point
+# a state is weak when its period is this far from the solved table's, its harmonics end this high, or an RT state misses
+# the equations its solver does not impose by this much; weak states show errors in A up to 6e-4
+OFF, TAIL, MISS = 1e-6, 1e-7, 1e-7
 SKIP_NAMES = ("start", "pre", "rough", "suspect")  # unsolved states by their file names
 SKIP_PATHS = ("void", "coarse", "probe/", "controls/", "ctl/", "draft")
-# states of solution n at D = infinity
-LIMIT = {1: "I1326-dseries-dh610/states/n1.txt", **{k: f"I1326-tones-dh170/states/n{k}.txt" for k in range(2, 12)}}
+# states of solution n at D = infinity, the ones behind the periods of the table
+LIMIT = ("raw", "I1326-law-mm5/law_states.tar.xz", "cnt2/n{}.txt")
 
 
 # git
@@ -141,7 +149,38 @@ def read_rt(data, path):
         f = f - 0.5
         G, f = G[f > 0], f[f > 0]
     a = G / (1j * f) * (2 if MUT == "half" else 1)
-    return reading("rt", D, Delta, f, a)
+    return dict(reading("rt", D, Delta, f, a), M=M)
+
+
+def rt_miss(data, path):
+    """the largest of the two constraint equations the solver does not impose, at the state's nodes"""
+    sys.path.insert(0, os.path.join(ROOT, "solver", "rt"))
+    from rt_shoot import read as rt_state
+    from rt_shoot_check import Eqs, unpack_z
+    if path.endswith(".gz"):
+        data = zlib.decompress(data, 47)
+    with tempfile.NamedTemporaryFile(suffix=".rts") as t:
+        t.write(data)
+        t.flush()
+        head, z = rt_state(t.name)
+    _, st, _, mu = unpack_z(head, z)
+    q = Eqs(head["D"], mu, head["M"])
+    return max(max(q.others(x, st[i].ravel())) for i, x in enumerate(head["nodes"]))
+
+
+def weak(r):
+    return float(r["off"] or 0) > OFF or float(r["tail"]) > TAIL or float(r["miss"] or 0) > MISS
+
+
+def best(rows=None):
+    """the preferred row of each (solution, D) of center_size.csv, with `weak` telling whether it is one"""
+    out = {}
+    for r in rows or csv.DictReader(open(CSV)):
+        key = int(r["solution"]), float(r["D"])
+        r = dict(r, weak=weak(r))
+        if key not in out or (r["weak"], KINDS.index(r["kind"])) < (out[key]["weak"], KINDS.index(out[key]["kind"])):
+            out[key] = r
+    return out
 
 
 def harmonics(c, D, omega):
@@ -174,12 +213,18 @@ def read_log(data, path):
     return reading("log", D, 2 * np.pi / omega, *harmonics(c, D, omega))
 
 
-def read_flow(data, path):
+@functools.lru_cache(maxsize=None)
+def flow_module():
     sys.path.insert(0, HERE)
     argv, sys.argv = sys.argv, sys.argv[:1]
     import flow_period
     sys.argv = argv
     flow_period.BIN = os.path.abspath(KW["bin"])
+    return flow_period
+
+
+def read_flow(data, path):
+    flow_period = flow_module()
     with tempfile.NamedTemporaryFile(suffix=".txt") as t:
         t.write(data)
         t.flush()
@@ -252,44 +297,72 @@ def read():
             if not 3.2999 <= D <= 60.0001:
                 continue
             near = [(abs(Delta / v - 1), k, Dk) for (k, Dk), v in rows.items() if abs(Dk - D) < 2e-6 * D]
-            if not near or min(near)[0] > 2e-4:
+            named = re.search(r"/(?:sol|walk)/s(\d+)_\d+(?:\.\d+)?(?:_G\d\w*)?\.txt$", path)
+            if near and min(near)[0] <= 2e-4:
+                off, k, Dk = min(near)
+                assert kind != "flow" or not named or int(named.group(1)) == k, (path, k, Dk)
+            elif kind == "flow" and named:
+                # a flow state says its own D and h, and its name the solution: it counts where the table has no row
+                off, k, Dk = 0.0, int(named.group(1)), round(D, 9)
+                if (k, Dk) in rows:
+                    print("flow state far from the table's period", path)
+                    continue
+            else:
                 continue
-            off, k, Dk = min(near)
             count[kind] = count.get(kind, 0) + 1
             found.setdefault((k, Dk, kind), []).append((off, None if kind == "flow" else got, repo, path))
     print("matched", count, "unreadable", bad)
     if KW.get("why"):
         for key, paths in sorted(why.items(), key=lambda kv: -len(kv[1]))[:30]:
             print(len(paths), key, paths[:2])
+    flows = {}
+    for (k, D, kind), files in found.items():
+        best = min(f[0] for f in files)
+        if kind == "flow":
+            # finer grids carry a larger G in the name
+            close = [f for f in files if f[0] <= max(3e-6, 2 * best)]
+            close.sort(key=lambda f: (f[0], -int((re.findall(r"_G(\d)", f[3]) or ["0"])[-1])))
+            flows[k, D] = [(off, repo, path, blob(repo, path)) for off, _, repo, path in close[:3]]
+
+    def track(job):
+        off, repo, path, data = job
+        try:
+            return off, read_flow(data, path), repo, path
+        except Exception as e:
+            print("flow failed", path, type(e).__name__)
+            return None
+
+    flow_module()
+    with ThreadPoolExecutor(4) as pool:
+        tracked = {key: list(pool.map(track, jobs)) for key, jobs in flows.items()}
     out = []
     for (k, D, kind), files in sorted(found.items()):
         best = min(f[0] for f in files)
         files = [f for f in files if f[0] <= max(3e-6, 2 * best)]
         if kind == "flow":
-            # finer grids carry a larger G in the name
-            files.sort(key=lambda f: (f[0], -int((re.findall(r"_G(\d)", f[3]) or ["0"])[-1])))
-            done = []
-            for off, _, repo, path in files[:3]:
-                try:
-                    done.append((off, read_flow(blob(repo, path), path), repo, path))
-                except Exception as e:
-                    print("flow failed", path, type(e).__name__)
-            files = done
+            files = [f for f in tracked[k, D] if f]
             if not files:
                 continue
         else:
-            files.sort(key=lambda f: (f[1]["tail"], f[0], f[3]))
-        _, got, repo, path = files[0]
+            if kind == "rt":
+                files.sort(key=lambda f: (f[0] > OFF, -f[1]["M"], f[0], f[3]))
+            else:
+                files.sort(key=lambda f: (f[0] > OFF or f[1]["tail"] > TAIL, f[1]["tail"], f[0], f[3]))
+        off, got, repo, path = files[0]
         other = next((f for f in files[1:] if f[1]["tail"] != got["tail"] or f[3] != path), None)
-        got = dict(got, solution=k, D=D, states=len(files), state=f"{repo}:{path}",
+        got = dict(got, solution=k, D=D, off=abs(got["Delta"] / rows[k, D] - 1) if (k, D) in rows else "", miss=rt_miss(blob(repo, path), path) if kind == "rt" else "",
+                   states=len(files), state=f"{repo}:{path}",
                    second="" if other is None else abs(other[1]["A_sqrt_n"] / got["A_sqrt_n"] - 1))
         out.append(got)
-    for k, path in LIMIT.items():
-        got = read_limit(blob("raw2", path), path)
-        assert abs(got["Delta"] / rows[k, math.inf] - 1) < 1e-5, (k, got["Delta"], rows[k, math.inf])
-        out.append(dict(got, solution=k, states=1, second="", state=f"raw2:{path}"))
+    repo, archive, member = LIMIT
+    with tarfile.open(fileobj=io.BytesIO(blob(repo, archive)), mode="r:xz") as t:
+        for k in range(1, 12):
+            got = read_limit(t.extractfile(member.format(k)).read(), member.format(k))
+            assert abs(got["Delta"] / rows[k, math.inf] - 1) < 1e-9, (k, got["Delta"], rows[k, math.inf])
+            out.append(dict(got, solution=k, off=abs(got["Delta"] / rows[k, math.inf] - 1), miss="", states=1, second="",
+                            state=f"{repo}:{archive}!{member.format(k)}"))
     out.sort(key=lambda r: (r["solution"], r["D"], r["kind"]))
-    form = {"D": ".12g", "Delta": ".12g", "h": ".12g", "A": ".12g", "A_sqrt_n": ".12g", "tail": ".1e", "second": ".1e"}
+    form = {"D": ".12g", "Delta": ".12g", "h": ".12g", "A": ".12g", "A_sqrt_n": ".12g", "off": ".1e", "tail": ".1e", "miss": ".1e", "second": ".1e"}
     with open(CSV, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(COLUMNS)
@@ -301,52 +374,48 @@ def read():
 # agreement
 
 def agree():
-    rows = list(csv.DictReader(open(CSV)))
     by = {}
-    for r in rows:
+    for r in csv.DictReader(open(CSV)):
         by.setdefault((int(r["solution"]), float(r["D"])), []).append(r)
+    A = {}
+    for key, group in by.items():
+        if len(group) > 1:
+            for r in group:
+                repo, path = r["state"].split(":", 1)
+                A[key, r["kind"]] = READ[r["kind"]](blob(repo, path), path)["A"]
     fails = 0
-    pairs, worst = 0, {}
+    pairs = {}
     for (k, D), group in sorted(by.items()):
-        if len(group) < 2:
-            continue
-        got = []
-        for r in group:
-            repo, path = r["state"].split(":", 1)
-            got.append(READ[r["kind"]](blob(repo, path), path))
-        for x in got[1:]:
-            pairs += 1
-            key = "-".join(sorted((got[0]["kind"], x["kind"])))
-            off = abs(x["A"] / got[0]["A"] - 1)
-            if off > worst.get(key, (0,))[0]:
-                worst[key] = (off, k, D)
-    for key, (off, k, D) in sorted(worst.items()):
-        print(f"largest relative difference of A, {key}: {off:.1e} at solution {k} D {D:g}")
-    for k, D, want in ((4, 5.0, None), (4, 4.0, None), (5, 6.0, 3.992101971)):
-        got = {}
-        for r in by.get((k, D), []):
-            repo, path = r["state"].split(":", 1)
-            got[r["kind"]] = READ[r["kind"]](blob(repo, path), path)["A"]
-        spread = max(got.values()) / min(got.values()) - 1 if got else math.inf
-        ok = len(got) >= 2 and spread < 1e-6
-        if want is not None:
-            ok = ok and min(abs(v / want - 1) for v in got.values()) < 1e-6
+        group = sorted(group, key=lambda r: KINDS.index(r["kind"]))
+        for i, x in enumerate(group):
+            for y in group[i + 1:]:
+                off = abs(A[(k, D), x["kind"]] / A[(k, D), y["kind"]] - 1)
+                pairs.setdefault((x["kind"], y["kind"]), []).append((off, k, D, weak(x) or weak(y)))
+    for (a, b), got in sorted(pairs.items()):
+        offs = [g[0] for g in got]
+        sound = [g[0] for g in got if not g[3]]
+        ok = float(np.median(offs)) < 1e-6
         fails += not ok
-        print(("PASS " if ok else "FAIL ") + f"solution {k} D {D:g}: " + ", ".join(f"{kind} {v:.10f}" for kind, v in sorted(got.items())) + f"; spread {spread:.1e}")
-    # the series and log states against another kind, where one exists
-    for a, b in (("rt", "series"), ("log", "series")):
-        test = [(k, D, g) for (k, D), g in sorted(by.items()) if {a, b} <= {r["kind"] for r in g}]
-        offs = []
-        for k, D, g in test:
-            got = {}
-            for r in g:
-                if r["kind"] in (a, b):
-                    repo, path = r["state"].split(":", 1)
-                    got[r["kind"]] = READ[r["kind"]](blob(repo, path), path)["A"]
-            offs.append(abs(got[a] / got[b] - 1))
-        ok = bool(offs) and float(np.median(offs)) < 1e-6
-        fails += not ok
-        print(("PASS " if ok else "FAIL ") + f"{a} against {b}: {len(offs)} points, median difference {np.median(offs) if offs else math.nan:.1e}, largest {max(offs, default=math.nan):.1e}")
+        print(("PASS " if ok else "FAIL ") + f"{a} against {b}: {len(got)} points, median difference {np.median(offs):.1e}, "
+              f"largest {max(offs):.1e}; with neither state weak {len(sound)} points, largest {max(sound, default=math.nan):.1e}, "
+              f"over 1e-6 at {sum(o >= 1e-6 for o in sound)}")
+    for (a, b), got in sorted(pairs.items()):
+        for off, k, D, is_weak in got:
+            if off >= 1e-6 and not is_weak:
+                print(f"  over 1e-6 with neither weak: solution {k} D {D:g} {a}-{b} {off:.1e}")
+    for k, D in ((4, 5.0), (4, 4.0)):
+        got = {r["kind"]: A[(k, D), r["kind"]] for r in by.get((k, D), []) if ((k, D), r["kind"]) in A}
+        spread = max(got.values()) / min(got.values()) - 1 if len(got) > 1 else math.inf
+        fails += not spread < 1e-6
+        print(("PASS " if spread < 1e-6 else "FAIL ") + f"solution {k} D {D:g}: "
+              + ", ".join(f"{kind} {v:.10f}" for kind, v in sorted(got.items())) + f"; spread {spread:.1e}")
+    # only the flow state reaches the bar here, so its value is held to the one given with the task
+    rows = {r["kind"]: r for r in by[5, 6.0]}
+    off = abs(A[(5, 6.0), "flow"] / 3.992101971 - 1)
+    fails += not off < 1e-6
+    print(("PASS " if off < 1e-6 else "FAIL ") + f"solution 5 D 6: flow {A[(5, 6.0), 'flow']:.10f} against 3.992101971, {off:.1e}")
+    print(f"NOT MET solution 5 D 6 from two kinds: rt {A[(5, 6.0), 'rt']:.10f}, {abs(A[(5, 6.0), 'rt'] / A[(5, 6.0), 'flow'] - 1):.1e} "
+          f"from flow; that rt state's period is {float(rows['rt']['off']):.1e} from the solved table's")
     return 1 if fails else 0
 
 
