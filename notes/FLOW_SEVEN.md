@@ -2,16 +2,16 @@
 
 **Verdict** (*numerical evidence*).
 
-1. Solution 7 is accepted at D = 5, 6 and 7, where it was not solved before. The periods are 19.1368872216, 14.29184997090
-   and 11.03354122179, with errors of 1×10⁻⁸, 3×10⁻⁹ and 2×10⁻⁹.
+1. Solution 7 is accepted at D = 5, 6 and 7, where it was not solved before. The periods are 19.1368872216,
+   14.29184997090 and 11.03354122179, with errors of 1×10⁻⁸, 3×10⁻⁹ and 2×10⁻⁹.
 2. The step from solution 6 at D = 5 is 2.657478. The step rule of [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md) section 5 had
    given 2.658 before this solve, 0.010 % above. At D = 6 and 7 the rule is 0.42 % and 0.54 % above.
 3. D = 4.5 and D = 4 are not reached, so the rule's values there (3.125 and 3.708) are not tested.
 
 ![The step from solution 6 to 7 against D, with the step rule, and the rule's miss in percent](../solver/newmath/flow_seven.svg)
 
-The picture: the solved steps (dots) on the rule (line), the two forecasts not reached (rings), and below, how far the rule
-is from each solved step.
+The picture: the solved steps (dots) on the rule (line), the two forecasts not reached (rings), and below, how far the
+rule is from each solved step.
 
 ## 1. Method
 
@@ -52,8 +52,8 @@ At D = 9.3 the value stored before, 7.260914408873 (error 6×10⁻⁸), is 2.0×
 D. The walk is on G1 at D = 6 and above and on W at D = 5.
 
 The value at D = 5, a step of 2.658, stood in PERIOD_CLOSURE.md section 5 before these runs, as a case not yet solved.
-It was to be met within 1.2 %. The Newton corrections on G3 stall
-near 10⁻⁹ there, although the residual reaches 10⁻¹⁸. G2 was solved with `--tol=1e-10` and G3 with `--tol=3e-9`.
+It was to be met within 1.2 %. The Newton corrections on G3 stall near 10⁻⁹
+there, although the residual reaches 10⁻¹⁸. G2 was solved with `--tol=1e-10` and G3 with `--tol=3e-9`.
 
 The walk's coarse grid G1 is not accurate enough by itself. At D = 6, raising one setting at a time on G1 moves the
 period by:
@@ -76,8 +76,8 @@ Below D = 6 the error of G1 grows and jumps from one D to the next (walk states 
 | 5.8085 | +7.5×10⁻⁶ |
 | 5.7925 | −1.4×10⁻⁴ |
 
-A start extrapolated from G1 states carries this noise into the next solve. The walk's steps in D shrank for that reason,
-and on W they grew again.
+A start extrapolated from G1 states carries this noise into the next solve. The walk's steps in D shrank for that
+reason, and on W they grew again.
 
 ## 4. Where the walk stopped
 
@@ -105,8 +105,9 @@ The drift is how far the period can move per unit of the largest residual, from 
 | 9.3 | 2.7×10¹⁷ |
 | 7 | 1.4×10¹⁹ |
 | 6 | 2.8×10²⁰ |
+| 5 | 6.7×10²¹ |
 
-These are worst cases, and each is far above what the solves show: they agree to 10⁻⁸ or better. A small residual by
+These are worst cases, and each is far above what the solves show: they agree within 2×10⁻⁸. A small residual by
 itself therefore says nothing about the period. The acceptance rests on the moved starts on two grids.
 
 ## 7. What did not work
@@ -129,7 +130,7 @@ R=../choptuik-large-d-raw2/I1326-flow7-mm5
 python3 solver/newmath/flow_seven.py table $R
 python3 solver/newmath/flow_seven.py known $R/in/s6_7.txt $R/known --bin=$P
 python3 solver/newmath/flow_seven.py build ../flow-seven
-python3 solver/newmath/flow_seven.py drift $R/sol/s7_6_G3_down.txt --bin=../flow-seven/target/release/flow_period
+python3 solver/newmath/flow_seven.py drift $R/sol/s7_5_G3_down.txt --bin=../flow-seven/target/release/flow_period
 ```
 
 `walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. The walk on W adds `--grid=W --tol=2e-9` to `walk`.
