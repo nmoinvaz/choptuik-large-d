@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-255 relations. 192 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 140 numerical evidence, 7
+258 relations. 195 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 143 numerical evidence, 7
 conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -27,7 +27,7 @@ in this repository.
 | [Waves and light rings](#waves-and-light-rings) | 8 |
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 10 |
-| [Structure of the problem](#structure-of-the-problem) | 11 |
+| [Structure of the problem](#structure-of-the-problem) | 14 |
 | [Near-critical collapse](#near-critical-collapse) | 12 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
@@ -251,6 +251,9 @@ in this repository.
 | <a id="r170"></a>R170 | dimension D = 10 ↔ the periods | The perturbations of the static solution oscillate below D 10 and not above. Nothing in the periods changes there. | *solutions 1 to 11.* seen in the curves of Δ against D; no separate finding ([source](notes/EVEN_SPACING.md)) | numerical evidence | [F1199](FINDINGS.md#f1199), P002 |
 | <a id="r221"></a>R221 | DSS solutions of the scalar field at D = ∞ ↔ CSS solutions of a perfect fluid at D = ∞ | One rule selects both: the power series around the center must converge. Clark and Pimentel use it for the fluid, and there too each higher solution examined has one growing mode more. | *D = ∞.* arXiv:2612.11914 and 2612.11918 read in part; each DSS solution adds two growing modes, each CSS solution one ([source](notes/FAMILY_REFEREE.md)) | analogy, numerical evidence | [F1409](FINDINGS.md#f1409) |
 | <a id="r228"></a>R228 | existence of solution 2 ↔ D = 4 | A Newton-Kantorovich proof by flow on light rays closes its last test with the sharper bound b of the linearized operator, except for the rounding margin of S. L is enclosed, if a bound of sup\|1/χ\| holds that is not certified. S is not enclosed. No existence is proved. | *solution 2, D 4, 280 groups.* 4 S² K₂ ε is 0.50 with b = 1.54e4 and the enclosed L (0.36 with the float L); with the rounding margin of S it is about 16 times larger. It must be at most 1. Reviews confirm b, K₂ and, at 4 groups, L ([source](notes/SECOND_EXISTENCE_PROOF_STEPS.md)) | condition, numerical evidence | [F1448](FINDINGS.md#f1448) [F1452](FINDINGS.md#f1452) [F1462](FINDINGS.md#f1462) [F1467](FINDINGS.md#f1467) [F1471](FINDINGS.md#f1471) [F1474](FINDINGS.md#f1474) [F1477](FINDINGS.md#f1477) |
+| <a id="r256"></a>R256 | misfit at infinite D along a line from solution to solution ↔ field at the center of the solution | The misfit is a resting part, a part that turns once from one solution to the next, and a smaller part that turns back. The last over the second is the ratio of harmonics 2 and 0 of 1/K, with K the exponential of the integral of (E₀ − its mean)/2ω. | *D = ∞, solutions 8 to 10.* read 0.601, 0.619, 0.640; derived 0.587, 0.609, 0.629 ([source](notes/MISS_BRANCH.md)) | law, numerical evidence | [F1485](FINDINGS.md#f1485) |
+| <a id="r257"></a>R257 | higher harmonics at the center at given period and amplitude ↔ solution k read over m of its periods, m odd | At ω_k/m and amplitude 0 the harmonics of solution k are a second choice. For amplitude A > 0 they fill a strip of width ∝ A^m. | *D = ∞, k = 1 to 3, m = 3; proved at amplitude 0 given solution k.* rest of the fit at most 1.4×10⁻³ A² ([source](notes/MISS_BRANCH_THEORY.md)) | law, numerical evidence | [F1486](FINDINGS.md#f1486) |
+| <a id="r258"></a>R258 | size of the source at the zigzag S = −S₀ ↔ inner problem at −S₀ without ω and S₀ | The inner problem does not fix the size: it has no series in 1/Y and ln Y, and with the leftover waves kept it has free constants. | *D = ∞.* misses by 1.21167 without logarithms; heat polynomials up to degree 4 ([source](notes/SOURCE_INNER.md)) | numerical evidence | [F1482](FINDINGS.md#f1482) |
 
 ## Near-critical collapse
 
