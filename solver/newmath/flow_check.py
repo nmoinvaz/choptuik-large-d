@@ -55,6 +55,7 @@ DD_BASE = (24, 1e-12)  # its points per domain next to the cone and rtol: the pr
 DD_FINE = (28, 3e-13, 4)  # points, rtol and extra pieces on the second grid, with 22 points inside and 20 in the other domains
 DD_MORE = ["n0=22", "nf=20"]
 DD_LEAST_ERR = Decimal("1e-11")  # least error of a double-double h: its time step at cfl 5 is off by a few 1e-12
+NEAR = 0.3  # farthest D of a solution that a double-double start is taken from
 DD_BAR = 1e-11  # largest final residual of a double-double solve that counts: its two known cases end below 2e-14
 FINE = (22, 3e-13, 4)  # points, rtol and extra pieces on the second
 STEPS = 14  # most Newton steps
@@ -353,7 +354,7 @@ def main_row(k, D, M, record, stored):
         seconds += e.get("seconds", 0.0) if e else 0.0
         if e and "first" in e:
             seconds += e["first"].get("seconds", 0.0)
-            again.append(tag)
+            again.append(tag if e.get("from_D", record["D"]) == record["D"] else f"{tag}@{e['from_D']:g}")
     row["restarted"] = " ".join(again)
     row["gain"], row["seconds"] = gain_of(solves.get(label((*a, "up")))), round(seconds)
     return {**row, **judge(row)}
@@ -542,7 +543,8 @@ def dd(exe, starter, flowdir, statesdir, out):
         return good(records[k, D]["solves"].get(label(v)), "double-double")
 
     def second(k, D, f):
-        """A start that failed gets one more try, from a solution of the same state with h moved. With none solved yet, h kept is tried first."""
+        """A start that failed gets one more try, from a solution of the same state with h moved. With none solved, h kept is tried
+        first, and then the nearest D of the same solution that is solved."""
         if any(key[:2] == (k, D) for key in running) or any(q[:2] == (k, D) for q in queue) or "h_state" not in records[k, D]:
             return
         a, b = grids_dd(records[k, D]["h_state"])
@@ -553,9 +555,15 @@ def dd(exe, starter, flowdir, statesdir, out):
             return
         source = next((v for v in [(*a, "kept"), *wanted] if fine(k, D, v)), None)
         if source:
-            queue[:0] = [(k, D, (*v, source), f) for v in failed]
+            queue[:0] = [(k, D, (*v, source, D), f) for v in failed]
         elif label((*a, "kept")) not in solves:
             queue.insert(0, (k, D, (*a, "kept"), f))
+        else:
+            near = [(abs(d - D), d, v) for (j, d), r in records.items() if j == k and d != D and abs(d - D) <= NEAR and "h_state" in r
+                    for aa, bb in [grids_dd(r["h_state"])] for v in [(*aa, "up"), (*aa, "down"), (*bb, "up")] if fine(k, d, v)]
+            if near:
+                _, d, v = min(near)
+                queue[:0] = [(k, D, (*w, v, d), f) for w in failed]
 
     def launch(k, D, what, f):
         log = stem(k, D) + (".start.log" if what == "start" else f".{what[3]}{what[0]}{'again' if len(what) > 4 else ''}.log")
@@ -564,12 +572,17 @@ def dd(exe, starter, flowdir, statesdir, out):
             cmd = [sys.executable, "-B", starter, "start", os.path.join(statesdir, f), stem(k, D) + ".start", f"--pieces={pieces}", f"--bin={exe}"]
         else:
             s, n, rtol, kind = what[:4]
-            begin = f"{stem(k, D)}.{what[4][3]}{what[4][0]}.sol" if len(what) > 4 else stem(k, D) + ".start"
-            with open(begin, encoding="utf-8") as fh:
-                h = float(fh.read().split("\n")[2].split()[0])
+            begin, h = stem(k, D) + ".start", records[k, D]["h_state"]
+            if len(what) > 4:
+                source, d = what[4], what[5]
+                begin = f"{stem(k, d)}.{source[3]}{source[0]}.sol"
+                if d == D:
+                    with open(begin, encoding="utf-8") as fh:
+                        h = float(fh.read().split("\n")[2].split()[0])
             shift = h * MOVE * {"up": 1, "down": -1, "kept": 0}[kind]
             cmd = [exe, "solve", begin, f"{stem(k, D)}.{kind}{s}.sol", f"dh={shift!r}", f"pieces={s}", f"nn={n}", f"rtol={rtol:g}", "it=14"]
             cmd += DD_MORE if n == DD_FINE[0] else []
+            cmd += [f"d={D!r}", f"h={h!r}"] if len(what) > 4 and what[5] != D else []
         fh = open(log, "w", encoding="utf-8")
         p = subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low)
         running[k, D, what] = (p, fh, log, time.time(), f)
@@ -610,13 +623,16 @@ def dd(exe, starter, flowdir, statesdir, out):
                 if late:
                     entry["status"] = "timed out"
                 if len(what) > 4:
-                    entry["from_solution"] = label(what[4])
+                    entry["from_solution"], entry["from_D"] = label(what[4]), what[5]
                     entry["first"] = records[k, D]["solves"][label(what)]
                 records[k, D]["solves"][label(what)] = entry
                 save(k, D)
                 print(f"{time.strftime('%H:%M:%S', time.gmtime())} s{k} D {D:g} {label(what)}{' again' if len(what) > 4 else ''}: {entry['status']} h {entry.get('h', math.nan):.12g}"
                       f" residual {entry.get('residual', math.nan):.1e} steps {entry['steps']} {entry['seconds']} s, {len(queue)} waiting", flush=True)
                 second(k, D, f)
+                for k2, D2, _, f2 in rows:
+                    if k2 == k and D2 != D and abs(D2 - D) <= NEAR and not any(good(e, "double-double") for e in records[k2, D2]["solves"].values()):
+                        second(k2, D2, f2)
                 table(flowdir, out, "all", folder=out)
     return 0
 
