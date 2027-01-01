@@ -520,9 +520,9 @@ def dd_entry(text, exit_code):
 
 
 def dd(exe, starter, flowdir, statesdir, out):
-    """The queue of the double-double program, one thread a solve. States are taken outward in D from those that solve: each
-    starts from the nearest solved D of its solution with D and h set to its own, or from its stored state where none is near. The
-    three solves of a state share the start and run side by side."""
+    """The queue of the double-double program, one thread a solve. States are taken outward in D from those that solve: the two
+    solves on the first grid start from the nearest solved D of the solution with D and h set to the state's own, or from its stored
+    state where none is near, with h moved up and down. The second grid starts from the first grid's solution, h moved up."""
     os.makedirs(out, exist_ok=True)
     env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1",
            "PYTHONPATH": HERE}
@@ -569,6 +569,9 @@ def dd(exe, starter, flowdir, statesdir, out):
             mine = [(min(abs(D - d) for d in seeds), D) for j, D in idle if j == k and "state" not in records[j, D]["tried"]]
             return (k, min(mine)[1], "state") if mine else None
 
+        for k, D in idle:
+            if done_at[k, D] and label(wanted(k, D)[2]) not in records[k, D]["solves"]:
+                return k, D, "self"
         for k in sorted(count):
             if not count[k] and not any(v and j == k for (j, _), v in done_at.items()) and seed(k):
                 return seed(k)
@@ -593,10 +596,16 @@ def dd(exe, starter, flowdir, statesdir, out):
         return None
 
     def solves_of(k, D, source):
-        return [(k, D, v, source) for v in wanted(k, D) if not good(records[k, D]["solves"].get(label(v)), "double-double")]
+        *first, second = wanted(k, D)
+        solves = records[k, D]["solves"]
+        if source == "self" and label(second) not in solves:
+            return [(k, D, second, source)]
+        rest = first + ([second] if label(second) in solves else [])
+        return [(k, D, v, source) for v in rest if not good(solves.get(label(v)), "double-double")]
 
     def take(k, D, source):
-        records[k, D]["tried"].append(source)
+        if source != "self" or "h_state" not in records[k, D] or label(wanted(k, D)[2]) in records[k, D]["solves"]:
+            records[k, D]["tried"].append(source)
         if "h_state" in records[k, D] and os.path.exists(stem(k, D) + ".start"):
             queue.extend(solves_of(k, D, source))
         else:
@@ -682,6 +691,10 @@ def dd(exe, starter, flowdir, statesdir, out):
                 entry["earlier_seconds"] = old.get("seconds", 0.0) + old.get("earlier_seconds", 0.0)
             records[k, D]["solves"][label(what)] = entry
             save(k, D)
+            second = wanted(k, D)[2]
+            if (good(entry, "double-double") and what != second and label(second) not in records[k, D]["solves"]
+                    and not any(q[:3] == (k, D, second) for q in queue) and (k, D, second) not in running):
+                queue.insert(0, (k, D, second, "self"))
             print(f"{time.strftime('%H:%M:%S', time.gmtime())} s{k} D {D:g} {label(what)} from {source}: {entry['status']} h {entry.get('h', math.nan):.12g}"
                   f" residual {entry.get('residual', math.nan):.1e} steps {entry['steps']} {entry['seconds']} s", flush=True)
             table(flowdir, out, "all", folder=out)
