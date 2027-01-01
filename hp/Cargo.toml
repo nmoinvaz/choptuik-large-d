@@ -21,7 +21,7 @@ rayon = "1.10"
 # the multiple-shooting engine (crates.io; github.com/nmoinvaz/multishoot): layout, residual, exact Jacobians, jets, jvp, mode
 # matrix, f64 and staircase Jacobians; hp supplies the equations (model.rs). Its feature `mutate` gives the staircase
 # controls of hp/highm_check.py and the half-parts state controls of the quad- and octo-double checks.
-multishoot = { version = "=15.0.0", features = ["mutate"] }  # changes: github.com/nmoinvaz/multishoot/releases
+multishoot = { version = "=16.0.0", features = ["mutate"] }  # changes: github.com/nmoinvaz/multishoot/releases
 # the solvers of F(z) = 0 over multishoot's layout (crates.io; github.com/nmoinvaz/multisolver): Newton's step and loop,
 # chord, GMRES-refined Newton, Levenberg-Marquardt, ANM series, predictors, weak subspaces, the winding count
 multisolver = "=0.12.0"  # changes: github.com/nmoinvaz/multisolver/releases
