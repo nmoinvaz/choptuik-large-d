@@ -10,9 +10,17 @@ G, gb and g1 being the functions of flow_rings.py. K is its curvature (J'' = K J
 timelike curve is minus the integral of its proper acceleration, counted outward, over its proper time: zero on a light ring.
 
     ring_turn.py selftest [--mutate=sign|null]           the readers on Minkowski space (K = -1, a static observer has a = -1), and Gauss-Bonnet on a table
-    ring_turn.py omega TABLE.npz ... [--csv=FILE]        K = 0 curve, its omega, second-order term, the parts of omega along the half period
+    ring_turn.py omega TABLE.npz ... [--csv=FILE]        K = 0 curve, its omega and second-order estimate, each table by each margin
+    ring_turn.py est --raw2=DIR --sol=4|5|6              the fixed table lists of solutions 4, 5 and 6 -> ring_turn_est_s4.csv, ring_turn_est_s5.csv,
+                                                         ring_turn_est_s6.csv (--csv=FILE for the name; the three are written by
+                                                         est --raw2=<raw2 clone> --sol=N --csv=ring_turn_est_sN.csv)
+    ring_turn.py parts --raw2=DIR --track=DIR            omega and its second-order cost in the four parts of the half period of solutions 4,
+                                                         5 and 6 at their ends -> ring_turn_parts.csv (--csv=ring_turn_parts.csv; the tracks
+                                                         are those of `flow_period track`, in the raw folder I1335-ringturn-dh170/track)
+    ring_turn.py check [--raw2=DIR --track=DIR] [--mutate=sign|planted|rate]   the verdicts of the note from the CSVs above
+    ring_turn.py plot [--check] [--mutate=drop]          ring_turn.svg from the CSVs above
 
-Float64 only. Needs numpy, scipy and sympy."""
+Float64 only; no np.longdouble. Needs numpy, scipy and sympy. Every command exits 1 when a check fails, and each --mutate= must exit 1."""
 import math
 import os
 import sys
@@ -22,6 +30,7 @@ from numpy.polynomial import chebyshev as C
 from scipy.interpolate import make_interp_spline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "..", "..", "hp")]
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 MUT = KW.get("mutate", "")
@@ -383,7 +392,7 @@ def phases(S, F):
     m = int(0.5 * n)
     i1 = int(np.argmax(G[:m]))
     i2 = i1 + int(np.argmin(G[i1:int(0.9 * n)]))
-    i3 = i2 + int(np.argmax(G[i2:int(0.95 * n)]))
+    i3 = i2 + int(np.argmax(G[i2:]))
     return [Sg[0]] + [Sg[i] for i in (i1, i2, i3)], [G[0]] + [G[i] for i in (i1, i2, i3)]
 
 
@@ -438,15 +447,192 @@ def omega_rows(paths, margins=None):
     return rows
 
 
+BAR = 0.012
+ENDS = {4: 3.92721, 5: 3.94036, 6: 3.93628}
+F1390_S4 = 3.9346
+LISTS = {4: ("I1326-five_low-dh370/met", ["3.8", "3.85", "3.9", "3.93"]),
+         5: ("I1326-five_low-dh370/met", ["3.7", "3.78", "3.81", "3.84", "3.87", "3.9", "3.93", "3.9405", "3.99"]),
+         6: ("I1326-six_low-dh170/rings", ["3.9", "3.92", "3.93", "3.936", "3.94", "3.96"])}
+TRACKS = {4: ("3.93", "s4_3.93.trk"), 5: ("3.9405", "s5_3.9405.trk"), 6: ("3.936", "s6_3.936.trk")}
+PART_NAMES = ["reversal to first peak", "first peak to least (the long fall)", "least to second peak", "second peak to reversal"]
+BAD = []
+
+
+def verdict(ok, text):
+    print(("PASS " if ok else "FAIL ") + text, flush=True)
+    if not ok:
+        BAD.append(text)
+
+
+def write_csv(path, rows):
+    import csv
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows([{k: f"{v:.8g}" if isinstance(v, float) else v for k, v in r.items()} for r in rows])
+    print(f"{len(rows)} rows into {path}")
+
+
+def read_csv(name):
+    import csv
+    with open(os.path.join(HERE, name)) as f:
+        return [{k: (v if k == "part" else float(v)) for k, v in r.items()} for r in csv.DictReader(f)]
+
+
+def table_path(raw2, sol, D):
+    d, ds = LISTS[sol]
+    return os.path.join(raw2, d, f"s{sol}_{D}_G1.npz")
+
+
+def part_rows(raw2, track):
+    """omega and the second-order cost of the timelike hull of K = 0 in the four parts of the half period, cut at the reversal, the first peak, the least
+    and the second peak of the center's rate F (from the track of the same state)"""
+    rows = []
+    for sol, (D, trk) in TRACKS.items():
+        M = Table(table_path(raw2, sol, D))
+        h = M.h
+        S, F, T = rate(os.path.join(track, trk), h, every=1)
+        ph, fv = phases(S, F)
+        a = np.loadtxt(os.path.join(track, trk))
+        i = np.where(a[:-1, 1] * a[1:, 1] < 0)[0]
+        r0 = ph[0]
+        off = lambda v: (v - r0) % h
+        edges = [0, off(ph[1]), off(ph[2]), off(ph[3]), h]
+        s, x = flat_curve(M)
+        for mg in (0.2, 0.3):
+            y = timelike_hull(M, s, x, margin=mg)
+            p = pieces(M, s, y)
+            so, w = off(s), h / len(s)
+            for j in range(4):
+                m = (so >= edges[j]) & (so < edges[j + 1])
+                rows.append(dict(solution=sol, D=float(D), margin=mg, part=PART_NAMES[j], s_length=edges[j + 1] - edges[j], tau=float(p["N"][m].sum() * w),
+                                 omega_part=float(p["first"][m].sum() * w), second_order=float(p["second"][m].sum() * w),
+                                 net=float((p["first"][m].sum() + p["second"][m].sum()) * w)))
+            print(sol, mg, "phases", np.round(ph, 3), flush=True)
+    return rows
+
+
+def crossing(rows, sol, margin=0.2, sign=1.0):
+    """D where the linear extrapolation of the estimate (omega + sign * second-order term is est itself when sign = 1) through the two tables of
+    largest D reaches zero"""
+    r = sorted((r for r in rows if r["solution"] == sol and r["margin"] == margin), key=lambda r: r["D"])
+    est = lambda q: q["omega"] + sign * (q["estimate"] - q["omega"])
+    a, b = r[-2], r[-1]
+    ea, eb = est(a), est(b)
+    return b["D"] - eb * (b["D"] - a["D"]) / (eb - ea)
+
+
+def cmd_check():
+    ok = selftest()
+    verdict(ok, "selftest")
+    sg = -1.0 if MUT == "sign" else 1.0
+    est = {k: read_csv(f"ring_turn_est_s{k}.csv") for k in (4, 5, 6)}
+    at = lambda sol, D, m=0.2: [r for r in est[sol] if abs(r["D"] - D) < 1e-9 and r["margin"] == m][0]
+    E = lambda r: r["omega"] + sg * (r["estimate"] - r["omega"])
+    c4 = crossing(est[4], 4, sign=sg)
+    verdict(abs(c4 - F1390_S4) < 0.002, f"solution 4: the estimate reaches 0 at D {c4:.5f}, the value of F1390 {F1390_S4} to 0.002")
+    verdict(abs(c4 - ENDS[4]) < BAR, f"solution 4: the crossing is {c4 - ENDS[4]:+.5f} from the end, bar {BAR}")
+    e4 = E(at(4, 3.93))
+    verdict(abs(e4) < 0.02, f"solution 4: the estimate at the table of D 3.93 is {e4:+.4f}, within 0.02 of 0")
+    ctrl = E(at(4, 3.9)) if MUT != "planted" else E(at(4, 3.93))
+    verdict(abs(ctrl) > 0.02, f"control, a planted D 3.9 for the end of solution 4: the estimate is {ctrl:+.4f}, outside 0.02")
+    for sol, D in ((5, 3.9405), (6, 3.936)):
+        e = E(at(sol, D))
+        allpos = all(E(r) > 0 for r in est[sol] if r["margin"] == 0.2)
+        verdict(e > BAR and allpos, f"solution {sol}: the estimate at the end's table (D {D}) is {e:+.4f}, and positive at all {sum(r['margin'] == 0.2 for r in est[sol])} tables")
+    parts = read_csv("ring_turn_parts.csv")
+    net = lambda sol, j: [r for r in parts if r["solution"] == sol and r["margin"] == 0.2][j]
+    netv = lambda sol, j: net(sol, j)["omega_part"] + sg * net(sol, j)["second_order"]
+    fall = [netv(k, 1) for k in (4, 5, 6)]
+    rest = [sum(netv(k, j) for j in (0, 2, 3)) for k in (4, 5, 6)]
+    verdict(fall[0] < fall[1] < fall[2] and fall[1] > 0 and fall[2] > 0.5, f"the long fall: net {fall[0]:+.4f}, {fall[1]:+.4f}, {fall[2]:+.4f} for solutions 4, 5, 6")
+    verdict(max(abs(r) for r in rest) < 0.1, f"the other three parts together: {rest[0]:+.4f}, {rest[1]:+.4f}, {rest[2]:+.4f}")
+    tot = [sum(netv(k, j) for j in range(4)) for k in (4, 5, 6)]
+    verdict(all(abs(t - r["estimate"]) < 2e-2 for t, r in zip(tot, [at(4, 3.93), at(5, 3.9405), at(6, 3.936)])),
+            f"the four parts add to the estimate: {tot[0]:+.4f}, {tot[1]:+.4f}, {tot[2]:+.4f}")
+    if "track" in KW:
+        cr = {int(r["solution"]): r for r in __import__("csv").DictReader(open(os.path.join(HERE, "center_rate.csv")))}[4]
+        a = np.loadtxt(os.path.join(KW["track"], "s4_4_G1.trk"))
+        S, F, T = rate(os.path.join(KW["track"], "s4_4_G1.trk"), float(cr["half_period"]), every=1)
+        ph, fv = phases(S, F)
+        f0 = 0.0 if MUT == "rate" else 1.0
+        got, want = np.array(fv[1:]) * f0, [float(cr["first_peak"]), float(cr["least_rate"]), float(cr["second_peak"])]
+        verdict(np.max(np.abs(got - want)) < 0.02, f"rate at D 4 of solution 4: peak, least, peak {np.round(got, 4).tolist()} against center_rate.csv {want}")
+
+
+def cmd_est():
+    sol = int(KW["sol"])
+    d, ds = LISTS[sol]
+    rows = omega_rows([table_path(KW["raw2"], sol, D) for D in ds], margins=[0.2, 0.3])
+    write_csv(KW["csv"], rows)
+
+
+def cmd_parts():
+    write_csv(KW["csv"], part_rows(KW["raw2"], KW["track"]))
+
+
+def cmd_plot():
+    import data_graphs as G
+    import solution_colors
+    C, svgfile = solution_colors.ramp([1, 2, 3, 4, 5, 6]), os.path.join(HERE, "ring_turn.svg")
+    est = {k: [r for r in read_csv(f"ring_turn_est_s{k}.csv") if r["margin"] == 0.2] for k in (4, 5, 6)}
+    parts = [r for r in read_csv("ring_turn_parts.csv") if r["margin"] == 0.2]
+    if MUT == "drop":
+        est.pop(6)
+    if "check" in KW and not MUT:
+        text = open(svgfile).read()
+    else:
+        svg = G.Svg(1000, surface="#ffffff")
+        svg.text(16, 32, "The second-order estimate finds the end of solution 4, not those of 5 and 6", size=20, fill=G.INK, weight=700)
+        svg.text(16, 54, "Least boost omega of the curves near K = 0 by the second-order formula, against D; it should reach 0 at the end of the last pair of rings.", size=13.5, fill=G.INK)
+        top = 108
+        svg.text(76, top - 14, "1. The estimate against D", size=16, fill=G.INK, weight=700)
+        X, Y = G.axes(svg, 76, top, 880, 260, (3.6, 4.0), (-0.4, 1.3), "D", "estimate of the least omega")
+        svg.line(X(3.6), Y(0), X(4.0), Y(0), G.INK_SOFT, 1.5)
+        for k, rr in sorted(est.items()):
+            rr = sorted(rr, key=lambda r: r["D"])
+            for a, b in zip(rr, rr[1:]):
+                svg.line(X(a["D"]), Y(a["estimate"]), X(b["D"]), Y(b["estimate"]), C[k], 2)
+            for r in rr:
+                G.marker(svg, "circle", X(r["D"]), Y(r["estimate"]), C[k], f"solution {k}: estimate {r['estimate']:+.4f} at D {r['D']:g}")
+            svg.line(X(ENDS[k]), Y(0) - 7, X(ENDS[k]), Y(0) + 7, C[k], 3)
+            svg.text(X(rr[-1]["D"]) + 10, Y(rr[-1]["estimate"]) + 4, f"solution {k}", size=12, fill=G.INK)
+        top += 260 + 80
+        svg.text(76, top - 14, "2. Where omega is gained and lost along the half period, at the end of each solution", size=16, fill=G.INK, weight=700)
+        X, Y = G.axes(svg, 76, top, 880, 240, (0.5, 4.5), (-0.8, 1.0), "part of the half period", "omega of the part plus its second-order cost",
+                      xfmt=lambda v: {1: "reversal to peak", 2: "the long fall", 3: "least to peak", 4: "peak to reversal"}.get(round(v), "") if abs(v - round(v)) < 1e-9 else "")
+        svg.line(X(0.5), Y(0), X(4.5), Y(0), G.INK_SOFT, 1.5)
+        for k, off in ((4, -0.18), (5, 0), (6, 0.18)):
+            for j in range(4):
+                r = [q for q in parts if q["solution"] == k][j]
+                G.marker(svg, "circle", X(j + 1 + off), Y(r["net"]), C[k], f"solution {k}, {r['part']}: {r['net']:+.4f}")
+        y0 = top + 240 + 64
+        h = G.footnote(svg, ["solver/newmath/ring_turn.py, ring_turn_est_s4.csv, ring_turn_est_s5.csv, ring_turn_est_s6.csv, ring_turn_parts.csv, #1335"], None,
+                       ["hull margin 0.2; the ticks on the zero line are the ends of the last pairs of rings of solutions 4, 5 and 6"], y0,
+                       "https://github.com/nmoinvaz/choptuik-large-d")
+        text = svg.finish(h)
+    if "check" in KW or MUT:
+        import re
+        n = len(re.findall(r"<title>solution \d: estimate", text))
+        have = len(set(re.findall(r"<title>solution (\d): estimate", text)))
+        verdict(have == 3, f"{have} of 3 solutions in the picture, {n} points")
+        return
+    with open(svgfile, "w") as f:
+        f.write(text)
+    print(svgfile)
+
+
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "selftest"
     if cmd == "selftest":
         sys.exit(0 if selftest() else 1)
     if cmd == "omega":
-        import csv
         rows = omega_rows(ARGS[1:])
         if "csv" in KW and rows:
-            with open(KW["csv"], "w", newline="") as f:
-                w = csv.DictWriter(f, list(rows[0]))
-                w.writeheader()
-                w.writerows(rows)
+            write_csv(KW["csv"], rows)
+        sys.exit(0)
+    if "cmd_" + cmd not in globals():
+        sys.exit(__doc__)
+    globals()["cmd_" + cmd]()
+    print("FAILED" if BAD else "all checks passed")
+    sys.exit(1 if BAD else 0)
