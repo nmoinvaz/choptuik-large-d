@@ -120,6 +120,7 @@ In spherical symmetry the dimension $D$ of spacetime enters the equations as a n
 \emph{Limit.} For $D\to\infty$ every period tends to a finite value. For Choptuik's solution this limit is $1.6439$, as Ecker, Ecker and Grumiller had found by extrapolation from $D\le200$~\cite{EckerEckerGrumiller2026b}. The equations also have a limit, and its solutions are the solutions at $D=\infty$. There Choptuik's solution has the growth rate $\lambda=2$ and so the critical exponent $1/2$, as Rozali and Way had suggested~\cite{RozaliWay2018}.
 
 \begin{across}
+\vspace*{8pt}
 \begin{figure}[H]
 \includegraphics[width=\textwidth]{family.pdf}
 \caption{Echoing periods of the first \Nfin{} solutions against the dimension, on a logarithmic scale in $D-2$. Dots: computed solutions, joined for each $k$; where they lie close, only some are drawn. In the shaded range the periods of neighboring solutions cross. Not shown: $D>1000$, and $D<3.01$, where the period of solution 1 passes a minimum and rises again (Sec.~\ref{sec:finite}).}
@@ -162,6 +163,7 @@ Ecker, Ecker and Grumiller keep the radius in units of the light cone fixed as $
 
 \clearpage
 \begin{across}
+\vspace*{-\intextsep}
 \begin{figure}[H]
 \includegraphics[width=\textwidth]{passages.pdf}
 \caption{Growth rates of a test field at $D=\infty$; above, the number of growing modes. Left: on CSS spacetimes, against the rate at which the field at the center rises with $-\ln T$. Small dots: computed rates; the first lines go on above the panel. Large dots: the CSS solutions, numbered from 0, where the next rate passes zero; on number $j$ the test field has $j$ growing modes. Right: on solutions 1 to \Nmodes, against their amplitude $A$. Full dots at zero: the solution's own field. Full dots at $-1$: the other member of the passing pair, which gives no mode of the solution. Both rates follow from the equations (Appendix~\ref{app:tables}); that they belong to one pair is computed for 1 to 6. Open dots: real part of a pair of complex rates, which counts twice. Nothing is computed between the solutions.}
@@ -390,42 +392,9 @@ $k$ & $D$ & $k/(D-2)$ & computed $\Delta$ & deviation (\%) \\ \hline
 \end{ruledtabular}
 \end{table}
 
+\clearpage
 \section{The series in $1/(D-2)$}
 \label{app:series}
-
-\begin{table*}[t]
-\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals, and the critical exponent $\gamma=1/\lambda$ of solution 1.}
-\label{tab:whole}
-\begin{ruledtabular}
-\begin{tabular}{llllllll}
-$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $\gamma$ for $k=1$ \\ \hline
-\tabwhole
-\end{tabular}
-\end{ruledtabular}
-\end{table*}
-
-\begin{table}[t]
-\caption{The first \Nfin{} solutions: echoing period $\Delta$ and amplitude $A$ (Appendix~\ref{app:equations}) at $D=\infty$, number of growing spherical modes there, and the lowest $D$ computed with the period at that $D$. The digits shown do not change with more harmonics and powers.}
-\label{tab:family}
-\begin{ruledtabular}
-\begin{tabular}{llllll}
-$k$ & $\Delta(\infty)$ & $A$ & modes & lowest $D$ & $\Delta$ there \\ \hline
-\tabfamily
-\end{tabular}
-\end{ruledtabular}
-\end{table}
-
-\begin{table}[t]
-\caption{Rates $\lambda$ of the growing modes in four dimensions.}
-\label{tab:rates}
-\setlength{\tabcolsep}{2pt}
-\begin{ruledtabular}
-\begin{tabular}{l*{11}{l}}
-$k$ & \multicolumn{11}{l}{rates $\lambda$} \\ \hline
-\tabrates
-\end{tabular}
-\end{ruledtabular}
-\end{table}
 
 Equations~\eqref{eq:Y}--\eqref{eq:c} are polynomial in $\epsilon$ and $\epsilon_1$, up to the exponential. A solution at $D=\infty$ can therefore be continued order by order:
 \begin{equation}
@@ -462,11 +431,47 @@ Table~\ref{tab:whole} lists periods, Table~\ref{tab:family} the first \Nfin{} so
 \end{equation}
 solves the linearized equations. Each $\mathcal D$ raises the rate by 1, so the rate of $\delta\phi$ is that of $\psi$ plus 2. Reference~\cite{math} proves that every counted mode arises in this way. The field itself, $\psi=\phi$, has the rate 0 and gives $\lambda=2$. A coordinate of the curve in the Minkowski plane (Appendix~\ref{app:equations}) is a test field with the rate $-1$ and gives $\delta\phi=0$.
 
+\begin{table*}[t]
+\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals, and the critical exponent $\gamma=1/\lambda$ of solution 1.}
+\label{tab:whole}
+\begin{ruledtabular}
+\begin{tabular}{llllllll}
+$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $\gamma$ for $k=1$ \\ \hline
+\tabwhole
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\begin{table}[t]
+\caption{The first \Nfin{} solutions: echoing period $\Delta$ and amplitude $A$ (Appendix~\ref{app:equations}) at $D=\infty$, number of growing spherical modes there, and the lowest $D$ computed with the period at that $D$. The digits shown do not change with more harmonics and powers.}
+\label{tab:family}
+\begin{ruledtabular}
+\begin{tabular}{llllll}
+$k$ & $\Delta(\infty)$ & $A$ & modes & lowest $D$ & $\Delta$ there \\ \hline
+\tabfamily
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Rates $\lambda$ of the growing modes in four dimensions.}
+\label{tab:rates}
+\setlength{\tabcolsep}{2pt}
+\begin{ruledtabular}
+\begin{tabular}{l*{11}{l}}
+$k$ & \multicolumn{11}{l}{rates $\lambda$} \\ \hline
+\tabrates
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
 \emph{Modes that are not counted.} A shift of the time of the singularity has the rate 1 but does not change the solution. A change of the unit of length has the rate 0 and does not grow. A constant is a test field with the rate 0 but no mode of the solution, and Fig.~\ref{fig:passages} leaves it out. In four dimensions program 5 holds the past light cone fixed at its boundary. The shift of time then does not appear. Instead the choice of that boundary does: the same solution, followed from a neighboring light ray, differs by an amount that grows at the rate $a$ at which light rays leave the cone. This is no mode.
 
 \emph{Perturbations that are not analytic.} A perturbation that is not smooth at the light cone and behaves like ${|1-y|^s}$ there, with $y$ the radius in units of the cone's, grows in four dimensions to leading order at the rate ${1-as}$, where $a$ is again the rate at which light rays leave the cone. So every solution has such growing perturbations, for $s$ up to $1/a$: $1.63$, $2.95$, $4.30$, $5.70$, $7.10$ and $8.50$ for solutions 1 to 6. Smooth initial data do not contain them, so we do not count them. This kink instability was found by Ori and Piran at the sonic point of a collapsing gas~\cite{OriPiran1988}, with the same rate for the velocity potential, and by Harada and Maeda for CSS solutions of the scalar field, for a jump in the second derivative ($s=2$)~\cite{HaradaMaeda2004}. Programs 2 and 5 keep at least 50 powers at the cone, far more than $1/a$. Program 5 also returns a leading pair of complex rates for solutions 5 and 6 that changes with the grid. On the finer grid that of solution 5 no longer grows. We take these pairs for such perturbations, cut off by the grid: for both solutions they follow the formula with $s=6.5$ on one grid and $7.1$ on a finer one.
 
-\begin{table}[b]
+\emph{Complex and real rates.} At $D=\infty$ one growing rate is real, $\lambda=2$, and the others form complex pairs. In four dimensions all growing rates of solutions 2 to 6 are real. In between we followed the slowest pair. It meets on the real axis and splits, and the count stays the same (Table~\ref{tab:finite}).
+
+\begin{table}[H]
 \caption{Growing modes at finite $D$. Second column: the lowest $D$ at which the count $2k-1$ was made from the determinant. Third and fourth: the $D$ at which the pair with the smallest real part becomes real, and $k/(D-2)$ there. A dash: not counted. The counts for solutions 4 and 5 rest on one number of powers and harmonics. At lower $D$ the counts come from program 5 (Tables~\ref{tab:programs} and~\ref{tab:rates}).}
 \label{tab:finite}
 \begin{ruledtabular}
@@ -476,8 +481,6 @@ $k$ & lowest $D$ of the count & pair merges at $D$ & $k/(D-2)$ \\ \hline
 \end{tabular}
 \end{ruledtabular}
 \end{table}
-
-\emph{Complex and real rates.} At $D=\infty$ one growing rate is real, $\lambda=2$, and the others form complex pairs. In four dimensions all growing rates of solutions 2 to 6 are real. In between we followed the slowest pair. It meets on the real axis and splits, and the count stays the same (Table~\ref{tab:finite}).
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
