@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""restart_harmonics.py: solve solutions 2 to 4 at D = 4 again with a second program, starting from paper/family/solution_harmonics.csv alone (#1326).
+"""restart_harmonics.py: solve solutions 2 to 4 at D = 4 again with a second program, starting from paper/family/anc/solution_harmonics.csv alone (#1326).
 
 The second program is a multiple-shooting solver on outgoing null slices (Christodoulou's equations, y = r/r_cone), in the files cone4d.py, shoot.py, shoot2.py
 and null4d.py of the folder --solver names. This script only turns the data file into its starting states.
@@ -10,15 +10,17 @@ and null4d.py of the folder --solver names. This script only turns the data file
     inside:        surfaces x = X(l, tau), dX/dtau = X - l gbar/2 (l = 1 is the cone), on which dh/dx = 2 (h_tau - (g - gbar) w/(2 x))/((1 - l) gbar)
 
     restart_harmonics.py data K --solver=DIR                 the data alone: march the center values outward and compare with the radius and the field on the cone
-    restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=192] [--l0=1e-5] [--shift=0.999] [--residual=auto|f64|dd] [--state=OUT.npz] [--start=IN.npz] [--csv]
+    restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=192] [--l0=1e-5] [--shift=0.999] [--residual=auto|f64|dd] [--cuts=1e-2,..] [--ddcuts=1e-9,..] [--state=OUT.npz] [--start=IN.npz] [--csv]
                                                              Newton's method; --shift moves the period of the start only; --csv writes the row to restart_periods.csv
     --mutate=sign|swap|exp  sign: one sine coefficient of the center function turned; swap: the file of solution 2 (functions and period) given as
                          solution K, which solve finds and rejects (data cannot see it: that file agrees with itself);
                          exp: the exponential of the double-double residual cut short
-    --data=FILE          the data file (default paper/family/solution_harmonics.csv)
+    --data=FILE          the data file (default paper/family/anc/solution_harmonics.csv)
 Newton's steps are damped by the natural monotonicity test [1]: a factor a is taken when |J^-1 R(x + a dz)| < (1 - a/4) |dz|, not when |R| falls. With
 --residual=auto a second stage in double-double (restart_dd.py, package multidouble) runs when the period's change per unit of residual (multisolver's
 weak_directions), times 1e-14, is above 1e-6. --l0 is the first surface of the march that builds the start.
+--cuts and --ddcuts put stages before the full Newton steps, in float64 and in double-double, that leave out the directions with singular values below
+each entry. A result in such a stage is not a solution: the directions left out keep the start's values, the file's period among them.
 [1] P. Deuflhard, Newton Methods for Nonlinear Problems, Springer 2004, ch. 3.
 data exits 1 when march and cone disagree; solve exits 1 when Newton does not converge or the period differs from the file's by more than --tol (1e-7)."""
 import csv
@@ -31,10 +33,10 @@ from pathlib import Path
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"): os.environ.setdefault(_v, "4")
 import numpy as np
 
-HERE = Path(__file__).resolve().parent; DATA = HERE.parent.parent / "paper/family/solution_harmonics.csv"; OUT = HERE / "restart_periods.csv"
+HERE = Path(__file__).resolve().parent; DATA = HERE.parent.parent / "paper/family/anc/solution_harmonics.csv"; OUT = HERE / "restart_periods.csv"
 KW = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a); ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 FLAGS = {a[2:] for a in sys.argv[1:] if a.startswith("--")}; MUT = KW.get("mutate", "")
-HEAD = ["solution", "n", "ymax", "segments", "steps_per_segment", "shift", "start", "march_points", "march_start", "converged", "period", "minus_file", "residual_in", "residual", "period_per_residual", "rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "rate7"]
+HEAD = ["solution", "n", "ymax", "segments", "steps_per_segment", "shift", "start", "march_points", "march_start", "cuts", "dd_cuts", "converged", "period", "minus_file", "residual_in", "residual", "period_per_residual", "rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "rate7"]
 
 
 def solver():
@@ -48,7 +50,7 @@ def solver():
 def read(k):
     """the period of solution k and its three functions as (n, cos, sin) arrays"""
     P, R = {}, {}
-    for q in csv.DictReader(open(KW.get("data", DATA), newline="")):
+    for q in csv.DictReader(line for line in open(KW.get("data", DATA), newline="") if not line.startswith("#")):
         P[int(q["solution"])] = float(q["period"]); R.setdefault((int(q["solution"]), q["function"]), []).append((int(q["n"]), float(q["cos_part"]), float(q["sin_part"])))
     j = 2 if MUT == "swap" else k; F = {f: np.array(R[j, f]).T for f in ("center", "cone", "radius")}
     if MUT == "sign": F["center"][2, 1] *= -1
@@ -149,40 +151,52 @@ def start(k, F, T, s):
     return np.append(u.ravel(), T)
 
 
-def newton(s, z, K, t0, grid=None, low=None):
+def inverse(J, cut):
+    """r -> J^-1 r, or with cut > 0 the part of it along the singular directions whose value is above cut"""
+    from scipy.linalg import lu_factor, lu_solve
+    if not cut: lu = lu_factor(J); return (lambda r: lu_solve(lu, r)), 0
+    U, sg, Vt = np.linalg.svd(J); k = int((sg > cut).sum())
+    return (lambda r: Vt[:k].T @ ((U[:, :k].T @ r) / sg[:k])), len(sg) - k
+
+
+def newton(s, z, K, t0, grid=None, low=None, cuts=(0.0,)):
     """Newton's method with the float64 Jacobian, and the residual in float64 (grid None) or double-double. A step of length a is taken when the next step,
     with the same Jacobian, is shorter by 1 - a/4 (Deuflhard's natural monotonicity test). A test on |R| rejects good steps here: a full step
-    can raise |R| a hundred times in the stiff directions, which the next step removes. Returns the state, its low part, |R| and whether it stalled"""
-    from scipy.linalg import lu_factor, lu_solve
+    can raise |R| a hundred times in the stiff directions, which the next step removes. One stage per entry of cuts: a cut above 0 leaves out the singular
+    directions below it (truncated SVD), so the stiff part of the residual goes first. Returns the state, its low part, |R| and whether the last stage stalled"""
     if grid is None:
         add = lambda x, v: (x[0] + v, x[1]); res = lambda x: s.F(x[0])
     else:
         import restart_dd
         add = lambda x, v: restart_dd.add(x, (v, 0 * v)); res = lambda x: restart_dd.residual(grid, x, K, s.nst)
-    x = (z, 0 * z if low is None else low); R = res(x); lu = None; name = "f64" if grid is None else "dd"; fresh = False
+    x = (z, 0 * z if low is None else low); R = res(x); J = None; name = "f64" if grid is None else "dd"; stalled = False
     if R is None: return x[0], x[1], math.inf, True
-    for it in range(40):
-        if lu is None:
-            J = s.F(x[0], jac=True)[1]
-            if J is None: break
-            lu = lu_factor(J); fresh = True
-        dz = lu_solve(lu, -R); size = np.linalg.norm(dz); a = 1.0
-        if size == 0: return x[0], x[1], np.linalg.norm(R), False
-        while a > 1e-3:
-            xn = add(x, a * dz); Rn = res(xn)
-            if Rn is not None:
-                nxt = np.linalg.norm(lu_solve(lu, -Rn)) if np.isfinite(Rn).all() else np.inf
-                if nxt < (1 - a / 4) * size: break
-            a /= 2
-        if a <= 1e-3:
-            if fresh: break
-            lu = None; continue
-        x, R = xn, Rn; step = abs(2 * a * dz[-1])
-        print(f"  {name} {it:2d} period {2 * x[0][-1]:.12f} |R| {np.linalg.norm(R):.2e} period step {step:.1e} next/this {nxt / size:.1e} factor {a:g} {time.time() - t0:.0f}s", flush=True)
-        if a == 1 and step < 1e-10 and size < 1e-7: return x[0], x[1], np.linalg.norm(R), False
-        fresh = False
-        if a < 1 or nxt > 0.2 * size: lu = None
-    return x[0], x[1], np.linalg.norm(R), True
+    for cut in cuts:
+        inv = None; fresh = False; stalled = True
+        for it in range(20 if cut else 40):
+            if J is None:
+                J = s.F(x[0], jac=True)[1]
+                if J is None: return x[0], x[1], np.linalg.norm(R), True
+                inv = None; fresh = True
+            if inv is None: inv, left = inverse(J, cut)
+            dz = -inv(R); size = np.linalg.norm(dz); a = 1.0
+            if size == 0: stalled = False; break
+            while a > 1e-3:
+                xn = add(x, a * dz); Rn = res(xn)
+                if Rn is not None:
+                    nxt = np.linalg.norm(inv(Rn)) if np.isfinite(Rn).all() else np.inf
+                    if nxt < (1 - a / 4) * size: break
+                a /= 2
+            if a <= 1e-3:
+                if fresh: break
+                J = None; continue
+            x, R = xn, Rn; step = abs(2 * a * dz[-1])
+            print(f"  {name} {it:2d} period {2 * x[0][-1]:.12f} |R| {np.linalg.norm(R):.2e} period step {step:.1e} next/this {nxt / size:.1e} factor {a:g}"
+                  f"{f' without {left} directions below {cut:g}' if cut else ''} {time.time() - t0:.0f}s", flush=True)
+            if a == 1 and step < 1e-10 and size < 1e-7: stalled = False; break
+            fresh = False
+            if a < 1 or nxt > 0.2 * size: J = None
+    return x[0], x[1], np.linalg.norm(R), stalled
 
 
 def per_residual(J):
@@ -210,16 +224,18 @@ def solve(k):
         q = np.load(KW["start"]); old = S2.Shoot2(int(q["N"]), int(q["K"]), 0.0); _, z = S2.regrid(old, q["z"], N, K); source, points, first = f"state N {int(q['N'])}", "", ""
     else: z = start(k, F, used / 2, s)
     z[-1] *= shift; s.setsteps(z, fac); print(f"solution {k}: N {N}, {K} segments of {s.nst} RK4 steps, start period {2 * z[-1]:.10f}, built in {time.time() - t0:.0f}s", flush=True)
-    how = KW.get("residual", "auto"); zl = 0 * z; f64_period = None; stalled = False
+    cuts = {name: [float(v) for v in KW.get(name, "").split(",") if v] for name in ("cuts", "ddcuts")}
+    how = "dd" if cuts["ddcuts"] else KW.get("residual", "auto"); zl = 0 * z; f64_period = None; stalled = False
+    if cuts["cuts"] and how == "dd": z, zl, res, stalled = newton(s, z, K, t0, cuts=cuts["cuts"])
     if how != "dd":
-        z, zl, res, stalled = newton(s, z, K, t0); f64_period = 2 * z[-1]; J = s.F(z, jac=True)[1]
+        z, zl, res, stalled = newton(s, z, K, t0, cuts=cuts["cuts"] + [0.0]); f64_period = 2 * z[-1]; J = s.F(z, jac=True)[1]
         if J is None: sys.exit(f"FAIL solution {k}: the integration of a segment blows up from this start")
         per, weak = per_residual(J)
         print(f"float64 ends at period {f64_period:.12f}, |R| {res:.2e}{' (stalled)' if stalled else ''}; the period moves {per:.2e} per unit of residual (2-norm), "
               f"{weak:.2e} with multisolver.weak_directions; times 1e-14 that is {per * 1e-14:.1e}")
         if how == "auto": how = "dd" if per * 1e-14 > 1e-6 else "f64"; print(f"the residual is taken in {'double-double' if how == 'dd' else 'float64'}")
     if how == "dd":
-        z, zl, res, stalled = newton(s, z, K, t0, double_double(s, z, K, t0)); per = per_residual(s.F(z, jac=True)[1])[0]
+        z, zl, res, stalled = newton(s, z, K, t0, double_double(s, z, K, t0), cuts=cuts["ddcuts"] + [0.0]); per = per_residual(s.F(z, jac=True)[1])[0]
         if f64_period: print(f"double-double ends at period {2 * z[-1]:.12f}, {2 * z[-1] - f64_period:+.1e} from float64")
     la, mu = s.rates(z); info = s.info(z); D = 2 * z[-1]; diff = D - period
     rates = [f"{a:.5f}" + ("c" if abs(b.imag) > 1e-6 * abs(b) else "") for a, b in zip(la[:7], mu[:7])]
@@ -228,9 +244,9 @@ def solve(k):
     if "state" in KW: np.savez(KW["state"], z=z, zl=zl, N=N, K=K, nst=s.nst)
     ok = not (how == "dd" and stalled) and res < float(KW.get("restol", 1e-6)) and abs(diff) < float(KW.get("tol", 1e-7))
     if "csv" in FLAGS:
-        key = [str(k), str(N), os.environ["YMAX"], str(K), str(s.nst), f"{shift:g}", source, points, first]; rows = [r for r in csv.reader(open(OUT, newline=""))][1:] if OUT.exists() else []
-        rows = [r for r in rows if r[:9] != key] + [key + ["yes" if res < float(KW.get("restol", 1e-6)) else "no", f"{D:.12f}", f"{diff:.2e}", how, f"{res:.2e}", f"{per:.2e}"] + rates]
-        with open(OUT, "w", newline="") as f: w = csv.writer(f, lineterminator="\n"); w.writerow(HEAD); w.writerows(sorted(rows, key=lambda r: (int(r[0]), int(r[1]), r[2], int(r[3]), r[5], r[6], r[7], r[8])))
+        key = [str(k), str(N), os.environ["YMAX"], str(K), str(s.nst), f"{shift:g}", source, points, first, KW.get("cuts", "").replace(",", " "), KW.get("ddcuts", "").replace(",", " ")]; rows = [r for r in csv.reader(open(OUT, newline=""))][1:] if OUT.exists() else []
+        rows = [r for r in rows if r[:11] != key] + [key + ["yes" if res < float(KW.get("restol", 1e-6)) else "no", f"{D:.12f}", f"{diff:.2e}", how, f"{res:.2e}", f"{per:.2e}"] + rates]
+        with open(OUT, "w", newline="") as f: w = csv.writer(f, lineterminator="\n"); w.writerow(HEAD); w.writerows(sorted(rows, key=lambda r: (int(r[0]), int(r[1]), r[2], int(r[3]), r[5], r[6], r[7], r[8], r[9], r[10])))
     print(f"{'ok  ' if ok else 'FAIL'} solution {k} against the file's period {period:.10f} ({time.time() - t0:.0f}s)"); sys.exit(not ok)
 
 
