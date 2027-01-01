@@ -47,9 +47,10 @@ repeats RT's proof at D = 5. Solution 2 has none at any D below 100.
 
 ## 2. The deciding numbers
 
-**Verdict of this section** (*numerical evidence*). On the flow road every number that decides closes for solution 2, with room. The
-part that no computer matrix covers falls below 1 at degree 300 and below 10⁻⁵ at degree 400, against degree 300 in the published
-proof for solution 1. The series road would need a block seven times as large and 10⁵ CPU hours or more.
+**Verdict of this section** (*numerical evidence*). On the flow road every number that decides closes for solution 2,
+with room. The part that no computer matrix covers falls below 1 at degree 300 and below 10⁻⁵ at degree 400, against
+degree 300 in the published proof for solution 1. The series road would need a block seven times as large and 10⁵ CPU
+hours or more.
 
 ![What a cut at a degree leaves out, solutions 1 and 2](../solver/rt/data/exist2_tail.svg)
 
@@ -75,25 +76,28 @@ is believed for solution 2.
 
 What the rows are:
 
-- *T, multipliers.* Half an echo in this time, and the eigenvalues of the linearized flow over half an echo. Two belong to
-  the coordinates (e^T and 1). One is left for solution 1 and three for solution 2. That is the count of growing modes
-  known from other programs, here by a new one.
+- *T, multipliers.* Half an echo in this time, and the eigenvalues of the linearized flow over half an echo. Two belong
+  to the coordinates (e^T and 1). One is left for solution 1 and three for solution 2. That is the count of growing
+  modes known from other programs, here by a new one.
 - *S* bounds the inverse of the shooting matrix, summed as the proof sums it. Ours is the part on polynomials, without
   the error terms of the published bound.
-- *L* is the growth of the comparison flow over one shooting group. It sets K₂, so more groups are needed for solution 2.
+- *L* is the growth of the comparison flow over one shooting group. It sets K₂, so more groups are needed for solution
+  2.
 - *Left out above k₁.* The comparison flow started from T_m / cosh(0.215 m) for m above k₁, after half an echo.
-- *Z₁* has four parts: what is left out above k₁, what the cut at n_c discards on the way, the rows above k₁, and rounding. The
-  rounding part counts the entrywise bounds of a real substep (section 3) and multiplies the approximate inverse in before
-  absolute values are taken, so that the growing modes cancel.
+- *Z₁* has four parts: what is left out above k₁, what the cut at n_c discards on the way, the rows above k₁, and
+  rounding. The rounding part counts the entrywise bounds of a real substep (section 3) and multiplies the approximate
+  inverse in before absolute values are taken, so that the growing modes cancel.
 
-**The defect** is no obstacle. 4 S² K₂ ε ≤ 1 needs ε below about 5×10⁻²⁵ for solution 2 with 140 groups: S = 2.6×10⁵, taken 25 times larger because the
-published bound for solution 1 is 25 times ours, and K₂ = 2L/ρ = 1.2×10¹⁰ at ρ = 0.1/L. The stored orbit of section 4 is that
-good, and digits are cheap. A single bound of S or K₂ that came out a million times larger would cost six more digits.
+**The defect** is no obstacle. 4 S² K₂ ε ≤ 1 needs ε below about 5×10⁻²⁵ for solution 2 with 140 groups: S = 2.6×10⁵,
+taken 25 times larger because the published bound for solution 1 is 25 times ours, and K₂ = 2L/ρ = 1.2×10¹⁰ at ρ =
+0.1/L. The stored orbit of section 4 is that good, and digits are cheap. A single bound of S or K₂ that came out a
+million times larger would cost six more digits.
 
-**Two resolutions.** The orbits of degree 80 and 100 (time steps 0.003 and 0.002), the comparison flow on 400 and 800 cells
-and the map with 4 and 2 steps per window give the same multipliers to 6 digits, the same growth exponents to 0.06, and the same Z₁ to
-two digits, once the rounding noise of the float64 orbit is cut at 10⁻¹¹. Without that cut the part that n_c discards
-comes out too large (0.8 at k₁ = 400), because noise in the last coefficients is carried upward in degree.
+**Two resolutions.** The orbits of degree 80 and 100 (time steps 0.003 and 0.002), the comparison flow on 400 and 800
+cells and the map with 4 and 2 steps per window give the same multipliers to 6 digits, the same growth exponents to
+0.06, and the same Z₁ to two digits, once the rounding noise of the float64 orbit is cut at 10⁻¹¹. Without that cut the
+part that n_c discards comes out too large (0.8 at k₁ = 400), because noise in the last coefficients is carried upward
+in degree.
 
 ### The series road
 
@@ -106,9 +110,9 @@ comes out too large (0.8 at k₁ = 400), because noise in the last coefficients 
 | the same with the best weight of n | | | 722 × 1757 (weight 1.2) |
 | unknowns | 654,375 | 6.1×10⁵ | 4.4×10⁶ |
 
-The blocks of the last two columns are their estimate K₃ M₃ solved for the size, not a computation. Solution 2 needs at least 6.8 times the
-columns, and each column costs about as much more. From 2,000 to 8,700 hours that gives 10⁵ to 4×10⁵ CPU hours before the larger
-inverse is counted. This road is a no.
+The blocks of the last two columns are their estimate K₃ M₃ solved for the size, not a computation. Solution 2 needs at
+least 6.8 times the columns, and each column costs about as much more. From 2,000 to 8,700 hours that gives 10⁵ to 4×10⁵
+CPU hours before the larger inverse is counted. This road is a no.
 
 ### Forecast and result
 
@@ -121,13 +125,14 @@ inverse is counted. This road is a no.
 | ln of the growth, general data | 70 to 90 | 54.2, better |
 | the same, data at the edge | 25 to 35 | 32.0 at degree 400 |
 | k₁ / n_c | 500 to 700 / 800 to 900 | 400 / 500 to 550, better |
-| cost of the flow road | 100 to 300 h, ten times more if double precision fails | 50 to 100 h, eight times more if it fails |
+| cost of the flow road | 100 to 300 h, ten times more if double precision fails | about 90 h, eight times more if it fails |
 | series road | above 10⁵ h | 10⁵ to 4×10⁵ h |
 
 ## 3. Verdict: go, by the flow on light rays
 
-**Go** (*numerical evidence*, one program of ours, calibrated on a published proof). The norm is the one of that proof: functions of s
-analytic on the ellipse with the foci −1/4 and 21/20 and η = 0.215, in the sum of absolute Chebyshev coefficients times cosh(0.215 m).
+**Go** (*numerical evidence*, one program of ours, calibrated on a published proof). The norm is the one of that proof:
+functions of s analytic on the ellipse with the foci −1/4 and 21/20 and η = 0.215, in the sum of absolute Chebyshev
+coefficients times cosh(0.215 m).
 
 | | solution 1, published | solution 2 |
 |---|---|---|
@@ -145,21 +150,30 @@ analytic on the ellipse with the foci −1/4 and 21/20 and η = 0.215, in the su
 | solution 2, n_c = 500, 70 × 8 substeps | 1002 | 105 to 138 s | 0.8 GB | 17 to 22 CPU hours |
 | solution 2, n_c = 500, 70 × 16 substeps | 1002 | 83 s | 0.7 GB | 26 CPU hours |
 
-With n_c = 550 (a third more), the products between all pairs of nodes, and the runs of the comparison flow, the whole is **50 to 100 CPU
-hours and 4 GB** if double precision is enough. With the entrywise bounds of a real
-substep, rounding in double precision adds 0.049 to Z₁ for solution 2 (4×10⁻⁷ for solution 1), and 2.7×10⁻⁴ when the approximate inverse is multiplied
-in before absolute values are taken. So double precision is enough by our count. The published error bounds for solution 1 are about 10³ times ours. With
-that loss the first way fails and the second stays at about 0.3. Matrix products in two doubles (each split into several ordinary products) would settle it
-at about eight times the cost, 400 to 800 CPU hours.
+The whole proof at n_c = 550, counted from these times on the same core:
 
-**What could still stop it.** The bounds along the true trajectories (step 6 below) multiply by L, which is 50 times larger for solution 2 even
-with 140 groups. If they fail there, more groups and more digits are the remedy, and both are cheap. Nothing found here points to a
-number that cannot be repaired by size.
+| part | CPU hours |
+|---|---|
+| propagators of 140 windows of 8 substeps (26 at n_c = 500, a third more at 550) | 35 |
+| products between all pairs of 140 nodes, with their bounds: 140³/6 triples of three matrix products | 50 |
+| runs of the comparison flow with sources in each window, about 2 minutes each | 5 |
+| the orbit, its defect and the bounds of the coefficient functions (done, section 4) | 1 |
+| **sum** | **about 90, in 4 GB** |
+
+Double precision is enough by our count. With the entrywise bounds of a real substep, rounding adds 0.049 to Z₁ for
+solution 2 (4×10⁻⁷ for solution 1), and 2.7×10⁻⁴ when the approximate inverse is multiplied in before absolute values are
+taken. The published error bounds for solution 1 are about 10³ times ours. With that loss the first way fails and the
+second stays near 0.3. Matrix products in two doubles, each split into several ordinary products, would settle it at
+about eight times the cost, 700 CPU hours.
+
+**What could still stop it.** The bounds along the true trajectories (step 6 below) multiply by L, which is 50 times
+larger for solution 2 even with 140 groups. If they fail there, more groups and more digits are the remedy, and both are
+cheap. Nothing found here points to a number that cannot be repaired by size.
 
 ### What a proof has to establish
 
-"Standard" means a textbook theorem. The others are in Hernanz's report, which no referee has checked, so each needs its own proof
-and an independent review here.
+"Standard" means a textbook theorem. The others are in Hernanz's report, which no referee has checked, so each needs its
+own proof and an independent review here.
 
 | step | statement | kind |
 |---|---|---|
@@ -177,59 +191,66 @@ and an independent review here.
 
 @@CERT@@
 
-**Setting.** E is the closed ellipse with the foci −1/4 and 21/20 and elliptic coordinate η = 0.22. It contains the center s = 0 and the
-past light cone s = 1 in its interior, and it is star-shaped about 0. s̄ is the largest \|s\| on E, and ‖·‖ the supremum on E (and over the
-times of a window). A_j f(s) = s^(−j−1) ∫₀ˢ t^j f(t) dt. The integrals run along the segment from 0 to s.
+**Setting.** E is the closed ellipse with the foci −1/4 and 21/20 and elliptic coordinate η = 0.22. It contains the
+center s = 0 and the past light cone s = 1 in its interior, and it is star-shaped about 0. s̄ is the largest \|s\| on E,
+and ‖·‖ the supremum on E (and over the times of a window). A_j f(s) = s^(−j−1) ∫₀ˢ t^j f(t) dt. The integrals run along
+the segment from 0 to s.
 
 **Lemma 1** (Hernanz, Lemma 18). Let all functions be analytic near E.
 
-- (a) Let Γ = exp ∫₀ˢ k. If ‖1 + ∫₀ˢ k y − y‖ ≤ d and ‖1 − ∫₀ˢ k z − z‖ ≤ d′, and G ≥ ‖Γ‖ ‖1/Γ‖, then ‖Γ − y‖ ≤ d (1 + s̄ ‖k‖ G) and
-  ‖1/Γ − z‖ ≤ d′ (1 + s̄ ‖k‖ G). Such a G is any number with f(G) < G, if also f(M) < M for M = exp(2 s̄ ‖k‖), where f(G) =
-  (‖y‖ + d (1 + s̄ ‖k‖ G)) (‖z‖ + d′ (1 + s̄ ‖k‖ G)).
-- (b) Let y be a polynomial, k = W − 2y, d = A₁[W + s (W y − Ψ² − y²)] − y, G ≥ ‖Γ‖ ‖1/Γ‖ for Γ = exp ∫₀ˢ k, a = ‖d‖ (1 + s̄ ‖k‖ G/3) and
-  b = s̄ G/3. If 4ab < 1, then ĉ = A₁[W + s (W ĉ − Ψ² − ĉ²)] has a solution analytic on E with ‖ĉ − y‖ ≤ 2a.
-- (c) Let a₀ = exp ∫₀ˢ ĉ, c = s ĉ, G ≥ ‖a₀‖ ‖1/a₀‖. If y = A_j[g − ℓ c y], then ‖y − z‖ ≤ ‖A_j[g − ℓ c z] − z‖ (1 + ℓ ‖c‖ G^ℓ/(j + 1)) for every z.
+- (a) Let Γ = exp ∫₀ˢ k. If ‖1 + ∫₀ˢ k y − y‖ ≤ d and ‖1 − ∫₀ˢ k z − z‖ ≤ d′, and G ≥ ‖Γ‖ ‖1/Γ‖, then ‖Γ − y‖ ≤ d (1 +
+  s̄ ‖k‖ G) and ‖1/Γ − z‖ ≤ d′ (1 + s̄ ‖k‖ G). Such a G is any number with f(G) < G, if also f(M) < M for M = exp(2 s̄
+  ‖k‖), where f(G) = (‖y‖ + d (1 + s̄ ‖k‖ G)) (‖z‖ + d′ (1 + s̄ ‖k‖ G)).
+- (b) Let y be a polynomial, k = W − 2y, d = A₁[W + s (W y − Ψ² − y²)] − y, G ≥ ‖Γ‖ ‖1/Γ‖ for Γ = exp ∫₀ˢ k, a = ‖d‖ (1
+  + s̄ ‖k‖ G/3) and b = s̄ G/3. If 4ab < 1, then ĉ = A₁[W + s (W ĉ − Ψ² − ĉ²)] has a solution analytic on E with ‖ĉ − y‖
+  ≤ 2a.
+- (c) Let a₀ = exp ∫₀ˢ ĉ, c = s ĉ, G ≥ ‖a₀‖ ‖1/a₀‖. If y = A_j[g − ℓ c y], then ‖y − z‖ ≤ ‖A_j[g − ℓ c z] − z‖ (1 + ℓ
+  ‖c‖ G^ℓ/(j + 1)) for every z.
 
-*Proof.* (a) e = Γ − y solves e = δ + ∫₀ˢ k e with ‖δ‖ ≤ d, so e(s) = δ(s) + ∫₀ˢ (Γ(s)/Γ(t)) k(t) δ(t) dt. The number G₀ = ‖Γ‖ ‖1/Γ‖ is at
-most M, and G₀ ≤ f(G₀) by the two bounds. f is convex, so f(x) < x on [G, M], and G₀ is not there. (b) ĉ = y + e solves the equation when
-e = d + A₁[s (k e − e²)]. With u = e − d that is (s² u)′ = k s² u + s² (k d − e²), so e is a fixed point of
-𝒦(e) = d + s⁻² ∫₀ˢ (Γ(s)/Γ(t)) t² (k d − e²) dt. As ∫₀^\|s\| t² dt = \|s\|³/3, 𝒦 maps the ball of radius 2a into a + 4a²b < 2a and contracts
-it by 4ab. (c) e = y − z and δ = A_j[g − ℓ c z] − z give, for v = s^(j+1) (e − δ), v′ = −ℓ ĉ (v + s^(j+1) δ), so
-e = δ − ℓ s^(−j−1) ∫₀ˢ (a₀(t)/a₀(s))^ℓ c(t) t^j δ(t) dt. ∎
+*Proof.* (a) e = Γ − y solves e = δ + ∫₀ˢ k e with ‖δ‖ ≤ d, so e(s) = δ(s) + ∫₀ˢ (Γ(s)/Γ(t)) k(t) δ(t) dt. The number G₀
+= ‖Γ‖ ‖1/Γ‖ is at most M, and G₀ ≤ f(G₀) by the two bounds. f is convex, so f(x) < x on [G, M], and G₀ is not there. (b)
+ĉ = y + e solves the equation when e = d + A₁[s (k e − e²)]. With u = e − d that is (s² u)′ = k s² u + s² (k d − e²), so
+e is a fixed point of 𝒦(e) = d + s⁻² ∫₀ˢ (Γ(s)/Γ(t)) t² (k d − e²) dt. As ∫₀^\|s\| t² dt = \|s\|³/3, 𝒦 maps the ball of
+radius 2a into a + 4a²b < 2a and contracts it by 4ab. (c) e = y − z and δ = A_j[g − ℓ c z] − z give, for v = s^(j+1) (e
+− δ), v′ = −ℓ ĉ (v + s^(j+1) δ), so e = δ − ℓ s^(−j−1) ∫₀ˢ (a₀(t)/a₀(s))^ℓ c(t) t^j δ(t) dt. ∎
 
-`cone_defect.py verify` applies it in the order ĉ, χ, a₀, β, Z, M̂ to polynomials in time and s with ball coefficients. What a product has
-above the stored degrees goes into the rest with \|T_n\| ≤ cosh(0.22 n) on E. Since ĉ is analytic on E, a₀ has no zero there and N(x̄) is defined.
+`cone_defect.py verify` applies it in the order ĉ, χ, a₀, β, Z, M̂ to polynomials in time and s with ball coefficients.
+What a product has above the stored degrees goes into the rest with \|T_n\| ≤ cosh(0.22 n) on E. Since ĉ is analytic on
+E, a₀ has no zero there and N(x̄) is defined.
 
-**Lemma 2** (profiles; Hernanz, Lemma 19). For f analytic near E let p_f(ξ) = sup of \|f\| on ξE, 0 ≤ ξ ≤ 1, a nondecreasing function. Then
-p_(fg) ≤ p_f p_g. p of A_k f at ξ is at most ξ^(−k−1) ∫₀^ξ t^k p_f dt. If y = A_k[f + g y] with g/s analytic, and P ≥ ξ^(−k−1) ∫₀^ξ t^k (p_f + p_g P) dt,
-then p_y ≤ P. Let S(t) f(s) = e^(−t) f(1 − e^(−t) (1 − s)) be the transport, and let the ellipse grow from η to η′ in the time t at most at the rate
-of its flow, which is the least value over θ of
+**Lemma 2** (profiles; Hernanz, Lemma 19). For f analytic near E let p_f(ξ) = sup of \|f\| on ξE, 0 ≤ ξ ≤ 1, a
+nondecreasing function. Then p_(fg) ≤ p_f p_g. p of A_k f at ξ is at most ξ^(−k−1) ∫₀^ξ t^k p_f dt. If y = A_k[f + g y]
+with g/s analytic, and P ≥ ξ^(−k−1) ∫₀^ξ t^k (p_f + p_g P) dt, then p_y ≤ P. Let S(t) f(s) = e^(−t) f(1 − e^(−t) (1 −
+s)) be the transport, and let the ellipse grow from η to η′ in the time t at most at the rate of its flow, which is the
+least value over θ of
 
 ```math
 \upsilon(\eta)=\frac{h\sinh\eta\cosh\eta-(1-s_c)\sinh\eta\cos\theta}{h(\sinh^2\eta+\sin^2\theta)},\qquad s_c=\tfrac25,\ h=\tfrac{13}{20}.
 ```
 
-Then the profile of S(t) f on the larger ellipse is at most e^(−t) p_f(d(ξ)), 1 − d = (1 − ξ) (1 − (1 − e^(−t)) g₁), g₁ the gauge of s = 1 in the
-smaller one.
+Then the profile of S(t) f on the larger ellipse is at most e^(−t) p_f(d(ξ)), 1 − d = (1 − ξ) (1 − (1 − e^(−t)) g₁), g₁
+the gauge of s = 1 in the smaller one.
 
-*Proof.* θs lies in θξE for s in ξE, which gives the second claim, and Picard's iterates give the third. The maps inverse to
-c_t(s) = 1 − e^(−t) (1 − s) are the flow of s′ = s − 1. With s = s_c + h cosh ζ, ζ = η + iθ, the real part of ζ′ = (h cosh ζ − (1 − s_c))/(h sinh ζ) is
-the quotient above. So c_t maps the larger ellipse into the smaller one. For s = ξ s′ with s′ on the larger one,
-c_t(s) = ξ c_t(s′) + (1 − ξ) (1 − e^(−t)), and the gauge is convex. ∎
+*Proof.* θs lies in θξE for s in ξE, which gives the second claim, and Picard's iterates give the third. The maps
+inverse to c_t(s) = 1 − e^(−t) (1 − s) are the flow of s′ = s − 1. With s = s_c + h cosh ζ, ζ = η + iθ, the real part of
+ζ′ = (h cosh ζ − (1 − s_c))/(h sinh ζ) is the quotient above. So c_t maps the larger ellipse into the smaller one. For s
+= ξ s′ with s′ on the larger one, c_t(s) = ξ c_t(s′) + (1 − ξ) (1 − e^(−t)), and the gauge is convex. ∎
 
-**Lemma 3** (one step; Hernanz, Lemma 20). Let v′ = ∂_s((1 − s) v) + B(t) v on a time step of length τ, and let B̄ be DN with every
-coefficient function replaced by a bound of its profile, every A_k by the operator of Lemma 2 and every sign by +. Write (𝖳P)(ξ) = P(d(ξ)).
-If P ≥ p_v at the start and Q ≥ 𝖳P + τ 𝖳B̄Q, all nondecreasing, then p_v ≤ Q during the step, and at its end
-p_v ≤ e^(−τ) 𝖳P + τ 𝖳B̄𝖳P + ½ τ² 𝖳B̄𝖳B̄Q.
+**Lemma 3** (one step; Hernanz, Lemma 20). Let v′ = ∂_s((1 − s) v) + B(t) v on a time step of length τ, and let B̄ be DN
+with every coefficient function replaced by a bound of its profile, every A_k by the operator of Lemma 2 and every sign
+by +. Write (𝖳P)(ξ) = P(d(ξ)). If P ≥ p_v at the start and Q ≥ 𝖳P + τ 𝖳B̄Q, all nondecreasing, then p_v ≤ Q during the
+step, and at its end p_v ≤ e^(−τ) 𝖳P + τ 𝖳B̄𝖳P + ½ τ² 𝖳B̄𝖳B̄Q.
 
-*Proof.* Duhamel's formula and Lemma 2 give p_v(t) ≤ 𝖳P + ∫₀ᵗ 𝖳B̄ p_v. The iterates of this inequality stay below Q and converge to v. Then
-p_v(t) ≤ 𝖳P + t 𝖳B̄Q, inserted once more. At the end the first term carries the factor e^(−τ). ∎
+*Proof.* Duhamel's formula and Lemma 2 give p_v(t) ≤ 𝖳P + ∫₀ᵗ 𝖳B̄ p_v. The iterates of this inequality stay below Q and
+converge to v. Then p_v(t) ≤ 𝖳P + t 𝖳B̄Q, inserted once more. At the end the first term carries the factor e^(−τ). ∎
 
-`cone_tail.py` carries P as a step function on about 2,000 cells of gauges, which move with the transport, so that the main term needs no interpolation.
-Its formula for B̄ is the one that gives DN with the true signs (`--selftest`, next section).
+`cone_tail.py` carries P as a step function on about 2,000 cells of gauges, which move with the transport, so that the
+main term needs no interpolation. Its formula for B̄ is the one that gives DN with the true signs (`--selftest`, next
+section).
 
-**What this is not.** No solution is certified. Steps 6 to 8 of the list are missing: the bounds hold along the stored orbit and for coefficient
-functions within 10⁻⁶ of its own, not yet for the true trajectories near it, and the finite matrix has no rigorous error bounds.
+**What this is not.** No solution is certified. Steps 6 to 8 of the list are missing: the bounds hold along the stored
+orbit and for coefficient functions within 10⁻⁶ of its own, not yet for the true trajectories near it, and the finite
+matrix has no rigorous error bounds.
 
 ## 5. Checks
 
@@ -248,18 +269,21 @@ Each row can fail, and the last column shows it failing.
 | the period of the stored orbit | @@DELTA@@ | |
 | `cone_defect.py verify` | section 4 | @@MUTDEF@@ |
 
-What the programs share with the published proof: the equations, the norm, the two lemmas on profiles and the list of terms, all typed again from its
-text. No program of it was read or run. What our programs share with each other: `cone_core.py`.
+What the programs share with the published proof: the equations, the norm, the two lemmas on profiles and the list of
+terms, all typed again from its text. No program of it was read or run. What our programs share with each other:
+`cone_core.py`.
 
 ## 6. Not decided
 
-- **Whether the error bounds of a real proof stay as close to the true sizes as ours.** Our Z₁ for solution 1 is 10⁵ times below the published
-  bound, since ours counts only what was computed to be there. The same loss at n_c = 500 would break solution 2. At n_c = 550 the part that is cut
-  off is 5×10⁶ times smaller, which leaves the room, but no run with full bounds was made.
+- **Whether the error bounds of a real proof stay as close to the true sizes as ours.** Our Z₁ for solution 1 is 10⁵
+  times below the published bound, since ours counts only what was computed to be there. The same loss at n_c = 500
+  would break solution 2. At n_c = 550 the part that is cut off is 5×10⁶ times smaller, which leaves the room, but no
+  run with full bounds was made.
 - **The bounds on a ball around the stored orbit** (step 6). L comes from the comparison flow along the orbit itself.
-- **The number of growing modes of solution 2.** Three multipliers were computed besides e^T and 1. A certified count needs the homotopy of Hernanz's
-  section 6, at the same size of matrix, and was not looked at.
-- **The best ellipse.** With η = 0.26 in place of 0.22 the part above degree 300 falls from 0.27 to 0.0022, which would save about 50 degrees. Not optimized.
+- **The number of growing modes of solution 2.** Three multipliers were computed besides e^T and 1. A certified count
+  needs the homotopy of Hernanz's section 6, at the same size of matrix, and was not looked at.
+- **The best ellipse.** With η = 0.26 in place of 0.22 the part above degree 300 falls from 0.27 to 0.0022, which would
+  save about 50 degrees. Not optimized.
 - **Solution 3.** Its T is 1.3155, nearly that of solution 2, and its fields are 1.5 times larger again. Not run.
 
 ## 7. Reproduce

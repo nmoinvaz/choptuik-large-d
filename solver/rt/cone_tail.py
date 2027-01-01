@@ -90,7 +90,7 @@ class Bbar:
         x, c = self.x, np.newaxis
         self.w = [d[:, c], (d * (x + x0) / 2)[:, c], (d * (x * x + x * x0 + x0 * x0) / 3)[:, c]]
         self.pw = [x[:, c], (x * x)[:, c], (x ** 3)[:, c]]
-        self.i = np.minimum(np.searchsorted(self.xi, x - 1e-13), len(self.xi) - 1)
+        self.i = np.minimum(np.searchsorted(self.xi * (1 - 1e-12), x), len(self.xi) - 1)        # the next set outward
 
     def at(self, part):
         p = self.prof[part][:, self.i]
