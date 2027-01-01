@@ -147,12 +147,20 @@ class Case:
         self.cols = [0, *range(1, 1 + nk), 4]
         self.vec = os.path.join(self.dir, "vec")
         np.concatenate([cols[i] for i in self.cols]).tofile(self.vec)
-        self.runs, self.slope = 0, None
+        self.runs, self.slope = 0, {}
         d = np.array([cols[i][: len(u)] for i in self.cols])
         d[1] = u
         A = z["l"][self.rows] @ d.T
         A0 = z["l"][self.rows] @ (float(eps) * S)
         self.linear = [Decimal(float(v)) for v in np.linalg.solve(A[:, 1:], -A0)]
+        # Newton works on the amplitudes the numbers give at the start to first order, one coordinate to a mode
+        self.to_coords, self.to_numbers = A[:, 1:], np.linalg.inv(A[:, 1:])
+
+    def coords(self, p):
+        return [sum(Decimal(float(m)) * v for m, v in zip(row, p)) for row in self.to_coords]
+
+    def numbers(self, c):
+        return [sum(Decimal(float(m)) * v for m, v in zip(row, c)) for row in self.to_numbers]
 
     def lvec(self, J, tag):
         path = os.path.join(self.dir, f"{tag}.lvec")
@@ -168,8 +176,8 @@ class Case:
             raise RuntimeError(r.stderr[-500:])
         return end[-1]
 
-    def amplitudes(self, p, T, tag):
-        """the amplitudes where the run is nearest to the solution at the clock T h/24, as they would be at the start, or None if
+    def amplitudes(self, c, T, tag):
+        """for the numbers at the coordinates c, the amplitudes where the run is nearest to the solution at the clock T h/24, as they would be at the start, or None if
         the run ends before"""
         n, J = divmod(T, PIECES)
         self.runs += 1
@@ -180,7 +188,7 @@ class Case:
             keys.append(f"nvec={nvec}")
         # the solution's frozen time steps are at the edge of stability: a run that ends early is repeated with each step halved
         for refine in (1, 2):
-            self.flow(p, T * self.h / PIECES + 1.5, tag, [*keys, f"refine={refine}"], phase=2)
+            self.flow(self.numbers(c), T * self.h / PIECES + 1.5, tag, [*keys, f"refine={refine}"], phase=2)
             for ln in open(f"{self.dir}/{tag}.phase"):
                 f = ln.split()
                 if f and f[0] == "read":
@@ -188,17 +196,18 @@ class Case:
         return None
 
     def jacobian(self, p, a, T, pool):
-        d = 1e-5 / abs(self.mult[0]) ** (T / PIECES)
+        # the others move the first mode only through the data's distance from the solution, a hundredth as much: probe them further
+        d = [(1e-5 if j == 0 else 1e-3) / self.growth(T)[0] for j in range(len(p))]
 
         def one(j):
             q = list(p)
-            q[j] += Decimal(d)
+            q[j] += Decimal(d[j])
             return self.amplitudes(q, T, f"jac{j}")
 
         cols = list(pool.map(one, range(len(p))))
         if any(c is None for c in cols):
             return None
-        return np.array([(c - a) / d for c in cols]).T
+        return np.array([(c - a) / h for c, h in zip(cols, d)]).T
 
     def growth(self, T):
         """the size at the clock of stage T of a unit amplitude at the start, for each row"""
@@ -229,63 +238,68 @@ class Case:
             p, a = q, b
         return None
 
-    def reduced(self, p, a, J, T, pool, tol):
-        """the slower modes' response to the slower numbers with the fastest mode held at zero, and how the first number has to move
-        with them, or None.  Measured on that surface and not taken from J, whose terms cancel there to one part in a thousand"""
+    def reduced(self, p, a, J, T, pool, tol, act):
+        """the response of the modes act to their numbers with the fastest mode held at zero, and how the first number has to
+        move with them, or None.  Measured on that surface and not taken from J, whose terms cancel there to one part in a thousand"""
         d = min(1e-5 / self.growth(T)[min(1, len(p) - 1)], 1e-6)
-        # how the first number moves with the others on the surface, from the last stage if there was one
-        slope = self.slope if self.slope is not None else -J[0][1:] / J[0][0]
 
         def one(j):
             q = list(p)
             q[j] += Decimal(d)
-            q[0] += Decimal(float(d * slope[j - 1]))
+            q[0] += Decimal(float(d * self.slope.get(j, -J[0][j] / J[0][0])))
             z = self.fastest(q, J.copy(), T, tol, f"red{j}")
             if z is None:
                 return None
             ds = float(z[0][j] - p[j])
-            return (z[1] - a)[1:] / ds, float(z[0][0] - p[0]) / ds
+            return (z[1] - a)[act] / ds, float(z[0][0] - p[0]) / ds
 
-        cols = list(pool.map(one, range(1, len(p))))
+        cols = list(pool.map(one, act))
         if any(c is None for c in cols):
             return None
-        self.slope = np.array([v for _, v in cols])
-        return np.array([c for c, _ in cols]).T, self.slope
+        self.slope.update({j: v for j, (_, v) in zip(act, cols)})
+        return np.array([c for c, _ in cols]).T, np.array([v for _, v in cols])
 
     def solve(self, p, T, pool, tol, log):
-        """Newton at the stage T on the slower modes, with the fastest one brought to zero at every point by the first number:
-        returns the numbers and the residual, or None"""
-        g, tol0 = self.growth(T), tol * 1e-4
+        """Newton at the stage T on the slower modes whose amplitude is above tol there, with the fastest one brought to zero at
+        every point by the first number: returns the numbers and the largest slower amplitude, or None.  The iterates p are
+        coordinates (coords, numbers); a mode that the stage does not see keeps its coordinate from earlier stages"""
+        g, tol0, p = self.growth(T), tol * 1e-5, self.coords(p)
         a = self.amplitudes(p, T, "base")
         if a is None:
             log(f"T {T}: the run ends before the stage")
             return None
         J = self.jacobian(p, a, T, pool)
         if J is None:
+            log(f"T {T}: a probe ends before the stage")
             return None
         z = self.fastest(p, J, T, tol0)
         if z is None:
             log(f"T {T}: the fastest mode does not come to zero")
             return None
         p, a = z
-        S, fresh = None, False
+        S, act, fresh = None, [], False
         for it in range(40):
             res = float(np.abs(a * g)[1:].max())
-            log(f"T {T} it {it} largest slow amplitude at the stage {res:.3e}  p " + " ".join(f"{float(v):+.9e}" for v in p))
+            log(f"T {T} it {it} largest slow amplitude at the stage {res:.3e}  p " + " ".join(f"{float(v):+.9e}" for v in self.numbers(p)))
             if res < tol:
-                return p, res
-            if S is None:
-                r = self.reduced(p, a, J, T, pool, tol0)
+                return self.numbers(p), res
+            above = [j for j in range(1, len(p)) if abs(a[j] * g[j]) > tol / 2]
+            if S is None or not set(above) <= set(act):
+                act = above
+                r = self.reduced(p, a, J, T, pool, tol0, act)
                 if r is None:
                     log(f"T {T}: no response on the surface of the fastest mode")
                     return None
                 (S, tangent), fresh = r, True
-            slow = np.linalg.solve(S, -a[1:])
+            slow = np.linalg.solve(S, -a[act])
             for damp in [1.0, 0.5, 0.25, 0.1, 0.03, 0.01]:
                 s = damp * slow
-                q = [p[0] + Decimal(float(tangent @ s)), *(p[i] + Decimal(float(s[i - 1])) for i in range(1, len(p)))]
+                q = list(p)
+                q[0] += Decimal(float(tangent @ s))
+                for j, v in zip(act, s):
+                    q[j] += Decimal(float(v))
                 z = self.fastest(q, J, T, tol0)
-                if z is not None and np.abs(z[1] * g)[1:].max() < (1 - 0.3 * damp) * res:
+                if z is not None and np.abs(z[1] * g)[act].max() < (1 - 0.3 * damp) * res:
                     break
             else:
                 if fresh:
@@ -294,7 +308,7 @@ class Case:
                 S = None
                 continue
             q, b = z
-            s, y = np.array([float(q[i] - p[i]) for i in range(1, len(p))]), b[1:] - a[1:]
+            s, y = np.array([float(q[j] - p[j]) for j in act]), b[act] - a[act]
             if np.abs(b * g)[1:].max() > 0.25 * res:
                 S = None
             else:
