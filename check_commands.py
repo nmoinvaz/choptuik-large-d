@@ -7,12 +7,14 @@ run blocks of .github/workflows. Forms without such an argument (check_x.py alon
 
     python3 check_commands.py collect                          write data/check_commands.csv, nothing is run
     python3 check_commands.py run --trees=A,B --logs=DIR       run what is not left out, then write the table
-    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap]
+    python3 check_commands.py record --trees=A,B --logs=DIR    write DIR's results into the table's own list
+    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath]
 
 `run` needs one throwaway worktree per simultaneous command (--trees), since a command may write files. Each command
 runs under ulimit -t 300 and ulimit -v 2500000 at nice 19, pinned to one core. After it, changed tracked files are put
 back and new files are moved to DIR/made/. --python names the interpreter (default: this one). --only=REGEX runs a
-part. Results are kept in DIR/results.jsonl, so a stopped run resumes.
+part. Results are kept in DIR/results.jsonl, so a stopped run resumes. `record` runs nothing and does not collect
+again, so the table keeps the list that was run although the texts have changed since.
 
 Two controls are in every run, one that must pass and one that must fail; `run` exits 1 if either is reported
 otherwise. `selftest` runs the collector on planted texts and the runner on the two controls; each --mutate must
@@ -510,6 +512,34 @@ def last_line(out):
     return re.sub(r"\s+", " ", lines[-1])[:200] if lines else ""
 
 
+def tidy(line, trees, mutate=""):
+    """The line without this machine's folders."""
+    if mutate == "keeppath":
+        return line
+    for t in trees:
+        line = line.replace(t + os.sep, "")
+    return line.replace(os.path.expanduser("~") + os.sep, "~/")
+
+
+def do_record(table, opt):
+    trees = [os.path.abspath(t) for t in opt.trees.split(",")]
+    with open(table, newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    with open(os.path.join(opt.logs, "results.jsonl"), encoding="utf-8") as fh:
+        done = {(d["command"], d["cwd"]): d for d in map(json.loads, fh)}
+    lost = []
+    for r in rows:
+        if r["left_out"]:
+            continue
+        d = done.get((r["command"], r["cwd"]))
+        if not d:
+            lost.append(f"{r['cwd']}: {r['command']}")
+            continue
+        r.update({k: d[k] for k in ("status", "exit", "seconds", "writes", "last_line")})
+        r["last_line"] = tidy(r["last_line"], trees)
+    return rows, lost
+
+
 def argv_of(row, python):
     w = shlex.split(row["command"])
     env = {}
@@ -652,6 +682,8 @@ def selftest(python, mutate):
                                    ("x.py check", 137, "", "not run here: time limit")]:
             if classify(cmd, rc, out) != want:
                 bad.append(f"classify({cmd!r}, {rc}) is not {want!r}")
+    if tidy("/t/tree/a.py failed", ["/t/tree"], mutate) != "a.py failed":
+        bad.append("a tree's folder stayed in the last line")
     for b in bad:
         print("FAIL", b)
     print(f"selftest: {len(bad)} failures" + (f" (mutate={mutate})" if mutate else ""))
@@ -660,19 +692,28 @@ def selftest(python, mutate):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("mode", choices=["collect", "run", "selftest"])
+    p.add_argument("mode", choices=["collect", "run", "record", "selftest"])
     p.add_argument("--trees", default="")
     p.add_argument("--logs", default="")
     p.add_argument("--only", default="")
     p.add_argument("--python", default=sys.executable)
     p.add_argument("--first-core", type=int, default=max(0, (os.cpu_count() or 2) - 2))
     p.add_argument("--out", default=os.path.join(ROOT, TABLE))
-    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap"])
+    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath"])
     opt = p.parse_args()
     if opt.mode == "selftest":
         return selftest(opt.python, opt.mutate)
     if opt.mutate:
         p.error("--mutate belongs to selftest")
+    if opt.mode == "record":
+        if not opt.trees or not opt.logs:
+            p.error("record needs --trees and --logs")
+        rows, lost = do_record(opt.out, opt)
+        write_table(opt.out, rows)
+        summary(rows)
+        for x in lost:
+            print("no result:", x)
+        return 1 if lost else 0
     repo = Repo(ROOT)
     rows = table_rows(repo, Collector(repo).collect())
     bad = []
