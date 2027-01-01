@@ -224,6 +224,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SELECTION_PRIOR.md](SELECTION_PRIOR.md) | The closest published selection rule, read in full against ours (#1326) |
 | [SERIES_SOLVER_REVIEW.md](SERIES_SOLVER_REVIEW.md) | A second reading of the series solver at D = ∞ (#1326) |
 | [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
+| [SIXTH_SOLUTION_RT.md](SIXTH_SOLUTION_RT.md) | The sixth echoing solution in Reiterer and Trubowitz's coordinates (#1326) |
 | [SIX_ALL_D.md](SIX_ALL_D.md) | Solution 6 at every D from 46 up: one polynomial in 1/(D - 2) (#1326) |
 | [SLAVING_BOUND.md](SLAVING_BOUND.md) | a D-uniform bound for form S's slaving solve (#1128, question 1) |
 | [SLAVING_REVIEW.md](SLAVING_REVIEW.md) | a review of SLAVING_BOUND.md, and what a large-D certificate in form S still needs (#1128, questions 2 to 4) |
