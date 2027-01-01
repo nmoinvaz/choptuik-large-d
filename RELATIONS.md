@@ -5,8 +5,8 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-230 relations. 169 hold (17 proved, 4 certified, 15 checked symbolically, 6 conditional, 121 numerical evidence, 6
-conjecture). 39 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+233 relations. 170 hold (17 proved, 4 certified, 15 checked symbolically, 6 conditional, 122 numerical evidence, 6
+conjecture). 41 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 13 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
@@ -24,7 +24,7 @@ in this repository.
 | [Reversals and rests](#reversals-and-rests) | 21 |
 | [Center](#center) | 18 |
 | [Light rings](#light-rings) | 18 |
-| [Waves and light rings](#waves-and-light-rings) | 6 |
+| [Waves and light rings](#waves-and-light-rings) | 7 |
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 9 |
 | [Structure of the problem](#structure-of-the-problem) | 11 |
@@ -36,7 +36,7 @@ in this repository.
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 7 |
-| [Refuted](#refuted) | 39 |
+| [Refuted](#refuted) | 41 |
 | [Coincidences](#coincidences) | 9 |
 | [Asked, not yet answered](#asked-not-yet-answered) | 10 |
 | [Also open](#also-open) | 3 |
@@ -188,12 +188,13 @@ in this repository.
 
 | id | between | relation | where and how well | status | findings, graphs |
 |---|---|---|---|---|---|
-| <a id="r134"></a>R134 | D where waves of high angular number stop growing ↔ end of the last pair of light rings | The finer the wave, the closer its onset of growth comes to the end of the solution's own light rings: 3.551 (ℓ = 2) down to 3.476 (ℓ = 128) for solution 1, toward 3.463. | *solutions 1 and 2; solution 3 on its way.* solution 2 extrapolates to 3.751 against its ring end 3.741 ([source](notes/RING_END.md)) | law, numerical evidence (asked) | [F1296](FINDINGS.md#f1296) [F1373](FINDINGS.md#f1373), W005 W010 W013 |
+| <a id="r134"></a>R134 | D where waves of high angular number stop growing ↔ end of the last pair of light rings | The finer the wave, the closer its onset of growth comes to the end of the solution's own light rings: 3.551 (ℓ = 2) down to 3.476 (ℓ = 128) for solution 1, toward 3.463. | *solutions 1 to 3; solution 4 at ℓ = 16 and 32.* solution 2 extrapolates to 3.751 against its ring end 3.741, solution 3 to 3.881 against 3.870 (ℓ = 64 on one grid); solution 4 stops at 4.35 (ℓ = 16) and 4.18 (ℓ = 32), its rings at 3.927 ([source](notes/RING_END.md)) | law, numerical evidence (asked) | [F1296](FINDINGS.md#f1296) [F1373](FINDINGS.md#f1373) [F1429](FINDINGS.md#f1429), W005 W010 W013 |
 | <a id="r135"></a>R135 | growth rate of a wave on a stable light ring ↔ dimension D | A wave of high angular number on a stable light ring grows at the rate D/2 − 1. | *solution 1, D 3.2 to 3.4.* within 0.003 at ℓ = 64 ([source](notes/RING_WAVES.md)) | law, numerical evidence | [F1275](FINDINGS.md#f1275), W001 |
-| <a id="r136"></a>R136 | growth rate of waves above the end of the rings ↔ light ring at complex radius | Above the end of the real rings the ring at complex radius gives the rates: its turn has an imaginary part, and that is what each wave loses. | *solution 1, ℓ = 2 to 128, D 3.463 to 4.* nothing fitted; the miss falls like 1/ℓ; the onset is 0.0001 off at ℓ = 128 ([source](notes/RING_MAP.md)) | law, numerical evidence (asked) | [F1305](FINDINGS.md#f1305), W006 W007 |
+| <a id="r136"></a>R136 | growth rate of waves above the end of the rings ↔ light ring at complex radius | Above the end of the real rings the ring at complex radius gives the rates: its turn has an imaginary part, and that is what each wave loses. | *solution 1, ℓ = 2 to 128, D 3.463 to 4; solution 4, ℓ = 16 and 32, D 4.1 to 4.4.* nothing fitted; the miss falls like 1/ℓ; the onset is 0.0001 off at ℓ = 128; on solution 4 the formula, written first, gives the ends to 0.01 ([source](notes/RING_MAP.md)) | law, numerical evidence (asked) | [F1305](FINDINGS.md#f1305) [F1429](FINDINGS.md#f1429), W006 W007 |
 | <a id="r137"></a>R137 | waves where the light rings end ↔ lowest resonance of the quantum cubic oscillator | Near the end of the rings the rates of all waves lie on one curve, that of the cubic oscillator: ℓ^(1/5) times the loss against ℓ^(4/5)(D − D_end). | *solution 1, ℓ = 16 to 256.* within 3.9 %, computed from the rings alone; the powers 1/6 and 2/3 fail ([source](notes/RINGS_MERGE_WAVES.md)) | law, numerical evidence | [F1365](FINDINGS.md#f1365), W012 |
 | <a id="r138"></a>R138 | growing wave ↔ place of the light ring | Below the end of the rings the growing wave sits on the stable ring. Above it the wave has left and sits outside both. The ring holds the wave; the wave does not hold the light. | *solution 1, D 3.45 and 3.475.* seen in the field of the wave ([source](notes/RINGS_MERGE_WAVES.md)) | condition, numerical evidence (asked) | [F1366](FINDINGS.md#f1366), W011 |
 | <a id="r140"></a>R140 | onset of vector-type gravitational modes ↔ end of the light rings | Gravity's own vector-type modes stop growing just above the end of the light rings, between D 3.478 and 3.524, as test waves do. | *solution 1, ℓ = 2 to 16.* test waves of the same ℓ stop between 3.504 and 3.551 ([source](notes/VECTOR_WAVES.md)) | law, numerical evidence | [F1291](FINDINGS.md#f1291) [F1296](FINDINGS.md#f1296), W004 |
+| <a id="r232"></a>R232 | damping term of the time-domain program ↔ rate of a weak wave | With damping 100 rough modes of the light cone lie above a weak wave. Damping 1000 removes them, but at ℓ = 64 it lowers the wave too. | *solutions 3 and 4.* ℓ = 64, D 3.97: +0.007 at damping 1000, +0.074 at 100 ([source](notes/WAVES_HIGHER.md)) | condition, numerical evidence | [F1429](FINDINGS.md#f1429) |
 
 ## CSS solutions
 
@@ -345,6 +346,8 @@ Tested, and not so.
 | <a id="r219"></a>R219 | period of the complex partner of solution 2 ↔ real D | It is real at D 4.386 only, and the fields stay complex there. | *D 4 to 4.52.* one grid above D 4; the crossing lies between two solved points ([source](notes/COMPLEX_DIMENSION.md)) | refuted (asked) | [F1405](FINDINGS.md#f1405), P021 |
 | <a id="r223"></a>R223 | size of the wave from one reversal to the next ↔ period Δ | No second equation for the period. The size is fixed by smoothness on the light cone and is one number per D, whatever the solution. | *solutions 2 to 4, D 4; 3 and 4, D 3.5 and 5.* its logarithm differs by 0.19 at most at one D; its level curve gives the next half period to 3 %, as a constant mean rate does ([source](notes/REST_RETURN.md)) | refuted | [F1412](FINDINGS.md#f1412) |
 | <a id="r227"></a>R227 | largest value A of the field at the center ↔ half the period Δ/2 | The slope of A against Δ/2 from one solution to the next falls with the solution number, and its limit is not fixed by the data. So it gives no second equation for the period. | *solutions 2 to 11, D 4 to 46.* forms that forecast the highest slope within 0.014 end 0.11 to 0.29 apart at D 6 to 20 ([source](notes/CENTER_SIZE.md)) | refuted | [F1418](FINDINGS.md#f1418), P022 |
+| <a id="r231"></a>R231 | growing scalar-type modes per ℓ ↔ number k of the solution | The forecast of 2(k − 1) per ℓ fails on solution 3: two are found at ℓ = 3 and two at ℓ = 4, as on solution 2. | *solution 3 at D 4.1, solution 2 at D 4.13.* found by search with 14 and 28 vectors, no winding count ([source](notes/NONSPHERICAL_THIRD.md)) | refuted | [F1428](FINDINGS.md#f1428), N010 |
+| <a id="r233"></a>R233 | collapse that starts on solution 2 ↔ Choptuik's solution | Tuned in one number at D 4 it does not pass near solution 1, also not with 32 digits. | *D 4, the window the arithmetic allows.* control: a push of 1e-24 on solution 1 stays 12.3 half periods ([source](notes/CASCADE_DD.md)) | refuted | [F1430](FINDINGS.md#f1430) |
 
 ## Coincidences
 
