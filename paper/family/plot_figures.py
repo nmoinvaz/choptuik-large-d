@@ -9,6 +9,7 @@
   law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
+  arms.svg       the two numbers that the scaling law leaves open at D = infinity, and two arms fitted to them       ladder_law_states.csv (through limit_next.py), arms_fit.csv (arms_fit.py)
 
     python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares
 The style block of a file lists the colors of all figures drawn before it in the run, so make the files to commit with a full run, not with --only."""
@@ -400,7 +401,27 @@ def derived():
     text(svg, x + 6, Y(2) + 14, "lines: calculated from D = ∞"); text(svg, x + 6, Y(2) + 29, "rings: computed on their own"); save(svg, "derived", y + h + 40)
 
 
-DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, derived=derived)
+def pointer(svg, m, n, c, w=2.4, gap=0., size=9):
+    """an arrow from m to n that ends the gap before n"""
+    d = math.hypot(n[0] - m[0], n[1] - m[1]); g, h = (n[0] - m[0]) / d, (n[1] - m[1]) / d; x, y = n[0] - gap * g, n[1] - gap * h
+    svg.line(m[0], m[1], x - 0.8 * size * g, y - 0.8 * size * h, c, w); svg.add(f'<polygon fill="{c}" points="{x:.1f},{y:.1f} {x - size * g + 0.42 * size * h:.1f},{y - size * h - 0.42 * size * g:.1f} {x - size * g - 0.42 * size * h:.1f},{y - size * h + 0.42 * size * g:.1f}"/>')
+
+
+def arms():
+    import numpy as np
+    sys.path.insert(0, str(IC)); import arms_fit as AF; ks, t, z = AF.points(); at = {int(k): i for i, k in enumerate(ks)}; svg = sheet(COLUMN); cx, cy, u = 196, 142, 14.2; gray = "#8a857c"; way = "#55514a"
+    p = lambda q: (cx + u * q.real, cy - u * q.imag); c = lambda k: COL.get(k) or beyond(k); big = lambda k: k < 12 or k in (50, 100)
+    for r in (3, 6, 9): svg.add(f'<circle cx="{cx}" cy="{cy}" r="{r * u:.1f}" fill="none" stroke="#e6e2d9" stroke-width="1"/>'); text(svg, cx + 3, cy - r * u - 3, str(r), SOFT, size=11.5)
+    svg.line(cx - 9 * u, cy, cx + 9 * u, cy, "#eceae5"); svg.line(cx, cy - 9 * u, cx, cy + 9 * u, "#eceae5"); line(svg, [p(q) for q in AF.tips(np.linspace(0, t[-1], 300))], "#b9b4aa", 1.6)
+    for k in reversed(at): dot(svg, *p(z[at[k]]), c(k), 4.8 if big(k) else 2.7, 1 if big(k) else 0.4)
+    # the way of the middle of the outer arm between its two places
+    s = np.linspace(t[at[11]], t[at[50]], 200)[30:171]; m = [p(q) for q in AF.tips(s, (0,)) + AF.tips(s, (1,)) / 2]; line(svg, m[:-6], way, 2); pointer(svg, m[-12], m[-1], way, 2, 0, 11)
+    for k in (11, 50): hinge, tip = p(complex(AF.tips(t[at[k]], (0,)))), p(complex(AF.tips(t[at[k]]))); pointer(svg, (cx, cy), hinge, gray); pointer(svg, hinge, tip, c(k), 2.6, 4); ring(svg, *hinge, INK, 3.2, 1.3)
+    for k, dx, dy, side in ((1, 9, 0, "start"), (5, 9, 12, "start"), (11, -2, 20, "middle"), (50, -10, 2, "end"), (100, 4, -10, "middle")): x, y = p(z[at[k]]); text(svg, x + dx, y + dy, f"k = {k}" if k in (1, 100) else str(k), c(k), side, 13)
+    dot(svg, cx, cy, INK, 3.4); save(svg, "arms", 273)
+
+
+DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, derived=derived, arms=arms)
 made = [n for n in DRAW if not ONLY or n in ONLY]
 for name in made: DRAW[name]()
 if CHECK:

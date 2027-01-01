@@ -3,7 +3,7 @@
 --selftest runs the checks and then every mutation, and exits 1 if the checks fail or a mutation passes (two minutes). Any other option is an error.
 The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
 What it does not see: a coefficient in a formula, words, an exchange of two macros. The formulas of App. A are computed again below.
-Mutations, each must fail: digit (a number of the text changed), steps (the largest step at D = 4 1% larger), waves (the fields of Fig. 1 with the wrong symmetry), eleven (the forecast for solution 6 1% larger), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), gaps (the gaps between the zeros at D = 4 10% larger), start (the run on the finest grid at D = 4 left out), copies (the two copies of Fig. 3 exchanged), pair (the sign of solution 5's leading complex pair on the finer grid turned), cite (an unused reference), edge (the misfit of Fig. 5 mirrored above number 4.5), lowest (the lowest pairs of Fig. 7 raised), below (the periods of Fig. 8 2% longer)"""
+Mutations, each must fail: digit (a number of the text changed), steps (the largest step at D = 4 1% larger), waves (the fields of Fig. 1 with the wrong symmetry), eleven (the forecast for solution 6 1% larger), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), gaps (the gaps between the zeros at D = 4 10% larger), start (the run on the finest grid at D = 4 left out), copies (the two copies of Fig. 3 exchanged), pair (the sign of solution 5's leading complex pair on the finer grid turned), cite (an unused reference), edge (the misfit of Fig. 5 mirrored above number 4.5), lowest (the lowest pairs of Fig. 7 raised), below (the periods of Fig. 8 2% longer), arms (the outer arm of Fig. 9 2% longer)"""
 import cmath
 import csv
 import math
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
-MUTATIONS = ("digit", "steps", "waves", "eleven", "extra", "values", "limit", "blind", "modes", "meet", "map", "gaps", "start", "copies", "pair", "polar", "cite", "edge", "lowest", "below")
+MUTATIONS = ("digit", "steps", "waves", "eleven", "extra", "values", "limit", "blind", "modes", "meet", "map", "gaps", "start", "copies", "pair", "polar", "cite", "edge", "lowest", "below", "arms")
 if [a for a in sys.argv[1:] if a != "--selftest" and a not in [f"--mutate={m}" for m in MUTATIONS]] or len(sys.argv) > 2: sys.exit(f"usage: check_paper.py [--selftest | --mutate={'|'.join(MUTATIONS)}]")
 if sys.argv[1:] == ["--selftest"]:
     miss = []
@@ -92,6 +92,9 @@ n = {k: sum(int(r["solution"]) == k for r in M) for k in range(1, 12)}; say(all(
 has("the lowest pairs of Fig. 7", "The lowest pairs lie just above zero, from $0.21$ for solution 2 to $0.05$ for solution~\\Nmodes", ok=f"{pair_[2]:.2f} {pair_[11]:.2f}" == "0.21 0.05" and all(pair_[k] > pair_[k + 1] > 0 for k in range(2, 11)))
 say(all(any(int(r["solution"]) == k and abs(float(r["rate_re"]) - 2) < 1e-6 and abs(float(r["rate_im"])) < 1e-6 for r in M) for k in n), "the rate 2 in every solution"); say(all(abs(float(r["rate_im"])) > 1 or abs(float(r["rate_re"]) - 2) < 1e-6 for r in M), "all other modes swing")
 import limit_next as LN  # noqa: E402
+import arms_fit as AF  # noqa: E402
+ak, as_, az = AF.points(); arm = [(r, a * (1.02 if mut == "arms" and i else 1)) for i, (r, a) in enumerate(AF.stored())]; off = abs(sum(a * AF.np.exp(2j * math.pi * r * as_) for r, a in arm) - az)
+has("the two arms fitted to what the derivation leaves open", "1 to 50 and ten more up to 100", "of fixed lengths $2.94$ and $6.01$, turn clockwise at steady rates in $\\ln\\omega$, here at solutions 11 and 50", "by $0.32$ (root mean square), at most by $0.96$, at solution 1", ok=list(ak[:50]) == list(range(1, 51)) and len(ak) == 60 and ak[-1] == 100 and [f"{abs(a):.2f}" for _, a in arm] == ["2.94", "6.01"] and all(r < 0 for r, _ in arm) and f"{(off ** 2).mean() ** 0.5:.2f} {off.max():.2f} {ak[off.argmax()]}" == "0.32 0.96 1")
 turn = [(LN.LEFT[k + 1] - LN.LEFT[k]).imag / (2 * math.pi) for k in range(1, 50)]; has(f"turns from solution to solution {min(turn):.3f} to {max(turn):.3f}", "by about one turn from each", ok=0.955 <= min(turn) and max(turn) < 1.005); high = [(int(r["solution"]), float(r["number"])) for f in ("ladder_law_numbers", "ladder_inf_high") for r in rows(f"solver/inner_conv/data/{f}.csv") if int(r["solution"]) > 50]; has("numbers above 50", "Up to $k=\\Nallto$ we found no other solution between them", "Up to $k=\\Nallto$ we found no solution between the computed ones", "From the same phase their numbers are integers within $0.004$", ok=len(high) == 12 and 0.003 < max(abs(k - v) for k, v in high) < 0.004); o = note("OTHER_ZEROS.md"); has("search off the list", "$14\\%$ of its area", ok="None is confirmed" in o and "The rest, 14.3%, is not resolved" in o)
 P_ = {}
 for r in rows("solver/inner_conv/data/large_d_period_test.csv"): P_.setdefault(int(r["solution"]), []).append(float(r["D"]))
