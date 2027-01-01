@@ -76,30 +76,15 @@ with more harmonics. It is an estimate, not a bound. A companion paper proves, w
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{six.pdf}
-\caption{The field $\phi$ of solutions 1 to 6 at $D=4$ along the past light cone of the singularity, over one echoing period each and on one scale. The radius $r$ falls to the right, and after one period (end of each curve) the field repeats itself on a smaller scale. Solution 1 is Choptuik's. In each further solution the field runs longer in one direction before it reverses. Colors as in Fig.~\ref{fig:family}.}
+\caption{The field $\phi$ at the center of solutions 1 to 6 at $D=4$, over one echoing period each and on one scale, against $-\ln T$ with $T$ the time left before the singularity. After one period (dot) the field repeats itself on a smaller scale. Solution 1 is Choptuik's. Colors as in Fig.~\ref{fig:family}.}
 \label{fig:six}
 \end{figure}
 
-\emph{What repeats.} A DSS solution shrinks to a point, the singularity. We look at it along the past light cone of this point, which consists of the light rays that arrive there. Along such a ray the radius $r$ falls to zero, and each time it has become smaller by the factor $e^{-\Delta}$ the field is the same again. In Choptuik's solution the field moves to one side and back in this time, and after half a period it is the same with the opposite sign.
+At $D=4$ we computed six solutions, with the periods \FourPeriods{} (Fig.~\ref{fig:six}). The first is Choptuik's. In all six the field does the same: it moves to one side, reverses and moves back, and after one period it repeats itself on a smaller scale. What differs is how long it moves in one direction before it reverses. From solution 2 on, each period is longer than the one before by nearly the same amount, $3.63$ to $3.70$. In between its reversals a higher solution comes close to a known static solution~\cite{Wyman1981,FranzinSmolic2021}, the closer the higher it is. The reversals themselves are the subject of Ref.~\cite{reversal}.
 
-\emph{Six solutions.} At $D=4$ we computed six solutions, with the periods \FourPeriods{} (Fig.~\ref{fig:six}). The first is Choptuik's. The others do the same, but more slowly. Two programs with different formulations agree on the first four (Sec.~\ref{sec:checks}). Solutions 5 and 6 come from one of them, on two grids or more. Both programs expand the solution in powers at the light cone. This excludes the singular solutions that the equations allow there~\cite{EckerEtAl2026}. We did not search at $D=4$ for solutions outside this family. The higher solutions have longer periods here, so they repeat themselves less often. They are also less stable: solutions 2 to 6 have three, five, seven, nine and eleven growing modes there (Sec.~\ref{sec:modes}), so tuning one parameter of generic data reaches none of them.
+Two programs with different formulations agree on the first four (Sec.~\ref{sec:checks}). Solutions 5 and 6 come from one of them, on two grids or more. Both programs expand the solution in powers at the light cone. This excludes the singular solutions that the equations allow there~\cite{EckerEtAl2026}. We did not search at $D=4$ for solutions outside this family. The higher solutions are less stable: solutions 2 to 6 have three, five, seven, nine and eleven growing modes there (Sec.~\ref{sec:modes}), so tuning one parameter of generic data reaches none of them.
 
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{waves.pdf}
-\caption{The derivative $d\phi/d\ln r$ along the past light cone for solutions 1 to 6 at $D=4$, one period of each, with the rising flanks put together. Dashed: $\pm1/\sqrt2$, the value for the static solution of Ref.~\cite{FranzinSmolic2021}. The maxima are $0.578$, $0.688$, $0.7058$, $0.7068$, $0.7071$ and $0.7071$. The reversals of solutions 3 to 6 cannot be told apart here. The higher solutions rest longer. Colors as in Fig.~\ref{fig:family}.}
-\label{fig:waves}
-\end{figure}
-
-\emph{Differences between the solutions.} In every solution the field rises and falls once per period. In a higher solution the intervals between the two flanks are longer (Fig.~\ref{fig:waves}), and in them the derivative $d\phi/d\ln r$ along the light cone comes close to $\pm1/\sqrt2$. This is its value for a known scale-invariant solution with a static metric and a scalar field linear in the static time~\cite{Wyman1981,FranzinSmolic2021}. The higher the solution, the closer it comes to this value and the longer it stays there.
-
-\emph{Reversals.} In each echoing period the field on the past light cone thus rests twice and reverses twice between the rests. At $D=3.5$, 4, 5 and 6 the reversals of solutions 3 to 5 follow one formula, more closely the higher the solution. With $g=\sqrt2\,d\phi/d\ln r$ along the cone and $\tau=-\ln r$ it is
-\begin{equation}
-\label{eq:reversal}
-\frac{dg}{d\tau}=(1-g^2)\left(\sqrt{D-1}+g\right),
-\end{equation}
-without a free parameter. This is for a reversal from $g=-1$ to $1$. The opposite one follows it with $-g$ in place of $g$. It belongs to an exact solution that leads from the static solution to its time reverse. At $D=4$ this solution is an orbit in Christodoulou's analysis of continuously self-similar collapse~\cite{Christodoulou1994}, at $k^2=1/3$ there. In solution 4 at $D=4$ the largest difference in $dg/d\tau$ is 0.002, at a maximum of 1.86. Solution 1 does not follow the formula. The exact solution at every $D$ and the comparison will be published separately~\cite{reversal}.
-
-Since the reversals are nearly the same, it is the length of the rests that distinguishes the solutions. From solution 2 on, each period is longer than the one before by nearly the same amount, $3.63$ to $3.70$. The next question is why there are separate solutions at all, and not one for every length of the rests.
+The next question is why there are separate solutions at all, and not one for every length of the period.
 
 \section{Why the solutions are isolated}
 \label{sec:equations}
@@ -145,7 +130,7 @@ $D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ \\ \hline
 
 Solutions 7 to \Nmodes{} are computed at higher $D$ only (Table~\ref{tab:family}). There the memory or the accuracy of the computation sets the limit. We saw no branch end.
 
-\emph{Fixed dimension.} At a fixed dimension from $D=4$ to 20 the periods are nearly equally spaced from solution 2 on (Table~\ref{tab:whole}). The scaling law of Sec.~\ref{sec:law} does not explain this. At leading order its steps are unequal, too small for $D\ge6$ and too large at $D=4$. Below about $D=6$ solution 1 departs from this spacing. We have no explanation for either. At $D=4$ the steps, $3.63$ to $3.70$, are close to $2\pi/\sqrt3=3.63$, the period that Hayward found for a perturbation of the static solution of Ref.~\cite{FranzinSmolic2021} and compared with Choptuik's~\cite{Hayward2000}. In other dimensions this fails: at $D=6$ that perturbation has the period $3.14$, and the steps are $1.85$ to $1.91$.
+\emph{Fixed dimension.} At a fixed dimension from $D=4$ to 20 the periods are nearly equally spaced from solution 2 on (Table~\ref{tab:whole}). The scaling law of Sec.~\ref{sec:law} does not explain this. At leading order its steps are unequal, too small for $D\ge6$ and too large at $D=4$. Below about $D=6$ solution 1 departs from this spacing. We have no explanation for either.
 
 \section{The family at infinite dimension}
 \label{sec:infinity}
@@ -288,7 +273,9 @@ This is an explanation and no proof. For CSS solutions at $D=\infty$, where the 
 
 The pattern allows predictions. From solutions 9 to 11 we predicted the pairs of solutions 12 and 15, and recorded them before the computations. All pairs of solution 12 were found, and all but one of solution 15, which has two separate rates in its place. The count $2k-1$ holds for both solutions.
 
-\emph{Finite $D$.} Wherever we counted at finite $D$, we found the same numbers (Table~\ref{tab:finite}). Close to four dimensions we used another program, in the coordinates of Reiterer and Trubowitz (Sec.~\ref{sec:checks}). It gives $2k-1$ modes for solutions 2 to 4, all with real rates (Table~\ref{tab:rates}, Fig.~\ref{fig:rates}). A third program linearizes the evolution inside the past light cone. It finds all rates above about $0.2$ at once, real and complex, for perturbations that change sign after half a period and for those that do not. At $D=4$ it gives three, five, seven and nine growing modes for solutions 2 to 5. All have real rates and change sign after half a period, and two grids agree on each to $10^{-5}$. The same equations in arithmetic of 32 digits give these rates again, and eleven for solution 6. There two grids agree to $10^{-9}$.
+\emph{Finite $D$.} Wherever we counted at finite $D$, we found the same numbers (Table~\ref{tab:finite}). Close to four dimensions we used another program, in the coordinates of Reiterer and Trubowitz (Sec.~\ref{sec:checks}). It gives $2k-1$ modes for solutions 2 to 4, all with real rates (Table~\ref{tab:rates}). A third program linearizes the evolution inside the past light cone. It finds all rates above about $0.2$ at once, real and complex, for perturbations that change sign after half a period and for those that do not. At $D=4$ it gives three, five, seven and nine growing modes for solutions 2 to 5. All have real rates and change sign after half a period, and two grids agree on each to $10^{-5}$. The same equations in arithmetic of 32 digits give these rates again, and eleven for solution 6. There two grids agree to $10^{-9}$. From the rates of solutions 3 to 5 we predicted the eleven rates of solution 6 at $D=4$ before it was computed there~\cite{repo}. The largest error was $0.4\%$.
+
+At $D=\infty$ the modes beyond the first are complex pairs, and at $D=4$ all rates are real. In between, each pair meets on the real axis and splits into two real rates, which leaves the count unchanged. Table~\ref{tab:finite} lists where the slowest pair does this.
 
 \begin{table}[t]
 \caption{Growing modes at finite $D$. Second column: the lowest $D$ at which the count $2k-1$ was made from the determinant. Third and fourth: the $D$ at which the pair with the smallest real part becomes real, and $k/(D-2)$ there. A dash: not counted. The counts for solutions 4 and 5 rest on one number of powers and harmonics.}
@@ -312,17 +299,7 @@ $k$ & $D$ & rates $\lambda$ \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\emph{Half turns.} For solutions 2 to 5 between $D=3.4$ and $5$ we compared each mode with a linear wave on the static solution in which the field rests. From each mode to the next faster one the phase that this wave gains between two reversals grows by half a turn. With two constants fitted at $D=4$ this rule gives the rates of all modes but the fastest within $3\%$. We used it to predict the nine rates of solution 5 at $D=4$, and the largest error was $0.7\%$. What the constants stand for depends on the rate alone: at $D=4$ and 5 the modes of solutions 3 to 6 lie on two curves, one for odd and one for even modes. With the curves of solutions 3 to 5 we predicted the eleven rates of solution 6 at $D=4$ before it was computed there. The largest error was $0.4\%$. The solution's own wave gains a whole turn from each solution to the next. This suggests the same count at finite $D$.
-
 \emph{Rates from $D=\infty$.} The rate of a mode can be expanded in $1/(D-2)$ like the frequency in Eq.~\eqref{eq:series}. For solution 1 this gives the critical exponent $\gamma=1/\lambda$. It agrees with the computed exponents within $\GamFour$ between $D=4$ and $5$, and more closely at higher $D$. Below $D=3.3$ it fails.
-
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{rates.pdf}
-\caption{The three growing modes of solution 2 against $D-2$. Top: real part of the rates. Full dots: real rates. Open dots: a complex-conjugate pair. At the vertical line the pair becomes two real rates. Bottom: imaginary part of the pair. Dashed: the same without the backreaction on the metric.}
-\label{fig:rates}
-\end{figure}
-
-\emph{Merging pairs.} As $D$ decreases, the pair with the smallest real part reaches the real axis and splits into two real rates (Fig.~\ref{fig:rates}). The two rates are not smooth in $D$ there, but their sum and their product are, so we expand those. Table~\ref{tab:finite} lists where the pairs of solutions 2 to 6 merge. Numerical solutions close to the first two values confirm them. In all solutions followed so far the merging happens at nearly the same value of $k/(D-2)$. For solution 2 we know the cause: the backreaction of the perturbation on the metric brings the pair together. Without it the pair stays complex (Fig.~\ref{fig:rates}, dashed).
 
 \emph{Relation to critical collapse.} The number of growing modes is the number of parameters that must be tuned to reach a solution, because the amplitude of each growing mode in the initial data must be zero. A generic one-parameter family of spherical initial data can therefore reach only a solution with one growing mode. Special families can reach others: with one tuned parameter Liebling reached a CSS solution of a complex scalar field that has three growing modes~\cite{HirschmannEardley1995,Liebling1998}. Among those we counted, that is Choptuik's solution. Solution 2 would require three tuned parameters. Among the CSS solutions the first has one growing mode too, but an apparent horizon follows beyond its light cone in every dimension examined, so it is not a critical solution there~\cite{echofree}.
 
@@ -518,15 +495,11 @@ Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (
 
 \bibitem{light} N. Moinvaziri, Light rings and nonspherical instability in critical collapse below four dimensions (in preparation).
 
-\bibitem{FranzinSmolic2021} E. Franzin and I. Smoli\'c, Stationary spacetimes with time-dependent real scalar fields, Class.\ Quantum Grav.\ \textbf{38}, 115004 (2021), arXiv:2101.05816.
-
 \bibitem{Wyman1981} M. Wyman, Static spherically symmetric scalar fields in general relativity, Phys.\ Rev.\ D \textbf{24}, 839 (1981).
 
-\bibitem{Christodoulou1994} D. Christodoulou, Examples of naked singularity formation in the gravitational collapse of a scalar field, Ann.\ of Math.\ \textbf{140}, 607 (1994).
+\bibitem{FranzinSmolic2021} E. Franzin and I. Smoli\'c, Stationary spacetimes with time-dependent real scalar fields, Class.\ Quantum Grav.\ \textbf{38}, 115004 (2021), arXiv:2101.05816.
 
 \bibitem{reversal} N. Moinvaziri, The reversals of the scalar field in echoing collapse (in preparation).
-
-\bibitem{Hayward2000} S. A. Hayward, An extreme critical space-time: echoing and black-hole perturbations, Class.\ Quantum Grav.\ \textbf{17}, 4021 (2000), arXiv:gr-qc/0004038.
 
 \bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar at large $D$, arXiv:2611.07007 (2026).
 

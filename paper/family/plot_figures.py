@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""The ten figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
+"""The eight figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
   family.svg    the echoing period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
   infinity.svg  every solution solved at D = infinity: its period, and the step of omega^2           ladder_law_solutions.csv, ladder_inf_high.csv
   select.svg    the center series for the right period and two wrong ones; the phase of the smoothness condition over omega and A   center_coefs.csv, miss_map.csv
-  six.svg       the field on the light cone over one period, solutions 1 to 6 at D = 4                    solver/newmath/cone_waves.csv
+  six.svg       the field at the center over one period, solutions 1 to 6 at D = 4                       solver/newmath/family_fields.csv
   four.svg      the growing rates of solutions 1 to 6 at D = 4, with the forecast for solution 6          solver/newmath/growth_flow.csv, growth_flow_forecast.csv
-  waves.svg     the wave on the light cone over one period, solutions 1 to 6 at D = 4                     solver/newmath/cone_waves.csv
   law.svg       period times sqrt(D - 2) against k/(D - 2), and the scaling law               solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   derived.svg   the period derived at D = infinity against the solved one, and the difference        large_d_series.csv (through large_d_period.py), large_d_period_test.csv
   modes.svg     the real part of the growing rates of solutions 1 to 11 at D = infinity              mode_field.csv
-  rates.svg     the three growing rates of solution 2 against D - 2                                  chain_finite_rates.csv, chain_finite_modes_new.csv, mode_finite.csv,
-                                                                                                     rt_modes.csv, growth_low_d.csv, mode_tones_finite_table.csv
 
     python3 plot_figures.py [OUTDIR] [--check]     --check draws into a temporary folder and compares"""
 import csv
@@ -124,28 +121,6 @@ for k in range(1, 12):
     svg.text(xm(max(a for a, _ in m[k])) + 9, ym(k) + 4, str(sum(1 if b < 1e-6 else 2 for _, b in m[k])), 11, INK, tabular=True)
 (out / "modes.svg").write_text(svg.finish(12 + 188 + 42), encoding="utf-8")
 
-# 7: the three growing rates of solution 2
-got = set(); put = lambda d, a, b: got.add((round(float(d), 2), round(float(a), 4), round(abs(float(b)), 4)))
-for r in rows("solver/newmath/chain_finite_rates.csv"):
-    if r["solution"] == "2" and r["keep"] == "1" and r["D"] != "inf": put(r["D"], r["Re"], r["Im"])
-for r in rows("solver/inner_conv/data/mode_finite.csv") + rows("solver/newmath/chain_finite_modes_new.csv"):
-    if r["solution"] == "2" and r["role"] == "growing" and r["D"] != "inf": put(r["D"], r["rate_re"], r["rate_im"])
-for r in rows("solver/rt/data/rt_modes.csv"):
-    if r["solution"] == "2" and r["kind"] == "physical" and float(r["D"]) > 4: put(r["D"], r["lambda"], 0)
-for r in rows("solver/newmath/growth_low_d.csv"):
-    if r["solution"] == "2" and r["grid"] == "c" and int(r["rank"]) <= 3 and float(r["D"]) != 6: put(r["D"], r["rate"], 0)
-alone = sorted((float(r["D"]), math.sqrt(float(r["sq_stack"]))) for r in rows("solver/newmath/mode_tones_finite_table.csv") if r["solution"] == "2"); split = 19.229
-svg = G.Svg(360, surface="#ffffff"); X, W = 50, 298; ring = lambda x, y: svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.2" fill="#ffffff" stroke="{COL[2]}" stroke-width="1.5"/>')
-xm, ym = G.axes(svg, X, 12, W, 114, (1.2, 1800, "log"), (0.9, 3.5), "D − 2", "Re λ", xfmt=tick, yfmt=tick); svg.line(xm(split - 2), 12, xm(split - 2), 126, G.INK_SOFT, 0.9); svg.text(xm(split - 2) + 5, 22, f"D = {split:.2f}", 11, G.INK_SOFT)
-for d, a, b in sorted(got): dot(svg, xm(d - 2), ym(a), COL[2], 3.2) if b == 0 else ring(xm(d - 2), ym(a))
-dot(svg, 232, 103, COL[2], 3.2); svg.text(241, 107, "real rate", 11, INK); ring(232, 117); svg.text(241, 121, "complex pair", 11, INK)
-xm, ym = G.axes(svg, X, 178, W, 86, (1.2, 1800, "log"), (0, 1.4), "D − 2", "Im λ", xfmt=tick, yfmt=tick); svg.line(xm(split - 2), 178, xm(split - 2), 264, G.INK_SOFT, 0.9)
-line(svg, [(xm(d - 2), ym(v)) for d, v in alone if d - 2 <= 1800], G.INK_SOFT, 1.4, ' stroke-dasharray="5 3"')
-for d, a, b in sorted(got):
-    if b > 0: ring(xm(d - 2), ym(b))
-svg.line(226, 238, 244, 238, G.INK_SOFT, 1.4); svg.parts[-1] = svg.parts[-1].replace("/>", ' stroke-dasharray="5 3"/>'); svg.text(249, 242, "no backreaction", 11, INK); ring(235, 252); svg.text(249, 256, "solution 2", 11, INK)
-(out / "rates.svg").write_text(svg.finish(178 + 86 + 42), encoding="utf-8")
-
 # 8: what selects the solutions
 size = {}
 for r in rows("solver/inner_conv/data/center_coefs.csv"): size[r["case"], int(r["power"])] = max(size.get((r["case"], int(r["power"])), 0), float(r["size"]))
@@ -180,23 +155,13 @@ for r in rows("solver/inner_conv/data/ladder_law_solutions.csv"):
     if k <= 5: x, y = xm(float(r["omega"])), ym(float(r["A"])); svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="#ffffff" stroke="{INK}" stroke-width="1.4"/>'); svg.add(f'<circle cx="{x + 13:.1f}" cy="{y + 9:.1f}" r="7" fill="#ffffff" fill-opacity="0.85"/>'); svg.text(x + 13, y + 13, str(k), 11.5, INK, anchor="middle", weight="bold")
 (out / "select.svg").write_text(svg.finish(172 + 178 + 42), encoding="utf-8")
 
-# 6: the wave on the light cone, solutions 1 to 6 at D = 4, one period each, their rising flanks on top of each other
-svg = G.Svg(360, surface="#ffffff"); q = math.sqrt(0.5); X, W = 54, 294; wave = {}
-for r in csv.DictReader((ROOT / "solver/newmath/cone_waves.csv").open(encoding="utf-8")):
-    if r["source"] == "flow": wave.setdefault(int(r["solution"]), (float(r["half_period"]), []))[1].append((float(r["s"]), float(r["rate"])))
-xm, ym = G.axes(svg, X, 14, W, 190, (-12, 12), (-0.85, 0.85), "−ln r along the light cone", "dϕ/d ln r", xfmt=lambda v: f"{v:g}".replace("-", "−"), yfmt=lambda v: f"{v:g}".replace("-", "−"))
-for s in (q, -q): svg.add(f'<line x1="{X}" x2="{X + W}" y1="{ym(s):.1f}" y2="{ym(s):.1f}" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/>')
-for k in sorted(wave, reverse=True):
-    h, p = wave[k]; p = [(a - h, -v) for a, v in p] + p + [(h, 0.0)]; line(svg, [(xm(a), ym(v)) for a, v in p], COL[k], 1.9); svg.text(xm(h) + 4, ym(0) - 5, str(k), 11.5, COL[k], weight=600)
-(out / "waves.svg").write_text(svg.finish(14 + 190 + 42), encoding="utf-8")
-
-# the field itself over one period, one above the other on one scale
-svg = G.Svg(360, surface="#ffffff"); nice, G.nice_ticks = G.nice_ticks, lambda lo, hi, *a, **k: [0, 5, 10, 15, 20] if hi > 20 and lo < 0 else []; xm, ym = G.axes(svg, 34, 12, 314, 300, (-0.6, 23.4), (-35, 3.4), "−ln r along the light cone", "field ϕ, each solution shifted", xfmt=lambda v: f"{v:g}", yfmt=lambda v: ""); G.nice_ticks = nice
-for k in sorted(wave):
-    h, p = wave[k]; p = p + [(a + h, -v) for a, v in p] + [(2 * h, p[0][1])]; f, F = 0.0, [(0.0, 0.0)]
-    for (a, u), (b, v) in zip(p, p[1:]): f += (u + v) / 2 * (b - a); F.append((b, f))
-    top = max(v for _, v in F); y0 = -[0.6, 5.0, 10.3, 16.6, 23.8, 31.6][k - 1] + 0.4; line(svg, [(xm(a), ym(y0 + v - top / 2)) for a, v in F], COL[k], 2)
-    svg.add(f'<circle cx="{xm(2 * h):.1f}" cy="{ym(y0 + F[-1][1] - top / 2):.1f}" r="3" fill="{COL[k]}"/>'); svg.text(xm(h) if k > 1 else 36, ym(y0 + top / 2) - 7, f"solution {k}, period {2 * h:.2f}", 11, COL[k], anchor="middle" if k > 1 else "start")
+# the field at the center over one period, one above the other on one scale
+X, W = 54, 294; FI = {}
+for r in rows("solver/newmath/family_fields.csv"): FI.setdefault(int(r["solution"]), []).append((float(r["time"]), float(r["field"]), float(r["period"])))
+svg = G.Svg(360, surface="#ffffff"); nice, G.nice_ticks = G.nice_ticks, lambda lo, hi, *a, **k: [0, 5, 10, 15, 20] if hi > 20 and lo < 0 else []; xm, ym = G.axes(svg, 34, 12, 314, 300, (-0.6, 23.4), (-58, 4), "time −ln T at the center", "field ϕ, each solution shifted", xfmt=lambda v: f"{v:g}", yfmt=lambda v: ""); G.nice_ticks = nice
+for k in sorted(FI):
+    y0 = -[0.0, 6.5, 15.0, 25.5, 37.5, 50.0][k - 1]; line(svg, [(xm(a), ym(y0 + v)) for a, v, _ in FI[k]], COL[k], 2); a, v, per = FI[k][-1]; svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(y0 + v):.1f}" r="3" fill="{COL[k]}"/>')
+    svg.text(xm(a) + 7 if k < 5 else xm(a * 0.52), ym(y0 + v) + 4 if k < 5 else ym(y0 + 3.2), f"solution {k}, period {per:.2f}", 11, COL[k], anchor="start")
 (out / "six.svg").write_text(svg.finish(12 + 300 + 42), encoding="utf-8")
 
 # the growing modes at D = 4

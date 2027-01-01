@@ -1,5 +1,5 @@
 # Build the paper on light rings and nonspherical instability: needs tectonic, and cairosvg for the figures.
-FIGS = ring.pdf threshold.pdf echo.pdf rings.pdf last.pdf origin.pdf shapes.pdf wave.pdf every.pdf rates.pdf ends.pdf turns.pdf pairs.pdf
+FIGS = ring.pdf rings.pdf last.pdf origin.pdf shapes.pdf wave.pdf every.pdf rates.pdf ends.pdf turns.pdf pairs.pdf
 dss_light.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_light.pdf

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""The thirteen figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (760 px). Colors: stable ring blue, unstable ring orange, one color per type of perturbation, and one per
+"""The eleven figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (760 px). Colors: stable ring blue, unstable ring orange, one color per type of perturbation, and one per
 solution (hp/solution_colors.py).
-  echo.svg    the field on the light cone of Choptuik's solution at D = 4 against the radius                solver/newmath/cone_waves.csv
   ring.svg    a light ring: of a static black hole, of a shrinking solution in true size, and in units of the solution's size      light_ring_size.csv
   rings.svg   the two light rings of Choptuik's solution as paths, and where they merge              light_movie_pair_one.csv, ring_end_rings.csv
   origin.svg  the function V whose extrema are light rings: a static black hole (by formula), steady collapse of a scalar field and of a fluid   core_rings_curve.csv, fluid_rings_curves.csv
@@ -76,18 +75,6 @@ def arrow(s, P, f, c, size=4.6):
     s.add(f'<polygon points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in tri)}" fill="{c}"/>')
 
 
-# the field on the light cone against the radius: one period makes it smaller by exp(Delta)
-E1 = [(float(r["s"]), float(r["rate"]), float(r["half_period"])) for r in rows(NEW + "cone_waves.csv") if r["solution"] == "1" and r["D"] == "4"]; HALF = E1[0][2]; F = [0.0]
-pts = [(a, b) for a, b, _ in E1] + [(HALF, -E1[0][1])]
-for (a, b), (c, d) in zip(pts, pts[1:]): F.append(F[-1] + (b + d) / 2 * (c - a))
-mid = F[-1] / 2; wave = [(a + HALF * k, (v - mid) * (-1) ** k) for k in range(5) for (a, _), v in zip(pts, F)]; top = max(abs(v) for _, v in wave)
-s = G.Svg(360, surface="#ffffff"); G.nice_ticks = lambda lo, hi, *a, **k: [0, 2 * HALF, 4 * HALF] if hi > 2 else [-1, 0, 1]
-xm, ym = G.axes(s, X, 34, W, 120, (0, 4.55 * HALF), (-1.25, 1.25), "radius r, in units of its start", "field φ / its maximum", xfmt=lambda v: "1" if v == 0 else f"1/{math.exp(v):.0f}", yfmt=tick); G.nice_ticks = plain = NICE
-s.line(X, ym(0), X + W, ym(0), G.INK_SOFT, 1); line(s, [(xm(a), ym(v / top)) for a, v in wave if a <= 4.55 * HALF], COL[1], 2)
-for a, b, y, t in ((0, 2 * HALF, 24, f"one period: {math.exp(2 * HALF):.0f} times smaller"), (3 * HALF, 4 * HALF, 24, "½ period")):
-    s.line(xm(a) + 2, y, xm(b) - 2, y, INK, 1); [s.line(xm(v) + d, y - 3, xm(v) + d, y + 3, INK, 1) for v, d in ((a, 2), (b, -2))]; s.text((xm(a) + xm(b)) / 2, y - 7, t, 11, INK, anchor="middle")
-(out / "echo.svg").write_text(s.finish(34 + 120 + 42), encoding="utf-8")
-
 # the two light rings of Choptuik's solution as paths, the rays above their end, and where the two merge
 path = {}
 for r in rows(NEW + "light_movie_pair_one.csv"): path.setdefault((float(r["D"]), r["ring"]), []).append((float(r["x"]), 2 * math.pi * float(r["turns"])))
@@ -146,15 +133,6 @@ for q, (x0, lim, xl, yl, tk, word) in enumerate(BOXES):
         if q == 1:
             s.text(xm(0.93), ym(-0.03) + 12, "start", 11, INK, anchor="end"); s.text(xm(-0.1), ym(0.5), f"after ½ period:", 11, INK, anchor="middle"); s.text(xm(-0.1), ym(0.5) + 14, f"{1 / Z['inner'][-1][2]:.0f} times smaller", 11, INK, anchor="middle")
 (out / "ring.svg").write_text(s.finish(26 + side + 42), encoding="utf-8")
-
-# the solution at the threshold and two copies of it
-TC = {}
-for r in rows(NEW + "threshold_copies.csv"): TC.setdefault(r["copy"], []).append((float(r["tau"]), float(r["gravity"])))
-s = G.Svg(360, surface="#ffffff"); G.nice_ticks = lambda lo, hi, *a, **k: [0, 0.5, 1] if hi < 2 else [0, 2, 4, 6]; xm, ym = G.axes(s, X, 14, W, 140, (0, 6.2), (0, 1.12), "time τ", "strongest gravity", xfmt=tick, yfmt=tick); G.nice_ticks = plain
-line(s, [(X, ym(1)), (X + W, ym(1))], INK, 1, ' stroke-dasharray="5 3"'); s.text(X + 5, ym(1) + 13, "black hole", 11, INK)
-for c, k, w in ((COL[1], "solution", 2.6), (G.INK_SOFT, "less", 1.3), (INK, "more", 1.3)): line(s, [(xm(a), ym(b)) for a, b in TC[k] if a <= 6.2], c, w, ' stroke-dasharray="4 2"' if k == "less" else "")
-dots(s, [(xm(TC["more"][-1][0]), ym(TC["more"][-1][1]))], INK, 3); s.text(xm(4.72), ym(0.86), "a little more field", 11, INK, anchor="end"); s.text(xm(4.75), ym(0.08), "a little less", 11, G.INK_SOFT); s.text(xm(1.9), ym(0.68), "critical solution", 11, COL[1], anchor="middle")
-(out / "threshold.svg").write_text(s.finish(14 + 140 + 42), encoding="utf-8")
 
 # up to which D each solution has light rings
 LOWD = {k: min(float(r["D"]) for r in rows(NEW + "ring_map_branches.csv") if r["solution"] == str(k)) for k in (1, 2, 3)}; LOWD[4] = min(float(r["D"]) for r in rows(NEW + "core_rings_place.csv") if r["solution"] == "4")

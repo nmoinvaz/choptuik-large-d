@@ -64,22 +64,8 @@ We find the following.
 \end{itemize}
 Everything here is numerical evidence unless we say otherwise. Equations and methods are in the Appendices.
 
-\section{The critical solution}
+\section{A solution that shrinks}
 \label{sec:critical}
-
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{threshold.pdf}
-\caption{Choptuik's solution at $D=4$ (purple) and two collapses that start almost on it, one with a little more field (black) and one with a little less (dashed). Vertical: the strength of gravity, the largest value of $2m/r$ inside the past light cone, with $m$ the mass within the radius $r$. It is 1 at a black hole. Horizontal: the time $\tau$ of Eq.~\eqref{eq:scale}. For two half periods the three look alike. Then one collapse heads for a black hole, where the run stops, and the other disperses.}
-\label{fig:threshold}
-\end{figure}
-
-\emph{Threshold.} The critical solution is a balance that the smallest change tips (Fig.~\ref{fig:threshold}). To see why, consider a small deviation from it. The deviation is a sum of \emph{modes}, each of which grows or decays at its own rate, and for Choptuik's solution exactly one spherical mode grows~\cite{Gundlach1997}. With more field than needed it grows toward a black hole, and with less toward dispersal. Now let $p$ be the strength of the initial field and $p^*$ its value at the threshold. Tuning $p$ to $p^*$ removes the one growing mode, and because all others decay, what remains is the critical solution. This is why spherical collapses tuned to the threshold all come to the same solution, whatever they start from, and why they stay near it the longer, the closer $p$ is to $p^*$.
-
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{echo.pdf}
-\caption{The field of Choptuik's solution at $D=4$ on the past light cone of the singularity. The radius falls to the right, by equal factors for equal steps. After one period the field is the same on a scale 31 times smaller. After half a period it is the same with the opposite sign.}
-\label{fig:echo}
-\end{figure}
 
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{rings.pdf}
@@ -87,16 +73,14 @@ Everything here is numerical evidence unless we say otherwise. Equations and met
 \label{fig:rings}
 \end{figure*}
 
-\emph{Repetition.} The field of this solution oscillates while it shrinks (Fig.~\ref{fig:echo}). Each time the radius has become smaller by a certain factor, the field is the same again, and the logarithm of this factor is the \emph{echoing period} $\Delta$. In four dimensions $\Delta=3.4455$, and the factor is 31. After half a period the field is the same with the opposite sign. Gravity does not depend on this sign, so the spacetime already repeats itself after every half period, on a scale smaller by the factor $e^{-\Delta/2}$. A solution with this property is called discretely self-similar (DSS).
+Choptuik's solution is discretely self-similar (DSS). It shrinks to a point, the singularity, and repeats itself on the way: after half an echoing period $\Delta$ it is the same again, smaller by the factor $e^{-\Delta/2}$ and with the opposite sign of the field. Gravity does not depend on this sign, so for light every half period is the same. In four dimensions $\Delta=3.4455$, and half a period makes the solution $5.6$ times smaller.
 
-\emph{Size.} Because the solution keeps shrinking, we describe it relative to its own size. It shrinks to a point, the singularity, at the time $t=0$, and before that, at $t<0$, its size is proportional to the time $-t$ that is left. We therefore use
+We describe the solution relative to its own size. With the time $t<0$ that reaches zero at the singularity we use
 \begin{equation}
- \tau=-\ln(-t)
+ \tau=-\ln(-t) ,
 \label{eq:scale}
 \end{equation}
-as the time, which increases by $\Delta/2$ in every half period. Distances are given by a coordinate $\xi$ that shrinks along with the solution~\cite{ReitererTrubowitz2019,lowd}. It is zero at the center and one on the \emph{past light cone} of the singularity, the surface from which light sent straight inward arrives exactly when the solution has shrunk to a point. Light from beyond this surface comes too late, so a ray that crosses it on the way out has left the collapse for good.
-
-With these two coordinates the solution stands still except for its pulsing, and we can ask whether light can stay in it.
+which increases by $\Delta/2$ in every half period, and a coordinate $\xi$ that shrinks along with the solution~\cite{ReitererTrubowitz2019,lowd}. It is zero at the center and one on the past light cone of the singularity. Light from beyond this cone can no longer reach the center before the solution has shrunk to a point, so a ray that crosses it on the way out has left for good.
 
 \section{Light rings that shrink}
 \label{sec:rings}
@@ -210,7 +194,7 @@ large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found dec
 
 \emph{Below four dimensions.} The growth rate of this perturbation rises steadily as $D$ decreases and passes zero already at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$, still well below the rate of the growing spherical mode, $3.10$. For larger $\ell$ the growth begins at lower $D$ (Table~\ref{tab:ends}). Two programs with different methods give the same values (Sec.~\ref{sec:checks}).
 
-\emph{Consequence.} In four dimensions it is enough to tune one parameter of the initial data to approach Choptuik's solution, even if they are slightly nonspherical. Below $D=\RoundTwo$ it is not. The new growing perturbation oscillates, so it has two independent amplitudes, and both must be tuned to zero as well. This makes at least three parameters, and more if the collapse need not be symmetric about an axis, since the perturbation can then have different orientations. Close to $D=\RoundTwo$, however, the growth is very slow.
+\emph{Consequence.} Choptuik's solution has one growing spherical perturbation~\cite{Gundlach1997}, and tuning one parameter of the initial data to the threshold of black-hole formation removes it. In four dimensions this is enough to approach the solution, even if the data are slightly nonspherical. Below $D=\RoundTwo$ it is not. The new growing perturbation oscillates, so it has two independent amplitudes, and both must be tuned to zero as well. This makes at least three parameters, and more if the collapse need not be symmetric about an axis, since the perturbation can then have different orientations. Close to $D=\RoundTwo$, however, the growth is very slow.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{ends.pdf}
@@ -220,7 +204,7 @@ large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found dec
 
 \emph{Short waves.} The larger $\ell$, the more both types behave like the test field (Fig.~\ref{fig:ends}). The vector type follows it from about $\ell=8$ on, and with $\ell=64$ at $D=3.4$ it agrees equally well with Eq.~\eqref{eq:short}. The scalar type starts to grow at much higher $D$ for small $\ell$, but at $\ell=8$ it is close to the others. If all perturbations with larger $\ell$ grow at every $D$ below $\RingEnd$, as the test field suggests, infinitely many grow there, and then no finite number of tuned parameters leads to Choptuik's solution.
 
-\emph{Above four dimensions.} No perturbation that we computed here grows. For $\ell=2$ and 3 this covers the scalar type, the vector type and the test field at $D=5$, 6, 8 and 10 and at several $D$ from 70 to 150. Between $D=10$ and 45 we computed only the scalar type at $\ell=2$, and it decays. The same holds for $\ell=2$ between 4 and 5, at $D=4.25$, 4.5 and 4.75.
+Above four dimensions no perturbation that we computed grows (Appendix~\ref{app:pert}).
 
 Two different changes thus take place below four dimensions. At $D=\RoundTwo$, where there is no light ring yet, the solution becomes unstable to a stretch along one axis. As $D$ approaches the end of the rings, it becomes unstable to ever shorter waves.
 
@@ -238,10 +222,6 @@ So far we have looked at the critical solution itself. A real collapse only come
 \emph{Turns of a light ray.} To test this we started rays from 12 radii in 120 directions, repeatedly during collapses up to one part in $10^9$ below the threshold, and counted the turns of each from its start. At $D=3.4$, below the end of the rings, the largest number of turns keeps rising, by about half a turn for every factor of ten closer to the threshold (Fig.~\ref{fig:turns}). The light rings of Choptuik's solution predict nearly this rise. A collapse ten times closer to the threshold follows the solution for $2\gamma\ln10/\Delta$ more half periods, with $\gamma$ the critical exponent, which says how fast a collapse near the threshold leaves the critical solution, and a ray near a ring makes the turns of the ring in each of them. Beyond $\TurnsLast$ turns the resolution of the evolution, which follows two to three periods at this $D$, sets the limit.
 
 At $D=4$ and 5, in contrast, the largest count levels off at about one turn or less. It is a maximum over the rays followed, which start at a few radii only. But it agrees with the critical solution, in which no light ray circles repeatedly at these $D$ either.
-
-\emph{Light rings of one moment.} For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}, and Hod compared the two for a scalar field in four dimensions~\cite{Hod2024}. Both treat the metric as static. A light ring of this kind belongs to one moment, and it can exist where no ray of the evolving spacetime circles. In Choptuik's solution at $D=4$ it is there during a little under half of each half period, on slices of constant $t$ and on slices that shrink with the solution.
-
-In a collapse, its first appearance need not mark the threshold. We looked for it on outgoing light cones. In four dimensions it comes before the threshold, by $7.3\%$ in the amplitude $p$ for a field that is largest at the center, a Gaussian, and by $0.5\%$ for a hollow shell. At $D=5$, for a Gaussian, the two coincide. Such numbers depend on the choice of slices, whereas the number of turns of a light ray does not.
 
 \section{Open questions}
 \label{sec:open}
@@ -293,6 +273,10 @@ together with $\tau$ of Eq.~\eqref{eq:scale}, and scale $t$ so that the past lig
 
 \emph{Further pairs.} At lower $D$ each solution has more pairs (Fig.~\ref{fig:pairs}). Choptuik's has a second one below $D=\SecondEnd$, found down to $D=\SecondLow$. Light near a stable ring moves in and out around it while the metric pulses. The number of these oscillations in half a period is the rotation number: the angle by which the derivative of the return map turns a small displacement, in full turns. It falls as $D$ increases, and a further pair ends where it reaches a whole number $m$. Such an end is a resonance between the oscillations and the pulsing of the metric. On the unstable ring the rotation number equals $m$ at every $D$. The second pair of Choptuik's solution has $m=1$. The pairs of the main text, the last to end as $D$ increases, have $m=0$ and are no resonances. At the last end of solutions 1 to 4 light makes $0.98$, $1.51$, $2.03$ and $2.60$ turns in half a period, a little more than half a turn more for each solution.
 
+\emph{Light rings of one moment.} For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}, and Hod compared the two for a scalar field in four dimensions~\cite{Hod2024}. Both treat the metric as static. A light ring of this kind belongs to one moment, and it can exist where no ray of the evolving spacetime circles. In Choptuik's solution at $D=4$ it is there during a little under half of each half period, on slices of constant $t$ and on slices that shrink with the solution.
+
+In a collapse, its first appearance need not mark the threshold. We looked for it on outgoing light cones. In four dimensions it comes before the threshold, by $7.3\%$ in the amplitude $p$ for a field that is largest at the center, a Gaussian, and by $0.5\%$ for a hollow shell. At $D=5$, for a Gaussian, the two coincide. Such numbers depend on the choice of slices, whereas the number of turns of a light ray does not.
+
 \section{Perturbations}
 \label{app:pert}
 
@@ -320,6 +304,8 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 \end{tabular}
 \end{ruledtabular}
 \end{table}
+
+\emph{Above four dimensions.} The statement of Sec.~\ref{sec:round} rests on the following. For $\ell=2$ and 3 this covers the scalar type, the vector type and the test field at $D=5$, 6, 8 and 10 and at several $D$ from 70 to 150. Between $D=10$ and 45 we computed only the scalar type at $\ell=2$, and it decays. The same holds for $\ell=2$ between 4 and 5, at $D=4.25$, 4.5 and 4.75.
 
 \section{Waves with large \texorpdfstring{$\ell$}{l}}
 \label{app:short}
@@ -355,11 +341,9 @@ Far from the center, and for $\kappa>1$, a steady collapse approaches a static s
 
 \bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
 
-\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695 (1997), arXiv:gr-qc/9604019.
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
-
-\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 
 \bibitem{CunhaBertiHerdeiro2017} P. V. P. Cunha, E. Berti and C. A. R. Herdeiro, Light ring stability in ultra-compact objects, Phys.\ Rev.\ Lett.\ \textbf{119}, 251102 (2017), arXiv:1708.04211.
 
@@ -385,13 +369,15 @@ Far from the center, and for $\kappa>1$, a steady collapse approaches a static s
 
 \bibitem{CelestinoBaumgarte2018} J. Celestino and T. W. Baumgarte, Critical collapse of ultra-relativistic fluids: damping or growth of aspherical deformations, Phys.\ Rev.\ D \textbf{98}, 024053 (2018), arXiv:1805.10442.
 
-\bibitem{IanniccariEtAl2024} A. Ianniccari, A. J. Iovino, A. Kehagias, D. Perrone and A. Riotto, The black hole formation---null geodesic correspondence, Phys.\ Rev.\ Lett.\ \textbf{133}, 081401 (2024), arXiv:2404.02801.
-
-\bibitem{Hod2024} S. Hod, A test of the conjectured critical black-hole formation---null geodesic correspondence: The case of self-gravitating scalar fields, Phys.\ Rev.\ D \textbf{110}, 064036 (2024), arXiv:2409.07517.
+\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695 (1997), arXiv:gr-qc/9604019.
 
 \bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
 
 \bibitem{Meyer1970} K. R. Meyer, Generic bifurcation of periodic points, Trans.\ Am.\ Math.\ Soc.\ \textbf{149}, 95 (1970).
+
+\bibitem{IanniccariEtAl2024} A. Ianniccari, A. J. Iovino, A. Kehagias, D. Perrone and A. Riotto, The black hole formation---null geodesic correspondence, Phys.\ Rev.\ Lett.\ \textbf{133}, 081401 (2024), arXiv:2404.02801.
+
+\bibitem{Hod2024} S. Hod, A test of the conjectured critical black-hole formation---null geodesic correspondence: The case of self-gravitating scalar fields, Phys.\ Rev.\ D \textbf{110}, 064036 (2024), arXiv:2409.07517.
 
 \end{thebibliography}
 \end{document}
