@@ -2,20 +2,20 @@
 
     python3 solver/newmath/growth_low_d.py selftest [--mutate=source|sign]
     python3 solver/newmath/growth_low_d.py forecast LISTING DIR
-    python3 solver/newmath/growth_low_d.py rates STATE.rts K [--grid=a|b|c] [--shift=1e-3] [--real=long --kinks=2] [--out=FILE.csv]
+    python3 solver/newmath/growth_low_d.py rates STATE K [--grid=a|b|c|d|e] [--shift=1e-3] [--real=long --kinks=2] [--out=FILE.csv]
     python3 solver/newmath/growth_low_d.py collect FILE.csv ...
     python3 solver/newmath/growth_low_d.py table [--mutate=grid]
     python3 solver/newmath/growth_low_d.py rule [--mutate=mass|turn|boost]
     python3 solver/newmath/growth_low_d.py core [--mutate=mass]
     python3 solver/newmath/growth_low_d.py passage
     python3 solver/newmath/growth_low_d.py wall [--mutate=static]
-    python3 solver/newmath/growth_low_d.py path STATE.rts K
+    python3 solver/newmath/growth_low_d.py path STATE K
     python3 solver/newmath/growth_low_d.py plot [--check]
 
 The flow. Inside the past light cone of the singularity the field equations are a flow of one function H(X),
 H = phi + (2/n) r phi_r on an outgoing cone, X = r/R, R the radius of the past light cone, s = -ln R, n = D - 2
 (Christodoulou's form of the equations). A DSS solution comes back as -H after half a period h. `rates` takes H from a
-stored state (.rts), joins the pieces of the half period to about 1e-10 by one least-squares step that leaves h where
+stored state (.rts) or from a solution of solver/newmath/flow_period (.txt), joins the pieces of the half period to about 1e-10 by one least-squares step that leaves h where
 the state has it, and gives the eigenvalues e^(rate h) of the linearized map, minus sign included.
 
 A rate is a mode when two grids give it within GRID_BAR. Grid a and b differ in every number of points, in the number
@@ -39,7 +39,7 @@ KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
 RATIO, FINE, OUTER = 1.5, 0.45, float(KW.get("outer", 0.4))  # domains grow by RATIO, the inner one ends at FINE x the core, the outer one is OUTER wide in ln X
 #        pieces, points per domain, points in the outer domain, highest coefficient kept there, rtol
-GRIDS = {"a": (20, 24, 24, 23, 1e-12), "b": (14, 20, 28, 20, 1e-12), "c": (12, 18, 24, 16, 1e-11)}
+GRIDS = {"a": (20, 24, 24, 23, 1e-12), "b": (14, 20, 28, 20, 1e-12), "c": (12, 18, 24, 16, 1e-11), "d": (10, 20, 28, 20, 1e-12), "e": (16, 22, 28, 18, 1e-12)}
 STEP = float(KW.get("step", 1))  # longest time step
 KINKS = int(KW.get("kinks", 0))  # derivatives made continuous at the joints of the domains
 GRID_BAR = 2e-3  # two grids give the same rate
@@ -979,7 +979,7 @@ def modes():
     for key, grids in runs.items():
         if len(grids) < 2:
             continue
-        grids = dict(sorted(grids.items(), key=lambda g: "abc".index(g[0]) if g[0] in "abc" else 9))  # the two finest
+        grids = dict(sorted(grids.items(), key=lambda g: "abedc".index(g[0]) if g[0] in "abcde" else 9))  # the two finest
         a, b = [[(float(r["rate"]), float(r["phase"])) for r in g] for g in list(grids.values())[:2]]
         if MUT == "grid":
             b = [(v * 1.004, q) for v, q in b]
@@ -1024,7 +1024,7 @@ def score(given, name):
         for j, v in given.get((k, D), {}).items():
             at = j - 1 - (want - len(solved))  # the slowest ones may be missing
             if 0 <= at < len(solved) and v == v:
-                part = "3.25 to 3.4" if D < 3.41 else "3.4 to 5.5" if D < 5.45 else "5.5 to 7"
+                part = "3.25 to 3.4" if D < 3.41 else "3.4 to 5.4" if D < 5.45 else "5.45 to 7"
                 groups.setdefault(("top" if j == want else "below", part), []).append((v / solved[at] - 1, k, D, j))
     for g, v in sorted(groups.items()):
         e = np.array([q[0] for q in v])
@@ -1041,7 +1041,7 @@ def lags(states):
         L, want = sorted(v[0] for v in m["real"]), 2 * int(k) - 1
         for i, v in enumerate(L if (k, D) in at else []):
             j = i + 1 + want - len(L)
-            part = next(name for top, name in ((3.45, "3.3 to 3.43"), (4.05, "3.5 to 4"), (4.6, "4.1 to 4.6"), (5.45, "4.7 to 5.4"), (9, "5.5 to 7")) if D < top)
+            part = next(name for top, name in ((3.45, "3.3 to 3.43"), (4.05, "3.5 to 4"), (4.6, "4.1 to 4.6"), (5.45, "4.7 to 5.4"), (9, "5.45 to 7")) if D < top)
             out.setdefault((part, "top" if j == want else "odd" if j % 2 else "even"), []).append(Wave(*at[k, D]).turns(v) - j)
     for (part, kind), v in sorted(out.items()):
         print(f"lag less j, D {part}, {kind} modes: {np.mean(v):.3f} ({min(v):.3f} to {max(v):.3f}, {len(v)})")
@@ -1100,8 +1100,8 @@ def core():
     count = [max(L, default=0) - 2 * int(k) + 1 for (k, _), L in given.items()]
     print(f"modes the formula gives beyond 2k - 1: " + ", ".join(f"{c:+d} at {count.count(c)} states" for c in sorted(set(count))))
     groups = score(given, "the core's shift")
-    e = [abs(q[0]) for a, v in groups.items() if a == ("below", "3.4 to 5.5") for q in v]
-    return 0 if verdict(max(e) < 0.08, f"from D 3.4 to 5.5 every mode but the top one is within 8 % with no constant: largest miss {100 * max(e):.1f} %") and ok else 1
+    e = [abs(q[0]) for a, v in groups.items() if a == ("below", "3.4 to 5.4") for q in v]
+    return 0 if verdict(max(e) < 0.08, f"from D 3.4 to 5.4 every mode but the top one is within 8 % with no constant: largest miss {100 * max(e):.1f} %") and ok else 1
 
 
 # the reversals: waves between the light cone and the core with the potential of REST_WAVE.md section 1
@@ -1308,12 +1308,12 @@ def plot():
     svg.text(66, t - 14, "How fast each mode grows", size=15, fill=G.INK, weight=700)
     svg.text(700, t - 14, "The same modes in half turns (D 3.3 to 5.5)", size=15, fill=G.INK, weight=700)
     X1, Y1 = G.axes(svg, 66, t, 540, H, (3.1, 7.2), (0, 3.6), "dimension D", "growth rate, per unit of \u2212ln T", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    X2, Y2 = G.axes(svg, 700, t, 440, H, (0, 7.8), (0, 9), "number of the mode, slowest first", "half turns of the wave", xfmt=lambda v: f"{v:g}" if 0 < v < 7.7 else "", yfmt=lambda v: f"{v:g}")
+    X2, Y2 = G.axes(svg, 700, t, 440, H, (0, 9.6), (0, 11), "number of the mode, slowest first", "half turns of the wave", xfmt=lambda v: f"{v:g}" if 0 < v < 9.5 else "", yfmt=lambda v: f"{v:g}")
     for (k, j), v in sorted(given.items()):
         v.sort()
         svg.add(f'<polyline fill="none" stroke="{color[int(k)]}" stroke-width="1.5" stroke-opacity=".75" points="' + " ".join(f"{X1(D):.1f},{Y1(q):.1f}" for D, q in v) + '"/>')
-    svg.line(X2(0.3), Y2(0.3 + 0.68), X2(7.6), Y2(7.6 + 0.68), G.INK, 1.6)
-    svg.text(X2(4.6), Y2(6.9), "one half turn per mode", size=13, fill=G.INK, anchor="end")
+    svg.line(X2(0.3), Y2(0.3 + 0.68), X2(9.4), Y2(9.4 + 0.68), G.INK, 1.6)
+    svg.text(X2(5.4), Y2(7.9), "one half turn per mode", size=13, fill=G.INK, anchor="end")
     for (k, D), m in sorted(M.items(), reverse=True):
         L, want = sorted(v[0] for v in m["real"]), 2 * int(k) - 1
         w = Wave(*waves[k, D]) if (k, D) in waves else None
@@ -1323,9 +1323,9 @@ def plot():
             if w and D < 5.6:
                 q = w.turns(v)
                 svg.add(f'<circle cx="{X2(j + (int(k) - 3.5) * 0.13):.1f}" cy="{Y2(q):.1f}" r="4.6" fill="{color[int(k)]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}, mode {j}: {q:.3f} half turns</title></circle>')
-    svg.text(X2(5.5), Y2(2.9), "The fastest mode of each solution", size=13, fill=G.INK, anchor="middle")
-    svg.text(X2(5.5), Y2(2.9) + 17, "sits 0.2 to 0.5 above the line.", size=13, fill=G.INK, anchor="middle")
-    end = G.footnote(svg, ["solver/newmath/growth_low_d.csv, #1326"], None, ["numerical evidence; the slowest modes of solutions 4 and 5 at D 6 and above did not all settle and are left out; above D 5.5 the rule fails"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    svg.text(X2(6.6), Y2(3.3), "The fastest mode of each solution", size=13, fill=G.INK, anchor="middle")
+    svg.text(X2(6.6), Y2(3.3) + 17, "sits 0.2 to 0.5 above the line.", size=13, fill=G.INK, anchor="middle")
+    end = G.footnote(svg, ["solver/newmath/growth_low_d.csv, #1326"], None, ["numerical evidence; the slowest modes of solution 5 from D 5 up and of solution 4 from D 6 up did not all settle and are left out; above D 5.5 the rule fails"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(end)
     if "check" in KW:
         same = open(SVG).read() == text
