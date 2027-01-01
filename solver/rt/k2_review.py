@@ -3,6 +3,9 @@
 
     python3 k2_review.py toy [--mutate=NAME]
     python3 k2_review.py tube --out DIR [--orbit ORBIT.npz] [--groups 140,280] [--mutate=NAME]
+    python3 k2_review.py lout --out DIR [--group 274] [--groups 280] [--mutate=NAME]
+    python3 k2_review.py factors --out DIR [--mutate=NAME]
+    python3 k2_review.py lcarry --out DIR [--group 274] [--groups 280] [--per 10,20] [--mutate=NAME]
 
 toy: a five-mode quadratic flow, three groups and an unknown final time. Every term of D^2 of F = (Phi_i(x_i) - x_(i+1), J Phi_tau(x_(G-1)) -
 x_0, psi(x_0) - psi(xbar_0)) is assembled from the first and second variational flows and from f, and compared with central differences of
@@ -17,6 +20,22 @@ differences allow for a ball of radius r = 2 S eps (S and eps of the matrix note
 the 1e-6 by which cone_tail.py inflates the profiles of b. Also printed: the gauge of E_eta_m in dilations of E_eta_star and the
 growth of P(xi) to xi = 1, for L on E_eta_m. Checks: the raise stays below 1e-6, L equals data/exist2_ball.csv to 1e-3, every group
 closes. Mutations (each must exit 1): bigball (r = rho), prof99 (profiles times 0.99).
+
+lout: L of one group under the variants a rigorous flow needs: the transport read at the upper neighbor of the cell (outward) instead of
+interpolated in ln P, and 1, 2 and 4 times the steps. Check: the outward L is at least the interpolated one, and every variant closes.
+Mutation (must exit 1): inward (the lower neighbor).
+
+factors: the closing product 4 S^2 K2 eps of the notes' tables, K2 = 2 L / rho + 2 c_T L + X2 with c_T = c_D + b c_conv, for 140 and
+280 groups with b of the chain u2, and for each factor the multiplier that brings the product to 1. The constants are typed from the
+notes' tables (exgaps_tpart.py, exist2_ball.csv, exist2_matrix_close.csv). Checks: K2 equals the note's 8.85e11 (280) and 2.30e12 (140)
+to 1%; the product is below 1 at 280 groups and above 1 at 140, as the note says. Mutations (each must exit 1): bigS (S times 2),
+noT (K2 without the T part).
+
+lcarry: L of one group on the grid carried with the transport, as cone_tail.run does (no interpolation, every step rounded upward by
+1 + 1e-9, the enclosure of each step by trial), in two passes as cone_ball.py. The differences are recorded on a fixed grid of x
+(the least upper value of the cells at or above each point) and read back the same way. Checks: the ball closes, and L is within
+a factor of 2 of the cone_ball value (the scheme is the one a rigorous run would use). Mutation (must exit 1): once (raise by the
+differences themselves instead of twice them).
 """
 import argparse
 import csv
@@ -244,17 +263,213 @@ def cmd_tube(a):
         check(f"{r_['groups']} groups: L equals data/exist2_ball.csv to 1e-3", abs(r_["L"] / r_["L_csv"] - 1) < 1e-3, f"{r_['L'] / r_['L_csv'] - 1:+.2e}")
 
 
+def flow_variant(cb, B, parts, h, per, P, xs, extra, mode):
+    """cone_ball.flow with the transport read at the lower, interpolated or upper neighbor of each cell."""
+    from cone_defect import H, SC
+    g1 = 1 / (float(SC) + float(H) * np.cosh(cb.ETA_STAR))
+    e = (1 - np.exp(-h)) * g1
+    d = xs + (1 - xs) * e
+    i = np.clip(np.searchsorted(xs, d, side="right") - 1, 0, len(xs) - 2)
+    w = ((d - xs[i]) / (xs[i + 1] - xs[i]))[None, :, None]
+    if mode == "interp":
+        T = lambda f: np.exp((1 - w) * np.log(f[:, i] + 1e-300) + w * np.log(f[:, i + 1] + 1e-300))
+    elif mode == "outward":
+        T = lambda f: f[:, i + 1]
+    else:
+        T = lambda f: f[:, i]
+    top, rec = P.max(), None
+    for p in parts:
+        B.at(p)
+        base = B.c
+        if extra is not None:
+            B.c = cb.raise_by(base, extra, 2.0)
+        for _ in range(per):
+            k1 = B(P)
+            k2 = B(P + h * k1)
+            P = np.exp(-h) * T(P) + h / 2 * T(k1 + k2)
+            top = max(top, P.max())
+            dd = cb.differences(B, B.c, P[0], P[1])
+            rec = dd if rec is None else {k: None if v is None else np.maximum(v, dd[k]) for k, v in rec.items()}
+    return P, top, rec
+
+
+def cmd_lout(a):
+    import cone_ball as cb
+    from cone_defect import ETA, H, SC
+    prof, xi, T = load_profiles(a)
+    groups, g = int(a.groups), a.group
+    rho = SOL[groups]["rho"]
+    n = prof.shape[0]
+    dl = np.r_[1 - np.linspace(0.004, 0.96, 240), 0.04 * np.geomspace(1, 1e-5, 160)[1:], 0.0]
+    B = cb.Cells(prof, xi, float(SC) + float(H) * np.cosh(float(ETA)))
+    B.grid(dl)
+    xs, m = B.x, n // groups
+    parts = range(g * m, (g + 1) * m)
+    base = None
+    for mult in (1, 2, 4):
+        for mode in ("interp", "outward") if MUT != "inward" else ("interp", "inward"):
+            per, h = 6 * mult, T / n / (6 * mult)
+            t0 = time.time()
+            P = np.full((2, len(xs), 1), rho)
+            _, _, rec = flow_variant(cb, B, parts, h, per, P, xs, None, mode)
+            _, top, r2 = flow_variant(cb, B, parts, h, per, P, xs, rec, mode)
+            ok = all((r2[k] < 2 * rec[k] * (1 + 1e-12)).all() for k in rec if rec[k] is not None)
+            L = top / rho
+            base = L if base is None else base
+            print(f"group {g} of {groups}: steps x{mult} {mode}: L {L:.6e} ({L / base - 1:+.3e} against x1 interp), closes {ok}, {time.time() - t0:.1f} s")
+            if mode != "interp":
+                check(f"x{mult} {mode}: L at least the interpolated one", L >= Lint * (1 - 1e-12), f"{L / Lint - 1:+.2e}")
+            else:
+                Lint = L
+            check(f"x{mult} {mode}: the ball closes", ok)
+
+
+def flow_carried(cb, B, parts, per, T, n, rho, extra, xr, eta, cells=40):
+    from cone_defect import H, SC
+    UP = 1 + 1e-9
+    h = T / n / per * (1 + 1e-14)
+    g1 = 1 / (float(SC) + float(H) * np.cosh(eta)) * (1 + 1e-14)
+    eps = -np.expm1(-h) * g1 * (1 + 1e-14)
+    fac = (1 + 1e-14) / (1 - eps)
+    top = 1e-7
+    nc = int(np.ceil(np.log(1 / top) / (cells * -np.log1p(-eps)))) + 2
+    dl = top * np.exp(np.arange(nc) * cells * -np.log1p(-eps))[::-1]
+    dl = np.r_[dl[dl < 1 - 1e-4], 0.0]
+    P = np.full((2, len(dl), 1), rho)
+    nx = lambda Q: np.concatenate([Q[:, 1:], Q[:, -1:]], axis=1)
+    em = np.exp(-h) * (1 + 1e-14)
+    peak, rec = rho, None
+    for p in parts:
+        for _ in range(per):
+            B.grid(dl)
+            B.at(p)
+            if extra is not None:
+                ir = np.minimum(np.searchsorted(xr, B.x * (1 - 1e-12)), len(xr) - 1)
+                B.c = cb.raise_by(B.c, {k: None if v is None else v[ir] for k, v in extra.items()}, 2.0)
+            b0 = B(nx(P))
+            Q = (P + h * b0) * (1 + 1e-3)
+            for _ in range(60):
+                bQ = B(nx(Q))
+                need = (P + h * bQ) * UP
+                if (Q >= need).all():
+                    break
+                Q = np.maximum(Q, need * (1 + 1e-3))
+            else:
+                raise OverflowError
+            Pn = (em * P + h * b0 + 0.5 * h * h * B(nx(bQ))) * UP
+            Pn = np.maximum.accumulate(Pn, axis=1)
+            dd = cb.differences(B, B.c, nx(P)[0], nx(P)[1])
+            ix = np.minimum(np.searchsorted(B.x, xr * (1 - 1e-12)), len(B.x) - 1)
+            cur = {k: None if v is None else v[ix] for k, v in dd.items()}
+            rec = cur if rec is None else {k: None if v is None else np.maximum(v, cur[k]) for k, v in rec.items()}
+            P = Pn
+            peak = max(peak, P.max())
+            dl = dl * fac
+            keep = dl < 1 - 1e-6
+            dl, P = dl[keep], P[:, keep]
+    return P, peak, rec
+
+
+def cmd_lcarry(a):
+    import cone_ball as cb
+    from cone_defect import ETA, H, SC
+    prof, xi, T = load_profiles(a)
+    groups, g = int(a.groups), a.group
+    rho = SOL[groups]["rho"]
+    n = prof.shape[0]
+    B = cb.Cells(prof, xi, float(SC) + float(H) * np.cosh(float(ETA)))
+    m = n // groups
+    xr = np.r_[np.linspace(0.004, 0.96, 240), 1 - 0.04 * np.geomspace(1, 1e-5, 160)[1:], 1.0]
+    ref = 6568.76 if groups == 280 else 38272.9
+    for per in (int(v) for v in a.per.split(",")):
+        t0 = time.time()
+        fac = 1.0 if MUT == "once" else 2.0
+        Ls, oks = [], []
+        for gg in (range(groups) if g < 0 else [g]):
+            parts = range(gg * m, (gg + 1) * m)
+            _, _, rec = flow_carried(cb, B, parts, per, T, n, rho, None, xr, 0.215)
+            _, peak, r2 = flow_carried(cb, B, parts, per, T, n, rho, rec, xr, 0.215)
+            oks.append(all((r2[k] < fac * rec[k] * (1 + 1e-12)).all() for k in rec if rec[k] is not None) and bool((2 * rec["chi"] < 0.5).all()))
+            Ls.append(peak / rho)
+        gL = int(np.argmax(Ls))
+        print(f"{groups} groups, {per} steps per part, carried grid: largest L {max(Ls):.6e} (group {gL if g < 0 else g}), against cone_ball {max(Ls) / ref - 1:+.3%}; "
+              f"all close {all(oks)}; {time.time() - t0:.1f} s")
+        check(f"{per} steps: the ball closes on the carried grid", all(oks))
+        check(f"{per} steps: L within a factor of 2 of cone_ball", 0.5 < max(Ls) / ref < 2, f"{max(Ls) / ref:.4f}")
+
+
+CLOSE = {
+    140: dict(L=3.8273e4, rho=5.623e-7, cD=5.114e6, cconv=1.510e3, S=2.6e5, eps=3.4e-24, K2note=2.30e12),
+    280: dict(L=6.5690e3, rho=3.162e-6, cD=2.0754e7, cconv=3.0170e3, S=5.199e5, eps=3.763e-25, K2note=8.85e11),
+}
+B_U2, X2 = 1.5356e4, 2.2918e4
+
+
+def closing(c, b=B_U2, S=None, Lm=1.0):
+    S = c["S"] if S is None else S
+    cT = c["cD"] + b * c["cconv"]
+    K2 = 2 * c["L"] / c["rho"] + 2 * cT * c["L"] * Lm + X2
+    return cT, K2, 4 * S * S * K2 * c["eps"]
+
+
+def cmd_factors(a):
+    rows = []
+    for G, c in CLOSE.items():
+        S = c["S"] * (2.0 if MUT == "bigS" else 1.0)
+        cT, K2, prod = closing(c, S=S)
+        if MUT == "noT":
+            K2 = 2 * c["L"] / c["rho"]
+            prod = 4 * S * S * K2 * c["eps"]
+        allowed = 1 / (4 * S * S * c["eps"])
+        lin = lambda part: (allowed - (K2 - part)) / part
+        T0 = 2 * c["cD"] * c["L"]
+        Tb = 2 * B_U2 * c["cconv"] * c["L"]
+        ent = [
+            ("S", "computed, float64 (exmat run), no enclosure", 1 / np.sqrt(prod)),
+            ("eps", "computed, ball arithmetic residual times L: an estimate", 1 / prod),
+            ("L", "estimate: float64 cone_ball on E_eta_star", allowed / K2),
+            ("rho (2L/rho term only)", "estimate", np.inf if 2 * c["L"] / c["rho"] >= allowed else 1 / ((allowed - (K2 - 2 * c["L"] / c["rho"])) / (2 * c["L"] / c["rho"]))),
+            ("c_D", "computed, float64, closed-form tail", lin(T0)),
+            ("b (c_conv b)", "enclosed at the stored orbit (chain u2), conditional on the ray reading", lin(Tb)),
+            ("c_conv", "computed, closed form", lin(Tb)),
+            ("X2", "enclosed at the stored orbit, not over the ball", (allowed - (K2 - X2)) / X2),
+        ]
+        rows.append((G, cT, K2, allowed, prod, ent))
+        print(f"{G} groups: c_T {cT:.4e}, K2 {K2:.4e} (note {c['K2note']:.2e}), allowed {allowed:.4e}, 4 S^2 K2 eps = {prod:.4f}")
+        ent = [(n_, st, m_ if m_ > 0 else np.nan) for n_, st, m_ in ent]
+        rows[-1] = (G, cT, K2, allowed, prod, ent)
+        for name, st, mlt in ent:
+            txt = f"x{mlt:.4g}" if mlt == mlt else "none (above 1 at any value)"
+            print(f"    {name:26s} {txt:>28s} brings the product to 1   [{st}]")
+        tp = os.path.join(a.out, "tube.csv")
+        if os.path.exists(tp):
+            lm = float({int(r["groups"]): r["L_m_over_L"] for r in csv.DictReader(open(tp))}[G])
+            print(f"    with L on E_eta_m taken as {lm:.5f} L (extrapolation of the flow to xi_m): product {closing(c, S=S, Lm=lm)[2]:.4f}")
+    with open(os.path.join(a.out, "factors.csv" if MUT is None else f"factors_{MUT}.csv"), "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["groups", "factor", "status", "multiplier_to_break"])
+        for G, cT, K2, allowed, prod, ent in rows:
+            for name, st, mlt in ent:
+                w.writerow([G, name, st, f"{mlt:.4g}" if mlt == mlt else "none"])
+    for G, cT, K2, allowed, prod, ent in rows:
+        check(f"{G} groups: K2 equals the note's to 1%", abs(K2 / CLOSE[G]["K2note"] - 1) < 0.01, f"{K2 / CLOSE[G]['K2note'] - 1:+.2e}")
+    check("280 groups: the product is below 1", rows[1][4] < 1, f"{rows[1][4]:.4f}")
+    check("140 groups: the product is above 1, as the note says", rows[0][4] > 1, f"{rows[0][4]:.4f}")
+
+
 def main():
     global MUT
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["toy", "tube"])
+    ap.add_argument("cmd", choices=["toy", "tube", "lout", "lcarry", "factors"])
     ap.add_argument("--mutate")
     ap.add_argument("--out", default=".")
     ap.add_argument("--orbit")
     ap.add_argument("--groups", default="140,280")
+    ap.add_argument("--group", type=int, default=274)
+    ap.add_argument("--per", default="10")
     a = ap.parse_args()
     MUT = a.mutate
-    {"toy": cmd_toy, "tube": cmd_tube}[a.cmd](a)
+    {"toy": cmd_toy, "tube": cmd_tube, "lout": cmd_lout, "lcarry": cmd_lcarry, "factors": cmd_factors}[a.cmd](a)
     print("FAIL: " + ", ".join(bad) if bad else "PASS")
     sys.exit(1 if bad else 0)
 
