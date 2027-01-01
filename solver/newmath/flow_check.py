@@ -18,7 +18,8 @@ Run from the repository's root:
                                                                                     after `dd`: the open states, by small steps in D
   python3 solver/newmath/flow_check.py table FLOWDIR OUT[,OUT2] TABLE               TABLE's CSV from the JSONs, without solving
   python3 solver/newmath/flow_check.py ddcontrol EXE FROM OUT                       the controls in double-double, from FROM's solutions
-  python3 solver/newmath/flow_check.py differ FLOWDIR THIRD OTHER                   what else says about each state that differs
+  python3 solver/newmath/flow_check.py finer EXE FOUND OUT [--procs=8]              each state that differs, once more on a finer grid
+  python3 solver/newmath/flow_check.py differ FLOWDIR THIRD OTHER FINER             what else says about each state that differs
   python3 solver/newmath/flow_check.py check [--mutate=shift|drop|stored|keep|same|differ]
                                                                                     the stored tables; a mutation must exit 1
   python3 solver/newmath/flow_check.py summary                                      median and largest difference per solution
@@ -35,10 +36,11 @@ starts and single changes of pieces, N and rtol.
 flow_check_controls.csv, written by `table FLOWDIR OUT controls` after `run FLOWDIR STATES OUT controls` and `ddcontrol EXE
 FROM OUT`, where FROM is the OUT of the `dd` queue: the wrong solution's start and a D off by 0.001, which must be reported as
 different.
-flow_check_differ.csv, written by `differ FLOWDIR THIRD OTHER` after `table`: one row per state that differs from its stored
+flow_check_differ.csv, written by `differ FLOWDIR THIRD OTHER FINER` after `table` and `finer EXE FOUND FINER`: one row per state that differs from its stored
 value or has none. THIRD is the folder I1326-s5exact-win2 of the second raw-data repository (end values of
 solver/inner_conv/log_colloc.py --exact, a third program) and OTHER is solver/newmath/flow_period.csv from origin/main, the
-double-double program from other starts.
+double-double program from other starts. FINER holds one more solve of each double-double state that differs: 4 more
+pieces than the second grid, 32 points next to the cone, rtol 1e-13 and half the time step (cfl 2.5).
 Float64; no np.longdouble. Needs numpy, scipy, python-flint, mpmath, gmpy2, multidouble and sympy.
 """
 import csv
@@ -90,7 +92,7 @@ MAINCOLS = ["solution", "D", "program", "M", "h_state", "h_paper", "h_paper_err"
             "pieces_b", "n_b", "h_b_up", "res_b_up", "start_from", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "h_flow_err", "diff", "differs"]
 STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "h_minus_state", "residual", "gain", "steps", "status", "seconds"]
 DIFFERCOLS = ["solution", "D", "h_flow", "h_paper", "diff", "h_paper_err", "differs", "third_harmonics", "flow_minus_third", "paper_minus_third",
-              "flow_minus_other", "flow_off_curve", "paper_off_curve"]
+              "flow_minus_other", "finer_minus_flow", "finer_residual", "flow_off_curve", "paper_off_curve"]
 NOCURVE = 6.0  # solution 5 at this D and below is decided elsewhere and is left out of the curves
 CONTROLCOLS = ["control", "program", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
 
@@ -489,7 +491,46 @@ def curve(points, D):
         return Decimal(mp.nstr(total, 40))
 
 
-def differ(flowdir, third, other):
+def finer(exe, found, out):
+    """Each double-double state that differs or has no stored value, solved once more from its second grid's solution."""
+    os.makedirs(out, exist_ok=True)
+    env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1"}
+    low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
+    queue, running = [], {}
+    for r in best(rows_of(MAIN)):
+        if r["program"] == "double-double" and r["counted"] == "yes" and r["differs"] in ("yes", "no stored value"):
+            k, D = int(r["solution"]), float(r["D"])
+            if not os.path.exists(os.path.join(out, name(k, D, k, 0, "_finer"))):
+                queue.append((k, D))
+    while queue or running:
+        while queue and len(running) < int(KW.get("procs", 8)):
+            k, D = queue.pop(0)
+            s = grids_dd(read(os.path.join(found, name(k, D, k, 0)))["h_state"])[1][0]
+            stem = os.path.join(out, name(k, D, k, 0, "_finer")[:-5])
+            cmd = [exe, "solve", os.path.join(found, name(k, D, k, 0)[:-5]) + f".up{s}.sol", stem + ".sol", f"pieces={s + DD_FINE[2]}", "nn=32",
+                   "n0=24", "nf=22", "rtol=1e-13", "cfl=2.5", "it=10"]
+            fh = open(stem + ".log", "w", encoding="utf-8")
+            p = subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low)
+            running[k, D] = (p, fh, stem, s + DD_FINE[2], time.time())
+        time.sleep(2)
+        for key, (p, fh, stem, pieces, t0) in list(running.items()):
+            if p.poll() is None and time.time() - t0 < float(KW.get("timeout", 3600)):
+                continue
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+            fh.close()
+            del running[key]
+            with open(stem + ".log", encoding="utf-8", errors="replace") as lf:
+                entry = dd_entry(lf.read(), p.returncode)
+            entry.update(solution=key[0], D=key[1], pieces=pieces, n=32, rtol=1e-13, cfl=2.5, seconds=round(time.time() - t0, 1))
+            write(stem + ".json", json.dumps(entry, indent=1))
+            print(f"{time.strftime('%H:%M:%S', time.gmtime())} s{key[0]} D {key[1]:g}: {entry['status']} h {entry.get('h', math.nan):.12g}"
+                  f" residual {entry.get('residual', math.nan):.1e} {entry['seconds']} s", flush=True)
+    return 0
+
+
+def differ(flowdir, third, other, refined):
     rows = rows_of(MAIN)
     values = third_values(third)
     theirs = {}
@@ -507,6 +548,11 @@ def differ(flowdir, third, other):
                        paper_minus_third=f"{float(Decimal(r['h_paper']) - other):.2e}" if r["h_paper"] else "")
         if (k, D) in theirs:
             row["flow_minus_other"] = f"{float(h - theirs[k, D]):.2e}"
+        path = os.path.join(refined, name(k, D, k, 0, "_finer"))
+        if os.path.exists(path):
+            entry = read(path)
+            if "h_digits" in entry:
+                row.update(finer_minus_flow=f"{float(Decimal(entry['h_digits']) - h):.2e}", finer_residual=f"{entry['residual']:.2e}")
         points = [(float(q["D"]), Decimal(q["h_flow"])) for q in best(rows) if int(q["solution"]) == k and q["counted"] == "yes"
                   and float(q["D"]) != D and (k != 5 or float(q["D"]) > NOCURVE)]
         # only between the other points, and only for solution 5, whose states lie close together
@@ -1212,6 +1258,8 @@ if __name__ == "__main__":
         sys.exit(walk(*args))
     if cmd == "ddcontrol":
         sys.exit(ddcontrol(*args))
+    if cmd == "finer":
+        sys.exit(finer(*args))
     if cmd == "differ":
         sys.exit(differ(*args))
     if cmd == "check":
