@@ -315,9 +315,27 @@ def defect(k, zs, which, za=0.05, f=None, sigma=1, M=10, eps0=0.02, mutate=None)
     if st != 'reach':
         return dict(status=st, l=le)
     wt, vt = ue[0], ue[1]
-    fR = lambda R0: regular_at(k, R0, za, f, M=12, mutate=mutate)[1] - wt   # noqa: E731
+
+    def fR(R0):
+        try:
+            return regular_at(k, R0, za, f, M=12, mutate=mutate)[1] - wt
+        except ValueError:
+            return float('nan')
+    R0 = None
     lo, hi = wt / za ** 2 * 0.3, wt / za ** 2 * 3
-    R0 = brentq(fR, lo, hi, xtol=1e-14, rtol=1e-14)
+    if fR(lo) * fR(hi) < 0:
+        R0 = brentq(fR, lo, hi, xtol=1e-14, rtol=1e-14)
+    else:
+        cs = wt / za ** 2 * np.geomspace(0.3, 3, 25)
+        fs = [fR(c) for c in cs]
+        for c0, c1, f0, f1 in zip(cs[:-1], cs[1:], fs[:-1], fs[1:]):
+            if f0 * f1 < 0:
+                R0 = brentq(fR, c0, c1, xtol=1e-14, rtol=1e-14)
+                break
+    if R0 is None:
+        if za > 0.01:
+            return defect(k, zs, which, za / 2, f, sigma, M, eps0, mutate)
+        return dict(status='noR0')
     x, wr, vr, qr, _ = regular_at(k, R0, za, f, 12, mutate)
     return dict(status='reach', d=vt - vr, R0=R0, xa=x, la=le, xs=x * math.exp(-le), sres=ra, u=u, u1=u1, a=a)
 
