@@ -415,6 +415,48 @@ impl Sol {
         }
         Sol { dim, h, sp, cache: c, g, u }
     }
+    /// H at any clock s, from the piece before it
+    fn at(&self, s: f64, rtol: f64) -> (Arc<Grid>, Vec<DD>) {
+        let h = self.h.to_f64();
+        let (k, q) = ((s / h).floor(), h / self.s() as f64);
+        let t = s - k * h;
+        let j = ((t / q + 1e-9).floor() as usize).min(self.s() - 1);
+        let d = t - j as f64 * q;
+        let u = if d > 1e-9 { evolve(&self.g[j], &self.u[j], d, rtol).expect("evolve").0 } else { self.u[j].clone() };
+        (self.g[j].clone(), if k.rem_euclid(2.0) == 1.0 { u.iter().map(|v| -*v).collect() } else { u })
+    }
+    /// the clock at which the field's rate at the center goes through zero upward, as a share of h in [0, 2)
+    fn reversal(&self) -> f64 {
+        let (n, h) = (4 * self.s(), self.h.to_f64());
+        let r = |s: f64| {
+            let (g, u) = self.at(s, 1e-8);
+            stage(&g, &u).p[0].hi
+        };
+        let v: Vec<f64> = (0..n).into_par_iter().map(|i| r(i as f64 * h / n as f64)).collect();
+        let next = |i: usize| if i + 1 < n { v[i + 1] } else { -v[0] };
+        let i = (0..n).find(|i| v[*i] * next(*i) <= 0.0).expect("no reversal at the center");
+        let up = next(i) > v[i];
+        let (mut a, mut b) = (i as f64 * h / n as f64, (i + 1) as f64 * h / n as f64);
+        for _ in 0..30 {
+            let c = (a + b) / 2.0;
+            if (r(c) > 0.0) == up {
+                b = c
+            } else {
+                a = c
+            }
+        }
+        a / h + if up { 0.0 } else { 1.0 }
+    }
+    /// the clock moved so that the reversal falls on the share x of h
+    fn align(&mut self, x: f64) {
+        let d = (self.reversal() - x).rem_euclid(2.0);
+        let (n, h) = (self.s(), self.h.to_f64());
+        if d.min(2.0 - d) * h < 1e-6 {
+            return;
+        }
+        let new: Vec<_> = (0..n).into_par_iter().map(|j| self.at((j as f64 / n as f64 + d) * h, 1e-13)).collect();
+        (self.g, self.u) = new.into_iter().unzip();
+    }
     /// the same function on another grid and another number of pieces
     fn turn(&self, sp: Spec, dim: DD, h: DD, s: usize, fine: f64, rtol: f64) -> Sol {
         let (s0, t0) = (self.s(), self.h.to_f64());
@@ -562,17 +604,20 @@ fn main() {
             let s = Sol::load(&a[1]);
             let dim = kw.get("d").map_or(s.dim, |d| DD::parse(d).unwrap() - f(2.0));
             let h = kw.get("h").map_or(s.h, |v| DD::parse(v).unwrap()) + f(num("dh", 0.0));
-            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-12));
+            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
             let t = Instant::now();
             let mut p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
             println!("{} D {} start period {} pieces {} {:?} rtol {rtol:e} cfl {} fine {fine} unknowns {:?}", a[1], (dim + f(2.0)).hi, (h * f(2.0)).to_sci(20), p.s(), sp, CFL.get().unwrap(), p.g.iter().map(|g| g.mm).collect::<Vec<_>>());
-            let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-13), num("max", 0.3), Some(&a[2]));
+            let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]));
             println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
             std::process::exit(!ok as i32);
         }
         "predict" => {
             // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
-            let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
+            let mut s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
+            // each start brought its own origin of the clock
+            let x = s[0].reversal();
+            s[1..].iter_mut().for_each(|s| s.align(x));
             let (x, at): (Vec<DD>, DD) = match (kw.get("d"), kw.get("p")) {
                 (Some(d), None) => (s.iter().map(|s| s.dim).collect(), DD::parse(d).unwrap() - f(2.0)),
                 (None, Some(p)) => (s.iter().map(|s| s.h).collect(), DD::parse(p).unwrap() / f(2.0)),
@@ -582,6 +627,9 @@ fn main() {
             let mut o = Sol::load(a[2..].iter().find(|v| !v.contains('=')).unwrap());
             let mix = |v: Vec<DD>| v.iter().zip(&w).fold(DD::ZERO, |s, (a, b)| s + *a * *b);
             for j in 0..o.s() {
+                // on the deepest grid among the files: a coarser one cuts off the core of the others
+                let n = s.iter().map(|s| s.g[j].j).max().unwrap();
+                o.g[j] = o.cache.get(&o.sp, o.dim, n);
                 let us: Vec<Vec<DD>> = s.iter().map(|s| o.g[j].take(&s.g[j], &s.u[j])).collect();
                 o.u[j] = (0..o.g[j].mm).map(|i| mix(us.iter().map(|u| u[i]).collect())).collect();
             }

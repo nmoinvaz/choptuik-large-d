@@ -30,6 +30,7 @@ seconds per Newton step and 1 GB.
 | `P predict OUT FILES... d=D` | the polynomial in D through solutions, as a start at D |
 | `P predict OUT A B p=PERIOD` | the point with that period on the line through two solutions: a start pushed on purpose |
 | `P track IN` | clock, φ_X at the center, g(cone) and q² on the cone along the half period |
+| `P constraint IN` | the residual of the field equation that the flow does not use, per domain: an error meter that needs no known period |
 | `P lin IN` | the linearization against differences; exits 1 when they disagree |
 
 | key of `solve` | default | meaning |
@@ -39,8 +40,16 @@ seconds per Newton step and 1 GB.
 | `n0`, `nn`, `nf` | 20, 24, 18 | points of the innermost domain, of each domain next to the cone, of the others |
 | `jn`, `wn`, `wf` | 4, 0.3, 0.4 | number and width in ln X of the domains next to the cone, width of the others |
 | `x1`, `xs`, `k` | 0.2, 0.4, 50 | the series: half width, length scale, order |
-| `rtol`, `cfl` | 1e-12, 5 | tolerance of the steps; largest step × spectral radius |
-| `it`, `tol`, `max`, `freeze` | 10, 1e-13, 0.3, 1e-4 | Newton: steps, goal, largest change per step, size below which the time steps stay fixed |
+| `rtol`, `cfl` | 1e-14, 5 | tolerance of the steps; largest step × spectral radius |
+| `it`, `tol`, `max`, `freeze` | 10, 1e-17, 0.3, 1e-4 | Newton: steps, goal, largest change per step, size below which grids and time steps stay fixed |
+| `mutate` | none | controls: `edge` (domain edges in double precision), `field` (the field's source 10⁻⁶ too large), `tangent` (for `lin`) |
+
+`predict` moves each solution's clock first, so that the reversal at the center falls on the same share of the half
+period. Take the two or three nearest D: a step of 0.06 to 0.1 in D works, and a polynomial through five solutions from
+D = 6 to 7 gave a start that did not converge. A start file must keep all digits of H, since rounding near the cone is
+a kink too.
+
+`../flow_period.py selftest` solves a known period from a start that is 0.1 % off (75 seconds on 4 threads).
 
 ## Three things that went wrong in earlier versions
 

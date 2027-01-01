@@ -11,6 +11,7 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
   table DIR [--write]                          from the logs DIR/logs/*.log and the solutions DIR/sol/*.txt: flow_period.csv (the accepted
                                                periods, one row per solution and D), flow_period_solves.csv (one row per solve) and
                                                flow_period_newton.csv (the Newton steps of the solves at D = 6)
+  cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
   check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
   plot [--check]                               flow_period.svg from the tables
   selftest [--mutate=edge|field|stored]        solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
@@ -292,7 +293,8 @@ def centers(paths):
 FIELDS = ["solution", "D", "start", "start_period", "n0", "nn", "nf", "jn", "wn", "wf", "x1", "xs", "k", "pieces", "rtol", "cfl", "period", "residual", "last_step", "steps", "solution_file"]
 BEST = ["solution", "D", "period", "error", "solves", "grids", "pieces", "moved_starts", "stored", "stored_method", "stored_error", "new_minus_stored", "residual", "unused_equation", "pole", "strength", "K", "largest_q2"]
 NEWTON = ["run", "step", "period"]
-KNOWN = {(5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # grid in ln x, solver/rt/data of the log-grid solver
+CONE = ["solution", "D", "kappa", "ray_factor", "rough_growth", "exponent"]
+KNOWN = {(5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # the solver on a grid in ln x with a long piece at the cone
 MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
 STORED = os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")
 
@@ -355,6 +357,25 @@ def table(folder):
                 w.writerows(r)
     for r in best:
         print(" ".join(f"{k}={r[k]}" for k in BEST))
+    return True
+
+
+def cone(folder):
+    """kappa = int (1 - q^2) ds over half a period on the cone: ln X of a ray near the cone grows by exp(kappa), a rough error by
+    exp(n h/2 - kappa); a function ~ |ln X|^p repeats itself for p = n h/(2 kappa) - 1"""
+    out = []
+    for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))):
+        t = max(glob.glob(os.path.join(folder, "sol", f"[sw]{r['solution']}_{r['D']}*.txt")), key=os.path.getsize)
+        D, h, u, F, t = center(t)
+        s, q2, n = np.r_[t[:, 0], h], np.r_[t[:, 3], t[0, 3]], D - 2
+        kappa = ((1 - q2[1:]) + (1 - q2[:-1])) @ np.diff(s) / 2
+        out.append(dict(zip(CONE, (r["solution"], r["D"], f"{kappa:.4f}", f"{math.exp(kappa):.3f}", f"{math.exp(n * h / 2 - kappa):.2e}", f"{n * h / 2 / kappa - 1:.2f}"))))
+        print(" ".join(f"{k}={v}" for k, v in out[-1].items()))
+    if "write" in KW:
+        with open(os.path.join(HERE, "flow_period_cone.csv"), "w", newline="") as o:
+            w = csv.DictWriter(o, CONE, lineterminator="\n")
+            w.writeheader()
+            w.writerows(out)
     return True
 
 
@@ -456,4 +477,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "check": check, "plot": plot, "selftest": selftest}[ARGS[0]]())
+    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "cone": lambda: cone(ARGS[1]), "check": check, "plot": plot, "selftest": selftest}[ARGS[0]]())
