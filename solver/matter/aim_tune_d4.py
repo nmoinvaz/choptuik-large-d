@@ -349,7 +349,7 @@ def check(kw):
             bar(False, f"{name}: no border ({r['why_lo']})")
             continue
         n = int(r["zeros_shared"])
-        print(f"      {name}: J {r['J']}, p {r['p_lo']}, {r['why_lo']} below, {r['why_hi']} above, ends share {n} zeros")
+        bar(n >= 8, f"{name}: J {r['J']}, p {r['p_lo']}, {r['why_lo']} below, {r['why_hi']} above, ends share {n} zeros; bar: 8")
         key = "dist_solution2" if mutate == "swap" else "dist_solution1"
         for end in ("lo", "hi"):
             z = [v for v in zeros if v["run"] == name and v["end"] == end][:n]
@@ -363,13 +363,13 @@ def check(kw):
                          f"{np.median([float(v['peak']) for v in m]):.4f}, least distance {min(float(v[key]) for v in m):.1e}")
             bar(length >= 3, text + "; bar: 3 half periods")
         d = [float(v["lo_hi_difference"]) for v in zeros if v["run"] == name and v["end"] == "lo"][:n]
-        step = [b / a for a, b in zip(d, d[1:]) if 1e-9 < a and b < 1e-3]
+        step = [b / a for a, b in zip(d, d[1:]) if 1e-12 < a and b < 1e-3]
         if step:
             g = math.exp(np.median(np.log(step)))
             bar(abs(g / grow - 1) < 0.02, f"{name}: the ends separate by {g:.2f} per half period (median of {len(step)} steps), solution 1's "
                 f"growing mode {grow:.2f}: {g / grow - 1:+.2%}, bar 2 %")
         else:
-            bar(False, f"{name}: no step of the difference between 1e-9 and 1e-3")
+            bar(False, f"{name}: no step of the difference between 1e-12 and 1e-3")
         if r["run"].startswith("s1_") and float(r["eps"]) == 0:
             p = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
             bar(abs(p) < 3e-5, f"{name}: the strength of a start on solution 1 is {p:.2e} (bar 3e-5)")
