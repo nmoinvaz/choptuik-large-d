@@ -741,7 +741,7 @@ its integrand; its two integrators give identical series (CSS, NNLO). `expand_fa
 comparisons with `expand.py` and their controls are in `logs/expand_fast_cmp.log` (exit codes 0, and 1 for the
 controls).
 
-## 9. Notes for the coordinator
+## 9. Further notes
 
 - **Discrepancy with EEG, minor.** Their substitution rule, applied to Ψ_LO, gives the wrong sign for f₀ > 0 (§1).
 - **Discrepancy with EEG's and Rozali–Way's reading of β²x² = 1, substantive.** EEG call the singular point a proxy

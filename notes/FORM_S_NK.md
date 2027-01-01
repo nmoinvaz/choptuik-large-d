@@ -105,7 +105,7 @@ Each is a check that can fail.
 Run A is the ladder's logged release (raw `I1098-mm5/ladder/D8000/rls`, mm5, 6 threads). It is not run again. It
 released h5 at a looser `--ddelta`, leaving the step dΔ = +5.0966×10⁻³² untaken (`release_ls.jsonl`). Run B runs on
 mm5, A's machine, at 2 threads (nice 10, beside D 20000), from the same start state (`jump/jump_ks8600.npz`, blob
-af968b8c), with criterion 2's options (moved from win2 by t5, 2026-11-29 05:44 UTC, before the run). Pass:
+af968b8c), with criterion 2's options (moved from win2, 2026-11-29 05:44 UTC, before the run). Pass:
 
 - (a) B releases h5.
 - (b) |Δ_B − (Δ_A + A's pending step)| ≤ 10⁻⁴⁰ (`compare --a_pending 1`). At D 1291 h13 this reads 9.5×10⁻⁴⁹,
@@ -114,7 +114,7 @@ af968b8c), with criterion 2's options (moved from win2 by t5, 2026-11-29 05:44 U
 - (d) B's mean seconds per inner solve are below A's. The two machines and A's three times as many threads are
   reported beside it.
 
-Criteria 3 and 4 were not run again with the exact product (t5, 2026-11-29), since criterion 8 at h5 showed it no
+Criteria 3 and 4 were not run again with the exact product (2026-11-29), since criterion 8 at h5 showed it no
 cheaper and no more accurate than the difference.
 
 ## 5. Results
@@ -236,7 +236,7 @@ it. Small rows are not the cause: the worst rows are within a factor 13–100 of
 gives the same. The bars of 4b were set below what that reference resolves. They stay as written, so criterion 7
 fails. At 4 parts the exact product's error, 2×10⁻⁵⁴ per row, is the quad-double Jacobian's. That is above the
 octo-double difference's, which agrees with the Jacobian's columns to 10⁻⁶³ except m_h, where the Jacobian is the one
-off. The criterion 8 runs started on that ground (t5's condition), at 2 threads on dh610 beside D 32000.
+off. The criterion 8 runs started on that ground, at 2 threads on dh610 beside D 32000.
 
 **Criterion 8** (`I1117-dh610/h5_Bexact`, `h5_Bdiff`, raw 073a05b94). The exact and the difference product took the same
 path: one preconditioner, 10 solves and 54 products, and the same Δ at every outer step to the 40 digits printed. The

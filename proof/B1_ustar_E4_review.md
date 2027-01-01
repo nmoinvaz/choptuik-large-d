@@ -1,6 +1,6 @@
 # B1_ustar_E4_review: a second reader of Theorem B(1)'s lowest chain (E4), and what sets e^{63.65} (#366)
 
-Reviewer: a Claude agent (Sonnet 5.5) for t5, not the author of E4 nor of its coordinator rerun; not checked by a
+Reviewer: a Claude agent (Sonnet 5.5), not the author of E4 nor of its separate rerun; not checked by a
 mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/b1_ustar_E4_check.py` (my own numbers,
 §2), `b1_ustar_E4_levers.py` (§4); raw files `I366-E4-sprite/`. python-flint 0.9.0. E4: u\* = 0.01359556, ξ = 0.1166.
 
@@ -10,7 +10,7 @@ mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/
 |p_n − p\*| ≤ e^{42.35}/n" is *certified* on chain C's terms** (python-flint balls, Braaksma assumed; *conditional* on Claim 1,
 Lemma C, the split of G5 and J1's inputs, as for C). Closed here: **(M) had never been run at E4** (both programs close
 it, row 13); J1's inputs were not enclosed at E4 (row 16). I reran the chain (55 min, one core): every record equals the
-coordinator's to 10⁻¹², every control fires. The thin link is lemma S's edge (u\*/edge 0.9951), tested in balls and
+separate rerun's to 10⁻¹², every control fires. The thin link is lemma S's edge (u\*/edge 0.9951), tested in balls and
 again by me (§2). **Lowest threshold that holds for E4 as it stands: e^{63.7}** (B7 63.65, L₀ 63.7, H2's pad 63.46).
 **What sets it** (§3): R_Φ = 218, one supremum over the whole path, is 99 % of Σx_Φ (ln 11.52 of 63.63). **Two true
 improvements** (§4): R_Φ per cell (B7 63.20), a tighter lemma S ball (62.65); both 62.40. **E7 (both, L₀ = 62.5) passes

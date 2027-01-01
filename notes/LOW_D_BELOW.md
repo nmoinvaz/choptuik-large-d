@@ -293,7 +293,7 @@ analyticity of Δ(D) through D* and Bland's agreement above D*.
    OCR, and the table and fits were checked on page images.
 3. **Issue #1152's body also quotes "Δ = 0.1379 ± 0.0042".** Same correction.
 
-## 6. Proposed README text (for the coordinator)
+## 6. Proposed README text
 
 In place of the two sentences after the D → 3 table:
 
@@ -301,9 +301,9 @@ In place of the two sentences after the D → 3 table:
 > (Table 4.4). It lies 0.12 below the analytic continuation of our Δ(D), 2.2033. Above D* his values agree with ours
 > within 1.7 of his error bars (notes/LOW_D_BELOW.md).
 
-The table's third column can take Bland's point as a row, d = 3.02, 2.083 ± 0.024, if the coordinator wants it there.
+The table's third column can take Bland's point as a row, d = 3.02, 2.083 ± 0.024, if it is wanted there.
 
-## 7. Recommended tasks (for the coordinator to file)
+## 7. Recommended tasks
 
 1. **Stage 1 of §4.2.** The Mac or a Linux runner, 4–5 h. Copy `p2_evolve_l0.py` into `solver/matter/` with the
    dx and width arguments and the ℓ = 0 guard.

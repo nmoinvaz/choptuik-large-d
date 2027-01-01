@@ -30,7 +30,7 @@ Status: done (branch `wip/high-m`); stage 1 verified, the pilot stopped by its 1
   rules for starts, plans, failures and the budget (5.4).
 - **Projection (section 6):** D = 3.1 about 2–3 more hours at M = 192 / 256; D = 3.05 about 9–25 more hours at
   M_w = 256–320 and M_n up to 384, on the 2 cores.
-- **Discrepancies for the coordinator:** (1) `hp/lowD_cost.py` on main prints a time exponent of −1.29 "from
+- **Discrepancies:** (1) `hp/lowD_cost.py` on main prints a time exponent of −1.29 "from
   M = 64" where `hp/data/lowD_logs/cost.log` has 3.03 (an 11-node M = 64 record at 180 s per iteration in
   `hp/data/lowD_dd.jsonl`); (2) `lowD_dd.py --auto_nodes` re-nodes with `driver.renode`'s default Taylor step 0.004,
   which blows up toward a node at 0.9 at M = 160 (0.001 works), and its rule cannot move the last node past 0.85,
@@ -174,7 +174,7 @@ the cause.
 
 `driver.renode`'s default Taylor step (0.004) blows up integrating toward a node at 0.9 at M = 160 (|F| 8×10⁹); with
 0.001 the re-noded state has |F| 1.1×10⁻¹⁶ (the f64 evaluation of the centre series at the new first node). The scripts
-here pass 0.001; `lowD_dd.py --auto_nodes` still uses the default (a discrepancy for the coordinator).
+here pass 0.001; `lowD_dd.py --auto_nodes` still uses the default (a discrepancy).
 
 ### 1.5 Plans for the continuation
 
@@ -639,7 +639,7 @@ The files as this work added them, at hp before #523 (9e63140). `block.rs` is no
 
 ### 9.1 The merge
 
-At the coordinator's request the branch merged origin/main (15fa7ec, the quad-double types; conflict only in the
+At a separate agent's request the branch merged origin/main (15fa7ec, the quad-double types; conflict only in the
 module list of `hp/src/lib.rs`) and `wip/largeD-mixed` (127d606: `Solver.jvp`, the `horizon_dd` option, the GMRES
 correction loop; no conflicts), then added M = 512 (B = 64) to the size list. The build of that tree (0a131fa) is
 bit-identical to main at M ≤ 128: `mixed_check.py ref`, extended by the large-D agent with the mixed-precision defaults
@@ -749,7 +749,7 @@ section 1.6 (`highm_diag.py orders`):
 
 With kc = 60 / ks = 150 the M = 384 Newton step at the D = 3.15 state runs (it failed at once with 100 / 250; stopped
 after 10 minutes by the test's time limit, `logs/check_M384_D3.15_kc60.log`; the failure with 100 / 250:
-`check_M384_D3.15_kc100.log`). The horizon tail, which the coordinator asked to watch (radius 0.1–0.15 in u at 150
+`check_M384_D3.15_kc100.log`). The horizon tail, which a separate agent asked to watch (radius 0.1–0.15 in u at 150
 orders), is 4×10⁻⁵⁶ at u₀ = 0.05 there.
 
 The switch was prepared for the point boundary after D = 3.125 (`--kc 60 --ks 150`: a re-solve of every resolution

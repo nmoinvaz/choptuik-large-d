@@ -1,6 +1,6 @@
 # Re-seeding the horizon data from the last node
 
-A coordinator subagent's study, 2026-11-05, on branch `wip/reseed` (from `feat/qd-jet` 76c1065). Code: `hp/reseed.py`
+A separate agent's study, 2026-11-05, on branch `wip/reseed` (from `feat/qd-jet` 76c1065). Code: `hp/reseed.py`
 (the re-seed and its unit check), `hp/reseed_check.py` (the basin and jump tests). Raw output: folder `reseed-mac/` of
 the raw-data repository. The toy study that proposed it is notes/QUAD_DOUBLE.md 13.21. Sections 1-3 were written before
 any test ran. Section 4 holds the results.
@@ -201,7 +201,7 @@ rung series' floor, once it stops halving or no trial lowers it. This is unverif
 names the failing rung, and the pilot's step from 101.1184 runs again. The unit check and its `skip` control rerun at
 84.9073 with the change.
 
-*Amendment 9, status at 07:27 UTC, after the coordinator's review.* This change loosened a convergence test after a
+*Amendment 9, status at 07:27 UTC, after a separate agent's review.* This change loosened a convergence test after a
 failure, before its cause was shown, which AGENTS.md does not allow. The failing step's rung data were not recorded (the
 pilot printed only "FAILED" and was stopped in its corrector), so the numbers of the failure are not known. The pilot
 stays stopped at 101.1184 and is not rerun on the amended test. Until the evidence is in, no result depends on the
@@ -283,7 +283,7 @@ tenfold, or when no trial lowers the residual after a step that did not shrink t
 - (c) `skip` and `wrongu` under 'stall' fail the unit check at 101.1184, and 'rel' fails it, as shown.
 
 If (a)–(c) pass, 'stall' becomes the default. The pilot's step from 101.1184 is not rerun in this study. That is left to
-the coordinator.
+a separate agent.
 
 *Result (08:57 UTC; `reseed-mac/amend10/`, `amend10.jsonl`): all three pass, and 'stall' is the default.*
 - (a) The unit check passes 3.1 and 3.2b at 84.9073, 87.0224, 94.1184 and 101.1184.

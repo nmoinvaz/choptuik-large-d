@@ -81,7 +81,7 @@ Kruskal, Segur, Tanveer, Saffman, Costin or Berry (a search of the .bib files).
 | Common knowledge (cite the originals; [PROOF.md](../PROOF.md) 3 and [LIT_REVIEW.md](LIT_REVIEW.md) have them) | selection by the vanishing of an exponentially small Stokes multiplier (Combescot et al. 1986; Hong–Langer 1986; Tanveer 1987; Kruskal–Segur 1991; rigorous: Xie–Tanveer 2003); Darboux and Domb–Sykes large-order analysis, Borel–Padé; analyticity at the sonic point selecting a discrete family in self-similar flow (Hunter 1977; Whitworth–Summers 1985; Ori–Piran 1990; Foglizzo–Henriksen 1993; Harada–Maeda 2001); analyticity at the past self-similarity horizon selecting Δ (Gundlach 1995); canards (Krupa–Szmolyan 2001, which CP cite) |
 | Specific to CP26a to c | the application to the relativistic perfect fluid at D = ∞; the matched regions and the connecting-region polynomial a_n(w, η₀₀); the roots as a family with FLRW first and GRHA second; the closed form at w = 1/5; the transition w_QM,0; the same polynomial method for the perturbation exponents, k₀ = 2 and γ = 1/2 |
 
-**Sentences, to be placed by t5** (this note edits none of the files):
+**Sentences, to be placed by a separate agent** (this note edits none of the files):
 
 - README, "Background and prior work", after the sentence that introduces the selection rule: "The same kind of
   condition, a Stokes jump that must vanish at a singular surface, selects the critical perfect-fluid solution at
@@ -187,14 +187,14 @@ Facts for the comparison, all from stored files:
 
 **What a code would have needed.** (1) A start in the right basin. The second solution's period is longer than the known
 one's below D 44 and its amplitude is 1.4 times larger at D 80 (4.02 against 2.90), so a start that continues the known
-solution in D never reaches it: the two branches do not meet. t5's forecast for its echo period is about 8 at D = 4 and
-5.9 at D = 5, against 3.445 and 3.222 (a forecast from the task, not a stored value; the solves stop at D 36, so whether
-the branch exists at D = 4 is open). (2) Resolution is not the obstacle: the harmonics fall by about a factor 10 each
-step, and 128 real variables or N_τ = 512 hold far more than the 13 we free. (3) The second solution has three growing
-modes, so it would be no attractor, but a boundary-value solver does not see stability. (4) The route that worked here
-starts at D = ∞ from the selection rule's second zero and walks down in 1/(D − 2); upward from D = 4 the same would need
-a start with Δ near 8 and A near 1.4 times the known solution's. Neither text claims to have searched for a second
-solution; "unique" is a statement about the solution their start converges to.
+solution in D never reaches it: the two branches do not meet. A separate agent's forecast for its echo period is about 8
+at D = 4 and 5.9 at D = 5, against 3.445 and 3.222 (a forecast from the task, not a stored value; the solves stop at D
+36, so whether the branch exists at D = 4 is open). (2) Resolution is not the obstacle: the harmonics fall by about a
+factor 10 each step, and 128 real variables or N_τ = 512 hold far more than the 13 we free. (3) The second solution has
+three growing modes, so it would be no attractor, but a boundary-value solver does not see stability. (4) The route that
+worked here starts at D = ∞ from the selection rule's second zero and walks down in 1/(D − 2); upward from D = 4 the
+same would need a start with Δ near 8 and A near 1.4 times the known solution's. Neither text claims to have searched
+for a second solution; "unique" is a statement about the solution their start converges to.
 
 ## 7. Not done, and what looks wrong
 

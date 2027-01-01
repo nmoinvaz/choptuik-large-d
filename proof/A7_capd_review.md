@@ -1,6 +1,6 @@
 # Independent review of the CAPD check of Theorem A(7) (#360)
 
-Reviewer: a Claude session (Sonnet 5.5) on x86-64 Linux (dh170-fedora, python-flint 0.9.0, mpmath 1.3.0), for t5,
+Reviewer: a Claude session (Sonnet 5.5) on x86-64 Linux (dh170-fedora, python-flint 0.9.0, mpmath 1.3.0),
 2026-12-23. Reviewed: [A_lemmas_M.md](A_lemmas_M.md) §6.2 (the CAPD paragraphs) at origin/main dfb581ba,
 `solver/proof/capd_flow/` at the same commit, and the raw folders `I360-dh370/capd7/`, `I360-mac-capd/` and
 `I360-win2/m7_cert015/cover/`. Review code: `solver/proof/review_360/capd_field_check.py`, `capd_krawczyk_check.py`,
@@ -258,7 +258,7 @@ the truncation, scaling as h²); h = 10⁻²² met, 22 min for 24 forecast.
 
 ## 6. Since the review
 
-The three *should fix* items were closed the same day by the coordinator, on the stored logs. CAPD was not rerun.
+The three *should fix* items were closed the same day by a separate agent, on the stored logs. CAPD was not rerun.
 
 1. **Finding 1.** `box_test.py zero` now ties the runs to X′: the start file's `r0` must cover X′, the C¹ log's start
    must enclose that file's set and columns, and the point run must start inside it. At M = 7 this holds in 8 of 8, 51

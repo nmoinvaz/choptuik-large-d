@@ -3,7 +3,7 @@
 This note carries [FIRST_ORDER.md](FIRST_ORDER.md) one order further: the O(1/n²) inner equations, the selection at that
 order, Δ₂ and λ₂ in the M-harmonic truncation, and their comparison with the double-double fits. It also checks the
 large-D expansion of Ecker, Ecker and Grumiller (EEG, arXiv:2611.07007v1) to next-to-next-to-leading order against
-Proposition 1. Issue #94. It was written by Claude, a subagent of the coordinator on the Mac, and has not
+Proposition 1. Issue #94. It was written by Claude, a separate agent on the Mac, and has not
 been checked by a mathematician. Notation as in FIRST_ORDER.md: n = D − 2, ξ = x/√n, y = p − m, σ = √n (p + m),
 ω = 2π/Δ, λ = 1/γ, F the profile, M the number of harmonics kept. Scripts are in
 [`solver/inner_pert/`](../solver/inner_pert/), named `second_order_*`. Raw output (logs, JSON) is in the folder
@@ -387,7 +387,7 @@ first-principles K₁ and K₂ need the inner problem at O(1/n) and O(1/n²) wit
 The chain states above D = 73 hold p1's harmonics 5–13 at `hp/data/held_fit.json`, a fit over D 38–73. For those
 harmonics above D = 73 both the fit and the comparison see that fit's extrapolation.
 
-**Proposed README text** (for the coordinator, near Proposition 1 or the relation to EEG):
+**Proposed README text** (near Proposition 1 or the relation to EEG):
 
 > *A closed-form large-D solution.* EEG's NNLO with the correction above, with β̃ = √(2(1 + 1/n)) (F + K₁/2n + K₂/2n²)
 > from Proposition 1, gives f, Ω, Π and Ψ on the whole interior from three D-independent functions. F is the tuned
@@ -848,7 +848,7 @@ Reported, and not fixed unless the item says so:
 
 ## 9. Proposed text
 
-For the coordinator (agents do not edit the README or other notes).
+Agents do not edit the README or other notes.
 
 **README, "Relation to Ecker, Ecker & Grumiller"**, after the paragraph on arXiv:2601.14358, something like:
 

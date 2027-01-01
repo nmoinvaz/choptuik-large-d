@@ -180,7 +180,7 @@ Held-out orders and nodes test the hypotheses. P5_cert.md has the numbers, the c
    circle in x at each node, the Krawczyk test in (A, ω/ω∞) with (H_ω) as an explicit interpolation remainder, a
    mutation for each check (a scaled σ_k, a tail constant halved, a node dropped) and a planted run on a function of
    known type first (an explicit Laplace integral over an arc, whose coefficients the same code must certify). Output:
-   the explicit box and the explicit constants (C_G, r, b, margin) of (H_T). Cost: 2–4 days of coordinator or cloud
+   the explicit box and the explicit constants (C_G, r, b, margin) of (H_T). Cost: 2–4 days of agent or cloud
    work; runs in seconds. This is D_entire.md §5's "feasible now, modulo engineering", with (H_σ) as a hypothesis in
    place of rigorous coefficients.
 2. **(H_ω) by more nodes, measured first.** The Mac computes σ₀…σ₁₇ at ω/ω∞ = 0.995 and 1.005 (T86's recipe at two more
@@ -243,7 +243,7 @@ Held-out orders and nodes test the hypotheses. P5_cert.md has the numbers, the c
 
 | step | item | who | cost | decides |
 |---|---|---|---|---|
-| 1 | the conditional certificate (4.1) at K = 17, rerun at K = 18 | coordinator | 2–4 days; the fixed-ω part done at K = 17 and 18 on 2026-10-28 (section 2), the (A, ω) Krawczyk with (H_ω) done at K = 22 on 2026-11-28 ([P5_cert.md](P5_cert.md)) | the box radius the route gives, with (H_T)'s constants fixed and falsifiable |
+| 1 | the conditional certificate (4.1) at K = 17, rerun at K = 18 | a separate agent | 2–4 days; the fixed-ω part done at K = 17 and 18 on 2026-10-28 (section 2), the (A, ω) Krawczyk with (H_ω) done at K = 22 on 2026-11-28 ([P5_cert.md](P5_cert.md)) | the box radius the route gives, with (H_T)'s constants fixed and falsifiable |
 | 2 | the σ₁₈, σ₁₉ tests of (H_T) (section 2, item 3) | the Mac (T87, T88) | σ₁₈ and σ₁₉ passed at 0.90 of the bound at all three nodes (2026-10-28); the k ≤ 12 constant is at 0.965 at wf 0.99 and rising; σ₂₀ (T89, J raised) next | whether the calibrated bound keeps its margin |
 | 3 | the (H_ω) measurement (4.2) | the Mac, after T88 | 8 h | the number of nodes a radius-10⁻⁴ box needs; done 2026-10-31 (T93): 3 nodes, with the three-node midpoint error 1.5×10⁻⁵ of σ₁₉ and the radius of analyticity 0.62 in ω/ω∞ |
 | 4 | the order-3 and order-5 Borel structure (4.4) | cloud agent | days, then 1–2 weeks | whether (H_T) is a theorem in reach or stays a hypothesis |

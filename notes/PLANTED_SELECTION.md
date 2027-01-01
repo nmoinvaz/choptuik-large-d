@@ -409,7 +409,7 @@ Controls seen to fail:
 - **Converging σ₁₃ is the most useful next step.** At K = 13 the factored series G was within 0.75×10⁻⁴ on all 28 arc
   plants, provided σ₁₃ is converged to ~10⁻¹⁰.
 
-**What would make the README claim honest** (proposed text, for the coordinator): "At twelve orders the arg crossing
+**What would make the README claim honest** (proposed text): "At twelve orders the arg crossing
 gives 1.00011 and the Padé and factored estimates 0.9999. On planted functions of the same class
 (notes/PLANTED_SELECTION.md) the arg crossing errs by −0.8 to +1.9×10⁻⁴ and the others by up to 8×10⁻⁴, so
 ω*/ω∞ ≈ 0.9999–1.0002 (Δ∞ = 1.6438 ± 0.0002, an estimator range), provided S₁ has no zeros besides x₀ within
@@ -458,7 +458,7 @@ implies. Errors are × 10⁴.
 | C-EXP (K = 12 completion; its σ₁₃ is its own) | −0.01 → 1.000047 | +1.64 → 0.999831 |
 | REFIT plants with fit residual ≤ 10⁻⁴ (5) | +0.42 … +1.27 → 0.999919–1.000004 | +0.26 … +0.48 → 0.999947–0.999969 |
 
-- **The coordinator's numbers are confirmed.** For arg and G over the 28 arc plants, mirror included: arg +5.3×10⁻⁵ to
+- **A separate agent's numbers are confirmed.** For arg and G over the 28 arc plants, mirror included: arg +5.3×10⁻⁵ to
   +1.30×10⁻⁴, so 0.999916–0.999992; G +3.1×10⁻⁵ to +7.5×10⁻⁵, so 0.999920–0.999964.
 - **C-EXP widens the single-estimator ranges** to 0.999916–1.000047 for arg and 0.999831–0.999964 for G. Its two
   implied zeros disagree with each other by 2.2×10⁻⁴, so its error pattern does not fit the real data.
@@ -536,7 +536,7 @@ completion. It is not a confidence interval and not a bound. Widened to the sing
 calibration, it is 0.99983–1.00005, i.e. Δ∞ = 1.6438–1.6442. The finite-D value Δ∞ = 1.64389375 lies 4×10⁻⁵ below the
 narrow range and inside the wide one. Five plant shapes are too few to read that gap as evidence against Conjecture 1.
 
-Proposed README text, for the coordinator:
+Proposed README text:
 
 > "With σ₁₃ converged (960 bits, `scan27J1000p960/`), the arg crossings keep falling (1.000109, 1.000046 at k = 12, 13)
 > and the factored series gives 0.999995. Calibrated on planted functions of the same class (Laplace integrals over a
@@ -832,7 +832,7 @@ A ring of fifteen or more zeros remains possible: the re-glued completions of se
 - None of these is calibrated well enough to choose among them. Narrowing the range needs σ₁₅, or a calibration family
   that matches σ₀…σ₁₄ (the Borel–Padé functions do; the arc plants do not).
 
-### 6.10 Proposed text, for the coordinator
+### 6.10 Proposed text
 
 **README, replacing the "*Thirteen orders.*" bullet:**
 
@@ -1218,7 +1218,7 @@ simple-zero law from τ₁₄, τ₁₅, misses τ₁₆ by 0.5–0.7×10⁻⁴.
   than the benchmark). Section 6.3 found D-bracket non-discriminating once arg is as close to the zero as the other
   estimators' errors, which is now the case for the real data too. The table applies the rule as section 8.0 fixed it;
   read without D-bracket, the survivors are the four Borel–Padé sums above plus [7/8], [6/8] and [6/7], and nothing
-  else changes. The rule is left for the coordinator to revise before K = 17, not here.
+  else changes. The rule is left for a separate agent to revise before K = 17, not here.
 
 ### 8.5 Calibration at K = 16
 
@@ -1328,8 +1328,8 @@ for, stated here before the data:
    detector fires on it at K = 17 that does not fire on the real data; and because the real data stopped firing
    D-bracket at K = 16 (8.3), the table also gives a second reading with D-bracket left out of the comparison, fixed
    here so that neither reading is chosen after the data. A ring is a finding only if it survives under the first
-   reading; a ring rejected under the first and surviving under the second is reported as that. This is the
-   coordinator's provisional choice, made because the author's decision asked for in 8.9 had not come; if the author
+   reading; a ring rejected under the first and surviving under the second is reported as that. This is a
+   separate agent's provisional choice, made because the author's decision asked for in 8.9 had not come; if the author
    decides before any K = 17 estimate is computed, this item is amended with the date. A ring that survives σ₁₇ as
    well is a finding, reported as such; C15-BP [4/11] and [5/10] rejected by σ₁₇ closes section 8.4's open item.
 5. **Calibration** at K = 17, as section 8.5: the error of arg, ratio, Padé mid and G on (i) the 28 arc plants, (ii)
@@ -1363,8 +1363,8 @@ the dry run's K = 17 range, 0.999990–1.000009. One criterion of item 0 was mis
 not below 10⁻¹⁸. The cause is the scans' 20-digit format, in which the synthetic σ₁₇ was written: τ₁₇ amplifies that
 rounding about 400 times (τ₁₆ from the same file is exact to 10⁻⁴⁵, and the sum's exact σ₁₇ gives its exact τ₁₇), so
 the criterion was too tight for 20-digit input; it is left as written. The two rings of 8.4 were rejected by the
-synthetic σ₁₇ (D-G, D-arg), which says nothing about the real one. No stage code changed; the one defect was in the
-coordinator's stage runner (a shell word split), outside the procedure.
+synthetic σ₁₇ (D-G, D-arg), which says nothing about the real one. No stage code changed; the one defect was in a
+separate agent's stage runner (a shell word split), outside the procedure.
 
 The stages ran on 2026-10-28 07:21–07:30 UTC on the Mac, with the σ₁₇ scans of T86 (raw-data repository `T86-mac/` at
 435b557) committed to `scan35J1000/` and `scan35J1250/` first. Records `planted_results_k17.jsonl`, stored checks
@@ -3055,7 +3055,7 @@ node (`generate.log` against `scan45J1250/`).
 
 **Amendment (2026-11-04 01:25 UTC): the Mac replica T103 stopped at k 41.** The replica of pilot (b) on the Mac (the
 13:40 UTC entry; `T103-mac/scan45J1500/w1.0000_stopped_k41.log`) was stopped by the Mac runner at 00:40 UTC on the
-coordinator's own 16 GB used-swap rule, after the coordinator's release build of hp against multidouble 1.9.0 took the
+separate agent's 16 GB used-swap rule, after that agent's release build of hp against multidouble 1.9.0 took the
 swap from 11.6 to 16.9 GB; the run had reached k 41 at 37410 s with order 42 under way. The runner's controls on the
 partial log pass: `log_compare` finds it identical to T94's K 43 run (`scan43J1500`) at all 21 common orders 1–41 and
 to win2's pilot (b) at all 20 common orders then available, 1–39. The replica was relaunched from scratch at 01:25 UTC
@@ -3074,7 +3074,7 @@ difference 1.2×10⁻¹³ (the J dependence, within the error). T104's first sta
 hedge nodes wf 0.99 and 1.01 (K 45, J 1500, 1280 bits, two processes each) took 1459.6 and 1451.5 min. Both pass the
 gate of 14.0: `sigma_err_fit.py` gives err₂₂ = 2.725×10⁻³² (2.92×10⁻¹³ of |σ₂₂|) and 3.224×10⁻³² (3.65×10⁻¹³) against
 10⁻¹⁰, and `log_compare.py` finds both logs identical to T94's K 43, J 1500 logs (`T94-win2/scan43J1500/`) at all 22
-common orders (1–43). The coordinator reran both checks on the Mac, with the same readings and exit 0. Against the J
+common orders (1–43). A separate agent reran both checks on the Mac, with the same readings and exit 0. Against the J
 1250 node files 8 of the 22 strings are equal at each node, the J dependence, as for pilot (b). Ruling 1 passed on (a),
 so the J 1250 node files stay the K = 22 data and these two files enter no criterion, as the J 1500 node files did at K
 = 21. T99 is complete.
@@ -3110,7 +3110,7 @@ and 14.1.
   processes (section 14.0), pilot (b) in 998.2 min. The Mac's replica of (a) (T102) reproduced its file in all 23
   strings (section 14.0). The Mac's replica of (b) (T103) finished on 2026-11-04 at 20:58 UTC (70747 s, two
   processes, after the restart of 01:25 UTC). Its log is identical to win2's (b) at all 23 common orders (1–45), and
-  its σ₀…σ₂₂ equal (b)'s in all 23 strings (`log_compare.py`; the coordinator's comparison of the two
+  its σ₀…σ₂₂ equal (b)'s in all 23 strings (`log_compare.py`; a separate agent's comparison of the two
   `sigF_w1.0000_K45_J1500_p1280.json` files, T103-mac against T99-win2). Two fit internals differ and are recorded, not
   fixed. 9 of the 253 neighbour-family coefficients `f`, at orders 43 and 45, differ by about 10⁻¹¹ relative, and 28 of
   the 276 `fit_info` error estimates differ in their last digits. Neither enters σ: the fits' plateaus pick the same

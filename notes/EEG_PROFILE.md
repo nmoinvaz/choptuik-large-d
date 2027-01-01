@@ -478,7 +478,7 @@ and the noise would have to fall below the present ±2×10⁻⁵.
 - §3.5 above and the math paper's "Seven harmonics" quote A = 2.71922 without a truncation error in A. Its noise,
   ±2×10⁻⁵, is smaller than the A tail past M = 7, which is 2.6–7.9×10⁻⁵ under the first four scenarios.
 
-**Proposed text** (for the coordinator, SECOND_ORDER.md §1.2's first cross-check):
+**Proposed text** (SECOND_ORDER.md §1.2's first cross-check):
 
 > With the intercept fitted too, the states extrapolate to A = 2.71920535. The fits of degree 8–12 in 1/n that have
 > converged span 2.719205332–2.719205375, and the 30 fit choices of EEG_PROFILE.md 3.5.1 span 2.7192053–2.7192530, the
@@ -607,7 +607,7 @@ python3 solver/eeg_profile/finiteD_ratios.py              # section 3.4; exits 1
 python3 solver/eeg_profile/mutation_controls.py           # every control above, "all controls behave", exit 0
 ```
 
-## 7. Proposed text (for the coordinator)
+## 7. Proposed text
 
 For the physics paper Sec. V, after "a rate of 1.43 per harmonic":
 
@@ -729,7 +729,7 @@ exceeds 0.05, and *converged* when the last step is below 0.02.
   fixed the pairing.
 
 `rational_controls.py` runs every row above and prints "all controls behave". mutation_controls.py does not call it
-yet. That is a proposal for the coordinator.
+yet. That is a proposal.
 
 ### 8.4 The maximum error against (L, N)
 
@@ -865,7 +865,7 @@ python3 rational_fit.py --plant=poles          # the converged half fails as sta
 python3 rational_controls.py                   # every row of 8.3, "all controls behave", exit 0
 ```
 
-### 8.8 Proposed text (for the coordinator)
+### 8.8 Proposed text
 
 For the math paper's "The shape of the echo", after the model of [EEG26b]:
 

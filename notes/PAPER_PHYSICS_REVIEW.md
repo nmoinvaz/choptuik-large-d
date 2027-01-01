@@ -334,7 +334,7 @@ a7e98750c):
 |---|---|
 | 1. the bound on the inverse needs n - 1 + min q > 0 | the text gives the eleven dimensions where it was checked, and says that the bound says nothing at D = 4 |
 | 2 to 7. wording and credit | in |
-| 8. what the test of the smooth curve uses | the text reads "through its periods"; the coordinator checks which points the test uses |
+| 8. what the test of the smooth curve uses | the text reads "through its periods"; a separate agent checks which points the test uses |
 
 Section II D of cc0d5af06 is new. I compared its text, Table II and Figure 2 with `ladder_law_solutions.csv` and
 `ladder_law_count.csv`. Every period is rounded correctly, and the sentence on the count of zeros claims no more than

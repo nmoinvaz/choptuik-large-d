@@ -31,4 +31,4 @@
   matrices OK. Final run_p2b.sh (mutations, J, comparisons, probes) running.
 - 2026-11-05 05:03 UTC: final run_p2b.sh done (mutations caught, comparisons, probes, atoms); b5_label check unchanged,
   check_numbers --selftest 1043/1043; report proof/P2b_review.md complete. Commits from now on carry no Co-Authored-By
-  line (rule change from the user via the coordinator).
+  line (rule change from the user).

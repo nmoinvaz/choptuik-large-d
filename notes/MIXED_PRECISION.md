@@ -365,7 +365,7 @@ N = 8 is slower than N = 4 at M = 80: the coefficient arrays then exceed L2.
 - **Untested paths:** f64 lanes with λ ≠ 0 (a mode matrix in f64) are implemented in `dtau` but not exposed or tested.
   The deflated-Newton and LM phases of `lowD_dd.py` stay double-double.
 
-## 7. Proposed text for the README (for the coordinator)
+## 7. Proposed text for the README
 
 In "The double-double solver" list, after "Exact Jacobian":
 
@@ -391,7 +391,7 @@ implemented" with:
 > tangents that share one primal pass are implemented for the f64 Jacobian of the mixed-precision Newton step (about
 > 1.2–1.35× on top of the f64 lanes; [notes/MIXED_PRECISION.md](MIXED_PRECISION.md))
 
-## 8. Large D (added by the coordinator, 2026-10-22)
+## 8. Large D (added 2026-10-22)
 
 Does the f64 Jacobian still steer where the Jacobian has directions 10¹⁷–10²⁴ times weaker than its strongest?
 `hp/mixed_largeD.py` (log and JSON in `hp/data/mixed_precision/largeD.*`) takes the saved scan states at D = 8.25–60

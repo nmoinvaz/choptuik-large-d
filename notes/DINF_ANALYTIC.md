@@ -454,7 +454,7 @@ References:
 
 ## 6. Proposed text for the papers
 
-Eq. (9)'s standing does not change. Proposed additions, for the coordinator:
+Eq. (9)'s standing does not change. Proposed additions:
 
 - *Physics paper, Sec. "The selection rule at D = ∞", after eq. (9):* "No closed form is expected. In the proper length
   $`u = \int c\,dt`$ the inner equations become $`Y_s + (VY)_u = Y_{uu}`$, $`V_u = Y^2/4`$ with $`V = u_s`$, and this

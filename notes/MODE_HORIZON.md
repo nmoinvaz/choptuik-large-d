@@ -277,7 +277,7 @@ The Mac's runs are in the raw-data repository's folder `I1083-mac/` at 2d7c990c 
 command that wrote it). The exploration scripts there (`explore*.py`) import `hp/mode_matched.py`. Their per-segment
 tables are also produced by `mode_matched.py blocks`, whose records are in the same folder.
 
-## 8. For the coordinator
+## 8. Recommendation
 
 **Recommended design:** the matched determinant D_m, with `match_node` at the sonic valley's inner node. It is
 candidate (b), a transfer from the horizon inward, in the kernel's own multiple-shooting form. It needs no kernel

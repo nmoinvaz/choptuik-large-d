@@ -989,7 +989,7 @@ general identity.**
 - **Rounds.** Round 1 covered the named areas. Round 2 covered synonyms, identities and forward chains, and added the
   Fabry–Pérot, comb-filter and breather instances, so the search is not dry.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **Price–Pullin.** notes/EEG_PROFILE.md §5 marks its content *(unverified)*. It has now been read (ar5iv, full
   extraction), and it keeps a single sinusoid. Proposed: "The full text (ar5iv) keeps one frequency (their Eq. (43) and
@@ -1183,7 +1183,7 @@ linewidth is undefined, and its Lorentzian finesse π/(2σ) = 1.084 lies just ab
   excitability leads. The search is not dry: the finite-beam papers and any optical treatment of a spread of
   round-trip loss remain open.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **No discrepancy** with the repository's text was found.
 - **A pointer.** #172 recorded Wikipedia's citation of Svelto's *Principles of Lasers*, 5th ed., as "ch. 4.5.1
@@ -1195,7 +1195,7 @@ linewidth is undefined, and its Lorentzian finesse π/(2σ) = 1.084 lies just ab
   at half maximum [Pollnau–Eichhorn 2020, Eq. (118)]." Its check is `I198-mac/identity_check.py`.
 - **No novelty sentence** was added by this task. The strongest statement made is "not found in the sources searched".
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **The direction of the echo's branch cut: a planted test with smeared poles.**
    - *What.* Add two plants to `solver/eeg_profile/rational_fit.py`'s planted-truth path: a pole smeared over a spread
@@ -1481,7 +1481,7 @@ threshold. An analogy only for the black hole past it.**
 - **Rounds.** Round 1 covered the six questions. Round 2 followed the INSPIRE chains and the mode-count lead, and added
   Marsiglio et al., Emparan–Rafecas-Ventosa–Way and the "three roads", so the search is not dry.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **Emparan–Herzog's fit of γ(D).** Their Sec. X.3 fits the D ≤ 14 values of Sorkin–Oren and Bland et al. by
   γ ≈ ½(1 − 1/D), or ½(1 − 1/(D+1)) at larger D. Against the double-double values both miss by 1.3×10⁻³ to 3.1×10⁻³ at
@@ -1501,7 +1501,7 @@ threshold. An analogy only for the black hole past it.**
   the Q6c verdict.
 - **No novelty sentence** was added by this task. The strongest statement made is "not found in the sources searched".
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **Kol's merger at D = ∞: is its λ = 2 the weight of a symmetry?**
    - *What.* From Kol's ansatz (his Eqs. (2.3)–(2.4)), derive the double cone's perturbation equation in sympy, take
@@ -1710,7 +1710,7 @@ with nothing on branch points.**
   read the closest citing work. The search is not dry for Q1's branch point, since no optical source on a pole
   merged with a logarithmic branch has surfaced in #198 or here.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **No discrepancy** with the repository's text was found. The issue's phrase "its hump threshold q_c = 3 − 2√2, which
   is the same point" holds at δ = 0, as EEG_PROFILE.md §2 states it; at EEG26b's δ the two separate (identity 4).
@@ -1729,7 +1729,7 @@ with nothing on branch points.**
   breakdown stays at 3 − 2√2 for every δ." Both checks are raw `I221-mac/identity_check.py`, items 1 and 4.
 - **No novelty sentence** was added by this task. The strongest statement made is "not found in the sources searched".
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **Put the pole-series and threshold identities into `forms_check.py`.**
    - *What.* Add identity 1 (the secant form and its alternating pole series), identity 2 (the norm as the integrated
@@ -1932,7 +1932,7 @@ p-factor Newton method with p = 3 assumes an exactly singular F′(x̄) and its 
   1.6×10⁻¹⁹. With the strong rows solved, the reduced map is affine and its root is Newton's first move
   (notes/REDUCED_CUBIC.md). Design 2's "g′(c*) nonsingular" holds, with g′ = B.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **#499's T is not the reduced cubic coefficient.** With Q = 0 the reduced equation's cubic coefficient is T − 3S
   (Kuznetsov §5; DKK (3.10)). #499's T, its h-independence and the root check hold for the map c ↦ UᵀF(z0 + Vc) on the
@@ -1956,7 +1956,7 @@ p-factor Newton method with p = 3 assumes an exactly singular F′(x̄) and its 
   Keller and Kelley 1983, Thms 7.4 and 7.27], which F″(v, v) ≈ 1e33 rules out here."
 - **No novelty sentence** was added by this task.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **Measure the composite term of the reduced cubic.**
    - *What.* At the two D 242.5146 starts of #499 (accepted a 0.0078125, refused a 0.03125), form
@@ -2085,7 +2085,7 @@ Since #527, #529 resolved Q at h = 10⁻³¹ (largest entry 5.4×10⁴ and 2.75�
   could be a corrector of #530's kind, or rule one out.
 - **No novelty sentence** was added by this task.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **2-regularity of Q and of the mixed block at the D 242.5146 starts.**
    - *What.* From #529's Q at h = 10⁻³¹, the minimum over 1000 random unit t in span(V) of σ_min/σ_max of the 4×4
@@ -2172,7 +2172,7 @@ values is
 - **The published version.** The review invited feedback until October 2025 for "the version to be published", which
   was not available on 2026-11-12. A later version may change any row.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **This file's Q3 (addendum #200).** "MODE_COUNT.md's argument-principle count of det M(λ) has no counterpart in the
   sources read" is contradicted by the review's Sec. VI E (Gundlach 1998, contour integration). Reported, not changed;
@@ -2183,7 +2183,7 @@ values is
   [REVIEW_GHMG25.md](REVIEW_GHMG25.md) §3, §5 and §7.
 - **No novelty sentence** was added by this task.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 REVIEW_GHMG25.md §6 (R1–R5).
 
@@ -2258,7 +2258,7 @@ resolve.
 - **Not searched.** Determinant winding counts outside critical collapse (self-similar blowup, quasinormal modes)
   before 1995; Hirschmann–Eardley cite Levinson's theorem only as a similar result.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **The review against its source** (REVIEW_GHMG25.md, D6). VI E credits Gundlach 1998 with a contour-integration
   count of the fluid solutions' spherical and non-spherical modes. That paper evolves generic data, and its successor
@@ -2281,7 +2281,7 @@ resolve.
   count is named.
 - **No novelty sentence** was added by this task.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **Credit the determinant count where it is used.**
    - *What.* Apply the proposed text above to this file's Q3 sentence and to MODE_COUNT.md §2, and add the two
@@ -2386,7 +2386,7 @@ in DLMF and p. xvii in B2 and B4, *(unverified)* against the volume.
   (1997b), its source for first-order equations, and to Olver–Sookne (1972). The search is not dry, since no source
   read treats a recurrence whose rows involve every lower order.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 1. **FACTORED_HORIZON.md 3.3 credits Miller with a form that is Olver's and Gautschi's.** Its sentence "Solving a
    recurrence backward for its minimal solution is Miller's method" is now followed by a pointer to this addendum,
@@ -2400,7 +2400,7 @@ in DLMF and p. xvii in B2 and B4, *(unverified)* against the volume.
    (B4).
 3. **No novelty sentence** was added by this task.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **Credit Olver and Gautschi where FACTORED_HORIZON.md names Miller's method.**
    - *What.* Apply discrepancy 1's proposed text to FACTORED_HORIZON.md 3.3.
@@ -2464,7 +2464,7 @@ time, μ = 2ns₀ with s = ρ²/(2n), and on the cone it is Kol's s₊ mode at D
 - **Emparan–Suzuki** was read in the sections listed. Secs. 4.2, 4.4, 4.5, 5 and 6 and Apps. B, D and E were skimmed
   by keyword only.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **Emparan–Suzuki, App. A** prints AKS's tensor-family formula under the name of the scalar family, and its stated
   D → ∞ limit is the scalar family's. KOL_MERGER.md §5, item 1.
@@ -2473,7 +2473,7 @@ time, μ = 2ns₀ with s = ρ²/(2n), and on the cone it is Kol's s₊ mode at D
 - **Proposed README text:** KOL_MERGER.md §6.
 - **No novelty sentence** was added by this task.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 KOL_MERGER.md §7.
 
@@ -2517,7 +2517,7 @@ The arXiv records of the 25 works §9 names, against the review's `.bbl` (author
 - **Not searched.** Work after the review on the open items of §9.1 (for example, a numerical count of the Euler
   implosion modes). Each recommended task of §9.3 starts with that search.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 REVIEW_GHMG25.md §9.3.
 
@@ -2688,7 +2688,7 @@ Checked per [REF_CHECK.md](REF_CHECK.md) against the pages named. Verdicts as th
 - **Dryness.** One round of 21 searches. The eleven after the find of Zhao (searches 11–21) added no D-dimensional
   κ ≠ 0 family of the massless scalar. The search is not dry, since no forward chain was run.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 1. **SUPERCRITICAL.md §4.1–4.2 said no D-dimensional κ ≠ 0 family was found.** Zhao (2015) has one. The note now cites
    it and the check above.
@@ -2703,7 +2703,7 @@ Checked per [REF_CHECK.md](REF_CHECK.md) against the pages named. Verdicts as th
 4. **No novelty sentence** was added by this task. Any sentence about the large-D κ ≠ 0 family should credit Zhao for
    the family at finite D, Brady for D = 4, and Clark–Pimentel for naming the large-D case as open.
 
-### Recommended tasks (for the coordinator to file)
+### Recommended tasks
 
 1. **The supercritical branch as trajectories of Zhao's system.** Map the CSS leading-order family of SUPERCRITICAL.md
    §1 into Zhao's (y, z, γ) at n_Z = n + 2, k = √n κ_f. Check that it solves (2.11)–(2.13) to leading order in 1/n,
@@ -2903,7 +2903,7 @@ Hermite-type predictors from solutions and tangents.
 | **M. L. Parks, E. de Sturler, G. Mackey, D. D. Johnson, S. Maiti**, SIAM J. Sci. Comput. 28 (2006) 1651–1674, doi:10.1137/040607277 | record | Krylov subspace recycling for sequences of slowly changing systems; fewer products over the sequence | the walk is such a sequence; only useful once a Krylov step works on our weak directions |
 | **P. Deuflhard**, Numer. Math. 22 (1974) 289–315, doi:10.1007/BF01406969 | record | damped Newton for nearly singular Jacobians, motivated by multiple shooting | the same problem as the removal of weak directions (`--junk`); his rank reduction is cited in the #527 addendum |
 
-**Recommended tasks (for the coordinator), and what came of them (2026-12-15).**
+**Recommended tasks, and what came of them (2026-12-15).**
 1. Better starts. The plan reading is out: D 3.01475's converged state on D 3.0145's plan, with a third of the valley's
    steps dropped, moves max|F| by 4×10⁻¹⁷ (dh610, raw 9e0b68ab2), so putting states on the new plan (the BifurcationKit
    pattern) is not needed here. Extrapolating the states is: W9's start built by `march_rn.py --build --delta0 quad
@@ -3173,7 +3173,7 @@ Each record was compared with the publisher, arXiv or INSPIRE on 2026-12-24.
 - **Rounds.** Round 1: the five groups the task names. Round 2: R15 to R18 and R13, from the first-round searches on
   radii polynomials, breathers and singular perturbations. Not iterated to dry.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 1. **The shell can reach arXiv, INSPIRE and Crossref**, against AGENTS.md ("the shell cannot reach websites at all").
    They were used here for sources and records. The AGENTS.md line may be out of date for this machine.
@@ -3471,7 +3471,7 @@ in `bib_inspire.txt`, `bib_arxiv.txt` and `bib_crossref.txt` on the sprite.
 - **Rounds.** Round 1: the four groups of the task. Round 2: the families found in the reviews' lists (L22–L24, L27) and
   the citing papers of L28 and L29. Not iterated to dry.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 1. **L13 cites this repository** (a footnote: D ≤ 61, "used the AI Claude") and, for γ → 1/2, a Claude-based result
    that "has not yet been verified by human analysis". Any text on priority for Δ(D) at D ≤ 61 or on γ should be
@@ -3765,7 +3765,7 @@ Recorded in [REF_CHECK.md](REF_CHECK.md), the addendum of the same date, with th
 - **Rounds.** Round 1: the five groups of the task. Round 2: W7 and W9, which the first round's searches surfaced. Not
   iterated to dry.
 
-### Earlier entries that this one corrects or qualifies (for the coordinator)
+### Earlier entries that this one corrects or qualifies
 
 1. **The #1326 entry, "The count of growing modes, by method"** ends with "No proof of the count for a solution that is
    not explicit was found, and none by the argument principle." That holds for a *discretely* self-similar solution. For
@@ -3935,7 +3935,7 @@ REST interface through WebFetch (records and `refersto:recid:` cited-by lists), 
   lists of E1, E2 and the EEG PRL; not Google Scholar and not the authors' own publication lists.
 - **Not dry.** Two of the three author sweeps are one query. An INSPIRE author search is not available from the shell.
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - **LOW_D_LIMIT.md §6** says of EEGJ and EEG: "Neither paper has W = √n3 ω₁. Other work was not searched for it." EEGJ,
   Sec. 6, does say fields may be rescaled by powers of D − 3, and applies D − 3 to the Weyl factor; §6 should say so.
@@ -4455,7 +4455,7 @@ the first two as missing. Not journal-verified: arXiv:2611.07007, arXiv:2510.241
 | INSPIRE, Crossref, arXiv API | records of the 27 entries (`ref_list_check.py`) and of 10 ids (`bib_check.py`) | as above |
 | arXiv e-prints (15) | the TeX of the works read | as above |
 
-### Discrepancies and proposed text (for the coordinator)
+### Discrepancies and proposed text
 
 - The issue text calls Halldórsson's curves "self-similar"; the curve of LADDER_LAW.md is one of his non-self-similar
   exact solutions (Sec. 11). LADDER_LAW.md [1] names arXiv only; the journal is Crelle 704 (2015), 209–243.

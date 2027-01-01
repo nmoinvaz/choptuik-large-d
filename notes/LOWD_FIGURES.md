@@ -1,7 +1,7 @@
 # The low-D figures after the tilted march (#1234)
 
 The six low-D figures of the README redrawn from the current table, the tilted-chart march (#1153) and the M 384
-changes, and the README sentences around them that no longer hold. The coordinator edits the README: the replacement
+changes, and the README sentences around them that no longer hold. A separate agent edits the README: the replacement
 text below is proposed, and `check_numbers.py`'s item `lowD_tilted` binds the numbers in it to the scripts that print
 them. When the text lands in the README, point that item's texts at README.md.
 
@@ -414,7 +414,7 @@ Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 a
 | 16, 93, 192, 202 | the double-double solver's range "from 3.044/3.045" | true of the double-double table; add that the tilted march continues to D = 3.02 |
 | 234 | "M = 384 at 3.044" | true; the tilted march has M 384 at D 3.024–3.043 |
 | 404 | lists the figures `lowD.svg`, `lowD_errors.svg`, `lowD_sqrt.svg` | `lowD_values.svg`, `lowD_limits.svg`, `lowD_logslope.svg` are redrawn as well |
-| 497 | "Every value of Δ we computed, from D = 3.04375" | `delta_all.csv` does not hold the tilted rows: the coordinator decides whether it should |
+| 497 | "Every value of Δ we computed, from D = 3.04375" | `delta_all.csv` does not hold the tilted rows: a separate agent decides whether it should |
 | 768–769 | "sonic gap closes near D = 3.0431" | the march passes it; the sentence is about the gap, not the family's end |
 | 2109 | "The computed family ends at its sonic closing, D ≈ 3.0431, and its lowest converged point is 3.04315" | false: the lowest converged point is D 3.02 (M 320) |
 | 441 | "Δ from 1.72 to 1.80" at D = 3 | from fits to D ≥ 3.046; not refitted on the points below it (not done) |

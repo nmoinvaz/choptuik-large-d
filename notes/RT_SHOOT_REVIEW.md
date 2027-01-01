@@ -198,11 +198,11 @@ It does not show:
 
 ## 6. The turn claim: the first solution's Δ below D 3.0015
 
-t5's states in `out-1328rev/turn/`. Own program with kc 60 (170 below D 3.0001), ks 80, kt 60, sub-step phase ≤ 6.
-Series orders were chosen from the last terms: the centre series' last term is 10⁻¹⁸ to 10⁻⁴³, the cone's 10⁻¹⁸ to
-10⁻³⁰, the Taylor steps' 10⁻⁴⁹ to 10⁻⁵⁸, all far below the mismatches (≥ 10⁻¹⁴) that are quoted, so the mismatches are
-the state's, not my truncation. At D 3.0000787 the centre series needs about 170 terms (last term 8×10⁻³⁴ at 170; with
-60 the residual is the series).
+A separate agent's states in `out-1328rev/turn/`. Own program with kc 60 (170 below D 3.0001), ks 80, kt 60, sub-step
+phase ≤ 6. Series orders were chosen from the last terms: the centre series' last term is 10⁻¹⁸ to 10⁻⁴³, the cone's
+10⁻¹⁸ to 10⁻³⁰, the Taylor steps' 10⁻⁴⁹ to 10⁻⁵⁸, all far below the mismatches (≥ 10⁻¹⁴) that are quoted, so the
+mismatches are the state's, not my truncation. At D 3.0000787 the centre series needs about 170 terms (last term 8×10⁻³⁴
+at 170; with 60 the residual is the series).
 
 | state | M | Δ (my K, centre; cone gives the same to 10⁻³⁰) | centre / cone meet | segments (w, worst) | max \|Ω₂♯^±\| | max E τ-rel | top harmonics (k ≥ 3M/8) | min E |
 |---|---|---|---|---|---|---|---|---|
@@ -219,9 +219,9 @@ the state's, not my truncation. At D 3.0000787 the centre series needs about 170
   (the false root does not scale: at second_b the constraint is O(0.1) and top harmonics of 10⁻⁶).
 * No constraint stands out against the harmonics; at the false root they exceed them by 10⁴ (0.05–0.14 against top
   harmonics of 2.6×10⁻⁶).
-* **Δ at D 3.001 agrees between M 96 and M 128** to 1.7×10⁻¹⁹ (my K, my reader; t5's 1.7×10⁻¹⁹). The minimum of Δ near D
-  3.00115 therefore does not depend on the resolution. Mutations of my program on w_D3.001, its M128 state and w_D3.0015
-  all fire (below).
+* **Δ at D 3.001 agrees between M 96 and M 128** to 1.7×10⁻¹⁹ (my K, my reader; that agent's 1.7×10⁻¹⁹). The minimum of
+  Δ near D 3.00115 therefore does not depend on the resolution. Mutations of my program on w_D3.001, its M128 state and
+  w_D3.0015 all fire (below).
 
 Mutations of my program (`mut.sh`, `mut128.sh`, `mut15.sh`; planted wrong by one edit each: `dtau` the sign of the ∂τ
 term in the centre series, `mu` μ(1 + 10⁻⁶), `nolin` the linear n μ/2 term of the series recursion dropped, `shift` the
@@ -256,13 +256,13 @@ the segments), still 10²–10⁹ above the unmutated residuals of the M128 and 
 ## Discrepancies and items reported, not fixed
 
 1. The solver's residual omits three constraint modes (section 1); second_b is a state with residual 7×10⁻²⁹ and
-   constraint 0.23. Reported for t5. The `constraint` printout is the w_t part of Ω₁ (solver's C), not Ω₂♯.
+   constraint 0.23. Reported. The `constraint` printout is the w_t part of Ω₁ (solver's C), not Ω₂♯.
 2. φ's normalization differs from the paper's by √(n/2) (RT_FORMULATION.md section 2); no effect on μ, Δ.
 3. The base build (`wip/i1326-rt-lowd` without feature `all-sizes`) cannot run M = 128; the rt-speed build does.
 4. `d1_compare.py` had no working `--mutate` (the coefficient helper was unused); it has one now.
 5. Planted Taylor check: the synthetic centre series has a small radius near D 3.0–3.05, so its far segments fail unless
    the planted points sit inside the radius (`--pl`). This is the control's truncation.
-6. hc on dh370 could not reach macbook-air-m3 (ssh host key), so the states were copied by t5.
+6. hc on dh370 could not reach macbook-air-m3 (ssh host key), so the states were copied by a separate agent.
 7. rt-speed's `lus(…, k0)` and `left_state(x)` and the quasi-Newton path were read, not run end to end; no fault was
    injected there.
 

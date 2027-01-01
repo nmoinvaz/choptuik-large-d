@@ -430,7 +430,7 @@ them, but the M → ∞ limit is not computed. In particular:
 
 ## Proposed text for the README and GAMMA.md
 
-For the coordinator (agents do not edit the README). In the README after Proposition 5, "Still open: … the coefficient
+Agents do not edit the README. In the README after Proposition 5, "Still open: … the coefficient
 3.0324, which needs the O(1/n) inner equations …", and in GAMMA.md §6, "The 1/n coefficient", something like:
 
 > **The 1/n coefficients from the inner problem** ([notes/FIRST_ORDER.md](FIRST_ORDER.md)). The inner equations

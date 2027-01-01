@@ -1,9 +1,9 @@
 # Literature search: ways to continue the branch to large D (2026-11-03)
 
-Written by a research subagent of the coordinator session on 2026-11-03 at the author's request ("have a subagent scour
+Written by a separate research agent on 2026-11-03 at the author's request ("have a subagent scour
 the internet and scientific papers for ways to continue large D"), after reading notes/QUAD_DOUBLE.md 12–13 and
 notes/BEYOND_LIGHT_CONE.md. Sources marked *read* were read in full text; entries not checked at the publisher or arXiv
-are marked *(unverified)*. The coordinator's reading is in notes/QUAD_DOUBLE.md 13.10.
+are marked *(unverified)*. A separate agent's reading is in notes/QUAD_DOUBLE.md 13.10.
 
 
 Read first: notes/QUAD_DOUBLE.md 12.2–12.7, 13.1–13.9; notes/BEYOND_LIGHT_CONE.md 2.3, 2.7, 3, 7; README "Large D" and

@@ -1,6 +1,6 @@
 # B1_ustar_M_review: independent review of the proof of (M), and of (N) and (S1) (#366)
 
-Reviewer: a Claude agent (Sonnet 5.5) for t5, not the author of [B1_ustar_M.md](B1_ustar_M.md); not checked by a
+Reviewer: a Claude agent (Sonnet 5.5), not the author of [B1_ustar_M.md](B1_ustar_M.md); not checked by a
 mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/b1_ustar_M_rev.py` (record
 `b1_ustar_M_rev.json`), `b1_ustar_M_rev_numbers.py`, `b1_ustar_M_rev_exact.py`. I wrote how I would prove (M) before
 opening the note (raw folder `I366-Mrev-sprite/`).

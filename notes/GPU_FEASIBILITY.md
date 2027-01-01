@@ -1,6 +1,6 @@
 # GPUs for multidouble's arithmetic: a feasibility study for the solver (2026-11-05)
 
-A study for the coordinator, with small experiments on the Mac only. Nothing in hp or in multidouble was changed. The
+A study with small experiments on the Mac only. Nothing in hp or in multidouble was changed. The
 probes are in `hp/gpu_probe/` (section 8), and every measured number below is printed by one of them.
 
 ## Recommendation
@@ -50,7 +50,7 @@ this study, both untested as speedups:
 | win (Surface Laptop 4, i7-1185G7, 8 threads, 31.8 GB) | Intel Iris Xe (Tiger Lake, Xe-LP), expected | no hardware float64, no emulation on Windows | Intel forum (unverified) |
 | win2 (Core Ultra 7 265K, 20 cores, 95.6 GB) | Intel graphics (4 Xe-LPG cores) on the CPU, a discrete card unknown | the iGPU's float64 executes on port 1 of each vector engine, rate unpublished | Chips and Cheese (read) |
 
-The coordinator can ask both Windows runners to run these in PowerShell.
+A separate agent can ask both Windows runners to run these in PowerShell.
 
 ```powershell
 Get-CimInstance Win32_VideoController | Format-List Name, VideoProcessor, AdapterCompatibility, DriverVersion, AdapterRAM

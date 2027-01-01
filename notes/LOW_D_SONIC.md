@@ -1,6 +1,6 @@
 # LOW_D_SONIC: getting the low-D solution below the sonic closing (#997, experiment (b))
 
-Subagent of the coordinator on the Mac, 2026-11-21. Code in [`solver/lowd_sonic/`](../solver/lowd_sonic/), raw output in
+A separate agent on the Mac, 2026-11-21. Code in [`solver/lowd_sonic/`](../solver/lowd_sonic/), raw output in
 folder `I997-mac-sonic/` of the raw-data repository. Status words as in AGENTS.md; every number here is *numerical
 evidence* unless marked.
 

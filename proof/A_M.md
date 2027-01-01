@@ -481,7 +481,7 @@ changed with the BLAS kernel.
 stopped after 40 steps (ray t = 0.0059): 147 s including the start data at load about 4, state radius 5.9×10⁻¹⁴,
 derivative radii per column 3×10⁻¹³ to 4×10⁻¹². A full run is about 2000 steps (M = 3 needed 955 + 552 + 72 from
 r₀ = 0.0741; the ray from r₀ = 0.0622 is longer in step count by about (0.0741/0.0622)² ≈ 1.4), so 1.5–2 hours here at
-low load and more at the usual load of 15–25. Following the coordinator's rule for runs of hours, the M = 5 box runs are
+low load and more at the usual load of 15–25. Following the rule for runs of hours, the M = 5 box runs are
 the local-machine task of §7; none was run here.
 
 **What decides the box at M = 5** (scale estimates, not measured). The inner rows for (B₅, C₅) need w₅ > |(Y
@@ -511,7 +511,7 @@ one process each, under `nice -n 10`:
 
 The step counts are set by the first-order a-priori enclosure (§3), not by the accuracy needed.
 
-**Proposed task for the local 8-thread machine** (for the coordinator to queue; about 3–4 hours on 4 threads). It ran
+**Proposed task for the local 8-thread machine** (to be queued; about 3–4 hours on 4 threads). It ran
 as T33 on 2026-10-22, and all four runs failed (§6.3).
 
 - *What:* the M = 5 point certificate: four box runs at different (h, w) in parallel, then the Krawczyk test,
@@ -549,7 +549,7 @@ python3 certify_M.py export6a --box=data/A_M_box_M5_TAG.json --out=data/A_M_6a_M
   krawczyk logs (their margins say which rows fail) and stop: the next step is a design change (second-order chart or
   C² enclosures, §2), not more runs.
 - *Push:* `solver/proof/data/A_M_*M5*.json` (not the `.ckpt` or `.ckpt.done` files) and
-  `solver/proof/logs/A_M_*M5*.log`, to a `wip/` branch the coordinator names.
+  `solver/proof/logs/A_M_*M5*.log`, to a `wip/` branch that a separate agent names.
 
 ## 8. Reproduce
 
@@ -618,7 +618,7 @@ differs. The two b3 logs of `B3_borel.md` are in the table at the end of its §5
 
 ## 9. Proposed text for README.md, PROOF.md and A_certify.md
 
-(For the coordinator; numbers to be checked against §6 before use.)
+(Numbers to be checked against §6 before use.)
 
 **PROOF.md §4, after the paragraph on Theorem A(M = 1):** "Beyond one harmonic ([proof/A_M.md](proof/A_M.md)). The point
 certificate is posed on the full (M + 1)-dimensional system of D-jumps at ξ₁ = 0.3, in coordinates that follow the

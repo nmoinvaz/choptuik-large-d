@@ -1,6 +1,6 @@
 # B1_flow_review: an independent review of B_chain.md §17 (Lemma L′ and Theorem F′, #366)
 
-Reviewer: a fresh Claude agent (Anthropic) for t5, not the author of §17, under Nathan Moinvaziri's direction; not
+Reviewer: a fresh Claude agent (Anthropic), not the author of §17, under Nathan Moinvaziri's direction; not
 checked by a mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code: `solver/proof/b5_flow_review.py`. It
 shares with the code under review only python-flint, the equations of B5_inner.md 1.2 and Lemma 2, the zero's centre and
 lemma S's stored numbers (r_p = 0.141, A_certify.md 11.3); it imports none of `b5_labelflow.py`, `b5_flow.py`,

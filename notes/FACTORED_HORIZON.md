@@ -562,7 +562,7 @@ along a weak-type move loses its G-sized part when a_K is held instead of a_h.
 - **Precision.** 448 bits for the old series and A. The noise is about 2^−448·G·t⁻² per Q entry, 4×10⁻⁵⁹ at D 242.36
   for t = 10⁻²⁰.
 
-**Gates** (the coordinator's, 2026-11-21):
+**Gates** (a separate agent's, 2026-11-21):
 1. Q_fact / Q_old ≤ 10⁻¹⁰ along every direction at both states: a narrow stage 2, a one-off factored raise, is worth
    building.
 2. A ratio ≥ 10⁻² along any direction: the factoring does not help the raise.
@@ -617,7 +617,7 @@ quotients of each Q's largest entry, and each Q holds to the digits shown (its t
   moves Δ by c t² = 1.7×10⁹ at t = 10⁻²⁰. A's first solve then overflows (|F| = 7×10⁹⁵ at the predictor's level
   t = 10⁻²⁵, then infinite). No quadratic plant through the move can reach 10⁻¹⁰ Q_old ≈ 10⁴⁷ there and stay inside
   the map's domain, so this failure is the control's design, not the measure.
-- **The amended plant at D 242.36 (amended after the data, with the coordinator's agreement).** c = 10¹⁶, so that c t
+- **The amended plant at D 242.36 (amended after the data, with a separate agent's agreement).** c = 10¹⁶, so that c t
   ≤ 10⁻³ at t = 10⁻¹⁹, plants 6.5×10¹³ in Q_fact, and it is recovered to 8.4×10⁻²⁵. So Q_fact at D 242.36 recovers a
   planted curvature 1.2×10¹⁶ times its own reading to 1%. It does not test the measure at the gate level. At D 242.36
   the gate decision rests on that sensitivity and on the t² checks, not on a plant at the gate level.
@@ -757,7 +757,7 @@ kernel). The selftest passes 19 of 19 there, and `--mutate=nopred` exits 1.
 - **Start.** `I966-dh370/ks_chain3b/leg14_D261.1415_ks293/anm_pin3_D262.0099.npz` (blob eb34f3c8), ks 293.
 - **The raise passes** when it converges to 10⁻⁵⁰. It then writes the raised state. Its log also prints the state's
   residual at its own order 293 on the raise's system (the stored plan, its own held values), for the discrepancy below.
-- **The pass rule is the chain's own.** The coordinator changed it on 2026-11-21, before any raise ran. The first rule
+- **The pass rule is the chain's own.** A separate agent changed it on 2026-11-21, before any raise ran. The first rule
   was 10⁻⁶⁰, part 4's gates. dh170's control showed that hp's own polish cannot reach that at this D: its polish of the
   ks 293 state on its own plan stalls at max|F| 1.13×10⁻²⁶ under part 4's gates (#1064 comment 7068724073, raw
   cc8a38ec). Every 10⁻⁶⁰ gate run at D ≥ 256 (#1064 parts 4 to 6 and the D 256.1776 control) had `--tol_od 1e-60`, and
@@ -791,8 +791,9 @@ kernel). The selftest passes 19 of 19 there, and `--mutate=nopred` exits 1.
   (#1064 part 10, comment 7070198738). So no method here raises the horizon order at the chain's front, and the order
   test of the real singularity near D 265.078 cannot be made with them (#1035, comment 7071685669).
 
-**Stage 3b: D 262.7908, run only if stage 3 passes, under the same rule.** xfchecks' locate sees the real pole near
-D 265.078 only from D 262.1011 on (#1064). So a raise at D 262.0099 tests the raise but cannot give the order reading.
+**Stage 3b: D 262.7908, run only if stage 3 passes, under the same rule.** A separate agent's locate sees the real pole
+near D 265.078 only from D 262.1011 on (#1064). So a raise at D 262.0099 tests the raise but cannot give the order
+reading.
 - Stage 3b repeats the control, the raise, the polish and the step from
   `I966-dh370/ks_chain3b/leg14_D261.1415_ks293/anm_pin3_D262.7908.npz` (blob d15cb96c).
 - dh610's run (a) there already shows the ks 293 polish under leg 14's arguments converging (1 step, max|F| 6.0×10⁻³⁷).
@@ -842,7 +843,7 @@ d15cb96c) in place of `$S3`, with the folders `polish293_3b`, `step293_3b`, `rea
 and `D262.7908` in the file names.
 - `L14` is leg 14's line (`I966-dh370/ks_chain3b_s_dry.log`, line 17) without its own `--steps`, `--ks` and
   `--keep_plan`.
-- `--reseed_o_bar 1e-17` acts only on a step's attempts (the coordinator's statement in #1064, not tested).
+- `--reseed_o_bar 1e-17` acts only on a step's attempts (a separate agent's statement in #1064, not tested).
 - The jet of the step at D 262.7908 is the one to compare with dh610's two ks 293 jets.
 
 **Cost.** Each Newton step forms the octo-double Jacobian and LU, 230 to 400 s at 4 threads in #1064. Each trial adds

@@ -24,9 +24,9 @@ documented only in a code comment (§5). Two findings change the state of the co
   note's float64 table to 3 or 4 digits, and my s is 2.35 times smaller at x = 1.25, J = 110 (the note's float64
   allowances are generous). So even kept, H2x is not conditional on float64 any more.
 
-If t5's run closes and the items of §8 are done, the count of five multipliers outside |z| = e^(−0.1π/ω) may carry
-**certified**, with the trusted code named in §8. The step to "five growing modes of the physical problem" needs the
-identification of §7 (*proved* here as a sketch, to be written into the note) and, for finite D, Theorem M.
+If the separate agent's run closes and the items of §8 are done, the count of five multipliers outside |z| = e^(−0.1π/ω)
+may carry **certified**, with the trusted code named in §8. The step to "five growing modes of the physical problem"
+needs the identification of §7 (*proved* here as a sketch, to be written into the note) and, for finite D, Theorem M.
 
 | item | verdict | where |
 |---|---|---|
@@ -275,20 +275,20 @@ T₁₁ enclosures of the run give the head's eigenvalues, which then sit outsid
 
 ## 8. Status, and what stays trusted
 
-After t5's run closes at J = 80, N = 101 (left side below 1, five outside) the count of **five multipliers outside the
-circle |z| = e^(−0.1π/ω) = 0.927928, with multiplicity, may carry *certified***, with the trusted code named: the
-float64 sums of nonnegative terms of `mode_tail.py` (series, entries, Gershgorin d, Δ, the allowances, with the factor 1
-+ 10⁻⁹ or 10⁻¹²), numpy's `eigvalsh` and SVD norms of the Schur step with their 10⁻⁹ margins, the constants `TRUNC`, and
-FLINT with python-flint; the input r_t = 1.37×10⁻²⁰ of the certificate of `nk_point.py` (160 bits) and its join
-(A_all_second_nk.md §8); the textbook theorems of §6 (named, with their hypotheses checked, numbers unverified, or the
-Dyson argument). The conditions:
+After the separate agent's run closes at J = 80, N = 101 (left side below 1, five outside) the count of **five
+multipliers outside the circle |z| = e^(−0.1π/ω) = 0.927928, with multiplicity, may carry *certified***, with the
+trusted code named: the float64 sums of nonnegative terms of `mode_tail.py` (series, entries, Gershgorin d, Δ, the
+allowances, with the factor 1 + 10⁻⁹ or 10⁻¹²), numpy's `eigvalsh` and SVD norms of the Schur step with their 10⁻⁹
+margins, the constants `TRUNC`, and FLINT with python-flint; the input r_t = 1.37×10⁻²⁰ of the certificate of
+`nk_point.py` (160 bits) and its join (A_all_second_nk.md §8); the textbook theorems of §6 (named, with their hypotheses
+checked, numbers unverified, or the Dyson argument). The conditions:
 
 1. H2x is dropped (§3) or kept as a remark; `--h2env` is not used. (Even kept it is confirmed in balls.)
 2. §12 cites the sources of §6 with their hypotheses, or the Dyson argument; γ's finiteness is argued as in §6.
 3. The ball fields' crop is stated and `TRUNC` is cited to a check (§5), or a remainder is carried.
 4. The identification is added as a lemma (§7) if the count is to be called a count of **growing modes**; without it the
    word is for the multipliers.
-5. t5's run reproduces my table's constants where they overlap (`compare`).
+5. The separate agent's run reproduces my table's constants where they overlap (`compare`).
 6. For the word **growing** (Re λ > 0) on the two unknown multipliers: the count at a second radius in (1, 2.113),
    expected four (§7, finding 10).
 
@@ -328,8 +328,8 @@ each mutation 1. The log with the exit codes is in the task's report.
     review_ball_close.py dplant CENTRE --j0s=0 --random=0 --domega=1e-6 --offdiag=1            --mutate=noomega
 
 Not reviewed here: Lemmas 1 to 6, T, Q, L, the ball profile and the head's steps (the first review did), Lemma 4's
-resolvent bound, and t5's run. Not done: a ball version of the weighted sums at σ > 0 beyond the window (my sums are at
-σ = 0), and a rerun of the certificate that gives r_t.
+resolvent bound, and the separate agent's run. Not done: a ball version of the weighted sums at σ > 0 beyond the window
+(my sums are at σ = 0), and a rerun of the certificate that gives r_t.
 
 Trust of this review: my balls share with the author's code the centre file, the equations (the recursions of §2 of the
 note) and python-flint; they share none of the author's field code, norms or constants. My float64 checks import

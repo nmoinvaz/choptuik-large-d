@@ -13,8 +13,9 @@ F2 in the run ([A_all_modes_cut.md](A_all_modes_cut.md) 9 and 15; the third revi
 **Verdict.** The lemmas, the program and the head's ball arithmetic stand. My independent head (own matrices, remainder,
 step grid, product tree, count, resolvent bound) overlaps theirs at J 8, 20 and 30, with equal counts. Two budget items
 are missing from (**), and neither changes its closing: the data slack is 5 times too small (F1) and ω is not in the
-budget (F2). If t5's run closes, the count deserves **conditional**, not certified (§7): H1, H2 for the sums weighted by
-e^(σ|μ|) and for harmonics above 131, and H3's envelope stay unproved; the float64 majorants are trusted code.
+budget (F2). If the separate agent's run closes, the count deserves **conditional**, not certified (§7): H1, H2 for the
+sums weighted by e^(σ|μ|) and for harmonics above 131, and H3's envelope stay unproved; the float64 majorants are
+trusted code.
 
 ## 1. On paper, against Lemmas T, Q and L
 

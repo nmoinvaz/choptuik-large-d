@@ -45,7 +45,7 @@ repeats (the bend rule again), not that T is right to 0.02%.
 Least squares of the orthogonal distance of the dots, equal weights, on the first k − 1 − j dots, the far j left out
 (five kept at least). Mean of the largest left-out distance over solutions 7 to 11 and j = 1 to 3, in % of a step: line
 3.46, parabola (free axis) 0.69, circle 0.69, symmetric conic 2.23. In sample the largest miss of solution 11 is 2.14,
-0.48, 0.48, 1.34. The coordinator's numbers are distances along Im L: line 4.73%, parabola y(x) 1.02%, circle radius
+0.48, 0.48, 1.34. A separate agent's numbers are distances along Im L: line 4.73%, parabola y(x) 1.02%, circle radius
 381.1 at solution 11. Planted lines, parabolas, circles and conics of the data's size and bend (noise 0.1% of a step)
 are named right; `--mutate=swap` exits 1.
 

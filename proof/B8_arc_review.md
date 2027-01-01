@@ -463,7 +463,7 @@ mode with `--d0=1e7` at 50 (the review's d₀ = 10⁷ rows are at 14, 16 and 20)
 - Lemma LC is stated in [B_chain.md](B_chain.md) §13, not in B8_constants.md, so its arc-mode text is proposed for
   B_chain.md below.
 
-**Proposed text** (t5 applies it).
+**Proposed text** (a separate agent applies it).
 
 For [P7_scope.md](../notes/P7_scope.md) 4.4.7:
 - "Controls" bullet, append: "In arc mode at 14, `--mutate=gain2`, `ray_sign`, `series` and `nan` and
@@ -489,11 +489,11 @@ For [B_chain.md](B_chain.md) §13.4, a closing paragraph: "*Arc mode.* `b8m_lc.p
 (raw `I366-mac/followups/F3_lc_arc_L50.log`), so the lemma holds on that sector for every n ≥ e⁵⁰ with the same bound
 |d|₁ ≤ 10⁷n⁻⁵. d₀ is unchanged, since it comes from the bands N0, Na and L, which the far region does not enter."
 
-**t5's check of the follow-ups** (main, raw `I366-mac/lc_chain/` 37c90a8bc). The code of F3 to F7 was read: the maxima
-of F5 compare exact points (every value is an `up()` point), and `b8m_lc.py`'s arc mode changes only R_out and ρ_max, as
-`b8m_bounds.py`'s does. Rerun on the Mac at 67d32049: the three invariance sets are identical apart from `time`,
-`--mutate=series` and `--outer=Arc` exit 1, and `b8m_lc.py 4 50 --outer=arc` reproduces `F3_lc_arc_L50.log` apart from
-the times. The link left open above was then run:
+**A separate agent's check of the follow-ups** (main, raw `I366-mac/lc_chain/` 37c90a8bc). The code of F3 to F7 was
+read: the maxima of F5 compare exact points (every value is an `up()` point), and `b8m_lc.py`'s arc mode changes only
+R_out and ρ_max, as `b8m_bounds.py`'s does. Rerun on the Mac at 67d32049: the three invariance sets are identical apart
+from `time`, `--mutate=series` and `--outer=Arc` exit 1, and `b8m_lc.py 4 50 --outer=arc` reproduces `F3_lc_arc_L50.log`
+apart from the times. The link left open above was then run:
 
 | ln n₀ | Lemma LC, arc: d₀, θ | B8 arc, `--d0=1e7` | (H8)(ii): δ_Φ (δ_ref 200) |
 |---|---|---|---|
@@ -552,7 +552,7 @@ holds from 45, which is right for Lemma LC, B8 and (H8)(ii). Lemma J is certifie
 73.89, and by the paragraph above an arc record cannot serve it. Theorem B(1)'s chain below 73.89 needs another proof
 of (H-J), for example on (n^0.3, x*] from B5(1)'s bounds.
 
-**Proposed text** (t5 applies it).
+**Proposed text** (a separate agent applies it).
 
 For [P7_scope.md](../notes/P7_scope.md) 4.4.7, "What it changes" bullet, replace from "Lemma LC in arc mode
 (`b8m_lc.py --outer=arc`) holds at ln n₀ = 50" to the end by: "Lemma LC in arc mode (`b8m_lc.py --outer=arc`) holds

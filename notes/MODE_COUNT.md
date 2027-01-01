@@ -710,7 +710,7 @@ open":
 
 ## 10. λ_g(D) from D = 4 to the frontier, and the review's ν_SH
 
-Issue #622. Subagent of the coordinator on the Mac, 2026-11-13. Code `hp/lam_gauge.py` (λ_g of a state, the checks,
+Issue #622. A separate agent on the Mac, 2026-11-13. Code `hp/lam_gauge.py` (λ_g of a state, the checks,
 the table) and `hp/lam_gauge_fit.py` (the fit in 1/n and its planted test). Table `hp/data/lam_gauge.csv`. Logs are in
 folder `I622-mac/` of the raw-data repository (0c554329), and the states were read at its 6913f312. The table was
 rebuilt at 5d1c629a (#814, 10.3).
@@ -945,7 +945,7 @@ python3 hp/lam_fold_fit.py real --json=hp/data/lam_fold.json                    
 
 ### 10.7 Proposed README text
 
-For the coordinator, after the gauge mode in the bullet of section 9:
+Proposed, after the gauge mode in the bullet of section 9:
 
 > The gauge mode's rate λ_g = 1 + ⟨c₁⟩ equals 4πμ/Δ, with μ Reiterer and Trubowitz's echoing parameter, so at D = 4
 > it is the surface gravity of the self-similarity horizon in the 2025 review of critical collapse, 0.6138552748. It

@@ -588,7 +588,7 @@ The pilot reruns from the `p1` state with 10⁻²⁰ (the comms entry after this
 orders converge in 4 products each from the `p1` base. Criteria 3 and 4 fail. The predictions miss the stored states by
 1.8×10²⁰ at 3.044375 and 1.95×10²⁹ at 3.0475, the target's prediction has a nan residual, and Newton stopped on a
 non-finite pivot. Criterion 5's ratios |z_(k−1)|/|z_k| are 0.0515, 0.0493 and 0.0476 for k = 2–4, then 1.1×10⁻⁵ and
-1.5–5.6×10⁻⁶ from k = 5 on. There are two readings. win2's: the branch's radius is about 10⁻⁶. The coordinator's: the
+1.5–5.6×10⁻⁶ from k = 5 on. There are two readings. win2's: the branch's radius is about 10⁻⁶. A separate agent's: the
 radius is about 0.05, which is the distance 0.045 from the base to D = 3, and the drop at order 5, a single jump of 10⁵,
 is high-order pollution, as at large D past order 5 (QUAD_DOUBLE.md 13.15). A radius of 10⁻⁶ would show from order 1.
 The test is D″, the same run at N = 4, whose truncation error at the checks is (h/0.05)⁵: 3×10⁻¹⁰ at 3.044375 and 10⁻⁸
@@ -627,8 +627,8 @@ prediction is not at least 100 times better.
 
 **Start condition.** D″'s Newton at 3.04375 reaches |F| below 10⁻²⁶ in at most 6 calls, all with full steps. Its Δ, in
 double-double, equals that of T105's `T105-win2/states/lowDhm_x0.000157-0.975_p1_D3.0438_M320.npz` to 10⁻²⁰. D‴
-passes the same against the M 384 `p1` file. If either fails, T107 does not start, and the post goes to the
-coordinator.
+passes the same against the M 384 `p1` file. If either fails, T107 does not start, and the failure is
+posted.
 
 **Reading of the start condition (2026-11-05 05:20 UTC, before T107 started).** "All with full steps" means the calls up
 to the one that brings |F| below 10⁻²⁶. D″ crossed it at its fifth call (3.46×10⁻²⁸), calls 1–5 all with λ = 1, and its

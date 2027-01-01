@@ -1,14 +1,14 @@
 # Consistency audit of statements and numbers (#653)
 
-Audited commit: **b73b80e87556f4c966fbe7373b8608401ced70ec** (main, 2026-11-13). Subagent of the coordinator, on the
+Audited commit: **b73b80e87556f4c966fbe7373b8608401ced70ec** (main, 2026-11-13). A separate agent, on the
 Mac. Reading and comparison only. The computations were `check_numbers.py --selftest`, the link checker
 `check_links.py`, and small scripts that read the data files and the section references.
 
 Each finding gives its locations, the canonical source, a verdict (inconsistent, superseded, unsupported, broken
 reference) and a diff. Every diff below applies to the audited commit on its own (`git apply --check`), and all of them
 together apply in this order as one patch. With all of them applied, every text that `check_numbers.py` quotes is still
-present and every check passes. Nothing here was applied to the README, the papers or the notes. The coordinator applies
-them.
+present and every check passes. Nothing here was applied to the README, the papers or the notes. A separate agent
+applies them.
 
 The new checks are a separate commit (the end of this note).
 
@@ -338,7 +338,7 @@ Canonical: MODE_COUNT.md §5. The physics paper also omits the D = 54, 55, 61 ex
 | PROOF.md:42–43 (Summary) | target (A), the M = 5 zero, as future | done |
 
 Lines 205–207 also say lemma 6a and 6b₁ are "proved", for certified results. The diff leaves those, since "proved by a
-covering with 178 validated Taylor discs" names the method, but the coordinator may want "certified" there too.
+covering with 178 validated Taylor discs" names the method, but "certified" may be wanted there too.
 
 ```diff
 --- a/PROOF.md
@@ -398,7 +398,7 @@ covering with 178 validated Taylor discs" names the method, but the coordinator 
 | notes/PROOF_QUEUE.md:10 (P1) | B(1) certified, "not yet reviewed (P2)" | P2 and P2b reviewed it (same file, row P2) |
 | notes/PROOF_QUEUE.md:13 (P3) | Theorem A(M = 5): "scoping note written", design decision pending | certified (proof/A_M2.md), reviewed (A_M2_review.md), lemmas 6a(5), 6b₁(5) (#184, #39) |
 
-The file says "The coordinator keeps this file current". It is in `check_numbers.py`'s DOCS, but no quoted text is in
+The file says "A separate agent keeps this file current". It is in `check_numbers.py`'s DOCS, but no quoted text is in
 these cells.
 
 ```diff
@@ -519,7 +519,7 @@ Canonical: notes/FIRST_ORDER.md (table at lines 30–34).
 | paper/physics/main.tex:243–244 (Table tab:values caption) | Δ and γ at D = 5–8 double-double (T79), D = 4 double-double at M = 192 |
 
 The paper's data otherwise stop at 61.03, while the README has the full system to 67.77 and the chain to 245.6. That is
-a narrower scope, not a contradiction, and is left to the coordinator.
+a narrower scope, not a contradiction, and is left to a separate agent.
 
 ```diff
 --- a/paper/physics/main.tex
@@ -637,7 +637,7 @@ The diff names the first three. The last two need their sources found first (rec
 | hp/data/delta_fits.csv, D 226.13–230.13 | sources `I608-dh610/…`, a Linux machine (AGENTS.md:46 names the Linux runner dh370); these differences are the err of five delta_all.csv rows |
 | paper/ai/main.tex Table tab:machines | five machines at its commit (cloud, win, mac, win2, macm3) |
 
-The date in the diff is when the Linux runners joined (the coordinator's records). The coordinator should confirm it.
+The date in the diff is when the Linux runners joined (a separate agent's records). That agent should confirm it.
 
 ```diff
 --- a/README.md
@@ -1427,7 +1427,7 @@ Canonical: §13.1 of the same file, and proof/P2b_review.md.
 | proof/A_M.md:8, 17–18, 91, 333 | "not reviewed"; M = 5 "the new code not reviewed"; "the new files above (not reviewed)"; "the new files are not reviewed" |
 | proof/A_M_review.md (Verdict) | the M = 3 point certificate is certified; the exact-rational re-assembly reproduces its margins |
 | proof/A_M2.md:7, 191–192 | "reviewed independently in A_M2_review.md"; certify_M2*.py reviewed |
-| proof/A_M2_review.md:181 | item 9: "A_M2.md and A_M.md say 'the new code not reviewed'; the coordinator decides how to change that" |
+| proof/A_M2_review.md:181 | item 9: "A_M2.md and A_M.md say 'the new code not reviewed'; a separate agent decides how to change that" |
 | proof/A_lemmas_M.md:12 | "Nothing here has been reviewed independently yet." |
 | proof/A_lemmas_M.md:766 | "At M = 5 everything waits for its certificate except lemma S, 6b₀, the flat estimate and step (i)" |
 | proof/A_lemmas_M.md:37–38 (its own summary), README.md:208–209 | 6a(3) reviewed (A_M_review.md); 6a(5) and 6b₁(5) certified at A_M2.md's p̂, the code reviewed by #39 |

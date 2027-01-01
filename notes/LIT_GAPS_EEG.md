@@ -1,6 +1,6 @@
 # LIT_GAPS_EEG: the large-D papers of Ecker, Ecker and Grumiller and their inputs, read for the large-D quest
 
-Issue #1089, slice 1 of three. This is a subagent of the coordinator on the Mac, 2026-11-25. Its first post and its
+Issue #1089, slice 1 of three. This slice is by a separate agent on the Mac, 2026-11-25. Its first post and its
 correction are the comments of 00:28 and 00:33 UTC on #1089. The papers are cited by arXiv identifier:
 
 - Ecker, Ecker, Grumiller arXiv:2601.14358 (PRL 136, 191401; here **EEG**), arXiv:2611.07007v1 (**EEG26b**) and
@@ -438,7 +438,7 @@ selection to e^{−1/ε} terms and to matching beyond the SSH, which is the proj
 A's guess good at any D. None of them removes the need to resolve the fast mode with order n/2 degrees of freedom
 (§4.2), or the 0.155n digits of the mass mode in our horizon block (LARGE_D_BASICS §4). Those remain Track B's problem.
 
-## 7. Proposed corrections to our notes (for the coordinator)
+## 7. Proposed corrections to our notes
 
 - **notes/LIT_REVIEW.md, #802 addendum, EEG26b row, "Not there".** Replace "any convergence test in N_Fourier or
   N_Chebyshev at large D" with: "the mode numbers and the D of the stated check ('we checked that varying the number of

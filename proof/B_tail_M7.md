@@ -250,7 +250,7 @@ estimate of §2, ±2×10⁻⁵, and the ±0.0013 it put on κ₇ no longer apply
   the M = 3, 5, 7 zeros against 0.0574 untruncated, and F₅ at M = 7 is the untruncated F₅ to the digits available.
 - **The lowest-order increments fall faster still** (§4): x²Δσ₄/Δσ₂ and x²Δσ₆/Δσ₄ have moduli 0.035 and 0.012.
 
-### 3.1 Proposed task for the local 8-thread machine (for the coordinator to queue; not written to comms.txt)
+### 3.1 Proposed task for the local 8-thread machine (to be queued; not written to comms.txt)
 
 **Goal.** (1) The M = 7 zero at two other matching radii, ξ₁ = 0.14 and 0.16: Lemma R says it does not move, and the
 spread is an independent error bar for c₇. (2) A pilot of M = 9 at the M = 7 zero: does level 3 converge, and what is
@@ -682,7 +682,7 @@ python3 amp_trunc_hiermodel.py 3 9 500            # sigma_4^[3] = -0.0288364238 
 python3 amp_trunc_hiermodel.py 5 13 500           # sigma_6^[5] = -2.785451e-4 - 1.0776647e-3i (~85 min here)
 ```
 
-## 11. Proposed text (for the coordinator; README.md, PROOF.md and B_tail.md were not edited)
+## 11. Proposed text (README.md, PROOF.md and B_tail.md were not edited)
 
 **README.md**, "The inner problem at large x", *Five harmonics* bullet: replace the last sentence ("M = 7 is still out
 of reach: … so the truncation sequence stops at M = 5.") by
@@ -726,7 +726,7 @@ untruncated computation are not done" about the fitted ω₁, Δ₁, λ₁ stays
 > harmonic M + 1 of c and E. With that harmonic kept, the amplitude expansion changes σ₄ by 0.12% at M = 3 instead of
 > exploding; see [B_tail_M7.md](B_tail_M7.md) §4.)
 
-**check_numbers.py**: checks with machine-readable sources, if the coordinator quotes these numbers: the M = 7 zero (A =
+**check_numbers.py**: checks with machine-readable sources, if these numbers are quoted: the M = 7 zero (A =
 2.719237741, ω/ω∞ = 1.000025563: `solver/proof/data/M7_zero_mp.json`, compared at the quoted digits), the M = 7 ratio
 −0.0487 and limit 0.999989 (`trunc_seq_M7.py --c7=…` on that zero), and Δσ₄ of hier's M = 3 model (|Δσ₄| = 3.74×10⁻⁵,
 from `solver/proof/trunc_hier_M3_K9_J500_w1.0000.json` and the README's σ₄).

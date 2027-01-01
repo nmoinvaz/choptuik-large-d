@@ -114,7 +114,7 @@ number quoted), `amp_flint` (the legacy basis, serial, hours), `states_module` (
    repository).
 8. **`export_delta_all.py --verify`** (line 526): `bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned` (a 2.0
    GB worktree, 14 s here) and then `cd hp && python3 export_delta_all.py ../../raw-pinned --verify`. The pinned tree is
-   the permanent recipe (#1097, the coordinator's decision of 2026-12-18): the chain_fit backbone stays on #603's run
+   the permanent recipe (#1097, a decision of 2026-12-18): the chain_fit backbone stays on #603's run
    below the fold, and the backbone that follows the ks chains is not built. No row of `delta_all.csv` is a chain_fit
    row since f9710ef1, and the backbone still feeds `delta_replaced.csv` and the inputs of `delta_series.csv`. On
    2026-12-18 the tree at raw origin/main 891c24e43 (46 overlays) gave `--verify` exit 0 (2545 of 2545 rows equal their
@@ -309,7 +309,7 @@ the command as the README quotes it; `// adapted` gives the row's rerun with wha
 | `hp_build_sh` | 2196 | OK | **OK** | main | 1 s |  |
 | `states_module` | 2199 | NOT RUN | **NOT RUN** | record |  | a module the profile scripts import (where the states are read from), not a command; the README quotes no invocation |
 | `pip_install` | 2210 | NOT RUN | **NOT RUN** | record | 1 s | no existing build on this machine has rustkernel (the 5 venvs under ~/Source tried) |
-| `cargo_test` | 2211 | NOT RUN | **NOT RUN** | record |  | cargo build: no builds on this pass (coordinator) |
+| `cargo_test` | 2211 | NOT RUN | **NOT RUN** | record |  | cargo build: no builds on this pass |
 | `test_bindings` | 2212 | NOT RUN | **NOT RUN** | record | 1 s | no existing build on this machine has rustkernel (the 5 venvs under ~/Source tried) |
-| `build_sh_main` | 2213 | NOT RUN | **NOT RUN** | record |  | build: no builds on this pass (coordinator) |
-| `git_clone_raw` | 2228 | OK | **OK** | main | 473 s | run once in the setup (t5s, dh610, by HTTPS, 2026-12-03 01:12 to 01:20 UTC): 7 min 53 s, 65758 files, 9.1 GiB |
+| `build_sh_main` | 2213 | NOT RUN | **NOT RUN** | record |  | build: no builds on this pass |
+| `git_clone_raw` | 2228 | OK | **OK** | main | 473 s | run once in the setup (dh610, by HTTPS, 2026-12-03 01:12 to 01:20 UTC): 7 min 53 s, 65758 files, 9.1 GiB |

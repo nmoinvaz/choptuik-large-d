@@ -281,7 +281,7 @@ bases (Mac release-dev build, one process, 1–2 min a run):
 The first-order response of the solution to the miss accounts for the measured change to 10⁻⁹, through a gain of
 4.3×10¹⁷ from the rows to Δ, so the 10⁻²⁵ bound was #1043's premise error, not a fault of the flag or the solve. The
 `prow` control's prediction is unknown 0's own change between the bases to all seven digits printed, a further check
-of the same linear response. The bound is the coordinator's to replace; a bound that counts the gain is ‖y‖₁ times
+of the same linear response. The bound is a separate agent's to replace; a bound that counts the gain is ‖y‖₁ times
 the miss, 1.9×10⁻¹² here.
 
 **The first-order prediction does not hold at D 241.96, so it cannot stand in for the D 251.88 re-solve.** With held

@@ -488,7 +488,7 @@ The inner solvers of `solver/inner_stokes/` work around these weights at n = ∞
 and hierarchical Schur solves (`hier.py --schur`). Doing the same at finite n with the 13–31 harmonics `hp/` keeps would
 be a research project in itself, with no gain in n to pay for it.
 
-## 8. Discrepancies, for the coordinator
+## 8. Discrepancies
 
 - **The README calls the effect exponentially weakening.** The double-double section says the period "is selected by an
   effect that weakens exponentially with D". "What is known…" says data at n = 18–58 "cannot tell such power laws from

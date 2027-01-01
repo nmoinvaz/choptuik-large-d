@@ -247,7 +247,7 @@ compares a literal copy of QD's algorithm with it:
 A first hypothesis, that the merge's leftover accumulator is dropped when four parts are emitted before all are
 read, was tested the same way and changed nothing (`diag_first_design.log`, "remainder kept").
 
-**Addendum (2026-10-22, coordinator): the u + v repair was incomplete.** A later check of the current C++ library
+**Addendum (2026-10-22): the u + v repair was incomplete.** A later check of the current C++ library
 (github.com/BL-highprecision/qd at b527a4b, whose `ieee_add` is unchanged) used sums a = round(x), b = round(−x + d)
 with x and d of 424 random bits, |d| ≈ 2⁻ᵏ|x|, k = 1–30, checked against mpmath. QD itself reached 86 u (about 1 sum
 in 6 000 above 1 u). Keeping x₃ = u + v still left 1.3, 3.9 and 10.8 u on some of them. The cause: after cancellation
@@ -549,7 +549,7 @@ cd ../choptuik-qdh-archive/hp && ./build.sh
 python3 qdh_delta_check.py --out=<a folder of the raw-data repository>/qdh_delta_check.jsonl
 ```
 
-## 10. Proposed README text (for the coordinator)
+## 10. Proposed README text
 
 In "The double-double solver" list:
 
@@ -1201,8 +1201,8 @@ f64 floor at D is G × 10⁻¹⁶ (2×10⁻⁹ at D = 50, x_m = 0.7), which boun
 
 ### 13.5 Order of work and cost
 
-T5 first (a day of the Mac, coordinator's script on the stored states), T1–T4 in the prototype (one to two days of
-coordinator work, minutes of compute at M = 16–32), then T6 (three to five days of kernel work, each step with its
+T5 first (a day of the Mac, a separate agent's script on the stored states), T1–T4 in the prototype (one to two days of
+that agent's work, minutes of compute at M = 16–32), then T6 (three to five days of kernel work, each step with its
 control). Nothing in this section is read as a result; the first number from it is T5's.
 
 ### 13.6 T5, the pole: H1's radius law holds at D = 40–73 (2026-11-03 16:45 UTC)
@@ -1320,7 +1320,7 @@ ordinary one, as hoped, and in f64 its rows are satisfied to 10⁻¹³ where the
 uses the collocation to turn a predictor's guess into one accurate enough for the series block to finish would reach
 only where the radius law allows the series to start from that accuracy (δ_max of 13.6: about D 90 in the 0.8
 layout for a 10⁻¹⁰ guess), not 200; whether a collocation solve delivers the horizon data m_h, a_h to that accuracy
-is not measured here. No formulation that is rigid at the horizon without a radius is known to the coordinator at
+is not measured here. No formulation that is rigid at the horizon without a radius is known to a separate agent at
 this point; the record stands at D 78 with the formula's extrapolation and its stated assumption beyond it.
 
 ### 13.8 Route 1b, the hybrid: procedure and pass criteria (2026-11-03 19:15 UTC, the author's choice, before the data)
@@ -1840,7 +1840,7 @@ order-1 sum's 3.9×10⁻¹³ stands, since a common factor cancels in it. Its so
 series. There a² − 1 and a − a³ cancel down to α_h (`hp/src/model.rs` 641 and 668), which is as small as 4.6×10⁻⁶ at
 grid point 15, and the horizon block's mass mode amplifies the rounding by G = 0.7^−(n−1), 1.8×10¹² at D 82. Across 7
 bases from D 79.8 to 86.4 the order-1 error is 0.03–1.43 times ε_dd·G·|dF/dD| (raw-data repository
-`anm-mac/precision_study/exp_multi.log`, a coordinator subagent's study).
+`anm-mac/precision_study/exp_multi.log`, a separate agent's study).
 
 **The series' high orders are rounding, not the branch.** The two horizon forms (`--horizon_alpha` 0 and 1) are the same
 function, yet with z_1 fixed their z_k differ by 0.5–3.6 times |z_k| for k ≥ 4 (`exp_series.log`). So a_max ≈ 1.7–2, the
@@ -1860,7 +1860,7 @@ derivative-level errors grow like G² (`d200_estimate.log`). That estimate assum
 = 32 and a branch radius of at least 50. D = 200 would need about 80-digit jets and Jacobian, or a smaller G from a
 layout with the matching point nearer the horizon (untested).
 
-**Jumping ahead does not work in this layout (2026-11-04 23:30 UTC).** The source is a coordinator subagent's study,
+**Jumping ahead does not work in this layout (2026-11-04 23:30 UTC).** The source is a separate agent's study,
 raw-data repository `anm-mac/jump_study/`. The full solution vector at D 35–61 (47 states, M = 32, nodes 0.3–0.7) was
 fitted in 1/n and extrapolated. Its non-smooth part is four directions: an SVD of the fit residual gives 1.8×10⁻⁷,
 1.3×10⁻⁸, 5.3×10⁻⁹ and 3.0×10⁻⁹, then 7.4×10⁻¹¹. They are p₁'s harmonics 13 and 11, with echoes in p and m at nodes
@@ -1969,7 +1969,7 @@ A's state at 87.1184 with `--jet_q 1` and qd9's other options (h_max 1); qd9 was
 
 ### 13.21 The formulation study: horizon data re-seeded from the node (a toy model, 2026-11-05)
 
-A coordinator subagent's study, with numerical evidence in a toy model only. Scripts are in `hp/horizon_toy_nl/` and
+A separate agent's study, with numerical evidence in a toy model only. Scripts are in `hp/horizon_toy_nl/` and
 output in the raw-data repository's `formulation-mac/`. It asks whether the corrector's shrinking basin (13.6, 13.19)
 belongs to the equations or to the formulation. The formulation makes the horizon data independent Newton unknowns,
 with the horizon series evaluated out to the matching point.
@@ -2052,7 +2052,7 @@ hashes differ, the 8 Rust tests pass, and `qjet_check.py` prints every number of
 
 ### 13.22 The elimination corrector in the chain: T111 (procedure, 2026-11-05 09:00 UTC)
 
-Written before the run. A coordinator subagent's study (`notes/RESEED.md`, raw-data repository `reseed-mac/`) found that
+Written before the run. A separate agent's study (`notes/RESEED.md`, raw-data repository `reseed-mac/`) found that
 re-seeding the horizon data at every point the quad-double corrector steps from or tries (`anm_run.py --reseed 2`,
 `reseed.ElimQ`) converges after jumps of 2, 5 and 10 from 91.12 where the plain corrector fails. Each lands within
 2.5–4.8×10⁻²¹ in Δ of an independent state, and the basin along the series' error direction at 96.12 is 10⁻⁵. Its
@@ -2683,7 +2683,7 @@ two M = 64 layouts at D 61.03 (1.6×10⁻¹⁴ and 2.0×10⁻¹⁴). The M = 32 
 states have kfreeze 23 (`I252-mac/states/`). Between the kfreeze-23 states at M = 48 and M = 64, λ_g moves 6.5×10⁻¹⁸
 (hp/data/lam_gauge.csv). So that figure is the effect of p1's harmonics 15–23, not of M.
 
-**Proposed for delta_all.csv's err** (the coordinator's file, export_delta_all.py). A term `dM`, the τ truncation of
+**Proposed for delta_all.csv's err** (a separate agent's file, export_delta_all.py). A term `dM`, the τ truncation of
 the pinned system, from the chain rows of hp/data/chain_dM.csv: |Δ(M 48) − Δ(M 32)| + |est| + |the M 32 re-solve's
 move| at each measured D, log-linear in D between them and constant past the ends. It joins the chain_fit row's terms
 as the projector term does, and err stays the largest term. That is a bound of about 3×10⁻²⁵ to D 150 and of the

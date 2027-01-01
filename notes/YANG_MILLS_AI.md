@@ -354,7 +354,7 @@ solution. Neither has been run.
    test whether its inner limit is a third self-similar solution of the D = ∞ flat inner equation, picked out by a
    condition of that equation alone, as the scalar's Δ∞ is in its inner problem (N1, A5).
 
-## 5. Proposed text (a proposal for the coordinator, not applied)
+## 5. Proposed text (a proposal, not applied)
 
 **README, "Other matter at large D".** No change is needed. Optionally, after "we know of no large-D study of critical
 collapse for any matter other than the real scalar", add
