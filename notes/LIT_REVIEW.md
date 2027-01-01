@@ -4883,13 +4883,16 @@ passage on any.
 | Web search, extended | higher DSS solutions with quasi-static phases, heteroclinic cycles, large echoing period | nothing of that form |
 | arXiv API, since 2024 | "critical collapse", "discretely self-similar", "Choptuik" in abstracts (94 records), and with "static", "plateau", "limit cycle", "heteroclinic", "transition", "Kasner" | nothing of that form |
 | INSPIRE, since 2024 | the same words; all that cites Choptuik 1993 (294) and Gundlach 1995 or 1997 (43) | nothing of that form |
-| INSPIRE, since 2024 | all that cites P14 or P15 (5) | P16; none on the massless scalar |
+| INSPIRE, since 2024 | all that cites P14 or P15 (5) | P16 and four others; none has such stays for the massless scalar |
 | arXiv API, all years | "episodic self-similarity", "Shilnikov", "heteroclinic loop" | P14, and Lechner's thesis, gr-qc/0507009 (not read) |
 | Web search, extended | "episodic self-similarity", heteroclinic loop in critical collapse | P14, P15, gr-qc/0012043; nothing newer |
 
 The arXiv and INSPIRE records were screened by title and abstract with a list of words, not read one by one. A work
 that describes the stays in other words could be missed. Google Scholar was not opened. No text addressed to an AI agent
 was seen.
+
+The queries behind the counts above, and the ids of their hits, are in folder `I1326-polelit-m3` of
+[choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2) (e9c09059).
 
 ### Bibliography check
 
