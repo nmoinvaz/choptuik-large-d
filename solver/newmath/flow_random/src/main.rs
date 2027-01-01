@@ -8,10 +8,10 @@
 //!   flow_random check STATE [mutate=tangent]       float64 against flow_period's double-double; exits 1 when they differ
 //!
 //! Keys of solve: sign (minus: H(h) = -H(0), plus: H(h) = +H(0) + mu with H(center, 0) = 0), it, tmax (seconds), rtol,
-//! res (dd, or f64 to keep the residual in float64), hmax (the largest h), deflate (1: deflate the zero solution), lm (steps of
-//! Levenberg-Marquardt before Newton, 0 for none), lmtol (the residual that hands over), lam (the first damping),
-//! lmmax (the largest step), lmd (eta of the deflation M = 1 + eta/|u|^2 in Levenberg-Marquardt, 0 for none),
-//! lmn0, lmnn, lmnf, lmk (the grid of Levenberg-Marquardt where it differs), lmdd (the residual below which Levenberg-Marquardt computes it in double-double),
+//! res (dd, or f64 to keep the residual in float64), hmax (the largest h), lm (steps of
+//! Levenberg-Marquardt before Newton, 0 for none), lmtol (the residual that hands over to Newton), lmtol1 (the
+//! residual that leaves the coarser grid), lmnear (a stalled search below it goes on instead of stopping), lam (the first damping),
+//! lmmax (the largest step), lmn0, lmnn, lmnf, lmk (the grid of Levenberg-Marquardt where it differs), lmdd (the residual below which Levenberg-Marquardt computes it in double-double),
 //! fine, freeze, max (largest change per step), lmin (smallest damping), tol, d, h, pieces, and the grid's
 //! n0 nn nf jn wn wf x1 xs k.
 mod flow;
@@ -746,31 +746,6 @@ impl Sol {
 }
 const JMAX: usize = 28;
 
-/// deflation of the zero solution (Farrell, Birkisson and Funke 2015): Newton on M F with M = 1 + 1/N, N the mean square of
-/// the unknowns. Its step is the plain one times a number, so only `size`, M and the gradient of M along steps are needed
-struct Defl {
-    m: f64,
-    n: f64,
-    count: f64,
-    u: Vec<Vec<f64>>,
-}
-impl Defl {
-    fn new(u: &[Vec<DD>]) -> Defl {
-        let u: Vec<Vec<f64>> = u.iter().map(|v| hi(v)).collect();
-        let count = u.iter().map(|v| v.len()).sum::<usize>() as f64;
-        let n = u.iter().flatten().map(|v| v * v).sum::<f64>() / count;
-        Defl { m: 1.0 + 1.0 / n, n, count, u }
-    }
-    /// the gradient of M along d
-    fn along(&self, d: &[Vec<DD>]) -> f64 {
-        let dot: f64 = self.u.iter().zip(d).map(|(u, d)| u.iter().zip(d).map(|(u, d)| u * d.hi).sum::<f64>()).sum();
-        -2.0 * dot / (self.count * self.n * self.n)
-    }
-}
-fn times(d: &[Vec<DD>], c: f64) -> Vec<Vec<DD>> {
-    let c = grid::f(c);
-    d.iter().map(|v| v.iter().map(|x| *x * c).collect()).collect()
-}
 struct Opts {
     rtol: f64,
     fine: f64,
@@ -782,13 +757,13 @@ struct Opts {
     tmax: f64,
     hmax: f64,
     trace: bool,
-    deflate: bool,
     lm: usize,
     lmtol: f64,
     lam: f64,
     lmmax: f64,
-    lmd: f64,
     lmdd: f64,
+    lmtol1: f64,
+    lmnear: f64,
 }
 struct End {
     status: &'static str,
@@ -798,7 +773,7 @@ struct End {
 }
 /// Levenberg-Marquardt on the sum of squares of the residuals, ahead of Newton: far from any solution the matrix is close to
 /// singular and Newton's step is many times the field. None when the residual is below lmtol and Newton can take over
-fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
+fn levenberg(p: &mut Sol, o: &Opts, tol: f64) -> Option<End> {
     let t0 = Instant::now();
     let mut fr = Vec::new();
     let mut maps = p.maps();
@@ -823,7 +798,7 @@ fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
             r = p.residual(&maps, &e);
             hist.clear();
         }
-        if nrm(&r) < o.lmtol {
+        if nrm(&r) < tol {
             p.double = double;
             return None;
         }
@@ -836,20 +811,6 @@ fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
         }
         let (j, gh) = p.blocks(&maps, &e, &fr);
         let sys = p.normal(&j, &gh, &r);
-        // deflation of the zero solution: the residual is M r with M = 1 + eta/N, N the mean square of the unknowns; its
-        // matrix is M (J + r a'), a = grad M / M, which changes J' J by rank two
-        let (m, a) = if o.lmd > 0.0 {
-            let d = Defl::new(&p.u);
-            let c = -2.0 * o.lmd / (d.count * d.n * (d.n + o.lmd));
-            let a: lm::Vector = (d.u[1..].iter().map(|u| u.iter().map(|v| c * v).collect()).collect(), {
-                let mut a: Vec<f64> = d.u[0].iter().map(|v| c * v).collect();
-                a.resize(sys.g.1.len(), 0.0);
-                a
-            });
-            (1.0 + o.lmd / d.n, Some(a))
-        } else {
-            (1.0, None)
-        };
         let (u0, h0, mu0, fr0) = (p.u.clone(), p.h, p.mu, fr.clone());
         let m0 = p.g[0].mm;
         loop {
@@ -861,26 +822,9 @@ fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
                 lam *= 10.0;
                 continue;
             };
-            // (K + [a g] C [a g]') d = -(g + f a), C = [[f, 1], [1, 0]], by Woodbury
-            let (rhs, d) = match &a {
-                None => {
-                    let d = k.solve(&sys.g);
-                    (sys.g.clone(), lm::plus(&d, -2.0, &d))
-                }
-                Some(a) => {
-                    let (xa, xg) = (k.solve(a), k.solve(&sys.g));
-                    let rhs = lm::plus(&sys.g, f, a);
-                    let y = lm::plus(&xg, f, &xa); // K^-1 rhs
-                    // (C^-1 + U' K^-1 U) t = U' y with C^-1 = [[0, 1], [1, -f]]
-                    let (p11, p12, p22) = (lm::inner(a, &xa), 1.0 + lm::inner(a, &xg), -f + lm::inner(&sys.g, &xg));
-                    let (q1, q2) = (lm::inner(a, &y), lm::inner(&sys.g, &y));
-                    let det = p11 * p22 - p12 * p12;
-                    let (t1, t2) = ((p22 * q1 - p12 * q2) / det, (p11 * q2 - p12 * q1) / det);
-                    let d = lm::plus(&lm::plus(&y, -t1, &xa), -t2, &xg);
-                    (rhs, lm::plus(&d, -2.0, &d))
-                }
-            };
-            let pred = lam * lm::inner(&d, &d) - lm::inner(&d, &rhs);
+            let d = k.solve(&sys.g);
+            let d = lm::plus(&d, -2.0, &d);
+            let pred = lam * lm::inner(&d, &d) - lm::inner(&d, &sys.g);
             let (x, b) = d;
             let size = x.iter().flatten().chain(&b).fold(0.0f64, |a, v| a.max(v.abs()));
             if size > o.lmmax {
@@ -896,11 +840,10 @@ fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
                 p.mu = mu0 + grid::f(b[m0 + 1]);
             }
             let mut got = None;
-            let weight = if o.lmd > 0.0 { ((1.0 + o.lmd / Defl::new(&p.u).n) / m).powi(2) } else { 1.0 };
             if p.h.hi > 0.05 {
                 if let Some(q) = p.ends(&mut fr, false, o.rtol) {
                     let rq = p.residual(&maps, &q);
-                    if weight * cost(&rq) < f {
+                    if cost(&rq) < f {
                         got = Some((q, rq));
                     }
                 }
@@ -911,7 +854,7 @@ fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
                 fr.clone_from(&fr0);
                 continue;
             };
-            let rho = (f - weight * cost(&rq)) / pred;
+            let rho = (f - cost(&rq)) / pred;
             if o.trace {
                 println!("lm {i} res {:.3e} -> {:.3e} cost {f:.3e} -> {:.3e} lam {lam:.2e} rho {rho:.2} step {size:.3e} dh {:.2e} h {:.9} field {:.3} {:.1} s", nrm(&r), nrm(&rq), cost(&rq), b[m0], p.h.hi, p.field(), t0.elapsed().as_secs_f64());
             }
@@ -932,8 +875,13 @@ fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
             return end("diverged", i + 1, nrm(&r), last);
         }
         // a minimum of the sum of squares that is no zero
-        hist.push(cost(&r) * if o.lmd > 0.0 { (1.0 + o.lmd / Defl::new(&p.u).n).powi(2) } else { 1.0 });
+        hist.push(cost(&r));
         if hist.len() > 10 && hist[hist.len() - 1] > 0.7 * hist[hist.len() - 11] {
+            // a slow valley close to a zero is left to Newton
+            if nrm(&r) < o.lmnear {
+                p.double = double;
+                return None;
+            }
             return end("stuck", i + 1, nrm(&r), last);
         }
         if p.regrid(o.fine) {
@@ -943,7 +891,7 @@ fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
             r = p.residual(&maps, &e);
         }
     }
-    if nrm(&r) < o.lmtol {
+    if nrm(&r) < o.lmnear {
         p.double = double;
         return None;
     }
@@ -969,15 +917,7 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
             return end("diverged", i, n0, last);
         }
         let Some(l) = p.linear(&maps, &e, &fr) else { return end("singular", i, n0, last) };
-        let (mut d, mut dh, mut dmu) = p.correct(&l, &r);
-        let defl = Defl::new(&p.u);
-        if o.deflate {
-            let gm = defl.along(&d);
-            let tau = defl.m / (defl.m - gm);
-            d = times(&d, tau);
-            dh = dh * grid::f(tau);
-            dmu = dmu * grid::f(tau);
-        }
+        let (d, dh, dmu) = p.correct(&l, &r);
         let size = nrm(&d).max(dh.hi.abs()).max(dmu.hi.abs());
         if !size.is_finite() {
             return end("singular", i, n0, last);
@@ -1003,17 +943,7 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
                     e = q;
                     r = p.residual(&maps, &e);
                     n2 = nrm(&r);
-                    let (mut d2, mut h2, mut m2) = p.correct(&l, &r);
-                    if o.deflate {
-                        // the correction of the deflated system with the matrix of the step's start
-                        let ratio = Defl::new(&p.u).m / defl.m;
-                        let b = times(&d2, ratio);
-                        // d is the deflated step
-                        let c = defl.along(&b) / defl.m;
-                        d2 = b.iter().zip(&d).map(|(b, d)| b.iter().zip(d).map(|(b, d)| *b + *d * grid::f(c)).collect()).collect();
-                        h2 = h2 * grid::f(ratio) + dh * grid::f(c);
-                        m2 = m2 * grid::f(ratio) + dmu * grid::f(c);
-                    }
+                    let (d2, h2, m2) = p.correct(&l, &r);
                     x2 = nrm(&d2).max(h2.hi.abs()).max(m2.hi.abs()) / size;
                 }
             }
@@ -1163,12 +1093,12 @@ fn main() {
                 tmax: num("tmax", 900.0),
                 hmax: num("hmax", 14.0),
                 trace: int("trace", 0) == 1,
-                deflate: int("deflate", 0) == 1,
                 lm: int("lm", 0),
-                lmtol: num("lmtol", 1e-3),
+                lmtol: num("lmtol", 1e-6),
+                lmtol1: num("lmtol1", 2e-4),
+                lmnear: num("lmnear", 3e-3),
                 lam: num("lam", 1e-2),
                 lmmax: num("lmmax", 1.0),
-                lmd: num("lmd", 0.05),
                 lmdd: num("lmdd", 0.05),
             };
             // Levenberg-Marquardt on a coarser grid, then back for Newton
@@ -1178,9 +1108,10 @@ fn main() {
                 if coarse != full {
                     p.respec(coarse, fine);
                 }
-                let end = levenberg(&mut p, &o);
+                let mut end = levenberg(&mut p, &o, if coarse != full { o.lmtol1 } else { o.lmtol });
                 if end.is_none() && coarse != full {
                     p.respec(full, fine);
+                    end = levenberg(&mut p, &o, o.lmtol);
                 }
                 end
             } else {

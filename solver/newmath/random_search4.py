@@ -46,7 +46,7 @@ BIN = KW.get("bin", os.path.join(HERE, "flow_random", "target", "release", "flow
 # the search grid, and the two finer grids that confirm a state
 GRID = ["n0=14", "nn=18", "nf=14", "jn=4", "wn=0.3", "wf=0.4", "x1=0.2", "xs=0.4", "k=30", "fine=1.0"]
 FINER = {"G2": ["n0=20", "nn=24", "nf=18", "k=40", "fine=0.7"], "G3": ["n0=24", "nn=28", "nf=20", "k=50", "fine=0.45"]}
-PIECE = 0.55  # largest length of a piece
+PIECE = 0.2  # largest length of a piece
 
 # half periods of the known solutions 1 to 6
 KNOWN = {4: [1.7227262011139110, 3.8481542612571, 5.6624861727211, 7.5057595259359, 9.344083214, 11.1958627415036],
@@ -71,7 +71,8 @@ ENTRIES = (
     + [(7, d, "I1326-flow7-mm5/sol/s7_%s_G1.txt" % d) for d in (6, 7, 8.0496)]
 )
 SAMPLES = 384
-LM = "80"  # Levenberg-Marquardt steps ahead of Newton
+# Levenberg-Marquardt ahead of Newton, on a coarser grid first
+LM = ["lm=200", "lmn0=10", "lmnn=12", "lmnf=10", "lmk=20"]
 DEGREES = 3  # the change of a start: polynomials in X of degree 0 to 2. Degrees 3 and 4 collapse half of the starts at once
 
 
@@ -308,8 +309,7 @@ def run(lib_dir, out):
         row = make_start(lib, seed, target, sign, exclude, start)
         t0 = time.time()
         try:
-            code, text, err = run_solver(["solve", start, sol, "sign=" + sign, "it=" + KW.get("it", "40"), "lm=" + KW.get("lm", LM),
-                                          "tmax=" + KW.get("tmax", "300")] + GRID, timeout=float(KW.get("tmax", 300)) * 3)
+            code, text, err = run_solver(["solve", start, sol, "sign=" + sign, "it=" + KW.get("it", "40"), "tmax=" + KW.get("tmax", "300")] + GRID + LM, timeout=float(KW.get("tmax", 300)) * 3)
             r = result(text)
             if not r:
                 r = {"status": "crash"}
@@ -389,7 +389,7 @@ def known(lib_dir, out):
         hk = KNOWN[4][n - 1] * (2 if sign == "plus" else 1)
         tag = os.path.join(folder, "s%d_%s" % (n, factor))
         make_start(lib, n, 4, sign, (), tag + ".start", h_fix=hk, members_fix=[(n, 4)], eps_fix=1e-9, moved=factor)
-        code, text, err = run_solver(["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=1800", "lm=" + LM] + GRID + ["hmax=30"])
+        code, text, err = run_solver(["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=1800"] + LM + GRID + ["hmax=30"])
         with open(tag + ".log", "w", encoding="utf-8") as f:
             f.write(text + err)
         r = result(text)
