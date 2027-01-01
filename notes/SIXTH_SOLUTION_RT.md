@@ -39,3 +39,15 @@ steps at noise 10⁻¹⁹ and moved Δ by 10⁻⁹ to 8×10⁻⁹ (A 8.874014997
 Δ = 7.9279553786 (+2.2×10⁻⁸ from the stored period, rows error 2.1×10⁻⁷). So the stored D 8 period holds to 2.2×10⁻⁸ either way.
 
 D 7.6 has no state in either raw repository, and the D 8 state used is the one of macbook layout, not the one behind the stored period.
+
+## 3. The walk below D 7.4
+
+Every point ends at noise 10⁻¹⁹ (stage a). The start is a Lagrange polynomial in ln(D − 2) through the log-grid states of
+D 7.4, 8, 8.25, 8.5, 8.8, 9.1, 9.4 and 9.7 mapped to 96 points, and, below D 7.2, the solved state above (no state at D 7.6
+or 7.8 exists). It is not tapered. *Numerical evidence.*
+
+| D | start | max \|F\| of the start | Δ | rows error | time |
+|---|---|---|---|---|---|
+| 7.2 | ln(D − 2) | 3.5×10⁻⁵ | 9.246608112082 | 1.5×10⁻⁹ | 5:11:52 |
+
+The forecast of the ratio to solution 5 was 9.2467 (−9×10⁻⁵ from the solve); the last step at noise 10⁻¹⁹ moved Δ by 1.6×10⁻¹².
