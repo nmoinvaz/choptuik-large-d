@@ -5,13 +5,13 @@ Run from the repository's root as `python3 solver/newmath/tune_three.py CMD ...`
 folder I1331-cascade_dd-dh610 of the raw-data repository (pol/s1.txt, s2.txt, .txt.fr, .mono) and --out=DIR the folder for the runs.
 
 The data at the start are H(X) = (1 + p1) (H*(X) + eps S(X)) + p2 B2(X) + p3 B3(X) + a v(X), with H* the stored solution on one
-null slice, S a fixed shape (--shape: a Gaussian of BUMPS, or cosK), B2 and B3 the Gaussians b30 and b45, and v the end-point mode (it only moves where the collapse ends, as the
-overall width of the data does).  Newton's method on the tuned numbers and a makes the chosen mode amplitudes vanish at a clock T, which
+null slice, S a fixed shape (--shape: gC_W, a Gaussian at X = 0.C of width 0.W, or cosK), B2 and B3 two more Gaussians (--knobs), and v the end-point mode (it only moves where the
+collapse ends, as the overall width of the data does).  Newton's method on the tuned numbers and a makes the chosen mode amplitudes vanish at a clock T, which
 is then moved out stage by stage.
 
   prep   --raw=DIR --out=DIR                    mode matrices and left vectors at every piece of the half period, both solutions
   solve  NAME [--from=NAME2]: the start is NAME2's last stage, and the stages up to its clock are left out
-  solve  NAME --sol=2 --shape=narrow --eps=E --nk=3 [--modes=0,1,2] --T=24,48,..
+  solve  NAME --sol=2 --shape=S --eps=E --nk=3 [--knobs=strength,g4_15,g5_20] [--modes=0,1,2] --T=24,48,..
                                                 nk tuned numbers (the first of strength, B2, B3) cancel the modes given;
                                                 T counts pieces, 24 to a half period.  Writes OUT/NAME.json
   ramp   NAME --from=NAME2 --T=6 --to=E1,E2    the solve at T carried from NAME2's eps to larger ones; writes OUT/NAME_E.json
@@ -35,8 +35,8 @@ PIECES = 24
 PROCS = int(os.environ.get("TUNE_PROCS", "5"))
 SOLS = {1: dict(h=1.7227262011139106, aim=1, phys=[0], nkeep=4), 2: dict(h=3.848154261257079, aim=3, phys=[0, 1, 2], nkeep=6)}
 # name: (centre, width) of a Gaussian in X
-BUMPS = {"narrow": ("0.1", "0.1"), "core": ("0.1", "0.15"), "mid": ("0.3", "0.1"), "b30": ("0.3", "0.15"), "b45": ("0.45", "0.25")}
-KNOBS = ["strength", "b30", "b45"]
+BUMPS = {f"g{c}_{w}": (f"0.{c}", f"0.{w}") for c in "012345678" for w in ("10", "15", "20", "25", "30", "50")}
+KNOBS = "strength,g4_15,g5_20"
 
 
 def opt(args, name, default=None):
@@ -74,7 +74,7 @@ def nodes(j):
 
 
 def shape_function(name):
-    """a Gaussian of BUMPS, or cosK for cos(K X)"""
+    """gC_W, a Gaussian at X = 0.C of width 0.W, or cosK for cos(K X)"""
     if name.startswith("cos"):
         return lambda X: mp.cos(int(name[3:]) * X)
     c, w = (mp.mpf(v) for v in BUMPS[name])
@@ -120,8 +120,8 @@ def cmd_prep(args):
 
 
 class Case:
-    def __init__(self, raw, out, name, sol, shape, eps, nk, modes):
-        self.out, self.name, self.sol, self.shape, self.eps, self.nk, self.modes = out, name, sol, shape, eps, nk, modes
+    def __init__(self, raw, out, name, sol, shape, eps, nk, modes, knobs=KNOBS):
+        self.out, self.name, self.sol, self.shape, self.eps, self.nk, self.modes, self.knobs = out, name, sol, shape, eps, nk, modes, knobs.split(",")
         c = SOLS[sol]
         d = os.path.join(out, f"s{sol}")
         self.state = os.path.join(raw, "pol", f"s{sol}.txt")
@@ -132,11 +132,10 @@ class Case:
         self.rows = list(modes) + [c["aim"]]
         u = self.st.u[0]
         x = nodes(self.st.grid[0])
-        S = shape_vector(bump(shape), x, len(u))
         self.dir = os.path.join(out, name)
         os.makedirs(self.dir, exist_ok=True)
         S = shape_vector(shape_function(shape), x, len(u))
-        cols = [S, u + float(eps) * S, *(shape_vector(shape_function(b), x, len(u)) for b in KNOBS[1:]), z["v"][c["aim"]]]
+        cols = [S, u + float(eps) * S, *(shape_vector(shape_function(b), x, len(u)) for b in self.knobs[1:]), z["v"][c["aim"]]]
         self.cols = [0, *range(1, 1 + nk), 4]
         self.vec = os.path.join(self.dir, "vec")
         np.concatenate([cols[i] for i in self.cols]).tofile(self.vec)
@@ -231,7 +230,7 @@ class Case:
 
 def load_case(raw, out, name):
     d = json.load(open(os.path.join(out, name + ".json")))
-    c = Case(raw, out, name, d["sol"], d["shape"], Decimal(d["eps"]), d["nk"], d["modes"])
+    c = Case(raw, out, name, d["sol"], d["shape"], Decimal(d["eps"]), d["nk"], d["modes"], d["all_knobs"])
     return c, d
 
 
@@ -239,11 +238,12 @@ def cmd_solve(args):
     name = args[0]
     raw, out = opt(args, "raw"), opt(args, "out")
     sol, nk = int(opt(args, "sol", "2")), int(opt(args, "nk", "3"))
-    shape, eps = opt(args, "shape", "narrow"), Decimal(opt(args, "eps"))
+    shape, eps = opt(args, "shape", "g1_15"), Decimal(opt(args, "eps"))
     modes = [int(v) for v in opt(args, "modes", ",".join(str(m) for m in SOLS[sol]["phys"][:nk])).split(",")]
     tol = float(opt(args, "tol", "1e-5"))
-    case = Case(raw, out, name, sol, shape, eps, nk, modes)
     src = opt(args, "from")
+    knobs = opt(args, "knobs", KNOBS)
+    case = Case(raw, out, name, sol, shape, eps, nk, modes, knobs)
     J, solved = None, 0
     if src:
         d = json.load(open(os.path.join(out, src + ".json")))
@@ -271,7 +271,7 @@ def cmd_solve(args):
             done = T
             p, J, res = r
             stages.append(dict(T=T, p=[str(v) for v in p], residual=res, runs=case.runs))
-            json.dump(dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=KNOBS[:nk] + ["end point"], stages=stages), open(os.path.join(out, name + ".json"), "w"), indent=1)
+            json.dump(dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=case.knobs[:nk] + ["end point"], all_knobs=knobs, stages=stages), open(os.path.join(out, name + ".json"), "w"), indent=1)
     print(f"{name}: {len(stages)} stages solved, {case.runs} runs")
     return 0 if stages else 1
 
@@ -281,7 +281,7 @@ def cmd_ramp(args):
     name, raw, out = args[0], opt(args, "raw"), opt(args, "out")
     src = json.load(open(os.path.join(out, opt(args, "from") + ".json")))
     sol, shape, nk, modes = src["sol"], src["shape"], src["nk"], src["modes"]
-    T = int(opt(args, "T"))
+    T, knobs = int(opt(args, "T")), src["all_knobs"]
     at = [s for s in src["stages"] if s["T"] == T][0]
     marks = [Decimal(v) for v in opt(args, "to").split(",")]
     done = [(Decimal(0), [Decimal(0)] * (nk + 1)), (Decimal(src["eps"]), [Decimal(v) for v in at["p"]])]
@@ -292,7 +292,7 @@ def cmd_ramp(args):
             (e0, p0), (e1, p1) = done[-2:]
             eps = min(e1 + step, marks[0])
             guess = [b + (b - a) * (eps - e1) / (e1 - e0) for a, b in zip(p0, p1)]
-            case = Case(raw, out, name, sol, shape, eps, nk, modes)
+            case = Case(raw, out, name, sol, shape, eps, nk, modes, knobs)
             log = []
             r = case.solve(guess, None, T, pool, tol, log.append)
             runs += case.runs
@@ -308,7 +308,7 @@ def cmd_ramp(args):
             if eps == marks[0]:
                 marks.pop(0)
                 stage = dict(T=T, p=[str(v) for v in r[0]], residual=r[2], runs=runs)
-                d = dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=KNOBS[:nk] + ["end point"], stages=[stage])
+                d = dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=case.knobs[:nk] + ["end point"], all_knobs=knobs, stages=[stage])
                 json.dump(d, open(os.path.join(out, f"{name}_{eps}.json"), "w"), indent=1)
     print(f"{name}: reached eps {done[-1][0]}, {runs} runs")
     return 0 if not marks else 1
