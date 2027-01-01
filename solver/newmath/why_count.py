@@ -160,9 +160,8 @@ def css():
     from flint import arb
     R, top, out, bad = drift(), int(KW.get("top", 39)), [], 0
     for j in range(top + 1):
-        K = 120 + 6 * j
         for place, r in (("at", R[j]), ("after", (R[j] + R[j + 1]) / 2)):
-            r = r.mid()
+            r, K = r.mid(), 120 + 6 * j if place == "at" else 360  # away from a solution the miss settles like 1/K only
             b, _ = background(None, r, K)
             q = r * r / 2
             h = float(q)
@@ -318,10 +317,11 @@ def toy():
     way = [(arb(0.3), arb(2))] + sol[:6]
     for m, (p, s) in enumerate(zip(way, way[1:])):
         for x in (0.1, 0.5, 0.9):
-            a, w, K = p[0] + arb(x) * (s[0] - p[0]), p[1] + arb(x) * (s[1] - p[1]), 150
+            a, w = p[0] + arb(x) * (s[0] - p[0]), p[1] + arb(x) * (s[1] - p[1])
             q = (a * w) ** 2 / 2
-            N = growing(background(a, acb(0, w), K)[0], q, K, 0.0, float(q) / 2 + 4, 3 * float(w) + 8)
-            bad += abs(N - 2 * m - (MUT == "count")) > 1e-6
+            for K in (300, 450):  # away from a solution the miss settles like 1/K only, and too few terms give false zeros
+                N = growing(background(a, acb(0, w), K)[0], q, K, 0.0, float(q) / 2 + 4, 3 * float(w) + 8, 60)
+                bad += abs(N - 2 * m - (MUT == "count")) > 1e-6
             out.append((m, "before", f"{float(a):.9f}", f"{float(w):.9f}", "", f"{N:.6f}", ""))
             print(f"   before solution {m}, at {x:.1f} of the way: {N:.4f}", flush=True)
     write("toy", ["index", "place", "strength", "frequency", "orientation", "growing", "slowest_rate"], out)
@@ -522,4 +522,4 @@ if __name__ == "__main__":
         sys.exit(weak_state(ARGS[1], int(ARGS[2])))
     if cmd == "collect":
         sys.exit(collect(ARGS[1:]))
-    sys.exit({"identity": identity, "css": css, "lines": lines, "finite": finite, "toy": toy, "curves": curves, "table": lambda: table()}[cmd]())
+    sys.exit({"identity": identity, "css": css, "lines": lines, "finite": finite, "toy": toy, "full": full, "curves": curves, "table": lambda: table()}[cmd]())
