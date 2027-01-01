@@ -9,6 +9,7 @@ the float orbit s2_n80_h3.npz of I1326-exist2.
     l_review.py ball  --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 --save rec.npz [--amp 1e4] [--mutate=coefscale]
     l_review.py chain --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 [--mutate=sign|sign2|drop]
     l_review.py conv  --logs DIR --theirs DIR --group 261 [--per 80]
+    l_review.py round --exist2 DIR --ichi FILE --group 261 [--per 80] [--every 40] [--mutate=half]
 
 `run` carries a profile P(xi) = sup of |data| over xi E, on N uniform nodes that move with the transport (a node keeps its value and
 goes from x to (x - a) / (phi - a), a = (1 - e^-h) g1(eta*), phi the least number with the image of E_(eta_k+1) under w = 1 + e^-h (z - 1)
@@ -30,6 +31,9 @@ profile of the second run times amp, where the chain below is the one of `run`.
 
 `chain` compares B-bar at the 200 shells with the true profile of DN v (DN of cone_core.py at the start state of the group, v a random pair
 of degree 6) and requires B-bar not below it.
+
+`round` is the one command that imports l_cert.py and cone_tail.py: it runs their B-bar and chain on float64 and on np.longdouble along the
+steps of a group and requires the largest relative difference below (UP - 1) / 10 (mutation half: the longdouble side gets float32 inputs).
 
 Mutations (each must exit 1): smallell (the ellipse does not grow between the two ends of a step; the sampled inclusion check fires), sign
 (the sign of the g term of the link of dch), sign2 (the sign of the 2 chi dM term of the output for W), drop (the 2 sPsi dPsi term of the source of dch is dropped), prof99 (`sets`: the stored profiles times 0.99), coefscale (`ball`: the coefficient
@@ -705,10 +709,79 @@ def cmd_conv(a):
     print(f"continuum values, mine over theirs - 1: {m / t - 1:+.4f}")
 
 
+def cmd_round(a):
+    """Rounding of l_cert's B-bar and chain: the same code run on float64 and on np.longdouble (u 2048 times smaller) along the
+    steps of a group; the largest relative difference must stay below RTOL, a tenth of UP - 1 of l_cert. Uses l_cert.py and
+    cone_tail.py, so it is the one command here that shares their code (it tests their arithmetic, not their algebra)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import l_cert as lc
+    from cone_tail import UP
+    RTOL = (UP - 1) / 10
+    prof, xi, T = lc.load_cert(a.exist2)
+    prof = prof * (1 + lc.INFL)
+    per, g, m = a.per, a.group, 2
+    h = T / prof.shape[0] / per * (1 + 1e-14)
+    dl0, fac = lc.grid_for(h, lc.ETA_STAR)
+    LD = np.longdouble
+    Bf = lc.Links(prof, xi, lc.sbar_up())
+    Bl = lc.Links(prof, xi.astype(LD), LD(lc.sbar_up()))
+    nx = lambda Q: np.concatenate([Q[:, 1:], Q[:, -1:]], axis=1)
+    em = np.exp(-h) * (1 + 1e-14)
+    dl = dl0.copy()
+    P = np.full((2, len(dl), 1), 1e-7)
+    worst, rows = {}, []
+    step = 0
+    for p in range(g * m, (g + 1) * m):
+        for k in range(per):
+            Bf.grid(dl)
+            Bf.at(p)
+            b0 = Bf(nx(P))
+            Q = (P + h * b0) * (1 + 1e-3)
+            for _ in range(60):
+                bQ = Bf(nx(Q))
+                need = (P + h * bQ) * UP
+                if (Q >= need).all():
+                    break
+                Q = np.maximum(Q, need * (1 + 1e-3))
+            else:
+                fail("no enclosure of a step after 60 trials")
+            if k % a.every == 0:
+                cv = (lambda v: np.asarray(v, dtype=LD)) if MUT != "half" else (lambda v: np.asarray(v, dtype=np.float32).astype(np.float64))
+                Bl.prof = cv(prof)
+                Bl.grid(cv(dl))
+                Bl.at(p)
+                Pl, Ql = cv(P), cv(Q)
+                pairs = {"B(P)": (b0, Bl(nx(Pl))), "B(Q)": (bQ, Bl(nx(Ql)))}
+                rf = lc.chain(Bf, Bf.c, nx(Q)[0], nx(Q)[1])
+                rl = lc.chain(Bl, Bl.c, nx(Ql)[0], nx(Ql)[1])
+                for key in lc.LINKS:
+                    pairs[key] = (rf[key], rl[key])
+                for key, (x, y) in pairs.items():
+                    x, y = np.asarray(x, dtype=LD), np.asarray(y, dtype=LD)
+                    ok = y > 0
+                    r = float(np.abs(x[ok] / y[ok] - 1).max()) if ok.any() else 0.0
+                    worst[key] = max(worst.get(key, 0.0), r)
+                rows.append(step)
+            Pn = np.maximum.accumulate((em * P + h * b0 + 0.5 * h * h * Bf(nx(bQ))) * UP, axis=1)
+            P = Pn
+            dl = dl * fac
+            keep = dl < 1 - 1e-6
+            dl, P = dl[keep], P[:, keep]
+            step += 1
+    print(f"group {g}, per {per}, {len(rows)} sampled steps of {step}, cells {len(dl0)} at the start, RTOL {RTOL:.1e} (UP - 1 = {UP - 1:.1e})")
+    for key, r in worst.items():
+        print(f"  {key:6s} largest |float64 / longdouble - 1| {r:.3e}")
+    top = max(worst.values())
+    print(f"largest {top:.3e}, {RTOL / max(top, 1e-300):.3g} times below RTOL")
+    if top >= RTOL:
+        fail(f"rounding of l_cert's links {top:.3e} is not below {RTOL:.1e}")
+    print("PASS round")
+
+
 def main():
     global MUT
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run", "lower", "chain", "sets", "ball", "conv"])
+    ap.add_argument("cmd", choices=["run", "lower", "chain", "sets", "ball", "conv", "round"])
     ap.add_argument("--exist2")
     ap.add_argument("--ichi")
     ap.add_argument("--logs")
@@ -729,10 +802,11 @@ def main():
     ap.add_argument("--part-in-group", dest="part_in_group", type=int, default=0)
     ap.add_argument("--amp-raise", dest="amp_raise", type=int, default=1)
     ap.add_argument("--out")
+    ap.add_argument("--every", type=int, default=40)
     ap.add_argument("--mutate")
     a = ap.parse_args()
     MUT = a.mutate
-    {"run": cmd_run, "lower": cmd_lower, "chain": cmd_chain, "sets": cmd_sets, "ball": cmd_ball, "conv": cmd_conv}[a.cmd](a)
+    {"run": cmd_run, "lower": cmd_lower, "chain": cmd_chain, "sets": cmd_sets, "ball": cmd_ball, "conv": cmd_conv, "round": cmd_round}[a.cmd](a)
 
 
 if __name__ == "__main__":
