@@ -1,7 +1,7 @@
 """An upper bound, with all roundings upward, of what the linearized light-ray flow does over half an echo to data of high
 degree: the part that a reduction to polynomials leaves out. D = 4.
 
-    python3 cone_tail.py PROFILES.npz --m 350,400,450 [--bar 1e-6] [--csv OUT.csv] [--label 2] [--mutate=NAME]
+    python3 cone_tail.py PROFILES.npz[,MORE.npz,...] --m 350,400,450 [--bar 1e-6] [--csv OUT.csv] [--label 2] [--mutate=NAME]
     python3 cone_tail.py --float ORBIT.npz --m 300 [--label 1]        (profiles of a float64 orbit: numerical evidence only)
     python3 cone_tail.py --selftest ORBIT.npz                         (B-bar against DN on random data; exit 1 on a miss)
 
@@ -296,9 +296,14 @@ def main():
     if a.float:
         prof, xi, T = float_profiles(a.profiles)
     else:
-        d = np.load(a.profiles)
-        prof, xi, T = d["prof"], d["xi"], float(d["T"]) * (1 + 1e-15)
-        if prof.shape[0] != int(d["Nw"]) * int(d["parts"]) or tuple(d["names"]) != PROFILE:
+        ds = [np.load(f) for f in a.profiles.split(",")]
+        at = 0
+        for d in ds:
+            if int(d["first"]) != at or tuple(d["names"]) != PROFILE or float(d["T"]) != float(ds[0]["T"]):
+                fail("the files of profiles do not follow each other")
+            at = int(d["last"])
+        prof, xi, T = np.concatenate([d["prof"] for d in ds]), ds[0]["xi"], float(ds[0]["T"]) * (1 + 1e-15)
+        if at != int(ds[0]["Nw"]) or prof.shape[0] != at * int(ds[0]["parts"]):
             fail("the profiles do not cover the half echo")
     ms = [int(v) for v in a.m.split(",")]
     st, en, eta0 = run(prof, xi, T, ms, per=a.per, infl=a.infl, mutate=a.mutate)

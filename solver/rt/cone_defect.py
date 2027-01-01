@@ -7,7 +7,7 @@ the file holds only those, and every machine gets the same polynomials.
 
     python3 cone_defect.py polish ORBIT.npz|OLD.json MAP.npz OUT.json [--stages N:K:passes:P,...] [--Nw 140]
         x_0 and T by Newton steps on J x(T) = x(0): the closing error in integers, the inverse from cone_linear.py's map (--save)
-    python3 cone_defect.py verify OUT.json [--bar 1e-20] [--first 0 --last 140] [--mutate=NAME]
+    python3 cone_defect.py verify OUT.json [--bar 1e-20] [--first 0 --last 140] [--csv OUT.csv] [--mutate=NAME]
         ball arithmetic (python-flint): for every window an upper bound, over the closed ellipse E with the foci -1/4 and 21/20
         and eta = 0.22 and over all times of the window, of |d_sigma x_bar - d_s((1 - s) x_bar) - N(x_bar)|; the jumps
         between windows and the closing error J x_bar(T) - x_bar(0) in the same norm. Exits 1 when a bound exceeds --bar.
@@ -27,6 +27,7 @@ Mutations of `verify` (each must exit 1): coef (one coefficient of x_0 moved by 
 c_hat moved by 1e-15 after its defect was taken).
 """
 import argparse
+import csv
 import json
 import os
 import sys
@@ -659,7 +660,7 @@ def verify(a):
         print(f"  tables for the sets xi E: {time.time() - t0:.0f} s", flush=True)
     q0, W0 = q, W
     jn = lambda f, h_: up(sum((abs(arb(fmpz(u - v)) * sc * S.w[n]) for n, (u, v) in enumerate(zip(f, h_))), arb(0)))
-    info = None
+    info, table = None, []
     vq, vW = nd.to(q), nd.to(W)
     for j in range(Nw):
         check = a.first <= j < a.last
@@ -680,6 +681,8 @@ def verify(a):
                 print(f"FAIL: window {j + 1}: {ex}")
                 sys.exit(1)
             worst = [max(worst[0], rq), max(worst[1], rW)]
+            num = lambda v: f"{float(up(v)) * (1 + 1e-15):.4e}"
+            table.append([j + 1, num(rq), num(rW)] + [num(info[k]) for k in ("c_hat", "chi", "beta", "Z", "M", "a_inv")])
             if a.profiles:
                 prof.append(Sh.bound(info["coef"]))
             if j in (a.first, a.last - 1) or (j + 1) % 10 == 0 or not max(rq, rW) < bar:
@@ -694,6 +697,11 @@ def verify(a):
     print(f"windows {a.first + 1} to {a.last} of {Nw}: residual on E at most q {worst[0].str(3, radius=False)}, W {worst[1].str(3, radius=False)}")
     print(f"closing error |J x(T) - x(0)| on E at most {close.str(3, radius=False)}; jumps between the windows: none (each starts at the end of the last)")
     print(f"T {arb_str(T, P, 36)}")
+    if a.csv:
+        with open(a.csv, "w", newline="") as f:
+            wr = csv.writer(f, lineterminator="\n")
+            wr.writerow("window,residual_q,residual_W,err_c_hat,err_chi,err_beta,err_Z,err_M,sup_1_over_a".split(","))
+            wr.writerows(table)
     if a.profiles:
         np.savez(a.profiles, prof=np.concatenate(prof), xi=xi, first=a.first, last=a.last, Nw=Nw, parts=Sh.parts,
                  T=float(arb(fmpz(T)) * sc), names=np.array(PROFILE))
@@ -721,6 +729,7 @@ def main():
     v.add_argument("--first", type=int, default=0)
     v.add_argument("--last", type=int, default=10 ** 6)
     v.add_argument("--profiles")
+    v.add_argument("--csv")
     v.add_argument("--mutate")
     a = ap.parse_args()
     if a.cmd == "polish":
