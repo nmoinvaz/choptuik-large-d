@@ -35,6 +35,9 @@ on the cone and the other leaves the domain.
 - **Time.** Radau IIA with five stages[^radau], in S pieces of the half period.
 - **Period.** Newton's method for the states at the piece starts and for Δ/2 at once, with the exact derivative of the
   discrete time steps. A phase condition fixes the shift in τ.
+- **Near-singular systems** (solution 3). Each unknown and equation is scaled by the size of the field at that radius or
+  farther out. The singular directions of the reduced system below a fraction μ of the largest are damped
+  (Tikhonov). The damping shortens steps and leaves the root where it is.
 - **Arithmetic.** States and residuals in double-double[^dd], the Newton matrix in double.
 - **Cost.** One piece holds a dense matrix of size 5n × 5n, n = 2(M + 1). At M 448 and 5 threads one Newton step takes
   COST-PENDING and 1.6 GB.
@@ -69,7 +72,28 @@ program is built, not on a control.
 
 ## 5. Where it stops
 
-LIMIT-PENDING
+The program solves solutions 1 and 2 well and solution 3 loosely. Solutions 4 and 5 are not reached, and neither was
+run. Two things grow with the solution.
+
+**The system becomes singular to working accuracy.** The smallest singular value of the reduced linear system, over
+the largest, is 2e-15 for solution 2 (M 224) and 3e-17 for solution 3 (M 448, B 0.01). The linear solve itself holds:
+along the Newton step J δx = −r to 1e-8 of r, by differences of the residual. But the second-order term is large along
+the weak directions. From the flow start of solution 3 the full step takes the residual from 0.85 to 0.12, and the
+next step is as large as the fields. Damping gets past this for solution 3. A smooth continuum of small singular values,
+with no gap, is what a continuum of almost-solutions that are not smooth on the cone would give (*conjecture*).
+
+**The fields need more radial points.** [resolution.py](../solver/newmath/polar_period/resolution.py) reads the
+starting fields and gives the Chebyshev degree from which every coefficient stays small, at the best map
+([polar_resolution.csv](../solver/newmath/polar_period/polar_resolution.csv)):
+
+| solution | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| degree for 1e-3 of the field | 12 | 12 | 23 | 85 | 323 |
+| degree for 1e-5 of the field | 21 | 23 | 40 | 184 | 1024 or more |
+
+The solve needs many times this: errors of the discrete equations are amplified, and solutions 2 and 3 were run at
+M 192 to 288 and 288 to 384. Memory rises as M² S. From 1.6 GB at M 448 and S 48, solution 5 at M 1024 and S 96 would
+take about 17 GB (*estimate*), with no sign that this M would be enough.
 
 ## 6. What is shared with the other programs
 

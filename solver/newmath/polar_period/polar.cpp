@@ -7,7 +7,8 @@
 // Radau IIA: Hairer and Wanner, Solving Ordinary Differential Equations II, chapter IV. Double-double: Dekker,
 // Numer. Math. 18 (1971) 224; Hida, Li and Bailey, ARITH-15 (2001) 155.
 //
-//   polar OPS START OUT [--steps n] [--refine k:f,...] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef] [--damp natural|residual|full]
+//   polar OPS START OUT [--steps n] [--refine k:f,...] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--rtol 1e-12] [--mutate ucoef|vcoef]
+//       [--damp natural|residual|full] [--weight none|field] [--mu x]
 //
 // --move s starts from the period times (1 + s), --scale s from the fields times (1 + s). --mutate changes one coefficient of the equations by 1e-4.
 // Build: c++ -O3 -std=c++20 -ffp-contract=off polar.cpp -framework Accelerate -o polar   (macOS)
@@ -713,7 +714,8 @@ static void diagnose(const Ops &o, const State &st, double &mom, double &tail, d
 // ---------------------------------------------------------------- Newton for all pieces and the period
 int main(int argc, char **argv) {
     if (argc < 4) {
-        fprintf(stderr, "polar OPS START OUT [--steps n] [--threads n] [--move s] [--scale s] [--maxit n] [--tol x] [--mutate c]\n");
+        fprintf(stderr, "polar OPS START OUT [--steps n] [--refine k:f,...] [--threads n] [--move s] [--scale s] [--maxit n]\n"
+                        "      [--tol x] [--rtol x] [--mutate c] [--damp how] [--weight how] [--mu x]\n");
         return 2;
     }
     int steps = 16, threads = 5, maxit = 30;
