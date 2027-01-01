@@ -1,0 +1,19 @@
+[package]
+name = "polar_period"
+version = "0.1.0"
+edition = "2021"
+description = "Periods of the spherical Einstein-scalar equations at D = 4 from polar slices, in double-double"
+
+[workspace]
+
+[dependencies]
+multidouble = "=10.11.0"
+multisolver = "=0.12.1"
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+# a stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
+strip = false
