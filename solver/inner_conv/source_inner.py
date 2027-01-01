@@ -532,14 +532,22 @@ def check():
     unit = unit_obstruction()
     print(f"  obstruction without logs from the integral: {unit * math.pi ** 2 / 4:.10f}")
     # a planted case: with a2 = 1 the highest level solves with no tail, and its constant is (a2 / 4)^2
-    top = order2(CASES["a2"])[0]
-    print(f"  planted case: level {top['level']}{top['parity']}, miss {top['obstruction']:.1e},"
-          f" constant {top['constant']:.7f}")
-    results.append(("planted case, the top level of a2",
-                    abs(top["obstruction"]) < 1e-4 and abs(top["constant"] - 1 / 16) < 1e-4))
+    try:
+        top = order2(CASES["a2"])[0]
+        print(f"  planted case: level {top['level']}{top['parity']}, miss {top['obstruction']:.1e},"
+              f" constant {top['constant']:.7f}")
+        ok = abs(top["obstruction"]) < 1e-4 and abs(top["constant"] - 1 / 16) < 1e-4
+    except AssertionError as err:
+        print("  planted case:", err)
+        ok = False
+    results.append(("planted case, the top level of a2", ok))
     for name in ("no logs", "a2", "a1 = pi a2"):
-        rows = case_rows(name, unit)
-        results.append((f"obstruction, {name}", agrees(rows, name, unit)))
+        try:
+            ok = agrees(case_rows(name, unit), name, unit)
+        except AssertionError as err:
+            print(f"  {name}:", err)
+            ok = False
+        results.append((f"obstruction, {name}", ok))
     try:
         with open(OUT, newline="") as fh:
             stored = list(csv.DictReader(fh))
