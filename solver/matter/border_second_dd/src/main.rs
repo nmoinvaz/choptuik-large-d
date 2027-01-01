@@ -644,19 +644,38 @@ fn main() {
                 eprintln!("the bracket does not hold a border: {} {}", name(ra.out), name(rb.out));
                 std::process::exit(2);
             }
+            let par: usize = arg("par").map(|s| s.parse().unwrap()).unwrap_or(1);
             for _ in 0..max_iter {
                 let mid = (lo + hi).mul_pwr2(0.5);
                 if !(lt(lo, mid) && lt(mid, hi)) || (hi - lo).to_f64() < width {
                     break;
                 }
-                let r = run(&sch, &start, mid, kick, false);
-                log(mid, &r);
-                match r.out {
-                    Out::Disp => lo = mid,
-                    Out::Hole => hi = mid,
-                    Out::Long => {
+                let mut qs = vec![mid];
+                if par >= 3 {
+                    qs = vec![(lo + mid).mul_pwr2(0.5), mid, (mid + hi).mul_pwr2(0.5)];
+                }
+                let runs: Vec<Run> = std::thread::scope(|sc| {
+                    let hs: Vec<_> = qs.iter().map(|&q| {
+                        let (sch, start) = (&sch, &start);
+                        sc.spawn(move || run(sch, start, q, kick, false))
+                    }).collect();
+                    hs.into_iter().map(|h| h.join().unwrap()).collect()
+                });
+                for (q, r) in qs.iter().zip(&runs) {
+                    log(*q, r);
+                    if r.out == Out::Long {
                         eprintln!("run stays long");
                         std::process::exit(3);
+                    }
+                }
+                for (q, r) in qs.iter().zip(&runs) {
+                    match r.out {
+                        Out::Disp if lt(lo, *q) => lo = *q,
+                        Out::Hole if lt(*q, hi) => {
+                            hi = *q;
+                            break;
+                        }
+                        _ => {}
                     }
                 }
             }
