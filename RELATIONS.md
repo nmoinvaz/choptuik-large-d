@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-208 relations. 150 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 105 numerical evidence, 4
+209 relations. 151 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 106 numerical evidence, 4
 conjecture). 33 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 16 are open. *Asked* marks the 110 rows that answer, or leave open, a question the work set out from.
 
@@ -17,7 +17,7 @@ in this repository.
 
 | part | relations that hold |
 |---|---|
-| [Echoing period](#echoing-period) | 15 |
+| [Echoing period](#echoing-period) | 16 |
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 15 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
@@ -59,7 +59,8 @@ in this repository.
 | <a id="r023"></a>R023 | misses of the scaling law of the periods ↔ solution number k | At fixed k/(D − 2) the miss of the calculated law is a smooth function of k, so three solutions give the miss of the next one. | *solutions 6 to 50.* worst miss falls from 3.1 % to 0.0047 % (solutions 6 to 11) and from 0.57 % to 0.0085 % (15 to 50) ([source](notes/MISS_SHAPES.md)) | law, numerical evidence (asked) | [F1248](FINDINGS.md#f1248) [F1242](FINDINGS.md#f1242), P007 |
 | <a id="r198"></a>R198 | step between periods by the scaling law, less the solved step ↔ solution number k | The scaling law of R004 with its next order gives steps that are too large by 11.5 (k + 1/2)^(−1.15), times (D − 2)^(−3/2). The excess is free of D because the missing phase is a sum of a part with D and a part with k (R201). | *solutions 3 to 11, D 9 to 28.* two numbers fitted at D 20 only; 2.8 % off at D 34 and 15 % at D 50 ([source](notes/STEP_FIXED_D.md)) | law, numerical evidence | [F1394](FINDINGS.md#f1394) [F1396](FINDINGS.md#f1396), P018 |
 | <a id="r199"></a>R199 | half the period Δ/2 ↔ flow of one function along the light rays | With the clock −ln R, R the radius of the light cone, the field equations move one function H on a light ray. A DSS solution is an H that comes back as −H after Δ/2. | *solutions 4 and 5, D 4 to 7.5.* four periods of another program met to 5e-13 to 2.2e-10, as far as that one goes ([source](notes/FLOW_PERIOD.md)) | equality, numerical evidence | [F1395](FINDINGS.md#f1395) |
-| <a id="r201"></a>R201 | phase left over by the scaling law ↔ D and the solution number k | The phase that gives the solved periods is a sum: −1.161 + 0.305 ln(D − 2) − 0.492 ln k, in turns. The factor of ln k agrees with −1/2. | *solutions 4 to 11, D 9 to 34.* fitted at D 14 and 20 only; the periods at D 9, 11, 16, 24 and 34 within 0.20 %, against 8 % before; fails below D 6 ([source](notes/PHASE_LEFT.md)) | law, numerical evidence | [F1396](FINDINGS.md#f1396), P019 |
+| <a id="r201"></a>R201 | phase left over by the scaling law ↔ D and the solution number k | The phase that gives the solved periods is a sum: −1.161 + 0.305 ln(D − 2) − 0.492 ln k, in turns. The factor of ln k agrees with −1/2. The size left over is that of D = ∞ (R209). | *solutions 4 to 11, D 9 to 34.* fitted at D 14 and 20 only; the periods at D 9, 11, 16, 24 and 34 within 0.20 %, against 8 % before; fails below D 6 ([source](notes/PHASE_LEFT.md)) | law, numerical evidence | [F1396](FINDINGS.md#f1396) [F1400](FINDINGS.md#f1400), P019 |
+| <a id="r209"></a>R209 | size left over by the scaling law at D = 9 to 34 ↔ size left over at D = ∞ | They are equal for each solution: 5.7 for solution 4 up to 7.6 for solution 11. So each solution has one number, besides its period, that does not change with D there. | *solutions 4 to 11, D 9 to 34.* the phases scatter least at 0.996 times the size, at a shift of −0.04 and a drift of +0.004; not testable at D 60 to 150 ([source](notes/PHASE_LEFT.md)) | equality, numerical evidence | [F1400](FINDINGS.md#f1400), P020 |
 
 ## Critical exponent
 
