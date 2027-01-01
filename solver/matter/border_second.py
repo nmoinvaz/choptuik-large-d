@@ -4,6 +4,8 @@
     border_second.py ref SOL.txt [--N=16]                    the stored solution's own zero profile and gap ratio, from its piece 0
     border_second.py modes SOL.txt OUT.npz [--N=18 --m=11 --turns=5]   the growing modes of a stored solution, as profiles at piece 0
     border_second.py border OUTDIR SOL.txt [options]          one strength-tuned border, and the difference of its two sides
+    border_second.py sched OUTDIR SOL.txt [options] --q=Q     the schedule and start files of one run, for border_second_dd/
+    border_second.py checkdd PREFIX [--rates= --s1rate=]      the report of a border_second_dd bisection (test 2 on its differences)
 
 The unknown is h = d(r phi)/dr on outgoing cones, X = r/R with R the radius of the domain's last ray, as in
 family_referee.py (Christodoulou 1986).  Nothing of aim_tune*.py is used.  Between two zeros of the central d h/dX the time steps are
@@ -276,6 +278,19 @@ def bisect(start, lo, hi, N, ref, rough=12, margin=1.02, adaptive=None, kick=Non
         log(f"schedule from q={0.5 * (lo + hi)!r}: {len(sched)} segments, Xe={[round(s[0], 5) for s in sched]}")
         ra, oa = go(lo, True)
         rb, ob = go(hi, True)
+        span = hi - lo
+        for _ in range(14):
+            if (oa, ob) == ("disp", "hole"):
+                break
+            span *= 4
+            if oa == "hole" and ob == "hole":
+                lo = lo - span
+                ra, oa = go(lo, True)
+            elif oa == "disp" and ob == "disp":
+                hi = hi + span
+                rb, ob = go(hi, True)
+            else:
+                raise RuntimeError(f"the fixed schedule flipped the bracket: {oa} {ob}")
         if (oa, ob) != ("disp", "hole"):
             raise RuntimeError(f"the fixed schedule moved the border out of the bracket: {oa} {ob}")
     while True:
@@ -421,6 +436,49 @@ def sched_cmd(outdir, sol, modes_npz=None):
     return 0
 
 
+def read_dd_states(path):
+    """the states at each zero from `border_second_dd run --dump`: a list of arrays of the hi + lo parts (float64 of the sum)"""
+    out = {}
+    for line in open(path):
+        k, hi, lo = line.split()
+        out.setdefault(int(k), []).append(float(hi) + float(lo))
+    return [np.array(out[k]) for k in sorted(out)]
+
+
+def checkdd_cmd(prefix):
+    """the report of a border_second_dd bisection: p*, the difference of the two sides per zero and its ratios against the solutions'
+    own factors, the u-gap ratios, the last 2m/r of the ten runs nearest the border on each side, and test 2 on the differences"""
+    import csv
+    from fractions import Fraction
+    mutate = arg("mutate", None)
+    rows = list(csv.DictReader(open(prefix + "_hist.csv")))
+    diff = list(csv.DictReader(open(prefix + "_diff.csv")))
+    sides = {r["side"]: r for r in csv.DictReader(open(prefix + "_sides.csv"))}
+    d = [float(r["max_abs_H_hi_minus_H_lo"]) for r in diff]
+    ratios = [d[k + 1] / d[k] for k in range(len(d) - 1) if d[k] > 0]
+    s2 = [math.exp(float(x) * arg("s2half", 3.8481542612570756, float)) for x in arg("rates", "", str).split(",") if x]
+    expect = s2 + [math.exp(float(x) * S1_HALF) for x in arg("s1rate", "", str).split(",") if x]
+    ok, inside = growth_check(d, expect) if expect else (None, [])
+    q = {nm: Fraction(float(r["q_hi"])) + Fraction(float(r["q_lo"])) for nm, r in sides.items()}
+    print(f"border between q_lo and q_hi, width {float(q['hi'] - q['lo']):.3e}, p* = {float((q['lo'] + q['hi']) / 2 - 1):.12e} "
+          f"(the double-double bisection's last bracket)")
+    print("difference of the two sides per zero:", " ".join(f"{x:.2e}" for x in d))
+    print("successive ratios:", " ".join(f"{x:.3f}" for x in ratios), " expected factors:", " ".join(f"{x:.3f}" for x in expect))
+    for nm in ("lo", "hi"):
+        u = np.array([float(x) for x in sides[nm]["u_gaps"].split()])
+        print(nm, sides[nm]["outcome"], "zeros", sides[nm]["zeros"], "gap ratios", " ".join(f"{x:.5f}" for x in u[1:] / u[:-1]))
+    print("nearest ten runs on each side, last 2m/r:")
+    for side in ("disp", "hole"):
+        print(" ", side, " ".join(f"{float(e['last_2m_over_r']):.4f}" for e in [e for e in rows if e["outcome"] == side][-10:]))
+    print(f"runs {len(rows)}; zeros of the nearest ten: disp", [int(e["zeros"]) for e in [e for e in rows if e["outcome"] == "disp"][-10:]],
+          "hole", [int(e["zeros"]) for e in [e for e in rows if e["outcome"] == "hole"][-10:]])
+    if mutate:
+        print(f"mutate={mutate}: the check must fail, and it {'fails' if ok is False else 'passes'}")
+    if ok is not None:
+        print("smooth growth of the difference (test 2):", "PASS" if ok else "FAIL")
+    return 0 if ok in (True, None) else 1
+
+
 def border_cmd(outdir, sol, modes_npz=None):
     import csv
     mutate = arg("mutate", None)
@@ -474,6 +532,8 @@ if __name__ == "__main__":
             print(f"rate {r:.6f} lambda {lam.real:+.6e} imag of vector {im:.1e}")
         np.savez(sys.argv[3], rates=[r for r, *_ in res], lam=[x.real for _, x, *_ in res], coef=[c for *_, c, _ in res])
         sys.exit(0)
+    if cmd == "checkdd":
+        sys.exit(checkdd_cmd(sys.argv[2]))
     if cmd == "sched":
         sys.exit(sched_cmd(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith("--") else None))
     if cmd == "border":

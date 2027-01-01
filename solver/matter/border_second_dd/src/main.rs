@@ -1,6 +1,7 @@
 //! border_second_dd: the evolution of solver/newmath/family_referee.py in double-double, on the fixed schedule of
 //! solver/matter/border_second.py (Xe, core, dt per segment).  Commands:
 //!   border_second_dd run    --sched F --start F --N n --q hi,lo [--dump F] [--kick q0hi,q0lo,k,a]
+//!   border_second_dd final  --sched F --start F --N n --out PREFIX [--kick ...]   the last bracket of PREFIX_hist.csv, dumped
 //!   border_second_dd bisect --sched F --start F --N n --lo hi,lo --hi hi,lo --out PREFIX [--kick ...] [--max_iter n]
 //! The grids, the fit-free cuts and the zero search follow border_second.py line by line.
 use multidouble::dd::DD;
@@ -556,6 +557,49 @@ fn maxdiff(a: &[D], b: &[D]) -> f64 {
     a.iter().zip(b).map(|(x, y)| absd(*x - *y).to_f64()).fold(0.0, f64::max)
 }
 
+
+fn finish(sch: &Sched, start: &[D], kick: Option<Kick>, lo: D, hi: D, prefix: &str) {
+    let (ra, rb) = (run(sch, start, lo, kick, true), run(sch, start, hi, kick, true));
+    let m = ra.h.len().min(rb.h.len());
+    let mut f = std::fs::File::create(format!("{prefix}_diff.csv")).unwrap();
+    writeln!(f, "zero,max_abs_H_hi_minus_H_lo,ratio_to_previous").unwrap();
+    let mut prev = 0.0;
+    for k in 0..m {
+        let dk = maxdiff(&ra.h[k], &rb.h[k]);
+        writeln!(f, "{},{:.6e},{}", k + 1, dk, if k > 0 && prev > 0.0 { format!("{:.5}", dk / prev) } else { String::new() }).unwrap();
+        prev = dk;
+    }
+    let mut f = std::fs::File::create(format!("{prefix}_sides.csv")).unwrap();
+    writeln!(f, "side,q_hi,q_lo,outcome,zeros,u_gaps").unwrap();
+    for (nm, q, r) in [("lo", lo, &ra), ("hi", hi, &rb)] {
+        writeln!(f, "{nm},{:?},{:?},{},{},{}", q.hi, q.lo, name(r.out), r.t.len(), r.u.iter().map(|x| format!("{:.9e}", x)).collect::<Vec<_>>().join(" ")).unwrap();
+    }
+    for (nm, r) in [("lo", &ra), ("hi", &rb)] {
+        let mut f = std::fs::File::create(format!("{prefix}_states_{nm}.txt")).unwrap();
+        for (k, h) in r.h.iter().enumerate() {
+            for v in h {
+                writeln!(f, "{} {:?} {:?}", k + 1, v.hi, v.lo).unwrap();
+            }
+        }
+    }
+    println!("lo {}\nhi {}", describe(&ra), describe(&rb));
+}
+
+fn bracket_of(prefix: &str) -> (D, D) {
+    let text = std::fs::read_to_string(format!("{prefix}_hist.csv")).expect("hist csv");
+    let (mut lo, mut hi): (Option<D>, Option<D>) = (None, None);
+    for l in text.lines().skip(1) {
+        let v: Vec<&str> = l.split(',').collect();
+        let q = DD::new(v[0].parse().unwrap(), v[1].parse().unwrap());
+        match v[2] {
+            "disp" if lo.map_or(true, |x| lt(x, q)) => lo = Some(q),
+            "hole" if hi.map_or(true, |x| lt(q, x)) => hi = Some(q),
+            _ => {}
+        }
+    }
+    (lo.expect("no disp run"), hi.expect("no hole run"))
+}
+
 fn main() {
     let cmd = std::env::args().nth(1).unwrap_or_default();
     let n: usize = arg("N").map(|s| s.parse().unwrap()).unwrap_or(16);
@@ -582,6 +626,7 @@ fn main() {
             let (mut lo, mut hi) = (parse_dd(&arg("lo").unwrap()), parse_dd(&arg("hi").unwrap()));
             let prefix = arg("out").expect("--out");
             let max_iter: usize = arg("max_iter").map(|s| s.parse().unwrap()).unwrap_or(200);
+            let width: f64 = arg("width").map(|s| s.parse().unwrap()).unwrap_or(0.0);
             let mut hist = std::fs::File::create(format!("{prefix}_hist.csv")).unwrap();
             writeln!(hist, "q_hi,q_lo,outcome,zeros,last_2m_over_r,top_2m_over_r_per_zero,u_gap_per_zero").unwrap();
             let mut log = |q: D, r: &Run| {
@@ -601,7 +646,7 @@ fn main() {
             }
             for _ in 0..max_iter {
                 let mid = (lo + hi).mul_pwr2(0.5);
-                if !(lt(lo, mid) && lt(mid, hi)) {
+                if !(lt(lo, mid) && lt(mid, hi)) || (hi - lo).to_f64() < width {
                     break;
                 }
                 let r = run(&sch, &start, mid, kick, false);
@@ -615,21 +660,14 @@ fn main() {
                     }
                 }
             }
-            let (ra, rb) = (run(&sch, &start, lo, kick, true), run(&sch, &start, hi, kick, true));
-            let m = ra.h.len().min(rb.h.len());
-            let mut f = std::fs::File::create(format!("{prefix}_diff.csv")).unwrap();
-            writeln!(f, "zero,max_abs_H_hi_minus_H_lo,ratio_to_previous").unwrap();
-            let mut prev = 0.0;
-            for k in 0..m {
-                let dk = maxdiff(&ra.h[k], &rb.h[k]);
-                writeln!(f, "{},{:.6e},{}", k + 1, dk, if k > 0 && prev > 0.0 { format!("{:.5}", dk / prev) } else { String::new() }).unwrap();
-                prev = dk;
-            }
-            let mut f = std::fs::File::create(format!("{prefix}_sides.csv")).unwrap();
-            writeln!(f, "side,q_hi,q_lo,outcome,zeros,u_gaps").unwrap();
-            for (nm, q, r) in [("lo", lo, &ra), ("hi", hi, &rb)] {
-                writeln!(f, "{nm},{:?},{:?},{},{},{}", q.hi, q.lo, name(r.out), r.t.len(), r.u.iter().map(|x| format!("{:.9e}", x)).collect::<Vec<_>>().join(" ")).unwrap();
-            }
+            finish(&sch, &start, kick, lo, hi, &prefix);
+            println!("border between ({:?},{:?}) and ({:?},{:?})", lo.hi, lo.lo, hi.hi, hi.lo);
+        }
+        "final" => {
+            let prefix = arg("out").expect("--out");
+            let (lo, hi) = bracket_of(&prefix);
+            println!("bracket width {:e}", (hi - lo).to_f64());
+            finish(&sch, &start, kick, lo, hi, &prefix);
             println!("border between ({:?},{:?}) and ({:?},{:?})", lo.hi, lo.lo, hi.hi, hi.lo);
         }
         _ => {
