@@ -38,6 +38,7 @@
 \def\fnum@table{\textbf{\tablename~\thetable}}
 \makeatother
 
+\newcommand{\ds}{\mathsf{d}}% derivative along proper time at fixed r
 \begin{document}
 
 \title{The discretely self-similar critical solution in every dimension $D\ge\Dlow$}
@@ -46,7 +47,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-At the threshold of black-hole formation a massless scalar field approaches a discretely self-similar solution, which repeats itself on ever smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinite dimension, at a solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the shift of time, exactly one growing spherical mode that is smooth across the past light cone. Its rate tends to $2$, which corresponds to a critical exponent of one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. Near the solution only one period lets the power series at the center converge. We do not treat nonspherical modes, the region far outside the light cone, or the approach of generic data to the solution.
+At the threshold of black-hole formation a massless scalar field approaches a discretely self-similar solution, which repeats itself on ever smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinite dimension, at a solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the shift of time, exactly one growing spherical mode that is smooth across the past light cone. Its rate tends to $2$, which corresponds to a critical exponent of one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. Near the solution only one period lets the power series at the center converge. At infinite dimension the spherical modes are those of a massless test field on the solution, with every rate larger by $2$. From this we show that the nonspherical modes of tensor and vector type that are analytic at the center decay there. We do not treat the region far outside the light cone, or the approach of generic data to the solution.
 \end{abstract}
 
 \maketitle
@@ -147,8 +148,14 @@ By \emph{the solution at $D=\infty$} we mean a solution of Eqs.~\eqref{eq:Y}--\e
 curve in it move along its normal with a speed equal to its curvature. At $D=\infty$ Eqs.~\eqref{eq:Y}--\eqref{eq:c}
 (checked symbolically, \file{solver/newmath/curve_flow_check.py}) describe this motion: $\sqrt{2n}\,\phi$ is the rapidity (hyperbolic angle) of the tangent, proper time at fixed $r$ is the
 arc length, and $r^2/(2n)$ is the time of the motion. The DSS solution is a curve that repeats itself, up to a
-translation, at the scale $e^{-\Delta}$. The limit equations are those of Rozali and Way~\cite[Eqs.~(2.8)]{RozaliWay2018}.
+translation, at the scale $e^{-\Delta}$ (Fig.~\ref{fig:curve}). The limit equations are those of Rozali and Way~\cite[Eqs.~(2.8)]{RozaliWay2018}.
 Halldorsson classified the curves that move by scaling and by motions of the plane~\cite{Halldorsson2015}.
+
+\begin{figure}
+\includegraphics[width=\columnwidth]{curve.pdf}
+\caption{The center $r=0$ of the solution at $D=\infty$ as a curve in the plane with the metric $dX^2-dT^2$, drawn from the computed solution. Its tangent has the rapidity $\sqrt{2n}\,\phi$, and its length to the end point (dot) is the proper time left before the singularity. Right: the part in the box, enlarged by $e^\Delta=5.18$. It is the same curve.}
+\label{fig:curve}
+\end{figure}
 
 We measure a function $f=\sum f_{j,\mu}u^je^{i\mu\theta}$ by
 \begin{equation}
@@ -257,9 +264,18 @@ analytic and one of these three.
 
 The region $r\le1.6\,|t|$ contains the past light cone, by item 3 of Theorem~\ref{th:spacetime}.
 
+
 The first two only move the solution. So one growing mode is left, as a critical solution needs, and
 $\gamma=1/\lambda\to\frac12$. Rozali and Way found this value for oscillating scalar stars at large $D$, noted that numerical
 work at finite $D$ tends to it, and left open whether the two are the same~\cite{RozaliWay2018}.
+
+\begin{proposition}[certified]
+\label{prop:slope}
+As $D\to\infty$ the third mode has $\lambda(D)=2+a_1/n+O(1/n^2)$ with $2.5432\le a_1\le3.5217$.
+\end{proposition}
+
+So the critical exponent $\gamma=1/\lambda=\frac12-a_1/(4n)+O(1/n^2)$ is below $\frac12$ at every large enough $D$. We give no bound for the last term, so no $D$ from which this holds. The proof follows the one mode with a rate near $2$ from $D=\infty$ to large $D$. By Theorem~\ref{th:modes} it is the third mode, since $\lambda(D)\to2$. The number $a_1$ is a
+ratio of two products with the left null vector of the mode at $D=\infty$. It is known numerically as $3.0324521676$, from the solution at $D=\infty$ and from solutions at finite $D$~\cite{physics}.
 
 The value $2$ follows from a symmetry. At $D=\infty$ put $s=ut^2=r^2/n$, $y=Y/|t|$ and $z=Z/t^2$. Then
 Eqs.~\eqref{eq:Y}--\eqref{eq:c} become
@@ -271,6 +287,24 @@ For constant $c$ this is the heat equation $y_{tt}=2c^2y_s$, with $s$ in the rol
 corresponding equation for scalar stars at large $D$~\cite{RozaliWay2018}. The variable $s$ does not appear in the
 equations. So a shift of $r^2$ takes solutions to solutions, once $t$ is again made the proper time at the center. A
 shift $s\to s+\epsilon$ changes $u$ by $\epsilon/t^2=\epsilon\,(-t)^{-2}$, which grows at the rate $2$.
+
+\emph{Test fields.} A \emph{test field} is a second massless scalar field, too weak to change the metric. On a solution its modes of rate $\nu$ are $(-t)^{-\nu}$ times functions of $u$ and $\theta$. At $D=\infty$ they give all spherical modes of the solution.
+
+\begin{proposition}
+\label{prop:shift}
+Let $D=\infty$, and let $\lambda$ differ from $1$, $1+i\omega$ and $2+i\omega$ by no multiple of $2i\omega$. The spherical modes of rate $\lambda$ of a solution of Eqs.~\eqref{eq:Y}--\eqref{eq:c} that are analytic at the center correspond one to one to the modes of rate $\lambda-2$ of a test field on it that have odd harmonics and are analytic at the center. The two rates have the same multiplicity.
+\end{proposition}
+
+The field of the solution is itself a test field of rate $0$, and it gives the rate $2$ above. Appendix~\ref{app:test} has the proof, by hand.
+
+\emph{Nonspherical modes.} A perturbation of the metric has parts of tensor, vector and scalar type under rotations, and a part of angular number $\ell\ge2$ has one equation for each type~\cite{KodamaIshibashi2003}. For tensor type ($D\ge5$) it is that of a test field of angular number $\ell$. We treat tensor and vector type in the limit $D\to\infty$ of these equations at fixed $\ell$ (Appendix~\ref{app:test}).
+
+\begin{proposition}[certified]
+\label{prop:tensor}
+Let $D=\infty$ and $\ell\ge2$, and take the solution of Theorem~\ref{th:branch}. Every tensor mode that is analytic at the center has $\operatorname{Re}\lambda\le-\ell$, and $\lambda=-\ell$ occurs. Every vector mode that is analytic at the center has $\operatorname{Re}\lambda\le1-\ell$, and $\lambda=1-\ell$ occurs.
+\end{proposition}
+
+So none of them grows. The proof is by hand, apart from the count of Theorem~\ref{th:modes}: by Proposition~\ref{prop:shift} a test field that grows would give a spherical mode that grows faster than $2$, and there is none.
 
 \subsection{A second DSS solution}
 
@@ -297,7 +331,7 @@ and $|Y_{0,1}|\ge3.668$.
 At $D=\infty$ the second solution has, besides the shifts $\lambda=0$ and $1$, exactly three growing modes that are analytic at the center, counted with multiplicity.
 \end{proposition}
 
-One of them is $\lambda=2$, and numerically the other two are $\lambda=2.207\pm1.187\,\mathrm i$. The proof is in \file{A_all_modes_cut.md} of Ref.~\cite{repo}. A one-parameter family of data can therefore not be tuned to this solution. The computed second solution reaches from $D=8000$ down to nearly $D=3$~\cite{family}.
+One of them is $\lambda=2$, and numerically the other two are $\lambda=2.207\pm1.187\,\mathrm i$. The proof is in \file{A_all_modes_cut.md} of Ref.~\cite{repo}. A generic one-parameter family of data can therefore not be tuned to this solution. The computed second solution reaches from $D=8000$ down to nearly $D=3$~\cite{family}.
 
 \section{What selects the period}
 \label{sec:selects}
@@ -406,7 +440,7 @@ The theorems leave the following open.
 \item For $3<D<\Dlow$ there are proofs at $D=4$~\cite{ReitererTrubowitz2019} and $D=5$~\cite{Goncalves2026b} and, by one program, at $D=150$ and, in a weighted mean-square norm, at $D=100$ (\file{proof/A_far_weighted_block.md}). The computed solution continues there without a gap~\cite{physics}.
 \item The mode count has no certificate for $D<772$. For $D\ge772$ it covers every spherical mode that is smooth across
 the past light cone, and at $D=\infty$ every one that is analytic at the center. Modes at $D=\infty$ that are smooth but
-not analytic, and nonspherical modes, are not covered.
+not analytic are not covered. Of the nonspherical modes only those of tensor and vector type that are analytic at the center are covered, in the limit equations at $D=\infty$ for fixed $\ell$ (Proposition~\ref{prop:tensor}). Modes of scalar type are not.
 \item The solution is constructed up to $r=|t|\sqrt{n\rho}$. We do not prove what happens beyond, so we do not claim that the singularity is globally naked. Smooth DSS exteriors are known in $D=4$ when the ratio of mass to radius is
 small~\cite{CicortasKehle2026}.
 \item That collapse at the threshold approaches this solution is a statement about the dynamics. It is not proved.
@@ -441,6 +475,10 @@ Theorem~\ref{th:spacetime}, numbers & \file{cone_range.py} & \file{review_cone_r
 Theorem~\ref{th:modes} & \file{mode_cert.py}, \file{mode_box.py} & none & \file{A_all_modes.md}, \texttt{\ldots}\file{_box.md}\\
 Theorem~\ref{th:modes}, smooth modes & \file{mode_energy_check.py} & \file{mode_energy_review.py} &
 \file{A_all_modes_energy.md}\\
+Proposition~\ref{prop:slope} & \file{front_slope_cert.py} & none & \file{FRONT_SLOPE.md}\\
+Proposition~\ref{prop:shift} & \file{mode_shift_check.py} & \file{mode_tensor.py} & \file{A_all_modes_shift.md}\\
+Proposition~\ref{prop:tensor}, tensor & \file{mode_tensor.py} & none & \file{A_all_modes_tensor.md}\\
+Proposition~\ref{prop:tensor}, vector & \file{mode_vector.py} & \file{vector_review_rates.py} & \file{A_all_modes_vector.md}\\
 Theorem~\ref{th:second}, $D=\infty$ & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
 \file{A_all_second.md}\\
 Theorem~\ref{th:second}, real $D\ge\Dsec$ & \file{nk_box.py} & none & \file{A_all_second_box.md}\\
@@ -455,11 +493,11 @@ Table~\ref{tab:trunc}, odd $M\le181$ & \file{nk_point.py} & \file{nk_cut_second.
 \begin{itemize}
 \item \emph{Programs.} Table~\ref{tab:programs} lists them. The bounds use ball arithmetic~\cite{Arb}, and double
 precision with explicit rounding bounds for the large matrices. We trust that arithmetic and the lemmas of the Appendices.
-\item \emph{Results without a second program.} The mode counts of Theorem~\ref{th:modes} and Proposition~\ref{prop:three} rest on one program each, and so do the harmonic
+\item \emph{Results without a second program.} The mode counts of Theorem~\ref{th:modes} and Proposition~\ref{prop:three} and the bounds of Proposition~\ref{prop:slope} rest on one program each, and so do the harmonic
 systems with $27\le M\le133$, Theorem~\ref{th:second} for finite $D$ and Theorem~\ref{th:branch} for $\Dlow\le D<200$. In the last the far columns and
 the step from the nodes to the range were derived a second time, with $C$, $Q$ and the node values that need $V$ taken from the program
 (Appendix~\ref{app:boxes}). For the count of modes, \file{mode_box_review.py} in ordinary double
-precision finds the same numbers at nine values of $e$ from $0$ to $13/10^4$.
+precision finds the same numbers at nine values of $e$ from $0$ to $13/10^4$. For $a_1$, \file{indep_a1.py} finds the numerical value from its own discretization, in double precision.
 \item \emph{Controls.} The programs are also run on input with a deliberate error, such as a shifted center or a dropped error
 term, and must then fail.
 \item \emph{Comparison with direct solutions.} A separate solver, which imposes regularity at the center and at the light
@@ -747,6 +785,56 @@ derivatives are used in this way for imploding fluids in
 Refs.~\cite{MerleRaphaelRodnianskiSzeftel2022,BuckmasterCaoLaboraGomezSerrano2025}. The full proof is Theorem~E of
 \file{A_all_modes_energy.md} in Ref.~\cite{repo}. This proves Theorem~\ref{th:modes}. \qed
 
+\section{Test fields at infinite dimension}
+\label{app:test}
+
+Put $s=r^2/(2n)$, half of the $s$ in Eq.~\eqref{eq:heat}, $\ds=c^{-1}\partial_t$ at fixed $r$, and $\Phi=2\sqrt n\,\phi$. With $y=\ds\Phi=Y/|t|$ the equations at $D=\infty$ are
+\begin{equation}
+ \Phi_s=\ds ^2\Phi,\qquad c_s=\tfrac12y^2c,\qquad [\partial_s,\ds ]=-\tfrac12y^2\ds .
+\label{eq:curve}
+\end{equation}
+A test field $v$ obeys $v_s=\ds ^2v$ on the same $c$. Let $w=s/t^2$. The fields are powers of $-t$ times functions of $w$ and $\theta$, analytic in a disc $|w|<R$, and we call the exponent $\nu$ in $(-t)^{-\nu}$ the \emph{power}. Since $\ds =(ct)^{-1}(-\omega\dth-2w\partial_w)$ on functions of $w$ and $\theta$, and $c$ has no zero, $\ds $ keeps analyticity and adds $1$ to the power. An $s$-derivative adds $2$.
+
+\emph{The map.} Let $f=\ds v$, and let $a$ solve
+\begin{equation}
+ a_s=\tfrac12\bigl(y^2a+y \ds f-f\ds y\bigr),\qquad \ds a=-\tfrac12y f\ \text{ at }s=0 .
+\label{eq:gauge}
+\end{equation}
+Then $p=\ds f+y a$ and $\eta=\ds a+\frac12y f$ solve the equations linearized in $\delta\Phi=p$ and $\delta c/c=\eta$,
+\begin{equation}
+ p_s=\ds \delta y-\eta\ds y,\qquad \eta_s=y\,\delta y,\qquad \delta y=\ds p-\eta y .
+\label{eq:lin}
+\end{equation}
+To see this, insert $p$ and $\eta$ and use the commutator, which gives $y_s=\ds ^2y-\frac12y^3$ and $f_s=\ds ^2f-\frac12y^2f$. Both sides are then the same polynomials in the derivatives of $y$, $f$ and $a$ (\file{mode_shift_check.py}). If $v$ has the power $\lambda-2$, then $f$ and $a$ have $\lambda-1$, and $p$ has $\lambda$. At $s=0$ we have $\eta=0$, so $t$ stays the proper time at the center.
+
+\begin{proof}[Proof of Proposition~\ref{prop:shift}]
+\emph{A test field gives a mode.} At $s=0$ the condition $\ds a=-\frac12y f$ has one solution of the power $\lambda-1$, because $\lambda-1$ is no multiple of $i\omega$. At fixed $t$ Eq.~\eqref{eq:gauge} is a linear ordinary differential equation in $w$ with analytic coefficients, so $a$ is analytic in the same disc.
+
+\emph{One to one.} Suppose $p=\eta=0$. Then $\ds f=-y a$ and $\ds a=-\frac12y f$ at $s=0$. The solutions of this pair are combinations of $e^{\pm\Phi/\sqrt2}$ with constant coefficients, so they have the power $0$. But $f$ has the power $\lambda-1$, which is no multiple of $i\omega$. So $f=a=0$ at $s=0$. Equation~\eqref{eq:onto} below with $p=\delta y=0$ then gives $f=a=0$ for all $s$, and $v$ is a constant. A constant has the power $0$ and the harmonic $0$. Among fields with odd harmonics its rate $\lambda-2$ differs from $i\omega$ by a multiple of $2i\omega$, which is excluded.
+
+\emph{Onto.} Let $(p,\eta)$ be a spherical mode of rate $\lambda$. At $s=0$ solve $\ds f+y a=p$ and $\ds a+\frac12y f=\eta$ for $f$ and $a$ of the power $\lambda-1$. By the last paragraph the homogeneous problem has only the solution $0$, so there is exactly one. Continue it by
+\begin{equation}
+ f_s=\delta y-a\ds y,\qquad a_s=\tfrac12(y p-f\ds y),
+\label{eq:onto}
+\end{equation}
+which at fixed $t$ is again a linear ordinary differential equation in $w$ with analytic coefficients. The errors $\delta_1=\ds f+y a-p$ and $\delta_2=\ds a+\frac12y f-\eta$ obey $\partial_s\delta_1=-\frac12y^2\delta_1-(\ds y)\delta_2$ and $\partial_s\delta_2=-\frac12y^2\delta_2-\frac12(\ds y)\delta_1$, so they stay $0$. Last, let $v$ at $s=0$ be the integral of $f$ along proper time with the power $\lambda-2$, which is unique since $\lambda-2$ does not differ from $i\omega$ by a multiple of $2i\omega$, and continue it by $v_s=\ds f$. Then $\partial_s(\ds v-f)=-\frac12y^2(\ds v-f)$, so $\ds v=f$ and $v$ is a test field.
+
+\emph{Multiplicity.} The change of scale by one period, $(t,s)\mapsto(e^{\Delta}t,e^{2\Delta}s)$, leaves the solution as it is. All steps above allow powers of $\ln(-t)$ in the perturbations, and the map commutes with the change of scale up to the factor $e^{2\Delta}$. So it takes generalized modes to generalized modes of the same order.
+\end{proof}
+
+\emph{Tensor and vector type.} With $\psi=r^\ell(-t)^{-\lambda-\ell}\chi(u,\theta)$ for the perturbation and a second function $Q$, the limits of the two equations at $D=\infty$, derived in \file{A_all_modes_tensor.md} and \file{A_all_modes_vector.md}, are
+\begin{align}
+ (\lambda+\ell+\omega\dth+2T)\chi&=cQ,\label{eq:pair1}\\
+ (\lambda+\ell+1+\omega\dth+2T)Q&=2c\,\chi_u+\epsilon\,cE\chi,\label{eq:pair2}
+\end{align}
+with $\epsilon=0$ for tensor type and $\epsilon=1$ for vector type. We call a mode analytic at the center if $\chi$ and $Q$ are analytic at $u=0$. In both, $\lambda$ and $\ell$ enter only as $\lambda+\ell$.
+
+\begin{proof}[Proof of Proposition~\ref{prop:tensor}]
+\emph{Tensor type.} For $\ell=0$ and $\epsilon=0$ the pair is the equation of a spherical test field. So a tensor mode of rate $\lambda$ is one of a spherical test field of rate $\lambda+\ell$. Multiplying it by $e^{i\theta}$, if needed, gives it odd harmonics and adds $i\omega$ to the rate. If $\operatorname{Re}\lambda>-\ell$, Proposition~\ref{prop:shift} gives a spherical mode of real part $\operatorname{Re}\lambda+\ell+2>2$ that is analytic at the center. Such a mode has a finite norm (\file{A_all_modes_disc.md}). By Theorem~\ref{th:modes} there is none. The constant $\chi=1$, $Q=0$ has the rate $-\ell$.
+
+\emph{Vector type.} Let $(\chi,Q)$ solve the tensor pair at the rate $\lambda$. Since $c_u=\frac12cE$ and $2\partial_uT=2(T+1)\partial_u$, the functions $(Q,2\chi_u)$ solve the vector pair at the rate $\lambda+1$. Conversely let $(\chi',Q')$ solve the vector pair at the rate $\lambda+1$, where $\lambda+\ell$ is no multiple of $i\omega$. Put $\chi=\chi_0(\theta)+\frac12\int_0^uQ'\,du$, with $\chi_0$ the periodic solution of $(\lambda+\ell+\omega\dth)\chi_0=\chi'(0,\theta)$. Then $(\chi,\chi')$ solves the tensor pair at the rate $\lambda$. So a vector mode with $\operatorname{Re}(\lambda+1)>1-\ell$ would give a tensor mode with $\operatorname{Re}\lambda>-\ell$. The field of the solution itself, a test field of rate $0$ that is not constant, gives a vector mode of the rate $1-\ell$.
+\end{proof}
+
 \section{Convergence and selection}
 \label{app:stokes}
 
@@ -798,6 +886,7 @@ the defect $F_M(Y,\omega)$ of the full solution vanishes as $M\to\infty$. \qed
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
 Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
+\bibitem{KodamaIshibashi2003} H. Kodama and A. Ishibashi, A master equation for gravitational perturbations of maximally symmetric black holes in higher dimensions, Prog.\ Theor.\ Phys.\ \textbf{110}, 701 (2003), arXiv:hep-th/0305147.
 \bibitem{KoikeHaraAdachi1995} T. Koike, T. Hara and S. Adachi, Critical behavior in gravitational collapse of radiation fluid: A renormalization group (linear perturbation) analysis, Phys.\ Rev.\ Lett.\ \textbf{74}, 5170 (1995), arXiv:gr-qc/9503007.
 \bibitem{Gundlach1995} C. Gundlach, Choptuik spacetime as an eigenvalue problem, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214
 (1995), arXiv:gr-qc/9507054.

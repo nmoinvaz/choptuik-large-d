@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. Every number of three or more digits must be covered by a check or stand in FREE with its reason.
-Exit 1 on a miss. Mutations, each must fail: box, limit, single, modes, second, trunc, odd, boxes, cone, fifth (the last range ends elsewhere), reach (the light cone's bound stops at D = 200), lines (one column of a line), pieces (a line one piece short), nine (one count of the reviews missing), rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), sbox (the second solution's range ends elsewhere), scone (its light cone), digit (a digit of the text), extra (an uncovered number in the text).
+Exit 1 on a miss. Mutations, each must fail: box, slope (the lower bound of a_1), limit, single, modes, second, trunc, odd, boxes, cone, fifth (the last range ends elsewhere), reach (the light cone's bound stops at D = 200), lines (one column of a line), pieces (a line one piece short), nine (one count of the reviews missing), rate, stored, join, smooth (Theorem E from a higher D), energy (a larger slope of c), range (a second place that says 2002), sbox (the second solution's range ends elsewhere), scone (its light cone), digit (a digit of the text), extra (an uncovered number in the text).
 Not checked here: the certificates themselves (Table IV names their programs) and the bibliography."""
 import csv
 import json
@@ -143,6 +143,16 @@ b2 = rows(DATA / "nk_box_second.csv"); b3 = rows(DATA / "nk_box_second_wide.csv"
 has("single certificate below 175", "one program, at $D=150$", ok="| 150 | 84, 31" in a)
 has("single certificate at 100", "in a weighted mean-square norm, at $D=100$", ok="| D = 100 alone, in a weighted mean-square norm" in a)
 has("Ecker et al.: the fit, D up to 200 (notes/REF_CHECK.md)", "$\\Delta\\approx1.6439+10.37/D$", ok="Δ ≈ 1.6439 + 10.37/D − O(1/D²)" in (ROOT / "notes/REF_CHECK.md").read_text(encoding="utf-8"))
+slope = re.search(r"a₁ ∈ \[([\d.]+), ([\d.]+)\] for solution 1 \(\*certified\*", note("FRONT_SLOPE.md")); fnd = (ROOT / "FINDINGS.md").read_text(encoding="utf-8"); low, high = slope[1], slope[2]
+if mut == "slope": low = "2.5433"
+say(f"with $" + low + "\\le a_1\\le" + high + "$" in tex and "known numerically as $3.0324521676$" in tex and "a₁ = 3.0324521676" in (ROOT / "notes/FIRST_ORDER.md").read_text(encoding="utf-8") + (ROOT / "relations.csv").read_text(encoding="utf-8") and float(low) < 3.0324521676 < float(high), "the slope of the rate at infinite dimension")
+flat = " ".join(note("A_all_modes_tensor.md").split()); say("$\\operatorname{Re}\\lambda\\le-\\ell$, and $\\lambda=-\\ell$ occurs" in tex and "the pair depends on λ and l only through λ + l" in flat and "in particular λ = −l is an exact eigenvalue" in flat, "the tensor modes at infinite dimension")
+shift = " ".join(note("A_all_modes_shift.md").split()); review = " ".join(note("A_all_modes_vector_review.md").split()); bound = "2-\\ell" if mut == "vector" else "1-\\ell"
+say("$\\operatorname{Re}\\lambda\\le" + bound + "$, and $\\lambda=" + bound + "$ occurs" in tex and "has Re λ ≤ 1 − l, and 1 − l occurs" in review, "the vector modes at infinite dimension")
+say("the modes of rate $\\lambda-2$ of a test field" in tex and "a one-to-one map of the test field's modes of rate λ − 2 onto the spherical modes of rate λ" in shift, "the rates of a test field, 2 below")
+import math
+say("enlarged by $e^\\Delta=5.18$" in tex and f"{math.exp(1.643893745125357514):.2f}" == "5.18", "the scale of the curve")
+for t in ("2.5432", "3.5217", "3.0324521676", "5.18"): left = left.replace(t, " @ ")
 FREE = {"175": "the range of the theorem", "200": "the range of the second program and of the Lean proof", "173": "1/173 = 1/(175 - 2)", "772": "the range of the mode count, 2 + 10000/13 = 771.2 rounded up", "2000": "1/2000 = 1/(2002 - 2)", "198": "1/198 = 1/(200 - 2)"}
 rest = [x for x in re.findall(r"(?<![\w.{])\d[\d.]*\d|\d", re.sub(r"\\(label|ref|eqref|cite|file)(\[[^]]*\])?\{[^}]*\}", " ", left)) if len(x.replace(".", "").lstrip("0")) >= 3 and x not in FREE]
 say(not rest, f"numbers of three or more digits without a check: {rest}")
