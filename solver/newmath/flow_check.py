@@ -17,6 +17,7 @@ Run from the repository's root:
   python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES OUT [--procs=8] [--side=up|down]
                                                                                     after `dd`: the open states, by small steps in D
   python3 solver/newmath/flow_check.py table FLOWDIR OUT[,OUT2] TABLE               TABLE's CSV from the JSONs, without solving
+  python3 solver/newmath/flow_check.py stopped FOUND                                record the solves that a queue was stopped on
   python3 solver/newmath/flow_check.py ddcontrol EXE FROM OUT                       the controls in double-double, from FROM's solutions
   python3 solver/newmath/flow_check.py finer EXE FOUND OUT [--procs=8]              the small differences, once more on a finer grid
   python3 solver/newmath/flow_check.py differ FLOWDIR THIRD OTHER FINER             what else says about each state that differs
@@ -531,6 +532,34 @@ def finer(exe, found, out):
             write(stem + ".json", json.dumps(entry, indent=1))
             print(f"{time.strftime('%H:%M:%S', time.gmtime())} s{key[0]} D {key[1]:g}: {entry['status']} h {entry.get('h', math.nan):.12g}"
                   f" residual {entry.get('residual', math.nan):.1e} {entry['seconds']} s", flush=True)
+    return 0
+
+
+def stopped(found):
+    """Records as "stopped" the solves of FOUND that a queue was stopped on: a log with a start file and no entry."""
+    for f in sorted(os.listdir(found)):
+        m = re.fullmatch(r"s(\d)_D([\d.]+)\.(up|down)(\d+)\.log", f)
+        if not m:
+            continue
+        k, D, kind, pieces = int(m[1]), float(m[2]), m[3], int(m[4])
+        path = os.path.join(found, name(k, D, k, 0))
+        record = read(path) if os.path.exists(path) else {"solution": k, "D": D, "from": k, "doff": 0.0, "program": "double-double", "solves": {}}
+        if "h_state" not in record:
+            with open(path[:-5] + ".start", encoding="utf-8") as fh:
+                record["h_state"] = float(fh.read().split("\n")[2].split()[0])
+        a, b = grids_dd(record["h_state"])
+        v = (*a, kind) if pieces == a[0] else (*b, kind) if pieces == b[0] and kind == "up" else None
+        if v is None or label(v) in record["solves"]:
+            continue
+        with open(os.path.join(found, f), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        entry = dd_entry(text, 1)
+        first = text.split("\n", 1)[0].split(" ")[0]
+        entry.update(status="stopped", pieces=v[0], n=v[1], rtol=v[2], start=kind, from_D=D,
+                     from_solution="state" if first.endswith(".start") else "solution")
+        record["solves"][label(v)] = entry
+        write(path, json.dumps(record, indent=1))
+        print(f"s{k} D {D:g} {label(v)}: stopped after {entry['steps']} steps, residual {entry.get('residual', math.inf):.1e}")
     return 0
 
 
@@ -1287,6 +1316,8 @@ if __name__ == "__main__":
         sys.exit(walk(*args))
     if cmd == "ddcontrol":
         sys.exit(ddcontrol(*args))
+    if cmd == "stopped":
+        sys.exit(stopped(*args))
     if cmd == "finer":
         sys.exit(finer(*args))
     if cmd == "differ":
