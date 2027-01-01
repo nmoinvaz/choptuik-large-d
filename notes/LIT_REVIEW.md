@@ -4674,3 +4674,29 @@ their abstracts).
 | WebSearch, extended | singular points of Choptuik's solution at complex time | arXiv:1203.3766 (Reiterer and Trubowitz), p. 6: the complex extension "may have" singularities "(e.g. poles)"; no place is given |
 | WebSearch, extended | an echoing solution as pieces of static or self-similar ones | gr-qc/9908046 (Frolov), a perturbation of the Roberts solution; none with a reversal |
 | WebSearch, extended | 1/√(D − 1) and a pole at the center | none |
+
+## Addendum (2026-12-31, issue #1331): the uniform collapse, and a threshold that ends on it
+
+**Question.** What do Christodoulou and Brady write about the spatially uniform collapse (flat homogeneous cosmology
+with a massless scalar, a ∝ \|T\|^(1/(n+1)), φ ∝ ln\|T\|) and about a threshold of collapse that passes through it?
+[WHICH_SOLUTION.md](WHICH_SOLUTION.md) section 12 finds that the stay after the last echo of a tuned run is that
+collapse.
+
+**How.** Only the repository's own copies, plus two searches on 2026-12-31 (standard mode). No page fetch tool was
+available, so every source below that is not K6 or K9 was read as a search result's title and snippet only.
+- **Read:** K6 and K9 of the addendum of 2026-12-02 (Brady 1995, Secs. I–III.A; the others as recorded there).
+- **Abstract only (search snippets):** Brady, PRD 51, 4168 (1995), gr-qc/9409035, beyond Secs. I–III.A; Brady,
+  Choptuik, Gundlach and Neilsen, CQG 19 (2002), gr-qc/0207096.
+- **Not read, record only:** Christodoulou, Ann. Math. 140 (1994) 607–653 and 149 (1999) 183–217, math/9901147.
+- **Text addressed to an AI agent.** None.
+
+| Work | Read | What it contains for this question | What it does not contain |
+|---|---|---|---|
+| Brady 1995 | Secs. I–III.A; abstract of the rest | Classes of the κ family split at 4πκ² = 1; the abstract: the first class has a nonsingular origin, the second has black holes and naked singularities with the critical evolution between them. The exact stationary solution has constant (∇r)², unlike the uniform collapse here, whose (∇r)² = 1 − p²r²/T² varies with r. | The uniform collapse by name, as an end state of a tuned run (Secs. I–III.A); Secs. III.B on unread |
+| Christodoulou 1994, 1999 | Records only | Cited by K1 and K5 for solutions "scale invariant of type k" and for the κ ≠ 0 family | Everything else: not read |
+| BCGN 2002 | Snippets | A stiff-fluid critical solution of continuous self-similarity, one growing mode, γ ≈ 0.94, with an apparent horizon in its scalar-field reading | A threshold through a uniform solution; the snippets say nothing of one |
+
+**Gap statement.** No source above states that a threshold of the scalar field ends on the uniform collapse, or that it
+does not. That is an absence in the snippets and in Secs. I–III.A of one paper, not in the literature. The closest
+unread works are Brady 1995 Secs. III.B on, and Christodoulou 1994, whose full texts a session with a page fetch tool
+should read before any statement of priority is made.
