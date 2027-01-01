@@ -910,6 +910,7 @@ fn main() {
             // of H(0) sit on (within ytol of yext, or of yext2 with the constant ylnc2 of the second orbit) twice running,
             // and e = -ymu y / yb takes it out; with the extrema on neither, e is 0
             let (ygain, ymu, yb, yext, ytol) = (num("ygain", 0.0), num("ymu", 2.3185), num("yb", -1.794), num("yext", 0.0), num("ytol", 0.02));
+            let yforce1 = num("yforce1", 0.0) != 0.0;
             let (yext2, ylnc2, ymu2, yb2) = (num("yext2", 0.0), num("ylnc2", 0.0), num("ymu2", 2.2065), num("yb2", -2.0747));
             let (plant_e, plant_s) = kw.get("plant").map_or((0.0, 0.0), |v| {
                 let (a, b) = v.split_once(':').expect("plant=E:S");
@@ -986,7 +987,7 @@ fn main() {
                                     h1 = if hit(yext) { h1 + 1 } else { 0 };
                                     h2 = if hit(yext2) { h2 + 1 } else { 0 };
                                     // orbit 2 is tried first when both hit; with neither, the drift is taken off
-                                    let (on, a, mu, b) = if nrev < 2 { (false, 0.0, 1.0, 1.0) } else if h2 >= 2 { (true, y + lnc - ylnc2, ymu2, yb2) } else { (h1 >= 2, y, ymu, yb) };
+                                    let (on, a, mu, b) = if nrev < 2 { (false, 0.0, 1.0, 1.0) } else if h2 >= 2 { (true, y + lnc - ylnc2, ymu2, yb2) } else { (h1 >= 2 || yforce1, y, ymu, yb) };
                                     e = if on { (-ygain * mu * a / b).clamp(-emax, emax) } else { 0.0 };
                                     if grid::mutate("gain") {
                                         e = -e;
