@@ -49,7 +49,23 @@ moved by ±0.1 %, or from another grid's solution.
 
 ## 4. Controls
 
-CONTROLS-PENDING
+Solution 1 at M 96, S 32, B 0.1, from [controls.py](../solver/newmath/polar_period/controls.py). The unchanged program
+gives Δ = 3.4454524022283 with a momentum residual of 2.0e-13.
+
+| control | what changes | period | momentum residual | fired |
+|---|---|---|---|---|
+| coefficient | one coefficient of the U equation, by 1e-4 | 3.4456332977669 | 6.2e-05 | yes |
+| coefficient | one coefficient of the v equation, by 1e-4 | 3.4458837213194 | 5.4e-05 | yes |
+| kink | an extra function (1 − y)^N, N = 1.5, 1.629 or 1.70 | within 2.2e-9 | 2.2e-13 | **no** |
+| kink | a second piece on 1 ≤ y ≤ 1.2 that shares only its value at the cone | within 1.8e-13 | 2.0e-13 | **no** |
+
+`--mutate same` runs the coefficient control with nothing changed, and it exits 1.
+
+The kink control did not do what was asked of it. Each widened function space gave the smooth solution's period again,
+from starts moved by +0.1 %, −0.1 % and +2 %. N = 1.629 is the exponent that notes/CENTER_FLIP.md gives the
+non-smooth solution of solution 1. A likely reason (*conjecture*): each extra function comes with one extra equation, so
+the system stays square and its roots stay apart. So the claim that only smooth functions enter rests on how the
+program is built, not on a control.
 
 ## 5. Where it stops
 

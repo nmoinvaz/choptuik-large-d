@@ -203,20 +203,12 @@ def refine(g, H, h, n):
     return np.array(out[:-1]).transpose(1, 0, 2, 3).reshape((-1,) + g.X.shape)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("inp")
-    ap.add_argument("out")
-    ap.add_argument("--M", type=int, default=120)
-    ap.add_argument("--S", type=int, default=24)
-    ap.add_argument("--h", type=float, default=None)
-    ap.add_argument("--map", type=float, default=0.0)
-    ap.add_argument("--fine", type=int, default=32)
-    a = ap.parse_args()
-    h, S0, spec, pieces = read(a.inp)
+def polar_slices(inp, fine):
+    """half period, the fields at (s, X) and du/dr along a polar slice, from a flow_period solution file"""
+    h, S0, spec, pieces = read(inp)
     g = Grid()
     H = np.array([Piece(spec, j, u)(g.X.ravel().copy()).reshape(g.X.shape) for j, u in pieces])
-    H = refine(g, H, h, a.fine)
+    H = refine(g, H, h, fine)
     S0 = len(H)
     m = np.fft.fftfreq(2 * S0, 1.0 / (2 * S0))
     kap = 2.0          # (ln g)_r = kap (H - Hbar)^2 / r for the field of polar.cpp
@@ -243,6 +235,20 @@ def main():
         G = at_s(s0 + sg, z * np.exp(sg))[0]
         return [-np.exp(sg) / 2 * G1 / G]
 
+    return h, at_s, slope
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("inp")
+    ap.add_argument("out")
+    ap.add_argument("--M", type=int, default=120)
+    ap.add_argument("--S", type=int, default=24)
+    ap.add_argument("--h", type=float, default=None)
+    ap.add_argument("--map", type=float, default=0.0)
+    ap.add_argument("--fine", type=int, default=32)
+    a = ap.parse_args()
+    h, at_s, slope = polar_slices(a.inp, a.fine)
     M = a.M
     y = (1 - np.cos(np.pi * np.arange(M + 1) / M)) / 2
     if a.map < 0:
@@ -279,4 +285,5 @@ def main():
                 f.write("%.17g 0\n" % x)
 
 
-main()
+if __name__ == "__main__":
+    main()
