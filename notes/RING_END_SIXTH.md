@@ -110,8 +110,9 @@ hand:
 
 - Starts moved to both sides at D 3.95 and 3.9 return the first-grid period to 1×10⁻¹⁵.
 - The second grid (nn 30, nf 22) is solved at D 3.93 and 3.935 only and differs from the first by 1.3×10⁻⁸ and 1.1×10⁻⁸.
-  At D 3.95 and 3.9 the second-grid solves stopped at the step floor of about 10⁻¹⁵ and their logs do not end in SOLVED;
-  their last states differ from the first grid by 4.7×10⁻⁹ and 2.2×10⁻⁸. They do not count.
+  At D 3.95 and 3.9 the second-grid solves stopped at the step floor of about 10⁻¹⁵ and their logs do not end in SOLVED,
+  at tol 5×10⁻¹⁵ or after a second try at 10⁻¹⁴; their last states differ from the first grid by 4.7×10⁻⁹ and 2.2×10⁻⁸.
+  They do not count.
 - The known case: solution 6 at D 4 solved again gives 22.39172548300541 on the second grid and 22.39172548300718 on the
   third, against the stored 22.391725483007; the first grid gives 22.391725504478, 2.1×10⁻⁸ higher.
 
