@@ -114,7 +114,7 @@ solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three ha
   disturbed (gap ratios 0.01, 2.3 and 7.8), so only one half period in a row passes and the ends separate by 78. The
   runs table names the J = 320 run of the same start in `superseded_by`, and the check prints the J = 240 run without
   judging it. On J = 320 the same start has no extra zeros and passes: the disturbance was resolution. The start with no
-  mode added is disturbed in the same way on J = 240; its J = 320 run is not done.
+  mode added is disturbed in the same way on J = 240.
 - ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
   wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
   place in the table.
@@ -212,6 +212,7 @@ This checks the field equations along the run. It does not tune a border of its 
 
 ## Not done
 
+- The start with no mode added is not resolved: J = 160 and J = 240 miss the bar, and J = 320 is not finished.
 - Mode 3 with ε = +10⁻⁴ has its border on J = 320 only, with cuts four times as wide. No second grid or width confirms
   it.
 - A start next to solution 3 is not solved. The stored state fits no frame of this method, and the runs tried had the
@@ -264,5 +265,8 @@ commands (commit 18e0f97). The stored CSV files come from, with RAW that folder:
     python3 solver/matter/aim_tune_d4.py check
     python3 solver/matter/plot_aim_tune_d4.py --check
     python3 solver/matter/aim_tune_d4_referee.py RAW/runs/n_m2e3_J160/lo.npz --from=1 --to=10 --out=solver/matter/data/aim_tune_d4_referee.csv
+
+The J = 320 run of mode 3 with +ε in double-double was made with `scripts/msect.py` of that folder, which runs the next
+levels of the same bisection side by side.
 
 The runs need numpy and scipy 1.18, and multidouble and gmpy2 for `--dd`. No script needs an 80-bit long double.
