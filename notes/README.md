@@ -38,6 +38,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CRAWL.md](CRAWL.md) | The crawl at the chain's front: where the residual jumps along the Newton step (#700) |
 | [DD_PARTS.md](DD_PARTS.md) | Stored parts read as the doubles they name (#1165) |
 | [DECAY_SOLUTION1.md](DECAY_SOLUTION1.md) | The slowest decaying mode of solution 1 is real with a sign change, −0.895 at D = 4 and −0.96 to −0.98 at D = 12 (#1331) |
+| [DELAY_FORMULA.md](DELAY_FORMULA.md) | The delay of the strongest gravity in the core: three leads, none closes it (#1326) |
 | [DERIVED_PERIOD.md](DERIVED_PERIOD.md) | The echo period as a function of D, derived at infinite D |
 | [DERIVED_RATES.md](DERIVED_RATES.md) | The growth rates as functions of D, derived at infinite D |
 | [DINF_ANALYTIC.md](DINF_ANALYTIC.md) | can the infinite-dimension echo period be derived without numerics? |
@@ -231,6 +232,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RINGS_MERGE_WAVES.md](RINGS_MERGE_WAVES.md) | Waves where the light rings end (#1335) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
+| [RING_END_SIXTH.md](RING_END_SIXTH.md) | Where the last light rings of solution 6 end (#1326, #1335) |
 | [RING_MAP.md](RING_MAP.md) | Where do the light rings of low dimensions go? (#1335) |
 | [RING_RESONANCES.md](RING_RESONANCES.md) | How many pairs of light rings a solution has, and where each pair ends (#1335) |
 | [RING_STATIC.md](RING_STATIC.md) | Light in the static and reversal solutions, and its turns against the wait (#1335) |
