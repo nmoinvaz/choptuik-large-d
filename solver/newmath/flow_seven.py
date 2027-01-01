@@ -2,7 +2,7 @@
 """Solution 7 of the flow of one function, built from solutions 5 and 6 (notes/FLOW_SEVEN.md, #1326).
 
 The program is solver/newmath/flow_period with solver/newmath/flow_seven.patch on a copy of it. The patch adds cone=WIDTH to its
-predict command. Run from the repository's root as `python3 solver/newmath/flow_seven.py CMD`.
+predict command and a drift command (how far the period moves per unit of residual). Run from the repository's root as `python3 solver/newmath/flow_seven.py CMD`.
 
   build DIR                                  copies the program to DIR, applies the patch and builds it; prints the program's path
   start OUT HIGH LOW PERIOD --bin=PROGRAM    a start at the period PERIOD from two solutions at one D, HIGH the one with the longer
@@ -86,7 +86,7 @@ def walk(folder):
             print(f"D {D:g} period {P:.12f} start off by {P - want:+.1e} iterations {iterations} step {last - D:g}", flush=True)
             os.replace(trial, out)
             done.insert(0, (D, out))
-            step = min(most, step * (1.4 if iterations <= 3 else 1.0 if iterations <= 5 else 0.7))
+            step = min(most, step * (1.4 if iterations <= 3 else 1.15 if iterations == 4 else 1.0 if iterations == 5 else 0.7))
         else:
             os.replace(log, f"{log[:-4]}_{last - D:g}.failed") if os.path.exists(log) else None
             step = (last - D) / 2

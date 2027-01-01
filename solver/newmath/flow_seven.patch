@@ -1,6 +1,44 @@
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -721,7 +721,48 @@
+@@ -683,6 +683,37 @@
+             println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
+             std::process::exit(!ok as i32);
+         }
++        "drift" => {
++            // the period's largest move per unit of residual (max norm), at the state's own linear system
++            let s = Sol::load(&a[1]);
++            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
++            let p = s.turn(sp, s.dim, s.h, int("pieces", s.s()), fine, rtol);
++            let mut fr = Vec::new();
++            let maps = p.maps();
++            let e = p.ends(&mut fr, false, rtol).expect("the state cannot be evolved");
++            let r = p.residual(&maps, &e);
++            let l = p.linear(&maps, &e, &fr);
++            let mut v: Vec<DD> = (0..l.ps)
++                .into_par_iter()
++                .map(|i| {
++                    let mut b = vec![DD::ZERO; l.ps + 1];
++                    b[i] = DD::ONE;
++                    l.lu.solve(&mut b);
++                    -b[l.ps]
++                })
++                .collect();
++            let (mut sum, mut worst) = (0.0, vec![Vec::new(); p.s()]);
++            for k in (0..p.s()).rev() {
++                let (mm, m2) = (p.g[k].mm, p.g[(k + 1) % p.s()].mm);
++                sum += v.iter().map(|x| x.hi.abs()).sum::<f64>();
++                worst[k] = v.iter().map(|x| f(1e-20f64.copysign(x.hi))).collect();
++                v = (0..mm).map(|c| (0..m2).fold(DD::ZERO, |s, i| s + v[i] * DD { hi: l.j[k].0[i * mm + c], lo: l.j[k].1[i * mm + c] })).collect();
++            }
++            // the same number from the Newton step itself, on the worst residual
++            let check = p.correct(&l, &worst).1.hi / 1e-20;
++            let norm = r.iter().map(|v| big(v)).fold(0.0, f64::max);
++            println!("drift D {} period {} residual {norm:.1e} drift {:.4e} check {:.4e}", (p.dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(16), 2.0 * sum, 2.0 * check);
++        }
+         "predict" => {
+             // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
+             let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
+@@ -721,7 +752,48 @@
                  let g = o.cache.get(&o.sp, o.dim, n);
                  let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
                  let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th.min(num("cmin", -1.0)))).collect();
