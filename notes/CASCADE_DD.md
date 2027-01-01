@@ -47,6 +47,21 @@ half period (2.011325e-20 and 2.011331e-20 in `dev` of `r6/v_lo` and `r6/v_hi`):
 rounding noise of the arithmetic, which is about 1e-30 in the fast amplitude at the start (6e-26 over the growth 6.4e4
 of one half period). The dwell that double-double allows is therefore about 17 to 20 in s here, not 25 to 27.6.
 
+**Solution 2 with the 1.76 mode seeded, x1 bisected.** The 1.76 mode is set to v = 1e-8, 1e-11 and 1e-14 (the others at
+0) and x1 is bisected in 14 rounds (`r7/ladder.sh`; brackets `r7/L*.csv`). Each pair of ends is run again with records
+(`r7/end_*`):
+
+| v | collapse end | dispersal end | last extrema of H at the center | `visit` |
+|---|---|---|---|---|
+| 1e-8 | horizon, s 8.4957 | dispersal, s 9.2005 | −2.3927 at 8.418 (gap 2.897) | exit 3 on both |
+| 1e-11 | horizon, s 9.3944 | dispersal, s 10.0055 | −2.2342 at 9.393 (gap 0.226) and −2.8686 at 9.167 (gap 3.646) | exit 3 on both |
+| 1e-14 | horizon, s 13.1911 | dispersal, s 13.8803 | +2.8720 at 13.0325 (gap 3.663) | exit 3 on both |
+
+Both ends follow solution 2's orbit (extrema ±2.9016, gap 3.8482) for two to three half periods and leave with the gap
+shortening to 2.9 to 3.7, never to 1.7227. The dwell rises with 1/v only between the last two rungs (+3.9 in s for three
+decades, as 3·ln 10/1.76 = 3.9 asks); the step from 1e-8 to 1e-11 gives +0.8. At v = 1e-8 the dispersal end stays at s
+9.200535 from round 5 to round 13 (bracket 1e-13 to 8e-20), so the last rounds add nothing; the dwell is set by v.
+
 **Controls.** b held wrong by 1e-3: both ends of the last bracket end at s 5.17 as blow-ups with f 0.29, about 14 in s
 sooner. The horizon test with its sign turned (`mutate=sign`): both ends stop at the first step as horizons.
 
