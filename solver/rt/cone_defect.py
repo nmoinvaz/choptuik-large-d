@@ -17,7 +17,8 @@ enter its bounds.
         --profiles OUT.npz also writes, for each window and each quarter of it, upper bounds of every coefficient function of the
         linearized flow on 40 sets xi E, xi = 0.025 to 1 (class Shells), which cone_tail.py takes
 
-`data/exist2_orbit.json` is solution 2 (320:42, 256 bits, 140 windows), `data/exist2_defect.csv` its check window by window.
+`data/exist2_orbit.json` is solution 2 (320:42, from window 105 on 400:52, 256 bits, 140 windows), `data/exist2_defect.csv` its
+check window by window, the --csv tables of five runs one after another.
 
 What `verify` proves, when it exits 0: x_bar solves the flow up to a residual below the bar on E, with jumps below the bar, and
 its cone functions exist on E (a has no zero there). It proves no solution: the inverse of the linearized problem is
