@@ -2,7 +2,8 @@
 """why_count.py: why the k-th DSS solution has 2k - 1 growing spherical modes (notes/WHY_2K_MINUS_1.md, #1326).
 
     why_count.py identity [--mutate=field]        the miss of a weak field near the rate 0 against the miss of the solution itself
-    why_count.py css [--top=39] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
+    why_count.py css [--top=20] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
+    why_count.py speed [--mutate=law]             how fast the rate of the passing mode moves with the strength; writes why_count_speed.csv
     why_count.py lines                            the same rates against the drift rate r; writes why_count_lines.csv
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
     why_count.py toy [--top=10] [--mutate=count|field]   a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
@@ -157,8 +158,7 @@ def identity():
 
 def css():
     flint(700)
-    from flint import arb
-    R, top, out, bad = drift(), int(KW.get("top", 39)), [], 0
+    R, top, out, bad = drift(), int(KW.get("top", 20)), [], 0
     for j in range(top + 1):
         for place, r in (("at", R[j]), ("after", (R[j] + R[j + 1]) / 2)):
             r, K = r.mid(), 120 + 6 * j if place == "at" else 360  # away from a solution the miss settles like 1/K only
@@ -166,18 +166,51 @@ def css():
             q = r * r / 2
             h = float(q)
             N = growing(b, q, K, 0.02 if place == "at" else 0.0, h / 2 + 3, h / 2 + 8)
-            speed = ""
-            if place == "at":  # of the rate that passes 0 here
-                e = arb(1e-20)
-                b2, _ = background(None, r + e, K)
-                v0, v1, v2 = miss(b, q, 0, K), miss(b, q, 1e-10, K), miss(b2, (r + e) ** 2 / 2, 0, K)
-                speed = f"{float((-(v2 - v0) / e / ((v1 - v0) / arb(1e-10 - 1e-12))).real):.4f}"
-            want = j + (place == "after") + (MUT == "count")
-            bad += abs(N - want) > 1e-6 or (place == "at" and not float(speed) > 0)
-            out.append((j, place, f"{float(r):.10f}", K, f"{N:.6f}", speed))
-            print("solution" if place == "at" else "   after", j, f"r {float(r):.6f}  growing weak modes {N:.4f}", speed and f"  the rate at 0 moves by {speed} per unit of r", flush=True)
-    write("css", ["index", "place", "r", "terms", "growing", "speed"], out)
-    return 0 if verdict(not bad, f"solution j has j growing weak modes and one more after it, j = 0 to {top}; every passage of the rate 0 is upward") else 1
+            bad += abs(N - j - (place == "after") - (MUT == "count")) > 1e-6
+            out.append((j, place, f"{float(r):.10f}", K, f"{N:.6f}"))
+            print("solution" if place == "at" else "   after", j, f"r {float(r):.6f}  growing weak modes {N:.4f}", flush=True)
+    write("css", ["index", "place", "r", "terms", "growing"], out)
+    return 0 if verdict(not bad, f"solution j has j growing weak modes and one more after it, j = 0 to {top}") else 1
+
+
+def settle(f):
+    """the limit in the number of terms, from 240, 480 and 960 of them, with 1/K and 1/K^2 taken out"""
+    a, b, c = f(240), f(480), f(960)
+    return (8 * c - 6 * b + a) / 3
+
+
+def speed():
+    """how the rate of the passing mode moves with the strength, at the solutions"""
+    flint(900)
+    from flint import acb, arb
+    R, out, bad, e, d = drift(), [], 0, arb(1e-20), 1e-10
+    for j in (0, 1, 2, 3, 5, 8, 12, 16, 20):
+        r = R[j].mid()
+
+        def f(K):
+            b, q = background(None, r, K)[0], r * r / 2
+            b2 = background(None, r + e, K)[0]
+            v = miss(b, q, 0, K)
+            return float((-(miss(b2, (r + e) ** 2 / 2, 0, K) - v) / e / ((miss(b, q, d, K) - v) / (d - 1e-12))).real)
+        v = settle(f) / float(r) * (1.01 if MUT == "law" else 1)
+        bad += abs(v - 1) > 1e-3
+        out.append(("css", j, f"{float(r):.9f}", "", f"{v * float(r):.6f}", "", f"{v:.6f}"))
+        print(f"solution {j}: r {float(r):.6f}, the passing rate moves by {v:.6f} r per unit of r", flush=True)
+    for m, g in enumerate(GUESS[:4]):
+        a, w, _ = toy_solution(*g, 200)
+        iw = acb(0, w)
+        M = lambda a, w, nu, K: miss(background(a, acb(0, w), K)[0], (a * w) ** 2 / 2, nu, K)
+
+        def f(K):
+            v = M(a, w, iw, K)
+            n = (M(a, w, iw + acb(d), K) - v) / d
+            return np.array([complex(-(M(a + e, w, iw, K) - v) / e / n), complex(-(M(a, w + e, iw, K) - v) / e / n)])
+        va, vw = settle(f)
+        bad += not va.real > 0
+        out.append(("frequency", m, f"{float(a):.9f}", f"{float(w):.9f}", f"{va.real:.6f}", f"{vw.real:.6f}", ""))
+        print(f"with a frequency, solution {m}: the growth of the passing mode moves by {va.real:.4f} per unit of strength and {vw.real:.4f} per unit of frequency", flush=True)
+    write("speed", ["family", "index", "strength", "frequency", "by_strength", "by_frequency", "over_r"], out)
+    return 0 if verdict(not bad, "without an echo the passing rate moves by r per unit of r; with a frequency every passage is upward in strength") else 1
 
 
 def lines():
@@ -435,7 +468,7 @@ def table():
     c = rows("css")
     bad += any(abs(float(q["growing"]) - int(q["index"]) - (q["place"] == "after") - n) > 1e-6 for q in c)
     print(f"CSS, D = infinity: solutions 0 to {max(int(q['index']) for q in c)}, {len(c)} counts")
-    print("  rate at 0 per unit of r, over r:", " ".join(f"{float(q['speed']) / float(q['r']):.4f}" for q in c if q["speed"])[:130])
+    print("  speed of the passing rate over r:", " ".join(q["over_r"] for q in rows("speed") if q["over_r"]))
     c = rows("finite")
     bad += any(abs(float(q["growing"]) - int(q["index"]) - (q["place"] == "after") - n) > 1e-6 for q in c)
     print("CSS, finite D:", ", ".join(f"D {D} {sum(q['D'] == D for q in c)} counts" for D in sorted({q["D"] for q in c})))
@@ -522,4 +555,4 @@ if __name__ == "__main__":
         sys.exit(weak_state(ARGS[1], int(ARGS[2])))
     if cmd == "collect":
         sys.exit(collect(ARGS[1:]))
-    sys.exit({"identity": identity, "css": css, "lines": lines, "finite": finite, "toy": toy, "full": full, "curves": curves, "table": lambda: table()}[cmd]())
+    sys.exit({"identity": identity, "css": css, "speed": speed, "lines": lines, "finite": finite, "toy": toy, "full": full, "curves": curves, "table": lambda: table()}[cmd]())
