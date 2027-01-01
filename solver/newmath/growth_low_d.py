@@ -5,7 +5,9 @@
     python3 solver/newmath/growth_low_d.py rates STATE K [--grid=a|b|c|d|e] [--shift=1e-3] [--real=long --kinks=2] [--out=FILE.csv]
     python3 solver/newmath/growth_low_d.py collect FILE.csv ...
     python3 solver/newmath/growth_low_d.py slope BASE.csv SHIFT SHIFTED.csv [SHIFT SHIFTED.csv ...] [--herr=1e-12] [--mutate=rate]
-    python3 solver/newmath/growth_low_d.py table [--mutate=grid]
+    python3 solver/newmath/growth_low_d.py table [--mutate=grid] [--bar=2e-3]
+    python3 solver/newmath/growth_low_d.py versus DIR [--mutate=other]
+    python3 solver/newmath/growth_low_d.py sink RUN.log [RUN.log ...] [--mutate=joint]
     python3 solver/newmath/growth_low_d.py rule [--mutate=mass|turn|boost]
     python3 solver/newmath/growth_low_d.py core [--mutate=mass]
     python3 solver/newmath/growth_low_d.py passage
@@ -650,7 +652,27 @@ def spectrum(f, Zs, h, keep, count, size=30, turns=12, seed=0):
             T = exact(np.triu(R)) * T
         E = mp.eig(exact(times(Q0.T, Q)) * T, left=False, right=False)
         out = sorted(((float(mp.log(abs(v))) / h, float(mp.arg(v))) for v in E if v != 0), reverse=True)
+    if "norm" in KW:
+        print(f"   norm: log10 of the largest singular value of the half-period map {norm(A) / math.log(10):.3f}, of the largest multiplier {out[0][0] * h / math.log(10):.3f} (K = the ratio)", flush=True)
     return out[:count]
+
+
+def norm(A, turns=40):
+    """ln of the largest singular value of the product of the matrices A (the first one applied first), by the power method with
+    the size carried in a logarithm"""
+    v = np.random.default_rng(1).standard_normal(A[0].shape[1]).astype(float)
+    for _ in range(turns):
+        v /= np.linalg.norm(v)
+        x, size = v, 0.0
+        for Z in A:
+            x = np.asarray(Z, float) @ x
+            size += math.log(np.linalg.norm(x))
+            x /= np.linalg.norm(x)
+        for Z in reversed(A):
+            x = np.asarray(Z, float).T @ x
+            x /= np.linalg.norm(x)
+        v = x
+    return size
 
 
 def show(E, h):
@@ -1049,6 +1071,62 @@ def table():
     return 0 if ok else 1
 
 
+STATES = ((5, 4.0, "s5_4", ("s5_4_G2", "s5_4_G3")), (6, 7.0, "s6_7", ("s6_7", "s6_7_G2")), (6, 6.0, "s6_6", ("s6_6", "s6_6_G2")))
+
+
+def other_rates(path):
+    """the real rates of a .out file of the other program (multishoot's multipliers, double-double): phase 0, positive"""
+    import re
+    out = []
+    for line in open(path):
+        m = re.match(r"\s*rate ([+-][\d.]+) phase ([+-][\d.]+)", line)
+        if m and abs(float(m[2])) < 1e-6 and float(m[1]) > 0.02:
+            out.append(float(m[1]))
+    return out
+
+
+def versus(directory):
+    """the settled rates of the table against the other program's rates of the same states, which a rate counts in when its
+    two files (two solutions, two grids) give it within 1e-6. The lowest positive one is the light cone's own rate."""
+    ok, M = True, modes()
+    for k, D, name, files in STATES:
+        a, b = (other_rates(os.path.join(directory, f + ".out")) for f in files)
+        both = [x for x in a if any(abs(x - y) < 1e-6 for y in b)]
+        if MUT == "other":
+            both = [x + (1e-2 if i == 2 else 0) for i, x in enumerate(both)]
+        cone, both = both[-1], both[:-1]
+        mine = sorted((v[0] for v in M[str(k), D]["real"]), reverse=True)
+        diff = [min((abs(v - x), x) for x in both) for v in mine]
+        print(f"solution {k} D {D:g}: other program {len(both)} modes and the light cone's rate {cone:.6f}; table {len(mine)} settled")
+        print("   other  " + " ".join(f"{x:.6f}" for x in both))
+        print("   table  " + " ".join(f"{next((v for v, (d, x) in zip(mine, diff) if x == y), float('nan')):.6f}" for y in both))
+        print("   miss   " + " ".join(f"{next((d for d, x in diff if x == y), float('nan')):.0e}" for y in both))
+        worst = max(d for d, _ in diff)
+        ok &= verdict(worst < 1e-3 and len(mine) <= len(both), f"solution {k} D {D:g}: the {len(mine)} settled rates are the other program's, the largest difference {worst:.1e} (bar 1e-3)")
+    return 0 if ok else 1
+
+
+def sink(*logs):
+    """the rate below which a run cannot settle: the factors carry the error of the joints (joint_after), so the multipliers move
+    by N = joint_after * sigma_1, a rate by N / (exp(lam h) h), and the sink is the rate where that is 1e-3. A log of `rates
+    --norm=1` gives sigma_1, the largest multiplier and the joints; the table gives the settled rates, which must lie above."""
+    import re
+    ok = True
+    for path in logs:
+        text = open(path).read()
+        m = re.search(r"norm: log10 of the largest singular value of the half-period map ([\d.]+), of the largest multiplier ([\d.]+)", text)
+        r = re.search(r"solution (\d+) D ([\d.]+) grid (\w) period ([\d.]+) .*joints [\d.e+-]+ to ([\d.e+-]+)", text)
+        k, D, grid, period, joint = int(r[1]), float(r[2]), r[3], float(r[4]), float(r[5])
+        h = period / 2
+        N = joint * 10 ** float(m[1]) * (1e4 if MUT == "joint" else 1)
+        lam = math.log(N / (1e-3 * h)) / h
+        low = min(v[0] for v in modes()[str(k), D]["real"])
+        print(f"solution {k} D {D:g} grid {grid}: sigma_1 1e{float(m[1]):.2f}, largest multiplier 1e{float(m[2]):.2f}, joints {joint:.0e}, h {h:.4f}, "
+              f"noise {N:.2g}, sink {lam:.3f}, lowest settled rate {low:.4f}")
+        ok &= verdict(lam < low, f"{os.path.basename(path)}: every settled rate is above the sink")
+    return 0 if ok else 1
+
+
 def score(given, name):
     """prints how far the given rates are from the solved ones, by D"""
     groups = {}
@@ -1321,6 +1399,7 @@ def plot():
     import data_graphs as G
     from solution_colors import ramp
     color = ramp([1, 2, 3, 4, 5])
+    color[6] = G.SERIES[4]
     M = modes()
     given, waves = {}, {}
     for r in read(FORECAST):
@@ -1331,10 +1410,10 @@ def plot():
     y0 = G.caption(svg, 16, 26, "The growing modes of the higher solutions come half a turn of a wave apart, and solution k has 2k \u2212 1 of them",
                    "Dots: solved, the same on two grids. Left: every growth rate against the dimension D. Right: the dots up to D = 5.5, each as the turn of its wave inside the light cone.")
     x = 22
-    for k in "2345":
+    for k in "23456":
         svg.add(f'<circle cx="{x + 6}" cy="{y0 + 18}" r="7" fill="{color[int(k)]}"/>')
         svg.text(x + 19, y0 + 23, f"solution {k}", size=14, fill=G.INK)
-        x += 120
+        x += 110
     svg.line(x + 4, y0 + 18, x + 34, y0 + 18, G.INK_SOFT, 2)
     svg.text(x + 42, y0 + 23, "line in the color of its solution: the half-turn rule, written down before", size=14, fill=G.INK)
     t, H = y0 + 74, 520
@@ -1358,7 +1437,7 @@ def plot():
                 svg.add(f'<circle cx="{X2(j + (int(k) - 3.5) * 0.13):.1f}" cy="{Y2(q):.1f}" r="4.6" fill="{color[int(k)]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}, mode {j}: {q:.3f} half turns</title></circle>')
     svg.text(X2(6.6), Y2(3.3), "The fastest mode of each solution", size=13, fill=G.INK, anchor="middle")
     svg.text(X2(6.6), Y2(3.3) + 17, "sits 0.2 to 0.5 above the line.", size=13, fill=G.INK, anchor="middle")
-    end = G.footnote(svg, ["solver/newmath/growth_low_d.csv, #1326"], None, ["numerical evidence; the slowest modes of solution 5 from D 5 up and of solution 4 from D 6 up did not all settle and are left out; above D 5.5 the rule fails"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    end = G.footnote(svg, ["solver/newmath/growth_low_d.csv, #1326"], None, ["numerical evidence; the slowest modes of solution 5 from D 5 up, of solution 4 and 6 from D 6 up did not all settle and are left out; above D 5.5 the rule fails"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(end)
     if "check" in KW:
         same = open(SVG).read() == text
