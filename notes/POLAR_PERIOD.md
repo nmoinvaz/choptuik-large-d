@@ -86,10 +86,10 @@ does not return: Newton's method wanders. So the moved runs test that the period
 first grid starts at the flow program's period and leaves it: solution 2 ends 1×10⁻⁶ away at M 192 and comes back as M
 rises. So the period is set by the discrete equations and not held by the start.
 
-`runs.py --confirm` runs multisolver's `confirm`[^ms] on solution 1: it solves again from the period moved by ±10⁻³ and
+`runs.py --confirm` runs multisolver's `confirm`[^ms] on solution 1: it solves again from the period moved by ±0.1 % and
 on a finer grid, and accepts if all agree to 10⁻⁶. M 96 and 128: accepted, the starts differ by 6×10⁻²¹ and the grids by
 5×10⁻¹³. With `--mutate coarse`, M 48 in place of M 128, it rejects (the grids differ by 1×10⁻⁵) and exits 1.
-@CONFIRM2@
+On solution 2, M 224 and 256: accepted, the starts differ by 6×10⁻¹³ and the grids by 6×10⁻⁸.
 
 `table.py check --solutions 1,2` exits 0, and exits 1 with each of `--mutate grid`, `moved`, `other` and `shift`.
 `table.py check` on all three solutions exits 1, for solution 3.
@@ -156,7 +156,7 @@ Newton's method was also tried from other places. None converged.
 |---|---|---|
 | the state at 11.3249790 | 320 | first step moves Δ by −0.13 and is refused |
 | that state, period and fields moved by −0.1 % | 320 | refused |
-| that state, period and fields moved by +0.1 % | 320 | @PLUS@ |
+| that state, period and fields moved by +0.1 % | 320 | one damped step takes Δ from 11.33630 to 11.34026, then refused |
 | the flow program's fields, brought from M 448 | 320 | 7 steps, max\|r\| 0.5 to 0.1, Δ still moving, stopped by hand |
 | the flow program's fields | 128, 192 | first step refused (max\|r\| 1.6×10⁴ and 330 at the start) |
 | the flow program's fields | 256 | two small steps, then refused |
