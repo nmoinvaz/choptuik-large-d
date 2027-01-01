@@ -18,7 +18,7 @@ exp(i k (t + ln(1 - x)/mu)) and exp(i k (t - ln(1 + x)/mu)) keep their size; on 
     complex_dimension.py walk IN OUT KIND P1 P2 .. [--Nt=] from a state file through the points P (complex) in D (KIND D) or in the period (KIND T)
     complex_dimension.py join IN OUT                       from a state near a joining point: the zero of dD/dT, D*, T* and the second derivative
     complex_dimension.py state OUT [--Nt=48]               the state file of solution 2 at D 4 from complex_dimension_start.csv
-    complex_dimension.py table LOG..                       the walks' printed points to complex_dimension_walks.csv
+    complex_dimension.py table NAME=LOG+LOG.. ..           the walks' printed points to complex_dimension_walks.csv
     complex_dimension.py plot [--check]                    complex_dimension.svg from the tables; --check: the stored file is what the tables give
 CORES=n runs the intervals on n threads (set the BLAS library to one).  A step takes 4 to 20 s.  Needs numpy and scipy, for plot hp/data_graphs.py.
 """
@@ -661,7 +661,105 @@ def plant(mut=None):
 
 
 # ------------------------------------------------------------------------------------------------ tables and the picture
-LINE = re.compile(r"D (\S+) T (\S+) mu (\S+) dT/dD (\S+) first (\S+) solves (\d+) tails (\S+) (\S+)")
+LINE = re.compile(r"D (\S+) T (\S+) mu (\S+)\s+(dT/dD|dD/dT) (\S+).*?tails (\S+) (\S+)(?: (\S+))?")
+
+
+def number(text):
+    return complex(text.strip("()"))
+
+
+def table(items):
+    """NAME=LOG+LOG..: one walk from the printed points of its logs; where a log starts again from a saved point, the earlier log's points past it are dropped"""
+    out = []
+    for item in items:
+        name, logs = item.split("=")
+        P = []
+        for log in logs.split("+"):
+            with open(log, errors="ignore") as f:
+                Q = [(number(m[1]), number(m[2]), number(m[3]), number(m[5]) if m[4] == "dT/dD" else 1/number(m[5]), max(float(v) for v in m.groups()[5:] if v)) for m in map(LINE.search, f) if m]
+            if P and Q:
+                P = P[:1 + min(range(len(P)), key=lambda i: abs(P[i][1] - Q[0][1]))]
+                P = P[:-1] if abs(P[-1][1] - Q[0][1]) < 1e-3 else P
+            P += Q
+        out += [[name, i] + [f"{v:.7f}" for d, t, m, g, e in [r] for v in (d.real, d.imag, t.real, t.imag)] + [f"{v:.5f}" for v in (r[2].real, r[2].imag, r[3].real, r[3].imag)] + [f"{r[4]:.0e}"] for i, r in enumerate(P)]
+        print(f"{name}: {len(P)} points, D {P[0][0]} to {P[-1][0]}, T {P[0][1]} to {P[-1][1]}")
+    with open(WALKS, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([["walk", "step", "D_re", "D_im", "T_re", "T_im", "mu_re", "mu_im", "dTdD_re", "dTdD_im", "last_harmonics"]] + out)
+
+
+REAL = ((1, 3.4454524022), (2, 7.6963085225), (3, 11.3249723454), (4, 15.0115195261))      # the stored periods at D 4, hp/data/solutions_all_D.csv
+
+
+def draw():
+    """the picture: the walk in the plane of complex D, and the period along it"""
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G
+    from solution_colors import ramp
+    col = ramp(range(1, 12))
+    with open(WALKS) as f:
+        rows = list(csv.DictReader(f))
+    with open(POINTS) as f:
+        P = {r["what"]: {k: float(v) for k, v in r.items() if k[:2] in ("D_", "T_")} for r in csv.DictReader(f)}
+    star, path = P["join of solution 2"], {}
+    for r in rows:
+        path.setdefault(r["walk"], []).append(tuple(float(r[k]) for k in ("D_re", "D_im", "T_re", "T_im")))
+    at = min(range(len(path["2 across"])), key=lambda i: math.hypot(path["2 across"][i][2] - star["T_re"], path["2 across"][i][3] - star["T_im"]))
+    first = [(4., 0., REAL[1][1], 0.)] + path["2 up"] + path["2 across"][:at + 1]
+    other = path["2 across"][at + 1:] + path["2 down"]
+    blue, gold, ring = col[2], "#eb6834", G.INK
+    svg = G.Svg(1000, surface="#ffffff")
+    y0 = G.caption(svg, 16, 26, "Once around a point at complex dimension, solution 2 has turned into another solution",
+                   "Each dot is a solved echoing solution. The walk starts at dimension 4 (blue), climbs to complex dimensions, passes the ringed point, and comes back to dimension 4 (orange).")
+    svg.add(f'<circle cx="26" cy="{y0 + 14}" r="6" fill="{blue}"/>')
+    svg.text(40, y0 + 18, "solution 2", size=13, fill=G.INK)
+    svg.add(f'<circle cx="136" cy="{y0 + 14}" r="6" fill="{gold}"/>')
+    svg.text(150, y0 + 18, "the other solution that joins it", size=13, fill=G.INK)
+    svg.add(f'<circle cx="376" cy="{y0 + 14}" r="7" fill="none" stroke="{ring}" stroke-width="2.6"/>')
+    svg.text(392, y0 + 18, "the point where the two are one", size=13, fill=G.INK)
+    svg.add(f'<rect x="610" y="{y0 + 8}" width="12" height="12" fill="none" stroke="{G.INK_SOFT}" stroke-width="2"/>')
+    svg.text(630, y0 + 18, "echoing solutions 1 to 4 at the real dimension 4", size=13, fill=G.INK)
+    t, H = y0 + 74, 430
+    svg.text(66, t - 16, "The walk: where the dimension goes", size=15, fill=G.INK, weight=700)
+    svg.text(400, t - 16, "What the echo period does on the way", size=15, fill=G.INK, weight=700)
+    X, Y = G.axes(svg, 66, t, 250, H, (3.9, 4.1), (0, 1.25), "real part of D", "imaginary part of D", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    U, V = G.axes(svg, 400, t, 570, H, (2, 16), (-4, 0.6), "real part of the period", "imaginary part of the period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}".replace("-", "\u2212"))
+    svg.line(U(2), V(0), U(16), V(0), G.INK_SOFT, 1.4)
+    for pts, c, nm in ((first, blue, "solution 2"), (other, gold, "the other solution")):
+        for a, b, A, B in ((X, Y, 0, 1), (U, V, 2, 3)):
+            svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="2" stroke-opacity="0.55" points="' + " ".join(f"{a(p[A]):.1f},{b(p[B]):.1f}" for p in pts) + '"/>')
+            last = None
+            for p in pts:
+                q = (a(p[A]), b(p[B]))
+                if last is None or math.hypot(q[0] - last[0], q[1] - last[1]) > 9 or p is pts[-1]:
+                    svg.add(f'<circle cx="{q[0]:.1f}" cy="{q[1]:.1f}" r="4.2" fill="{c}"><title>{nm}: D {p[0]:.4f} + {p[1]:.4f}i, period {p[2]:.5f} {p[3]:+.5f}i</title></circle>')
+                    last = q
+    for k, T in REAL:
+        u, v = U(T), V(0)
+        svg.add(f'<rect x="{u - 9:.1f}" y="{v - 9:.1f}" width="18" height="18" fill="none" stroke="{G.INK_SOFT}" stroke-width="2"><title>solution {k} at D 4: {T:.6f}</title></rect>')
+        svg.text(u, v - 16, f"{k}", size=14, fill=G.INK, anchor="middle", weight=700)
+    for a, b, A, B in ((X, Y, "D_re", "D_im"), (U, V, "T_re", "T_im")):
+        svg.add(f'<circle cx="{a(star[A]):.1f}" cy="{b(star[B]):.1f}" r="10" fill="none" stroke="{ring}" stroke-width="2.8"/>')
+    svg.text(X(star["D_re"]) + 16, Y(star["D_im"]) - 12, "3.996 + 1.095i", size=13, fill=G.INK)
+    e = other[-1]
+    svg.add(f'<circle cx="{U(e[2]):.1f}" cy="{V(e[3]):.1f}" r="8" fill="{gold}"/>')
+    svg.text(U(e[2]) + 14, V(e[3]) - 6, "back at dimension 4:", size=13, fill=G.INK)
+    svg.text(U(e[2]) + 14, V(e[3]) + 11, f"period {e[2]:.2f} \u2212 {abs(e[3]):.2f}i", size=13, fill=G.INK)
+    svg.text(U(e[2]) + 14, V(e[3]) + 28, "not solution 1, 2, 3 or 4", size=13, fill=G.INK)
+    svg.text(X(4.) + 10, Y(.06), "start and end", size=13, fill=G.INK)
+    h = G.footnote(svg, ["solver/newmath/complex_dimension_walks.csv"], None, ["numerical evidence; the mirror image (all imaginary parts with the other sign) is a solution too and is not drawn"], t + H + 58, "https://github.com/nmoinvaz/choptuik-large-d")
+    return svg.finish(h)
+
+
+def plot(compare):
+    text = draw()
+    if compare:
+        with open(PICTURE) as f:
+            same = f.read() == text
+        print("the picture is what the tables give" if same else "the picture differs from the tables")
+        return 0 if same else 1
+    with open(PICTURE, "w") as f:
+        f.write(text)
+    return 0
 
 
 def main():
@@ -681,6 +779,10 @@ def main():
         w.begin('D')
         w.save(arg[1])
         print(f"D {w.value('D'):.8f} T {w.value('T'):.10f}")
+    if what == "table":
+        table(arg[1:])
+    if what == "plot":
+        sys.exit(plot("check" in kw))
     if what in ("walk", "join"):
         w = Solution.load(arg[1], log=lambda s: print(s, flush=True))
         w.regrid(tilt=float(np.angle(w.z[-2])), Nt=int(kw.get("Nt", w.s.Nt)))
