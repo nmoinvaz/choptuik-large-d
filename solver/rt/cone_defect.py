@@ -35,7 +35,7 @@ import time
 from fractions import Fraction
 
 import numpy as np
-from flint import arb, arb_poly, ctx, fmpz, fmpz_mat
+from flint import arb, arb_mat, arb_poly, ctx, fmpz, fmpz_mat
 
 ETA = Fraction(22, 100)
 SA, SB = Fraction(-1, 4), Fraction(21, 20)
@@ -360,6 +360,25 @@ class Space:
         self.al = self.sc / self.h
         self.sbar = up(self.sc + self.h * eta.cosh())                       # the largest |s| on E
         self.L = 2 * N + 1
+        self.At = [self.average(k) for k in (0, 1, 2)]
+
+    def average(self, k):
+        """The matrix of A_k, transposed: (s d/ds + k + 1) y = f solved from the top degree down for each f = T_m. Balls grow by
+        1.8 per degree in this recurrence, so it runs with 1.2 N more bits."""
+        N, p = self.N, ctx.prec
+        ctx.prec = p + 64 + 6 * N // 5
+        al = arb(SC.numerator * H.denominator) / (SC.denominator * H.numerator)
+        rows = []
+        for m in range(N + 1):
+            y = [arb(0)] * (N + 1)
+            d1 = d2 = arb(0)
+            for n in range(m, 0, -1):
+                y[n] = (arb(1 if n == m else 0) - d2 - al * d1) / (n + k + 1)
+                d1, d2 = d2 + 2 * n * y[n], d1
+            y[0] = (arb(1 if m == 0 else 0) - d2 / 2 - al * d1 / 2) / (k + 1)
+            rows.append(y)
+        ctx.prec = p
+        return arb_mat([[+v for v in y] for y in rows])
 
     def const(self, c):
         return Enc(self, [[arb(c)] + [arb(0)] * self.N] + [[arb(0)] * (self.N + 1) for _ in range(self.K)], arb(0))
@@ -438,17 +457,9 @@ class Enc:
 
     def A(self, k):
         """A_k keeps the degree; on the rest its norm is 1 / (k + 1)."""
-        S, N = self.S, self.S.N
-        rows = []
-        for x in self.c:
-            y = [None] * (N + 1)
-            d1 = d2 = arb(0)
-            for n in range(N, 0, -1):
-                y[n] = (x[n] - d2 - S.al * d1) / (n + k + 1)
-                d1, d2 = d2 + 2 * n * y[n], d1
-            y[0] = (x[0] - d2 / 2 - S.al * d1 / 2) / (k + 1)
-            rows.append(y)
-        return Enc(S, rows, up(self.r / (k + 1)))
+        n = self.S.N + 1
+        v = (arb_mat(self.c) * self.S.At[k]).entries()
+        return Enc(self.S, [v[i:i + n] for i in range(0, len(v), n)], up(self.r / (k + 1)))
 
     def transport(self):
         """d/ds((1 - s) f) of the polynomial part (the rest must be 0)."""
