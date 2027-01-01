@@ -27,6 +27,8 @@ SOLUTIONS = {
         [192, 224, 256, 288], 224),
     3: ("s3_4_G3.txt", 448, 48, "0.01", "0.003", SOL3A, SOL3, [320, 288, 384], 320),  # a start on 0.003 is noisy
 }
+# runs with their own start and options. At M 288 solution 2 has residuals of 2e-15 but its step stays near 2e-8
+OWN = {"s2_M288": ("s2_M256", ["--tol", "1e-7"])}
 
 
 def main():
@@ -38,11 +40,15 @@ def main():
     ap.add_argument("--only", default=None)
     ap.add_argument("--threads", type=int, default=5)
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--drift", action="store_true", help="print how far each grid's period moves per unit of residual")
+    ap.add_argument("--mutate", choices=["adjoint"], help="break the drift, so that its check fails")
     a = ap.parse_args()
     flow, M0, S, B0, B, first_stage, opts, grids, moved = SOLUTIONS[a.solution]
     os.makedirs(a.work, exist_ok=True)
     path = lambda name: os.path.join(a.work, name)
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
+    if a.drift:
+        env["POLAR_DRIFT"] = "1"
 
     def call(cmd, log=None):
         print(" ".join(cmd) + (" > " + log if log else ""), flush=True)
@@ -55,7 +61,7 @@ def main():
             subprocess.run(cmd, check=True, env=env, stdout=subprocess.DEVNULL)
 
     start = path("s%d_start.txt" % a.solution)
-    if not os.path.exists(start):
+    if not a.drift and not os.path.exists(start):
         call([sys.executable, os.path.join(HERE, "start.py"), os.path.join(a.flow, flow), start,
               "--M", str(M0), "--S", str(S), "--map=" + B0])
 
@@ -70,6 +76,17 @@ def main():
     for name, M, frm, extra, staged in runs:
         if a.only and name not in a.only.split(","):
             continue
+        if a.drift:
+            if not extra or name == first:
+                ops = path("m%d_%s.ops" % (M, B))
+                more = opts + ["--mu", "0"] + (["--mutate", a.mutate] if a.mutate else [])
+                log = path(name + "_drift.log")
+                call([a.exe, ops, path(name + ".state"), os.devnull, "--threads", str(a.threads), *more], log)
+                if not a.dry:
+                    print("  " + open(log).read().rstrip().split("\n")[-1], flush=True)
+            continue
+        if name in OWN:
+            frm, extra = path(OWN[name][0] + ".state"), OWN[name][1]
         log = path(name + ".log")
         if os.path.exists(log) and open(log).read().rstrip().split("\n")[-1].startswith("converged"):
             continue

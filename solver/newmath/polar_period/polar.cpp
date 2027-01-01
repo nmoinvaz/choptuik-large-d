@@ -7,7 +7,7 @@
 // Radau IIA: Hairer and Wanner, Solving Ordinary Differential Equations II, chapter IV. Double-double: Dekker,
 // Numer. Math. 18 (1971) 224; Hida, Li and Bailey, ARITH-15 (2001) 155.
 //
-//   polar OPS START OUT [--steps n] [--refine k:f,...] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--rtol 1e-12] [--mutate ucoef|vcoef]
+//   polar OPS START OUT [--steps n] [--refine k:f,...] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--rtol 1e-12] [--mutate ucoef|vcoef|adjoint]
 //       [--damp natural|residual|full] [--weight none|field] [--mu x]
 //
 // --move s starts from the period times (1 + s), --scale s from the fields times (1 + s). --mutate changes one coefficient of the equations by 1e-4.
@@ -528,9 +528,9 @@ struct Cyclic {
     double mu = 0;                            // Tikhonov damping of the reduced system, relative to its largest singular value
     vector<double> left, sing, right;         // its SVD, used when mu > 0
 
-    static void apply(const vector<double> &qr, const vector<double> &tau, double *C, int m, int n, int cols) {
+    static void apply(const vector<double> &qr, const vector<double> &tau, double *C, int m, int n, int cols, char tr = 'T') {
         __LAPACK_int mm = m, nn = n, nc = cols, info = 0, lwork = -1;
-        char side = 'L', tr = 'T';
+        char side = 'L';
         double ask;
         dormqr_(&side, &tr, &mm, &nc, &nn, const_cast<double *>(qr.data()), &mm, tau.data(), C, &mm, &ask, &lwork, &info);
         lwork = __LAPACK_int(ask);
@@ -626,6 +626,31 @@ struct Cyclic {
             dgetrf_(&nn, &nn, last.data(), &nn, piv.data(), &info);
         }
         if (info) printf("reduced system info %d\n", int(info));
+    }
+
+    // g with dh = g . f, the row of the inverse that gives the half period; wrong spoils it for the check's control
+    vector<double> h_row(bool wrong) const {
+        const int m = 2 * n;
+        vector<double> A(reduced), v(n + 1, 0.0), g(size_t(S) * n + 1, 0.0);
+        vector<__LAPACK_int> p(n + 1);
+        __LAPACK_int nn = n + 1, one = 1, info = 0;
+        char tr = 'T';
+        v[n] = 1;
+        dgetrf_(&nn, &nn, A.data(), &nn, p.data(), &info);
+        dgetrs_(&tr, &nn, &one, A.data(), &nn, p.data(), v.data(), &nn, &info);
+        g[size_t(S) * n] = v[n];
+        vector<double> act(v.begin(), v.begin() + n);
+        for (int k = S - 1; k >= 1; k--) {
+            vector<double> C(m, 0.0);
+            std::copy(act.begin(), act.end(), C.begin() + n);
+            apply(qr[k], tau[k], C.data(), m, n, 1, wrong ? 'T' : 'N');
+            act.assign(C.begin(), C.begin() + n);
+            std::copy(C.begin() + n, C.end(), g.begin() + size_t(k) * n);
+        }
+        std::copy(act.begin(), act.end(), g.begin());
+        for (int k = 0; k < S; k++)
+            for (int i = 0; i < n; i++) g[size_t(k) * n + i] *= w[size_t((k + 1) % S) * n + i];
+        return g;
     }
 
     // f has S blocks of n and the phase entry; x gets d_0 ... d_{S-1}, dh
@@ -743,7 +768,7 @@ int main(int argc, char **argv) {
     Ops o = load_ops(argv[1]);
     if (mutate == "ucoef") o.cu = 1.0001;
     else if (mutate == "vcoef") o.cv = 1.0001;
-    else if (mutate != "none") {
+    else if (mutate != "none" && mutate != "adjoint") {
         fprintf(stderr, "unknown mutation %s\n", mutate.c_str());
         return 2;
     }
@@ -828,6 +853,20 @@ int main(int argc, char **argv) {
         }
         set_weights();
         lin.factor(M, c, phase);
+        if (getenv("POLAR_DRIFT") && mu == 0) {  // how far the period moves per unit of residual, and exit
+            vector<double> g = lin.h_row(mutate == "adjoint"), f(m), x;
+            double one = 0, two = 0;
+            for (int i = 0; i < m - 1; i++) {  // the last entry is the phase condition
+                one += std::fabs(g[i]);
+                two += g[i] * g[i];
+                f[i] = g[i] < 0 ? -1 : 1;
+            }
+            lin.solve(f, x);
+            bool ok = std::fabs(x[m - 1] - one) < 1e-2 * one;
+            printf("drift: period moves %.3e per unit of residual at worst, %.3e for random signs; solve %.3e %s\n",
+                   2 * one, 2 * std::sqrt(two), 2 * x[m - 1], ok ? "agrees" : "DISAGREES");
+            std::exit(ok ? 0 : 1);
+        }
         if (getenv("POLAR_LINEAR")) {  // is the linear solve accurate, and is the system near singular
             const int N1 = n + 1;
             vector<double> f(m), x, A(lin.reduced), sv(N1), work(8 * N1), vt(size_t(N1) * N1), dummy(1);

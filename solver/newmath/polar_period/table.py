@@ -18,7 +18,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "polar_period.csv")
 FIELDS = ["run", "solution", "M", "S", "map", "steps", "refine", "move", "status", "period", "residual", "momentum",
-          "tail", "seconds"]
+          "tail", "seconds", "drift"]
 # solver/newmath/flow_period, notes/FLOW_PERIOD.md section 2
 OTHER = {1: 3.445452402227821, 2: 7.6963085225142, 3: 11.324972345442}
 TOL_GRID = {1: 1e-11, 2: 1e-8, 3: 1e-5}
@@ -36,6 +36,9 @@ def read(path):
     if not (head and last and sol):
         return None
     row = dict(zip(FIELDS, [name, sol[1], *head.groups(), *last.groups()]))
+    log = path[:-4] + "_drift.log"  # of runs.py --drift: period per unit of residual, at worst
+    drift = os.path.exists(log) and re.search(r"^drift: period moves (\S+) .* agrees$", open(log).read(), re.M)
+    row["drift"] = drift[1] if drift else ""
     if sol[2]:  # the move may belong to a first stage
         row["move"] = "0.001" if sol[2] == "_plus" else "-0.001"
     return row

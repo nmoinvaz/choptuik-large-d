@@ -23,6 +23,7 @@ The Python scripts need numpy, scipy, sympy and gmpy2.
 | `python3 start.py IN OUT --M M --S S --map=B` | makes a start from a flow_period solution file |
 | `./polar OPS START OUT [options]` | Newton's method for the states and the period; exits 1 unless it converges |
 | `python3 runs.py --exe ./polar --flow DIR --work DIR --solution N` | every run of one solution |
+| `python3 runs.py ... --solution N --drift [--mutate adjoint]` | how far each period moves per unit of residual |
 | `python3 resolution.py --flow DIR` | writes `polar_resolution.csv`, the radial degree the fields need |
 | `python3 table.py collect DIR...` | writes `polar_period.csv` from the runs' logs |
 | `python3 table.py check [--mutate grid]` | checks the table; `moved` and `other` are the other mutations |
@@ -41,10 +42,10 @@ Options of `polar`:
 | `--damp natural\|residual\|full` | natural | what a damped step must make smaller: the next step, or the residual |
 | `--weight none\|field` | none | `field` scales unknowns and equations by the size of the field |
 | `--mu x` | 0 | damp the singular directions of the reduced system below x of the largest |
-| `--mutate ucoef\|vcoef` | none | one coefficient of the equations 1.0001 times too large |
+| `--mutate ucoef\|vcoef\|adjoint` | none | one coefficient of the equations 1.0001 times too large; `adjoint` spoils the drift |
 
 The environment variables `POLAR_LINEAR` (singular values of the reduced system), `POLAR_SV` (the smallest 40 of
-them), `POLAR_FD` (J δx = −r against differences), `POLAR_PIECES`, `POLAR_DUMP` and `POLAR_RES=FILE` (residual of the
+them), `POLAR_DRIFT` (the row of J⁻¹ that gives the period, checked by a solve), `POLAR_FD` (J δx = −r against differences), `POLAR_PIECES`, `POLAR_DUMP` and `POLAR_RES=FILE` (residual of the
 start) print checks.
 
 `DIR` for `--flow` holds `s1_4_G3.txt` and the like from raw2 I1326-flow-low-mm5.
