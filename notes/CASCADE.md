@@ -9,12 +9,15 @@ program (the flow of H(X) in the past light cone of the singularity, at D = 4), 
 
 **The cascade is not shown, and not refuted.** The solutions are perturbed in their two fastest growing modes, and the
 outcome depends on the angle in that plane: half the circle forms a horizon and half leaves the cone. The threshold
-between them is a sharp line in the angle. Tuned onto it, solution 1 dwells for six half periods with the center's
-field at ±1.546 and half period 1.723 (the control), so the method can see a DSS solution on a threshold. Solution 2
-on its threshold does not: the dwell near solution 2 is followed by no dwell near solution 1, and the end clock stops
-growing after about ten bisection steps, where solution 1's keeps growing. The same holds for solution 3. With a
-second number tuned, one sign of it gives the same result and the other gives a long-lived state that is neither
-solution 1 nor 2 and that I did not identify.
+between them is a sharp line in the angle. Tuned onto it, solution 1 dwells for six half periods with the center's field
+at ±1.546 and half period 1.723 (the control), so the method can see a DSS solution on a threshold. Solution 2 on its
+threshold does not: the dwell near solution 2 is followed by no dwell near solution 1. Read in the run's own end point
+(section 3.8), with the shift b of the end point and x1 tuned, no run before the homogeneous collapse has an oscillation
+of half period 1.723, at any of 13 values of b, and the fit of solution 1's cycle fails on every run re-read (rms ratio
+0.36 to 0.78, a fit is below 0.25). The same holds for solution 3. With a second number x2 tuned, the long-lived state
+is the homogeneous collapse (section 3.7): of one sign for x2 below −1.9×10⁻⁵, of the other above −1.8×10⁻⁵, and a
+central horizon above +1.4×10⁻⁵ (section 3.9). The dwell near solution 2 is at most 2.4 half periods in float64 (section
+3.8), so a dwell longer than that, and the state after x1, x2 and x3 are tuned, are not reached.
 
 | Question | Result | Status |
 |---|---|---|
@@ -25,6 +28,8 @@ solution 1 nor 2 and that I did not identify.
 | Threshold of solution 2 | extrema −2.901, +2.552 (half period 3.849, its own 3.848), −0.567, then the core leaves the grid; no half period within 3 % of 1.7227 | numerical evidence |
 | Threshold of solution 3 | one extremum −4.163, then a drifting state to s 22 | numerical evidence |
 | Solution 2 seen on the way from solution 3 | no | numerical evidence |
+| Solution 1 in the own end point of the runs near solution 2 (b and x1 tuned, 13 values of b) | none fits, rms ratio 0.36 to 0.78 against 0.25; time on the homogeneous collapse up to 16.5 in s, no maximum beyond the scatter | numerical evidence |
+| Second mode x2 of solution 2 | sign of the homogeneous collapse flips in x2 = −1.95×10⁻⁵ to −1.78×10⁻⁵; central horizon for x2 ≥ +1.4×10⁻⁵ | numerical evidence |
 
 ## 1. Method
 
@@ -106,10 +111,11 @@ ln(1/b)/0.614 + 1.6 in s:
 ### 3.4 The threshold of solution 2
 
 Bisecting the angle (47 steps) at amplitude 10⁻³ and 10⁻⁴: the end clocks stop growing after about ten steps, at 4.86
-and 6.08. The extrema of H(0) are −2.901, +2.552 (half period 3.849, the solution's own 3.848) and −0.567 at 10⁻³, and
-−2.902, +2.859 and −0.873 at 10⁻⁴; the core then falls below 10⁻³ of the grid and the run is not trustworthy. The end
-clock grows by 1.2 to 1.3 per decade of amplitude (ln 10 / 1.761 = 1.31), so the run leaves solution 2 along its second
-mode, which is not tuned. Table: `cascade_events_s2.csv`, `cascade_dwell.csv`.
+and 6.08 (the float64 floor of the bisection, section 3.8). The extrema of H(0) are −2.901, +2.552 (half period 3.849,
+the solution's own 3.848) and −0.567 at 10⁻³, and −2.902, +2.859 and −0.873 at 10⁻⁴; the core then falls below 10⁻³ of
+the grid and the run is not trustworthy. The end clock grows by 1.2 to 1.3 per decade of amplitude (ln 10 / 1.761 =
+1.31), so the run leaves solution 2 along its second mode, which is not tuned. Table: `cascade_events_s2.csv`,
+`cascade_dwell.csv`.
 
 The shift mode does not change this: b = ±3×10⁻⁵ … ±2.5×10⁻³ moves the threshold angle (1.5446 … 1.5671) and leaves the
 end clock at 4.56 to 4.88. That is expected, since the shift mode grows at 0.339 and only by a factor 5 in the dwell.
@@ -245,6 +251,48 @@ near solution 2 meets the codimension-2 set of solution 1's stable manifold in a
 so two numbers (not four) would be tuned to pass it. Solution 3 has five physical modes and the shift: stage k leaves 5
 − k physical modes and the shift.
 
+### 3.9 The sign of the end flips at x2 = −1.8×10⁻⁵, and no run dwells longer on solution 2
+
+Stage 2 of the table above tunes x1 and x2 together. The search `cascade_aim.py search` bisected x2 between −10⁻⁴ and
++10⁻⁴ (ten rounds of six values, x1 bisected at each, b = 0) on the class of the horizon-side run: N when it has a
+stretch on the homogeneous collapse, P when not. The class is not a change of kind. Every run with x2 ≤ −2.6×10⁻⁵ (54 of
+54) has two extrema (−2.90, +2.90) and a horizon-side tail slope of −0.393 to −0.401, and 38 of them have a stretch of
+1.5 to 9.5 in s; the 16 with none ended at s 14.9 to 17.5, before a stretch of 1.5 could form. The search therefore
+ended at the scatter of the stretch length (x2 = −3.44×10⁻⁵, class flipping from run to run below a bracket of 10⁻⁸),
+not at a threshold. Table: `cascade_aim_x2search.csv`; the runs re-read: `cascade_aim_x2search_clock.csv`.
+
+The change of kind is at smaller |x2|. A scan of twelve values of x2 between −2.5×10⁻⁵ and −1.5×10⁻⁵ gave
+(`cascade_aim_x2scan.csv`, both sides of the circle):
+
+| x2 | extrema of H(0) | tail slope of H(0) | s_end |
+|---|---|---|---|
+| −2.5×10⁻⁵ to −2.0×10⁻⁵ | 2: −2.90, +2.90 | −0.40 to −0.48 | 14.5 to 18.2 |
+| −1.95×10⁻⁵ to −1.9×10⁻⁵ | 2 | −0.48 to −0.57 | 12.9 to 15.0 |
+| −1.85×10⁻⁵ to −1.7×10⁻⁵ | 2 or 3, the two sides of x1 differ at −1.85, −1.8 and −1.7×10⁻⁵ | −0.73 to −0.47 or +0.26 to +0.40 | 12.1 to 22.0 |
+| −1.65×10⁻⁵ to −1.5×10⁻⁵ | 3: −2.90, +2.90, then −3.4 to −4.1 | +0.26 to +0.40 | 15.1 to 21.1 |
+
+So the end is the homogeneous collapse of one sign for x2 ≤ −1.95×10⁻⁵ and of the other sign (after a third swing of
+H(0) to −3.4 … −5.6, larger than solution 2's 2.90) for x2 ≥ −1.78×10⁻⁵. The sign flips in (−1.95×10⁻⁵, −1.78×10⁻⁵), a
+band of 1.7×10⁻⁶ in x2, inside which x1's float64 floor (1.7×10⁻¹⁶ in x1, 10⁻⁸ relative) decides the sign of each run.
+The third swing grows toward the band (−3.4, −3.6, −4.1, −4.3, −4.6, −4.9, −5.6) without a plateau: there is no dwell at
+a fixed value, so no third state is visited. For x2 ≥ +1.4×10⁻⁵ the end is the central horizon of section 3.8, at s 5.98
+to 6.96.
+
+**The runs do not pass solution 1.** The fit of solution 1's cycle in the run's own end point is 0.47 to 0.77 of the rms
+on all 124 runs of the search (`cascade_aim_x2search_reread.csv`) and none fits. `reread` exits 1 on them, which is the
+result (no run fits); the control that it can fit is section 3.8. No run has an oscillation of half period 1.7227 before
+the homogeneous collapse. Only x2 = +1.4×10⁻⁵ has four extrema of size above 1 (−2.90, +2.90, −1.67, +1.39, at s 6.96 on
+the way to the central horizon).
+
+**What stage 2 gives.** The state after x1 and x2 are tuned is not seen. The dwell is not longer than at stage 1: two
+extrema, then the departure (along mode 3 or still along mode 2 through the float64 floor of x1) begins at s 5 to 6. The
+limit is the arithmetic of section 3.8: x2 has to be tuned to the precision that x1 is (10⁻¹⁸ relative to the content of
+mode 2), which float64 does not reach, so the prediction of stage 2 (one growing mode, a state on the border of the
+homogeneous collapse and the central horizon) is neither confirmed nor refuted. What the two sides of the band show is
+that the border of the two signs of the homogeneous collapse is where x2 ≈ −1.8×10⁻⁵ (units of 3.8), and that the
+central horizon is a separate region farther out (x2 ≥ 1.4×10⁻⁵). The region between, with x2 from −1.4×10⁻⁵ to
++1.4×10⁻⁵, is sampled at two values only.
+
 ## 4. Limits
 
 - The cone frame belongs to the end point of the unperturbed solution. A perturbation moves the true end point, and
@@ -252,7 +300,7 @@ so two numbers (not four) would be tuned to pass it. Solution 3 has five physica
   dispersal at s > 15 belongs to the drifting state, not to a DSS solution.
 - The shift b and the strengths x1 and x2 are tuned only to the float64 floor (bracket 1.7×10⁻¹⁶ in x1). The dwell near
   solution 2 is at most 2.4 half periods, so a visit near solution 1 after a longer dwell is not excluded (section 3.8).
-  x3 and the three-number stage are not run.
+  The sign of the end in x2 is placed to a band of 1.7×10⁻⁶ (section 3.9). x3 and the three-number stage are not run.
 - I could not test the eigenvector of the shift mode on synthetic data with a known answer: solution 1 + b v_shift gave
   a horizon for both signs of b, so v_shift contains the growing mode at about 10⁻³ of its size. That command is
   removed.
@@ -273,18 +321,30 @@ choptuik-large-d-raw2 (its `states/` holds the plain-solve states of section 1),
     python3 solver/newmath/cascade.py readout border_s1.npz
     python3 solver/newmath/cascade.py svg --check
 
-Section 3.8 runs from `solver/newmath` with the same variables set. `$R3` is the folder `I1331-cascade2-dh370` of the same
-repository (its `states/` holds the states `dsf_1_4.npz`, `dsf_2_4.npz` and `dsf_3_4.npz` of the plain solves):
+Sections 3.8 and 3.9 run from `solver/newmath` with the same variables set. `RAW` is as above and `R3` is the folder
+`r3/` of `I1331-cascade2-dh370` in the same repository. Exit codes as run on dh370-fedora:
 
-    python3 cascade_aim.py reread $R3/border_s1_b0.npz $R3/border_s1_b1e-2.npz $R3/border_s1_b3e-2.npz --template=$R3/states/dsf_1_4.npz
-    python3 cascade_aim.py check --template=$R3/states/dsf_1_4.npz --control=$R3/border_s1_b1e-2.npz --sol2=$R3/border_s2_e1e-4.npz
-    python3 cascade_aim.py clock $R3/plane_b*.npz --csv=cascade_aim_plane.csv
-    python3 cascade_aim.py clock $R3/x2m_b*.npz --csv=cascade_aim_x2.csv
-    python3 cascade_aim.py svg --check
+    python3 cascade_aim.py reread $RAW/r2/border_s1_b0.npz $RAW/r2/border_s1_b1e-2.npz $RAW/r2/border_s1_b3e-2.npz --template=$RAW/states/dsf_1_4.npz --csv=cascade_aim_control.csv   # 0: the control fits
+    python3 cascade_aim.py check --template=$RAW/states/dsf_1_4.npz --control=$RAW/r2/border_s1_b1e-2.npz --sol2=$RAW/r2/border_s2_e1e-4.npz   # 0
+    python3 cascade_aim.py check --template=$RAW/states/dsf_1_4.npz --control=$RAW/r2/border_s1_b1e-2.npz --sol2=$RAW/r2/border_s2_e1e-4.npz --mutate=period   # 1
+    python3 cascade_aim.py clock $R3/plane_b{-3e-3,-1e-3,-3e-4,-1e-4,-3e-5,-1e-5,0,1e-5,3e-5,1e-4,3e-4,1e-3,3e-3}.npz --csv=cascade_aim_plane.csv   # 0
+    python3 cascade_aim.py clock $R3/x2m_b{-6e-3,-3e-3,-2e-3,-1.5e-3,-1e-3,-7e-4,-5e-4,-1e-4,0,1e-4,3e-4,1e-3}.npz --csv=cascade_aim_x2.csv   # 0
+    python3 cascade_aim.py clock $R3/x2m_b{-6e-3,-3e-3,-2e-3,-1.5e-3,-1e-3,-7e-4,-5e-4,-1e-4,0,1e-4,3e-4,1e-3}.npz --csv=x.csv --expect_hom   # 1: b = -6e-3 has no stretch
+    python3 cascade_aim.py clock $R3/x2m_b-7e-4.npz --expect_hom   # 0
+    python3 cascade_aim.py clock $R3/x2m_b-7e-4.npz --expect_hom --mutate=slope   # 1
+    python3 cascade_aim.py clock $R3/x2p_b{-1e-3,-1e-4,0,1e-4,3e-4,1e-3}.npz --csv=cascade_aim_x2plus.csv   # 0
+    python3 cascade_aim.py clock $R3/x2s/x2s_r[0-9]_[0-5].npz $R3/x2s/x2s_end_[01].npz --csv=cascade_aim_x2search_clock.csv   # 0
+    python3 cascade_aim.py clock $R3/x2scan/x2scan_m{2.5,2.2,2.0,1.95,1.9,1.85,1.8,1.78,1.75,1.7,1.65,1.5}e-5.npz --csv=cascade_aim_x2scan.csv   # 0
+    python3 cascade_aim.py reread $R3/x2scan/x2scan_m{2.5,2.2,2.0,1.95,1.9,1.85,1.8,1.78,1.75,1.7,1.65,1.5}e-5.npz --template=$RAW/states/dsf_1_4.npz --csv=cascade_aim_x2scan_reread.csv   # 1: no run fits
+    python3 cascade_aim.py reread $R3/x2s/x2s_r[0-9]_[0-5].npz $R3/x2s/x2s_end_[01].npz --template=$RAW/states/dsf_1_4.npz --csv=cascade_aim_x2search_reread.csv   # 1: no run fits
+    python3 cascade_aim.py svg --check   # 0
+    python3 cascade_aim.py svg --check --mutate=shift   # 1
 
-The plane runs are `cascade.py border $R3/states/dsf_2_4.npz -3e-3 3e-3 plane_bB.npz --amp --b=B --idx=3 --smax=24` with
-`NIT=45` for B from −3×10⁻³ to 3×10⁻³, and the runs of x2 = −10⁻⁴ add `--x2=-1e-4 --smax=32`. Each takes 3 to 6 minutes
-on one core and 150 MB.
+The runs themselves: `cascade.py border $RAW/states/dsf_2_4.npz -3e-3 3e-3 plane_bB.npz --amp --b=B --idx=3 --smax=24`
+with `NIT=45`, for B from −3×10⁻³ to 3×10⁻³; the runs with x2 add `--x2=X2 --smax=32`. The search of section 3.9 is
+`cascade_aim.py search $RAW/states/dsf_2_4.npz x2s --lo=-1e-4 --hi=1e-4 --csv=cascade_aim_x2search.csv` with `NIT=45`
+(ten rounds of six runs, about 75 minutes on six cores, exit 0); with `--mutate=slope --rounds=1` it exits 1 after its
+two end runs, which is the control. Each border run takes 3 to 6 minutes on one core and 150 MB.
 
 The border runs take 3 to 40 minutes each on one core. The raw output of every run (npz records, logs) is in the
 same folder.
