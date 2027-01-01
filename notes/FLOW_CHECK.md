@@ -264,3 +264,8 @@ THIRD is the folder `I1326-s5exact-win2` and OTHER the file `solver/newmath/flow
 
 The runs were made in the order above, with the script as it grew. The queues were stopped and restarted as their lists
 were reordered, and their records carry over from one to the next.
+
+## 9. Solutions 5 and 6 at D = 4 from a second solver
+
+**Forecast**, written 2027-01-01 10:25 UTC before the first solve. The periods Δ at D = 4 are met within 1e-9:
+18.6881664279010 for solution 5 and 22.3917254830072 for solution 6.
