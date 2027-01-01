@@ -5,9 +5,9 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-216 relations. 156 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 110 numerical evidence, 5
-conjecture). 35 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
-16 are open. *Asked* marks the 111 rows that answer, or leave open, a question the work set out from.
+219 relations. 158 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 112 numerical evidence, 5
+conjecture). 37 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+15 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
 period, ω = 2π/Δ, half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D −
@@ -17,7 +17,7 @@ in this repository.
 
 | part | relations that hold |
 |---|---|
-| [Echoing period](#echoing-period) | 16 |
+| [Echoing period](#echoing-period) | 18 |
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 16 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
@@ -36,9 +36,9 @@ in this repository.
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 5 |
-| [Refuted](#refuted) | 35 |
+| [Refuted](#refuted) | 37 |
 | [Coincidences](#coincidences) | 9 |
-| [Asked, not yet answered](#asked-not-yet-answered) | 12 |
+| [Asked, not yet answered](#asked-not-yet-answered) | 11 |
 | [Also open](#also-open) | 4 |
 
 ## Echoing period
@@ -56,11 +56,13 @@ in this repository.
 | <a id="r012"></a>R012 | period Δ ↔ average slope x on the light cone | Δ = 2w(1 + 2J/(D − 2)): w = (1 − x)Δ/2 is the exponent that a light ray next to the cone collects in half a period, and J = ((D − 2)/2) x/(1 − x). | *every DSS solution.* an identity: 1 + 2J/(D − 2) = 1/(1 − x) ([source](notes/REVERSAL_FORMULA.md)) | equality, proved | [F1259](FINDINGS.md#f1259), P014 |
 | <a id="r013"></a>R013 | J on the light cone ↔ solution number k | J counts half turns of the field. It rises by 2.03 to 2.28 per solution at D 8 to 97, and at D = ∞ by 3.06 falling to 2.45 and on toward 2. So a further solution adds about one whole turn. | *solutions 1 to 11, D from 7 up; 1 to 100 at D = ∞.* the phase condition with the measured J gives k back within 0.075 in 111 cases; below D 7 the step is smaller, 1.35 at D 4 ([source](notes/CONNECTION_LAWS.md)) | law, numerical evidence | [F1236](FINDINGS.md#f1236), P014 M002 |
 | <a id="r014"></a>R014 | period Δ at D = ∞ ↔ solution number k | ω² = (2π/Δ)² ≈ 1.89506 k + 4.1174 √k + 6.9355. The period falls toward zero as k grows. The first number is calculated, the other two are fitted. | *D = ∞, solutions 50 to 125.* forecasts for solutions 110 and 125 were 0.0075 % and 0.015 % high ([source](notes/PERIOD_EVERY.md)) | law, numerical evidence (asked) | [F1272](FINDINGS.md#f1272) [F1313](FINDINGS.md#f1313), P001 |
+| <a id="r021"></a>R021 | singular points of Δ at complex D ↔ the D where the derived series fails | Solution 2 has a square-root point at D = 3.9963 ± 1.0955i, solved directly. Solution 1 has none for real parts of D from 3.5 to 4 and imaginary parts up to 1.2. The places given for solutions 3 and 4 come from fits and are not reliable. | *solutions 1 to 4.* two grids agree to 1e-7 in D; poles of rational fits to the solved periods miss the point by 0.49 ([source](notes/COMPLEX_DIMENSION.md)) | condition, numerical evidence (asked) | [F1405](FINDINGS.md#f1405), P021 |
 | <a id="r023"></a>R023 | misses of the scaling law of the periods ↔ solution number k | At fixed k/(D − 2) the miss of the calculated law is a smooth function of k, so three solutions give the miss of the next one. | *solutions 6 to 50.* worst miss falls from 3.1 % to 0.0047 % (solutions 6 to 11) and from 0.57 % to 0.0085 % (15 to 50) ([source](notes/MISS_SHAPES.md)) | law, numerical evidence (asked) | [F1248](FINDINGS.md#f1248) [F1242](FINDINGS.md#f1242), P007 |
 | <a id="r198"></a>R198 | step between periods by the scaling law, less the solved step ↔ solution number k | The scaling law of R004 with its next order gives steps that are too large by 11.5 (k + 1/2)^(−1.15), times (D − 2)^(−3/2). The excess is free of D because the missing phase is a sum of a part with D and a part with k (R201). | *solutions 3 to 11, D 9 to 28.* two numbers fitted at D 20 only; 2.8 % off at D 34 and 15 % at D 50 ([source](notes/STEP_FIXED_D.md)) | law, numerical evidence | [F1394](FINDINGS.md#f1394) [F1396](FINDINGS.md#f1396), P018 |
 | <a id="r199"></a>R199 | half the period Δ/2 ↔ flow of one function along the light rays | With the clock −ln R, R the radius of the light cone, the field equations move one function H on a light ray. A DSS solution is an H that comes back as −H after Δ/2. | *solutions 4 and 5, D 4 to 7.5.* four periods of another program met to 5e-13 to 2.2e-10, as far as that one goes ([source](notes/FLOW_PERIOD.md)) | equality, numerical evidence | [F1395](FINDINGS.md#f1395) |
 | <a id="r201"></a>R201 | phase left over by the scaling law ↔ D and the solution number k | The phase that gives the solved periods is a sum: −1.161 + 0.305 ln(D − 2) − 0.492 ln k, in turns. The factor of ln k agrees with −1/2. The size left over is that of D = ∞ (R209). | *solutions 4 to 11, D 9 to 34.* fitted at D 14 and 20 only; the periods at D 9, 11, 16, 24 and 34 within 0.20 %, against 8 % before; fails below D 6 ([source](notes/PHASE_LEFT.md)) | law, numerical evidence | [F1396](FINDINGS.md#f1396) [F1400](FINDINGS.md#f1400), P019 |
 | <a id="r209"></a>R209 | size left over by the scaling law at D = 9 to 34 ↔ size left over at D = ∞ | They are equal for each solution: 5.7 for solution 4 up to 7.6 for solution 11. So each solution has one number, besides its period, that does not change with D there. | *solutions 4 to 11, D 9 to 34.* the phases scatter least at 0.996 times the size, at a shift of −0.04 and a drift of +0.004; not testable at D 60 to 150 ([source](notes/PHASE_LEFT.md)) | equality, numerical evidence | [F1400](FINDINGS.md#f1400), P020 |
+| <a id="r217"></a>R217 | solution 2 ↔ DSS solution with complex fields | They become one solution at D = 3.9963 ± 1.0955i. At D = 4 the other one has the period 12.0586 ∓ 1.4724i. | *D 4 to the joining point.* two grids: 1e-7 in D, 1e-6 in the period ([source](notes/COMPLEX_DIMENSION.md)) | equality, numerical evidence (asked) | [F1405](FINDINGS.md#f1405), P021 |
 
 ## Critical exponent
 
@@ -326,6 +328,8 @@ Tested, and not so.
 | <a id="r208"></a>R208 | period Δ ↔ core rate and distance of the reversal | A map of these two numbers from one reversal to the next does not repeat itself, so they do not give the period. | *D 4.* the reversal bounces ([source](notes/CENTER_FLIP.md)) | refuted (asked) | [F1398](FINDINGS.md#f1398) |
 | <a id="r211"></a>R211 | leftover quarter turn of the wave of a solution ↔ phase of the wave that passes one reversal | They have the same sign and nearly the same size, and they are not equal. | *D 3.4 to 6.* off by 0.03 to 0.10 of a turn ([source](notes/GROWTH_LOW_D.md)) | refuted | [F1402](FINDINGS.md#f1402) |
 | <a id="r213"></a>R213 | fastest growing mode of a solution ↔ field in the core | The fastest mode does not live in the core. | *solution 4, D 5.* 14 % of its field lies within 1.6 core radii, from an unscripted run ([source](notes/GROWTH_LOW_D.md)) | refuted | [F1402](FINDINGS.md#f1402) |
+| <a id="r218"></a>R218 | poles of rational fits to the solved periods ↔ joining point of solution 2 | The poles do not mark the point. | *solution 2.* 0.49 away ([source](notes/COMPLEX_DIMENSION.md)) | refuted (asked) | [F1405](FINDINGS.md#f1405), P021 |
+| <a id="r219"></a>R219 | period of the complex partner of solution 2 ↔ real D | It is real at D 4.386 only, and the fields stay complex there. | *D 4 to 4.52.* one grid above D 4; the crossing lies between two solved points ([source](notes/COMPLEX_DIMENSION.md)) | refuted (asked) | [F1405](FINDINGS.md#f1405), P021 |
 
 ## Coincidences
 
@@ -350,8 +354,7 @@ Questions the work set out from that have no answer, or none that is written up 
 | id | between | relation | where and how well | status | findings, graphs |
 |---|---|---|---|---|---|
 | <a id="r011"></a>R011 | period Δ ↔ the limit D → 3 | Does the period have a limit as D → 3? Solution 1 still rises at the lowest D solved, solution 2 falls below D 3.19 and solution 3 below D 3.07. No law through the points settles. | *solutions 1 to 3, D above 3.0000056.* fits of solution 2 end between 6.74 and 8.66 ([source](notes/LOW_D_BELOW.md)) | open | [F1006](FINDINGS.md#f1006) [F1018](FINDINGS.md#f1018) [F1148](FINDINGS.md#f1148), P003 |
-| <a id="r021"></a>R021 | singular points of Δ at complex D ↔ the D where the derived series fails | Rational fits of the solved periods show pairs of singular points beside the real axis for solutions 2, 3 and 4, near D 3.6, 4.8, and 3.9 and 5.2. The series from D = ∞ works just above them. Solution 1 has none in reach. | *solutions 1 to 4.* a planted pair came back within 0.3; no finding or script in this repository yet ([source](notes/DERIVED_PERIOD.md)) | condition, open | P017 |
-| <a id="r022"></a>R022 | two DSS solutions ↔ one common point at complex D | Are the solutions sheets of one function of D? No pair is shown to be joined. For 1 and 2, and 1 and 3, none was found where planted joins are found. 2 and 3 are undecided. | *solutions 1 to 3, \|1/(D − 2)\| up to 0.45.* planted joins are found for \|1/(D − 2)\| up to 0.45 at some angles only; the negative real axis is not covered ([source](notes/SOLUTION_SHEETS.md)) | open | [F958](FINDINGS.md#f958) |
+| <a id="r022"></a>R022 | two DSS solutions ↔ one common point at complex D | No two real solutions are shown to be joined. Solution 2 joins a solution with complex fields, which is not solution 1, 3 or 4, on the way back taken. Solutions 3 to 5 are not tested. | *solutions 1 to 3, \|1/(D − 2)\| up to 0.45.* planted joins are found for \|1/(D − 2)\| up to 0.45 at some angles only; the negative real axis is not covered ([source](notes/COMPLEX_DIMENSION.md)) | open | [F958](FINDINGS.md#f958) [F1405](FINDINGS.md#f1405), P021 |
 | <a id="r029"></a>R029 | critical exponent γ ↔ the limit D → 3 | γ falls to 0.0681 at D 3.0000111 and rises below it. Whether it has a limit at D = 3 is not known. | *solution 1, D above 3.0000097.* 64 and 96 points in time agree to 2.2e-8 near the minimum ([source](notes/RT_LOW_END.md)) | open | [F1194](FINDINGS.md#f1194) [F817](FINDINGS.md#f817), S002 |
 | <a id="r062"></a>R062 | the value D = 3.973 ↔ a property of solution 1 | What sets the D below which the ℓ = 2 mode grows? It is a place on a smooth line, and ℓ = 2 is not special among real ℓ. No argument gives the value. | *solution 1.* two programs give 3.9729; the change of the background with D carries most of the slope ([source](notes/WHY_TWO_LOBES.md)) | open | [F1329](FINDINGS.md#f1329) [F1361](FINDINGS.md#f1361), N004 |
 | <a id="r065"></a>R065 | strong distortion of a collapse below D 3.973 ↔ its end state | What does a strongly distorted near-critical collapse turn into? Not known: a collapse with 2m/r up to 0.99 can still disperse, so the threshold needs a slicing that can hold an apparent horizon. | *D 3.4 to 3.9.* the earlier black holes of this kind are withdrawn ([source](notes/AXI_COLLAPSE.md)) | open | [F1340](FINDINGS.md#f1340) [F1381](FINDINGS.md#f1381), K007 |
