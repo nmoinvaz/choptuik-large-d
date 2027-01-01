@@ -14,7 +14,7 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
   check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
   plot [--check]                               flow_period.svg from the tables
-  selftest [--mutate=edge|field|radius|stored]       solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
+  selftest [--mutate=edge|field|radius|stored] solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
                                                within 1e-9, and unless the pole and the unused field equation pass (2 minutes on 8 threads)
 """
 import csv
@@ -294,7 +294,7 @@ FIELDS = ["solution", "D", "start", "start_period", "n0", "nn", "nf", "jn", "wn"
 BEST = ["solution", "D", "period", "error", "solves", "grids", "pieces", "moved_starts", "stored", "stored_method", "stored_error", "new_minus_stored", "residual", "unused_equation", "pole", "strength", "K", "largest_q2"]
 NEWTON = ["run", "step", "period"]
 CONE = ["solution", "D", "kappa", "ray_factor", "rough_growth", "exponent"]
-KNOWN = {(5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # the solver on a grid in ln x with a long piece at the cone
+KNOWN = {(5, 7.5): "7.5087868349211", (5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # the solver on a grid in ln x with a long piece at the cone
 MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
 STORED = os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")
 
