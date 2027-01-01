@@ -13,7 +13,8 @@ Run from the repository's root:
   python3 solver/newmath/flow_check.py run FLOWDIR STATES OUT TABLE [--procs=7]     the queue; TABLE is starts, all or controls
   python3 solver/newmath/flow_check.py dd EXE STARTER FLOWDIR STATES OUT [--procs=7] [--only=4,5]
                                                                                     the queue of the double-double program
-  python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES OUT [--procs=8]
+  python3 solver/newmath/flow_check.py dd ... --state                                the open states, each from its own stored state
+  python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES OUT [--procs=8] [--side=up|down]
                                                                                     after `dd`: the open states, by small steps in D
   python3 solver/newmath/flow_check.py table FLOWDIR OUT[,OUT2] TABLE               TABLE's CSV from the JSONs, without solving
   python3 solver/newmath/flow_check.py ddcontrol EXE FROM OUT                       the controls in double-double, from FROM's solutions
@@ -666,6 +667,9 @@ def dd(exe, starter, flowdir, statesdir, out):
         for k, D in idle:
             if done_at[k, D] and label(wanted(k, D)[2]) not in records[k, D]["solves"]:
                 return k, D, "self"
+        if "state" in KW:  # every open state from its own stored state, the highest D first
+            mine = [(-D, k) for k, D in idle if "state" not in records[k, D]["tried"]]
+            return (min(mine)[1], -min(mine)[0], "state") if mine else None
         here = [(count[k], k, D) for k, D in idle if k < 5 and D >= FROM_STATE and "state" not in records[k, D]["tried"]]
         if here:
             return (*min(here)[1:], "state")
@@ -847,7 +851,7 @@ def walk(exe, starter, flowdir, statesdir, out):
         return subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low), fh
 
     chains = []
-    for side, k in WALK_ORDER:
+    for side, k in [c for c in WALK_ORDER if KW.get("side", c[0]) == c[0]]:
         open_ = sorted((D for j, D in files if j == k and not all(good(record(k, D)["solves"].get(label(v)), "double-double")
                                                                   for v in wanted(record(k, D).get("h_state", 0.0)))
                         and (D < FROM_STATE) == (side == "down")), reverse=side == "down")
