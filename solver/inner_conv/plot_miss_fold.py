@@ -73,14 +73,15 @@ def outline():
     return col[0] + [c[-1] for c in col[1:-1]] + col[-1][::-1] + [c[0] for c in col[-2:0:-1]]
 
 
-def tongue():
-    """the rows of solution 1 that go to the largest A, by phase, as far as the phase is a good coordinate"""
+def tongue(k):
+    """the rows of solution k over three periods by phase, as far as the phase is a good coordinate"""
+    end = {1: 1.46, 2: 1.1, 3: 0.78}[k]
     R = [{k: float(v) for k, v in r.items()} for r in rows("miss_fold_tongues.csv")]
-    R = [r for r in R if r["solution"] == 1 and r["m"] == 3 and r["J"] == 44 and r["M"] == 17]
+    R = [r for r in R if r["solution"] == k and r["m"] == 3 and r["J"] == 44 and r["M"] == 17]
     out = {}
     for r in R:
         out.setdefault(r["phase"], []).append(r)
-    return {p: [r for r in sorted(q, key=lambda r: r["A"]) if r["A"] < 1.46] for p, q in out.items()}
+    return {p: [r for r in sorted(q, key=lambda r: r["A"]) if r["A"] < end] for p, q in out.items()}
 
 
 def main():
@@ -96,10 +97,13 @@ def main():
         a, b = ax(float(r["omega"])), ay(float(r["A"]))
         svg.add(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="9" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>')
         svg.add(f'<text x="{a:.1f}" y="{b + 4:.1f}" font-size="12" font-weight="bold" fill="#000000" text-anchor="middle">{r["solution"]}</text>')
-    T = tongue()
-    As = np.linspace(0.02, min(q[-1]["A"] for q in T.values()), 40)
-    W = np.array([np.interp(As, [r["A"] for r in q], [r["omega"] for r in q]) for q in T.values()])
-    path(svg, [(ax(a), ay(b)) for a, b in zip(W.min(0), As)] + [(ax(a), ay(b)) for a, b in zip(W.max(0)[::-1], As[::-1])], ORANGE, 2, fill=ORANGE, opacity=0.9)
+    for k in (3, 2, 1):
+        T = tongue(k)
+        As = np.linspace(0.02, min(q[-1]["A"] for q in T.values()), 40)
+        W = np.array([np.interp(As, [r["A"] for r in q], [r["omega"] for r in q]) for q in T.values()])
+        apex = T[0.0][0]["omega_apex"]
+        edge = [(apex, 0)] + [(a, b) for a, b in zip(W.min(0), As)] + [(a, b) for a, b in zip(W.max(0)[::-1], As[::-1])] + [(apex, 0)]
+        path(svg, [(ax(a), ay(b)) for a, b in edge], ORANGE, 2, fill=ORANGE, opacity=0.9)
     done = {int(r["solution"]): float(r["omega"]) / 3 for r in rows("ladder_law_rungs.csv")}
     for n, v in sorted(done.items()):
         if lo < v < hi:
@@ -107,8 +111,8 @@ def main():
             if n in (1, 2, 3, 10, 20, 30, 50, 100):
                 svg.add(f'<text x="{ax(v):.1f}" y="{y + h - 20:.1f}" font-size="11" font-weight="bold" fill="#0a0a0a" text-anchor="middle">{n}</text>')
     note = lambda a, b, t, c: svg.add(f'<text x="{ax(a):.1f}" y="{ay(b):.1f}" font-size="12" fill="{c}">{t}</text>')
-    note(1.4, 1.5, "orange: a second choice, computed for solution 1", "#0a0a0a")
-    note(1.4, 1.23, "marks: solution k (numbers), read over three periods, starts another one", "#0a0a0a")
+    note(1.62, 1.5, "orange: a second choice, computed for solutions 1 to 3", "#0a0a0a")
+    note(1.62, 1.23, "marks: solution k (numbers), read over three periods, starts another one", "#0a0a0a")
     note(4.3, 1.7, "white outline: the map, solutions 1 to 5", "#0a0a0a")
     y += h + 50
     lx = x
@@ -122,7 +126,7 @@ def main():
     y += 62
     pw = 340
     q = T[0.0] if 0.0 in T else next(iter(T.values()))
-    yb = G.caption(svg, 16, y, "Two choices at the same ω and A", "Size of the third harmonic at the center, along the orange strip") + 14
+    yb = G.caption(svg, 16, y, "Two choices at the same ω and A", "Size of the third harmonic at the center, along the strip of solution 1") + 14
     a1 = max(r["A"] for r in q)
     px, py = G.axes(svg, x, yb, pw, 210, (0, 1.5), (0, 3), "amplitude A", "|a₃| at the center", lambda v: f"{v:g}", lambda v: f"{v:g}")
     path(svg, [(px(r["A"]), py(r["am"])) for r in q], ORANGE, 2.5)
@@ -135,7 +139,7 @@ def main():
     svg.text(px(0.5), py(2.78), "second branch", fill=ORANGE)
     svg.text(px(0.5), py(0.35), "branch of the map", fill=BLUE)
     x2 = x + pw + 110
-    G.caption(svg, x2 - 50, y, "The misfit on the second branch", "Eight phases of the third harmonic. A solution needs 0")
+    G.caption(svg, x2 - 50, y, "The misfit on the second branch", "Solution 1, eight phases of the third harmonic. A solution needs 0")
     big = max(math.hypot(r["g_over_LA_re"], r["g_over_LA_im"]) for v in T.values() for r in v)
     px, py = G.axes(svg, x2, yb, pw, 210, (0, 1.5), (0, 1.1), "amplitude A", "|g|/A, relative to small A", lambda v: f"{v:g}", lambda v: f"{v:g}")
     for v in T.values():

@@ -2,19 +2,21 @@
 
 `miss_map.py` holds the frequency ω and the amplitude A of the field's first harmonic at the center, solves for the
 higher harmonics there, and leaves one complex number, the misfit g. Its zeros are the DSS solutions at D = ∞. Each
-numerical solution started from its neighbor, so the map follows one branch of a nonlinear system. This note asks whether
-the same ω and A allow another choice of the higher harmonics, and whether that choice could hide further solutions.
+numerical solution started from its neighbor, so the map follows one branch of a nonlinear system. This note asks
+whether the same ω and A allow another choice of the higher harmonics, and whether that choice could hide further
+solutions.
 
-**A second choice exists.** Read solution k over three of its periods: its frequency is then ω_k/3, its first harmonic is
-0, and its third harmonic is large. So at A = 0 and ω = ω_k/3 the higher harmonics can be 0, or those of solution k.
+**A second choice exists.** Read solution k over three of its periods: its frequency is then ω_k/3, its first harmonic
+is 0, and its third harmonic is large. So at A = 0 and ω = ω_k/3 the higher harmonics can be 0, or those of solution k.
 For A > 0 this second choice continues as a branch of its own, which fills a narrow strip in the plane of ω and A.
 
 **The map's own branch has no fold.** From A = 0 over the whole region of the map to well beyond its edge the equations
 for the higher harmonics stay regular. So no second choice branches off from ours there, and a second one must lie on a
 branch that never meets it.
 
-**Whether other branches hold solutions is open.** On the strip of solution 1 the misfit has no zero up to A = 1.4, which
-is half the solution's own amplitude. The map's region needs the strips of solutions 23 and up, which were not computed.
+**Whether other branches hold solutions is open.** On the strip of solution 1 the misfit has no zero up to A = 1.4,
+which is half the solution's own amplitude. The map's region needs the strips of solutions 23 and up, which were not
+computed.
 
 ![The branch of the map and the second choices](../solver/inner_conv/data/miss_fold.svg)
 
@@ -23,8 +25,8 @@ Results here are computed, in the equations cut at a number of harmonics and pow
 
 ## 1. The system at fixed ω and A
 
-At D = ∞ the equations of Appendix A of the family paper are a recursion in the powers of u. With Y = ΣY_j u^j and so on,
-E = P(Y²)/2 and B = 2∂_uY + P(EY),
+At D = ∞ the equations of Appendix A of the family paper are a recursion in the powers of u. With Y = ΣY_j u^j and so
+on, E = P(Y²)/2 and B = 2∂_uY + P(EY),
 
 ```math
 (2j+1+i\nu\omega)\,Y_{j\nu}=(cZ)_{j\nu},\qquad (2j+2+i\nu\omega)\,Z_{j\nu}=(cB)_{j\nu},\qquad 2(j+1)\,c_{j+1}=(Ec)_j .
@@ -52,8 +54,8 @@ P keeps the odd harmonics up to M, or the even ones up to M + 1.
 - If only the harmonics m, 3m, 5m, … are present (m odd), the system at ω is the system at mω.
 
 **A is a true coordinate.** A is an unknown's value, not a measured slope, and F contains it from the first power on. At
-three frequencies a_ν grows like A^ν: the exponents for a_3 to a_13 are 3, 5, …, 13 within 0.002 (`miss_fold.py powers`). The harmonics
-change smoothly with A over the whole branch.
+three frequencies a_ν grows like A^ν: the exponents for a_3 to a_13 are 3, 5, …, 13 within 0.002
+(`miss_fold.py powers`). The harmonics change smoothly with A over the whole branch.
 
 **The light cone.** At D = ∞ it lies at the center, u = 0. There is no singular part to keep out at a finite u.
 Convergence of the series is the only condition, and F_ν = 0 is its form after the cut.
@@ -66,7 +68,8 @@ For small center harmonics F_ν = L_ν a_ν + cubic terms. In powers of u the fa
 L_\nu=\prod_{j=0}^{J}\frac{(2j+1+i\nu\omega)(2j+2+i\nu\omega)}{2(j+1)}\neq0 .
 ```
 
-In powers of v it is a sum of such terms with positive weights. Computed for 1 ≤ ω ≤ 7 and ν ≤ 13 its size stays above 10¹⁰.
+In powers of v it is a sum of such terms with positive weights. Computed for 1 ≤ ω ≤ 7 and ν ≤ 13 its size stays above
+10¹⁰.
 
 - **Proved:** at each ω with L_3 … L_M ≠ 0 the implicit function theorem gives an A_0 and a radius r such that for
   |A| < A_0 there is exactly one choice with |a_3|, …, |a_M| < r. It depends analytically on ω and A. By the shift of
@@ -81,9 +84,9 @@ In powers of v it is a sum of such terms with positive weights. Computed for 1 �
 `miss_fold.py` solves the small system with 192 to 320 bits and exact derivatives. It shares the equations and the cut
 with `ladder/`, which made the map, and the library for long numbers, but no other code.
 
-**On the map** (`data/miss_fold_map.csv`). Every 25th point of the 4,949, 198 in all from every column, was reached again
-from A = 0 at its own ω. g agrees with the stored value to 3.5×10⁻⁷ of itself, which is the stored rounding. So the map
-lies on the branch that starts at zero, although each of its solutions had started from a solution k.
+**On the map** (`data/miss_fold_map.csv`). Every 25th point of the 4,949, 198 in all from every column, was reached
+again from A = 0 at its own ω. g agrees with the stored value to 3.5×10⁻⁷ of itself, which is the stored rounding. So
+the map lies on the branch that starts at zero, although each of its solutions had started from a solution k.
 
 Two numbers say how near a fold is. Neither depends on the units of the unknowns or the equations.
 
@@ -101,10 +104,13 @@ sign. Two folds between neighbors 0.1 apart in A are excluded only by the smooth
 |d(a_3, …, a_M)/dω| is at most 0.19 on the map.
 
 **Folds far from the map.** Below ω = 2.6 the speed passes 1, and the branch folds or is lost, at A = 5 for ω = 1 up to
-A = 6.8 for ω = 2.6. ARCTEXT
+A = 6.8 for ω = 2.6. Followed in arc length at ω = 2.2 (`miss_fold.py arc`), it turns back at A = 6.302 with 13
+harmonics and at 8.05 with 21. So the place depends on the cut, and nothing is claimed for the full equations. Past the
+fold the branch turns once more, at A = 6.278 for 13 harmonics, and goes on to larger A. In the 45 steps followed it did
+not come back toward the map.
 
-**Control with a known answer** (`miss_fold.py synthetic`). The condition for the third harmonic was replaced by one with
-a second root.
+**Control with a known answer** (`miss_fold.py synthetic`). The condition for the third harmonic was replaced by one
+with a second root.
 
 | built in | what the method finds |
 |---|---|
@@ -134,12 +140,23 @@ in folds at the two edges, and the edges meet in a cusp at A = 0. This is the us
 tongue).
 
 **Computed** (`miss_fold.py tongue`, `data/miss_fold_tongues.csv`; c and d by `miss_fold.py fit` to A ≤ 0.16 A_k). The
-form fits each set to within 2×10⁻⁴ of the A² term.
+form fits each set, with a rest of at most 1.4×10⁻³ A².
 
-FITTABLE
+| solution k | m | M | J | c A_k² | d A_k^m | φ_0 |
+|---|---|---|---|---|---|---|
+| 1 | 3 | 17 | 44 | 0.239 | 0.16 | 42° |
+| 1 | 3 | 17 | 60 | 0.261 | 0.17 | 39° |
+| 1 | 3 | 17 | 80 | 0.244 | 0.19 | 43° |
+| 1 | 3 | 29 | 44 | 0.244 | 0.21 | 139° |
+| 2 | 3 | 17 | 44 | 0.170 | 2.5 | 173° |
+| 3 | 3 | 17 | 44 | −0.058 | 3.2 | 177° |
+| 1 | 5 | 19 | 44 | 0.062 | 2.5 | 86° |
 
-- **Converged in the harmonics, slowly in the powers.** With M = 29 and more the harmonics stand still (next table).
-  With J the strip moves a little, since off a solution the cut conditions contain g/J. Its width stays above 0 in all.
+- **What is converged.** With M = 29 and more the harmonics stand still (next table). M = 17 holds only 5 harmonics of
+  solution k. That is too few for d and φ_0 of solution 1 to better than a quarter, and the rows of solutions 2 and 3
+  have no second M. With J the strip of solution 1 moves by up to 9 %. Its width is above 0 in every row.
+- **The strips get wider with k.** At A = 0.17 A_k the strip of solution 1 reaches from −0.8 % to −0.6 % of ω, that
+  of solution 2 from −1.2 % to +0.3 %, and that of solution 3 from −1.1 % to +1.3 %.
 - **Two programs, one point.** At ω = 1.2631289 and A = 0.4816 both find the second choice
   (`miss_fold.py second`, `data/miss_fold_second.csv`):
 
@@ -152,10 +169,11 @@ FITTABLE
 | second | `ladder/` | 35 | 60 | −1.228832 − 2.389568i | 2.687 |
 | second | `ladder/` | 41 | 60 | −1.228778 − 2.389596i | 2.687 |
 
-**Where they lie.** One strip starts at every ω_k/m. The map covers 2.77 < ω < 5.54 at A between 0.13 and 0.28 times
-the amplitude A_k of the solutions with ω_k/3 below it. These are the solutions 23 and up. For k = 1, 2 and 3 the branch
-was followed to 0.28 A_k at all phases tried. If the higher ones behave alike, each of them crosses the map as a strip
-less than 1 % wide in ω. This was not computed: it needs more than 120 harmonics and 200 powers.
+**Where they lie.** One strip starts at every ω_k/m. The map covers 2.77 < ω < 5.54, where k is 23 and up for m = 3. Its
+amplitudes are 0.13 to 0.28 of those A_k (k up to 100). Solutions 1 and 2 were followed to 0.28 A_k and beyond at all
+phases, solution 3 to 0.17 A_k at all and to 0.28 A_k at one. So strips of higher solutions are to be expected in the
+map, perhaps wide enough to overlap. None was computed there: that needs more than 120 harmonics and 200 powers, and the
+map's own M = 13 does not hold them.
 
 ## 5. The misfit on the second branches
 
@@ -164,8 +182,10 @@ less than 1 % wide in ω. This was not computed: it needs more than 120 harmonic
   to 10 show none ([WINDING_MODES.md](WINDING_MODES.md), 3.2).
 - **On the strip of solution 1** |g|/(A|L_1|) falls from 5.9×10⁻⁴ at small A to between 3×10⁻⁵ and 9×10⁻⁵ at A = 1.4.
   Along closed curves of constant A its phase makes 0 turns up to there (`miss_fold.py turns`, 8 phases, M = 17, J = 44,
-  largest step 0.55). So there is no zero up to 0.5 A_1, unless two of opposite sense cancel. With J = 60 it is the same (largest step 0.36). A zero that is built
-  in at A = 1 shows as one turn from A = 1.1 on (`--plant=1.0`).
+  largest step 0.55). So there is no zero up to 0.5 A_1, unless two of opposite sense cancel. With J = 60 it is the same
+  (largest step 0.36). A zero that is built in at A = 1 shows as one turn from A = 1.1 on (`--plant=1.0`).
+- **On the strips of solutions 2 and 3** the phase of g makes 0 turns up to A = 1.0 (0.27 A_2) and 0.7 (0.16 A_3), with
+  4 phases and steps of at most 0.49.
 - **Above A = 1.4 it is open.** At a phase of 100° the walk stops at A = 1.42, so the phase is no good coordinate there.
   The other phases go on to A = 2.0. |g|/(A|L_1|) falls to 4×10⁻⁶ on one of them, and a zero may be near.
 - **A prediction failed.** From the first two terms of g in A a zero was expected between A = 1.2 and 1.8. Up to 1.4
@@ -177,8 +197,8 @@ less than 1 % wide in ω. This was not computed: it needs more than 120 harmonic
   respect: the branch is single valued there. A solution on another branch would not show in this count.
 - **Large k.** The two-term form of g in [LADDER_LAW.md](LADDER_LAW.md) assumes that the center tends to Halldorsson's
   curve and that the conditions for ν ≥ 3 "are met by small changes of the center's higher harmonics". It is a statement
-  on one branch. "One solution per turn" is therefore the count on that branch. The strips of section 4 do not change it:
-  their center is the curve of a solution with m times the frequency. Zeros there would be additional solutions, not
+  on one branch. "One solution per turn" is therefore the count on that branch. The strips of section 4 do not change
+  it: their center is the curve of a solution with m times the frequency. Zeros there would be additional solutions, not
   members of the same row.
 - **Solutions 1 to 50.** They were found in a row with one turn of the phase from each to the next. That phase is read
   from solutions of the first kind, so a solution on another branch could stay hidden from it.
@@ -198,9 +218,9 @@ less than 1 % wide in ω. This was not computed: it needs more than 120 harmonic
 |---|---|---|
 | 20:58 | determinant positive over the map and beyond, smallest singular value 0.001 to 0.03 | held on the map; 0.0004 at A = 6.5, and folds at ω < 2.6 from A = 5 on |
 | 20:58 | ω falls like 0.032 A² on the strip, its width grows like A³ | held |
-| 21:15 | the fold at ω = 2.2 moves beyond A = 9 with 29 harmonics | not decided: M = 29 passed 8.99, M = 37 stopped at 7.39 in double-doubles |
-| 21:30 | c and d change by less than 30 % with J | PRED3 |
-| 21:30 | solutions 2 and 3 have the same strip, g not 0 up to 0.3 A_k | PRED4 |
+| 21:15 | the fold at ω = 2.2, A = 6.30 moves beyond A = 9 with 29 harmonics | not tested; it moved to 8.05 with 21 |
+| 21:30 | c and d change by less than 30 % with J | held for M = 17: 9 % and 14 % |
+| 21:30 | solutions 2 and 3 have the same strip, g not 0 up to 0.3 A_k | held for 2; solution 3 was followed to 0.17 A_3 at all phases |
 | 22:21 | no turn of g up to A = 1.7 with J = 60 as well | held up to 1.6 (largest step 0.88), 1.28 at 1.7 |
 | 21:57 | a zero of g between A = 1.2 and 1.8 on the strip of solution 1 | none up to 1.4, above that not decided |
 
@@ -215,5 +235,5 @@ field. So section 4 rests on no case known before.
 
 | quantity A | quantity B | relation | kind | state | where it holds | how close |
 |---|---|---|---|---|---|---|
-| higher harmonics at the center at given period and amplitude | solution k read over m of its periods, m odd | At ω_k/m and amplitude 0 the harmonics of solution k are a second choice; for A > 0 they fill a strip of width ∝ A^m | law | numerical evidence; at A = 0 proved given solution k | D = ∞, k = 1 to 3, m = 3 | fit rest REST of A² |
+| higher harmonics at the center at given period and amplitude | solution k read over m of its periods, m odd | At ω_k/m and amplitude 0 the harmonics of solution k are a second choice; for A > 0 they fill a strip of width ∝ A^m | law | numerical evidence; at A = 0 proved given solution k | D = ∞, k = 1 to 3, m = 3 | rest of the fit at most 1.4×10⁻³ A² |
 | count of zeros of the misfit | branch of the higher harmonics that starts at amplitude 0 | The map follows this one branch, which has no fold over the map | equality | numerical evidence | D = ∞, solutions 1 to 5 | g agrees to 3.5×10⁻⁷ |

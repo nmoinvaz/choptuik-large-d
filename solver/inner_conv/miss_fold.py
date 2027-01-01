@@ -291,13 +291,13 @@ def solution(n, M, J, a):
     g, left, cut = s["g"], 1.0, 0.25
     while left > 0:
         to = max(0, left - cut)
-        n = newton(s["parts"], lambda x: np.eye(len(x)), np.arange(M + 1), M, J, a, 5, g=to * g)
-        if n is None:
+        q = newton(s["parts"], lambda x: np.eye(len(x)), np.arange(M + 1), M, J, a, 5, g=to * g)
+        if q is None:
             cut /= 2
             if cut < 1e-4:
                 sys.exit(f"solution {n} not reached with {M} harmonics")
             continue
-        s, left = n, to
+        s, left = q, to
     return s, A
 
 
