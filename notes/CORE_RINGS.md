@@ -137,6 +137,20 @@ to 5, and within 0.07 down to 3.5.
 The place of the steepest slope, x = 0.50, 0.61, 0.64 and 0.65 at the ends, is close to where the ring is at the
 reversal on the ray that leaves then: 0.50, 0.64, 0.69 and 0.73.
 
+## 4a. Solutions 5 and 6: the climb stops, and the steady core does not say why
+
+The last pairs of solutions 5 and 6 end at D = 3.94036 and 3.93628 ([RING_END_SIXTH.md](RING_END_SIXTH.md)). So the ends
+rise from solution 1 to 5 and fall at 6. Two explanations were tested after the forecast was written, and both fail.
+
+- **h s at the end is not near 2.** It is 2.12, 1.99, 2.11 and 2.41 for solutions 1 to 4, and about 2.9 and 3.4 for 5
+  and 6 (the mean rate there is that at D = 4, `center_rate.csv`, moved with the slope of solution 4). With 2.41 held,
+  the ends of 5 and 6 would lie at D = 4.03 and 4.12.
+- **The center does not get too slow for rings.** Between two reversals its rate falls to 2.38, 1.65, 1.52, 1.42, 1.37
+  and 1.32 at D = 4 for solutions 1 to 6. All are above the critical 1.155 of section 1. The forecast was 1.17 and 1.12
+  for 5 and 6.
+
+`python3 solver/newmath/center_rate.py --check` (`--mutate=norm`, `half`, `slope` exit 1).
+
 ## 5. Predictions and outcomes
 
 | prediction, written before its run | outcome |
