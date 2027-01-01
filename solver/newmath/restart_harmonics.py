@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""restart_harmonics.py: solve solutions 2 to 4 at D = 4 again with a second program, starting from paper/family/solution_harmonics.csv alone (#1326).
+
+The second program is a multiple-shooting solver on outgoing null slices (Christodoulou's equations, y = r/r_cone), in the files cone4d.py, shoot.py, shoot2.py
+and null4d.py of the folder --solver names. This script only turns the data file into its starting states.
+
+    y = r/r_cone,  x_c = r_cone/T(u),  tau = u of the data file,  h = d(r phi_s)/dr,  phi_s = sqrt(2) phi of the data file
+    on the cone:   gbar = 2 (x_c - x_c'),   mu' = mu (1 + 2 x_c hbar'^2/gbar) - x_c^2 hbar'^2/gbar   (mu = m/T),   g = gbar/(1 - 2 mu/x_c)
+                   w = h - hbar:  w' = (g - gbar) w/(2 x_c) - hbar';   h_x' = ((g - gbar)/x_c - 1) h_x + (g w^2 - 3 (g - gbar)) w/(2 x_c^2)
+    inside:        surfaces x = X(l, tau), dX/dtau = X - l gbar/2 (l = 1 is the cone), on which dh/dx = 2 (h_tau - (g - gbar) w/(2 x))/((1 - l) gbar)
+
+    restart_harmonics.py data K --solver=DIR                 the data alone: march the center values outward and compare with the radius and the field on the cone
+    restart_harmonics.py solve K --solver=DIR --N=64 --seg=8 [--steps=1.15] [--M=128] [--shift=0.999] [--state=OUT.npz] [--start=IN.npz] [--csv]
+                                                             Newton's method; --shift moves the period of the start only; --csv writes the row to restart_periods.csv
+    --mutate=sign|swap   sign: one sine coefficient of the center function turned; swap: the functions of solution 2 used as solution K
+    --data=FILE          the data file (default paper/family/solution_harmonics.csv)
+data exits 1 when march and cone disagree; solve exits 1 when Newton does not converge or the period differs from the file's by more than --tol (1e-7)."""
+import csv
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"): os.environ.setdefault(_v, "4")
+import numpy as np
+
+HERE = Path(__file__).resolve().parent; DATA = HERE.parent.parent / "paper/family/solution_harmonics.csv"; OUT = HERE / "restart_periods.csv"
+KW = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a); ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+FLAGS = {a[2:] for a in sys.argv[1:] if a.startswith("--")}; MUT = KW.get("mutate", "")
+HEAD = ["solution", "n", "segments", "steps_per_segment", "shift", "period", "minus_file", "residual", "period_per_residual", "rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "rate7"]
+
+
+def solver():
+    if "solver" not in KW: sys.exit("give --solver=DIR, the folder with cone4d.py, shoot.py, shoot2.py and null4d.py")
+    sys.path.insert(0, KW["solver"])
+    import cone4d, shoot2
+    return cone4d, shoot2
+
+
+def read(k):
+    """the period of solution k and its three functions as (n, cos, sin) arrays"""
+    P, R = {}, {}
+    for q in csv.DictReader(open(KW.get("data", DATA), newline="")):
+        P[int(q["solution"])] = float(q["period"]); R.setdefault((int(q["solution"]), q["function"]), []).append((int(q["n"]), float(q["cos_part"]), float(q["sin_part"])))
+    j = 2 if MUT == "swap" else k; F = {f: np.array(R[j, f]).T for f in ("center", "cone", "radius")}
+    if MUT == "sign": F["center"][2, 1] *= -1
+    return P[k], P[j], F
+
+
+def value(F, th, der=0):
+    n, a, b = F; x = np.outer(th, n)
+    return np.cos(x) @ a + np.sin(x) @ b if der == 0 else np.cos(x) @ (n * b) - np.sin(x) @ (n * a)
+
+
+class Cone_data:
+    """what the equations give on the cone from the radius and the field there; theta = pi tau/T over half a period"""
+
+    def __init__(s, F, T, M=512):
+        deriv = solver()[0].deriv; th, _, odd_inv, Dodd, odd = deriv(M, True); _, _, even_inv, Deven, even = deriv(M, False); d = math.pi / T
+        xc = value(F["radius"], th); gb = 2 * (xc - d * value(F["radius"], th, 1)); hb = math.sqrt(2) * value(F["cone"], th); dhb = math.sqrt(2) * d * value(F["cone"], th, 1)
+        periodic = lambda D, a, f: np.linalg.solve(d * D - np.diag(a), f)
+        mu = periodic(Deven, 1 + 2 * xc * dhb**2 / gb, -xc**2 * dhb**2 / gb); g = gb / (1 - 2 * mu / xc); w = periodic(Dodd, (g - gb) / (2 * xc), -dhb)
+        hx = periodic(Dodd, (g - gb) / xc - 1, (g * w**2 - 3 * (g - gb)) * w / (2 * xc**2))
+        s.th, s.m, s.inv, s.h, s.hy, s.gbar_min, s.two_m_r = th, odd, odd_inv, hb + w, xc * hx, gb.min(), (1 - gb / g).max()
+
+    def at(s, th, which):
+        c = s.inv @ getattr(s, which); m = s.m
+        return np.hstack([np.cos(np.outer(th, m)), np.sin(np.outer(th, m))]) @ c
+
+
+def march(F, T, M, marks):
+    """the equations solved outward from the center values alone, on the surfaces x = X(l, tau), dX/dtau = X - l gbar(X, tau)/2: timelike for l < 1, the cone at l = 1.
+    Returns, at every step, l, X, dX/dl, h and dh/dx; None if it blows up"""
+    deriv = solver()[0].deriv; th, B, Bi, Dt, m = deriv(M, True); _, Be, Bei, De, me = deriv(M, False); d = math.pi / T
+    low = np.diag(np.tile(np.exp(-36 * (m / m.max())**16), 2)); filt = B @ low @ Bi; h0 = math.sqrt(2) * value(F["center"], th); h1 = 2 * d * (Dt @ h0)
+
+    def rhs(l, X, h, a, e, b):
+        w = h - a / X; g = np.exp(e); gb = b / X
+        Xl = np.linalg.solve(d * De - np.diag(1 - l * (g - gb) / (2 * X)), -gb / 2); hx = 2 * (d * (Dt @ h) - (g - gb) * w / (2 * X)) / ((1 - l) * gb)
+        return Xl, hx * Xl, h * Xl, w * w / X * Xl, g * Xl
+    l = 1e-3; X = np.full(M, l / 2); v = (X, h0 + h1 * X, h0 * X + h1 * X * X / 2, h1**2 * X * X / 8, X + h1**2 * X**3 / 24)
+    out = []
+    for mark in marks:
+        while l < mark - 1e-12:
+            k1 = rhs(l, *v); hx = k1[1] / k1[0]; out.append((l, v[0], k1[0], v[1], hx))
+            speed = np.max(np.abs(2 * d * k1[0] / ((1 - l) * v[4] / v[0]))) * m.max(); step = min(1.5 / speed, 0.01, 0.5 * l, mark - l)
+            k2 = rhs(l + step / 2, *(p + step / 2 * q for p, q in zip(v, k1))); k3 = rhs(l + step / 2, *(p + step / 2 * q for p, q in zip(v, k2))); k4 = rhs(l + step, *(p + step * q for p, q in zip(v, k3)))
+            v = tuple(p + step / 6 * (q1 + 2 * q2 + 2 * q3 + q4) for p, q1, q2, q3, q4 in zip(v, k1, k2, k3, k4)); v = (v[0], filt @ v[1], *v[2:]); l += step
+            if not all(np.isfinite(p).all() for p in v) or np.abs(v[1]).max() > 1e3 or v[0].max() > 1e3 or v[0].min() <= 0: return None
+    k1 = rhs(l, *v); out.append((l, v[0], k1[0], v[1], k1[1] / k1[0]))
+    return th, Bei, me, Bi, m, [np.array([o[i] for o in out]) for i in range(5)]
+
+
+def data_check(k):
+    period, used, F = read(k); T = used / 2; c = Cone_data(F, T); M = int(KW.get("M", 128)); marks = (0.9, 0.98, 0.99)
+    print(f"solution {k}: period {used:.10f}, from the cone values alone: gbar >= {c.gbar_min:.4f}, largest 2m/r {c.two_m_r:.4f}")
+    out = march(F, T, M, marks)
+    if out is None: print("FAIL the march from the center values blows up"); sys.exit(1)
+    th, _, _, _, _, (ls, Xs, Xls, hs, hxs) = out; xc = value(F["radius"], th); h = c.at(th, "h"); miss = []
+    ends = []
+    for y in marks:
+        i = int(np.argmin(abs(ls - y))); step = 1 - ls[i]; ends.append((Xs[i] + step * Xls[i], hs[i] + step * hxs[i] * Xls[i]))
+        r = np.abs(ends[-1][0] - xc).max() / xc.max(); f = np.abs(ends[-1][1] - h).max() / np.abs(h).max(); miss.append((r, f))
+        print(f"  surface l = {y}, carried to l = 1 by its slope: cone radius off by {r:.2e} (relative), field on the cone off by {f:.2e}")
+    X1, h1 = ((4 * a - b) / 3 for a, b in zip(ends[-1], ends[-2]))
+    print(f"  the last two taken together (the miss is quadratic in 1 - l): cone radius off by {np.abs(X1 - xc).max() / xc.max():.2e}, field on the cone by {np.abs(h1 - h).max() / np.abs(h).max():.2e}")
+    ok = miss[-1][0] < 3e-3 and miss[-1][1] < 3e-2 and miss[-1][0] < miss[-2][0] and miss[-1][1] < miss[-2][1]
+    print(f"{'ok  ' if ok else 'FAIL'} the march from the center values alone meets the radius and the field of the cone"); sys.exit(not ok)
+
+
+def start(k, F, T, s):
+    """the state of the shooting solver at its segment starts, from the data: the march inside, then a cubic to the value and slope the cone values give"""
+    from scipy.interpolate import CubicHermiteSpline
+    c = Cone_data(F, T); M = int(KW.get("M", 128)); out = march(F, T, M, (float(KW.get("upto", 0.95)),))
+    if out is None: sys.exit("the march from the center values blows up")
+    th, Bei, me, Bi, m, (ls, Xs, Xls, hs, hxs) = out; cX, ch, chx = Xs @ Bei.T, hs @ Bi.T, hxs @ Bi.T; u = np.zeros((s.K, s.m))
+    for j in range(s.K):
+        t = math.pi * j / s.K; odd = np.concatenate([np.cos(t * m), np.sin(t * m)]); even = np.concatenate([np.cos(t * me), np.sin(t * me[1:-1])])
+        x, h, hx = cX @ even, ch @ odd, chx @ odd; xc = value(F["radius"], [t])[0]; hc, hy = c.at([t], "h")[0], c.at([t], "hy")[0]
+        keep = x < 0.999 * xc; x, h, hx = x[keep], h[keep], hx[keep]
+        spline = CubicHermiteSpline(np.r_[0.0, x, xc], np.r_[math.sqrt(2) * value(F["center"], [t])[0], h, hc], np.r_[hx[0], hx, hy / xc])
+        y = s.c.x; u[j, :s.n] = s.c.Vi @ np.where(y <= 1, spline(np.minimum(y, 1) * xc), hc + hy * (y - 1)); u[j, s.n] = math.log(xc)
+    return np.append(u.ravel(), T)
+
+
+def newton(s, z, t0):
+    R = s.F(z)
+    if R is None: return z, math.inf
+    for it in range(40):
+        R, J = s.F(z, jac=True)
+        if R is None: return z, math.inf
+        n0 = np.linalg.norm(R); dz = np.linalg.solve(J, -R); m = np.abs(dz).max(); a = 1.0
+        while a > 1e-3:
+            Rn = s.F(z + a * dz)
+            if Rn is not None and np.linalg.norm(Rn) < (1 - 0.1 * a) * n0: break
+            a /= 2
+        print(f"  {it:2d} period {2 * z[-1]:.12f} |R| {n0:.2e} step {m:.1e} factor {a if a > 1e-3 else 0:g} {time.time() - t0:.0f}s", flush=True)
+        if a <= 1e-3:
+            if m < 1e-6: return z, n0
+            z, n1, _ = s.solve(z, lam=1e-6, it=8, tol=1e-9)
+            if n1 > 0.9 * n0: return z, n1
+            continue
+        z = z + a * dz; n1 = np.linalg.norm(Rn)
+        if a == 1 and a * m < 1e-8: return z, n1
+    return z, np.linalg.norm(s.F(z))
+
+
+def solve(k):
+    t0 = time.time(); S2 = solver()[1]; period, used, F = read(k); N, K, fac = int(KW["N"]), int(KW["seg"]), float(KW.get("steps", 1.15)); shift = float(KW.get("shift", 1))
+    s = S2.Shoot2(N, K, 0.0)
+    if "start" in KW:
+        q = np.load(KW["start"]); old = S2.Shoot2(int(q["N"]), int(q["K"]), 0.0); _, z = S2.regrid(old, q["z"], N, K)
+    else: z = start(k, F, used / 2, s)
+    z[-1] *= shift; s.setsteps(z, fac); print(f"solution {k}: N {N}, {K} segments of {s.nst} RK4 steps, start period {2 * z[-1]:.10f}, built in {time.time() - t0:.0f}s", flush=True)
+    z, res = newton(s, z, t0); R, J = s.F(z, jac=True); res = np.linalg.norm(R); e = np.zeros(len(z)); e[-1] = 1; per = 2 * np.linalg.norm(np.linalg.solve(J.T, e))
+    la, mu = s.rates(z); info = s.info(z); D = 2 * z[-1]; diff = D - period
+    rates = [f"{a:.5f}" + ("c" if abs(b.imag) > 1e-6 * abs(b) else "") for a, b in zip(la[:7], mu[:7])]
+    print(f"period {D:.12f}, minus the file's {diff:+.2e}; |R| {res:.2e}; the period moves {per:.2e} per unit of residual (2-norm)")
+    print(f"field at the center {info['hc']:.6f}, largest 2m/r {info['m2']:.6f}; rates ln|mu|/T, largest first (c: a complex pair): {' '.join(rates)}")
+    if "state" in KW: np.savez(KW["state"], z=z, N=N, K=K)
+    ok = res < float(KW.get("restol", 1e-6)) and abs(diff) < float(KW.get("tol", 1e-7))
+    if "csv" in FLAGS:
+        key = [str(k), str(N), str(K), str(s.nst), f"{shift:g}"]; rows = [r for r in csv.reader(open(OUT, newline=""))][1:] if OUT.exists() else []
+        rows = [r for r in rows if r[:5] != key] + [key + [f"{D:.12f}", f"{diff:.2e}", f"{res:.2e}", f"{per:.2e}"] + rates]
+        with open(OUT, "w", newline="") as f: w = csv.writer(f, lineterminator="\n"); w.writerow(HEAD); w.writerows(sorted(rows, key=lambda r: (int(r[0]), int(r[1]), int(r[2]), r[4])))
+    print(f"{'ok  ' if ok else 'FAIL'} solution {k} against the file's period {period:.10f} ({time.time() - t0:.0f}s)"); sys.exit(not ok)
+
+
+if __name__ == "__main__":
+    if len(ARGS) != 2 or ARGS[0] not in ("data", "solve"): sys.exit(__doc__)
+    (data_check if ARGS[0] == "data" else solve)(int(ARGS[1]))
