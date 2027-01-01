@@ -8,12 +8,14 @@ those of solution 5 from D = 6.125 to 6.7947. All numbers are half periods h = �
 - 105 of the 119 listed states from D 3.2 to 8 are solved three times with agreeing results. 101 of them have a stored
   value.
 - Solutions 1 to 4: of 78 states with a stored value and error, 76 agree within the errors. The two others are
-  solution 3 at D = 3.7 (2.4×10⁻¹⁰, stored error 6.5×10⁻¹¹) and solution 4 at D = 5.28 (7.1×10⁻⁹, stored error 7.0×10⁻⁹).
-  13 states of solution 2 have no stored error and differ by at most 3.4×10⁻¹⁰.
+  solution 3 at D = 3.7 (2.4×10⁻¹⁰, stored error 6.5×10⁻¹¹) and solution 4 at D = 5.28 (7.1×10⁻⁹, stored error
+  7.0×10⁻⁹). 13 states of solution 2 have no stored error and differ by at most 3.4×10⁻¹⁰.
 - Solution 5: eight states from D 6.125 to 6.7947 differ by 1.9×10⁻⁹ to 8.2×10⁻⁶, more than their stored errors. D = 7
   agrees.
 - Solution 5 at D = 6: h = 5.233046906059, with no conclusion drawn here.
 - 14 states are not decided, 12 of them at D 3.5 or below and two at D 7.5.
+- Every counted state comes back from h moved by 0.1 % either way. A 0.1 % bump of H also comes back at the states tried
+  for solutions 2 and 3 and at solution 4, D = 5, but not at solution 4, D = 4.
 
 ## 1. The two programs
 
@@ -39,7 +41,8 @@ here uses it. `flow_check.py` takes full steps, and it keeps each time step time
 flow at most 5, inside the region where the integrator is stable.
 
 The stored values and errors are those of the table at commit 9201ea0a5. The table has since taken periods of this
-double-double program as rows of their own (method `flow`). Those rows are left out here: a program cannot check itself.
+double-double program as rows of their own (method `flow`) and enlarged its errors of solution 5. Neither is used here:
+a program cannot check itself.
 
 ## 2. When a period counts
 
@@ -72,7 +75,7 @@ All three hold. The values given with the program for solutions 2 and 4 at D = 4
 
 ## 4. Does it find the solution or keep the start?
 
-Float64, from `solver/newmath/flow_check_starts.csv`:
+Float64, from `solver/newmath/flow_check_starts.csv`, with the changes of H in a Gaussian at X = 0.5 of width 0.15:
 
 | solution, D | h moved by 0.1 % or not at all: solves | h − h stored | H bumped or scaled: solves |
 |---|---|---|---|
@@ -88,10 +91,24 @@ does not come back: it stalls at a residual of 3e-4. So float64 can check soluti
 In double-double every counted state passes the moved h of section 2. Over the 105 counted states the solves from h
 raised and lowered agree to 2.4e-11, and no solve ends where it started.
 
-The changes of H in double-double, by 1 % of its largest value in a bump and by a factor of up to 1 %, with h left
-alone:
+In double-double H was also changed, with h left alone: by a bump of 0.1 % or 1 % of its largest value, or by a factor
+of up to 1 %. Each is a Gaussian at X = 0.3 of width 0.08. It is 4e-19 of its height where the program holds series
+coefficients about the cone, so those were left alone. Each solve had 25 minutes.
 
-XXX
+| solution, D | 0.1 % bump | 1 % bump | factor up to 1 % |
+|---|---|---|---|
+| 2, 4 | returns | returns | returns |
+| 2, 5.03125 | returns | returns | returns |
+| 3, 4 | returns | no | no, residual still falling at the time limit |
+| 3, 5 | returns | returns | no |
+| 4, 4 | no | no | no |
+| 4, 5 | returns | no | no |
+
+A start that returns gives the h of the unchanged solve on that grid to 6e-15 or better. A start that does not return
+ends without a solve: Newton stalls or runs out of time, so it gives no other h.
+
+So h is not kept from the start at solutions 2 and 3, nor at solution 4, D = 5. At solution 4, D = 4 only the moved h
+says so: Newton does not get back from a change of H of 0.1 % there.
 
 ## 5. All states
 
@@ -159,14 +176,15 @@ The curve is the polynomial in ln(D − 2) through the 8 nearest other values of
 its farthest point moves it by 4e-9 to 9e-9 at D 6.35 to 6.7947, so it settles only differences well above 1e-8.
 
 At D = 6.25, 6.35, 6.5, 6.6, 6.7 and 6.7947 the stored periods are off by more than their stated errors. At
-D = 6.125 the second program's value does not move with the grid or the start, but nothing independent was run there. At D = 6.4205
-the difference is 1.3 times the stored error, and only the second program itself speaks for its value.
+D = 6.125 the second program's value does not move with the grid or the start, but nothing independent was run there.
+At D = 6.4205 the difference is 1.3 times the stored error, and only the second program itself speaks for its value.
 
 At D = 6 the second program gives h = 5.233046906059, that is Δ = 10.466093812119, against the stored 5.2329959735365.
 Solution 5 at D = 6 and below is decided elsewhere, and no conclusion is drawn here.
 
 `solver/newmath/flow_period.csv` of `origin/main`, the same double-double program from other starts, agrees to 1.5e-11
-at the states it has.
+at the states it has. Its note there, `notes/FLOW_PERIOD.md`, also finds the older errors of solution 5 too small. That
+is no independent check of the numbers here.
 
 Why the stored values are off was not studied. [FIFTH_SOLUTION_RT.md](FIFTH_SOLUTION_RT.md) section 2 says that its
 solve can keep a wrong Δ; whether that happened here was not tested.
@@ -207,6 +225,7 @@ period:
 ## 8. Not done
 
 - The 14 states of section 5.
+- A change of H that solution 4 comes back from at D = 4.
 - Float64 for solutions 3 to 5 beyond the starts of section 4.
 - The finer grid with half the time step was run at four states. Elsewhere an error under 1e-11 is not claimed.
 - Why the stored values of solution 5, and of solution 3 at D = 3.7, are off.
@@ -227,7 +246,7 @@ python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES DD
 python3 solver/newmath/flow_check.py dd EXE STARTER FLOWDIR STATES DD --state
 python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES DD --side=up
 python3 solver/newmath/flow_check.py stopped DD
-python3 solver/newmath/flow_check.py bump EXE DD BUMP
+python3 solver/newmath/flow_check.py bump EXE DD BUMP --kinds=small,bump,times --procs=10 --timeout=1500
 python3 solver/newmath/flow_check.py ddcontrol EXE DD CTL
 python3 solver/newmath/flow_check.py table FLOWDIR F64,DD all
 python3 solver/newmath/flow_check.py table FLOWDIR STARTS,BUMP starts
