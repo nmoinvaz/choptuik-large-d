@@ -45,9 +45,9 @@ Options of `polar`:
 | `--mu x` | 0 | damp the singular directions of the reduced system below x of the largest |
 | `--mutate ucoef\|vcoef\|adjoint` | none | one coefficient of the equations 1.0001 times too large; `adjoint` spoils the drift |
 
-The environment variables `POLAR_LINEAR` (singular values of the reduced system), `POLAR_SV` (the smallest 40 of
-them), `POLAR_DRIFT` (the row of J⁻¹ that gives the period, checked by a solve), `POLAR_FD` (J δx = −r against differences), `POLAR_PIECES`, `POLAR_DUMP` and `POLAR_RES=FILE` (residual of the
-start) print checks.
+The environment variables `POLAR_LINEAR` (singular values of the reduced system), `POLAR_SV` (the smallest 40 of them),
+`POLAR_DRIFT` (the row of J⁻¹ that gives the period, checked by a solve), `POLAR_FD` (J δx = −r against differences),
+`POLAR_PIECES`, `POLAR_DUMP` and `POLAR_RES=FILE` (residual of the start) print checks.
 
 `DIR` for `--flow` holds `s1_4_G3.txt` and the like from raw2 I1326-flow-low-mm5.
 
