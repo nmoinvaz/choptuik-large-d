@@ -10,9 +10,10 @@ and null4d.py of the folder --solver names. This script only turns the data file
     inside:        surfaces x = X(l, tau), dX/dtau = X - l gbar/2 (l = 1 is the cone), on which dh/dx = 2 (h_tau - (g - gbar) w/(2 x))/((1 - l) gbar)
 
     restart_harmonics.py data K --solver=DIR                 the data alone: march the center values outward and compare with the radius and the field on the cone
-    restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=128] [--shift=0.999] [--state=OUT.npz] [--start=IN.npz] [--csv]
+    restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=128] [--shift=0.999] [--residual=auto|f64|dd] [--state=OUT.npz] [--start=IN.npz] [--csv]
                                                              Newton's method; --shift moves the period of the start only; --csv writes the row to restart_periods.csv
-    --mutate=sign|swap   sign: one sine coefficient of the center function turned; swap: the functions of solution 2 used as solution K
+    --mutate=sign|swap|exp  sign: one sine coefficient of the center function turned; swap: the functions of solution 2 used as solution K;
+                         exp: the exponential of the double-double residual cut short
     --data=FILE          the data file (default paper/family/solution_harmonics.csv)
 data exits 1 when march and cone disagree; solve exits 1 when Newton does not converge or the period differs from the file's by more than --tol (1e-7)."""
 import csv
@@ -28,7 +29,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent; DATA = HERE.parent.parent / "paper/family/solution_harmonics.csv"; OUT = HERE / "restart_periods.csv"
 KW = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a); ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 FLAGS = {a[2:] for a in sys.argv[1:] if a.startswith("--")}; MUT = KW.get("mutate", "")
-HEAD = ["solution", "n", "segments", "steps_per_segment", "shift", "period", "minus_file", "residual", "period_per_residual", "rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "rate7"]
+HEAD = ["solution", "n", "ymax", "segments", "steps_per_segment", "shift", "period", "minus_file", "residual_in", "residual", "period_per_residual", "rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "rate7"]
 
 
 def solver():
@@ -143,26 +144,57 @@ def start(k, F, T, s):
     return np.append(u.ravel(), T)
 
 
-def newton(s, z, t0):
-    R = s.F(z)
-    if R is None: return z, math.inf
+def newton(s, z, K, t0, grid=None, low=None):
+    """Newton's method with the float64 Jacobian, and the residual in float64 (grid None) or double-double. A step of length a is taken when the next step,
+    with the same Jacobian, is shorter by 1 - a/4 (Deuflhard's natural monotonicity test). A test on |R| rejects good steps here: a full step
+    can raise |R| a hundred times in the stiff directions, which the next step removes. Returns the state, its low part, |R| and whether it stalled"""
+    from scipy.linalg import lu_factor, lu_solve
+    if grid is None:
+        add = lambda x, v: (x[0] + v, x[1]); res = lambda x: s.F(x[0])
+    else:
+        import restart_dd
+        add = lambda x, v: restart_dd.add(x, (v, 0 * v)); res = lambda x: restart_dd.residual(grid, x, K, s.nst)
+    x = (z, 0 * z if low is None else low); R = res(x); lu = None; name = "f64" if grid is None else "dd"; fresh = False
+    if R is None: return x[0], x[1], math.inf, True
     for it in range(40):
-        R, J = s.F(z, jac=True)
-        if R is None: return z, math.inf
-        n0 = np.linalg.norm(R); dz = np.linalg.solve(J, -R); m = np.abs(dz).max(); a = 1.0
+        if lu is None:
+            J = s.F(x[0], jac=True)[1]
+            if J is None: break
+            lu = lu_factor(J); fresh = True
+        dz = lu_solve(lu, -R); size = np.linalg.norm(dz); a = 1.0
+        if size == 0: return x[0], x[1], np.linalg.norm(R), False
         while a > 1e-3:
-            Rn = s.F(z + a * dz)
-            if Rn is not None and np.linalg.norm(Rn) < (1 - 0.1 * a) * n0: break
+            xn = add(x, a * dz); Rn = res(xn)
+            if Rn is not None:
+                nxt = np.linalg.norm(lu_solve(lu, -Rn))
+                if nxt < (1 - a / 4) * size: break
             a /= 2
-        print(f"  {it:2d} period {2 * z[-1]:.12f} |R| {n0:.2e} step {m:.1e} factor {a if a > 1e-3 else 0:g} {time.time() - t0:.0f}s", flush=True)
         if a <= 1e-3:
-            if m < 1e-6: return z, n0
-            z, n1, _ = s.solve(z, lam=1e-6, it=8, tol=1e-9)
-            if n1 > 0.9 * n0: return z, n1
-            continue
-        z = z + a * dz; n1 = np.linalg.norm(Rn)
-        if a == 1 and a * m < 1e-8: return z, n1
-    return z, np.linalg.norm(s.F(z))
+            if fresh: break
+            lu = None; continue
+        x, R = xn, Rn; step = abs(2 * a * dz[-1])
+        print(f"  {name} {it:2d} period {2 * x[0][-1]:.12f} |R| {np.linalg.norm(R):.2e} period step {step:.1e} next/this {nxt / size:.1e} factor {a:g} {time.time() - t0:.0f}s", flush=True)
+        if a == 1 and step < 1e-10 and size < 1e-7: return x[0], x[1], np.linalg.norm(R), False
+        fresh = False
+        if a < 1 or nxt > 0.2 * size: lu = None
+    return x[0], x[1], np.linalg.norm(R), True
+
+
+def per_residual(J):
+    """how far the period 2T moves for a residual of 2-norm 1, from the whole Jacobian and from its three weakest directions in double-double"""
+    import multisolver
+    e = np.zeros(len(J)); e[-1] = 1
+    return 2 * np.linalg.norm(np.linalg.solve(J.T, e)), 2 * multisolver.weak_directions(J, 3).drift(len(J) - 1).most
+
+
+def double_double(s, z, K, t0):
+    """the double-double grid, after checking that its residual is the solver's"""
+    import cone4d, restart_dd
+    if MUT == "exp": restart_dd.BROKEN.append("exp")
+    g = restart_dd.Grid(s.N, float(os.environ["YMAX"]), cone4d.BETA); Rd = restart_dd.residual(g, (z, 0 * z), K, s.nst); R = s.F(z); gap = np.linalg.norm(Rd - R)
+    print(f"  residual in double-double {np.linalg.norm(Rd):.2e}, in float64 {np.linalg.norm(R):.2e}, apart {gap:.1e} {time.time() - t0:.0f}s", flush=True)
+    if not gap < 1e-9: print("FAIL the double-double residual is not the solver's"); sys.exit(1)
+    return g
 
 
 def solve(k):
@@ -172,17 +204,24 @@ def solve(k):
         q = np.load(KW["start"]); old = S2.Shoot2(int(q["N"]), int(q["K"]), 0.0); _, z = S2.regrid(old, q["z"], N, K)
     else: z = start(k, F, used / 2, s)
     z[-1] *= shift; s.setsteps(z, fac); print(f"solution {k}: N {N}, {K} segments of {s.nst} RK4 steps, start period {2 * z[-1]:.10f}, built in {time.time() - t0:.0f}s", flush=True)
-    z, res = newton(s, z, t0); R, J = s.F(z, jac=True); res = np.linalg.norm(R); e = np.zeros(len(z)); e[-1] = 1; per = 2 * np.linalg.norm(np.linalg.solve(J.T, e))
+    how = KW.get("residual", "auto"); z, zl, res, stalled = newton(s, z, K, t0); f64_period = 2 * z[-1]
+    per, weak = per_residual(s.F(z, jac=True)[1])
+    print(f"float64 ends at period {f64_period:.12f}, |R| {res:.2e}{' (stalled)' if stalled else ''}; the period moves {per:.2e} per unit of residual (2-norm), "
+          f"{weak:.2e} with multisolver.weak_directions; times 1e-14 that is {per * 1e-14:.1e}")
+    if how == "auto": how = "dd" if per * 1e-14 > 1e-6 else "f64"; print(f"the residual is taken in {'double-double' if how == 'dd' else 'float64'}")
+    if how == "dd":
+        z, zl, res, stalled = newton(s, z, K, t0, double_double(s, z, K, t0)); per = per_residual(s.F(z, jac=True)[1])[0]
+        print(f"double-double ends at period {2 * z[-1]:.12f}, {2 * z[-1] - f64_period:+.1e} from float64")
     la, mu = s.rates(z); info = s.info(z); D = 2 * z[-1]; diff = D - period
     rates = [f"{a:.5f}" + ("c" if abs(b.imag) > 1e-6 * abs(b) else "") for a, b in zip(la[:7], mu[:7])]
-    print(f"period {D:.12f}, minus the file's {diff:+.2e}; |R| {res:.2e}; the period moves {per:.2e} per unit of residual (2-norm)")
+    print(f"period {D:.12f}, minus the file's {diff:+.2e}; |R| {res:.2e} in {how}; the period moves {per:.2e} per unit of residual")
     print(f"field at the center {info['hc']:.6f}, largest 2m/r {info['m2']:.6f}; rates ln|mu|/T, largest first (c: a complex pair): {' '.join(rates)}")
-    if "state" in KW: np.savez(KW["state"], z=z, N=N, K=K)
-    ok = res < float(KW.get("restol", 1e-6)) and abs(diff) < float(KW.get("tol", 1e-7))
+    if "state" in KW: np.savez(KW["state"], z=z, zl=zl, N=N, K=K, nst=s.nst)
+    ok = not (how == "dd" and stalled) and res < float(KW.get("restol", 1e-6)) and abs(diff) < float(KW.get("tol", 1e-7))
     if "csv" in FLAGS:
-        key = [str(k), str(N), str(K), str(s.nst), f"{shift:g}"]; rows = [r for r in csv.reader(open(OUT, newline=""))][1:] if OUT.exists() else []
-        rows = [r for r in rows if r[:5] != key] + [key + [f"{D:.12f}", f"{diff:.2e}", f"{res:.2e}", f"{per:.2e}"] + rates]
-        with open(OUT, "w", newline="") as f: w = csv.writer(f, lineterminator="\n"); w.writerow(HEAD); w.writerows(sorted(rows, key=lambda r: (int(r[0]), int(r[1]), int(r[2]), r[4])))
+        key = [str(k), str(N), os.environ["YMAX"], str(K), str(s.nst), f"{shift:g}"]; rows = [r for r in csv.reader(open(OUT, newline=""))][1:] if OUT.exists() else []
+        rows = [r for r in rows if r[:6] != key] + [key + [f"{D:.12f}", f"{diff:.2e}", how, f"{res:.2e}", f"{per:.2e}"] + rates]
+        with open(OUT, "w", newline="") as f: w = csv.writer(f, lineterminator="\n"); w.writerow(HEAD); w.writerows(sorted(rows, key=lambda r: (int(r[0]), int(r[1]), r[2], int(r[3]), r[5])))
     print(f"{'ok  ' if ok else 'FAIL'} solution {k} against the file's period {period:.10f} ({time.time() - t0:.0f}s)"); sys.exit(not ok)
 
 
