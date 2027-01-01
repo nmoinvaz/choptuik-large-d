@@ -6,12 +6,15 @@ solutions of the flow program, drawn from its seed alone. Run from the repositor
 
   python3 solver/newmath/random_search4.py library RAW LIB          the stored solutions of RAW sampled into LIB/library.npz
   python3 solver/newmath/random_search4.py run LIB OUT --name=NAME --target=D --seeds=A:B [--sign=plus] [--exclude=3]
-                                                 [--procs=8] [--until=HH:MM]   one line per start in OUT/NAME/results.csv
-  python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         the converged states on two finer grids
+                                                 [--procs=8] [--until=YYYY-MM-DDTHH:MM] (UTC)
+                                                                                one line per start in OUT/NAME/results.csv
+  python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         converged states again, h moved both ways,
+                                                                                on two finer grids
   python3 solver/newmath/random_search4.py known LIB OUT            each known solution, its half period moved by 0.1 %
   python3 solver/newmath/random_search4.py accept STATE [--sign=plus]          the acceptance test; exits 1 on rejection
   python3 solver/newmath/random_search4.py plant STATE OUT          STATE with H changed so that its residual is about 1e-6
-  python3 solver/newmath/random_search4.py table OUT                random_search4.csv and random_search4_counts.csv from OUT
+  python3 solver/newmath/random_search4.py table OUT                from OUT: solver/newmath/random_search4.csv (the
+                                                 starts), random_search4_counts.csv and random_search4_checks.csv
   python3 solver/newmath/random_search4.py check [--lib=LIB] [--mutate=seeds|counts|class]
                                                  each stored start drawn again from its seed, and the counts; 1 on a mismatch
   --bin=PROGRAM names the built solver (default solver/newmath/flow_random/target/release/flow_random).
@@ -38,6 +41,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 STARTS = os.path.join(HERE, "random_search4.csv")
 COUNTS = os.path.join(HERE, "random_search4_counts.csv")
+CHECKS = os.path.join(HERE, "random_search4_checks.csv")
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = KW.get("mutate")
@@ -309,7 +313,9 @@ def run(lib_dir, out):
         row = make_start(lib, seed, target, sign, exclude, start)
         t0 = time.time()
         try:
-            code, text, err = run_solver(["solve", start, sol, "sign=" + sign, "it=" + KW.get("it", "40"), "tmax=" + KW.get("tmax", "300")] + GRID + LM, timeout=float(KW.get("tmax", 300)) * 3)
+            limit = float(KW.get("tmax", 300))
+            args = ["solve", start, sol, "sign=" + sign, "it=" + KW.get("it", "40"), "tmax=%g" % limit]
+            code, text, err = run_solver(args + GRID + LM, timeout=3 * limit)
             r = result(text)
             if not r:
                 r = {"status": "crash"}
@@ -410,8 +416,25 @@ def known(lib_dir, out):
     return bad
 
 
+def moved(state, out, factor):
+    """the same state with the half period times factor"""
+    with open(state, encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    hi, lo, pieces = lines[2].split()
+    lines[2] = "%.17e %s %s" % (float(hi) * factor, lo, pieces)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+
+
+def drift(state, sign):
+    """how far h moves per unit of residual"""
+    _, text, _ = run_solver(["drift", state, "sign=" + sign], timeout=3000)
+    m = re.search(r"per_residual=(\S+) condensed=(\S+)", text)
+    return (m.group(1), m.group(2)) if m else ("", "")
+
+
 def confirm(lib_dir, out):
-    """every converged candidate and one state of each known class, solved again on two finer grids"""
+    """every converged candidate and one state of each known class, from h moved 0.1 % both ways on two finer grids"""
     picks, seen = [], {}
     for table in sorted(glob.glob(os.path.join(out, "*", "results.csv"))):
         for r in read_rows(table):
@@ -424,15 +447,18 @@ def confirm(lib_dir, out):
     folder = os.path.join(out, "confirm")
     os.makedirs(folder, exist_ok=True)
 
-    def one(pick):
-        state, r = pick
-        tag = os.path.join(folder, "%s_%s" % (r["run"], r["seed"]))
-        row = {"run": r["run"], "seed": r["seed"], "target": r["target"], "sign": r["sign"], "class": r["class"], "h": r["h"]}
-        prev = state
+    def one(job):
+        (state, r), factor = job
+        tag = os.path.join(folder, "%s_%s_%s" % (r["run"], r["seed"], factor))
+        row = {"run": r["run"], "seed": r["seed"], "target": r["target"], "sign": r["sign"], "class": r["class"], "h": r["h"],
+               "moved": factor}
+        prev = tag + "_start.txt"
+        moved(state, prev, factor)
         for g, keys in FINER.items():
             name = tag + "_" + g + ".txt"
             try:
-                _, text, _ = run_solver(["solve", prev, name, "sign=" + r["sign"], "it=25", "tmax=1200", "n0=14"] + keys, timeout=3000)
+                _, text, _ = run_solver(["solve", prev, name, "sign=" + r["sign"], "it=40", "tmax=1500", "hmax=30"] + keys,
+                                        timeout=4500)
             except subprocess.TimeoutExpired:
                 text = ""
             v = result(text)
@@ -440,19 +466,23 @@ def confirm(lib_dir, out):
             if v.get("status") != "converged":
                 break
             prev = name
-        ok = row.get("G3_status") == "converged" and all(abs(float(row[g + "_h"]) - float(r["h"])) < 1e-3 for g in FINER)
+        ok = all(row.get(g + "_status") == "converged" and abs(float(row[g + "_h"]) - float(r["h"])) < 1e-3 for g in FINER)
+        if ok:
+            row["drift"], row["drift_condensed"] = drift(prev, r["sign"])
         row["verdict"] = "holds" if ok else "rejected"
-        print("%s seed %s %s h %s: %s" % (r["run"], r["seed"], r["class"], r["h"], row["verdict"]), flush=True)
+        print("%s seed %s %s h %s from x %s: %s" % (r["run"], r["seed"], r["class"], r["h"], factor, row["verdict"]),
+              flush=True)
         return row
 
     with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
-        rows = list(pool.map(one, picks))
-    fields = ["run", "seed", "target", "sign", "class", "h", "G2_status", "G2_h", "G2_res", "G3_status", "G3_h", "G3_res", "verdict"]
+        rows = list(pool.map(one, [(pick, f) for pick in picks for f in (1.001, 0.999)]))
+    fields = ["run", "seed", "target", "sign", "class", "h", "moved", "G2_status", "G2_h", "G2_res", "G3_status", "G3_h",
+              "G3_res", "drift", "drift_condensed", "verdict"]
     with open(os.path.join(folder, "confirm.csv"), "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fields, lineterminator="\n", restval="")
         w.writeheader()
         w.writerows(rows)
-    print("%d confirmed states, %d rejected" % (sum(r["verdict"] == "holds" for r in rows), sum(r["verdict"] != "holds" for r in rows)))
+    print("%d starts hold, %d rejected" % (sum(r["verdict"] == "holds" for r in rows), sum(r["verdict"] != "holds" for r in rows)))
 
 
 def counts(rows):
@@ -470,6 +500,22 @@ def counts(rows):
 
 
 def table(out):
+    """the starts of every run, their counts, and the checks: the known solutions and the confirmations"""
+    checks = [["check", "solution", "sign", "moved", "h", "status", "res", "detail"]]
+    for path in sorted(glob.glob(os.path.join(out, "known_*", "known.csv"))):
+        for r in read_rows(path):
+            checks.append(["known", r["solution"], r["sign"], r["moved"], r["h"], r["status"], r["res"],
+                           "period off by " + r["period_error"]])
+    for path in sorted(glob.glob(os.path.join(out, "confirm", "confirm.csv"))):
+        for r in read_rows(path):
+            for g in FINER:
+                detail = "%s, seed %s of run %s" % (r["class"], r["seed"], r["run"])
+                if g == "G3" and r["drift"]:
+                    detail += ", h per unit residual %s (condensed solve %s)" % (r["drift"], r["drift_condensed"])
+                checks.append(["confirm " + g, r["class"], r["sign"], r["moved"], r[g + "_h"], r[g + "_status"], r[g + "_res"],
+                               detail])
+    with open(CHECKS, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows(checks)
     rows = []
     for path in sorted(glob.glob(os.path.join(out, "*", "results.csv"))):
         rows += sorted(read_rows(path), key=lambda r: int(r["seed"]))
