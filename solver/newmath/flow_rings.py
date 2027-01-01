@@ -3,7 +3,7 @@
 
     flow_rings.py table SOL.txt OUT.npz [--bin=FLOW_PERIOD] [--nc=320] [--w0=-7.5]   the metric of a solution: `flow_period metric` at each step of
                                                              each piece, as Chebyshev series in ln X of G and gb
-    flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE] [--s0=0]   every closed ray of the half-echo map (a net of starts when
+    flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE [--append]] [--s0=0] [--net=300] [--reach=5]   every closed ray of the half-echo map (a net of starts when
                                                              there is no guess), with turns and trace of its return map
     flow_rings.py selftest [--mutate=clock|angle]             the ray equations on Minkowski space (G = gb = g1 = 1), where a ray is a
                                                              straight line, against that line; a mutation must exit 1
@@ -25,6 +25,9 @@ radius of the past light cone, du/ds = 2 R / g1 (g1 = gb on the cone) and P = q 
 
 G, gb and g1 repeat after h = Delta/2, so (X, P) -> (X, P) after h is the half-echo map; turns = int d theta/(2 pi), trace = tr of
 its derivative, both independent of the gauge.  Only the region exp(w0) <= X < 1, with w0 = -7.5 (0.00055) unless --w0 says otherwise, is tabled; a ring with X below it is not seen.
+`flow_rings.csv` is `ring T1.npz T2.npz ... --csv=flow_rings.csv` over the tables that its `table` column names, in the order of
+that column (solution, D, grid), the tables made by `table` from the solutions of the raw folder I1326-five_low-dh370 (its met/ holds
+them); a D with no closed ray is a row with empty X. flow_ends.py reads it.
 Needs numpy, scipy, and the binary of solver/newmath/flow_period (cargo build --release there)."""
 import csv, math, os, subprocess, sys
 import numpy as np
@@ -267,10 +270,12 @@ def newton(M, z, s0, it=60, seg=8, nsteps=400):
                 residual=float(np.abs(F).max()), xmin=float(lo), xmax=float(hi))
 
 
-def rings(M, s0=0.0, n=300, nsteps=100):
+def rings(M, s0=0.0, n=None, nsteps=100):
     """closed rays: the net of starts in (ln X, ln P) is mapped once, and every cell where the linearized map has its fixed point
     inside is given to Newton"""
     np.seterr(all="ignore")
+    n = int(KW.get("net", 300)) if n is None else n
+    reach = float(KW.get("reach", 5))
     lx = np.linspace(math.log(0.001), math.log(0.99), n)
     lp = np.linspace(0.0, math.log(1000.0), n)
     A, B = np.meshgrid(lx, lp, indexing="ij")
@@ -289,31 +294,35 @@ def rings(M, s0=0.0, n=300, nsteps=100):
             if abs(np.linalg.det(J)) < 1e-12:
                 continue
             dl = -np.linalg.solve(J, F[:, i, j])
-            if abs(dl[0]) < 2 * hx and abs(dl[1]) < 2 * hp:
+            if abs(dl[0]) < reach * hx and abs(dl[1]) < reach * hp:
                 starts.append((math.exp(lx[i] + dl[0]), math.exp(lp[j] + dl[1])))
     found = []
     for z in starts:
         r = newton(M, z, s0, seg=16)
-        if r and r["residual"] < 1e-9 and all(abs(r["X"] - f["X"]) > 1e-6 * r["X"] or abs(r["P"] - f["P"]) > 1e-6 * r["P"] for f in found):
+        if r and r["residual"] < 1e-9 and abs(r["det"] - 1) < 1e-3 and all(abs(r["X"] - f["X"]) > 1e-6 * r["X"] or abs(r["P"] - f["P"]) > 1e-6 * r["P"] for f in found):
             found.append(r)
     return sorted(found, key=lambda r: r["X"])
 
 
 # ---------------------------------------------------------------------------------------------- commands
+WROTE = []
 FIELDS = ["table", "D", "h", "s0", "X", "P", "turns", "trace", "det", "residual", "X_path_min", "X_path_max"]
 
 
 def out_rows(M, name, s0, found):
     rows = [[name, f"{M.D:g}", f"{M.h:.12g}", f"{s0:g}", f"{r['X']:.10g}", f"{r['P']:.10g}", f"{r['turns']:.10g}", f"{r['trace']:.10g}",
              f"{abs(r['det'] - 1):.1e}", f"{r['residual']:.1e}", f"{r['xmin']:.8g}", f"{r['xmax']:.8g}"] for r in found]
-    if "csv" in KW and rows:
-        new = not os.path.exists(KW["csv"])
-        with open(KW["csv"], "a", newline="") as h:
+    if "csv" in KW and not rows:
+        rows = [[name, f"{M.D:g}", f"{M.h:.12g}", f"{s0:g}"] + [""] * 8]
+    if "csv" in KW:
+        new = "append" not in KW and not WROTE or not os.path.exists(KW["csv"])
+        WROTE.append(1)
+        with open(KW["csv"], "w" if new else "a", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             if new:
                 w.writerow(FIELDS)
             w.writerows(rows)
-    return rows
+    return rows if found else []
 
 
 def cmd_ring():

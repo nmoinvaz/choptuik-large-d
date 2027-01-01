@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="726" viewBox="0 0 1000 726" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="726" fill="#ffffff"/>
+<text x="16.0" y="32.0" font-size="20" fill="#0b0b0b" text-anchor="start" font-weight="700">The last pair of light rings of solution 5 ends below D = 4</text>
+<text x="16.0" y="54.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">The ends of solutions 1 to 4 and the end of solution 5, read from a different gauge.</text>
+<text x="76.0" y="94.0" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="700">1. Where the last pair ends</text>
+<line x1="164.0" y1="108.0" x2="164.0" y2="348.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="164.0" y="363.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="340.0" y1="108.0" x2="340.0" y2="348.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="340.0" y="363.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="516.0" y1="108.0" x2="516.0" y2="348.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="516.0" y="363.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="692.0" y1="108.0" x2="692.0" y2="348.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="692.0" y="363.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="868.0" y1="108.0" x2="868.0" y2="348.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="868.0" y="363.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="76.0" y1="348.0" x2="956.0" y2="348.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="352.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="76.0" y1="270.6" x2="956.0" y2="270.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="274.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="76.0" y1="193.2" x2="956.0" y2="193.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="197.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="76.0" y1="115.7" x2="956.0" y2="115.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="119.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4.0</text>
+<line x1="76.0" y1="348.0" x2="956.0" y2="348.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="108.0" x2="76.0" y2="348.0" stroke="#52514e" stroke-width="1"/>
+<text x="516.0" y="382.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution</text>
+<text x="38.9" y="228.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 38.9 228.0)">D where its last pair of rings ends</text>
+<line x1="76.0" y1="115.7" x2="956.0" y2="115.7" stroke="#52514e" stroke-width="1.5"/>
+<text x="93.6" y="109.7" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">D = 4</text>
+<g><circle cx="164.0" cy="323.7" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1: ends at D 3.46268 +- 0.00001, 0.983 turns</title></g>
+<text x="178.0" y="327.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.4627</text>
+<g><circle cx="340.0" cy="216.2" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 2: ends at D 3.74047 +- 0.00276, 1.512 turns</title></g>
+<text x="354.0" y="220.2" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.7405</text>
+<g><circle cx="516.0" cy="165.9" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 3: ends at D 3.87042 +- 0.00006, 2.026 turns</title></g>
+<text x="530.0" y="169.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.8704</text>
+<g><circle cx="692.0" cy="143.9" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 4: ends at D 3.92721 +- 0.00004, 2.603 turns</title></g>
+<text x="706.0" y="147.9" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.9272</text>
+<g><circle cx="868.0" cy="138.8" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5: ends at D 3.94036 +- 0.00006, 3.249 turns</title></g>
+<text x="882.0" y="142.8" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.9404</text>
+<text x="76.0" y="404.0" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="700">2. Turns of light in half a period, at the end</text>
+<line x1="164.0" y1="418.0" x2="164.0" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="164.0" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="340.0" y1="418.0" x2="340.0" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="340.0" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="516.0" y1="418.0" x2="516.0" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="516.0" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="692.0" y1="418.0" x2="692.0" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="692.0" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="868.0" y1="418.0" x2="868.0" y2="618.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="868.0" y="633.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="76.0" y1="585.7" x2="956.0" y2="585.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="589.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.0</text>
+<line x1="76.0" y1="521.2" x2="956.0" y2="521.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="525.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2.0</text>
+<line x1="76.0" y1="456.7" x2="956.0" y2="456.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="460.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.0</text>
+<line x1="76.0" y1="618.0" x2="956.0" y2="618.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="418.0" x2="76.0" y2="618.0" stroke="#52514e" stroke-width="1"/>
+<text x="516.0" y="652.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution</text>
+<text x="38.9" y="518.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 38.9 518.0)">turns of light in half a period</text>
+<g><circle cx="164.0" cy="586.8" r="5.5" fill="#4a3aa7" stroke="#ffffff" stroke-width="2"/><title>solution 1: 0.9834 turns at D 3.46268</title></g>
+<text x="178.0" y="590.8" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">0.983</text>
+<g><circle cx="340.0" cy="552.7" r="5.5" fill="#2686bf" stroke="#ffffff" stroke-width="2"/><title>solution 2: 1.5118 turns at D 3.74047</title></g>
+<text x="354.0" y="556.7" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">1.512</text>
+<g><circle cx="516.0" cy="519.5" r="5.5" fill="#84a83d" stroke="#ffffff" stroke-width="2"/><title>solution 3: 2.0264 turns at D 3.87042</title></g>
+<text x="530.0" y="523.5" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">2.026</text>
+<g><circle cx="692.0" cy="482.3" r="5.5" fill="#ec7627" stroke="#ffffff" stroke-width="2"/><title>solution 4: 2.6033 turns at D 3.92721</title></g>
+<text x="706.0" y="486.3" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">2.603</text>
+<g><circle cx="868.0" cy="440.6" r="5.5" fill="#e34948" stroke="#ffffff" stroke-width="2"/><title>solution 5: 3.2491 turns at D 3.94036</title></g>
+<text x="882.0" y="444.6" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal" font-variant-numeric="tabular-nums">3.249</text>
+<text x="16.0" y="714.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/flow_ends.py, flow_ends.csv, #1326, #1335</text>
+<text x="16.0" y="698.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="698.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solutions 1 to 4: rings of the RT states; solution 5: rings of the flow states, end fitted through three pairs</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="714" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
