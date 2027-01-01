@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="696" viewBox="0 0 1000 696" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1000" height="696" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Pairs of light rings of solutions 4 and 5: how often light swings about each ring in half a period</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">One point per closed ray at a stored D: the unstable ray of pair m at height m, the pair's other ring at m + 1/2 or between. A cross marks the end of a pair.</text>
+<line x1="193.3" y1="78.0" x2="193.3" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="193.3" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="380.0" y1="78.0" x2="380.0" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="566.7" y1="78.0" x2="566.7" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566.7" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="753.3" y1="78.0" x2="753.3" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="753.3" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="940.0" y1="78.0" x2="940.0" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="940.0" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="100.0" y1="288.8" x2="940.0" y2="288.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="292.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="100.0" y1="240.9" x2="940.0" y2="240.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="244.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="100.0" y1="193.0" x2="940.0" y2="193.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="197.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="100.0" y1="145.1" x2="940.0" y2="145.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="149.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="100.0" y1="97.2" x2="940.0" y2="97.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="101.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="100.0" y1="308.0" x2="940.0" y2="308.0" stroke="#52514e" stroke-width="1"/>
+<line x1="100.0" y1="78.0" x2="100.0" y2="308.0" stroke="#52514e" stroke-width="1"/>
+<text x="520.0" y="342.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="75.6" y="193.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 75.6 193.0)">rotation number, solution 4</text>
+<g><rect x="141.2" y="115.6" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 3, negative ring: rotation 3.5, trace -2.04571</title></g>
+<g><circle cx="146.7" cy="145.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 3, ray ring: rotation 3, trace 3.89576</title></g>
+<g><rect x="141.2" y="163.5" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 2, negative ring: rotation 2.5, trace -7.80819</title></g>
+<g><rect x="141.2" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 1, negative ring: rotation 1.5, trace -718.449</title></g>
+<g><rect x="141.2" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 0, negative ring: rotation 0.5, trace -788853</title></g>
+<g><circle cx="146.7" cy="193.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 2, ray ring: rotation 2, trace 57.4126</title></g>
+<g><circle cx="146.7" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 1, ray ring: rotation 1, trace 13527.8</title></g>
+<g><circle cx="146.7" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.15, pair 0, ray ring: rotation 0, trace 6.88863e+06</title></g>
+<g><polygon points="170.0,122.7 176.5,129.2 170.0,135.7 163.5,129.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 3, stable ring: rotation 3.331, trace -0.97282</title></g>
+<g><circle cx="170.0" cy="145.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 3, ray ring: rotation 3, trace 3.15959</title></g>
+<g><rect x="164.5" y="163.5" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 2, negative ring: rotation 2.5, trace -5.93796</title></g>
+<g><rect x="164.5" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 1, negative ring: rotation 1.5, trace -413.552</title></g>
+<g><rect x="164.5" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 0, negative ring: rotation 0.5, trace -355940</title></g>
+<g><circle cx="170.0" cy="193.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 2, ray ring: rotation 2, trace 45.3313</title></g>
+<g><circle cx="170.0" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 1, ray ring: rotation 1, trace 7157.54</title></g>
+<g><circle cx="170.0" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.175, pair 0, ray ring: rotation 0, trace 2.77955e+06</title></g>
+<g><polygon points="193.3,132.2 199.8,138.7 193.3,145.2 186.8,138.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 3, stable ring: rotation 3.134, trace 1.33543</title></g>
+<g><circle cx="193.3" cy="145.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 3, ray ring: rotation 3, trace 2.44228</title></g>
+<g><rect x="187.8" y="163.5" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 2, negative ring: rotation 2.5, trace -4.30411</title></g>
+<g><rect x="187.8" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 1, negative ring: rotation 1.5, trace -256.048</title></g>
+<g><rect x="187.8" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 0, negative ring: rotation 0.5, trace -176280</title></g>
+<g><circle cx="193.3" cy="193.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 2, ray ring: rotation 2, trace 36.3633</title></g>
+<g><circle cx="193.3" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 1, ray ring: rotation 1, trace 4050.09</title></g>
+<g><circle cx="193.3" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.2, pair 0, ray ring: rotation 0, trace 1.24744e+06</title></g>
+<g><rect x="211.2" y="163.5" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.225, pair 2, negative ring: rotation 2.5, trace -2.91663</title></g>
+<g><rect x="211.2" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.225, pair 1, negative ring: rotation 1.5, trace -169.07</title></g>
+<g><rect x="211.2" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.225, pair 0, negative ring: rotation 0.5, trace -94080.4</title></g>
+<g><circle cx="216.7" cy="193.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.225, pair 2, ray ring: rotation 2, trace 29.4702</title></g>
+<g><circle cx="216.7" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.225, pair 1, ray ring: rotation 1, trace 2422.55</title></g>
+<g><circle cx="216.7" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.225, pair 0, ray ring: rotation 0, trace 609476</title></g>
+<g><polygon points="240.0,159.5 246.5,166.0 240.0,172.5 233.5,166.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.25, pair 2, stable ring: rotation 2.563, trace -1.84301</title></g>
+<g><rect x="234.5" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.25, pair 1, negative ring: rotation 1.5, trace -118.019</title></g>
+<g><rect x="234.5" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.25, pair 0, negative ring: rotation 0.5, trace -53399.3</title></g>
+<g><circle cx="240.0" cy="193.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.25, pair 2, ray ring: rotation 2, trace 23.9993</title></g>
+<g><circle cx="240.0" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.25, pair 1, ray ring: rotation 1, trace 1518.41</title></g>
+<g><circle cx="240.0" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.25, pair 0, ray ring: rotation 0, trace 319246</title></g>
+<g><polygon points="286.7,156.6 293.2,163.1 286.7,169.6 280.2,163.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.3, pair 2, stable ring: rotation 2.625, trace -1.41576</title></g>
+<g><rect x="281.2" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.3, pair 1, negative ring: rotation 1.5, trace -65.4577</title></g>
+<g><rect x="281.2" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.3, pair 0, negative ring: rotation 0.5, trace -19935.4</title></g>
+<g><circle cx="286.7" cy="193.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.3, pair 2, ray ring: rotation 2, trace 15.7324</title></g>
+<g><circle cx="286.7" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.3, pair 1, ray ring: rotation 1, trace 669.165</title></g>
+<g><circle cx="286.7" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.3, pair 0, ray ring: rotation 0, trace 103392</title></g>
+<g><rect x="327.8" y="163.5" width="11.0" height="11.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.35, pair 2, negative ring: rotation 2.5, trace -2.34857</title></g>
+<g><rect x="327.8" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.35, pair 1, negative ring: rotation 1.5, trace -40.7133</title></g>
+<g><rect x="327.8" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.35, pair 0, negative ring: rotation 0.5, trace -8672.45</title></g>
+<g><circle cx="333.3" cy="193.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.35, pair 2, ray ring: rotation 2, trace 9.25365</title></g>
+<g><circle cx="333.3" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.35, pair 1, ray ring: rotation 1, trace 333.208</title></g>
+<g><circle cx="333.3" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.35, pair 0, ray ring: rotation 0, trace 39743.2</title></g>
+<g><rect x="374.5" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.4, pair 1, negative ring: rotation 1.5, trace -26.8938</title></g>
+<g><rect x="374.5" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.4, pair 0, negative ring: rotation 0.5, trace -4238.16</title></g>
+<g><circle cx="380.0" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.4, pair 1, ray ring: rotation 1, trace 182.1</title></g>
+<g><circle cx="380.0" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.4, pair 0, ray ring: rotation 0, trace 17397.6</title></g>
+<g><rect x="421.2" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.45, pair 1, negative ring: rotation 1.5, trace -18.1904</title></g>
+<g><rect x="421.2" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.45, pair 0, negative ring: rotation 0.5, trace -2267.34</title></g>
+<g><circle cx="426.7" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.45, pair 1, ray ring: rotation 1, trace 106.456</title></g>
+<g><circle cx="426.7" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.45, pair 0, ray ring: rotation 0, trace 8426.7</title></g>
+<g><rect x="467.8" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.5, pair 1, negative ring: rotation 1.5, trace -12.3272</title></g>
+<g><rect x="467.8" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.5, pair 0, negative ring: rotation 0.5, trace -1302.57</title></g>
+<g><circle cx="473.3" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.5, pair 1, ray ring: rotation 1, trace 64.7294</title></g>
+<g><circle cx="473.3" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.5, pair 0, ray ring: rotation 0, trace 4420.89</title></g>
+<g><rect x="561.2" y="211.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.6, pair 1, negative ring: rotation 1.5, trace -5.68001</title></g>
+<g><rect x="561.2" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.6, pair 0, negative ring: rotation 0.5, trace -502.879</title></g>
+<g><circle cx="566.7" cy="240.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.6, pair 1, ray ring: rotation 1, trace 21.6524</title></g>
+<g><circle cx="566.7" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.6, pair 0, ray ring: rotation 0, trace 1450.19</title></g>
+<g><rect x="654.5" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.7, pair 0, negative ring: rotation 0.5, trace -222.375</title></g>
+<g><circle cx="660.0" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.7, pair 0, ray ring: rotation 0, trace 550.42</title></g>
+<g><rect x="747.8" y="259.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.8, pair 0, negative ring: rotation 0.5, trace -102.958</title></g>
+<g><circle cx="753.3" cy="288.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, D 3.8, pair 0, ray ring: rotation 0, trace 213.962</title></g>
+<g><polygon points="870.1,282.3 874.5,282.3 874.5,286.6 878.8,286.6 878.8,291.0 874.5,291.0 874.5,295.3 870.1,295.3 870.1,291.0 865.8,291.0 865.8,286.6 870.1,286.6" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 4 pair 0 ends at D 3.9275 (core_rings_ends.csv)</title></g>
+<g><polygon points="610.8,234.4 615.2,234.4 615.2,238.7 619.5,238.7 619.5,243.1 615.2,243.1 615.2,247.4 610.8,247.4 610.8,243.1 606.5,243.1 606.5,238.7 610.8,238.7" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 4 pair 1 ends at D 3.6496 (core_rings_ends.csv)</title></g>
+<g><polygon points="365.6,186.5 370.0,186.5 370.0,190.8 374.3,190.8 374.3,195.2 370.0,195.2 370.0,199.5 365.6,199.5 365.6,195.2 361.3,195.2 361.3,190.8 365.6,190.8" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 4 pair 2 ends at D 3.3869 (core_rings_ends.csv)</title></g>
+<g><polygon points="193.7,138.6 198.1,138.6 198.1,142.9 202.4,142.9 202.4,147.3 198.1,147.3 198.1,151.6 193.7,151.6 193.7,147.3 189.4,147.3 189.4,142.9 193.7,142.9" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 4 pair 3 ends at D 3.2028 (core_rings_ends.csv)</title></g>
+<text x="940.0" y="68.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">pair 3</text>
+<circle cx="891.7" cy="64" r="4.5" fill="#eda100"/>
+<text x="875.7" y="68.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">pair 2</text>
+<circle cx="827.4" cy="64" r="4.5" fill="#1baf7a"/>
+<text x="811.4" y="68.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">pair 1</text>
+<circle cx="763.2" cy="64" r="4.5" fill="#eb6834"/>
+<text x="747.2" y="68.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">pair 0</text>
+<circle cx="698.9" cy="64" r="4.5" fill="#2a78d6"/>
+<line x1="193.3" y1="368.0" x2="193.3" y2="598.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="193.3" y="613.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="380.0" y1="368.0" x2="380.0" y2="598.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="613.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.4</text>
+<line x1="566.7" y1="368.0" x2="566.7" y2="598.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566.7" y="613.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.6</text>
+<line x1="753.3" y1="368.0" x2="753.3" y2="598.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="753.3" y="613.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.8</text>
+<line x1="940.0" y1="368.0" x2="940.0" y2="598.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="940.0" y="613.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="100.0" y1="578.8" x2="940.0" y2="578.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="582.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="100.0" y1="530.9" x2="940.0" y2="530.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="534.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="100.0" y1="483.0" x2="940.0" y2="483.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="487.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="100.0" y1="435.1" x2="940.0" y2="435.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="439.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="100.0" y1="387.2" x2="940.0" y2="387.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="94.0" y="391.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="100.0" y1="598.0" x2="940.0" y2="598.0" stroke="#52514e" stroke-width="1"/>
+<line x1="100.0" y1="368.0" x2="100.0" y2="598.0" stroke="#52514e" stroke-width="1"/>
+<text x="520.0" y="632.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="75.6" y="483.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 75.6 483.0)">rotation number, solution 5</text>
+<g><rect x="467.8" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.5, pair 1, negative ring: rotation 1.5, trace -69.5038</title></g>
+<g><circle cx="473.3" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.5, pair 1, ray ring: rotation 1, trace 339.259</title></g>
+<g><polygon points="473.3,455.9 479.8,462.4 473.3,468.9 466.8,462.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.5, pair 2, stable ring: rotation 2.429, trace -1.80475</title></g>
+<g><circle cx="473.3" cy="483.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.5, pair 2, ray ring: rotation 2, trace 7.2644</title></g>
+<g><rect x="467.8" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.5, pair 0, negative ring: rotation 0.5, trace -11266</title></g>
+<g><circle cx="473.3" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.5, pair 0, ray ring: rotation 0, trace 29827.3</title></g>
+<g><rect x="498.6" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.533, pair 1, negative ring: rotation 1.5, trace -54.0211</title></g>
+<g><circle cx="504.1" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.533, pair 1, ray ring: rotation 1, trace 227.291</title></g>
+<g><rect x="498.6" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.533, pair 0, negative ring: rotation 0.5, trace -7299.63</title></g>
+<g><circle cx="504.1" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.533, pair 0, ray ring: rotation 0, trace 18355.4</title></g>
+<g><rect x="530.4" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.567, pair 1, negative ring: rotation 1.5, trace -41.9639</title></g>
+<g><circle cx="535.9" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.567, pair 1, ray ring: rotation 1, trace 154.136</title></g>
+<g><rect x="530.4" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.567, pair 0, negative ring: rotation 0.5, trace -4813.48</title></g>
+<g><circle cx="535.9" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.567, pair 0, ray ring: rotation 0, trace 11499.8</title></g>
+<g><rect x="561.2" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.6, pair 1, negative ring: rotation 1.5, trace -32.8388</title></g>
+<g><circle cx="566.7" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.6, pair 1, ray ring: rotation 1, trace 107.227</title></g>
+<g><rect x="561.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.6, pair 0, negative ring: rotation 0.5, trace -3297.63</title></g>
+<g><circle cx="566.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.6, pair 0, ray ring: rotation 0, trace 7505.64</title></g>
+<g><circle cx="594.7" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.63, pair 1, ray ring: rotation 1, trace 77.1338</title></g>
+<g><rect x="589.2" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.63, pair 1, negative ring: rotation 1.5, trace -26.0872</title></g>
+<g><rect x="589.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.63, pair 0, negative ring: rotation 0.5, trace -2383.28</title></g>
+<g><circle cx="594.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.63, pair 0, ray ring: rotation 0, trace 5194.09</title></g>
+<g><circle cx="622.7" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.66, pair 1, ray ring: rotation 1, trace 54.5333</title></g>
+<g><rect x="617.2" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.66, pair 1, negative ring: rotation 1.5, trace -20.349</title></g>
+<g><rect x="617.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.66, pair 0, negative ring: rotation 0.5, trace -1749.19</title></g>
+<g><circle cx="622.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.66, pair 0, ray ring: rotation 0, trace 3651.47</title></g>
+<g><circle cx="650.7" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.69, pair 1, ray ring: rotation 1, trace 36.5319</title></g>
+<g><rect x="645.2" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.69, pair 1, negative ring: rotation 1.5, trace -15.1569</title></g>
+<g><rect x="645.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.69, pair 0, negative ring: rotation 0.5, trace -1300.3</title></g>
+<g><circle cx="650.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.69, pair 0, ray ring: rotation 0, trace 2599.8</title></g>
+<g><circle cx="660.0" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.7, pair 1, ray ring: rotation 1, trace 31.1347</title></g>
+<g><rect x="654.5" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.7, pair 1, negative ring: rotation 1.5, trace -13.4201</title></g>
+<g><rect x="654.5" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.7, pair 0, negative ring: rotation 0.5, trace -1180.69</title></g>
+<g><circle cx="660.0" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.7, pair 0, ray ring: rotation 0, trace 2326.74</title></g>
+<g><circle cx="678.7" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.72, pair 1, ray ring: rotation 1, trace 20.5772</title></g>
+<g><rect x="673.2" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.72, pair 1, negative ring: rotation 1.5, trace -9.54303</title></g>
+<g><rect x="673.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.72, pair 0, negative ring: rotation 0.5, trace -976.255</title></g>
+<g><circle cx="678.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.72, pair 0, ray ring: rotation 0, trace 1868.49</title></g>
+<g><circle cx="688.0" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.73, pair 1, ray ring: rotation 1, trace 14.9479</title></g>
+<g><rect x="682.5" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.73, pair 1, negative ring: rotation 1.5, trace -7.00426</title></g>
+<g><rect x="682.5" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.73, pair 0, negative ring: rotation 0.5, trace -888.781</title></g>
+<g><circle cx="688.0" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.73, pair 0, ray ring: rotation 0, trace 1676.11</title></g>
+<g><circle cx="697.3" cy="530.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.74, pair 1, ray ring: rotation 1, trace 7.82836</title></g>
+<g><rect x="691.8" y="501.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.74, pair 1, negative ring: rotation 1.5, trace -2.84721</title></g>
+<g><rect x="691.8" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.74, pair 0, negative ring: rotation 0.5, trace -809.64</title></g>
+<g><circle cx="697.3" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.74, pair 0, ray ring: rotation 0, trace 1504.22</title></g>
+<g><rect x="696.5" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.745, pair 0, negative ring: rotation 0.5, trace -772.896</title></g>
+<g><circle cx="702.0" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.745, pair 0, ray ring: rotation 0, trace 1425.18</title></g>
+<g><rect x="701.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.75, pair 0, negative ring: rotation 0.5, trace -737.893</title></g>
+<g><circle cx="706.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.75, pair 0, ray ring: rotation 0, trace 1350.35</title></g>
+<g><rect x="729.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.78, pair 0, negative ring: rotation 0.5, trace -559.208</title></g>
+<g><circle cx="734.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.78, pair 0, ray ring: rotation 0, trace 976.499</title></g>
+<g><rect x="757.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.81, pair 0, negative ring: rotation 0.5, trace -422.479</title></g>
+<g><circle cx="762.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.81, pair 0, ray ring: rotation 0, trace 701.676</title></g>
+<g><rect x="785.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.84, pair 0, negative ring: rotation 0.5, trace -315.206</title></g>
+<g><circle cx="790.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.84, pair 0, ray ring: rotation 0, trace 495.345</title></g>
+<g><rect x="813.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.87, pair 0, negative ring: rotation 0.5, trace -227.907</title></g>
+<g><circle cx="818.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.87, pair 0, ray ring: rotation 0, trace 336.026</title></g>
+<g><rect x="841.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.9, pair 0, negative ring: rotation 0.5, trace -151.739</title></g>
+<g><circle cx="846.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.9, pair 0, ray ring: rotation 0, trace 206.765</title></g>
+<g><rect x="869.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.93, pair 0, negative ring: rotation 0.5, trace -69.166</title></g>
+<g><circle cx="874.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.93, pair 0, ray ring: rotation 0, trace 84.459</title></g>
+<g><rect x="876.2" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.9375, pair 0, negative ring: rotation 0.5, trace -34.9857</title></g>
+<g><circle cx="881.7" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.9375, pair 0, ray ring: rotation 0, trace 41.9509</title></g>
+<g><rect x="878.5" y="549.4" width="11.0" height="11.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.94, pair 0, negative ring: rotation 0.5, trace -10.2163</title></g>
+<g><circle cx="884.0" cy="578.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, D 3.94, pair 0, ray ring: rotation 0, trace 14.5277</title></g>
+<g><polygon points="882.1,572.3 886.5,572.3 886.5,576.6 890.8,576.6 890.8,581.0 886.5,581.0 886.5,585.3 882.1,585.3 882.1,581.0 877.8,581.0 877.8,576.6 882.1,576.6" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 5 pair 0 ends at D 3.9404 (flow_ends.csv)</title></g>
+<g><polygon points="698.1,524.4 702.5,524.4 702.5,528.7 706.8,528.7 706.8,533.1 702.5,533.1 702.5,537.4 698.1,537.4 698.1,533.1 693.8,533.1 693.8,528.7 698.1,528.7" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>solution 5 pair 1 ends at D 3.7431 (fold, mean over order)</title></g>
+<line x1="473.3" y1="483.0" x2="504.1" y2="483.0" stroke="#0b0b0b" stroke-width="3"/>
+<title>solution 5 pair 2 ends between D 3.5 and 3.533</title>
+<text x="940.0" y="358.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">pair 2</text>
+<circle cx="891.7" cy="354" r="4.5" fill="#1baf7a"/>
+<text x="875.7" y="358.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">pair 1</text>
+<circle cx="827.4" cy="354" r="4.5" fill="#eb6834"/>
+<text x="811.4" y="358.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">pair 0</text>
+<circle cx="763.2" cy="354" r="4.5" fill="#2a78d6"/>
+<text x="16.0" y="684.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">ring_count.py; ring_count_rings.csv and ring_count_ends.csv of solver/newmath</text>
+<text x="16.0" y="668.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="668.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">circle: unstable ray, square: the other ring when unstable, diamond: stable ring; a bar is an end known only to lie between two stored D (solution 5, pair 2)</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="684" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
