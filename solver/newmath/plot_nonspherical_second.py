@@ -16,6 +16,9 @@ HIGH = G.SERIES[9]
 KINDS = (("scalar", "circle", "gravity with the field"), ("vector", "square", "gravity alone, vector type"), ("test", "diamond", "a test field"))
 
 
+SIDE = {"scalar": -1, "vector": 0, "test": 1}
+
+
 def color(l):
     return RAMP.get(l, HIGH)
 
@@ -30,7 +33,9 @@ def at_four(svg, rows, top):
     svg.text(22, top, "At four dimensions: each kind of disturbance against l", size=15, fill=G.INK, weight="bold")
     svg.text(22, top + 20, "Marks and colors as above. The lines join the fastest mode of each kind.", size=13, fill=G.INK)
     top += 36
-    X, Y = G.axes(svg, 76, top, 880, 340, (1.5, 12.5), (-0.4, 0.7), "l, the number of lobes", "growth rate", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    X, Y = G.axes(svg, 76, top, 880, 340, (1.5, 12.5), (-0.4, 0.7), "l, the number of lobes", "growth rate", xfmt=lambda v: "", yfmt=lambda v: f"{v:g}")
+    for l in range(2, 13):
+        svg.text(X(l), top + 355, str(l), size=11, anchor="middle")
     svg.line(X(1.5), Y(0), X(12.5), Y(0), G.INK, 1.5)
     for (kind, shape, name), dx in zip(KINDS, (-0.15, 0.0, 0.15)):
         here = sorted((r for r in rows if r["type"] == kind and float(r["D"]) == 4), key=lambda r: int(r["l"]))
@@ -47,7 +52,7 @@ def at_four(svg, rows, top):
 def main():
     svg = G.Svg(1000)
     y = G.caption(svg, 16, 26, "Solution 2 is also unstable to disturbances that are not round, and the more so the lower the dimension",
-                  "Growth rate of each nonspherical mode, by its number of lobes l. Above the line at 0 the mode grows. Only at D = 4 are they counted.")
+                  "Growth rate of each nonspherical mode, by its number of lobes l. Above the line at 0 the mode grows. At D = 4 each kind is drawn side by side.")
     x = 22
     for l in (2, 3, 4):
         svg.add(f'<circle cx="{x}" cy="{y + 16}" r="6" fill="{RAMP[l]}"/>')
@@ -78,7 +83,8 @@ def main():
             for v in kept_rates(r):
                 print(kind, r["D"], l, f"{v:+.5f}")
                 if -0.4 <= v <= 0.7:
-                    G.marker(svg, shape, X(D), Y(v), color(l), f"{name}, l {l}, D {D:g}: {v:+.4f}")
+                    x = X(D) + (10 * SIDE[kind] if D == 4 else 0)
+                    G.marker(svg, shape, x, Y(v), color(l), f"{name}, l {l}, D {D:g}: {v:+.4f}")
     bottom = at_four(svg, rows, top + 540)
     h = G.footnote(svg, ["solver/newmath/nonspherical_second_verdict.csv, #1335"], None,
                    ["numerical evidence", "only modes that pass the constraint test are drawn; at D = 3.93 three more miss it narrowly"], bottom + 60, "https://github.com/nmoinvaz/choptuik-large-d")

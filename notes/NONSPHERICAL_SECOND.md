@@ -184,7 +184,7 @@ their |W| peak at x = 1, the outer edge, and their rate moves with the spacing (
 D = 4.73125 the vector type at l = 2 has +0.024 with a spacing change of 1.6×10⁻², so it is not converged either, and
 its end lies between D = 4.53 and 4.73 or just above.
 
-## 6. Forecast and score
+## 6. Forecast and score, D ≠ 4
 
 Written before the first run on solution 2 (`forecast.md` in the raw folder). Counts of growing modes:
 
@@ -216,3 +216,83 @@ near D = 5; it is above 5.93.
 - The error bars here are checks, not enclosures: each "±" is the change of a rate under a refinement.
 - Discrepancies with the stored text: none in rates. `scalar_waves.py rates` stops its automatic refinement at x_min ≈
   0.0036, which on solution 2 keeps nothing at D = 4.13125; this is a limit of that program, not changed here.
+
+## 8. At D = 4
+
+The background is the state `at/s2_D4_M96.rts` of the folder I1326-whole-d-dh170 of choptuik-large-d-raw, sampled with
+`--nt=512 --Nq=800` (Δ = 7.696308522514). It solves the four equations to tt 5.9×10⁻⁸, rr 2.8×10⁻⁷ and W 9.6×10⁻⁸. With
+400 nodes it misses the bar of 10⁻⁵ (tt 5.0×10⁻⁵).
+
+
+**Known case first.** Solution 1 at D = 4, where every nonspherical mode decays. The run returns the stored rates
+−0.017388+0.537402i and −0.746778+1.708102i (l = 2) and −0.481049+0.702303i (l = 3), miss 0.
+
+**Controls** at D = 4. The first five are on solution 1, the sampler controls on solution 2.
+
+| check | result | exit |
+|---|---|---|
+| the l = 2 rows with the background scaled by 1.01 (`shiftbg`) | no row kept | 1 |
+| the same, coupling to the metric dropped (`--mutate=coupling`) | no row kept | 1 |
+| the same, l + 1 in the constraint check (`--wrongl=1`) | E_tr 0.15 on the stored rate, no row kept | 1 |
+| frequency domain (`road`) on the .rts state, l = 2 | −0.017386+0.537403i, miss 1.7×10⁻⁶ | 0 |
+| the same with `--mutate=shift` | −0.040083+0.480470i, miss 5.7×10⁻² | 1 |
+| the same with `--mutate=coupling` | −0.683144+0.516113i, miss 0.67 | 1 |
+| sampler with p and m swapped (`--mutate=p`) | `bg` tt 0.12 | 1 |
+| sampler with p and m scaled by 1.01 (`--mutate=norm`) | `bg` tt 2.2×10⁻⁴ | 1 |
+| planted modes on solution 2, l = 2 and 3 (`sw plant`), 10⁻² added to K | the defect is **kept**: M_t 9.3×10⁻⁴ and 4.7×10⁻⁴ | 1 |
+| the same with 3×10⁻² added | dropped: M_t 2.1×10⁻³ and 1.3×10⁻³ | 0 |
+| the same with `--eps=0` | the mode with nothing added is kept, as it must be | 1 |
+
+One control fails at its stated size. At D = 5.03125 the filter drops a mode with 10⁻² added to K (section 2). At D = 4
+it does not, and drops it from 3×10⁻². So at D = 4 a kept mode is not shown to be free of a 1% error in K.
+
+**Rates with Re λ > 0 that pass the filter.**
+
+| l | scalar type | vector type | test field |
+|---|---|---|---|
+| 2 | +0.606+0.620i, +0.271+0.438i | +0.315+0.448i | +0.358+0.399i |
+| 3 | +0.479+0.517i, +0.266+0.143i | +0.278+0.139i | +0.305+0.717i |
+| 4 | +0.381+0.093i, +0.222+0.606i | +0.227+0.604i | +0.247+0.588i |
+| 5 | not run | +0.170+0.612i | +0.185+0.254i |
+| 6 | +0.213+0.678i, +0.108+0.217i | +0.110+0.218i | +0.122+0.083i |
+| 7 | not run | +0.047+0.161i | +0.058+0.422i |
+| 8 | +0.062+0.224i | none (−0.016) | none (−0.007) |
+| 9 | @S9@ | not run | not run |
+| 10 | @S10@ | none (−0.148) | none (−0.139) |
+| 12 | not run | none (−0.271) | none (−0.267) |
+
+The rates are rounded from `nonspherical_second_rows.csv`. A value in parentheses is the leading rate, below zero. A pair
+±i is one row.
+
+@COUNT@
+
+**Resolution decides two of the scalar modes.** At l = 2 the inner edge matters: at x_min = 0.0016 both kept modes read
+M_t = 1.0×10⁻³, on the bar, and at 0.0012 they read 6.2×10⁻⁴ and 4.2×10⁻⁴. At l = 6 the spacing matters and x_min does
+not.
+
+| l = 6, x_min = 0.004 | rate | M_t | G_tt | M_t of +0.108+0.217i |
+|---|---|---|---|---|
+| spacing 0.02 | +0.21323+0.6778i | 4.7×10⁻³ | 3.1×10⁻³ | 4.7×10⁻⁴ |
+| spacing 0.014 | +0.21324+0.6778i | 5.7×10⁻⁴ | 3.8×10⁻⁴ | 1.5×10⁻⁴ |
+| spacing 0.01 | +0.21324+0.6778i | 6.8×10⁻⁵ | 4.0×10⁻⁵ | 8.9×10⁻⁵ |
+
+M_t of the +0.213 mode falls about as the sixth power of the spacing, the order of the stencils.
+
+The rate moves by 10⁻⁵. So a mode that misses the bar by a factor of 5 here is under-resolved. The modes read as
+constraint-breaking stay at M_t between 0.6 and 0.9 on every grid.
+
+**Other checks.** On the test field, `waves_higher.py`'s own sample (1600 nodes) run at x_min = 0.001 and c.f.l. 0.2
+gives +0.35782+0.3995i (l = 2), +0.24678+0.5873i (l = 4) and −0.00662+0.7619i (l = 8), within 3×10⁻⁴ of the rows above.
+It shares the sampler's code for the metric and the evolution code, so it checks resolution, not the method.
+
+**A second discretization** (`nonspherical_second.py spectrum`: Chebyshev nodes in x and all eigenvalues of the half-echo
+map) confirms only part of the vector and test rows. It was chosen to give a count and does not give one.
+
+| grids (points, δ = 0.04 and 0.04 or 0.1) | cases with a mode above 0 that it finds within 0.01 | cases with none |
+|---|---|---|
+| 100, 120 | 6 of 12: test l = 2, 4, 5, 6; vector l = 6, 7 | 4 of 4 agree |
+| 200, 240 | 0 of 12 | 4 of 4 agree |
+
+The finer grids do worse, so this method does not converge on this background. The two grids of the first row were
+chosen after a scan at l = 2. Both controls on passing cases fail as they must (`--mutate=drop`, `--mutate=notwist`).
+
