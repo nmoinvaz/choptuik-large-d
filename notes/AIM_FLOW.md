@@ -292,3 +292,52 @@ Controls of stage 2:
 
 Stage 2 has no run that exits 0, so its own pass criterion has not been seen to fire. The detector on the same height and
 with the same tolerance is the one of stage 1, where it does.
+
+## Stage 3: D 4
+
+Setup: solution 1 (half period 1.7227262) and solution 2 (3.848154) of notes/CASCADE_DD.md on n0 18, nn 36, nf 26, k 64, the
+calibration of the table above, and `qmax=3 bigmax=1e30`. Results:
+
+| Item | Result |
+| :-- | :-- |
+| multiplier of the shift-like mode, solution 1 | 2.87807 from the refit's y loop (`calibrate`), 2.879177 from `cascade_dd.py modes` (0.04% apart); forecast 2.879 |
+| planted drift 3e-4 with the refit, against unplanted | 5.3e-8 in proper time (1e-4: 1.9e-8); without the refit 5.8e-6, with its sign turned 2.9e-5 |
+| the frame kept (y at reversals 3 to 6) | 3.0e-6 with the refit, 5.5e-2 without |
+| unplanted solution 1 run | 15 extrema of solution 1 in a row, ends at horizon at s = 27.07 (15.7 half periods) |
+| solution 2, tuned strength, refit | no visit to solution 1, run of solution 2 of 0 (table of stage 2) |
+
+At D 4 the planted runs with and without the refit both show 9 visits: the frame error of the run without the refit costs
+the run nothing at the scale of the end (open at 45 against a horizon at 16.1 with the refit). The earlier D 4 runs of
+flow_cascade that held the end point missed solution 1 (notes/CASCADE_DD.md); the unplanted D 4 run here shows 15 visits
+with the end point fitted from the start, so at D 4 the missing visit of those runs was left to the end point, as found
+there, and stage 2 is a different question (nothing on solution 2 lasts beyond 1.3 half periods).
+
+## Scoring of the forecasts
+
+| Forecast | Result | Scored |
+| :-- | :-- | :-- |
+| D 12: the run reaches solution 1 | no visit (best one extremum) | wrong |
+| D 12: at least 8 half periods on solution 1 in double-double | none | wrong |
+| D 12: growth of the bracket's ends 13.32 per half period | not measurable: the ends do not follow the bracket | wrong |
+| D 12: 1 to 2 half periods near solution 2 | 3 reversals (about 2.5 half periods) for K 2, E 1e-3 | wrong by one |
+| Stage 1: refit end at least 20 | 13.0 and 12.8 (n0 24 and 14) | wrong |
+| Stage 1: no refit ends before 10 | 11.0 and 10.3 | wrong, near |
+| Stage 1: refit equals unplanted to 1e-6 | 3.7e-7 (D 12), 5.3e-8 (D 4) | right |
+| Stage 1: `mutate=gain` ends before 10 | ends at 10.5 to 13.7; checks 2, 3, 5 fail | wrong on the end clock, the control fires |
+| Stage 1: `mutate=drift` fails the invariance by more than 1e-4 | 0.111 in proper time | right |
+| Stage 1: runs on n0 28 | n0 28 has its own false pair 33.25 and fails; n0 14 and 24 pass | wrong premise (the forecast said n0 14 and 28 lack false partners) |
+| D 4: shift multiplier 2.879 within 1% | 2.87807 and 2.879177 | right |
+| D 4: refit equals unplanted to 1e-6 | 5.3e-8 | right |
+| D 4: at least 12.3 half periods on solution 1 | 15 extrema in the unplanted run (not at x1 = 1e-24) | right in size, different run |
+| D 4: no visit from solution 2 (65%) | none | right |
+| D 4: at least 2 half periods near solution 2 | none (1.3 at most) | wrong |
+
+## What is not done
+
+1. No exact cut or rescale of the frame at a reversal (the refit here is a continuous drift with a clamp of 0.08 per
+   reversal, on orbit constants). While the run is on no solution only the geometry could hold the frame, and nothing here does.
+   So the claim of AIM_TUNE.md (the visit to solution 1 after 3 to 6 half periods on neither solution) is untested in this
+   program, not contradicted.
+2. Solution 2 with a second tuned number (two of its three modes tuned).
+3. D 12 with mode K 3 (the shift-like one) and with E above 1e-3; K 1 has no bracket in [-1e-2, 1e-2].
+4. The D 4 runs at other E, and at n0 40 (done for 1e-3 and 1e-4 only).
