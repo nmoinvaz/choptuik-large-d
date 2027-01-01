@@ -1091,6 +1091,9 @@ def cmd_check():
 
 
 if __name__ == "__main__":
+    known = {"derive": ("sign", "slope"), "planted": ("zero", "time", "pair"), "pole": ("zero",), "check": ("matter", "end", "bound", "pole", "shift")}
+    if MUT and MUT not in known.get(sys.argv[1] if len(sys.argv) > 1 else "", ()):
+        sys.exit(f"--mutate={MUT} does not belong to this command")
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if "cmd_" + cmd not in globals():
         sys.exit(__doc__)
