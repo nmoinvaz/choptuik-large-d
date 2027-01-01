@@ -15,7 +15,7 @@ in the raw-data repository; ours_key names the field of the record with the row'
 RAW is a clone of the raw-data repository (git clone https://github.com/nmoinvaz/choptuik-large-d-raw), for the rows
 whose ours_source is raw:<path>. Ours is the field ours_key of the record of ours_source with the row's D and kappa
 (a file without a kappa field is one kappa's). Columns: the published side as given, then ours, ours_source, diff
-(ours minus published) and within ("yes" when |diff| <= unc_abs). --check rebuilds the table from the sources and
+(ours minus published) and within ("yes" when |diff| <= unc_abs). The check mode rebuilds the table from the sources and
 compares it with the written file, field by field, exiting 1 on any difference; --mutate=ours adds one unit of the
 tenth digit to the first row's ours before the comparison, which must then fail.
 """

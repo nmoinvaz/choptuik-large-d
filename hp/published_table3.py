@@ -5,7 +5,7 @@ data/published_table3_eegj.csv (D and Delta as printed: six decimals, nine near 
     python3 hp/published_table3.py PAPER.txt [--check] [--mutate=drop]
 
 PAPER.txt is the PDF's text as pypdf extracts it. Every line of the table must give two entries, and there must be 258
-with Delta between 2.4 and 3.5; otherwise it exits 1 and writes nothing. --check compares with the stored file instead
+with Delta between 2.4 and 3.5; otherwise it exits 1 and writes nothing. The check flag compares with the stored file instead
 of writing. --mutate=drop removes one line and must exit 1.
 """
 import re
