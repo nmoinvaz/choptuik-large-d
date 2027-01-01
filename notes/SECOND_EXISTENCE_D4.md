@@ -70,8 +70,8 @@ is believed for solution 2.
 | the same, data at the edge, degree 300 (solution 2: 400) | 10 | 9.4 to 10.0 | 32.0 to 36.1 |
 | left out above k₁ | 1.5×10⁻⁹ at 300 | 1.7×10⁻¹⁰ to 5.1×10⁻¹⁰ | 2.8×10⁻⁸ to 3.1×10⁻⁶ at 400 |
 | k₁ / n_c | 300 / 400 | 300 / 400 | 400 / 500 |
-| Z₁, must be below 1 | ≤ 3.1×10⁻² | 2×10⁻⁷ | 4×10⁻⁴ |
-| rounding of double precision alone in Z₁ | | 2×10⁻⁷ | 4×10⁻⁴ |
+| Z₁, must be below 1 | ≤ 3.1×10⁻² | 1.1×10⁻⁷ | 2.7×10⁻⁴ |
+| rounding of double precision alone in Z₁, multiplied in first or not | | 4×10⁻⁸ or 4×10⁻⁷ | 2.7×10⁻⁴ or 4.9×10⁻² |
 
 What the rows are:
 
@@ -121,7 +121,7 @@ inverse is counted. This road is a no.
 | ln of the growth, general data | 70 to 90 | 54.2, better |
 | the same, data at the edge | 25 to 35 | 32.0 at degree 400 |
 | k₁ / n_c | 500 to 700 / 800 to 900 | 400 / 500 to 550, better |
-| cost of the flow road | 100 to 300 h, ten times more if double precision fails | @@COST@@ |
+| cost of the flow road | 100 to 300 h, ten times more if double precision fails | 50 to 100 h, eight times more if it fails |
 | series road | above 10⁵ h | 10⁵ to 4×10⁵ h |
 
 ## 3. Verdict: go, by the flow on light rays
@@ -146,7 +146,11 @@ analytic on the ellipse with the foci −1/4 and 21/20 and η = 0.215, in the su
 | solution 2, n_c = 500, 70 × 16 substeps | 1002 | 83 s | 0.7 GB | 26 CPU hours |
 
 With n_c = 550 (a third more), the products between all pairs of nodes, and the runs of the comparison flow, the whole is **50 to 100 CPU
-hours and 4 GB** if double precision is enough. @@DOUBLE@@
+hours and 4 GB** if double precision is enough. With the entrywise bounds of a real
+substep, rounding in double precision adds 0.049 to Z₁ for solution 2 (4×10⁻⁷ for solution 1), and 2.7×10⁻⁴ when the approximate inverse is multiplied
+in before absolute values are taken. So double precision is enough by our count. The published error bounds for solution 1 are about 10³ times ours. With
+that loss the first way fails and the second stays at about 0.3. Matrix products in two doubles (each split into several ordinary products) would settle it
+at about eight times the cost, 400 to 800 CPU hours.
 
 **What could still stop it.** The bounds along the true trajectories (step 6 below) multiply by L, which is 50 times larger for solution 2 even
 with 140 groups. If they fail there, more groups and more digits are the remedy, and both are cheap. Nothing found here points to a
@@ -229,7 +233,23 @@ functions within 10⁻⁶ of its own, not yet for the true trajectories near it,
 
 ## 5. Checks
 
-@@CHECKS@@
+Each row can fail, and the last column shows it failing.
+
+| check | result | control |
+|---|---|---|
+| `cone_rts.py`: the stored solution satisfies the flow's equation | 3.5×10⁻⁵ of 86 at degree 60; Newton's method then moves T by 9×10⁻⁹, the error of its time steps | `--mutate=sign`, `parity` exit 1 |
+| `cone_majorant.py` against the published growth of solution 1 | 27.0 (27.8 rounded up) against 29.0; 10.4 to 10.7 over an eighth against 11; 9.4 to 9.7 at the edge against 10 | `--expect` exits 1 at a miss of 3 %, which our 27.0 is: the published number has all its roundings in it |
+| `cone_linear.py --selftest`: DN and the flow over one group against `cone_core.py` | 4×10⁻¹³ and 4×10⁻¹⁰ | `--mutate=ak`, `semi`, `sign` exit 1 |
+| `cone_pilot.py --do 8` against Runge-Kutta steps | 6×10⁻⁹ | `--mutate=order` exits 1 |
+| `rt_road.py` against the published norm | 14.425 against 14.426 | `--mutate=weight`, `parity` exit 1 |
+| `cone_tail.py --selftest`: the formula with its true signs is DN | 2×10⁻¹³; with any one of the 23 functions left out at least 4×10⁻³ | the same loop |
+| the same, \|DN v\| ≤ B̄ \|v\| on 160 random v | largest ratio 0.49 | `--mutate=small` (bounds × 0.6) exits 1 at 1.53 |
+| `cone_tail.py` for solution 1, float profiles | 5.1×10⁻¹⁰ above degree 300 against the published 1.5×10⁻⁹ | `--mutate=coef`, `trial`, `rate`, `degree` exit 1 |
+| the period of the stored orbit | @@DELTA@@ | |
+| `cone_defect.py verify` | section 4 | @@MUTDEF@@ |
+
+What the programs share with the published proof: the equations, the norm, the two lemmas on profiles and the list of terms, all typed again from its
+text. No program of it was read or run. What our programs share with each other: `cone_core.py`.
 
 ## 6. Not decided
 
