@@ -18,6 +18,7 @@ is then moved out stage by stage.
                                                 the solve at T carried from the sources' eps to larger ones; writes OUT/NAME_E.json
                                                 at each E and OUT/NAME_last.json at every size solved
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
+  modes  NAME ... --T=.. --csv=FILE             the sizes of the growing modes along each run's last solve
   table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
 """
 import json
@@ -149,7 +150,11 @@ class Case:
         x = nodes(self.st.grid[0])
         self.dir = os.path.join(out, name)
         os.makedirs(self.dir, exist_ok=True)
-        S = shape_vector(shape_function(shape), x, len(u))
+        if shape.startswith("sol+"):  # the solution itself plus a bump: at the size -1 the data are the bump alone
+            w, bump = shape[4:].split("*")
+            S = u + float(w) * shape_vector(shape_function(bump), x, len(u))
+        else:
+            S = shape_vector(shape_function(shape), x, len(u))
         cols = [S, u + float(eps) * S, *(shape_vector(shape_function(b), x, len(u)) for b in self.knobs[1:]), z["v"][c["aim"]]]
         self.cols = [0, *range(1, 1 + nk), 4]
         self.vec = os.path.join(self.dir, "vec")
@@ -400,7 +405,9 @@ def cmd_ramp(args):
     with ThreadPoolExecutor(PROCS) as pool:
         while marks:
             last = done[-3:]
-            eps = min(last[-1][0] + step, marks[0])
+            eps = last[-1][0] + step
+            if (eps - marks[0]) * step > 0:
+                eps = marks[0]
             weight = [math.prod((eps - e) / (a - e) for e, _ in last if e != a) for a, _ in last]
             guess = [sum(w * p[i] for w, (_, p) in zip(weight, last)) for i in range(nk + 1)]
             case = Case(raw, out, name, sol, shape, eps, nk, modes, knobs)
@@ -410,7 +417,7 @@ def cmd_ramp(args):
             print(f"eps {eps} runs {case.runs} " + (log[-1] if log else ""), flush=True)
             if r is None:
                 step /= 2
-                if step < Decimal("0.002"):
+                if abs(step) < Decimal("0.002"):
                     break
                 continue
             done.append((eps, r[0]))
