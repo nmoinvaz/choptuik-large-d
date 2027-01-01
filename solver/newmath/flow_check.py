@@ -1063,17 +1063,25 @@ def ddcontrol(exe, found, out):
     env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1"}
     low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
     for _, k, D, source, doff in DD_CONTROL:
-        s, n, rtol = grids_dd(read(os.path.join(found, name(source, D, source, 0)))["h_state"])[0]
+        h_state = read(os.path.join(found, name(source, D, source, 0)))["h_state"]
+        s, n, rtol = grids_dd(h_state)[0]
         stem = os.path.join(out, name(k, D, source, doff, "_dd")[:-5])
         cmd = [exe, "solve", os.path.join(found, name(source, D, source, 0)[:-5]) + f".up{s}.sol", stem + ".sol", f"d={D + doff!r}", f"pieces={s}",
                f"nn={n}", f"rtol={rtol:g}", "it=14"]
-        t0 = time.time()
-        with open(stem + ".log", "w", encoding="utf-8") as fh:
-            p = subprocess.run(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low)
-        with open(stem + ".log", encoding="utf-8", errors="replace") as fh:
-            entry = dd_entry(fh.read(), p.returncode)
-        entry.update(pieces=s, n=n, rtol=rtol, start="solved", seconds=round(time.time() - t0, 1))
-        record = {"solution": k, "D": D, "from": source, "doff": doff, "program": "double-double", "solves": {label((s, n, rtol, "solved")): entry}}
+        text = ""
+        if os.path.exists(stem + ".log"):
+            with open(stem + ".log", encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+        if "\nSOLVED " not in text:  # a log that already ends solved is read again, not run again
+            with open(stem + ".log", "w", encoding="utf-8") as fh:
+                subprocess.run(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low)
+            with open(stem + ".log", encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+        entry = dd_entry(text, 0 if "\nSOLVED " in text else 1)
+        took = re.findall(r"^(?:NOT )?SOLVED .* (\d+) s$", text, re.M)
+        entry.update(pieces=s, n=n, rtol=rtol, start="solved", seconds=int(took[-1]) if took else 0)
+        record = {"solution": k, "D": D, "from": source, "doff": doff, "program": "double-double", "h_state": h_state,
+                  "solves": {label((s, n, rtol, "solved")): entry}}
         write(stem + ".json", json.dumps(record, indent=1))
         print(f"solution {k} from {source} at D {D + doff:g}: {entry['status']} h {entry.get('h', math.nan):.12g}"
               f" residual {entry.get('residual', math.nan):.1e} {entry['seconds']} s", flush=True)
@@ -1095,8 +1103,8 @@ def rows_of(path):
 def check():
     stored = paper()
     main, controls = rows_of(MAIN), rows_of(CONTROLS)
-    if MUT == "drop":
-        main = main[1:]
+    if MUT == "drop":  # a whole state, which may have a row from each program
+        main = [r for r in main if (r["solution"], r["D"]) != (main[0]["solution"], main[0]["D"])]
     counted = [r for r in main if r["counted"] == "yes"]
     if MUT == "shift":
         counted[0]["h_a_down"] = str(Decimal(counted[0]["h_a_down"]) * Decimal("1.00001"))

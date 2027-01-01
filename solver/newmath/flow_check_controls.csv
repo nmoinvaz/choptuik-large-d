@@ -1,4 +1,8 @@
-control,solution,D,from_solution,D_solved,pieces,n,h_row,h,residual,status,diff,reported
-D off by 0.001,2,4,2,4.001,12,20,3.848154261257079,3.847106595550145,1.46e-10,converged,-1.048e-03,different
-D off by 0.001,3,4,3,4.001,18,20,5.662486172721,5.6607576268251,4.77e-11,floor,-1.729e-03,different
-wrong solution,4,4,3,4,18,20,7.5057595259305,5.662485311545794,6.36e-11,floor,-1.843e+00,different
+control,program,solution,D,from_solution,D_solved,pieces,n,h_row,h,residual,status,diff,reported
+D off by 0.001,double-double,2,4,2,4.001,20,24,3.848154261257079,3.847106595776776,2.63e-17,converged,-1.048e-03,different
+D off by 0.001,double-double,3,4,3,4.001,20,24,5.662486172721,5.660756733641233,5.13e-15,converged,-1.729e-03,different
+D off by 0.001,double-double,4,4,4,4.001,20,24,7.5057595259305,7.50337932601105,2.13e-16,converged,-2.380e-03,different
+D off by 0.001,float64,2,4,2,4.001,12,20,3.848154261257079,3.847106595550145,1.46e-10,converged,-1.048e-03,different
+D off by 0.001,float64,3,4,3,4.001,18,20,5.662486172721,5.6607576268251,4.77e-11,floor,-1.729e-03,different
+wrong solution,double-double,4,4,3,4,20,24,7.5057595259305,5.662486172711903,1.57e-25,converged,-1.843e+00,different
+wrong solution,float64,4,4,3,4,18,20,7.5057595259305,5.662485311545794,6.36e-11,floor,-1.843e+00,different
