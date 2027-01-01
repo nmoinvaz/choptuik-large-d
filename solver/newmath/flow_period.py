@@ -13,6 +13,8 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
                                                flow_period_newton.csv (the Newton steps of the solves at D = 6)
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
   check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
+  smooth [--mutate=stored]                     each period of solution 5 against the polynomial in ln(D - 2) through its other periods; exits 1
+                                               when one from D 6.25 to 6.8 is off by more than 1e-8 (stored: one stored period put in)
   plot [--check]                               flow_period.svg from the tables
   selftest [--mutate=edge|field|radius|stored] solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
                                                within 1e-9, and unless the pole and the unused field equation pass (2 minutes on 8 threads)
@@ -294,7 +296,8 @@ FIELDS = ["solution", "D", "start", "start_period", "n0", "nn", "nf", "jn", "wn"
 BEST = ["solution", "D", "period", "error", "solves", "grids", "pieces", "moved_starts", "stored", "stored_method", "stored_error", "new_minus_stored", "residual", "unused_equation", "pole", "strength", "K", "largest_q2"]
 NEWTON = ["run", "step", "period"]
 CONE = ["solution", "D", "kappa", "ray_factor", "rough_growth", "exponent"]
-KNOWN = {(5, 7.5): "7.5087868349211", (5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # the solver on a grid in ln x with a long piece at the cone
+KNOWN = {(5, 7.5): "7.5087868349211", (5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # inner_conv/log_colloc.py --exact, raw I1326-s5exact-win2
+TAILS = {7.5: 2e-10, 7.0: 2e-11, 6.6: 1e-11, 6.25: 6e-13}  # the harmonics' tail of those solves
 MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
 STORED = os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")
 
@@ -324,8 +327,12 @@ def table(folder):
     rows.sort(key=lambda r: (r["solution"], float(r["D"]), int(r["nn"]), r["start"]))
     old = {}
     for r in csv.DictReader(open(STORED)):
-        if r["best"] == "1":
+        if r["best"] == "1" and r["method"] != "flow":
             old[int(r["solution"]), float(r["D"])] = r
+    # a D that is in flow_period.csv keeps the value it was compared with, since the best row there is now this program's
+    for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))):
+        if r["stored"]:
+            old[int(r["solution"]), float(r["D"])] = {"Delta": r["stored"], "method": r["stored_method"], "error": r["stored_error"]}
     best = []
     for key in sorted({(r["solution"], float(r["D"])) for r in rows}):
         q = [r for r in rows if (r["solution"], float(r["D"])) == key]
@@ -409,6 +416,26 @@ def check():
     return ok
 
 
+def smooth():
+    """a period that misses the smooth curve through its neighbors is wrong; the other way round this test says nothing"""
+    import mpmath as mp
+    mp.mp.dps, ok = 40, True
+    R = {mp.mpf(r["D"]): r for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))) if r["solution"] == "5"}
+    T = {D: mp.mpf(r["stored"] if KW.get("mutate") == "stored" and r["D"] == "6.5" else r["period"]) for D, r in R.items()}
+
+    def through_others(D):
+        x = {d: mp.log(d - 2) for d in T if d != D}
+        return mp.fsum(T[d] * mp.fprod((mp.log(D - 2) - b) / (a - b) for e, b in x.items() if e != d) for d, a in x.items())
+    for D, r in sorted(R.items()):
+        line = through_others(D)
+        inner = mp.mpf("6.25") <= D <= mp.mpf("6.8")
+        bad = inner and abs(T[D] - line) > 1e-8
+        ok &= not bad
+        print(f"D {r['D']:>6}: period less the curve {float(T[D] - line):+.1e}" + (f", stored period less the curve {float(mp.mpf(r['stored']) - line):+.1e}" if r["stored"] else "") + ("  FAIL" if bad else "" if inner else "  (near an end, not judged)"))
+    print("PASS" if ok else "FAIL")
+    return ok
+
+
 def plot():
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
     import data_graphs as G
@@ -481,4 +508,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "cone": lambda: cone(ARGS[1]), "check": check, "plot": plot, "selftest": selftest}[ARGS[0]]())
+    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "cone": lambda: cone(ARGS[1]), "check": check, "smooth": smooth, "plot": plot, "selftest": selftest}[ARGS[0]]())

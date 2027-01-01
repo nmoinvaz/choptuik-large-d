@@ -1,10 +1,11 @@
 # The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326)
 
 **Verdict.** Solution 5 has shooting-form values at eleven points from D 7.5 down to D 6, on 96 points down to D 6.125
-and on 128 at D 6, where the echo is 10.465991947. Each has a second setting that starts from the point's own state, so
-it does not catch what section 9 describes. D 5.75 to 4 are not reached. At D 6 two starts 2.4×10⁻⁵ apart each end
-SOLVED with an error by the rows of 10⁻⁹ to 10⁻⁸ and keep their own Δ (section 15), so that number is no error of the
-period here, and the stored value of D 6 is not settled by this solver. *Numerical evidence.*
+and on 128 at D 6. They are replaced by the periods of [FLOW_PERIOD.md](FLOW_PERIOD.md): at D 6 the echo is 10.466094,
+and the 10.465991947 of this note is 1.02×10⁻⁴ too low. At D 6.125, 6.7 and 6.7947 the values here are off by 1.6×10⁻⁶
+to 1.6×10⁻⁵, more than their stated errors. The cause is in sections 9 and 15: the solver ends next to the state it
+starts from and reports SOLVED. At D 6 two starts 2.4×10⁻⁵ apart each keep their own Δ. D 5.75 to 4 are not reached.
+*Numerical evidence.*
 
 ## 1. From the log grid to the shooting form
 

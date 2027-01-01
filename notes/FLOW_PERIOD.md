@@ -61,15 +61,22 @@ no accepted period yet.
 
 ## 3. Checks
 
-**Independent periods.** They come from the solver on a grid in ln x with a long piece at the light cone. The program
-was started at D = 6 and led upward in D.
+**Independent periods.** They come from `solver/inner_conv/log_colloc.py --exact`, which solves on a grid in ln x with a
+long piece at the light cone (raw I1326-s5exact-win2 b96880e2). The program was started at D = 6 and led upward in D.
 
-| D | this program | independent program | difference |
-|---|---|---|---|
-| 6.25 | 9.8186308576631 | 9.8186308576636 | −5.3×10⁻¹³ |
-| 6.6 | 9.0317519486692 | 9.0317519486929 | −2.4×10⁻¹¹ |
-| 7 | 8.2782861852361 | 8.2782861852458 | −9.7×10⁻¹² |
-| 7.5 | 7.5087868351458 | 7.5087868349211 | +2.2×10⁻¹⁰ |
+| D | this program | independent program | difference | harmonics the other one leaves out |
+|---|---|---|---|---|
+| 6.25 | 9.8186308576631 | 9.8186308576636 | −5.3×10⁻¹³ | 6×10⁻¹³ |
+| 6.6 | 9.0317519486692 | 9.0317519486929 | −2.4×10⁻¹¹ | 1×10⁻¹¹ |
+| 7 | 8.2782861852361 | 8.2782861852458 | −9.7×10⁻¹² | 2×10⁻¹¹ |
+| 7.5 | 7.5087868351458 | 7.5087868349211 | +2.2×10⁻¹⁰ | 2×10⁻¹⁰ |
+
+The last column is the tail of the harmonics that the independent solve reports. The differences follow it, so most of
+each comes from the other program's harmonics.
+
+**A smooth curve.** Each period of solution 5 from D = 6.25 to 6.8 lies within 2.3×10⁻⁹ of the polynomial in ln(D − 2)
+through its other periods. The stored values miss the same curve by up to 2.8×10⁻⁶ (`flow_period.py smooth`; with one
+stored value put in, `--mutate=stored`, it exits 1). This test needs no other program.
 
 **Time steps.** Their error is separate from the grid's and is set by the bound on step × spectral radius, not by the
 tolerance. Half the steps move D = 6.25 by 6×10⁻¹³ on the first grid and by 3×10⁻¹⁴ on the second, and D = 6 by
@@ -89,8 +96,8 @@ $`1/\sqrt{D-1}`$. All accepted solutions have it to 1.3 %.
 
 ## 4. Open
 
-- At D = 7.5 the two programs differ by 2.2×10⁻¹⁰. On this side neither grid nor pieces explain it: the third grid, with
-  24 pieces, moves the period by 2×10⁻¹⁴.
+- At D = 7.5 the two programs differ by 2.2×10⁻¹⁰, as much as the other one's harmonics leave out. A third grid with 24
+  pieces moves the period here by 2×10⁻¹⁴. The independent solve with more harmonics would confirm it.
 - Predicted starts can fail for a reason that is not understood. A polynomial through five solutions from D = 6 to 7 has
   a small residual at D = 6.35 and does not converge. One through the three nearest does.
 - Whether the same direction limits the solver behind the stored periods was not tested.
