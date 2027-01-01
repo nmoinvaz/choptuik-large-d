@@ -253,6 +253,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SCALAR_MODES_EQS.md](SCALAR_MODES_EQS.md) | Scalar-type perturbations on a time-dependent scalar-field background: the equations (#1335) |
 | [SCALAR_WAVES.md](SCALAR_WAVES.md) | Do gravity's waves of scalar type grow on solution 1 below D = 4? (#1335) |
 | [SECOND_BRANCH.md](SECOND_BRANCH.md) | Solution 1 at negative e: the square-root point, the resonances at e_k, and the second branch |
+| [SECOND_EXISTENCE_CHI.md](SECOND_EXISTENCE_CHI.md) | a certified profile of 1/χ, and L with it (#1326) |
 | [SECOND_EXISTENCE_D4.md](SECOND_EXISTENCE_D4.md) | what a proof that solution 2 exists at D = 4 would take (#1326) |
 | [SECOND_EXISTENCE_D4_matrix.md](SECOND_EXISTENCE_D4_matrix.md) | the matrix step for solution 2 at D = 4, 280 groups (#1326) |
 | [SECOND_EXISTENCE_D4_review.md](SECOND_EXISTENCE_D4_review.md) | an independent review of the first certified piece for solution 2 at D = 4 (#1326) |
