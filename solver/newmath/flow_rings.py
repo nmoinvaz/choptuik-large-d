@@ -3,7 +3,7 @@
 
     flow_rings.py table SOL.txt OUT.npz [--bin=FLOW_PERIOD] [--nc=320]   the metric of a solution: `flow_period metric` at each step of
                                                              each piece, as Chebyshev series in ln X of G and gb
-    flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE] [--s0=0]   every closed ray of the half-echo map (a net of starts when
+    flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE] [--s0=0] [--net=300] [--reach=5]   every closed ray of the half-echo map (a net of starts when
                                                              there is no guess), with turns and trace of its return map
     flow_rings.py selftest [--mutate=clock|angle]             the ray equations on Minkowski space (G = gb = g1 = 1), where a ray is a
                                                              straight line, against that line; a mutation must exit 1
@@ -266,10 +266,12 @@ def newton(M, z, s0, it=60, seg=8, nsteps=400):
                 residual=float(np.abs(F).max()), xmin=float(lo), xmax=float(hi))
 
 
-def rings(M, s0=0.0, n=300, nsteps=100):
+def rings(M, s0=0.0, n=None, nsteps=100):
     """closed rays: the net of starts in (ln X, ln P) is mapped once, and every cell where the linearized map has its fixed point
     inside is given to Newton"""
     np.seterr(all="ignore")
+    n = int(KW.get("net", 300)) if n is None else n
+    reach = float(KW.get("reach", 5))
     lx = np.linspace(math.log(0.001), math.log(0.99), n)
     lp = np.linspace(0.0, math.log(1000.0), n)
     A, B = np.meshgrid(lx, lp, indexing="ij")
@@ -288,7 +290,7 @@ def rings(M, s0=0.0, n=300, nsteps=100):
             if abs(np.linalg.det(J)) < 1e-12:
                 continue
             dl = -np.linalg.solve(J, F[:, i, j])
-            if abs(dl[0]) < 2 * hx and abs(dl[1]) < 2 * hp:
+            if abs(dl[0]) < reach * hx and abs(dl[1]) < reach * hp:
                 starts.append((math.exp(lx[i] + dl[0]), math.exp(lp[j] + dl[1])))
     found = []
     for z in starts:
