@@ -764,7 +764,8 @@ def size_period(path):
 
 
 def forecast(listing, directory):
-    """the rule's rates for the states of a listing (lines: solution path), written before their rates are computed"""
+    """the rule's rates for the states of a listing (lines: solution path), written before their rates are computed. The rows of
+    other states in the file stay."""
     rows = []
     for line in open(listing):
         k, path = line.split()
@@ -772,10 +773,12 @@ def forecast(listing, directory):
         L = ruled(Wave(D, period, size), int(k))
         rows += [(k, f"{D:.10g}", f"{period:.10g}", f"{size:.8g}", j, f"{v:.4f}") for j, v in enumerate(L, 1)]
         print(f"solution {k} D {D:.6g}: " + " ".join(f"{v:.3f}" for v in L), flush=True)
+    new = {r[:2] for r in rows}
+    old = [r for r in csv.reader(open(FORECAST))][1:] if os.path.exists(FORECAST) else []
     with open(FORECAST, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["solution", "D", "period", "size", "j", "rate"])
-        w.writerows(rows)
+        w.writerows([r for r in old if tuple(r[:2]) not in new] + rows)
     return 0
 
 
