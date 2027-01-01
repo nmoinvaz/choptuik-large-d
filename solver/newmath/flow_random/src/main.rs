@@ -4,6 +4,7 @@
 //!
 //!   flow_random solve START OUT [key=value ...]    damped Newton; the last line is RESULT and the reason it stopped
 //!   flow_random sample STATE OUT [key=value ...]   H on a common grid at n clock times of the half period
+//!   flow_random res STATE [sign=plus]              the residual of a state as it stands, and one Newton correction
 //!   flow_random check STATE [mutate=tangent]       float64 against flow_period's double-double; exits 1 when they differ
 //!
 //! Keys of solve: sign (minus: H(h) = -H(0), plus: H(h) = +H(0) + mu with H(center, 0) = 0), it, tmax (seconds), rtol,
@@ -713,7 +714,7 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
         if !accepted {
             (p.u, p.h, p.mu) = (u0, h0, mu0);
             // at the floor of float64 the correction no longer falls
-            if n0 < 1e-7 && size < 1e-3 {
+            if n0 < 1e-8 && size < 1e-5 {
                 return end("converged", i, n0, size);
             }
             return end("stuck", i, n0, size);
@@ -745,7 +746,7 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
         if p.field() < 0.02 {
             return end("zero", i + 1, nrm(&r), left);
         }
-        if p.h.hi < 0.3 || p.h.hi > 26.0 {
+        if p.h.hi < 0.3 || p.h.hi > 14.0 {
             return end("period_out", i + 1, nrm(&r), left);
         }
         if p.field() > 50.0 {
@@ -757,7 +758,7 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
         // no progress: the residual has not halved in 12 steps
         hist.push(nrm(&r));
         if hist.len() > 12 && hist[hist.len() - 1] > 0.5 * hist[hist.len() - 13] {
-            if hist[hist.len() - 1] < 1e-7 && left < 1e-3 {
+            if hist[hist.len() - 1] < 1e-8 && left < 1e-5 {
                 return end("converged", i + 1, nrm(&r), left);
             }
             return end("stuck", i + 1, nrm(&r), left);
@@ -832,11 +833,12 @@ fn main() {
                     u.iter_mut().take(g.m).for_each(|v| *v = *v - c);
                 }
             }
+            p.regrid(fine);
             let o = Opts {
                 rtol,
                 fine,
                 freeze: num("freeze", 1e-4),
-                tol: num("tol", 1e-9),
+                tol: num("tol", 1e-8),
                 max: num("max", 0.3),
                 lmin: num("lmin", 1.0 / 300.0),
                 it: int("it", 40),
@@ -857,6 +859,25 @@ fn main() {
                 p.mu.hi,
                 t.elapsed().as_secs_f64()
             );
+        }
+        "res" => {
+            // the residual of a state as it stands, and the size of one Newton correction: what an acceptance test reads
+            let mut p = Sol::load(&a[1]);
+            p.double = kw.get("res") != Some(&"f64");
+            p.sign = if kw.get("sign") == Some(&"plus") { -1.0 } else { 1.0 };
+            let maps = p.maps();
+            let mut fr = Vec::new();
+            let Some(e) = p.ends(&mut fr, false, rtol) else {
+                println!("RES residual=inf correction=inf h={} field={:.4}", p.h.hi, p.field());
+                return;
+            };
+            let r = p.residual(&maps, &e);
+            let size = |v: &[Vec<DD>]| v.iter().flatten().fold(0.0f64, |a, v| a.max(v.hi.abs()));
+            let c = p.linear(&maps, &e, &fr).map_or(f64::INFINITY, |l| {
+                let (d, dh, dmu) = p.correct(&l, &r);
+                size(&d).max(dh.hi.abs()).max(dmu.hi.abs())
+            });
+            println!("RES residual={:.3e} correction={c:.3e} h={:.12} field={:.4}", size(&r), p.h.hi, p.field());
         }
         "sample" => {
             // one line per time: dphi/dX at the center, then H on the common grid; first line: D-2, h, n, grid
