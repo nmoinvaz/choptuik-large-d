@@ -367,7 +367,7 @@ def cone(folder):
     exp(n h/2 - kappa); a function ~ |ln X|^p repeats itself for p = n h/(2 kappa) - 1"""
     out = []
     for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))):
-        t = max(glob.glob(os.path.join(folder, "sol", f"[sw]{r['solution']}_{r['D']}*.txt")), key=os.path.getsize)
+        t = max(glob.glob(os.path.join(folder, "sol", f"s{r['solution']}_{r['D']}_G*.txt")), key=os.path.getsize)
         D, h, u, F, t = center(t)
         s, q2, n = np.r_[t[:, 0], h], np.r_[t[:, 3], t[0, 3]], D - 2
         kappa = ((1 - q2[1:]) + (1 - q2[:-1])) @ np.diff(s) / 2
