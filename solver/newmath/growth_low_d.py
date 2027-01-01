@@ -859,6 +859,7 @@ def modes():
     for key, grids in runs.items():
         if len(grids) < 2:
             continue
+        grids = dict(sorted(grids.items(), key=lambda g: "abc".index(g[0]) if g[0] in "abc" else 9))  # the two finest
         a, b = [[(float(r["rate"]), float(r["phase"])) for r in g] for g in list(grids.values())[:2]]
         if MUT == "grid":
             b = [(v * 1.004, q) for v, q in b]
@@ -1175,7 +1176,7 @@ def plot():
         waves[key] = (float(r["D"]), float(r["period"]), float(r["size"]))
     svg = G.Svg(1180)
     y0 = G.caption(svg, 16, 26, "The growing modes of the higher solutions come half a turn of a wave apart, and solution k has 2k \u2212 1 of them",
-                   "Dots: solved, the same on two grids. Left: every growth rate against the dimension D. Right: the same dots, each as the turn of the wave inside the light cone.")
+                   "Dots: solved, the same on two grids. Left: every growth rate against the dimension D. Right: the dots up to D = 5.5, each as the turn of its wave inside the light cone.")
     x = 22
     for k in "2345":
         svg.add(f'<circle cx="{x + 6}" cy="{y0 + 18}" r="7" fill="{color[int(k)]}"/>')
@@ -1185,26 +1186,26 @@ def plot():
     svg.text(x + 42, y0 + 23, "line in the color of its solution: the half-turn rule, written down before", size=14, fill=G.INK)
     t, H = y0 + 74, 520
     svg.text(66, t - 14, "How fast each mode grows", size=15, fill=G.INK, weight=700)
-    svg.text(700, t - 14, "The same modes in half turns", size=15, fill=G.INK, weight=700)
+    svg.text(700, t - 14, "The same modes in half turns (D 3.3 to 5.5)", size=15, fill=G.INK, weight=700)
     X1, Y1 = G.axes(svg, 66, t, 540, H, (3.1, 7.2), (0, 3.6), "dimension D", "growth rate, per unit of \u2212ln T", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    X2, Y2 = G.axes(svg, 700, t, 440, H, (0, 9.6), (0, 11), "number of the mode, slowest first", "half turns of the wave", xfmt=lambda v: f"{v:g}" if 0 < v < 9.5 else "", yfmt=lambda v: f"{v:g}")
+    X2, Y2 = G.axes(svg, 700, t, 440, H, (0, 7.8), (0, 9), "number of the mode, slowest first", "half turns of the wave", xfmt=lambda v: f"{v:g}" if 0 < v < 7.7 else "", yfmt=lambda v: f"{v:g}")
     for (k, j), v in sorted(given.items()):
         v.sort()
         svg.add(f'<polyline fill="none" stroke="{color[int(k)]}" stroke-width="1.5" stroke-opacity=".75" points="' + " ".join(f"{X1(D):.1f},{Y1(q):.1f}" for D, q in v) + '"/>')
-    svg.line(X2(0.3), Y2(0.3 + 0.68), X2(9.4), Y2(9.4 + 0.68), G.INK, 1.6)
-    svg.text(X2(5.2), Y2(8.0), "one half turn per mode", size=13, fill=G.INK, anchor="end")
+    svg.line(X2(0.3), Y2(0.3 + 0.68), X2(7.6), Y2(7.6 + 0.68), G.INK, 1.6)
+    svg.text(X2(4.6), Y2(6.9), "one half turn per mode", size=13, fill=G.INK, anchor="end")
     for (k, D), m in sorted(M.items(), reverse=True):
         L, want = sorted(v[0] for v in m["real"]), 2 * int(k) - 1
         w = Wave(*waves[k, D]) if (k, D) in waves else None
         for i, v in enumerate(L):
             j = i + 1 + want - len(L)
             svg.add(f'<circle cx="{X1(D):.1f}" cy="{Y1(v):.1f}" r="4.6" fill="{color[int(k)]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}, mode {j}: {v:.4f}</title></circle>')
-            if w:
+            if w and D < 5.6:
                 q = w.turns(v)
                 svg.add(f'<circle cx="{X2(j + (int(k) - 3.5) * 0.13):.1f}" cy="{Y2(q):.1f}" r="4.6" fill="{color[int(k)]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}, mode {j}: {q:.3f} half turns</title></circle>')
-    svg.text(X2(6.4), Y2(3.4), "The fastest mode of each solution", size=13, fill=G.INK, anchor="middle")
-    svg.text(X2(6.4), Y2(3.4) + 17, "sits up to 0.3 above the line.", size=13, fill=G.INK, anchor="middle")
-    end = G.footnote(svg, ["solver/newmath/growth_low_d.csv, #1326"], None, ["numerical evidence; the slowest modes of solutions 4 and 5 above D 5.5 did not settle and are left out"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    svg.text(X2(5.5), Y2(2.9), "The fastest mode of each solution", size=13, fill=G.INK, anchor="middle")
+    svg.text(X2(5.5), Y2(2.9) + 17, "sits 0.2 to 0.5 above the line.", size=13, fill=G.INK, anchor="middle")
+    end = G.footnote(svg, ["solver/newmath/growth_low_d.csv, #1326"], None, ["numerical evidence; the slowest modes of solutions 4 and 5 at D 6 and above did not all settle and are left out; above D 5.5 the rule fails"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(end)
     if "check" in KW:
         same = open(SVG).read() == text
