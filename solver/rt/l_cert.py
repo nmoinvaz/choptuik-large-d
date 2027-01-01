@@ -119,8 +119,13 @@ def raise_c(c, d, ic, f=2.0):
     return {k: v * UP for k, v in out.items()}
 
 
+def prof_files(exist2):
+    keys = ["a1", "a2", "b", "c", "d", "e"] if os.path.exists(os.path.join(exist2, "prof_a1.npz")) else list("abcde")
+    return [os.path.join(exist2, f"prof_{k}.npz") for k in keys]
+
+
 def load_cert(exist2):
-    ds = [np.load(os.path.join(exist2, f"prof_{k}.npz")) for k in "abcde"]
+    ds = [np.load(f) for f in prof_files(exist2)]
     at = 0
     for d in ds:
         if int(d["first"]) != at or tuple(d["names"]) != PROFILE:
@@ -134,7 +139,7 @@ def load_cert(exist2):
 
 def digest(exist2):
     import hashlib
-    return hashlib.sha256(b"".join(open(os.path.join(exist2, f"prof_{k}.npz"), "rb").read() for k in "abcde")).hexdigest()[:16]
+    return hashlib.sha256(b"".join(open(f, "rb").read() for f in prof_files(exist2))).hexdigest()[:16]
 
 
 def digest_file(path):
@@ -381,7 +386,7 @@ def cmd_ichicert(a):
     r = ic / fl
     print(f"certified 1/chi profile over the float orbit's: from {r.min():.6f} to {r.max():.6f}, median {np.median(r):.6f}")
     print(f"certified 1/chi profile from {ic.min():.6f} to {ic.max():.6f}; float from {fl.min():.6f} to {fl.max():.6f}")
-    print(f"least product with the certified chi profile {float((ic * chi).min()):.6f}, largest fall with the set {float(np.diff(ic, axis=1).min()):.3e}")
+    print(f"least product with the certified chi profile {float((ic * chi).min()):.6f}, smallest rise with the set {float(np.diff(ic, axis=1).min()):.3e}")
     if not r.min() >= 1.0:
         bad.append(f"the certified profile lies below the float orbit's (ratio {r.min():.6f})")
     if not r.max() <= a.ics:
