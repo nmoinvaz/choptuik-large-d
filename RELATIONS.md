@@ -5,9 +5,9 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-220 relations. 160 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 114 numerical evidence, 5
+220 relations. 161 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 115 numerical evidence, 5
 conjecture). 37 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
-14 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
+13 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
 period, ω = 2π/Δ, half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D −
@@ -29,7 +29,7 @@ in this repository.
 | [Light cones and horizons](#light-cones-and-horizons) | 8 |
 | [Structure of the problem](#structure-of-the-problem) | 9 |
 | [Near-critical collapse](#near-critical-collapse) | 5 |
-| [Other fields](#other-fields) | 7 |
+| [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 7 |
 | [Computation](#computation) | 4 |
 
@@ -38,7 +38,7 @@ in this repository.
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 5 |
 | [Refuted](#refuted) | 37 |
 | [Coincidences](#coincidences) | 9 |
-| [Asked, not yet answered](#asked-not-yet-answered) | 11 |
+| [Asked, not yet answered](#asked-not-yet-answered) | 10 |
 | [Also open](#also-open) | 3 |
 
 ## Echoing period
@@ -172,7 +172,7 @@ in this repository.
 | <a id="r115"></a>R115 | hold of the metric on light ↔ pulsing of the field | The place where light can circle closes once per half period, when the field stands still. At D 3.4 light survives that, just above the end of the rings it does not. A closed spell alone does not lose light. | *solution 1, D 3.4 to 3.8.* open 72.8 % of the time at D 3.4, 52.6 % at D 3.8 ([source](notes/LIGHT_TRAP.md)) | condition, numerical evidence (asked) | [F1290](FINDINGS.md#f1290), L005 L003 |
 | <a id="r117"></a>R117 | most turns of a light ray inside the light cone ↔ dimension D | On solution 1 the most turns of a ray that leaves grow from 0.5 at D 10 to 1.4 at D 4 and 5.8 at D 3.475 and go on growing toward the end of the rings at 3.463. | *solution 1, D 3.475 to 10.* two programs agree to 0.3 %; near-critical collapse shows 36 to 59 % of this ([source](notes/LIGHT_TURNS_COLLAPSE.md)) | law, numerical evidence | [F1333](FINDINGS.md#f1333) [F1260](FINDINGS.md#f1260), L001 |
 | <a id="r118"></a>R118 | light rings at D 3.5 ↔ waves that grow at D 3.5 | D 3.5 lies just past the end of the rings of solution 1, 3.463. Light leaves after 1.4 turns, but waves of low angular number still grow. The light ring that is left at complex radius says up to which number. | *solution 1, D 3.463 to 3.551.* onsets from the complex ring 0.0009 off at ℓ = 32 and 0.049 off at ℓ = 2 ([source](notes/RING_WAVES_CAUSE.md)) | condition, numerical evidence (asked) | [F1284](FINDINGS.md#f1284) [F1305](FINDINGS.md#f1305) [F1288](FINDINGS.md#f1288), W002 L002 |
-| <a id="r119"></a>R119 | light rings without end ↔ rate κ of a steady self-similar core | A self-similar collapse of steady rate κ with a regular center has infinitely many light rings exactly when κ² > 8/(10 − D). Each pair is weaker than the one before by a fixed factor. Below that rate one pair can be left. | *CSS cores, D from 3 to 10.* derived; light rays followed in one core agree, and five pairs are found at five choices of D and κ ([source](notes/CORE_RINGS.md)) | condition, checked symbolically (asked) | [F1392](FINDINGS.md#f1392), L027 L029 |
+| <a id="r119"></a>R119 | light rings without end ↔ rate κ of a steady self-similar core | A self-similar collapse of steady rate κ with a regular center has infinitely many light rings exactly when κ² > 8/(10 − D). Each pair is weaker than the one before by a fixed factor. Below that rate one pair can be left. | *scalar field, CSS cores, D from 3 to 10.* derived; light rays followed in one core agree, and five pairs are found at five choices of D and κ ([source](notes/CORE_RINGS.md)) | condition, checked symbolically (asked) | [F1392](FINDINGS.md#f1392), L027 L029 |
 | <a id="r121"></a>R121 | D where the last pair of light rings ends ↔ curvature of the metric divided by r² | The end follows without following light. The boost ω that a direction gains once around the center must be zero on a ring. Where its least value turns positive, no ring is left. | *solutions 1 to 4.* the bound is derived; to second order it gives 3.4627, 3.7422, 3.8812 and 3.9346 against 3.4627, 3.7412, 3.8704 and 3.9275 ([source](notes/HIDDEN_HORIZON.md)) | law, numerical evidence | [F1390](FINDINGS.md#f1390), L028 |
 | <a id="r122"></a>R122 | D where the last pair of light rings ends ↔ period Δ | A longer period keeps the last pair up to a larger D: half the period times the steepest slope of the core's hold on light must exceed what one reversal adds, about 2 near the ends. | *solutions 1 to 4.* the product is 2.12, 1.99, 2.11 and 2.41 at the ends; what the reversal adds is not derived ([source](solver/newmath/core_rings_slopes.csv)) | law, numerical evidence (asked) | [F1392](FINDINGS.md#f1392), L028 |
 | <a id="r123"></a>R123 | turns of light where the last pair of rings ends ↔ solution number k | At the end of its last pair light makes 0.98, 1.51, 2.03 and 2.60 turns in half a period for solutions 1 to 4. Each solution adds a little more than half a turn. | *solutions 1 to 4.* steps of 0.53, 0.51 and 0.58; not derived ([source](notes/RING_MAP.md)) | law, numerical evidence | [F1393](FINDINGS.md#f1393) |
@@ -254,6 +254,7 @@ in this repository.
 | <a id="r182"></a>R182 | selection rule at D = ∞ ↔ energy gap of a superconductor | Both involve a number that no power series sees. In the superconductor it is the gap itself. Here the period is an ordinary number, and only the condition that selects it is that small. | *D = ∞.* a comparison of published equations; no shared mechanism found ([source](notes/LIT_REVIEW.md)) | analogy, conjecture (asked) |  |
 | <a id="r183"></a>R183 | viscosity of a fluid ↔ the critical solution | No source was found in which viscosity changes the critical solution of a collapsing fluid. The large-D theory of horizons as viscous fluids cannot describe the critical solution. | *literature; large D.* that theory needs fields that change only within 1/D of a surface ([source](notes/LIT_REVIEW.md)) | conditional (asked) | [F248](FINDINGS.md#f248) |
 | <a id="r184"></a>R184 | pulse of solution 1 at D = ∞ ↔ line shape of a laser cavity | The one-pole form of the pulse is the line shape of light between two mirrors. This renames known facts and gives no new tool. | *solution 1, D = ∞.* the one-pole form is 3.8 % low at the fifth harmonic and 39 % at the nineteenth ([source](notes/LIT_REVIEW.md)) | analogy, checked symbolically (asked) | [F528](FINDINGS.md#f528) |
+| <a id="r185"></a>R185 | light rings ↔ critical collapse of a fluid, radiation among them | None: the critical solution of a fluid has no light ring, at any ratio of pressure to density from 0.01 to 0.88. Light leaves after at most 1.21 turns around the center, for radiation after 1.10. | *p = kρ, 89 values of k, D 4.* the ring function falls at every k; the code finds the ring of a black hole and planted rings; k below 0.1 has no second program; says nothing of an opaque early universe ([source](notes/FLUID_RINGS.md)) | numerical evidence (asked) | [F1407](FINDINGS.md#f1407), L030 |
 
 ## Other models
 
@@ -365,7 +366,6 @@ Questions the work set out from that have no answer, or none that is written up 
 | <a id="r169"></a>R169 | wave that the center sends to the light cone ↔ the laws of periods, modes and CSS solutions | One function seems to stand behind them: the size and phase of the wave that is not smooth at the light cone, as a function of D, J and λ. It is known only at its ends. | *DSS and CSS solutions.* D = 3 and large D are known; in between it is computed case by case ([source](notes/CONNECTION_LAWS.md)) | open | [F1237](FINDINGS.md#f1237) |
 | <a id="r172"></a>R172 | solution that a tuned collapse finds ↔ number of growing modes | Why solution 1? It is the only DSS solution with one growing mode, so only it should be reached by tuning one number. A proof needs nine steps; four are in hand, for D from 772 up. | *every D.* the missing steps include what lies outside the light cone ([source](notes/THRESHOLD_THEOREM.md)) | condition, open | [F1182](FINDINGS.md#f1182) [F1143](FINDINGS.md#f1143) [F1188](FINDINGS.md#f1188), K005 |
 | <a id="r173"></a>R173 | collapse started next to solution 2 ↔ solution 1 | Does it go over to solution 1 at the threshold? One program saw two or three periods of solution 1 at D 12. Two others, tuned in one number with a fixed end point, ran onto the homogeneous collapse, at D 12 and D 4. | *D 4 and 12.* at D 12 the stay needs no tuned strength: bisecting the end point alone gives it for three decades of scale; two nearly equal runs part at the rate (D − 2)/(D − 1) of a shifted end point; aim and strength were not tuned together ([source](notes/CASCADE.md)) | open | [F1174](FINDINGS.md#f1174) [F1332](FINDINGS.md#f1332) [F1403](FINDINGS.md#f1403) [F1406](FINDINGS.md#f1406), K009 |
-| <a id="r185"></a>R185 | light rings of a steady self-similar core ↔ collapse in the early universe | A radiation fluid collapses at a steady rate without an echo. Does its critical solution have light rings without end? Not computed, and a literature check is open. | *D 4, radiation fluid.* the condition on the rate is derived for the scalar field only ([source](notes/CORE_RINGS.md)) | open | [F1392](FINDINGS.md#f1392), L027 |
 
 ## Also open
 

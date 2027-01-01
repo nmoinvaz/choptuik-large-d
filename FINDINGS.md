@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-85 discovery · 884 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+85 discovery · 885 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -98,6 +98,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1407"></a>F1407 | 2027-01-01 | The critical collapse of a perfect fluid has no light ring at D 4, at any of 89 ratios of pressure to density from 0.01 to 0.88, radiation (1/3) among them. The ring function falls from the center to the light cone without a level point. Light turns at most 1.206 times around the center (ratio 0.49), 1.096 times for radiation. The same code finds the ring of a black hole. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1406"></a>F1406 | 2027-01-01 | At D 12 a collapse tuned in one strength keeps solution 1 for 16 half echoes when it starts near solution 1. Started near solution 2 it keeps solution 2 for 3 half echoes, shows none of solution 1, and stays on the homogeneous collapse. With the strength untuned and only the end point bisected it stays there for three decades of scale too, so the stay does not need a tuned strength. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1405"></a>F1405 | 2027-01-01 | At complex dimension echoing solution 2 joins another solution, at D = 3.9963 +- 1.0955i, in a square root point: two grids agree to 1e-7 in D. Once around it and back at D 4 the period is 12.0586 - 1.4724i with complex fields, so the other one is none of solutions 1, 3 and 4. Solution 1 led around the same point comes back as itself. Poles of fits to the solved periods miss the point by 0.49. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1403"></a>F1403 | 2027-01-01 | At D 4 data near solutions 2 and 3, tuned in one number with the frame fixed to an end point, run onto the homogeneous collapse: slope of the field 0.409 (1/sqrt 6 = 0.408), least \|grad r\|^2 0.750 (3/4), and two nearly equal runs part at the rate 0.666 (2/3, a shifted end point). The one number tuned the aim, so a cascade to solution 1 is neither shown nor refuted. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |

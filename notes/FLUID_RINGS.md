@@ -160,12 +160,11 @@ python3 solver/newmath/fluid_rings.py curves
 python3 solver/newmath/plot_fluid_rings.py --check
 ```
 
-`fluid_rings_arb.csv` holds the three solves of the arb solver. The one at k = 1/3 is the output of `python3 solver/matter/fluid_css_solve.py 1/3 0 -0.86 -0.87 0.05 20 arb_k13.json` (30 s;
-the rerun gives the same digits). The cross-checks at k = 0.2 and 0.1 are
-`fluid_css_solve.py 0.2 0 -0.7806 -0.7808 0.05 20 OUT.json` and
-`fluid_css_solve.py 0.1 0 -0.7380 -0.7382 0.02 20 OUT.json 20`.
-`track` writes `fluid_rings_track_up.csv` and `fluid_rings_track_down.csv` (`--outdir`, `--resume=1`, `--kmax`), and
-`scan` and `merge` read them from `--indir`.
+`fluid_rings_arb.csv` holds the three solves of the arb solver. The one at k = 1/3 is the output of
+`python3 solver/matter/fluid_css_solve.py 1/3 0 -0.86 -0.87 0.05 20 arb_k13.json` (30 s; the rerun gives the same
+digits). The cross-checks at k = 0.2 and 0.1 are `fluid_css_solve.py 0.2 0 -0.7806 -0.7808 0.05 20 OUT.json` and
+`fluid_css_solve.py 0.1 0 -0.7380 -0.7382 0.02 20 OUT.json 20`. `track` writes `fluid_rings_track_up.csv` and
+`fluid_rings_track_down.csv` (`--outdir`, `--resume=1`, `--kmax`), and `scan` and `merge` read them from `--indir`.
 
 **Not done.** The critical exponent was not recomputed, and Maison's table was not compared. The arb solver found no
 sign change in its bracket at k = 0.02, so k below 0.1 has no independent solve, and rests on the ODE center and its
