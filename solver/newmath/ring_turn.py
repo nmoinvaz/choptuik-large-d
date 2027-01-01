@@ -204,15 +204,16 @@ def fdiff(v, h):
     return np.fft.ifft(1j * k * np.fft.fft(v)).real
 
 
-def flat_curve(M, n=256, lo=None, m=500, top=-0.05, kmax=40):
-    """the curve K = 0 where K first turns positive going out from the table's lower end, at n even steps of s: x(s), or None"""
+def flat_curve(M, n=256, lo=None, m=500, top=-0.05, kmax=40, which=0):
+    """the curve K = 0 where K turns positive going out from the table's lower end, at n even steps of s: x(s), or None. which = 0 is the first
+    such place, 1 the second"""
     lo = M.w0 + 0.02 if lo is None else lo
     s = (np.arange(n) + 0.5) * M.h / n
     g = np.linspace(lo, top, m)
     K = M.K(s, g, grid=True)
     if (K[:, 0] >= 0).any():
         return s, None
-    first = np.array([np.where((r[:-1] < 0) & (r[1:] >= 0))[0][:1] for r in K], dtype=object)
+    first = np.array([np.where((r[:-1] < 0) & (r[1:] >= 0))[0][which:which + 1] for r in K], dtype=object)
     if any(len(f) == 0 for f in first):
         return s, None
     i = np.array([f[0] for f in first])
@@ -315,6 +316,45 @@ def timelike_hull(M, s, x, margin=0.05, kmax=40):
     return np.fft.irfft(c, n)
 
 
+def normal_dx(M, s, x, dx):
+    """how far the curve x(s) moves in x at a fixed s when it is shifted by proper distance y along its unit normal: y times this"""
+    P = pq(M.jets(s, x), np.exp(x))
+    gss, gsx = P[0], P[6]
+    c = -gsx / (gss + gsx * dx)
+    return (1 - c * dx) / np.sqrt(np.abs(2 * gsx * c + gss * c * c))
+
+
+def strip_area(M, s, x0, y, m=32):
+    """the integral of K dA over the strip between the closed curve x0(s) and x0(s) + y(s), on the points s, for any y and any sign of it"""
+    gx, gw = np.polynomial.legendre.leggauss(m)
+    u = 0.5 * y[:, None] * (gx[None, :] + 1)
+    XX = x0[:, None] + u
+    S = np.repeat(s, m)
+    j = M.jets(S, XX.ravel())
+    X = np.exp(XX.ravel())
+    f = (curvature(j, X) * np.abs(pq(j, X)[6])).reshape(len(s), m)
+    return float(np.sum(f * gw * 0.5 * y[:, None]) * M.h / len(s))
+
+
+def exact_family(M, s, x0, y0, lams, mus=(1.0,)):
+    """omega of the curves shifted along the normal of x0 by the proper distance mu y0 + lam, by omega(C0) plus the area of K between: no expansion in y. Returns omega on the grid (mu, lam)
+    and the fraction of points that are not timelike"""
+    dx0 = fdiff(x0, M.h)
+    om0 = omega_null(M, s, x0, dx0)
+    vert = normal_dx(M, s, x0, dx0)
+    out = np.zeros((len(mus), len(lams)))
+    bad = np.zeros_like(out)
+    for i, mu in enumerate(mus):
+        for j, lam in enumerate(lams):
+            y = (mu * y0 + lam) * vert
+            out[i, j] = om0 + strip_area(M, s, x0, y)
+            xc = x0 + y
+            dx = fdiff(xc, M.h)
+            ddx = fdiff(dx, M.h)
+            bad[i, j] = float(np.mean(~(acceleration(M, s, xc, dx, ddx)[1] > 0)))
+    return out, bad
+
+
 def rate(trk, h, every=4):
     """the rate of the center's field F = sqrt(2) |p0| T / R against s, from a `flow_period track` file (columns s, p0 = phi_X at the center,
     g1 on the cone, q^2), with T / R = integral over sigma >= 0 of 2 e^-sigma / g1(s + sigma), g1 periodic in s with period h"""
@@ -373,8 +413,9 @@ def selftest():
     return ok
 
 
-def omega_rows(paths, margins=(0.2, 0.3)):
+def omega_rows(paths, margins=None):
     """rows of omega and of the estimate for the K = 0 curve of each table, pushed up to be timelike by each margin"""
+    margins = margins or [float(v) for v in KW.get("margins", "0.2,0.3").split(",")]
     rows = []
     for p in paths:
         M = Table(p)
