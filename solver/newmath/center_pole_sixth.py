@@ -19,7 +19,7 @@ OPENBLAS_NUM_THREADS=1.
     center_pole_sixth.py residue RAW2 [--mutate=clock]
         solutions 3 and 4 at D = 4 and 5 at D = 6.25 and 7, which both programs have: the reading of the flow state
         against center_pole.csv's of the other program's state.  known exits 1 when delta differs by 1e-4 of itself,
-        residue when the residue differs by 1e-4.  residue exits 1: the flow grids at D = 4 miss by up to 3e-3 (tails).
+        residue when the residue differs by 1e-4.  residue exits 1: the flow grids at D = 4 miss by up to 1.2e-2, the coarsest most (tails).
         clock must make known exit 1.
     center_pole_sixth.py tails RAW2 [--mutate=clock]
         the cause: the harmonics of each flow grid's F at D = 4 against those of the other program's state, at K delta
