@@ -63,7 +63,7 @@ AGREE = 1e-6  # largest spread of h over the three solves of a state, relative t
 RESBAR = 5e-9  # largest final residual of a solve that counts: 5 times the floor of the two known cases
 MOVE = 1e-3  # relative move of h in the up and down starts
 MAINCOLS = ["solution", "D", "program", "M", "h_state", "h_paper", "h_paper_err", "pieces_a", "n_a", "h_a_up", "h_a_down", "res_a_up", "res_a_down",
-            "pieces_b", "n_b", "h_b_up", "res_b_up", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "diff", "differs"]
+            "pieces_b", "n_b", "h_b_up", "res_b_up", "restarted", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "diff", "differs"]
 STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "h_minus_state", "residual", "gain", "steps", "status", "seconds"]
 CONTROLCOLS = ["control", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
 
@@ -343,12 +343,16 @@ def main_row(k, D, M, record, stored):
     if (k, D) in stored:
         row["h_paper"], err = str(stored[k, D][0]), stored[k, D][1]
         row["h_paper_err"] = "" if math.isnan(err) else f"{err:.2e}"
-    seconds = 0.0
+    seconds, again = 0.0, []
     for tag, v in (("a_up", (*a, "up")), ("a_down", (*a, "down")), ("b_up", (*b, "up"))):
         e = solves.get(label(v))
         row[f"h_{tag}"] = str(e.get("h_digits") or repr(e["h"])) if good(e, program) else ""
         row[f"res_{tag}"] = f"{e['residual']:.2e}" if e and "residual" in e else ""
         seconds += e.get("seconds", 0.0) if e else 0.0
+        if e and "first" in e:
+            seconds += e["first"].get("seconds", 0.0)
+            again.append(tag)
+    row["restarted"] = " ".join(again)
     row["gain"], row["seconds"] = gain_of(solves.get(label((*a, "up")))), round(seconds)
     return {**row, **judge(row)}
 
@@ -531,17 +535,37 @@ def dd(exe, starter, flowdir, statesdir, out):
     def stem(k, D):
         return os.path.join(out, name(k, D, k, 0)[:-5])
 
+    def fine(k, D, v):
+        return good(records[k, D]["solves"].get(label(v)), "double-double")
+
+    def second(k, D, f):
+        """A start that failed gets one more try, from a solution of the same state with h moved. With none solved yet, h kept is tried first."""
+        if any(key[:2] == (k, D) for key in running) or any(q[:2] == (k, D) for q in queue) or "h_state" not in records[k, D]:
+            return
+        a, b = grids_dd(records[k, D]["h_state"])
+        wanted = [(*a, "up"), (*a, "down"), (*b, "up")]
+        solves = records[k, D]["solves"]
+        failed = [v for v in wanted if label(v) in solves and not fine(k, D, v) and "first" not in solves[label(v)]]
+        if not failed:
+            return
+        source = next((v for v in [(*a, "kept"), *wanted] if fine(k, D, v)), None)
+        if source:
+            queue[:0] = [(k, D, (*v, source), f) for v in failed]
+        elif label((*a, "kept")) not in solves:
+            queue.insert(0, (k, D, (*a, "kept"), f))
+
     def launch(k, D, what, f):
-        log = stem(k, D) + (".start.log" if what == "start" else f".{what[3]}{what[0]}.log")
+        log = stem(k, D) + (".start.log" if what == "start" else f".{what[3]}{what[0]}{'again' if len(what) > 4 else ''}.log")
         if what == "start":
             pieces = grids_dd(float(stored[k, D][0]) if (k, D) in stored else DD_LEAST * DD_PIECE)[0][0]
             cmd = [sys.executable, "-B", starter, "start", os.path.join(statesdir, f), stem(k, D) + ".start", f"--pieces={pieces}", f"--bin={exe}"]
         else:
-            s, n, rtol, kind = what
-            with open(stem(k, D) + ".start", encoding="utf-8") as fh:
+            s, n, rtol, kind = what[:4]
+            begin = f"{stem(k, D)}.{what[4][3]}{what[4][0]}.sol" if len(what) > 4 else stem(k, D) + ".start"
+            with open(begin, encoding="utf-8") as fh:
                 h = float(fh.read().split("\n")[2].split()[0])
-            shift = h * MOVE * (1 if kind == "up" else -1)
-            cmd = [exe, "solve", stem(k, D) + ".start", f"{stem(k, D)}.{kind}{s}.sol", f"dh={shift!r}", f"pieces={s}", f"nn={n}", f"rtol={rtol:g}", "it=14"]
+            shift = h * MOVE * {"up": 1, "down": -1, "kept": 0}[kind]
+            cmd = [exe, "solve", begin, f"{stem(k, D)}.{kind}{s}.sol", f"dh={shift!r}", f"pieces={s}", f"nn={n}", f"rtol={rtol:g}", "it=14"]
             cmd += DD_MORE if n == DD_FINE[0] else []
         fh = open(log, "w", encoding="utf-8")
         p = subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low)
@@ -575,16 +599,21 @@ def dd(exe, starter, flowdir, statesdir, out):
                 wanted = [(*a, "up"), (*a, "down"), (*b, "up")]
                 todo = [(k, D, v, f) for v in wanted if label(v) not in records[k, D]["solves"]]
                 queue[:0] = todo  # a state's solves before the next state's start
+                second(k, D, f)
             else:
-                s, n, rtol, kind = what
+                s, n, rtol, kind = what[:4]
                 entry = dd_entry(text, p.returncode)
                 entry.update(pieces=s, n=n, rtol=rtol, start=kind, seconds=round(time.time() - t0, 1))
                 if late:
                     entry["status"] = "timed out"
+                if len(what) > 4:
+                    entry["from_solution"] = label(what[4])
+                    entry["first"] = records[k, D]["solves"][label(what)]
                 records[k, D]["solves"][label(what)] = entry
                 save(k, D)
-                print(f"{time.strftime('%H:%M:%S', time.gmtime())} s{k} D {D:g} {label(what)}: {entry['status']} h {entry.get('h', math.nan):.12g}"
+                print(f"{time.strftime('%H:%M:%S', time.gmtime())} s{k} D {D:g} {label(what)}{' again' if len(what) > 4 else ''}: {entry['status']} h {entry.get('h', math.nan):.12g}"
                       f" residual {entry.get('residual', math.nan):.1e} steps {entry['steps']} {entry['seconds']} s, {len(queue)} waiting", flush=True)
+                second(k, D, f)
                 table(flowdir, out, "all", folder=out)
     return 0
 
