@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-85 discovery · 886 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+85 discovery · 888 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -98,6 +98,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1410"></a>F1410 | 2027-01-01 | At D 4 the scaling law of the periods does not hold. Its step for large solution numbers, 16/(D - 2)^(3/2) = 5.66, is 54 % above the solved step 3.68 from solution 4 to 5, and for solution 5 its leading order gives 32.7, not 18.7. At D 6 the step is 5 % below the limit. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1409"></a>F1409 | 2027-01-01 | A second evolution program, written without looking at the first, takes the stored solutions 1 to 5 at D 4 to minus themselves after half a period. The miss falls 20 to 110 times for every 4 points more per domain. It counts 1, 3, 5, 7 and 9 growing spherical modes for them, all with real rates and with the field's symmetry. It uses the same form of the equations. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1408"></a>F1408 | 2027-01-01 | Solution 5 has nine growing spherical modes at D 4, all with real rates: 0.4177 0.6524 0.9391 1.2075 1.5311 1.8397 2.2355 2.6084 3.2879. Two grids on two solutions of the flow program agree to 1e-6, for the slowest to 7e-6. The half-turn rule, written down before the run, gives each within 0.7 %. So solutions 2 to 5 have 3, 5, 7 and 9 growing modes at D 4. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1407"></a>F1407 | 2027-01-01 | The critical collapse of a perfect fluid has no light ring at D 4, at any of 89 ratios of pressure to density from 0.01 to 0.88, radiation (1/3) among them. The ring function falls from the center to the light cone without a level point. Light turns at most 1.206 times around the center (ratio 0.49), 1.096 times for radiation. The same code finds the ring of a black hole. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1406"></a>F1406 | 2027-01-01 | At D 12 a collapse tuned in one strength keeps solution 1 for 16 half echoes when it starts near solution 1. Started near solution 2 it keeps solution 2 for 3 half echoes, shows none of solution 1, and stays on the homogeneous collapse. With the strength untuned and only the end point bisected it stays there for three decades of scale too, so the stay does not need a tuned strength. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
