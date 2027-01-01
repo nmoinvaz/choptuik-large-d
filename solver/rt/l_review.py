@@ -5,6 +5,8 @@ the float orbit s2_n80_h3.npz of I1326-exist2.
 
     l_review.py run   --exist2 DIR --ichi FILE --group 261 [--n 2000] [--per 80] [--out FILE.json] [--mutate=smallell|sign|sign2]
     l_review.py lower --orbit FILE.npz --group 261 [--starts 10] [--out FILE.json]
+    l_review.py sets  --exist2 DIR --orbit FILE.npz --parts 0,100,270,522 [--mutate=prof99]
+    l_review.py ball  --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 --save rec.npz [--amp 1e4] [--mutate=coefscale]
     l_review.py chain --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 [--mutate=sign|sign2]
 
 `run` carries a profile P(xi) = sup of |data| over xi E, on N uniform nodes that move with the transport (a node keeps its value and
@@ -21,11 +23,16 @@ profile of the second flow over rho. A failed ellipse check, a negative Volterra
 coefficients, and a p-norm ascent (p = 4 to 256, L-BFGS) over complex pairs of the ratio of the sup of the output on 1440 boundary points
 of E_eta_m to the sup of the input on E_eta*. It uses cone_core.py for the flow, so it shares the equations with the proof's code.
 
+`sets` compares the stored coefficient profiles with the float orbit's functions on the dilated ellipses E_eta, eta from 0.215 to 0.23.
+`ball` (after `run --save`) compares B-bar with the raised coefficients with the true derivative at states x0 + delta, delta inside the
+profile of the second run times amp, where the chain below is the one of `run`.
+
 `chain` compares B-bar at the 200 shells with the true profile of DN v (DN of cone_core.py at the start state of the group, v a random pair
 of degree 6) and requires B-bar not below it.
 
 Mutations (each must exit 1): smallell (the ellipse does not grow between the two ends of a step; the sampled inclusion check fires), sign
-(the sign of the g term of the link of dch), sign2 (the sign of the 2 chi dM term of the output for W)."""
+(the sign of the g term of the link of dch), sign2 (the sign of the 2 chi dM term of the output for W), prof99 (`sets`: the stored profiles times 0.99), coefscale (`ball`: the coefficient
+profiles divided by 20)."""
 import argparse
 import json
 import os
@@ -279,8 +286,16 @@ class Run:
         ic = [(arb(float(v)) * arb(11) / 10 * infl).upper() for v in self.ich[part]]
         return C, ic
 
+    def track(self, xs, P):
+        grid = np.arange(1, 201) / 200
+        x = np.array([float(t.upper()) for t in xs])
+        v = np.array([float(max(a, b).upper()) for a, b in zip(*P)])
+        idx = np.minimum(np.searchsorted(x, grid - 1e-12), len(x) - 1)
+        self.pmax = np.maximum(self.pmax, v[idx])
+
     def run(self, rho, recs=None, verbose=False):
         ctx.prec = 80
+        self.pmax = np.zeros(200)
         h, lam = self.h, (-self.h).exp()
         a = ((1 - lam) * self.g1).upper()
         if not all(p < 1 for p in self.phi):
@@ -311,6 +326,7 @@ class Run:
                             if q > worst:
                                 worst = q
                 n += 1
+                self.track(xs, P)
                 t = max(P[0][-1], P[1][-1])
                 if t > top:
                     top = t
@@ -393,6 +409,9 @@ def cmd_run(a):
     top1, recs, _ = R.run(RHO)
     print(f"run 1: top {float(top1 / RHO):.6e}, {time.time() - t0:.0f} s", flush=True)
     top2, _, worst = R.run(RHO, recs)
+    if a.save:
+        recmax = {k: np.array([max(float(r[k][i].upper()) for r in recs) for i in range(40)]) for k in recs[0]}
+        np.savez(a.save, pmax=R.pmax, **{"rec_" + k: v for k, v in recmax.items()})
     L = float(top2.upper() / RHO)
     print(f"run 2: L {L:.6e}, largest r2 / 2 rec {float(worst.upper()):.6f}, {time.time() - t0:.0f} s")
     if a.out:
@@ -523,10 +542,125 @@ def cmd_chain(a):
     print("PASS chain")
 
 
+def cmd_ball(a):
+    """B-bar with the raised coefficients against the true derivative of the flow at states of the tube x0 + delta, |delta| below the
+    profile of the second run."""
+    ctx.prec = 80
+    C, x, T = group_state(a.orbit, a.group, a.h)
+    part = a.group * 2 + a.part_in_group
+    t0 = part * T / 560
+    if part != a.group * 2:
+        xs_, _ = C.flow_tan(x, T / 560, a.h)
+        x = xs_
+    n1 = C.n1
+    u, V, Vi = cheb_setup(C)
+    sv = np.load(a.save)
+    R = Run(a.exist2, a.ichi, a.group, 200, 1)
+    C0, ic = R.coeffs(part)
+    rec = {k[4:]: [arb(float(v)) for v in sv[k]] for k in sv.files if k.startswith("rec_")}
+    Cr = raised(C0, rec, ic) if a.amp_raise else C0
+    if MUT == "coefscale":
+        Cr = {k: [x / 20 for x in v] for k, v in Cr.items()}
+    Q = sv["pmax"]
+    sc_, h_ = float((C.sa + C.sb) / 2), float((C.sb - C.sa) / 2)
+    eta_m = float(ETA_S + DM[280])
+    xi = np.arange(1, 201) / 200
+    th = np.linspace(0, 2 * np.pi, 721)[:-1]
+    edge = sc_ + h_ * np.cosh(eta_m + 1j * th)
+    z = (xi[:, None] * edge[None, :] - sc_) / h_
+
+    def prof(cf):
+        return np.maximum.accumulate(np.abs(np.polynomial.chebyshev.chebval(z, cf)).max(axis=1))
+
+    rng = np.random.default_rng(a.seed)
+    deg = np.polynomial.chebyshev.chebvander(u, 8)
+    Xg = [arb(float(t)) for t in xi]
+    kidx = [max(0, int(np.ceil(t * 40 - 1e-9)) - 1) for t in xi]
+    cn = coef_nodes(Cr, kidx)
+    g = Grid(Xg, (SC + H * arb(eta_m).cosh()).upper())
+    worst = np.inf
+    for trial in range(a.trials):
+        dco = [rng.standard_normal(9) / (1 + np.arange(9)) ** 2 for _ in range(2)]
+        dco[0][0] += rng.standard_normal()
+        dco[1][0] += rng.standard_normal()
+        pd = [prof(c) for c in dco]
+        sc0 = min((Q / np.maximum(np.maximum(pd[0], pd[1]), 1e-300)).min(), 1e300)
+        dl = np.r_[deg @ dco[0], deg @ dco[1]] * sc0 * a.amp
+        J = C.DN(x + dl)[1]
+        d = rng.standard_normal((2, 7)) / (1 + np.arange(7))
+        vv = np.r_[np.polynomial.chebyshev.chebvander(u, 6) @ d[0], np.polynomial.chebyshev.chebvander(u, 6) @ d[1]]
+        Jv = J @ vv
+        co = [Vi @ Jv[:n1], Vi @ Jv[n1:]]
+        tq, tw = prof(co[0]), prof(co[1])
+        pq, pw = prof(np.r_[d[0], np.zeros(n1 - 7)]), prof(np.r_[d[1], np.zeros(n1 - 7)])
+        r = g.chain(cn, [arb(float(t)) for t in pq], [arb(float(t)) for t in pw])
+        bq, bw = np.array([float(t.mid()) for t in r["nq"]]), np.array([float(t.mid()) for t in r["nw"]])
+        worst = min(worst, (bq / tq).min(), (bw / tw).min())
+        if a.verbose:
+            print(f"  trial {trial}: q min {(bq / tq).min():.3f} at xi {xi[(bq / tq).argmin()]:.3f}, W min {(bw / tw).min():.3f} at "
+                  f"xi {xi[(bw / tw).argmin()]:.3f}")
+    print(f"part {part}, amp {a.amp:g} (delta is amp times the largest multiple of a random series inside the tube), raise {a.amp_raise}: "
+          f"min over {a.trials} trials and 200 shells of B-bar / true profile of DN(x0 + delta) v = {worst:.4f}")
+    if worst < 1:
+        fail("B-bar with the raised coefficients lies below the true derivative at a state of the ball")
+    print("PASS ball")
+
+
+def boundary_profile(C, u_fun_vals, xi, eta, nth=361):
+    """Sup over xi E_eta of |f| for f given by its values at the Lobatto nodes of C, at the shells xi (nondecreasing in xi by the maximum
+    principle, so the value on the boundary of each dilated ellipse is the sup)."""
+    n1 = C.n1
+    u, V, Vi = cheb_setup(C)
+    cf = Vi @ u_fun_vals
+    sc_, h_ = float((C.sa + C.sb) / 2), float((C.sb - C.sa) / 2)
+    th = np.linspace(0, 2 * np.pi, nth)[:-1]
+    edge = sc_ + h_ * np.cosh(eta + 1j * th)
+    z = (np.asarray(xi)[:, None] * edge[None, :] - sc_) / h_
+    return np.abs(np.polynomial.chebyshev.chebval(z, cf)).max(axis=1)
+
+
+def cmd_sets(a):
+    """Compares the stored coefficient profiles with the functions of the float orbit on the dilated ellipses of several eta."""
+    from cone_core import Cone
+    d = np.load(a.orbit)
+    C = Cone(float(d["D"]), int(d["n"]), float(d["sa"]), float(d["sb"]))
+    T, X = float(d["T"]), d["X"]
+    pr = [np.load(os.path.join(a.exist2, f"prof_{c}.npz")) for c in "abcde"]
+    names = [str(t) for t in pr[0]["names"]]
+    prof = np.concatenate([t["prof"] for t in pr]) * (0.99 if MUT == "prof99" else 1.0)
+    xi = 0.025 * np.arange(1, 41)
+    etas = [float(ETA_S), float(ETA_S + DM[280]), 0.22, 0.222, 0.225, 0.23]
+    fn = ("Psi", "c", "chi", "beta", "Z", "M")
+    n1 = C.n1
+    bad = 0
+    print("part  eta      " + "  ".join(f"{f:>9}" for f in fn) + "   (min over shells and 5 times of stored / float sup)")
+    for part in a.parts:
+        t_lo = part * T / 560
+        rows = {e: {f: np.inf for f in fn} for e in etas}
+        for f in (0, 1, 2, 3, 4):
+            t = t_lo + f * T / 560 / 4
+            j = int(t / (T / X.shape[0]))
+            x = C.flow(X[j], t - j * T / X.shape[0], 0.003)
+            F = C.cone_funcs(x[:n1], x[n1:])
+            for e in etas:
+                for nm in fn:
+                    v = F[nm].v
+                    pf = boundary_profile(C, v, xi, e)
+                    r = prof[part, names.index(nm)] / np.maximum(pf, 1e-300)
+                    rows[e][nm] = min(rows[e][nm], r.min())
+        for e in etas:
+            print(f"{part:4d}  {e:.6f}  " + "  ".join(f"{rows[e][nm]:9.5f}" for nm in fn))
+            if e <= 0.22 and min(rows[e].values()) < 1 - 1e-9:
+                bad += 1
+    if bad:
+        fail("a stored profile is below the float orbit's function on an ellipse not larger than eta_a = 0.22")
+    print("PASS sets")
+
+
 def main():
     global MUT
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run", "lower", "chain"])
+    ap.add_argument("cmd", choices=["run", "lower", "chain", "sets", "ball"])
     ap.add_argument("--exist2")
     ap.add_argument("--ichi")
     ap.add_argument("--orbit")
@@ -537,11 +671,18 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--starts", type=int, default=6)
     ap.add_argument("--floor", type=float, default=0.0)
+    ap.add_argument("--parts", type=lambda t: [int(q) for q in t.split(",")], default=[522])
+    ap.add_argument("--save")
+    ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--amp", type=float, default=1.0)
+    ap.add_argument("--trials", type=int, default=5)
+    ap.add_argument("--part-in-group", dest="part_in_group", type=int, default=0)
+    ap.add_argument("--amp-raise", dest="amp_raise", type=int, default=1)
     ap.add_argument("--out")
     ap.add_argument("--mutate")
     a = ap.parse_args()
     MUT = a.mutate
-    {"run": cmd_run, "lower": cmd_lower, "chain": cmd_chain}[a.cmd](a)
+    {"run": cmd_run, "lower": cmd_lower, "chain": cmd_chain, "sets": cmd_sets, "ball": cmd_ball}[a.cmd](a)
 
 
 if __name__ == "__main__":
