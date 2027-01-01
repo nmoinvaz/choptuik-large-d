@@ -659,6 +659,22 @@ def rate(values):
     return float(np.exp(slope)), float(np.abs(np.exp(np.diff(y)) - np.exp(slope)).max())
 
 
+def summary(name, zeros, n):
+    """print, from the lower end of one border: the zeros next to solution 2, the approach to solution 1 and the values on it (the
+    medians over zeros 9 to 16)"""
+    z = [v for v in zeros if v["run"] == name and v["end"] == "lo"][:n]
+    d1 = np.array([float(v["dist_solution1"]) for v in z])
+    near2 = longest([float(v["dist_solution2"]) < NEAR for v in z])[0]
+    m, on = np.median, z[8:16]
+    floor = m(d1[8:16])
+    b = next(i for i, d in enumerate(d1) if d < 2 * floor)
+    a = max(i for i in range(b) if d1[i] > NEAR)
+    print(f"      {name}: distance under {NEAR} to solution 2 at {near2} zeros; to solution 1 from {d1[a]:.2g} at zero {a + 1} to "
+          f"{d1[b]:.1e} at zero {b + 1}, {(d1[b] / d1[a]) ** (1 / (b - a)):.2f} per half echo; zeros 9 to 16: distance {floor:.1e}, "
+          f"gap ratio {m([float(v['gap_ratio']) for v in on]):.4f}, largest 2m/r {m([float(v['peak']) for v in on]):.4f}, "
+          f"(T - u) |d phi/du| {m([float(v['amp_center']) for v in on]):.4f}")
+
+
 def check(kw):
     """exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's; --mutate=aim judges the runs with a held
     end point in the place of the tuned ones; --mutate=horizon judges the runs with the horizon test turned."""
@@ -669,6 +685,11 @@ def check(kw):
     chosen = [r for r in runs if r["run"].startswith("s2_m") and (("_T" in r["run"]) == (kind == "aim"))
               and (("turned" in r["run"]) == (kind == "turned"))]
     q1 = np.exp(-DELTA[1] / 2)
+    refs_ = read(data, "refs")
+    for k in (1, 2):
+        r = next(v for v in refs_ if v["solution"] == str(k))
+        print(f"      solution {k}: gap ratio {np.exp(-DELTA[k] / 2):.4f}, (T - u) |d phi/du| {r['amp_center']} (homogeneous collapse "
+              f"{1 / np.sqrt(22):.4f}), Delta {r['Delta']} on the grid against {r['Delta_stored']} stored")
     grow1 = float(np.exp(RT_RATES[1][0] * DELTA[1] / 2))
     bad = []
 
@@ -697,12 +718,21 @@ def check(kw):
                                     for v in z])[0])
         print(f"      {name}: ends share {n} zeros; longest stretch on solution 1: {stretch[0]} and {stretch[1]} half echoes")
         held += min(stretch) >= HELD
+        if min(stretch) >= HELD:
+            summary(name, zeros, n)
         d = [float(v["lo_hi_difference"]) for v in zeros if v["run"] == name and v["end"] == "lo" and v["lo_hi_difference"] != "nan"]
         d = [v for v in d if 1e-13 < v < 1e-2]
         if len(d) >= 4:
             g, off = rate(d)
             bar(abs(g / grow1 - 1) < 0.05, f"{name}: the ends separate by {g:.2f} per half echo over {len(d)} zeros, one step at most "
                                            f"{off:.2f} off (solution 1's growing mode {grow1:.2f}, bar 5 %)")
+    rows = read(data, "bracket")
+    for r in chosen:
+        seq = [v for v in rows if v["run"] == r["run"]]
+        at = [next((v for v in seq if float(v["width"]) <= w), None) for w in (1e-9, 1e-13, 1e-17, 1e-22)]
+        if all(at):
+            print(f"      {r['run']}: p {float(r['p_lo']):.12e}; zeros shared at bracket widths 1e-9, 1e-13, 1e-17, 1e-22: "
+                  + " ".join(v["zeros_shared"] for v in at))
     bar(held >= 2, f"solution 1 held for {HELD} half echoes by both ends in {held} runs (bar: 2)")
     print("ok" if not bad else f"{len(bad)} missed")
     return 1 if bad else 0
