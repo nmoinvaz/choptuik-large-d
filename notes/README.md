@@ -238,6 +238,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RING_STATIC.md](RING_STATIC.md) | Light in the static and reversal solutions, and its turns against the wait (#1335) |
 | [RING_STAY.md](RING_STAY.md) | How long light stays just above the end of the light rings (#1335) |
 | [RING_THRESHOLD.md](RING_THRESHOLD.md) | does a black hole start to form when the first light ring appears? (#1335) |
+| [RING_TURN.md](RING_TURN.md) | Why the last light rings stop climbing at solution 5: what the second-order boost does at solutions 5 and 6 (#1335) |
 | [RING_WAVES.md](RING_WAVES.md) | Do waves with many lobes grow around the light ring of solution 1? (#1335) |
 | [RING_WAVES_CAUSE.md](RING_WAVES_CAUSE.md) | What feeds the growth of waves on solution 1 at D = 3.5, where no light circles? (#1335) |
 | [RING_WAVES_SECOND.md](RING_WAVES_SECOND.md) | A second look at waves on solution 1 near D = 3.5 (#1335) |
