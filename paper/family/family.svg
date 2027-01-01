@@ -52,7 +52,7 @@
 <line x1="100.1" y1="8.0" x2="100.1" y2="308.0" stroke="#52514e" stroke-width="1"/>
 <text x="105.1" y="300.0" font-size="12" fill="#0b0b0b" text-anchor="start">four dimensions</text>
 <text x="372.1" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="middle">the order</text>
-<text x="372.1" y="39.0" font-size="12" fill="#0b0b0b" text-anchor="middle">turns round</text>
+<text x="372.1" y="39.0" font-size="12" fill="#0b0b0b" text-anchor="middle">reverses</text>
 <text x="235.2" y="275.2" font-size="12" fill="#0b0b0b" text-anchor="middle">higher number k: longer period</text>
 <text x="504.1" y="216.9" font-size="12" fill="#0b0b0b" text-anchor="middle">higher number k: shorter period</text>
 <text x="622.0" y="324.0" font-size="14" fill="#52514e" text-anchor="middle">∞</text>

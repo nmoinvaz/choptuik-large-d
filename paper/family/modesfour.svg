@@ -22,7 +22,7 @@
 <line x1="47.0" y1="168.0" x2="320.0" y2="168.0" stroke="#52514e" stroke-width="1"/>
 <line x1="47.0" y1="20.0" x2="47.0" y2="168.0" stroke="#52514e" stroke-width="1"/>
 <text x="183.5" y="200.0" font-size="12" fill="#0b0b0b" text-anchor="middle">time, in periods of solution 1</text>
-<text x="13.0" y="94.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 13.0 94.0)">largest 2m/r</text>
+<text x="13.0" y="94.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 13.0 94.0)">gravity, largest 2m/r</text>
 <text x="47.0" y="12.0" font-size="12" fill="#0b0b0b" text-anchor="start">Two slightly changed copies leave solution 1</text>
 <polyline fill="none" stroke="#0b0b0b" stroke-width="1.2" stroke-dasharray="5 4" stroke-linejoin="round" points="47.00,33.45 320.00,33.45"/>
 <text x="53.0" y="48.5" font-size="12" fill="#0b0b0b" text-anchor="start">black hole</text>

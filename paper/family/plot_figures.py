@@ -158,7 +158,7 @@ def six():
 def modesfour():
     svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 148; T, R = {}, {}; period = fields()[1][1]
     for r in rows(NEW + "threshold_copies.csv"): T.setdefault(r["copy"], []).append((float(r["tau"]) / period, float(r["gravity"])))
-    X, Y = span(0, 1.8, x, x + w), span(0, 1.1, y + h, y); frame(svg, x, y, w, h, X, Y, "time, in periods of solution 1", "largest 2m/r", (0, 0.5, 1, 1.5), (0, 0.5, 1)); text(svg, x, 12, "Two slightly changed copies leave solution 1")
+    X, Y = span(0, 1.8, x, x + w), span(0, 1.1, y + h, y); frame(svg, x, y, w, h, X, Y, "time, in periods of solution 1", "gravity, largest 2m/r", (0, 0.5, 1, 1.5), (0, 0.5, 1)); text(svg, x, 12, "Two slightly changed copies leave solution 1")
     line(svg, [(x, Y(1)), (x + w, Y(1))], INK, 1.2, "5 4"); text(svg, x + 6, Y(1) + 15, "black hole")
     line(svg, [(X(a), Y(b)) for a, b in T["solution"]], COL[1], 4); line(svg, [(X(a), Y(b)) for a, b in T["more"]], INK, 1.8); line(svg, [(X(a), Y(b)) for a, b in T["less"]], PALE, 2.2)
     a, b = T["more"][-1]; dot(svg, X(a), Y(b), INK, 4); text(svg, X(a) - 10, Y(b) - 1, "more field", at="end"); text(svg, X(1.25) - 8, Y(0.09), "less field", SOFT, "end"); text(svg, X(0.33), Y(0.62), "solution 1", COL[1], "middle")
@@ -177,7 +177,7 @@ def family():
     S, I = solved(), infinite(); svg = sheet(PAGE); x, y, w, h = 44, 8, 556, 300; X0, Y = span(0.985, 1100, x, x + w, True), span(0.9, 26, y + h, y, True); X = lambda d: X0(d - 2); far = x + w + 22
     svg.add(f'<rect x="{X(44.4):.1f}" y="{y}" width="{X(92.6) - X(44.4):.1f}" height="{h}" fill="#f1efe9"/>')
     frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3, 4, 5, 7, 10, 20, 50, 100, 200, 500, 1000), (1, 2, 5, 10, 20), left=30); svg.line(X(4), y, X(4), y + h, SOFT, 1); text(svg, X(4) + 5, y + h - 8, "four dimensions")
-    for i, t in enumerate(("the order", "turns round")): text(svg, (X(44.4) + X(92.6)) / 2, y + 16 + 15 * i, t, at="middle")
+    for i, t in enumerate(("the order", "reverses")): text(svg, (X(44.4) + X(92.6)) / 2, y + 16 + 15 * i, t, at="middle")
     text(svg, X(13), Y(1.3), "higher number k: longer period", at="middle"); text(svg, X(330), Y(2.5), "higher number k: shorter period", at="middle")
     text(svg, far, y + h + 16, "∞", SOFT, "middle", 14)
     for k in sorted(S, reverse=True):
@@ -204,8 +204,8 @@ def separate():
     line(svg, [(X(a), Y(b)) for a, b in sorted([q for q in low if q[1] > 0.01] + [(I[k][0], 0) for k in range(1, 6)])], SOFT, 1.8)
     for k in range(1, 6): dot(svg, X(I[k][0]), Y(0), COL[k], 4.5); text(svg, X(I[k][0]), Y(0) - 52, str(k), COL[k], "middle", 13)
     text(svg, x, 12, "Smooth only at separate periods")
-    y2, h2 = y + h + 62, 150; X, Y = span(0, 130, x, x + w), span(0, 310, y2 + h2, y2); frame(svg, x, y2, w, h2, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, y2 - 10, "Nearly equal steps from each to the next")
-    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (0, 130)], INK, 1.2, "5 4"); text(svg, X(56), Y(85), "dashed: the slope calculated"); text(svg, X(56), Y(85) + 15, "for large k, 1.895")
+    y2, h2 = y + h + 62, 150; X, Y = span(0, 130, x, x + w), span(0, 310, y2 + h2, y2); frame(svg, x, y2, w, h2, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, y2 - 10, "Each further turn of a phase gives one more")
+    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(85), "dashed: the slope calculated"); text(svg, X(56), Y(85) + 15, "for large k, 1.895")
     for k in sorted(I, reverse=True): dot(svg, X(k), Y(I[k][1] ** 2), COL.get(k, PALE), 3)
     save(svg, "separate", y2 + h2 + 38)
 
@@ -213,7 +213,7 @@ def separate():
 def law():
     keep = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; sys.argv = keep; S = solved(); walk = {}
     for r in rows(IN + "limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
-    svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 262; lo, hi = 0.018, 1.2; X, Y = span(0.0092, hi, x, x + w, True), span(5.5, 33, y + h, y)
+    svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 262; lo, hi = 0.018, 1.2; X, Y = span(0.0078, hi, x, x + w, True), span(5.5, 33, y + h, y)
     f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (0.025 * (1.1 / 0.025) ** (i / 120) for i in range(121))]; a0, b0 = min(F, key=lambda q: q[1])
     frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); svg.line(X(a0), Y(5.5), X(a0), Y(b0), SOFT, 1); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4")
     for k, end in ((3, 0.8), (5, 0.8), (11, 0.8), (20, 0.3), (50, 0.3)):
@@ -229,17 +229,17 @@ def law():
 
 
 def passages():
-    svg = sheet(PAGE); y, h = 40, 220; x, w = 50, 266; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.75, 3.25, x, x + w), span(-0.6, 1.55, y + h, y)
-    frame(svg, x, y, w, h, X, Y, "strength of the field", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1, 1.5), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
+    svg = sheet(PAGE); y, h = 40, 220; x, w = 50, 266; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.75, 3.25, x, x + w), span(-0.6, 1.35, y + h, y)
+    frame(svg, x, y, w, h, X, Y, "strength of the field (its rate of rise)", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
     for q in rows(NEW + "why_count_lines.csv"):
-        if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.54: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.5" fill="{PALE}"/>')
+        if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.34: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.5" fill="{PALE}"/>')
     for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i + 1), at="middle", size=13)
     for i, (a, b) in enumerate(zip([0.75] + r_, r_ + [3.25])): text(svg, (X(a) + X(b)) / 2, y - 7, str(i), at="middle", size=13)
     M = {}; A = {int(r["solution"]): float(r["A"]) for r in rows(IN + "ladder_law_solutions.csv")}
     for r in rows(IN + "mode_field.csv"):
         a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
         if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
-    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-0.6, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "amplitude A of the field at the center", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (0, 2, 4), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
+    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-0.6, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "strength of the field (its amplitude)", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (0, 2, 4), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
     for k in range(1, 12):
         for a, b in M[k]:
             if b > 1e-6: ring(svg, X(A[k]), Y(a - 2), COL[k], 3.6, 1.7, "none")
