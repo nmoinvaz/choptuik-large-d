@@ -20,7 +20,7 @@ field: $`\delta\phi \sim y^s`$, $`y = 1 - X`$, so $`\delta H \sim y^{s-1}`$, and
 | 1 | $`\lambda = n/2 - a s`$ for $`\delta\phi = A(u)\vert v - v_0\vert^s`$, $`s > 1`$ not an integer. Two derivations agree (double null, flow equation), the sign and the $`n/2`$ included. |
 | 2 | Planted $`\vert 1-y\vert^s`$ on solutions 1 and 2 (s = 1.2, 1.6, 2.5, 3.5) evolves at the formula's rate: ln of measured over formula is at most 0.019 through one half period (384 points in the last domain), 0.0017 or less through two for s = 2.5 on solution 1. Kinks with s below the edge grow (multiplier 1.57 for s = 1.2 on solution 1), those above decay. The same rate holds on the outer side when the domain passes the cone. |
 | 3 | K is 50 to 64 (flow_period, growth_flow), 12 to 24 per domain (growth_low_d), 80 (rt/shoot) against $`n/(2a)`$ = 1.63 to 8.50. No program holds a non-integer power at the cone. |
-| 4 | The complex pairs of solutions 5 and 6 at one grid share one $`s_{\rm eff} = (n/2 - {\rm Re})/a`$: 6.528 and 6.531 (growth_flow G2), 7.140 and 7.141 (G3). A held-out grid of growth_low_d (e) gives the forecast Re within 0.01 but the $`s_{\rm eff}`$ of the two solutions only to 0.033 and 0.081, so the bar of 0.01 is missed (0.05 holds). |
+| 4 | The complex pairs of solutions 5 and 6 at one grid share one $`s_{\rm eff} = (n/2 - {\rm Re})/a`$: 6.528 and 6.531 (growth_flow G2), 7.140 and 7.141 (G3). Two held-out grids of growth_low_d (e, a) give the forecast Re within 0.03 but the $`s_{\rm eff}`$ of the two solutions only to 0.033 and 0.081, so the bar of 0.01 is missed; grid a misses 0.05 too (section 4). |
 | 5 | The counts 1, 3, 5, 7, 9, 11 are counts of discrete modes among perturbations smoother than $`s = n/(2a)`$ (section 5). |
 
 At D = 4 the edge of growth, $`s = n/(2a) = 1/a`$:
@@ -193,37 +193,48 @@ $`s_{\rm eff} = (n/2 - \mathrm{Re}\,\lambda)/a`$:
 and 0.0002 (G3), and 0 of 76 pairs across different grids of one program fall within 0.01 (the control). The solution-6
 pair at G2 with s_eff 8.7633 has no partner (unexplained).
 
-Held out (the forecast was written before these runs): `growth_low_d.py rates STATE 6 --grid=e --out=FILE.csv` (solution
-6 at D = 4, period 22.39173, 2574 s):
+Held out (the forecast was written before these runs): `growth_low_d.py rates STATE 6 --grid=e --out=FILE.csv` (and
+`--grid=a`), solution 6 at D = 4, period 22.39173, 2574 s (e) and 3550 s (a). Solution 5 on these grids was already in
+`growth_low_d.csv`.
 
-| grid e | pair of solution 5: Re, s_eff | pair of solution 6: Re, s_eff | forecast Re for solution 6 |
+| grid | pair of solution 5: Re, s_eff | pair of solution 6: Re, s_eff | forecast Re for solution 6 |
 | :-- | :-- | :-- | :-- |
-| first | +0.1440, 6.0652 | +0.2874, 6.0323 | 0.285 |
-| second | +0.1077, 6.3226 | +0.2628, 6.2412 | 0.255 |
+| e | +0.1440, 6.0652 | +0.2874, 6.0323 | 0.285 |
+| e | +0.1077, 6.3226 | +0.2628, 6.2412 | 0.255 |
+| a | +0.1171, 6.2641 | +0.2554, 6.3337 | 0.263 |
+| a | +0.0858, 6.4859 (and +0.0854, 6.4884) | +0.2488, 6.3899 or +0.2245, 6.5966 | 0.237 |
 
-Both forecasts are within 0.01 in Re (the bar was 0.03): +0.0024 and +0.0078. The s_eff of the two solutions agree to
-0.5% and 1.3% (0.033 and 0.081), not to the 0.01 of growth_flow: `growth_low_d` takes the cone rate from each grid
-(0.141132 and 0.118124 here, 0.14% and 0.42% from κ/h) and places its joints from the solution's own state. With the
-tolerance at 0.05 the check passes, with a control of 2 of 76 pairs. Solution 6 on grid e also has pairs at Re +0.1403
-(7.28), +0.0097 (8.38) and −0.0010 (8.47), which have no partner in solution 5 (whose grid e has only two pairs). Grid d
-of solution 6 failed with a Cholesky error (`potrf`, info 3510) and gives no test. Grid a of solution 6 was still
-running at the time of writing.
+The forecasts of Re are met within the bar of 0.03 (0.0024 and 0.0078 on grid e, 0.0076 and 0.0118 on grid a). That bar
+is weak: a change of 0.03 in Re is 0.25 in s_eff. The test is the agreement of s_eff, and there the held-out grids
+**miss** the bar of 0.01 set at G2 and G3: the two solutions differ by 0.033 and 0.081 on grid e, and by 0.070 and 0.096
+on grid a (0.5% to 1.5%). The check (`grid_rates.py check` with both grids, in `ev/controls.txt` of the raw folder)
+fails at 0.01 and at 0.05 (6 of 21 pairs matched, control 4 of 148); it passes only at 0.1 (13 of 21, control 10 of
+148), a bar chosen after the fact, so it is not a pass. An earlier run with grid e alone passed at 0.05 (6 of 12,
+control 2 of 76): that tolerance was chosen after seeing grid e. Solution 6 has further pairs without a partner in
+solution 5: on grid e at Re +0.1403 (7.28), +0.0097 (8.38) and −0.0010 (8.47), on grid a at +0.3123 (5.85), +0.1883
+(6.90) and +0.0633 (7.97). The two pairs of grid e at Re near 0 sit at s_eff near 1/a = 8.50: noticed, no claim.
+`growth_low_d` takes the cone rate from each grid (0.141132 and 0.118124 on e, 0.140953 and 0.117566 on a, against κ/h
+0.14094 and 0.11763), which is up to 0.4% of s_eff (about 0.03) away from the value of κ/h: not investigated further.
+Grid d of solution 6 failed with a Cholesky error (`potrf`, info 3510) and gives no test.
 
-So the grid-dependent complex rates are consistent with being the continuum cut by the grid: *numerical evidence*, for
-the pairs of solutions 5 and 6. The states are solved with a polynomial of order K in the last domain, and the pair sits
-at $`s_{\rm eff}`$ = 6.5 at G2 (K 60) and 7.1 at G3 (K 64). That s_eff is a property of the grid, not of K alone: it is
-the same number for two solutions whose a differ by 20%. It is not shown that the pair *is* a kink, only that its rate
-obeys the kink law with an s_eff that the grid fixes. The G1 grid of solution 6 was not run: the `rates` command that
-wrote those rows is in the raw folder I1326-growthdd (`program/`) and not in the source of `flow_period`.
+So what is *numerical evidence* is this: in growth_flow the complex pairs of solutions 5 and 6 sit at one s_eff per
+grid, to 0.0026 and 0.0002, with a control of 0 of 76 across grids. In growth_low_d the pairs of the two solutions lie
+near each other in s_eff (within about 1.5%), not at the same number, and the three pairs without a partner are not
+explained. The states are solved with a polynomial of order K in the last domain, and the growth_flow pair sits at
+$`s_{\rm eff}`$ = 6.5 at G2 (K 60) and 7.1 at G3 (K 64); it is the same number for two solutions whose a differ by 20%.
+It is not shown that the pair *is* a kink, only that its rate obeys the kink law with an s_eff that the grid fixes in
+growth_flow, and nearly so in growth_low_d. The G1 grid of solution 6 was not run: the `rates` command that wrote those
+rows is in the raw folder I1326-growthdd (`program/`) and not in the source of `flow_period`.
 
 ## 5. The class of the counts
 
 **The counts 1, 3, 5, 7, 9, 11 of growing modes of solutions 1 to 6 are counts of the discrete modes among perturbations
 smoother than $`s = n/(2a)`$ at the light cone (φ in $`C^s`$ with s above 1.63, 2.95, 4.30, 5.70, 7.09, 8.50 at D = 4);
 below that, a kink $`|1-X|^s`$ grows at $`n/2 - a s`$ for every s, so the perturbations that are not that smooth have a
-continuum of growing rates and no count, and the grid-dependent complex rates of `growth_flow.py` are that continuum cut
-at the grid's least smooth exponent.** Status: the formula is *checked symbolically*; the evolution and the grid
-statement are *numerical evidence*.
+continuum of growing rates and no count, and the grid-dependent complex rates of `growth_flow.py` sit where that
+continuum would be cut by the grid (one s_eff per grid for solutions 5 and 6; growth_low_d only to about 1.5%).**
+Status: the formula is *checked symbolically*; the evolution is *numerical evidence*; the grid statement is *conjecture*
+supported by growth_flow and not confirmed by growth_low_d.
 
 ## Reproduce
 
@@ -236,7 +247,7 @@ python3 kink_evolve.py run ../flow_period/s1_4.txt --s=2.5 --turns=2 --outer=384
 python3 kink_evolve.py table /tmp/k.csv --ref=exact --bar=0.01
 python3 kink_evolve.py summary /tmp/summary.csv /tmp/k.csv --ref=exact --bar=0.03
 python3 grid_rates.py check
-python3 grid_rates.py check --extra=s6_4_G3_e.csv --tol=0.05
+python3 grid_rates.py check --extra=s6_4_G3_e.csv --extra=s6_4_G3_a.csv --tol=0.05     # fails: the held-out grids
 ```
 
 The states and the runs are in choptuik-large-d-raw2, folder I1326-kinkrate-dh370 (`in/`, `ev2/`, `gl/`,
