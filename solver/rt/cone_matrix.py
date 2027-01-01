@@ -14,7 +14,7 @@ rounding bound of the propagator (a bound with a margin, no directed rounding) o
     python3 cone_matrix.py z1     ... --ft ORBIT.npz --out DIR               the parts of Z1 (z1.json), with each part's class
     python3 cone_matrix.py mult   ... --out FILE.json                        the multipliers of the half-echo map against the float64 orbit's
     python3 cone_matrix.py scheck ... --out DIR                              S at sample groups from its definition, against the sweep
-    python3 cone_matrix.py close  ... --out DIR --mult FILE.json --ball LOG [--csv data/exist2_matrix_close.csv]  the closing test, each entry's class (close.json)
+    python3 cone_matrix.py close  ... --out DIR --mult FILE.json --ball LOG --tlog TPART.log [--csv data/exist2_matrix_close.csv]  the closing test, each entry's class (close.json)
     python3 cone_matrix.py interp F8.npz F14.npz F20.npz --out FILE.json     one group's map against the number of nodes of B in the time
     python3 cone_matrix.py ztest   the composition bound of z1 on planted data (--mutate=first or swap must exit 1)
     python3 cone_matrix.py stest   the sweep and its margin on a small random case against the definition and 80-bit sums
@@ -746,9 +746,33 @@ def cmd_interp(files, out):
     print("the differences are above the bound by the factor", f"{r['ratio']:.0f}", "(finding, not a pass)")
 
 
-def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, ijson=None):
+def t_part(G, L, K2, tlog):
+    """K2 with the part from the change of T (notes/SECOND_EXISTENCE_PROOF_STEPS.md section 7): K2 + 2 c_T L, c_T = c_D + b c_conv, from
+    exgaps_tpart.py's c_D and c_conv (float64 with a closed-form tail: estimates). b is either ln L / tau_g (an estimate, the growth rate of
+    the majorant) or the enclosure b_enc of exrig_tpart.py, read from its log `tlog` (the line 'at x = 1 largest ...'). The third term
+    (X2 dT dT', 1e-9 of K2 in the note's table) is left out. Returns a dict."""
+    import exgaps_tpart as et
+    dl, _ = et.growth(G)
+    eta_m = et.ETA_STAR + dl
+    cd, _ = et.c_D(et.ETA_STAR, eta_m)
+    cc = float(et.c_conv(et.ETA_STAR, eta_m))
+    b_est = float(np.log(L) / (et.T_HALF / G))
+    mo = re.search(r"at x = 1 largest ([0-9.e+-]+)", open(tlog).read())
+    if not mo:
+        fail("no enclosure of b in " + tlog)
+    b_enc = float(mo.group(1))
+    tw = 0.0 if MUT == "nottpart" else 1.0
+    out = dict(c_D=float(cd), c_conv=cc, b_est=b_est, b_enc=b_enc)
+    for k, b in (("est", b_est), ("enc", b_enc)):
+        out["c_T_" + k] = float(cd) + b * cc
+        out["K2_" + k] = K2 + tw * 2 * (float(cd) + b * cc) * L
+    return out
+
+
+def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, ijson=None, tlog=None):
     """4 S^2 K2 eps <= 1 and Z1 < 1 with every entry's class. eps is the largest residual of the orbit's windows (ball arithmetic,
-    data/exist2_defect.csv) times the group's length times L; L and K2 = 2 L / rho come from cone_ball.py's log (float64: an estimate).
+    data/exist2_defect.csv) times the group's length times L; L and K2 = 2 L / rho come from cone_ball.py's log (float64: an estimate),
+    and K2 gets the part from the change of T (t_part). It passes only when 4 S^2 K2 eps <= 1 with b enclosed and S plus its margin.
     Exit 1 when the test fails or a consistency check (multipliers, S against its definition) does not hold.
     `--mutate=orbit` takes the defect of the float64 orbit (its distance from the certified one, 5.5e-7) for the residual."""
     with open(sjson) as f:
@@ -776,6 +800,11 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
     consistent = Cj["ok"] and abs(S_est / Sj["S_float"] - 1) < 1e-8
     t_est = 4 * S_est ** 2 * K2 * eps
     t_adm = 4 * S_adm ** 2 * K2 * eps
+    tp = t_part(G, L, K2, tlog)
+    K2b = dict(est=tp["K2_est"], enc=tp["K2_enc"])
+    tt = {(k, sn): 4 * Sv ** 2 * K2b[k] * eps for k in K2b for sn, Sv in (("S float", S_est), ("S + margin", S_adm))}
+    ref = {140: None, 280: (3.52e11, 8.69e12)}.get(G)
+    tp_ok = ref is None or all(abs(K2b[k] / r - 1) < 0.01 for k, r in zip(("est", "enc"), ref))
     ball_ok = 2 * S_adm * eps <= rho
     z_adm, z_est = Zj["Z1_admissible_composed"], Zj["Z1_with_estimates_composed"]
     ratio = None
@@ -788,7 +817,15 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
         ("residual", f"{res:.3e}", "ball arithmetic (exist2_defect.csv, q plus W, largest window)"),
         ("L", f"{L:.4e}", "estimate (float64, cone_ball.py)"),
         ("rho", f"{rho:.2e}", "estimate (float64)"),
-        ("K2 = 2 L / rho", f"{K2:.3e}", "estimate; the part from the change of T is not computed"),
+        ("K2 = 2 L / rho (without the part from the change of T)", f"{K2:.3e}", "estimate"),
+        ("c_D, c_conv", f"{tp['c_D']:.4e}, {tp['c_conv']:.4e}", "estimate (exgaps_tpart.py: float64, closed-form tail)"),
+        ("b estimated = ln L / tau_g", f"{tp['b_est']:.4e}", "estimate, not a bound"),
+        ("b enclosed (exrig_tpart.py)", f"{tp['b_enc']:.6e}", "bound, conditional on the reading of Lemma 2 and 3 (notes section 7.1)"),
+        ("K2 with the T part, b estimated", f"{K2b['est']:.3e}", "estimate"),
+        ("K2 with the T part, b enclosed", f"{K2b['enc']:.3e}", "estimate (L is an estimate)"),
+        ("K2 with the T part against the note's table", str(tp_ok), "consistency check (1%)"),
+        *[(f"4 S^2 K2 eps, T part, b {k}, {sn}", f"{v:.3e}", "estimate") for (k, sn), v in [((k2, sn2), tt[(k2, sn2)])
+                                                                                      for k2 in ("est", "enc") for sn2 in ("S float", "S + margin")]],
         ("S float", f"{S_est:.4e}", "estimate"),
         ("S + rounding margin", f"{S_adm:.4e}", "bound with a margin (first order)"),
         ("4 S^2 K2 eps, S float", f"{t_est:.3e}", "estimate"),
@@ -806,8 +843,16 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
     ]
     for r in rows_out:
         print(f"{r[0]:<46}{r[1]:<14}{r[2]}")
-    passes = bool(t_adm <= 1 and t_est <= 1 and ball_ok and z_est < 1 and z_adm < 1 and (ratio is None or z_adm * ratio < 1) and Mj["ok"] and consistent)
+    t_enc = tt[("enc", "S + margin")]
+    reasons = [m for ok, m in (
+        (t_enc <= 1, f"4 S^2 K2 eps = {t_enc:.3g} > 1 with the T part, b enclosed, S + margin"),
+        (tp_ok, "K2 with the T part does not reproduce the note's table"),
+        (ball_ok, "2 S eps > rho"), (z_est < 1 and z_adm < 1, "Z1 >= 1"),
+        (ratio is None or z_adm * ratio < 1, "Z1 with the node-count noise >= 1"),
+        (Mj["ok"], "the multipliers do not match the float64 orbit's"), (consistent, "S does not match its definition")) if not ok]
+    passes = not reasons
     verdict = dict(eps=eps, L=L, rho=rho, K2=K2, S_float=S_est, S_plus_margin=S_adm, test_float=t_est, test_margin=t_adm,
+                   tpart=tp, test_tpart={f"{k} {sn}": v for (k, sn), v in tt.items()}, test_tpart_enclosed_margin=t_enc,
                    factor_below_1=1 / t_adm if t_adm else None, Z1_admissible=z_adm, Z1_with_estimates=z_est,
                    admissible_entries_only=False, passes_with_estimates=passes,
                    why_not_admissible="K2 and L are float64 estimates, the cut and the tail are estimates, the interpolation of B in the "
@@ -820,6 +865,8 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
             w.writerow(["entry", "value", "class"])
             w.writerows(rows_out)
     if not passes:
+        for m in reasons:
+            print("  reason:", m)
         fail("the closing test does not hold")
     print("PASS (with estimates flagged above; it is not a proof)")
 
@@ -877,6 +924,7 @@ def main():
     ap.add_argument("--interp", help="the output of `interp`, for `close`")
     ap.add_argument("--mult", help="the output of `mult`")
     ap.add_argument("--ball", help="the log of cone_ball.py for 280 groups")
+    ap.add_argument("--tlog", help="close: the log of exrig_tpart.py, for the enclosed b")
     ap.add_argument("--defect", default=os.path.join(HERE, "data", "exist2_defect.csv"))
     ap.add_argument("--T", type=float, default=1.3044723718250877)
     ap.add_argument("--gdir")
@@ -899,7 +947,7 @@ def main():
     elif a.cmd == "scheck":
         cmd_scheck(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
     elif a.cmd == "close":
-        cmd_close(a.out + "/S.json", a.out + "/z1.json", a.out + "/scheck.json", a.mult, a.ball, a.defect, a.G, a.T, a.out + "/close.json", a.csv, a.interp)
+        cmd_close(a.out + "/S.json", a.out + "/z1.json", a.out + "/scheck.json", a.mult, a.ball, a.defect, a.G, a.T, a.out + "/close.json", a.csv, a.interp, a.tlog)
     elif a.cmd == "z1":
         cmd_z1(a.orbit, a.flt, a.ft, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.out + "/z1.json")
     elif a.cmd == "ssum":

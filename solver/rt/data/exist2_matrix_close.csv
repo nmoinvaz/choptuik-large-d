@@ -3,7 +3,17 @@ eps,3.763e-25,residual (ball arithmetic) x group length x L (estimate): so an es
 residual,1.230e-26,"ball arithmetic (exist2_defect.csv, q plus W, largest window)"
 L,6.5690e+03,"estimate (float64, cone_ball.py)"
 rho,3.16e-06,estimate (float64)
-K2 = 2 L / rho,4.150e+09,estimate; the part from the change of T is not computed
+K2 = 2 L / rho (without the part from the change of T),4.150e+09,estimate
+"c_D, c_conv","2.0754e+07, 3.0170e+03","estimate (exgaps_tpart.py: float64, closed-form tail)"
+b estimated = ln L / tau_g,1.8868e+03,"estimate, not a bound"
+b enclosed (exrig_tpart.py),2.121469e+05,"bound, conditional on the reading of Lemma 2 and 3 (notes section 7.1)"
+"K2 with the T part, b estimated",3.516e+11,estimate
+"K2 with the T part, b enclosed",8.686e+12,estimate (L is an estimate)
+K2 with the T part against the note's table,True,consistency check (1%)
+"4 S^2 K2 eps, T part, b est, S float",1.431e-01,estimate
+"4 S^2 K2 eps, T part, b est, S + margin",2.289e+00,estimate
+"4 S^2 K2 eps, T part, b enc, S float",3.534e+00,estimate
+"4 S^2 K2 eps, T part, b enc, S + margin",5.654e+01,estimate
 S float,5.1988e+05,estimate
 S + rounding margin,2.0795e+06,bound with a margin (first order)
 "4 S^2 K2 eps, S float",1.688e-03,estimate
