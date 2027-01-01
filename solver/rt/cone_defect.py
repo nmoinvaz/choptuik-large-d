@@ -685,7 +685,7 @@ def verify(a):
     jn = lambda f, h_: up(sum((abs(arb(fmpz(u - v)) * sc * S.w[n]) for n, (u, v) in enumerate(zip(f, h_))), arb(0)))
     info, table = None, []
     vq, vW = nd.to(q), nd.to(W)
-    for j in range(Nw):
+    for j in range(a.last):                                                   # the closing error needs every window, so --last Nw
         check = a.first <= j < a.last
         win = Window(nd, vq, vW, w, K, g)
         rows = nd.back(win.F["q"] + win.F["W"])                               # x_bar: these integers, its first row the last window's end
@@ -720,9 +720,10 @@ def verify(a):
                 sys.exit(1)
         vq, vW, g = win.end()
         q, W = ([sum(c) for c in zip(*F)] for F in (Fq, FW))                   # the next window starts at the value at u = 1: no jump
-    close = max(jn([-v for v in q], q0), jn(W, W0))
+    close = max(jn([-v for v in q], q0), jn(W, W0)) if a.last == Nw else arb(0)
     print(f"windows {a.first + 1} to {a.last} of {Nw}: residual on E at most q {worst[0].str(3, radius=False)}, W {worst[1].str(3, radius=False)}")
-    print(f"closing error |J x(T) - x(0)| on E at most {close.str(3, radius=False)}; jumps between the windows: none (each starts at the end of the last)")
+    print(f"closing error |J x(T) - x(0)| on E at most {close.str(3, radius=False)}" if a.last == Nw else "closing error: not taken (--last)",
+          "; jumps between the windows: none (each starts at the end of the last)")
     print(f"T {arb_str(T, P, 36)}")
     if a.csv:
         with open(a.csv, "w", newline="") as f:
