@@ -230,7 +230,7 @@ def law():
 
 def passages():
     svg = sheet(PAGE); y, h = 40, 220; x, w = 50, 266; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.75, 3.25, x, x + w), span(-0.6, 1.55, y + h, y)
-    frame(svg, x, y, w, h, X, Y, "strength r of the field", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1, 1.5), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
+    frame(svg, x, y, w, h, X, Y, "strength of the field", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1, 1.5), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
     for q in rows(NEW + "why_count_lines.csv"):
         if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.54: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.5" fill="{PALE}"/>')
     for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i + 1), at="middle", size=13)
@@ -239,7 +239,7 @@ def passages():
     for r in rows(IN + "mode_field.csv"):
         a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
         if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
-    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-0.6, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "amplitude A of the field", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (0, 2, 4), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
+    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-0.6, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "amplitude A of the field at the center", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (0, 2, 4), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
     for k in range(1, 12):
         for a, b in M[k]:
             if b > 1e-6: ring(svg, X(A[k]), Y(a - 2), COL[k], 3.6, 1.7, "none")
