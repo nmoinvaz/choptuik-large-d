@@ -11,8 +11,9 @@ flow_period.csv (notes/FLOW_PERIOD.md, #1326). Run from the repository's root as
                         flow_engines.csv from those logs (a later OUT's solved log replaces an earlier one's): per row and engine the period, its distance from the accepted period
                         and from the own loop, Newton steps, time steps, solves (grids chosen again), seconds
   controls OUT [--run]  solution 5 at D = 7 from flow_period/start_s5_D7.txt, moved by 0.1 %, solved through the module with mutate=field,
-                        edge and radius (--run, 3 jobs of --threads threads, logs in OUT/logs): each must end away from the known 8.2782861852458
-                        by more than 1e-9, or not solve; exits 1 otherwise. multicheck (flow_period multicheck FILE mutate=radius|tangent)
+                        edge and radius (--run, 3 jobs of --threads threads, logs in OUT/logs): field and edge must end away from the known 8.2782861852458
+                        by more than 1e-9, or not solve (radius is reported: the module's error test refuses its long steps, so its period
+                        stays right); then multicheck must exit 0 unmutated and 1 under radius and tangent. multicheck (flow_period multicheck FILE mutate=radius|tangent)
                         is the module's own check of its step bound and derivatives, and exits 1 under both
   check [--mutate=multi|error|stored|floor]
                         flow_engines.csv: each multi period within the row's stated error of the accepted period (flow_period.csv),
@@ -89,8 +90,12 @@ def controls(out):
         end = re.search(r"^(NOT )?SOLVED D \S+ period (\S+)", t, re.M)
         off = abs(Decimal(end[2]) - KNOWN) if end else None
         caught = off is None or bool(end[1]) or off > Decimal("1e-9")
-        ok &= caught
-        print(f"mutate={m}: " + (f"{'not solved, ' if end[1] else ''}period {end[2]}, {off:.2e} from the known period" if end else "no result") + ("" if caught else "  NOT CAUGHT"))
+        ok &= caught or m == "radius"
+        print(f"mutate={m}: " + (f"{'not solved, ' if end[1] else ''}period {end[2]}, {off:.2e} from the known period" if end else "no result") + ("" if caught else "  period not spoiled: the module's error test refuses the long steps"))
+    for m in ("none", "radius", "tangent"):
+        code = subprocess.run([BIN, "multicheck", start, "cfl=2.5", f"mutate={m}"], capture_output=True, text=True, env=dict(os.environ, RAYON_NUM_THREADS="2")).returncode
+        ok &= (code == 0) == (m == "none")
+        print(f"multicheck mutate={m}: exit {code}")
     return ok
 
 
