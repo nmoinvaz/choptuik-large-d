@@ -532,8 +532,11 @@ def dd(exe, starter, flowdir, statesdir, out):
     for k, D in files:
         path = os.path.join(out, name(k, D, k, 0))
         records[k, D] = read(path) if os.path.exists(path) else {"solution": k, "D": D, "from": k, "doff": 0.0, "program": "double-double", "solves": {}}
-        if "tried" not in records[k, D]:
-            records[k, D]["tried"] = ["state"] if records[k, D]["solves"] else []
+        # a source counts as tried once all three solves have reported, so a stopped queue takes up where it was
+        old = records[k, D]["solves"]
+        full = "h_state" in records[k, D] and all(label((*g, t)) in old for g, t in zip((*grids_dd(records[k, D]["h_state"])[:1] * 2, grids_dd(records[k, D]["h_state"])[1]), ("up", "down", "up")))
+        records[k, D]["tried"] = list({"state" if e.get("from_solution", "state") == "state" else "self" if e["from_D"] == D else e["from_D"]
+                                       for e in old.values()}) if full else []
     low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
 
     def save(k, D):
@@ -559,23 +562,30 @@ def dd(exe, starter, flowdir, statesdir, out):
         busy = {key[:2] for key in running} | {q[:2] for q in queue}
         idle = [key for key in files if key not in busy and not complete(*key)]
         done_at = {key: solved(*key) for key in files}
+        count = {k: sum(key[0] == k for key in busy) for k, _ in files}
+
+        def seed(k):
+            seeds = [d for (j, d), v in done_at.items() if v and j == k] or [ANCHOR[k]]
+            mine = [(min(abs(D - d) for d in seeds), D) for j, D in idle if j == k and "state" not in records[j, D]["tried"]]
+            return (k, min(mine)[1], "state") if mine else None
+
+        for k in sorted(count):
+            if not count[k] and not any(v and j == k for (j, _), v in done_at.items()) and seed(k):
+                return seed(k)
+        # the solution with the fewest states running goes first, solution 5 after the others
         near = []
         for k, D in idle:
             for (j, d), v in done_at.items():
                 if v and j == k and d != D and abs(d - D) <= NEAR and d not in records[k, D]["tried"]:
-                    near.append((abs(d - D), k, D, d))
+                    near.append((count[k], k == 5, abs(d - D), k, D, d))
         if near:
-            return min(near)[1:]
+            return min(near)[3:]
         for k, D in idle:
             if done_at[k, D] and "self" not in records[k, D]["tried"]:
                 return k, D, "self"
-        for k in sorted({key[0] for key in idle}):
-            if any(key[0] == k for key in busy):
-                continue
-            seeds = [d for (j, d), v in done_at.items() if v and j == k] or [ANCHOR[k]]
-            mine = [(min(abs(D - d) for d in seeds), D) for j, D in idle if j == k and "state" not in records[j, D]["tried"]]
-            if mine:
-                return k, min(mine)[1], "state"
+        for k in sorted(count):
+            if not count[k] and seed(k):
+                return seed(k)
         if not running and not queue:
             for k, D in idle:
                 if "state" not in records[k, D]["tried"]:
