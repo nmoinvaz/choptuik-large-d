@@ -79,18 +79,22 @@ def states(flowdir):
 
 
 def paper():
-    """(solution, D) -> (half period, its error) from the best solved row of the table of all solutions."""
-    out = {}
+    """(solution, D) -> (half period, its error) from the stored solves of the table of all solutions. The flow program's own rows
+    and fits are left out: the best solved row of the others, or a preliminary one where none is solved."""
+    rows = {}
     with open(PAPER, newline="") as fh:
         for r in csv.DictReader(fh):
-            if r["best"] == "1" and r["grade"] == "solved" and r["method"] != "fit" and r["D"] != "inf":
-                try:
-                    err = float(r["error"]) / 2
-                except ValueError:  # empty or "open"
-                    err = math.nan
-                out[int(r["solution"]), float(r["D"])] = (Decimal(r["Delta"]) / 2, err)
-    return out
-
+            if r["method"] in ("fit", "flow") or r["D"] == "inf" or r["grade"] not in ("solved", "preliminary"):
+                continue
+            try:
+                err = float(r["error"]) / 2
+            except ValueError:  # empty or "open"
+                err = math.nan
+            rank = (r["grade"] != "solved", r["best"] != "1", math.inf if math.isnan(err) else err)
+            key = int(r["solution"]), float(r["D"])
+            if key not in rows or rank < rows[key][0]:
+                rows[key] = (rank, (Decimal(r["Delta"]) / 2, err))
+    return {k: v[1] for k, v in rows.items()}
 
 def grids(h):
     s = max(LEAST, math.ceil(h / PIECE))
