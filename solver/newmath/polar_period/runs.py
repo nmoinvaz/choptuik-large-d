@@ -2,6 +2,9 @@
 """The runs behind polar_period.csv: every solve of polar_period with its options, one log per run.
 
     python3 runs.py --exe target/release/polar_period --flow DIR --work DIR --solution 1|2|3 [--only NAME,...] [--threads 6] [--dry]
+    python3 runs.py ... --solution 1|2 --drift      how far each grid's period moves per unit of residual
+    python3 runs.py ... --solution 1|2 --confirm    multisolver's confirm: the moved grid's solution again from the period
+                                                   moved up and down by 1e-3, and on the next finer grid
 
 --flow is the directory with the flow_period solution files s1_4_G3.txt, s2_4_G3.txt and s3_4_G3.txt (raw2
 I1326-flow-low-mm5). They give only the first start of each solution, made by start.py. Every other run starts from that
@@ -36,7 +39,9 @@ def main():
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--drift", action="store_true", help="print how far each grid's period moves per unit of residual")
-    ap.add_argument("--mutate", choices=["adjoint"], help="break the drift, so that its check fails")
+    ap.add_argument("--confirm", action="store_true", help="run multisolver's confirm after the runs")
+    ap.add_argument("--mutate", choices=["adjoint", "coarse"],
+                    help="break the drift (adjoint) or give confirm half the points as its finer grid (coarse)")
     a = ap.parse_args()
     flow, M0, S, B0, B, opts, grids, moved = SOLUTIONS[a.solution]
     os.makedirs(a.work, exist_ok=True)
@@ -51,9 +56,25 @@ def main():
             return
         if log:
             with open(log, "w") as f:
-                subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env)
+                return subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env).returncode
         else:
             subprocess.run(cmd, check=True, env=env, stdout=subprocess.DEVNULL)
+
+    if a.confirm:
+        finer = moved // 2 if a.mutate == "coarse" else min(M for M in grids if M > moved)
+        ops = path("m%d_%s.ops" % (finer, B))
+        if not os.path.exists(ops) and not a.dry:
+            call([sys.executable, os.path.join(HERE, "ops.py"), "--M", str(finer), "--stages", "5", "--map=" + B, ops])
+        log = path("s%d_confirm%s.log" % (a.solution, "_coarse" if a.mutate == "coarse" else ""))
+        cmd = [a.exe, "confirm", path("m%d_%s.ops" % (moved, B)), ops,
+               path("s%d_M%d.state" % (a.solution, moved)), "--threads", str(a.threads), "--maxit", "20", *opts]
+        print(" ".join(cmd) + " > " + log, flush=True)
+        if a.dry:
+            return
+        with open(log, "w") as f:
+            code = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, env=env).returncode
+        print("  " + open(log).read().rstrip().split("\n")[-1])
+        sys.exit(code)
 
     start = path("s%d_start.txt" % a.solution)
     if not a.drift and not os.path.exists(start):
@@ -68,6 +89,7 @@ def main():
     solved = path("s%d_M%d.state" % (a.solution, moved))
     runs += [("s%d_M%d_%s" % (a.solution, moved, tag), moved, solved, ["--move", s, "--scale", s])
              for tag, s in (("plus", "0.001"), ("minus", "-0.001"))]
+    failed = 0
     for name, M, frm, extra in runs:
         if a.only and name not in a.only.split(","):
             continue
@@ -76,7 +98,8 @@ def main():
                 ops = path("m%d_%s.ops" % (M, B))
                 more = opts + (["--mutate", a.mutate] if a.mutate else [])
                 log = path(name + "_drift.log")
-                call([a.exe, ops, path(name + ".state"), os.devnull, "--threads", str(a.threads), *more], log)
+                failed += bool(call([a.exe, ops, path(name + ".state"), os.devnull, "--threads", str(a.threads), *more],
+                                    log))
                 if not a.dry:
                     print("  " + open(log).read().rstrip().split("\n")[-1], flush=True)
             continue
@@ -90,6 +113,7 @@ def main():
         call(cmd, log)
         if not a.dry:
             print("  " + open(log).read().rstrip().split("\n")[-1], flush=True)
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":
