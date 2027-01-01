@@ -49,6 +49,7 @@ pieces than the second grid, 32 points next to the cone, rtol 1e-13 and half the
 Float64; no np.longdouble. Needs numpy, scipy, python-flint, mpmath, gmpy2, multidouble and sympy.
 """
 import csv
+import io
 import json
 import math
 import os
@@ -65,7 +66,8 @@ STARTS = os.path.join(HERE, "flow_check_starts.csv")
 CONTROLS = os.path.join(HERE, "flow_check_controls.csv")
 SVG = os.path.join(HERE, "flow_check.svg")
 DIFFER = os.path.join(HERE, "flow_check_differ.csv")
-PAPER = os.path.join(ROOT, "hp", "data", "solutions_all_D.csv")
+PAPER = "hp/data/solutions_all_D.csv"
+PAPER_AT = "9201ea0a5"  # later tables take periods and errors from the flow program, which cannot check itself
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
 
@@ -110,22 +112,26 @@ def states(flowdir):
         return [(int(k), float(D), int(M), f) for k, D, M, f in csv.reader(fh)]
 
 
+def paper_rows():
+    text = subprocess.run(["git", "-C", ROOT, "show", f"{PAPER_AT}:{PAPER}"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    return list(csv.DictReader(io.StringIO(text)))
+
+
 def paper():
     """(solution, D) -> (half period, its error) from the stored solves of the table of all solutions. The flow program's own rows
     and fits are left out: the best solved row of the others, or a preliminary one where none is solved."""
     rows = {}
-    with open(PAPER, newline="") as fh:
-        for r in csv.DictReader(fh):
-            if r["method"] in ("fit", "flow") or r["D"] == "inf" or r["grade"] not in ("solved", "preliminary"):
-                continue
-            try:
-                err = float(r["error"]) / 2
-            except ValueError:  # empty or "open"
-                err = math.nan
-            rank = (r["grade"] != "solved", r["best"] != "1", math.inf if math.isnan(err) else err)
-            key = int(r["solution"]), float(r["D"])
-            if key not in rows or rank < rows[key][0]:
-                rows[key] = (rank, (Decimal(r["Delta"]) / 2, err))
+    for r in paper_rows():
+        if r["method"] in ("fit", "flow") or r["D"] == "inf" or r["grade"] not in ("solved", "preliminary"):
+            continue
+        try:
+            err = float(r["error"]) / 2
+        except ValueError:  # empty or "open"
+            err = math.nan
+        rank = (r["grade"] != "solved", r["best"] != "1", math.inf if math.isnan(err) else err)
+        key = int(r["solution"]), float(r["D"])
+        if key not in rows or rank < rows[key][0]:
+            rows[key] = (rank, (Decimal(r["Delta"]) / 2, err))
     return {k: v[1] for k, v in rows.items()}
 
 def grids(h):
@@ -633,7 +639,7 @@ def differ(flowdir, third, other, refined):
     rows = rows_of(MAIN)
     values = third_values(third)
     pieces = {(int(r["solution"]), float(r["D"])): (Decimal(r["Delta"]) / 2, r["error"])
-              for r in rows_of(PAPER) if r["method"] == "pieces" and r["D"] != "inf"}  # the rows of log_colloc.py
+              for r in paper_rows() if r["method"] == "pieces" and r["D"] != "inf"}  # the rows of log_colloc.py
     theirs = {}
     for r in rows_of(other):
         theirs[int(r["solution"]), float(r["D"])] = Decimal(r["period"]) / 2
@@ -1216,7 +1222,7 @@ def check():
     ok &= verdict(not bad, f"{len(main)} rows, {len(counted)} counted: counted, spread, diff and differs follow from the solves in the row"
                   + (f"; wrong for {[(r['solution'], r['D']) for r in bad][:5]}" if bad else ""))
     off = [r for r in main if (int(r["solution"]), float(r["D"])) in stored and r["h_paper"] != str(stored[int(r["solution"]), float(r["D"])][0])]
-    ok &= verdict(not off, f"the stored periods are those of hp/data/solutions_all_D.csv ({sum(bool(r['h_paper']) for r in main)} rows have one)")
+    ok &= verdict(not off, f"the stored periods are those of {PAPER} at {PAPER_AT} ({sum(bool(r['h_paper']) for r in main)} rows have one)")
     have = {(int(r["solution"]), r["D"]) for r in main}
     found = {k: sum(x[0] == k for x in have) for k in COUNTS}
     ok &= verdict(found == COUNTS, f"rows per solution {found}, listed states from D 3.2 to 8 {COUNTS}")
@@ -1300,13 +1306,16 @@ def report():
               else f"  solution {k}: none counted")
     print("moved starts")
     rows = rows_of(STARTS)
+    # double-double: against the unchanged solve of the same grid; float64: against the state's h
+    unchanged = {(int(r["solution"]), float(r["D"])): float(r["h_a_up"]) for r in rows_of(MAIN) if r["program"] == "double-double" and r["h_a_up"]}
     for program, k, D in sorted({(r["program"], int(r["solution"]), float(r["D"])) for r in rows}):
         mine = [r for r in rows if (r["program"], int(r["solution"]), float(r["D"])) == (program, k, D)]
         for title, of in (("h moved by 0.1 % or not at all", [r for r in mine if r["start"] in ("up", "down", "kept")]),
                           ("H bumped or scaled", [r for r in mine if r["start"] not in ("up", "down", "kept")])):
-            back = [float(r["h_minus_state"]) for r in of if r["status"] in ("converged", "floor")]
+            dd = program == "double-double"
+            back = [float(r["h"]) - unchanged[k, D] if dd else float(r["h_minus_state"]) for r in of if r["status"] in ("converged", "floor")]
             lost = [f"{r['start']} {r['status']}" for r in of if r["status"] not in ("converged", "floor")]
-            span = f"h - h stored {min(back):+.1e} to {max(back):+.1e}" if back else "none"
+            span = f"h - {'h of the unchanged start' if dd else 'h stored'} {min(back):+.1e} to {max(back):+.1e}" if back else "none"
             if of:
                 print(f"  {program}, solution {k} D {D:g}, {title}: {len(back)} of {len(of)} solve, {span}" + (f"; not: {', '.join(lost)}" if lost else ""))
     return 0
