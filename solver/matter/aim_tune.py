@@ -63,6 +63,7 @@ MARGIN = 1.6            # how far past solution 2's light cone the start data re
 KAPPA = 1.15            # the domain over T - u for a held end time: the margin of the start data over solution 2's cone
 SOON = 0.08             # a second zero this soon after the last, in half echoes, does not count
 FLAT = 0.05             # the field of a dispersed run is this close to a constant (the solutions swing by 0.5)
+LAST = 1e-6             # a run with a held end time T ends at T - u = LAST T
 PULSE = 0.2             # a dispersal that passed this 2m/r belongs above the border
 BH = 0.8                # 2m/r^(D-3) of a black hole: a passing pulse reaches 0.5 and disperses
 BROKE = 0.4             # a run that breaks down from above this has collapsed
@@ -254,7 +255,7 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
             peak, top = max(peak, m), max(top, m)
             if (-m if turned else m) > bh:
                 return done("collapse")
-            if (ls1 - ls_cut).real < GONE or (aim is not None and aim - u1.real < 1e-4 * aim):
+            if ((ls1 - ls_cut).real < GONE) if aim is None else aim - u1.real < LAST * aim:
                 # the edge is about to reach the center with no horizon: a run that is not quiet collapses later than that
                 return done("disperse" if m < QUIET or aim is not None else "late")
             if n > 600_000:
