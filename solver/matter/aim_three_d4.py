@@ -8,6 +8,7 @@ state of solution 3 in a frame wide enough for its past light cone.
                         (the state of solution 3 at a zero, its fastest growing modes, stored beside solutions 1 and 2 of --refs12;
                         exit 1 unless the period and those modes' rates are the flow program's; --sol=1 is the planted test)
     aim_three_d4.py table --refs=FILE --dir=DIR,... [--out=data]        (CSV files from the border runs)
+    aim_three_d4.py check [--data=data] [--mutate=known|rate|swap|margin|false]    (exit 1 on a missed bar)
     aim_three_d4.py border --refs=FILE --name=NAME --out=DIR --sol=S --mode=M --eps=E --J=J --cut=C [...]   (as aim_tune_d4.py border)
 
 SOL is the folder I1326-flow-low-mm5/sol of the raw data.  --w widens the domain the method cuts to by that factor (--cut = 0.55 W in
@@ -55,12 +56,12 @@ def widen(w):
     D4.FRAME, D4.LIVE = 20.0 * w, 24.0 * w
 
 
-def evolved(folder, sol, J):
+def evolved(folder, sol, J, margin=None):
     """the slice five before a zero, evolved on J to its first two zeros.  Returns the flow, the state at the first on all of the
     domain left there, the part frame() keeps, and Delta from the two domains"""
     f = A._flow(J)
     D4.FAR = SERIES_TO
-    F = D4.data(folder, sol, f, LEAD_MARGIN[sol], D4.before_zero(folder, sol, 5))
+    F = D4.data(folder, sol, f, margin or LEAD_MARGIN[sol], D4.before_zero(folder, sol, 5))
     one = A.evolve(f, F, A.CUT, stop_at=1, cutting=False)
     two = A.evolve(f, F, A.CUT, stop_at=2, always=True)
     if one["why"] != "zeros" or two["why"] != "zeros":
@@ -98,6 +99,8 @@ def refs(kw):
     with ProcessPoolExecutor(int(kw.get("procs", 5)), initializer=widen, initargs=(w,)) as ex:
         jac = jacobian(J, C, S, ex, modes, FD_STEP[sol])
     period = D4.DELTA[sol] * (1.001 if kw.get("mutate") == "period" else 1)
+    if LEAD_MARGIN[sol] > SERIES_TO:    # Delta from the data of the cone alone: the wider grid resolves the next zero less well
+        D = evolved(kw["in"], sol, int(kw.get("Jstate", 800)), SERIES_TO)[3]
     gap = A.evolve(f, S, C, stop_at=1, always=True)["zeros"][0]["gap"]
     x = A.cone_x(f, S, C)
     ev, v = np.linalg.eig(jac)
@@ -209,16 +212,116 @@ def table(kw):
     return 0
 
 
+ON1 = 0.05                                 # a zero is on solution 1 within this distance and NEAR_Q in the gap ratio
+NEAR2 = 0.1                                # and passes solution 2 within this distance, nearer to it than to solution 3
+MARGIN3 = 2.5                              # the judged margin of the starts next to solution 3, in frames
+
+
+def factor(k):
+    """the factor by which solution k's fastest mode grows per half period"""
+    return float(np.exp(flow_rates(k)[0] * D4.DELTA[k] / 2)) if k > 1 else float(np.exp(D4.RT_RATES[1][0] * D4.DELTA[1] / 2))
+
+
+def path_of(r, zeros):
+    """one border, from the zeros both ends share: how long each end holds solution 1, the first zero there, the closest approach to
+    solution 2 before it, and the median step of the difference between the ends while on solution 1"""
+    q1 = np.exp(-D4.DELTA[1] / 2)
+    n = int(r["zeros_shared"] or 0)
+    z = {t: [v for v in zeros if v["run"] == r["run"] and v["end"] == t] for t in ("lo", "hi")}
+
+    def on(v):
+        return float(v["dist_solution1"]) < ON1 and v["gap_ratio"] != "" and abs(float(v["gap_ratio"]) - q1) < A.NEAR_Q
+    held = min(A.longest([on(v) for v in z[t][:n]])[0] for t in z)
+    first = next((i for i, v in enumerate(z["lo"][:n]) if on(v)), n)
+    before = [(float(v["dist_solution2"]), int(v["zero"])) for v in z["lo"][:first]
+              if float(v["dist_solution2"]) < float(v["dist_solution3"]) or np.isnan(float(v["dist_solution3"]))]
+    before = [v for v in before if not np.isnan(v[0])]
+    d = [float(v["lo_hi_difference"]) for v in z["lo"]]
+    steps = [d[i] / d[i - 1] for i in range(1, len(d)) if on(z["lo"][i]) and 1e-12 < d[i - 1] and d[i] < 1e-2]
+    parted = max([v for v in d if not np.isnan(v)] + [float(r["difference_of_center_field"] or 0)]) >= 1e-2
+    return dict(shared=n, held=held, first=first + 1 if first < n else 0, d2=min(before) if before else (np.nan, 0), steps=steps,
+                step=float(np.median(steps)) if steps else np.nan, parted=bool(parted))
+
+
+def check(kw):
+    """exit 1 on a missed bar.  --mutate=known adds 1e-4 to the strength of the starts on solution 1; --mutate=rate takes solution
+    1's growing rate 5 % high; --mutate=swap reads the distances to solutions 1 and 2 exchanged; --mutate=margin moves the p* of the
+    margin-1.75 runs by 1 %; --mutate=false judges the searches whose ends never part as borders."""
+    data, mutate = kw.get("data", os.path.join(HERE, "data")), kw.get("mutate", "")
+    runs, zeros = read_rows(data, "runs"), read_rows(data, "zeros")
+    if mutate == "swap":
+        for v in zeros:
+            v["dist_solution1"], v["dist_solution2"] = v["dist_solution2"], v["dist_solution1"]
+    grow = factor(1) * (1.05 if mutate == "rate" else 1)
+    bad = []
+
+    def bar(ok, text):
+        print(("pass  " if ok else "FAIL  ") + text)
+        if not ok:
+            bad.append(text)
+    P = {r["run"]: path_of(r, zeros) for r in runs if r["zeros_shared"]}
+    # the known case: solution 1 itself and next to it, on the same wide frame
+    known = [r for r in runs if r["sol"] == "1" and r["run"] in P and float(r["cut"]) > 1]
+    for r in known:
+        p = P[r["run"]]
+        if float(r["eps"]) == 0:
+            strength = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
+            bar(abs(strength) < 3e-5, f"{r['run']}: the strength of a start on solution 1 is {strength:.2e} (bar 3e-5)")
+        if int(r["J"]) >= 240:
+            bar(p["held"] >= 3, f"{r['run']}: solution 1 held for {p['held']} zeros by both ends (bar 3)")
+            bar(abs(p["step"] / grow - 1) < 0.02, f"{r['run']}: the ends part by {p['step']:.2f} per half period, the median of "
+                f"{len(p['steps'])} steps on solution 1 (its mode {grow:.2f}, {p['step'] / grow - 1:+.2%}, bar 2 %)")
+    bar(len(known) >= 4, f"{len(known)} borders of the known case (bar 4)")
+    mine = [r for r in runs if r["sol"] == "3"]
+    none = [r["run"] for r in mine if r["run"] not in P]
+    flat = [r["run"] for r in mine if r["run"] in P and not P[r["run"]]["parted"]]
+    judged = [r for r in mine if r["run"] in P and (P[r["run"]]["parted"] or mutate == "false")]
+    print(f"      {len(mine)} border searches from solution 3: {len(judged)} borders judged, {len(flat)} whose ends never part "
+          f"({' '.join(flat) or 'none'}), {len(none)} with no change of side ({' '.join(none) or 'none'})")
+    main3 = [r for r in judged if float(r["margin"]) == MARGIN3]
+    for r in main3:
+        p = P[r["run"]]
+        print(f"      {r['run']}: p* {float(r['p_lo']):.9e}, {r['why_lo']}/{r['why_hi']}, ends share {p['shared']} zeros; closest to "
+              f"solution 2 before solution 1 {p['d2'][0]:.3f} at zero {p['d2'][1]}; on solution 1 from zero {p['first']} for "
+              f"{p['held']} in both ends; parting {p['step']:.2f} per half period over {len(p['steps'])} steps")
+    moved = [r for r in main3 if float(r["eps"]) != 0]
+    for r in moved:
+        p = P[r["run"]]
+        bar(p["held"] >= 2, f"{r['run']}: goes to solution 1 and holds it at {p['held']} zeros in both ends (bar 2)")
+        bar(not p["d2"][0] < NEAR2, f"{r['run']}: no zero within {NEAR2} of solution 2 before solution 1 (closest {p['d2'][0]:.3f})")
+        if p["steps"]:
+            bar(abs(p["step"] / grow - 1) < 0.05, f"{r['run']}: parting {p['step']:.2f} per half period against {grow:.2f} "
+                f"({p['step'] / grow - 1:+.2%}, bar 5 %)")
+        else:
+            bar(False, f"{r['run']}: no step of the parting on solution 1")
+    bar(len(moved) >= 10, f"{len(moved)} borders from starts moved off solution 3 at margin {MARGIN3} (bar 10)")
+    # the data past the cone: the same start at margins 2.5 and 1.75
+    other = {(r["mode"], r["eps"], r["J"]): float(r["p_lo"]) for r in judged if float(r["margin"]) == 1.75}
+    n = 0
+    for r in main3:
+        key = (r["mode"], r["eps"], r["J"])
+        if key in other:
+            a, b = float(r["p_lo"]), other[key] * (1.01 if mutate == "margin" else 1)
+            off, limit = (abs(a - b), 1e-7) if float(r["eps"]) == 0 else (abs(b / a - 1), 5e-3)
+            n += 1
+            bar(off < limit, f"{r['run']}: p* at margins 2.5 and 1.75 differ by {off:.1e} (bar {limit:.0e})")
+    bar(n >= 10, f"margins compared on {n} starts (bar 10)")
+    print("ok" if not bad else f"{len(bad)} missed")
+    return 1 if bad else 0
+
+
 def main(argv):
     kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
     words = [a for a in argv if not a.startswith("--")]
-    known = {"in", "refs12", "out", "w", "J", "Jstate", "sol", "procs", "modes", "mutate", "refs", "dir"}
+    known = {"in", "refs12", "out", "w", "J", "Jstate", "sol", "procs", "modes", "mutate", "refs", "dir", "data"}
     if words[:1] == ["refs"]:
         if set(kw) - known:
             raise SystemExit(f"unknown option: {sorted(set(kw) - known)}")
         return refs(kw)
     if words[:1] == ["table"]:
         return table(kw)
+    if words[:1] == ["check"]:
+        return check(kw)
     if words[:1] == ["border"]:
         return D4.main(argv)
     print(__doc__)
