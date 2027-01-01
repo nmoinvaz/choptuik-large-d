@@ -68,7 +68,8 @@ the light cone, less 2 arcoth √(D − 1).
 | 6 | 2 | 0.270746 ± 2×10⁻⁶ | 0.99996 ± 6×10⁻⁴ | 1.25361 | +1.6×10⁻³ |
 | 7 | 2 | 0.284047 ± 2×10⁻⁶ | 0.99985 ± 5×10⁻⁴ | 1.28129 | +9.4×10⁻³ |
 
-The area leaves 2 arcoth √(D − 1) as D grows, as in the other solutions.
+The area leaves 2 arcoth √(D − 1) as D grows, as in the other solutions. The values at D = 4 and 5 agree with
+[F1426](../FINDINGS.md#f1426).
 
 Solution 5 below D = 6 is read the same way: residue × √(D − 1) = 0.99928 at D = 4 and 0.99942 at D = 4.5.
 [center_pole_sixth.csv](../solver/newmath/center_pole_sixth.csv) has every row.
@@ -76,7 +77,8 @@ Solution 5 below D = 6 is read the same way: residue × √(D − 1) = 0.99928 a
 ## 3. The departure from the exact reversal
 
 The departure of a state is the largest |dg/dτ − (1 − g²)(√(D − 1) + g)| on its rising reversal, each at the state's
-own g, as a share of the largest exact rate. Nothing is aligned or fitted.
+own g, as a share of the largest exact rate. Nothing is aligned or fitted. [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md)
+section 3 gives the same difference, not as a share, at D = 3.5, 4, 5 and 6; here it is at every solved D.
 
 | solution | states | D | largest | over 1 % | over 3 % | over 10 % |
 |---|---|---|---|---|---|---|
