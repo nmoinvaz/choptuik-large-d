@@ -230,7 +230,7 @@ def modesfour():
     frame(svg, x, y2, w, h2, X, V, "time, in periods of solution 1", "", (0, 0.5, 1, 1.5), (0, 1)); text(svg, x - 31, y2 + h2 / 2, "gravity", at="middle", turn=-90); line(svg, [(x, V(1)), (x + w, V(1))], "#8a857c", 1.1, "5 4")
     for k, c, t in (("solution", tint(COL[1], 0.38), 5.5), ("more", COL[1], 2), ("less", less, 2)): line(svg, [(X(a), Y(b)) for a, b, _ in T[k]], c, t); line(svg, [(X(a), V(b)) for a, _, b in T[k]], c, t)
     a, b, c = T["more"][-1]; dot(svg, X(a), Y(b), COL[1], 3.4); dot(svg, X(a), V(c), COL[1], 4); text(svg, X(a) - 9, V(c) + 3, "more field", COL[1], "end"); text(svg, X(1.25) - 4, V(0) - 5, "less field", less, "end")
-    text(svg, X(0.66), Y(0.75), "solution 1", COL[1]); text(svg, x + 6, V(1) + 14, "2m/r = 1: black hole"); y, h = y2, h2
+    text(svg, X(0.66), Y(0.75), "solution 1", COL[1]); text(svg, x + 6, y + h - 3, "at the center"); text(svg, x + 6, V(1) + 14, "2m/r = 1: black hole"); y, h = y2, h2
     y += h + 80; h = 151; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.5, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
     for r in rows(NEW + "growth_flow_forecast.csv"):
         if r["solution"] == "6" and float(r["D"]) == 4: svg.line(X(6) - 12, Y(float(r["forecast"])), X(6) + 12, Y(float(r["forecast"])), INK, 1.3)
