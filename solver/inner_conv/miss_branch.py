@@ -437,8 +437,21 @@ def zeros(states, exe, out):
     ls = np.linspace(-wide, wide, 25)
     loop = [(x, -wide) for x in ns] + [(ns[-1], r) for r in ls[1:]] + [(x, wide) for x in ns[::-1][1:]] + [(lo, r) for r in ls[::-1][1:]]
     with multiprocessing.get_context("fork").Pool(int(OPT.get("procs", 4))) as pool:
-        edge = np.array(pool.map(misfit, [(states, exe, round(float(x), 6), round(float(r), 6)) for x, r in loop]))
+        on_loop = lambda pts: pool.map(misfit, [(states, exe, round(float(x), 6), round(float(r), 6)) for x, r in pts])
+        edge = on_loop(loop)
+        coarse = len(loop)
+        for _ in range(6):  # a phase step that is only coarse shrinks when halved, a jump does not
+            step = np.angle(np.array(edge[1:]) / np.array(edge[:-1]))
+            bad = np.flatnonzero(abs(step) >= 2)
+            if not len(bad):
+                break
+            mids = [tuple((np.array(loop[i], float) + np.array(loop[i + 1], float)) / 2) for i in bad]
+            for i, x, g in list(zip(bad, mids, on_loop(mids)))[::-1]:
+                loop.insert(i + 1, x)
+                edge.insert(i + 1, g)
+    edge = np.array(edge)
     step = np.angle(edge[1:] / edge[:-1])
+    print(f"J {m.J} M {m.M}: {len(loop) - coarse} points added to the loop's {coarse - 1} steps", flush=True)
     winding = step.sum() / (2 * np.pi)
     found, rows = [], []
     for k in (8, 9, 10):
@@ -832,19 +845,22 @@ def planted_fit():
 
 
 def fit(*paths):
+    """each ln_size of each file by itself"""
     if not planted_fit():
         print("FAIL: the fit does not recover its planted ratio")
         return 1
     for path in paths:
         rows = [r for r in csv.DictReader(open(path)) if r["g_re"] != "nan"]
-        n = np.array([float(r["number"]) for r in rows])
-        g = np.array([complex(float(r["g_re"]), float(r["g_im"])) for r in rows])
-        fits = [three_parts(n, g, d) for d in (1, 2, 3)]
-        marks = [v for v in (2, 3, 4, 5, 5.5, 8, 9, 10, 11, 12, 13, 14, 15, 15.5, 18, 19, 20, 20.5) if n[0] <= v <= n[-1]]
-        print(f"{os.path.basename(path)}: left over {100 * fits[1][1]:.1f}% (envelope degree 1, 3: {100 * fits[0][1]:.1f}%, {100 * fits[2][1]:.1f}%)")
-        for v in marks:
-            r = [back_over_turn(f[0], v, n.mean()) for f in fits]
-            print(f"  number {v:>4}: backward/turning {r[1]:.4f}, over envelope degrees 1 to 3: {min(r):.4f} to {max(r):.4f}")
+        for size in sorted({float(r.get("ln_size", 0)) for r in rows}):
+            part = [r for r in rows if float(r.get("ln_size", 0)) == size]
+            n = np.array([float(r["number"]) for r in part])
+            g = np.array([complex(float(r["g_re"]), float(r["g_im"])) for r in part])
+            fits = [three_parts(n, g, d) for d in (1, 2, 3)]
+            marks = [v for v in (2, 3, 4, 5, 5.5, 8, 9, 10, 11, 12, 13, 14, 15, 15.5, 18, 19, 20, 20.5) if n[0] <= v <= n[-1]]
+            print(f"{os.path.basename(path)} ln_size {size:g}: left over {100 * fits[1][1]:.1f}% (envelope degree 1, 3: {100 * fits[0][1]:.1f}%, {100 * fits[2][1]:.1f}%)")
+            for v in marks:
+                r = [back_over_turn(f[0], v, n.mean()) for f in fits]
+                print(f"  number {v:>4}: backward/turning {r[1]:.4f}, over envelope degrees 1 to 3: {min(r):.4f} to {max(r):.4f}")
     return 0
 
 
