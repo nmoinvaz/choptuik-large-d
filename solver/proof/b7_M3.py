@@ -11,7 +11,8 @@ nu = 1, 3, .. as m columns of one adjoint Lohner set.
                             lower-path run over the complex polydisc (ray, arc, real to 0.3): the state set at xi1; --M=1 --Ro=1.1e-8:1e-8 is chain C's box
     python3 b7_M3.py adjoint --M=3 --box=box.json (--ustar=0.00855 | --xil=0.114) --out=adj.json [--max_steps=N] [--log=f.log]
                             the backward run xi1 -> sqrt(u*); chi^(nu) for nu = 1, 3, .. as m columns
-    python3 b7_M3.py check --M=3 --adj=ADJ.json --box=BOX.json    chi against n0_margin.py's scipy adjoint at the centre (not rigorous; exit 1 if a ball misses it)
+    python3 b7_M3.py check --M=3 --adj=b7_M3_adj_M3_0.00855.json --box=b7_M3_box_M3.json
+                            chi against n0_margin.py's scipy adjoint at the centre (not rigorous; exit 1 if a ball misses it)
     python3 b7_M3.py E      --M=3                          x_F(u*) and C_E from the H2 chain of j1_close_M3_h2.json (records only)
     python3 b7_M3.py ell    --M=3 --adj=adj.json           sup ||l~_nu||_1: l~0 (I + R~) and the rest
     python3 b7_M3.py b7     --M=3 --adj=adj.json [--kappa=1] [--lnmin=100] [--lnn=L] [--out=f.json] [--chain=t1,t2,.. --chain_lnn=100 --chain_anchor=0.0026
