@@ -1,16 +1,17 @@
 # Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331)
 
-Status: *numerical evidence* for the negative result; the flow code is `solver/newmath/flow_cascade/`, the tuning and the readouts
-`solver/newmath/cascade_dd.py`, the raw output is the folder `I1331-cascade_dd-dh610/` of the raw-data repository (second one).
-The float64 runs this follows up are in [CASCADE.md](CASCADE.md) (sections 3.7 to 3.9).
+Status: *numerical evidence* for the negative result; the flow code is `solver/newmath/flow_cascade/`, the tuning and
+the readouts `solver/newmath/cascade_dd.py`, the raw output is the folder `I1331-cascade_dd-dh610/` of the raw-data
+repository (second one). The float64 runs this follows up are in [CASCADE.md](CASCADE.md) (sections 3.7 to 3.9).
 
 ## What was run
 
-`flow_cascade run` starts from a polished orbit (`polish`, with its frozen steps) plus amplitudes times mode vectors, and advances the
-flow piece after piece in double-double on those steps, to s = 40. It writes the field at the center, the least f = |∇r|² and the
-place of the core at every step. A run ends as a horizon (f < 0.05), as dispersal (the core is at the edge and f > 0.8 for 0.3 in
-s), or as a blow-up of the series on the cone; a blow-up with f below 0.4 counts as collapse (`cascade_dd.py`, `collapse_class`).
-The modes are the eigenvectors of the half-period matrix (`flow_cascade modes`). Their rates, with ln|μ|/h:
+`flow_cascade run` starts from a polished orbit (`polish`, with its frozen steps) plus amplitudes times mode vectors,
+and advances the flow piece after piece in double-double on those steps, to s = 40. It writes the field at the center,
+the least f = |∇r|² and the place of the core at every step. A run ends as a horizon (f < 0.05), as dispersal (the core
+is at the edge and f > 0.8 for 0.3 in s), or as a blow-up of the series on the cone; a blow-up with f below 0.4 counts
+as collapse (`cascade_dd.py`, `collapse_class`). The modes are the eigenvectors of the half-period matrix
+(`flow_cascade modes`). Their rates, with ln|μ|/h:
 
 | solution | growing rates | shift-like mode | slowest decaying |
 |---|---|---|---|
@@ -21,48 +22,55 @@ The left and right vectors are biorthogonal to 1e-14 (solution 1, three modes) a
 
 ## Results
 
-**Solution 1, control.** The orbit with x1 = ±10^-k along its fast mode and no other amplitude: the end clock grows by 3.44 per four
-decades (ln 10⁴/2.674 = 3.44) and reaches 21.2 (+) and 21.6 (−) at 10^-24, 12.3 half periods of 1.7227 (`r5/c.out`).
+**Solution 1, control.** The orbit with x1 = ±10^-k along its fast mode and no other amplitude: the end clock grows by
+3.44 per four decades (ln 10⁴/2.674 = 3.44) and reaches 21.2 (+) and 21.6 (−) at 10^-24, 12.3 half periods of 1.7227
+(`r5/c.out`).
 
-**Solution 2, tuned in its four growing amplitudes.** The amplitudes of the fast, 1.76 and 1.11 modes and of the shift-like mode are read at the
-first half period where the fast one passes a small threshold (left vectors; `cascade_dd.py tune`) and removed by Newton steps;
-the amplitude of the shift-like mode is contaminated by the square of the fast one and is known to 1e-23 only. With them fixed, x1
-is bisected (`r6/u1.csv`). The two sides of the bracket are a collapse (`horizon`, f = 0.0079 at s 19.14) and a dispersal (s 20.44).
-Both follow the orbit of solution 2 for four half periods of 3.8482 (extrema of H at the center ∓2.9016 at s 1.67 to 17.07), and then
-leave along the fast mode:
+**Solution 2, tuned in its four growing amplitudes.** The amplitudes of the fast, 1.76 and 1.11 modes and of the
+shift-like mode are read at the first half period where the fast one passes a small threshold (left vectors;
+`cascade_dd.py tune`) and removed by Newton steps; the amplitude of the shift-like mode is contaminated by the square of
+the fast one and is known to 1e-23 only. With them fixed, x1 is bisected (`r6/u1.csv`). The two sides of the bracket are
+a collapse (`horizon`, f = 0.0079 at s 19.14) and a dispersal (s 20.44). Both follow the orbit of solution 2 for four
+half periods of 3.8482 (extrema of H at the center ∓2.9016 at s 1.67 to 17.07), and then leave along the fast mode:
 
 | side | after the last extremum at s 17.07 | end |
 |---|---|---|
 | collapse | H rises from −2.90 to −0.011 at s 19.14 (gap 2.07), core 7.6e-5 | horizon, f 0.0079 |
 | dispersal | H passes 0 and reaches +2.02 at s 19.67 (gap 2.61), core grows to 1 | dispersal, s 20.44 |
 
-No extremum of ±1.546 and no gap of 1.7227 appears, as solution 1 shows (`cascade_dd.py visit`: exit 0 on solution 1's run, 3 on both
-sides; the three together are `cascade_dd.py check`, exit 0, and 1 with `--mutate=swap`).
+No extremum of ±1.546 and no gap of 1.7227 appears, as solution 1 shows (`cascade_dd.py visit`: exit 0 on solution 1's
+run, 3 on both sides; the three together are `cascade_dd.py check`, exit 0, and 1 with `--mutate=swap`).
 
-The end clocks of the bisection stop rising at 19.14 and 20.44 after round 6 (bracket 7e-28 wide), while the bracket goes on to 1e-35.
-Two runs that differ by 1e-35 in x1 differ by 6e-26 in their distance from the stored orbit after one half period (2.011325e-20 and
-2.011331e-20 in `dev` of `r6/v_lo` and `r6/v_hi`): the border is resolved only to the rounding noise of the arithmetic, which is about
-1e-30 in the fast amplitude at the start (6e-26 over the growth 6.4e4 of one half period). The dwell that double-double allows is therefore about 17 to 20 in s here, not 25 to 27.6.
+The end clocks of the bisection stop rising at 19.14 and 20.44 after round 6 (bracket 7e-28 wide), while the bracket
+goes on to 1e-35. Two runs that differ by 1e-35 in x1 differ by 6e-26 in their distance from the stored orbit after one
+half period (2.011325e-20 and 2.011331e-20 in `dev` of `r6/v_lo` and `r6/v_hi`): the border is resolved only to the
+rounding noise of the arithmetic, which is about 1e-30 in the fast amplitude at the start (6e-26 over the growth 6.4e4
+of one half period). The dwell that double-double allows is therefore about 17 to 20 in s here, not 25 to 27.6.
 
-**Controls.** b held wrong by 1e-3: both ends of the last bracket end at s 5.17 as blow-ups with f 0.29, about 14 in s sooner. The horizon test
-with its sign turned (`mutate=sign`): both ends stop at the first step as horizons.
+**Controls.** b held wrong by 1e-3: both ends of the last bracket end at s 5.17 as blow-ups with f 0.29, about 14 in s
+sooner. The horizon test with its sign turned (`mutate=sign`): both ends stop at the first step as horizons.
 
 ## What does not hold
 
-- A start with 1e-3 along the 1.76 mode, bisected in x1, is not a result: the bracket closes on a numerical branch. The ends keep the
-  same end clocks (4.43 and 4.78 at refine 1, 4.49 and 4.84 at refine 8) from a bracket of 1e-6 down to 1e-36, and the class of the same two starts changes with
-  the step refinement (refine 1, 2, 4, 8: collapse and dispersal, swapped, both collapse, both dispersal; the lower end also disperses at 16 and 32). The cause is a
-  retry of a piece with split steps, which is a jump in the map from x1 to the run. `run` takes `trace=1` to print each regrid and retry.
-- b (the end point of the frame) is not tuned apart from x1: its amplitude is known to 1e-23, and the shift-like mode grows at 0.339
-  only, so it does not limit a dwell of 20. No quantity with two signs for "b too large" against "b too small" was measured.
+- A start with 1e-3 along the 1.76 mode, bisected in x1, is not a result: the bracket closes on a numerical branch. The
+  ends keep the same end clocks (4.43 and 4.78 at refine 1, 4.49 and 4.84 at refine 8) from a bracket of 1e-6 down to
+  1e-36, and the class of the same two starts changes with the step refinement (refine 1, 2, 4, 8: collapse and
+  dispersal, swapped, both collapse, both dispersal; the lower end also disperses at 16 and 32). The cause is a retry of
+  a piece with split steps, which is a jump in the map from x1 to the run. `run` takes `trace=1` to print each regrid
+  and retry.
+- b (the end point of the frame) is not tuned apart from x1: its amplitude is known to 1e-23, and the shift-like mode
+  grows at 0.339 only, so it does not limit a dwell of 20. No quantity with two signs for "b too large" against "b too
+  small" was measured.
 - The decay rate of the approach to solution 1 (−0.894691) is not measured, since no approach was seen.
-- The profile distance to solution 1 is not measured. A distance between the curves of (H, f, p) at the center was tried and dropped:
-  solution 2's own orbit came nearer to solution 1's curve than the run's departure did, so it fails its control. The readout is the
-  extrema of H.
+- The profile distance to solution 1 is not measured. A distance between the curves of (H, f, p) at the center was tried
+  and dropped: solution 2's own orbit came nearer to solution 1's curve than the run's departure did, so it fails its
+  control. The readout is the extrema of H.
 
 ## Against the text
 
-- The shift-like mode of the frame has the rate 0.614 (solution 1) and 0.339 (solution 2) in the half-period matrix, not 1.
-- The polish of the orbits stops at a residual of 1.3e-26 (solution 1) and 1.5e-25 (solution 2), the floor of the arithmetic, not 1e-28.
+- The shift-like mode of the frame has the rate 0.614 (solution 1) and 0.339 (solution 2) in the half-period matrix, not
+  1.
+- The polish of the orbits stops at a residual of 1.3e-26 (solution 1) and 1.5e-25 (solution 2), the floor of the
+  arithmetic, not 1e-28.
 
 Rows of relations.csv: R173 is sharpened (D 4, four amplitudes tuned, double-double, no visit in 17 to 20 of s).
