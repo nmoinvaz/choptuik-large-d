@@ -4,7 +4,7 @@
   aim_flow.py calibrate STATE OUT [--kick=1e-5] [--smax=20]
   aim_flow.py stage1 STATE OUT [--plant=1e-4,3e-4] [--procs=3] [--minvisit=20] [--const=FILE] [--mutate=drift|gain|yext]
   aim_flow.py reversals TAU [TAU ...] --csv=OUT [--h1=0.36378 --h2=0.5400]
-  aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=100] [--qmax=2] [--const=FILE] [--norefit] [--family=scale|mode] [--mutate=yext|gain]
+  aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=100] [--qmax=2] [--const=FILE] [--norefit] [--family=scale|mode] [--refine=K] [--mutate=yext|gain]
 
 Every run is made with `qmax=1e9 bigmax=1e30`: no end of a run is decided by a quiet clock or by the size of a series entry.
 A run ends at a horizon, which is a fact of the flow, and the readouts are taken from the field at the center.
@@ -213,6 +213,8 @@ def cmd_stage2(args):
     assert n == z["v"].shape[1]
     np.ascontiguousarray(np.vstack([r, z["v"][idx]])).tofile(f"{out}/{tag}.vec")
     extra = ("bigmax=1e30", f"qmax={cd.opt(args, 'qmax', '2')}", f"lnc={LNC1}")
+    if cd.opt(args, "refine"):
+        extra += (f"refine={cd.opt(args, 'refine')}",)
     if "--norefit" not in args:
         extra += REFIT + (("mutate=gain",) if cd.opt(args, "mutate") == "gain" else ())
     eps_d = Decimal(eps)
