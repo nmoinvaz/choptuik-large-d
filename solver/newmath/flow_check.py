@@ -1113,6 +1113,23 @@ def report():
     gaps = sorted((float(abs(v["float64"] - v["double-double"])), k) for k, v in both.items() if len(v) == 2)
     if gaps:
         print(f"both programs count {len(gaps)} states: they differ by at most {gaps[-1][0]:.2e} in h, at solution {gaps[-1][1][0]} D {gaps[-1][1][1]:g}")
+    print("the counted states")
+    for program in ("float64", "double-double"):
+        counted = [r for r in main if r["program"] == program and r["counted"] == "yes"]
+        if not counted:
+            continue
+        updown = max(abs(Decimal(r["h_a_up"]) - Decimal(r["h_a_down"])) for r in counted)
+        finer = max(abs(Decimal(r["h_b_up"]) - Decimal(r["h_a_up"])) for r in counted)
+        residual = max(float(r[f"res_{t}"]) for r in counted for t in ("a_up", "a_down", "b_up"))
+        seconds = sorted(int(r["seconds"]) for r in counted)
+        print(f"  {program}: {len(counted)} rows; largest |up - down| {float(updown):.2e}, largest |second grid - first| {float(finer):.2e}, largest residual"
+              f" {residual:.1e}; seconds of the three solves median {seconds[len(seconds) // 2]}, largest {seconds[-1]}")
+    for k in sorted({int(r["solution"]) for r in main}):
+        mine = [r for r in best(main) if int(r["solution"]) == k]
+        yes = [float(r["D"]) for r in mine if r["counted"] == "yes"]
+        no = [r["D"] for r in mine if r["counted"] != "yes"]
+        print(f"  solution {k}: counted from D {min(yes):g} to {max(yes):g}; not counted at D {', '.join(no) if no else 'none'}" if yes
+              else f"  solution {k}: none counted")
     print("moved starts, float64")
     rows = rows_of(STARTS)
     for k, D in sorted({(int(r["solution"]), float(r["D"])) for r in rows}):
