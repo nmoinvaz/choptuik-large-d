@@ -222,10 +222,13 @@ u=\frac x{x+c},\qquad v=\frac{(1/k_v+c_2/n)^p}{(1+c_2)^p},\qquad z=\frac{1+1/c_3
 
 - Letters: x = kx/n; kx and k_v are k or ω∞²/1.89506, chosen per form; c, c₂, c₃, p, a₁, C are the form's shape numbers;
   the correction vanishes at D = ∞.
-- Range: k = 1 to 50, D ≥ 4. From k = 4 up, above x = 1.6 (k 4 to 11) or 0.6 (k ≥ 12) the period is continued linearly
-  in k.
-- Accuracy: worst of 3377 rows: E010 0.0090 %, E100 0.0653 %, E030 0.0286 %. E010 misses five later points by 0.011 % to
-  0.064 % (F1315). Solution 2 at D 4: −0.183 %.
+- Range: k = 1 to 50, D ≥ 4. The fit has rows from D = 4 for solutions 1 and 3 only: from 4.13 for 2, 5 for 4, 6.25
+  for 5, and higher above ([PERIOD_EVERY.md](PERIOD_EVERY.md), section 9). From k = 4 up, above x = 1.6 (k 4 to 11) or
+  0.6 (k ≥ 12) the period is continued linearly in k.
+- Accuracy: worst of the 3377 fitted rows: E010 0.0090 %, E100 0.0653 %, E030 0.0286 %. Of 3429 solved rows E010
+  misses 32 by more than 0.01 %, all solved after the fit. 29 lie below the fitted D of their solution, the worst 8.40
+  % (solution 5 at D 4). 3 lie inside it, at up to 0.0122 %. F1315 has five of the 29; solution 2 at D 4 is off by
+  0.183 %.
 - Fitted numbers: E010 45 coefficients and 6 shape numbers; E100 24 and 6; E030 30 and 4.
 - Status: numerical evidence.
 - Script: [period_every.py](../solver/newmath/period_every.py) `K D FORM`;
@@ -257,7 +260,7 @@ The form of P9, refitted with rows below D = 4.
 
 - Letters: as P9.
 - Range: down to D 3.5 (L35), 3.1 (L31), 3.03 (L303).
-- Accuracy: worst 0.036 %, 0.053 %, 0.21 %.
+- Accuracy: worst 0.036 %, 0.053 %, 0.21 % on the fitted rows; 15 %, 43 %, 34 % on the rows solved later.
 - Fitted numbers: as listed per form in [period_every_forms.csv](../solver/newmath/period_every_forms.csv).
 - Status: numerical evidence.
 - Script: [period_every.py](../solver/newmath/period_every.py) `K D L35`.

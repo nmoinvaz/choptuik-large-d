@@ -2,13 +2,16 @@
 
 **Verdict.** *Numerical evidence.* One closed formula gives the period of every row of solutions 1 to 50 at D from 4
 up that was solved when it was fitted (3377 rows) to 0.0090% (worst miss) with 45 fitted coefficients and six shape
-constants (E010). It does not predict the rows solved later at lower D: 21 of now 3417 rows miss the 0.01%, ten of
-them solution 4 at D 4 to 4.9, by up to 0.37%. `check` gates the bars on the fitted rows (`period_every_rows.csv`) and
-prints the misses of later rows. The period derived from D = ∞ without fitted numbers is in
-[DERIVED_PERIOD.md](DERIVED_PERIOD.md). It fits 0.1% with 24 coefficients and 0.03% with 30. It needs a table of Δ(k,
-∞), or six more numbers instead of the table (0.0096%). With 45 coefficients it holds to D 3.5 (0.036%), D 3.1
-(0.053%) and D 3.03 (0.21%). Five points solved after the fit, at the lowest D of solutions 6, 8 and 11, are off by
-0.011% to 0.064%, and solution 2 at D 4 by 0.18%.
+constants (E010). Of 3429 solved rows 32 miss by more than 0.01%, all of them among the 52 solved after the fit. 29 of
+the 32 lie below the lowest D the formula was fitted on for their solution, and the worst is there: 8.40% for solution
+5 at D 4, which was fitted from D 6.25. The other 3 lie inside a fitted range, at up to 0.0122% (solution 5 at D 6.6
+to 6.8). Section 9 gives the fitted range and the largest misses of each solution. `check` gates the bars on the
+fitted rows (`period_every_rows.csv`) and prints the misses of later rows. The period derived from D = ∞ without
+fitted numbers is in [DERIVED_PERIOD.md](DERIVED_PERIOD.md). It fits 0.1% with 24 coefficients and 0.03% with 30. It
+needs a table of Δ(k, ∞), or six more numbers instead of the table (0.0096%). With 45 coefficients it holds on the
+fitted rows to D 3.5 (0.036%), D 3.1 (0.053%) and D 3.03 (0.21%). On the rows solved later these three forms miss by
+up to 15%, 43% and 34%. Five points solved after the fit, at the lowest D of solutions 6, 8 and 11, are off by 0.011%
+to 0.064%, and solution 2 at D 4 by 0.18%.
 
 The fit does not predict where data are scarce. Of the 12 left-out tests with bars set before the runs, E010 passes 6
 (solutions 6 to 11, at most 0.026%) and fails 6: solutions 2, 3, 4 and 5 (0.14 to 16%) and the blocks D 4 to 5 (19%) and
@@ -394,3 +397,29 @@ the solutions quickly.
 - The shape constants are tuned on the fit rows and are not re-tuned inside the folds.
 - `issue.md` of the task's folder is the text of another issue (the second echoing solution); the scripts of `start/`
   were not there. The task was read from `TASK.md`.
+
+## 9. Where E010 was fitted, and its largest misses (`period_every_ranges.csv`)
+
+`period_every.py ranges` writes the table. Fitted D is the range of the rows in `period_every_rows.csv`. Later rows
+are those solved after the fit, as the tables stood when this section was written: inside the fitted range, or below
+it (none lies above). Solutions not listed have no solved row. "3 of 8, 0.0122 %" reads: of 8 later rows 3 miss by
+more than 0.01%, the worst by 0.0122%.
+
+| solution | fitted D | largest miss, fitted rows | later inside: over 0.01 %, worst | later below: over 0.01 %, worst |
+|---|---|---|---|---|
+| 1 | 4 to 50000 | 0.0088 % | none | none |
+| 2 | 4.13125 to 8000 | 0.0089 % | 0 of 3, 0.00569 % | 1 of 1, 0.183 % |
+| 3 | 4 to 2054.98 | 0.0091 % | 0 of 4, 0.00729 % | none |
+| 4 | 5 to 2934.83 | 0.0087 % | 0 of 3, 0.00406 % | 10 of 10, 0.375 % |
+| 5 | 6.25 to 32000 | 0.0087 % | 3 of 8, 0.0122 % | 13 of 13, 8.4 % |
+| 6 | 8 to 32000 | 0.0087 % | none | 3 of 3, 0.064 % |
+| 7 | 9.7 to 4395.11 | 0.0087 % | none | 0 of 1, 0.00543 % |
+| 8 | 12.1 to 2668.2 | 0.0089 % | none | 1 of 1, 0.0159 % |
+| 9 | 17.7 to 2668.2 | 0.0087 % | none | none |
+| 10 | 18 to 2668.2 | 0.0088 % | none | none |
+| 11 | 22 to 2668.2 | 0.0087 % | none | 1 of 5, 0.0108 % |
+| 15 | 53.9674 to 727.069 | 0.008 % | none | none |
+| 20 | 102 to 402 | 0.0091 % | none | none |
+| 30 | 302 to 1430.76 | 0.0054 % | none | none |
+| 40 | 402 to 1469.87 | 0.0056 % | none | none |
+| 50 | 502 to 1524.67 | 0.009 % | none | none |

@@ -38,10 +38,14 @@ omega^2 = a0 k + a1 sqrt(k) + a2 + a3/sqrt(k) + a4/k + a5 k^(-3/2) (form INF, si
                                         on these rows (notes/PERIOD_EVERY.md; `check` runs the capped one, bar 0.005%)
     period_every.py fitrows --at=c81636486 --out=solver/newmath/period_every_rows.csv
                                         the rows (solution, D) of the tables at the commit the stored forms were fitted at: period_every_rows.csv
+    period_every.py ranges [--out=solver/newmath/period_every_ranges.csv]
+                                        for each solution the D range and largest miss of E010 on the fitted rows, and on the rows added later inside and
+                                        below that range: period_every_ranges.csv (check compares its fitted columns)
     period_every.py check [--mutate=NAME]   stored forms against their bars on the rows they were fitted on (values from today's tables; rows added later
                                         are printed and do not gate), 40-digit evaluation, planted table.  NAME: flat (no lower cut for the high solutions), move (solution 6 moved by 0.05%), labels
                                         (solutions 6 and 7 exchanged), coef (one stored coefficient changed by 0.1%), plant (a term outside the family planted),
-                                        formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4), gone (one fitted row dropped from the tables);
+                                        formula (the 40-digit evaluator's constant 1.89506 changed by 1e-4), gone (one fitted row dropped from the tables),
+                                        ranges (one recomputed largest miss changed in its last digit);
                                         each must exit 1
     --dmin=3.5 (scan, pareto, recheck) works at a lower D and writes the same files with _D35 added to the name.
 
@@ -95,6 +99,37 @@ def cmd_fitrows(commit, out):
     old = {p: list(csv.DictReader(io.StringIO(subprocess.check_output(["git", "-C", ROOT, "show", f"{commit}:{p}"], text=True)))) for p in TABLES}
     keys = Rows(min(S["Dmin"] for S in load_forms()[0].values()), tables=old).keys
     write(out, ["solution", "D"], [[k, f"{D:g}" if float(f"{D:g}") == D else repr(D)] for k, D in keys])
+
+
+RANGES = "solver/newmath/period_every_ranges.csv"
+RHEAD = ["solution", "D_from", "D_to", "fitted_rows", "worst_fitted_pct", "inside_rows", "inside_over", "worst_inside_pct", "below_rows", "below_over", "worst_below_pct"]
+RFITTED = RHEAD[:5]
+
+
+def ranges():
+    """one row per solution (the columns of RHEAD) and the totals (rows, rows over the bar)"""
+    only = fit_rows(); S, tm, co, R, miss = stored_miss("E010")
+    a = np.abs(miss); fitted = np.array([key in only for key in R.keys]); out = []
+    for k in sorted(set(int(q) for q in R.kk)):
+        f = fitted & (R.kk == k); lo, hi = R.D[f].min(), R.D[f].max()
+        row = [k, f"{lo:.10g}", f"{hi:.10g}", int(f.sum()), f"{a[f].max():.5f}"]
+        for m in (~fitted & (R.kk == k) & (R.D >= lo) & (R.D <= hi), ~fitted & (R.kk == k) & (R.D < lo)):
+            row += [int(m.sum()), int((a[m] > S["bar"]).sum()), f"{a[m].max():.5f}" if m.any() else ""]
+        if int(f.sum()) + row[5] + row[8] != int((R.kk == k).sum()):
+            raise SystemExit(f"solution {k} has later rows above its fitted range")
+        out.append(row)
+    return out, len(R.k), int((a > S["bar"]).sum())
+
+
+def cmd_ranges(out):
+    rows, total, over = ranges()
+    write(out, RHEAD, rows)
+    cell = lambda n, m, w: f"{m} of {n}, {float(w):.3g} %" if n else "none"
+    print(f"{total} rows, {over} over the bar: {sum(r[6] for r in rows)} inside a fitted range, {sum(r[9] for r in rows)} below it")
+    print("| solution | fitted D | largest miss, fitted rows | later inside: over 0.01 %, worst | later below: over 0.01 %, worst |")
+    print("|---|---|---|---|---|")
+    for r in rows:
+        print(f"| {r[0]} | {float(r[1]):g} to {float(r[2]):g} | {float(r[4]):.2g} % | {cell(*r[5:8])} | {cell(*r[8:11])} |")
 
 
 def num(s, d=float("nan")):
@@ -827,6 +862,11 @@ def cmd_check():
         later = abs(every[[key not in listed for key in A.keys]])
         if len(later):
             print(f"    {len(later)} rows added later (not gated): worst miss {later.max():.5f}%, {(later > S['bar']).sum()} over the bar")
+    now = [[str(v) for v in r[:5]] for r in ranges()[0]]
+    if mut == "ranges":
+        now[0][4] = f"{float(now[0][4]) + 1e-5:.5f}"
+    ok = now == [[r[c] for c in RFITTED] for r in rd(RANGES)]; bad += not ok
+    print(f"{RANGES}: its fitted ranges and largest misses equal the recomputed ones: {'ok' if ok else 'FAIL'}")
     dmp, nmp = mp_agreement("E010", 1.89506 * (1 + 1e-4) if mut == "formula" else 1.89506)
     ok = dmp <= 1e-9; bad += not ok
     print(f"E010 at {nmp} rows in 40-digit mpmath against float64: largest relative difference {dmp:.2e} (bar 1e-9): {'ok' if ok else 'FAIL'}")
@@ -1000,6 +1040,8 @@ def main():
         cmd_forecast(OPT.get("out")); return 0
     if cmd == "fitrows":
         cmd_fitrows(OPT["at"], OPT.get("out")); return 0
+    if cmd == "ranges":
+        cmd_ranges(OPT.get("out")); return 0
     if cmd == "plant":
         d = cmd_plant("E010"); print(d); return int(d > 1e-3)
     if cmd == "check":
