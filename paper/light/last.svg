@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="170" viewBox="0 0 360 170" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="360" height="170" fill="#ffffff"/>
+<line x1="62.1" y1="12.0" x2="62.1" y2="128.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="62.1" y="143.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="129.5" y1="12.0" x2="129.5" y2="128.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="129.5" y="143.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.25</text>
+<line x1="197.0" y1="12.0" x2="197.0" y2="128.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="197.0" y="143.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.5</text>
+<line x1="264.4" y1="12.0" x2="264.4" y2="128.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="264.4" y="143.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.75</text>
+<line x1="331.8" y1="12.0" x2="331.8" y2="128.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="331.8" y="143.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="54.0" y1="111.4" x2="348.0" y2="111.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="115.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="54.0" y1="83.8" x2="348.0" y2="83.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="87.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="54.0" y1="56.2" x2="348.0" y2="56.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="60.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="54.0" y1="28.6" x2="348.0" y2="28.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="48.0" y="32.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="54.0" y1="128.0" x2="348.0" y2="128.0" stroke="#52514e" stroke-width="1"/>
+<line x1="54.0" y1="12.0" x2="54.0" y2="128.0" stroke="#52514e" stroke-width="1"/>
+<text x="201.0" y="162.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="29.6" y="70.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 29.6 70.0)">solution</text>
+<line x1="331.8" y1="12.0" x2="331.8" y2="128.0" stroke="#0b0b0b" stroke-width="1"/>
+<rect x="73.9" y="106.4" width="113.0" height="10" fill="#4a3aa7" opacity="0.45"/>
+<circle cx="186.9" cy="111.4" r="5" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.6"/>
+<rect x="75.6" y="78.8" width="186.4" height="10" fill="#2686bf" opacity="0.45"/>
+<circle cx="262.0" cy="83.8" r="5" fill="#2686bf" stroke="#ffffff" stroke-width="0.6"/>
+<rect x="75.6" y="51.2" width="221.3" height="10" fill="#84a83d" opacity="0.45"/>
+<circle cx="296.9" cy="56.2" r="5" fill="#84a83d" stroke="#ffffff" stroke-width="0.6"/>
+<rect x="143.0" y="23.6" width="169.2" height="10" fill="#ec7627" opacity="0.45"/>
+<circle cx="312.3" cy="28.6" r="5" fill="#ec7627" stroke="#ffffff" stroke-width="0.6"/>
+</svg>

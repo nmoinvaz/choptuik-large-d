@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The ten figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (760 px). Colors: stable ring blue, unstable ring orange, one color per type of perturbation, and one per
+"""The thirteen figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (760 px). Colors: stable ring blue, unstable ring orange, one color per type of perturbation, and one per
 solution (hp/solution_colors.py).
   echo.svg    the field on the light cone of Choptuik's solution at D = 4 against the radius                solver/newmath/cone_waves.csv
   ring.svg    a light ring: of a static black hole, of a shrinking solution in true size, and in units of the solution's size      light_ring_size.csv
   rings.svg   the two light rings of Choptuik's solution as paths, and where they merge              light_movie_pair_one.csv, ring_end_rings.csv
   origin.svg  the function V whose extrema are light rings: a static black hole (by formula), steady collapse of a scalar field and of a fluid   core_rings_curve.csv, fluid_rings_curves.csv
-  wave.svg    a test wave with l = 16 held on a light ring, and one that leaks out                   light_and_waves_profile.csv, light_movie_pair_one.csv
+  wave.svg    a test wave with l = 16 trapped on a light ring, and one that runs out                   light_and_waves_profile.csv, light_movie_pair_one.csv
   shapes.svg  shapes of angular number l = 2 to 16                                                     by formula (Legendre polynomials)
   rates.svg   the growth rate of the scalar type with l = 2 to 8 on Choptuik's solution against D      solver/newmath/scalar_waves_rates.csv
   ends.svg    the D at which each type of perturbation starts to grow, against l                     scalar_waves_cross.csv, vector_waves_ends.csv, ring_map_growth.csv, ring_map_merger.csv
@@ -34,7 +34,7 @@ def dots(s, p, c, r=2.8, hollow=False):
     for x, y in p: s.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{"#ffffff" if hollow else c}" stroke="{c if hollow else "#ffffff"}" stroke-width="{1.3 if hollow else 0.6}"/>')
 
 
-NICE = G.nice_ticks; R = {}
+STABLE, UNSTABLE, NICE = G.SERIES[0], G.SERIES[1], G.nice_ticks; R = {}
 for r in rows(NEW + "scalar_waves_rates.csv"):
     if r["physical"] in ("1", "True"):
         k = int(r["l"]), float(r["D"]); R[k] = max(R.get(k, -9), float(r["re"]))
@@ -44,11 +44,21 @@ def legendre(l, x):
     return b
 
 
-s = G.Svg(360, surface="#ffffff")
-for i, l in enumerate((2, 3, 4, 8, 16)):
-    cx = 36 + 72 * i; P = [(cx + 26 * (1 + 0.24 * legendre(l, math.cos(a))) * math.sin(a), 38 - 26 * (1 + 0.24 * legendre(l, math.cos(a))) * math.cos(a)) for a in (math.pi * k / 360 for k in range(721))]
-    s.add(f'<circle cx="{cx}" cy="38" r="26" fill="none" stroke="{G.INK_SOFT}" stroke-width="0.8" stroke-dasharray="3 3"/>'); line(s, P, INK, 1.5); s.text(cx, 84, f"ℓ = {l}", 12, INK, anchor="middle")
-(out / "shapes.svg").write_text(s.finish(94), encoding="utf-8")
+s = G.Svg(360, surface="#ffffff"); ON = ends.test_field(); END = ends.ring_end()
+for i, l in enumerate((2, 4, 8, 16)):
+    cx, cy, q = 46 + 89 * i, 42, 27
+    for sign, c in ((1, TEST), (-1, "#b9b7b0")):
+        for k in range(2 * l):                                                 # one patch for each half wave of cos(l a)
+            a0, n = (k - 0.5) * math.pi / l, 12
+            if (k % 2 == 0) != (sign > 0): continue
+            A = [a0 + math.pi / l * m / n for m in range(n + 1)]; out_ = [(q * (1 + 0.36 * math.cos(l * a)), a) for a in A]; back = [(q, a) for a in reversed(A)]
+            s.add(f'<polygon points="{" ".join(f"{cx + d * math.sin(a):.1f},{cy - d * math.cos(a):.1f}" for d, a in out_ + back)}" fill="{c}"/>')
+    s.add(f'<circle cx="{cx}" cy="{cy}" r="{q}" fill="none" stroke="{INK}" stroke-width="0.8" stroke-dasharray="3 2"/>'); s.text(cx, 96, f"ℓ = {l}", 12, INK, anchor="middle")
+at = lambda d: 24 + (d - 3.455) / (3.56 - 3.455) * 318; s.line(24, 150, 344, 150, INK, 1); s.text(24, 122, "grows below this D:", 11, TEST)
+for d in (3.46, 3.48, 3.5, 3.52, 3.54, 3.56): s.line(at(d), 150, at(d), 154, INK, 1); s.text(at(d), 167, f"{d:g}", 11, INK, anchor="middle", tabular=True)
+for l in (2, 4, 8, 16, 32, 64, 128): dots(s, [(at(ON[l]), 150)], TEST, 4); s.text(at(ON[l]), 141, str(l), 11, TEST, anchor="middle")
+s.line(at(END), 128, at(END), 158, STABLE, 1.6); s.text(at(END) - 2, 182, "light rings end", 11, STABLE); s.text(200, 186, "dimension D", 12, INK, anchor="middle")
+(out / "shapes.svg").write_text(s.finish(194), encoding="utf-8")
 
 s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 188, (3.38, 4.04), (-0.5, 0.6), "dimension D", "growth rate Re λ", xfmt=tick, yfmt=tick)
 s.line(X, ym(0), X + W, ym(0), INK, 1); s.text(X + 6, ym(-0.42), "decays below the line", 11, G.INK_SOFT)
@@ -79,26 +89,27 @@ for a, b, y, t in ((0, 2 * HALF, 24, f"one period: {math.exp(2 * HALF):.0f} time
 (out / "echo.svg").write_text(s.finish(34 + 120 + 42), encoding="utf-8")
 
 # the two light rings of Choptuik's solution as paths, the rays above their end, and where the two merge
-STABLE, UNSTABLE = G.SERIES[0], G.SERIES[1]; path = {}
+path = {}
 for r in rows(NEW + "light_movie_pair_one.csv"): path.setdefault((float(r["D"]), r["ring"]), []).append((float(r["x"]), 2 * math.pi * float(r["turns"])))
 where = {}
 for r in rows(NEW + "ring_end_rings.csv"):
     if r["x"] and r["kind"] in ("stable", "unstable") and r["gauge"] == "rt": where.setdefault(r["kind"], {})[round(float(r["D"]), 6)] = float(r["x"])
 for ring, kind in (("inner", "stable"), ("outer", "unstable")): where[kind][3.3] = path[3.3, ring][0][0]
 near = next(d for d, ring in path if 3.45 < d < 3.47)
-s = G.Svg(760, surface="#ffffff"); plain = G.nice_ticks; side = 138
-for q, (D, x0, word) in enumerate(((3.3, 44, "two light rings"), (near, 228, "almost one"), (3.5, 412, "the rays leave"))):
+FOURRAY = [(float(r["xi"]), 2 * math.pi * float(r["turns"])) for r in rows(NEW + "light_ray_four.csv")]
+s = G.Svg(760, surface="#ffffff"); plain = G.nice_ticks; side = 102
+for q, (D, x0, word) in enumerate(((4, 42, "one loop"), (3.5, 192, "lingers"), (near, 342, "almost trapped"), (3.3, 492, "trapped"))):
     G.nice_ticks = lambda *a, **k: [-1, 0, 1]
     xm, ym = G.axes(s, x0, 24, side, side, (-1.12, 1.12), (-1.12, 1.12), "ξ cos φ", "ξ sin φ", xfmt=tick, yfmt=tick)
     s.text(x0 + side / 2, 15, f"D = {D:.3g}: {word}", 11, INK, anchor="middle")
-    R = xm(1) - xm(0); s.add(f'<circle cx="{xm(0):.1f}" cy="{ym(0):.1f}" r="{R:.1f}" fill="none" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/><circle cx="{xm(0):.1f}" cy="{ym(0):.1f}" r="1.8" fill="{INK}"/>')
-    for ring, c, at in (("inner", STABLE, (0.97,) if q == 2 else (0.34, 0.84)), ("outer", UNSTABLE, (0.22, 0.70, 0.93) if q == 2 else (0.10, 0.60))):
-        P = [(xm(x * math.cos(a)), ym(x * math.sin(a))) for x, a in path[D, ring]]; line(s, P, c, 1.6); s.add(f'<circle cx="{P[0][0]:.1f}" cy="{P[0][1]:.1f}" r="2.6" fill="{c}" stroke="#ffffff" stroke-width="0.6"/>')
-        for f in at: arrow(s, P, f, c)
-G.nice_ticks = lambda lo, hi, *a, **k: [3.3, 3.4] if lo > 3 else [0.2, 0.3, 0.4, 0.5]; xm, ym = G.axes(s, 606, 24, side, side, (3.28, 3.49), (0.2, 0.5), "dimension D", "ξ of the ring", xfmt=tick, yfmt=tick); G.nice_ticks = plain
-for kind, c, tx, ty in (("stable", STABLE, 3.315, 0.222), ("unstable", UNSTABLE, 3.315, 0.463)):
-    q = [(xm(d), ym(v)) for d, v in sorted(where[kind].items())]; line(s, q, c, 1.6); dots(s, q, c, 2.8); s.text(xm(tx), ym(ty), f"{kind} ring", 11, c)
-s.text(675, 15, "the two rings merge", 11, INK, anchor="middle")
+    R = xm(1) - xm(0); s.add(f'<circle cx="{xm(0):.1f}" cy="{ym(0):.1f}" r="{R:.1f}" fill="none" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/><circle cx="{xm(0):.1f}" cy="{ym(0):.1f}" r="1.6" fill="{INK}"/>')
+    for ring, c, at in ((("ray", INK, (0.16, 0.5, 0.9)),) if q == 0 else (("inner", STABLE, (0.97,) if q == 1 else (0.34, 0.84)), ("outer", UNSTABLE, (0.22, 0.70, 0.93) if q == 1 else (0.10, 0.60)))):
+        P = [(xm(x * math.cos(a)), ym(x * math.sin(a))) for x, a in (FOURRAY if q == 0 else path[D, ring])]; line(s, P, c, 1.5); s.add(f'<circle cx="{P[0][0]:.1f}" cy="{P[0][1]:.1f}" r="2.4" fill="{c}" stroke="#ffffff" stroke-width="0.6"/>')
+        for f in at: arrow(s, P, f, c, 4)
+G.nice_ticks = lambda lo, hi, *a, **k: [3.3, 3.4] if lo > 3 else [0.2, 0.3, 0.4, 0.5]; xm, ym = G.axes(s, 652, 24, side, side, (3.28, 3.49), (0.2, 0.5), "dimension D", "ξ of the ring", xfmt=tick, yfmt=tick); G.nice_ticks = plain
+for kind, c, tx, ty in (("stable", STABLE, 3.31, 0.222), ("unstable", UNSTABLE, 3.31, 0.468)):
+    q = [(xm(d), ym(v)) for d, v in sorted(where[kind].items())]; line(s, q, c, 1.4); dots(s, q, c, 2.5); s.text(xm(tx), ym(ty), kind, 11, c)
+s.text(652 + side / 2, 15, "the two rings meet", 11, INK, anchor="middle")
 (out / "rings.svg").write_text(s.finish(24 + side + 42), encoding="utf-8")
 
 # a light ring: a static black hole, a shrinking solution in its true size, and the same ray in units of the solution's size
@@ -136,11 +147,40 @@ for q, (x0, lim, xl, yl, tk, word) in enumerate(BOXES):
             s.text(xm(0.93), ym(-0.03) + 12, "start", 11, INK, anchor="end"); s.text(xm(-0.1), ym(0.5), f"after ½ period:", 11, INK, anchor="middle"); s.text(xm(-0.1), ym(0.5) + 14, f"{1 / Z['inner'][-1][2]:.0f} times smaller", 11, INK, anchor="middle")
 (out / "ring.svg").write_text(s.finish(26 + side + 42), encoding="utf-8")
 
+# the solution at the threshold and two copies of it
+TC = {}
+for r in rows(NEW + "threshold_copies.csv"): TC.setdefault(r["copy"], []).append((float(r["tau"]), float(r["gravity"])))
+s = G.Svg(360, surface="#ffffff"); G.nice_ticks = lambda lo, hi, *a, **k: [0, 0.5, 1] if hi < 2 else [0, 2, 4, 6]; xm, ym = G.axes(s, X, 14, W, 140, (0, 6.2), (0, 1.12), "time τ", "strongest gravity", xfmt=tick, yfmt=tick); G.nice_ticks = plain
+line(s, [(X, ym(1)), (X + W, ym(1))], INK, 1, ' stroke-dasharray="5 3"'); s.text(X + 5, ym(1) + 13, "black hole", 11, INK)
+for c, k, w in ((COL[1], "solution", 2.6), (G.INK_SOFT, "less", 1.3), (INK, "more", 1.3)): line(s, [(xm(a), ym(b)) for a, b in TC[k] if a <= 6.2], c, w, ' stroke-dasharray="4 2"' if k == "less" else "")
+dots(s, [(xm(TC["more"][-1][0]), ym(TC["more"][-1][1]))], INK, 3); s.text(xm(4.72), ym(0.86), "a little more field", 11, INK, anchor="end"); s.text(xm(4.75), ym(0.08), "a little less", 11, G.INK_SOFT); s.text(xm(1.9), ym(0.68), "critical solution", 11, COL[1], anchor="middle")
+(out / "threshold.svg").write_text(s.finish(14 + 140 + 42), encoding="utf-8")
+
+# up to which D each solution has light rings
+LOWD = {k: min(float(r["D"]) for r in rows(NEW + "ring_map_branches.csv") if r["solution"] == str(k)) for k in (1, 2, 3)}; LOWD[4] = min(float(r["D"]) for r in rows(NEW + "core_rings_place.csv") if r["solution"] == "4")
+LASTEND = {int(r["solution"]): float(r["D"]) for r in rows(NEW + "core_rings_ends.csv") if r["pair"] == "0"}; C4 = ramp([1, 2, 3, 4, 5])
+s = G.Svg(360, surface="#ffffff"); G.nice_ticks = lambda lo, hi, *a, **k: [3, 3.25, 3.5, 3.75, 4] if lo > 2 else [1, 2, 3, 4]; xm, ym = G.axes(s, X, 12, W, 116, (2.97, 4.06), (0.4, 4.6), "dimension D", "solution", xfmt=tick, yfmt=tick); G.nice_ticks = plain
+s.line(xm(4), 12, xm(4), 128, INK, 1)
+for k in (1, 2, 3, 4):
+    s.add(f'<rect x="{xm(LOWD[k]):.1f}" y="{ym(k) - 5:.1f}" width="{xm(LASTEND[k]) - xm(LOWD[k]):.1f}" height="10" fill="{C4[k]}" opacity="0.45"/>'); dots(s, [(xm(LASTEND[k]), ym(k))], C4[k], 5)
+(out / "last.svg").write_text(s.finish(12 + 116 + 42), encoding="utf-8")
+
+# growth rate against l at five D
+RT = {}
+for f in ("ring_waves_rates.csv", "ring_waves_cause_rates.csv", "at_ring_end_rates.csv"):
+    for r in rows(NEW + f):
+        if r.get("rank", "1") == "1" and r.get("converged", "1") in ("1", "") and not r.get("mutate") and r.get("resolved", "yes") == "yes": RT.setdefault(round(float(r["D"]), 4), {}).setdefault(int(r["l"]), float(r.get("re") or r["re_fine"]))
+s = G.Svg(360, surface="#ffffff"); G.nice_log_ticks = lambda lo, hi: [v for v in (2, 4, 8, 16, 32, 64, 128) if lo <= v <= hi]; G.nice_ticks = lambda *a, **k: [-0.5, 0, 0.5]
+xm, ym = G.axes(s, X, 12, W, 176, (1.8, 420, "log"), (-0.7, 0.8), "angular number ℓ", "growth rate Re λ", xfmt=tick, yfmt=tick); G.nice_ticks = plain; s.line(X, ym(0), X + W, ym(0), INK, 1)
+for D, c, lx, ly in ((3.4, TEST, 3.1, 0.62), (3.45, TEST, 140, 0.70), (3.475, G.INK_SOFT, 140, 0.07), (3.5, G.INK_SOFT, 50, -0.34), (3.55, G.INK_SOFT, 18, -0.52)):
+    q = [(xm(l), ym(v)) for l, v in sorted(RT[D].items()) if l <= 128 and v > -0.7]; line(s, q, c, 1.5); dots(s, q, c, 2.6); s.text(xm(lx), ym(ly), f"D = {D:g}", 11, c)
+(out / "every.svg").write_text(s.finish(12 + 176 + 42), encoding="utf-8")
+
 # a wave with l = 16 on the ring, and one without a ring
 WV = {}
 for r in rows(NEW + "light_and_waves_profile.csv"): WV.setdefault((r["D"], r["l"]), []).append((float(r["xi"]), float(r["size"]), float(r["factor"])))
 s = G.Svg(360, surface="#ffffff")
-for q, (D, lim, tk, word) in enumerate((("3.3", 8.6, [0, 2, 4, 6, 8], "D = 3.3: the light ring holds the wave, and it grows"), ("3.625", 1.1, [0, 0.5, 1], "D = 3.625: no ring, the wave runs out and decays"))):
+for q, (D, lim, tk, word) in enumerate((("3.3", 8.6, [0, 2, 4, 6, 8], "D = 3.3: trapped on the light ring, the wave grows"), ("3.625", 1.1, [0, 0.5, 1], "D = 3.625: no ring, the wave runs out and decays"))):
     y0 = 24 + q * 168; G.nice_ticks = lambda lo, hi, *a, **k: tk if lo == 0 and hi == lim else [0, 0.25, 0.5, 0.75, 1]; xm, ym = G.axes(s, X, y0, W, 104, (0, 1.0001), (0, lim), "distance ξ from the center", "size of the wave", xfmt=tick, yfmt=tick); G.nice_ticks = plain; s.text(X, y0 - 9, word, 11, INK); s.text(X + W - 4, y0 + (11, 52)[q], "light cone", 11, G.INK_SOFT, anchor="end")
     if q == 0:
         a, b = (sum(x for _, x, _ in Z[k]) / len(Z[k]) for k in ("inner", "outer")); [(line(s, [(xm(v), y0), (xm(v), y0 + 104)], c, 1.2, ' stroke-dasharray="4 3"'), s.text(xm(v) + d, y0 + 11, t, 11, c, anchor=h)) for v, c, t, d, h in ((a, STABLE, "stable ring", -5, "end"), (b, UNSTABLE, "unstable ring", 5, "start"))]
