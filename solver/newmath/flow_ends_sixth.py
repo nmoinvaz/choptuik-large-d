@@ -5,7 +5,7 @@
                                                      flow_rings.py of its first-grid states, _G1), the ends of solutions 1 to 5 from
                                                      flow_ends.csv -> flow_ends_sixth.csv (with the D where the mean of the pair's two
                                                      traces reaches 2, for 5 and 6); each rule fitted to solutions 1 to 4 and forecasting
-                                                     the end of 5, fitted to 1 to 5 and forecasting that of 6 -> flow_ends_sixth_rules.csv; the pairs of the second grid against the first -> flow_ends_sixth_grids.csv
+                                                     the end of 5, fitted to 1 to 5 and forecasting that of 6 -> flow_ends_sixth_rules.csv; the pairs of solutions 4 and 6 of the second grid against the first -> flow_ends_sixth_grids.csv
     flow_ends_sixth.py plot [--check] [--mutate=drop]   flow_ends_sixth.svg
 
 The end is read as flow_ends.py reads it: near a fold the squared distance of the two rings is linear in D, so the end is where a line,
@@ -220,18 +220,18 @@ def planted_checks():
 
 
 def grid_rows():
-    """the rings of solution 6 on the first and the second grid at every D that has both, ring by ring (ordered by X); --mutate=grid scales the second grid's X"""
+    """the rings of solutions 4 and 6 on the first and the second grid at every D that has both, ring by ring (ordered by X); --mutate=grid scales the second grid's X"""
     by = {}
     for r in rows("flow_rings.csv"):
-        m = re.match(r"s6_(.*)_(G1|G2)\.npz$", r["table"])
+        m = re.match(r"s([46])_(.*)_(G1|G2)\.npz$", r["table"])
         if m and r["X"]:
-            by.setdefault((float(r["D"]), m[2]), []).append(r)
+            by.setdefault((int(m[1]), float(r["D"]), m[3]), []).append(r)
     out = []
-    for D in sorted({d for d, g in by if g == "G2"}):
-        a, b = (sorted(by[D, g], key=lambda r: float(r["X"])) for g in ("G1", "G2"))
+    for sol, D in sorted({(k, d) for k, d, g in by if g == "G2"}):
+        a, b = (sorted(by[sol, D, g], key=lambda r: float(r["X"])) for g in ("G1", "G2"))
         for j, (u, v) in enumerate(zip(a, b)):
             x2 = float(v["X"]) * (1.001 if MUT == "grid" else 1)
-            out.append({"D": D, "ring": j + 1, "X_G1": float(u["X"]), "X_G2": x2, "X_rel_diff": abs(x2 / float(u["X"]) - 1),
+            out.append({"solution": sol, "D": D, "ring": j + 1, "X_G1": float(u["X"]), "X_G2": x2, "X_rel_diff": abs(x2 / float(u["X"]) - 1),
                         "turns_G1": float(u["turns"]), "turns_G2": float(v["turns"]), "trace_G1": float(u["trace"]), "trace_G2": float(v["trace"])})
     return out
 
@@ -261,13 +261,29 @@ def cmd_fit():
         verdict(abs(te - e) < 1e-3, f"solution {k}: the mean of the two traces reaches 2 at D {te:.5f} +- {ts:.5f} (line against parabola), the squared distance reaches 0 at {e:.5f}; "
                 f"the two ends agree to 1e-3")
     verdict(all(abs(float(r["det"])) < 1e-3 for q in pairs6.values() for r in q), "every ring of solution 6 counted has a return map with determinant 1 within 1e-3 (the column det is the distance from 1)")
-    gr = grid_rows()
+    gr_all = grid_rows()
+    g4 = [r for r in gr_all if r["solution"] == 4]
+    gr = [r for r in gr_all if r["solution"] == 6]
     worst = max((r["X_rel_diff"] for r in gr), default=float("inf"))
     verdict(len({r["D"] for r in gr}) >= 2 and worst < 1e-6 and all(abs(r["turns_G1"] - r["turns_G2"]) < 1e-3 for r in gr),
             f"the pairs of solution 6 at D {' and '.join(f'{d:g}' for d in sorted({r['D'] for r in gr}))} on the second grid (nn 30, nf 22) match the first: "
             f"X to {worst:.1e} relative, turns to {max((abs(r['turns_G1'] - r['turns_G2']) for r in gr), default=float('nan')):.1e}")
+    p4 = {d: sorted(q, key=lambda r: float(r["X"])) for d, q in pairs(4).items() if len(q) == 2}
+    D4 = sorted(p4)[-NEAR:]
+    sep4 = [(float(p4[d][1]["X"]) - float(p4[d][0]["X"])) ** 2 for d in D4]
+    tur4 = [np.mean([float(r["turns"]) for r in p4[d]]) for d in D4]
+    e4 = fold(np.array(D4), np.array(sep4), np.array(tur4))[0]
+    sep4g = list(sep4)
+    for d in {r["D"] for r in g4}:
+        i = D4.index(d)
+        sep4g[i] = (g4[1]["X_G2"] - g4[0]["X_G2"]) ** 2
+    e4g = fold(np.array(D4), np.array(sep4g), np.array(tur4))[0]
+    worst4 = max((r["X_rel_diff"] for r in g4), default=float("inf"))
+    verdict(len(g4) >= 2 and worst4 < 1e-6 and all(abs(r["turns_G1"] - r["turns_G2"]) < 1e-3 for r in g4) and abs(e4g - e4) < 1e-5,
+            f"the pair of solution 4 at D {' '.join(f'{r['D']:g}' for r in g4[:1])} on the second grid matches the first: X to {worst4:.1e} relative, "
+            f"the end from it {e4g:.8f} against {e4:.8f} from the first grid")
     if not MUT:
-        write("flow_ends_sixth_grids.csv", gr)
+        write("flow_ends_sixth_grids.csv", gr_all)
     for r in out:
         r.setdefault("trace_end", float("nan"))
     E = [r["end"] for r in out]

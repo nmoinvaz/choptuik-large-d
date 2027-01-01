@@ -159,9 +159,10 @@ of the raw folder.
   curves (a flow-invariant curve with the constant acceleration that closes it) was tried through the area of K between
   two curves and did not give a usable predictor; nothing of it is kept.
 - The hull margin changes est by up to 0.19 at solution 6; the hull is a repair, not a ring.
-- `center_rate.csv`: the three extrema of solution 4 at D 4 agree with the tracks to 10⁻⁴, but its mean (2.0492) is not
-  the mean of the track's samples in s, which is larger. I take it that the two are on different time axes (the center's
-  own time against s). Not checked by a script; the mean of the tracks is not used.
+- `center_rate.csv`: the three extrema of solution 4 at D 4 agree with the tracks to 10⁻⁴. Its mean (2.0492) is a mean
+  over ln T at the center, and the track's mean over its samples (2.3178) and over s (2.4024) are means over other
+  things; weighted by −d ln T / ds the track gives 2.0492 (`center_mean.py`, CORE_RINGS.md section 4a). The mean of the
+  tracks is not used here.
 - The w0 = −12 tables have curvature noise of about 10⁻³ and are not used; every table here has w0 = −7.5.
 
 ## 7. Relations

@@ -13,12 +13,12 @@ commands), tables `solver/newmath/flow_ends_sixth*.csv` and `flow_rings.csv`, fi
 1. Solution 6 solved down from D 4 to D 3.9 has its last pair of light rings end at D = 3.93628 ± 0.00003 (a spread
    over a line and a parabola through the squared distance of the three nearest pairs, not an enclosure). Pairs exist at
    D 3.936 and below; none was found at 3.9365, 3.9375 and 3.94. This is **below** the end of solution 5, 3.94036.
-2. The ends of solutions 1 to 6 are 3.46268, 3.74047, 3.87042, 3.92721, 3.94036 and 3.93628. All are below D = 4. They
+2. The ends of solutions 1 to 6 are 3.46268, 3.74047, 3.87042, 3.92746, 3.94036 and 3.93628. All are below D = 4. They
    do not rise with the solution's number: the sixth is the first to fall.
 3. Light makes 3.9459 turns in half a period at the end of solution 6. The turns at the ends go 0.983, 1.512, 2.026,
    2.603, 3.249 and 3.946, and each step is larger than the one before but the first.
 4. None of nine rules of one to three constants forecasts both the end of solution 5 (from 1 to 4) and that of solution
-   6 (from 1 to 5) to 0.003. The nearest, a geometric tail, misses by +0.0117 and +0.0071.
+   6 (from 1 to 5) to 0.003. The nearest, a geometric tail, misses by +0.0121 and +0.0070.
 
 ![The ends of the last pairs of light rings and the turns of light there, solutions 1 to 6](../solver/newmath/flow_ends_sixth.svg)
 
@@ -32,12 +32,13 @@ first-grid rings of `flow_rings.csv` (`flow_ends_sixth.csv`).
 | 1 | 3.46268 | 0.00001 | 0.9834 | 0 | 3.4054 |
 | 2 | 3.74047 | 0.00276 | 1.5118 | 0 | 8.2439 |
 | 3 | 3.87042 | 0.00006 | 2.0264 | 0 | 11.7892 |
-| 4 | 3.92721 | 0.00004 | 2.6033 | 0.0002 | 15.3647 |
+| 4 | 3.92746 | 0.000001 | 2.6032 | 0.000002 | 15.3634 |
 | 5 | 3.94036 | 0.00006 | 3.2491 | 0.0002 | 19.0630 |
 | 6 | 3.93628 | 0.00003 | 3.9459 | 0.0001 | 22.8835 |
 
-The steps between neighboring ends are 0.2778, 0.1300, 0.0568, 0.0132 and −0.0041. The ends of solutions 1 to 4 are
-from `ring_map_merger.csv` and `ring_map_fourth.csv`, that of solution 5 from `flow_ends.csv`.
+The steps between neighboring ends are 0.2778, 0.1300, 0.0570, 0.0129 and −0.0041. The ends of solutions 1 to 3 are from
+`ring_map_merger.csv`, those of solutions 4 and 5 from the flow rings of `flow_rings.csv` (`flow_ends.csv`; section 7
+for solution 4).
 
 The last pair of solution 6 at each D (`flow_rings.py ring`, first grid, 300 × 300 net of starts; X is the column of
 `flow_rings.csv`):
@@ -71,15 +72,15 @@ spreads of the ends and the step 0.013 from 4 to 5. A rule that misses either en
 
 | rule | constants | E5 miss | E6 miss | limit from all six |
 |---|---|---|---|---|
-| k/n linear in k | 2 | +0.0315 | +0.0428 | 4.080 |
-| D∞ − c/k | 2 | +0.0070 | +0.0289 | 4.056 |
-| D∞ − c/√k | 2 | +0.0440 | +0.0653 | 4.324 |
-| D∞ − c/k² | 2 | −0.0435 | −0.0206 | 3.934 |
-| steps s/k | 1 | +0.0759 | +0.1118 | ∞ |
-| steps s/k² | 1 | −0.0584 | −0.0429 | 3.946 |
-| D∞ − c r^k (last three ends) | 3 | +0.0117 | +0.0071 | 3.937 |
-| D∞ − c k^−p, p fitted | 3 | +0.0360 | +0.0411 | 4.051 |
-| period at the end linear in k | 2 | −0.0753 | −0.0278 | |
+| k/n linear in k | 2 | +0.0317 | +0.0429 | 4.080 |
+| D∞ − c/k | 2 | +0.0071 | +0.0290 | 4.056 |
+| D∞ − c/√k | 2 | +0.0442 | +0.0653 | 4.324 |
+| D∞ − c/k² | 2 | −0.0434 | −0.0205 | 3.934 |
+| steps s/k | 1 | +0.0761 | +0.1118 | ∞ |
+| steps s/k² | 1 | −0.0583 | −0.0429 | 3.946 |
+| D∞ − c r^k (last three ends) | 3 | +0.0121 | +0.0070 | 3.937 |
+| D∞ − c k^−p, p fitted | 3 | +0.0363 | +0.0412 | 4.051 |
+| period at the end linear in k | 2 | −0.0751 | −0.0277 | |
 
 No rule is within 0.003 on both. The rules that rise with k miss solution 6 above, since its end lies below that of
 solution 5. The last rule forecasts the period of the end and turns it into a D through each solution's own period
