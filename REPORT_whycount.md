@@ -111,7 +111,7 @@ Each exits 1. The unbroken `lines`, `table` and `lemma` exit 0.
 - `9244ac1c3` solver/newmath: narrow each sign change of a weak field's miss first
 - `23422e2c4` solver/newmath: remake the table of weak-mode rates against the strength
 - `e7e41925b` solver/newmath: redraw the rates of weak modes from the new table
-- Last: a copy of this report, to be dropped.
+- Last two: this report, to be dropped.
 
 ## Commands
 
@@ -143,8 +143,8 @@ From the repository's root, all exit 0: `wrap_prose.py --since` the merge base, 
 - The note could say that the rate r - 1 holds at every drift rate, not only at the solutions. Not edited.
 - The completeness count rests on the winding count of the note (*numerical evidence*, j up to 20).
 - The first four runs of the new code failed their own checks (rows that did not converge, missed pairs, a threshold
-  on the wrong scale, two starts in one zero). Each is fixed at its cause. The one threshold I changed: the zero at r
-  - 1 is measured against the miss nearby instead of 1e-8 absolute, because rounding at large r is about 3e-06 of the
+  on the wrong scale, two starts in one zero). Each is fixed at its cause. The one threshold I changed: the zero at
+  r - 1 is measured against the miss nearby instead of 1e-8 absolute, because rounding at large r is about 3e-06 of the
   miss (6e-09 in ball arithmetic at r = 4.68 against 3.5e-06 in double precision).
 - Forecasts and their scores are in forecast.md in the out folder.
 
