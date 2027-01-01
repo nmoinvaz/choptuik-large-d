@@ -4,18 +4,22 @@
   six.svg        the field at the center of solutions 1 to 6 at D = 4                                                family_fields.csv
   modesfour.svg  two copies that leave Choptuik's solution, and the growing rates of solutions 1 to 6, at D = 4      threshold_copies.csv, growth_flow.csv, growth_flow_forecast.csv
   family.svg     the echoing period of solutions 1 to 11 against D, and at D = infinity                              hp/data/solutions_all_D.csv, ladder_law_solutions.csv
-  separate.svg   the misfit against the period at D = infinity                                                       miss_map.csv, ladder_law_solutions.csv
-  steps.svg      omega^2 of every solution solved at D = infinity against its number                                 ladder_law_solutions.csv, ladder_inf_high.csv
+  separate.svg   the misfit against the period and the amplitude at D = infinity, as arrows on color                  miss_map.csv, ladder_law_solutions.csv
+  steps.svg      the step of omega^2 from each solution solved at D = infinity to the next                           ladder_law_solutions.csv, ladder_inf_high.csv
   law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
 
     python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares
 The style block of a file lists the colors of all figures drawn before it in the run, so make the files to commit with a full run, not with --only."""
+import base64
 import csv
 import math
+import re
+import struct
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; IC = ROOT / "solver/inner_conv"; sys.path[:0] = [str(ROOT / "hp")]
@@ -83,6 +87,37 @@ def frame(svg, x, y, w, h, X, Y, xname, yname, xticks, yticks, xfmt=plain, yfmt=
 
 
 def span(lo, hi, a, b, log=False): return G.Axis(lo, hi, a, b, log)
+
+
+def light(svg, x, y, w, h, X, Y, xname, yname, xticks, yticks, xfmt=plain, yfmt=plain, left=34):
+    """as frame, with level grid lines only and no line at the left"""
+    for v in yticks: svg.line(x, Y(v), x + w, Y(v), "#eceae5"); text(svg, x - 7, Y(v) + 4, yfmt(v), SOFT, "end", 11.5)
+    for v in xticks: svg.line(X(v), y + h, X(v), y + h + 4, PALE); text(svg, X(v), y + h + 17, xfmt(v), SOFT, "middle", 11.5)
+    svg.line(x, y + h, x + w, y + h, PALE); text(svg, x + w / 2, y + h + 34, xname, INK, "middle"); text(svg, x - left, y + h / 2, yname, INK, "middle", turn=-90)
+
+
+def badge(svg, x, y, s, r=7.5): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{INK}"/>'); text(svg, x, y + 4, s, "#ffffff", "middle", 11.5)
+
+
+def png(A):
+    """an array of rows of RGB bytes as PNG, each byte stored as the difference to the pixel on its left"""
+    B = A.astype(int); B[:, 1:] -= A[:, :-1].astype(int); raw = b"".join(b"\1" + (r % 256).astype("uint8").tobytes() for r in B); part = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    return b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", A.shape[1], A.shape[0], 8, 2, 0, 0, 0)) + part(b"IDAT", zlib.compress(raw, 9)) + part(b"IEND", b"")
+
+
+PICTURE = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
+
+
+def pixels(code):
+    """the pixels of an image made by png(), and its width"""
+    import numpy as np
+    d = base64.b64decode(code); w, h = struct.unpack(">II", d[16:24]); n = struct.unpack(">I", d[33:37])[0]; return np.cumsum(np.frombuffer(zlib.decompress(d[41:41 + n]), "uint8").reshape(h, 3 * w + 1)[:, 1:].reshape(h, w, 3), axis=1) % 256
+
+
+def same(a, b):
+    """two figures with the same text whose images differ by at most 2 of 255, since zlib and the last digit differ between machines"""
+    p, q = PICTURE.findall(a), PICTURE.findall(b)
+    return PICTURE.sub("", a) == PICTURE.sub("", b) and len(p) == len(q) and all((u := pixels(c)).shape == (v := pixels(d)).shape and abs(u - v).max() <= 2 for c, d in zip(p, q))
 
 
 def solved():
@@ -261,72 +296,84 @@ def family():
 
 def separate():
     import numpy as np
-    R = rows(IN + "miss_map.csv"); at = {(float(r["number"]), float(r["ln_size"])): r for r in R}; ns, ls = (sorted({q[i] for q in at}) for i in (0, 1)); N = 16
-    grid = lambda f: np.array([[f(at[n, l]) for l in ls] for n in ns])
-
-    def fine(Z):
-        for ax in (0, 1):
-            Z = np.moveaxis(Z, ax, 0); i = np.arange((len(Z) - 1) * N + 1) / N; a = np.minimum(i.astype(int), len(Z) - 2); u = (i - a)[:, None]; Z = np.moveaxis(Z[a] * (1 - u) + Z[a + 1] * u, 0, ax)
-        return Z
-    # the last coefficient over its median among the sizes of the center at each timing, and at each period the least of these
-    g = grid(lambda r: complex(float(r["g_re"]), float(r["g_im"]))); g = abs(fine(g / np.median(abs(g), axis=1)[:, None])); P = 2 * math.pi / fine(grid(lambda r: float(r["omega"]))); edge = np.linspace(1.2, 1.7, 251); I = infinite(); low = []
-    for a, b in zip(edge, edge[1:]): i = np.argmin(np.where((P >= a) & (P < b), g, 9)); low.append((float(P.flat[i]), float(g.flat[i])))
-    svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 178; X, Y = span(1.19, 1.71, x, x + w), span(0, 0.55, y + h, y); frame(svg, x, y, w, h, X, Y, "echoing period Δ", "misfit (0: solution)", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), (0, 0.2, 0.4))
-    path = sorted([q for q in low if q[1] > 0.01] + [(I[k][0], 0) for k in range(1, 6)]); tops = [1] + [max((q for q in path if I[k + 1][0] < q[0] < I[k][0]), key=lambda q: q[1])[0] for k in range(4, 0, -1)] + [2]
-    for k, a, b in zip((5, 4, 3, 2, 1), tops, tops[1:]): line(svg, [(X(u), Y(v)) for u, v in path if a <= u <= b], COL[k], 2)
-    for k in range(1, 6): dot(svg, X(I[k][0]), Y(0), COL[k], 4.5); text(svg, X(I[k][0]), Y(0) - 78, str(k), COL[k], "middle", 13)
-    text(svg, x, 12, "Solutions only at separate periods"); save(svg, "separate", y + h + 38)
+    from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+    R = rows(IN + "miss_map.csv"); at = {(float(r["number"]), float(r["ln_size"])): r for r in R}; ns, ls = (sorted({q[i] for q in at}) for i in (0, 1)); grid = lambda f: np.array([[f(at[n, l]) for l in ls] for n in ns])
+    # the misfit over its median size among the amplitudes at each number, between the computed points by interpolation
+    g = grid(lambda r: complex(float(r["g_re"]), float(r["g_im"]))); g = g / np.median(abs(g), axis=1)[:, None]; P, A = grid(lambda r: 2 * math.pi / float(r["omega"])), grid(lambda r: float(r["A"])); Q = np.c_[7 * P.ravel(), A.ravel()]; near, between = NearestNDInterpolator(Q, g.ravel()), LinearNDInterpolator(Q, g.ravel())
+    def misfit(p, a): q = np.c_[7 * np.ravel(p), np.ravel(a)]; z = between(q); return np.where(np.isfinite(z), z, near(q)).reshape(np.shape(p))
+    svg = sheet(COLUMN); x, y, w, h = 44, 8, 274, 214; lo, hi, a0, a1 = 1.18, 1.72, 2, 5.8; X, Y = span(lo, hi, x, x + w), span(a0, a1, y + h, y); rim = [(float(p), float(a)) for U, V in ((P[0], A[0]), (P[:, -1], A[:, -1]), (P[-1][::-1], A[-1][::-1]), (P[:, 0][::-1], A[:, 0][::-1])) for p, a in zip(U, V)]
+    def inside(p, a): return sum((v > a) != (t > a) and p < (q - u) * (a - v) / (t - v) + u for (u, v), (q, t) in zip(rim, rim[1:] + rim[:1])) % 2 == 1
+    wheel = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (G.DARK.get(c, c) for c in [*ramp(list(range(12))).values()][:12] + [ramp(list(range(12)))[0]])], float); hue = lambda z: (lambda t: wheel[t.astype(int) % 12] * (1 - t % 1)[..., None] + wheel[t.astype(int) % 12 + 1] * (t % 1)[..., None])(np.angle(z) / 2 / np.pi % 1 * 12)
+    z = misfit(*np.meshgrid(lo + (np.arange(3 * w) + 0.5) / (3 * w) * (hi - lo), a1 - (np.arange(3 * h) + 0.5) / (3 * h) * (a1 - a0))); strong = (1 - np.exp(-abs(z) / 0.55))[..., None]; picture = base64.b64encode(png((255 + strong * (hue(z) - 255)).round().clip(0, 255).astype("uint8"))).decode()
+    svg.add('<clipPath id="map"><polygon points="' + " ".join(f"{X(min(max(p, lo), hi)):.1f},{Y(min(max(a, a0), a1)):.1f}" for p, a in rim) + f'"/></clipPath><image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" clip-path="url(#map)" href="data:image/png;base64,{picture}"/>')
+    sol = {int(r["solution"]): (2 * math.pi / float(r["omega"]), float(r["A"])) for r in rows(IN + "ladder_law_solutions.csv") if int(r["solution"]) <= 5}; gap, size = 14.6, 4.9
+    for i in range(int(w / gap)):
+        for j in range(int(h / gap)):
+            u, v = x + gap * (i + 0.72), y + gap * (j + 0.5); there = lambda u, v: (lo + (u - x) / w * (hi - lo), a1 - (v - y) / h * (a1 - a0))
+            if not all(inside(*there(u + 7 * c, v + 7 * d)) and x < u + 6 * c < x + w and v + 6 * d < y + h for c, d in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) or min(math.hypot(X(p) - u, Y(a) - v) for p, a in sol.values()) < 12: continue
+            t = float(np.angle(misfit(*there(u, v)))); c, d = math.cos(t), -math.sin(t); e, f = u + size * c, v + size * d; n = 3.2
+            svg.add(f'<path d="M{u - size * c:.1f} {v - size * d:.1f}L{e:.1f} {f:.1f}M{e - n * (0.86 * c - 0.5 * d):.1f} {f - n * (0.86 * d + 0.5 * c):.1f}L{e:.1f} {f:.1f}L{e - n * (0.86 * c + 0.5 * d):.1f} {f - n * (0.86 * d - 0.5 * c):.1f}" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>')
+    for k, (p, a) in sol.items(): badge(svg, X(p), Y(a), str(k))
+    svg.line(x, y, x, y + h, PALE); text(svg, X(1.19), Y(3.35), "not computed", SOFT, size=11.5)
+    for v in (2, 3, 4, 5): svg.line(x - 4, Y(v), x, Y(v), PALE)
+    light(svg, x, y, w, h, X, Y, "echoing period Δ", "amplitude A", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), ()); [text(svg, x - 7, Y(v) + 4, str(v), SOFT, "end", 11.5) for v in (2, 3, 4, 5)]; save(svg, "separate", y + h + 40)
 
 
 def steps():
-    I = infinite(); svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 194; X, Y = span(0, 130, x, x + w), span(0, 310, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, 12, "Nearly equal steps from each solution to the next")
-    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(81), "dashed: the slope calculated"); text(svg, X(56), Y(81) + 15, "for large k, 1.895"); text(svg, X(56), Y(20), "colors of Fig. 4, then darker")
-    for k in sorted(I, reverse=True): dot(svg, X(k), Y(I[k][1] ** 2), COL.get(k) or beyond(k), 3)
-    save(svg, "steps", y + h + 38)
+    I = infinite(); ks = sorted(I); svg = sheet(COLUMN); x, y, w, h = 46, 10, 272, 186; X, Y = span(0.9, 140, x, x + w, True), span(1.7, 3.15, y + h, y); light(svg, x, y, w, h, X, Y, "number k of the solution", "step of ω² to the next solution", (1, 2, 5, 10, 20, 50, 100), (2, 2.5, 3))
+    line(svg, [(x, Y(1.89506)), (x + w, Y(1.89506))], INK, 1.3, "5 4"); text(svg, x + 4, Y(1.89506) - 7, "calculated for large k: 1.895")
+    p = [(a, math.sqrt(a * b), (I[b][1] ** 2 - I[a][1] ** 2) / (b - a)) for a, b in zip(ks, ks[1:])]; line(svg, [(X(m), Y(v)) for _, m, v in p], "#dcd8d0", 1.6)
+    for k, m, v in reversed(p): dot(svg, X(m), Y(v), COL.get(k) or beyond(k), *((4.8, 1) if k < 12 else (2.5, 0.35)))
+    for k, m, v in p:
+        if k in (1, 2, 3, 5, 11): text(svg, X(m) + 7, Y(v) - 5, f"{k} to {k + 1}", COL[k])
+    save(svg, "steps", y + h + 40)
 
 
 def law():
     import numpy as np
     keep = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; sys.argv = keep; S = solved(); walk = {}
     for r in rows(IN + "limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
-    svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 240; lo, hi = 0.018, 1.2; X, Y = span(0.0078, hi, x, x + w, True), span(5.5, 33, y + h, y)
-    f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (lo * (hi / lo) ** (i / 120) for i in range(121))]
-    frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4"); equal = [(*min(F, key=lambda q: q[1]), INK)]
-    for k in (3, 5, 10, 20, 40):
-        c = COL.get(k) or beyond(k); D = [k / (lo * (hi / lo) ** (j / 60)) + 2 for j in range(61)]; L = LN.periods(k, D); line(svg, [(X(k / (d - 2)), Y(L[d] * math.sqrt(d - 2))) for d in sorted(L)], c, 1.6); first = max(L)
-        p = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in sorted((S if k < 12 else walk)[k])]; dots(svg, [(X(a), Y(b)) for a, b in p if lo <= a <= hi], c, 3, 11); text(svg, X(lo) - 4, Y(L[first] * math.sqrt(first - 2)) + 3, f"k = {k}", c, "end")
-        # the place where the next solution has the same period: between solved periods up to solution 11, between calculated ones above
-        one, two = (dict(S[k]), dict(S[k + 1])) if k < 11 else (L, LN.periods(k + 1, D)); n = np.exp(np.linspace(math.log(k / 0.3), math.log(k / 0.03), 2000)); u, v = (np.interp(np.log(n), [math.log(d - 2) for d in sorted(q) if d > 2], [math.log(q[d]) for d in sorted(q) if d > 2]) for q in (one, two))
-        i = int(np.argmax(u > v)); equal.append((k / float(n[i]), math.exp(float(u[i])) * math.sqrt(float(n[i])), c))
-    for a, b, c in equal: ring(svg, X(a), Y(b), c, 4.6, 1.7)
-    for i, s in enumerate(("computed", "calculated from D = ∞", "its limit for large k", "next solution: same period")):
-        yy = y + 12 + 15.5 * i; text(svg, x + 122, yy + 4, s)
-        if i in (1, 2): line(svg, [(x + 94, yy), (x + 116, yy)], INK, 1.5, "6 4" if i == 2 else "")
-        elif i: ring(svg, x + 105, yy, INK, 4.6, 1.7)
-        else: dot(svg, x + 105, yy, INK, 3)
-    for a, s, t in ((0.0084, "left of the circles,", "higher k: shorter period"), (0.137, "right of them,", "higher k: longer period")): text(svg, X(a), Y(8) - 2, s); text(svg, X(a), Y(8) + 13, t)
-    text(svg, x - 4, y + h + 32, "← high dimension"); text(svg, x + w + 4, y + h + 32, "low dimension →", at="end"); save(svg, "law", y + h + 38)
+    svg = sheet(COLUMN); x, y, w, h = 46, 44, 244, 230; lo, hi = 0.018, 1.2; X, Y = span(0.94 * lo, hi, x, x + w, True), span(8.6, 32, y + h, y); f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (lo * (hi / lo) ** (i / 120) for i in range(121))]; least = min(F, key=lambda q: q[1])
+    grid = lambda k: [k / (lo * (hi / lo) ** (j / 60)) + 2 for j in range(61)]; L = {k: LN.periods(k, grid(k)) for k in (3, 5, 10, 20, 40)}; at = lambda k, P: sorted((k / (d - 2), P[d] * math.sqrt(d - 2)) for d in P); equal = {}
+    # the place where the next solution has the same period: between solved periods up to solution 11, between calculated ones above
+    for k in (3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17, 20, 25, 30, 40):
+        one, two = (dict(S[k]), dict(S[k + 1])) if k < 11 else (L.get(k) or LN.periods(k, grid(k)), LN.periods(k + 1, grid(k))); n = np.exp(np.linspace(math.log(k / 0.3), math.log(k / 0.03), 2000)); u, v = (np.interp(np.log(n), [math.log(d - 2) for d in sorted(q) if d > 2], [math.log(q[d]) for d in sorted(q) if d > 2]) for q in (one, two))
+        i = int(np.argmax(u > v)); equal[k] = (k / float(n[i]), math.exp(float(u[i])) * math.sqrt(float(n[i])))
+    shade = [equal[k] for k in sorted(equal)] + [least] + [q for q in F if q[0] > least[0]] + [q for q in reversed(at(3, L[3])) if q[0] > equal[3][0]]; svg.add('<polygon fill="#ece8dd" points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in shade) + '"/>')
+    light(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30)); line(svg, [(X(a), Y(b)) for a, b in F if b <= 32], INK, 1.5, "6 4")
+    for k in L:
+        c = COL.get(k) or beyond(k); line(svg, [(X(a), Y(b)) for a, b in at(k, L[k])], c, 1.7); dots(svg, [(X(a), Y(b)) for a, b in sorted(at(k, dict((S if k < 12 else walk)[k])), reverse=True) if lo <= a <= hi], c, 3.1, 12); text(svg, x + w + 5, Y(at(k, L[k])[-1][1]) + {3: 13, 5: 11, 10: 10, 20: 6, 40: -1}[k], str(k), c, size=12.5)
+    for k in L: ring(svg, X(equal[k][0]), Y(equal[k][1]), COL.get(k) or beyond(k), 4.8, 1.8)
+    ring(svg, X(least[0]), Y(least[1]), INK, 4.8, 1.8); text(svg, x + w + 5, Y(28.9), "k =", SOFT); text(svg, X(0.034), Y(30) + 14, "limit for large k")
+    ring(svg, x + 6, 9, INK, 4.8, 1.8); text(svg, x + 17, 13, "the next solution has the same period"); svg.add(f'<rect x="{x}" y="20" width="12" height="12" fill="#ece8dd" stroke="{PALE}" stroke-width="0.8"/>'); text(svg, x + 17, 30, "shaded: it has a longer one, else a shorter one")
+    text(svg, x - 2, y + h + 34, "← high D", SOFT, size=11.5); text(svg, x + w + 30, y + h + 34, "low D →", SOFT, "end", 11.5); save(svg, "law", y + h + 40)
 
 
 def passages():
-    svg = sheet(PAGE); y, h = 40, 220; x, w = 50, 266; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.75, 3.25, x, x + w), span(-0.6, 1.35, y + h, y)
-    frame(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
-    for q in rows(NEW + "why_count_lines.csv"):
-        if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.34: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.6" fill="#726d65"/>')
-    for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i), at="middle", size=13)
-    for i, (a, b) in enumerate(zip([0.75] + r_, r_ + [3.25])): text(svg, (X(a) + X(b)) / 2, y - 7, str(i), at="middle", size=13)
-    M = {}; A = {int(r["solution"]): float(r["A"]) for r in rows(IN + "ladder_law_solutions.csv")}
+    svg = sheet(PAGE); y, h = 40, 220; warm, cold = "#e0662f", "#3f7fb5"; x, w = 50, 270; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.78, 3.28, x, x + w), span(-0.6, 1.35, y + h, y); text(svg, x, 12, "Without an echo: one more growing mode"); text(svg, x, 28, "from each solution to the next")
+    svg.add(f'<rect x="{x}" y="{y}" width="{w}" height="{Y(0) - y:.1f}" fill="#fdf0e4"/><rect x="{x}" y="{Y(0):.1f}" width="{w}" height="{y + h - Y(0):.1f}" fill="#eaf1f8"/>'); light(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), ()); at = {}; mode = {}
+    for v in (-0.5, 0, 0.5, 1): text(svg, x - 7, Y(v) + 4, plain(v), SOFT, "end", 11.5)
+    for q in rows(NEW + "why_count_lines.csv"): at.setdefault(float(q["r"]), []).append(float(q["rate"]))
+    for r in sorted(at):
+        for i, v in enumerate(sorted(at[r], reverse=True)): mode.setdefault(i, []).append((r, v))
+    for p in mode.values():
+        for c, part in ((cold, lambda v: v <= 1e-4), (warm, lambda v: v >= -1e-4)):
+            q = [(X(a), Y(b)) for a, b in p if part(b) and 0.78 <= a <= 3.28 and -0.6 <= b <= 1.35]
+            if len(q) > 1: line(svg, q, c, 2.4)
+    svg.line(x, Y(0), x + w, Y(0), INK, 1.2); text(svg, x + 8, y + 18, "grows", warm, size=13); text(svg, x + 8, y + h - 9, "decays", cold, size=13)
+    for i, r in enumerate(r_): badge(svg, X(r), Y(0), str(i), 8)
+    M = {}
     for r in rows(IN + "mode_field.csv"):
         a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
         if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
-    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-1.9, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "amplitude A of the field at the center", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (-1, 0, 1, 2, 3, 4, 5), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
+    x, w = 384, 282; X, Y = span(0.4, 11.6, x, x + w), span(-1.9, 5.3, y + h, y); light(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate of a test field", range(1, 12), (-1, 0, 1, 2, 3, 4, 5), left=30); text(svg, x, 12, "With an echo: two more from each to the next")
+    # the solution's own field and its partner, exact (proof/A_all_modes_shift.md, "The three known rates")
+    svg.line(x, Y(0), x + w, Y(0), INK, 1.4); svg.line(x, Y(-1), x + w, Y(-1), INK, 1); text(svg, x + 6, Y(0) + 15, "line at 0: the solution's own field"); text(svg, x + 6, Y(-1) + 15, "line at −1: its partner, no mode of the solution")
     for k in range(1, 12):
         for a, b in M[k]:
-            if b > 1e-6: ring(svg, X(A[k]), Y(a - 2), COL[k], 3.6, 1.7, "none")
-        for v in (0, -1): dot(svg, X(A[k]), Y(v), COL[k], 3.6, 0)                # the solution's own field and its partner, exact (proof/A_all_modes_shift.md, "The three known rates")
-        text(svg, X(A[k]), Y(0) + 17, str(k), COL[k], "middle", 13); text(svg, X(A[k]), y - 7, str(2 * sum(b > 1e-6 for _, b in M[k])), at="middle", size=13)
-    svg.line(X(A[1]), Y(0) - 5, X(A[1]), Y(2.15), SOFT, 0.8); text(svg, X(2.4), Y(2.3), "the solution's own field"); text(svg, X(2.4), Y(-1) + 19, "the partner of its own field: no mode of the solution")
-    save(svg, "passages", y + h + 40)
+            if b > 1e-6: dot(svg, X(k) - 4.3, Y(a - 2), COL[k], 3.1, 0.5); dot(svg, X(k) + 4.3, Y(a - 2), COL[k], 3.1, 0.5)
+        text(svg, X(k), y - 7, str(2 * sum(b > 1e-6 for _, b in M[k])), at="middle", size=13)
+    text(svg, x + 6, Y(3) + 18, "two dots side by side:"); text(svg, x + 6, Y(3) + 33, "a pair of modes"); save(svg, "passages", y + h + 42)
 
 
 def derived():
@@ -334,21 +381,19 @@ def derived():
     fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
     for r in rows(IN + "large_d_period_test.csv"):
         if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
-    svg = sheet(COLUMN); mark = []; x, y, w, h = 52, 8, 268, 148; X0, Y = span(1.02, 19, x, x + w, True), span(1.9, 13, y + h, y, True); X = lambda d: X0(d - 2); frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
+    svg = sheet(COLUMN); x, y, w, h = 46, 10, 272, 190; X0, Y = span(1.02, 19.5, x, x + w, True), span(1.45, 13, y + h, y, True); X = lambda d: X0(d - 2); light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
     for k in who:
         P = LP.Period(k, series); p = []; low = min(test[k])[0]
         for i in range(160):
             d = 2 + 1.05 * (19 / 1.05) ** (i / 159); v, off = P(d)
             if d >= low and float(off) < 0.01 and 1.9 <= float(v) <= 13: p.append((X(d), Y(float(v))))
-        line(svg, p, COL[k], 1.7); dots(svg, [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13], COL[k], 2.8, 10); d = (6.2, 6, 7.3, 7.7, 6.7, 9.6, 12)[k - 1]; v = Y(float(P(d)[0])); mark.append((X(d), v, k))
-    for u, v, k in mark: ring(svg, u, v, "#ffffff", 7.2, 0); text(svg, u, v + 4.5, str(k), COL[k], "middle", 13)
-    line(svg, [(X(10.2), Y(11.3)), (X(11.8), Y(11.3))], INK, 1.7); text(svg, X(12.3), Y(11.3) + 4, "from D = ∞"); dot(svg, X(11), Y(11.3) + 17, INK, 2.8); text(svg, X(12.3), Y(11.3) + 21, "computed")
-    save(svg, "derived", y + h + 40)
+        q = [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13]; line(svg, p, COL[k], 2); dots(svg, q, COL[k], 3.2, 15); a, b = q[0]; text(svg, *((a - 9, b + 3, str(k), COL[k], "end") if k < 6 else (a + 3, b - 9, str(k), COL[k], "middle")), 13)
+    text(svg, x + 6, Y(1.82), "lines: calculated from D = ∞"); text(svg, x + 6, Y(1.82) + 15, "dots: computed on their own"); save(svg, "derived", y + h + 40)
 
 
 DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, derived=derived)
 made = [n for n in DRAW if not ONLY or n in ONLY]
 for name in made: DRAW[name]()
 if CHECK:
-    bad = [n for n in made if not (HERE / f"{n}.svg").exists() or (OUT / f"{n}.svg").read_text(encoding="utf-8") != (HERE / f"{n}.svg").read_text(encoding="utf-8")]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
+    bad = [n for n in made if not (HERE / f"{n}.svg").exists() or not same((OUT / f"{n}.svg").read_text(encoding="utf-8"), (HERE / f"{n}.svg").read_text(encoding="utf-8"))]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
 print("wrote", *made)
