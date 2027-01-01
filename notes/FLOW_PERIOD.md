@@ -1,17 +1,21 @@
-# Periods of solutions 4 and 5 from the flow of one function (#1326)
+# Periods of solutions 1 to 5 from the flow of one function (#1326)
 
 Written by Claude under Nathan Moinvaziri's direction.
 
 **Verdict** (*numerical evidence*).
 
-1. The period of solution 5 at D = 6 is 10.4660938121, with an error of 7×10⁻¹⁰. Starts whose period is 0.003 too high
-   or too low return to it on three grids. The stored value is 1.02×10⁻⁴ lower.
-2. At D = 6.25, 6.6, 7 and 7.5 the periods agree with those of an independent program to 5×10⁻¹³, 2×10⁻¹¹, 10⁻¹¹ and
+1. At D = 4 the four known solutions are confirmed by this program. Their periods 3.44545240222782, 7.696308522514,
+   11.32497234544 and 15.01151905188 agree with the stored ones to 5×10⁻¹⁷, 4×10⁻¹⁷, 4×10⁻¹³ and 1.4×10⁻¹¹. Starts with
+   the half period moved by ±0.1 % return to them.
+2. The period of solution 5 at D = 6 is 10.4660938121, with an error of 7×10⁻¹⁰. Starts whose period is 0.003 too high
+   or too low return to it on three grids. The value stored before is 1.02×10⁻⁴ lower.
+3. At D = 6.25, 6.6, 7 and 7.5 the periods agree with those of an independent program to 5×10⁻¹³, 2×10⁻¹¹, 10⁻¹¹ and
    2×10⁻¹⁰. The program was not given them.
-3. For solution 4 at D = 4 and 5 the stored periods are confirmed to 1.4×10⁻¹¹ and 4×10⁻¹².
-4. The stated errors of the stored periods of solution 5 are too small at 9 of 11 dimensions.
+4. The stated errors of the older periods of solution 5 are too small at 9 of 11 dimensions.
+5. Solution 5 is followed down to D = 5. An earlier run of `solver/rt` below D = 6 had left it: it is 0.017 too low
+   at D = 5.45 and 0.074 at D = 5.225.
 
-![Newton steps from three starts at D = 6, and the distance of the stored periods from the new ones](../solver/newmath/flow_period.svg)
+![Newton steps from three starts at D = 6, and the distance of older periods from the new ones](../solver/newmath/flow_period.svg)
 
 ## 1. Method
 
@@ -41,23 +45,34 @@ distance is the error, which is the case at D = 7.5. It is no rigorous bound.
 
 | solution | D | period Δ | error | new − stored | stored error |
 |---|---|---|---|---|---|
-| 4 | 4 | 15.01151905188 | 3.4×10⁻¹¹ | +1.4×10⁻¹¹ | 7.8×10⁻⁷ |
-| 4 | 5 | 11.16955146069 | 7.5×10⁻¹¹ | −3.6×10⁻¹² | 1.4×10⁻⁷ |
+| 1 | 4 | 3.445452402227821 | 6.4×10⁻¹⁴ | +5×10⁻¹⁷ | 1.1×10⁻²² |
+| 2 | 4 | 7.6963085225142 | 1.7×10⁻¹² | −3.8×10⁻¹⁷ | 1.4×10⁻¹⁸ |
+| 3 | 4 | 11.324972345442 | 1.9×10⁻¹¹ | +4.2×10⁻¹³ | 1.2×10⁻¹⁰ |
+| 4 | 4 | 15.011519051875 | 3.4×10⁻¹¹ | +1.4×10⁻¹¹ | 7.8×10⁻⁷ |
+| 4 | 4.5 | 12.889412937849 | 4.9×10⁻¹¹ | +2.1×10⁻¹³ | 2.7×10⁻⁸ |
+| 4 | 5 | 11.169551460686 | 7.5×10⁻¹¹ | −3.6×10⁻¹² | 1.4×10⁻⁷ |
+| 5 | 5 | 13.8197807519 | 3.8×10⁻⁹ | none stored |  |
+| 5 | 5.225 | 12.9578603861 | 7.7×10⁻⁹ | none stored |  |
+| 5 | 5.35 | 12.5068258003 | 3.9×10⁻⁹ | none stored |  |
+| 5 | 5.45 | 12.1596745780 | 3.3×10⁻⁹ | none stored |  |
+| 5 | 5.6 | 11.66137668152 | 3.1×10⁻¹⁰ | none stored |  |
+| 5 | 5.75 | 11.19013319400 | 5.8×10⁻¹⁰ | none stored |  |
+| 5 | 5.875 | 10.81845236916 | 6×10⁻¹⁰ | none stored |  |
 | 5 | 6 | 10.46609381215 | 7×10⁻¹⁰ | +1×10⁻⁴ | 6.6×10⁻⁸ |
 | 5 | 6.125 | 10.13296271447 | 3.8×10⁻¹⁰ | +1.6×10⁻⁵ | 2.1×10⁻⁸ |
 | 5 | 6.25 | 9.81863085766 | 1.7×10⁻¹⁰ | −1.8×10⁻⁸ | 7.9×10⁻¹⁰ |
-| 5 | 6.35 | 9.58022897869 | 5.8×10⁻¹¹ | −7.4×10⁻⁷ | 9×10⁻⁹ |
-| 5 | 6.4205 | 9.41886808533 | 3.9×10⁻¹¹ | −3.8×10⁻⁹ | 3×10⁻⁹ |
-| 5 | 6.5 | 9.24331755899 | 3.8×10⁻¹¹ | +4.5×10⁻⁷ | 1.6×10⁻⁹ |
-| 5 | 6.6 | 9.03175194867 | 3.6×10⁻¹¹ | −9×10⁻⁸ | 7.1×10⁻⁹ |
-| 5 | 6.7 | 8.82999416788 | 4.3×10⁻¹¹ | −1.6×10⁻⁶ | 4.8×10⁻⁹ |
-| 5 | 6.7947 | 8.64748629585 | 5.1×10⁻¹¹ | −2.8×10⁻⁶ | 1.4×10⁻⁹ |
-| 5 | 7 | 8.27828618524 | 4.5×10⁻¹¹ | +1.2×10⁻⁹ | 3×10⁻⁸ |
-| 5 | 7.25 | 7.87258576161 | 7.2×10⁻¹¹ | none stored |  |
+| 5 | 6.35 | 9.580228978686 | 5.8×10⁻¹¹ | −7.4×10⁻⁷ | 9×10⁻⁹ |
+| 5 | 6.4205 | 9.418868085325 | 3.9×10⁻¹¹ | −3.8×10⁻⁹ | 3×10⁻⁹ |
+| 5 | 6.5 | 9.243317558992 | 3.8×10⁻¹¹ | +4.5×10⁻⁷ | 1.6×10⁻⁹ |
+| 5 | 6.6 | 9.031751948669 | 3.6×10⁻¹¹ | −9×10⁻⁸ | 7.1×10⁻⁹ |
+| 5 | 6.7 | 8.829994167878 | 4.3×10⁻¹¹ | −1.6×10⁻⁶ | 4.8×10⁻⁹ |
+| 5 | 6.7947 | 8.647486295852 | 5.1×10⁻¹¹ | −2.8×10⁻⁶ | 1.4×10⁻⁹ |
+| 5 | 7 | 8.278286185236 | 4.5×10⁻¹¹ | +1.2×10⁻⁹ | 3×10⁻⁸ |
+| 5 | 7.25 | 7.872585761614 | 7.2×10⁻¹¹ | none stored |  |
 | 5 | 7.5 | 7.50878683515 | 2.2×10⁻¹⁰ | +1.1×10⁻⁹ | 2×10⁻⁹ |
 
-The stored values are the best rows of `hp/data/solutions_all_D.csv`. Solution 5 below D = 6 is being followed and has
-no accepted period yet.
+The stored values are the best rows that `hp/data/solutions_all_D.csv` had before. For solution 5 it had none below
+D = 6.
 
 ## 3. Checks
 
