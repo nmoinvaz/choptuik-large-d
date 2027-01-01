@@ -248,8 +248,8 @@ def chains(Us, path=None):
     return F, B
 
 
-def bordered_inverse(U, vc, psi, k1, N, rs, J):
-    """A_fin: the inverse of [[J U - I, vc], [psi, 0]] on degrees <= k1, in the coordinates of eta_star, and the indices."""
+def bordered_matrix(U, vc, psi, k1, N, rs, J):
+    """[[J U - I, vc], [psi, 0]] on degrees <= k1, in the coordinates of eta_star, the indices, and the scaled J U."""
     idx = np.r_[np.arange(k1 + 1), N + np.arange(k1 + 1)]
     Mst = (J[:, None] * U) * rs[:, None] / rs[None, :]
     Mf = np.zeros((2 * k1 + 3, 2 * k1 + 3))
@@ -257,6 +257,12 @@ def bordered_inverse(U, vc, psi, k1, N, rs, J):
     Mf[:-1, -1], Mf[-1, :-1] = vc[idx], psi[idx]
     if MUT == "nophase":
         Mf[-1, :-1] = 0.0
+    return idx, Mf, Mst
+
+
+def bordered_inverse(U, vc, psi, k1, N, rs, J):
+    """A_fin: the inverse of [[J U - I, vc], [psi, 0]] on degrees <= k1, in the coordinates of eta_star, and the indices."""
+    idx, Mf, Mst = bordered_matrix(U, vc, psi, k1, N, rs, J)
     return idx, np.linalg.inv(Mf), Mst
 
 
@@ -408,6 +414,146 @@ def cmd_stest(out):
     if not np.all(err <= mm):
         fail("the rounding margin does not cover the error")
     print("PASS")
+
+
+def extend_inverse(A, idx, n):
+    """A on the degrees `idx` and the border, -I on the other degrees of the n coefficients (the approximate inverse A_fin + (-I))."""
+    Ae = np.zeros((n + 1, n + 1))
+    hi = np.setdiff1d(np.arange(n), idx)
+    Ae[hi, hi] = -1.0
+    lo = np.r_[idx, n]
+    Ae[np.ix_(lo, lo)] = A
+    return Ae
+
+
+def defect_blocks(F, cs, A, idx, Mall, rs):
+    """The defect of the approximate inverse on all n_c degrees, R = I - A_ext M (`extend_inverse`), measured after the propagation: per
+    output block c, ||P(c, 0) R_x|| (the largest column sum over the columns of x_0, plus the column of T, since the norm of the pair is
+    a maximum), split into the columns on `idx` and the others; and the time row of R (largest entry in its x columns plus the entry of
+    T)."""
+    n = Mall.shape[0] - 1
+    R = np.eye(n + 1) - extend_inverse(A, idx, n) @ Mall
+    hi = np.setdiff1d(np.arange(n), idx)
+    out = {}
+    for c in cs:
+        P = np.asarray(F[c]) * rs[:, None] / rs[None, :]
+        cs_ = np.abs(P @ R[:n, :]).sum(0)
+        out[c] = dict(all=float(cs_[:n].max() + cs_[n]), lo_columns=float(cs_[idx].max() + cs_[n]),
+                      hi_columns=float(cs_[hi].max() + cs_[n]) if len(hi) else 0.0)
+    return out, float(np.abs(R[n, :n]).max() + abs(R[n, n])), float(np.abs(R[:n, :]).sum(0)[:n].max() + np.abs(R[:n, n]).sum())
+
+
+def block_sums(c, Us, F, B, A, idx, rs, J, km):
+    """For output block c, on the degrees `idx` and the bordered inverse A: lam = the table's sum of S (`sweep_b`'s lam[c] over all b),
+    psi = the column of the phase row's right side, sum_i |(rs P(c, 0) A[:-1, -1])_i|, and T = the row of the time, |A[-1, -1]| +
+    sum_b sum_j km_j |(A[-1, :-1] J rs P(G, b) / rs)_j| (the same for every c). The table leaves psi and T out."""
+    G, n = len(Us), F.shape[1]
+    ri = rs[idx]
+    sc = lambda M: M * rs[:, None] / ri[None, :]
+    Aff, aT, aP = A[:-1, :-1], A[-1, :-1], A[:-1, -1]
+    left = sc(np.asarray(F[c])[:, idx])
+    lam, T = 0.0, abs(A[-1, -1])
+    P = None
+    for b in range(G - 1, -1, -1):
+        if b == c:
+            P = np.eye(n)
+        elif b < c:
+            P = P @ Us[b]
+        if b:
+            Mb = (J * rs)[idx, None] * np.asarray(B[b])[np.ix_(idx, idx)] / ri[None, :]
+            K = left @ (Aff @ Mb)
+            T += np.abs(aT @ Mb) @ km
+        else:
+            K = left @ Aff
+            T += np.abs(aT) @ km
+        if 1 <= b <= c:
+            K = K - sc(P[:, idx])
+        lam += np.abs(K).sum(0) @ km
+    psi = np.abs(left @ aP).sum()
+    if MUT == "nopsi":
+        psi = 0.0
+    if MUT == "noT":
+        T = 0.0
+    return lam, psi, T
+
+
+def cmd_xtest(out=None):
+    """`block_sums` against the inverse of the whole bordered shooting matrix of a small case (N = 16, G = 7, every degree kept), in the
+    coordinates of the norm: the unknowns x_0 ... x_{G-1} and T, the equations U_{c-1} x_{c-1} - x_c = r_c, J U_{G-1} x_{G-1} - x_0 +
+    v T = r_0 and psi x_0 = r_psi. The norm of block c is the sum over the right sides b of km_j times the column sums of the block
+    (c, b), plus the column sum of the block (c, psi); the row of T the same. Controls: `--mutate=nopsi` and `--mutate=noT` drop the
+    psi column and the T row from `block_sums`; each must exit 1."""
+    rng = np.random.default_rng(5)
+    N, G = 16, 7
+    J, rs, km0 = weights(N)
+    n = 2 * N
+    Us = [np.eye(n) + 0.6 * rng.standard_normal((n, n)) / np.sqrt(n) for _ in range(G)]
+    F, B = chains(Us)
+    vc, psi = rng.standard_normal(n), rng.standard_normal(n)
+    idx, A, _ = bordered_inverse(F[G], vc, psi, N - 1, N, rs, J)
+    km = np.r_[km0, km0]
+    Up = [rs[:, None] * u / rs[None, :] for u in Us]
+    M = np.zeros((G * n + 1, G * n + 1))
+    for c in range(1, G):
+        M[c * n:(c + 1) * n, (c - 1) * n:c * n] = Up[c - 1]
+        M[c * n:(c + 1) * n, c * n:(c + 1) * n] = -np.eye(n)
+    M[:n, (G - 1) * n:G * n] = J[:, None] * Up[G - 1]
+    M[:n, :n] = -np.eye(n)
+    M[:n, -1], M[-1, :n] = vc, psi
+    S = np.linalg.inv(M)
+    worst = 0.0
+    for c in (0, 3, G - 1):
+        lam, ps, T = block_sums(c, Us, F, B, A, idx, rs, J, km)
+        rows = slice(c * n, (c + 1) * n)
+        ref_lam = sum(np.abs(S[rows, b * n:(b + 1) * n]).sum(0) @ km for b in range(G))
+        ref_psi = np.abs(S[rows, -1]).sum()
+        ref_T = sum(np.abs(S[-1, b * n:(b + 1) * n]) @ km for b in range(G)) + abs(S[-1, -1])
+        d = max(abs(lam - ref_lam) / ref_lam, abs(ps - ref_psi) / ref_psi, abs(T - ref_T) / ref_T)
+        print(f"c {c}: table {lam:.6e} ({ref_lam:.6e}), psi {ps:.6e} ({ref_psi:.6e}), T {T:.6e} ({ref_T:.6e}); relative difference {d:.1e}")
+        worst = max(worst, d)
+    if worst > 1e-9:
+        fail("block_sums and the inverse of the whole matrix differ")
+    print("PASS")
+
+
+def cmd_extra(orbit, flt, gdir, cdir, G, nc, k1, cs, out):
+    """What the proof's bound on the inverse has beyond the table of S at degrees <= k1 (notes/SECOND_EXISTENCE_D4_matrix.md section 5), at
+    the output blocks `cs`, for three approximate inverses: `k1` (A_fin on the degrees <= k1, the table of the sweep), `ext` (A_fin on
+    the degrees <= k1 and -I on the degrees k1 < j < n_c, inputs of every degree of the n_c coefficients) and `all` (the inverse of the
+    whole bordered matrix of n_c coefficients). Per variant: the table sum, psi (the column of the phase row's right side) and T (the row
+    of the time); hi = lam_ext - lam_k1 is what the degrees above k1 add to the table of the sweep. `defect` holds, for `k1` and `all`,
+    the defect of the approximate inverse after the propagation (`defect_blocks`); the first is the defect of `ext`."""
+    tg = tangent_class()(orbit, flt, 0.22, nc)
+    N = tg.b.N
+    J, rs, km0 = weights(N)
+    Us, Es, info = load_groups(gdir, G)
+    F, B = (np.load(os.path.join(cdir, f"{x}.npy"), mmap_mode="r") for x in ("F", "B"))
+    res, dfc = {}, {}
+    vca, psia = end_vectors(tg, N - 1, N)
+    idxa, Mall, _ = bordered_matrix(np.asarray(F[G]), vca, psia, N - 1, N, rs, J)
+    for name, kk in (("k1", k1), ("ext", k1), ("all", N - 1)):
+        vc, psi = end_vectors(tg, kk, N)
+        idx, A, _ = bordered_inverse(np.asarray(F[G]), vc, psi, kk, N, rs, J)
+        if name != "ext":
+            dfc[name] = defect_blocks(F, cs, A, idx, Mall, rs)
+        else:
+            dfc[name] = dfc["k1"]
+            A, idx = extend_inverse(A, idx, 2 * N), np.arange(2 * N)
+        print(f"{name}: defect of P(c, 0)(I - A M), columns: {dfc[name][0]}; time row {dfc[name][1]:.3e}; I - A M alone {dfc[name][2]:.3e}; norm A "
+              f"{np.abs(A).sum(0).max():.4g}", flush=True)
+        km = np.r_[km0[:kk + 1], km0[:kk + 1]] if name != "ext" else np.r_[km0, km0]
+        res[name] = {}
+        for c in cs:
+            t0 = time.time()
+            res[name][c] = block_sums(c, Us, F, B, A, idx, rs, J, km)
+            print(f"{name} c {c}: table {res[name][c][0]:.4e} psi {res[name][c][1]:.4e} T {res[name][c][2]:.4e} ({time.time() - t0:.0f} s)", flush=True)
+    defect = {k: dict(blocks={str(c): v for c, v in dfc[k][0].items()}, time_row=dfc[k][1], I_minus_AM=dfc[k][2]) for k in dfc}
+    rows = [dict(c=c, lam_k1=res["k1"][c][0], lam_ext=res["ext"][c][0], lam_all=res["all"][c][0], hi=res["ext"][c][0] - res["k1"][c][0],
+                 psi_k1=res["k1"][c][1], psi_ext=res["ext"][c][1], psi_all=res["all"][c][1], T_k1=res["k1"][c][2], T_ext=res["ext"][c][2],
+                 T_all=res["all"][c][2]) for c in cs]
+    with open(out, "w") as f:
+        json.dump(dict(rows=rows, defect=defect, k1=k1, nc=nc, G=G, cls="estimate: float64 sums at the blocks listed, with the inverse of the whole matrix of n_c "
+                       "coefficients; the parts beyond n_c are in the cut and the tail of Z1"), f, indent=1)
 
 
 def load_groups(gdir, G):
@@ -812,12 +958,14 @@ def t_part(G, L, K2, tlog):
     return out
 
 
-def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, ijson=None, tlog=None):
+def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, ijson=None, tlog=None, xjson=None):
     """4 S^2 K2 eps <= 1 and Z1 < 1 with every entry's class. eps is the largest residual of the orbit's windows (ball arithmetic,
     data/exist2_defect.csv) times the group's length times L; L and K2 = 2 L / rho come from cone_ball.py's log (float64: an estimate),
     and K2 gets the part from the change of T (t_part). It passes only when 4 S^2 K2 eps <= 1 with b enclosed and S plus its margin.
     Exit 1 when the test fails or a consistency check (multipliers, S against its definition) does not hold.
-    `--mutate=orbit` takes the defect of the float64 orbit (its distance from the certified one, 5.5e-7) for the residual."""
+    `--mutate=orbit` takes the defect of the float64 orbit (its distance from the certified one, 5.5e-7) for the residual.
+    Without `xjson` (the output of `extra`) S leaves out the degrees above k1 of the inverse, the phase row's column, the time row and the
+    factor 1 / (1 - Z) of the inequality of notes/SECOND_EXISTENCE_D4_matrix.md section 8; with it the last test is made with them."""
     with open(sjson) as f:
         Sj = json.load(f)
     with open(zjson) as f:
@@ -850,6 +998,15 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
     tp_ok = ref is None or all(abs(K2b[k] / r - 1) < 0.01 for k, r in zip(("est", "enc"), ref))
     ball_ok = 2 * S_adm * eps <= rho
     z_adm, z_est = Zj["Z1_admissible_composed"], Zj["Z1_with_estimates_composed"]
+    S_ext = t_ext = None
+    if xjson:
+        with open(xjson) as f:
+            Xj = json.load(f)
+        ehi = max(max(v["all"] for v in Xj["defect"]["k1"]["blocks"].values()), Xj["defect"]["k1"]["time_row"])
+        add = max(r["hi"] + r["psi_ext"] for r in Xj["rows"])
+        t_all = max(r["T_ext"] for r in Xj["rows"])
+        S_ext = max(S_adm + add, t_all) / (1 - ehi)
+        t_ext = 4 * S_ext ** 2 * K2b["enc"] * eps
     ratio = None
     if ijson:
         with open(ijson) as f:
@@ -869,6 +1026,11 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
         ("K2 with the T part against the note's table", str(tp_ok), "consistency check (1%)"),
         *[(f"4 S^2 K2 eps, T part, b {k}, {sn}", f"{v:.3e}", "estimate") for (k, sn), v in [((k2, sn2), tt[(k2, sn2)])
                                                                                       for k2 in ("est", "enc") for sn2 in ("S float", "S + margin")]],
+        *([("S with the degrees k1 to n_c, the psi column, the T row and 1/(1 - Z)", f"{S_ext:.4e}",
+            f"estimate: S + margin plus the largest hi + psi of the blocks in {xjson}; the time row {t_all:.3e}; Z = {ehi:.2e}, the defect "
+            "after the propagation; the degrees above n_c are not in it"),
+           ("4 S^2 K2 eps with them, T part, b enclosed", f"{t_ext:.3e}", "estimate")] if xjson else
+          [("S leaves out", "the degrees above k1, the psi column, the T row, the defect Z", "not covered (`extra` measures them)")]),
         ("S float", f"{S_est:.4e}", "estimate"),
         ("S + rounding margin", f"{S_adm:.4e}", "bound with a margin (first order)"),
         ("4 S^2 K2 eps, S float", f"{t_est:.3e}", "estimate"),
@@ -889,6 +1051,7 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
     t_enc = tt[("enc", "S + margin")]
     reasons = [m for ok, m in (
         (t_enc <= 1, f"4 S^2 K2 eps = {t_enc:.3g} > 1 with the T part, b enclosed, S + margin"),
+        (t_ext is None or t_ext <= 1, "4 S^2 K2 eps = " + (f"{t_ext:.3g}" if t_ext else "") + " > 1 with the parts of the inverse that S leaves out"),
         (tp_ok, "K2 with the T part does not reproduce the note's table"),
         (ball_ok, "2 S eps > rho"), (z_est < 1 and z_adm < 1, "Z1 >= 1"),
         (ratio is None or z_adm * ratio < 1, "Z1 with the node-count noise >= 1"),
@@ -899,7 +1062,8 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
                    factor_below_1=1 / t_adm if t_adm else None, Z1_admissible=z_adm, Z1_with_estimates=z_est,
                    admissible_entries_only=False, passes_with_estimates=passes,
                    why_not_admissible="K2 and L are float64 estimates, the cut and the tail are estimates, the interpolation of B in the "
-                   "time and the float64 evaluation of B are in no bound", rows=rows_out)
+                   "time and the float64 evaluation of B are in no bound" + ("" if xjson else "; S leaves out the degrees above k1, the psi column, the "
+                   "T row and 1/(1 - Z) of the inverse"), S_with_all_parts=S_ext, test_with_all_parts=t_ext, rows=rows_out)
     with open(out, "w") as f:
         json.dump(verdict, f, indent=1)
     if csvout and not MUT:
@@ -977,6 +1141,8 @@ def main():
     ap.add_argument("--gdir")
     ap.add_argument("--cdir")
     ap.add_argument("--k1", type=int, default=400)
+    ap.add_argument("--extra", help="close: the output of `extra`")
+    ap.add_argument("--cs", default="253", help="extra: the output blocks, as c1,c2,...")
     ap.add_argument("--procs", type=int, default=10)
     a = ap.parse_args()
     if a.cmd == "orbit":
@@ -994,7 +1160,7 @@ def main():
     elif a.cmd == "scheck":
         cmd_scheck(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
     elif a.cmd == "close":
-        cmd_close(a.out + "/S.json", a.out + "/z1.json", a.out + "/scheck.json", a.mult, a.ball, a.defect, a.G, a.T, a.out + "/close.json", a.csv, a.interp, a.tlog)
+        cmd_close(a.out + "/S.json", a.out + "/z1.json", a.out + "/scheck.json", a.mult, a.ball, a.defect, a.G, a.T, a.out + "/close.json", a.csv, a.interp, a.tlog, a.extra)
     elif a.cmd == "z1":
         cmd_z1(a.orbit, a.flt, a.ft, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.out + "/z1.json")
     elif a.cmd == "ssum":
@@ -1007,6 +1173,10 @@ def main():
         cmd_ztest()
     elif a.cmd == "stest":
         cmd_stest(a.out)
+    elif a.cmd == "xtest":
+        cmd_xtest()
+    elif a.cmd == "extra":
+        cmd_extra(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, [int(x) for x in a.cs.split(",")], a.out)
     elif a.cmd == "cost":
         cmd_cost(a.files, a.gdir, a.out)
     elif a.cmd == "check":
