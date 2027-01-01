@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Light rings (closed rays of the half-echo map) of a solution of flow_period, read from its flow without the RT gauge.
 
-    flow_rings.py table SOL.txt OUT.npz [--bin=FLOW_PERIOD] [--nc=320]   the metric of a solution: `flow_period metric` at each step of
+    flow_rings.py table SOL.txt OUT.npz [--bin=FLOW_PERIOD] [--nc=320] [--w0=-7.5]   the metric of a solution: `flow_period metric` at each step of
                                                              each piece, as Chebyshev series in ln X of G and gb
     flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE] [--s0=0]   every closed ray of the half-echo map (a net of starts when
                                                              there is no guess), with turns and trace of its return map
@@ -24,7 +24,7 @@ radius of the past light cone, du/ds = 2 R / g1 (g1 = gb on the cone) and P = q 
     dP/ds = -P + (gb_X P^2 + G_X / X^2 - 2 G / X^3) / (g1 P),        d theta/ds = 2 G / (g1 X^2 P).
 
 G, gb and g1 repeat after h = Delta/2, so (X, P) -> (X, P) after h is the half-echo map; turns = int d theta/(2 pi), trace = tr of
-its derivative, both independent of the gauge.  Only the region exp(-7.5) = 0.00055 <= X < 1 is tabled; a ring with X below it is not seen.
+its derivative, both independent of the gauge.  Only the region exp(w0) <= X < 1, with w0 = -7.5 (0.00055) unless --w0 says otherwise, is tabled; a ring with X below it is not seen.
 Needs numpy, scipy, and the binary of solver/newmath/flow_period (cargo build --release there)."""
 import csv, math, os, subprocess, sys
 import numpy as np
@@ -35,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 BIN = os.path.expanduser(KW.get("bin", os.path.join(HERE, "flow_period", "target", "release", "flow_period")))
-W0 = -7.5          # ln X, the table's lower end; below a piece's first log domain the core polynomial in X is used
+W0 = float(KW.get("w0", -7.5))          # ln X, the table's lower end; below a piece's first log domain the core polynomial in X is used
 
 
 def points(n):
@@ -122,7 +122,7 @@ def build_table(sol, out, nc=320):
             cG.append(C.chebfit(wz, v[0], nc - 1))
             cb.append(C.chebfit(wz, v[1], nc - 1))
     os.remove(dump)
-    np.savez_compressed(out, D=D, h=h, S=S, s=np.array(s), g1=np.array(g1), cG=np.array(cG), cb=np.array(cb), xs=xs, x1=x1)
+    np.savez_compressed(out, D=D, h=h, S=S, s=np.array(s), g1=np.array(g1), cG=np.array(cG), cb=np.array(cb), xs=xs, x1=x1, w0=W0)
     print(f"{out}: D {D:g} h {h:.12f} {len(s)} steps, {nc} Chebyshev terms")
 
 
@@ -138,6 +138,7 @@ class Metric:
         cg, cb, g1 = (np.tile(z[k], (3, 1) if z[k].ndim == 2 else 3) for k in ("cG", "cb", "g1"))
         cg, cb = cg[:, :self.nc], cb[:, :self.nc]
         self.spl = make_interp_spline(ext, np.c_[cg, cb, g1], k=5, axis=0)
+        self.w0 = float(z["w0"]) if "w0" in z else W0
         self.z = z
         self.cache = {}
 
@@ -153,9 +154,9 @@ class Metric:
                 self.cache.clear()
         cg, cb, g1, dg, db = hit
         w = np.log(np.where(X > 0, X, np.nan))
-        zz = 2 * (w - W0) / (0 - W0) - 1
+        zz = 2 * (w - self.w0) / (0 - self.w0) - 1
         zz = np.where(np.abs(zz) <= 1, zz, np.nan)
-        sc = 2 / (0 - W0) / X
+        sc = 2 / (0 - self.w0) / X
         if zz.size <= 64:
             B = np.cos(np.outer(np.arccos(zz), np.arange(len(cg))))
             return B @ cg, (B[:, :len(dg)] @ dg) * sc, B @ cb, (B[:, :len(db)] @ db) * sc, g1
