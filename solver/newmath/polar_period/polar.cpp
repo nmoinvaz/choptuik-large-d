@@ -522,8 +522,10 @@ struct Cyclic {
     int n = 0, S = 0;
     vector<vector<double>> qr, tau, T, U, u;  // per eliminated block
     vector<double> last, reduced;             // the system left for (d_0, dh), factored and not
-    vector<double> w;                         // the elimination solves for w times each state
+    vector<double> w;                         // the elimination solves for w times each state, piece by piece
     vector<__LAPACK_int> piv;
+    double mu = 0;                            // Tikhonov damping of the reduced system, relative to its largest singular value
+    vector<double> left, sing, right;         // its SVD, used when mu > 0
 
     static void apply(const vector<double> &qr, const vector<double> &tau, double *C, int m, int n, int cols) {
         __LAPACK_int mm = m, nn = n, nc = cols, info = 0, lwork = -1;
@@ -541,9 +543,10 @@ struct Cyclic {
         vector<const double *> M(S);
         vector<double> phase(phase0);
         for (int k = 0; k < S; k++) {
+            const double *in = &w[size_t(k) * n], *out = &w[size_t((k + 1) % S) * n];
             for (int j = 0; j < n; j++)
-                for (int i = 0; i < n; i++) Ms[k][i + size_t(j) * n] = w[i] * M0[k][i + size_t(j) * n] / w[j];
-            for (int i = 0; i < n; i++) c[k][i] *= w[i];
+                for (int i = 0; i < n; i++) Ms[k][i + size_t(j) * n] = out[i] * M0[k][i + size_t(j) * n] / in[j];
+            for (int i = 0; i < n; i++) c[k][i] *= out[i];
             M[k] = Ms[k].data();
         }
         for (int j = 0; j < n; j++) phase[j] /= w[j];
@@ -609,7 +612,18 @@ struct Cyclic {
         reduced = last;
         __LAPACK_int nn = N1, info = 0;
         piv.resize(N1);
-        dgetrf_(&nn, &nn, last.data(), &nn, piv.data(), &info);
+        if (mu > 0) {
+            char all = 'A';
+            __LAPACK_int lwork = 32 * N1;
+            vector<double> work(lwork);
+            left.assign(size_t(N1) * N1, 0.0);
+            right.assign(size_t(N1) * N1, 0.0);
+            sing.assign(N1, 0.0);
+            dgesvd_(&all, &all, &nn, &nn, last.data(), &nn, sing.data(), left.data(), &nn, right.data(), &nn, work.data(),
+                    &lwork, &info);
+        } else {
+            dgetrf_(&nn, &nn, last.data(), &nn, piv.data(), &info);
+        }
         if (info) printf("reduced system info %d\n", int(info));
     }
 
@@ -618,7 +632,7 @@ struct Cyclic {
         const int m = 2 * n;
         vector<double> f(f0);
         for (int k = 0; k < S; k++)
-            for (int i = 0; i < n; i++) f[size_t(k) * n + i] *= w[i];
+            for (int i = 0; i < n; i++) f[size_t(k) * n + i] *= w[size_t((k + 1) % S) * n + i];
         vector<double> act(f.begin(), f.begin() + n);
         vector<vector<double>> z(S);
         for (int k = 1; k < S; k++) {
@@ -634,7 +648,16 @@ struct Cyclic {
         y.push_back(f[size_t(S) * n]);
         __LAPACK_int nn = N1, one = 1, info = 0;
         char tr = 'N';
-        dgetrs_(&tr, &nn, &one, last.data(), &nn, piv.data(), y.data(), &nn, &info);
+        if (mu > 0) {
+            vector<double> z2(N1), out(N1);
+            cblas_dgemv(CblasColMajor, CblasTrans, N1, N1, 1.0, left.data(), N1, y.data(), 1, 0.0, z2.data(), 1);
+            double m2 = mu * sing[0] * mu * sing[0];
+            for (int i = 0; i < N1; i++) z2[i] *= sing[i] / (sing[i] * sing[i] + m2);
+            cblas_dgemv(CblasColMajor, CblasTrans, N1, N1, 1.0, right.data(), N1, z2.data(), 1, 0.0, out.data(), 1);
+            y = out;
+        } else {
+            dgetrs_(&tr, &nn, &one, last.data(), &nn, piv.data(), y.data(), &nn, &info);
+        }
         x.assign(size_t(S) * n + 1, 0.0);
         std::copy(y.begin(), y.begin() + n, x.begin());
         double dh = y[n];
@@ -650,7 +673,7 @@ struct Cyclic {
             std::copy(r.begin(), r.end(), x.begin() + size_t(k) * n);
         }
         for (int k = 0; k < S; k++)
-            for (int i = 0; i < n; i++) x[size_t(k) * n + i] /= w[i];
+            for (int i = 0; i < n; i++) x[size_t(k) * n + i] /= w[size_t(k) * n + i];
     }
 };
 
@@ -694,8 +717,8 @@ int main(int argc, char **argv) {
         return 2;
     }
     int steps = 16, threads = 5, maxit = 30;
-    double move = 0, scale = 0, tol = 1e-22;
-    std::string mutate = "none", damp = "natural", refine;
+    double move = 0, scale = 0, tol = 1e-22, mu = 0, rtol = 1e-12;
+    std::string mutate = "none", damp = "natural", refine, weight = "none";
     for (int i = 4; i + 1 < argc; i += 2) {
         std::string k = argv[i];
         if (k == "--steps") steps = atoi(argv[i + 1]);
@@ -707,6 +730,9 @@ int main(int argc, char **argv) {
         else if (k == "--tol") tol = atof(argv[i + 1]);
         else if (k == "--mutate") mutate = argv[i + 1];
         else if (k == "--damp") damp = argv[i + 1];  // natural (next step shrinks), residual (residual shrinks), full
+        else if (k == "--rtol") rtol = atof(argv[i + 1]);  // converged needs the residual below this and the step below --tol
+        else if (k == "--mu") mu = atof(argv[i + 1]);    // Tikhonov damping of the reduced linear system
+        else if (k == "--weight") weight = argv[i + 1];  // none, field (unknowns and equations relative to the field)
         else {
             fprintf(stderr, "unknown option %s\n", k.c_str());
             return 2;
@@ -758,8 +784,21 @@ int main(int argc, char **argv) {
     Cyclic lin;
     lin.n = n;
     lin.S = S;
-    lin.w.assign(n, 1.0);  // v counts as z v near the center
-    for (int i = 0; i < N; i++) lin.w[N + i] = std::sqrt(o.dy[i] + o.dy[1]);
+    lin.mu = mu;
+    vector<double> unit(n, 1.0);  // v counts as z v near the center
+    for (int i = 0; i < N; i++) unit[N + i] = std::sqrt(o.dy[i] + o.dy[1]);
+    auto set_weights = [&] {  // field: relative to the largest |field| at that y or farther out
+        lin.w.assign(size_t(S) * n, 1.0);
+        for (int k = 0; k < S; k++)
+            for (int q = 0; q < 2; q++) {
+                double env = 1;
+                for (int i = N - 1; i >= 0; i--) {
+                    int at = q * N + i;
+                    if (weight == "field") env = std::max(env, std::fabs(st.w[k][at].hi) * unit[at]);
+                    lin.w[size_t(k) * n + at] = unit[at] / env;
+                }
+            }
+    };
     auto residual = [&](const State &x, vector<double> &r, vector<Flow> &fl, bool tangent) {
         fl.assign(S, Flow{});
         parallel_for(S, threads, [&](int k) {
@@ -785,6 +824,7 @@ int main(int argc, char **argv) {
             M[k] = fl[k].M.data();
             c[k].assign(fl[k].M.end() - n, fl[k].M.end());
         }
+        set_weights();
         lin.factor(M, c, phase);
         if (getenv("POLAR_LINEAR")) {  // is the linear solve accurate, and is the system near singular
             const int N1 = n + 1;
@@ -804,6 +844,8 @@ int main(int argc, char **argv) {
             __LAPACK_int nn = N1, one = 1, lwork = 8 * N1, info = 0;
             dgesvd_(&no, &all, &nn, &nn, A.data(), &nn, sv.data(), dummy.data(), &one, vt.data(), &nn, work.data(),
                     &lwork, &info);
+            if (getenv("POLAR_SV"))
+                for (int i = 0; i < 40 && i < N1; i++) printf("sv %d %.3e\n", N1 - 1 - i, sv[N1 - 1 - i] / sv[0]);
             printf("linear: residual %.2e for solution %.2e; reduced singular values %.2e ... %.2e %.2e %.2e\n", worst,
                    big, sv[0], sv[N1 - 3], sv[N1 - 2], sv[N1 - 1]);
             for (int r = N1 - 1; r >= N1 - 2; r--) {
@@ -832,6 +874,8 @@ int main(int argc, char **argv) {
         vector<double> w(dx);
         for (int k = 0; k < S; k++)
             for (int i = 0; i < o.N; i++) w[size_t(k) * n + o.N + i] *= std::sqrt(o.dy[i] + 1e-3);
+        if (weight == "field")
+            for (size_t i = 0; i < size_t(S) * n; i++) w[i] = dx[i] * lin.w[i];
         return norm(w);
     };
     auto moved = [&](const vector<double> &dx, double lam) {
@@ -925,7 +969,7 @@ int main(int argc, char **argv) {
         printf("it %d lambda %g %s: max|res| %.3e max|step| %.3e next %.3e period %.17g %+.3e  (%.0f s)\n", it,
                ok ? lam : 0, fresh ? "new J" : "chord", norm(r), size, ok ? size_of(dxt) : size, P.hi, P.lo, secs());
         fflush(stdout);
-        if (ok && size_of(dxt) < tol && norm(r) < 1e-12) {
+        if (ok && size_of(dxt) < tol && norm(r) < rtol) {
             converged = true;
             break;
         }

@@ -203,6 +203,9 @@ def refine(g, H, h, n):
     return np.array(out[:-1]).transpose(1, 0, 2, 3).reshape((-1,) + g.X.shape)
 
 
+KAP = 2.0  # (ln g)_r = KAP (H - Hbar)^2 / r for the field of polar.cpp
+
+
 def polar_slices(inp, fine):
     """half period, the fields at (s, X) and du/dr along a polar slice, from a flow_period solution file"""
     h, S0, spec, pieces = read(inp)
@@ -211,12 +214,10 @@ def polar_slices(inp, fine):
     H = refine(g, H, h, fine)
     S0 = len(H)
     m = np.fft.fftfreq(2 * S0, 1.0 / (2 * S0))
-    kap = 2.0          # (ln g)_r = kap (H - Hbar)^2 / r for the field of polar.cpp
-
     # per clock: G, P/G = R phi_u/G and Q - P/G = R phi_r|_t, as Chebyshev coefficients
     data = np.empty((S0, 3) + g.X.shape)
     for k in range(S0):
-        hX, hbar, Q, gg, G = fields(g, H[k], kap)
+        hX, hbar, Q, gg, G = fields(g, H[k], KAP)
         integrand = G * hX / 2 + (gg - G) * Q / 2
         P = over_x(g, g.integral(integrand), integrand[0, 0])
         data[k] = G, P / G, Q - P / G
@@ -271,7 +272,7 @@ def main():
         for j in range(len(zc)):
             X = zc[j] * np.exp(sg[j])
             G, pu, pr = at_s(s0 + sg[j], X)
-            scale = np.sqrt(kap) * np.exp(sg[j])
+            scale = np.sqrt(KAP) * np.exp(sg[j])
             U[j] = scale * pu
             v[j] = scale * pr / zc[j] if zc[j] > 0 else 0.0
         v[:M + 1][near] = np.polyval(np.polyfit((zfit / zfit[-1])**2, v[M + 1:], 3), y[near] / zfit[-1]**2)

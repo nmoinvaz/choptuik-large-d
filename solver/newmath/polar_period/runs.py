@@ -15,11 +15,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 # time steps by piece: the two pieces at each end of the half period take more
 REFINE = "0:8,1:4,-1:4,-2:2"
+# solution 3 is near singular: scale by the field, damp the reduced system, accept a step when the residual falls
+SOL3 = ["--steps", "16", "--refine", REFINE, "--tol", "1e-5", "--rtol", "1e-8", "--weight", "field", "--mu", "1e-12",
+        "--damp", "residual"]
 SOLUTIONS = {
-    # flow file, M of the start, S, map, options of polar.cpp, grids, moved starts on grid
-    1: ("s1_4_G3.txt", 96, 32, "0.1", ["--steps", "6", "--tol", "1e-10"], [64, 80, 96, 128], 96),
-    2: ("s2_4_G3.txt", 224, 32, "0.01", ["--steps", "16", "--refine", REFINE, "--tol", "1e-9"], [192, 224, 256], 224),
-    3: ("s3_4_G3.txt", 448, 48, "0.01", ["--steps", "16", "--refine", REFINE, "--tol", "1e-9"], [448, 384, 512], 384),
+    # flow file, M of the start, S, map of the start, map, options of polar.cpp, grids, moved starts on grid
+    1: ("s1_4_G3.txt", 96, 32, "0.1", "0.1", ["--steps", "6", "--tol", "1e-10"], [64, 80, 96, 128], 96),
+    2: ("s2_4_G3.txt", 224, 32, "0.01", "0.01", ["--steps", "16", "--refine", REFINE, "--tol", "1e-9"], [192, 224, 256], 224),
+    3: ("s3_4_G3.txt", 448, 48, "0.01", "0.003", SOL3, [320, 384, 448], 320),
 }
 
 
@@ -33,7 +36,7 @@ def main():
     ap.add_argument("--threads", type=int, default=5)
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
-    flow, M0, S, B, opts, grids, moved = SOLUTIONS[a.solution]
+    flow, M0, S, B0, B, opts, grids, moved = SOLUTIONS[a.solution]
     os.makedirs(a.work, exist_ok=True)
     path = lambda name: os.path.join(a.work, name)
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
@@ -51,7 +54,7 @@ def main():
     start = path("s%d_start.txt" % a.solution)
     if not os.path.exists(start):
         call([sys.executable, os.path.join(HERE, "start.py"), os.path.join(a.flow, flow), start,
-              "--M", str(M0), "--S", str(S), "--map=" + B])
+              "--M", str(M0), "--S", str(S), "--map=" + B0])
 
     # name, grid, state to start from, extra options
     first = "s%d_M%d" % (a.solution, grids[0])
