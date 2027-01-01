@@ -9,7 +9,8 @@ state of solution 3 in a frame wide enough for its past light cone.
                         exit 1 unless the period and those modes' rates are the flow program's; --sol=1 is the planted test)
     aim_three_d4.py table --refs=FILE --dir=DIR,... [--out=data]        (CSV files from the border runs)
     aim_three_d4.py check [--data=data] [--mutate=known|rate|swap|margin|false]    (exit 1 on a missed bar)
-    aim_three_d4.py border --refs=FILE --name=NAME --out=DIR --sol=S --mode=M --eps=E --J=J --cut=C [...]   (as aim_tune_d4.py border)
+    aim_three_d4.py border --refs=FILE --name=NAME --out=DIR --sol=S --mode=M --eps=E --J=J --cut=C [--live=K] [...]
+                        (as aim_tune_d4.py border; --live makes the domain between zeros K times as wide again)
 
 SOL is the folder I1326-flow-low-mm5/sol of the raw data.  --w widens the domain the method cuts to by that factor (--cut = 0.55 W in
 border): at w = 1 solution 3's domain is a fraction of its past light cone, which fixes its end point.
@@ -170,7 +171,7 @@ def table(kw):
     out = kw.get("out", os.path.join(HERE, "data"))
     os.makedirs(out, exist_ok=True)
     zr = ["run,end,zero,u,gap_ratio,peak,dist_solution1,dist_solution2,dist_solution3,lo_hi_difference,change_from_last_zero"]
-    ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,mu_max_lo,mu_max_hi,zeros_lo,zeros_hi,zeros_shared,"
+    ru = ["run,sol,mode,eps,J,dd,cut,live,margin,aim,p_lo,p_hi,why_lo,why_hi,mu_max_lo,mu_max_hi,zeros_lo,zeros_hi,zeros_shared,"
           "difference_of_center_field,seconds"]
     for root in kw["dir"].split(","):
         for name in sorted(os.listdir(root)):
@@ -179,7 +180,8 @@ def table(kw):
                 continue
             with open(path, encoding="utf-8") as h:
                 j = json.load(h)
-            head = f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},{j['aim'] or ''}"
+            head = (f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j.get('live', 1):g},{j['margin']},"
+                    f"{j['aim'] or ''}")
             if "failed" in j:
                 ru.append(f"{head},,,{j['failed']},,,,,,,,")
                 continue
@@ -200,13 +202,14 @@ def table(kw):
                     ratio = f"{e['gap'][i] / e['gap'][i - 1]:.6f}" if i else ""
                     zr.append(f"{name},{t},{i + 1},{e['u'][i]:.12f},{ratio},{e['peak'][i]:.6f},{d[0]:.6e},{d[1]:.6e},{d[2]:.6e},"
                               f"{diff:.3e},{change:.4e}")
-    rf = ["solution,J,width,Delta,mode,factor_re,factor_im,rate,flow_rate"]
+    rf = ["solution,J,width,Delta,mode,factor_re,factor_im,rate,flow_rate,dist_to_solution1,dist_to_solution2"]
     for k in (1, 2, 3):
         D = float(R[f"D{k}"])
+        apart = ["" if j == k else f"{distance(R, j, R[f'S{k}']):.4f}" for j in (1, 2)]
         want = flow_rates(k) if k > 1 else list(D4.RT_RATES[1])
         for i, e in enumerate(R[f"mu{k}"][:len(want)]):
             rf.append(f"{k},{int(R['J'])},{float(R[f'w{k}']) if f'w{k}' in R else 1.0:g},{D:.9f},{i + 1},{e.real:.6e},{e.imag:.6e},"
-                      f"{2 * np.log(abs(e)) / D:.6f},{want[i]:.6f}")
+                      f"{2 * np.log(abs(e)) / D4.DELTA[k]:.6f},{want[i]:.6f},{apart[0]},{apart[1]}")
     for stem, rows in (("runs", ru), ("zeros", zr), ("refs", rf)):
         write_csv(os.path.join(out, f"aim_three_d4_{stem}.csv"), rows)
     return 0
@@ -325,7 +328,15 @@ def main(argv):
     if words[:1] == ["check"]:
         return check(kw)
     if words[:1] == ["border"]:
-        return D4.main(argv)
+        live = float(kw.get("live", 1))
+        D4.LIVE *= live             # D4.main scales it with --cut
+        code = D4.main([a for a in argv if not a.startswith("--live=")])
+        path = os.path.join(kw["out"], kw["name"], "border.json")
+        with open(path, encoding="utf-8") as h:
+            j = json.load(h)
+        with open(path, "w", encoding="utf-8") as h:
+            json.dump(dict(j, live=live), h)
+        return code
     print(__doc__)
     return 2
 
