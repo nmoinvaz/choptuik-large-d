@@ -3,16 +3,18 @@
 
     why_count.py identity [--mutate=field]        the miss of a weak field near the rate 0 against the miss of the solution itself
     why_count.py css [--top=20] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
-    why_count.py lemma [--mutate=curve]           the algebra of the proof that every passage is upward
+    why_count.py lemma [--mutate=curve]           the algebra of the proof that every passage is upward, and of the rate r - 1
     why_count.py speed [--mutate=law]             how fast the rate of the passing mode moves with the strength; writes why_count_speed.csv
-    why_count.py lines                            the same rates against the drift rate r; writes why_count_lines.csv
+    why_count.py lines [--mutate=tower|field|scan]     the same rates against the drift rate r, extrapolated in the number of powers (a few
+                                                  minutes); writes why_count_lines.csv
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
     why_count.py toy [--top=10] [--mutate=count|field]   a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
     why_count.py full [--mutate=count|metric]     all spherical modes of that model, metric included; writes why_count_full.csv
     why_count.py curves                           where each weak mode of that model is marginal; writes why_count_curves.csv
     why_count.py weak STATE.rts K [--grid=a|b|c] [--keeps=18,14] [--mutate=ray] [--out=FILE.csv]   weak modes on a stored DSS solution (1 to 3 minutes)
     why_count.py collect FILE.csv ...             writes why_count_weak.csv
-    why_count.py table [--mutate=count]           prints the tables from the CSVs and checks the counts; no solves
+    why_count.py table [--mutate=count|steep]     prints the tables from the CSVs and checks the counts and the table of rates; no solves
+                                                  (--lines=FILE.csv checks another table of rates)
 
 A weak field is a second massless scalar that does not act on the metric. Its rate nu: the field is (-t)^(-nu) times a function that repeats.
 
@@ -20,6 +22,7 @@ At D = infinity, with s = r^2/(2(D - 2)) and z = s/t^2, a weak field obeys u_s =
 finite at every rate and its coefficients grow like 4^n Gamma(n + nu - 1/2 - q), q half the mean square of t D phi at z = 0. The factor in front is the
 miss: the mode is regular at the light cone when the miss is zero. All counts are turns of the miss around a contour."""
 import csv
+import functools
 import math
 import os
 import sys
@@ -167,7 +170,12 @@ def lemma():
     P, h = K * (1 - k**2) - a * (-r - A * k), dg - k * phi / r**2
     left = [sp.expand(P.diff(x).subs(sub) + A * P + 1 - k**2), sp.expand(h.diff(x).subs(sub) + A * h + k**2 / r**2)]
     print("P' + A P + A' =", left[0], "   h' + A h + k^2/r^2 =", left[1])
-    return 0 if verdict(left == [0, 0], "the two equations of the proof") else 1
+    # G = e^phi (A + k) is a weak mode with the rate r - 1 at every r, the one the table of `lines` adds to its scan
+    d = lambda f: f.diff(x).subs(sub)
+    G = sp.exp(phi) * (A + k)
+    left.append(sp.simplify((d(d(G)) + A * d(G) + (r - 1) * G) / sp.exp(phi)))
+    print("G'' + A G' + (r - 1) G, over e^phi, for G = e^phi (A + k):", left[2])
+    return 0 if verdict(left == [0, 0, 0], "the two equations of the proof, and the weak mode of rate r - 1") else 1
 
 
 def css():
@@ -227,45 +235,284 @@ def speed():
     return 0 if verdict(not bad, "without an echo the passing rate moves by r per unit of r; with a frequency every passage is upward in strength") else 1
 
 
-def lines():
-    """double precision, good to r = 5"""
-    from scipy.special import loggamma
-    K, W, out = 260, [], []
-    for m in range(K):
-        w = np.ones(m + 1)
-        for i in range(1, m + 1):
-            w[i] = w[i - 1] * i / (m - i + 1)
-        W.append(w)
-    nu = np.arange(-0.985, 7.5, 0.01)
-    for r in np.arange(0.02, 4.7, 0.02):
-        b, k, k2, R, kk = (np.zeros(K + 1) for _ in range(5))  # coefficients over 4^n n!
-        b[0], R[0] = 1, r
-        for m in range(K):
-            k[m] = (W[m] * b[:m + 1] * R[m::-1]).sum()
-            kk[m] = (1 + 2 * m) * k[m]
-            R[m + 1] = (W[m] * b[:m + 1] * kk[m::-1]).sum() / (2 * (m + 1))
-            k2[m] = (W[m] * k[:m + 1] * k[m::-1]).sum()
-            b[m + 1] = -(W[m] * k2[:m + 1] * b[m::-1]).sum() / (4 * (m + 1) ** 2)
+# the same series in double precision, to thousands of powers
 
-        def f(x):
-            R, kk = np.zeros((K + 1, x.size)), np.zeros((K + 1, x.size))
-            R[0] = x
-            for m in range(K):
-                v = W[m] * b[:m + 1]
-                kk[m] = (1 + x + 2 * m) * (v @ R[m::-1])
-                X = v @ kk[m::-1] / (4 * (m + 1) ** 2)
-                R[m + 1] = (x + 2 * (m + 1)) * X
-            return X / x * np.exp(loggamma(K + 1.0) - loggamma(K + x - 0.5 - r * r / 2) + loggamma(x / 2 + 1) + loggamma((x + 1) / 2))
-        v = f(nu)
-        for i in np.where(v[1:] * v[:-1] < 0)[0]:
-            x = nu[i:i + 2].copy()
-            for _ in range(4):
-                g = f(x)
-                x = np.sort(np.array([x[0] - g[0] * (x[1] - x[0]) / (g[1] - g[0])] * 2) + np.array([-1, 1]) * 1e-3 * (x[1] - x[0]))
-            out.append((f"{r:.2f}", f"{x.mean():.6f}"))
-    write("lines", ["r", "rate"], out)
-    print(len(out), "rates")
-    return 0
+
+@functools.lru_cache(maxsize=1)
+def weights(K):
+    """1/(m over i), a row for each m; the product underflows past the middle, so one half is mirrored"""
+    W = [np.ones(1)]
+    for m in range(1, K):
+        i = np.arange(1, m // 2 + 1)
+        h = np.r_[1.0, np.cumprod(i / (m - i + 1))]
+        W.append(np.r_[h, h[:(m + 1) // 2][::-1]])
+    return W
+
+
+def inverse_speed(r, K):
+    """1/c at the drift rate r, coefficient m over 4^m m!"""
+    W = weights(K)
+    b, k, k2, R, kk = (np.zeros(K + 1) for _ in range(5))
+    b[0], R[0] = 1, r
+    for m in range(K):
+        k[m] = (W[m] * b[:m + 1] * R[m::-1]).sum()
+        kk[m] = (1 + 2 * m) * k[m]
+        R[m + 1] = (W[m] * b[:m + 1] * kk[m::-1]).sum() / (2 * (m + 1))
+        k2[m] = (W[m] * k[:m + 1] * k[m::-1]).sum()
+        b[m + 1] = -(W[m] * k2[:m + 1] * b[m::-1]).sum() / (4 * (m + 1) ** 2)
+    return b
+
+
+def normalized(X, x, r, K):
+    """the miss over the rate from X, the coefficient K of the weak field over 4^K K!"""
+    from scipy.special import loggamma
+    return X / x * np.exp(loggamma(K + 1.0) - loggamma(K + x - 0.5 - r * r / 2) + loggamma(x / 2 + 1) + loggamma((x + 1) / 2))
+
+
+def misses(b, r, x, at):
+    """the misses over the rates x when the series is cut after each number of powers in `at`"""
+    K = max(at)
+    W = weights(len(b) - 1)
+    R, kk = np.zeros((K + 1, x.size), x.dtype), np.zeros((K + 1, x.size), x.dtype)
+    R[0] = x
+    out = []
+    for m in range(K):
+        v = W[m] * b[:m + 1]
+        kk[m] = (1 + x + (0.01 if MUT == "field" else 0) + 2 * m) * (v @ R[m::-1])
+        X = v @ kk[m::-1] / (4 * (m + 1) ** 2)
+        R[m + 1] = (x + 2 * (m + 1)) * X
+        if m + 1 in at:
+            out.append(normalized(X, x, r, m + 1))
+    return np.array(out)
+
+
+def nodes(N):
+    return sorted({round(N * v) for v in np.geomspace(0.25, 1, 24)})
+
+
+def limit(v, K, x):
+    """the misses at infinitely many powers. At the rate x the error is made of 1/K^n and 1/K^(n + x); the second set is
+    written as (K^-x - 1)/x / K^n, which stays independent of the first when x passes 0"""
+    u = np.array(K, float) / K[-1]
+    L, out = -np.log(u), []
+    for i, xi in enumerate(x):
+        A = [u ** -n for n in range(4)]
+        if MUT != "tower":
+            A += [u ** -n * (np.expm1(xi * L) / xi if abs(xi) > 1e-8 else L) for n in (1, 2)]
+        A = np.array(A).T
+        s = np.linalg.norm(A, axis=0)
+        out.append(np.linalg.lstsq(A / s, v[:, i], rcond=1e-13)[0][0] / s[0])
+    return np.array(out)
+
+
+def zeros(f, x):
+    """the zeros of f nearest the starts x, by the secant rule, all at once; and whether each one converged"""
+    x0, x1 = x, x + 1e-4
+    f0, f1 = f(x0), f(x1)
+    done = np.zeros(x.size, bool)
+    for _ in range(20):
+        step = np.where(done | (f1 == f0), 0, -f1 * (x1 - x0) / np.where(f1 == f0, 1, f1 - f0))
+        done |= (f1 != f0) & (np.abs(step) < 1e-7)  # a finished root would go on stepping on rounding noise
+        x0, f0, x1 = x1, f1, x1 + step / np.maximum(1, np.abs(step) / 0.02)
+        if done.all():
+            break
+        f1 = f(x1)
+    return x1, done
+
+
+def ball_misses(r, x, at):
+    """misses() in ball arithmetic"""
+    from flint import acb, arb
+    flint(900)
+    r = arb(r)
+    b, _ = background(None, r, max(at))
+    out = []
+    for nu in x:
+        nu = acb(float(nu))
+        X, R, kk, v = [acb(1)], [nu], [], []
+        for m in range(max(at)):
+            kk.append((1 + nu + (0.01 if MUT == "field" else 0) + 2 * m) * dot(b[:m + 1], R))
+            X.append(dot(b[:m + 1], kk) / (m + 1))
+            R.append((nu + 2 * (m + 1)) * X[-1])
+            if m + 1 in at:
+                v.append(float((X[-1] / scale(m + 1, r * r / 2, nu) / nu * (nu / 2 + 1).gamma() * ((nu + 1) / 2).gamma()).real))
+        out.append(v)
+    return np.array(out).T
+
+
+def crossings(data):
+    """for each CSS solution inside the table: where the rates pass zero, less its drift rate, and how fast, over its drift rate, less 1.
+    Both are 0 (section 3 of the note)"""
+    with open(os.path.join(HERE, "no_echo_phase.csv"), newline="") as f:
+        solutions = list(csv.DictReader(f))
+    out = []
+    for q in solutions:
+        R = float(q["r"])
+        near = sorted((abs(r - R), r - R, v) for r, v in data if abs(r - R) < 0.07 and abs(v - R * (r - R)) < 0.05)[:6]
+        if len(near) < 6:
+            continue
+        p = np.polyfit([d for _, d, _ in near], [v for _, _, v in near], 4)
+        z = 0.0
+        for _ in range(8):
+            z -= np.polyval(p, z) / np.polyval(np.polyder(p), z)
+        out.append((int(q["number"]) - 1, R, z, np.polyval(np.polyder(p), z) / R - 1))
+    return out
+
+
+def solutions():
+    """r of the CSS solutions, as floats"""
+    with open(os.path.join(HERE, "no_echo_phase.csv"), newline="") as f:
+        return [float(q["r"]) for q in csv.DictReader(f)]
+
+
+def short(r, rates, S):
+    """the CSS solutions below r less the positive rates: the winding of the miss gives one zero in the right half plane for each"""
+    return sum(v < r - 1e-4 for v in S) - sum(v > 1e-6 for v in rates)
+
+
+def check_lines(data, errors):
+    # at every drift rate r one weak field has the rate r - 1 exactly (section 3 of the note): u_t = c e^phi, u_s = e^phi D phi
+    rates = {}
+    for r, v in data:
+        rates.setdefault(r, []).append(v)
+    line = max(min(abs(v - (r - 1)) for v in V) for r, V in rates.items())
+    S = solutions()
+    missing = sorted({short(r, V, S) for r, V in rates.items()})
+    c = crossings(data)
+    at, slope = max(abs(q[2]) for q in c), [q[3] for q in c]
+    print(f"rates against the drift rate: {len(data)} rows, largest error of a row {max(errors):.1e}")
+    print(f"  {len(c)} CSS solutions inside, j = {c[0][0]} to {c[-1][0]}: the rate passes zero within {at:.1e} of the solution's drift rate,"
+          f" with a slope off by {min(slope):+.1e} to {max(slope):+.1e} of it")
+    print(f"  the exact rate r - 1: at {len(rates)} drift rates, off by at most {line:.1e}")
+    print(f"  CSS solutions below the drift rate less positive rates: {missing} (2 where a pair has left the real axis)")
+    return len(c) >= 10 and at < 1e-4 and max(map(abs, slope)) < 1e-3 and line < 1e-5 and set(missing) <= {0, 2} and max(errors) < 1e-4
+
+
+def pairs(b, r, starts):
+    """the zeros of miss/(x - r + 1) above the real axis reached from the starts, the same from up to 1000 and 2000 powers"""
+    found = np.array(starts, complex)
+    ok = np.ones(found.size, bool)
+    for N in (1000, 2000):
+        K = nodes(N)
+        with np.errstate(all="ignore"):
+            new, done = zeros(lambda y: limit(misses(b, r, y, K), K, y) / (y - (r - 1)), found)
+        ok &= done & ((N == 1000) | (np.abs(new - found) < 1e-4))
+        found = np.where(done, new, found)
+    out = []
+    for z in found[ok]:
+        if z.real > 0 and z.imag > 1e-5 and all(abs(z - v) > 1e-3 for v in out):
+            out.append(z)
+    return out
+
+
+def changes(x, v):
+    """the zeros of a table of v, by straight lines across its sign changes"""
+    i = np.where(v[1:] * v[:-1] < 0)[0]
+    return x[i] - v[i] * (x[i + 1] - x[i]) / (v[i + 1] - v[i])
+
+
+def narrowed(f, x, v):
+    """the zeros of f in the steps of x where v = f(x) changes sign, to a 20th of a step: a secant started farther off may run into a neighbor"""
+    i = np.where(v[1:] * v[:-1] < 0)[0]
+    if not i.size:
+        return np.empty(0)
+    fine = x[i, None] + np.linspace(0, 1, 21) * (x[i + 1] - x[i])[:, None]
+    return np.concatenate([changes(a, b) for a, b in zip(fine, f(fine.ravel()).reshape(fine.shape))])
+
+
+def lines():
+    """rates at every drift rate in steps of 0.02, as the limit in the number of powers from up to 2000 and up to 4000 of them"""
+    from scipy.special import gamma
+    bad = []
+    # at the drift rate 1 (flat cosmology) 1/c = sqrt(1 - 2z), and the miss over the rate x is e^(1/2) Gamma((x+1)/2) / (2 Gamma(x/2))
+    x = np.array([-0.9, -0.5, 0.25, 1.5, 3.5, 6.5])
+    K = nodes(2000)
+    got = limit(misses(inverse_speed(1.0, 4000), 1.0, x, K), K, x)
+    off = np.abs(got / (math.exp(0.5) * gamma((x + 1) / 2) / gamma(x / 2) / 2) - 1).max()
+    if not verdict(off < 1e-7, f"drift rate 1, where the miss is known at every rate: off by {off:.1e}"):
+        bad.append("exact")
+    grid = np.arange(-0.985, 7.5, 0.01)
+    S = solutions()
+    out, data, errors, sample, at_line, unpaired, merged, left = [], [], [], {}, [], [], [], {}
+    for r in np.arange(0.02, 4.7001, 0.02):
+        r = round(float(r), 2)
+        b = inverse_speed(r, 4000)
+        # at every r one weak field has the rate r - 1 exactly. Another mode crosses it, and the two zeros hide from a scan of the miss,
+        # so the scan is of the miss over (x - r + 1)
+        line = r - 1 if MUT != "scan" else math.inf
+
+        def reduced(K):
+            return lambda y: limit(misses(b, r, y, K), K, y) / (y - line if MUT != "scan" else 1)
+
+        K = nodes(1000)
+        v = reduced(K)(grid)
+        start = changes(grid, v) if MUT == "scan" else narrowed(reduced(K), grid, v)
+        if MUT != "scan":
+            # a pair closer than the grid leaves no sign change, only a dip of |v|: look there again, 50 times finer
+            a, m, c = v[:-2], v[1:-1], v[2:]
+            for k in np.where((np.abs(m) < np.abs(a)) & (np.abs(m) < np.abs(c)) & (a * m > 0) & (m * c > 0))[0] + 1:
+                fine = grid[k] + np.arange(-50, 51) * 2e-4
+                start = np.append(start, changes(fine, reduced(K)(fine)))
+        found = np.empty((2, 0))
+        if start.size:
+            got = []
+            for N in (1000, 2000, 4000):
+                K = nodes(N)
+                start, ok = zeros(reduced(K), start)
+                got.append(np.where(ok, start, np.inf))
+            found = np.array(got[1:])
+            if r in (1.3, 3.0, 4.0, 4.68):
+                sample[r] = got[0].max()  # the largest rate, from up to 1000 powers
+        here = []
+        for two, three in zip(*found):
+            if all(abs(three - v) > 1e-6 for v, _ in here):
+                here.append((float(three), max(abs(three - two), 5e-7)))
+            else:
+                merged.append(r)
+        if MUT != "scan":
+            here.append((r - 1, 0.0))
+            K = nodes(2000)
+            y = np.array([r - 1 or 1e-12, r - 0.63])  # against the miss nearby: rounding grows with r like the miss itself
+            m = np.abs(limit(misses(b, r, y, K), K, y))
+            at_line.append(m[0] / m[1])
+        here.sort()
+        for rate, e in here:
+            out.append((f"{r:.2f}", f"{rate:.6f}", f"{e:.0e}"))
+            data.append((r, round(rate, 6)))
+            errors.append(e)
+        missing = short(r, [round(v, 6) for v, _ in here], S)
+        if missing:
+            starts = [complex(r * r / 4 + u, w) for u in (-0.9, -0.6, -0.4, -0.25, -0.15, -0.05, 0.05) for w in (0.02, 0.15)]
+            starts += [z + 0.02 for z in left.get("last", [])]
+            zs = pairs(b, r, starts)
+            left["last"] = zs
+            if 2 * len(zs) != missing:
+                unpaired.append(r)
+            left[r] = zs
+        if round(r * 50) % 25 == 0:
+            print(f"  r {r:.2f}: {len(here)} real rates", flush=True)
+    for r, zs in left.items():
+        if r != "last":
+            print(f"  r {r:.2f}: complex pairs", " ".join(f"{z.real:.5f} +- {z.imag:.5f}i" for z in zs), flush=True)
+    if not verdict(not unpaired, "positive rates and complex pairs make up the number of CSS solutions below, at every drift rate" +
+                   (f"; not at {len(unpaired)}: {unpaired[:8]}" if unpaired else "")):
+        bad.append("count")
+    if not verdict(not merged, "every sign change ends in its own rate" + (f"; not at {merged[:8]}" if merged else "")):
+        bad.append("merged")
+    if MUT != "scan" and not verdict(max(at_line) < 1e-5, f"the miss at the exact rate r - 1 is at most {max(at_line):.1e} of the miss 0.37 above it"):
+        bad.append("line")
+    K = nodes(1000)
+    gap = []
+    for r, x in sample.items():
+        y, _ = zeros(lambda y: limit(ball_misses(str(r), y, K), K, y), np.array([x + 1e-5]))
+        gap.append(abs(y[0] - x))
+        print(f"  r {r}: rate {x:.8f} in double precision, {y[0]:.8f} in ball arithmetic", flush=True)
+    if not verdict(len(gap) == 4 and max(gap) < 1e-5, f"ball arithmetic gives the same rates, to {max(gap):.1e}"):
+        bad.append("ball")
+    if not verdict(check_lines(data, errors), "the table of rates"):
+        bad.append("table")
+    write("lines", ["r", "rate", "error"], out)
+    return 1 if bad else 0
 
 
 # CSS solutions at finite D
@@ -526,6 +773,12 @@ def table():
             if t not in pairs:
                 pairs.append(t)
         print(f"| {k} | {D:.3g} | {', '.join(sorted({g for g, _ in v}))} | {len(up[0]) if same else 'not settled'} | {', '.join(pairs) if same else ''} |")
+    name = KW.get("lines", path("lines"))
+    with open(name, newline="") as f:
+        c = list(csv.DictReader(f))
+    print()
+    ok = check_lines([(float(q["r"]), float(q["rate"]) * (1.01 if MUT == "steep" else 1)) for q in c], [float(q.get("error", "inf")) for q in c])
+    bad += not verdict(ok, "the table of rates: zeros and slopes at the CSS solutions, the exact rate r - 1, and every row good to 1e-4")
     return 0 if verdict(not bad, "counts of all tables") else 1
 
 
