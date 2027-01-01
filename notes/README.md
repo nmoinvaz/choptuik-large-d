@@ -55,6 +55,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md) | The fifth echoing solution below D 45: a preliminary walk (#1326, #1328) |
 | [FIFTH_SOLUTION_RT.md](FIFTH_SOLUTION_RT.md) | The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326) |
 | [FIRST_ORDER.md](FIRST_ORDER.md) | The 1/n coefficients of ω and γ from the inner problem |
+| [FLOW_AGAINST_RT.md](FLOW_AGAINST_RT.md) | The stored shooting periods of solutions 2 and 3 against the flow program (#1326) |
 | [FLOW_PERIOD.md](FLOW_PERIOD.md) | Periods of solutions 4 and 5 from the flow of one function (#1326) |
 | [FORMULAS.md](FORMULAS.md) | The formulas of the project, in one place (#1326) |
 | [FORMULA_FORMS.md](FORMULA_FORMS.md) | The formula's shorter forms by range, and the earlier power series |
