@@ -387,6 +387,9 @@ def cmd_ichicert(a):
     print(f"certified 1/chi profile over the float orbit's: from {r.min():.6f} to {r.max():.6f}, median {np.median(r):.6f}")
     print(f"certified 1/chi profile from {ic.min():.6f} to {ic.max():.6f}; float from {fl.min():.6f} to {fl.max():.6f}")
     print(f"least product with the certified chi profile {float((ic * chi).min()):.6f}, smallest rise with the set {float(np.diff(ic, axis=1).min()):.3e}")
+    crude = np.exp(xi[None, :] * sbar_up() * prof[:, PROFILE.index("kap"), :])
+    print(f"the bound exp(xi sbar sup|kappa|) of the ray integral, from {crude.min():.4f} to {crude.max():.1f}; over the certified profile: "
+          f"median {np.median(crude / ic):.2f}, largest {(crude / ic).max():.1f}, the parts above it {int((crude < ic).sum())}")
     if not r.min() >= 1.0:
         bad.append(f"the certified profile lies below the float orbit's (ratio {r.min():.6f})")
     if not r.max() <= a.ics:
@@ -400,6 +403,20 @@ def cmd_ichicert(a):
     np.save(a.out, ic)
     print(f"wrote {a.out}, sha256 {digest_file(a.out)}")
     print("PASS ichicert")
+
+
+def cmd_profdiff(a):
+    """The profiles of --exist2 (the run of the orbit file as it is) against those of --exb's directory of staged orbit files: the
+    relative difference must be far below the inflation INFL that the runs multiply them by."""
+    prof, _, _ = load_cert(a.exist2)
+    old, _, _ = load_cert(a.exb)
+    if MUT == "pd":
+        prof = prof * 1.01
+    r = prof / old
+    print(f"profiles over the staged orbits' profiles: from {r.min():.15f} to {r.max():.15f}; inflation {INFL:g}")
+    if not (np.abs(r - 1) < INFL / 10).all():
+        fail("the profiles differ by more than a tenth of the inflation")
+    print("PASS profdiff")
 
 
 def cmd_diag(a):
@@ -503,6 +520,8 @@ def main():
         cmd_ichi(a)
     elif a.cmd == "ichicert":
         cmd_ichicert(a)
+    elif a.cmd == "profdiff":
+        cmd_profdiff(a)
     elif a.cmd == "diag":
         cmd_diag(a)
     elif a.cmd == "selftest":
