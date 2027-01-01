@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""s12_walk.py: a solution of D = infinity followed to low D with the center series, on the ladder/ crate (#1326).
+
+    s12_walk.py known WALKDIR [--mutate=D]      solution 11 at D 30, its start predicted from the stored states at D 31 to 34 of WALKDIR (walk11 of
+                                                raw2 folder I1326-s1011low-mm5), solved at the stored M and J: the stored period within 1e-8.
+                                                D: solved at D 30.01, which must fail
+    s12_walk.py walk OUT D,D,... --inf=STATE.txt [--sol=12] [--J=160] [--M=57] [--dJ=40] [--Jmax=2600] [--a-scale=0.93] [--seed=STATE:D,...]
+    s12_walk.py pred OUT D                      the period that the accepted points of OUT predict at D
+
+Each D takes three solves, (M, J), (M + 8, J) and (M + 8, J + dJ), and one at (M + 8, J + dJ) with a smaller map parameter a.  The point counts
+when the M step, the J step and the a step are each below 1e-6; otherwise it is redone with more harmonics or powers.  The start is the polynomial
+in x = 1/(D - 2) through the four nearest accepted states.  A solve far from the period that those states predict is another solution: the step
+in x is then halved.  a is --a-scale times the a of solution 11's walk (0.93 is the ratio of the two at D = infinity), linear in x.
+
+OUT/walk.jsonl has the columns that series_low.py table reads, so the table is
+    python3 series_low.py table OUT --write=../../hp/data/points_series_s12.csv
+
+LADDER in the environment names the solver binary (ladder_n.py says how to build it).  The solves are in double-double with the float64 first pass,
+unless LADDER_NUM names another arithmetic, on THREADS (environment, 6) threads at below-normal priority; the last two of a point share them."""
+import ctypes
+import ctypes.wintypes as wt
+import glob
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
+
+import numpy as np
+
+import ladder_n as L
+from conv_v import revar
+
+EXE = os.environ.get("LADDER", L.EXE)
+TOL = "1e-7"
+NUM = os.environ.get("LADDER_NUM", "dd")
+THREADS = int(os.environ.get("THREADS", 6))
+# (D, a) of solution 11's walk: data/nodes_eleven.csv
+A11 = [(math.inf, .0158017), (314.917, .0158017), (186.746, .0159557), (127.92, .0201112), (96.5449, .0246155), (78.3027, .0279418), (67.2623, .03),
+       (56, .03), (53, .0306), (50, .0312), (47, .0318), (44, .0324), (41, .0348), (38, .036), (36.4348, .0366), (35, .0372), (34, .0374),
+       (33, .0376), (32, .0378), (31, .038), (30, .0382), (29, .0384), (28, .0386), (27, .0388), (26, .039), (25, .0392), (24, .0394)]
+
+
+def x_of(D):
+    return 0.0 if D == "inf" else 1 / (float(D) - 2)
+
+
+def a_of(D, scale):
+    xs = [x_of("inf" if d == math.inf else d) for d, _ in A11]
+    return round(scale * float(np.interp(x_of(D), xs, [a for _, a in A11])), 6)
+
+
+def lagrange(xs, x):
+    return [np.prod([(x - b) / (u - b) for b in xs if b != u]) for u in xs]
+
+
+def state_a(path):
+    with open(path) as f: return float(f.readline().split()[2])
+
+
+def powers_kept(a0, a):
+    """the powers of a series in u/(u + a0) that survive re-expansion to a in float64"""
+    return 1 << 30 if a <= a0 else int(math.log(1e10) / math.log(2 * a / a0 - 1)) + 1
+
+
+def load(path, M, J, a, keep=1 << 30):
+    """a state as (w, Y, Z) at this M, J and a"""
+    M0, J0, a0, w, Y, Z = L.read(path)
+    if a != a0:
+        keep = min(keep, powers_kept(a0, a))
+        Y, Z = revar(Y[:keep], a0, a, J), revar(Z[:keep], a0, a, J)
+    Y, Z = L.fit(Y, M, J), L.fit(Z, M, J)
+    Y[keep:], Z[keep:] = 0, 0
+    return w, Y, Z
+
+
+def predict(known, x, M, J, a):
+    """the polynomial in x through up to four states of known {x: path}, the nearest ones"""
+    near = sorted(known, key=lambda u: abs(u - x))[:4]
+    keep = min(powers_kept(state_a(known[u]), a) for u in near)
+    states = [load(known[u], M, J, a, keep) for u in near]
+    return tuple(sum(c * s[n] for c, s in zip(lagrange(near, x), states)) for n in range(3))
+
+
+def pred_delta(points, x, k=4):
+    near = sorted(points, key=lambda p: abs(p[0] - x))[:k]
+    return float(sum(c * p[1] for c, p in zip(lagrange([p[0] for p in near], x), near)))
+
+
+def peak_gb(p):
+    """the peak working set of a finished child in GB (Windows), else None"""
+    if os.name != "nt": return None
+
+    class PMC(ctypes.Structure):
+        _fields_ = [("cb", wt.DWORD), ("faults", wt.DWORD)] + [(n, ctypes.c_size_t) for n in ("peak", "ws", "qpp", "qp", "qpnp", "qnp", "pf", "peakpf")]
+    f = ctypes.windll.psapi.GetProcessMemoryInfo; f.argtypes = [wt.HANDLE, ctypes.c_void_p, wt.DWORD]
+    m = PMC(); m.cb = ctypes.sizeof(m); f(int(p._handle), ctypes.byref(m), m.cb)
+    return round(m.peak / 1e9, 2)
+
+
+def run_solver(src, dst, D, threads):
+    n = "0" if D == "inf" else str(Decimal(D) - 2)
+    with tempfile.TemporaryFile("w+") as so:
+        p = subprocess.Popen([EXE, src, dst, n, "0", str(threads), "20", TOL, "1" if NUM == "dd" else "0"], stdout=so, stderr=subprocess.STDOUT, env=dict(os.environ, LADDER_NUM=NUM),
+                             creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
+        p.wait(); so.seek(0)
+        return p.returncode, so.read(), peak_gb(p)
+
+
+def solve(out, sol, D, M, J, a, guess, threads=THREADS):
+    """(state path or None, record); a state already there with this key is reused"""
+    dst = f"{out}/states/s{sol}_D{D}_M{M}_J{J}_a{a:g}.txt"
+    if os.path.exists(dst):
+        _, _, _, w, Y, _ = L.read(dst)
+        return dst, dict(M=M, J=J, a=a, seconds=0.0, steps=0, exit=0, Delta=2 * math.pi / w, A=abs(complex(Y[0, 0])))
+    L.write(dst + ".in", M, J, a, *guess)
+    t = time.time()
+    rc, text, gb = run_solver(dst + ".in", dst + ".part", D, threads)
+    sec = time.time() - t
+    os.remove(dst + ".in")
+    with open(f"{out}/solver.log", "a", encoding="utf-8", newline="\n") as f:
+        f.write(f"== solution {sol} D {D} M {M} J {J} a {a:g}: exit {rc}, {sec:.0f} s  {time.strftime('%H:%M', time.gmtime())} UTC\n{text}")
+    rec = dict(M=M, J=J, a=a, num=NUM, threads=threads, seconds=round(sec, 1), steps=len(re.findall(r"^it ", text, re.M)), exit=rc, GB=gb)
+    if rc:
+        return None, rec
+    os.replace(dst + ".part", dst)
+    _, _, _, w, Y, _ = L.read(dst)
+    rec.update(Delta=2 * math.pi / w, A=abs(complex(Y[0, 0])))
+    return dst, rec
+
+
+def read_points(out, sol):
+    """accepted points of OUT/walk.jsonl as {x: (state path, Delta, record)}"""
+    got = {}
+    p = f"{out}/walk.jsonl"
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as f:
+            for r in map(json.loads, f):
+                if r["solution"] == sol: got[x_of(r["D"])] = (f"{out}/states/{r['states'][2]}", float(r["Delta"]), r)
+    return got
+
+
+def walk(out, sol, Ds, inf, M, J, dJ, Jmax, scale, seeds, law):
+    os.makedirs(f"{out}/states", exist_ok=True)
+    done = read_points(out, sol)
+    known = {0.0: inf}
+    points = [(0.0, 2 * math.pi / L.read(inf)[3])]
+    for item in seeds:
+        path, D = item.rsplit(":", 1)
+        known[x_of(D)] = path; points.append((x_of(D), 2 * math.pi / L.read(path)[3]))
+    for x, (path, d, r) in done.items():
+        known[x] = path; points.append((x, d))
+        M, J = r["M"] - 8, r["J_next"]
+    todo = [D for D in Ds if x_of(D) not in done]
+    while todo:
+        D = todo[0]
+        x = x_of(D)
+        a = a_of(D, scale)
+        a2 = round(a - 0.002, 6)
+        below = max(points, key=lambda p: p[0] if p[0] < x else -1)
+        pred = pred_delta(points, x) if len(points) > 2 else law.get(D, pred_delta(points, x, len(points)))
+        guess = predict(known, x, M, J, a)
+        if len(known) < 2:                                              # only D = infinity: omega from the law
+            guess = (2 * math.pi / pred,) + guess[1:]
+        t0 = time.time()
+        dJn = max(dJ, 20 * math.ceil(0.12 * J / 20))
+        pathA, A = solve(out, sol, D, M, J, a, guess)
+        why = None
+        if pathA is None: why = f"no solve at M {M} J {J}, exit {A['exit']}"
+        else:
+            tol = 0.02 if len(points) < 3 else 0.006
+            if abs(A["Delta"] / pred - 1) > tol: why = f"Delta {A['Delta']:.6f} against {pred:.6f} predicted"
+        if why is None:
+            pathB, B = solve(out, sol, D, M + 8, J, a, load(pathA, M + 8, J, a))
+            if pathB is None: why = f"no solve at M {M + 8} J {J}, exit {B['exit']}"
+        if why is None:
+            with ThreadPoolExecutor(2) as pool:
+                jc = pool.submit(solve, out, sol, D, M + 8, J + dJn, a, load(pathB, M + 8, J + dJn, a), max(1, THREADS // 2))
+                ja = pool.submit(solve, out, sol, D, M + 8, J + dJn, a2, load(pathB, M + 8, J + dJn, a2), max(1, THREADS // 2))
+                (pathC, C), (pathE, E) = jc.result(), ja.result()
+            if pathC is None: why = f"no solve at M {M + 8} J {J + dJn}, exit {C['exit']}"
+            elif pathE is None: why = f"no solve at a {a2:g}, exit {E['exit']}"
+        if why is not None:
+            mid = f"{2 + 2 / (x + below[0]):.6g}" if below[0] > 0 else f"{2 + 2 / x:.6g}"
+            print(f"solution {sol} D {D}: not taken, {why}", flush=True)
+            with open(f"{out}/rejected.jsonl", "a", encoding="utf-8", newline="\n") as f: f.write(json.dumps(dict(solution=sol, D=D, a=a, M=M, J=J, why=why)) + "\n")
+            for p in glob.glob(f"{out}/states/s{sol}_D{D}_M*"): os.replace(p, p + ".rejected")
+            if abs(x_of(mid) - below[0]) < 2e-4: print(f"solution {sol}: stopped before D {D}", flush=True); return 2
+            todo = [mid] + todo
+            continue
+        Ms, Js, As = B["Delta"] - A["Delta"], C["Delta"] - B["Delta"], E["Delta"] - C["Delta"]
+        if (abs(Js) >= 1e-6 or abs(As) >= 1e-6) and J + dJn + dJ <= Jmax:
+            print(f"solution {sol} D {D}: J step {Js:+.1e}, a step {As:+.1e} at J {J + dJn}, again with more powers", flush=True)
+            J += dJn
+            continue
+        if abs(Ms) >= 1e-6 and M + 16 <= 137:
+            print(f"solution {sol} D {D}: M step {Ms:+.1e} at M {M + 8}, again with more harmonics", flush=True)
+            M += 8
+            continue
+        counts = max(abs(Ms), abs(Js), abs(As)) < 1e-6
+        J_next = J + (dJ if abs(Js) > 1e-8 else 0)
+        rec = dict(solution=sol, D=D, Delta=f"{C['Delta']:.12f}", M_step=Ms, J_step=Js, a_step=As, M=M + 8, J=J + dJn, a=a, J_next=J_next, counts=counts,
+                   pred=pred, states=[os.path.basename(p) for p in (pathA, pathB, pathC)], solves=[A, B, C], a_solve=E,
+                   point_seconds=round(time.time() - t0, 1), utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
+        with open(f"{out}/walk.jsonl", "a", encoding="utf-8", newline="\n") as f: f.write(json.dumps(rec) + "\n")
+        print(f"solution {sol} D {D}: Delta {C['Delta']:.12f}  M {M + 8} step {Ms:+.1e}  J {J + dJn} step {Js:+.1e}  a {a:g} step {As:+.1e}  off prediction {C['Delta'] - pred:+.1e}  "
+              f"{rec['point_seconds']:.0f} s{'' if counts else '  does NOT count'}", flush=True)
+        known[x] = pathC; points.append((x, C["Delta"]))
+        J = J_next
+        todo.pop(0)
+        if not counts: print(f"solution {sol}: stopped after D {D}", flush=True); return 2
+    return 0
+
+
+def known_case(walkdir, mutate):
+    """solution 11 at D 30 from the stored states at D 31 to 34"""
+    recs = {}
+    with open(f"{walkdir}/walk.jsonl", encoding="utf-8") as f:
+        for r in map(json.loads, f): recs[r["D"]] = r
+    ref = recs["30"]
+    near = {x_of(D): f"{walkdir}/states/{recs[D]['state']}" for D in ("31", "32", "33", "34")}
+    D = "30.01" if mutate == "D" else "30"
+    M, J, a = ref["M"], ref["J"], ref["a"]
+    with tempfile.TemporaryDirectory() as t:
+        os.makedirs(f"{t}/states")
+        path, rec = solve(t, 11, D, M, J, a, predict(near, x_of(D), M, J, a))
+        with open(f"{t}/solver.log", encoding="utf-8") as f: print(f.read())
+    want = float(ref["Delta"])
+    got = rec.get("Delta", float("nan"))
+    ok = abs(got - want) < 1e-8
+    print(("PASS" if ok else "FAIL") + f": solution 11 D {D} M {M} J {J} a {a:g}: Delta {got:.12f}, stored at D 30 {want:.12f}, difference {got - want:+.1e} (bar 1e-8), {NUM} on {THREADS} threads, {rec['seconds']:.0f} s")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    if os.name == "nt": ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)        # below normal
+    args = [v for v in sys.argv[1:] if not v.startswith("--")]
+    kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
+    if args[0] == "known":
+        sys.exit(known_case(args[1], kw.get("mutate", "")))
+    if args[0] == "pred":
+        pts = [(x, d) for x, (_, d, _) in read_points(os.path.abspath(args[1]), int(kw.get("sol", 12))).items()]
+        print(pred_delta(pts, x_of(args[2])))
+        sys.exit(0)
+    if args[0] == "walk":
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(f"{here}/data/s12_forecast.csv", encoding="utf-8") as f: law = {r.split(",")[0]: float(r.split(",")[1]) for r in f.read().split()[1:]}
+        seeds = [s for s in kw.get("seed", "").split(",") if s]
+        sys.exit(walk(os.path.abspath(args[1]), int(kw.get("sol", 12)), args[2].split(","), os.path.abspath(kw["inf"]), int(kw.get("M", 57)),
+                      int(kw.get("J", 160)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 2600)), float(kw.get("a-scale", 0.93)), seeds, law))
+    sys.exit(__doc__)
