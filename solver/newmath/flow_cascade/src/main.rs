@@ -511,7 +511,12 @@ impl Sol {
         let t = s - k * h;
         let j = ((t / q + 1e-9).floor() as usize).min(self.s() - 1);
         let d = t - j as f64 * q;
-        let u = if d > 1e-9 { evolve(&self.g[j], &self.u[j], d, rtol).expect("evolve").0 } else { self.u[j].clone() };
+        // a span too short to integrate is one straight step
+        let u = if d > 1e-9 {
+            evolve(&self.g[j], &self.u[j], d, rtol).expect("evolve").0
+        } else {
+            self.u[j].iter().zip(stage(&self.g[j], &self.u[j]).out).map(|(v, r)| *v + f(d) * r).collect()
+        };
         (self.g[j].clone(), if k.rem_euclid(2.0) == 1.0 { u.iter().map(|v| -*v).collect() } else { u })
     }
     /// the shift d of the clock, found from the guess d, at which the solution is nearest to u at the points (a constant added to H
@@ -529,8 +534,10 @@ impl Sol {
             let (num, den) = (0..m).fold((0.0, 0.0), |(n, q), i| (n + (e[i] - a) * (rate[i] - b), q + (rate[i] - b).powi(2)));
             let step = (num / den).clamp(-0.3, 0.3);
             it += 1;
-            if step.abs() < 1e-7 || it == 4 {
-                let (lo, hi) = e.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(*v), h.max(*v)));
+            let (lo, hi) = e.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(*v), h.max(*v)));
+            // a step that would move the solution by less than a millionth of the distance is not taken
+            let fine = step.abs() * rate.iter().fold(0.0f64, |m, v| m.max(v.abs())) <= 1e-6 * (hi - lo);
+            if fine || it == 6 {
                 return (d, (hi - lo) / 2.0, r);
             }
             d += step;
@@ -962,14 +969,21 @@ fn main() {
                     if let Some(m) = read {
                         // the run's clock whose nearest point of the solution is piece m's start
                         let tau = m as f64 * t.hi;
+                        let onward = |u: &[DD], s: f64| {
+                            let k = (s / t.hi).ceil().max(1.0) as usize;
+                            (0..k).try_fold(u.to_vec(), |w, _| fixed(&g, &w, f(s / k as f64), &fr[j]))
+                        };
                         if clock + shift > tau - 3.0 * t.hi {
                             let (mut d, _, _) = s.near(&g, &u, clock, shift);
                             shift = d;
                             if tau - d - clock < 1.25 * t.hi {
                                 let (mut dist, mut left, mut v) = (0.0, tau - d - clock, u.clone());
                                 for _ in 0..4 {
-                                    assert!(left > 0.0 && left < 2.0 * t.hi, "read: {left} from the piece's start");
-                                    let Some(w) = fixed(&g, &u, f(left), &fr[j]) else {
+                                    if left <= 0.0 {
+                                        outcome = "passed";
+                                        break 'run;
+                                    }
+                                    let Some(w) = onward(&u, left) else {
                                         outcome = "blowup";
                                         break 'run;
                                     };
