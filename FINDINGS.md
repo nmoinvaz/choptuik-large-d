@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-86 discovery · 893 result · 128 negative · 140 correction · 8 retraction · 79 superseded
+86 discovery · 895 result · 129 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -99,6 +99,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1420"></a>F1420 | 2027-01-01 | The one formula for all periods fails below the D it was fitted on. Of 3429 solved rows 32 miss by more than 0.01 %, all among the 52 solved after the fit: 29 below their solution's fitted D, at worst 8.40 % (solution 5 at D 4, fitted from D 6.25), and 3 inside it, up to 0.0122 %. This corrects F1250 and F1315. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1419"></a>F1419 | 2027-01-01 | A computer-assisted proof that solution 2 exists at D 4 is within reach by validated flow on light rays, the method of Hernanz for solution 1. All constants computed so far close: Z1 is 3e-4 with matrices of size 1102, a ball of radius 5.6e-7 closes. The cost is about 90 CPU hours. One part of the constant K2 is not computed. No existence is proved. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1417"></a>F1417 | 2027-01-01 | At D = ∞ every vector mode of Choptuik's solution with l ≥ 2 that is analytic at the center has Re λ ≤ 1 − l, and 1 − l occurs. An independent review confirms it, given the certified count of spherical modes; its own program gives the rates at l = 2, 3, 4 within 8.5e-9. | proved | stability mode count | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1416"></a>F1416 | 2027-01-01 | The number of growing modes of a weak field is not fixed in D: solution 4 has five at D 4, on three grids, against six at D = ∞. Its full count stays 7. Solutions 1 to 3 have 0, 2 and 4 at D 4. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1415"></a>F1415 | 2027-01-01 | The solutions without an echo of a complex scalar field at D = ∞ have 4m + 3 growing spherical modes: 3, 7, 11, 15, 19 for m = 0 to 4. The first was known, the other four were written down before the runs. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -997,6 +999,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1418"></a>F1418 | 2027-01-01 | The largest value A of the field at the center gives no second relation for the period. Its slope against the half period falls from one solution to the next at each of 38 D from 4 to 46, but where it ends is not fixed: four forms that forecast the highest slope within 0.014 end 0.11 to 0.29 apart at D 6 to 20. sqrt(2/(D - 2)) is refuted as the limit at D 4 to 5.75. | negative result | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1412"></a>F1412 | 2027-01-01 | The size of the wave that runs from one reversal of the field to the next gives no second equation for the period. It is fixed by smoothness on the light cone and is one number per D for solutions 2 to 4, at D 4 exp(-8.83) to exp(-9.02). Following that number gives the next half period to 3 %, as a constant mean rate does. | negative result | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1386"></a>F1386 | 2026-12-31 | That wave does not fix the period. With the center's rate free, every half period from 5.3 to 8.1 at D 4 closes within the 2 % bar, and a wrong mass is refused. It does not supply the push that ends the pairs of light rings either: the ratio to its part with m turns runs over factors of 30 to 240. What is left to fix the period is the reversal of the center itself. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1384"></a>F1384 | 2026-12-31 | The cone route to an existence proof of solution 1 does not close yet. With a candidate orbit whose residual is 1e-27, the closing number is 5.3e-5 at D 4 and 0.142 at D 3.46 (1 is allowed) with constants S and K2 measured in float64, and 1e9 and 2e11 with proved ones. The bound found for the linear flow grows by e^28 per window. Without it the light ring is certified only for the stored field. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |

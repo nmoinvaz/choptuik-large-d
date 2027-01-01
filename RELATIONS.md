@@ -5,8 +5,8 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-226 relations. 166 hold (17 proved, 4 certified, 15 checked symbolically, 6 conditional, 119 numerical evidence, 5
-conjecture). 38 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+228 relations. 167 hold (17 proved, 4 certified, 15 checked symbolically, 6 conditional, 120 numerical evidence, 5
+conjecture). 39 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 13 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
@@ -27,7 +27,7 @@ in this repository.
 | [Waves and light rings](#waves-and-light-rings) | 6 |
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 8 |
-| [Structure of the problem](#structure-of-the-problem) | 10 |
+| [Structure of the problem](#structure-of-the-problem) | 11 |
 | [Near-critical collapse](#near-critical-collapse) | 6 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
@@ -35,8 +35,8 @@ in this repository.
 
 | list | rows |
 |---|---|
-| [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 6 |
-| [Refuted](#refuted) | 38 |
+| [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 7 |
+| [Refuted](#refuted) | 39 |
 | [Coincidences](#coincidences) | 9 |
 | [Asked, not yet answered](#asked-not-yet-answered) | 10 |
 | [Also open](#also-open) | 3 |
@@ -229,12 +229,13 @@ in this repository.
 | <a id="r161"></a>R161 | solution at D = ∞ ↔ elliptic functions | No exact solution in elliptic functions is to be expected, since the equations at D = ∞ fail the Painlevé test. Only the limit curve of high solutions is given by elliptic integrals. | *D = ∞.* the test fails in all reductions; an ellipse drawn for the pulse is a fit ([source](notes/DINF_ANALYTIC.md)) | checked symbolically (asked) | [F215](FINDINGS.md#f215) |
 | <a id="r162"></a>R162 | DSS solutions ↔ zeros of one Stokes constant (selection rule) | The solutions at D = ∞ sit where the coefficient of the wave that is not smooth at the light cone vanishes. Its second and third zeros are solutions 2 and 3. | *solutions 1 to 3, D = ∞.* solution 2 within 1e-4, solution 3 within 2e-4 in the frequency; the rule itself is not proved for all harmonics; the same condition holds the period at low D ([R087](#r087)) ([source](SELECTION.md)) | equality, numerical evidence (asked) | [F868](FINDINGS.md#f868) [F957](FINDINGS.md#f957) [F992](FINDINGS.md#f992) |
 | <a id="r163"></a>R163 | selection rule with M harmonics ↔ solution with every harmonic | The zeros of the system cut at M harmonics converge to the solution with every harmonic. The existence proof does not need the selection rule. | *solution 1, D = ∞, every odd M.* each M has a certified zero; with 261 or more harmonics it lies within 1.6e-14 ([source](proof/A_all.md)) | equality, certified (asked) | [F1048](FINDINGS.md#f1048) [F970](FINDINGS.md#f970) [F976](FINDINGS.md#f976) |
-| <a id="r164"></a>R164 | existence of solution 1 ↔ dimension D | Solution 1 exists, with every harmonic, at every real D from 175 up and at D = ∞, as one family. | *solution 1, D ≥ 175.* ball arithmetic in five joined boxes, and at D 100 alone; solution 2 from D 10,002 up, solution 3 at D = ∞ ([source](proof/A_all.md)) | bound, certified | [F1151](FINDINGS.md#f1151) [F1171](FINDINGS.md#f1171) [F1160](FINDINGS.md#f1160) [F1115](FINDINGS.md#f1115), S002 |
+| <a id="r164"></a>R164 | existence of solution 1 ↔ dimension D | Solution 1 exists, with every harmonic, at every real D from 175 up and at D = ∞, as one family. | *solution 1, D ≥ 175.* ball arithmetic in five joined boxes, and at D 100 alone; solution 2 from D 10,002 up, solution 3 at D = ∞; solution 2 at D 4: [R228](#r228) ([source](proof/A_all.md)) | bound, certified | [F1151](FINDINGS.md#f1151) [F1171](FINDINGS.md#f1171) [F1160](FINDINGS.md#f1160) [F1115](FINDINGS.md#f1115), S002 |
 | <a id="r166"></a>R166 | frequency of a solution at D = ∞ ↔ solution number k | Solution 1 has the lowest frequency and the smallest amplitude. Both grow with k by steps that shrink. None was found below solution 1. | *D = ∞.* a count over the strip that holds solutions 1 to 5 finds these five and no other ([source](notes/LADDER_LAW.md)) | order, numerical evidence (asked) | [F1338](FINDINGS.md#f1338) [F1313](FINDINGS.md#f1313), S010 S004 |
 | <a id="r167"></a>R167 | free functions of a DSS solution ↔ conditions on it | Three free periodic functions and one number, the period, meet as many conditions, smoothness at the center and at the light cone. So solutions are expected one by one and not in families. | *D > 3.* a count, not a proof; existence is certified at large D ([source](notes/CONVERGENT_SERIES.md)) | condition, numerical evidence | [F1303](FINDINGS.md#f1303), S009 |
 | <a id="r168"></a>R168 | period Δ ↔ smoothness of the series at the center | The terms of the center series fall only for the right period. The smaller the error of the period, the later they start to grow. | *solution 1, D = ∞.* error 1e-6: growth from the 11th term; error 1e-16: from the 22nd ([source](notes/CONVERGENT_SERIES.md)) | condition, numerical evidence | [F1339](FINDINGS.md#f1339) |
 | <a id="r170"></a>R170 | dimension D = 10 ↔ the periods | The perturbations of the static solution oscillate below D 10 and not above. Nothing in the periods changes there. | *solutions 1 to 11.* seen in the curves of Δ against D; no separate finding ([source](notes/EVEN_SPACING.md)) | numerical evidence | [F1199](FINDINGS.md#f1199), P002 |
 | <a id="r221"></a>R221 | DSS solutions of the scalar field at D = ∞ ↔ CSS solutions of a perfect fluid at D = ∞ | One rule selects both: the power series around the center must converge. Clark and Pimentel use it for the fluid, and there too each higher solution examined has one growing mode more. | *D = ∞.* arXiv:2612.11914 and 2612.11918 read in part; each DSS solution adds two growing modes, each CSS solution one ([source](notes/FAMILY_REFEREE.md)) | analogy, numerical evidence | [F1409](FINDINGS.md#f1409) |
+| <a id="r228"></a>R228 | existence of solution 2 ↔ D = 4 | All constants computed so far of a Newton-Kantorovich proof by flow on light rays close. The part of K₂ that comes from the change of T is open. No existence is proved. | *solution 2, D 4.* the same programs agree with the published proof for solution 1 ([source](notes/SECOND_EXISTENCE_D4.md)) | condition, numerical evidence | [F1419](FINDINGS.md#f1419) |
 
 ## Near-critical collapse
 
@@ -295,6 +296,7 @@ known.
 | [R047](#r047) frequency of the lowest pair ↔ Δ/Δ(∞) | [R046](#r046) | rms 0.0023 for solutions 5 to 9; disagrees with [R046](#r046): from solution 7 on Δ/Δ(∞) at the meeting falls, 1.651 to 1.636, while k/(D − 2) stays |
 | [R100](#r100) small wave between two reversals ↔ period Δ | [R087](#r087) | all inside the 2 % bar; each of these fields has a part that is not smooth on the light cone ([R087](#r087)) |
 | [R162](#r162) DSS solutions ↔ zeros of one Stokes constant (selection rule) | [R087](#r087) | solution 2 within 1e-4, solution 3 within 2e-4 in the frequency; the rule itself is not proved for all harmonics; the same condition holds the period at low D ([R087](#r087)) |
+| [R164](#r164) existence of solution 1 ↔ dimension D | [R228](#r228) | ball arithmetic in five joined boxes, and at D 100 alone; solution 2 from D 10,002 up, solution 3 at D = ∞; solution 2 at D 4: [R228](#r228) |
 
 ## Refuted
 
@@ -340,6 +342,7 @@ Tested, and not so.
 | <a id="r218"></a>R218 | poles of rational fits to the solved periods ↔ joining point of solution 2 | The poles do not mark the point. | *solution 2.* 0.49 away ([source](notes/COMPLEX_DIMENSION.md)) | refuted (asked) | [F1405](FINDINGS.md#f1405), P021 |
 | <a id="r219"></a>R219 | period of the complex partner of solution 2 ↔ real D | It is real at D 4.386 only, and the fields stay complex there. | *D 4 to 4.52.* one grid above D 4; the crossing lies between two solved points ([source](notes/COMPLEX_DIMENSION.md)) | refuted (asked) | [F1405](FINDINGS.md#f1405), P021 |
 | <a id="r223"></a>R223 | size of the wave from one reversal to the next ↔ period Δ | No second equation for the period. The size is fixed by smoothness on the light cone and is one number per D, whatever the solution. | *solutions 2 to 4, D 4; 3 and 4, D 3.5 and 5.* its logarithm differs by 0.19 at most at one D; its level curve gives the next half period to 3 %, as a constant mean rate does ([source](notes/REST_RETURN.md)) | refuted | [F1412](FINDINGS.md#f1412) |
+| <a id="r227"></a>R227 | largest value A of the field at the center ↔ half the period Δ/2 | The slope of A against Δ/2 from one solution to the next falls with the solution number, and its limit is not fixed by the data. So it gives no second equation for the period. | *solutions 2 to 11, D 4 to 46.* forms that forecast the highest slope within 0.014 end 0.11 to 0.29 apart at D 6 to 20 ([source](notes/CENTER_SIZE.md)) | refuted | [F1418](FINDINGS.md#f1418), P022 |
 
 ## Coincidences
 
