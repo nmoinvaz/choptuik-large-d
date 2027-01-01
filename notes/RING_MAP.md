@@ -181,9 +181,9 @@ The complex rings above these mergers are in `ring_map_above.csv` and `ring_map_
 cuts of the series). The cuts agree in the trace to 2×10⁻⁴, except 0.14 at D = 4.131 and 0.003 on the third pair of
 solution 3. Each has one harmonic count and 160 nodes.
 
-**Solution 4.** Its last pair ends at D = 3.9272 ± 4×10⁻⁴ (`ring_map_fourth.py`, `ring_map_fourth_ends.csv`). The ± is
-the change over sets of stored states. Three fits of one set agree within 4×10⁻⁵, and two states solved at D = 3.92 and
-3.94 give 3.92746 to 3.92749. The estimate from the averaged background in [RING_RESONANCES.md](RING_RESONANCES.md) was
+**Solution 4.** Its last pair ends at D = 3.92746 ([RING_END_SIXTH.md](RING_END_SIXTH.md), section 7). Stored states
+that are interpolated in D give 3.9272 (`ring_map_fourth.py`, `ring_map_fourth_ends.csv`), and two states solved at
+D = 3.92 and 3.94 give 3.92746 to 3.92749. The estimate from the averaged background in [RING_RESONANCES.md](RING_RESONANCES.md) was
 3.9275. Above the end the ring goes on at complex x, 0.1708 − 0.0258i at D = 4 and 0.1728 − 0.0424i at D = 4.1.
 
 | solution | its last pair ends at D | step | turns there |
@@ -191,7 +191,7 @@ the change over sets of stored states. Three fits of one set agree within 4×10�
 | 1 | 3.46268 | | 0.983 |
 | 2 | 3.74047 | 0.2778 | 1.512 |
 | 3 | 3.87042 | 0.1300 | 2.026 |
-| 4 | 3.9272 | 0.0567 | 2.603 |
+| 4 | 3.92746 | 0.0570 | 2.603 |
 
 Each solution adds 0.51 to 0.58 of a turn. Six rules of one or two constants were tried on the ends
 (`ring_map_fourth_rules.csv`). None gives the fourth from the first three within 0.009 in D, and their limits for high
@@ -304,8 +304,8 @@ first one. The end lies below the forecast 3.952 ± 0.005 made before the run, a
 | 1 | 3.46268 | | 0.983 | |
 | 2 | 3.74047 | 0.2778 | 1.512 | 0.529 |
 | 3 | 3.87042 | 0.1300 | 2.026 | 0.514 |
-| 4 | 3.9272 | 0.0567 | 2.603 | 0.577 |
-| 5 | 3.94036 | 0.0131 | 3.249 | 0.646 |
+| 4 | 3.92746 | 0.0570 | 2.603 | 0.577 |
+| 5 | 3.94036 | 0.0129 | 3.249 | 0.646 |
 
 ![The D where the last pair of solutions 1 to 5 ends, and the turns there](../solver/newmath/flow_ends.svg)
 

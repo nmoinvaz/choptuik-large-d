@@ -313,7 +313,7 @@ ends where light oscillates about its ring exactly once in half a period
 One ray on each ring. At D = 3.30 the rings are apart, at 3.46 almost one, at 3.50 there is none and both rays leave.
 Below: the distance of the two rings from the center at every D solved.
 
-**Solutions 2 to 4 keep light rings up to a larger D.** Their last pairs merge at D = 3.7405, 3.8704 and 3.9272
+**Solutions 2 to 4 keep light rings up to a larger D.** Their last pairs merge at D = 3.7405, 3.8704 and 3.9275
 ([notes/RING_MAP.md](notes/RING_MAP.md)). At D = 4 none of solutions 1 to 4 has a light ring.
 Whether the ends of higher solutions stay below D = 4 is open.
 

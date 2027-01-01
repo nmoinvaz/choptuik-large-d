@@ -27,7 +27,7 @@ G, gb and g1 repeat after h = Delta/2, so (X, P) -> (X, P) after h is the half-e
 its derivative, both independent of the gauge.  Only the region exp(w0) <= X < 1, with w0 = -7.5 (0.00055) unless --w0 says otherwise, is tabled; a ring with X below it is not seen.
 `flow_rings.csv` is `ring T1.npz T2.npz ... --csv=flow_rings.csv` over the tables that its `table` column names, in the order of
 that column (solution, D, grid), the tables made by `table` from the solutions of the raw folder I1326-five_low-dh370 (its met/ holds
-them); a D with no closed ray is a row with empty X. flow_ends.py reads it.
+them; the tables of solution 4 at D 3.92, 3.925, 3.9273 and 3.9274 are in met/ of I1335-ringfix-dh170); a D with no closed ray is a row with empty X. flow_ends.py reads it.
 Needs numpy, scipy, and the binary of solver/newmath/flow_period (cargo build --release there)."""
 import csv, math, os, subprocess, sys
 import numpy as np

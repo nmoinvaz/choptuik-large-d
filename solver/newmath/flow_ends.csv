@@ -2,6 +2,6 @@ solution,pair,end,end_spread,turns,turns_spread,rings_used,rings_none_from
 1,last,3.46268,1e-05,0.9834,0,ring_map_merger.csv,0
 2,last,3.74047,0.00276,1.5118,0,ring_map_merger.csv,0
 3,last,3.87042,6e-05,2.0264,0,ring_map_merger.csv,0
-4,last,3.9272078,4.464061e-05,2.6032578,0.00017729619,ring_map_fourth.csv stored D 3.91 3.92 3.925,3.93
+4,last,3.9274602,5.6240646e-07,2.6031539,1.6148629e-06,flow_rings.csv D 3.925 3.9273 3.9274,3.93
 5,last,3.940361,6.3588446e-05,3.2491139,0.0002086403,flow_rings.csv D 3.93 3.9375 3.94,3.9405
 5,second,3.7451484,0.0014735675,3.5605731,0.0051198696,flow_rings.csv D 3.72 3.73 3.74,3.745
