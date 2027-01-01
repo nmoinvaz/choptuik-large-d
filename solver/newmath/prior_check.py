@@ -4,7 +4,7 @@
     python3 solver/newmath/prior_check.py list TREE ... --repos=REPO,REPO --out=POINTS.csv
 
     python3 solver/newmath/prior_check.py pilot TREE ... --repos=REPO,REPO --out=CASES.csv
-    python3 solver/newmath/prior_check.py run CASES.csv DIR --repos=REPO,REPO --exe=RTSHOOT [--priors=1e-5,1e-3] [--jobs=2 --threads=3 --memory=8 --cap=5400]
+    python3 solver/newmath/prior_check.py run CASES.csv DIR --repos=REPO,REPO --exe=RTSHOOT [--priors=1e-3,1e-5] [--jobs=2 --threads=3 --memory=8 --cap=5400]
     python3 solver/newmath/prior_check.py table CASES.csv DIR ... --out=RESULT.csv
 
 TREE is a folder holding raw folders of the two raw-data repositories (I1328-rt-logs, I1326-third-dh610, I1326-lowd-mm5, I1326-third96-mm5,
@@ -16,8 +16,9 @@ state itself gives, and the values other programs have at the same D: solutions_
 flow program (flow_check_starts.csv of origin/wip/i1326-flowcheck).
 
 A case is one stored state with the flags of one noise stage: the stored solve's last, or, for a state made without --noise, the ladder's flags at its M
-with noise 1e-26. The error compared is the first one printed, at the stored state, so the flags end there: --fast=1 --full=0 --iter=2. run solves
-each case once for each --prior into DIR/<case>.p<prior>.log, and skips the logs that are already complete.
+with noise 1e-26. The error compared is the first one printed, at the stored state, so the flags end there: one Jacobian in the run's own arithmetic
+(no --fast, --iter=1), as the last ones of the stored solves. run solves each case once for each --prior into DIR/<case>.p<prior>.log, and skips the
+logs that are already complete. --memory bounds the sum of the concurrent runs' peaks in GB.
 
 table reads the first error each log printed and the period it goes with (the printed one plus the move printed beside it). A case is flagged, verdict
 prior, if the error grows more than 10 times for a prior 100 times larger: near 100 it is the prior's width, near 1 the rows fix the period.
@@ -175,8 +176,8 @@ def list_points(trees, repos, out):
     return 0
 
 
-# rtshoot's peak memory in GB by harmonics with f64 factors: 128 from its time -l line, the others by the square of M
-MEMORY = {48: 0.6, 64: 0.9, 96: 1.5, 128: 2.5, 160: 3.9, 192: 5.5, 224: 7.5, 256: 9.8}
+# rtshoot's peak memory in GB by harmonics with exact factors: 96 and 128 from time -l lines of earlier solves, above by the square of M
+MEMORY = {48: 0.8, 64: 1.5, 96: 2.9, 128: 4.5, 160: 6.5, 192: 12.0, 224: 16.0, 256: 21.0}
 PILOT = (("5", "6", "I1326-low5-mm5/walk/M128/6", "-1.0e-4"), ("5", "6.25", "I1326-low5-mm5/walk/M96/6.25", "-1.8e-8"),
          ("4", "4", "I1326-low4-mm5/s4walk/fine128b/4", "+1.4e-11"), ("4", "5", "I1326-fourth-checks-mm5/s4/fine128/5", "+4e-14"))
 NOTE = re.compile(r"by the rows ([\d.e+-]+)")
@@ -195,8 +196,9 @@ def flags_of(lines, M):
     flags["noise"] = kept or flags["noise"].split(",")[-1]
     flags.pop("accept", None)
     flags.pop("prior", None)
-    # one Jacobian at the stored state is what the error needs: f64 factors, exact derivatives along the weak directions
-    flags.update(fast="1", full="0", iter="2")
+    # the error at the stored state needs one Jacobian, and exact factors as the last ones of the stored solves: without --fast it is the first
+    flags.pop("fast", None)
+    flags["iter"] = "1"
     return " ".join(f"--{k}={v}" for k, v in flags.items())
 
 
@@ -230,21 +232,13 @@ def pilot(trees, repos, out):
 def run(cases, out, repos, exe, priors, jobs, threads, memory, cap):
     os.makedirs(os.path.join(out, "states"), exist_ok=True)
     where = {os.path.basename(r.rstrip("/")): r for r in repos}
-    free, cond = [memory], threading.Condition()
+    cond, used = threading.Condition(), []
 
-    def one(job):
-        c, prior = job
+    def one(c, prior, need):
         stem = os.path.join(out, f"{c['case']}.p{prior}")
-        if os.path.exists(stem + ".log"):
-            with open(stem + ".log", errors="replace") as f:
-                if "END rc 0" in f.read(): return
         start = os.path.join(out, "states", c["case"] + ".rts")
         repo, name = c["state"].split(":", 1)
         with open(start, "wb") as f: f.write(git(where[repo], "show", "origin/main:" + name))
-        need = min(MEMORY[int(c["M"])], memory)
-        with cond:
-            cond.wait_for(lambda: free[0] >= need)
-            free[0] -= need
         cmd = ["/usr/bin/time", "-l", exe, "newton", start, stem + ".rts", *c["flags"].split(), "--prior=" + prior]
         with open(stem + ".log", "w") as f:
             f.write(" ".join(cmd) + "\n")
@@ -254,13 +248,29 @@ def run(cases, out, repos, exe, priors, jobs, threads, memory, cap):
             except subprocess.TimeoutExpired:
                 rc = "cap"
             f.write(f"END rc {rc}\n")
-        with cond:
-            free[0] += need
-            cond.notify_all()
         print(f"{c['case']} prior {prior}: rc {rc}", flush=True)
+        with cond:
+            used.remove(need)
+            cond.notify_all()
 
-    with ThreadPoolExecutor(jobs) as pool:
-        list(pool.map(one, [(c, prior) for c in read(cases) for prior in priors]))
+    def done(c, prior):
+        path = os.path.join(out, f"{c['case']}.p{prior}.log")
+        if not os.path.exists(path): return False
+        with open(path, errors="replace") as f: return re.search(r"^END rc \d", f.read(), re.M) is not None
+
+    # rtshoot exits 1 on NOT SOLVED, which one Jacobian may well print, so any exit code is a finished run
+    waiting = [(c, prior) for prior in priors for c in read(cases) if not done(c, prior)]
+    workers = []
+    with cond:
+        while waiting:
+            fits = lambda: next((j for j in waiting if len(used) < jobs and (not used or sum(used) + MEMORY[int(j[0]["M"])] <= memory)), None)
+            cond.wait_for(fits)
+            c, prior = job = fits()
+            waiting.remove(job)
+            used.append(MEMORY[int(c["M"])])
+            workers.append(threading.Thread(target=one, args=(c, prior, used[-1])))
+            workers[-1].start()
+    for w in workers: w.join()
     return 0
 
 
@@ -288,6 +298,7 @@ def judge(cases, dirs, priors=("1e-5", "1e-3")):
             row["error_" + prior] = f"{g[1]:.1e}" if g else ""
         ratio = float(got[1][1] / got[0][1]) if all(got) and got[0][1] else None
         row["ratio"] = "" if ratio is None else f"{ratio:.3g}"
+        row["ratio_stored"] = f"{float(got[1][1]) / float(c['error']):.3g}" if got[1] and c["error"] else ""
         row["verdict"] = "not run" if ratio is None else "prior" if ratio > FLAG else "equations"
         yield row
 
@@ -307,7 +318,7 @@ def main():
     if args[:1] == ["pilot"] and len(args) > 1 and "out" in kw: return pilot(args[1:], repos, kw["out"])
     if args[:1] == ["table"] and len(args) > 2 and "out" in kw: return table(args[1], args[2:], kw["out"])
     if args[:1] == ["run"] and len(args) == 3 and "exe" in kw:
-        return run(args[1], args[2], repos, kw["exe"], kw.get("priors", "1e-5,1e-3").split(","), int(kw.get("jobs", 2)), int(kw.get("threads", 3)),
+        return run(args[1], args[2], repos, kw["exe"], kw.get("priors", "1e-3,1e-5").split(","), int(kw.get("jobs", 2)), int(kw.get("threads", 3)),
                    float(kw.get("memory", 8)), float(kw.get("cap", 5400)))
     sys.exit(__doc__)
 
