@@ -312,7 +312,7 @@ One ray on each ring. At D = 3.30 the rings are apart, at 3.46 almost one, at 3.
 Below: the distance of the two rings from the center at every D solved.
 
 **Solutions 2 to 4 keep light rings up to a larger D.** Their last pairs merge at D = 3.7405, 3.8704 and 3.9272
-(numerical evidence, [notes/RING_MAP.md](notes/RING_MAP.md)). At D = 4 none of the four solutions has a light ring.
+(numerical evidence, [notes/RING_MAP.md](notes/RING_MAP.md)). At D = 4 none of solutions 1 to 4 has a light ring.
 Whether the ends of higher solutions stay below D = 4 is open.
 
 [![The D at which each pair of light rings of solutions 1 to 4 merges](solver/newmath/ring_map_ends_small.svg)](solver/newmath/ring_map_ends.svg)
@@ -373,8 +373,10 @@ The equations have more than one DSS solution. Solution 1 is Choptuik's. At D = 
 eleven are followed to finite D (numerical evidence). Solution 2 is also certified,
 for every real D ≥ 10,002 and at D = ∞.
 
-**Four solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250 and 15.0115. Near D = 4 they
-have 1, 3, at least 5 and at least 7 growing modes, as the count 2n − 1 below gives.
+**Five solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250, 15.0115 and 18.6882. Two
+programs with different formulations agree on the first four to 2×10⁻¹¹. The fifth comes from one of them, on two grids
+([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)). The first four have 1, 3, 5 and 7 growing modes there, as the count 2n −
+1 below gives ([notes/GROWTH_LOW_D.md](notes/GROWTH_LOW_D.md)).
 
 [![Every DSS solution found so far: the echoing period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
 
@@ -386,7 +388,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
 | 3 | 3.0017 | 16 |
 | 4 | 3.15 | 22 |
-| 5 | 6 | 46 |
+| 5 | 4 | 46 |
 | 6 | 7.4 | 46 |
 | 7 | 9.3 | 56 |
 | 8 | 11.6 | 56 |
