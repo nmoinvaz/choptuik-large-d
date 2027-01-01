@@ -35,14 +35,16 @@ def label(run):
     return f"Start {where}: p* = {float(run['p_lo']):.4g}, J = {run['J']}, {'double-double' if run['dd'] == '1' else 'float64'}"
 
 
-def chosen(runs):
-    """each start's border on its finest grid, double-double before float64, at the largest margin"""
+def chosen(runs, grow):
+    """each start's border: one that passes the border test before one that does not, then double-double, the finer grid and the
+    larger margin"""
     best = {}
     for r in runs:
-        if r["aim"] or not r["zeros_shared"]:
+        if r["aim"] or not r["zeros_shared"] or r["parted"] != "1" or int(r["sol"]) != 3:
             continue
-        key = (int(r["sol"]), int(r["mode"]) if float(r["eps"]) else 0, -float(r["eps"]))
-        rank = (int(r["dd"]), int(r["J"]), float(r["margin"]), float(r["cut"]))
+        key = (int(r["mode"]) if float(r["eps"]) else 0, -float(r["eps"]))
+        passes = int(r["held"]) >= 2 and abs(float(r["parting"]) / grow - 1) < 0.05
+        rank = (passes, int(r["dd"]), int(r["J"]), float(r["margin"]), float(r["cut"]))
         if key not in best or rank > best[key][0]:
             best[key] = (rank, r)
     return [best[k][1] for k in sorted(best)]
@@ -50,7 +52,8 @@ def chosen(runs):
 
 def draw(drop=False):
     zeros, runs = read("zeros"), read("runs")
-    picked = chosen(runs)
+    mode = next(r for r in read("refs") if r["solution"] == "1")
+    picked = chosen(runs, math.hypot(float(mode["factor_re"]), float(mode["factor_im"])))
     colors = solution_colors.ramp([1, 2, 3, 4, 5])
     svg = G.Svg(900)
     y = G.caption(svg, 60, 30, "Where a collapse goes that starts next to solution 3, D = 4",

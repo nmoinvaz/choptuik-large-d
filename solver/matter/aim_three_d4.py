@@ -7,7 +7,10 @@ state of solution 3 in a frame wide enough for its past light cone.
                         [--mutate=period|rates]
                         (the state of solution 3 at a zero, its fastest growing modes, stored beside solutions 1 and 2 of --refs12;
                         exit 1 unless the period and those modes' rates are the flow program's; --sol=1 is the planted test)
-    aim_three_d4.py table --refs=FILE --dir=DIR,... [--out=data]        (CSV files from the border runs)
+    aim_three_d4.py table --refs=FILE --dir=DIR,... [--out=data]
+                        (data/aim_three_d4_runs.csv, data/aim_three_d4_zeros.csv and data/aim_three_d4_refs.csv from the border
+                        runs; the stored ones with --refs=RAW/refs/refs_w3_J480.npz --dir=RAW/runs, RAW the folder
+                        I1331-aim3d4-surface of choptuik-large-d-raw2)
     aim_three_d4.py check [--data=data] [--mutate=known|rate|swap|margin|false]    (exit 1 on a missed bar)
     aim_three_d4.py border --refs=FILE --name=NAME --out=DIR --sol=S --mode=M --eps=E --J=J --cut=C [--live=K] [...]
                         (as aim_tune_d4.py border; --live makes the domain between zeros K times as wide again)
@@ -172,7 +175,7 @@ def table(kw):
     os.makedirs(out, exist_ok=True)
     zr = ["run,end,zero,u,gap_ratio,peak,dist_solution1,dist_solution2,dist_solution3,lo_hi_difference,change_from_last_zero"]
     ru = ["run,sol,mode,eps,J,dd,cut,live,margin,aim,p_lo,p_hi,why_lo,why_hi,mu_max_lo,mu_max_hi,zeros_lo,zeros_hi,zeros_shared,"
-          "difference_of_center_field,seconds"]
+          "difference_of_center_field,seconds,held,first_on_solution1,parting,parting_steps,parted,nearest_solution2,at_zero"]
     for root in kw["dir"].split(","):
         for name in sorted(os.listdir(root)):
             path = os.path.join(root, name, "border.json")
@@ -183,7 +186,7 @@ def table(kw):
             head = (f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j.get('live', 1):g},{j['margin']},"
                     f"{j['aim'] or ''}")
             if "failed" in j:
-                ru.append(f"{head},,,{j['failed']},,,,,,,,")
+                ru.append(f"{head},,,{j['failed']}" + "," * 15)
                 continue
             E = {t: A.load_end(root, name, t) for t in ("lo", "hi")}
             shared = j["bracket"][-1]["shared"]
@@ -202,6 +205,14 @@ def table(kw):
                     ratio = f"{e['gap'][i] / e['gap'][i - 1]:.6f}" if i else ""
                     zr.append(f"{name},{t},{i + 1},{e['u'][i]:.12f},{ratio},{e['peak'][i]:.6f},{d[0]:.6e},{d[1]:.6e},{d[2]:.6e},"
                               f"{diff:.3e},{change:.4e}")
+    read = list(csv.DictReader(zr))
+    names = ru[0].split(",")
+    for i in range(1, len(ru)):
+        r = dict(zip(names, ru[i].split(",")))
+        if not r["zeros_shared"]:
+            continue
+        p = path_of(r, read)
+        ru[i] += f",{p['held']},{p['first']},{p['step']:.2f},{len(p['steps'])},{int(p['parted'])},{p['d2'][0]:.4f},{p['d2'][1]}"
     rf = ["solution,J,width,Delta,mode,factor_re,factor_im,rate,flow_rate,dist_to_solution1,dist_to_solution2"]
     for k in (1, 2, 3):
         D = float(R[f"D{k}"])
