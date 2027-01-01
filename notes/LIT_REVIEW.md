@@ -4916,3 +4916,7 @@ Checked in the form of [REF_CHECK.md](REF_CHECK.md). An OK is about the record, 
 | Price, Pullin 1996 (Phys. Rev. D 54, 3792–3799, doi:10.1103/PhysRevD.54.3792) | OK | Crossref, arXiv:gr-qc/9601009 |
 
 Singh and Rodnianski, Shlapentokh-Rothman (exterior) are already in REF_CHECK.md.
+
+The footnote `[^brady]` of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) and [REVERSAL_CORE.md](REVERSAL_CORE.md) gives
+another title. The records have *Self-similar scalar field collapse: naked singularities and critical behavior*, as the
+bibliographies in `paper/` do.
