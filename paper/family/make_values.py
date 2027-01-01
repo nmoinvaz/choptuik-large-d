@@ -130,6 +130,26 @@ for r in rows("solver/newmath/ring_map_pairs.csv"):
     if float(r["D"]) == 3.05: P[int(r["solution"])] = P.get(int(r["solution"]), 0) + 1
 assert P == {2: 4, 3: 6}, P
 E = {}
+# the six solutions in four dimensions
+solve, gravity, rate, mapped = {}, {}, {}, {}
+for r in rows("solver/newmath/flow_period_solves.csv"):                  # the three grids, by the points of the innermost domain; the other rows of a grid are moved starts and a smaller time step
+    if float(r["D"]) == 4 and r["start"] in ("G1_state", "G1_walk", "G2", "G3"): solve.setdefault(int(r["solution"]), {})[{"20": 1, "26": 2, "28": 3}[r["n0"]]] = (D(r["period"]), float(r["residual"]))
+for r in rows("solver/newmath/largest_gravity.csv"): gravity.setdefault(int(r["solution"]), []).append(float(r["largest_2m_over_r"]))
+for r in rows("solver/newmath/growth_flow.csv"):                         # after the 2k - 1 modes comes the rate a at which light rays leave the cone
+    if float(r["D"]) == 4 and abs(float(r["phase"])) < 1e-6: rate.setdefault(int(r["solution"]), {}).setdefault(r["state"], []).append(float(r["rate"]))
+for r in rows("solver/newmath/flow_period_cone.csv"):
+    if r["D"] == "4": mapped[int(r["solution"])] = 1 + float(r["exponent"])
+six = []
+
+
+def power(v): return "--" if v is None else "$<10^{-15}$" if abs(v) < 1e-15 else "${}\\times10^{{{}}}$".format(*(int(x) for x in f"{v:.0e}".split("e")))
+
+
+for k, grid in sorted(solve.items()):
+    last = max(grid); best = grid[last][0]; off = {g: float(grid[g][0] - best) for g in grid if g < last}; a = [sorted(v, reverse=True)[2 * k - 1] for v in rate[k].values()]
+    assert last == (2 if k == 4 else 3) and all(r < 1e-13 for _, r in grid.values()) and abs(off[max(off)]) < 5e-11 and max(gravity[k]) - min(gravity[k]) < 2e-6 and all(abs(v * mapped[k] - 1) < 4e-3 for v in a), (k, off, a)
+    six.append(f"{k} & ${best:.10f}$ & {power(off.get(1))} & {power(off.get(2))} & ${max(gravity[k]):.3f}$ & ${1 / a[0]:.2f}$ \\\\")
+assert sorted(solve) == [1, 2, 3, 4, 5, 6]; mac("tabsix", "%\n" + "\n".join(six))
 main = (HERE / "main.tex").read_text(encoding="utf-8"); out = [o for o in out if not (g := re.match(r"\\newcommand\{(\\\w+)\}", o)) or re.search(re.escape(g[1]) + r"(?![A-Za-z])", main)]  # only what the text uses
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")
