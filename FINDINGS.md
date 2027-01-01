@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-97 discovery · 926 result · 137 negative · 141 correction · 8 retraction · 85 superseded
+97 discovery · 929 result · 137 negative · 141 correction · 8 retraction · 85 superseded
 
 ## Discovery
 
@@ -110,6 +110,9 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1480"></a>F1480 | 2027-01-01 | Solutions 2 and 3 at D 4 are solved again from the published file of harmonics alone by a second program, in all ten printed decimals of the period, with center and cone within the file's own estimates. Solution 4 did not converge there: that program's Jacobian in double precision is too coarse. The program is in no repository. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1479"></a>F1479 | 2027-01-01 | Solution 4 has 1, 2, 2, 3, 4 and 4 pairs of light rings at D 3.8, 3.6, 3.5, 3.3, 3.2 and 3.15; the fourth pair ends at D 3.2028. Solution 5 has two pairs at 3.6 and three at 3.5; its second ends at 3.743. The index sum is zero at every D. A fifth pair of solution 4 is expected near D 3.07 to 3.09. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
+| <a id="f1478"></a>F1478 | 2027-01-01 | The count of 2k - 1 growing spherical modes holds at D 8 and above wherever three grids agree: solution 2 to D 18.895, solution 3 from 10 to 16, solution 4 to 11, solution 5 to 9.375. Solution 3 has a complex pair from D 14, the others only real rates. The walks up in D stop there; why is open, since the solutions go on. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1477"></a>F1477 | 2027-01-01 | A second program in ball arithmetic, which shares no code with the first, confirms the enclosure of L in an existence proof of solution 2 at D 4 at four of the 280 groups: 7.901e3 against 7.970e3 at the largest, and the same limit within 0.13 % at all four. No gap was found. S, the bound of 1/chi and the other 276 groups are not recomputed. | numerical evidence | proof | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1476"></a>F1476 | 2027-01-01 | Of 877 check commands that the repository names, 481 pass, 73 controls fire as they should, 70 fail and 8 cannot run as written; the rest are left out, over a limit or without their package. The table's reader had cut three commands. Two controls are caught but exit 0. | numerical evidence | data | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1474"></a>F1474 | 2027-01-01 | The constant L of the closing test in an existence proof of solution 2 at D 4 is enclosed for all 280 groups with the certified profiles: at most 7.970e3. The test closes at 0.50 for S = 5.2e5 on a ball of radius 1e-7; at the radius of the float run 47 groups do not close. It assumes a bound of sup\|1/chi\| that is not certified, and S is not enclosed. | numerical evidence | proof | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
