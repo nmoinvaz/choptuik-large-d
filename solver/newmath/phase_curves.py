@@ -4,13 +4,17 @@ Mode j of a solution lags j half turns plus c behind the solution's own wave (no
 asks where c comes from. From the repository's root, with python-flint, at most three processes of one thread:
 
   python3 solver/newmath/phase_curves.py forecast                  the estimate by hand, at five rates; reads no table
-  python3 solver/newmath/phase_curves.py run TABLE                 writes phase_curves.csv from a table D,solution,mode,rate,lag (15 minutes)
+  python3 solver/newmath/phase_curves.py run TABLE STATES          writes phase_curves.csv from a table D,solution,mode,rate,lag (20 minutes)
   python3 solver/newmath/phase_curves.py compare [--mutate=NAME]           what the note states, from the CSV; exits 1 when it fails
   python3 solver/newmath/phase_curves.py plot [--check]            phase_curves.svg from the CSV
 
+STATES is the folder of the flow solutions (s4_4_G2.txt and so on, as read by growth_low_d.py). Both inputs are the ones the
+table was made from and are not in this repository.
+
 Controls, each of which must make `compare` exit 1 (`plot --check --mutate=stale` must fail too): noR (the potential that
 reflects nothing in place of the reversal's), swap (the table with odd and even exchanged), lead0 (no reflected part in the
-estimate), low (the table 0.1 lower), split (solution 3 at D 6 lowered to solution 5), pt (the same l twice), wave (a wave
+estimate), unfrozen (the full rates in place of the frozen ones), form (the walls' rows in place of the log
+slope's), near (the scan at rho0 in place of 1.3 rho0), low (the table 0.1 lower), split (solution 3 at D 6 lowered to solution 5), pt (the same l twice), wave (a wave
 invented at D 5).
 
 Rows of phase_curves.csv, by `kind` (c is taken at the distance that follows from the size, as in the table):
@@ -23,6 +27,8 @@ Rows of phase_curves.csv, by `kind` (c is taken at the distance that follows fro
   scan    hard wall at f rho0, solution 4 at D 4: rate holds f, mode the count N of half turns, c_model the rest Phi/pi - N
   pt      the same at rho0 with the potential -l (l + 1) / cosh^2 in place of the reversal's: rate holds l
   at      the estimate by hand at five rates: c_model the mean, half as in `lead`
+  full    growing rates of the linearized flow of a stored state, grid c (growth_low_d.py): c_model the phase over half a period
+  frozen  the same with the metric's perturbation held at zero, in the flow's own coordinates
 """
 import csv
 import math
@@ -196,7 +202,43 @@ def at_rows():
     return out
 
 
-def run(table):
+FROZEN = [(4, 3, "s3_4"), (4, 4, "s4_4_G2"), (4, 5, "s5_4_G2"), (5, 4, "s4_5_G2")]
+
+
+def frozen_rhs(f, Z, full=g.Flow.rhs):
+    """Flow.rhs with the tangent columns' metric terms (dG, dg, da) set to zero"""
+    if Z.ndim == 1:
+        return full(f, Z)
+    p, d = g.times(f.p, Z), g.times(f.DX, Z)
+    p0 = p[:, 0]
+    G = np.exp(f.lnG @ (p0 * p0))
+    mean = f.avg @ G
+    a = (mean - f.X * mean[-1]) / 2
+    back = a[f.shared] < 0
+    d[f.shared[back]] = g.times(f.DXi, Z)[back]
+    b = (f.n - 1) * G - f.n / 2 * mean
+    return np.c_[2 * (p0 * b / f.n + a * d[:, 0]) / mean[-1], 2 * (p[:, 1:] * b[:, None] / f.n + a[:, None] * d[:, 1:]) / mean[-1]]
+
+
+def frozen_rows(job):
+    D, k, path = job
+    grid, keep, out = g.GRIDS["c"], g.Flow.rhs, []
+    o = g.solution(path)
+    f, H = g.pieces(o.n, o.h, o, grid)
+    Zs, miss, end = g.factors(f, H, o.h, grid)
+    H, h = g.closing(f, H, o.h, Zs, end)(H, o.h, miss)
+    for kind, rhs in (("full", keep), ("frozen", frozen_rhs)):
+        g.Flow.rhs = rhs
+        try:
+            E = g.spectrum(f, g.factors(f, H, h, grid)[0], h, grid[3], 30)
+        finally:
+            g.Flow.rhs = keep
+        out += [dict(kind=kind, D=D, solution=k, mode=i, rate=f"{r:.6f}", c_model=f"{q:.6f}") for i, (r, q) in enumerate(E, 1) if r > 0.001]
+    print(f"D {D} solution {k} frozen metric done", flush=True)
+    return out
+
+
+def run(table, states):
     T = {}
     for r in csv.DictReader(open(table)):
         T.setdefault((int(float(r["D"])), int(r["solution"])), []).append((int(r["mode"]), float(r["rate"]), float(r["lag"])))
@@ -205,6 +247,8 @@ def run(table):
         rows = [row for part in pool.map(state_rows, jobs, chunksize=1) for row in part]
         rows += [row for part in pool.map(scan_rows, [0.9, 1.0, 1.1, 1.2, 1.3, 1.4]) for row in part]
         rows += [row for part in pool.map(pt_rows, [0.75, 1.0, 1.25]) for row in part]
+        jobs = [(D, k, os.path.join(states, name + ".txt")) for D, k, name in FROZEN]
+        rows += [row for part in pool.map(frozen_rows, jobs) for row in part]
     rows += at_rows()
     with open(OUT, "w") as f:
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
@@ -297,9 +341,51 @@ def mutated(rows, mutate):
         for r in rows:
             if r["kind"] == "pt" and r["rate"] == "0.75":
                 r["c_model"] = other.get(r["mode"], r["c_model"])
+    if mutate == "unfrozen":
+        rows = [r for r in rows if r["kind"] != "frozen"] + [dict(r, kind="frozen") for r in rows if r["kind"] == "full"]
+    if mutate == "form":
+        rows = [r for r in rows if r["kind"] != "slope"] + [dict(r, kind="slope") for r in rows if r["kind"] == "wall"]
+    if mutate == "near":
+        rows = [r for r in rows if not (r["kind"] == "scan" and r["rate"] == "1.30")] + [dict(r, rate="1.30") for r in rows if r["kind"] == "scan" and r["rate"] == "1.00"]
     if mutate == "wave":
         next(r for r in rows if r["kind"] == "wall" and r["D"] == "5")["c_model"] = "0.7"
     return rows
+
+
+def core_forms(rows, check):
+    """where the core is and how its phase is put in"""
+    T = table_of("table", rows)
+    slope = curve(rows, "slope", 4, 4)
+    a, w = steps(curve(rows, "table", 4, 4, column="c")), steps(slope)
+    print("\nD 4 solution 4, the core's phase as a log slope at rho0: c " + " ".join(f"{slope[j]:.3f}" for j in sorted(slope))
+          + " | table " + " ".join(f"{float(T[4, 4, j]['c']):.3f}" for j in sorted(slope))
+          + f" | real waves {min(int(r['waves']) for r in table_of('slope', rows).values())} to {max(int(r['waves']) for r in table_of('slope', rows).values())}")
+    same = sum(a[j] * w[j] > 0 for j in w)
+    check(same <= 1, f"as a log slope the difference has the table's sign at {same} of {len(w)} pairs")
+    print("hard wall at f rho0: f, then the differences of neighbors' rests, by the count of half turns")
+    gap = {}
+    for f in ("0.90", "1.00", "1.10", "1.20", "1.30", "1.40"):
+        c = {int(r["mode"]): float(r["c_model"]) for r in rows if r["kind"] == "scan" and r["rate"] == f}
+        gap[f] = {j: abs(c[j] - c[j + 1]) for j in sorted(c) if j + 1 in c and j + 1 < max(c)}
+        print(f"{f} | " + " ".join(f"{j}-{j + 1}: {x:.3f}" for j, x in gap[f].items()))
+    far = max(x for f in ("1.30", "1.40") for j, x in gap[f].items() if j >= 3)
+    check(far < 0.02 and min(gap["1.00"].values()) > 0.1, f"the alternation is at least {min(gap['1.00'].values()):.3f} with the wall at rho0 and at most {far:.3f} from 1.3 rho0 on (modes from 3)")
+
+
+def metric(rows, check):
+    """the modes with and without the metric's answer"""
+    T = table_of("table", rows)
+    print("\nD solution | growing rates of the modes' sign, full | frozen metric | frozen metric, pairs (rate, phase)")
+    for D, k, _ in FROZEN:
+        E = {kind: [(float(r["rate"]), float(r["c_model"])) for r in rows if r["kind"] == kind and (int(r["D"]), int(r["solution"])) == (D, k)]
+             for kind in ("full", "frozen")}
+        real = {kind: sorted(r for r, q in e if abs(q) < 1e-3) for kind, e in E.items()}
+        mine = [float(T[D, k, j]["rate"]) for j in range(1, 2 * k)]
+        pairs = " ".join(f"({r:.3f}, {q:.3f})" for r, q in E["frozen"] if 1e-3 < q < 3.1)
+        print(f"{D} {k} | " + " ".join(f"{r:.3f}" for r in real["full"]) + " | " + (" ".join(f"{r:.3f}" for r in real["frozen"]) or "none") + f" | {pairs}")
+        miss = max(min(abs(r - q) for q in real["full"]) for r in mine)
+        check(miss < 2e-3, f"D {D} solution {k}: the full rates are the table's {2 * k - 1}, within {miss:.1e}")
+        check(not any(r > 0.01 for r in real["frozen"]), f"D {D} solution {k}: with the metric frozen no mode of the modes' sign grows")
 
 
 def compare(*_):
@@ -352,6 +438,8 @@ def compare(*_):
     none = [r for r in rows if r["kind"] == "wall" and int(r["D"]) > 4 and r["c_model"]]
     check(not none, "wall, D 5 and 6: no mode has a wave")
     five_rates(rows, check)
+    core_forms(rows, check)
+    metric(rows, check)
     return 1 if bad else 0
 
 
