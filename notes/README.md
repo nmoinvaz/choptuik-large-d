@@ -54,6 +54,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [EXISTENCE_LOW_D.md](EXISTENCE_LOW_D.md) | can a Newton-Kantorovich existence proof close at D = 4 and below? (#1335) |
 | [FACTORED_FORM_S.md](FACTORED_FORM_S.md) | Form S with the fast mode factored out (#1126) |
 | [FACTORED_HORIZON.md](FACTORED_HORIZON.md) | The factored horizon segment: which factor, and what a reformulation can change (#491) |
+| [FAMILY_REFEREE.md](FAMILY_REFEREE.md) | Review of the paper on the family of solutions, as a referee would write it (#1326) |
 | [FAR_D_SCRIPTS.md](FAR_D_SCRIPTS.md) | The far-D scripts of #1162 and #1163 |
 | [FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md) | The fifth echoing solution below D 45: a preliminary walk (#1326, #1328) |
 | [FIFTH_SOLUTION_RT.md](FIFTH_SOLUTION_RT.md) | The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326) |

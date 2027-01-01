@@ -4716,3 +4716,64 @@ critical fluid.
 | C. R. Evans, J. S. Coleman, Phys. Rev. Lett. 72, 1782 (1994) | record (Crossref) | the critical solution of the radiation fluid is continuously self-similar | light rings |
 
 The paper makes no claim of novelty for that section.
+
+## Addendum (2027-01-01, issue #1326): a search made without these notes, for the paper on the family
+
+**Question.** Did anyone compute, conjecture or rule out further DSS solutions of the Einstein-scalar equations, or a
+family of them? The search was made before this file was read, then compared with it. The findings it led to are in
+[FAMILY_REFEREE.md](FAMILY_REFEREE.md).
+
+**Answer.** No work found has a second DSS solution of these equations, in any dimension. Nobody rules it out: Gundlach
+(1995) calls a global search "desirable, but not possible with the present algorithm", and Hernanz (2026) writes "We do
+not prove that it is the only solution with these properties".
+
+### The closest works
+
+| Work | Read | Has | Does not have |
+|---|---|---|---|
+| P. Bizoń, T. Chmaj, B. G. Schmidt, PRL 97, 131101 (2006), [gr-qc/0608102](https://arxiv.org/abs/gr-qc/0608102) | in full | 5D vacuum, triaxial: a second DSS solution, Δ₂ ≈ 0.395, rates 6.67 and 6.03. "it is tempting to conjecture that the critical DSS solution is a ground state of a countable family of DSS solutions with increasing number of unstable modes". Also: Gundlach's method "is not useful in searching for new solutions" (Introduction) | a scalar field; a third solution |
+| C. R. Clark, G. L. Pimentel, [arXiv:2612.11914](https://arxiv.org/abs/2612.11914) and [2612.11918](https://arxiv.org/abs/2612.11918) (7 December 2026) | the second in full; the first by its statements on selection and the discrete family (Secs. 2 to 4) | perfect fluids at D = ∞. The sonic point moves into the center, the series in u grows like factorials, and "Requiring this jump to vanish selects the central density and restricts the possible spacetimes to be in a discrete family". The zeros of the n-th coefficient give the values. "Each successive higher central density branch examined beyond GRHA has one additional physical growing mode" (2612.11918, Summary). One growing mode, k₀ = 2, is the same at every root | a DSS solution; the higher branches themselves (announced) |
+| S. L. Liebling, PRD 58, 084015 (1998), [gr-qc/9805043](https://arxiv.org/abs/gr-qc/9805043) | in full | a complex scalar field: for special data, "spiral", one tuned parameter reaches the CSS solution "despite the fact that it has more than one unstable mode" (abstract; Sec. III gives the reason: the data already suppress the other modes) | a real scalar field |
+| E. W. Hirschmann, D. M. Eardley, PRD 52, 5850 (1995), [gr-qc/9506078](https://arxiv.org/abs/gr-qc/9506078) | Secs. VI, VII by search | that CSS solution has one real growing mode and a complex-conjugate pair, so three, as solution 2 has | |
+| S. A. Hayward, CQG 17, 4021 (2000), [gr-qc/0004038](https://arxiv.org/abs/gr-qc/0004038) | Secs. I to V, VII | the static scale-invariant solution at D = 4 and its static perturbation k = 1 ± √3 i, "with echoing in ρ of period Δ = 2π/√3 = 3.62 . . . which is within about 5% of the value 3.44 obtained numerically by Choptuik" (Sec. IV) | the same in D dimensions, 4π/√(n(8 − n)) with n = D − 2, which R017 of [relations.csv](../relations.csv) compares with our steps without naming Hayward; a further DSS solution |
+| C. Gundlach, PRL 75, 3214 (1995), [gr-qc/9507054](https://arxiv.org/abs/gr-qc/9507054) | in full | the count of free data, "we expect solutions to be locally unique, with a discrete spectrum"; "A global search for all solutions that may exist is desirable, but not possible with the present algorithm" | a second solution |
+| X. Sun, *Choptuik critical solution as a fixed point of an evolution map, and its ℓ = 0 Floquet spectrum*, preprint, October 2026, [Zenodo](https://doi.org/10.5281/zenodo.23645466) | Secs. I to V; the rest by search | the state that an evolution on outgoing cones returns to minus itself after half a period, by Newton–Krylov iteration with Δ as an unknown, started from periods of 2.60 to 4.40; Δ = 3.445452403(4); one growing mode; the slowest decaying rate −0.895 ± 0.010 | another solution; D ≠ 4 |
+| C. Ecker, F. Ecker, D. Grumiller, [arXiv:2611.07007](https://arxiv.org/abs/2611.07007) (4 November 2026) | in full up to the perturbation theory of the supplement | Δ(∞) ≈ 1.6439 from a fit on 160 ≤ D ≤ 200; "a second (singular) solution branch approaches the critical solution" at large D | a second regular solution |
+| C. Ecker, F. Ecker, D. Grumiller, T. Jechtl, SciPost Phys. 20, 176 (2026), [arXiv:2602.10185](https://arxiv.org/abs/2602.10185) | Secs. 2, 4.1 and App. B in part | "In practice, only a single such solution exists"; "it turns out that for any D there exists a unique solution"; App. B: the singular branch at the light cone, (1 − x)^δ with δ growing with D | a search |
+| C. Ecker, F. Ecker, D. Grumiller, PRL 136, 191401 (2026), [arXiv:2601.14358](https://arxiv.org/abs/2601.14358) | the section on the leading order and the outlook | "any periodic function β(τ) with any echoing period Δ solves our equations of motion"; "the numerical expectation that DSS solutions are unique at finite D" | isolated solutions |
+| I. Glogić, D. Hilditch, D. Wallauch, [arXiv:2512.16623](https://arxiv.org/abs/2512.16623) | abstract, Sec. 1 to Theorem 1.3 | a countable family of DSS solutions of a wave-map equation, in closed form, the n-th of codimension n − 1 | gravity |
+| M. Hernanz, technical report, December 2026, [alphaXiv](https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse) | abstract, parts of Secs. 1 and 7 | one growing mode at D = 4, with computer assistance | another solution |
+| C. Gundlach, D. Hilditch, J. M. Martín-García, [arXiv:2507.07636](https://arxiv.org/abs/2507.07636) | searched for families, uniqueness and several growing modes | the families in print: CSS solutions of the σ-model, Yang–Mills, wave maps, the cubic wave equation and 2 + 1 dimensions; for DSS only the conjecture of Bizoń and others | |
+
+**Opened, not closer:** F. Pretorius, arXiv:2612.21206 (vacuum, axisymmetric: bifurcation between approximately DSS
+episodes; read to Sec. III). M. Cadiot, A. Ionescu, S. Palasek, arXiv:2610.06678 (DSS solutions of a defocusing wave
+equation, by continuation from rotating solutions; Secs. 1, 3 by search). P. Bizoń, arXiv:2611.04861 (all excited
+Yang–Mills solutions share the rate 5; abstract and Sec. 1). By abstract: S. Cicortas and I. Rodnianski,
+arXiv:2612.15843; S.-H. Lai and W.-Y. Wen, arXiv:2610.04960; C.-H. Wu, arXiv:2610.20705; D. Bambague and others,
+arXiv:2610.01964; Ó. Dias and others, arXiv:2610.22475; the Zenodo preprints 25566023 (Matuzas), 24226610 (exterior of
+Choptuik's spacetime), 25795301 (Mehennaoui), 25582424 and 25547669 (Gonçalves, by search).
+
+### What this file lacked or had wrong
+
+- **Sun (2026) was missing.** It is the method of the fifth program, which [FLOW_PERIOD.md](FLOW_PERIOD.md) describes
+  without a reference for the method.
+- **Hayward's period 2π/√3** was missing from row R1 (addendum of 2026-12-31), which says "Linear perturbations only".
+- **Liebling (1998)** was known from its abstract only ([NEAR_SECOND.md](NEAR_SECOND.md)). Read in full, it
+  contradicts any sentence that a one-parameter family reaches only solutions with one growing mode.
+- **Gundlach's sentence on a global search** was missing from row R2, which has the paper in full.
+- **Clark and Pimentel's rule** was here and in [SELECTION_PRIOR.md](SELECTION_PRIOR.md), with a sentence for the
+  papers, but the paper on the family does not have it.
+
+### Searches
+
+| Channel (2027-01-01 UTC) | What | Result |
+|---|---|---|
+| arXiv API | abstracts with "discretely self-similar", "discrete self-similarity", "critical collapse", "Choptuik"; "self-similar" in gr-qc and hep-th; all since June 2026 | the works above |
+| arXiv API | DSS with family, countable or infinitely many; self-similar with excited or unstable modes; critical solutions of codimension two; echoing | the works above |
+| INSPIRE | everything since March 2026 that cites Gundlach 1995 or 1997 (12 and 20 records) | as above |
+| Zenodo API | "Choptuik"; "discretely self-similar"; "self-similar" with "Einstein-scalar" | Sun, Gonçalves, Matuzas and others; none with a second solution |
+| GitHub | repositories on Choptuik, critical collapse, discrete self-similarity | none with a second solution |
+| Web search, extended mode | eight queries on a second, excited or higher DSS solution, families, several growing modes, theses | none |
+
+**Not covered:** alphaXiv has no search that was usable, Google Scholar was not opened, theses were searched on the web
+only. Paid articles were read from their arXiv versions. No text addressed to an AI agent was seen.
