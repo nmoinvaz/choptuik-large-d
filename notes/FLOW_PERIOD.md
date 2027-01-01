@@ -35,7 +35,8 @@ precision cannot tell from a smooth one. A solver that damps this direction retu
 functions exist. All arithmetic is double-double, the edges of the domains included. Those edges in double precision
 alone had moved the period by 5×10⁻⁷.
 
-The program and its commands: [solver/newmath/flow_period](../solver/newmath/flow_period/README.md).
+The program and its commands: [solver/newmath/flow_period](../solver/newmath/flow_period/README.md). Logs and solutions:
+raw I1326-flow-mm5 d2ec0fb7 and I1326-flow-low-mm5 7d9c77ff.
 
 ## 2. Accepted periods
 
