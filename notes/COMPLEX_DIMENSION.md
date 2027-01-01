@@ -1,0 +1,130 @@
+# The echoing solutions at complex dimension: where two of them join (#1326)
+
+Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Solution k is the
+k-th discretely self-similar solution, T(D) its echo period. Code
+[complex_dimension.py](../solver/newmath/complex_dimension.py), tables `solver/newmath/complex_dimension_*.csv`, picture
+[complex_dimension.svg](../solver/newmath/complex_dimension.svg).
+
+**Verdict.** *Numerical evidence*, except where stated.
+
+1. Solution 2 joins another solution at D\* = 3.9963 ± 1.0955i. The point is a square root: there the period is T\* =
+   7.4914 ∓ 3.0841i, and dD/dT is zero.
+2. The other solution is **none of the real ones**. Followed back to the real dimension 4 it has the complex period
+   12.0586 − 1.4724i, and complex fields. Solutions 1, 3 and 4 have the periods 3.4455, 11.3250 and 15.0115 there.
+3. So one turn around D\* does not turn solution 2 into solution 1, 3 or 4, on the way back taken here (section 3).
+4. Poles of rational fits to the solved periods had put the point at 3.60 ± 1.38i. That is 0.49 away. Such fits do not
+   find the place.
+5. The known point gives no better formula for the period at low D (section 5).
+
+![One turn around a point at complex dimension](../solver/newmath/complex_dimension.svg)
+
+*Drawn by `complex_dimension.py plot` from the tables. Left: the dimension along the walk. Right: the period.*
+
+## 1. Why ask
+
+The series for the period in 1/(D − 2) stops working just above D = 4 for solutions 2 to 4
+([DERIVED_PERIOD.md](DERIVED_PERIOD.md)). A singular point of T(D) beside the real axis would explain that. The usual
+singular point of a family of solutions with one parameter is a square root, where two solutions become one. The energy
+levels of the quartic oscillator are the known example (C. M. Bender, T. T. Wu, Phys. Rev. 184, 1231 (1969)): all levels
+of one parity are branches of one function of the coupling (A. Eremenko, A. Gabrielov, Commun. Math. Phys. 287, 431
+(2009); both records seen at Crossref, the texts not read). [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) looked for such a point in the stored periods at real
+D and found none for 1 and 2 or 1 and 3; 2 and 3 stayed undecided. Here the field equations themselves are solved at
+complex D. Ecker, Ecker, Grumiller and Jechtl (arXiv:2602.10185) solve at every real D above 3; their abstract does not
+mention complex D. One search for "critical collapse, complex dimension, branch point" found nothing closer.
+
+## 2. The method
+
+The equations are those of Reiterer and Trubowitz in the form of Ecker, Ecker and Grumiller
+([RT_FORMULATION.md](RT_FORMULATION.md)). They are polynomials in D, in μ and in the fields. No step takes a real part
+or a conjugate, so the period that comes out is an analytic function of D. Three things were needed beyond the real
+solver.
+
+- **A path that lets no wave grow** (*derived*). On real ξ, waves of frequency k in t change their size like
+  exp(k arg μ · ln(1 ∓ ξ)/|μ|) and swamp the solve at once. Along artanh ξ = e^(i arg μ) w, with the line of times
+  shifted by i b(ξ), b = Im ln(1 + ξ)/μ, both kinds of waves, exp ik(t + ln(1 − ξ)/μ) and exp ik(t − ln(1 + ξ)/μ), keep
+  their size.
+- **The constraint, with a small weight.** Without it the discrete system has singular points of its own, for example at
+  D = 4 + 0.146i on 40 times, where fields that break the constraint solve it. With the constraint the walk passes there
+  smoothly on 48 and on 64 times.
+- **Steps in T instead of D near a joining point.** There D is a smooth function of T, and the joining point is the zero
+  of dD/dT.
+
+About 40 directions of the Jacobian are weak, with singular values near 10⁻⁵ at D = 4. These are fields that fall like a
+high power of 1 − ξ toward the light cone. They limit the steps, not the period.
+
+The flow of one function H(X) on ingoing light rays was tried first. It gives the real periods to 2×10⁻⁸, but its light
+rays change speed and even direction with time, so no fixed path keeps all waves from growing. It was left.
+
+## 3. The walk of solution 2
+
+| Place | D | T | Changes on another grid |
+|---|---|---|---|
+| start | 4 | 7.6963085 | 7×10⁻¹⁰ from the stored period |
+| up | 4 + 1i | 7.4609635 − 2.4771899i | 1×10⁻⁸ (48, 56 and 64 times, two sets of nodes) |
+| joining point | 3.99635 + 1.09546i | 7.49136 − 3.08407i | 48 times only |
+| down, other solution | 4 + 0.5i | 9.9627326 − 2.9798153i | 48 times only |
+| end, other solution | 4 | 12.0586224 − 1.4723558i | 1×10⁻⁶ (48 and 64 times, other nodes) |
+
+At the joining point d²D/dT² = 0.457 + 0.580i, and the slope dD/dT left over is 5×10⁻⁵. So near it
+T − T\* = ± (2(D − D\*)/(0.457 + 0.580i))^(1/2).
+
+*Derived.* The field equations are real, so the mirror image of every solution is one too. So the solution with period
+12.0586 + 1.4724i joins solution 2 at the conjugate point, and at real D the two partners are a conjugate pair.
+
+**The way back matters.** The walk came down at Re D from 3.95 to 4. Near the end the slope dT/dD changes fast: its own
+derivative grows from 7 to 34 in size between Im D = 0.084 and 0.004. So another singular point lies close below the real
+axis there, near 4 − 0.05i (a rough reading, not located). A way back that passes such points on the other side may end
+on another solution. What is shown is the partner along the straight way down.
+
+**Does a moved start come back?**
+
+| D | Start moved in T by | Ends from the solution by |
+|---|---|---|
+| 4 + 1i, solution 2 | ±0.1 % | 2×10⁻⁸ |
+| 4 + 0.5i, the other | ±0.1 % | 3×10⁻⁹ |
+| 4, the other | ENDTEST | ENDTEST |
+
+LOOPS
+
+## 4. Solution 3
+
+THIRD
+
+## 5. Does the point give a better formula?
+
+No, as far as tested. Fits T = P(D) + s(D) Q(D) with s = ((D − D\*)(D − D̄\*))^(1/2) and polynomials P, Q were made to the
+stored periods of solution 2 at D ≥ 4.
+
+- From 8 to 11 numbers they miss the held-back period at D = 3.53 by 1×10⁻² to 5×10⁻². Plain polynomials with as many
+  numbers miss it by 2×10⁻³ to 2×10⁻².
+- With D\* left free, the same fits put it anywhere from 2.5 + 1.3i to 3.8 + 1.0i. Stored periods at real D do not fix it.
+
+So D\* is not the only singular point that limits the series. The second sheet shows at least one more.
+
+## 6. Checks that can fail
+
+| Check | Result | Control, exit 1 |
+|---|---|---|
+| `check`: T of solution 2 at D = 4 on 40 times | 7×10⁻¹⁰ from the stored period | `--mutate=rts` (2.6×10⁻³) |
+| `check`: dT/dD along real and imaginary D | their mean meets the tangent to 6×10⁻⁹ | `--mutate=conj` |
+| `check`: T(conj D) = conj T(D) | 3.5×10⁻¹³ | |
+| `plant`: two planted solutions, once around | the other one, and twice around the first | `--mutate=pole` |
+| `plant`: a loop beside the planted point | the same solution | `--mutate=outside` |
+
+Shared with the real program `rtshoot`: the equations, which
+[rt_shoot_check.py](../solver/rt/rt_shoot_check.py) types independently from the paper. No code is shared.
+
+## 7. Reproduce
+
+From the repository root, with numpy and scipy:
+
+```
+python3 solver/newmath/complex_dimension.py check                     # 40 s
+python3 solver/newmath/complex_dimension.py plant                     # 1 s
+python3 solver/newmath/complex_dimension.py state S2.npz --Nt=48
+python3 solver/newmath/complex_dimension.py walk S2.npz A.npz D 4+1j                            # about 20 minutes
+python3 solver/newmath/complex_dimension.py walk A.npz B.npz T 7.42-3.2j 7.517-3.523j
+python3 solver/newmath/complex_dimension.py join B.npz J.npz
+python3 solver/newmath/complex_dimension.py walk B.npz C.npz D 3.985+0.7j 4+0.5j 4
+python3 solver/newmath/complex_dimension.py plot --check
+```

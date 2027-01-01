@@ -1,0 +1,2 @@
+what,D_re,D_im,T_re,T_im,second_derivative_re,second_derivative_im,change,note
+join of solution 2,3.9963494,1.0954583,7.4913594,-3.0840695,0.45728,0.58046,,"zero of dD/dT, slope left 5e-5; 48 times"

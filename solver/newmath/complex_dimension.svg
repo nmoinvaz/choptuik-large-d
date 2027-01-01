@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="678" viewBox="0 0 1000 678" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3a59be"]{fill:#4e6ed2}[stroke="#3a59be"]{stroke:#4e6ed2}[fill="#2a78d6"]{fill:#2a78d6}[stroke="#2a78d6"]{stroke:#2a78d6}[fill="#2294a8"]{fill:#2294a8}[stroke="#2294a8"]{stroke:#2294a8}[fill="#1baf7a"]{fill:#1baf7a}[stroke="#1baf7a"]{stroke:#1baf7a}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec841a"]{fill:#ce7213}[stroke="#ec841a"]{stroke:#ce7213}[fill="#e7583e"]{fill:#e05237}[stroke="#e7583e"]{stroke:#e05237}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}[fill="#ffffff"]{fill:#201f1d}[stroke="#ffffff"]{stroke:#201f1d}}</style>
+<rect width="1000" height="678" fill="#ffffff"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Once around a point at complex dimension, solution 2 has turned into another solution</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Each dot is a solved echoing solution. The walk starts at dimension 4 (blue), climbs to complex dimensions, passes the ringed point, and comes back to dimension 4 (orange).</text>
+<circle cx="26" cy="86" r="6" fill="#3a59be"/>
+<text x="40.0" y="90.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2</text>
+<circle cx="136" cy="86" r="6" fill="#eb6834"/>
+<text x="150.0" y="90.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">the other solution that joins it</text>
+<circle cx="376" cy="86" r="7" fill="none" stroke="#0b0b0b" stroke-width="2.6"/>
+<text x="392.0" y="90.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">the point where the two are one</text>
+<rect x="610" y="80" width="12" height="12" fill="none" stroke="#52514e" stroke-width="2"/>
+<text x="630.0" y="90.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">echoing solutions 1 to 4 at the real dimension 4</text>
+<text x="66.0" y="130.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">The walk: where the dimension goes</text>
+<text x="400.0" y="130.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">What the echo period does on the way</text>
+<line x1="66.0" y1="146.0" x2="66.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.9</text>
+<line x1="128.5" y1="146.0" x2="128.5" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="128.5" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.95</text>
+<line x1="191.0" y1="146.0" x2="191.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="191.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="253.5" y1="146.0" x2="253.5" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="253.5" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4.05</text>
+<line x1="316.0" y1="146.0" x2="316.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="316.0" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4.1</text>
+<line x1="66.0" y1="576.0" x2="316.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="580.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="66.0" y1="404.0" x2="316.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="408.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="66.0" y1="232.0" x2="316.0" y2="232.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="236.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="576.0" x2="316.0" y2="576.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="146.0" x2="66.0" y2="576.0" stroke="#52514e" stroke-width="1"/>
+<text x="191.0" y="610.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">real part of D</text>
+<text x="28.9" y="361.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.9 361.0)">imaginary part of D</text>
+<line x1="522.1" y1="146.0" x2="522.1" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="522.1" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="725.7" y1="146.0" x2="725.7" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="725.7" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="929.3" y1="146.0" x2="929.3" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="929.3" y="591.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="400.0" y1="576.0" x2="970.0" y2="576.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="580.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">−4</text>
+<line x1="400.0" y1="482.5" x2="970.0" y2="482.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="486.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">−3</text>
+<line x1="400.0" y1="389.0" x2="970.0" y2="389.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="393.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">−2</text>
+<line x1="400.0" y1="295.6" x2="970.0" y2="295.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="299.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">−1</text>
+<line x1="400.0" y1="202.1" x2="970.0" y2="202.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="394.0" y="206.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="400.0" y1="576.0" x2="970.0" y2="576.0" stroke="#52514e" stroke-width="1"/>
+<line x1="400.0" y1="146.0" x2="400.0" y2="576.0" stroke="#52514e" stroke-width="1"/>
+<text x="685.0" y="610.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">real part of the period</text>
+<text x="369.2" y="361.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 369.2 361.0)">imaginary part of the period</text>
+<line x1="400.0" y1="202.1" x2="970.0" y2="202.1" stroke="#52514e" stroke-width="1.4"/>
+<polyline fill="none" stroke="#3a59be" stroke-width="2" stroke-opacity="0.55" points="191.0,576.0 191.0,566.0 191.0,573.9 191.0,570.2 191.0,564.1 191.0,557.7 191.0,552.0 191.0,547.2 191.0,543.0 191.0,539.1 191.0,533.2 191.0,524.2 191.0,512.9 191.0,500.3 191.0,487.9 191.0,477.7 191.0,468.5 191.0,459.8 191.0,450.9 191.0,441.5 191.0,438.4 191.0,428.1 191.0,420.5 191.0,415.0 191.0,410.6 191.0,406.7 191.0,403.2 191.0,400.0 191.0,396.8 191.0,393.2 191.0,388.5 191.0,383.6 191.0,379.1 191.0,375.4 191.0,372.4 191.0,370.0 191.0,367.6 191.0,364.8 191.0,361.3 191.0,357.1 191.0,352.5 191.0,348.1 191.0,344.7 191.0,342.0 191.0,339.7 191.0,337.5 191.0,334.9 191.0,331.6 191.0,327.8 191.0,323.8 191.0,320.1 191.0,317.0 191.0,314.5 191.0,312.3 191.0,310.3 191.0,308.0 191.0,305.1 191.0,302.0 191.0,299.0 191.0,296.3 191.0,293.5 191.0,291.1 191.0,289.3 191.0,287.9 191.0,286.5 191.0,285.0 191.0,283.1 191.0,281.0 191.0,278.8 191.0,276.8 191.0,274.8 191.0,272.7 191.0,270.5 191.0,268.1 191.0,266.2 191.0,264.9 191.0,263.8 191.0,262.8 191.0,261.7 191.0,260.3 191.0,258.7 191.0,257.1 191.0,255.5 191.0,253.9 191.0,252.2 191.0,250.4 191.0,248.6 191.0,246.8 191.0,245.0 191.0,243.4 191.0,242.2 191.0,241.2 191.0,240.4 191.0,239.7 191.0,238.9 191.0,237.9 191.0,236.8 191.0,235.6 191.0,234.3 191.0,233.0 191.0,232.0 191.2,231.7 191.6,231.3 192.0,230.8 192.3,230.4 192.6,230.1 192.9,229.8 193.3,229.2 193.8,228.7 194.2,228.1 194.7,227.5 195.1,227.0 195.6,226.5 196.0,226.0 196.4,225.5 196.8,225.1 197.1,224.6 197.4,224.3 197.7,224.0 197.9,223.7 198.2,223.4 198.4,223.1 198.6,222.8 198.8,222.6 199.0,222.4 199.1,222.2 199.2,222.1 199.2,222.0 199.3,222.0 199.4,221.9 199.4,221.8 199.5,221.8 199.5,221.7 199.6,221.6 199.8,221.4 200.1,221.0 200.6,220.3 201.5,219.2 203.1,217.1 205.2,214.2 206.9,211.7 208.0,209.7 208.8,208.1 208.6,207.9 208.2,207.7 207.7,207.4 207.2,207.1 206.9,206.9 206.4,206.7 205.8,206.3 205.0,205.8 204.0,205.2 202.2,204.2 199.3,202.5 195.7,200.7 192.9,199.5 190.5,198.8 188.0,198.3"/>
+<circle cx="191.0" cy="576.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.0000i, period 7.69631 +0.00000i</title></circle>
+<circle cx="191.0" cy="566.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.0291i, period 7.69619 -0.06106i</title></circle>
+<circle cx="191.0" cy="552.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.0698i, period 7.69562 -0.14645i</title></circle>
+<circle cx="191.0" cy="543.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.0960i, period 7.69501 -0.20148i</title></circle>
+<circle cx="191.0" cy="533.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.1243i, period 7.69412 -0.26105i</title></circle>
+<circle cx="191.0" cy="512.9" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.1835i, period 7.69147 -0.38632i</title></circle>
+<circle cx="191.0" cy="500.3" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.2202i, period 7.68925 -0.46454i</title></circle>
+<circle cx="191.0" cy="487.9" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.2560i, period 7.68664 -0.54149i</title></circle>
+<circle cx="191.0" cy="477.7" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.2859i, period 7.68410 -0.60593i</title></circle>
+<circle cx="191.0" cy="468.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.3126i, period 7.68154 -0.66399i</title></circle>
+<circle cx="191.0" cy="450.9" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.3638i, period 7.67581 -0.77654i</title></circle>
+<circle cx="191.0" cy="441.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.3909i, period 7.67232 -0.83673i</title></circle>
+<circle cx="191.0" cy="428.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.4300i, period 7.66666 -0.92461i</title></circle>
+<circle cx="191.0" cy="415.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.4680i, period 7.66045 -1.01107i</title></circle>
+<circle cx="191.0" cy="403.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.5022i, period 7.65417 -1.09021i</title></circle>
+<circle cx="191.0" cy="393.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.5315i, period 7.64829 -1.15858i</title></circle>
+<circle cx="191.0" cy="383.6" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.5593i, period 7.64221 -1.22450i</title></circle>
+<circle cx="191.0" cy="372.4" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.5917i, period 7.63448 -1.30262i</title></circle>
+<circle cx="191.0" cy="361.3" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.6242i, period 7.62602 -1.38200i</title></circle>
+<circle cx="191.0" cy="348.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.6624i, period 7.61503 -1.47737i</title></circle>
+<circle cx="191.0" cy="337.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.6934i, period 7.60522 -1.55660i</title></circle>
+<circle cx="191.0" cy="327.8" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.7214i, period 7.59568 -1.62924i</title></circle>
+<circle cx="191.0" cy="317.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.7530i, period 7.58401 -1.71327i</title></circle>
+<circle cx="191.0" cy="308.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.7792i, period 7.57360 -1.78440i</title></circle>
+<circle cx="191.0" cy="296.3" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.8132i, period 7.55906 -1.87908i</title></circle>
+<circle cx="191.0" cy="286.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.8416i, period 7.54601 -1.96052i</title></circle>
+<circle cx="191.0" cy="276.8" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.8698i, period 7.53225 -2.04370i</title></circle>
+<circle cx="191.0" cy="266.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9005i, period 7.51640 -2.13745i</title></circle>
+<circle cx="191.0" cy="257.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9270i, period 7.50210 -2.22154i</title></circle>
+<circle cx="191.0" cy="246.8" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9571i, period 7.48526 -2.32194i</title></circle>
+<circle cx="191.0" cy="236.8" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9861i, period 7.46880 -2.42489i</title></circle>
+<circle cx="194.2" cy="228.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0026 + 1.0112i, period 7.44441 -2.51977i</title></circle>
+<circle cx="200.1" cy="221.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0072 + 1.0320i, period 7.41175 -2.60381i</title></circle>
+<circle cx="206.9" cy="211.7" r="4.2" fill="#3a59be"><title>solution 2: D 4.0127 + 1.0590i, period 7.36301 -2.72921i</title></circle>
+<circle cx="199.3" cy="202.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0066 + 1.0857i, period 7.36432 -2.90817i</title></circle>
+<circle cx="190.5" cy="198.8" r="4.2" fill="#3a59be"><title>solution 2: D 3.9996 + 1.0966i, period 7.39195 -3.05297i</title></circle>
+<circle cx="188.0" cy="198.3" r="4.2" fill="#3a59be"><title>solution 2: D 3.9976 + 1.0979i, period 7.39964 -3.09330i</title></circle>
+<polyline fill="none" stroke="#3a59be" stroke-width="2" stroke-opacity="0.55" points="631.9,202.1 631.9,207.8 631.9,203.3 631.9,205.4 631.9,208.9 631.9,212.5 631.9,215.8 631.9,218.5 631.9,220.9 631.9,223.1 631.8,226.5 631.8,231.7 631.7,238.2 631.6,245.5 631.5,252.7 631.4,258.7 631.3,264.2 631.2,269.3 631.1,274.7 630.9,280.3 630.9,282.2 630.7,288.5 630.6,293.2 630.5,296.6 630.4,299.4 630.3,301.8 630.2,304.0 630.1,306.0 630.1,308.1 630.0,310.4 629.8,313.4 629.7,316.6 629.6,319.5 629.5,321.9 629.4,323.9 629.3,325.5 629.3,327.1 629.2,328.9 629.1,331.3 628.9,334.1 628.8,337.2 628.6,340.2 628.5,342.6 628.4,344.4 628.3,346.0 628.2,347.6 628.1,349.4 628.0,351.7 627.8,354.4 627.7,357.3 627.5,360.0 627.3,362.2 627.2,364.1 627.1,365.6 627.0,367.2 626.9,368.9 626.8,371.0 626.6,373.4 626.5,375.6 626.3,377.7 626.2,379.9 626.1,381.7 626.0,383.1 625.9,384.3 625.8,385.4 625.7,386.6 625.6,388.1 625.5,389.7 625.4,391.5 625.2,393.1 625.1,394.7 625.0,396.5 624.9,398.3 624.7,400.3 624.6,401.9 624.5,403.1 624.4,404.0 624.4,404.8 624.3,405.8 624.2,407.0 624.1,408.4 624.0,409.8 623.9,411.2 623.8,412.6 623.7,414.1 623.6,415.8 623.5,417.4 623.3,419.1 623.2,420.8 623.1,422.3 623.0,423.5 623.0,424.4 622.9,425.2 622.9,425.9 622.8,426.6 622.7,427.6 622.7,428.8 622.6,429.9 622.5,431.2 622.4,432.6 622.3,433.7 622.3,433.9 622.2,434.3 622.1,434.8 622.1,435.2 622.0,435.6 622.0,435.9 621.9,436.5 621.8,437.0 621.7,437.6 621.6,438.3 621.5,438.8 621.4,439.4 621.3,439.9 621.2,440.4 621.1,440.9 621.0,441.4 621.0,441.8 620.9,442.1 620.8,442.5 620.8,442.8 620.7,443.1 620.7,443.4 620.6,443.7 620.6,443.9 620.6,444.1 620.6,444.2 620.5,444.3 620.5,444.4 620.5,444.5 620.5,444.6 620.5,444.6 620.5,444.7 620.4,444.8 620.4,445.1 620.3,445.5 620.2,446.3 620.0,447.6 619.5,450.1 618.9,453.9 618.4,457.2 617.9,460.0 617.5,462.5 617.5,462.8 617.5,463.2 617.6,463.7 617.6,464.2 617.6,464.6 617.7,465.1 617.7,465.8 617.8,466.7 617.9,467.9 618.1,470.1 618.4,473.9 618.8,479.2 619.2,483.7 619.5,487.5 619.8,491.2"/>
+<circle cx="631.9" cy="202.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.0000i, period 7.69631 +0.00000i</title></circle>
+<circle cx="631.9" cy="212.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.0533i, period 7.69591 -0.11181i</title></circle>
+<circle cx="631.9" cy="223.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.1072i, period 7.69469 -0.22492i</title></circle>
+<circle cx="631.7" cy="238.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.1835i, period 7.69147 -0.38632i</title></circle>
+<circle cx="631.5" cy="252.7" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.2560i, period 7.68664 -0.54149i</title></circle>
+<circle cx="631.3" cy="264.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.3126i, period 7.68154 -0.66399i</title></circle>
+<circle cx="631.1" cy="274.7" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.3638i, period 7.67581 -0.77654i</title></circle>
+<circle cx="630.7" cy="288.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.4300i, period 7.66666 -0.92461i</title></circle>
+<circle cx="630.4" cy="299.4" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.4808i, period 7.65816 -1.04069i</title></circle>
+<circle cx="630.0" cy="310.4" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.5315i, period 7.64829 -1.15858i</title></circle>
+<circle cx="629.6" cy="319.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.5725i, period 7.63915 -1.25617i</title></circle>
+<circle cx="629.2" cy="328.9" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.6139i, period 7.62879 -1.35664i</title></circle>
+<circle cx="628.6" cy="340.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.6624i, period 7.61503 -1.47737i</title></circle>
+<circle cx="628.1" cy="349.4" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.7009i, period 7.60273 -1.57596i</title></circle>
+<circle cx="627.5" cy="360.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.7440i, period 7.58744 -1.68906i</title></circle>
+<circle cx="626.8" cy="371.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.7874i, period 7.57021 -1.80689i</title></circle>
+<circle cx="626.1" cy="381.7" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.8281i, period 7.55234 -1.92140i</title></circle>
+<circle cx="625.4" cy="391.5" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.8639i, period 7.53517 -2.02619i</title></circle>
+<circle cx="624.6" cy="401.9" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9005i, period 7.51640 -2.13745i</title></circle>
+<circle cx="623.9" cy="411.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9316i, period 7.49951 -2.23680i</title></circle>
+<circle cx="623.2" cy="420.8" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9622i, period 7.48238 -2.33950i</title></circle>
+<circle cx="622.6" cy="429.9" r="4.2" fill="#3a59be"><title>solution 2: D 4.0000 + 0.9895i, period 7.46686 -2.43754i</title></circle>
+<circle cx="621.4" cy="439.4" r="4.2" fill="#3a59be"><title>solution 2: D 4.0037 + 1.0161i, period 7.43706 -2.53869i</title></circle>
+<circle cx="619.5" cy="450.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0097 + 1.0433i, period 7.39237 -2.65368i</title></circle>
+<circle cx="617.9" cy="460.0" r="4.2" fill="#3a59be"><title>solution 2: D 4.0136 + 1.0647i, period 7.35130 -2.75935i</title></circle>
+<circle cx="618.1" cy="470.1" r="4.2" fill="#3a59be"><title>solution 2: D 4.0090 + 1.0808i, period 7.35639 -2.86662i</title></circle>
+<circle cx="618.8" cy="479.2" r="4.2" fill="#3a59be"><title>solution 2: D 4.0038 + 1.0911i, period 7.37505 -2.96438i</title></circle>
+<circle cx="619.8" cy="491.2" r="4.2" fill="#3a59be"><title>solution 2: D 3.9976 + 1.0979i, period 7.39964 -3.09330i</title></circle>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" stroke-opacity="0.55" points="184.8,198.2 181.9,198.3 179.6,198.5 175.8,199.0 172.7,199.5 169.7,200.0 166.4,200.6 162.3,201.4 157.7,202.2 152.0,203.2 145.5,204.3 138.1,205.5 129.9,206.8 130.3,207.8 130.6,208.6 131.1,210.1 131.9,212.0 132.6,213.9 133.5,216.3 134.8,219.5 136.4,223.9 136.9,225.2 137.7,227.0 138.5,229.2 139.2,231.1 140.1,233.4 141.3,236.6 142.7,240.1 143.8,243.1 144.6,245.1 145.4,247.1 146.0,248.7 146.5,250.0 146.9,251.1 147.3,252.0 147.7,253.2 148.1,254.2 148.5,255.3 148.9,256.3 149.3,257.3 149.6,258.1 149.8,258.7 150.1,259.4 150.3,259.9 150.5,260.5 150.8,261.2 151.0,261.8 151.2,262.4 151.6,263.3 152.2,264.9 152.9,266.8 154.0,269.6 154.8,271.6 155.3,272.8 155.6,273.8 155.9,274.5 156.3,275.5 156.7,276.5 157.2,277.9 157.8,279.5 158.5,281.2 159.2,283.1 160.1,285.5 160.8,287.2 161.2,288.4 161.7,289.6 162.1,290.6 162.4,291.4 162.8,292.6 163.3,293.8 163.7,294.7 164.1,295.8 164.4,296.6 164.7,297.3 164.9,298.0 165.2,298.6 165.4,299.2 165.8,300.2 166.0,300.8 166.2,301.7 166.3,302.2 166.5,302.8 166.6,303.3 166.8,304.4 167.0,305.7 167.4,308.0 168.0,311.0 168.5,314.1 169.2,317.9 169.9,321.8 170.1,322.8 170.4,324.7 171.0,328.0 171.8,332.7 172.3,335.2 173.3,338.9 174.7,344.1 176.1,349.3 177.5,354.5 179.5,361.8 181.5,369.1 184.3,379.3 188.2,393.6 191.0,404.0 191.0,410.7 191.0,417.3 191.0,424.0 191.0,433.3 191.0,438.9 191.0,446.7 191.0,457.7 191.0,464.3 191.0,473.5 191.0,482.7 191.0,490.0 191.0,500.9 191.0,502.0 191.0,503.8 191.0,505.7 191.0,506.8 191.0,508.4 191.0,509.9 191.0,512.1 191.0,514.3 191.0,517.4 191.0,521.9 191.0,524.7 191.0,528.5 191.0,532.4 191.0,537.8 191.0,543.2 191.0,550.7 191.0,558.3 191.0,564.4 191.0,573.0 191.0,576.0"/>
+<circle cx="184.8" cy="198.2" r="4.2" fill="#eb6834"><title>the other solution: D 3.9950 + 1.0983i, period 7.40833 -3.13882i</title></circle>
+<circle cx="175.8" cy="199.0" r="4.2" fill="#eb6834"><title>the other solution: D 3.9878 + 1.0959i, period 7.43123 -3.23744i</title></circle>
+<circle cx="166.4" cy="200.6" r="4.2" fill="#eb6834"><title>the other solution: D 3.9803 + 1.0912i, period 7.45442 -3.31474i</title></circle>
+<circle cx="152.0" cy="203.2" r="4.2" fill="#eb6834"><title>the other solution: D 3.9688 + 1.0837i, period 7.48214 -3.40712i</title></circle>
+<circle cx="138.1" cy="205.5" r="4.2" fill="#eb6834"><title>the other solution: D 3.9577 + 1.0770i, period 7.50463 -3.48208i</title></circle>
+<circle cx="131.9" cy="212.0" r="4.2" fill="#eb6834"><title>the other solution: D 3.9527 + 1.0581i, period 7.59784 -3.53330i</title></circle>
+<circle cx="136.4" cy="223.9" r="4.2" fill="#eb6834"><title>the other solution: D 3.9563 + 1.0237i, period 7.76280 -3.55647i</title></circle>
+<circle cx="140.1" cy="233.4" r="4.2" fill="#eb6834"><title>the other solution: D 3.9593 + 0.9959i, period 7.88387 -3.56834i</title></circle>
+<circle cx="143.8" cy="243.1" r="4.2" fill="#eb6834"><title>the other solution: D 3.9622 + 0.9678i, period 8.00089 -3.57302i</title></circle>
+<circle cx="147.3" cy="252.0" r="4.2" fill="#eb6834"><title>the other solution: D 3.9650 + 0.9417i, period 8.10734 -3.57124i</title></circle>
+<circle cx="150.5" cy="260.5" r="4.2" fill="#eb6834"><title>the other solution: D 3.9676 + 0.9172i, period 8.20642 -3.56471i</title></circle>
+<circle cx="154.0" cy="269.6" r="4.2" fill="#eb6834"><title>the other solution: D 3.9704 + 0.8906i, period 8.31382 -3.55273i</title></circle>
+<circle cx="157.8" cy="279.5" r="4.2" fill="#eb6834"><title>the other solution: D 3.9735 + 0.8619i, period 8.42945 -3.53462i</title></circle>
+<circle cx="161.2" cy="288.4" r="4.2" fill="#eb6834"><title>the other solution: D 3.9762 + 0.8360i, period 8.53408 -3.51396i</title></circle>
+<circle cx="164.7" cy="297.3" r="4.2" fill="#eb6834"><title>the other solution: D 3.9789 + 0.8102i, period 8.63889 -3.48950i</title></circle>
+<circle cx="167.4" cy="308.0" r="4.2" fill="#eb6834"><title>the other solution: D 3.9811 + 0.7791i, period 8.76649 -3.45963i</title></circle>
+<circle cx="169.2" cy="317.9" r="4.2" fill="#eb6834"><title>the other solution: D 3.9825 + 0.7504i, period 8.88593 -3.43037i</title></circle>
+<circle cx="171.0" cy="328.0" r="4.2" fill="#eb6834"><title>the other solution: D 3.9840 + 0.7208i, period 9.01040 -3.39588i</title></circle>
+<circle cx="173.3" cy="338.9" r="4.2" fill="#eb6834"><title>the other solution: D 3.9858 + 0.6892i, period 9.14447 -3.35306i</title></circle>
+<circle cx="176.1" cy="349.3" r="4.2" fill="#eb6834"><title>the other solution: D 3.9881 + 0.6589i, period 9.27333 -3.30521i</title></circle>
+<circle cx="179.5" cy="361.8" r="4.2" fill="#eb6834"><title>the other solution: D 3.9908 + 0.6226i, period 9.42921 -3.24185i</title></circle>
+<circle cx="184.3" cy="379.3" r="4.2" fill="#eb6834"><title>the other solution: D 3.9946 + 0.5717i, period 9.64942 -3.14224i</title></circle>
+<circle cx="188.2" cy="393.6" r="4.2" fill="#eb6834"><title>the other solution: D 3.9977 + 0.5302i, period 9.83056 -3.05136i</title></circle>
+<circle cx="191.0" cy="404.0" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.5000i, period 9.96273 -2.97982i</title></circle>
+<circle cx="191.0" cy="417.3" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.4613i, period 10.13905 -2.89453i</title></circle>
+<circle cx="191.0" cy="433.3" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.4148i, period 10.35163 -2.78210i</title></circle>
+<circle cx="191.0" cy="446.7" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.3758i, period 10.53024 -2.67905i</title></circle>
+<circle cx="191.0" cy="457.7" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.3439i, period 10.67553 -2.58908i</title></circle>
+<circle cx="191.0" cy="473.5" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.2980i, period 10.88273 -2.45061i</title></circle>
+<circle cx="191.0" cy="482.7" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.2712i, period 11.00191 -2.36526i</title></circle>
+<circle cx="191.0" cy="500.9" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.2182i, period 11.23260 -2.18771i</title></circle>
+<circle cx="191.0" cy="512.1" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.1857i, period 11.36956 -2.07453i</title></circle>
+<circle cx="191.0" cy="521.9" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.1572i, period 11.48689 -1.97320i</title></circle>
+<circle cx="191.0" cy="532.4" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.1268i, period 11.60800 -1.86497i</title></circle>
+<circle cx="191.0" cy="543.2" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0954i, period 11.72853 -1.75484i</title></circle>
+<circle cx="191.0" cy="558.3" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0515i, period 11.88880 -1.60934i</title></circle>
+<circle cx="191.0" cy="573.0" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0088i, period 12.03175 -1.49144i</title></circle>
+<circle cx="191.0" cy="576.0" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0000i, period 12.05862 -1.47236i</title></circle>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" stroke-opacity="0.55" points="620.2,495.5 620.5,498.8 620.7,501.2 621.1,504.7 621.5,507.3 621.8,509.6 622.1,511.9 622.4,514.6 622.8,517.4 623.2,520.6 623.6,524.0 624.1,527.6 624.6,531.4 625.3,531.6 625.8,531.7 626.7,532.0 627.9,532.4 629.1,532.8 630.5,533.2 632.3,533.8 634.6,534.5 635.3,534.7 636.3,535.0 637.4,535.2 638.4,535.4 639.6,535.6 641.1,535.9 642.9,536.0 644.3,536.1 645.3,536.1 646.3,536.1 647.1,536.0 647.7,536.0 648.2,536.0 648.7,535.9 649.2,535.9 649.7,535.8 650.2,535.7 650.7,535.7 651.2,535.6 651.6,535.5 651.9,535.5 652.2,535.4 652.4,535.4 652.7,535.3 653.0,535.2 653.3,535.2 653.6,535.1 654.0,535.0 654.8,534.8 655.7,534.6 657.1,534.2 658.0,533.9 658.6,533.7 659.0,533.5 659.4,533.4 659.9,533.2 660.3,533.1 661.0,532.8 661.8,532.5 662.6,532.2 663.5,531.8 664.6,531.3 665.5,530.8 666.0,530.6 666.6,530.3 667.1,530.0 667.5,529.8 668.0,529.5 668.6,529.2 669.0,529.0 669.6,528.7 669.9,528.5 670.3,528.3 670.6,528.1 670.9,527.9 671.2,527.7 671.7,527.5 672.0,527.3 672.4,527.1 672.7,526.9 673.0,526.8 673.2,526.6 673.7,526.4 674.4,526.1 675.5,525.5 677.0,524.7 678.5,523.8 680.4,522.8 682.3,521.5 682.8,521.2 683.8,520.6 685.4,519.5 687.8,517.9 689.0,517.0 690.9,515.5 693.5,513.3 696.1,511.1 698.8,508.7 702.5,505.1 706.2,501.4 711.4,495.8 718.8,487.3 724.2,480.6 727.8,476.7 731.4,472.7 735.0,468.4 740.0,462.2 743.1,458.2 747.3,452.5 753.2,444.1 756.7,438.8 761.7,431.2 766.5,423.2 770.3,416.7 775.9,406.6 776.4,405.6 777.4,403.9 778.3,402.1 778.8,401.1 779.6,399.6 780.4,398.1 781.5,396.0 782.5,393.9 784.0,391.0 786.3,386.5 787.6,383.9 789.4,380.1 791.2,376.4 793.7,371.2 796.1,366.1 799.4,359.2 802.6,352.5 805.1,347.6 808.4,341.5 809.5,339.7"/>
+<circle cx="620.2" cy="495.5" r="4.2" fill="#eb6834"><title>the other solution: D 3.9950 + 1.0983i, period 7.40833 -3.13882i</title></circle>
+<circle cx="621.1" cy="504.7" r="4.2" fill="#eb6834"><title>the other solution: D 3.9878 + 1.0959i, period 7.43123 -3.23744i</title></circle>
+<circle cx="622.4" cy="514.6" r="4.2" fill="#eb6834"><title>the other solution: D 3.9771 + 1.0890i, period 7.46286 -3.34288i</title></circle>
+<circle cx="623.6" cy="524.0" r="4.2" fill="#eb6834"><title>the other solution: D 3.9636 + 1.0805i, period 7.49311 -3.44370i</title></circle>
+<circle cx="627.9" cy="532.4" r="4.2" fill="#eb6834"><title>the other solution: D 3.9527 + 1.0581i, period 7.59784 -3.53330i</title></circle>
+<circle cx="637.4" cy="535.2" r="4.2" fill="#eb6834"><title>the other solution: D 3.9580 + 1.0082i, period 7.83121 -3.56399i</title></circle>
+<circle cx="647.1" cy="536.0" r="4.2" fill="#eb6834"><title>the other solution: D 3.9640 + 0.9514i, period 8.06834 -3.57254i</title></circle>
+<circle cx="657.1" cy="534.2" r="4.2" fill="#eb6834"><title>the other solution: D 3.9704 + 0.8906i, period 8.31382 -3.55273i</title></circle>
+<circle cx="665.5" cy="530.8" r="4.2" fill="#eb6834"><title>the other solution: D 3.9758 + 0.8394i, period 8.52025 -3.51692i</title></circle>
+<circle cx="673.7" cy="526.4" r="4.2" fill="#eb6834"><title>the other solution: D 3.9806 + 0.7896i, period 8.72292 -3.46932i</title></circle>
+<circle cx="682.3" cy="521.5" r="4.2" fill="#eb6834"><title>the other solution: D 3.9831 + 0.7389i, period 8.93411 -3.41749i</title></circle>
+<circle cx="690.9" cy="515.5" r="4.2" fill="#eb6834"><title>the other solution: D 3.9858 + 0.6892i, period 9.14447 -3.35306i</title></circle>
+<circle cx="698.8" cy="508.7" r="4.2" fill="#eb6834"><title>the other solution: D 3.9892 + 0.6438i, period 9.33813 -3.27959i</title></circle>
+<circle cx="706.2" cy="501.4" r="4.2" fill="#eb6834"><title>the other solution: D 3.9924 + 0.6014i, period 9.52071 -3.20190i</title></circle>
+<circle cx="718.8" cy="487.3" r="4.2" fill="#eb6834"><title>the other solution: D 3.9977 + 0.5302i, period 9.83056 -3.05136i</title></circle>
+<circle cx="727.8" cy="476.7" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.4806i, period 10.05075 -2.93812i</title></circle>
+<circle cx="735.0" cy="468.4" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.4419i, period 10.22755 -2.84903i</title></circle>
+<circle cx="743.1" cy="458.2" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.3985i, period 10.42610 -2.74012i</title></circle>
+<circle cx="753.2" cy="444.1" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.3439i, period 10.67553 -2.58908i</title></circle>
+<circle cx="761.7" cy="431.2" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.2980i, period 10.88273 -2.45061i</title></circle>
+<circle cx="766.5" cy="423.2" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.2712i, period 11.00191 -2.36526i</title></circle>
+<circle cx="775.9" cy="406.6" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.2182i, period 11.23260 -2.18771i</title></circle>
+<circle cx="780.4" cy="398.1" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.1921i, period 11.34306 -2.09687i</title></circle>
+<circle cx="786.3" cy="386.5" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.1572i, period 11.48689 -1.97320i</title></circle>
+<circle cx="791.2" cy="376.4" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.1268i, period 11.60800 -1.86497i</title></circle>
+<circle cx="796.1" cy="366.1" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0954i, period 11.72853 -1.75484i</title></circle>
+<circle cx="802.6" cy="352.5" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0515i, period 11.88880 -1.60934i</title></circle>
+<circle cx="808.4" cy="341.5" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0088i, period 12.03175 -1.49144i</title></circle>
+<circle cx="809.5" cy="339.7" r="4.2" fill="#eb6834"><title>the other solution: D 4.0000 + 0.0000i, period 12.05862 -1.47236i</title></circle>
+<rect x="449.9" y="193.1" width="18" height="18" fill="none" stroke="#52514e" stroke-width="2"><title>solution 1 at D 4: 3.445452</title></rect>
+<text x="458.9" y="186.1" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="700">1</text>
+<rect x="622.9" y="193.1" width="18" height="18" fill="none" stroke="#52514e" stroke-width="2"><title>solution 2 at D 4: 7.696309</title></rect>
+<text x="631.9" y="186.1" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="700">2</text>
+<rect x="770.7" y="193.1" width="18" height="18" fill="none" stroke="#52514e" stroke-width="2"><title>solution 3 at D 4: 11.324972</title></rect>
+<text x="779.7" y="186.1" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="700">3</text>
+<rect x="920.8" y="193.1" width="18" height="18" fill="none" stroke="#52514e" stroke-width="2"><title>solution 4 at D 4: 15.011520</title></rect>
+<text x="929.8" y="186.1" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="700">4</text>
+<circle cx="186.4" cy="199.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="2.8"/>
+<circle cx="623.6" cy="490.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="2.8"/>
+<text x="202.4" y="187.2" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">3.996 + 1.095i</text>
+<circle cx="809.5" cy="339.7" r="8" fill="#eb6834"/>
+<text x="823.5" y="333.7" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">back at dimension 4:</text>
+<text x="823.5" y="350.7" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">period 12.06 − 1.47i</text>
+<text x="823.5" y="367.7" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">not solution 1, 2, 3 or 4</text>
+<text x="201.0" y="555.4" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">start and end</text>
+<text x="16.0" y="666.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/complex_dimension_walks.csv</text>
+<text x="16.0" y="650.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="650.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; the mirror image (all imaginary parts with the other sign) is a solution too and is not drawn</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="666" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
