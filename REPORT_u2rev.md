@@ -1,6 +1,6 @@
 # REPORT u2rev (#1326): independent review of b = 1.5356e4, chain u2
 
-Started 2027-01-01 17:37 UTC, finished about 18:15 UTC. Branch wip/i1326-u2rev.
+Started 2027-01-01 17:37 UTC, finished 18:08 UTC. Branch wip/i1326-u2rev.
 
 ## Verdict
 
