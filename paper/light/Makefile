@@ -1,5 +1,5 @@
-# Build the paper on the critical solution near three dimensions: needs tectonic, and cairosvg for the figures.
-FIGS = rates.pdf rings.pdf pairs.pdf origin.pdf ends.pdf turns.pdf
+# Build the paper on light rings and nonspherical instability: needs tectonic, and cairosvg for the figures.
+FIGS = echo.pdf ring.pdf rings.pdf origin.pdf shapes.pdf wave.pdf rates.pdf ends.pdf turns.pdf pairs.pdf
 dss_light.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_light.pdf
