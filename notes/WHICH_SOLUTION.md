@@ -10,13 +10,18 @@ This note records what the tuning in `solver/matter/one_strength.py` shows. Stat
 ## Summary
 
 **Verdict.** In the tests of this note, a collapse tuned in one number did not end on solution 1 when its data started
-near solution 2. Its critical point stayed on solution 1 for **zero** half echoes, shared 3 half echoes of solution 2's
-own echo, and then stayed on the uniform collapse of the field (the flat FRW solution of section 12). Whether that stay
-is a critical solution is open. The time on it grows like ln(1/\|p − p*\|) on both sides of p* with slope 1.16 ± 0.07
-below and 1.06 ± 0.04 above on c (closed form 1/λ = 1.10), which a homogeneous collapse that ends in a horizon would not
-show, but the growing modes of the uniform collapse were not counted, so two critical solutions at D = 12 are not
-claimed (section 12.8). Status: *numerical evidence*, on one edge law (section 2) at D = 12 (n = 10), double-double, J
-80.
+near solution 2. Its critical point shared 3 half echoes of solution 2's own echo, and then settled on the uniform
+collapse of the field (the flat FRW solution of section 12), which has no growing spherical mode by the hand derivation
+of section 12.9 (checked in part): the center of a collapsing run, not a critical solution. The time on it grows like
+ln(1/\|p − p*\|) with slope 1.16 ± 0.07 below and 1.06 ± 0.04 above on c (closed form 1/λ = 1.10, λ = n/(n + 1)). That
+is the rate of a wrong end point, so p may be tuning the aim and p* need not be the threshold of black-hole formation;
+the test says nothing on solution 1 as the gate. The end point test of section 12.9 at fixed p = 0 (not tuned):
+bisecting the end point alone gives a fade/collapse boundary whose critical runs stay on the uniform collapse for about
+three decades of s, with leaving-size slopes .99 (fade end) and 1.33 (collapse end) over one decade of distance, so it
+neither pins 1.10 nor separates it from 1. The test as t5 wrote it (one run well on the collapsing side, p* + 1e-6,
+bisecting the end point from there) cannot be run: no end point gives a fade there. Solution 1's data: end point
+boundary seen, not bisected. Status: *numerical evidence* and a *conjecture* on the aim, on one edge law (section 2) at
+D = 12 (n = 10), double-double, J 80.
 
 - **Solution 2's data (families a, b, c), tuned to widths 8.5e-17 (b), 4.6e-17 (c) and 5.4e-14 (a):**
   - The two ends of every pair share 4 peaks, which is 3 half echoes of solution 2's own echo: half period 1.4513 (echo
@@ -32,9 +37,10 @@ claimed (section 12.8). Status: *numerical evidence*, on one edge law (section 2
   (section 11), and the counting argument (one growing mode) is not contradicted. What is shown is that data started
   near solution 2 are in the basin of the uniform collapse in this program, for the critical point of these three
   directions.
-- **Still open** (sections 12.4 and 12.8): the number of growing modes of the uniform collapse, a finer-grid test of the
-  stay with its own bisection, the floor ×1.05 and J 120 controls (not done), the exponent on b and on four decades, the
-  line of starts between solution 1 and b (not run), and any other D.
+- **Still open** (sections 12.4, 12.8 and 12.9): the mode count of the coupled perturbations of the uniform collapse
+  (the scalar equation is checked, the coupling to the metric is not), the end point bisection of solution 1's data, a
+  self-correcting aim, a finer-grid test of the stay with its own bisection, the floor ×1.05 and J 120 controls (not
+  done), the exponent on b and on four decades, the line of starts between solution 1 and b (not run), and any other D.
 - **Earlier sections.** Sections 2 to 6 and 8 to 10 are earlier rounds. Section 10 lists the bisections that were void
   and the statements they carried (withdrawn). Section 11 is the valid tuned run on solution 1's data.
 - **Controls.** `one_strength.py check` and the selftests of `one_strength_jump.py`, `one_strength_plateau.py` and
@@ -194,6 +200,9 @@ Controls of round 4 (`solver/matter/one_strength.py sidecheck`, run with the f64
 - A longer reach for solution 2's runs: the edge's cone ends at u* and each run ends after 5 or 6 peaks.
 
 ## 8. Round 2: does an error in u* make the drift?
+
+Caveat (section 12.9): the positive shifts below ran before `--ext=1` and took a jump of −.2116 in ln r_c from the
+template's end; they are not re-run and their drift numbers for positive shifts are affected.
 
 *Conjecture* to test: the edge law aims at a u* fixed before the run, an error in u* is the time-shift mode, and that
 mode grows by e^(Δ/2) = 3.3 per half echo, so the drift of an untuned run at p = 0 should reach 4 % earlier by
@@ -501,7 +510,9 @@ bracket half width, 2.7e-14, and is known only to a factor of 2.
   data of solution 1 (16 half echoes on solution 1, section 11) and the three families of solution 2 (uniform collapse).
 - **A finer or coarser grid with its own bisection.** Not done (section 12.8): at the same p, J 60 fades after the four
   shared peaks.
-- **The mode count of the uniform collapse.** Not done (section 12.8).
+- **The mode count of the uniform collapse.** Done in part (section 12.9): the scalar equation is checked, the coupling
+  to the metric is not.
+- **End point bisection of solution 1's data, and a self-correcting aim.** Not done (section 12.9).
 - **D 8.** No D 8 start exists in this folder, so the forecast for D 8 (r .92582, rate .85714) was not tested.
 
 ### 12.5 Reversal look (answer: no)
@@ -526,23 +537,26 @@ and no closed-form match was made.
 
 ### 12.7 What would settle it
 
-The run of floor ×1.05 with its own bisection (the threshold moves, so every control needs one), J 120, three or more
-widths per side on b and c for the exponent, and a line of starts between solution 1's data and b.
+The bisection of solution 1's data in the end point at p = 0 (between ushift 0 and 1e-4) with its leaving size, a scan
+of the (p, ushift) plane at a second p, a re-aim on the run's own center with a smoothed estimate, the run of floor
+×1.05 with its own bisection (the threshold moves, so every control needs one), J 120, three or more widths per side on
+b and c for the exponent, and a line of starts between solution 1's data and b.
 
 ### 12.8 Three questions on the stay
 
 Is the stay on the uniform collapse a critical solution, or only how the center of a collapsing run looks? Three
 points decide it. (1) is open, (2) and (3) are answered for c and a at J 80.
 
-**(1) Growing modes of the uniform collapse at D = 12.** Not counted. No linearization about the uniform collapse was
-made in this task, and no literature on the mode count of the flat homogeneous collapse of a scalar field was read, so
-no mode count is quoted. What the runs show is one growth rate: the difference of a pair's two ends grows as s^−λ with λ
-= .909 (section 12.2), which is n/(n + 1) = .90909. Whether other growing modes exist and have an amplitude too small,
-or a rate too small, to show in 5 decades is not known. What would show a second mode in the runs: a cap of s_leave that
-does not follow \|p − p*\| when the bracket is narrowed. None is seen (the table of 12.3, c: runs at five distances over
-3.2 to 3.4 decades; a: slopes 1.04 and 1.09 over 2.2 to 3.6 decades, `r62/leave_a.txt`), in two families whose data
-differ. That is the signature of one tuned direction, not a count: a mode of rate λ₂ at amplitude A₂ would cap the stay
-at s ~ s₀ A₂^(1/λ₂), which a small A₂ or λ₂ pushes below the smallest s_leave reached here, 8.6e-12.
+**(1) Growing modes of the uniform collapse at D = 12.** Not counted by the program (see section 12.9 for the hand
+derivation). No linearization about the uniform collapse was made in this task, and no literature on the mode count of
+the flat homogeneous collapse of a scalar field was read, so no mode count is quoted. What the runs show is one growth
+rate: the difference of a pair's two ends grows as s^−λ with λ = .909 (section 12.2), which is n/(n + 1) = .90909.
+Whether other growing modes exist and have an amplitude too small, or a rate too small, to show in 5 decades is not
+known. What would show a second mode in the runs: a cap of s_leave that does not follow \|p − p*\| when the bracket is
+narrowed. None is seen (the table of 12.3, c: runs at five distances over 3.2 to 3.4 decades; a: slopes 1.04 and 1.09
+over 2.2 to 3.6 decades, `r62/leave_a.txt`), in two families whose data differ. That is the signature of one tuned
+direction, not a count: a mode of rate λ₂ at amplitude A₂ would cap the stay at s ~ s₀ A₂^(1/λ₂), which a small A₂ or λ₂
+pushes below the smallest s_leave reached here, 8.6e-12.
 
 **(2) Does the time on it grow like ln(1/\|p − p*\|)?** Yes, on both sides, for c and for a. The time spent is
 ln(s at the start of the stay / s_leave), and s_leave falls as a power of \|p − p*\|, so the time grows linearly with
@@ -598,6 +612,110 @@ peak (the third echo differs: 2.9088 at J 60, 2.9043 at J 80). The same end at J
 fades with no stay (rc −.0006 at s 1e-6, b .5000). A test of the stay on a finer or coarser grid needs its own bisection
 at that J from a bracket of unknown width, about 13 halvings to reach relative width 1e-6; a J 60 run to s = 3e-12 took
 6 min. That bisection was not made. **Open.**
+
+### 12.9 The uniform collapse has no growing spherical mode (by hand, checked in part)
+
+Reading by t5 (derivation by hand, checked here in part). The flat homogeneous collapse of a massless field is
+a ~ T^(1/(n+1)), with conformal time η = ∫ dT/a ~ T^(n/(n+1)). Its field and curvature perturbations obey
+ψ_ηη + ψ_η/η = Δψ in n + 1 space dimensions, for every n. The self-similar solutions are
+η^(−l) ₂F₁(l/2, l/2; (n+1)/2; (r/η)²), and they are smooth at the cone r = η only for l = 0, −2, −4, ...: none grows. A
+shift ε of the end point along the null coordinate is seen as ε/η, which per unit of −ln (cone radius) is the rate
+n/(n+1) = 10/11 = .909, the rate measured in 12.2 (slope 1/λ = 1.10). So the stay is how the center of any collapsing
+run approaches its first singular point once the cone is aimed at it, and p* would tune that aim.
+
+What was checked (`one_strength_modes.py`, mpmath at 60 digits, `r68/modes.txt`, exit 0):
+
+- The friction term: (d − 1) a'/a = 1/η for d = n + 1 space dimensions and a ∝ η^(1/n).
+- The residual of ψ_ηη + ψ_η/η − Δψ for η^(−l) ₂F₁ is at most 4.6e-41 at l = .7, 2 and −2 (d = 11). With the friction
+  2/η (`--mutate=friction`) it is .35 to 2.0 and the script exits 1 (`r68/modes_mutate.txt`).
+- The coefficient B = Γ(c) Γ(l − c) / Γ(l/2)² (c = d/2) of the piece (1 − z)^(c − l) that is not smooth at the cone is
+  zero for l = 0, −2, −4, −6 and not zero for the integers 4 to −5 in between. For real l > 0 the zero is excluded by
+  the poles of Γ(l/2) only by hand, not by the script.
+
+What was not checked: that the coupled perturbations of metric and field reduce to this one equation (no gauge-invariant
+combination was derived); that an end point shift is exactly ε/η (time translation is not a symmetry of the flat
+collapse, so this holds to leading order near the center); non-spherical modes; and any count of modes with the
+program's own linearization.
+
+**The end-point test.** The edge law aims at a fixed end point u*. `one_strength_aim.py fix` bisects the shift of that
+end point at a fixed strength p (`--aim=2`: the template of the cone is not re-aimed, the run ends "past u*" when u
+reaches the shifted end point; side +1 collapse, −1 fade). Two fixes came first. The template of the cone (ln r_c
+against the time to go) was periodic and jumped by .21 in ln r_c for a time to go above the cone's first point, which
+any positive shift reaches, so `--ext=1` continues the table's end slope there. And a run whose field has gone and whose
+edge runs in on a null ray never crosses the center again and was never classified (150000 steps, "steps"), so
+`--flat=1e-5` ends such a run as a fade.
+
+- **Void:** the bisection `r66/c_p1e-6.log` (p = 1e-6, before `--ext`) closed at ushift 0.0 with width 2.8e-13. That
+  boundary is the template's jump, not a threshold (at p = 1e-4 the same side change sits at ±1e-9 of ushift 0). Not
+  used. Section 8's positive shifts (+1e-6, +1e-5, +1e-4) ran before `--ext` and took the same jump in the template and
+  in the initial size; their rows are not re-run here. The negative rows do not reach the jump.
+- **t5's test as written cannot be run.** At p = 1e-6 and 1e-7, on the collapsing side, shifts from −1e-3 to +3e-2
+  all collapse with 4 peaks (`r65/e_p1e-6_*`, `g_p1e-7_*`), and a shift below about −2e-3 ends "past u*" after 3 peaks
+  (side 0), before any fade. The end point alone does not reach a fade from a collapse that far from p*.
+- **What the end point does tune:** at p = 0 (fade side, not tuned) ushift 0 and −1e-3 and +1e-5 fade after 4 peaks and
+  +1e-3 collapses (6 peaks, `r65/b_p0_*`). At ushift 0 (aim 2, cone aimed at the p*-tuned run) p* lies in
+  (1.5625e-9, 3.125e-9] (`r67/c_aim2.log`, stopped at that bracket). So the boundary in the (p, ushift) plane crosses
+  both axes: p* ≈ 2e-9 at ushift 0 and ushift* = 8.708e-4 at p = 0.
+
+**The bisection.** At p = 0 (fade side, not tuned) the end point shift is bracketed by ushift 1e-5 (fade, 4 peaks) and
+1e-3 (collapse, 6 peaks) and bisected in four-section steps in double-double (`r66/c_p0_ext.log`, then
+`r66/c_p0_ext2.log` from its bracket, stopped at width 3.78e-9 for time). Result ushift* = 8.708061e-4 ± 1.9e-9, where
+± is half the width of the last bracket (`r66/ushift_star_c2.txt`), an enclosure by the side rule and not a rigorous
+one. The ends of the last bracket (`r66/c_p0_ext2.log`) share 5 peaks (.07666 .07553 .07215 .06922 .05698). The fade end
+then disperses and the collapse end jumps to .41.
+
+**Traced runs** (`scripts/r69_leave*.sh`, p = 0, ushift = ushift* ± d, twelve runs in `r65/`), with the stay read from
+`one_strength_plateau.py table` (`r69/table_lo_d1e-8.txt`, `r69/table_hi_d1e-8.txt`); rc is negative because the
+field's sign is the opposite of the closed form's, whose magnitude is .2132:
+
+| run (d = distance from ushift*) | s from 1e-5 | 1e-6 | 1e-7 | 1e-8 |
+|---|---|---|---|---|
+| fade end, d 1e-8: rc, b, 1−g peak | −.2187, .51356, .00802 | −.2129, .51307, .00779 | −.2096, .51230, .00726 | −.1867, .50826, .00461 |
+| collapse end, d 1e-8: rc, b, 1−g peak | −.2188, .51358, .00804 | −.2138, .51328, .00794 | −.2164, .51402, .00847 | −.2391, .52551, .0175 |
+
+Both ends of d = 1e-8 stay on the uniform collapse (|rc| .2132, b .5132, peak .00787 as in 12.1) for about three decades
+of s (1e-4 to 1e-7) and then leave, the fade end to dispersal and the collapse end to the horizon. At d = 1e-6 the stay
+is one decade, and at d = 1e-4 the run does not settle on it at all (a shared 5th peak .057 and nothing held). So the
+stay is long only near ushift*, as for p. Two differences from the p-tuned critical runs: the pair shares 5 peaks and
+the parting is at .057, not the 4 peaks and .035 to .042 of 12.1, and the stay is 3 decades at a relative distance of
+1e-5 (the p runs reached 5 decades at 3e-8).
+
+**The leaving size against |ushift − ushift*|** (`one_strength_exponent.py fit --x=ushift`, departure bar 1 % of the
+field step, `r69/exponent_ushift_c.txt` and `r69/exponent_ushift_c_all.txt`):
+
+| runs | decades of d | fade end slope | collapse end slope |
+|---|---|---|---|
+| d = 1e-8, 3e-8, 1e-7 (3 per side) | 1.0 | 0.988 | 1.334 |
+| d = 1e-8 to 1e-4 (6 per side) | 4.0 | 0.589 ± 0.090 | 0.790 ± 0.102 |
+
+The ± is the leave-one-out half range, a spread over runs and not an enclosure. The closed form is 1.10. Over the one
+decade in which the runs sit on the stay (d at most 1e-7, which is at least 50 half widths of the bracket from its
+centre) both slopes are within .25 of 1.10 and the two sides differ by .35, so the test does not pin the slope to 1.10
+or separate it from 1; d ≥ 1e-6 saturates (s_leave 1.9e-5 at 1e-4, 1.3e-5 at 1e-5), which lowers the four-decade
+slopes. The bracket was not narrowed past 3.8e-9, so no longer stay was tried.
+
+**What this says about t5's reading.** Supported: a run held at fixed p, with nothing tuned in p, stays on the uniform
+collapse for decades of s when only the end point is bisected, its leaving size falls as a power of the distance with
+slope near 1, and the fade side does not form a horizon. So the stay does not need p to be tuned: it is reached by
+tuning the end point alone. Not supported as written: the test at p = 1e-6 or 1e-4 on the collapsing side (p* + 1e-6),
+because the end point does not fade there in its range (above). And a tuning in one number, either p or ushift, crosses
+the same boundary in the (p, ushift) plane, which this note cannot separate into "the aim" and "a strength": both
+parameters change the same field through the same law. What the note shows is that a stay on the uniform collapse is a
+property of the two-parameter boundary, and is not reached only by the strength.
+
+**Solution 1's data** (`s1_c_2.txt`, cone `cone_s1_c_2_r3.json`, aim 2, `--ext=1`, `--flat=1e-5`, `r65/s1_*`): at p = 0
+and ushift 0 the run fades after 10 peaks (echo 2.3892 for eight half echoes, peaks .05450 to .05298, .04424, .02725);
+at p = 1e-9 and ushift 0 it collapses after 8 peaks; at p = 0 and ushift 1e-4 it collapses after 9 peaks, at 1e-2 after
+8. So an end point boundary exists for solution 1's data, between ushift 0 and 1e-4 at p = 0. It was not bisected and no
+leaving-size fit was made (time), so whether its critical run stays on the uniform collapse or on solution 1 is **not
+shown**. Its 10 peaks at p = 0 are all solution 1's echo, as in section 11.
+
+**Self-correcting aim.** Not done, and not judged possible in the time. Re-aiming at every step makes the law's offset
+term ln(s) − target identically zero, which removes the feedback that keeps s, and re-aiming at every crossing is
+`--aim=1`, used in 12.1 to 12.8. What the boundary in (p, ushift) shows is that at a fixed aim the fade and collapse
+sides exist in p, so one bisection in p from solution 2's data reaches the same boundary; it does not say which of the
+two is "the aim". The next step is to scan the (p, ushift) plane with the extended template at a second p (for example
+1e-8), and to run `--aim=1` with a smoothed end point estimate (`--aimfrom`) from solution 2's data.
 
 ## Files
 
