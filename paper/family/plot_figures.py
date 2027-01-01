@@ -204,10 +204,10 @@ def separate():
     # the last coefficient over its median among the sizes of the center at each timing, and at each period the least of these
     g = grid(lambda r: complex(float(r["g_re"]), float(r["g_im"]))); g = abs(fine(g / np.median(abs(g), axis=1)[:, None])); P = 2 * math.pi / fine(grid(lambda r: float(r["omega"]))); edge = np.linspace(1.2, 1.7, 251); I = infinite(); low = []
     for a, b in zip(edge, edge[1:]): i = np.argmin(np.where((P >= a) & (P < b), g, 9)); low.append((float(P.flat[i]), float(g.flat[i])))
-    svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 118; X, Y = span(1.19, 1.71, x, x + w), span(0, 0.55, y + h, y); frame(svg, x, y, w, h, X, Y, "echoing period Δ", "misfit (0: smooth)", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), (0, 0.2, 0.4))
+    svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 118; X, Y = span(1.19, 1.71, x, x + w), span(0, 0.55, y + h, y); frame(svg, x, y, w, h, X, Y, "echoing period Δ", "misfit (0: solution)", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), (0, 0.2, 0.4))
     line(svg, [(X(a), Y(b)) for a, b in sorted([q for q in low if q[1] > 0.01] + [(I[k][0], 0) for k in range(1, 6)])], SOFT, 1.8)
     for k in range(1, 6): dot(svg, X(I[k][0]), Y(0), COL[k], 4.5); text(svg, X(I[k][0]), Y(0) - 52, str(k), COL[k], "middle", 13)
-    text(svg, x, 12, "Smooth only at separate periods")
+    text(svg, x, 12, "Solutions only at separate periods")
     y2, h2 = y + h + 62, 150; X, Y = span(0, 130, x, x + w), span(0, 310, y2 + h2, y2); frame(svg, x, y2, w, h2, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, y2 - 10, "Nearly equal steps from each solution to the next")
     top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(85), "dashed: the slope calculated"); text(svg, X(56), Y(85) + 15, "for large k, 1.895")
     for k in sorted(I, reverse=True): dot(svg, X(k), Y(I[k][1] ** 2), COL.get(k, PALE), 3)
