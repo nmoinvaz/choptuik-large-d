@@ -141,4 +141,17 @@ off by 10⁻⁶ of itself stays off.
 
 ## 6. Filling D 5.5 to 9 (#1326)
 
-`rtshoot newton` (96 harmonics, the settings of section 3, built with `-C target-cpu=native`) solved solution 4 at D 5.39 (the known case, 2.7e-11 from the stored period), 5.6, 5.7, 5.8, 5.9, 6.65, 6.8 and 7.4. Five of them count in [rest_wave_states.csv](../solver/newmath/rest_wave_states.csv) (D 5.39 to 5.9); written by `python3 solver/newmath/rest_wave_states.py --write=solver/newmath/rest_wave_states.csv --drop=4:6.65,4:6.8,4:7.4 <raw folder>`. D 6.65, 6.8 and 7.4 are solved (constraint below 2e-11) but their periods are 1.3e-5, 6.5e-6 and 1.1e-5 from the polynomial through their six nearest neighbors, which lie 0.1 to 0.6 apart: the rule of 2e-6 cannot hold there until the gap is dense, so they stay out of the table. A start is held: the period stays within about 1e-6 of the start's, and starts with max\|F\| above about 5e-7 mostly failed (D 6.1 did at 9.3e-7). Runs at D 6.5, 6.8 and 7.4 stalled in the noise 1e-19 stage with a constraint near 1e-11 and ended NOT SOLVED at the 16-Jacobian budget; resuming from the last iterate with `--accept=2e-6 --iter=6` solved D 6.8 and 7.4.
+`rtshoot newton` (96 harmonics, the settings of section 3, built with `-C target-cpu=native`) solved solution 4 at D
+5.39 (the known case, 2.7e-11 from the stored period), 5.6, 5.7, 5.8, 5.9, 6.65, 6.8 and 7.4. Five of them count in
+[rest_wave_states.csv](../solver/newmath/rest_wave_states.csv) (D 5.39 to 5.9), written by the command below. D 6.65,
+6.8 and 7.4 are solved (constraint below 2e-11) but their periods are 1.3e-5, 6.5e-6 and 1.1e-5 from the polynomial
+through their six nearest neighbors, which lie 0.1 to 0.6 apart: the rule of 2e-6 cannot hold there until the gap is
+dense, so they stay out of the table. A start is held: the period stays within about 1e-6 of the start's, and starts
+with max\|F\| above about 5e-7 mostly failed (D 6.1 did at 9.3e-7). Runs at D 6.5, 6.8 and 7.4 stalled in the noise
+1e-19 stage with a constraint near 1e-11 and ended NOT SOLVED at the 16-Jacobian budget; resuming from the last iterate
+with `--accept=2e-6 --iter=6` solved D 6.8 and 7.4.
+
+```
+python3 solver/newmath/rest_wave_states.py --write=solver/newmath/rest_wave_states.csv \
+    --drop=4:6.65,4:6.8,4:7.4 <raw folder>
+```
