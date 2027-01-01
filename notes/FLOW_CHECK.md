@@ -321,7 +321,7 @@ are in `solver/newmath/family_referee_solve.csv`.
 | 1 | 3.445452402228 | +3.0e-10 | -8.0e-12 | 2.4e4 |
 | 2 | 7.696308522514 | -1.3e-10 | +6.1e-12 | 1.0e8 |
 | 4 | 15.011519051880 | -2.6e-10 | +2.0e-11 | 1.1e15 |
-| 5 | 18.688166427901 | -2.8e-9 | not decided | 3.2e19 |
+| 5 | 18.688166427901 | -2.8e-9 | not from a moved start | 3.2e19 |
 | 6 | 22.391725483007 | not tried | not tried | |
 
 The drift is grid A's. Solutions 1, 2 and 4 are met within 1e-9 from both moved starts on both grids, and the two
@@ -330,9 +330,9 @@ starts end within 4e-13 of each other.
 Solution 5 does not count. On grid A both moved starts and the stored start end within 1e-11 of each other at
 18.68816642511, which is 2.8e-9 from `flow_period`'s and so outside the forecast's 1e-9. There the drift times the
 last residual is up to 0.05, so the residual does not fix the period; the next step would move h by less than 1e-11.
-Grid B's solve from a moved start did not settle in the time given. From the stored start, h unmoved, grid B comes to
-18.6881664280, 1.0e-10 from `flow_period`'s, so grid A's difference is its own. A start that was not moved does not
-count, and that run had not reached its floor.
+Grid B's solve from a moved start did not settle in the time given. From the stored start, h unmoved, grid B ends at
+18.6881664279382, 3.7e-11 from `flow_period`'s, so grid A's difference is its own. A start that was not moved does not
+count.
 
 Solution 6 was not tried, so the forecast is not decided for it. For solution 5 it is not met on grid A and not
 decided on a finer grid.
