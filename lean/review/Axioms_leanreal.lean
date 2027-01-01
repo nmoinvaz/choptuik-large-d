@@ -141,6 +141,7 @@ open DSS.NKStored
 #print axioms floor2
 #print axioms floor3
 #print axioms floor4
+#print axioms floor5
 #print axioms omega_gap12
 #print axioms control_gap12_not
 #print axioms yBudget12_pos
@@ -150,6 +151,9 @@ open DSS.NKStored
 #print axioms omega_gap34
 #print axioms control_gap34_not
 #print axioms yBudget34_pos
+#print axioms omega_gap45
+#print axioms control_gap45_not
+#print axioms yBudget45_pos
 end DSS.NKCenterData
 
 -- NKCenters
