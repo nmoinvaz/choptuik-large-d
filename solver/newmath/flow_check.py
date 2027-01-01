@@ -14,7 +14,10 @@ Run from the repository's root:
   python3 solver/newmath/flow_check.py dd EXE STARTER FLOWDIR STATES OUT [--procs=7] [--only=4,5]
                                                                                     the queue of the double-double program
   python3 solver/newmath/flow_check.py table FLOWDIR OUT[,OUT2] TABLE               TABLE's CSV from the JSONs, without solving
-  python3 solver/newmath/flow_check.py check [--mutate=shift|drop|stored|keep|same] the stored tables; a mutation must exit 1
+  python3 solver/newmath/flow_check.py ddcontrol EXE FROM OUT                       the controls in double-double, from FROM's solutions
+  python3 solver/newmath/flow_check.py differ FLOWDIR THIRD OTHER                   what else says about each state that differs
+  python3 solver/newmath/flow_check.py check [--mutate=shift|drop|stored|keep|same|differ]
+                                                                                    the stored tables; a mutation must exit 1
   python3 solver/newmath/flow_check.py summary                                      median and largest difference per solution
   python3 solver/newmath/flow_check.py plot [--check [--mutate=svg]]                flow_check.svg from flow_check.csv
 
@@ -26,8 +29,13 @@ flow_check.csv, written by `table FLOWDIR OUT_FLOAT64,OUT_DOUBLE_DOUBLE all`: on
 solves of the period and the verdict.
 flow_check_starts.csv, written by `table FLOWDIR OUT starts` after `run FLOWDIR STATES OUT starts`: one row per solve, moved
 starts and single changes of pieces, N and rtol.
-flow_check_controls.csv, written by `table FLOWDIR OUT controls` after `run FLOWDIR STATES OUT controls`: the wrong solution's
-start and a D off by 0.001, which must be reported as different.
+flow_check_controls.csv, written by `table FLOWDIR OUT controls` after `run FLOWDIR STATES OUT controls` and `ddcontrol EXE
+FROM OUT`, where FROM is the OUT of the `dd` queue: the wrong solution's start and a D off by 0.001, which must be reported as
+different.
+flow_check_differ.csv, written by `differ FLOWDIR THIRD OTHER` after `table`: one row per state that differs from its stored
+value or has none. THIRD is the folder I1326-s5exact-win2 of the second raw-data repository (end values of
+solver/inner_conv/log_colloc.py --exact, a third program) and OTHER is solver/newmath/flow_period.csv from origin/main, the
+double-double program from other starts.
 Float64; no np.longdouble. Needs numpy, scipy, python-flint, mpmath, gmpy2, multidouble and sympy.
 """
 import csv
@@ -46,6 +54,7 @@ MAIN = os.path.join(HERE, "flow_check.csv")
 STARTS = os.path.join(HERE, "flow_check_starts.csv")
 CONTROLS = os.path.join(HERE, "flow_check_controls.csv")
 SVG = os.path.join(HERE, "flow_check.svg")
+DIFFER = os.path.join(HERE, "flow_check_differ.csv")
 PAPER = os.path.join(ROOT, "hp", "data", "solutions_all_D.csv")
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
@@ -73,7 +82,10 @@ MOVE = 1e-3  # relative move of h in the up and down starts
 MAINCOLS = ["solution", "D", "program", "M", "h_state", "h_paper", "h_paper_err", "pieces_a", "n_a", "h_a_up", "h_a_down", "res_a_up", "res_a_down",
             "pieces_b", "n_b", "h_b_up", "res_b_up", "start_from", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "h_flow_err", "diff", "differs"]
 STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "h_minus_state", "residual", "gain", "steps", "status", "seconds"]
-CONTROLCOLS = ["control", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
+DIFFERCOLS = ["solution", "D", "h_flow", "h_paper", "diff", "h_paper_err", "differs", "third_harmonics", "flow_minus_third", "paper_minus_third",
+              "flow_minus_other", "flow_off_curve", "paper_off_curve"]
+NOCURVE = 6.0  # solution 5 at this D and below is decided elsewhere and is left out of the curves
+CONTROLCOLS = ["control", "program", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
 
 
 def states(flowdir):
@@ -342,7 +354,7 @@ def judge(row):
         diff = h - Decimal(paper_h or row["h_state"])
         err = row["h_paper_err"]
         own = max(spread, DD_LEAST_ERR) if row["program"] == "double-double" else spread
-        said = "no stored error" if not err else "yes" if abs(diff) > own + Decimal(err) else "no"
+        said = "no stored value" if not paper_h else "no stored error" if not err else "yes" if abs(diff) > own + Decimal(err) else "no"
         out.update(h_flow=row["h_b_up"], h_flow_err=f"{float(own):.2e}", diff=f"{float(diff):.3e}", differs=said)
     return out
 
@@ -422,24 +434,89 @@ def table(flowdir, out, which, folder=None):
                                    "residual": f"{e['residual']:.2e}" if "residual" in e else "", "gain": gain_of(e),
                                    "steps": e.get("steps", ""),
                                    "status": "diverged" if "infs or NaNs" in e.get("error", "") else e["status"], "seconds": round(e.get("seconds", 0))})
-    for tag, k, D, source, doff in CONTROL if which == "controls" else []:
-        rec = records.get((k, D, source, doff))
-        if not rec:
-            continue
-        for e in rec["solves"].values():
-            if e["status"] == "running":
-                continue
-            ref = float(stored[k, D][0])
-            diff = e["h"] - ref if "h" in e else math.nan
-            said = "no solve" if not good(e) else "different" if abs(diff) > AGREE * ref else "same"
-            controls.append({"control": tag, "solution": k, "D": f"{D:g}", "from_solution": source, "D_solved": f"{D + doff:g}", "pieces": e["pieces"],
-                             "n": e["n"], "h_row": repr(ref), "h": repr(e.get("h", "")) if "h" in e else "",
-                             "residual": f"{e['residual']:.2e}" if "residual" in e else "", "status": e["status"],
-                             "diff": "" if math.isnan(diff) else f"{diff:.3e}", "reported": said})
+    second = records_of(out, "double-double")
+    for program, of_program, cases in (("float64", records, CONTROL), ("double-double", second, DD_CONTROL)) if which == "controls" else ():
+        for tag, k, D, source, doff in cases:
+            rec = of_program.get((k, D, source, doff))
+            for e in rec["solves"].values() if rec else []:
+                if e["status"] == "running":
+                    continue
+                ref = float(stored[k, D][0])
+                diff = e["h"] - ref if "h" in e else math.nan
+                said = "no solve" if not good(e, program) else "different" if abs(diff) > AGREE * ref else "same"
+                controls.append({"control": tag, "program": program, "solution": k, "D": f"{D:g}", "from_solution": source, "D_solved": f"{D + doff:g}",
+                                 "pieces": e["pieces"], "n": e["n"], "h_row": repr(ref), "h": repr(e["h"]) if "h" in e else "",
+                                 "residual": f"{e['residual']:.2e}" if "residual" in e else "", "status": e["status"],
+                                 "diff": "" if math.isnan(diff) else f"{diff:.3e}", "reported": said})
     for path, cols, rows, keys in ((MAIN, MAINCOLS, main, ("solution", "D", "program")), (STARTS, STARTCOLS, starts, ("solution", "D", "pieces", "n", "rtol", "start")),
-                                   (CONTROLS, CONTROLCOLS, controls, ("control", "pieces", "n"))):
+                                   (CONTROLS, CONTROLCOLS, controls, ("control", "program", "solution", "pieces", "n"))):
         if rows:
             save_csv(os.path.join(folder, os.path.basename(path)) if folder else path, cols, sorted(rows, key=lambda r: tuple(float(r[c]) if c in ("solution", "D", "pieces", "n", "rtol") else r[c] for c in keys)))
+    return 0
+
+
+# what else says about a difference
+
+def third_values(folder):
+    """D -> (half period, harmonics) from the third program's logs: at each D the end value with the most harmonics and, of
+    those, the smallest tail in N."""
+    best_of = {}
+    for f in sorted(os.listdir(folder)):
+        if not f.endswith(".log"):
+            continue
+        with open(os.path.join(folder, f), encoding="utf-8", errors="replace") as fh:
+            for m in re.finditer(r"^D (\S+) M (\d+) .*?: Delta (\S+) .*?tails N (\S+) M ", fh.read(), re.M):
+                D, M, rank = float(m[1]), int(m[2]), (int(m[2]), -float(m[4]))
+                if D not in best_of or rank > best_of[D][0]:
+                    best_of[D] = (rank, Decimal(m[3]) / 2, M)
+    return {D: (h, M) for D, (_, h, M) in best_of.items()}
+
+
+def curve(points, D):
+    """The polynomial in ln(D - 2) through all the points, at D, in 50 digits."""
+    from mpmath import mp, mpf
+    with mp.workdps(50):
+        x = [mp.log(mpf(repr(d)) - 2) for d, _ in points]
+        at = mp.log(mpf(repr(D)) - 2)
+        total = mpf(0)
+        for i, (_, h) in enumerate(points):
+            term = mpf(str(h))
+            for j, other in enumerate(x):
+                if j != i:
+                    term *= (at - other) / (x[i] - other)
+            total += term
+        return Decimal(mp.nstr(total, 40))
+
+
+def differ(flowdir, third, other):
+    rows = rows_of(MAIN)
+    values = third_values(third)
+    theirs = {}
+    for r in rows_of(other):
+        theirs[int(r["solution"]), float(r["D"])] = Decimal(r["period"]) / 2
+    out = []
+    for r in best(rows):
+        if r["counted"] != "yes" or r["differs"] not in ("yes", "no stored value"):
+            continue
+        k, D, h = int(r["solution"]), float(r["D"]), Decimal(r["h_flow"])
+        row = {c: r.get(c, "") for c in DIFFERCOLS}
+        if D in values and k == 5:
+            other, M = values[D]
+            row.update(third_harmonics=M, flow_minus_third=f"{float(h - other):.2e}",
+                       paper_minus_third=f"{float(Decimal(r['h_paper']) - other):.2e}" if r["h_paper"] else "")
+        if (k, D) in theirs:
+            row["flow_minus_other"] = f"{float(h - theirs[k, D]):.2e}"
+        points = [(float(q["D"]), Decimal(q["h_flow"])) for q in best(rows) if int(q["solution"]) == k and q["counted"] == "yes"
+                  and float(q["D"]) != D and (k != 5 or float(q["D"]) > NOCURVE)]
+        # only between the other points, and only for solution 5, whose states lie close together
+        if k == 5 and D > NOCURVE and points and min(points)[0] < D < max(points)[0]:
+            there = curve(points, D)
+            row["flow_off_curve"] = f"{float(h - there):.2e}"
+            row["paper_off_curve"] = f"{float(Decimal(r['h_paper']) - there):.2e}" if r["h_paper"] else ""
+        out.append(row)
+    save_csv(DIFFER, DIFFERCOLS, out)
+    for row in out:
+        print(" ".join(f"{c}={row[c]}" for c in DIFFERCOLS if row[c] != ""))
     return 0
 
 
@@ -447,6 +524,7 @@ def table(flowdir, out, which, folder=None):
 
 STARTS_D = {2: (4.0, 5.03125), 3: (4.0, 5.0), 4: (4.0, 5.0)}  # solution 2 has no state at D 5
 CONTROL = [("wrong solution", 4, 4.0, 3, 0.0), ("D off by 0.001", 2, 4.0, 2, 1e-3), ("D off by 0.001", 3, 4.0, 3, 1e-3)]
+DD_CONTROL = CONTROL + [("D off by 0.001", 4, 4.0, 4, 1e-3)]  # float64 does not solve solution 4
 
 
 def jobs(flowdir, which):
@@ -729,6 +807,29 @@ def dd(exe, starter, flowdir, statesdir, out):
     print(f"{sum(complete(*key) for key in files)} of {len(files)} states have all three solves")
     return 0
 
+def ddcontrol(exe, found, out):
+    """The controls in double-double: a solve from FOUND's solution of the source, at D + doff, to be compared with solution k."""
+    os.makedirs(out, exist_ok=True)
+    env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1"}
+    low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
+    for _, k, D, source, doff in DD_CONTROL:
+        s, n, rtol = grids_dd(read(os.path.join(found, name(source, D, source, 0)))["h_state"])[0]
+        stem = os.path.join(out, name(k, D, source, doff, "_dd")[:-5])
+        cmd = [exe, "solve", os.path.join(found, name(source, D, source, 0)[:-5]) + f".up{s}.sol", stem + ".sol", f"d={D + doff!r}", f"pieces={s}",
+               f"nn={n}", f"rtol={rtol:g}", "it=14"]
+        t0 = time.time()
+        with open(stem + ".log", "w", encoding="utf-8") as fh:
+            p = subprocess.run(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low)
+        with open(stem + ".log", encoding="utf-8", errors="replace") as fh:
+            entry = dd_entry(fh.read(), p.returncode)
+        entry.update(pieces=s, n=n, rtol=rtol, start="solved", seconds=round(time.time() - t0, 1))
+        record = {"solution": k, "D": D, "from": source, "doff": doff, "program": "double-double", "solves": {label((s, n, rtol, "solved")): entry}}
+        write(stem + ".json", json.dumps(record, indent=1))
+        print(f"solution {k} from {source} at D {D + doff:g}: {entry['status']} h {entry.get('h', math.nan):.12g}"
+              f" residual {entry.get('residual', math.nan):.1e} {entry['seconds']} s", flush=True)
+    return 0
+
+
 # the check
 
 def verdict(ok, text):
@@ -754,6 +855,9 @@ def check():
         r["h_paper"] = str(Decimal(r["h_paper"]) * Decimal("1.000000001"))
     if MUT == "same":
         controls[0]["h"] = controls[0]["h_row"]
+    differing = rows_of(DIFFER)
+    if MUT == "differ":
+        differing = differing[1:]
     ok = True
     bad = [r for r in main if any(judge(r)[c] != r[c] for c in ("spread", "counted", "why_not", "h_flow", "h_flow_err", "diff", "differs"))]
     ok &= verdict(not bad, f"{len(main)} rows, {len(counted)} counted: counted, spread, diff and differs follow from the solves in the row"
@@ -766,8 +870,9 @@ def check():
     said = []
     for r in controls:
         diff = float(r["h"]) - float(r["h_row"]) if r["h"] else math.nan
-        said.append(float(r["residual"] or "inf") <= RESBAR and abs(diff) > AGREE * float(r["h_row"]))
-    ok &= verdict(bool(said) and all(said) and {r["control"] for r in controls} == {c[0] for c in CONTROL},
+        said.append(float(r["residual"] or "inf") <= (DD_BAR if r["program"] == "double-double" else RESBAR) and abs(diff) > AGREE * float(r["h_row"]))
+    ran = {(r["control"], r["program"]) for r in controls}
+    ok &= verdict(bool(said) and all(said) and ran == {(c[0], p) for c in CONTROL for p in ("float64", "double-double")},
                   f"controls: {sum(said)} of {len(said)} wrong starts solve and are reported as different")
     # no counted solve ends where it started
     left = []
@@ -778,6 +883,10 @@ def check():
             up, down = h * (1 + MOVE), h * (1 - MOVE)
         left.append(abs(up - h * (1 + MOVE)) > MOVE / 2 * h and abs(down - h * (1 - MOVE)) > MOVE / 2 * h)
     ok &= verdict(bool(left) and all(left), f"{sum(left)} of {len(left)} counted periods left both moved starts by more than half the move")
+    open_ = {(r["solution"], r["D"], r["h_flow"], r["diff"]) for r in best(main) if r["counted"] == "yes" and r["differs"] in ("yes", "no stored value")}
+    looked = {(r["solution"], r["D"], r["h_flow"], r["diff"]) for r in differing}
+    ok &= verdict(open_ == looked, f"flow_check_differ.csv has a row for each of the {len(open_)} states that differ or have no stored value"
+                  + (f"; not matched: {sorted(k[:2] for k in open_ ^ looked)[:5]}" if open_ != looked else ""))
     return 0 if ok else 1
 
 
@@ -794,12 +903,12 @@ def summary(main):
     out = {}
     for k in sorted({int(r["solution"]) for r in main}):
         mine = [r for r in main if int(r["solution"]) == k]
-        diffs = sorted((abs(float(r["diff"])), float(r["D"])) for r in mine if r["counted"] == "yes")
+        diffs = sorted((abs(float(r["diff"])), float(r["D"])) for r in mine if r["counted"] == "yes" and r["h_paper"])
         sizes = [d for d, _ in diffs]
         median = (sizes[(len(sizes) - 1) // 2] + sizes[len(sizes) // 2]) / 2 if sizes else math.nan
-        out[k] = {"rows": len(mine), "counted": len(diffs), "median": median, "largest": sizes[-1] if sizes else math.nan,
+        out[k] = {"rows": len(mine), "counted": sum(r["counted"] == "yes" for r in mine), "compared": len(diffs), "median": median, "largest": sizes[-1] if sizes else math.nan,
                   "at_D": diffs[-1][1] if diffs else math.nan, "differ": sum(r["differs"] == "yes" for r in mine),
-                  "no_error": sum(r["differs"] == "no stored error" for r in mine)}
+                  "no_error": sum(r["differs"] == "no stored error" for r in mine), "no_value": sum(r["differs"] == "no stored value" for r in mine)}
     return out
 
 
@@ -809,8 +918,9 @@ def report():
                         ("double-double alone", [r for r in main if r["program"] == "double-double"])):
         print(title)
         for k, v in summary(rows).items():
-            print(f"  solution {k}: {v['counted']} of {v['rows']} states counted; |h flow - h stored| median {v['median']:.2e}, largest {v['largest']:.2e}"
-                  f" at D {v['at_D']:g}; {v['differ']} differ by more than the two errors, {v['no_error']} have no stored error")
+            print(f"  solution {k}: {v['counted']} of {v['rows']} states counted, {v['compared']} with a stored value; |h flow - h stored| median"
+                  f" {v['median']:.2e}, largest {v['largest']:.2e} at D {v['at_D']:g}; {v['differ']} differ by more than the two errors,"
+                  f" {v['no_error']} have no stored error, {v['no_value']} no stored value")
     both = {}
     for r in main:
         if r["counted"] == "yes":
@@ -851,7 +961,8 @@ def plot():
         marker(svg, form, x + 6, top - 8, INK_SOFT, program)
         svg.text(x + 16, top - 4, program, size=12, fill=INK)
         x += 120
-    values = [abs(float(r["diff"])) for r in main if r["counted"] == "yes" and float(r["diff"])]
+    marked = [r for r in main if r["counted"] == "yes" and r["h_paper"] and float(r["diff"])]
+    values = [abs(float(r["diff"])) for r in marked]
     errors = [float(r["h_paper_err"]) for r in main if r["h_paper_err"] and int(r["solution"]) in ks]
     lo, hi = 10.0 ** math.floor(math.log10(min(values + errors))), 10.0 ** math.ceil(math.log10(max(values + errors)))
     X, Y = axes(svg, 90, top + 14, 840, 420, (3.0, 8.2), (lo, hi, "log"), "space-time dimension D", "difference of h",
@@ -860,15 +971,15 @@ def plot():
         line = sorted((float(r["D"]), float(r["h_paper_err"])) for r in main if int(r["solution"]) == k and r["h_paper_err"])
         d = "".join(("L" if i else "M") + f"{X(a):.1f} {Y(b):.1f}" for i, (a, b) in enumerate(line))
         svg.add(f'<path d="{d}" fill="none" stroke="{color[k]}" stroke-width="1.6"/>')
-    for r in main:
-        if r["counted"] == "yes" and float(r["diff"]):
-            k = int(r["solution"])
-            marker(svg, shape[r["program"]], X(float(r["D"])), Y(abs(float(r["diff"]))), color[k],
-                   f"solution {k}, D {r['D']}, {r['program']}: difference {float(r['diff']):.2e}, spread of the three solves {r['spread']}")
+    for r in marked:
+        k = int(r["solution"])
+        marker(svg, shape[r["program"]], X(float(r["D"])), Y(abs(float(r["diff"]))), color[k],
+               f"solution {k}, D {r['D']}, {r['program']}: difference {float(r['diff']):.2e}, spread of the three solves {r['spread']}")
     left = [r for r in main if r["counted"] != "yes"]
+    alone = [r for r in main if r["counted"] == "yes" and not r["h_paper"]]
     height = top + 14 + 420 + 50
     end = footnote(svg, ["solver/newmath/flow_check.csv, #1326"], None,
-                   [f"{len(left)} of {len(main)} states have no mark: no three solves that agree", "numerical evidence"],
+                   [f"No mark: {len(left)} of {len(main)} states without three solves that agree, {len(alone)} without a stored value", "numerical evidence"],
                    height, "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(end)
     if "check" in KW:
@@ -891,6 +1002,10 @@ if __name__ == "__main__":
         sys.exit(dd(*args))
     if cmd == "table":
         sys.exit(table(*args))
+    if cmd == "ddcontrol":
+        sys.exit(ddcontrol(*args))
+    if cmd == "differ":
+        sys.exit(differ(*args))
     if cmd == "check":
         sys.exit(check())
     if cmd == "summary":
