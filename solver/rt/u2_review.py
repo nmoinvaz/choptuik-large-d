@@ -2,9 +2,12 @@
 
     u2_review.py derive
     u2_review.py dn ORBIT.npz
-    u2_review.py balls --exist2 DIR --exb DIR [--parts 506,531,...] [--csv OUT.csv]
+    u2_review.py balls --exist2 DIR --exb DIR [--parts 506,531,...|all] [--procs N] [--csv OUT.csv]
     u2_review.py round --exist2 DIR --exb DIR
-    u2_review.py all --exist2 DIR --exb DIR [--csv OUT.csv]
+    u2_review.py sens --exist2 DIR --exb DIR [--factor F] [--mutate=NAME]
+
+The tracked table data/u2_review_six.csv is made by `balls --parts 506,531,341,0,250,559 --csv data/u2_review_six.csv`; the
+560-part table stays in the raw-data repository.
 
 Each command exits 0 when its checks pass and 1 otherwise. It shares no code with exb_split.py or cone_tail.py except
 the scalar eta_0 of `cone_tail.schedule` (it only sets the cell widths, and any partition is valid) and the constants
@@ -19,7 +22,10 @@ balls    the chain with sg = +1 on the certified profiles in ball arithmetic (py
 round    the recorded floats against the balls: each is at least the exact value of the same scheme, above it by 1e-9
          up to the rounding of the run; numpy's powers on the grid against exact values.
 
-Mutations (each must exit 1): sign (the source of u with its sign turned), low[:NAME] (the profile NAME, default PboX, times 0.99).
+sens     exgaps_round.py (the tracked relative error of one evaluation) with this file's chain, and its assumed errors of the
+         cell weights and powers times F: passes at 1, fails at 1000.
+
+Mutations (each must exit 1): sign (the source of u with its sign turned), low[:NAME] (the profile NAME, default PboX, times 0.99), pow (round: the error of x^3 raised by 50u).
 """
 import argparse
 import csv
