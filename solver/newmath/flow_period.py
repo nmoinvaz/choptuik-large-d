@@ -15,7 +15,8 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
   check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
   smooth [--mutate=stored]                     each period of solution 5 against the polynomial in ln(D - 2) through its other periods; exits 1
                                                when one from D 6.25 to 6.8 is off by more than 1e-8 (stored: one stored period put in)
-  plot [--check]                               flow_period.svg from the tables
+  plot [--check]                               flow_period.svg from the tables and flow_period_walk.csv: periods below D = 6 of an earlier run of
+                                               solver/rt that kept its start, never in the tables
   selftest [--mutate=edge|field|radius|stored] solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
                                                within 1e-9, and unless the pole and the unused field equation pass (2 minutes on 8 threads)
 """
@@ -447,11 +448,11 @@ def plot():
     six = next(r for r in best if r["solution"] == "5" and float(r["D"]) == 6)
     end, old = float(six["period"]), float(six["stored"])
     svg = G.Svg(1100)
-    y0 = G.caption(svg, 16, 26, "Solution 5: every start ends at one period, and the stored periods were off by up to 0.0001",
-                   "Left: one dot per Newton step at D = 6. Right: the distance of the stored periods from the new ones.")
+    y0 = G.caption(svg, 16, 26, "Solution 5: every start ends at one period, and the older periods below D = 6 leave it",
+                   "Left: one dot per Newton step at D = 6. Right: the periods of an older program, one dot per dimension D.")
     t, H = y0 + 52, 430
     svg.text(76, t - 12, "D = 6: every start ends at the same period", size=15, fill=ink, weight=700)
-    svg.text(640, t - 12, "Stored periods against the new ones", size=15, fill=ink, weight=700)
+    svg.text(640, t - 12, "Below D = 6 the older periods fall behind", size=15, fill=ink, weight=700)
     X, Y = G.axes(svg, 76, t, 430, H, (-.2, 5.2), (10.4622, 10.4698), "Newton step", "period of solution 5 at D = 6", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.3f}")
     svg.text(X(5.1), Y(end) - 12, f"new: {end:.9f}", size=13, fill=ink, anchor="end")
     svg.text(X(5.1), Y(old) + 40, f"dashed: stored value {old:.6f}", size=13, fill=soft, anchor="end")
@@ -466,15 +467,18 @@ def plot():
             svg.add(f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="5.5" fill="{c}" stroke="{G.SURFACE}" stroke-width="1.1"><title>{label}, step {a}: {b:.10f}</title></circle>')
         svg.add(f'<circle cx="{X(2.35):.1f}" cy="{Y(10.4694) + 22 * i:.1f}" r="5.5" fill="{c}"/>')
         svg.text(X(2.35) + 12, Y(10.4694) + 22 * i + 5, "start: " + label, size=13, fill=ink)
-    Ds = [float(r["D"]) for r in best]
-    X2, Y2 = G.axes(svg, 640, t, 430, H, (min(Ds) - .1, max(Ds) + .1), (-13, 0), "spacetime dimension D", "power of ten of |stored \u2212 new|", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    for r in best:
-        k, d = int(r["solution"]), abs(float(r["new_minus_stored"]))
-        svg.add(f'<circle cx="{X2(float(r["D"])):.1f}" cy="{Y2(math.log10(max(d, 1e-13))):.1f}" r="6" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1.1"><title>solution {k}, D {r["D"]}: new minus stored {float(r["new_minus_stored"]):+.1e}</title></circle>')
-    for i, k in enumerate(sorted({int(r["solution"]) for r in best})):
-        svg.add(f'<circle cx="{X2(max(Ds)) - 90:.1f}" cy="{t + 22 + 22 * i}" r="6" fill="{C[k]}"/>')
-        svg.text(X2(max(Ds)) - 78, t + 27 + 22 * i, f"solution {k}", size=13, fill=ink)
-    h = G.footnote(svg, ["flow_period_newton.csv, flow_period.csv, #1326"], None, ["numerical evidence"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
+    period = {(r["solution"], float(r["D"])): float(r["period"]) for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv")))}
+    pts = [(int(r["solution"]), float(r["D"]), -float(r["new_minus_stored"]), "stored") for r in best]
+    pts += [(5, float(r["D"]), float(r["older"]) - period["5", float(r["D"])], "earlier run") for r in csv.DictReader(open(os.path.join(HERE, "flow_period_walk.csv"))) if ("5", float(r["D"])) in period]
+    X2, Y2 = G.axes(svg, 640, t, 430, H, (3.9, 7.6), (-.08, .012), "spacetime dimension D", "older period minus new period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.2f}")
+    svg.line(X2(3.9), Y2(0), X2(7.6), Y2(0), ink, 1.5)
+    svg.text(X2(7.55), Y2(0) - 12, "line: the new periods", size=13, fill=ink, anchor="end")
+    for k, D, d, what in pts:
+        svg.add(f'<circle cx="{X2(D):.1f}" cy="{Y2(d):.1f}" r="6" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1.1"><title>solution {k}, D {D:g}, {what}: {d:+.1e}</title></circle>')
+    for i, k in enumerate((4, 5)):
+        svg.add(f'<circle cx="{X2(6.1):.1f}" cy="{Y2(-.045) + 22 * i:.1f}" r="6" fill="{C[k]}"/>')
+        svg.text(X2(6.1) + 12, Y2(-.045) + 22 * i + 5, f"solution {k}", size=13, fill=ink)
+    h = G.footnote(svg, ["flow_period_newton.csv, flow_period.csv, flow_period_walk.csv, #1326"], None, ["numerical evidence"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
     text, out = svg.finish(h), os.path.join(HERE, "flow_period.svg")
     if "check" in KW:
         return open(out).read() == text
