@@ -1,0 +1,20 @@
+[package]
+name = "center_map"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The conditions at D = infinity as functions of the field at the center, with their exact derivatives"
+
+[lib]
+crate-type = ["cdylib"]
+
+[workspace]
+
+[dependencies]
+multidouble = "=10.10.0"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+strip = false  # a stripped Mach-O fails to load on macOS 27

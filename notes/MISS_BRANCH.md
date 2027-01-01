@@ -12,6 +12,9 @@ Newton's method (M 13, J 44) gave 85 other roots of the truncated equations. Non
 J 60 and M 17: each moves by at least 11% of its harmonics in one of the three. The stored root moves by at most
 1.3×10⁻⁴ there. This is a search, not a proof.
 
+Outside the region of the map a second choice does exist, from solution k read over three of its periods:
+[MISS_BRANCH_THEORY.md](MISS_BRANCH_THEORY.md).
+
 ## 1. What could give the same solution again
 
 A is held real and positive, so a symmetry counts only if it keeps A.
