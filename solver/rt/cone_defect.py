@@ -16,6 +16,7 @@ enter its bounds.
 
         --profiles OUT.npz also writes, for each window and each quarter of it, upper bounds of every coefficient function of the
         linearized flow on 40 sets xi E, xi = 0.025 to 1 (class Shells), which cone_tail.py takes
+        --ichi OUT.npz writes the same bounds, windows and quarters for 1/chi alone (the candidate `ichi` widened by its defect)
 
 `data/exist2_orbit.json` is solution 2 (320:42, from window 105 on 400:52, 256 bits, 140 windows), `data/exist2_defect.csv` its
 check window by window, the --csv tables of five runs one after another.
@@ -682,7 +683,7 @@ def check_window(S, cand, w, shells=False, mut=None):
         sP = Psi.s()
         coef = [Psi, sP, ch, c, one + c, kap.s(), kap, chi, beta, beta.s(), Z, Z.s(), M, M.s(), bh, bp, cp, q - Psi.scale(2),
                 (W - ch).s(), bP - Z - c * Z, bP * ichi, P2i, P2i * beta * ichi]
-    return out, dict(coef=coef, c_hat=2 * a_, chi=chi.r, beta=beta.r, Z=Z.r, M=M.r, G=G, Ga=Ga, a_inv=up(ia.norm() + dai * (1 + S.sbar * ch.norm() * Ga)))
+    return out, dict(coef=coef, ichi=ichi, c_hat=2 * a_, chi=chi.r, beta=beta.r, Z=Z.r, M=M.r, G=G, Ga=Ga, a_inv=up(ia.norm() + dai * (1 + S.sbar * ch.norm() * Ga)))
 
 
 def verify(a):
@@ -705,9 +706,9 @@ def verify(a):
     ser = lambda F: [[arb(fmpz(v)) * sc2 for v in row] for row in F]
     wide = lambda F: [[v << dP for v in row] + [0] * dN for row in F]
     t0 = time.time()
-    if a.profiles:
+    if a.profiles or a.ichi:
         xi = np.arange(1, 41) * 0.025
-        Sh, prof = Shells(S, xi), []
+        Sh, prof, pich = Shells(S, xi), [], []
         print(f"  tables for the sets xi E: {time.time() - t0:.0f} s", flush=True)
     jn = lambda f, h_: up(sum((abs(arb(fmpz(u - v)) * sc * S.w[n]) for n, (u, v) in enumerate(zip(f, h_))), arb(0)))
     info, table = None, []
@@ -736,6 +737,8 @@ def verify(a):
             table.append([j + 1, num(rq), num(rW)] + [num(info[k]) for k in ("c_hat", "chi", "beta", "Z", "M", "a_inv")])
             if a.profiles:
                 prof.append(Sh.bound(info["coef"]))
+            if a.ichi:
+                pich.append(Sh.bound([info["ichi"]]))
             if j in (a.first, a.last - 1) or (j + 1) % 10 == 0 or not max(rq, rW) < bar:
                 print(f"  window {j + 1}: residual q {rq.str(3, radius=False)}  W {rW.str(3, radius=False)}  errors c_hat {info['c_hat'].str(2, radius=False)}"
                       f"  M {info['M'].str(2, radius=False)}  |1/a| {info['a_inv'].str(3, radius=False)}  {time.time() - t0:.0f} s", flush=True)
@@ -761,6 +764,9 @@ def verify(a):
     if a.profiles:
         np.savez(a.profiles, prof=np.concatenate(prof), xi=xi, first=a.first, last=a.last, Nw=Nw, parts=Sh.parts,
                  T=float(arb(fmpz(T)) * sc), names=np.array(PROFILE))
+    if a.ichi:
+        np.savez(a.ichi, prof=np.concatenate(pich), xi=xi, first=a.first, last=a.last, Nw=Nw, parts=Sh.parts,
+                 T=float(arb(fmpz(T)) * sc), names=np.array(["ichi"]))
     if not close < bar:
         print(f"FAIL: the closing error exceeds {a.bar}")
         sys.exit(1)
@@ -786,6 +792,7 @@ def main():
     v.add_argument("--last", type=int, default=10 ** 6)
     v.add_argument("--extra", default="120:12:60", help="degrees in s, orders in time and bits that the cone functions get beyond x_bar's")
     v.add_argument("--profiles")
+    v.add_argument("--ichi")
     v.add_argument("--csv")
     v.add_argument("--mutate")
     a = ap.parse_args()

@@ -119,8 +119,13 @@ def raise_c(c, d, ic, f=2.0):
     return {k: v * UP for k, v in out.items()}
 
 
+def prof_files(exist2):
+    keys = ["a1", "a2", "b", "c", "d", "e"] if os.path.exists(os.path.join(exist2, "prof_a1.npz")) else list("abcde")
+    return [os.path.join(exist2, f"prof_{k}.npz") for k in keys]
+
+
 def load_cert(exist2):
-    ds = [np.load(os.path.join(exist2, f"prof_{k}.npz")) for k in "abcde"]
+    ds = [np.load(f) for f in prof_files(exist2)]
     at = 0
     for d in ds:
         if int(d["first"]) != at or tuple(d["names"]) != PROFILE:
@@ -134,7 +139,7 @@ def load_cert(exist2):
 
 def digest(exist2):
     import hashlib
-    return hashlib.sha256(b"".join(open(os.path.join(exist2, f"prof_{k}.npz"), "rb").read() for k in "abcde")).hexdigest()[:16]
+    return hashlib.sha256(b"".join(open(f, "rb").read() for f in prof_files(exist2))).hexdigest()[:16]
 
 
 def digest_file(path):
@@ -168,7 +173,7 @@ def ellipse(dm, tau):
     return claimed
 
 
-def flow(B, parts, per, h, dl0, fac, rho, icp, recs):
+def flow(B, parts, per, h, dl0, fac, rho, icp, recs, diag=None):
     """Carried-grid steps of cone_tail.run from data rho on the sets xi E_eta*. recs None: records the differences of each step's
     enclosure. Otherwise the coefficients are raised by 2 rec and the differences of the enclosure must stay below 2 rec."""
     em = np.exp(-h) * (1 + 1e-14)
@@ -202,7 +207,10 @@ def flow(B, parts, per, h, dl0, fac, rho, icp, recs):
                 fac2 = 1.0 if MUT == "once" else 2.0
                 for k, v in d.items():
                     if v is not None:
-                        worst = max(worst, float((v / (fac2 * recs[n][k])).max()))
+                        r = float((v / (fac2 * recs[n][k])).max())
+                        worst = max(worst, r)
+                        if diag is not None and r > diag.get(k, (0, 0))[0]:
+                            diag[k] = (r, n)
             n += 1
             P = Pn
             top = max(top, float(P.max()))
@@ -356,6 +364,84 @@ def cmd_ichi(a):
     print(f"profile of 1/chi, {ic.shape}, from {ic.min():.6f} to {ic.max():.6f}")
 
 
+def cmd_ichicert(a):
+    """Joins the files of `cone_defect.py verify --ichi` into the certified profile of 1/chi (560 parts, 40 sets) and checks it: the
+    files follow each other, it lies above the float orbit's profile (the file of --ichi) and below --ics times it, it does not fall with
+    the set, and its product with the certified profile of chi is at least 1 (|chi| |1/chi| = 1)."""
+    files = [np.load(f) for f in a.file.split(",")]
+    at, rows, bad = 0, [], []
+    for d in files:
+        if int(d["first"]) != at or tuple(d["names"]) != ("ichi",):
+            fail("the files of 1/chi do not follow each other")
+        at = int(d["last"])
+        rows.append(d["prof"][:, 0, :])
+    ic = np.concatenate(rows)
+    if at != int(files[0]["Nw"]) or ic.shape != (560, 40):
+        fail(f"the files cover windows up to {at} and the profile has shape {ic.shape}")
+    if MUT == "ichi99":
+        ic = ic * 0.99
+    fl = np.load(a.ichi)
+    prof, xi, T = load_cert(a.exist2)
+    chi = prof[:, PROFILE.index("chi"), :]
+    r = ic / fl
+    print(f"certified 1/chi profile over the float orbit's: from {r.min():.6f} to {r.max():.6f}, median {np.median(r):.6f}")
+    print(f"certified 1/chi profile from {ic.min():.6f} to {ic.max():.6f}; float from {fl.min():.6f} to {fl.max():.6f}")
+    print(f"least product with the certified chi profile {float((ic * chi).min()):.6f}, smallest rise with the set {float(np.diff(ic, axis=1).min()):.3e}")
+    crude = np.exp(xi[None, :] * sbar_up() * prof[:, PROFILE.index("kap"), :])
+    print(f"the bound exp(xi sbar sup|kappa|) of the ray integral, from {crude.min():.4f} to {crude.max():.1f}; over the certified profile: "
+          f"median {np.median(crude / ic):.2f}, largest {(crude / ic).max():.1f}, the parts above it {int((crude < ic).sum())}")
+    if not r.min() >= 1.0:
+        bad.append(f"the certified profile lies below the float orbit's (ratio {r.min():.6f})")
+    if not r.max() <= a.ics:
+        bad.append(f"the certified profile is above {a.ics} times the float one (ratio {r.max():.6f})")
+    if not (ic * chi).min() >= 1.0:
+        bad.append("the product with the profile of chi is below 1")
+    if not np.diff(ic, axis=1).min() >= -1e-12:
+        bad.append("the profile falls with the set")
+    if bad:
+        fail("; ".join(bad))
+    np.save(a.out, ic)
+    print(f"wrote {a.out}, sha256 {digest_file(a.out)}")
+    print("PASS ichicert")
+
+
+def cmd_profdiff(a):
+    """The profiles of --exist2 (the run of the orbit file as it is) against those of --exb's directory of staged orbit files: the
+    relative difference must be far below the inflation INFL that the runs multiply them by."""
+    prof, _, _ = load_cert(a.exist2)
+    old, _, _ = load_cert(a.exb)
+    if MUT == "pd":
+        prof = prof * 1.01
+    r = prof / old
+    print(f"profiles over the staged orbits' profiles: from {r.min():.15f} to {r.max():.15f}; inflation {INFL:g}")
+    if not (np.abs(r - 1) < INFL / 10).all():
+        fail("the profiles differ by more than a tenth of the inflation")
+    print("PASS profdiff")
+
+
+def cmd_diag(a):
+    """For the groups of --group at --rho: the largest r2 / (2 rec) of each key with its step, the largest ic 2 rec(chi), and whether
+    a Volterra coefficient or the inflation of 1/chi stops the second run."""
+    _init(a.exist2, a.ichi, MUT, a.per, a.ics)
+    prof, T, B, icp = _W["prof"], _W["T"], _W["B"], _W["icp"]
+    n, s = prof.shape[0], dict(SOL[a.groups], rho=a.rho or SOL[a.groups]["rho"])
+    h = T / n / a.per * (1 + 1e-14)
+    dl, fac = grid_for(h, ETA_STAR)
+    for g in [int(v) for v in a.group.split(",")]:
+        parts = range(g * s["m"], (g + 1) * s["m"])
+        _, recs, _ = flow(B, parts, a.per, h, dl, fac, s["rho"], icp, None)
+        diag = {}
+        try:
+            top, _, worst = flow(B, parts, a.per, h, dl, fac, s["rho"], icp, recs, diag)
+            why = ""
+        except (Fail, OverflowError, AssertionError) as e:
+            top, worst, why = 0.0, 0.0, f"stopped: {e}"
+        rc = max(float(r["chi"].max()) for r in recs)
+        ranked = sorted(diag.items(), key=lambda kv: -kv[1][0])[:6]
+        print(f"group {g} rho {s['rho']:g}: largest r2/(2 rec) {worst:.4f}, L {top / s['rho']:.4e}, largest rec(chi) {rc:.3e} {why}")
+        print("  keys by r2/(2 rec) (step): " + ", ".join(f"{k} {v[0]:.3f} ({v[1]})" for k, v in ranked))
+
+
 def cmd_inputs(a):
     """The certified profiles against the float orbit's, and the links of the plain chain with data 1 on the partition of the run
     against the values recorded by exb_split.py: each recorded value is the exact one times 1 + 1e-9, up to the rounding."""
@@ -432,6 +518,12 @@ def main():
         cmd_table(a)
     elif a.cmd == "ichi":
         cmd_ichi(a)
+    elif a.cmd == "ichicert":
+        cmd_ichicert(a)
+    elif a.cmd == "profdiff":
+        cmd_profdiff(a)
+    elif a.cmd == "diag":
+        cmd_diag(a)
     elif a.cmd == "selftest":
         cmd_selftest(a)
     elif a.cmd == "inputs":
