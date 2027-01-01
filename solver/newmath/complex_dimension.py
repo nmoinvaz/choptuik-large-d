@@ -684,7 +684,7 @@ def moved(path, by):
 
 
 # ------------------------------------------------------------------------------------------------ tables and the picture
-LINE = re.compile(r"D (\S+) T (\S+) mu (\S+)\s+(dT/dD|dD/dT) (\S+).*?tails (\S+) (\S+)(?: (\S+))?")
+LINE = re.compile(r"D (\S+) T (\S+) mu (\S+)\s+(dT/dD|dD/dT) (\S+).*?tails (\S+) (\S+)(?: (\d\S+))?")
 
 
 def number(text):

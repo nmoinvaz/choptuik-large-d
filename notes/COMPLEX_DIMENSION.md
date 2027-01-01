@@ -14,7 +14,9 @@ k-th discretely self-similar solution, T(D) its echo period. Code
 3. So one turn around D\* does not turn solution 2 into solution 1, 3 or 4, on the way back taken here (section 3).
 4. Poles of rational fits to the solved periods had put the point at 3.60 ± 1.38i. That is 0.49 away. Such fits do not
    find the place.
-5. Whether the known point gives a better formula for the period at low D is open (section 5).
+5. Solution 1 led around the same point comes back as solution 1. Solution 3's own joining point was not found (section
+   4).
+6. Whether the known point gives a better formula for the period at low D is open (section 5).
 
 ![One turn around a point at complex dimension](../solver/newmath/complex_dimension.svg)
 
@@ -113,11 +115,17 @@ the two paths.
 At D = 4.386 its period is real, but μ = 0.1888 − 0.0022i and the fields are not. There the partner and its mirror image
 have the same period and are still two solutions.
 
-## 4. Solution 3
+## 4. Solutions 1 and 3
 
-Its joining point was **not found**, and solution 4 was not tried. The walk of solution 3 on 64 times goes from D = 4 to
-4.157 + 0.739i, where T = 10.3832 − 2.2174i. Along it the slope dT/dD falls slowly, from 3.46 to 2.81 in size, and shows
-no joining point near by. So 4.75 ± 1.19i, from the poles of rational fits, is neither confirmed nor refuted.
+**Solution 1 has no joining point there.** Led from D = 4 over 4 + 1.2i and 3.5 + 1.2i to D = 3.5, a way around the
+joining point of solution 2, it ends as solution 1, 8×10⁻¹³ from its stored period 3.4227909330885. So no square root of
+solution 1 lies alone in Re D from 3.5 to 4, Im D from 0 to 1.2. This fits the series from D = ∞, which for solution 1
+works down to D near 3.15.
+
+**Solution 3.** Its joining point was **not found**, and solution 4 was not tried. The walk of solution 3 on 64 times
+goes from D = 4 to 4.157 + 0.739i, where T = 10.3832 − 2.2174i. Along it the slope dT/dD falls slowly, from 3.46 to 2.81
+in size, and shows no joining point near by. So 4.75 ± 1.19i, from the poles of rational fits, is neither confirmed nor
+refuted.
 
 What stops it is precision. The weak directions of solution 3 have singular values near 3×10⁻⁸ at D = 4, against 4×10⁻⁶
 for solution 2. Double precision then leaves noise near 10⁻³ in them, and the steps shrink to 0.01. The same equations
