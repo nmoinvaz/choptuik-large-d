@@ -51,14 +51,16 @@
 <circle cx="490.1" cy="333.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too low, step 5: 10.4660938128</title></circle>
 <circle cx="279.1" cy="190.6" r="5.5" fill="#2a78d6"/>
 <text x="291.1" y="195.6" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">start: period 0.003 too low</text>
-<line x1="651.6" y1="124.0" x2="651.6" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="651.6" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
-<line x1="767.8" y1="124.0" x2="767.8" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="767.8" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
-<line x1="884.1" y1="124.0" x2="884.1" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="884.1" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
-<line x1="1000.3" y1="124.0" x2="1000.3" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="1000.3" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<line x1="650.2" y1="124.0" x2="650.2" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="650.2" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="752.6" y1="124.0" x2="752.6" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="752.6" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="855.0" y1="124.0" x2="855.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="855.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="957.4" y1="124.0" x2="957.4" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="957.4" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<line x1="1059.8" y1="124.0" x2="1059.8" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1059.8" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
 <line x1="640.0" y1="554.0" x2="1070.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="634.0" y="558.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.08</text>
 <line x1="640.0" y1="460.5" x2="1070.0" y2="460.5" stroke="#e7e6e2" stroke-width="1"/>
@@ -74,31 +76,38 @@
 <text x="855.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">spacetime dimension D</text>
 <text x="590.1" y="339.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 590.1 339.0)">older period minus new period</text>
 <line x1="640.0" y1="180.1" x2="1070.0" y2="180.1" stroke="#0b0b0b" stroke-width="1.5"/>
-<text x="1064.2" y="168.1" font-size="13" fill="#0b0b0b" text-anchor="end" font-weight="normal">line: the new periods</text>
-<circle cx="651.6" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 4, stored: -1.4e-11</title></circle>
-<circle cx="709.7" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 4.5, stored: -2.1e-13</title></circle>
-<circle cx="767.8" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 5, stored: +3.6e-12</title></circle>
-<circle cx="884.1" cy="180.6" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6, stored: -1.0e-04</title></circle>
-<circle cx="898.6" cy="180.2" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.125, stored: -1.6e-05</title></circle>
-<circle cx="913.1" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.25, stored: +1.8e-08</title></circle>
-<circle cx="924.7" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.35, stored: +7.4e-07</title></circle>
-<circle cx="932.9" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.4205, stored: +3.8e-09</title></circle>
-<circle cx="942.2" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.5, stored: -4.5e-07</title></circle>
-<circle cx="953.8" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.6, stored: +9.0e-08</title></circle>
-<circle cx="965.4" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.7, stored: +1.6e-06</title></circle>
-<circle cx="976.4" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.7947, stored: +2.8e-06</title></circle>
-<circle cx="1000.3" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 7, stored: -1.2e-09</title></circle>
-<circle cx="1058.4" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 7.5, stored: -1.1e-09</title></circle>
-<circle cx="869.5" cy="182.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.875, earlier run: -4.3e-04</title></circle>
-<circle cx="855.0" cy="186.9" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.75, earlier run: -1.5e-03</title></circle>
-<circle cx="837.6" cy="205.5" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.6, earlier run: -5.4e-03</title></circle>
-<circle cx="820.1" cy="260.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.45, earlier run: -1.7e-02</title></circle>
-<circle cx="808.5" cy="338.7" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.35, earlier run: -3.4e-02</title></circle>
-<circle cx="794.0" cy="524.0" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.225, earlier run: -7.4e-02</title></circle>
-<circle cx="895.7" cy="390.4" r="6" fill="#ec7627"/>
-<text x="907.7" y="395.4" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
-<circle cx="895.7" cy="412.4" r="6" fill="#e34948"/>
-<text x="907.7" y="417.4" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<text x="1064.9" y="168.1" font-size="13" fill="#0b0b0b" text-anchor="end" font-weight="normal">line: the new periods</text>
+<circle cx="650.2" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 4, stored: -1.4e-11</title></circle>
+<circle cx="701.4" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 4.5, stored: -2.1e-13</title></circle>
+<circle cx="752.6" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 5, stored: +3.6e-12</title></circle>
+<circle cx="792.5" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 5.39, stored: -7.8e-10</title></circle>
+<circle cx="803.8" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 5.5, stored: -1.8e-12</title></circle>
+<circle cx="855.0" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 6, stored: +9.0e-11</title></circle>
+<circle cx="916.4" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 6.6, stored: -2.4e-08</title></circle>
+<circle cx="957.4" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 7, stored: +1.6e-10</title></circle>
+<circle cx="1008.6" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 7.5, stored: +3.4e-10</title></circle>
+<circle cx="1059.8" cy="180.1" r="6" fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><title>solution 4, D 8, stored: +8.1e-11</title></circle>
+<circle cx="855.0" cy="180.6" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6, stored: -1.0e-04</title></circle>
+<circle cx="867.8" cy="180.2" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.125, stored: -1.6e-05</title></circle>
+<circle cx="880.6" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.25, stored: +1.8e-08</title></circle>
+<circle cx="890.8" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.35, stored: +7.4e-07</title></circle>
+<circle cx="898.1" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.4205, stored: +3.8e-09</title></circle>
+<circle cx="906.2" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.5, stored: -4.5e-07</title></circle>
+<circle cx="916.4" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.6, stored: +9.0e-08</title></circle>
+<circle cx="926.7" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.7, stored: +1.6e-06</title></circle>
+<circle cx="936.4" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 6.7947, stored: +2.8e-06</title></circle>
+<circle cx="957.4" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 7, stored: -1.2e-09</title></circle>
+<circle cx="1008.6" cy="180.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 7.5, stored: -1.1e-09</title></circle>
+<circle cx="842.2" cy="182.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.875, earlier run: -4.3e-04</title></circle>
+<circle cx="829.4" cy="186.9" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.75, earlier run: -1.5e-03</title></circle>
+<circle cx="814.0" cy="205.5" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.6, earlier run: -5.4e-03</title></circle>
+<circle cx="798.7" cy="260.1" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.45, earlier run: -1.7e-02</title></circle>
+<circle cx="788.5" cy="338.7" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.35, earlier run: -3.4e-02</title></circle>
+<circle cx="775.7" cy="524.0" r="6" fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><title>solution 5, D 5.225, earlier run: -7.4e-02</title></circle>
+<circle cx="865.2" cy="390.4" r="6" fill="#ec7627"/>
+<text x="877.2" y="395.4" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<circle cx="865.2" cy="412.4" r="6" fill="#e34948"/>
+<text x="877.2" y="417.4" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
 <text x="16.0" y="646.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">flow_period_newton.csv, flow_period.csv, flow_period_walk.csv, #1326</text>
 <text x="16.0" y="630.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="630.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
