@@ -288,6 +288,9 @@ impl Clock {
 /// a solution on the grid g with its core moved by d in ln X: x -> x + d m(x/c) from the cone (x = 0) inward, where m goes
 /// from 0 at the cone to 1 at x = c as z^3 (10 - 15 z + 6 z^2)
 fn moved(g: &Grid, old: &Grid, u: &[DD], d: f64, c: f64) -> Vec<DD> {
+    let (t, r, e) = (g.sp.x1 / g.sp.xs, g.sp.xs / c, d / g.sp.xs);
+    let sum = t + e.abs() * (10.0 * (r * t).abs().powi(3) + 15.0 * (r * t).powi(4) + 6.0 * (r * t).abs().powi(5));
+    assert!(sum <= 0.8, "predict refused: the shifted series would diverge (sum of absolute terms {sum:.3} > 0.8 at c {c}, d {d})");
     let (d, c) = (f(d), f(c));
     let to = |x: DD| {
         let z = x / c;
@@ -717,7 +720,7 @@ fn main() {
                 let n = q.iter().map(|q| q.0.j).max().unwrap() + 1;
                 let g = o.cache.get(&o.sp, o.dim, n);
                 let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
-                let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th)).collect();
+                let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th.min(num("cmin", -1.0)))).collect();
                 o.u.push((0..g.mm).map(|i| mix(us.iter().map(|u| u[i]).collect()) * sign).collect());
                 o.g.push(g);
             }

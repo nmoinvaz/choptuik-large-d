@@ -46,6 +46,8 @@ seconds per Newton step and 1 GB.
 
 `predict` compares the solutions at the same clock from the center's reversal and at the same place between the core and
 the cone: ln X is shifted by the change of ln(T/R), T the proper time left at the center, and not at all on the cone.
+The shift grows over a stretch of at least 1 in ln X (`cmin=-1`). Over a shorter one the series on the cone would not
+converge, and `predict` refuses.
 Steps of 0.1 in D then work down to D = 4.9 at least. A start file must keep all digits of H, since rounding near the
 cone is a kink too.
 
