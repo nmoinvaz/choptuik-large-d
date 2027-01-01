@@ -150,6 +150,22 @@ them still has extra zeros on J = 240. The start with −ε, run both ways on J 
 
 So a border whose lower end is late and whose upper end is a horizon says only that the domain is too small.
 
+## What a false split looks like
+
+Mode 3 with ε = +10⁻⁴ first gave a split that no cut of the usual width could turn into a border. Its two signs:
+
+- **Both sides end at the same u**, to 5 × 10⁻⁹, one late with 2m/r 0.7998 and one a horizon at 0.8000.
+- **The states never part at a rate.** They differ by 3 × 10⁻⁹ to 4 × 10⁻⁶ over five zeros: noise of the step choice.
+  The two sides of a border differ by about 100 times more at each zero, solution 1's rate.
+
+Initial data past 1.77 light cones did not help, since every such run ends at the same time: the cuts between zeros set
+it, not the data. Cuts four times as wide give a border, on J = 320 in float64: one side disperses with 2m/r 0.0000, the
+other forms a horizon, and the states differ by 2.6 × 10⁻⁶, 3.0 × 10⁻⁴ and 3.0 × 10⁻² at zeros 5 to 7. `split` tells
+the two apart, exit 1 and exit 0, with REFS the reference states of the raw data:
+
+    python3 solver/matter/aim_tune_d4.py split --refs=REFS/refs_J240.npz --J=320 --mode=3 --eps=1e-4 --margin=1.75 --cut=1.1 --p=-1.499417084938061e-08,-1.499417084938059e-08
+    python3 solver/matter/aim_tune_d4.py split --refs=REFS/refs_J240.npz --J=320 --mode=3 --eps=1e-4 --margin=1.75 --cut=2.2 --p=-1.4996412944778825e-08,-1.4996412944778822e-08
+
 ## D = 12 with the other sign
 
 The D = 12 tables of [AIM_TUNE.md](AIM_TUNE.md) hold starts with +ε only. With ε = −10⁻³, on J = 60, solution 2 also
