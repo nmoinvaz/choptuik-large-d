@@ -85,8 +85,10 @@ float run's ρ, the product (0.50, not 0.36) and the time (cost is quadratic in 
 
 ## 7. Proposed findings row (status: certified up to float64, conditional on F1)
 
-`L of the derivative of the flow on the ball of the existence proof of solution 2 at D 4 is enclosed on E_η_m for all 280 groups with the certified
-profiles: largest 7.970e3 (group 261), 4 S² K₂ ε = 0.4999 at S = 5.199e5, at ρ = 1e-7. The float run's ρ = 3.162e-6 does not close with them (47 groups). Conditional on F1, the bound of sup|1/χ| (1.1 × float), which closes up to factor 3. 140 groups: 5.03.`
+`L of the derivative of the flow on the ball of the existence proof of solution 2 at D 4 is enclosed on E_η_m for
+all 280 groups with the certified profiles: largest 7.970e3 (group 261), 4 S² K₂ ε = 0.4999 at S = 5.199e5, at ρ =
+1e-7. The float run's ρ = 3.162e-6 does not close with them (47 groups). Conditional on F1, the bound of sup|1/χ|
+(1.1 × float), which closes up to factor 3. 140 groups: 5.03.`
 
 ## 8. Proposed issue comment
 
