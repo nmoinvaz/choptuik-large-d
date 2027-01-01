@@ -90,7 +90,15 @@ end on another solution. What is shown is the partner along the straight way dow
 the period ends at 8.262999133846. The stored one is 8.262999133605. This walk was never given that value, so it also
 tests the solver.
 
-CLOSING
+**The kind of the point.** 42 solved points lie within 0.35 of T\*, with D up to 0.032 from D\*. A quarter was held
+back. D as a polynomial of degree 7 in T meets them to 1.6×10⁻⁵, and its zero of dD/dT is 1.6×10⁻⁶ from D\*. T as a
+polynomial in D misses them by 0.06. So D is regular in T there and starts with the square: a square root, which the
+second turn around D\* undoes.
+
+**A wide loop in T does not close.** Led from both ends around the far side of T\*, the walk from solution 2 has D =
+3.955 + 1.095i at T = 7.696 − 2.854i, and the walk from the partner has D = 4.158 + 1.077i at T = 7.788 − 3.000i. The
+slopes there cannot join the two. So D is a single function of T only near T\*, and a place with dT/dD = 0 lies between
+the two paths.
 
 **The partner at real D.** Followed along the real axis from D = 4 up it stays complex.
 
@@ -129,6 +137,8 @@ So D\* is not the only singular point that limits the series. The second sheet s
 | `check`: T(conj D) = conj T(D) | 3.5×10⁻¹³ | |
 | `plant`: two planted solutions, once around | the other one, and twice around the first | `--mutate=pole` |
 | `plant`: a loop beside the planted point | the same solution | `--mutate=outside` |
+| `kind`: D as a polynomial in T near T\* | 1.6×10⁻⁵ on held-back points | `--mutate=swap` |
+| `plot --check`: the picture is what the tables give | the same file | |
 
 Shared with the real program `rtshoot`: the equations, which
 [rt_shoot_check.py](../solver/rt/rt_shoot_check.py) types independently from the paper. No code is shared.
@@ -145,5 +155,6 @@ python3 solver/newmath/complex_dimension.py walk S2.npz A.npz D 4+1j            
 python3 solver/newmath/complex_dimension.py walk A.npz B.npz T 7.42-3.2j 7.517-3.523j
 python3 solver/newmath/complex_dimension.py join B.npz J.npz
 python3 solver/newmath/complex_dimension.py walk B.npz C.npz D 3.985+0.7j 4+0.5j 4
+python3 solver/newmath/complex_dimension.py kind
 python3 solver/newmath/complex_dimension.py plot --check
 ```
