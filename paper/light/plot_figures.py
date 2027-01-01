@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The five figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per type of perturbation, and one per solution (hp/solution_colors.py).
+"""The six figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per type of perturbation, and one per solution (hp/solution_colors.py).
   rates.svg   growth rate of the scalar type with l = 2 to 8 on Choptuik's solution against D      solver/newmath/scalar_waves_rates.csv
   rings.svg   the two light rings of Choptuik's solution as paths, and where they merge              light_movie_pair_one.csv, ring_end_rings.csv
+  pairs.svg   the D at which each pair of light rings of solutions 1 to 4 ends, against its whole number m      core_rings_ends.csv, ring_resonance_low_ends.csv
   origin.svg  the function V whose extrema are light rings, in steady collapse of a scalar field and of a fluid   core_rings_curve.csv, fluid_rings_curves.csv
   ends.svg    the D at which each type of perturbation starts to grow, against l                     scalar_waves_cross.csv, vector_waves_ends.csv, ring_map_growth.csv, ring_map_merger.csv
   turns.svg   turns of light rays in collapses just below the threshold                                ring_threshold_angles_*.csv
@@ -55,29 +56,41 @@ where = {}
 for r in rows(NEW + "ring_end_rings.csv"):
     if r["x"] and r["kind"] in ("stable", "unstable") and r["gauge"] == "rt": where.setdefault(r["kind"], {})[round(float(r["D"]), 6)] = float(r["x"])
 for ring, kind in (("inner", "stable"), ("outer", "unstable")): where[kind][3.3] = path[3.3, ring][0][0]
-s = G.Svg(360, surface="#ffffff"); plain = G.nice_ticks; side = 118
-for q, (D, x0) in enumerate(((3.3, 46), (3.5, 224))):
+near = next(d for d, ring in path if 3.45 < d < 3.47)
+s = G.Svg(760, surface="#ffffff"); plain = G.nice_ticks; side = 138
+for q, (D, x0, word) in enumerate(((3.3, 44, "two light rings"), (near, 228, "almost one"), (3.5, 412, "the rays leave"))):
     G.nice_ticks = lambda *a, **k: [-1, 0, 1]
     xm, ym = G.axes(s, x0, 24, side, side, (-1.12, 1.12), (-1.12, 1.12), "ξ cos φ", "ξ sin φ", xfmt=tick, yfmt=tick)
-    s.text(x0 + side / 2, 15, f"D = {D:g}: " + ("two light rings" if q == 0 else "the rays leave"), 11, INK, anchor="middle")
+    s.text(x0 + side / 2, 15, f"D = {D:.3g}: {word}", 11, INK, anchor="middle")
     R = xm(1) - xm(0); s.add(f'<circle cx="{xm(0):.1f}" cy="{ym(0):.1f}" r="{R:.1f}" fill="none" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/><circle cx="{xm(0):.1f}" cy="{ym(0):.1f}" r="1.8" fill="{INK}"/>')
-    for ring, c, at in (("inner", STABLE, (0.34, 0.84) if q == 0 else (0.97,)), ("outer", UNSTABLE, (0.10, 0.60) if q == 0 else (0.22, 0.70, 0.93))):
+    for ring, c, at in (("inner", STABLE, (0.97,) if q == 2 else (0.34, 0.84)), ("outer", UNSTABLE, (0.22, 0.70, 0.93) if q == 2 else (0.10, 0.60))):
         P = [(xm(x * math.cos(a)), ym(x * math.sin(a))) for x, a in path[D, ring]]; line(s, P, c, 1.6); s.add(f'<circle cx="{P[0][0]:.1f}" cy="{P[0][1]:.1f}" r="2.6" fill="{c}" stroke="#ffffff" stroke-width="0.6"/>')
         for f in at: arrow(s, P, f, c)
-G.nice_ticks = plain; Y2 = 198; xm, ym = G.axes(s, X, Y2, W, 92, (3.28, 3.49), (0.2, 0.5), "dimension D", "ξ of the ring", xfmt=tick, yfmt=tick)
-for kind, c, tx, ty in (("stable", STABLE, 3.315, 0.215), ("unstable", UNSTABLE, 3.315, 0.46)):
+G.nice_ticks = lambda lo, hi, *a, **k: [3.3, 3.4] if lo > 3 else [0.2, 0.3, 0.4, 0.5]; xm, ym = G.axes(s, 606, 24, side, side, (3.28, 3.49), (0.2, 0.5), "dimension D", "ξ of the ring", xfmt=tick, yfmt=tick); G.nice_ticks = plain
+for kind, c, tx, ty in (("stable", STABLE, 3.315, 0.222), ("unstable", UNSTABLE, 3.315, 0.463)):
     q = [(xm(d), ym(v)) for d, v in sorted(where[kind].items())]; line(s, q, c, 1.6); dots(s, q, c, 2.8); s.text(xm(tx), ym(ty), f"{kind} ring", 11, c)
-s.text(xm(3.466), ym(0.37) + 4, "merge", 11, INK)
-(out / "rings.svg").write_text(s.finish(Y2 + 92 + 40), encoding="utf-8")
+s.text(675, 15, "the two rings merge", 11, INK, anchor="middle")
+(out / "rings.svg").write_text(s.finish(24 + side + 42), encoding="utf-8")
+
+# where every pair of rings of solutions 1 to 4 ends
+FOUR = ramp([1, 2, 3, 4, 5]); pair = {(int(r["solution"]), int(r["pair"])): float(r["D"]) for r in rows(NEW + "core_rings_ends.csv")}
+pair[1, 1] = next(float(r["D_end"]) for r in rows(NEW + "ring_resonance_low_ends.csv") if r["solution"] == "1" and r["end"] == "upper")
+s = G.Svg(360, surface="#ffffff"); G.nice_ticks = lambda lo, hi, *a, **k: [0, 1, 2, 3] if lo < 0 else [3, 3.25, 3.5, 3.75, 4]
+xm, ym = G.axes(s, X, 12, W, 170, (2.97, 4.06), (-0.55, 3.45), "D where the pair ends", "whole number m of the pair", xfmt=tick, yfmt=tick); G.nice_ticks = plain
+s.line(xm(4), 12, xm(4), 182, INK, 1)
+for k in (1, 2, 3, 4):
+    q = [(xm(d), ym(m)) for (a, m), d in sorted(pair.items()) if a == k]; line(s, q, FOUR[k], 1); dots(s, q, FOUR[k], 4); s.text(q[0][0], q[0][1] + 17, str(k), 11, FOUR[k], anchor="middle")
+(out / "pairs.svg").write_text(s.finish(12 + 170 + 42), encoding="utf-8")
 
 # V in steady collapse: a scalar field (kappa 2) and a radiation fluid, D = 4
-core = [(float(r["x"]), float(r["V"])) for r in rows(NEW + "core_rings_curve.csv")]; far = float(rows(NEW + "core_rings_curve.csv")[0]["far"])
-fluid = [(float(r["x"]), float(r["V"])) for r in rows(NEW + "fluid_rings_curves.csv") if abs(float(r["k"]) - 1 / 3) < 1e-5]
-s = G.Svg(360, surface="#ffffff"); G.nice_log_ticks = lambda lo, hi: [v for v in (0.1, 0.3, 1, 3, 10, 30) if lo <= v <= hi]
-xm, ym = G.axes(s, X, 24, W, 120, (0.25, 40, "log"), (0, 14), "r / T", "V", xfmt=tick, yfmt=tick); s.text(X, 16, "scalar field, κ = 2", 11, INK)
-line(s, [(xm(0.25), ym(far)), (xm(40), ym(far))], G.INK_SOFT, 1, ' stroke-dasharray="4 3"'); line(s, [(xm(a), ym(b)) for a, b in core if 0.25 <= a and b <= 14], TEST, 1.8)
-low = min((b, a) for a, b in core if a < 1); high = max((b, a) for a, b in core if low[1] < a < 3)
-for (b, a), c, t, up in ((low, STABLE, "stable ring", 16), (high, UNSTABLE, "unstable ring", -9)): dots(s, [(xm(a), ym(b))], c, 4); s.text(xm(a), ym(b) + up, t, 11, INK, anchor="middle")
+C = rows(NEW + "core_rings_curve.csv"); fluid = [(float(r["x"]), float(r["V"])) for r in rows(NEW + "fluid_rings_curves.csv") if abs(float(r["k"]) - 1 / 3) < 1e-5]
+s = G.Svg(360, surface="#ffffff"); G.nice_log_ticks = lambda lo, hi: [v for v in ((1, 10, 100) if hi > 100 else (0.3, 1, 3)) if lo <= v <= hi]
+both = lambda v: math.copysign(math.log10(1 + abs(v) / 1e-6), v); G.nice_ticks = lambda *a, **k: [both(v) for v in (-1e-1, -1e-3, 0, 1e-3, 1e-1)]; name = dict(zip(G.nice_ticks(), ("−10⁻¹", "−10⁻³", "0", "10⁻³", "10⁻¹")))
+xm, ym = G.axes(s, X + 14, 24, W - 14, 120, (0.25, float([r for r in C if r["kind"] == "curve"][-1]["x"]), "log"), (both(-3), both(3)), "r / T", "V / V∞ − 1", xfmt=tick, yfmt=lambda v: name.get(v, "")); G.nice_ticks = plain; s.text(X, 16, "scalar field, κ = 2", 11, INK)
+up = lambda r: float(r["V"]) / float(r["far"]) - 1; s.line(X + 14, ym(0), X + W, ym(0), G.INK_SOFT, 1); line(s, [(xm(float(r["x"])), ym(both(up(r)))) for r in C if r["kind"] == "curve" and up(r) < 3], INK, 1.6)
+for r in C:
+    if r["kind"] != "curve": dots(s, [(xm(float(r["x"])), ym(both(up(r))))], STABLE if r["kind"] == "stable" else UNSTABLE, 4)
+s.add(f'<circle cx="{X + 168}" cy="12" r="4" fill="{STABLE}"/><circle cx="{X + 226}" cy="12" r="4" fill="{UNSTABLE}"/>'); s.text(X + 176, 16, "stable", 11, INK); s.text(X + 234, 16, "unstable ring", 11, INK)
 Y2 = 24 + 120 + 62; xm, ym = G.axes(s, X, Y2, W, 120, (0.25, 4.2, "log"), (0, 14), "r / (−t)", "V", xfmt=tick, yfmt=tick); s.text(X, Y2 - 8, "radiation fluid", 11, INK)
 line(s, [(xm(a), ym(b)) for a, b in fluid if 0.25 <= a and b <= 14], G.SERIES[1], 1.8); dots(s, [(xm(fluid[-1][0]), ym(0))], G.SERIES[1], 4); s.text(xm(fluid[-1][0]) + 6, ym(0) - 14, "light cone", 11, INK, anchor="middle")
 (out / "origin.svg").write_text(s.finish(Y2 + 120 + 42), encoding="utf-8")

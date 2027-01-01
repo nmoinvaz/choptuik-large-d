@@ -1,5 +1,5 @@
 # Build the paper on the critical solution near three dimensions: needs tectonic, and cairosvg for the figures.
-FIGS = rates.pdf rings.pdf origin.pdf ends.pdf turns.pdf
+FIGS = rates.pdf rings.pdf pairs.pdf origin.pdf ends.pdf turns.pdf
 dss_light.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_light.pdf

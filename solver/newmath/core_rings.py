@@ -92,11 +92,14 @@ def core(kappa, D, far=14.0, points=40001):
 
 
 def cmd_curve():
-    l, V, *_ = core(2.0, 4)
+    kappa, D, far = 2.0, 4, far_value(2.0, 4)
+    l, V, *_ = core(kappa, D)
+    pairs = ripples(kappa, D)[:3]
     at = make_interp_spline(l, V, k=3)
-    write("core_rings_curve.csv", [dict(D=4, kappa=2, x=float(f"{math.exp(t):.8g}"), V=float(f"{float(at(t)):.9g}"), far=far_value(2.0, 4)) for t in np.linspace(math.log(.2), math.log(40), 240)])
-    dips = ripples(2.0, 4)[0]
-    verdict(abs(float(at(math.log(4000))) / far_value(2.0, 4) - 1) < 1e-3, f"V runs out to {far_value(2.0, 4):g}; first dip at x = {math.exp(dips[0]):.4f}, first hump at {math.exp(dips[1]):.4f}")
+    row = lambda kind, t: dict(D=D, kappa=2, kind=kind, x=float(f"{math.exp(t):.8g}"), V=f"{float(at(t)):.12g}", far=far)
+    write("core_rings_curve.csv", [row("curve", t) for t in np.linspace(math.log(.25), pairs[2][1] + 1.0, 420)] + [row(k, t) for a, b, _ in pairs for t, k in ((a, "stable"), (b, "unstable"))])
+    fall = [pairs[i + 1][2] / pairs[i][2] for i in range(2)]
+    verdict(abs(float(at(math.log(4000))) / far - 1) < 1e-6 and abs(fall[1] / 0.01176 - 1) < 0.01, f"three pairs at x {' '.join(f'{math.exp(t):.4g}' for a, b, _ in pairs for t in (a, b))}, each {fall[0]:.5f} and {fall[1]:.5f} of the last; V runs out to {far:g}")
 
 
 def far_value(kappa, D):

@@ -56,7 +56,7 @@ Here the parameter is the dimension of spacetime. It enters the equations contin
 \item \emph{A relation between the two.} The larger the $\ell$ of a test field, the closer the $D$ at which its growth sets in lies to the end of the rings (Sec.~\ref{sec:waves}).
 \item \emph{Near-critical collapse.} Below the end of the rings the largest number of turns of a light ray grows as a collapse approaches the threshold. At $D=4$ and 5 it does not (Sec.~\ref{sec:threshold}).
 \end{itemize}
-Everything here is numerical evidence unless we say otherwise. No integer dimension lies between three and four, so the results concern the continued equations.
+Everything here is numerical evidence unless we say otherwise.
 
 \section{Perturbations and light rays}
 \label{sec:setting}
@@ -104,6 +104,12 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 \end{ruledtabular}
 \end{table}
 
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{rings.pdf}
+\caption{Light rings of Choptuik's solution. First three panels: light rays from their start (dots), with the coordinate $\xi$ of Refs.~\cite{ReitererTrubowitz2019,lowd} as the radius and the light cone at $\xi=1$ (dashed). At $D=3.3$ and $3.46$ the stable (blue) and the unstable ring (orange) are back at their $\xi$ after half a period. At $D=3.5$ rays from the place of the last rings leave. Right: $\xi$ of the two rings against $D$. Reference~\cite{repo} has an animation.}
+\label{fig:rings}
+\end{figure*}
+
 \emph{Four dimensions.} The scalar-type perturbation with $\ell=2$ has $\lambda=\RateFour$. Mart\'in-Garc\'ia and Gundlach give $-0.02$ and $0.55$ for the two parts~\cite{MartinGarciaGundlach1999}. The perturbation oscillates and decays slowly.
 
 \emph{Below four dimensions.} For $\ell=2$ the real part of $\lambda$ rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$, still well below the rate of the growing spherical mode, $3.10$. For larger $\ell$ the growth sets in at lower $D$ (Table~\ref{tab:ends}). Two programs with different methods give the same values (Sec.~\ref{sec:checks}).
@@ -116,32 +122,25 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 \label{sec:rings}
 
 \begin{figure}[t]
-\includegraphics[width=\columnwidth]{rings.pdf}
-\caption{Light rings of Choptuik's solution. Top: light rays from their start (dots), with the coordinate $\xi$ of Refs.~\cite{ReitererTrubowitz2019,lowd} as the radius and the light cone at $\xi=1$ (dashed). At $D=3.3$ the stable (blue) and the unstable ring (orange) are back at their $\xi$ after half a period. At $D=3.5$ rays from the place of the last rings leave. Bottom: $\xi$ of the two rings.}
-\label{fig:rings}
+\includegraphics[width=\columnwidth]{pairs.pdf}
+\caption{Where the pairs of light rings of solutions 1 to 4 end. Each dot is one pair, and dots of one solution are joined. Solution 1 is Choptuik's, and the others are the next members of the family of Ref.~\cite{family}. The number $m$ of a pair is explained in the text. Vertical line: four dimensions.}
+\label{fig:pairs}
 \end{figure}
-
-\begin{table}[t]
-\caption{Where the pairs of rings of solutions 1 to 3 end. Solution 1 is Choptuik's, and solutions 2 and 3 are the next members of the family of Ref.~\cite{family}. Their pairs are ordered by the $D$ at which they end. These values rest on solutions interpolated in $D$.}
-\label{tab:rings}
-\begin{ruledtabular}
-\begin{tabular}{llll}
-solution & pair & ends at $D$ & turns there \\ \hline
-\tabrings
-\end{tabular}
-\end{ruledtabular}
-\end{table}
 
 \emph{Pairs of rings.} Below $D=\RingEnd$ Choptuik's solution has two light rings (Fig.~\ref{fig:rings}), at every $D$ examined down to $\RingLow$. One has fewer turns in half a period and is stable. The other is unstable. As $D$ rises they approach each other and merge at $D=\RingEnd$, with $\RingEndTurns$ turns in half a period.
 Both traces go to 2 there, and no ring exists above. This is the generic saddle-center bifurcation of an area-preserving map~\cite{Meyer1970}. In stationary spacetimes light rings are also created and annihilated in pairs~\cite{CunhaBertiHerdeiro2017}. A black hole whose mass changes in proportion to time has a ring that moves with the same scaling~\cite{SolankiPerlick2022}.
 
 \emph{Further pairs.} Below $D=\SecondEnd$ Choptuik's solution has a second pair of light rings, found down to $D=\SecondLow$. A further pair is a resonance between the oscillation of light about the stable ring and the pulsing of the metric. It ends where the rotation number of the oscillation in a half period falls to a whole number $m$. Here $m=1$, and the last pair of each solution has $m=0$.
 
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{origin.pdf}
+\caption{The function $V$, whose extrema are light rings, in two steadily collapsing solutions at $D=4$. Top: a scalar field whose value at the center changes at the rate $\kappa=2$, with $V_\infty$ the value far from the center. Positive and negative values are on logarithmic scales. The rings go on without end. Bottom: the critical solution of a radiation fluid, with $t$ the proper time at the center. There $V$ falls to zero on the light cone.}
+\label{fig:origin}
+\end{figure}
+
 \emph{Trapping by the stable ring.} Of 4000 rays started inside the light cone, a few are still there after 60 half periods at each $D$ examined below the end: \CaughtLow{} at $D=3.4$ and \CaughtHigh{} at $3.2$. At $D=3.5$ and above none remains.
 
-\emph{Solutions 2 and 3} also have light rings, in several pairs that all end in the same way (Table~\ref{tab:rings}). Their further pairs have $m=1$ and, for solution 3, also $m=2$. Closer to three dimensions, below $D=3.05$, each of the two has one more pair, with $m=2$ and $m=3$.
-
-\emph{Solution 4} has a last pair that ends at $D=3.927$, with $2.60$ turns in half a period. So the last pairs of solutions 1 to 4 end closer and closer to four dimensions, in steps of $0.28$, $0.13$ and $0.06$, and each solution adds a little more than half a turn. None of the pairs reaches $D=4$. For higher solutions this is open.
+\emph{Solutions 2 to 4} also have light rings, in several pairs that all end in the same way (Fig.~\ref{fig:pairs}). Their last pairs end at $D=3.74$, $3.87$ and $3.93$, closer and closer to four dimensions. Light makes $0.98$, $1.51$, $2.03$ and $2.60$ turns in half a period at the last end of solutions 1 to 4, a little more than half a turn more for each solution. No pair reaches $D=4$. For higher solutions this is open.
 
 
 
@@ -150,15 +149,9 @@ Both traces go to 2 there, and no ring exists above. This is the generic saddle-
 \section{Origin of the rings}
 \label{sec:origin}
 
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{origin.pdf}
-\caption{The function $V$, whose extrema are light rings, in two steadily collapsing solutions at $D=4$. Top: a scalar field whose value at the center changes at the rate $\kappa=2$. Further rings follow at larger $r$, too weak to be seen here. Dashed: the value far from the center. Bottom: the critical solution of a radiation fluid, with $t$ the proper time at the center. There $V$ falls to zero on the light cone.}
-\label{fig:origin}
-\end{figure}
+\emph{Steady collapse.} In each half period the field at the center of a DSS solution moves in one direction and then reverses. Between two reversals the solution is close to a continuously self-similar (CSS) one, which has no period. Let $T$ be the proper time left at the center, and let the field there change at the constant rate $\kappa=\sqrt2\,d\phi/d\ln T$, with $\phi$ normalized by $R_{ab}=2n\,\partial_a\phi\,\partial_b\phi$. At $D=4$ these are solutions of Christodoulou~\cite{Christodoulou1994}. Null geodesics do not change when the metric is multiplied by a function. In $ds^2/r^2$ the vector field $Z$ that generates the scaling is a Killing field, so light moves as in a stationary spacetime. The light rings are the extrema of $V=-Z^2/r^2$, with $Z^2$ the norm of $Z$ in $ds^2$: a minimum is a stable ring and a maximum an unstable one (Fig.~\ref{fig:origin}).
 
-\emph{Steady collapse.} Between two reversals of its field a DSS solution is close to a continuously self-similar (CSS) one, which has no period. Let $T$ be the proper time left at the center, and let the field there change at the constant rate $\kappa=\sqrt2\,d\phi/d\ln T$, with $\phi$ normalized by $R_{ab}=2n\,\partial_a\phi\,\partial_b\phi$. At $D=4$ these are solutions of Christodoulou~\cite{Christodoulou1994}. Null geodesics do not change when the metric is multiplied by a function. In $ds^2/r^2$ the vector field $Z$ that generates the scaling is a Killing field, so light moves as in a stationary spacetime. The light rings are the extrema of $V=-Z^2/r^2$, with $Z^2$ the norm of $Z$ in $ds^2$: a minimum is a stable ring and a maximum an unstable one (Fig.~\ref{fig:origin}).
-
-Far from the center, and for $\kappa>1$, such a solution approaches a static one. There $V$ approaches a constant, and the difference behaves like $r^g$ with $(\kappa^2-1)g^2+n\kappa^2g+2n\kappa^2=0$. The roots $g$ are complex, and $V$ oscillates, when
+Far from the center, and for $\kappa>1$, such a solution approaches a static one. There $V$ approaches a constant, and the difference behaves like $r^g$ at a fixed value of the field, with $(\kappa^2-1)g^2+n\kappa^2g+2n\kappa^2=0$. The roots $g$ are complex, and $V$ oscillates, when
 \begin{equation}
  \kappa^2>\frac8{10-D},\qquad 3<D<10 .
 \label{eq:rate}
