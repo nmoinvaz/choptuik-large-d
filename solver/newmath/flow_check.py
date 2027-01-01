@@ -94,7 +94,9 @@ MAINCOLS = ["solution", "D", "program", "M", "h_state", "h_paper", "h_paper_err"
             "pieces_b", "n_b", "h_b_up", "res_b_up", "start_from", "gain", "seconds", "spread", "counted", "why_not", "h_flow", "h_flow_err", "diff", "differs"]
 STARTCOLS = ["solution", "D", "pieces", "n", "rtol", "start", "h_state", "h_start", "h", "h_minus_state", "residual", "gain", "steps", "status", "seconds"]
 DIFFERCOLS = ["solution", "D", "h_flow", "h_paper", "diff", "h_paper_err", "differs", "third_harmonics", "flow_minus_third", "paper_minus_third",
-              "flow_minus_other", "finer_minus_flow", "finer_residual", "flow_off_curve", "paper_off_curve"]
+              "flow_minus_pieces", "pieces_err",
+              "flow_minus_other", "finer_minus_flow", "finer_residual", "flow_off_curve", "paper_off_curve", "curve_change"]
+CURVE_POINTS = 8  # the nearest states that a curve goes through
 NOCURVE = 6.0  # solution 5 at this D and below is decided elsewhere and is left out of the curves
 CONTROLCOLS = ["control", "program", "solution", "D", "from_solution", "D_solved", "pieces", "n", "h_row", "h", "residual", "status", "diff", "reported"]
 
@@ -535,6 +537,8 @@ def finer(exe, found, out):
 def differ(flowdir, third, other, refined):
     rows = rows_of(MAIN)
     values = third_values(third)
+    pieces = {(int(r["solution"]), float(r["D"])): (Decimal(r["Delta"]) / 2, r["error"])
+              for r in rows_of(PAPER) if r["method"] == "pieces" and r["D"] != "inf"}  # the rows of log_colloc.py
     theirs = {}
     for r in rows_of(other):
         theirs[int(r["solution"]), float(r["D"])] = Decimal(r["period"]) / 2
@@ -548,6 +552,9 @@ def differ(flowdir, third, other, refined):
             other, M = values[D]
             row.update(third_harmonics=M, flow_minus_third=f"{float(h - other):.2e}",
                        paper_minus_third=f"{float(Decimal(r['h_paper']) - other):.2e}" if r["h_paper"] else "")
+        if (k, D) in pieces:
+            value, error = pieces[k, D]
+            row.update(flow_minus_pieces=f"{float(h - value):.2e}", pieces_err=f"{float(error) / 2:.2e}" if error else "")
         if (k, D) in theirs:
             row["flow_minus_other"] = f"{float(h - theirs[k, D]):.2e}"
         path = os.path.join(refined, name(k, D, k, 0, "_finer"))
@@ -555,12 +562,14 @@ def differ(flowdir, third, other, refined):
             entry = read(path)
             if "h_digits" in entry:
                 row.update(finer_minus_flow=f"{float(Decimal(entry['h_digits']) - h):.2e}", finer_residual=f"{entry['residual']:.2e}")
-        points = [(float(q["D"]), Decimal(q["h_flow"])) for q in best(rows) if int(q["solution"]) == k and q["counted"] == "yes"
+        others = [(float(q["D"]), Decimal(q["h_flow"])) for q in best(rows) if int(q["solution"]) == k and q["counted"] == "yes"
                   and float(q["D"]) != D and (k != 5 or float(q["D"]) > NOCURVE)]
-        # only between the other points, and only for solution 5, whose states lie close together
-        if k == 5 and D > NOCURVE and points and min(points)[0] < D < max(points)[0]:
+        points = sorted(others, key=lambda q: abs(q[0] - D))[:CURVE_POINTS]
+        # only between the other points
+        if (k != 5 or D > NOCURVE) and len(points) == CURVE_POINTS and min(points)[0] < D < max(points)[0]:
             there = curve(points, D)
             row["flow_off_curve"] = f"{float(h - there):.2e}"
+            row["curve_change"] = f"{float(there - curve(points[:-1], D)):.2e}"
             row["paper_off_curve"] = f"{float(Decimal(r['h_paper']) - there):.2e}" if r["h_paper"] else ""
         out.append(row)
     save_csv(DIFFER, DIFFERCOLS, out)
