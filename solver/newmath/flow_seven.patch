@@ -1,18 +1,20 @@
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -721,7 +721,46 @@
+@@ -721,7 +721,48 @@
                  let g = o.cache.get(&o.sp, o.dim, n);
                  let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
                  let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th.min(num("cmin", -1.0)))).collect();
 -                o.u.push((0..g.mm).map(|i| mix(us.iter().map(|u| u[i]).collect()) * sign).collect());
 +                let mut u: Vec<DD> = (0..g.mm).map(|i| mix(us.iter().map(|u| u[i]).collect())).collect();
 +                if kw.contains_key("cone") {
-+                    // a cubic next to the cone sets q^2 there to the sources' value, extrapolated in ln(1 - q^2) so that it stays below 1
-+                    let q2 = |dim: DD, g: &Grid, u: &[DD]| {
++                    // a cubic next to the cone sets the signed q there (the sign of the cone rate w) to the sources' value,
++                    // extrapolated in atanh q so that q^2 stays below 1
++                    let q_of = |dim: DD, g: &Grid, u: &[DD]| {
 +                        let st = stage(g, u);
-+                        ((dim - DD::ONE) * (st.gs1 / st.g1 - DD::ONE)).to_f64()
++                        ((dim - DD::ONE) * (st.gs1 / st.g1 - DD::ONE)).to_f64().max(0.0).sqrt().copysign(st.w[0].hi)
 +                    };
-+                    let want = 1.0 - mix(q.iter().zip(&s).map(|(q, s)| f((1.0 - q2(s.dim, &q.0, &q.1)).max(1e-12).ln())).collect()).to_f64().exp();
++                    let atanh = |q: f64| f(q.clamp(-1.0 + 1e-12, 1.0 - 1e-12).atanh());
++                    let want = mix(q.iter().zip(&s).map(|(q, s)| atanh(q_of(s.dim, &q.0, &q.1))).collect()).to_f64().tanh();
 +                    let xa = num("cone", 0.7);
 +                    let add = |d: f64| {
 +                        let mut v = u.clone();
@@ -28,7 +30,7 @@
 +                        }
 +                        v
 +                    };
-+                    let miss = |d: f64| q2(o.dim, &g, &add(d)) - want;
++                    let miss = |d: f64| q_of(o.dim, &g, &add(d)) - want;
 +                    let (mut a, mut fa) = (0.0, miss(0.0));
 +                    let (mut b, mut fb) = (1e-3, miss(1e-3));
 +                    let first = fa;
@@ -41,10 +43,21 @@
 +                        b -= step;
 +                        fb = miss(b);
 +                    }
-+                    println!("piece {j} q2 wanted {want:.9} missed {first:+.2e} left {fb:+.2e} added {b:+.6}");
++                    println!("piece {j} q wanted {want:.9} missed {first:+.2e} left {fb:+.2e} added {b:+.6}");
 +                    u = add(b);
 +                }
 +                o.u.push(u.iter().map(|v| *v * sign).collect());
                  o.g.push(g);
              }
              println!("start at D {} period {}", (o.dim + f(2.0)).hi, (o.h * f(2.0)).to_sci(16));
+--- a/src/flow.rs
++++ b/src/flow.rs
+@@ -17,7 +17,7 @@
+     pub g1: DD,
+     pub gs1: DD,
+     ig: DD,
+-    w: Vec<DD>,
++    pub w: Vec<DD>,
+     gs: Vec<DD>,
+     gbs: Vec<DD>,
+     c0: Vec<DD>,

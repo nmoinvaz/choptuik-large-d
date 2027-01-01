@@ -8,7 +8,10 @@ predict command. Run from the repository's root as `python3 solver/newmath/flow_
   start OUT HIGH LOW PERIOD --bin=PROGRAM    a start at the period PERIOD from two solutions at one D, HIGH the one with the longer
        [--cone=0.7]                          period; --cone=0 leaves the cone correction out
 """
+import glob
 import os
+import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -37,5 +40,50 @@ def start(out, high, low, period):
     subprocess.run([os.path.expanduser(KW["bin"]), "predict", out, high, low, f"p={period}", "cmin=-2", *extra], check=True)
 
 
+GRIDS = {"G1": "n0=20 nn=24 nf=18 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=50",
+         "G2": "n0=26 nn=30 nf=22 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=60",
+         "G3": "n0=28 nn=36 nf=26 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=64 pieces=24"}
+STOPS = (7.0, 6.0, 5.0, 4.5, 4.0)  # each walk solves these D exactly
+
+
+def solve(bin, source, out, log, *keys, cpu=3600):
+    """one solve under a CPU time limit; the period, or None when it did not converge"""
+    with open(log, "w") as f:
+        subprocess.run([bin, "solve", source, out, "tol=1e-13", *keys], stdout=f, stderr=subprocess.STDOUT,
+                       preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu)))
+    end = re.search(r"^SOLVED D \S+ period (\S+) ", open(log).read(), re.M)
+    return float(end[1]) if end else None
+
+
+def walk(folder):
+    bin, to = os.path.expanduser(KW["bin"]), float(KW.get("to", "4"))
+    step, most = float(KW.get("step", "0.1")), float(KW.get("max-step", "0.4"))
+    sol, logs = os.path.join(folder, "sol"), os.path.join(folder, "logs")
+    done = sorted((float(m[1]), p) for p in glob.glob(os.path.join(sol, "s7_*_G1.txt")) if (m := re.search(r"s7_([\d.]+)_G1", p)))
+    assert done, "no solved state in DIR/sol"
+    while done[0][0] > to + 1e-9:
+        last = done[0][0]
+        D = round(max([last - step, to, *(s for s in STOPS if s < last - 1e-9)]), 4)
+        start, out = os.path.join(folder, "start.txt"), os.path.join(sol, f"s7_{D:g}_G1.txt")
+        log = os.path.join(logs, f"s7_{D:g}_G1_walk.log")
+        said = subprocess.run([bin, "predict", start, *[p for _, p in done[:4]], f"d={D:g}", "cmin=-2"], capture_output=True, text=True)
+        guess = re.search(r"^start at D \S+ period (\S+)", said.stdout, re.M)
+        P = solve(bin, start, out, log, f"d={D:g}", "it=12", *GRIDS["G1"].split()) if guess else None
+        # the first step copies one state, so its period is off by the whole step
+        if P is not None and abs(P - float(guess[1])) < (2 * step if len(done) == 1 else 0.02):
+            iterations = len(re.findall(r"^  it \d", open(log).read(), re.M))
+            print(f"D {D:g} period {P:.12f} start off by {P - float(guess[1]):+.1e} iterations {iterations} step {last - D:g}", flush=True)
+            done.insert(0, (D, out))
+            step = min(most, step * (1.4 if iterations <= 3 else 1.0 if iterations <= 5 else 0.7))
+        else:
+            os.replace(log, f"{log[:-4]}_{last - D:g}.failed") if os.path.exists(log) else None
+            if os.path.exists(out):
+                os.remove(out)
+            step = (last - D) / 2
+            print(f"D {D:g} failed ({said.stderr.strip()[-200:] if not guess else P}), step now {step:g}", flush=True)
+            if step < 0.005:
+                sys.exit(f"stopped at D {last:g}")
+
+
 if __name__ == "__main__":
-    {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5])}[ARGS[0]]()
+    {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1])}[ARGS[0]]()
