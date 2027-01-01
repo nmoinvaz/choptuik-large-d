@@ -86,7 +86,7 @@ def main():
                     rc, dt = run([BIN, "solve", pre, dst], log, True)
                     with open(log, "a") as lf:
                         lf.write(f"# D {d} rc {rc} {dt:.0f} s {time.strftime('%H:%M', time.gmtime())} UTC\n")
-                    if rc == 0 and solved(log, d):
+                    if solved(log, d):
                         chain.append(dst)
                         MAXSTEP_NOW[0] = min(MAXSTEP, step * 2)
                         break
