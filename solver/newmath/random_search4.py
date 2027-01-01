@@ -9,7 +9,8 @@ solutions of the flow program, drawn from its seed alone. Run from the repositor
                                                                                 period moves by 1e-4 or more from the given one
   python3 solver/newmath/random_search4.py run LIB OUT --name=NAME --target=D --seeds=A:B [--sign=plus] [--exclude=3]
                                                  [--procs=8] [--until=YYYY-MM-DDTHH:MM] (UTC)
-                                                                                one line per start in OUT/NAME/results.csv
+                                                                                one line per start in OUT/NAME/results.csv;
+                                                 a NAME ending in -amp scales each stored field by h over its own h
   python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         converged states again, h moved both ways,
                                                                                 on two finer grids
   python3 solver/newmath/random_search4.py known LIB OUT            each known solution, its half period moved by 0.1 %
@@ -259,7 +260,7 @@ def describe(members, w):
     return "+".join("%.3f*s%d@%s" % (a, n, d) for a, (n, d) in zip(w, members))
 
 
-def make_start(lib, seed, target, sign, exclude, path, h_fix=None, members_fix=None, eps_fix=None, moved=1.0):
+def make_start(lib, seed, target, sign, exclude, path, h_fix=None, members_fix=None, eps_fix=None, moved=1.0, amp=False):
     """write the start of a seed and return its table entries; moved changes the half period in the file alone"""
     h, members, w, shift, eps, noise = draw(seed, target, sign, exclude)
     if h_fix is not None:
@@ -275,7 +276,7 @@ def make_start(lib, seed, target, sign, exclude, path, h_fix=None, members_fix=N
         total = 0.0
         for a, key in zip(w, members):
             hi, c, zero = lib.entries[key]
-            total = total + a * at(c, hi, zero + shift * h + times)
+            total = total + a * (h / hi if amp else 1.0) * at(c, hi, zero + shift * h + times)
         return total
 
     u = (1 - sig)[:, None] * blend(t) + flip * sig[:, None] * blend(t - h)
@@ -342,6 +343,7 @@ def run(lib_dir, out):
     os.makedirs(os.path.join(folder, "sol"), exist_ok=True)
     os.makedirs(os.path.join(folder, "start"), exist_ok=True)
     table = os.path.join(folder, "results.csv")
+    amp = name.endswith("-amp")
     done = set()
     if os.path.exists(table):
         with open(table, encoding="utf-8") as f:
@@ -361,7 +363,7 @@ def run(lib_dir, out):
         slot = threading.current_thread().name.replace(":", "_")
         start = os.path.join(folder, "start", slot + ".start")
         sol = os.path.join(folder, "start", slot + ".state")
-        row = make_start(lib, seed, target, sign, exclude, start)
+        row = make_start(lib, seed, target, sign, exclude, start, amp=amp)
         t0 = time.time()
         try:
             limit = float(KW.get("tmax", 300))
@@ -636,7 +638,7 @@ def check():
             bad.append("%s seed %s: the start differs from its seed's" % (r["run"], r["seed"]))
         elif lib is not None and i % int(KW.get("every", 97)) == 0:
             t = int(target) if target == int(target) else target
-            if make_start(lib, seed, t, r["sign"], exclude, tmp)["hash"] != r["hash"]:
+            if make_start(lib, seed, t, r["sign"], exclude, tmp, amp=r["run"].endswith("-amp"))["hash"] != r["hash"]:
                 bad.append("%s seed %s: the hash differs" % (r["run"], r["seed"]))
     stored = read_rows(COUNTS)
     fresh = counts(rows)
