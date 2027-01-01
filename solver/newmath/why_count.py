@@ -432,25 +432,34 @@ def curves():
     def f(a, w, t):
         b, _ = background(a, acb(0, w), K)
         return complex(weak(b, acb(0, t * w), K) / scale(K, (a * w) ** 2 / 2, acb(0, t * w)))
+    def newton(a, w, t):
+        for _ in range(25):
+            h = 1e-7
+            g, ga, gw = f(a, w, t), f(a + h, w, t), f(a, w + h, t)
+            ga, gw = (ga - g) / h, (gw - g) / h
+            d = np.linalg.solve([[ga.real, gw.real], [ga.imag, gw.imag]], [-g.real, -g.imag])
+            d *= min(1, 0.02 / np.abs(d).max())
+            a, w = a + d[0], w + d[1]
+            if np.abs(d).max() < 1e-7:
+                return a, w
+        return None
     for m, (a0, w0) in enumerate(GUESS):
         for side in (-1, 1):
-            a, w = a0, w0
-            for i in range(0 if side > 0 else 1, 21):
-                t, ok = 1 + side * 0.02 * i, False
-                for _ in range(25):
-                    h = 1e-7
-                    g, ga, gw = f(a, w, t), f(a + h, w, t), f(a, w + h, t)
-                    ga, gw = (ga - g) / h, (gw - g) / h
-                    d = np.linalg.solve([[ga.real, gw.real], [ga.imag, gw.imag]], [-g.real, -g.imag])
-                    d *= min(1, 0.04 / np.abs(d).max())
-                    a, w = a + d[0], w + d[1]
-                    ok = np.abs(d).max() < 1e-7
-                    if ok:
-                        break
-                if not ok:
-                    print(f"curve {m} lost at {t:.2f}")
-                    break
-                out.append((m, f"{t:.2f}", f"{a:.6f}", f"{w:.6f}"))
+            a, w, t, step, back = a0, w0, 1.0, 0.02, None
+            if side > 0:
+                out.append((m, "1.00", f"{a:.6f}", f"{w:.6f}"))
+            while abs(t - 1) < 0.4 - 1e-9 and step > 1e-3:  # the start is the line through the last two points
+                x = (0, 0) if back is None else ((a - back[0]) / (t - back[2]), (w - back[1]) / (t - back[2]))
+                u = t + side * step
+                r = newton(a + x[0] * (u - t), w + x[1] * (u - t), u)
+                if r is None or max(abs(r[0] - a) * 5, abs(r[1] - w)) > 0.5:
+                    step /= 2
+                    continue
+                back, (a, w), t = (a, w, t), r, u
+                if abs(t * 50 - round(t * 50)) < 1e-6:
+                    out.append((m, f"{t:.2f}", f"{a:.6f}", f"{w:.6f}"))
+            if step <= 1e-3:
+                print(f"curve {m} lost at {t:.3f}", flush=True)
         print("curve", m, sum(q[0] == m for q in out), "points", flush=True)
     write("curves", ["index", "ratio", "strength", "frequency"], sorted(out, key=lambda q: (q[0], float(q[1]))))
     return 0
