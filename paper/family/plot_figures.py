@@ -105,8 +105,8 @@ def fields():
 
 
 def shade(v, top=1.55):
-    """white at 0, toward the color of solution 1 for a positive field and toward a dark gray for a negative one"""
-    t = min(abs(v) / top, 1) ** 0.8; a = (0x4a, 0x3a, 0xa7) if v > 0 else (0x4b, 0x47, 0x42); return "#%02x%02x%02x" % tuple(round(255 + t * (q - 255)) for q in a)
+    """white at 0, toward the color of solution 1 for a positive field and toward orange for a negative one"""
+    t = min(abs(v) / top, 1) ** 0.8; a = (0x4a, 0x3a, 0xa7) if v > 0 else (0xc8, 0x6a, 0x12); return "#%02x%02x%02x" % tuple(round(255 + t * (q - 255)) for q in a)
 
 
 def echo():
@@ -130,19 +130,19 @@ def echo():
             stops = "".join(f'<stop offset="{p[0]:.3f}" stop-color="{shade((p[1] + q[1]) / 2)}"/>' for p, q in zip(a, b)); over = U(t1) + (0.5 if i < len(part) - 2 else 0)
             svg.add(f'<linearGradient id="{name}{i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{V(0):.1f}" y2="{V((c0 + c1) / 2):.1f}">{stops}</linearGradient><polygon fill="url(#{name}{i})" points="{U(t0):.1f},{V(0):.1f} {over:.1f},{V(0):.1f} {over:.1f},{V(c1):.1f} {U(t0):.1f},{V(c0):.1f}"/>')
         line(svg, [(U(t), V(c)) for t, c, _ in part] + [(U(0), V(0))], INK, 1.8)
-    shades(X, Y, 0, "a"); frame(svg, x, y, w, h, X, Y, "time T left at the center", "radius r", (1, 0.5, 0), (0, 1), grid=False, left=26)
-    # the small box holds what the inset shows: times 1/big to -0.03/big, radii 0 to 1.95/big
-    big = math.exp(-2 * fall); bx, by, bw, bh = X(0.43), y, X(-0.03) - X(0.43), 88; U, V = span(1 / big, -0.03 / big, bx, bx + bw), span(0, 1.95 / big, by + bh, by); shades(U, V, 2, "b"); box(svg, bx, by, bw, bh); a, b, c = X(1 / big), X(-0.03 / big), Y(1.95 / big)
-    box(svg, a, c, b - a, Y(0) - c); svg.line(a, c, bx, by + bh, PALE, 0.8); svg.line(b, c, bx + bw, by + bh, PALE, 0.8); dot(svg, X(0), Y(0), INK, 3.2, 0)
-    for i, t in enumerate(("the same picture,", "31 times smaller")): text(svg, bx + bw - 5, by + 14 + 15 * i, t, at="end")
-    t, c, _ = at(0.12); svg.line(X(t), Y(0), X(t), Y(c) + 8, INK, 1); svg.add(f'<polygon fill="{INK}" points="{X(t):.1f},{Y(c) + 2:.1f} {X(t) - 3.2:.1f},{Y(c) + 9:.1f} {X(t) + 3.2:.1f},{Y(c) + 9:.1f}"/>'); text(svg, X(t) - 5, Y(0.72), "light ray", at="middle", turn=-90)
-    text(svg, X(0.985), Y(0) - 6, "center"); text(svg, X(0.985), Y(1.44), "past light cone"); text(svg, x + w + 5, y + h + 32, "singularity", at="end"); text(svg, X(0.6), Y(0.16), "ϕ > 0", "#ffffff", "middle"); text(svg, X(0.25), Y(0.14), "ϕ < 0", INK, "middle")
-    F, period = fields(); d = period[1]; y2, h2 = y + h + 46, 92; X, Y = span(0, 3 * d, x, x + w), span(-3.1, 1.9, y2 + h2, y2); wave = [(t + m * d, v) for m in range(3) for t, v in F[1]]
+    frame(svg, x, y, w, h, X, Y, "time T left at the center", "radius r", (1, 0.5, 0), (0, 1), grid=False, left=26); shades(X, Y, 0, "a")
+    # the small box holds what the inset shows: times 1/big to -0.03/big, radii 0 to 1.62/big
+    big = math.exp(-2 * fall); bx, bw, by, bh = X(0.385), x + w - X(0.385), y + 32, 66; U, V = span(1 / big, -0.03 / big, bx, bx + bw), span(0, 1.62 / big, by + bh, by); a, b, c = X(1 / big), X(-0.03 / big), Y(1.62 / big)
+    svg.add(f'<polygon fill="#f4f2ee" points="{bx:.1f},{by + bh:.1f} {bx + bw:.1f},{by + bh:.1f} {b:.1f},{c:.1f} {a:.1f},{c:.1f}"/>'); shades(X, Y, 0, "c"); box(svg, bx, by, bw, bh, PALE, "#ffffff"); shades(U, V, 2, "b"); box(svg, a, c, b - a, Y(0) - c, PALE); dot(svg, X(0), Y(0), INK, 3.2, 0)
+    for i, t in enumerate(("the small corner, 31 times", "larger: the same picture")): text(svg, bx + bw, y + 10 + 14 * i, t, at="end", size=11.5)
+    t, c, _ = at(0.12); svg.line(X(t), Y(0), X(t), Y(c) + 7, "#ffffff", 1.2); svg.add(f'<polygon fill="#ffffff" points="{X(t):.1f},{Y(c) + 2:.1f} {X(t) - 3.2:.1f},{Y(c) + 9:.1f} {X(t) + 3.2:.1f},{Y(c) + 9:.1f}"/>'); text(svg, X(t) + 6, Y(0.72), "light ray", INK)
+    text(svg, X(0.985), Y(0) - 6, "center"); text(svg, X(0.985), Y(1.42), "past light cone"); text(svg, x + w + 5, y + h + 32, "singularity", at="end"); text(svg, X(0.60), Y(0.16), "ϕ > 0", "#ffffff", "middle"); text(svg, X(0.255), Y(0.13), "ϕ < 0", INK, "middle")
+    F, period = fields(); d = period[1]; y2, h2 = y + h + 46, 92; X, Y = span(0, 3 * d, x, x + w), span(-1.9, 3.1, y2 + h2, y2); wave = [(t + m * d, v) for m in range(3) for t, v in F[1]]
     frame(svg, x, y2, w, h2, X, Y, "time −ln T at the center", "field ϕ", (0, 2, 4, 6, 8, 10), (-1, 0, 1), left=26)
     for sign in (1, -1): svg.add(f'<polygon fill="{shade(0.55 * sign)}" points="{X(0):.1f},{Y(0):.1f} ' + " ".join(f"{X(t):.1f},{Y(max(v * sign, 0) * sign):.1f}" for t, v in wave[::3]) + f' {X(3 * d):.1f},{Y(0):.1f}"/>')
-    line(svg, [(X(t), Y(v)) for t, v in wave], COL[1], 2.2); top = max(F[1], key=lambda q: -q[1])[0]
-    for m in (0, 1): svg.line(X(top + m * d), Y(-1.65), X(top + m * d), Y(-2.7), SOFT, 0.8)
-    arrow(svg, X(top), X(top + d), Y(-2.35)); text(svg, X(top + d) + 6, Y(-2.35) + 4, "one period, Δ = 3.45")
+    line(svg, [(X(t), Y(v)) for t, v in wave], COL[1], 2.2); top = max(F[1], key=lambda q: q[1])[0]
+    for m in (0, 1): svg.line(X(top + m * d), Y(1.7), X(top + m * d), Y(2.75), SOFT, 0.8)
+    arrow(svg, X(top), X(top + d), Y(2.4)); text(svg, X(top + d) + 6, Y(2.4) + 4, "one period, Δ = 3.45")
     save(svg, "echo", y2 + h2 + 38)
 
 
