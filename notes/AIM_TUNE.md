@@ -56,9 +56,9 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
   Nakatsukasa, Sète and Trefethen, SIAM J. Sci. Comput. 40, A1494, 2018), because a spectral grid sends any kink there
   back to the center.
 - **Border.** Below it a run disperses quietly. Above it are black holes (2m/r past 0.8) and pockets where a pulse
-  disperses after 2m/r passed 0.2. p goes up from −0.05 to the first run of that kind and is then bisected, in float64
-  and again in double-double to a width of 10⁻²². A feature narrower than the step of 5×10⁻⁴ could be missed below the
-  border found.
+  disperses after 2m/r passed 0.2. p goes up from −0.05 (−0.003 for the closer starts) to the first run of that kind and
+  is then bisected, in float64 and again in double-double to a width of 10⁻²². A feature narrower than the step of
+  5×10⁻⁴ could be missed below the border found.
 
 ## The borders
 

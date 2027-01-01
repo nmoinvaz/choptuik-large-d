@@ -679,7 +679,7 @@ def summary(name, zeros, n):
 def check(kw):
     """exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's; --mutate=aim judges the runs with a held
     end point in the place of the tuned ones; --mutate=horizon judges the runs with the horizon test turned; --mutate=rate takes
-    solution 1's growing rate 2 % high.  The growth bar is on the runs of J >= 80: J = 60 reads it 2.5 to 5 % high."""
+    solution 1's growing rate 2 % high.  The growth bar is on the runs of J >= 80: J = 60 reads it 2 to 5 % high."""
     data = kw.get("data", os.path.join(HERE, "data"))
     mutate = kw.get("mutate", "")
     runs, zeros = read(data, "runs"), read(data, "zeros")
