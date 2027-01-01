@@ -286,7 +286,7 @@ def follow(srv, h, hend, dh, base, csvp, statedir, plabel=1.0, verbose=False, hi
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["branch", "run", "zero", "blend", "sweep", "verify", "selftest"])
+    ap.add_argument("cmd", choices=["branch", "run", "zero", "blend", "sweep", "confirm", "verify", "collect", "selftest"])
     ap.add_argument("state", nargs="?")
     ap.add_argument("--to", type=float)
     ap.add_argument("--dh", type=float, default=0.1)
@@ -303,6 +303,9 @@ def main():
     ap.add_argument("--q", type=int, nargs="*", default=[0])
     ap.add_argument("--kind", default="branch")
     ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--grids", nargs="*", default=["F1", "F2"])
+    ap.add_argument("--only", type=int, nargs="*", help="sweep: these solutions only")
+    ap.add_argument("--csv-in", nargs="*", default=[])
     ap.add_argument("--floor", type=float, default=1e-10, help="verify: mu below this is a zero")
     ap.add_argument("--ptol", type=float, default=2e-3, help="verify: the zero's period may differ from the solution's by this")
     ap.add_argument("--verbose", action="store_true")
@@ -310,8 +313,12 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     if a.cmd == "sweep":
         return sweep(a)
+    if a.cmd == "confirm":
+        return confirm(a)
     if a.cmd == "verify":
         return verify(a)
+    if a.cmd == "collect":
+        return collect(a)
     srv = Server(a.state, a.keys, a.out)
     h = Lin_h(srv)
     base = dict(dim=a.dim, label=a.label, grid=a.grid, kind=a.kind)
@@ -322,8 +329,7 @@ def main():
             mu, rounds, st = minimize(srv, a.h, hist, maxit=4, rtol=2e-2)
             h = a.h
         base["pieces"] = Lin(srv.dir).S
-        if a.cmd == "run" or True:
-            follow(srv, h, a.to, a.dh, base, csvp, os.path.join(a.out, "states"), a.plabel, a.verbose, hist)
+        follow(srv, h, a.to, a.dh, base, csvp, os.path.join(a.out, "states"), a.plabel, a.verbose, hist)
     if a.cmd == "zero":
         t = time.time()
         mu, rounds, st = minimize(srv, h, [], maxit=6, rtol=1e-2, verbose=a.verbose)
@@ -350,6 +356,8 @@ def sweep(a):
     ks = sorted(sol)
     jobs = []
     for i, k in enumerate(ks):
+        if a.only and k not in a.only:
+            continue
         lo = 0.5 if i == 0 else sol[k] - 0.5 * (sol[k] - sol[ks[i - 1]]) - 0.4
         hi = 12.0 if i == len(ks) - 1 else sol[k] + 0.5 * (sol[ks[i + 1]] - sol[k]) + 0.4
         if a.dim != "4":
@@ -368,6 +376,75 @@ def sweep(a):
 
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         print(list(ex.map(go, jobs)))
+
+
+CONFIRM_FIELDS = ["dim", "label", "grid", "pieces", "dh", "start_period", "period", "drift_per_residual", "iterations",
+                  "seconds", "status"]
+GRIDS = {"F1": (20, ["n0=20", "nn=24", "nf=18", "k=50"]), "F2": (30, ["n0=24", "nn=28", "nf=22", "k=60"])}
+
+
+def confirm_one(j):
+    """one Newton solve of the period on a finer grid from the state's field with the half period moved by dh"""
+    import re
+    label, grid, state, dh, out, d = j
+    pieces, keys = GRIDS[grid]
+    env = dict(os.environ, RAYON_NUM_THREADS="2", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+    t = time.time()
+    p = subprocess.run(["nice", "-n", "10", BIN, "solve", state, out, f"dh={dh}", f"pieces={pieces}", *keys, "it=30", "tol=1e-13"],
+                       capture_output=True, text=True, env=env)
+    open(out + ".log", "w").write(p.stdout + p.stderr)
+    its = [l for l in p.stdout.split("\n") if l.startswith("  it ")]
+    sp = re.search(r"start period (\S+)", p.stdout)
+    done = [l for l in p.stdout.split("\n") if l.startswith("SOLVED")]
+    drift = ""
+    if its:
+        w = its[0].split()
+        drift = f"{float(w[w.index('dh') + 1]) / float(w[3]):.4e}"
+    return dict(dim=d, label=label, grid=grid, pieces=pieces, dh=dh, start_period=sp.group(1) if sp else "",
+                period=done[0].split()[4] if done else "", drift_per_residual=drift, iterations=len(its),
+                seconds=f"{time.time() - t:.0f}", status="solved" if done and p.returncode == 0 else "failed")
+
+
+def confirm(a):
+    """confirm OUT --state DIR: each solution's period from starts moved by +dh and -dh on the grids F1 and F2 (a.grids).
+    drift_per_residual is the first Newton step's change of the half period over the residual it answers."""
+    import concurrent.futures as cf
+    sol = SOLUTIONS_D4 if a.dim == "4" else SOLUTIONS_D12
+    jobs = []
+    for k in sorted(sol):
+        if a.only and k not in a.only:
+            continue
+        for g in a.grids:
+            for dh in (a.dh, -a.dh):
+                tag = f"s{k}_{g}_{'p' if dh > 0 else 'm'}"
+                jobs.append((f"s{k}", g, f"{a.state}/s{k}_{a.grid}.txt", f"{dh:g}", f"{a.out}/{tag}.txt", a.dim))
+    path = a.csv or os.path.join(a.out, "confirm.csv")
+    with cf.ThreadPoolExecutor(a.jobs) as ex:
+        for r in ex.map(confirm_one, jobs):
+            new = not os.path.exists(path)
+            with open(path, "a", newline="") as fh:
+                wr = csv.DictWriter(fh, CONFIRM_FIELDS, lineterminator="\n")
+                if new:
+                    wr.writeheader()
+                wr.writerow(r)
+            print(r["label"], r["grid"], r["dh"], r["period"], r["drift_per_residual"], r["status"], flush=True)
+
+
+TRACKED = [f for f in FIELDS if f != "state"]
+
+
+def collect(a):
+    """collect OUT_CSV --csv-in FILE...: the rows of the branch and zero CSVs without their state paths, sorted by kind,
+    label and h"""
+    rows = []
+    for path in a.csv_in:
+        rows += list(csv.DictReader(open(path)))
+    rows.sort(key=lambda r: (r["kind"], r["label"], r["grid"], float(r["h"])))
+    with open(a.state, "w", newline="") as fh:
+        wr = csv.DictWriter(fh, TRACKED, extrasaction="ignore", lineterminator="\n")
+        wr.writeheader()
+        wr.writerows(rows)
+    print(f"{len(rows)} rows to {a.state}")
 
 
 def verify(a):
