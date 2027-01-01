@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """march_start.py: a start file for solver/newmath/flow_period from paper/family/anc/solution_harmonics.csv alone (notes/ANC_README.md, #1326).
 
-    march_start.py K OUT [--bin=PROGRAM] [--pieces=20] [--points=192]     solution K's start, K = 4 needs --points=256; needs numpy, scipy and the built flow_period
+    march_start.py K OUT [--bin=PROGRAM] [--pieces=20] [--points=M]     solution K's start; needs numpy, scipy and the built flow_period
     then: flow_period solve OUT SOL.txt dh=...             dh moves the half period of the start, so that a solve cannot keep it
 
 flow_period's unknown is H = d(r phi)/dr on outgoing rays as a function of X = r/R, R the radius of the past light cone, at equal steps of -ln R over
 half a period. H comes from march_from_center.py's march of the center values up to l = 0.99, and on the cone (X = 1) from the radius and the field there,
-by the equations along the cone. Closer to the cone the march's dh/dr divides its error by 1 - l and no Newton step is accepted. Solutions 4, 5 and 6 are not solved from these starts:
-the solver cannot evolve a piece of them and stops (exit 101)."""
+by the equations along the cone. Closer to the cone the march's dh/dr divides its error by 1 - l and no Newton step is accepted.
+Solutions 4, 5 and 6 are not solved from these starts."""
 import math
 import sys
 from pathlib import Path
@@ -17,6 +17,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flow_period as fp
 import march_from_center as m
+
+POINTS = {4: 256, 5: 384, 6: 384}           # with 192 the solver cannot evolve these starts
 
 
 def at_angle(th, rows, odd, t):
@@ -29,7 +31,7 @@ class Data:
     """what flow_period.start asks of a stored solution: D, the half period h, the pieces S, and H(X) at a time -ln R"""
 
     def __init__(s, k):
-        P, F = m.read(k); M = int(m.KW.get("points", max(192, m.POINTS[k]))); s.om, s.radius = 2 * np.pi / P, F["radius"]
+        P, F = m.read(k); M = int(m.KW.get("points", POINTS.get(k, 192))); s.om, s.radius = 2 * np.pi / P, F["radius"]
         s.D, s.h, s.S = 4.0, P / 2, int(m.KW.get("pieces", 20))
         s.th, steps, _ = m.march(P, F, M, marks=(0.99,), keep=True)
         X, H, Hx = (np.array([step[i] for step in steps]) for i in (1, 3, 4))
