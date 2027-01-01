@@ -1,0 +1,308 @@
+% The reversals of the scalar field in discretely self-similar collapse. Build: see Makefile (tectonic).
+% check_paper.py compares the numbers with the files of the repository.
+\documentclass[raggedbottom,aps,prd,twocolumn,superscriptaddress,nofootinbib,10pt]{revtex4-2}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\emergencystretch=2em
+\widowpenalty=10000 \clubpenalty=10000
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
+\makeatother
+\DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
+\DeclareRobustCommand{\file}{\filename}
+\raggedbottom
+\renewcommand{\bibfont}{\footnotesize\raggedright\interlinepenalty=10000 }
+\makeatletter
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+\def\fnum@figure{\textbf{\figurename~\thefigure}}
+\def\fnum@table{\textbf{\tablename~\thetable}}
+\makeatother
+
+\begin{document}
+
+\title{Field reversals and singularities at complex time in discretely self-similar collapse}
+
+\author{Nathan Moinvaziri}
+\affiliation{Independent researcher}
+
+\begin{abstract}
+At the threshold of black-hole formation a collapsing massless scalar field approaches a solution that repeats itself on ever smaller scales. In each period the field reverses twice. We study these reversals in Choptuik's critical solution and in five further solutions of the same kind, for real spacetime dimensions $D$ above three. In the further solutions the field on the past light cone rests most of the time, and between two rests it reverses along one exact solution of the field equations. We give this solution in closed form for every $D$. In four dimensions it is an orbit found by Christodoulou. At the center, each reversal has a pair of singularities beside it at complex time. There the collapse becomes homogeneous, which fixes the residue of the field's rate at $1/\sqrt{D-1}$, and all six solutions agree with it. What sets the length of the rests, and with it the period, remains open.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+A massless scalar field that collapses under its own gravity disperses if it is weak and forms a black hole if it is strong. Exactly at the threshold between the two it approaches the critical solution that Choptuik found~\cite{Choptuik1993,GundlachReview2025}. This solution is discretely self-similar (DSS): after each period it is the same again on a smaller scale. In four dimensions one period makes it 31 times smaller. In that time the field moves to one side and back, and after half a period it is the same with the opposite sign.
+
+Choptuik's solution is the first of a family of DSS solutions~\cite{family}, which differ above all in the length of their period. In four dimensions the periods of the first six are $3.45$, $7.70$, $11.32$, $15.01$, $18.69$ and $22.39$. From the second solution on they thus grow by nearly the same amount from one solution to the next. This suggests that something in a period stays the same while something else gets longer. We show what stays the same: it is the reversal of the field.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{rest.pdf}
+\caption{Rests and reversals of solution 4 at $D=4$ on the past light cone of the singularity. Top: the field. It runs at a constant rate in one direction, reverses, and runs back. Bottom: its rate $g$ of Eq.~\eqref{eq:g}. It rests near $+1$ or $-1$ (shaded) and goes from one to the other at a reversal.}
+\label{fig:rest}
+\end{figure}
+
+We look at the reversals in two places. On the past light cone of the singularity the field of the further solutions spends most of the time at a constant rate, and reverses in between (Fig.~\ref{fig:rest}). There the following holds.
+\begin{itemize}
+\item \emph{One exact reversal.} The field equations have a solution that goes from one constant rate to the opposite one. We give it in closed form for every dimension (Sec.~\ref{sec:exact}).
+\item \emph{The DSS solutions follow it.} In four dimensions the second solution misses it by about $1\%$, and each further one by $5$ to $9$ times less. Nothing is fitted (Sec.~\ref{sec:follow}).
+\end{itemize}
+At the center the reversals of different solutions look different at first. They become alike when time is allowed to be complex:
+\begin{itemize}
+\item \emph{A pair of singularities.} Beside each reversal the rate of the field is singular at two complex times. The residue there is $1/\sqrt{D-1}$, which follows from the equations (Sec.~\ref{sec:center}).
+\item \emph{Their distance from real time} says how sharp the reversal is, and it can be read from the two largest rates beside it (Sec.~\ref{sec:distance}).
+\end{itemize}
+
+\emph{Previous work.} In four dimensions the static solution that corresponds to a rest is known~\cite{Brady1995,Hayward2000}, and the corresponding fixed points in any $D$ appear in Ref.~\cite{Zhao}. Christodoulou reduced the scale-similar solutions in four dimensions to an autonomous system, in which this static solution and its time reverse are critical points, and showed that for one value of his constant, $k^2=\frac13$, a straight line joins them~\cite{Christodoulou1994}. The exact reversal is that line at $D=4$. Long stays near a self-similar state and near its negative, joined by a turnover, are known in the self-gravitating $\mathrm{SU}(2)$ $\sigma$-model, where the period of the critical solution diverges at a critical coupling~\cite{LechnerEtAl2002,AichelburgBizonTabor2006}. Here they occur in a sequence of solutions of one theory. That the analytic continuation of Choptuik's solution may have singularities is noted in Ref.~\cite{ReitererTrubowitz2019}.
+
+Everything here is numerical evidence unless we say that it is derived. The family itself is described in Ref.~\cite{family}.
+
+\section{Rests and reversals on the light cone}
+\label{sec:rests}
+
+\emph{Light cone.} The collapse shrinks to a point, the singularity. Its past light cone consists of the light rays that arrive there exactly. Along such a ray the radius $r$ falls to zero, and we use
+\begin{equation}
+ \tau=-\ln r
+\end{equation}
+as the time. It grows by the same amount, the half period $\Delta/2$, each time the solution repeats itself with the opposite field.
+
+\emph{Rate of the field.} With $\phi$ the scalar field, normalized by $R_{ab}=2(D-2)\,\partial_a\phi\,\partial_b\phi$, its rate along the ray is
+\begin{equation}
+ g=\sqrt2\,\frac{d\phi}{d\ln r} .
+\label{eq:g}
+\end{equation}
+In four dimensions it stays between $-1$ and $1$. These two values are special. There is a static solution in which the rate is $-1$ on every ingoing ray, because its field changes by a constant each time the scale does~\cite{Brady1995,Hayward2000}, and in the time reverse of that solution the rate is $1$.
+
+\emph{Rests.} The further DSS solutions come close to both of these in each period. In solution 4 the rate stays near $1$ for a long time, falls to $-1$ and stays there just as long (Fig.~\ref{fig:rest}, bottom). We call these times \emph{rests} and the passage from one to the other a \emph{reversal}. Choptuik's solution has reversals too, but the next one begins before the rate has reached $1$, so it has no rests.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{same.pdf}
+\caption{One reversal of each of the six solutions at $D=4$, shifted so that the rate vanishes at $\tau=0$. Solutions 3 to 6 lie on top of each other and of the exact reversal of Sec.~\ref{sec:exact} (dashed). They differ only in how long they rest before and after.}
+\label{fig:same}
+\end{figure}
+
+\emph{One reversal.} When the reversals of different solutions are laid on top of each other, those of solutions 3 to 6 cannot be told apart (Fig.~\ref{fig:same}). The solutions differ only in how long they rest, so it is the rests that make the period longer from one solution to the next. This leaves two questions: which curve the reversals follow, and what sets the length of the rests. We can answer the first.
+
+\section{An exact reversal}
+\label{sec:exact}
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{exact.pdf}
+\caption{The exact reversal at $D=4$. Left: the spacetime of Eq.~\eqref{eq:metric}. Time runs upward and the gray lines are lines of constant radius. Toward the right the solution is static and its field runs in one direction, toward the left it is the time reverse of that, and the color shows the rate $g$ in between. A light ray that falls in (black) starts in one and ends in the other. Right: the rate along this ray, which is Eq.~\eqref{eq:rate}.}
+\label{fig:exact}
+\end{figure*}
+
+The DSS solutions rest near a static solution, then near its time reverse, and in between always reverse in the same way. So one may expect an exact solution that does this once and rests forever before and after. It exists in every dimension. With $n=D-2$ and $s=\sqrt{D-1}$ it is
+\begin{align}
+ ds^2&=r^2\Bigl[\frac{d\theta^2-d\chi^2}{n-1}+d\Omega_n^2\Bigr],\qquad r^n=\cosh\chi\;e^{s\theta},\nonumber\\
+ \phi&=-\frac{\theta+s\ln\cosh\chi}{\sqrt2\,n} ,
+\label{eq:metric}
+\end{align}
+where $\theta$ is a time coordinate that decreases toward the singularity. That it solves the field equations is checked by substitution (Appendix~\ref{app:exact}). For large $\chi$ it becomes the static solution, and for large $-\chi$ the time reverse of that solution (Fig.~\ref{fig:exact}, left). It has no horizon, and it has no regular center, so it can describe a DSS solution only away from the center.
+
+A light ray that falls in passes from the one region to the other. Along it the rate obeys
+\begin{equation}
+ \frac{dg}{d\tau}=(1-g^2)\bigl(\sqrt{D-1}+g\bigr) .
+\label{eq:rate}
+\end{equation}
+This equation contains the whole reversal. The factor $1-g^2$ makes the rate stay at $\pm1$ once it is there. The other factor makes the reversal lopsided: the rate leaves $-1$ slowly, like $e^{2(s-1)\tau}$, and reaches $1$ fast, like $e^{-2(s+1)\tau}$. Only the dimension enters.
+
+At $D=4$ Eq.~\eqref{eq:rate} holds on Christodoulou's straight line~\cite{Christodoulou1994}. He does not write the metric or this rate.
+
+\section{The solutions against the exact reversal}
+\label{sec:follow}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{speed.pdf}
+\caption{The change of the rate against the rate itself, for one reversal at $D=4$. Line: Eq.~\eqref{eq:rate}. Dots: the DSS solutions. Solutions 3 and up lie on the line. Choptuik's solution (1) does not reach $\pm1$ and stays off it.}
+\label{fig:speed}
+\end{figure}
+
+Equation~\eqref{eq:rate} can be compared with a DSS solution without choosing anything, not even the moment of the reversal, if the change of the rate is drawn against the rate itself (Fig.~\ref{fig:speed}). Choptuik's solution stays off the line, solution 2 is close to it, and the higher ones lie on it.
+
+One number measures how close they are. We take the area
+\begin{equation}
+ w=\int(1-g^2)\,d\tau
+\end{equation}
+over one reversal. The rests do not contribute to it, so it does not depend on their length. For the exact reversal
+\begin{equation}
+ w=2\,\mathrm{arcoth}\sqrt{D-1} .
+\label{eq:area}
+\end{equation}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{area.pdf}
+\caption{The area $w$ of one reversal. Top: against $D$ for solutions 2 to 6. Line: the exact value, Eq.~\eqref{eq:area}. Bottom: how far each solution is from it at $D=4$, on a logarithmic scale.}
+\label{fig:area}
+\end{figure}
+
+\emph{Four dimensions.} Here $w=1.31696$. Solution 2 misses it by $1.2\times10^{-2}$, solution 3 by $1.5\times10^{-3}$, and the distance keeps falling to $7\times10^{-6}$ for solution 6 (Fig.~\ref{fig:area}, bottom). Each further solution is five to nine times closer.
+
+\emph{Other dimensions.} At low $D$ the solutions follow the formula in the same way (Fig.~\ref{fig:area}, top). Solution 3 meets it within $2.6\times10^{-3}$ from $D=3.2$ to $5.4$ and solution 4 within $1.5\times10^{-3}$ from $3.35$ to $5.5$. At higher $D$ the rests are shorter at the same solution number, and the solutions leave the formula. At $D=7$ solution 6 still misses it by $9\times10^{-3}$.
+
+The numbers suggest that the DSS solutions tend to the exact reversal as their number grows, but we have not shown this. At some dimensions the sign of the small difference changes from one solution to the next, and there an extrapolation does not decide it.
+
+\section{The center: singularities at complex time}
+\label{sec:center}
+
+The exact reversal has no regular center, so it says nothing about what the field does there. At the center we use the proper time $T$ that an observer there has left before the singularity, and the rate
+\begin{equation}
+ F=\sqrt2\,\frac{d\phi}{d\ln T} .
+\end{equation}
+This rate is not constant during a rest, and it differs from solution to solution. What its reversals have in common lies beside real time.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{plane.pdf}
+\caption{One reversal at the center of solution 4 at $D=4$. Top: the rate $F$ for real time, zero at the reversal (black dot). Bottom: its size for complex $\ln T$, on a logarithmic scale from small (dark) to large (bright). The white line is real time. The rate is infinite at two points, at the distance $\delta=0.169$ on both sides of real time.}
+\label{fig:plane}
+\end{figure}
+
+\emph{Complex time.} A function can be smooth for every real value of its argument and still have a singularity close by. The simplest example is $x/(1+x^2)$. For real $x$ it is smooth and passes through zero with a low minimum before and a maximum after. At the complex values $x=\pm i$ it is infinite. These two points make themselves felt on the real line, since the minimum and the maximum lie at $x=\mp1$, as far from zero as the singularities are from the line.
+
+The rate $F$ behaves in this way at each reversal. The solutions can be continued to complex values of $\ln T$, and beside each reversal we find a pair of singularities, mirror images of each other (Fig.~\ref{fig:plane}). On the real line the field only slows down, stops and turns. At the singularities its rate is infinite.
+
+\emph{Residue.} Near such a point, at $\ln T=u_0$, the rate behaves like $q/(\ln T-u_0)$ with a constant $q$, which we call the residue.\footnote{For $D>3$ the point is a branch point, since a power of the distance times a logarithm follows after this term (Appendix~\ref{app:cut}). That term vanishes at the point, so $q$ is well defined.} It follows from the field equations. Where the field changes infinitely fast its kinetic energy dominates, and the surroundings of the center collapse as a homogeneous and isotropic universe filled with the field does. In such a collapse the length scale $a$ and the field obey
+\begin{equation}
+ a\propto t^{1/(D-1)},\qquad \sqrt2\,\frac{d\phi}{dt}=\pm\frac1{\sqrt{D-1}\;t} ,
+\label{eq:kasner}
+\end{equation}
+with $t$ the proper time from the singular point. This is known for general scalar fields near a spacelike singularity~\cite{BelinskiiKhalatnikov1973,DamourHenneauxRendallWeaver2002}. Here it gives
+\begin{equation}
+ |q|=\frac1{\sqrt{D-1}} .
+\label{eq:residue}
+\end{equation}
+The derivation assumes that the center is singular in this general way. Whether the DSS solutions have such points has to be seen in the solutions.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{residue.pdf}
+\caption{The residue of the rate $F$ at the singularity beside a reversal, against $D$. Line: $1/\sqrt{D-1}$, Eq.~\eqref{eq:residue}. Dots: solutions 1 to 6, at the states where it can be read.}
+\label{fig:residue}
+\end{figure}
+
+\emph{The solutions against it.} They do (Fig.~\ref{fig:residue}). We read the residue from the decay of the Fourier coefficients of $F$~\cite{SulemSulemFrisch1983}, at 250 states of solutions 1 to 5 between $D=3.000006$ and $11$, and the median difference from Eq.~\eqref{eq:residue} is $5\times10^{-5}$. A second reading, by a rational approximation of $F$ on the real line~\cite{NakatsukasaSeteTrefethen2018}, uses nothing of the derivation and agrees within $1.3\%$. Solution 6, solved later with another program, meets it within $0.13\%$ at five dimensions from $4$ to $7$ on its finest grid. In contrast to the exact reversal on the light cone, this holds for Choptuik's solution as well.
+
+\section{Distance of the singularities}
+\label{sec:distance}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{scaled.pdf}
+\caption{The reversal at the center of solutions 1 (purple), 2 (blue), 3 (green) and 4 (orange) at $D=4$. Left: as solved. Right: with time measured in units of the distance $\delta$ of the singularities, and the rate multiplied by $\sqrt{D-1}\,\delta$. Close to the reversal the four become nearly one curve.}
+\label{fig:scaled}
+\end{figure}
+
+The residue is the same in all solutions, and what differs is the distance $\delta$ of the two singularities from real time. The closer they are, the faster and the sharper the reversal. At $D=4$ the distance is $0.218$ in Choptuik's solution and falls to $0.163$ in solution 6. If time is measured in units of this distance, the reversals of the different solutions become nearly one curve (Fig.~\ref{fig:scaled}).
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{peaks.pdf}
+\caption{The distance $\delta$ of the singularities times the two largest rates beside a reversal, in the combination $\sqrt{D-1}\,\delta\sqrt{F_+F_-}$, against $D$. A pair of singularities alone would give 1. Solutions 2 to 6 lie within $0.7\%$ of each other.}
+\label{fig:peaks}
+\end{figure}
+
+\emph{Reading the distance from real time.} In the example $x/(1+x^2)$ the singularities have the residue $\frac12$ and the distance 1, and the largest value on the real line is the residue divided by the distance, $\frac12$. In the same way a pair of singularities with the residue of Eq.~\eqref{eq:residue}, and nothing else, would give $\sqrt{D-1}\,\delta F_\pm=1$ for the largest rates $F_-$ before and $F_+$ after a reversal. The solutions contain more than this pair, which makes $F_+$ larger than $F_-$. But their product depends on the additional part only weakly, and $\sqrt{D-1}\,\delta\sqrt{F_+F_-}$ is nearly the same for solutions 2 to 6 at one $D$ (Fig.~\ref{fig:peaks}). It is 1 near three dimensions and grows slowly with $D$. At finite $D$ we have not derived its value. At $D=\infty$ and for high solutions a formal argument gives $1.5493$ (Appendix~\ref{app:limit}).
+
+Two numbers that can be seen in real time, the largest rates before and after a reversal, thus tell how far away the singularities are.
+
+\section{Open questions}
+\label{sec:open}
+
+\begin{itemize}
+\item \emph{Length of a rest.} The reversal is known, but not what decides when the next one comes. This is the missing step to a formula for the period at low dimensions.
+\item \emph{Limit.} It is not shown that the solutions tend to the exact reversal as their number grows.
+\item \emph{Center and light cone.} The exact reversal describes the field on the light cone and the singularities describe it at the center. How the one passes into the other in between is not known in closed form.
+\item \emph{Distance.} The product of Fig.~\ref{fig:peaks} has no derivation at finite $D$.
+\end{itemize}
+
+\section{Computations and checks}
+\label{sec:checks}
+
+The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then
+checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
+\begin{itemize}
+\item \emph{DSS solutions.} They are those of Ref.~\cite{family}, in the coordinates of Ref.~\cite{ReitererTrubowitz2019}. Solutions 5 and 6 at low $D$ come from a program of another kind, which evolves the field over half a period and requires that it returns with the opposite sign. At four states that both programs have, the distance $\delta$ agrees within $2.2\times10^{-5}$ of its value. At a fifth, solution 5 at $D=6$, the first program has only a coarse grid, and they differ by $7\times10^{-4}$.
+\item \emph{Exact reversal.} Equation~\eqref{eq:metric} was substituted into the field equations with computer algebra, and a second program computed the Ricci tensor from the metric. With a number other than $D-1$ under the root the equations fail.
+\item \emph{Comparison on the light cone.} With $\sqrt{D-2}$ or $\sqrt D$ in place of $\sqrt{D-1}$, or with the data reversed in time, no dimension passes the test that the solutions pass. States on two or more grids give $w$ within $1.4\times10^{-6}$ of each other.
+\item \emph{Singularities.} Both readings were first tested on functions with known singularities. Choptuik's solution at $D=4$ from a third program, with other coordinates, gives the same distance $\delta=0.2177424$ to $10^{-7}$.
+\item \emph{Tables, figures and text.} Scripts make the figures from files in the repository~\cite{repo} and compare the decimal numbers of the text with them (\file{paper/reversal}).
+\end{itemize}
+
+\appendix
+
+\section{The exact reversal and its family}
+\label{app:exact}
+
+Equation~\eqref{eq:metric} is one member of a family. For a function $y(\chi)$,
+\begin{align}
+ ds^2&=r^2\Bigl[\frac{d\theta^2-d\chi^2}{(n-1)\,y^2}+d\Omega_n^2\Bigr],\quad r^n=y^ny'\,e^{s\theta},\nonumber\\
+ \phi&=-\frac{\theta+s\ln y'}{\sqrt2\,n},\quad y'^2=\frac{y^2}{n+1}-\frac1{n-1}-\frac c{y^{n-1}}
+\end{align}
+solves the field equations for every $n$ and every constant $c$. These are the self-similar solutions whose field shifts under a change of scale by as much as the static solution's does. The value $c=0$ gives a flat homogeneous collapse. At $c^*=-2/[(n-1)(n+1)]$ the right-hand side of the last equation has a double zero at $y=1$, and there lie the static solution, its time reverse and, in the limit $c\to c^*$ from below, the exact reversal. In four dimensions the family is contained in the systems of Refs.~\cite{Christodoulou1994,Brady1995}.
+
+On the rays $\theta=\chi+\mathrm{const}$ of Eq.~\eqref{eq:metric} one has $g=-(1+sT_\chi)/(s+T_\chi)$ with $T_\chi=\tanh\chi$. Equation~\eqref{eq:rate} follows by differentiation, and Eq.~\eqref{eq:area} by integration over $g$ from $-1$ to $1$. The solution has no horizon, because $|\nabla r|^2=(n-1)(s^2-T_\chi^2)/n^2$ is positive.
+
+\section{The singularity beyond its residue}
+\label{app:cut}
+
+Near the center write $\phi=\phi_0(t)+\frac12\phi_2(t)\,r^2$ and let $a(t)$ be the length scale. The field equations give
+\begin{align}
+ (n+1)\frac{\ddot a}a&=-2n\,\dot\phi_0^2,\nonumber\\
+ \ddot\phi_0+(n+1)\frac{\dot a}a\,\dot\phi_0&=(n+1)\frac{\phi_2}{a^2} .
+\end{align}
+Equation~\eqref{eq:kasner} solves them where the last term is small. Small departures from it grow like $t^p$ with $p=2(D-2)/(D-1)$, and the term with $\phi_2$ has the same power, which produces a logarithm:
+\begin{equation}
+ \sqrt2\,\dot\phi_0=\pm\frac1{s\,t}\bigl[1+(A+B\ln t)\,t^p+\dots\bigr] .
+\end{equation}
+The singularity is therefore a branch point whose leading term is that of a simple pole, and a cut starts at it. In the fit of the Fourier coefficients the two constants $A$ and $B$ are free. A reading that leaves the cut out finds the residue up to $2\%$ too large.
+
+\section{High solutions at infinite dimension}
+\label{app:limit}
+
+At $D=\infty$ and for high solution numbers the center follows a known exact solution of another problem, mean curvature flow in the Minkowski plane~\cite{Halldorsson}. The argument is the one behind the scaling law of the periods~\cite{family}. It is formal: it compares orders of magnitude and has no error bounds. The rate at the center is then
+\begin{equation}
+ s\,F\propto\mathrm{sn}(v,a) ,
+\end{equation}
+a Jacobi elliptic function with the modulus $a=0.97285$, which follows from the matching condition of the scaling law. Its singularities are simple poles with the residue of Eq.~\eqref{eq:residue}, although the derivation is another one. The combination of Fig.~\ref{fig:peaks} becomes $a\,\mathbf K(\sqrt{1-a^2})=1.5493$, with $\mathbf K$ the complete elliptic integral of the first kind. The computed solutions at $D=\infty$ rise toward it, from $1.363$ for Choptuik's to $1.537$ for solution 125.
+
+\begin{thebibliography}{99}
+\bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field, Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
+
+\bibitem{GundlachReview2025} C. Gundlach, D. Hilditch and J. M. Mart\'in-Garc\'ia, Critical phenomena in gravitational collapse, arXiv:2507.07636 (2025).
+
+\bibitem{family} N. Moinvaziri, A family of discretely self-similar solutions of the collapsing scalar field (in preparation).
+
+\bibitem{Brady1995} P. R. Brady, Self-similar scalar field collapse: naked singularities and critical behavior, Phys.\ Rev.\ D \textbf{51}, 4168 (1995), arXiv:gr-qc/9409035.
+
+\bibitem{Hayward2000} S. A. Hayward, An extreme critical space-time: echoing and black-hole perturbations, Class.\ Quantum Grav.\ \textbf{17}, 4021 (2000), arXiv:gr-qc/0004038.
+
+\bibitem{Zhao} W. Zhao, Homothety and quasi self similarity in asymptotically flat and AdS spacetimes, arXiv:1503.00666 (2015).
+
+\bibitem{Christodoulou1994} D. Christodoulou, Examples of naked singularity formation in the gravitational collapse of a scalar field, Ann.\ of Math.\ \textbf{140}, 607 (1994).
+
+\bibitem{LechnerEtAl2002} C. Lechner, J. Thornburg, S. Husa and P. C. Aichelburg, A new transition between discrete and continuous self-similarity in critical gravitational collapse, Phys.\ Rev.\ D \textbf{65}, 081501 (2002), arXiv:gr-qc/0112008.
+
+\bibitem{AichelburgBizonTabor2006} P. C. Aichelburg, P. Bizo\'n and Z. Tabor, Bifurcation and fine structure phenomena in critical collapse of a self-gravitating $\sigma$-field, Class.\ Quantum Grav.\ \textbf{23}, S299 (2006), arXiv:gr-qc/0512136.
+
+\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
+
+\bibitem{BelinskiiKhalatnikov1973} V. A. Belinskii and I. M. Khalatnikov, Effect of scalar and vector fields on the nature of the cosmological singularity, Sov.\ Phys.\ JETP \textbf{36}, 591 (1973).
+
+\bibitem{DamourHenneauxRendallWeaver2002} T. Damour, M. Henneaux, A. D. Rendall and M. Weaver, Kasner-like behaviour for subcritical Einstein-matter systems, Ann.\ Henri Poincar\'e \textbf{3}, 1049 (2002), arXiv:gr-qc/0202069.
+
+\bibitem{SulemSulemFrisch1983} C. Sulem, P.-L. Sulem and H. Frisch, Tracing complex singularities with spectral methods, J.\ Comput.\ Phys.\ \textbf{50}, 138 (1983).
+
+\bibitem{NakatsukasaSeteTrefethen2018} Y. Nakatsukasa, O. S\`ete and L. N. Trefethen, The AAA algorithm for rational approximation, SIAM J.\ Sci.\ Comput.\ \textbf{40}, A1494 (2018), arXiv:1612.00337.
+
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+
+\bibitem{Halldorsson} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane $\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
+
+\end{thebibliography}
+\end{document}
