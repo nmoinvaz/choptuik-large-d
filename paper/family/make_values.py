@@ -121,8 +121,7 @@ eleven = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv")
 nine = five["a"]; assert len(nine) == 9 and all(abs(x - y) < 1e-4 for x, y in zip(nine, five["e"], strict=True)), five
 low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
 one = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "1" and abs(float(r["D"]) - 4) < 1e-6 and float(r["lambda"]) > 0}); two = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("2", "4", "c") and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.5); assert len(two) == 3 and len(one) == 1, (one, two)
-mac("tabrates", "%\n1 & $" + f"{one[0]:.2f}$ \\\\\n2 & $" + "$, $".join(f"{x:.2f}" for x in two) + "$ \\\\\n" + "\n".join(f"{s} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
-    + "\n5 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\\n6 & $" + "$, $".join(f"{x:.2f}" for x in eleven[:6]) + "$, \\\\\n & $" + "$, $".join(f"{x:.2f}" for x in eleven[6:]) + "$ \\\\")
+mac("tabrates", "%\n" + "\n".join(f"{k} & $" + "$ & $".join(f"{x:.2f}" for x in v) + "$ \\\\" for k, v in enumerate((one, two, low_("3", 4), low_("4", 4), nine, eleven), 1)))
 
 # light rings
 P = {}
@@ -148,7 +147,7 @@ def power(v): return "--" if v is None else "$<10^{-15}$" if abs(v) < 1e-15 else
 for k, grid in sorted(solve.items()):
     last = max(grid); best = grid[last][0]; off = {g: float(grid[g][0] - best) for g in grid if g < last}; a = [sorted(v, reverse=True)[2 * k - 1] for v in rate[k].values()]
     assert last == (2 if k == 4 else 3) and all(r < 1e-13 for _, r in grid.values()) and abs(off[max(off)]) < 5e-11 and max(gravity[k]) - min(gravity[k]) < 2e-6 and all(abs(v * mapped[k] - 1) < 4e-3 for v in a), (k, off, a)
-    six.append(f"{k} & ${best:.10f}$ & {power(off.get(1))} & {power(off.get(2))} & ${max(gravity[k]):.3f}$ & ${1 / a[0]:.2f}$ \\\\")
+    six.append(f"{k} & ${best:.10f}$ & {power(off.get(1))} & {power(off.get(2))} & ${max(gravity[k]):.3f}$ \\\\")
 assert sorted(solve) == [1, 2, 3, 4, 5, 6]; mac("tabsix", "%\n" + "\n".join(six))
 main = (HERE / "main.tex").read_text(encoding="utf-8"); out = [o for o in out if not (g := re.match(r"\\newcommand\{(\\\w+)\}", o)) or re.search(re.escape(g[1]) + r"(?![A-Za-z])", main)]  # only what the text uses
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
