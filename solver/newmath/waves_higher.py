@@ -104,8 +104,8 @@ Solutions 5 and 6 are solved by the flow program (flow_period), and their backgr
         of F/win: its ring's trace changes by a factor of 1.8 between 18 and 14 radial terms, and `rings` fails on it
     flow_polar.py rings F/win/*.npz --csv=waves_higher_rings56.csv
     waves_higher.py forecast56 waves_higher_rings56.csv --out=waves_higher_forecast56.csv
-    waves_higher.py ringrates56 waves_higher_rings56.csv --out=waves_higher_ringrates56.csv
-    waves_higher.py collect F/rw/s[56]*.csv F/diag/s*.csv --bygrid --off-cone --max-res=1e-4 --out=waves_higher_lead56.csv     (`rates` with --cfl=0.2 --nochecks --xmin=0.0002
+    waves_higher.py ringrates56 waves_higher_rings56.csv waves_higher_rings4.csv --out=waves_higher_ringrates56.csv
+    waves_higher.py collect F/rw/s*_D*.csv F/diag/s*.csv --bygrid --off-cone --max-res=1e-4 --out=waves_higher_lead56.csv     (`rates` with --cfl=0.2 --nochecks --xmin=0.0002
         --iters=12; diag/ holds the runs with --diss=10000 and with --xs=0.8, and solution 4 at D 4.2 with --diss=10000)
     waves_higher.py rates SAMPLE.npz L --csv=CSV [ring_waves.py's options]      `ring_waves.py rates` at the same bits in about half the time (fast_ring)
     waves_higher.py same SAMPLE.npz L [--mutate=cache]      one half echo both ways, bit for bit
@@ -751,7 +751,7 @@ def cmd_forecast56():
     out = []
     for sol in (5, 6):                                      # the rows of solution 4 are the known case of `flow_polar.py rings`
         Ds = sorted(D for s, D in rings if s == sol)
-        for l in (8, 16, 32):
+        for l in (8, 12, 16, 32):
             f = [ring_rate(D, l, *rings[(sol, D)]) for D in Ds]
             k = next((i for i in range(1, len(Ds)) if f[i - 1] > 0 >= f[i]), None)
             assert k is not None and f[0] > 0, "solution %d, l %d: the ring's rate does not cross zero in the table" % (sol, l)
@@ -763,12 +763,28 @@ def cmd_forecast56():
     return 0
 
 
+def ring_frequency(D, l, T, turns, trace):
+    """the frequency beside ring_rate's rate: Re (L angle +- w / 2) / T, the sign for which the two imaginary parts add, folded into [0, pi / T]"""
+    w = np.arccos(complex(trace) / 2)
+    if w.imag * turns.imag < 0:
+        w = -w
+    z = (l + (D - 3) / 2) * 2 * np.pi * turns + w / 2
+    import ring_waves as R
+    return R.fold(1j * z.real / T, T).imag
+
+
 def cmd_ringrates56():
-    """the ring formula's rate on solutions 5 and 6 at each D of waves_higher_rings56.csv, beside the runs: ringrates56 RINGS56.csv --out=CSV"""
+    """the ring formula's rate and frequency on solutions 5 and 6 at each D of waves_higher_rings56.csv, beside the runs, and on solution 4 at D 4.2 from its stored ring as
+    the control: ringrates56 RINGS56.csv RINGS4.csv --out=CSV"""
     rows = [r for r in csv.DictReader(open(ARGS[1])) if r["rank"] == "0" and r["solution"] in ("5", "6")]
-    out = [[r["solution"], l, r["D"], "%+.4f" % ring_rate(float(r["D"]), l, float(r["half_echo"]), float(r["turns_im"]), complex(float(r["trace_re"]), float(r["trace_im"])))]
-           for l in (8, 16, 32) for r in rows]
-    write_table(KW["out"], ["solution", "l", "D", "re"], out)
+    rows += [dict(r, solution="4", half_echo=half_echo_of(4, 4.2)) for r in csv.DictReader(open(ARGS[2])) if r["radial_terms"] == "45" and r["kind"] == "complex" and float(r["D"]) == 4.2]
+    out = []
+    for l in (8, 12, 16, 32):
+        for r in rows:
+            D, T = float(r["D"]), float(r["half_echo"])
+            turns, trace = complex(float(r["turns_re"]), float(r["turns_im"])), complex(float(r["trace_re"]), float(r["trace_im"]))
+            out.append([r["solution"], l, r["D"], "%+.4f" % ring_rate(D, l, T, turns.imag, trace), "%.4f" % ring_frequency(D, l, T, turns, trace)])
+    write_table(KW["out"], ["solution", "l", "D", "re", "im_folded"], out)
     say("%d rates" % len(out))
     return 0 if out else 1
 
