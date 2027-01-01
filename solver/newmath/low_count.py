@@ -6,8 +6,9 @@ the closed orbit (its command `rates`, raw I1326-growthdd/program; PROGRAM is th
 repository's root as `python3 solver/newmath/low_count.py CMD`. Every command but table, check and plot works in a folder DIR.
 
   starts DIR --bin=PROGRAM --raw=CLONE --raw2=CLONE   DIR/starts/D.txt from stored states of the raw-data repositories (SOURCES)
-  walk DIR --bin=PROGRAM    DIR/starts/3.2.txt, which has no stored state that loads: solves D = 3.4, 3.3, 3.25, 3.225 in turn, each from
-                            the polynomial in D through the three solutions above, starting at DIR/starts/3.5.txt and 3.4.txt
+  walk DIR --bin=PROGRAM    DIR/starts/3.2.txt, which has no stored state that loads: solves D = 3.5 and 3.4 from their starts,
+                            then 3.3, 3.25 and 3.225, each from the polynomial in D through the nearest solutions above
+                            (three at most), and predicts 3.2 the same way
   fine STATE OUT --bin=PROGRAM   one stored state on the narrow-domain grid FINE (what starts does below D = 3.1)
   run DIR --bin=PROGRAM [--jobs=5] [--only=D,D]       every solve and every rate that is missing, --jobs at a time on one thread each
   table DIR [--write]       low_count.csv (one row per D and grid) and low_count_rates.csv (every listed rate) from DIR, and the stored
