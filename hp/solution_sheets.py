@@ -72,7 +72,7 @@ def read_second():
         if D not in best or key > best[D][0]:
             best[D] = (key, mp.mpf(r["Delta"]), mp.mpf(r["A"]))
     out = {D: (v[1], v[2]) for D, v in best.items()}
-    for r in rows("second_solution_low.csv"):
+    for r in (r for r in rows("second_solution_low.csv") if r["A"]):
         out.setdefault(D_key(r), (mp.mpf(r["Delta"]), mp.mpf(r["A"])))
     return out
 
