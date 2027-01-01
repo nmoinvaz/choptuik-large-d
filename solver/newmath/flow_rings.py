@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Light rings (closed rays of the half-echo map) of a solution of flow_period, read from its flow without the RT gauge.
 
-    flow_rings.py table SOL.txt OUT.npz [--bin=FLOW_PERIOD] [--nc=128]   the metric of a solution: `flow_period metric` at each step of
+    flow_rings.py table SOL.txt OUT.npz [--bin=FLOW_PERIOD] [--nc=320]   the metric of a solution: `flow_period metric` at each step of
                                                              each piece, as Chebyshev series in ln X of G and gb
     flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE] [--s0=0]   every closed ray of the half-echo map (a net of starts when
                                                              there is no guess), with turns and trace of its return map
     flow_rings.py selftest [--mutate=clock|angle]             the ray equations on Minkowski space (G = gb = g1 = 1), where a ray is a
                                                              straight line, against that line; a mutation must exit 1
+    flow_rings.py validate TABLE.npz [--s0=0] [--mutate=angle]   the rings of the table against the stored rings of solution 4 in
+                                                             ring_map_fourth.csv at the same D (turns to 1e-6, trace to 1e-5 of it); exit 1 on a miss
     flow_rings.py check TABLE.npz                              the tables against the relations of the flow: the series of G and gb
                                                              at the seam ln X = -x1, d gb/dX = (n-1)(G - gb)/X, and the time spline
 
@@ -22,19 +24,18 @@ radius of the past light cone, du/ds = 2 R / g1 (g1 = gb on the cone) and P = q 
     dP/ds = -P + (gb_X P^2 + G_X / X^2 - 2 G / X^3) / (g1 P),        d theta/ds = 2 G / (g1 X^2 P).
 
 G, gb and g1 repeat after h = Delta/2, so (X, P) -> (X, P) after h is the half-echo map; turns = int d theta/(2 pi), trace = tr of
-its derivative, both independent of the gauge.  Only the region exp(-4.6) = 0.0101 <= X < 1 is tabled (the core of the grid ends there).
+its derivative, both independent of the gauge.  Only the region exp(-7.5) = 0.00055 <= X < 1 is tabled; a ring with X below it is not seen.
 Needs numpy, scipy, and the binary of solver/newmath/flow_period (cargo build --release there)."""
 import csv, math, os, subprocess, sys
 import numpy as np
 from numpy.polynomial import chebyshev as C
 from scipy.interpolate import BSpline, make_interp_spline
-from scipy.integrate import solve_ivp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
 KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
 BIN = os.path.expanduser(KW.get("bin", os.path.join(HERE, "flow_period", "target", "release", "flow_period")))
-W0 = -4.6          # ln X, the table's lower end; every piece has log domains from here (deeper pieces have more)
+W0 = -7.5          # ln X, the table's lower end; below a piece's first log domain the core polynomial in X is used
 
 
 def points(n):
@@ -78,24 +79,30 @@ def read_dump(path):
 
 
 def evaluate(pc, rec, w, xs, x1):
-    """G and gb of one step at ln X = w (W0 <= w <= 0): the polynomials of the log domains, the series above ln X = -x1"""
+    """G and gb of one step at ln X = w (W0 <= w <= 0): the polynomials of the log domains, the core polynomial in X below them,
+    the series above ln X = -x1"""
     m, k = pc["m"], pc["k"]
-    p, G, gb = rec[2:2 + m], rec[2 + m:2 + 2 * m], rec[2 + 2 * m:2 + 3 * m]
+    G, gb = rec[2 + m:2 + 2 * m], rec[2 + 2 * m:2 + 3 * m]
     gs, gbs = rec[2 + 3 * m:2 + 3 * m + k + 1], rec[2 + 3 * m + k + 1:]
     out = np.empty((2, len(w)))
+    lo0 = pc["dom"][0][0]
+    x0 = pc["x"][lo0]
+    ser = w > -x1
+    core = w < math.log(x0)
     for q, (F, S) in enumerate(((G, gs), (gb, gbs))):
-        ser = w > -x1
         if ser.any():
             out[q, ser] = np.polynomial.polynomial.polyval(w[ser] / xs, S)
+        if core.any():
+            out[q, core] = bary(2 * np.exp(w[core]) / x0 - 1, F[:lo0 + 1])
         for lo, n in pc["dom"]:
             a, b = math.log(pc["x"][lo]), math.log(pc["x"][lo + n - 1])
-            m_ = ~ser & (w >= a - 1e-14) & (w <= b + 1e-14)
+            m_ = ~ser & ~core & (w >= a - 1e-14) & (w <= b + 1e-14)
             if m_.any():
                 out[q, m_] = bary(2 * (w[m_] - a) / (b - a) - 1, F[lo:lo + n])
     return out
 
 
-def build_table(sol, out, nc=128):
+def build_table(sol, out, nc=320):
     """the metric functions of a solution as Chebyshev series in ln X on [W0, 0] for every step of the half period"""
     head = open(sol).read(400).split("\n")
     spec = head[3].split()
@@ -104,8 +111,6 @@ def build_table(sol, out, nc=128):
     r = subprocess.run([BIN, "metric", sol, dump], capture_output=True, text=True, check=True).stdout.split()
     D, h, S = float(r[1]), float(r[3]), int(r[5])
     pieces = read_dump(dump)
-    for pc in pieces:
-        assert math.log(pc["x"][pc["dom"][0][0]]) <= W0 + 1e-9, "the log domains start above the table"
     wz = -np.cos(np.pi * (np.arange(nc) + .5) / nc)
     w = (wz + 1) / 2 * (0 - W0) + W0
     s, g1, cG, cb, err = [], [], [], [], 0.0
@@ -133,20 +138,29 @@ class Metric:
         cg, cb, g1 = (np.tile(z[k], (3, 1) if z[k].ndim == 2 else 3) for k in ("cG", "cb", "g1"))
         cg, cb = cg[:, :self.nc], cb[:, :self.nc]
         self.spl = make_interp_spline(ext, np.c_[cg, cb, g1], k=5, axis=0)
-        self.dG = C.chebder
         self.z = z
+        self.cache = {}
 
     def at(self, s, X, deriv=True):
         """(G, G_X, gb, gb_X, g1) at s and the array X"""
-        v = self.spl((s + 0.0) % self.h + self.h)
-        nc = self.nc
-        cg, cb, g1 = v[:nc], v[nc:2 * nc], v[2 * nc]
+        key = float(s)
+        hit = self.cache.get(key)
+        if hit is None:
+            v = self.spl(key % self.h + self.h)
+            nc = self.nc
+            hit = self.cache[key] = (v[:nc], v[nc:2 * nc], v[2 * nc], C.chebder(v[:nc]), C.chebder(v[nc:2 * nc]))
+            if len(self.cache) > 20000:
+                self.cache.clear()
+        cg, cb, g1, dg, db = hit
         w = np.log(np.where(X > 0, X, np.nan))
         zz = 2 * (w - W0) / (0 - W0) - 1
         zz = np.where(np.abs(zz) <= 1, zz, np.nan)
         sc = 2 / (0 - W0) / X
+        if zz.size <= 64:
+            B = np.cos(np.outer(np.arccos(zz), np.arange(len(cg))))
+            return B @ cg, (B[:, :len(dg)] @ dg) * sc, B @ cb, (B[:, :len(db)] @ db) * sc, g1
         G, Gb = C.chebval(zz, cg), C.chebval(zz, cb)
-        return G, C.chebval(zz, C.chebder(cg)) * sc, Gb, C.chebval(zz, C.chebder(cb)) * sc, g1
+        return G, C.chebval(zz, dg) * sc, Gb, C.chebval(zz, db) * sc, g1
 
 
 # ---------------------------------------------------------------------------------------------- the rays
@@ -162,11 +176,12 @@ def rhs(M, s, z):
     return np.stack([X - Gb / g1 + G / (g1 * P * P * X * X), -P + (GbX * P * P + GX / (X * X) - 2 * G / X ** 3) / (g1 * P), ang])
 
 
-def half(M, z0, s0, nsteps=200, T=None):
-    """the half-echo map by RK4 for a batch z0 = (2, B) from s0: end point, angle"""
+def half(M, z0, s0, nsteps=200, T=None, track=False):
+    """the half-echo map by RK4 for a batch z0 = (2, B) from s0: end point, angle (and the extremes of X on the way)"""
     T = M.h if T is None else T
     dt = T / nsteps
     z = np.vstack([z0, np.zeros(z0.shape[1])])
+    lo, hi = z0[0].copy(), z0[0].copy()
     for k in range(nsteps):
         s = s0 + k * dt
         a = rhs(M, s, z)
@@ -174,65 +189,111 @@ def half(M, z0, s0, nsteps=200, T=None):
         c = rhs(M, s + dt / 2, z + dt / 2 * b)
         d = rhs(M, s + dt, z + dt * c)
         z = z + dt / 6 * (a + 2 * b + 2 * c + d)
+        if track:
+            lo, hi = np.minimum(lo, z[0]), np.maximum(hi, z[0])
+    if track:
+        return z[:2], z[2], lo, hi
     return z[:2], z[2]
 
 
-def half_exact(M, z0, s0, rtol=1e-12):
-    """the half-echo map with the variational equation (by central differences of the field), DOP853: end point, derivative, angle"""
-    def f(s, y):
-        X, P = y[0], y[1]
-        e = 1e-6
-        base = np.array([[X, X + e * X, X - e * X, X, X], [P, P, P, P + e * P, P - e * P], [0, 0, 0, 0, 0]])
-        r = rhs(M, s, base)
-        J = np.array([[(r[0, 1] - r[0, 2]) / (2 * e * X), (r[0, 3] - r[0, 4]) / (2 * e * P)],
-                      [(r[1, 1] - r[1, 2]) / (2 * e * X), (r[1, 3] - r[1, 4]) / (2 * e * P)]])
-        F = y[3:7].reshape(2, 2)
-        return np.r_[r[0, 0], r[1, 0], r[2, 0], (J @ F).ravel()]
-    sol = solve_ivp(f, (s0, s0 + M.h), np.r_[z0, 0.0, 1, 0, 0, 1], method="DOP853", rtol=rtol, atol=rtol * 1e-2)
-    y = sol.y[:, -1]
-    return y[:2], y[3:7].reshape(2, 2), y[2], sol
+def segments(M, ln, s0, seg, nsteps, e=1e-6):
+    """the map over each of seg pieces of the half period from the states ln (seg, 2) in ln X, ln P: ln of the ends (seg, 2),
+    the 2x2 derivatives (seg, 2, 2) in ln, angles and the extremes of X"""
+    T = M.h / seg
+    out, Js, angs, lo, hi = [], [], [], [], []
+    eye = np.eye(2)
+    for j in range(seg):
+        l0 = ln[j]
+        cols = np.array([l0] + [l0 + sg * e * eye[k] for k in (0, 1) for sg in (1, -1)])
+        end, ang, a, b = half(M, np.exp(cols).T, s0 + j * T, nsteps, T=T, track=True)
+        le = np.log(end)
+        out.append(le[:, 0])
+        Js.append(np.stack([(le[:, 1 + 2 * k] - le[:, 2 + 2 * k]) / (2 * e) for k in (0, 1)], axis=1))
+        angs.append(ang[0])
+        lo.append(a[0])
+        hi.append(b[0])
+    return np.array(out), np.array(Js), np.array(angs), min(lo), max(hi)
 
 
-def newton(M, z, s0, it=40):
-    z = np.array(z, float)
+def newton(M, z, s0, it=60, seg=8, nsteps=400):
+    """the closed ray near (X, P) at s0 by multiple shooting with a line search; None when it does not converge"""
+    nseg = nsteps // seg
+    ln = np.zeros((seg, 2))
+    cur = np.log(np.asarray(z, float))
+    T = M.h / seg
+    for j in range(seg):
+        ln[j] = cur
+        end, _ = half(M, np.exp(cur)[:, None], s0 + j * T, nseg, T=T)
+        cur = np.log(end[:, 0])
+    if not np.isfinite(ln).all():
+        return None
+
+    def resid(ln):
+        le, J, ang, lo, hi = segments(M, ln, s0, seg, nseg)
+        return le - np.roll(ln, -1, axis=0), J, ang, lo, hi
+
+    F, J, ang, lo, hi = resid(ln)
     for _ in range(it):
-        try:
-            e, P, ang, _ = half_exact(M, z, s0)
-        except Exception:
+        if not np.isfinite(F).all():
             return None
-        if not (np.isfinite(e).all() and np.isfinite(P).all()):
-            return None
-        dz = np.linalg.solve(P - np.eye(2), z - e)
-        lam = min(1.0, 0.3 * z[0] / max(abs(dz[0]), 1e-300), 0.3 * z[1] / max(abs(dz[1]), 1e-300))
-        z = z + lam * dz
-        if z.min() <= 0:
-            return None
-        if abs(dz[0]) < 1e-12 * z[0] and abs(dz[1]) < 1e-12 * z[1]:
+        if np.abs(F).max() < 1e-12:
             break
+        A = np.zeros((2 * seg, 2 * seg))
+        for j in range(seg):
+            A[2 * j:2 * j + 2, 2 * j:2 * j + 2] = J[j]
+            k = (j + 1) % seg
+            A[2 * j:2 * j + 2, 2 * k:2 * k + 2] -= np.eye(2)
+        dl = -np.linalg.solve(A, F.ravel()).reshape(seg, 2)
+        t = 1.0
+        while t > 1e-4:
+            Fn = resid(ln + t * dl)[0]
+            if np.isfinite(Fn).all() and np.abs(Fn).max() < (1 - 1e-4 * t) * np.abs(F).max():
+                break
+            t /= 2
+        else:
+            return None
+        ln = ln + t * dl
+        F, J, ang, lo, hi = resid(ln)
+        if KW.get('verbose'):
+            print(f'  newton |F| {np.abs(F).max():.3e} step {t:g}', flush=True)
     else:
         return None
-    e, P, ang, sol = half_exact(M, z, s0)
-    X = sol.y[0]
-    return dict(X=z[0], P=z[1], turns=ang / (2 * math.pi), trace=float(np.trace(P)), det=float(np.linalg.det(P)),
-                residual=float(np.abs(e - z).max()), xmin=float(X.min()), xmax=float(X.max()))
+    Phi = np.eye(2)
+    for j in range(seg):
+        Phi = J[j] @ Phi
+    z = np.exp(ln[0])
+    return dict(X=z[0], P=z[1], turns=ang.sum() / (2 * math.pi), trace=float(np.trace(Phi)), det=float(np.linalg.det(Phi)),
+                residual=float(np.abs(F).max()), xmin=float(lo), xmax=float(hi))
 
 
-def rings(M, s0=0.0, nx=200, npp=200, nsteps=100):
+def rings(M, s0=0.0, n=300, nsteps=100):
+    """closed rays: the net of starts in (ln X, ln P) is mapped once, and every cell where the linearized map has its fixed point
+    inside is given to Newton"""
     np.seterr(all="ignore")
-    """closed rays: a net of starts in (ln X, ln P) on the half-echo map, the starts with the smallest |map - id| go to Newton"""
-    lx = np.linspace(math.log(0.02), math.log(0.99), nx)
-    lp = np.linspace(math.log(0.02), math.log(100.0), npp)
+    lx = np.linspace(math.log(0.001), math.log(0.99), n)
+    lp = np.linspace(0.0, math.log(1000.0), n)
     A, B = np.meshgrid(lx, lp, indexing="ij")
-    z0 = np.exp(np.vstack([A.ravel(), B.ravel()]))
-    e, ang = half(M, z0, s0, nsteps)
-    with np.errstate(all="ignore"):
-        d = np.abs(np.log(e / z0)).max(0)
-    d = np.where(np.isfinite(d), d, 1e9).reshape(nx, npp)
-    starts = [(i, j) for i in range(1, nx - 1) for j in range(1, npp - 1) if d[i, j] <= d[i - 1:i + 2, j - 1:j + 2].min() and d[i, j] < 0.6]
+    l0 = np.stack([A.ravel(), B.ravel()])
+    e, _ = half(M, np.exp(l0), s0, nsteps)
+    F = (np.log(e) - l0).reshape(2, n, n)
+    hx, hp = lx[1] - lx[0], lp[1] - lp[0]
+    ok = np.isfinite(F).all(0)
+    starts = []
+    for i in range(1, n - 1):
+        for j in range(1, n - 1):
+            if not ok[i - 1:i + 2, j - 1:j + 2].all():
+                continue
+            J = np.array([[F[0, i + 1, j] - F[0, i - 1, j], F[0, i, j + 1] - F[0, i, j - 1]],
+                          [F[1, i + 1, j] - F[1, i - 1, j], F[1, i, j + 1] - F[1, i, j - 1]]]) / np.array([[2 * hx, 2 * hp]] * 2)
+            if abs(np.linalg.det(J)) < 1e-12:
+                continue
+            dl = -np.linalg.solve(J, F[:, i, j])
+            if abs(dl[0]) < 2 * hx and abs(dl[1]) < 2 * hp:
+                starts.append((math.exp(lx[i] + dl[0]), math.exp(lp[j] + dl[1])))
     found = []
-    for i, j in sorted(starts, key=lambda t: d[t]):
-        r = newton(M, (math.exp(lx[i]), math.exp(lp[j])), s0)
-        if r and r["residual"] < 1e-9 and all(abs(r["X"] - f["X"]) > 1e-6 or abs(r["P"] - f["P"]) > 1e-6 for f in found):
+    for z in starts:
+        r = newton(M, z, s0, seg=16)
+        if r and r["residual"] < 1e-9 and all(abs(r["X"] - f["X"]) > 1e-6 * r["X"] or abs(r["P"] - f["P"]) > 1e-6 * r["P"] for f in found):
             found.append(r)
     return sorted(found, key=lambda r: r["X"])
 
@@ -298,6 +359,15 @@ def line(X0, P0, s0, s1):
     return r1 / R1, q1 * R1, (math.atan2(tau, b) - math.atan2(tau0, b))
 
 
+def planted_map(M, z0, s0, e=1e-6):
+    """end point, derivative and angle of the half-echo map at z0 by differences of the RK4 map"""
+    z0 = np.asarray(z0, float)
+    cols = np.array([z0] + [z0 * (1 + sg * e * np.eye(2)[k]) for k in (0, 1) for sg in (1, -1)]).T
+    end, ang = half(M, cols, s0, 400)
+    Pm = np.stack([(end[:, 1 + 2 * k] - end[:, 2 + 2 * k]) / (2 * e * z0[k]) for k in (0, 1)], axis=1)
+    return end[:, 0], Pm, ang[0]
+
+
 def selftest():
     M = Flat()
     worst = 0.0
@@ -305,7 +375,7 @@ def selftest():
         e, ang = half(M, np.array([[X0], [P0]]), s0, 400)
         X1, P1, a1 = line(X0, P0, s0, s0 + M.h)
         worst = max(worst, abs(e[0, 0] / X1 - 1), abs(e[1, 0] / P1 - 1), abs(ang[0] - a1))
-    e2, P, a2, _ = half_exact(M, [0.3, 3.0], 0.0)
+    e2, P, a2 = planted_map(M, [0.3, 3.0], 0.0)
     X1, P1, _ = line(0.3, 3.0, 0, M.h)
     d = 1e-6
     fd = np.array([[(line(0.3 * (1 + d), 3.0, 0, M.h)[i] - line(0.3 * (1 - d), 3.0, 0, M.h)[i]) / (0.6 * d) for i in range(2)],
@@ -330,7 +400,7 @@ def cmd_check():
     k = len(st) // 2
     sub = np.r_[0:k, k + 1:len(st)]
     Mx = Metric.__new__(Metric)
-    Mx.h, Mx.n, Mx.nc, Mx.D, Mx.z = M.h, M.n, M.nc, M.D, z
+    Mx.h, Mx.n, Mx.nc, Mx.D, Mx.z, Mx.cache = M.h, M.n, M.nc, M.D, z, {}
     ext = np.r_[st[sub] - M.h, st[sub], st[sub] + M.h]
     cg, cb, g1 = (np.tile(z[q][sub], (3, 1) if z[q].ndim == 2 else 3) for q in ("cG", "cb", "g1"))
     Mx.spl = make_interp_spline(ext, np.c_[cg, cb, g1], k=5, axis=0)
@@ -341,14 +411,35 @@ def cmd_check():
     return worst["relation"] < 1e-6 and worst["spline"] < 1e-6
 
 
+def cmd_validate():
+    M, s0 = Metric(ARGS[1]), float(KW.get("s0", 0))
+    with open(os.path.join(HERE, "ring_map_fourth.csv")) as h:
+        ref = [r for r in csv.DictReader(h) if r["set"] == "stored" and abs(float(r["D"]) - M.D) < 1e-9 and r["pair"] == "last"
+               and float(r["x_im"]) == 0]
+    found = rings(M, s0)
+    ok = len(ref) == len(found) > 0
+    for r in ref:
+        t, tr = float(r["turns_re"]), float(r["trace_re"])
+        m = min(found, key=lambda f: abs(f["turns"] - t), default=None)
+        dt = abs(m["turns"] - t) if m else math.inf
+        dtr = abs(m["trace"] - tr) / abs(tr) if m else math.inf
+        print(f"stored x {float(r['x_re']):.6f} turns {t:.9f} trace {tr:.6f}: flow turns {m['turns']:.9f} trace {m['trace']:.6f}  "
+              f"d turns {dt:.1e}  d trace/trace {dtr:.1e}" if m else "no ring")
+        ok = ok and dt < 1e-6 and dtr < 1e-5
+    print(f"validate {os.path.basename(ARGS[1])}: {len(found)} rings found, {len(ref)} stored:", "ok" if ok else "FAILED")
+    return ok
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
     if cmd == "table":
-        build_table(ARGS[1], ARGS[2], int(KW.get("nc", 128)))
+        build_table(ARGS[1], ARGS[2], int(KW.get("nc", 320)))
     elif cmd == "ring":
         cmd_ring()
     elif cmd == "selftest":
         sys.exit(0 if selftest() else 1)
+    elif cmd == "validate":
+        sys.exit(0 if cmd_validate() else 1)
     elif cmd == "check":
         sys.exit(0 if cmd_check() else 1)
     else:
