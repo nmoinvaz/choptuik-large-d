@@ -469,7 +469,7 @@ def plot():
         svg.add(f'<circle cx="{X(2.35):.1f}" cy="{Y(10.4694) + 22 * i:.1f}" r="5.5" fill="{c}"/>')
         svg.text(X(2.35) + 12, Y(10.4694) + 22 * i + 5, "start: " + label, size=13, fill=ink)
     period = {(r["solution"], float(r["D"])): float(r["period"]) for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv")))}
-    pts = [(int(r["solution"]), float(r["D"]), -float(r["new_minus_stored"]), "stored") for r in best]
+    pts = [(int(r["solution"]), float(r["D"]), -float(r["new_minus_stored"]), "stored") for r in best if int(r["solution"]) > 3]  # 1 to 3 have one D, under the dot of 4
     pts += [(5, float(r["D"]), float(r["older"]) - period["5", float(r["D"])], "earlier run") for r in csv.DictReader(open(os.path.join(HERE, "flow_period_walk.csv"))) if ("5", float(r["D"])) in period]
     X2, Y2 = G.axes(svg, 640, t, 430, H, (3.9, 7.6), (-.08, .012), "spacetime dimension D", "older period minus new period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.2f}")
     svg.line(X2(3.9), Y2(0), X2(7.6), Y2(0), ink, 1.5)
