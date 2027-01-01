@@ -14,7 +14,9 @@ is then moved out stage by stage.
   solve  NAME --sol=2 --shape=S --eps=E --nk=3 [--knobs=strength,g4_15,g5_20] [--modes=0,1,2] --T=24,48,..
                                                 nk tuned numbers (the first of strength, B2, B3) cancel the modes given;
                                                 T counts pieces, 24 to a half period.  Writes OUT/NAME.json
-  ramp   NAME --from=NAME2 --T=6 --to=E1,E2    the solve at T carried from NAME2's eps to larger ones; writes OUT/NAME_E.json
+  ramp   NAME --from=NAME2[,NAME3] --T=6 --to=E1,E2 [--step=D]
+                                                the solve at T carried from the sources' eps to larger ones; writes OUT/NAME_E.json
+                                                at each E and OUT/NAME_last.json at every size solved
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
   table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
 """
@@ -374,21 +376,29 @@ def cmd_solve(args):
 
 
 def cmd_ramp(args):
-    """carry the solve at one clock from a small size of the shape to larger ones, each start drawn through the last two"""
+    """carry the solve at one clock from a small size of the shape to larger ones, each start drawn through the last three"""
     name, raw, out = args[0], opt(args, "raw"), opt(args, "out")
-    src = json.load(open(os.path.join(out, opt(args, "from") + ".json")))
+    srcs = [json.load(open(os.path.join(out, v + ".json"))) for v in opt(args, "from").split(",")]
+    src = srcs[-1]
     sol, shape, nk, modes = src["sol"], src["shape"], src["nk"], src["modes"]
     T, knobs = int(opt(args, "T")), src["all_knobs"]
-    at = [s for s in src["stages"] if s["T"] == T][0]
     marks = [Decimal(v) for v in opt(args, "to").split(",")]
-    done = [(Decimal(0), [Decimal(0)] * (nk + 1)), (Decimal(src["eps"]), [Decimal(v) for v in at["p"]])]
-    step, runs = done[1][0], 0
+    done = [(Decimal(0), [Decimal(0)] * (nk + 1))]
+    done += [(Decimal(d["eps"]), [Decimal(v) for v in next(s for s in d["stages"] if s["T"] == T)["p"]]) for d in srcs]
+    step, runs = Decimal(opt(args, "step", str(done[-1][0] - done[-2][0]))), 0
     tol = float(opt(args, "tol", "1e-4"))
+
+    def keep(label, eps, p, res):
+        stage = dict(T=T, p=[str(v) for v in p], residual=res, runs=runs)
+        d = dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=knobs.split(",")[:nk] + ["end point"], all_knobs=knobs, stages=[stage])
+        json.dump(d, open(os.path.join(out, f"{name}_{label}.json"), "w"), indent=1)
+
     with ThreadPoolExecutor(PROCS) as pool:
         while marks:
-            (e0, p0), (e1, p1) = done[-2:]
-            eps = min(e1 + step, marks[0])
-            guess = [b + (b - a) * (eps - e1) / (e1 - e0) for a, b in zip(p0, p1)]
+            last = done[-3:]
+            eps = min(last[-1][0] + step, marks[0])
+            weight = [math.prod((eps - e) / (a - e) for e, _ in last if e != a) for a, _ in last]
+            guess = [sum(w * p[i] for w, (_, p) in zip(weight, last)) for i in range(nk + 1)]
             case = Case(raw, out, name, sol, shape, eps, nk, modes, knobs)
             log = []
             r = case.solve(guess, T, pool, tol, log.append)
@@ -396,17 +406,16 @@ def cmd_ramp(args):
             print(f"eps {eps} runs {case.runs} " + (log[-1] if log else ""), flush=True)
             if r is None:
                 step /= 2
-                if step < Decimal("0.005"):
+                if step < Decimal("0.002"):
                     break
                 continue
             done.append((eps, r[0]))
+            keep("last", eps, *r)
             if case.runs <= 12:
                 step *= Decimal("1.5")
             if eps == marks[0]:
                 marks.pop(0)
-                stage = dict(T=T, p=[str(v) for v in r[0]], residual=r[1], runs=runs)
-                d = dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=case.knobs[:nk] + ["end point"], all_knobs=knobs, stages=[stage])
-                json.dump(d, open(os.path.join(out, f"{name}_{eps}.json"), "w"), indent=1)
+                keep(eps, eps, *r)
     print(f"{name}: reached eps {done[-1][0]}, {runs} runs")
     return 0 if not marks else 1
 
