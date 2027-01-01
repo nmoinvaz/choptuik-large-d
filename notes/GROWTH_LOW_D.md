@@ -23,7 +23,9 @@ the field, F is the rate $`\sqrt2\,d\phi/d\ln T`$ at the center. Growth rates λ
    argument). During a rest the center stays at a constant distance from a fixed point, like a wall, and its field
    answers a perturbation with a phase that can be calculated. Without any constant this gives the rates within 5 % from
    D 3.4 to 5.4.
-5. **Not derived:** the difference between odd and even modes, a leftover of about a quarter turn in the solution's own
+5. **At D = 4 solutions 1 to 6 have 1, 3, 5, 7, 9 and 11 growing modes,** counted in double-double (section 9). The
+   eleven rates of solution 6 there were forecast before it was solved, and the forecast holds within 0.4 %.
+6. **Not derived:** the difference between odd and even modes, a leftover of about a quarter turn in the solution's own
    wave, and the fastest mode of each solution.
 
 ![Left: growth rates of the modes of solutions 2 to 5 against D, with the half-turn rule. Right: the same modes as half turns of the wave, on one straight line](../solver/newmath/growth_low_d.svg)
@@ -345,7 +347,45 @@ The edge lies near p = 5. *That is read off the table after the fact, not foreca
 runs' tolerance is 10⁻¹² and a derivative costs about two digits, so p of 5 to 6 uses it up. That reading fits the edge.
 It was not tested by tightening the tolerance.
 
-## 9. Reproduce
+## 9. All rates in double-double, and a forecast for solution 6
+
+The other program of section 8 has since been run on the states of
+[flow_period](../solver/newmath/flow_period/README.md) (`growth_flow.py`, table `growth_flow.csv`, raw I1326-growthdd).
+It solves the same equations on the same grids as the states were made with. What differs from `growth_low_d.py` is the
+arithmetic, about 32 digits, and the way to the rates.
+
+**The count** (*numerical evidence*). At all 25 states, 18 pairs of solution and D, exactly 2k − 1 settled real rates
+lie above the light cone's: 1, 3, 5, 7, 9 and 11 for solutions 1 to 6. At D = 4 all six are counted. Seven pairs have
+two grids, and no rate differs between them by more than 3×10⁻⁷. Three checks are built in (`check`):
+
+- the rate 0 comes out twice, for the shift of the clock and for a constant added to φ;
+- the next real rate below the modes is that of the light cone, κ/h, as the background alone gives it;
+- the complex rates in the lists are never the same on two grids. They are multipliers of the discretized map, with
+  residuals as small as those of the modes, so only a second grid rules them out.
+
+**What the half-turn rule leaves over depends on the rate alone.** Mode j lags the solution's own wave by j half turns
+and a part c. At D = 4 and 5 this part is one curve of the growth rate for odd j and one for even j, the same for
+solutions 3 to 6 within 0.015 of a half turn. At D = 6 it is not: solution 3 lies 0.13 away. The curves are not derived
+([PHASE_CURVES.md](PHASE_CURVES.md)).
+
+**A forecast.** With the two curves of solutions 3 to 5 at D = 4, and the period and size of solution 6 extrapolated
+from higher D (22.3911 and 11.2377, solved 22.391725 and 11.236), the eleven rates of solution 6 at D = 4 were written
+down before the solution was solved there (`forecast`).
+
+| mode | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| forecast | 0.3466 | 0.5378 | 0.7723 | 0.9837 | 1.2415 | 1.4775 | 1.7713 | 2.0404 | 2.3980 | 2.7221 | 3.3405 |
+| solved | 0.3456 | 0.5380 | 0.7694 | 0.9851 | 1.2382 | 1.4788 | 1.7668 | 2.0406 | 2.3942 | 2.7260 | 3.3374 |
+| miss | +0.30 % | −0.05 % | +0.37 % | −0.15 % | +0.26 % | −0.09 % | +0.26 % | −0.01 % | +0.16 % | −0.14 % | +0.09 % |
+
+**A third program.** `family_referee.py modes` carries perturbations through its own evolution in double precision. For
+solution 6 at D = 4 it gives ten of the eleven rates within 3×10⁻⁴ on two grids. The slowest, 0.3456, is not settled
+there (0.3665 and 0.3513). The fastest mode grows by 2×10¹⁶ in half a period, so entries of rounding size below the
+diagonal have to be set to zero first (`--split=1e-4`).
+
+![Growing modes of solutions 1 to 6 at D = 4, with the forecast for solution 6](../solver/newmath/growth_flow.svg)
+
+## 10. Reproduce
 
 The states are in choptuik-large-d-raw2 at 272feae3, in the folders I1326-quiet-mm5, I1326-lowd-mm5, I1326-low4-mm5,
 I1326-low5-mm5, I1326-s4low-win2, I1326-whole-d-dh170 and I1335-waves2-surface. One state takes 1 to 10 minutes per

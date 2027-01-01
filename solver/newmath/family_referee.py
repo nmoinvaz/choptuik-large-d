@@ -6,7 +6,7 @@
     family_referee.py forecasts [--mutate=harmonic]    Table III from the next-to-leading conditions in the paper's own symbols (notes/FAMILY_REFEREE.md, section 5)
     family_referee.py static [--mutate=mass]           the static scale-invariant solution: its value of d phi/d ln r and the period of its static perturbation in D dimensions
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
-    family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3]       all growing spherical modes of a stored solution at D = 4
+    family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
 
 SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and I1326-flow-low-mm5/sol). `close` evolves h = d_r(r phi) on outgoing cones
 (Christodoulou 1986) in X = r/R, s = -ln R, R the past light cone, from each stored piece to the next, and from the last one to minus the first. It exits 1 unless
@@ -343,10 +343,14 @@ def modes(path):
         for j, g in enumerate(G):
             V, r = np.linalg.qr(g.at(g.evolve(np.c_[o(j, g.X), V], o.h / o.S)[:, 1:], G[(j + 1) % o.S].X))
             R = mp.matrix(r.tolist()) * R
-        ev = [mp.log(e) for e in mp.eig(mp.matrix((V0.T @ V).tolist()) * R, left=False, right=False)]
+        B, low = V0.T @ V, ""
+        if "split" in KW:  # entries below the diagonal that are this small are set to 0: times the largest multiplier their rounding drowns the slow modes
+            low = f"  largest entry below the diagonal set to 0: {max(abs(np.tril(B, -1)[abs(np.tril(B, -1)) < float(KW['split'])]), default=0):.0e}"
+            B[(abs(B) < float(KW["split"])) & (np.tril(np.ones((m, m)), -1) > 0)] = 0
+        ev = [mp.log(e) for e in mp.eig(mp.matrix(B.tolist()) * R, left=False, right=False)]
         ev = sorted(((float(mp.re(e)) / o.h, float(mp.im(e))) for e in ev), reverse=True)
         name = lambda a: "-" if abs(abs(a) - math.pi) < 1e-3 else "+" if abs(a) < 1e-3 else f"(angle {a:+.2f})"
-        print(f"turn {turn + 1}: " + " ".join(f"{r:.4f}{name(a)}" for r, a in ev) + f"  ({time.time() - t0:.0f} s)", flush=True)
+        print(f"turn {turn + 1}: " + " ".join(f"{r:.4f}{name(a)}" for r, a in ev) + f"  ({time.time() - t0:.0f} s)" + low, flush=True)
     grow = [r for r, _ in ev if r > 0.05]
     return "expect" not in KW or len(grow) == int(KW["expect"]) + 1  # one more: the rate at which rays leave the cone
 
