@@ -5,9 +5,9 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-215 relations. 155 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 109 numerical evidence, 5
+216 relations. 156 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 110 numerical evidence, 5
 conjecture). 35 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
-16 are open. *Asked* marks the 110 rows that answer, or leave open, a question the work set out from.
+16 are open. *Asked* marks the 111 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
 period, ω = 2π/Δ, half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D −
@@ -28,7 +28,7 @@ in this repository.
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 8 |
 | [Structure of the problem](#structure-of-the-problem) | 9 |
-| [Near-critical collapse](#near-critical-collapse) | 2 |
+| [Near-critical collapse](#near-critical-collapse) | 3 |
 | [Other fields](#other-fields) | 7 |
 | [Other models](#other-models) | 7 |
 | [Computation](#computation) | 4 |
@@ -237,6 +237,7 @@ in this repository.
 |---|---|---|---|---|---|
 | <a id="r171"></a>R171 | collapse tuned to the threshold ↔ solution 1 | A collapse whose strength is tuned to the threshold runs onto solution 1 and repeats with its period. | *data near solution 1 at D 12 and 20; any data at D 4 in the literature.* D 12: five periods within 0.1 %; D 20: period to 0.002 %, γ to 1 % ([source](notes/WHICH_SOLUTION.md)) | law, numerical evidence (asked) | [F1174](FINDINGS.md#f1174) [F1144](FINDINGS.md#f1144) [F1332](FINDINGS.md#f1332) |
 | <a id="r175"></a>R175 | mass of the collapsing field ↔ the echo | The echo does not need a certain mass. The equations of a massless field have no length, so only the compactness 2m/r counts: 0.21 to 0.33 on the light cone of solution 1 at D 4, where 1 is a black hole. | *massless scalar field.* follows from the scaling symmetry of the equations ([source](notes/REVERSAL_SWITCH.md)) | proved (asked) | [F1371](FINDINGS.md#f1371), K002 K004 |
+| <a id="r216"></a>R216 | collapse near solutions 2 and 3, tuned in one number with a fixed end point ↔ homogeneous collapse | The run settles on the homogeneous collapse. Its only growing spherical mode is the shifted end point, at the rate (D − 2)/(D − 1). | *D 4; near solution 2 also D 12.* slope of the field 0.409 (1/√6 = 0.408), least \|∇r\|² 0.750 (3/4), rate 0.666 (2/3) and 0.909 (10/11) at D 12 ([source](notes/CASCADE.md)) | equality, numerical evidence (asked) | [F1403](FINDINGS.md#f1403), K009 |
 
 ## Other fields
 
@@ -358,7 +359,7 @@ Questions the work set out from that have no answer, or none that is written up 
 | <a id="r165"></a>R165 | number of DSS solutions ↔ infinity | Is there a last solution? 62 are solved at D = ∞, up to number 125, with no sign of an end. That there are infinitely many is not proved for DSS solutions. | *D = ∞.* proved for CSS solutions and for a complex field with one rotating phase ([source](notes/LADDER_LAW.md)) | open | [F1313](FINDINGS.md#f1313) [F1135](FINDINGS.md#f1135), S010 |
 | <a id="r169"></a>R169 | wave that the center sends to the light cone ↔ the laws of periods, modes and CSS solutions | One function seems to stand behind them: the size and phase of the wave that is not smooth at the light cone, as a function of D, J and λ. It is known only at its ends. | *DSS and CSS solutions.* D = 3 and large D are known; in between it is computed case by case ([source](notes/CONNECTION_LAWS.md)) | open | [F1237](FINDINGS.md#f1237) |
 | <a id="r172"></a>R172 | solution that a tuned collapse finds ↔ number of growing modes | Why solution 1? It is the only DSS solution with one growing mode, so only it should be reached by tuning one number. A proof needs nine steps; four are in hand, for D from 772 up. | *every D.* the missing steps include what lies outside the light cone ([source](notes/THRESHOLD_THEOREM.md)) | condition, open | [F1182](FINDINGS.md#f1182) [F1143](FINDINGS.md#f1143) [F1188](FINDINGS.md#f1188), K005 |
-| <a id="r173"></a>R173 | collapse started next to solution 2 ↔ solution 1 | Does it go over to solution 1 at the threshold? One program saw two or three periods of solution 1. Another left solution 2 after three half periods and ran onto the homogeneous collapse. | *D 12.* the two programs disagree; what the second one tuned may have been its aim, not the strength ([source](notes/WHICH_SOLUTION.md)) | open | [F1174](FINDINGS.md#f1174) [F1332](FINDINGS.md#f1332) |
+| <a id="r173"></a>R173 | collapse started next to solution 2 ↔ solution 1 | Does it go over to solution 1 at the threshold? One program saw two or three periods of solution 1 at D 12. Two others, tuned in one number with a fixed end point, ran onto the homogeneous collapse, at D 12 and D 4. | *D 4 and 12.* the one number tuned the aim and not the strength: two nearly equal runs part at the rate (D − 2)/(D − 1) of a shifted end point; aim and strength tuned together is not done ([source](notes/CASCADE.md)) | open | [F1174](FINDINGS.md#f1174) [F1332](FINDINGS.md#f1332) [F1403](FINDINGS.md#f1403), K009 |
 | <a id="r185"></a>R185 | light rings of a steady self-similar core ↔ collapse in the early universe | A radiation fluid collapses at a steady rate without an echo. Does its critical solution have light rings without end? Not computed, and a literature check is open. | *D 4, radiation fluid.* the condition on the rate is derived for the scalar field only ([source](notes/CORE_RINGS.md)) | open | [F1392](FINDINGS.md#f1392), L027 |
 
 ## Also open

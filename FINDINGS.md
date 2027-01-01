@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-84 discovery · 881 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+84 discovery · 882 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -97,6 +97,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1403"></a>F1403 | 2027-01-01 | At D 4 data near solutions 2 and 3, tuned in one number with the frame fixed to an end point, run onto the homogeneous collapse: slope of the field 0.409 (1/sqrt 6 = 0.408), least \|grad r\|^2 0.750 (3/4), and two nearly equal runs part at the rate 0.666 (2/3, a shifted end point). The one number tuned the aim, so a cascade to solution 1 is neither shown nor refuted. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1402"></a>F1402 | 2027-01-01 | At low D the growing modes of a solution come one per half turn of a wave between the light cone and the center. With two constants fitted at D 4 the rule gives all but the fastest mode within 3 % from D 3.4 to 5, and it fails above 5.5. The center stays at a constant distance from a fixed point during a rest, and its phase shift gives the rates with no constant within 5.1 % from D 3.4 to 5.5. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1401"></a>F1401 | 2027-01-01 | All growing spherical modes of solutions 2 to 5 come out at once from the linearized flow. At 41 of 47 states from D 3.3 to 7 two grids give exactly 2k - 1 of them, all real, and no state has more. No pair meets and turns complex there. The complex rates once read for solution 5 at D 6 are rounding: seven of its nine modes are real, the eighth is near 0.71 and the ninth is not seen. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1400"></a>F1400 | 2027-01-01 | The size that the scaling law leaves over for a solution at D = infinity holds at D 9 to 34 too. Changed on purpose by a factor, a shift or a drift with D, the phases of solutions 4 to 11 scatter least at 0.996 times that size, at a shift of -0.04 and at a drift of +0.004. The sizes run from 5.7 for solution 4 to 7.6 for solution 11. Nothing in the method forces this. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
