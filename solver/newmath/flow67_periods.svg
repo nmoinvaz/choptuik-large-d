@@ -1,0 +1,414 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="658" viewBox="0 0 1100 658" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2f6ece"]{fill:#3674d5}[stroke="#2f6ece"]{stroke:#3674d5}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#ea6337"]{fill:#de592c}[stroke="#ea6337"]{stroke:#de592c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1100" height="658" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solutions 5 to 7: the flow program's periods lie on the stored curves</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Left: the stored periods (small dots) and the new ones (large). Right: new minus stored, filled when accepted.</text>
+<line x1="162.0" y1="124.0" x2="162.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="162.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
+<line x1="248.0" y1="124.0" x2="248.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="248.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40000</text>
+<line x1="334.0" y1="124.0" x2="334.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="334.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">60000</text>
+<line x1="420.0" y1="124.0" x2="420.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="420.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">80000</text>
+<line x1="506.0" y1="124.0" x2="506.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="506.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100000</text>
+<line x1="76.0" y1="554.0" x2="506.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="558.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="76.0" y1="444.4" x2="506.0" y2="444.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="448.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="76.0" y1="334.9" x2="506.0" y2="334.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="338.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="76.0" y1="225.3" x2="506.0" y2="225.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="229.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="76.0" y1="554.0" x2="506.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<line x1="76.0" y1="124.0" x2="76.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<text x="291.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">spacetime dimension D</text>
+<text x="45.2" y="339.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 45.2 339.0)">period</text>
+<circle cx="76.0" cy="144.5" r="3" fill="#ec8e11"><title>solution 5, D 4, stored: 18.6881664279</title></circle>
+<circle cx="76.0" cy="181.7" r="3" fill="#ec8e11"><title>solution 5, D 4.3, stored: 16.9899348134</title></circle>
+<circle cx="76.0" cy="203.5" r="3" fill="#ec8e11"><title>solution 5, D 4.5, stored: 15.9942769343</title></circle>
+<circle cx="76.0" cy="233.1" r="3" fill="#ec8e11"><title>solution 5, D 4.8, stored: 14.6436790704</title></circle>
+<circle cx="76.0" cy="251.2" r="3" fill="#ec8e11"><title>solution 5, D 5, stored: 13.8197807519</title></circle>
+<circle cx="76.0" cy="270.0" r="3" fill="#ec8e11"><title>solution 5, D 5.225, stored: 12.9578603861</title></circle>
+<circle cx="76.0" cy="279.9" r="3" fill="#ec8e11"><title>solution 5, D 5.35, stored: 12.5068258003</title></circle>
+<circle cx="76.0" cy="287.5" r="3" fill="#ec8e11"><title>solution 5, D 5.45, stored: 12.1596745780</title></circle>
+<circle cx="76.0" cy="298.5" r="3" fill="#ec8e11"><title>solution 5, D 5.6, stored: 11.6613766815</title></circle>
+<circle cx="76.0" cy="308.8" r="3" fill="#ec8e11"><title>solution 5, D 5.75, stored: 11.1901331940</title></circle>
+<circle cx="76.0" cy="316.9" r="3" fill="#ec8e11"><title>solution 5, D 5.875, stored: 10.8184523692</title></circle>
+<circle cx="76.0" cy="324.7" r="3" fill="#ec8e11"><title>solution 5, D 6, stored: 10.4660938121</title></circle>
+<circle cx="76.0" cy="332.0" r="3" fill="#ec8e11"><title>solution 5, D 6.125, stored: 10.1329627145</title></circle>
+<circle cx="76.0" cy="338.8" r="3" fill="#ec8e11"><title>solution 5, D 6.25, stored: 9.8186308577</title></circle>
+<circle cx="76.0" cy="344.1" r="3" fill="#ec8e11"><title>solution 5, D 6.35, stored: 9.5802289787</title></circle>
+<circle cx="76.0" cy="346.6" r="3" fill="#ec8e11"><title>solution 5, D 6.4, stored: 9.4652288636</title></circle>
+<circle cx="76.0" cy="347.6" r="3" fill="#ec8e11"><title>solution 5, D 6.4205, stored: 9.4188680853</title></circle>
+<circle cx="76.0" cy="351.4" r="3" fill="#ec8e11"><title>solution 5, D 6.5, stored: 9.2433175590</title></circle>
+<circle cx="76.0" cy="356.1" r="3" fill="#ec8e11"><title>solution 5, D 6.6, stored: 9.0317519487</title></circle>
+<circle cx="76.0" cy="360.5" r="3" fill="#ec8e11"><title>solution 5, D 6.7, stored: 8.8299941679</title></circle>
+<circle cx="76.0" cy="364.5" r="3" fill="#ec8e11"><title>solution 5, D 6.7947, stored: 8.6474862959</title></circle>
+<circle cx="76.0" cy="364.7" r="3" fill="#ec8e11"><title>solution 5, D 6.8, stored: 8.6375087166</title></circle>
+<circle cx="76.0" cy="372.6" r="3" fill="#ec8e11"><title>solution 5, D 7, stored: 8.2782861852</title></circle>
+<circle cx="76.0" cy="381.5" r="3" fill="#ec8e11"><title>solution 5, D 7.25, stored: 7.8725857616</title></circle>
+<circle cx="76.0" cy="389.5" r="3" fill="#ec8e11"><title>solution 5, D 7.5, stored: 7.5087868351</title></circle>
+<circle cx="76.0" cy="403.1" r="3" fill="#ec8e11"><title>solution 5, D 8, stored: 6.8848546422</title></circle>
+<circle cx="76.0" cy="414.4" r="3" fill="#ec8e11"><title>solution 5, D 8.5, stored: 6.3705813306</title></circle>
+<circle cx="76.0" cy="423.8" r="3" fill="#ec8e11"><title>solution 5, D 9, stored: 5.9403639734</title></circle>
+<circle cx="76.0" cy="431.8" r="3" fill="#ec8e11"><title>solution 5, D 9.5, stored: 5.5757081647</title></circle>
+<circle cx="76.0" cy="438.7" r="3" fill="#ec8e11"><title>solution 5, D 10, stored: 5.2630231360</title></circle>
+<circle cx="76.0" cy="444.6" r="3" fill="#ec8e11"><title>solution 5, D 10.5, stored: 4.9921461100</title></circle>
+<circle cx="76.0" cy="449.8" r="3" fill="#ec8e11"><title>solution 5, D 11, stored: 4.7553508522</title></circle>
+<circle cx="76.0" cy="454.4" r="3" fill="#ec8e11"><title>solution 5, D 11.5, stored: 4.5466728613</title></circle>
+<circle cx="76.0" cy="458.4" r="3" fill="#ec8e11"><title>solution 5, D 12, stored: 4.3614420404</title></circle>
+<circle cx="76.0" cy="462.1" r="3" fill="#ec8e11"><title>solution 5, D 12.5, stored: 4.1959553303</title></circle>
+<circle cx="76.0" cy="465.3" r="3" fill="#ec8e11"><title>solution 5, D 13, stored: 4.0472411749</title></circle>
+<circle cx="76.0" cy="468.3" r="3" fill="#ec8e11"><title>solution 5, D 13.5, stored: 3.9128896940</title></circle>
+<circle cx="76.0" cy="470.9" r="3" fill="#ec8e11"><title>solution 5, D 14, stored: 3.7909272816</title></circle>
+<circle cx="76.0" cy="475.6" r="3" fill="#ec8e11"><title>solution 5, D 15, stored: 3.5779181065</title></circle>
+<circle cx="76.1" cy="479.5" r="3" fill="#ec8e11"><title>solution 5, D 16, stored: 3.3981192376</title></circle>
+<circle cx="76.1" cy="482.9" r="3" fill="#ec8e11"><title>solution 5, D 17, stored: 3.2443313338</title></circle>
+<circle cx="76.1" cy="487.1" r="3" fill="#ec8e11"><title>solution 5, D 18.5, stored: 3.0512725771</title></circle>
+<circle cx="76.1" cy="490.6" r="3" fill="#ec8e11"><title>solution 5, D 20, stored: 2.8926066216</title></circle>
+<circle cx="76.1" cy="492.1" r="3" fill="#ec8e11"><title>solution 5, D 20.72, stored: 2.8260660272</title></circle>
+<circle cx="76.1" cy="493.5" r="3" fill="#ec8e11"><title>solution 5, D 21.5, stored: 2.7598651101</title></circle>
+<circle cx="76.1" cy="496.0" r="3" fill="#ec8e11"><title>solution 5, D 23, stored: 2.6471462364</title></circle>
+<circle cx="76.1" cy="498.1" r="3" fill="#ec8e11"><title>solution 5, D 24.5, stored: 2.5502129430</title></circle>
+<circle cx="76.1" cy="500.0" r="3" fill="#ec8e11"><title>solution 5, D 26, stored: 2.4659455304</title></circle>
+<circle cx="76.1" cy="501.6" r="3" fill="#ec8e11"><title>solution 5, D 27.5, stored: 2.3919965182</title></circle>
+<circle cx="76.1" cy="503.0" r="3" fill="#ec8e11"><title>solution 5, D 29, stored: 2.3265657938</title></circle>
+<circle cx="76.1" cy="503.7" r="3" fill="#ec8e11"><title>solution 5, D 29.7297, stored: 2.2973829706</title></circle>
+<circle cx="76.1" cy="504.3" r="3" fill="#ec8e11"><title>solution 5, D 30.5, stored: 2.2682499016</title></circle>
+<circle cx="76.1" cy="505.4" r="3" fill="#ec8e11"><title>solution 5, D 32, stored: 2.2159384799</title></circle>
+<circle cx="76.1" cy="506.3" r="3" fill="#ec8e11"><title>solution 5, D 33.25, stored: 2.1760964754</title></circle>
+<circle cx="76.1" cy="506.5" r="3" fill="#ec8e11"><title>solution 5, D 33.5, stored: 2.1687415102</title></circle>
+<circle cx="76.1" cy="506.8" r="3" fill="#ec8e11"><title>solution 5, D 34, stored: 2.1538606969</title></circle>
+<circle cx="76.1" cy="507.1" r="3" fill="#ec8e11"><title>solution 5, D 34.5, stored: 2.1396255627</title></circle>
+<circle cx="76.1" cy="507.4" r="3" fill="#ec8e11"><title>solution 5, D 35, stored: 2.1259372012</title></circle>
+<circle cx="76.1" cy="507.5" r="3" fill="#ec8e11"><title>solution 5, D 35.0625, stored: 2.1241391010</title></circle>
+<circle cx="76.1" cy="507.8" r="3" fill="#ec8e11"><title>solution 5, D 35.625, stored: 2.1091817804</title></circle>
+<circle cx="76.1" cy="508.0" r="3" fill="#ec8e11"><title>solution 5, D 36, stored: 2.0994900068</title></circle>
+<circle cx="76.1" cy="508.4" r="3" fill="#ec8e11"><title>solution 5, D 36.75, stored: 2.0807429898</title></circle>
+<circle cx="76.1" cy="508.5" r="3" fill="#ec8e11"><title>solution 5, D 37, stored: 2.0746905074</title></circle>
+<circle cx="76.1" cy="508.8" r="3" fill="#ec8e11"><title>solution 5, D 37.5, stored: 2.0627973908</title></circle>
+<circle cx="76.1" cy="509.0" r="3" fill="#ec8e11"><title>solution 5, D 38, stored: 2.0512531863</title></circle>
+<circle cx="76.1" cy="509.3" r="3" fill="#ec8e11"><title>solution 5, D 38.5, stored: 2.0400281143</title></circle>
+<circle cx="76.2" cy="509.5" r="3" fill="#ec8e11"><title>solution 5, D 39, stored: 2.0291090394</title></circle>
+<circle cx="76.2" cy="509.8" r="3" fill="#ec8e11"><title>solution 5, D 39.5, stored: 2.0184836077</title></circle>
+<circle cx="76.2" cy="509.8" r="3" fill="#ec8e11"><title>solution 5, D 39.6, stored: 2.0163625089</title></circle>
+<circle cx="76.2" cy="510.2" r="3" fill="#ec8e11"><title>solution 5, D 40.5, stored: 1.9980677999</title></circle>
+<circle cx="76.2" cy="510.6" r="3" fill="#ec8e11"><title>solution 5, D 41.5, stored: 1.9786949274</title></circle>
+<circle cx="76.2" cy="511.0" r="3" fill="#ec8e11"><title>solution 5, D 42.5, stored: 1.9602878251</title></circle>
+<circle cx="76.2" cy="511.4" r="3" fill="#ec8e11"><title>solution 5, D 43.5, stored: 1.9427766355</title></circle>
+<circle cx="76.2" cy="511.6" r="3" fill="#ec8e11"><title>solution 5, D 44, stored: 1.9343369389</title></circle>
+<circle cx="76.2" cy="512.0" r="3" fill="#ec8e11"><title>solution 5, D 45, stored: 1.9180522140</title></circle>
+<circle cx="76.2" cy="512.3" r="3" fill="#ec8e11"><title>solution 5, D 46, stored: 1.9025119696</title></circle>
+<circle cx="76.2" cy="512.6" r="3" fill="#ec8e11"><title>solution 5, D 46.9096, stored: 1.8889894464</title></circle>
+<circle cx="76.2" cy="512.6" r="3" fill="#ec8e11"><title>solution 5, D 47, stored: 1.8876756071</title></circle>
+<circle cx="76.2" cy="512.9" r="3" fill="#ec8e11"><title>solution 5, D 48, stored: 1.8734888496</title></circle>
+<circle cx="76.2" cy="513.2" r="3" fill="#ec8e11"><title>solution 5, D 49, stored: 1.8599095344</title></circle>
+<circle cx="76.2" cy="513.5" r="3" fill="#ec8e11"><title>solution 5, D 49.7935, stored: 1.8495409167</title></circle>
+<circle cx="76.2" cy="513.5" r="3" fill="#ec8e11"><title>solution 5, D 50, stored: 1.8468990908</title></circle>
+<circle cx="76.2" cy="513.8" r="3" fill="#ec8e11"><title>solution 5, D 51, stored: 1.8344221640</title></circle>
+<circle cx="76.2" cy="514.1" r="3" fill="#ec8e11"><title>solution 5, D 52, stored: 1.8224462860</title></circle>
+<circle cx="76.2" cy="514.6" r="3" fill="#ec8e11"><title>solution 5, D 54, stored: 1.7998805334</title></circle>
+<circle cx="76.2" cy="514.8" r="3" fill="#ec8e11"><title>solution 5, D 55.1767, stored: 1.7873988094</title></circle>
+<circle cx="76.2" cy="515.0" r="3" fill="#ec8e11"><title>solution 5, D 56, stored: 1.7789896339</title></circle>
+<circle cx="76.2" cy="515.4" r="3" fill="#ec8e11"><title>solution 5, D 58, stored: 1.7595922179</title></circle>
+<circle cx="76.3" cy="516.4" r="3" fill="#ec8e11"><title>solution 5, D 63, stored: 1.7166602358</title></circle>
+<circle cx="76.3" cy="516.6" r="3" fill="#ec8e11"><title>solution 5, D 64.1726, stored: 1.7075896331</title></circle>
+<circle cx="76.3" cy="517.2" r="3" fill="#ec8e11"><title>solution 5, D 68, stored: 1.6802189803</title></circle>
+<circle cx="76.3" cy="518.0" r="3" fill="#ec8e11"><title>solution 5, D 74, stored: 1.6431442492</title></circle>
+<circle cx="76.3" cy="518.6" r="3" fill="#ec8e11"><title>solution 5, D 79.0366, stored: 1.6164572739</title></circle>
+<circle cx="76.3" cy="518.9" r="3" fill="#ec8e11"><title>solution 5, D 82, stored: 1.6023153260</title></circle>
+<circle cx="76.4" cy="519.8" r="3" fill="#ec8e11"><title>solution 5, D 92, stored: 1.5614176944</title></circle>
+<circle cx="76.4" cy="520.7" r="3" fill="#ec8e11"><title>solution 5, D 104.602, stored: 1.5211429016</title></circle>
+<circle cx="76.4" cy="520.7" r="3" fill="#ec8e11"><title>solution 5, D 105, stored: 1.5200299899</title></circle>
+<circle cx="76.5" cy="521.5" r="3" fill="#ec8e11"><title>solution 5, D 120, stored: 1.4835083088</title></circle>
+<circle cx="76.6" cy="522.3" r="3" fill="#ec8e11"><title>solution 5, D 140, stored: 1.4470504768</title></circle>
+<circle cx="76.6" cy="522.7" r="3" fill="#ec8e11"><title>solution 5, D 152.534, stored: 1.4290924103</title></circle>
+<circle cx="76.7" cy="522.8" r="3" fill="#ec8e11"><title>solution 5, D 155, stored: 1.4259020179</title></circle>
+<circle cx="76.7" cy="523.1" r="3" fill="#ec8e11"><title>solution 5, D 170, stored: 1.4084928900</title></circle>
+<circle cx="76.8" cy="523.5" r="3" fill="#ec8e11"><title>solution 5, D 185, stored: 1.3939097477</title></circle>
+<circle cx="76.8" cy="523.7" r="3" fill="#ec8e11"><title>solution 5, D 200, stored: 1.3815147899</title></circle>
+<circle cx="76.9" cy="523.9" r="3" fill="#ec8e11"><title>solution 5, D 212, stored: 1.3728614795</title></circle>
+<circle cx="77.1" cy="524.4" r="3" fill="#ec8e11"><title>solution 5, D 250, stored: 1.3509360724</title></circle>
+<circle cx="77.1" cy="524.5" r="3" fill="#ec8e11"><title>solution 5, D 256.97, stored: 1.3476175202</title></circle>
+<circle cx="77.3" cy="524.8" r="3" fill="#ec8e11"><title>solution 5, D 300, stored: 1.3305399773</title></circle>
+<circle cx="77.5" cy="525.2" r="3" fill="#ec8e11"><title>solution 5, D 360, stored: 1.3135322443</title></circle>
+<circle cx="77.7" cy="525.4" r="3" fill="#ec8e11"><title>solution 5, D 400, stored: 1.3050234812</title></circle>
+<circle cx="78.2" cy="525.8" r="3" fill="#ec8e11"><title>solution 5, D 519, stored: 1.2874522178</title></circle>
+<circle cx="78.4" cy="525.9" r="3" fill="#ec8e11"><title>solution 5, D 556.343, stored: 1.2834850778</title></circle>
+<circle cx="79.1" cy="526.2" r="3" fill="#ec8e11"><title>solution 5, D 732.131, stored: 1.2702384462</title></circle>
+<circle cx="79.2" cy="526.2" r="3" fill="#ec8e11"><title>solution 5, D 747, stored: 1.2694035066</title></circle>
+<circle cx="80.3" cy="526.4" r="3" fill="#ec8e11"><title>solution 5, D 1000, stored: 1.2589974412</title></circle>
+<circle cx="81.5" cy="526.6" r="3" fill="#ec8e11"><title>solution 5, D 1291, stored: 1.2520665835</title></circle>
+<circle cx="83.0" cy="526.7" r="3" fill="#ec8e11"><title>solution 5, D 1626.13, stored: 1.2471552868</title></circle>
+<circle cx="84.6" cy="526.7" r="3" fill="#ec8e11"><title>solution 5, D 2000, stored: 1.2436170891</title></circle>
+<circle cx="85.3" cy="526.8" r="3" fill="#ec8e11"><title>solution 5, D 2174.46, stored: 1.2423820885</title></circle>
+<circle cx="88.9" cy="526.9" r="3" fill="#ec8e11"><title>solution 5, D 3000, stored: 1.2384850475</title></circle>
+<circle cx="93.2" cy="526.9" r="3" fill="#ec8e11"><title>solution 5, D 4000, stored: 1.2359179719</title></circle>
+<circle cx="97.5" cy="527.0" r="3" fill="#ec8e11"><title>solution 5, D 5000, stored: 1.2343773800</title></circle>
+<circle cx="103.7" cy="527.0" r="3" fill="#ec8e11"><title>solution 5, D 6454.23, stored: 1.2329886845</title></circle>
+<circle cx="110.4" cy="527.0" r="3" fill="#ec8e11"><title>solution 5, D 8000, stored: 1.2320659958</title></circle>
+<circle cx="144.8" cy="527.0" r="3" fill="#ec8e11"><title>solution 5, D 16000, stored: 1.2301393799</title></circle>
+<circle cx="213.6" cy="527.1" r="3" fill="#ec8e11"><title>solution 5, D 32000, stored: 1.2291759120</title></circle>
+<circle cx="506.0" cy="527.1" r="3" fill="#ec8e11"><title>solution 5, D 100000, stored: 1.2285206923</title></circle>
+<circle cx="76.0" cy="359.5" r="3" fill="#ea6337"><title>solution 6, D 7.4, stored: 8.8740149986</title></circle>
+<circle cx="76.0" cy="367.0" r="3" fill="#ea6337"><title>solution 6, D 7.6, stored: 8.5322580851</title></circle>
+<circle cx="76.0" cy="373.9" r="3" fill="#ea6337"><title>solution 6, D 7.8, stored: 8.2178933611</title></circle>
+<circle cx="76.0" cy="380.3" r="3" fill="#ea6337"><title>solution 6, D 8, stored: 7.9279553563</title></circle>
+<circle cx="76.0" cy="387.5" r="3" fill="#ea6337"><title>solution 6, D 8.25, stored: 7.5959792649</title></circle>
+<circle cx="76.0" cy="394.2" r="3" fill="#ea6337"><title>solution 6, D 8.5, stored: 7.2938210826</title></circle>
+<circle cx="76.0" cy="401.4" r="3" fill="#ea6337"><title>solution 6, D 8.8, stored: 6.9654645514</title></circle>
+<circle cx="76.0" cy="407.8" r="3" fill="#ea6337"><title>solution 6, D 9.1, stored: 6.6694788512</title></circle>
+<circle cx="76.0" cy="413.7" r="3" fill="#ea6337"><title>solution 6, D 9.4, stored: 6.4014674182</title></circle>
+<circle cx="76.0" cy="419.1" r="3" fill="#ea6337"><title>solution 6, D 9.7, stored: 6.1577681836</title></circle>
+<circle cx="76.0" cy="423.9" r="3" fill="#ea6337"><title>solution 6, D 10, stored: 5.9353124571</title></circle>
+<circle cx="76.0" cy="431.2" r="3" fill="#ea6337"><title>solution 6, D 10.5, stored: 5.6049122561</title></circle>
+<circle cx="76.0" cy="437.5" r="3" fill="#ea6337"><title>solution 6, D 11, stored: 5.3168000780</title></circle>
+<circle cx="76.0" cy="448.0" r="3" fill="#ea6337"><title>solution 6, D 12, stored: 4.8391788417</title></circle>
+<circle cx="76.0" cy="456.3" r="3" fill="#ea6337"><title>solution 6, D 13, stored: 4.4598713497</title></circle>
+<circle cx="76.0" cy="463.0" r="3" fill="#ea6337"><title>solution 6, D 14, stored: 4.1516861162</title></circle>
+<circle cx="76.0" cy="468.6" r="3" fill="#ea6337"><title>solution 6, D 15, stored: 3.8965114381</title></circle>
+<circle cx="76.1" cy="473.3" r="3" fill="#ea6337"><title>solution 6, D 16, stored: 3.6818496747</title></circle>
+<circle cx="76.1" cy="477.3" r="3" fill="#ea6337"><title>solution 6, D 17, stored: 3.4988148946</title></circle>
+<circle cx="76.1" cy="480.8" r="3" fill="#ea6337"><title>solution 6, D 18, stored: 3.3409249847</title></circle>
+<circle cx="76.1" cy="483.8" r="3" fill="#ea6337"><title>solution 6, D 19, stored: 3.2033453208</title></circle>
+<circle cx="76.1" cy="486.5" r="3" fill="#ea6337"><title>solution 6, D 20, stored: 3.0823995829</title></circle>
+<circle cx="76.1" cy="490.9" r="3" fill="#ea6337"><title>solution 6, D 22, stored: 2.8796465220</title></circle>
+<circle cx="76.1" cy="494.5" r="3" fill="#ea6337"><title>solution 6, D 24, stored: 2.7163615293</title></circle>
+<circle cx="76.1" cy="497.4" r="3" fill="#ea6337"><title>solution 6, D 26, stored: 2.5820179139</title></circle>
+<circle cx="76.1" cy="499.9" r="3" fill="#ea6337"><title>solution 6, D 28, stored: 2.4695222605</title></circle>
+<circle cx="76.1" cy="502.9" r="3" fill="#ea6337"><title>solution 6, D 31, stored: 2.3313059774</title></circle>
+<circle cx="76.1" cy="505.3" r="3" fill="#ea6337"><title>solution 6, D 34, stored: 2.2201074943</title></circle>
+<circle cx="76.1" cy="507.9" r="3" fill="#ea6337"><title>solution 6, D 38, stored: 2.1016877353</title></circle>
+<circle cx="76.2" cy="509.0" r="3" fill="#ea6337"><title>solution 6, D 40, stored: 2.0521171355</title></circle>
+<circle cx="76.2" cy="510.0" r="3" fill="#ea6337"><title>solution 6, D 42, stored: 2.0076397125</title></circle>
+<circle cx="76.2" cy="511.3" r="3" fill="#ea6337"><title>solution 6, D 45, stored: 1.9496318462</title></circle>
+<circle cx="76.2" cy="511.7" r="3" fill="#ea6337"><title>solution 6, D 46, stored: 1.9310958439</title></circle>
+<circle cx="76.2" cy="511.8" r="3" fill="#ea6337"><title>solution 6, D 46.3021, stored: 1.9258883429</title></circle>
+<circle cx="76.2" cy="512.1" r="3" fill="#ea6337"><title>solution 6, D 47, stored: 1.9141308690</title></circle>
+<circle cx="76.2" cy="512.1" r="3" fill="#ea6337"><title>solution 6, D 47.2252, stored: 1.9104159026</title></circle>
+<circle cx="76.2" cy="512.4" r="3" fill="#ea6337"><title>solution 6, D 48, stored: 1.8979176993</title></circle>
+<circle cx="76.2" cy="512.7" r="3" fill="#ea6337"><title>solution 6, D 48.8216, stored: 1.8851246914</title></circle>
+<circle cx="76.2" cy="512.7" r="3" fill="#ea6337"><title>solution 6, D 49, stored: 1.8824070080</title></circle>
+<circle cx="76.2" cy="513.1" r="3" fill="#ea6337"><title>solution 6, D 50, stored: 1.8675537099</title></circle>
+<circle cx="76.2" cy="513.4" r="3" fill="#ea6337"><title>solution 6, D 51, stored: 1.8533165142</title></circle>
+<circle cx="76.2" cy="513.4" r="3" fill="#ea6337"><title>solution 6, D 51.1856, stored: 1.8507387877</title></circle>
+<circle cx="76.2" cy="514.0" r="3" fill="#ea6337"><title>solution 6, D 53, stored: 1.8265419361</title></circle>
+<circle cx="76.2" cy="514.3" r="3" fill="#ea6337"><title>solution 6, D 54, stored: 1.8139376497</title></circle>
+<circle cx="76.2" cy="514.4" r="3" fill="#ea6337"><title>solution 6, D 54.4658, stored: 1.8082327378</title></circle>
+<circle cx="76.2" cy="514.5" r="3" fill="#ea6337"><title>solution 6, D 55, stored: 1.8018150866</title></circle>
+<circle cx="76.2" cy="515.0" r="3" fill="#ea6337"><title>solution 6, D 57, stored: 1.7789078243</title></circle>
+<circle cx="76.2" cy="515.3" r="3" fill="#ea6337"><title>solution 6, D 58, stored: 1.7680743841</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 58.8862, stored: 1.7587952870</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 59, stored: 1.7576248133</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 59, stored: 1.7576248132</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 59.001, stored: 1.7576145488</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 59.005, stored: 1.7575734948</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 59.0086, stored: 1.7575366481</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 59.023, stored: 1.7573893082</title></circle>
+<circle cx="76.2" cy="515.5" r="3" fill="#ea6337"><title>solution 6, D 59.0804, stored: 1.7568006978</title></circle>
+<circle cx="76.2" cy="515.6" r="3" fill="#ea6337"><title>solution 6, D 59.3102, stored: 1.7544581762</title></circle>
+<circle cx="76.2" cy="515.8" r="3" fill="#ea6337"><title>solution 6, D 60.2294, stored: 1.7452747898</title></circle>
+<circle cx="76.2" cy="515.9" r="3" fill="#ea6337"><title>solution 6, D 60.6894, stored: 1.7407880283</title></circle>
+<circle cx="76.2" cy="515.9" r="3" fill="#ea6337"><title>solution 6, D 60.9194, stored: 1.7385711604</title></circle>
+<circle cx="76.2" cy="515.9" r="3" fill="#ea6337"><title>solution 6, D 61, stored: 1.7377979024</title></circle>
+<circle cx="76.2" cy="516.0" r="3" fill="#ea6337"><title>solution 6, D 61.4941, stored: 1.7331073317</title></circle>
+<circle cx="76.2" cy="516.1" r="3" fill="#ea6337"><title>solution 6, D 61.7815, stored: 1.7304151541</title></circle>
+<circle cx="76.3" cy="516.1" r="3" fill="#ea6337"><title>solution 6, D 62.0115, stored: 1.7282790769</title></circle>
+<circle cx="76.3" cy="516.2" r="3" fill="#ea6337"><title>solution 6, D 62.3775, stored: 1.7249126337</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 62.7435, stored: 1.7215879123</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 62.9735, stored: 1.7195191750</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 62.9735, stored: 1.7195191749</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 63, stored: 1.7192818723</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 63.0323, stored: 1.7189933161</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 63.0471, stored: 1.7188603474</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 63.0685, stored: 1.7186690345</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 63.0897, stored: 1.7184798425</title></circle>
+<circle cx="76.3" cy="516.3" r="3" fill="#ea6337"><title>solution 6, D 63.1197, stored: 1.7182122014</title></circle>
+<circle cx="76.3" cy="516.4" r="3" fill="#ea6337"><title>solution 6, D 63.1797, stored: 1.7176777122</title></circle>
+<circle cx="76.3" cy="516.4" r="3" fill="#ea6337"><title>solution 6, D 63.225, stored: 1.7172751376</title></circle>
+<circle cx="76.3" cy="516.4" r="3" fill="#ea6337"><title>solution 6, D 63.2713, stored: 1.7168636212</title></circle>
+<circle cx="76.3" cy="516.4" r="3" fill="#ea6337"><title>solution 6, D 63.3513, stored: 1.7161547465</title></circle>
+<circle cx="76.3" cy="516.4" r="3" fill="#ea6337"><title>solution 6, D 63.5113, stored: 1.7147425661</title></circle>
+<circle cx="76.3" cy="516.5" r="3" fill="#ea6337"><title>solution 6, D 63.6511, stored: 1.7135148523</title></circle>
+<circle cx="76.3" cy="516.5" r="3" fill="#ea6337"><title>solution 6, D 63.7726, stored: 1.7124526927</title></circle>
+<circle cx="76.3" cy="516.5" r="3" fill="#ea6337"><title>solution 6, D 63.9726, stored: 1.7107127173</title></circle>
+<circle cx="76.3" cy="516.6" r="3" fill="#ea6337"><title>solution 6, D 64.2426, stored: 1.7083816012</title></circle>
+<circle cx="76.3" cy="516.6" r="3" fill="#ea6337"><title>solution 6, D 64.5836, stored: 1.7054660819</title></circle>
+<circle cx="76.3" cy="516.7" r="3" fill="#ea6337"><title>solution 6, D 64.7811, stored: 1.7037914440</title></circle>
+<circle cx="76.3" cy="516.7" r="3" fill="#ea6337"><title>solution 6, D 64.8372, stored: 1.7033190353</title></circle>
+<circle cx="76.3" cy="516.7" r="3" fill="#ea6337"><title>solution 6, D 65.1072, stored: 1.7010518768</title></circle>
+<circle cx="76.3" cy="516.8" r="3" fill="#ea6337"><title>solution 6, D 65.2756, stored: 1.6996468598</title></circle>
+<circle cx="76.3" cy="516.8" r="3" fill="#ea6337"><title>solution 6, D 65.5021, stored: 1.6977694353</title></circle>
+<circle cx="76.3" cy="516.8" r="3" fill="#ea6337"><title>solution 6, D 65.7409, stored: 1.6958051269</title></circle>
+<circle cx="76.3" cy="516.9" r="3" fill="#ea6337"><title>solution 6, D 65.9802, stored: 1.6938514358</title></circle>
+<circle cx="76.3" cy="516.9" r="3" fill="#ea6337"><title>solution 6, D 66.2227, stored: 1.6918872252</title></circle>
+<circle cx="76.3" cy="517.0" r="3" fill="#ea6337"><title>solution 6, D 66.4642, stored: 1.6899452106</title></circle>
+<circle cx="76.3" cy="517.0" r="3" fill="#ea6337"><title>solution 6, D 66.7061, stored: 1.6880143602</title></circle>
+<circle cx="76.3" cy="517.1" r="3" fill="#ea6337"><title>solution 6, D 66.942, stored: 1.6861460483</title></circle>
+<circle cx="76.3" cy="517.1" r="3" fill="#ea6337"><title>solution 6, D 67.172, stored: 1.6843371595</title></circle>
+<circle cx="76.3" cy="517.1" r="3" fill="#ea6337"><title>solution 6, D 67.482, stored: 1.6819192952</title></circle>
+<circle cx="76.3" cy="517.2" r="3" fill="#ea6337"><title>solution 6, D 67.822, stored: 1.6792937546</title></circle>
+<circle cx="76.3" cy="517.2" r="3" fill="#ea6337"><title>solution 6, D 68, stored: 1.6779298241</title></circle>
+<circle cx="76.3" cy="517.3" r="3" fill="#ea6337"><title>solution 6, D 68.162, stored: 1.6766953218</title></circle>
+<circle cx="76.3" cy="517.3" r="3" fill="#ea6337"><title>solution 6, D 68.502, stored: 1.6741235757</title></circle>
+<circle cx="76.3" cy="517.4" r="3" fill="#ea6337"><title>solution 6, D 68.842, stored: 1.6715781038</title></circle>
+<circle cx="76.3" cy="517.4" r="3" fill="#ea6337"><title>solution 6, D 69.182, stored: 1.6690585022</title></circle>
+<circle cx="76.3" cy="517.5" r="3" fill="#ea6337"><title>solution 6, D 69.522, stored: 1.6665643754</title></circle>
+<circle cx="76.3" cy="517.5" r="3" fill="#ea6337"><title>solution 6, D 69.862, stored: 1.6640953357</title></circle>
+<circle cx="76.3" cy="517.6" r="3" fill="#ea6337"><title>solution 6, D 70.202, stored: 1.6616510035</title></circle>
+<circle cx="76.3" cy="517.6" r="3" fill="#ea6337"><title>solution 6, D 70.542, stored: 1.6592310067</title></circle>
+<circle cx="76.3" cy="517.7" r="3" fill="#ea6337"><title>solution 6, D 70.782, stored: 1.6575372272</title></circle>
+<circle cx="76.3" cy="517.7" r="3" fill="#ea6337"><title>solution 6, D 71.032, stored: 1.6557854383</title></circle>
+<circle cx="76.3" cy="517.8" r="3" fill="#ea6337"><title>solution 6, D 71.302, stored: 1.6539077474</title></circle>
+<circle cx="76.3" cy="517.8" r="3" fill="#ea6337"><title>solution 6, D 71.572, stored: 1.6520446756</title></circle>
+<circle cx="76.3" cy="517.8" r="3" fill="#ea6337"><title>solution 6, D 71.842, stored: 1.6501960512</title></circle>
+<circle cx="76.3" cy="517.8" r="3" fill="#ea6337"><title>solution 6, D 71.842, stored: 1.6501960512</title></circle>
+<circle cx="76.3" cy="518.0" r="3" fill="#ea6337"><title>solution 6, D 72.6552, stored: 1.6447136721</title></circle>
+<circle cx="76.3" cy="518.0" r="3" fill="#ea6337"><title>solution 6, D 73.1111, stored: 1.6416951448</title></circle>
+<circle cx="76.3" cy="518.2" r="3" fill="#ea6337"><title>solution 6, D 74, stored: 1.6359201056</title></circle>
+<circle cx="76.3" cy="519.2" r="3" fill="#ea6337"><title>solution 6, D 82, stored: 1.5897267254</title></circle>
+<circle cx="76.3" cy="519.3" r="3" fill="#ea6337"><title>solution 6, D 83.2873, stored: 1.5831430726</title></circle>
+<circle cx="76.4" cy="520.2" r="3" fill="#ea6337"><title>solution 6, D 92, stored: 1.5435283908</title></circle>
+<circle cx="76.4" cy="520.4" r="3" fill="#ea6337"><title>solution 6, D 94.9032, stored: 1.5319749422</title></circle>
+<circle cx="76.4" cy="520.7" r="3" fill="#ea6337"><title>solution 6, D 97.9211, stored: 1.5207042445</title></circle>
+<circle cx="76.4" cy="520.8" r="3" fill="#ea6337"><title>solution 6, D 100, stored: 1.5133426089</title></circle>
+<circle cx="76.4" cy="521.2" r="3" fill="#ea6337"><title>solution 6, D 105, stored: 1.4968489358</title></circle>
+<circle cx="76.5" cy="522.0" r="3" fill="#ea6337"><title>solution 6, D 118.631, stored: 1.4590339954</title></circle>
+<circle cx="76.5" cy="522.1" r="3" fill="#ea6337"><title>solution 6, D 120, stored: 1.4557162776</title></circle>
+<circle cx="76.6" cy="523.0" r="3" fill="#ea6337"><title>solution 6, D 140, stored: 1.4147079709</title></circle>
+<circle cx="76.6" cy="523.1" r="3" fill="#ea6337"><title>solution 6, D 143.261, stored: 1.4091149139</title></circle>
+<circle cx="76.6" cy="523.3" r="3" fill="#ea6337"><title>solution 6, D 149.082, stored: 1.3997443129</title></circle>
+<circle cx="76.7" cy="523.9" r="3" fill="#ea6337"><title>solution 6, D 170, stored: 1.3713915235</title></circle>
+<circle cx="76.8" cy="524.5" r="3" fill="#ea6337"><title>solution 6, D 196.238, stored: 1.3444020827</title></circle>
+<circle cx="76.8" cy="524.6" r="3" fill="#ea6337"><title>solution 6, D 200, stored: 1.3411141995</title></circle>
+<circle cx="77.1" cy="525.4" r="3" fill="#ea6337"><title>solution 6, D 250, stored: 1.3068235159</title></circle>
+<circle cx="77.2" cy="525.6" r="3" fill="#ea6337"><title>solution 6, D 274.684, stored: 1.2944996283</title></circle>
+<circle cx="77.3" cy="525.9" r="3" fill="#ea6337"><title>solution 6, D 300, stored: 1.2839662373</title></circle>
+<circle cx="77.5" cy="526.3" r="3" fill="#ea6337"><title>solution 6, D 360, stored: 1.2649142069</title></circle>
+<circle cx="77.7" cy="526.5" r="3" fill="#ea6337"><title>solution 6, D 400, stored: 1.2553851856</title></circle>
+<circle cx="77.8" cy="526.6" r="3" fill="#ea6337"><title>solution 6, D 419.34, stored: 1.2514290829</title></circle>
+<circle cx="78.2" cy="526.9" r="3" fill="#ea6337"><title>solution 6, D 519, stored: 1.2357116802</title></circle>
+<circle cx="79.1" cy="527.3" r="3" fill="#ea6337"><title>solution 6, D 732.131, stored: 1.2164437303</title></circle>
+<circle cx="79.2" cy="527.4" r="3" fill="#ea6337"><title>solution 6, D 747, stored: 1.2155092696</title></circle>
+<circle cx="80.3" cy="527.6" r="3" fill="#ea6337"><title>solution 6, D 1000, stored: 1.2038636229</title></circle>
+<circle cx="80.7" cy="527.7" r="3" fill="#ea6337"><title>solution 6, D 1104.22, stored: 1.2006165734</title></circle>
+<circle cx="81.5" cy="527.8" r="3" fill="#ea6337"><title>solution 6, D 1291, stored: 1.1961078664</title></circle>
+<circle cx="83.0" cy="527.9" r="3" fill="#ea6337"><title>solution 6, D 1626.13, stored: 1.1906123291</title></circle>
+<circle cx="84.6" cy="528.0" r="3" fill="#ea6337"><title>solution 6, D 2000, stored: 1.1866533644</title></circle>
+<circle cx="88.9" cy="528.1" r="3" fill="#ea6337"><title>solution 6, D 3000, stored: 1.1809111845</title></circle>
+<circle cx="93.2" cy="528.2" r="3" fill="#ea6337"><title>solution 6, D 4000, stored: 1.1780389804</title></circle>
+<circle cx="103.7" cy="528.3" r="3" fill="#ea6337"><title>solution 6, D 6454.23, stored: 1.1747615573</title></circle>
+<circle cx="110.4" cy="528.3" r="3" fill="#ea6337"><title>solution 6, D 8000, stored: 1.1737292193</title></circle>
+<circle cx="144.8" cy="528.3" r="3" fill="#ea6337"><title>solution 6, D 16000, stored: 1.1715736635</title></circle>
+<circle cx="213.6" cy="528.4" r="3" fill="#ea6337"><title>solution 6, D 32000, stored: 1.1704957126</title></circle>
+<circle cx="506.0" cy="528.4" r="3" fill="#ea6337"><title>solution 6, D 100000, stored: 1.1697626393</title></circle>
+<circle cx="76.0" cy="394.9" r="3" fill="#e34948"><title>solution 7, D 9.3, stored: 7.2609144089</title></circle>
+<circle cx="76.0" cy="403.5" r="3" fill="#e34948"><title>solution 7, D 9.7, stored: 6.8698609536</title></circle>
+<circle cx="76.0" cy="411.0" r="3" fill="#e34948"><title>solution 7, D 10.1, stored: 6.5241458464</title></circle>
+<circle cx="76.0" cy="417.8" r="3" fill="#e34948"><title>solution 7, D 10.5, stored: 6.2165511650</title></circle>
+<circle cx="76.0" cy="423.8" r="3" fill="#e34948"><title>solution 7, D 10.9, stored: 5.9412742456</title></circle>
+<circle cx="76.0" cy="429.2" r="3" fill="#e34948"><title>solution 7, D 11.3, stored: 5.6936054032</title></circle>
+<circle cx="76.0" cy="434.7" r="3" fill="#e34948"><title>solution 7, D 11.75, stored: 5.4432030751</title></circle>
+<circle cx="76.0" cy="439.6" r="3" fill="#e34948"><title>solution 7, D 12.2, stored: 5.2183909460</title></circle>
+<circle cx="76.0" cy="444.6" r="3" fill="#e34948"><title>solution 7, D 12.7, stored: 4.9941913166</title></circle>
+<circle cx="76.0" cy="449.0" r="3" fill="#e34948"><title>solution 7, D 13.2, stored: 4.7930091611</title></circle>
+<circle cx="76.0" cy="452.9" r="3" fill="#e34948"><title>solution 7, D 13.7, stored: 4.6115318200</title></circle>
+<circle cx="76.0" cy="456.9" r="3" fill="#e34948"><title>solution 7, D 14.25, stored: 4.4314395316</title></circle>
+<circle cx="76.0" cy="460.1" r="3" fill="#e34948"><title>solution 7, D 14.75, stored: 4.2830616633</title></circle>
+<circle cx="76.0" cy="461.7" r="3" fill="#e34948"><title>solution 7, D 15, stored: 4.2137390550</title></circle>
+<circle cx="76.1" cy="467.1" r="3" fill="#e34948"><title>solution 7, D 16, stored: 3.9643791275</title></circle>
+<circle cx="76.1" cy="471.8" r="3" fill="#e34948"><title>solution 7, D 17, stored: 3.7522855748</title></circle>
+<circle cx="76.1" cy="475.8" r="3" fill="#e34948"><title>solution 7, D 18, stored: 3.5697511234</title></circle>
+<circle cx="76.1" cy="479.3" r="3" fill="#e34948"><title>solution 7, D 19, stored: 3.4110394851</title></circle>
+<circle cx="76.1" cy="482.3" r="3" fill="#e34948"><title>solution 7, D 20, stored: 3.2717974014</title></circle>
+<circle cx="76.1" cy="487.4" r="3" fill="#e34948"><title>solution 7, D 22, stored: 3.0390060582</title></circle>
+<circle cx="76.1" cy="491.5" r="3" fill="#e34948"><title>solution 7, D 24, stored: 2.8521543977</title></circle>
+<circle cx="76.1" cy="494.9" r="3" fill="#e34948"><title>solution 7, D 26, stored: 2.6988746967</title></circle>
+<circle cx="76.1" cy="497.7" r="3" fill="#e34948"><title>solution 7, D 28, stored: 2.5708597014</title></circle>
+<circle cx="76.1" cy="501.1" r="3" fill="#e34948"><title>solution 7, D 31, stored: 2.4140253004</title></circle>
+<circle cx="76.1" cy="503.9" r="3" fill="#e34948"><title>solution 7, D 34, stored: 2.2882301239</title></circle>
+<circle cx="76.1" cy="506.8" r="3" fill="#e34948"><title>solution 7, D 38, stored: 2.1546638862</title></circle>
+<circle cx="76.2" cy="508.0" r="3" fill="#e34948"><title>solution 7, D 40, stored: 2.0988804698</title></circle>
+<circle cx="76.2" cy="509.1" r="3" fill="#e34948"><title>solution 7, D 42, stored: 2.0488947322</title></circle>
+<circle cx="76.2" cy="509.1" r="3" fill="#e34948"><title>solution 7, D 42.05, stored: 2.0477115110</title></circle>
+<circle cx="76.2" cy="510.6" r="3" fill="#e34948"><title>solution 7, D 45.05, stored: 1.9819224458</title></circle>
+<circle cx="76.2" cy="511.0" r="3" fill="#e34948"><title>solution 7, D 46, stored: 1.9630215014</title></circle>
+<circle cx="76.2" cy="512.5" r="3" fill="#e34948"><title>solution 7, D 50, stored: 1.8918827036</title></circle>
+<circle cx="76.2" cy="514.4" r="3" fill="#e34948"><title>solution 7, D 56, stored: 1.8054079564</title></circle>
+<circle cx="76.2" cy="514.7" r="3" fill="#e34948"><title>solution 7, D 57.1163, stored: 1.7914414520</title></circle>
+<circle cx="76.2" cy="515.6" r="3" fill="#e34948"><title>solution 7, D 60.6557, stored: 1.7507388526</title></circle>
+<circle cx="76.3" cy="516.4" r="3" fill="#e34948"><title>solution 7, D 64, stored: 1.7166203178</title></circle>
+<circle cx="76.3" cy="516.8" r="3" fill="#e34948"><title>solution 7, D 66, stored: 1.6979453045</title></circle>
+<circle cx="76.3" cy="517.0" r="3" fill="#e34948"><title>solution 7, D 67.2623, stored: 1.6867557692</title></circle>
+<circle cx="76.3" cy="517.2" r="3" fill="#e34948"><title>solution 7, D 68, stored: 1.6804172202</title></circle>
+<circle cx="76.3" cy="517.5" r="3" fill="#e34948"><title>solution 7, D 70, stored: 1.6639327914</title></circle>
+<circle cx="76.3" cy="518.2" r="3" fill="#e34948"><title>solution 7, D 74, stored: 1.6337405230</title></circle>
+<circle cx="76.3" cy="518.8" r="3" fill="#e34948"><title>solution 7, D 78.3027, stored: 1.6048289757</title></circle>
+<circle cx="76.3" cy="519.5" r="3" fill="#e34948"><title>solution 7, D 83.1268, stored: 1.5760869075</title></circle>
+<circle cx="76.4" cy="520.7" r="3" fill="#e34948"><title>solution 7, D 94.9032, stored: 1.5185173761</title></circle>
+<circle cx="76.4" cy="520.9" r="3" fill="#e34948"><title>solution 7, D 96.5449, stored: 1.5116345711</title></circle>
+<circle cx="76.5" cy="522.0" r="3" fill="#e34948"><title>solution 7, D 110.679, stored: 1.4609867044</title></circle>
+<circle cx="76.5" cy="523.0" r="3" fill="#e34948"><title>solution 7, D 127.92, stored: 1.4145920053</title></circle>
+<circle cx="76.6" cy="523.2" r="3" fill="#e34948"><title>solution 7, D 132.909, stored: 1.4034412639</title></circle>
+<circle cx="76.7" cy="524.5" r="3" fill="#e34948"><title>solution 7, D 166.571, stored: 1.3458168403</title></circle>
+<circle cx="76.8" cy="525.0" r="3" fill="#e34948"><title>solution 7, D 186.746, stored: 1.3213029588</title></circle>
+<circle cx="76.9" cy="525.8" r="3" fill="#e34948"><title>solution 7, D 223.538, stored: 1.2880356928</title></circle>
+<circle cx="77.3" cy="526.7" r="3" fill="#e34948"><title>solution 7, D 300, stored: 1.2450495813</title></circle>
+<circle cx="77.3" cy="526.8" r="3" fill="#e34948"><title>solution 7, D 314.917, stored: 1.2390989428</title></circle>
+<circle cx="77.4" cy="527.0" r="3" fill="#e34948"><title>solution 7, D 340.824, stored: 1.2300024821</title></circle>
+<circle cx="78.9" cy="528.3" r="3" fill="#e34948"><title>solution 7, D 682.33, stored: 1.1746370005</title></circle>
+<circle cx="79.1" cy="528.3" r="3" fill="#e34948"><title>solution 7, D 722, stored: 1.1715985096</title></circle>
+<circle cx="87.5" cy="529.2" r="3" fill="#e34948"><title>solution 7, D 2668.2, stored: 1.1334355470</title></circle>
+<circle cx="94.9" cy="529.3" r="3" fill="#e34948"><title>solution 7, D 4395.11, stored: 1.1278645605</title></circle>
+<circle cx="76.0" cy="529.5" r="7" fill="#84a83d" stroke="#84a83d" stroke-width="2"><title>solution 4, D 5, new: 1.1169551460686</title></circle>
+<circle cx="76.0" cy="372.6" r="7" fill="none" stroke="#ec8e11" stroke-width="2"><title>solution 5, D 7, new: 8.2782861852361</title></circle>
+<circle cx="76.0" cy="359.5" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.4, new: 8.8740149986120</title></circle>
+<circle cx="76.0" cy="367.0" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.6, new: 8.5322580851125</title></circle>
+<circle cx="76.0" cy="373.9" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.8, new: 8.2178933610823</title></circle>
+<circle cx="76.0" cy="380.3" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8, new: 7.9279553562932</title></circle>
+<circle cx="76.0" cy="387.5" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8.25, new: 7.5959790838185</title></circle>
+<line x1="726.0" y1="124.0" x2="726.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="726.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
+<line x1="812.0" y1="124.0" x2="812.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="812.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40000</text>
+<line x1="898.0" y1="124.0" x2="898.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="898.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">60000</text>
+<line x1="984.0" y1="124.0" x2="984.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="984.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">80000</text>
+<line x1="1070.0" y1="124.0" x2="1070.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1070.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100000</text>
+<line x1="640.0" y1="521.7" x2="1070.0" y2="521.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="525.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-2e-07</text>
+<line x1="640.0" y1="430.4" x2="1070.0" y2="430.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="434.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1e-07</text>
+<line x1="640.0" y1="339.0" x2="1070.0" y2="339.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="343.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0e+00</text>
+<line x1="640.0" y1="247.6" x2="1070.0" y2="247.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="251.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-07</text>
+<line x1="640.0" y1="156.3" x2="1070.0" y2="156.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.0" y="160.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-07</text>
+<line x1="640.0" y1="554.0" x2="1070.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<line x1="640.0" y1="124.0" x2="640.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<text x="855.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">spacetime dimension D</text>
+<text x="583.7" y="339.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 583.7 339.0)">new minus stored</text>
+<line x1="640.0" y1="339.0" x2="1070.0" y2="339.0" stroke="#0b0b0b" stroke-width="1.5"/>
+<circle cx="640.0" cy="339.0" r="7" fill="#84a83d" stroke="#84a83d" stroke-width="2"><title>solution 4, D 5: -3.56e-12</title></circle>
+<circle cx="640.0" cy="337.9" r="7" fill="none" stroke="#ec8e11" stroke-width="2"><title>solution 5, D 7: +1.21e-09</title></circle>
+<circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.4: -9.86e-13</title></circle>
+<circle cx="640.0" cy="339.0" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.6: +5.09e-13</title></circle>
+<circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.8: +3.22e-13</title></circle>
+<circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8: -8.43e-13</title></circle>
+<circle cx="640.0" cy="504.4" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8.25: -1.81e-07</title></circle>
+<circle cx="506.0" cy="145.5" r="6" fill="#84a83d"/>
+<text x="518.0" y="150.5" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<circle cx="506.0" cy="167.5" r="6" fill="#ec8e11"/>
+<text x="518.0" y="172.5" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<circle cx="506.0" cy="189.5" r="6" fill="#ea6337"/>
+<text x="518.0" y="194.5" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 6</text>
+<text x="16.0" y="646.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">flow67_periods.csv, hp/data/solutions_all_D.csv, #1326</text>
+<text x="16.0" y="630.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="630.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1084" y="646" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
