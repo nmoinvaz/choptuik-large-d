@@ -45,7 +45,7 @@ Options of `polar_period`:
 | `--damp natural\|residual` | natural | what a damped step must make smaller: the next step, or the residual |
 | `--halvings n` | 10 | the smallest damping factor tried is 2⁻ⁿ |
 | `--weight none\|field` | none | `field` scales the f64 factors by the size of the field |
-| `--mutate ucoef\|vcoef\|adjoint` | none | one coefficient 1.0001 times too large; `adjoint` spoils the drift |
+| `--mutate ucoef\|vcoef\|adjoint\|step` | none | one coefficient 1.0001 times too large; `adjoint` spoils the drift, `step` the probe |
 
 The Newton matrix is applied in double-double, as Jacobian-vector products. Its f64 factors precondition GMRES.
 With `POLAR_DRIFT=1` in the environment the program prints the drift and the weak directions at START, and stops.
