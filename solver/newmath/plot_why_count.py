@@ -54,7 +54,7 @@ def draw():
         pts = [(a, w) for a, w in v if 0.6 <= a <= 1.16 and 2.8 <= w <= 6.4]
         svg.add(f'<polyline fill="none" stroke="{color[m]}" stroke-width="2.6" points="' + " ".join(f"{U(a):.1f},{W(w):.1f}" for a, w in pts) + '"/>')
     sol = [(float(q["strength"]), float(q["frequency"])) for q in rows("why_count_toy.csv") if q["place"] == "at"]
-    for m, (a, w) in enumerate(sol[:5]):
+    for m, (a, w) in enumerate(sol[:6]):
         svg.add(f'<circle cx="{U(a):.1f}" cy="{W(w):.1f}" r="8" fill="{color[m]}" stroke="{G.SURFACE}" stroke-width="1.5"><title>solution {m + 1}: strength {a:.5f}, frequency {w:.5f}, {2 * m} growing weak modes</title></circle>')
     for text, a, w in REGIONS:
         svg.text(U(a), W(w), text, size=17, fill=G.INK, anchor="middle", weight=700)

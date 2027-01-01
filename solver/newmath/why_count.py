@@ -7,7 +7,7 @@
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
     why_count.py toy [--top=10] [--mutate=count|field]   a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
     why_count.py full [--mutate=count|metric]     all spherical modes of that model, metric included; writes why_count_full.csv
-    why_count.py curves                           where each weak mode of that model is marginal; writes why_count_curves.csv
+    why_count.py curves [--terms=360]             where each weak mode of that model is marginal; writes why_count_curves.csv
     why_count.py weak STATE.rts K [--grid=a|b|c] [--keeps=18,14] [--mutate=ray] [--out=FILE.csv]   weak modes on a stored DSS solution (1 to 3 minutes)
     why_count.py collect FILE.csv ...             writes why_count_weak.csv
     why_count.py table [--mutate=count]           prints the tables from the CSVs and checks the counts; no solves
@@ -392,14 +392,14 @@ def full():
 
 
 def curves():
-    flint(300)
+    flint(700)
     from flint import acb
-    K, out = 110, []
+    K, out = int(KW.get("terms", 360)), []
 
     def f(a, w, t):
         b, _ = background(a, acb(0, w), K)
         return complex(weak(b, acb(0, t * w), K) / scale(K, (a * w) ** 2 / 2, acb(0, t * w)))
-    for m, (a0, w0) in enumerate(GUESS[:5]):
+    for m, (a0, w0) in enumerate(GUESS):
         for side in (-1, 1):
             a, w = a0, w0
             for i in range(0 if side > 0 else 1, 21):
