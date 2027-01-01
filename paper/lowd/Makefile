@@ -1,5 +1,5 @@
 # Build the paper on the critical solution near three dimensions: needs tectonic, and cairosvg for the figures.
-FIGS = whole.pdf turn.pdf three.pdf shape.pdf toward.pdf
+FIGS = whole.pdf turn.pdf three.pdf shape.pdf toward.pdf field.pdf
 dss_lowd.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_lowd.pdf

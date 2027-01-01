@@ -41,30 +41,22 @@ At the threshold of black-hole formation a massless scalar field approaches Chop
 
 \section{Introduction}
 
-A collapsing massless scalar field, tuned to the threshold of black-hole formation, approaches one critical solution, independent of the family of initial data~\cite{Choptuik1993}. This solution is discretely self-similar (DSS): it repeats itself, smaller by the factor $e^{-\Delta}$, after the logarithmic time $\Delta$, the echoing period. Just above the threshold the size of the black hole scales as the distance from it to the power $\gamma$, the critical exponent. In four dimensions $\Delta=3.445452402(3)$~\cite{MartinGarciaGundlach2003} and
-$\gamma\simeq0.374$~\cite{Gundlach1997}.
+A massless scalar field that collapses under its own gravity disperses if it is weak and forms a black hole if it is strong. Exactly at the threshold between the two it approaches one critical solution, whatever the initial data~\cite{Choptuik1993}. We ask what becomes of this solution when the dimension of spacetime is lowered from four toward three.
 
-In spherical symmetry the dimension enters the equations as a parameter, so it can be varied continuously. One expects the solution to change on the way to $D=3$. Three-dimensional gravity without a negative cosmological constant has no black holes for matter that satisfies the dominant energy condition~\cite{Ida2000}, as the scalar field does, so at $D=3$ there is no threshold for a critical solution to describe. With a negative cosmological constant there is one in three dimensions, with an exponent near $1.2$ and a continuously self-similar (CSS) critical solution~\cite{PretoriusChoptuik2000,JalmuznaGundlachChmaj2015}. We
-know of no link between that solution and the one followed here.
+The question has a reason. Three-dimensional gravity without a negative cosmological constant has no black holes for matter that satisfies the dominant energy condition~\cite{Ida2000}, as the scalar field does. So at $D=3$ there is no threshold, and nothing for a critical solution to describe. Between four and three dimensions the solution therefore has to end or to change its character. This can be followed, because in spherical symmetry the dimension $D$ enters the equations only as a number, which can be varied continuously.
 
-Evolutions below four dimensions were computed by Bland, Kunstatter and coworkers~\cite{BlandEtAl2005,Bland2007}, down to $D=3.02$. Ecker, Ecker, Grumiller and
-Jechtl constructed the DSS solution directly for $D\ge\EEGJlow$~\cite{EckerEtAl2026}. They found the maximum of the period, near $D=3.76$, and fitted
+\emph{Previous work.} Evolutions below four dimensions were computed by Bland, Kunstatter and coworkers~\cite{BlandEtAl2005,Bland2007}, down to $D=3.02$. Ecker, Ecker, Grumiller and
+Jechtl constructed the solution directly for $D\ge\EEGJlow$~\cite{EckerEtAl2026}. They found the maximum of the period, near $D=3.76$, and fitted
 \begin{equation}
  \Delta\approx3.88\,(D-3)^{0.15}
 \label{eq:law}
 \end{equation}
-to their lowest points, took $0.15$ as a lower bound of the power, and conjectured that $\Delta$ and $\gamma$ go to zero toward $D=3$. With $\Delta\to0$ the solution would repeat itself at closer and closer scales and approach continuous self-similarity. They add that ``the strict limit D$\to$3 does not exist''. Bland's best fit gave a finite $\Delta(3)=1.5\pm0.6$, and
+to their lowest points, took $0.15$ as a lower bound of the power, and conjectured that $\Delta$ and $\gamma$ go to zero toward $D=3$. Here $\Delta$ is the echoing period and $\gamma$ the critical exponent, both explained in Sec.~\ref{sec:numbers}. With $\Delta\to0$ the solution would repeat itself at closer and closer scales and approach continuous self-similarity. They add that ``the strict limit D$\to$3 does not exist''. Bland's best fit gave a finite $\Delta(3)=1.5\pm0.6$, and
 another of the fits given there diverges~\cite{Bland2007}. Ecker, Ecker and Grumiller later called this conjecture an open question that needs
 ``substantially higher spectral resolution''~\cite{EckerEckerGrumiller2026b}.
 
-We solve the same problem down to $D-3=5.6\times10^{-6}$. This is possible in the coordinates that Reiterer and Trubowitz introduced to prove that the solution exists at $D=4$~\cite{ReitererTrubowitz2019}. Ecker, Ecker and Grumiller wrote the equations for every $D$ and solved them from $D=4$ up to 200~\cite{EckerEckerGrumiller2026b}. We solve them toward $D=3$. They gave most of our solutions below four dimensions and all of those close to three. Figure~\ref{fig:whole} shows the result.
-\begin{itemize}
-\item \emph{Minimum of the period.} The period has a minimum of $\MinDelta$ at $D=\MinD$ and rises below it, first slowly, then steeply.
-\item \emph{Minimum of the exponent.} The lowest value of the critical exponent is $\GammaMin$, with one computed value beyond it.
-\item \emph{Other DSS solutions.} The periods of the next two solutions of the same equations~\cite{family} also have a maximum, and below it they decrease as far as we followed them.
-\item \emph{Toward three dimensions.} One metric function, which vanishes in flat space, has a largest value on the light cone that grows faster than $(D-3)^{-1/2}$. If this continues, the solutions do not tend to a regular one.
-\end{itemize}
-All results are numerical unless we say otherwise. Companion papers treat Choptuik's solution in higher dimensions~\cite{physics} and its nonspherical perturbations~\cite{light}. An error of a computed value is its change with a finer grid. It is an estimate, not a bound.
+With a negative cosmological constant there is a threshold in three dimensions, with an exponent near $1.2$ and a continuously self-similar (CSS) critical solution~\cite{PretoriusChoptuik2000,JalmuznaGundlachChmaj2015}. We
+know of no link between that solution and the one followed here.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{whole.pdf}
@@ -73,23 +65,30 @@ power law of Eq.~\eqref{eq:law}, continued below the range where it was fitted.}
 \label{fig:whole}
 \end{figure}
 
-\section{Coordinates}
-\label{sec:coordinates}
+\emph{This paper.} We solve the same problem down to $D-3=5.6\times10^{-6}$ (Fig.~\ref{fig:whole}). What makes this possible are coordinates that Reiterer and Trubowitz introduced to prove that the solution exists at $D=4$~\cite{ReitererTrubowitz2019}. Ecker, Ecker and Grumiller wrote the equations in them for every $D$ and solved them from $D=4$ up to 200~\cite{EckerEckerGrumiller2026b}. We solve them toward $D=3$ (Appendix~\ref{sec:coordinates}).
+\begin{itemize}
+\item \emph{Minimum of the period.} The period has a minimum of $\MinDelta$ at $D=\MinD$ and rises below it, first slowly, then steeply.
+\item \emph{Minimum of the exponent.} The lowest value of the critical exponent is $\GammaMin$, with one computed value beyond it.
+\item \emph{Other DSS solutions.} The periods of the next two solutions of the same equations~\cite{family} also have a maximum, and below it they decrease as far as we followed them.
+\item \emph{Toward three dimensions.} One metric function, which vanishes in flat space, has a largest value on the light cone that grows faster than $(D-3)^{-1/2}$. If this continues, the solutions do not tend to a regular one.
+\end{itemize}
+All results are numerical unless we say otherwise. Companion papers treat Choptuik's solution in higher dimensions~\cite{physics} and its nonspherical perturbations~\cite{light}. An error of a computed value is its change with a finer grid. It is an estimate, not a bound.
 
-Our first program uses Choptuik's coordinates~\cite{Choptuik1993}, with the ratio $x=r/|T|$ of the radius to the time $T$ left before the singularity, and integrates along $x$. The past light cone of the singularity is placed at $x=1$. An ingoing light ray moves at $dx/d\tau=x-c$, with $\tau=-\ln|T|$ and $c$ the speed of light in these coordinates. At $D=4$ it moves toward smaller $x$ everywhere inside the cone. As $D$ falls the oscillation of the field at the center becomes sharper, and below about $D=3.0431$ there is a small region inside the cone with $c<x$. There even ingoing rays move toward
-larger $x$, a line of constant $x$ is no longer timelike, and the integration along $x$ fails. The solution itself stays smooth there.
+\section{The solution and its two numbers}
+\label{sec:numbers}
 
-There are two ways to continue. One is to tilt the lines of constant $x$ in that region. We used it down to $D=\LowTwoPrograms$. The other is a choice of coordinates by
-Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, taken to general $D$ by Ecker, Ecker and Grumiller~\cite{EckerEckerGrumiller2026b}. The coordinates $(t,\xi)$ are built from light rays, $u^\pm=-(1\pm\xi)\,e^{-\mu t}$ with a constant $\mu$. This $t$ is not the time $T$ above. The metric is
-\begin{equation}
- e^{2\zeta}ds^2=-(1-\xi^2)\,dt^2-\frac{2\xi}{\mu}\,dt\,d\xi+\frac{d\xi^2}{\mu^2}+\frac{\xi^2d\Omega^2_{D-2}}{(\mu+Q\xi^2)^2}.
-\label{eq:metric}
-\end{equation}
-Here $e^{-2\zeta}$ is the conformal factor and $Q$ fixes the area radius. The center is $\xi=0$ and the light cone is $\xi=1$, at every $D$. The rays in both directions are fixed by the coordinates, so the breakdown above cannot occur. The unknowns are
-$\mu$ and seven functions: six derivatives of $\zeta$, of the radius and of the field $\phi$ along the two families of rays, and $\omega_1$. By its definition in Appendix~\ref{app:eq} it equals $2e^{-\zeta}(1-dR/dl)/R$, with $R$ the area radius and $l$ the proper distance along a line of constant $t$. In flat space $dR/dl=1$ and $\omega_1$ vanishes, so it measures how far the geometry departs from flat space. The equations are first order and
-quadratic. Appendix~\ref{app:eq} lists them with the conditions at both ends. We checked them against the Einstein equations symbolically. The period follows as $\Delta=4\pi\mu-2\int_0^{2\pi}\omega_3^-(t,0)\,dt$~\cite{ReitererTrubowitz2019}, with $\omega_3^-$ from Appendix~\ref{app:eq}.
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{field.pdf}
+\caption{The field $\phi$ of Choptuik's solution along the past light cone of the singularity, over one echoing period each and on one scale, for four values of $D$. The radius $r$ falls to the right, and after one period (dot) the field repeats itself on a smaller scale. At $D=4$ it moves steadily from one side to the other. Close to $D=3$ it stands almost still between short moments of change.}
+\label{fig:field}
+\end{figure}
 
-References~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b} expand the unknowns in Fourier modes and Chebyshev polynomials. We solve by multiple shooting in $\xi$ instead, with 64 to 256 points over half an echoing period, in 32-digit arithmetic. One of the field equations is a constraint, Eq.~\eqref{eq:constraint}: it holds everywhere if it holds at one $\xi$. We do not impose it, and use it as a check.
+\emph{Echoing period.} The critical solution shrinks to a point, the singularity. While it shrinks, its field oscillates, and each time the solution has become smaller by a certain factor it is the same again (Fig.~\ref{fig:field}). Such a solution is called discretely self-similar (DSS). The logarithm of the factor is the echoing period $\Delta$. In four dimensions $\Delta=3.445452402(3)$~\cite{MartinGarciaGundlach2003}, so each repetition is 31 times smaller. A shorter period means that the repetitions follow each other on closer scales.
+
+\emph{Critical exponent.} The second number says how fast a collapse leaves the critical solution if it is not exactly at the threshold. A small deviation grows by the factor $e^{1/\gamma}$ each time the remaining time falls by a factor $e$. The same number sets the size of the black hole just above the threshold: it scales as the distance from the threshold to the power $\gamma$. In four dimensions
+$\gamma\simeq0.374$~\cite{Gundlach1997}.
+
+Both numbers can be followed from four dimensions downward. If they went to zero at $D=3$, as conjectured, the solution would repeat ever faster and be left ever faster.
 
 \section{The period}
 \label{sec:period}
@@ -113,7 +112,7 @@ $D$ & $\Delta$ & $\gamma$ \\ \hline
 
 We computed Choptuik's solution at \Nbelow{} dimensions below four, most of them below $3.02$, the lowest published value that we know of. Table~\ref{tab:values} gives a selection, and all values are in the repository~\cite{repo}. Below $D=\LowTwoPrograms$ all values come from one program. There we rely on two grids at every $D$ and on the constraint (Sec.~\ref{sec:checks}).
 
-\emph{From four dimensions to the minimum.} As $D$ decreases from four the period first rises, to $3.46677169$ at $D=3.755725$. Then it falls to its minimum, $\MinDelta$ at $D=\MinD$. There Eq.~\eqref{eq:law} would give $\LawAtTurn$.
+\emph{From four dimensions to the minimum.} The period does not go to zero. As $D$ decreases from four it first rises, to $3.46677169$ at $D=3.755725$. Then it falls to its minimum, $\MinDelta$ at $D=\MinD$. There Eq.~\eqref{eq:law} would give $\LawAtTurn$.
 
 \emph{Published values.} Our periods agree with those of Ref.~\cite{EckerEtAl2026}. Table~\ref{tab:published} compares our values with others. Bland's~\cite{Bland2007} agree with ours within about two error bars, except for the period at $D=3.02$, where ours is five error bars higher. An evolution of our own in 16-digit arithmetic was not accurate enough to settle the difference. The exponent of Ref.~\cite{BlandEtAl2005} at $D=3.5$ disagrees strongly with ours.
 
@@ -146,6 +145,45 @@ $\GammaMin$ near $D=\GammaMinD$ (Fig.~\ref{fig:whole}, bottom).
 
 \emph{Limits of evolutions.} The distance from the critical solution grows like $e^{\tau/\gamma}$. Each further period therefore requires the initial data to be tuned closer to the threshold by the factor $e^{\Delta/\gamma}$. That is $10^4$ at $D=4$ and $10^{14}$ at the lowest $D$ where we have both $\Delta$ and $\gamma$. An evolution in ordinary 16-digit arithmetic cannot follow two periods there, so close to $D=3$ the solution has to be constructed directly.
 
+\section{The field close to three dimensions}
+\label{sec:field}
+
+The period and the exponent show that the solution changes its character below $D=\MinD$. The field itself shows how.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{shape.pdf}
+\caption{Choptuik's solution close to three dimensions. Top: the rate of the field along the light cone over half a period, at four values of $D$. In the next half period it is the negative of this. Bottom: the distance $\delta$, in $\ln T$, of the pole of the field at the center from real time. Dashed: $0.134\sqrt{D-3}$.}
+\label{fig:shape}
+\end{figure}
+
+\emph{Two bursts.} At $D=4$ the rate $d\phi/d\ln r$ of the field along the light cone has one maximum in each half period (Fig.~\ref{fig:shape}, top). Below $D=3.20$ it has two. Close to $D=3$ the field changes in two short bursts, and hardly at all between them.
+
+\emph{Sharpness at the center.} At the center the field reverses more and more suddenly as $D$ falls. A function that changes suddenly has a singularity close by, at a complex value of its argument. Let $T$ be the proper time left at the center. Continued to complex $T$, the rate $d\phi/d\ln T$ has a pole beside each moment at which the field reverses, and the closer it is to real time, the sharper the reversal. Near it the center behaves like a homogeneous collapse of a massless field~\cite{BelinskiiKhalatnikov1973}, which fixes the residue to $1/\sqrt{D-1}$ in size~\cite{repo}. The distance $\delta$ of the pole from real time shrinks toward $D=3$. Between $D=3.01$ and $3.0002$ it is $0.134\sqrt{D-3}$ within $2\%$ (Fig.~\ref{fig:shape}, bottom). At the lowest dimensions it is larger than this, $4.9\times10^{-4}$ against $3.2\times10^{-4}$. So the pole turns away before it reaches real time, and the field does not become singular at the center at any $D$ computed.
+
+\emph{The steep rise of the period.} In the $\sigma$-model of Ref.~\cite{LechnerEtAl2002} the period grows because the DSS solution comes close to a CSS solution, which does not depend on $\tau$, and passes it slowly. We do not see this here. In the part of the rise that we examined the fields hardly change in size, and at no time in the period does the solution come close to a state that is independent of $\tau$.
+
+\section{No smooth limit at three dimensions}
+\label{sec:three}
+
+We now ask whether the solutions tend to a smooth one as $D\to3$. One metric function decides this. It is $\omega_1$ of Appendix~\ref{app:eq}, which vanishes in flat space and so measures how far the geometry departs from it. Put $\varepsilon=\sqrt{D-3}$ and $W=\varepsilon\omega_1$. The equations of the other functions (Appendix~\ref{app:eq}) contain $\omega_1$ only as $\varepsilon W$ and $W^2$. If $\omega_1$ stays bounded, both vanish in the limit. If it grows at least like $1/\varepsilon$, the term $W^2$ stays.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{toward.pdf}
+\caption{Choptuik's solution toward $D=3$. Top: $W=\sqrt{D-3}\,\omega_1$ on the light cone, its largest and its lowest value during one period. The largest value rises throughout; the lowest falls below $D-3=\WconeLowTopAt$. Bottom: the maximum of $|\omega_3^+-\omega_3^-|$ at the center during one period.}
+\label{fig:toward}
+\end{figure}
+
+\emph{Growth on the light cone.} Figure~\ref{fig:toward} (top) shows $W$ on the light cone. Its largest value during a period rises throughout, from $\WconeFirst$ to $\WconeLast$, so the largest value of $\omega_1$ grows faster than $1/\varepsilon$. The lowest value of $W$ rises too, but falls again at the lowest of these dimensions. At the few still lower ones, where the period rises steeply, we have no value on the cone. Inside the cone the maximum of $W$ grows as well.
+
+\emph{Growth at the center.} The difference $\omega_3^+-\omega_3^-$ of the two functions of Appendix~\ref{app:eq} has a sharp maximum at the center at one moment of the period. This maximum grows toward $D=3$ (Fig.~\ref{fig:toward}, bottom), and the region around it narrows in time and in radius. The derivatives of the scalar field grow in the same region.
+
+\emph{No limit with bounded derivatives.} Suppose that all derivatives stay bounded as $\varepsilon\to0$. Put $H=\mu+Q\xi^2$, which equals $\mu$ at the center. The definitions give $\xi\omega_1=2(H-\mu)+\xi s$ exactly, with $s=\omega_2^++\omega_2^-$ the sum of the two derivatives of the radius. The right side then stays bounded, and $W=\varepsilon\omega_1$ goes to zero. This contradicts a largest value of $W$ on the light cone above $\WconeFirst$, provided that it stays above this value below the lowest dimension computed as well. The equations at $\varepsilon=0$, written with $W$, lead to the same conclusion: with a regular center their only solution has
+$W=0$. A boundary layer at the center is not excluded.
+
+\emph{The equations at $D=3$.} There the area radius obeys a free wave equation that does not contain the matter, and the scalar field obeys the wave equation of flat three-dimensional spacetime. A DSS field is a sum of terms with the time dependence $|T|^{-s}$ and imaginary $s$. For each the solution regular at the center is $|T|^{-s}\,{}_2F_1(\frac s2,\frac{1+s}2;1;x^2)$. At the light cone it contains a term proportional to $(1-x^2)^{1/2-s}$, which is not smooth, with the coefficient $\Gamma(s-\frac12)/[\Gamma(\frac s2)\Gamma(\frac{1+s}2)]$, which has no zero for imaginary $s\ne0$. So at $D=3$ there is no DSS solution that is smooth both at the center and across the light cone.
+
+The CSS solutions, in contrast, have a limit at $D=3$: those of $D>3$~\cite{echofree} approach the exact solutions that Garfinkle found there~\cite{Garfinkle2001,GarfinkleGundlach2002}. For the DSS solution we find no such limit.
+
 \section{The second and third solutions}
 \label{sec:more}
 
@@ -158,40 +196,6 @@ $\GammaMin$ near $D=\GammaMinD$ (Fig.~\ref{fig:whole}, bottom).
 Choptuik's solution is the first of a family of DSS solutions of the same equations~\cite{family}. We followed the second down to $D=\LowTwo$ and the third to $D=\LowThree$ (Fig.~\ref{fig:three}). Their periods are longer, and like the first they rise to a maximum as $D$ decreases and then fall. The maximum of the second is $\PeakTwo$, near $D=\PeakDTwo$, and that of the third is $\PeakThree$, near $D=\PeakDThree$. The minimum and the steep rise of the first solution do not appear in this range, but the third solution is not followed far enough to exclude them.
 
 These solutions are not critical solutions of one-parameter families of initial data, because they have more than one growing mode: close to $D=4$ the second has three and the third five~\cite{family}. At the lower $D$ of Fig.~\ref{fig:three} we have not counted.
-
-\section{Toward three dimensions}
-\label{sec:three}
-
-This section asks whether the solutions tend to a smooth one as $D\to3$. We use the variables of Eq.~\eqref{eq:metric} and put $\varepsilon=\sqrt{D-3}$ and $W=\varepsilon\omega_1$. The equations of the other functions (Appendix~\ref{app:eq}) contain $\omega_1$ only as $\varepsilon W$ and $W^2$. If $\omega_1$ stays bounded, both vanish in the limit. If it grows at least like $1/\varepsilon$, the term $W^2$ stays.
-
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{shape.pdf}
-\caption{Choptuik's solution close to three dimensions. Top: the rate of the field along the light cone over half a period, at four values of $D$. In the next half period it is the negative of this. Bottom: the distance $\delta$, in $\ln T$, of the pole of the field at the center from real time. Dashed: $0.134\sqrt{D-3}$.}
-\label{fig:shape}
-\end{figure}
-
-\emph{The field.} At $D=4$ the rate $d\phi/d\ln r$ of the field along the light cone has one maximum in each half period (Fig.~\ref{fig:shape}, top). Below $D=3.20$ it has two. Close to $D=3$ the field changes in two short bursts, and hardly at all between them.
-
-\emph{The pole at the center.} Let $T$ be the proper time left at the center. Continued to complex $T$, the rate $d\phi/d\ln T$ has a pole beside each moment at which the field reverses. Near it the center behaves like a homogeneous collapse of a massless field~\cite{BelinskiiKhalatnikov1973}, which fixes the residue to $1/\sqrt{D-1}$ in size~\cite{repo}. The distance $\delta$ of the pole from real time decides how sharp the field is at the center. Between $D=3.01$ and $3.0002$ it is $0.134\sqrt{D-3}$ within $2\%$ (Fig.~\ref{fig:shape}, bottom). At the lowest dimensions it is larger than this, $4.9\times10^{-4}$ against $3.2\times10^{-4}$. So the field does not become singular at the center at any $D$ computed.
-
-\emph{Growth on the light cone.} Figure~\ref{fig:toward} (top) shows $W$ on the light cone. Its largest value during a period rises throughout, from $\WconeFirst$ to $\WconeLast$, so the largest value of $\omega_1$ grows faster than $1/\varepsilon$. The lowest value of $W$ rises too, but falls again at the lowest of these dimensions. At the few still lower ones, where the period rises steeply, we have no value on the cone. Inside the cone the maximum of $W$ grows as well.
-
-\emph{Growth at the center.} The difference $\omega_3^+-\omega_3^-$ of the two functions of Appendix~\ref{app:eq} has a sharp maximum at the center at one moment of the period. This maximum grows toward $D=3$ (Fig.~\ref{fig:toward}, bottom), and the region around it narrows in time and in radius. The derivatives of the scalar field grow in the same region.
-
-\emph{No limit with bounded derivatives.} Suppose that all derivatives stay bounded as $\varepsilon\to0$. Put $H=\mu+Q\xi^2$, which equals $\mu$ at the center. The definitions give $\xi\omega_1=2(H-\mu)+\xi s$ exactly, with $s=\omega_2^++\omega_2^-$ the sum of the two derivatives of the radius. The right side then stays bounded, and $W=\varepsilon\omega_1$ goes to zero. This contradicts a largest value of $W$ on the light cone above $\WconeFirst$, provided that it stays above this value below the lowest dimension computed as well. The equations at $\varepsilon=0$, written with $W$, lead to the same conclusion: with a regular center their only solution has
-$W=0$. A boundary layer at the center is not excluded.
-
-\emph{The steep rise of the period.} In the $\sigma$-model of Ref.~\cite{LechnerEtAl2002} the period grows because the DSS solution comes close to a CSS solution, which does not depend on $\tau$, and passes it slowly. We do not see this here. In the part of the rise that we examined the fields hardly change in size, and at no time in the period does the solution come close to a state that is independent of $\tau$.
-
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{toward.pdf}
-\caption{Choptuik's solution toward $D=3$. Top: $W=\sqrt{D-3}\,\omega_1$ on the light cone, its largest and its lowest value during one period. The largest value rises throughout; the lowest falls below $D-3=\WconeLowTopAt$. Bottom: the maximum of $|\omega_3^+-\omega_3^-|$ at the center during one period.}
-\label{fig:toward}
-\end{figure}
-
-\emph{The equations at $D=3$.} There the area radius obeys a free wave equation that does not contain the matter, and the scalar field obeys the wave equation of flat three-dimensional spacetime. A DSS field is a sum of terms with the time dependence $|T|^{-s}$ and imaginary $s$. For each the solution regular at the center is $|T|^{-s}\,{}_2F_1(\frac s2,\frac{1+s}2;1;x^2)$. At the light cone it contains a term proportional to $(1-x^2)^{1/2-s}$, which is not smooth, with the coefficient $\Gamma(s-\frac12)/[\Gamma(\frac s2)\Gamma(\frac{1+s}2)]$, which has no zero for imaginary $s\ne0$. So at $D=3$ there is no DSS solution that is smooth both at the center and across the light cone.
-
-The CSS solutions, in contrast, have a limit at $D=3$: those of $D>3$~\cite{echofree} approach the exact solutions that Garfinkle found there~\cite{Garfinkle2001,GarfinkleGundlach2002}. For the DSS solution we find no such limit.
 
 \section{Open questions}
 \label{sec:open}
@@ -224,6 +228,24 @@ in the repository~\cite{repo} and compare the decimal numbers of the text with t
 \end{itemize}
 
 \appendix
+\section{Coordinates and method}
+\label{sec:coordinates}
+
+Our first program uses Choptuik's coordinates~\cite{Choptuik1993}, with the ratio $x=r/|T|$ of the radius to the time $T$ left before the singularity, and integrates along $x$. The past light cone of the singularity is placed at $x=1$. An ingoing light ray moves at $dx/d\tau=x-c$, with $\tau=-\ln|T|$ and $c$ the speed of light in these coordinates. At $D=4$ it moves toward smaller $x$ everywhere inside the cone. As $D$ falls the oscillation of the field at the center becomes sharper, and below about $D=3.0431$ there is a small region inside the cone with $c<x$. There even ingoing rays move toward
+larger $x$, a line of constant $x$ is no longer timelike, and the integration along $x$ fails. The solution itself stays smooth there.
+
+There are two ways to continue. One is to tilt the lines of constant $x$ in that region. We used it down to $D=\LowTwoPrograms$. The other is a choice of coordinates by
+Reiterer and Trubowitz~\cite{ReitererTrubowitz2019}, taken to general $D$ by Ecker, Ecker and Grumiller~\cite{EckerEckerGrumiller2026b}. The coordinates $(t,\xi)$ are built from light rays, $u^\pm=-(1\pm\xi)\,e^{-\mu t}$ with a constant $\mu$. This $t$ is not the time $T$ above. The metric is
+\begin{equation}
+ e^{2\zeta}ds^2=-(1-\xi^2)\,dt^2-\frac{2\xi}{\mu}\,dt\,d\xi+\frac{d\xi^2}{\mu^2}+\frac{\xi^2d\Omega^2_{D-2}}{(\mu+Q\xi^2)^2}.
+\label{eq:metric}
+\end{equation}
+Here $e^{-2\zeta}$ is the conformal factor and $Q$ fixes the area radius. The center is $\xi=0$ and the light cone is $\xi=1$, at every $D$. The rays in both directions are fixed by the coordinates, so the breakdown above cannot occur. The unknowns are
+$\mu$ and seven functions: six derivatives of $\zeta$, of the radius and of the field $\phi$ along the two families of rays, and $\omega_1$. By its definition in Appendix~\ref{app:eq} it equals $2e^{-\zeta}(1-dR/dl)/R$, with $R$ the area radius and $l$ the proper distance along a line of constant $t$. In flat space $dR/dl=1$ and $\omega_1$ vanishes, so it measures how far the geometry departs from flat space. The equations are first order and
+quadratic. Appendix~\ref{app:eq} lists them with the conditions at both ends. We checked them against the Einstein equations symbolically. The period follows as $\Delta=4\pi\mu-2\int_0^{2\pi}\omega_3^-(t,0)\,dt$~\cite{ReitererTrubowitz2019}, with $\omega_3^-$ from Appendix~\ref{app:eq}.
+
+References~\cite{ReitererTrubowitz2019,EckerEckerGrumiller2026b} expand the unknowns in Fourier modes and Chebyshev polynomials. We solve by multiple shooting in $\xi$ instead, with 64 to 256 points over half an echoing period, in 32-digit arithmetic. One of the field equations is a constraint, Eq.~\eqref{eq:constraint}: it holds everywhere if it holds at one $\xi$. We do not impose it, and use it as a check.
+
 \section{The equations}
 \label{app:eq}
 
@@ -262,37 +284,60 @@ Four functions stay free. We integrate from both ends. Where the integrations me
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
 Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
-\bibitem{BelinskiiKhalatnikov1973} V. A. Belinskii and I. M. Khalatnikov, Effect of scalar and vector fields on the nature of the cosmological singularity, Sov.\ Phys.\ JETP \textbf{36}, 591 (1973).
-\bibitem{MartinGarciaGundlach2003} J. M. Mart\'in-Garc\'ia and C. Gundlach, Global structure of Choptuik's critical
-solution in scalar field collapse, Phys.\ Rev.\ D \textbf{68}, 024011 (2003), arXiv:gr-qc/0304070.
-\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695
-(1997), arXiv:gr-qc/9604019.
+
 \bibitem{Ida2000} D. Ida, No black-hole theorem in three-dimensional gravity, Phys.\ Rev.\ Lett.\ \textbf{85}, 3758 (2000),
 arXiv:gr-qc/0005129.
-\bibitem{PretoriusChoptuik2000} F. Pretorius and M. W. Choptuik, Gravitational collapse in 2+1 dimensional AdS spacetime, Phys.\ Rev.\ D \textbf{62}, 124012 (2000), arXiv:gr-qc/0007008.
-\bibitem{JalmuznaGundlachChmaj2015} J. Ja\l{}mu\.zna, C. Gundlach and T. Chmaj, Scalar field critical collapse in 2+1 dimensions, Phys.\ Rev.\ D \textbf{92}, 124044 (2015), arXiv:1510.02592.
+
 \bibitem{BlandEtAl2005} J. Bland, B. Preston, M. Becker, G. Kunstatter and V. Husain, Dimension-dependence of the critical
 exponent in spherically symmetric gravitational collapse, Class.\ Quantum Grav.\ \textbf{22}, 5355 (2005),
 arXiv:gr-qc/0507088.
+
 \bibitem{Bland2007} J. Bland, Dimension dependence of the critical phenomena in gravitational collapse of massless scalar
 field, PhD thesis, University of Manitoba (2007), \url{http://hdl.handle.net/1993/20437}.
+
 \bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, Critical spacetime crystals in continuous dimensions, SciPost Phys.\ \textbf{20}, 176 (2026),
 arXiv:2602.10185.
+
 \bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar
 at large $D$, arXiv:2611.07007 (2026).
+
+\bibitem{PretoriusChoptuik2000} F. Pretorius and M. W. Choptuik, Gravitational collapse in 2+1 dimensional AdS spacetime, Phys.\ Rev.\ D \textbf{62}, 124012 (2000), arXiv:gr-qc/0007008.
+
+\bibitem{JalmuznaGundlachChmaj2015} J. Ja\l{}mu\.zna, C. Gundlach and T. Chmaj, Scalar field critical collapse in 2+1 dimensions, Phys.\ Rev.\ D \textbf{92}, 124044 (2015), arXiv:1510.02592.
+
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
 Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
+
 \bibitem{family} N. Moinvaziri, A family of discretely self-similar solutions of the collapsing scalar field (in preparation).
+
 \bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
+
 \bibitem{light} N. Moinvaziri, Light rings and nonspherical instability in critical collapse below four dimensions (in preparation).
+
+\bibitem{MartinGarciaGundlach2003} J. M. Mart\'in-Garc\'ia and C. Gundlach, Global structure of Choptuik's critical
+solution in scalar field collapse, Phys.\ Rev.\ D \textbf{68}, 024011 (2003), arXiv:gr-qc/0304070.
+
+\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695
+(1997), arXiv:gr-qc/9604019.
+
 \bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+
 \bibitem{LechnerEtAl2002} C. Lechner, J. Thornburg, S. Husa and P. C. Aichelburg, A new transition between discrete and continuous self-similarity in critical gravitational collapse, Phys.\ Rev.\ D \textbf{65}, 081501 (2002), arXiv:gr-qc/0112008.
+
 \bibitem{KoikeHaraAdachi1995} T. Koike, T. Hara and S. Adachi, Critical behavior in gravitational collapse of radiation fluid: A renormalization group (linear perturbation) analysis, Phys.\ Rev.\ Lett.\ \textbf{74}, 5170 (1995), arXiv:gr-qc/9503007.
+
 \bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
+
+\bibitem{BelinskiiKhalatnikov1973} V. A. Belinskii and I. M. Khalatnikov, Effect of scalar and vector fields on the nature of the cosmological singularity, Sov.\ Phys.\ JETP \textbf{36}, 591 (1973).
+
 \bibitem{echofree} N. Moinvaziri, Infinitely many smooth self-similar solutions of the Einstein--scalar equations in every dimension $D\ge4$ (in preparation).
+
 \bibitem{Garfinkle2001} D. Garfinkle, An exact solution for 2+1 dimensional critical collapse, Phys.\ Rev.\ D \textbf{63}, 044007 (2001), arXiv:gr-qc/0008023.
+
 \bibitem{GarfinkleGundlach2002} D. Garfinkle and C. Gundlach, Perturbations of an exact solution for 2+1 dimensional critical collapse, Phys.\ Rev.\ D \textbf{66}, 044015 (2002), arXiv:gr-qc/0205107.
+
 \bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
+
 \end{thebibliography}
 
 \end{document}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The table and many numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. What it does not see: a coefficient in a formula, words, an exchange of two macros. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
-Mutations, each must fail: digit (a number of the text changed), pole (the 0.134 of the pole's distance a tenth too large), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference), cone (W on the light cone a tenth lower), eqs (a coefficient of the appendix scaled by 1.001), speed (the speed of light at the center at D = 4 scaled by 1.1)"""
+Mutations, each must fail: digit (a number of the text changed), scale (the period at D = 4 a tenth too long), pole (the 0.134 of the pole's distance a tenth too large), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference), cone (W on the light cone a tenth lower), eqs (a coefficient of the appendix scaled by 1.001), speed (the speed of light at the center at D = 4 scaled by 1.1)"""
 import csv
 import math
 import re
@@ -115,6 +115,7 @@ has("one maximum or two", "has one maximum in each half period", "Below $D=3.20$
 has("published values", "\\Delta=3.445452402(3)", "\\gamma\\simeq0.374")
 FREE = {"of them below $3.02$, the lowest published value": "the published table, checked above", "^{0.15}": "the published law, checked above", "$D=4$": "a dimension", "$i=2,3,4$": "an index"}
 for t in FREE: left = left.replace(t, " @ ")
+one = next(float(r["Delta"]) for r in csv.DictReader(open(ROOT / "hp/data/solutions_all_D.csv", newline="", encoding="utf-8")) if r["solution"] == "1" and r["D"] == "4" and r["best"] == "1"); has("one repetition at D = 4", "so each repetition is 31 times smaller", ok=round(math.exp(one * (1.1 if mut == "scale" else 1))) == 31)
 left = re.sub(r"\\(cite|ref|eqref|label|file|includegraphics|begin|end|input)(\[[^]]*\])?\{[^}]*\}", " ", left); left = re.sub(r"\d+\\columnwidth|\\\\\[[^]]*\]", " ", left)
 num = [x for x in re.findall(r"(?<![A-Za-z_\\{])\d[\d.,]*\d|\d\.\d+", left)]; say(not num, f"every number of two digits or more is covered {num or ''}")
 cites = set(k.strip() for c in re.findall(r"\\cite\{([^}]*)\}", body) for k in c.split(",")); items = re.findall(r"\\bibitem\{([^}]*)\}", bib) + (["Unused2026"] if mut == "cite" else [])

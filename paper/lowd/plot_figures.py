@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The five figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per solution, hp/solution_colors.py.
+"""The six figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per solution, hp/solution_colors.py.
   whole.svg   echo period and critical exponent of Choptuik's solution against D - 3 up to D = 4, with published values    hp/data/solutions_all_D.csv, gamma_all.csv, solver/rt/data/rt_modes.csv, hp/data/published_table3_eegj.csv, published_lowD_table.csv, solutions_by_method.csv
+  field.svg   the field along the light cone over one period at four D, on one scale                                       solver/newmath/cone_waves.csv
   turn.svg    the period around its minimum, and at the lowest dimensions                                                  solutions_all_D.csv, solver/rt/rt_low_end.csv
   three.svg   the periods of solutions 1 to 3 against D - 3                                                                solutions_all_D.csv
   shape.svg   the field's rate along the light cone over half a period at four D, and the distance of the pole at the center from real time   solver/newmath/cone_waves.csv, center_pole.csv
@@ -94,6 +95,14 @@ near = sorted((float(r["D"]) - 3, float(r["delta"])) for r in rows("solver/newma
 xm, ym = G.axes(svg, X, 222, W, 130, (4e-6, 1.3, "log"), (1.5e-4, 0.4, "log"), "D − 3", "pole's distance from real time", xfmt=p10, yfmt=p10)
 line(svg, [(xm(d), ym(0.134 * math.sqrt(d))) for d in (2e-4, 0.01)], INK, 1.1, ' stroke-dasharray="5 3"'); dots(svg, [(xm(d), ym(v)) for d, v in near], COL[1]); svg.text(xm(2.2e-3), ym(1.7e-3), "0.134 √(D − 3)", 11, INK)
 (out / "shape.svg").write_text(svg.finish(222 + 130 + 42), encoding="utf-8")
+# the field over one period
+svg = G.Svg(360, surface="#ffffff"); nice, G.nice_ticks = G.nice_ticks, lambda lo, hi, *a, **k: [0, 1, 2, 3] if hi < 5 and lo > -1 else []; xm, ym = G.axes(svg, 34, 12, 314, 220, (-0.1, 3.75), (-3.55, 0.75), "−ln r along the light cone", "field ϕ, each D shifted", xfmt=lambda v: f"{v:g}", yfmt=lambda v: ""); G.nice_ticks = nice
+for i, (D, t) in enumerate(((4.0, "D = 4"), (3.05, "D = 3.05"), (3.00125, "D = 3.00125"), (3.0000065, "D = 3.0000065"))):
+    h, p = wave[min(wave, key=lambda d: abs(d - D))]; p = p + [(a + h, -v) for a, v in p] + [(2 * h, p[0][1])]; f, F = 0.0, [(0.0, 0.0)]
+    for (a, u), (b, v) in zip(p, p[1:]): f += math.sqrt(2) * (u + v) / 2 * (b - a); F.append((b, f))
+    top = max(v for _, v in F); y0 = -[0, 1.15, 2.1, 2.95][i]; line(svg, [(xm(a), ym(y0 + v - top / 2)) for a, v in F], SHADE[D], 2.2); svg.add(f'<circle cx="{xm(2 * h):.1f}" cy="{ym(y0 + F[-1][1] - top / 2):.1f}" r="3" fill="{SHADE[D]}"/>')
+    svg.text(xm(3.7), ym(y0 + F[-1][1] - top / 2) + 17, f"{t}, period {2 * h:.2f}", 11, SHADE[D], anchor="end")
+(out / "field.svg").write_text(svg.finish(12 + 220 + 42), encoding="utf-8")
 
 prof = {}
 for r in sorted(rows("solver/rt/data/rt_d3_profile.csv"), key=lambda r: int(r["M"])): prof[float(r["eps"]) ** 2] = r
