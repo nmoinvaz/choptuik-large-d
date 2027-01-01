@@ -62,20 +62,21 @@ rays change speed and even direction with time, so no fixed path keeps all waves
 |---|---|---|---|
 | start | 4 | 7.6963085 | 7×10⁻¹⁰ from the stored period |
 | up | 4 + 1i | 7.4609635 − 2.4771899i | 1×10⁻⁸ (48, 56 and 64 times, two sets of nodes) |
-| joining point | 3.99635 + 1.09546i | 7.49136 − 3.08407i | 48 times only |
-| down, other solution | 4 + 0.5i | 9.9627326 − 2.9798153i | 48 times only |
+| joining point | 3.9963494 + 1.0954583i | 7.49140 − 3.08412i | D\* below 10⁻⁷, T\* 6×10⁻⁵ (48 and 64 times) |
+| down, other solution | 4 + 0.5i | 9.9627328 − 2.9798152i | 3×10⁻⁷ (48 and 64 times, other nodes) |
 | end, other solution | 4 | 12.0586224 − 1.4723558i | 1×10⁻⁶ (48 and 64 times, other nodes) |
 
-At the joining point d²D/dT² = 0.457 + 0.580i, and the slope dD/dT left over is 5×10⁻⁵. So near it
-T − T\* = ± (2(D − D\*)/(0.457 + 0.580i))^(1/2).
+At the joining point d²D/dT² = 0.47 + 0.60i, and the slope dD/dT left over is 10⁻⁶. So near it
+T − T\* = ± (2(D − D\*)/(0.47 + 0.60i))^(1/2).
 
 *Derived.* The field equations are real, so the mirror image of every solution is one too. So the solution with period
 12.0586 + 1.4724i joins solution 2 at the conjugate point, and at real D the two partners are a conjugate pair.
 
-**The way back matters.** The walk came down at Re D from 3.95 to 4. Near the end the slope dT/dD changes fast: its own
-derivative grows from 7 to 34 in size between Im D = 0.084 and 0.004. So another singular point lies close below the
-real axis there, near 4 − 0.05i (a rough reading, not located). A way back that passes such points on the other side may
-end on another solution. What is shown is the partner along the straight way down.
+**The way back matters.** The walk came down at Re D from 3.95 to 4. Another joining point of the partner's sheet lies
+close to that way, at 4.035 − 0.053i. This is a fit: a square root with free place through 18 to 48 solved points,
+eight fits with misses up to 4×10⁻⁵ and places within 0.005 of each other (`second`). The third solution that joins
+there has a complex period at D = 4 too, about 13.1 − 2.7i, which the fits give to 0.5 only. A way back that passes on
+the other side of such a point ends on another solution. What is shown is the partner along the way taken.
 
 **Does a moved start come back?**
 
@@ -126,7 +127,7 @@ the stored periods of solution 2 at D ≥ 4.
 - With D\* left free, the same fits put it anywhere from 2.5 + 1.3i to 3.8 + 1.0i. Stored periods at real D do not fix
   it.
 
-So D\* is not the only singular point that limits the series. The second sheet shows at least one more.
+So D\* is not the only singular point that limits the series. The partner's sheet shows at least one more.
 
 ## 6. Checks that can fail
 
@@ -137,6 +138,7 @@ So D\* is not the only singular point that limits the series. The second sheet s
 | `check`: T(conj D) = conj T(D) | 3.5×10⁻¹³ | |
 | `plant`: two planted solutions, once around | the other one, and twice around the first | `--mutate=pole` |
 | `plant`: a loop beside the planted point | the same solution | `--mutate=outside` |
+| `second`: the next joining point, a fit | eight fits within 0.005 | `--mutate=cut` |
 | `kind`: D as a polynomial in T near T\* | 1.6×10⁻⁵ on held-back points | `--mutate=swap` |
 | `plot --check`: the picture is what the tables give | the same file | |
 
@@ -156,5 +158,6 @@ python3 solver/newmath/complex_dimension.py walk A.npz B.npz T 7.42-3.2j 7.517-3
 python3 solver/newmath/complex_dimension.py join B.npz J.npz
 python3 solver/newmath/complex_dimension.py walk B.npz C.npz D 3.985+0.7j 4+0.5j 4
 python3 solver/newmath/complex_dimension.py kind
+python3 solver/newmath/complex_dimension.py second
 python3 solver/newmath/complex_dimension.py plot --check
 ```
