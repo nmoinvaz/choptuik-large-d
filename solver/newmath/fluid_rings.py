@@ -230,26 +230,28 @@ def slopes(k, u, f):
 
 
 def sonic_series(k, u, u1, f, M=10):
-    """Taylor coefficients (w, v, z, q) in eps = l - l_s, each of length M + 1, with the given slope."""
-    def unpack(c):
-        a = np.zeros((4, M + 1))
-        a[:, 0] = u
-        a[:, 1] = u1
-        a[:, 2:] = c.reshape(4, M - 1)
-        return a
+    """Taylor coefficients (w, v, z, q) in eps = l - l_s, each of length M + 1, with the given slope.
+    Dt vanishes at the sonic point: order n of the w and v equations and order n - 1 of the z and q equations are
+    linear in the order-n coefficients (order 1 is the eigen-equation, met by u1), so each order is one 4 x 4 solve."""
+    a = np.zeros((4, M + 1))
+    a[:, 0] = u
+    a[:, 1] = u1
 
-    def res(c):
-        a = unpack(c)
+    def resid(n):
         r = residuals4(tuple(Ser(a[i]) for i in range(4)), k, f, d_shift)
-        return np.concatenate([r[0].a[2:M + 1], r[1].a[2:M + 1], r[2].a[1:M], r[3].a[1:M]])
+        return np.array([r[0].a[n], r[1].a[n], r[2].a[n - 1], r[3].a[n - 1]])
 
-    # Dt vanishes at the sonic point: order n of the w and v equations fixes u_n (order 1 is the eigen-equation,
-    # met by u1); order n of the z and q equations fixes u_{n+1}
-    c0 = np.zeros(4 * (M - 1))
-    sol = least_squares(res, c0, method='lm', xtol=1e-15, ftol=1e-15, gtol=1e-15, max_nfev=3000)
-    a = unpack(sol.x)
-    r = res(sol.x)
-    return a, float(np.max(np.abs(r)))
+    for n in range(2, M + 1):
+        def fun(c):
+            a[:, n] = c
+            return resid(n)
+        r0 = fun(np.zeros(4))
+        J = np.column_stack([fun(np.eye(4)[i]) - r0 for i in range(4)])
+        fun(np.linalg.solve(J, -r0))
+    r = residuals4(tuple(Ser(a[i]) for i in range(4)), k, f, d_shift)
+    big = max(float(np.max(np.abs(r[0].a[2:M + 1]))), float(np.max(np.abs(r[1].a[2:M + 1]))),
+              float(np.max(np.abs(r[2].a[1:M]))), float(np.max(np.abs(r[3].a[1:M]))))
+    return a, big
 
 
 def sonic_valid(k, zs, f, sigma=1):
@@ -584,7 +586,7 @@ def write(name, q):
     if MUT:
         print(f"{len(q)} rows not written to {name} (mutated run)")
         return
-    with open(os.path.join(HERE, name), "w", newline="") as fh:
+    with open(os.path.join(KW.get("outdir", HERE), name), "w", newline="") as fh:
         w = csv.DictWriter(fh, list(q[0]), lineterminator="\n")
         w.writeheader()
         w.writerows([{kk: f"{v:.10g}" if isinstance(v, float) else v for kk, v in r.items()} for r in q])
@@ -681,6 +683,16 @@ def ray_ode(bg, x0, E2, sigma, fwd=True):
     return sol
 
 
+def refine_turns(bg, Es, i):
+    """(E, turns, turning radius) at the maximum of the turns of a ray that leaves through the cone."""
+    from scipy.optimize import minimize_scalar
+    lo, hi = math.log(Es[max(i - 1, 0)]), math.log(Es[min(i + 1, len(Es) - 1)])
+    m = minimize_scalar(lambda t: -2 * side_angle(bg, math.exp(t))[0] / (2 * math.pi), bounds=(lo, hi), method='bounded',
+                        options=dict(xatol=1e-9))
+    Emax = math.exp(m.x)
+    return Emax, -m.fun, side_angle(bg, Emax)[1]
+
+
 def cmd_rays():
     k = kval()
     sol = find_root(k, ygrid(), mutate=FMUT)
@@ -699,12 +711,7 @@ def cmd_rays():
         rows.append(dict(k=k, E=E, x_turn=xt, angle_potential=2 * a, angle_hamilton=ah, drift=drift))
     verdict(worst < 1e-6, f"angle of a ray from x_c*0.9 in and out: effective potential against the Hamilton equations, worst relative difference {worst:.1e}")
     Es, tt, i = max_turns(bg, nE=80)
-    from scipy.optimize import minimize_scalar
-    lo, hi = math.log(Es[max(i - 1, 0)]), math.log(Es[min(i + 1, len(Es) - 1)])
-    m = minimize_scalar(lambda t: -2 * side_angle(bg, math.exp(t))[0] / (2 * math.pi), bounds=(lo, hi), method='bounded',
-                        options=dict(xatol=1e-9))
-    Emax, tmax = math.exp(m.x), -m.fun
-    xt = side_angle(bg, Emax)[1]
+    Emax, tmax, xt = refine_turns(bg, Es, i)
     print(f"k = {k:g}: most turns before light leaves through the cone: {tmax:.6f} at E = {Emax:.5f} (turning point r/s = {xt:.5f}); "
           f"E -> infinity gives {tt[-1]:.4f}, E -> 0 gives {tt[0]:.2e}")
     L, mx = levels(P)
@@ -718,6 +725,101 @@ def cmd_rays():
             print(f"  at rest at r/s = {x_:.4f}: reaches the cone after sigma = {s.t[-1]:.4f}, monotone outward {bool(np.all(np.diff(s.y[0]) >= 0))}")
             verdict(bool(np.all(np.diff(s.y[0]) >= 0)) and s.t_events[0].size > 0, f"ray at rest at r/s = {x_:.3f} leaves monotonically")
     return tmax
+
+
+def track_root(k, yp, half=6e-4, n=25, tries=5):
+    """Root y near the predicted yp: scan a narrow window, widen it when no sign change is found."""
+    f = fns(FMUT)
+    for _ in range(tries):
+        r = find_root(k, np.linspace(yp - half, yp + half, n), f=f, eps0=0.02, mutate=FMUT)
+        if r:
+            return r
+        half *= 3
+        n = min(2 * n, 121)
+    return None
+
+
+def chain(k0, y0, ks):
+    """Roots along ks (ordered away from k0), each predicted from the last two by a secant."""
+    kk, yy, out = [k0], [y0], []
+    for k in ks:
+        yp = yy[-1] + ((yy[-1] - yy[-2]) / (kk[-1] - kk[-2]) if len(yy) > 1 else 0.62) * (k - kk[-1])
+        r = track_root(k, yp)
+        if r is None:
+            print(f"k = {k:g}: no root near y = {yp:.6f}", flush=True)
+            break
+        y, d = r
+        kk.append(k)
+        yy.append(y)
+        out.append(dict(k=k, y=y, R0=d['R0'], x_s=d['xs'], defect=float(d['d']), y_predicted=yp))
+        print(f"k = {k:g}: y = {y:.13f} (predicted {yp:.6f}), R0 = {d['R0']:.10f}", flush=True)
+    return out
+
+
+def klist(lo, hi, step):
+    return [round(lo + i * step, 10) for i in range(int(round((hi - lo) / step)) + 1)]
+
+
+def cmd_track():
+    k0, y0 = 1 / 3, 0.86115261851204
+    up = chain(k0, y0, klist(0.34, 0.88, 0.01)) if KW.get("dir", "up") == "up" else []
+    dn = chain(k0, y0, [k for k in klist(0.01, 0.33, 0.01)[::-1]]) if KW.get("dir") == "down" else []
+    rows = sorted(up + dn, key=lambda r: r['k'])
+    write(f"fluid_rings_track_{KW.get('dir', 'up')}.csv", rows)
+    for r in rows:
+        ref = ec_row(round(r['k'], 4))
+        if ref is not None:
+            verdict(abs(r['y'] - float(ref['y_s_over_sqrtk'])) < 1e-9 and abs(r['R0'] / float(ref['R0']) - 1) < 1e-7,
+                    f"k = {r['k']:g} against fluid_css_ec_branch.csv: dy {abs(r['y'] - float(ref['y_s_over_sqrtk'])):.1e}, "
+                    f"dR0 {abs(r['R0'] / float(ref['R0']) - 1):.1e}")
+
+
+def read_csv(path):
+    with open(path) as fh:
+        return [{kk: float(v) for kk, v in r.items()} for r in csv.DictReader(fh)]
+
+
+def track_rows():
+    """k, y of every tracked solution: the start at 1/3 and the two chains."""
+    rows = [dict(k=1 / 3, y=0.86115261851204)]
+    for d in ("up", "down"):
+        rows += read_csv(os.path.join(KW.get("indir", HERE), f"fluid_rings_track_{d}.csv"))
+    return sorted(rows, key=lambda r: r['k'])
+
+
+def analyze(k, y):
+    """Level points of V, the largest slope of V against ln r, the largest 2m/r and the most turns of light for one k."""
+    P = profile(k, y, mutate=FMUT)
+    L, mx = levels(P)
+    bg = bg_profile(P)
+    Es, tt, i = max_turns(bg, nE=60)
+    Emax, tmax, xt = refine_turns(bg, Es, i)
+    m2 = 1 - 1 / P['q']
+    row = dict(k=k, y=y, x_c=P['xc'], rings=len(L), dips=sum(lv['kind'] == 'dip' for lv in L),
+               humps=sum(lv['kind'] == 'hump' for lv in L), max_dVdlnx=mx, max_2m_r=float(np.max(m2)),
+               x_at_max_2m_r=float(P['x'][int(np.argmax(m2))]), turns_max=tmax, E_at_turns_max=Emax, x_turn=xt,
+               turns_E_inf=float(tt[-1]), drift=P['drift'])
+    return row, [dict(k=k, **lv) for lv in L], P
+
+
+def cmd_scan():
+    i, n = (int(t) for t in KW.get("part", "0/1").split("/"))
+    rows, lv = [], []
+    for j, r in enumerate(track_rows()):
+        if j % n != i:
+            continue
+        try:
+            row, L, _ = analyze(r['k'], r['y'])
+        except Exception as e:      # noqa: BLE001
+            print(f"k = {r['k']:g}: failed, {type(e).__name__}: {e}", flush=True)
+            continue
+        rows.append(row)
+        lv += L
+        print(f"k = {row['k']:g}: {row['rings']} level point(s), max dV/dlnx {row['max_dVdlnx']:.4f}, max 2m/r {row['max_2m_r']:.4f}, "
+              f"turns {row['turns_max']:.4f} at E = {row['E_at_turns_max']:.3f}, x_c {row['x_c']:.4f}", flush=True)
+    write(f"fluid_rings_scan_part{i}.csv", rows)
+    if lv:
+        write(f"fluid_rings_scan_levels_part{i}.csv", lv)
 
 
 def pdict(x, V, dVdl, q):
