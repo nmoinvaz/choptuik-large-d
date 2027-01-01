@@ -8,7 +8,9 @@ predict command. Run from the repository's root as `python3 solver/newmath/flow_
   start OUT HIGH LOW PERIOD --bin=PROGRAM    a start at the period PERIOD from two solutions at one D, HIGH the one with the longer
        [--cone=0.7]                          period; --cone=0 leaves the cone correction out
 """
+import csv
 import glob
+import math
 import os
 import re
 import resource
@@ -55,9 +57,16 @@ def solve(bin, source, out, log, *keys, cpu=3600):
     return float(end[1]) if end else None
 
 
+def stored_period(D):
+    """the parabola through the three stored periods of solution 7 at the lowest D"""
+    with open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")) as f:
+        rows = sorted((float(r["D"]), float(r["Delta"])) for r in csv.DictReader(f) if r["solution"] == "7" and r["best"] == "1")[:3]
+    return sum(P * math.prod((D - b) / (a - b) for b, _ in rows if b != a) for a, P in rows)
+
+
 def walk(folder):
     bin, to = os.path.expanduser(KW["bin"]), float(KW.get("to", "4"))
-    step, most = float(KW.get("step", "0.1")), float(KW.get("max-step", "0.4"))
+    step, most = float(KW.get("step", "0.05")), float(KW.get("max-step", "0.4"))
     sol, logs = os.path.join(folder, "sol"), os.path.join(folder, "logs")
     done = sorted((float(m[1]), p) for p in glob.glob(os.path.join(sol, "s7_*_G1.txt")) if (m := re.search(r"s7_([\d.]+)_G1", p)))
     assert done, "no solved state in DIR/sol"
@@ -66,19 +75,20 @@ def walk(folder):
         D = round(max([last - step, to, *(s for s in STOPS if s < last - 1e-9)]), 4)
         start, out = os.path.join(folder, "start.txt"), os.path.join(sol, f"s7_{D:g}_G1.txt")
         log = os.path.join(logs, f"s7_{D:g}_G1_walk.log")
+        trial = os.path.join(folder, "trial.txt")  # the program saves unfinished states, so a state is named solved only at the end
         said = subprocess.run([bin, "predict", start, *[p for _, p in done[:4]], f"d={D:g}", "cmin=-2"], capture_output=True, text=True)
         guess = re.search(r"^start at D \S+ period (\S+)", said.stdout, re.M)
-        P = solve(bin, start, out, log, f"d={D:g}", "it=12", *GRIDS["G1"].split()) if guess else None
-        # the first step copies one state, so its period is off by the whole step
-        if P is not None and abs(P - float(guess[1])) < (2 * step if len(done) == 1 else 0.02):
+        want = stored_period(D) if len(done) < 3 else float(guess[1]) if guess else 0.0
+        keys = [f"h={want / 2:.12f}"] if len(done) < 3 else []
+        P = solve(bin, start, trial, log, f"d={D:g}", *keys, f"it={KW.get('it', '30')}", *GRIDS["G1"].split()) if guess else None
+        if P is not None and abs(P - want) < 0.02:
             iterations = len(re.findall(r"^  it \d", open(log).read(), re.M))
-            print(f"D {D:g} period {P:.12f} start off by {P - float(guess[1]):+.1e} iterations {iterations} step {last - D:g}", flush=True)
+            print(f"D {D:g} period {P:.12f} start off by {P - want:+.1e} iterations {iterations} step {last - D:g}", flush=True)
+            os.replace(trial, out)
             done.insert(0, (D, out))
             step = min(most, step * (1.4 if iterations <= 3 else 1.0 if iterations <= 5 else 0.7))
         else:
             os.replace(log, f"{log[:-4]}_{last - D:g}.failed") if os.path.exists(log) else None
-            if os.path.exists(out):
-                os.remove(out)
             step = (last - D) / 2
             print(f"D {D:g} failed ({said.stderr.strip()[-200:] if not guess else P}), step now {step:g}", flush=True)
             if step < 0.005:
