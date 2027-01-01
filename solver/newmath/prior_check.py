@@ -191,7 +191,7 @@ def list_points(trees, repos, out):
 # rtshoot's peak memory in GB by harmonics with exact factors: 96 and 128 from time -l lines of earlier solves, above by the square of M
 MEMORY = {48: 0.8, 64: 1.5, 96: 2.9, 128: 4.0, 160: 6.5, 192: 12.0, 224: 16.0, 256: 21.0}
 PILOT = (("5", "6", "I1326-low5-mm5/walk/M128/6", "-1.0e-4"), ("5", "6.25", "I1326-low5-mm5/walk/M96/6.25", "-1.8e-8"),
-         ("4", "4", "I1326-low4-mm5/s4walk/fine128b/4", "+1.4e-11"), ("4", "5", "I1326-fourth-checks-mm5/s4/fine128/5", "+4e-14"))
+         ("4", "4", "I1326-low4-mm5/s4walk/fine128b/4", "-1.4e-11"), ("4", "5", "I1326-fourth-checks-mm5/s4/fine128/5", "+4e-14"))
 NOTE = re.compile(r"by the rows ([\d.e+-]+)")
 STAGE = re.compile(r"noise (\S+): strong .*; C (\S+); weak step (\S+), Delta (\S+) (\S+) \+- (\S+); (\d+) s")
 
