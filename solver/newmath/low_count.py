@@ -8,6 +8,7 @@ repository's root as `python3 solver/newmath/low_count.py CMD`. Every command bu
   starts DIR --bin=PROGRAM --raw=CLONE --raw2=CLONE   DIR/starts/D.txt from stored states of the raw-data repositories (SOURCES)
   walk DIR --bin=PROGRAM    DIR/starts/3.2.txt, which has no stored state that loads: solves D = 3.4, 3.3, 3.25, 3.225 in turn, each from
                             the polynomial in D through the three solutions above, starting at DIR/starts/3.5.txt and 3.4.txt
+  fine STATE OUT --bin=PROGRAM   one stored state on the narrow-domain grid FINE (what starts does below D = 3.1)
   run DIR --bin=PROGRAM [--jobs=5] [--only=D,D]       every solve and every rate that is missing, --jobs at a time on one thread each
   table DIR [--write]       low_count.csv (one row per D and grid) and low_count_rates.csv (every listed rate) from DIR, and the stored
                             gamma of hp/data/gamma_all.csv, hp/data/gamma_cut_refit.csv or solver/rt/data/rt_modes.csv
@@ -31,16 +32,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
-GRIDS = {"G1": [], "G2": ["n0=26", "nn=30", "nf=22", "k=60"], "G3": ["nf=28"]}
-# the outer domains (nf points each) set the error below D = 3.3, so the two grids move with D
-PLAN = {"4": ("G1", "G2"), "3.5": ("G1", "G2"), "3.4": ("G1", "G2"), "3.3": ("G1", "G2"), "3.2": ("G3", "G2"), "3.1": ("G3", "G2"),
-        "3.05": ("G3", "G2"), "3.02": ("G3", "G2"), "3.01": ("G3", "G2"), "3.003": ("G3", "G2"), "3.00125": ("G3", "G2")}
+GRIDS = {"G1": [], "G2": ["n0=26", "nn=30", "nf=22", "k=60"], "G3": ["nf=28"], "H1": ["wf=0.2", "nf=20"], "H2": ["wf=0.2", "nf=24"]}
+# toward D = 3 a sharp feature of H moves toward the center: domains of width 0.4 in ln X (G) no longer resolve it, width 0.2 (H) does
+PLAN = {"4": ("G1", "G2"), "3.5": ("G1", "G2"), "3.4": ("G1", "G2"), "3.3": ("G1", "G2"), "3.2": ("G3", "G2"), "3.1": ("G3", "H2"),
+        "3.05": ("H1", "H2"), "3.02": ("H1", "H2"), "3.01": ("H1", "H2"), "3.003": ("H1", "H2"), "3.00125": ("H1", "H2")}
+# the converter's starts at these D are made on this grid, over the 24 domains that reach ln X = -5.4
+FINE = ["j=24", "wf=0.2", "nf=24"]
 # D -> (clone, path, kind): a state of solver/rt (rts), one in W = eps w (rtsW), or a saved flow solution (txt)
 SOURCES = {"4": ("raw2", "I1326-growthdd/states/s1_4.txt", "txt"),
            "3.5": ("raw2", "I1335-lightpage/states/s1_3.49.rts", "rts"),
            "3.4": ("raw2", "I1335-lightpage/states/s1_3.39970703125.rts", "rts"),
            "3.1": ("raw2", "I1326-split-mm5/down/D3.1.rts", "rts"),
-           "3.05": ("raw", "I1326-rtspeed-dh370/states/s48_3.05.rts", "rts"),
+           "3.05": ("raw", "I1328-modes-dh610/sol/moved_D3.05_M96.rts", "rts"),
            "3.02": ("raw", "I1328-modes-dh610/low/D3.02_M96.rts", "rts"),
            "3.01": ("raw", "I1195-d3-sprites/d3/states/solved_3.01.rts", "rtsW"),
            "3.003": ("raw", "I1195-d3-sprites/d3/states/solved_3.003.rts", "rtsW"),
@@ -90,6 +93,17 @@ def unw(source, out):
     rs.write(out, D, M, head["nodes"], [z], lo=lo)
 
 
+def fine(source, out):
+    """flow_period.py start with the grid FINE instead of its 14 domains"""
+    sys.path.insert(0, HERE)
+    import flow_period
+    real = subprocess.run
+    subprocess.run = lambda a, **kw: real([*a[:3], *FINE] if a[1:2] == ["grid"] else a, **kw)
+    flow_period.start(source, out)
+    subprocess.run = real
+    return True
+
+
 def starts(folder):
     out = os.path.join(folder, "starts")
     os.makedirs(out, exist_ok=True)
@@ -100,7 +114,8 @@ def starts(folder):
         if kind == "rtsW":
             unw(got, got)
         if kind != "txt":
-            p = subprocess.run([sys.executable, os.path.join(HERE, "flow_period.py"), "start", got, os.path.join(out, f"{D}.txt"), f"--bin={KW['bin']}"], env=env(), capture_output=True, text=True)
+            script = [os.path.abspath(__file__), "fine"] if PLAN[D][0] == "H1" else [os.path.join(HERE, "flow_period.py"), "start"]
+            p = subprocess.run([sys.executable, *script, got, os.path.join(out, f"{D}.txt"), f"--bin={KW['bin']}"], env=env(), capture_output=True, text=True)
             print(D, "exit", p.returncode, (p.stdout + p.stderr).strip().split("\n")[-1], flush=True)
     return True
 
@@ -335,7 +350,7 @@ def plot():
 
 
 if __name__ == "__main__":
-    do = {"starts": starts, "walk": walk, "run": run, "table": table, "check": check, "plot": plot}
+    do = {"starts": starts, "fine": fine, "walk": walk, "run": run, "table": table, "check": check, "plot": plot}
     if not ARGS or ARGS[0] not in do:
         sys.exit(__doc__)
     sys.exit(0 if do[ARGS[0]](*ARGS[1:]) else 1)
