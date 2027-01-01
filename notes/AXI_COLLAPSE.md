@@ -312,7 +312,7 @@ are still settling into the echo when they end.
   the ray and of the angle agree. Whether this is a black hole of finite size at the threshold, one that forms away from
   the center, or a failure of the compactness test is not resolved.
 
-**Resolutions.** `axi_growth.py check` asks that p* agree to 10⁻³ and the two distorted fields to a tenth of their
+**Resolutions.** `axi_growth.py check data/axi_growth.csv data/axi_growth_runs.csv` asks that p* agree to 10⁻³ and the two distorted fields to a tenth of their
 largest value. All 8 comparisons at D = 3.9 and 3.8 agree in p*, the largest gap being 1.5×10⁻⁴. The four prolate ones
 pass. Three of the four oblate ones **fail** the fields: both at D = 3.8, by up to 0.12, and 80 nodes at D = 3.9, by up
 to 0.24. The bisections they come from are the shallower ones, and the gaps sit at the end of what those reach: up to

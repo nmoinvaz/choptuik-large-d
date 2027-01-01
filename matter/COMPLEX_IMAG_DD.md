@@ -50,7 +50,7 @@ recursion already at D = 30.07 (7×10⁻¹⁰ relative), which puts the double d
 
 ## 3. Checks
 
-(`complex_imag_dd.py check`, tol 10⁻²⁰, `check_D30.jsonl`, `check2_D30.jsonl`, `check_D60.jsonl`)
+(`complex_imag_dd.py check ../../hp/data/states/up6_D30.0688.npz`, tol 10⁻²⁰, `check_D30.jsonl`, `check2_D30.jsonl`, `check_D60.jsonl`)
 
 | check | D = 30.07 | D = 60.00 |
 |---|---|---|

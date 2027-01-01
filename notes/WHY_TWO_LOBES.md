@@ -206,7 +206,7 @@ D, exit 1, since the candidate misses three of the four bars.
 | `why_two.py predict --mutate=lift` | 1 | the lift dropped: l = 2 is missed by 0.42 |
 | `plot_why_two.py --check` | 0 | the figures match the tables |
 | `plot_why_two.py --check --mutate=move` | 1 | one table value moved |
-| `cone_match.py check` | 0 | the matching program after its change |
+| `cone_match.py check --d5=RAW2/I1332-horizon/st/lift1231_D5.0000_M96.npz` | 0 | the matching program after its change; `RAW2` is a clone of choptuik-large-d-raw2 |
 
 `why_two.py predict` itself exits 1, because the candidate misses.
 

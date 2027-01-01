@@ -211,7 +211,7 @@ in double precision rounding excites the mass mode, whose coefficients grow like
 the coefficients past order 15 are that mode (|c₁₀₀| ≈ 10²⁹); fed into the test field's series this left the
 background's (p, m) a null vector of M(0) only to 3×10⁻⁴.
 
-**Checks** (`complex_imag.py check`, printed by `complex_table.py`; the D = 60 column from the raw folder's
+**Checks** (`complex_imag.py check ../../hp/data/states/up_D10.0000.npz`, printed by `complex_table.py`; the D = 60 column from the raw folder's
 `imag/checks.jsonl`, the others from `imag/checks2.jsonl`, the second round with the tolerance test). States:
 `lowDn_D4.0000_M48` (11 nodes 0.01 … 0.7, the layout GHOST_ADMIXTURE.md §4 found free of the 9-node layout's artefacts;
 copied into the raw folder's `states/`), `hp/data/states/up_D10.0000` (M 48), `up2_D20.0437` (M 32), `up13_D60.0020`

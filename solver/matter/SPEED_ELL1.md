@@ -218,6 +218,11 @@ $PY ell_fastm.py selftest                        # exit 0
 $PY ell_fastm.py selftest --mutate=nolam         # exit 1 (lambda dropped from the variational map)
 $PY ell_fastdd.py selftest                       # exit 0
 $PY ell_fastdd.py selftest --mutate=jround       # exit 1 (J rounded to float64)
+# k_c 31 and 55 against the slow builds; `<raw>` is a clone of choptuik-large-d-raw. --mutate=nolam: exit 1
+$PY ell_fastm.py check <raw>/I1102-mac/in/l1kc31r1025.jsonl <raw>/I1102-mac/in/sol_l1kc31r1025_D10.5000.npy \
+    10.5 2.87                                    # exit 0, about 2 min
+$PY ell_fastdd.py check <raw>/I1102-mac/in/l1kc55F1025.jsonl <raw>/I1102-mac/in/sol_l1kc55F1025_D18.125000.npy \
+    18.125 1.775 --hybrid=1                      # exit 0, about 16 min
 $PY d18_secant.py selftest                       # exit 0
 for m in half norobust nosigncheck; do $PY d18_secant.py selftest --mutate=$m; done   # exit 1 each
 ```
