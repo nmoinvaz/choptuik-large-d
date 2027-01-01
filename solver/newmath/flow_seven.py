@@ -6,6 +6,8 @@ The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and t
 
   known STATE FOLDER --bin=PROGRAM [--mutate=known]  the known case: STATE is solution 6 at D 7, solved as `moved` solves; exits 1 unless
                                                      both periods are within 1e-10 of flow_period.csv
+  stall START FOLDER --bin=PATCHED [--mutate=damp]  the walk's failed start at D 4.6848 solves when a tenfold fall of the
+                                                     residual accepts a step; exits 1 without that
   walk FOLDER --bin=PROGRAM [--to=4] [--grid=G1|W]   solves on a walk grid at falling D, each start extrapolated from
                                                      --states=4 states of that grid at least --gap=0.04 apart in D
   moved FOLDER D... --bin=PROGRAM [--dh=0.001]       at each D, from the walk's state: grid G2 with the start's half period up by dh,
@@ -72,6 +74,7 @@ GRIDS = {"W": "n0=20 nn=28 nf=22 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=50",
          "G2": "n0=26 nn=30 nf=22 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=60",
          "G3": "n0=28 nn=36 nf=26 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=64 pieces=24"}
 STOPS = (7.0, 6.0, 5.0, 4.5, 4.0)  # each walk solves these D exactly
+STALLED = 20.997335940761  # solution 7 at D 4.6848 on grid W, by full Newton steps
 MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
 MUT = KW.get("mutate")
 SOLVES = ["D", "grid", "start", "start_period", "n0", "nn", "nf", "k", "pieces", "period", "residual", "last_step", "seconds"]
@@ -80,10 +83,11 @@ DRIFT = ["D", "state", "period", "residual", "drift", "check"]
 MODES = ["D", "grid", "half_period", "kappa", "rank", "rate", "phase", "residual", "change"]
 
 
-def solve(bin, source, out, log, *keys, cpu=3600):
+def solve(bin, source, out, log, *keys, cpu=7200):
     """one solve under a CPU time limit; the period, or None when it did not converge"""
     with open(log, "w") as f:
-        subprocess.run([bin, "solve", source, out, f"tol={KW.get('tol', '1e-11')}", *keys], stdout=f, stderr=subprocess.STDOUT,
+        keys = (f"tol={KW.get('tol', '1e-11')}", f"drop={KW.get('drop', '10')}", *keys)  # drop is known to the built program only
+        subprocess.run([bin, "solve", source, out, *keys], stdout=f, stderr=subprocess.STDOUT,
                        preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu)))
     end = re.search(r"^SOLVED D \S+ period (\S+) ", open(log).read(), re.M)
     return float(end[1]) if end else None
@@ -118,6 +122,17 @@ def known(source, folder):
         print(f"solution 6 at D 7, {grid} moved {side}:", f"{off:.1e} from the stored period" if end else "not solved", "" if good else " FAIL")
         ok &= good
     return ok
+
+
+def stall(source, folder):
+    """SOURCE is the walk's start at D 4.6848, refused by the damping test alone (--mutate=damp) at every step"""
+    os.makedirs(folder, exist_ok=True)
+    name = os.path.join(folder, f"s7_4.6848_W_{MUT or 'drop'}")
+    P = solve(os.path.expanduser(KW["bin"]), source, name + ".txt", name + ".log", "d=4.6848", "it=12", *GRIDS["W"].split(), *(["drop=inf"] if MUT == "damp" else []))
+    P = P or at_floor(name + ".log")  # the walk's own rule: the corrections bottom out near 3e-11 here
+    good = P is not None and abs(P - STALLED) < 1e-8
+    print("D 4.6848 from the walk's failed start:", "not solved" if P is None else f"period {P:.12f}", "" if good else " FAIL")
+    return good
 
 
 def walked_states(sol):
@@ -203,7 +218,8 @@ def read_log(path):
     first = t.split("\n")[0]
     its = re.findall(r"(?:-> |same matrix: residual )(\S+) .*?next (\S+)", t)
     row = {k: re.search(rf"\b{k}: (\d+)", first)[1] for k in ("n0", "nn", "nf", "k")}
-    row.update(D=name[1], grid=name[2], start=name[3], start_period=f"{float(re.search(r'start period (\S+)', first)[1]):.9f}",
+    started = re.search(r"start period (\S+)", first)
+    row.update(D=name[1], grid=name[2], start=name[3], start_period=format(float(started[1]), ".9f"),
                pieces=re.search(r"pieces (\d+)", first)[1], period=str(round(Decimal(end[1]), 14)), residual=its[-1][0],
                last_step=its[-1][1], seconds=end[2])
     return row
@@ -397,6 +413,6 @@ def drift(*states):
 
 
 if __name__ == "__main__":
-    commands = {"known": lambda: known(*ARGS[1:3]), "build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:]),
+    commands = {"known": lambda: known(*ARGS[1:3]), "build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "stall": lambda: stall(*ARGS[1:3]), "moved": lambda: moved(*ARGS[1:]),
                 "table": lambda: table(ARGS[1]), "check": check, "plot": plot, "modes": lambda: modes(*ARGS[1:]), "count": count, "drift": lambda: drift(*ARGS[1:])}
     sys.exit(1 if commands[ARGS[0]]() is False else 0)
