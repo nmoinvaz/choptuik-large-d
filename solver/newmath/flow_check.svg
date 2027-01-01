@@ -2,7 +2,7 @@
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
 <rect width="960" height="600" fill="#fcfcfb"/>
 <text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The second program's periods against the stored ones</text>
-<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Half periods h. A mark: |h flow - h stored| at a state whose three solves agree. A line: the stored error of h.</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Half periods h. A mark: |h flow - h stored| at a state whose three solves agree. A colored line: the stored error of h. A mark under the dashed line is within the second program's own error.</text>
 <g><circle cx="26.0" cy="64.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1</title></g>
 <text x="36.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 1</text>
 <g><circle cx="131.0" cy="64.0" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2</title></g>
@@ -13,10 +13,8 @@
 <text x="351.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
 <g><circle cx="446.0" cy="64.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5</title></g>
 <text x="456.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
-<g><circle cx="551.0" cy="64.0" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>float64</title></g>
-<text x="561.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">float64</text>
-<g><rect x="665.5" y="58.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>double-double</title></g>
-<text x="681.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">double-double</text>
+<g><rect x="545.5" y="58.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>double-double</title></g>
+<text x="561.0" y="68.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">double-double</text>
 <line x1="251.5" y1="86.0" x2="251.5" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="251.5" y="521.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
 <line x1="574.6" y1="86.0" x2="574.6" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -24,125 +22,127 @@
 <line x1="897.7" y1="86.0" x2="897.7" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="897.7" y="521.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
 <line x1="90.0" y1="506.0" x2="930.0" y2="506.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="510.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-23</text>
+<text x="84.0" y="510.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="499.3" x2="930.0" y2="499.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="503.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-23</text>
+<text x="84.0" y="503.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="490.5" x2="930.0" y2="490.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="494.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-22</text>
+<text x="84.0" y="494.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="483.9" x2="930.0" y2="483.9" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="487.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-22</text>
+<text x="84.0" y="487.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="477.2" x2="930.0" y2="477.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="481.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-22</text>
+<text x="84.0" y="481.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="468.4" x2="930.0" y2="468.4" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="472.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-21</text>
+<text x="84.0" y="472.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="461.8" x2="930.0" y2="461.8" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="465.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-21</text>
 <line x1="90.0" y1="455.1" x2="930.0" y2="455.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="459.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-21</text>
+<text x="84.0" y="459.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="446.3" x2="930.0" y2="446.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="450.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<text x="84.0" y="450.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="439.7" x2="930.0" y2="439.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="443.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<text x="84.0" y="443.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="433.0" x2="930.0" y2="433.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="437.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<text x="84.0" y="437.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="424.2" x2="930.0" y2="424.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="428.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-19</text>
+<text x="84.0" y="428.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="417.6" x2="930.0" y2="417.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="421.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-19</text>
+<text x="84.0" y="421.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="410.9" x2="930.0" y2="410.9" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="414.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-19</text>
+<text x="84.0" y="414.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="402.1" x2="930.0" y2="402.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="406.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-18</text>
+<text x="84.0" y="406.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="395.5" x2="930.0" y2="395.5" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="399.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-18</text>
 <line x1="90.0" y1="388.8" x2="930.0" y2="388.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="392.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-18</text>
+<text x="84.0" y="392.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="380.0" x2="930.0" y2="380.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="384.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-17</text>
+<text x="84.0" y="384.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="373.4" x2="930.0" y2="373.4" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="377.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-17</text>
+<text x="84.0" y="377.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="366.7" x2="930.0" y2="366.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="370.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-17</text>
+<text x="84.0" y="370.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="357.9" x2="930.0" y2="357.9" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="361.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-16</text>
+<text x="84.0" y="361.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="351.3" x2="930.0" y2="351.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="355.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-16</text>
+<text x="84.0" y="355.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="344.6" x2="930.0" y2="344.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="348.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-16</text>
+<text x="84.0" y="348.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="335.8" x2="930.0" y2="335.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="339.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
+<text x="84.0" y="339.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="329.2" x2="930.0" y2="329.2" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="333.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
 <line x1="90.0" y1="322.5" x2="930.0" y2="322.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="326.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
+<text x="84.0" y="326.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="313.7" x2="930.0" y2="313.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="317.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-14</text>
+<text x="84.0" y="317.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="307.1" x2="930.0" y2="307.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="311.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-14</text>
+<text x="84.0" y="311.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="300.4" x2="930.0" y2="300.4" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="304.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-14</text>
+<text x="84.0" y="304.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="291.6" x2="930.0" y2="291.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="295.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-13</text>
+<text x="84.0" y="295.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="284.9" x2="930.0" y2="284.9" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="288.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-13</text>
+<text x="84.0" y="288.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="278.3" x2="930.0" y2="278.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="282.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-13</text>
+<text x="84.0" y="282.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="269.5" x2="930.0" y2="269.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="273.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<text x="84.0" y="273.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="262.8" x2="930.0" y2="262.8" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="266.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
 <line x1="90.0" y1="256.2" x2="930.0" y2="256.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="260.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<text x="84.0" y="260.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="247.4" x2="930.0" y2="247.4" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="251.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-11</text>
+<text x="84.0" y="251.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="240.7" x2="930.0" y2="240.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="244.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-11</text>
+<text x="84.0" y="244.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="234.1" x2="930.0" y2="234.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="238.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-11</text>
+<text x="84.0" y="238.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="225.3" x2="930.0" y2="225.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="229.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<text x="84.0" y="229.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="218.6" x2="930.0" y2="218.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="222.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<text x="84.0" y="222.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="212.0" x2="930.0" y2="212.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<text x="84.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="203.2" x2="930.0" y2="203.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="207.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-9</text>
+<text x="84.0" y="207.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="196.5" x2="930.0" y2="196.5" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="200.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-9</text>
 <line x1="90.0" y1="189.9" x2="930.0" y2="189.9" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="193.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-9</text>
+<text x="84.0" y="193.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="181.1" x2="930.0" y2="181.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="185.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<text x="84.0" y="185.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="174.4" x2="930.0" y2="174.4" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="178.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<text x="84.0" y="178.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="167.8" x2="930.0" y2="167.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="171.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<text x="84.0" y="171.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="159.0" x2="930.0" y2="159.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="163.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-7</text>
+<text x="84.0" y="163.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="152.3" x2="930.0" y2="152.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="156.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-7</text>
+<text x="84.0" y="156.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="145.7" x2="930.0" y2="145.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="149.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-7</text>
+<text x="84.0" y="149.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="136.9" x2="930.0" y2="136.9" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="140.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
+<text x="84.0" y="140.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="130.2" x2="930.0" y2="130.2" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="134.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
 <line x1="90.0" y1="123.6" x2="930.0" y2="123.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="127.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
+<text x="84.0" y="127.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="114.8" x2="930.0" y2="114.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="118.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-5</text>
+<text x="84.0" y="118.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="108.1" x2="930.0" y2="108.1" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="112.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-5</text>
+<text x="84.0" y="112.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="101.5" x2="930.0" y2="101.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="105.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-5</text>
+<text x="84.0" y="105.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="92.7" x2="930.0" y2="92.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="96.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-4</text>
+<text x="84.0" y="96.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="86.0" x2="930.0" y2="86.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="90.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-4</text>
+<text x="84.0" y="90.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="506.0" x2="930.0" y2="506.0" stroke="#52514e" stroke-width="1"/>
 <line x1="90.0" y1="86.0" x2="90.0" y2="506.0" stroke="#52514e" stroke-width="1"/>
 <text x="510.0" y="540.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">space-time dimension D</text>
 <text x="40.1" y="296.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 296.0)">difference of h</text>
+<line x1="90.0" y1="240.7" x2="930.0" y2="240.7" stroke="#52514e" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="926.0" y="253.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">1e-11, least error of the second program</text>
 <path d="M251.5 489.6" fill="none" stroke="#4a3aa7" stroke-width="1.6"/>
 <path d="M144.5 304.2L147.5 317.3L151.6 313.7L175.8 358.7L208.1 363.8L240.4 388.6L251.5 398.9L272.7 419.7L418.1 378.3L434.3 383.0L450.4 387.7L466.6 391.6L482.7 395.0L498.9 395.5" fill="none" stroke="#2686bf" stroke-width="1.6"/>
 <path d="M122.3 176.6L125.5 176.6L132.0 176.6L138.5 176.6L146.5 176.6L154.6 176.6L162.7 176.6L170.8 225.7L178.8 225.6L186.9 224.4L195.0 215.4L203.1 222.8L211.2 217.7L219.2 216.1L227.3 223.5L235.4 223.5L243.5 223.5L251.5 223.5L259.6 194.0L267.7 193.3L277.4 194.0L287.1 194.0L296.8 194.0L306.5 194.0L316.2 194.0L324.2 186.3L332.3 183.7L340.4 194.0L364.6 221.4L388.8 215.1L413.1 267.7L445.4 251.0L477.7 215.1L510.0 215.1L542.3 215.1L574.6 215.1L606.9 215.1L639.2 215.1L687.7 222.1L736.2 222.1L784.6 221.4L833.1 221.4L881.5 208.7" fill="none" stroke="#84a83d" stroke-width="1.6"/>

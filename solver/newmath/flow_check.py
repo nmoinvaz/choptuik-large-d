@@ -1226,13 +1226,16 @@ def plot():
     shape = {"float64": "circle", "double-double": "square"}
     svg = Svg(960)
     top = caption(svg, 16, 26, "The second program's periods against the stored ones",
-                  "Half periods h. A mark: |h flow - h stored| at a state whose three solves agree. A line: the stored error of h.")
+                  "Half periods h. A mark: |h flow - h stored| at a state whose three solves agree. A colored line: the stored error of h."
+                  " A mark under the dashed line is within the second program's own error.")
     x = 20
     for k in ks:
         marker(svg, "circle", x + 6, top - 8, color[k], f"solution {k}")
         svg.text(x + 16, top - 4, f"solution {k}", size=12, fill=INK)
         x += 105
     for program, form in shape.items():
+        if not any(r["program"] == program and r["counted"] == "yes" for r in main):
+            continue
         marker(svg, form, x + 6, top - 8, INK_SOFT, program)
         svg.text(x + 16, top - 4, program, size=12, fill=INK)
         x += 120
@@ -1241,7 +1244,10 @@ def plot():
     errors = [float(r["h_paper_err"]) for r in main if r["h_paper_err"] and int(r["solution"]) in ks]
     lo, hi = 10.0 ** math.floor(math.log10(min(values + errors))), 10.0 ** math.ceil(math.log10(max(values + errors)))
     X, Y = axes(svg, 90, top + 14, 840, 420, (3.0, 8.2), (lo, hi, "log"), "space-time dimension D", "difference of h",
-                xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
+                xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}" if abs(math.log10(v) - 3 * round(math.log10(v) / 3)) < 1e-6 else "")
+    floor = float(DD_LEAST_ERR)
+    svg.add(f'<line x1="{X(3.0):.1f}" y1="{Y(floor):.1f}" x2="{X(8.2):.1f}" y2="{Y(floor):.1f}" stroke="{INK_SOFT}" stroke-width="1.2" stroke-dasharray="6 4"/>')
+    svg.text(X(8.2) - 4, Y(floor) + 13, "1e-11, least error of the second program", size=11, fill=INK_SOFT, anchor="end")
     for k in ks:
         line = sorted((float(r["D"]), float(r["h_paper_err"])) for r in main if int(r["solution"]) == k and r["h_paper_err"])
         d = "".join(("L" if i else "M") + f"{X(a):.1f} {Y(b):.1f}" for i, (a, b) in enumerate(line))
