@@ -17,7 +17,10 @@ u's terms at n = 1 hold any heat polynomial in (f, ln Y); a_j is the weight of t
     python3 source_inner.py --plot                    writes data/source_inner.svg from the two tables
 
 Controls, each of which makes --check exit 1:
+    flow      the curve flow in p with a wrong coefficient
     center    the center's exact solution with a wrong constant
+    turn      the turning point moving 10% too fast
+    phase     the ln Y in the turning point's position scaled by 1.01
     noshift   both sides of a turn at the same Y (no pi): the obstruction goes away
     odd       the first order's odd part scaled by 1.01 in the residual test
     nologs    the ln Y terms of R left out of the residual test
@@ -129,7 +132,7 @@ def farfields(J, a, c):
         t = X * sign * shift
         inv_y = X * (1 + t + t ** 2)
         ln_y = L - t - t ** 2 / 2
-        f = sign * (-L / 2 + phase - CHI)
+        f = sign * (-(1.01 if MUTATE == "phase" else 1) * L / 2 + phase - CHI)
         total = 0
         for (n, k), term in w.items():
             if term != 0:
@@ -453,7 +456,8 @@ def check_symbols():
     dl = lambda g: k * sp.diff(g, f)
     k_s = dl(dl(k)) - k ** 3 - sp.diff(k, f) * dl(k)
     p = k ** 2
-    flow = sp.simplify(2 * k * k_s - (p * sp.diff(p, f, 2) - sp.diff(p, f) ** 2 / 2 - 2 * p ** 2))
+    half = sp.Rational(1, 3 if MUTATE == "flow" else 2)
+    flow = sp.simplify(2 * k * k_s - (p * sp.diff(p, f, 2) - half * sp.diff(p, f) ** 2 - 2 * p ** 2))
     wrong = sp.Rational(11, 10) if MUTATE == "center" else 1
     c = wrong * b * sp.coth(2 * b * y) - b * sp.cosh(2 * f)
     center = sp.diff(c, y) - (c * sp.diff(c, f, 2) - sp.diff(c, f) ** 2 / 2 - 2 * c ** 2)
@@ -461,7 +465,8 @@ def check_symbols():
     # F = tanh^2 z / (2 Y), chi-derivative = z-derivative / tanh z, Phi' = -1 / (2 Y)
     top = sp.tanh(z) ** 2 / (2 * y)
     dchi = lambda g: sp.diff(g, z) / sp.tanh(z)
-    turn = sp.diff(top, y) - dchi(top) / (2 * y) - (top * dchi(dchi(top)) - dchi(top) ** 2 / 2 - 2 * top ** 2)
+    speed = sp.Rational(11, 10) if MUTATE == "turn" else 1
+    turn = sp.diff(top, y) - speed * dchi(top) / (2 * y) - (top * dchi(dchi(top)) - dchi(top) ** 2 / 2 - 2 * top ** 2)
     turn = max(abs(float(turn.subs({y: a, z: q}))) for a, q in ((0.7, 0.2), (2.0, 1.1), (5.0, 3.0)))
     return [("flow in p = kappa^2", flow == 0), ("center solution", center < 1e-10), ("leading turning point", turn < 1e-12)]
 

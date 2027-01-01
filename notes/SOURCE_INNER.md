@@ -97,7 +97,7 @@ From `solver/inner_conv`, with the packages of [requirements.txt](../requirement
 | `python3 source_inner.py` | writes `data/source_inner.csv`, about 3 minutes |
 | `python3 source_inner.py --plot` | writes the figure |
 | `python3 source_inner.py --check` | exit 0 when every check holds |
-| `python3 source_inner.py --check --mutate=NAME` | exit 1 for center, noshift, odd, nologs, exponent, quad, figure |
+| `python3 source_inner.py --check --mutate=NAME` | exit 1 for flow, center, turn, phase, noshift, odd, nologs, exponent, quad, figure |
 
 - The flow in p = κ², the center's solution B coth 2By − B cosh 2φ and the leading turning point are checked by sympy.
 - The tail per unit constant agrees with its hypergeometric closed form.
