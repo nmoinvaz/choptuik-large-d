@@ -87,6 +87,7 @@ within 0.1); the ends' difference grows by 100.15 per half period, within 2 %.
 | mode 3, ε = −10⁻⁴ | 160 | 6 | 0.1785 | 101.23 |
 | mode 3, ε = −10⁻⁴ | 240 | 6 | 0.1789 | 100.54 |
 | mode 2, ε = +10⁻³, wider domain | 240 | 7 | 0.1786 | 100.09 |
+| mode 2, ε = +10⁻⁵, wider domain | 320 | 7 | 0.1781 | 100.49 |
 | on solution 1, ε = 0 | 160, 240 | 12 | 0.1786 | 100.04, 100.15 |
 | next to solution 1, ε = 10⁻³ | 160, 240 | 12 | 0.1786 | 100.08, 100.16 |
 
@@ -106,7 +107,8 @@ solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three ha
 
 - ε = +10⁻⁵ of mode 2, J = 240, wider domain. It reaches solution 1 at zeros 4 to 6, 10 and 13, but zeros 7 to 9 are
   disturbed (gap ratios 0.01, 2.3 and 7.8), so only one half period in a row passes and the ends separate by 78. The
-  check exits 1 on these three bars.
+  check exits 1 on these three bars. The same start on J = 320 has no extra zeros and passes (table above): the
+  disturbance was resolution. The pure start on J = 240 is disturbed in the same way and was not run on J = 320.
 - ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
   wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
   place in the table.
@@ -116,7 +118,7 @@ solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three ha
 
 | forecast | result |
 | :-- | :-- |
-| gap ratio 0.1786 | met: 0.1785 to 0.1789 |
+| gap ratio 0.1786 | met: 0.1781 to 0.1789 |
 | largest 2m/r 0.53 | met: 0.533 |
 | the ends separate by 100.2 per half period | met: 99.85 to 101.23 |
 | 12 zeros shared by both ends, 10 to 14 | met: 10 to 13 |
@@ -139,8 +141,8 @@ With +ε the run's end point is later than solution 2's, and the data inside sol
 Two changes are needed, and either one alone leaves the false split: data to 1.75 light cones (`--margin=1.75`), and
 cuts twice as wide (`--cut=1.1`).
 
-Wider cuts cost resolution. On J = 160 the starts that stay on solution 2 for longer come out as noise there; J = 240
-and 320 agree with each other. The start with −ε, run both ways on J = 240, gives the same gap ratios.
+Wider cuts cost resolution. On J = 160 the starts that stay on solution 2 for longer come out as noise there, and one of
+them still has extra zeros on J = 240. The start with −ε, run both ways on J = 240, gives the same gap ratios.
 
 So a border whose lower end is late and whose upper end is a horizon says only that the domain is too small.
 
@@ -193,7 +195,7 @@ This checks the field equations along the run. It does not tune a border of its 
 ## Reproduce
 
 Runs, logs and reference states are in the folder `I1331-aim4-win2` of choptuik-large-d-raw2. Its README gives the
-commands (commit 7afaf10). The stored CSV files come from, with RAW that folder:
+commands (commit 18e0f97). The stored CSV files come from, with RAW that folder:
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
     python3 solver/matter/aim_tune_d4.py table --dir=RAW/runs --refs=RAW/refs/refs_J240.npz,RAW/refs/refs_J160.npz --field=n_m2e3_J160
