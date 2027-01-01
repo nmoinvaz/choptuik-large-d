@@ -13,7 +13,7 @@ number each for a complex alpha.  "obstruction" is the part of alpha that the re
 u's terms at n = 1 hold any heat polynomial in (f, ln Y); a_j is the weight of the one that starts at f^j.
 
     python3 source_inner.py [--mutate=NAME]           writes data/source_inner.csv (not with --mutate), about 3 min
-    python3 source_inner.py --check [--mutate=NAME]   exit 1 on a failed check, about 2 min
+    python3 source_inner.py --check [--mutate=NAME]   exit 1 on a failed check, about 1 min
     python3 source_inner.py --plot                    writes data/source_inner.svg from the two tables
 
 Controls, each of which makes --check exit 1:
