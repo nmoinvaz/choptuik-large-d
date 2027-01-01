@@ -266,3 +266,112 @@ beside it.
 **Not done.** Real rings nearer D = 3 than 3.04375. The lower end of the extra pair of solution 2. Complex rings past
 the last D in the table of section 5. Why the real rings end where they do ([RING_END.md](RING_END.md) looks at that). A
 proof of any of this.
+
+## 9. Solution 5 below D = 4 (#1326, #1335)
+
+*Numerical evidence*; every rule is a fit, not a proof.
+
+**Verdict.** The last pair of solution 5 ends at D = 3.94036 ± 0.00006, with 3.249 turns of light in half a period. That
+is below D = 4 and 0.013 above the end of solution 4, so the ends of solutions 1 to 5 are still below 4. Solution 5 has
+a second pair that ends between D = 3.74 and 3.745. Its period rises as D falls, from 18.69 at D = 4 to 22.33 at D =
+3.5 (the value at 3.5 is not accepted, see the period paragraph), with no peak in that range.
+
+**The reader.** `flow_rings.py` gets the metric of a flow solution (`flow_period metric`) and follows light rays in its
+Bondi gauge, with the half-echo map of the solution's own clock. A ring is a fixed point of that map, and its turns and
+the trace of its return map do not depend on the gauge; its X does. Against the rings of the stored states of solution 4
+at D = 3.8 and 3.9 the reader gives turns to 3×10⁻⁸ and traces to 2×10⁻⁶ of their size (`flow_rings.py validate`). The
+net of starts finds one ray of a pair, not both, when the trace is above about 300, as in section 6;
+`flow_rings.py ring --guess=X,P` finds the other from a guess close enough.
+
+**Solution 5's last pair.** The two rays move together as D rises and merge; no closed ray is found at D = 3.9405 or
+above (`flow_rings.csv`, first grid).
+
+| D | X of the rays | turns | trace |
+|---|---|---|---|
+| 3.9 | 0.032964, 0.034086 | 3.37302, 3.37626 | −151.7, 206.8 |
+| 3.93 | 0.035359, 0.036020 | 3.28028, 3.28068 | −69.17, 84.46 |
+| 3.9375 | 0.036076, 0.036434 | 3.25770, 3.25776 | −34.99, 41.95 |
+| 3.94 | 0.036385, 0.036503 | 3.25021, 3.25022 | −10.22, 14.53 |
+
+Near the merger the squared distance of the two rays is linear in D. A line and a parabola through the last three pairs
+reach zero at D = 3.94036 ± 0.00006 (`flow_ends.py fit`, `flow_ends.csv`; the ± is half the difference of the two, a
+spread over the degree of the fit, not an error bar). The pair is there at D = 3.94 and gone at 3.9405. The grid is the
+first one. The end lies below the forecast 3.952 ± 0.005 made before the run, and the turns above the forecast 3.10 to
+3.18.
+
+| solution | its last pair ends at D | step | turns there | step |
+|---|---|---|---|---|
+| 1 | 3.46268 | | 0.983 | |
+| 2 | 3.74047 | 0.2778 | 1.512 | 0.529 |
+| 3 | 3.87042 | 0.1300 | 2.026 | 0.514 |
+| 4 | 3.9272 | 0.0567 | 2.603 | 0.577 |
+| 5 | 3.94036 | 0.0131 | 3.249 | 0.646 |
+
+![The D where the last pair of solutions 1 to 5 ends, and the turns there](../solver/newmath/flow_ends.svg)
+
+The end of solution 2 is that of section 5, 3.74047. [RING_END.md](RING_END.md) and `core_rings_ends.csv` have 3.7412, a
+different fit of the same rings. The section 5 line "each solution adds 0.51 to 0.58 of a turn" holds to solution 4 and
+not to 5, which adds 0.646. The step in D falls by a factor of 2.1, 2.3 and 4.3.
+
+The six rules of section 5, fitted to the ends of solutions 1 to 4, predict the end of solution 5
+(`flow_ends_rules.csv`):
+
+| rule | predicted end | miss | limit when fitted to all five |
+|---|---|---|---|
+| k/n linear in k | 3.9718 | +0.0315 | 4.1219 |
+| D_inf − c/k | 3.9473 | +0.0070 | 4.0669 |
+| D_inf − c/√k | 3.9844 | +0.0440 | 4.3672 |
+| D_inf − c/k² | 3.8968 | −0.0436 | 3.9290 |
+| steps s/k | 4.0163 | +0.0759 | no limit |
+| steps s/k² | 3.8820 | −0.0584 | 3.9467 |
+
+None is within 0.007 and the limits still run from 3.93 to 4.37, so the rules do not settle whether the ends stay below
+D = 4. Only the end of solution 5 is below 4 so far.
+
+**A second pair.** Solution 5 has another pair at X near 0.005, found at D = 3.74 to 3.69, with one ray of it at 3.66
+and 3.63 (`flow_rings.csv`). Its rays merge near D = 3.743: no closed ray of that kind is found at D = 3.745, 3.75 or
+above, and the line and the parabola through D = 3.72, 3.73, 3.74 reach zero at 3.7451 ± 0.0015, turns 3.56. The mean of
+its two traces is 2.49 at D = 3.74 and 3.97 at 3.73, which reaches 2 at D = 3.743. At D = 3.7 the second grid gives the
+same rays to 10⁻⁸ in X, so the pair is not an artifact of the grid. By section 6, solution 5 has five pairs at D = 3.05;
+these are the last two.
+
+**Period.** The periods are in `flow_period.csv` and `flow_period_solves.csv`.
+
+Accepted by the rule of the note (two grids, starts moved 0.01 in the period to both sides, cfl 2.5):
+
+| D | period | ± (spread over the solves) |
+|---|---|---|
+| 3.95 | 19.0014426213556 | 5.3×10⁻¹⁰ |
+| 3.9 | 19.3247305664971 | 3.7×10⁻¹⁰ |
+| 3.7 | 20.7282925357268 | 4.1×10⁻¹¹ |
+
+D = 3.5 is not accepted. Its five solves give 22.3346762 (walk), 22.3346835 (both moved starts, equal to 10⁻¹⁵),
+22.3346771 (second grid, and the same at cfl 2.5), a spread of 7.3×10⁻⁶, and the pole strength of the center check is
+1.0307, 3.07 % from the expected value where the bar is 3 %, so `flow_period.py check` fails on it and the row is not in
+`flow_period.csv`. The period of the walk and of the solves there are in `flow_period_solves.csv`, and the period at
+D = 3.5 is 22.3347 to about 10⁻⁵.
+
+The walk steps of 0.03 or less from D = 3.99 to 3.5, one grid each, give a period that rises by 3.58 in that range and
+is monotone in D (`flow_period_solves.csv`, `G1_walk` rows); at D = 3.5 it rises by 8.5 for each unit D falls. The
+stored periods of solution 4 (`hp/data/solutions_all_D.csv`) rise as D falls to 3.15, where the table ends, at 20.27. So
+neither solution 4 nor solution 5 has turned over by D = 3.15 and D = 3.5; the peaks of solutions 1 to 3 are at D =
+3.7557, 3.1924 and 3.0675. Solution 5's period at D = 3.5, 22.33, is within the forecast 22.1 ± 0.3.
+
+**Not done.**
+- The omega = 0 bracket of the end, as for solution 4: it needs states of `solver/rt`, and the flow has none.
+- The partner ray of the rings at X above 0.01 at D = 3.84, 3.81, 3.66, 3.63 and 3.6, and the whole inner pair below
+  D = 3.63: the net finds one ray and a guess from the neighbor D did not find the other.
+- Rings below D = 3.567, and the other three pairs of solution 5.
+- The end of the second pair to better than 0.005, and the grids of the ring tables other than the first.
+- Acceptance by the rule of `flow_period.py` at D between the accepted ones: their periods are walk solutions on one
+  grid.
+
+| command | a plain run | mutation, exit 1 |
+|---|---|---|
+| `flow_rings.py selftest` | rays on Minkowski space against straight lines | `clock`, `angle` |
+| `flow_rings.py validate met/s4_3.9_G1.npz` | rings of solution 4 against the stored ones | `angle` |
+| `flow_ends.py fit` | ends of solutions 1 to 5 against `core_rings_ends.csv`, the bracket of each end, rules | `pair`, `power` |
+| `flow_ends.py plot --check` | one marker per solution in the figure | `drop` |
+
+The ring tables come from `flow_rings.py table` on the solutions of the raw folder `I1326-five_low-dh370` of
+choptuik-large-d-raw2 (`met/`), and `flow_rings.csv` from `flow_rings.py ring` over them, as its docstring says.
