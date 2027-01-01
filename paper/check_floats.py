@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""check_floats.py [--mutate=uncited|order|label|bare]: the figures and tables of the six papers and how the texts refer to them. Exit 1 on a miss; each mutation must fail.
+"""check_floats.py [--mutate=uncited|order|label|bare|stale]: the figures and tables of the six papers and how the texts refer to them. Exit 1 on a miss; each mutation must fail.
 
   uncited   every figure and table has a label and is named in the text outside its own caption
   order     the first mentions of the figures, and those of the tables, come in the order of their numbers
   label     captions print Fig. and Table in bold, by the same lines in every paper
-  bare      the text writes Fig., Sec., Eq., Table, Appendix with a reference, Figure, Section, Equation only at the start of a sentence, and no reference stands without its word"""
+  bare      the text writes Fig., Sec., Eq., Table, Appendix with a reference, Figure, Section, Equation only at the start of a sentence, and no reference stands without its word
+  stale     each figure's PDF was made from the SVG beside it, by the SHA-256 that svg2pdf.py writes at its end"""
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -43,4 +45,10 @@ for f in sorted(HERE.glob("*/main.tex")):
         if not words or re.search(r"\\(eq)?ref\{[^}]*\}(--|,? and~|, | to~)$", s): continue
         w = re.search(r"([A-Za-z]+\.?)~$", s); say(bool(w) and w[1] in words, f"{p}: ...{s[-45:]}{m[0]}: no {words[0]} before the reference")
         if w and w[1] in words and kind in ("fig", "sec", "eq"): say((w[1] in words[2:]) == start(s[: w.start()]) or w[1] in words[2:] and start(s[: w.start()]), f"{p}: ...{s[-60:]}{m[0]}: {'the full word starts a sentence only' if w[1] in words[2:] else 'a sentence starts with ' + w[1]}")
+for f in sorted(HERE.glob("*/main.tex")):
+    for name in sorted(set(re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", f.read_text(encoding="utf-8")))):
+        pdf = f.parent / name; svg = pdf.with_suffix(".svg")
+        if svg.exists():
+            now = hashlib.sha256(svg.read_bytes() + (b" " if mut == "stale" and name == "family.pdf" else b"")).hexdigest()
+            say(pdf.read_bytes()[-200:].rstrip().endswith(b"% svg sha256 " + now.encode()), f"{f.parent.name}/{name} was not made from the {svg.name} that stands beside it: run svg2pdf.py")
 print("PASS" if not bad else f"FAIL: {bad}"); sys.exit(bool(bad))

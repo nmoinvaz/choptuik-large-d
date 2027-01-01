@@ -54,7 +54,7 @@ jobs:
       - name: Figure and table references
         run: |
           python paper/check_floats.py
-          for m in uncited order label bare; do
+          for m in uncited order label bare stale; do
             if python paper/check_floats.py --mutate=$m; then echo "the planted error $m passed"; exit 1; fi
           done
 
