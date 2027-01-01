@@ -2,8 +2,8 @@
 """aim_tune.py: strength and aim tuned together for a collapse started next to solution 2 at D = 12 (#1331; notes/AIM_TUNE.md).
 
     aim_tune.py refs   --in=DIR --out=DIR [--J=80]      (reference states of solutions 1 and 2, their maps and growing modes)
-    aim_tune.py border --refs=FILE --name=NAME --out=DIR [--sol=2] [--mode=3] [--eps=1e-3] [--J=80] [--cut=0.356] [--margin=1.25]
-                       [--bh=0.8] [--tol=1e-15] [--aim=T] [--dd] [--mid=P] [--width=W] [--step=S] [--mutate=horizon]   (bisection in p)
+    aim_tune.py border --refs=FILE --name=NAME --out=DIR [--sol=2] [--mode=3] [--eps=1e-3] [--J=80] [--cut=0.45] [--margin=1.6]
+                       [--bh=0.8] [--tol=1e-15 (dd: 1e-24)] [--aim=T] [--dd] [--mid=P] [--width=W] [--step=S] [--mutate=horizon]   (bisection in p)
 
     aim_tune.py table  --refs=FILE --dir=DIR [--out=data] [--field=NAME,...]     (the CSV files from DIR's border runs)
 
@@ -18,7 +18,7 @@ The aim.  At every zero of d phi/du at the center the domain is cut to s = C g, 
 run's own length.  So the frame follows the run's own end point and no end time is chosen.  Cutting a domain of dependence
 changes nothing inside it.  After the last zero the edge is a light ray, which reaches the center a margin later than the end
 point: a black hole that forms near it is inside the domain.  --aim=T instead holds an end time: the domain is cut to
-s <= KAPPA (T - u) throughout (the control with a wrong end point).
+s <= KAPPA (T - u) throughout (the control with a wrong end point); its border is then between a black hole before T and none.
 
 The state at a zero, with phi(0) taken out and the sign set so that d2 phi/dr2 > 0 at the center, is the canonical state S.  The
 map from one zero to the next is one half echo.  The echoing solutions are its fixed points, C g is exp(-Delta/2), and the
@@ -31,11 +31,9 @@ center before the end point, but the grid is spectral and the field there must b
 wave inward, and it forms a black hole of its own.
 
 The one tuned strength p multiplies the start field by 1 + p.  A run is a black hole when 2m/r^(D-3) passes bh, or breaks down from above BROKE,
-and has dispersed
-when a half echo's largest stays
-under QUIET.  When the edge has fallen by 1000 since the last cut with no horizon, the run has dispersed if it is under QUIET
-then and is "late" otherwise:
-it collapses later than the domain reaches, and counts with the black holes.  Below the border a run disperses quietly, with 2m/r never above the solutions' own 0.08.  Above it there are
+and has dispersed when a half echo's largest stays under QUIET.  When the edge has fallen by 1000 since the last cut with no horizon, the run has dispersed if it is under QUIET
+then and is "late" otherwise: it collapses later than the domain reaches, and counts with the black holes.
+A second zero within SOON of a half echo is a wiggle and does not count.  Below the border a run disperses quietly, with 2m/r never above the solutions' own 0.08.  Above it there are
 black holes, and pockets where a pulse with 2m/r up to 0.75 still disperses, so a dispersal that passed PULSE counts as above.
 p goes up from -width in steps to the first such run, and that step is bisected.
 """
@@ -54,8 +52,9 @@ sys.path.insert(0, HERE)
 import one_strength as OS               # noqa: E402
 
 N = OS.N
-CUT = 0.356             # C: puts the past light cone of the end point at x = 0.75 in solution 1 and 0.62 in solution 2
-KAPPA = 0.82            # the domain over T - u for a held end time: the same margin
+CUT = 0.45              # C: puts the past light cone of the end point at x = 0.59 in solution 1 and 0.49 in solution 2
+MARGIN = 1.6            # how far past solution 2's light cone the start data reaches
+KAPPA = 1.15            # the domain over T - u for a held end time: the margin of the start data over solution 2's cone
 SOON = 0.08             # a second zero this soon after the last, in half echoes, does not count
 FLAT = 0.05             # the field of a dispersed run is this close to a constant (the solutions swing by 0.5)
 PULSE = 0.2             # a dispersal that passed this 2m/r belongs above the border
@@ -459,7 +458,7 @@ def border(kw):
     else:
         number, f = float, _flow(J)
     sol, mode, eps = int(kw.get("sol", 2)), int(kw.get("mode", 3)), float(kw.get("eps", 1e-3))
-    margin, C, bh, tol = float(kw.get("margin", 1.25)), float(kw.get("cut", CUT)), float(kw.get("bh", BH)), float(kw.get("tol", 1e-24 if dd else 1e-15))
+    margin, C, bh, tol = float(kw.get("margin", MARGIN)), float(kw.get("cut", CUT)), float(kw.get("bh", BH)), float(kw.get("tol", 1e-24 if dd else 1e-15))
     aim = float(kw["aim"]) if "aim" in kw else None
     turned = kw.get("mutate") == "horizon"
     F0 = start(R, f, sol, mode, eps, margin)
@@ -473,9 +472,12 @@ def border(kw):
 
     def one(p):
         r = evolve(f, f.load(F0, p), C, bh=bh, aim=aim, turned=turned)
-        side = {"collapse": 1, "late": 1, "disperse": 1 if r["top"] > PULSE else -1}.get(r["why"])
+        side = {"collapse": 1, "late": 1, "disperse": 1 if r["top"] > PULSE and aim is None else -1}.get(r["why"])
         if side is None:
-            raise RuntimeError(f"p {p!r}: the run ended in {r['why']}")
+            print(f"{kw['name']}: no border: the run at p {p} ended in {r['why']}")
+            failed = f"a run ended in {r['why']}"
+            json.dump(dict(meta, steps=steps, failed=failed), open(os.path.join(out, "border.json"), "w"))
+            raise SystemExit(1)
         steps.append(dict(p=str(p), why=r["why"], zeros=len(r["zeros"]), end=r["end"], top=float(r["top"])))
         return side, r
 
@@ -564,7 +566,7 @@ def table(kw):
     os.makedirs(out, exist_ok=True)
     q1, q2 = (np.exp(-DELTA[k] / 2) for k in (1, 2))
     zr = ["run,end,zero,u,T_minus_u,gap_ratio,peak,domain_over_gap,dist_solution1,dist_solution2,"
-          "growing_coef_solution1,decaying_coef_solution1,amp_center,lo_hi_difference"]
+          "growing_coef_solution1,decaying_coef_solution1,amp_center,lo_hi_difference,change_from_last_zero"]
     br = ["run,step,width,zeros_lo,zeros_hi,zeros_shared,end_lo,end_hi"]
     ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,zeros_lo,zeros_hi,zeros_shared,seconds"]
     fl = ["run,end,u,T_minus_u,phi_center,T_minus_u_dphidu,mu_max"]
@@ -605,8 +607,10 @@ def table(kw):
                 grow = c1[0].real if c1 is not None else np.nan
                 decay = np.linalg.norm(c1[1:3]) if c1 is not None else np.nan
                 ratio = f"{gap / e['gap'][i - 1]:.6f}" if i else ""
+                # both states are in the frame s = C g of their own half echo, so no reference solution enters
+                change = np.abs(e["S"][i] - e["S"][i - 1]).max() if i else np.nan
                 zr.append(f"{name},{t},{i + 1},{e['u'][i]:.12f},{T[t] - e['u'][i]:.6e},{ratio},{e['peak'][i]:.6f},"
-                          f"{dom / gap:.4f},{d1:.6e},{d2:.6e},{grow:.6e},{decay:.6e},{amp:.5f},{diff:.3e}")
+                          f"{dom / gap:.4f},{d1:.6e},{d2:.6e},{grow:.6e},{decay:.6e},{amp:.5f},{diff:.3e},{change:.4e}")
             if name in kw.get("field", "").split(","):
                 for row in rec[::max(len(rec) // 1500, 1)]:
                     left = T[t] - row[0]
@@ -632,11 +636,21 @@ def read(data, stem):
 
 
 def longest(flags):
-    best = n = 0
-    for f in flags:
+    """(length, first index) of the longest stretch of true flags"""
+    best, at, n = 0, 0, 0
+    for i, f in enumerate(flags):
         n = n + 1 if f else 0
-        best = max(best, n)
-    return best
+        if n > best:
+            best, at = n, i - n + 1
+    return best, at
+
+
+def rate(values):
+    """the factor per half echo of a sequence, by a least-squares line in its logarithm, and the largest departure of one
+    step's factor from it"""
+    y = np.log(values)
+    slope = np.polyfit(np.arange(len(y)), y, 1)[0]
+    return float(np.exp(slope)), float(np.abs(np.exp(np.diff(y)) - np.exp(slope)).max())
 
 
 def check(kw):
@@ -649,6 +663,7 @@ def check(kw):
     chosen = [r for r in runs if r["run"].startswith("s2_m") and (("_T" in r["run"]) == (kind == "aim"))
               and (("turned" in r["run"]) == (kind == "turned"))]
     q1 = np.exp(-DELTA[1] / 2)
+    grow1 = float(np.exp(RT_RATES[1][0] * DELTA[1] / 2))
     bad = []
 
     def bar(ok, text):
@@ -659,8 +674,8 @@ def check(kw):
     held = 0
     for r in chosen:
         name = r["run"]
-        if r["why_lo"] != "disperse" or r["why_hi"] != "collapse":
-            bar(False, f"{name}: no bracket between collapse and dispersal ({r['why_lo']})")
+        if r["why_lo"] != "disperse" or r["why_hi"] not in ("collapse", "late"):
+            bar(False, f"{name}: no bracket between dispersal and a black hole ({r['why_lo'] or r['why_hi']})")
             continue
         n = int(r["zeros_shared"])
         stretch = []
@@ -668,9 +683,15 @@ def check(kw):
             z = [v for v in zeros if v["run"] == name and v["end"] == end][:n]
             key = "dist_solution2" if mutate == "swap" else "dist_solution1"
             stretch.append(longest([float(v[key]) < NEAR and v["gap_ratio"] != "" and abs(float(v["gap_ratio"]) - q1) < NEAR_Q
-                                    for v in z]))
+                                    for v in z])[0])
         print(f"      {name}: ends share {n} zeros; longest stretch on solution 1: {stretch[0]} and {stretch[1]} half echoes")
         held += min(stretch) >= HELD
+        d = [float(v["lo_hi_difference"]) for v in zeros if v["run"] == name and v["end"] == "lo" and v["lo_hi_difference"] != "nan"]
+        d = [v for v in d if 1e-13 < v < 1e-2]
+        if len(d) >= 4:
+            g, off = rate(d)
+            bar(abs(g / grow1 - 1) < 0.05, f"{name}: the ends separate by {g:.2f} per half echo over {len(d)} zeros, one step at most "
+                                           f"{off:.2f} off (solution 1's growing mode {grow1:.2f}, bar 5 %)")
     bar(held >= 2, f"solution 1 held for {HELD} half echoes by both ends in {held} runs (bar: 2)")
     print("ok" if not bad else f"{len(bad)} missed")
     return 1 if bad else 0
