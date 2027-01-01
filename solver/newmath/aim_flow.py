@@ -4,7 +4,7 @@
   aim_flow.py calibrate STATE OUT [--kick=1e-5] [--smax=20]
   aim_flow.py stage1 STATE OUT [--plant=1e-4,3e-4] [--procs=3] [--minvisit=20] [--const=FILE] [--mutate=drift|gain|yext]
   aim_flow.py reversals TAU [TAU ...] --csv=OUT [--h1=0.36378 --h2=0.5400]
-  aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=100] [--qmax=2] [--const=FILE] [--norefit] [--mutate=yext|gain]
+  aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=100] [--qmax=2] [--const=FILE] [--norefit] [--family=scale|mode] [--mutate=yext|gain]
 
 Every run is made with `qmax=1e9 bigmax=1e30`: no end of a run is decided by a quiet clock or by the size of a series entry.
 A run ends at a horizon, which is a fact of the flow, and the readouts are taken from the field at the center.
@@ -24,7 +24,8 @@ The dwell (end clock) of each run is written to the CSV and not checked: it is s
 the fast mode, which the plant changes by about 1e-12 of e (the operators of the frame with a drift are not the ones the orbit
 was solved with), not by the frame.
 
-Stage 2, solution 2 plus EPS times its mode IDX, times 1 + x. x is bisected on the class of the end (`qmax=2`, a horizon
+Stage 2, solution 2 plus EPS times its mode IDX, times 1 + x (`--family=scale`, the default; with `--family=mode` only the
+mode's strength is scaled, solution 2 + EPS (1 + x) mode). x is bisected on the class of the end (`qmax=2`, a horizon
 against a dispersal) with the refit of both orbits (`ygain`, `yext`, `yext2`). The visit is read from the field at the center
 of the two ends of the last bracket, the longest run of extrema of alternating sign within 2 % of H1 = 0.36378 (solution 1).
 Exit 0 when that run is at least 8, else 1. `--norefit` holds the end point (the control), `--mutate=gain` turns the refit's
@@ -202,6 +203,7 @@ def cmd_stage2(args):
     rounds = int(cd.opt(args, "rounds", "100"))
     smax = float(cd.opt(args, "smax", "30"))
     look = 0.30 if cd.opt(args, "mutate") == "yext" else H1
+    family = cd.opt(args, "family", "scale")
     os.makedirs(out, exist_ok=True)
     cd.OUT = out
     z = np.load(mz)
@@ -216,7 +218,8 @@ def cmd_stage2(args):
     eps_d = Decimal(eps)
 
     def run(x, k):
-        res = cd.run_once(state, f"{out}/{tag}.vec", None, [x, eps_d * (1 + x)], 0, smax, f"{tag}_{k}", extra)
+        coef = [Decimal(0), eps_d * (1 + x)] if family == "mode" else [x, eps_d * (1 + x)]
+        res = cd.run_once(state, f"{out}/{tag}.vec", None, coef, 0, smax, f"{tag}_{k}", extra)
         return ("H" if cd.collapse_class(res) == "H" else "D"), res
 
     cl, _ = run(lo, "lo")

@@ -205,9 +205,10 @@ From which D on false ones appear: D 12 yes, D 4 no. D 6 and D 8 are checked bel
 
 ## Stage 2: solution 2 plus a growing mode, tuned in its strength
 
-Command: `aim_flow.py stage2 STATE MODES OUT --idx=K --eps=E [--norefit] [--const=FILE]`. Start: solution 2 plus E times
-(1 + x) of its mode K (`cascade_dd.py modes`, the double-double eigenvector), with x bisected over [-1e-2, 1e-2] on the
-class of the end (horizon against dispersal), 100 rounds, the coefficient held as a 40-digit decimal and parsed as a
+Command: `aim_flow.py stage2 STATE MODES OUT --idx=K --eps=E [--norefit] [--family=mode] [--const=FILE]`. Start: (1 + x)
+times (solution 2 plus E times its mode K, the double-double eigenvector of `cascade_dd.py modes`), the family of
+notes/AIM_TUNE.md, with `--family=mode` only E (1 + x) of the mode scaled. x is bisected over [-1e-2, 1e-2] on the class
+of the end (horizon against dispersal), 100 rounds, the coefficient held as a 40-digit decimal and parsed as a
 double-double. The run carries the refit of both orbits (solution 1's and solution 2's constants of the calibration
 above); `--norefit` holds the end point. The visit is the longest run of extrema of H at the center with alternating
 sign and height within 2% of 0.36378 (solution 1). Exit 0 needs a run of 8 or more. Forecast: at least 8.
@@ -223,6 +224,7 @@ D 12, grid n0 24 (nn 24, nf 18, jn 4), the result of each start (raw `I1331-aim2
 | K 2, E 1e-4, n0 14 (45 rounds) | yes | -6.98e-9 | dispersal 9.648 / horizon 9.099 | 4 | 0, 1 | 1 |
 | K 2, E 1e-4, n0 24 (45 rounds) | yes | -4.09e-9 | dispersal 10.000 / horizon 10.756 | 4 | 0 | 1 |
 | K 0 (59.11), E 1e-3, n0 24 | yes | -1.303e-5 | dispersal 9.819 / horizon 10.248 | 3 | 0 | 1 |
+| K 2, E 1e-3, n0 24, `--family=mode` (only the mode's strength scaled) | yes | none: both ends horizon in [-1e-2, 1e-2] | | | | 2 |
 | K 1 (19.56), E 1e-3, n0 24 | yes | none: both ends horizon in [-1e-2, 1e-2] | | | | 2 |
 | E 0 (rounding), n0 14 and 24 (45 rounds) | yes | 0 (rounding) | dispersal 15.0 / horizon 17.6 and 19.0 | 8 to 12 | 0, 1 | 1 |
 
