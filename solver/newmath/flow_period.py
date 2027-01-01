@@ -488,6 +488,7 @@ def selftest():
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "s5_7.txt")
         extra = [f"mutate={mut}"] if mut in ("edge", "field", "radius") else []
+        extra.append("it=3")  # enough without a mutation; with the wrong radius many more would follow
         r = subprocess.run([BIN, "solve", os.path.join(HERE, "flow_period", "start_s5_D7.txt"), out, "dh=0.00414", *extra], capture_output=True, text=True)
         print(r.stdout[-400:])
         if r.returncode:
