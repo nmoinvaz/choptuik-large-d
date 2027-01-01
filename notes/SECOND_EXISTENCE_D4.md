@@ -67,6 +67,7 @@ is believed for solution 2.
 | decay of the orbit's coefficients, per degree | | 0.49 | 0.40 |
 | S, 35 groups (solution 2: also 140) | ≤ 7.84×10⁵ | 3.1×10⁴ | 6.4×10⁴ (2.6×10⁵) |
 | L, 35 groups (solution 2: also 140) | "several hundred" | 410 to 490 | 4.3×10⁶ (2.5×10⁴) |
+| largest ball ρ on which the bounds hold, and K₂ = 2L/ρ there | 10⁻⁵ used, K₂ ≤ 2.5×10⁹ | 10⁻⁴, 1.2×10⁷ | 5.6×10⁻⁷, 1.4×10¹¹ with 140 groups; 3.2×10⁻⁶, 4.2×10⁹ with 280 |
 | ln of the comparison flow's growth, any data | 29.0 | 27.0 to 27.8 | 54.2 to 56.3 |
 | the same, data at the edge, degree 300 (solution 2: 400) | 10 | 9.4 to 10.0 | 32.0 to 36.1 |
 | left out above k₁ | 1.5×10⁻⁹ at 300 | 1.7×10⁻¹⁰ to 5.1×10⁻¹⁰ | 2.8×10⁻⁸ to 3.1×10⁻⁶ at 400 |
@@ -83,15 +84,18 @@ What the rows are:
   the error terms of the published bound.
 - *L* is the growth of the comparison flow over one shooting group. It sets K₂, so more groups are needed for solution
   2.
+- *The ball.* Hernanz's Lemma 21 by numbers (`cone_ball.py`, float64): on every group the comparison flow is run from data
+  of size ρ, each coefficient is raised by twice the differences that this allows, and the second run has to stay below
+  twice the first. His K₂ also holds a term from the change of T, which ours leaves out.
 - *Left out above k₁.* The comparison flow started from T_m / cosh(0.215 m) for m above k₁, after half an echo.
 - *Z₁* has four parts: what is left out above k₁, what the cut at n_c discards on the way, the rows above k₁, and
   rounding. The rounding part counts the entrywise bounds of a real substep (section 3) and multiplies the approximate
   inverse in before absolute values are taken, so that the growing modes cancel.
 
-**The defect** is no obstacle. 4 S² K₂ ε ≤ 1 needs ε below about 5×10⁻²⁵ for solution 2 with 140 groups: S = 2.6×10⁵,
-taken 25 times larger because the published bound for solution 1 is 25 times ours, and K₂ = 2L/ρ = 1.2×10¹⁰ at ρ =
-0.1/L. The stored orbit of section 4 is that good, and digits are cheap. A single bound of S or K₂ that came out a
-million times larger would cost six more digits.
+**The defect** is no obstacle. With 280 groups the test 4 S² K₂ ε ≤ 1 asks for ε below 4×10⁻²⁵. Here K₂ = 4.2×10⁹, and S is
+5×10⁵ (it grows with the number of groups) taken 25 times larger, because the published bound for solution 1 is 25 times
+ours. The stored orbit of section 4 gives ε = 2×10⁻²⁶ in the first group, its residual times the length of the group
+times L, and below 10⁻³⁴ from the tenth on. More digits are cheap: they cost minutes.
 
 **Two resolutions.** The orbits of degree 80 and 100 (time steps 0.003 and 0.002), the comparison flow on 400 and 800
 cells and the map with 4 and 2 steps per window give the same multipliers to 6 digits, the same growth exponents to
@@ -137,7 +141,7 @@ coefficients times cosh(0.215 m).
 | | solution 1, published | solution 2 |
 |---|---|---|
 | stored orbit: degree, order in time, bits | 352, 54, 256 | 320, 42, 256 on 140 windows (section 4) |
-| shooting groups | 35 | 140 |
+| shooting groups | 35 | 140 to 280 |
 | reduction to degree k₁, matrices of degree n_c | 300, 400 | 400, 500 to 550 |
 | size of the matrices | 802 | 1002 to 1102 |
 
@@ -166,9 +170,17 @@ taken. The published error bounds for solution 1 are about 10³ times ours. With
 second stays near 0.3. Matrix products in two doubles, each split into several ordinary products, would settle it at
 about eight times the cost, 700 CPU hours.
 
-**What could still stop it.** The bounds along the true trajectories (step 6 below) multiply by L, which is 50 times
-larger for solution 2 even with 140 groups. If they fail there, more groups and more digits are the remedy, and both are
-cheap. Nothing found here points to a number that cannot be repaired by size.
+**What could still stop it.** Nothing found here points to a number that cannot be repaired by size. The bounds on a ball
+around the orbit (step 6 below), which multiply by L, looked like the weak place, since L is 50 times larger for solution
+2 even with 140 groups. They close, with a smaller ball and more groups (`solver/rt/data/exist2_ball.csv`):
+
+| groups | solution 2: ρ | L | K₂ |
+|---|---|---|---|
+| 35 | 5.6×10⁻⁹ | 7.9×10⁶ | 2.8×10¹⁵ |
+| 70 | 10⁻⁷ | 4.3×10⁵ | 8.5×10¹² |
+| 140 | 5.6×10⁻⁷ | 3.8×10⁴ | 1.4×10¹¹ |
+| 280 | 3.2×10⁻⁶ | 6.6×10³ | 4.2×10⁹ |
+| solution 1, 35 | 10⁻⁴ | 590 | 1.2×10⁷ |
 
 ### What a proof has to establish
 
@@ -189,7 +201,33 @@ own proof and an independent review here.
 
 ## 4. First certified piece: the orbit solves the equations up to a small defect, and its high degrees die out
 
-@@CERT@@
+**Statement 1** (*certified* by one program, `cone_defect.py verify`, python-flint 0.9.0; the code has had no independent
+review). Let x̄ = (q, W) be the function stored in `solver/rt/data/exist2_orbit.json`, polynomials of degree 320 in s and 42 in
+time on 140 windows of length T/140, T = 1.3044723718250876154435…. Its cone functions exist and are analytic on E, and
+
+| | bound on E, over all times |
+|---|---|
+| \|∂_σ q − ∂_s((1 − s) q) − N_q(x̄)\| | @@RQ@@ |
+| \|∂_σ W − ∂_s((1 − s) W) − N_W(x̄)\| | @@RW@@ |
+| jumps between windows | 0 |
+| \|(−q, W)(T) − (q, W)(0)\| | @@CLOSE@@ |
+
+The first window is by far the worst. @@REST@@ The period of x̄ in proper time is 2T − 2 ∫ W(σ, 0) dσ = @@DELTA2@@. The stored period of
+solution 2 is 7.6963085225141584378769903, from another program in other coordinates.
+
+**Statement 2** (*certified* by one program, `cone_tail.py`, from the bounds of statement 1's run; no independent review).
+Let k > m and let v solve v′ = ∂_s((1 − s) v) + DN(x̄(σ)) v with v(0) = (T_k, 0)/cosh(0.215 k) or (0, T_k)/cosh(0.215 k). Then on E
+
+| m | bound of \|v(T)\|, both components |
+|---|---|
+@@TAIL@@
+
+The same holds with coefficient functions that exceed those of x̄ by up to 10⁻⁶ of their bounds. So the part of the linearized flow
+that no finite matrix covers is under control for solution 2 at degree 400: with the approximate inverse of section 2 it adds
+@@Z1T@@ to Z₁.
+
+Statement 1 is the defect that the Newton-Kantorovich test needs, and it is small enough by the estimate of section 2. Statement 2
+is its hardest entry, the infinite tail, along the stored orbit.
 
 **Setting.** E is the closed ellipse with the foci −1/4 and 21/20 and elliptic coordinate η = 0.22. It contains the
 center s = 0 and the past light cone s = 1 in its interior, and it is star-shaped about 0. s̄ is the largest \|s\| on E,
@@ -259,14 +297,16 @@ Each row can fail, and the last column shows it failing.
 | check | result | control |
 |---|---|---|
 | `cone_rts.py`: the stored solution satisfies the flow's equation | 3.5×10⁻⁵ of 86 at degree 60; Newton's method then moves T by 9×10⁻⁹, the error of its time steps | `--mutate=sign`, `parity` exit 1 |
-| `cone_majorant.py` against the published growth of solution 1 | 27.0 (27.8 rounded up) against 29.0; 10.4 to 10.7 over an eighth against 11; 9.4 to 9.7 at the edge against 10 | `--expect` exits 1 at a miss of 3 %, which our 27.0 is: the published number has all its roundings in it |
+| `cone_majorant.py` against the published growth of solution 1 | 27.0 (27.8 rounded up) against 29.0; 10.4 to 10.7 over an eighth against 11; 9.4 to 9.7 at the edge against 10 | with `--expect`, `--mutate=sign` and `jump` exit 1 |
 | `cone_linear.py --selftest`: DN and the flow over one group against `cone_core.py` | 4×10⁻¹³ and 4×10⁻¹⁰ | `--mutate=ak`, `semi`, `sign` exit 1 |
 | `cone_pilot.py --do 8` against Runge-Kutta steps | 6×10⁻⁹ | `--mutate=order` exits 1 |
 | `rt_road.py` against the published norm | 14.425 against 14.426 | `--mutate=weight`, `parity` exit 1 |
 | `cone_tail.py --selftest`: the formula with its true signs is DN | 2×10⁻¹³; with any one of the 23 functions left out at least 4×10⁻³ | the same loop |
 | the same, \|DN v\| ≤ B̄ \|v\| on 160 random v | largest ratio 0.49 | `--mutate=small` (bounds × 0.6) exits 1 at 1.53 |
 | `cone_tail.py` for solution 1, float profiles | 5.1×10⁻¹⁰ above degree 300 against the published 1.5×10⁻⁹ | `--mutate=coef`, `trial`, `rate`, `degree` exit 1 |
-| the period of the stored orbit | @@DELTA@@ | |
+| `cone_ball.py` in the published case, solution 1 with 35 groups at ρ = 10⁻⁵ | closes | `--mutate=once` exits 1 |
+| `cone_defect_check.py`: the residual of the stored orbit at ten points of one ray, by closed forms and Taylor steps in s | 10⁻⁴⁷ in window 1, 3×10⁻⁵⁹ in window 40 | `--mutate=field`, `ray` (a factor 1 + 10⁻¹⁵) exit 1 at 3×10⁻¹⁴ and 3×10⁻¹³ |
+| the period of the stored orbit against the stored period | @@DELTA@@ | |
 | `cone_defect.py verify` | section 4 | @@MUTDEF@@ |
 
 What the programs share with the published proof: the equations, the norm, the two lemmas on profiles and the list of
@@ -279,7 +319,8 @@ terms, all typed again from its text. No program of it was read or run. What our
   times below the published bound, since ours counts only what was computed to be there. The same loss at n_c = 500
   would break solution 2. At n_c = 550 the part that is cut off is 5×10⁶ times smaller, which leaves the room, but no
   run with full bounds was made.
-- **The bounds on a ball around the stored orbit** (step 6). L comes from the comparison flow along the orbit itself.
+- **The part of K₂ that comes from the change of T.** It loses a derivative, is bounded by Cauchy's estimate between two
+  ellipses, and makes most of the published K₂. We did not compute it.
 - **The number of growing modes of solution 2.** Three multipliers were computed besides e^T and 1. A certified count
   needs the homotopy of Hernanz's section 6, at the same size of matrix, and was not looked at.
 - **The best ellipse.** With η = 0.26 in place of 0.22 the part above degree 300 falls from 0.27 to 0.0022, which would
