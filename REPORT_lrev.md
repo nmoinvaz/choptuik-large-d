@@ -120,3 +120,23 @@ lower bound.
   certified (two groups, conditional), "solution 2, D 4", "lower bound 2.43 (261) and 3.39 (135)",
   notes/SECOND_EXISTENCE_L_review.md.
 - No existing row edited.
+
+## 10. Follow-up (2027-01-01, after the note and l_cert.py reached main)
+
+Branch rebased on origin/main 06cbb8c95; hashes in section 2 are those before the rebase.
+
+- The three sentences (read point, monotone Volterra prefactor, windows end at even parts) and the rounding inequality
+  are in `SECOND_EXISTENCE_L.md` (8009603dd), each with one line of reason. The rounding bullet has 8 passes, not 3: UP
+  is applied once to the output of B̄, so 8 n u = 1.3×10⁻¹¹ ≤ 10⁻⁹. It omits the Volterra gain, so it is not a proof.
+  `l_review.py round` measures their B̄ and `chain` against longdouble: 1.27×10⁻¹³ (261), 1.31×10⁻¹³ (260), 1.32×10⁻¹³
+  (146); float32 inputs give 4.9×10⁻⁵ and exit 1. *Numerical evidence*.
+- Two more groups recomputed, forecast first: **260** (second largest) and **146** (smallest L of the window that starts
+  at part 292).
+
+| group | mine (N, 80 steps) | theirs (80) | continuum, mine over theirs − 1 | lower bound | chain, seeds 1 and 2 |
+|---|---|---|---|---|---|
+| 260 | 7870.6 (8000) | 7940.0 | +0.05% | 2.393 | PASS, PASS |
+| 146 | 403.1 (4000) | 404.0 | −0.13% | 3.012 | PASS, PASS |
+
+- `run --mutate=smallell`, `sign`, `sign2` exit 1 at both groups. Forecast 2 is scored in the note (section 8).
+- The claim now stands on four groups; the other 276 are not recomputed.
