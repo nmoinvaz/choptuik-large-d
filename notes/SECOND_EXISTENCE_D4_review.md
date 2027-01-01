@@ -194,7 +194,9 @@ Write the linearized flow as v_σ = ∂_s((1 − s)v) + DN(x(σ)) v. Three facts
 2. **Comparison flow.** DN is a sum of products of cone functions and A_k. With all signs positive and every cone
    function replaced by its profile majorant, B̄ = "DN with all signs +". The profile of A_k f at ξ is ξ^(−k−1) ∫₀^ξ t^k
    p_f(t) dt, which is monotone in p_f. So B̄ is monotone on nondecreasing profiles and dominates DN coefficientwise. I
-   checked the signs of the 23 terms against `cone_core.py` at one state (`cone_tail.py --selftest`: 2×10⁻¹³ against the
+   checked the signs of the 23 terms against `cone_core.py` at one state
+   (`cone_tail.py --selftest ../../../choptuik-large-d-raw2/I1326-exist2/s2_n100_h2.npz`, from `solver/rt`, the orbit in
+   folder `I1326-exist2` of choptuik-large-d-raw2, commit 45307c86: 2×10⁻¹³ against the
    derivative of `cone_core.N`).
 3. **Lemma 3 (Duhamel step).** p(σ + h) ≤ S̄(h) p + ∫ S̄(h − t) B̄ p dt. The profile at the end of a step is bounded by
    the solution of the comparison flow by induction on Picard iterates (monotonicity again) and the iterates converge.

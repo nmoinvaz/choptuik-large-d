@@ -317,7 +317,7 @@ step, and at its end p_v ≤ e^(−τ) 𝖳P + τ 𝖳B̄𝖳P + ½ τ² 𝖳B̄
 converge to v. Then p_v(t) ≤ 𝖳P + t 𝖳B̄Q, inserted once more. At the end the first term carries the factor e^(−τ). ∎
 
 `cone_tail.py` carries P as a step function on about 2,000 cells of gauges, which move with the transport, so that the
-main term needs no interpolation. Its formula for B̄ is the one that gives DN with the true signs (`--selftest`, next
+main term needs no interpolation. Its formula for B̄ is the one that gives DN with the true signs (its selftest, next
 section).
 
 **What this is not.** No solution is certified. Steps 6 to 8 of the list are missing: the bounds hold along the stored
@@ -332,16 +332,20 @@ Each row can fail, and the last column shows it failing.
 |---|---|---|
 | `cone_rts.py`: the stored solution satisfies the flow's equation | 3.5×10⁻⁵ of 86 at degree 60; Newton's method then moves T by 9×10⁻⁹, the error of its time steps | `--mutate=sign`, `parity` exit 1 |
 | `cone_majorant.py` against the published growth of solution 1 | 27.0 (27.8 rounded up) against 29.0; 10.4 to 10.7 over an eighth against 11; 9.4 to 9.7 at the edge against 10 | with `--expect`, `--mutate=sign` and `jump` exit 1 |
-| `cone_linear.py --selftest`: DN and the flow over one group against `cone_core.py` | 4×10⁻¹³ and 4×10⁻¹⁰ | `--mutate=ak`, `semi`, `sign` exit 1 |
+| `cone_linear.py --selftest ../../../choptuik-large-d-raw2/I1326-exist2/s2_n80_h3.npz`: DN and the flow over one group against `cone_core.py` | 4×10⁻¹³ and 4×10⁻¹⁰ | `--mutate=ak`, `semi`, `sign` exit 1 |
 | `cone_pilot.py --do 8` against Runge-Kutta steps | 6×10⁻⁹ and 4×10⁻⁸ for solutions 1 and 2 | `--mutate=order` exits 1 |
 | `rt_road.py` against the published norm | 14.425 against 14.426 | `--mutate=weight`, `parity` exit 1 |
-| `cone_tail.py --selftest`: the formula with its true signs is DN | 2×10⁻¹³; with any one of the 23 functions left out at least 4×10⁻³ | the same loop |
+| `cone_tail.py --selftest ../../../choptuik-large-d-raw2/I1326-exist2/s2_n100_h2.npz`: the formula with its true signs is DN | 2×10⁻¹³; with any one of the 23 functions left out at least 4×10⁻³ | the same loop |
 | the same, \|DN v\| ≤ B̄ \|v\| on 160 random v | largest ratio 0.49 | `--mutate=small` (bounds × 0.6) exits 1 at 1.53 |
 | `cone_tail.py` for solution 1, float profiles | 5.1×10⁻¹⁰ above degree 300 against the published 1.5×10⁻⁹ | on the certified profiles of solution 2, `--bar 1e-4`: exit 0, and 1 with `--mutate=coef`, `trial`, `rate`, `degree` |
 | `cone_ball.py` in the published case, solution 1 with 35 groups at ρ = 10⁻⁵ | closes | `--mutate=once` exits 1 |
 | `cone_defect_check.py`: the residual of the stored orbit at ten points of one ray, by closed forms and Taylor steps in s | at most 2×10⁻⁴⁹, 2×10⁻⁵⁹ and 4×10⁻⁵⁹ in windows 1, 40 and 128 | `--mutate=field`, `ray` (a factor 1 + 10⁻¹⁵) exit 1 at 3×10⁻¹⁴ and 3×10⁻¹³ |
 | the period of the stored orbit against the stored period | equal to all 26 digits that are stored | |
 | `cone_defect.py verify` | section 4 | `--mutate=coef`, `term`, `time`, `cone` (changes of 10⁻¹⁵) exit 1 on window 1; the unchanged run gives the same 7.2×10⁻²⁸ there on a second machine (x86) |
+
+The two selftest commands run from `solver/rt`. Their orbits are in folder `I1326-exist2` of
+choptuik-large-d-raw2, commit 45307c86, cloned beside the checkout with
+`git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`.
 
 What the programs share with the published proof: the equations, the norm, the two lemmas on profiles and the list of
 terms, all typed again from its text. No program of it was read or run. What our programs share with each other:

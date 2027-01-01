@@ -44,7 +44,11 @@ half periods of 3.8482 (extrema of H at the center ∓2.9016 at s 1.67 to 17.07)
 | dispersal | H passes 0 and reaches +2.02 at s 19.67 (gap 2.61), core grows to 1 | dispersal, s 20.44 |
 
 No extremum of ±1.546 and no gap of 1.7227 appears, as solution 1 shows (`cascade_dd.py visit`: exit 0 on solution 1's
-run, 3 on both sides; the three together are `cascade_dd.py check`, exit 0, and 1 with `--mutate=swap`).
+run, 3 on both sides; the three together, from `solver/newmath`, are
+`cascade_dd.py check ../../../choptuik-large-d-raw2/I1331-cascade_dd-dh610/chk`: exit 0, and 1 with `--mutate=swap`.
+The files are in folder `I1331-cascade_dd-dh610` of choptuik-large-d-raw2, commit 45307c86, cloned beside
+the checkout with
+`git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`).
 
 The end clocks of the bisection stop rising at 19.14 and 20.44 after round 6 (bracket 7e-28 wide), while the bracket
 goes on to 1e-35. Two runs that differ by 1e-35 in x1 differ by 6e-26 in their distance from the stored orbit after one

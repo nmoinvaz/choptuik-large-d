@@ -8,7 +8,12 @@ run blocks of .github/workflows. Forms without such an argument (check_x.py alon
     python3 check_commands.py collect                          write data/check_commands.csv, nothing is run
     python3 check_commands.py run --trees=A,B --logs=DIR       run what is not left out, then write the table
     python3 check_commands.py record --trees=A,B --logs=DIR    write DIR's results into the table's own list
-    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath]
+    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath|noinput|cut|prose|redirect|noexpect]
+
+A command that reads a raw-data folder is run when the text that names the command also names the folder and a commit; the
+column `input` says which, and the clones have to be beside the worktree. Without a commit the command is left out.
+
+The column `expect` holds the exit code of a command that exits non-zero by design (EXPECT below); it passes on that code.
 
 `run` needs one throwaway worktree per simultaneous command (--trees), since a command may write files. Each command
 runs under ulimit -t 300 and ulimit -v 2500000 at nice 19, pinned to one core. After it, changed tracked files are put
@@ -37,11 +42,18 @@ import time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TABLE = "data/check_commands.csv"
 COLUMNS = ["file", "also_named_in", "command", "cwd", "ci", "source", "as_written", "left_out",
-           "status", "exit", "seconds", "writes", "last_line"]
+           "status", "exit", "seconds", "writes", "last_line", "input", "expect"]
 TOKEN = re.compile(r"^(check|selftest|--check(=.*)?|--selftest)$")
 HINT = re.compile(r"(?<![\w./])(--check|--selftest|selftest|check)(?![\w-])")
 SCRIPT = re.compile(r"^(\./)?[A-Za-z0-9_./-]*[A-Za-z0-9_]\.(py|sh)$")
 INPUT = re.compile(r"STATE|RAW|DIR\b|FOLDER|SAMPLE|JSONL|NPZ|\.npz|\.jsonl|choptuik-large-d-raw|^I\d+-\w+/")
+RAWARG = re.compile(r"^(?:--[\w-]+=)?((?:\.\./)+choptuik-large-d-(raw2?)/(I\d+-[\w.-]+)(?:/\S*)?)$")
+KINK = "../../../../choptuik-large-d-raw2/I1326-kinkrate-dh370/gl/s6_4_G3_"
+EXPECT = {  # (cwd, command) that exits non-zero by design: the code the note beside it states
+    ("solver/newmath/polar_period", "python3 table.py check"): 1,  # notes/POLAR_PERIOD.md: solution 3 does not converge
+    ("solver/newmath/kinkrate",  # notes/KINK_RATE.md: the held-out grids fail
+     f"python3 grid_rates.py check --extra={KINK}e.csv --extra={KINK}a.csv --tol=0.05"): 1,
+}
 CONTROLS = [("control-pass", ["-c", "print('control passes')"], "pass"),
             ("control-fail", ["-c", "raise SystemExit('control fails')"], "fail")]
 CPU_S, VMEM_KB, WALL_S = 300, 2500000, 1500
@@ -165,7 +177,7 @@ def is_placeholder(a):
     return re.fullmatch(r"[A-Z][A-Z0-9_]*(\.\w+)?(:[A-Z]+)?", v) is not None or re.match(r"(RAW|SCRATCH|DIR)/", v) is not None
 
 
-def commands(line, strict):
+def commands(line, strict, mutate=""):
     """(env, interpreter flags, script, args, comment, cd) for each command in one line of code or usage text.
     strict=False: the line is prose, so the arguments stop where they no longer look like arguments."""
     out, cd = [], None
@@ -176,6 +188,8 @@ def commands(line, strict):
     if m:
         line, comment = line[:m.start()], m.group(2)
     if not strict:
+        if mutate != "cut":
+            line = re.sub(r"(?<![\w-])(check|selftest)\s{2,}(?=--\w)", r"\1 ", line)  # "check  --orbit F" is one command
         parts = re.split(r"(?<=\S)\s{2,}", line, maxsplit=1)
         if len(parts) > 1 and re.search(r"\.(py|sh)\b", parts[0]):
             line, comment = parts[0], parts[1] + " " + comment
@@ -193,7 +207,8 @@ def commands(line, strict):
         flags = [t for t in w[:k] if t in ("-B", "-I", "-O")]
         args = []
         for j, t in enumerate(w[k + 1:], k + 1):
-            if t.startswith((">", "2>", "<")) or t in ("&", "|", "->", "→", "=>") or (
+            placeholder = mutate != "redirect" and t.startswith("<") and t != "<" and any(">" in x for x in w[j:])
+            if (t.startswith((">", "2>", "<")) and not placeholder) or t in ("&", "|", "->", "→", "=>") or (
                     t == "exit" and j + 1 < len(w) and w[j + 1][:1].isdigit()):
                 break
             if not strict:
@@ -219,7 +234,7 @@ class Collector:
         self.found = []
 
     def add(self, note, source, line, strict, cd="", context="", need_mode=False):
-        for env, flags, tok, args, comment, own_cd in commands(line, strict):
+        for env, flags, tok, args, comment, own_cd in commands(line, strict, self.mutate):
             where = own_cd if own_cd is not None else cd
             if self.mutate == "nocd":
                 where = ""
@@ -284,6 +299,7 @@ class Collector:
         except (SyntaxError, ValueError):
             return
         own = os.path.basename(f)
+        first, prose = len(self.found), []
         for line in doc.split("\n"):
             if not HINT.search(line):
                 continue
@@ -302,7 +318,16 @@ class Collector:
                 continue
             for flag in re.findall(r"(?<![\w-])(--check|--selftest)(?![\w=-])", s):
                 if self.repo.has_mode(f, flag) and not re.search(r"\.py\b", s):
+                    before = len(self.found)
                     self.add(f, "docstring", f"{own} {flag}", True, "", doc)
+                    prose += self.found[before:]
+        if self.mutate == "prose":
+            return
+        # a flag named in a sentence is no command where the docstring writes it with a value, as in "--selftest ORBIT.npz"
+        valued = {a for c in self.found[first:] if c["script"] == f for a, b in zip(c["args"], c["args"][1:]) if b[:1] not in "-["}
+        for c in prose:
+            if c["args"][-1] in valued:
+                self.found.remove(c)
 
     def workflow(self, f):
         lines = self.repo.text(f).split("\n")
@@ -379,12 +404,40 @@ def top_imports(repo, path, seen):
     return out
 
 
+def raw_input(repo, args, files):
+    """(the raw folders the arguments read, each with the commit a naming file states; whether every input is so named)."""
+    named, all_named = set(), True
+    for a in args:
+        m = RAWARG.match(a)
+        if not m:
+            if INPUT.search(a) and (not TOKEN.match(a) or "=" in a):
+                all_named = False
+            continue
+        for f in files:
+            hit = re.search(re.escape(m[3]) + r"(?![\w/.-])`?.{0,60}?\bcommit `?([0-9a-f]{8,40})", " ".join(repo.text(f).split()))
+            if hit:
+                named.add(f"choptuik-large-d-{m[2]} {m[3]} at {hit[1]}")
+                break
+        else:
+            all_named = False
+    return "; ".join(sorted(named)), bool(named) and all_named
+
+
+def missing_input(command, cwd):
+    """The first raw path of the command that is not there."""
+    for a in shlex.split(command):
+        m = RAWARG.match(a)
+        if m and not os.path.exists(os.path.join(cwd, m[1])):
+            return m[1]
+    return ""
+
+
 def left_out(repo, c):
     """Why a command is not run, or ''."""
     args = c["args"]
     if c["source"] == "workflow" and any("*" in a for a in args):
         return "workflow loop, its values are not expanded"
-    if any(INPUT.search(a) for a in args if not TOKEN.match(a) or "=" in a):
+    if not c.get("input_named") and any(INPUT.search(a) for a in args if not TOKEN.match(a) or "=" in a):
         return "raw data or an input file"
     if any(is_placeholder(a) for a in args):
         return "an argument the text does not give"
@@ -404,7 +457,7 @@ def left_out(repo, c):
     return ""
 
 
-def table_rows(repo, found):
+def table_rows(repo, found, mutate=""):
     """One row per (script, arguments), named by the note that states it most exactly."""
     order = {"code block": 0, "inline code": 1, "docstring": 2, "inline code, script from the text": 3, "workflow": 4}
     ci_exact, ci_mode = set(), set()
@@ -427,6 +480,7 @@ def table_rows(repo, found):
               if (script, token) in ci_mode else "no")
         unfound = sorted({x["file"] for x in cs if x["source"] == "code block" and x["how"].startswith("name")})
         as_written = "path not found from the stated folder in " + " ".join(unfound) if unfound else ""
+        source, c["input_named"] = ("", False) if mutate == "noinput" else raw_input(repo, c["args"], [x["file"] for x in cs])
         reason = left_out(repo, c)
         if not reason:
             long = max(stated_minutes(x["comment"]) for x in cs)
@@ -435,12 +489,13 @@ def table_rows(repo, found):
         run = c["env"] + ["python3" if tok.endswith(".py") else "bash"] + c["flags"] + [tok] + c["args"]
         rows.append(dict(file=c["file"], also_named_in=" ".join(names), command=shlex.join(run), cwd=c["cwd"], ci=ci,
                          source=c["source"], as_written=as_written, left_out=reason, status="", exit="", seconds="",
-                         writes="", last_line=""))
+                         writes="", last_line="", input=source, expect=str(EXPECT.get((c["cwd"], shlex.join(run)), ""))))
     return rows
 
 
-def classify(command, rc, out):
-    """Status of one finished command. A --mutate argument marks a control, which must exit non-zero."""
+def classify(command, rc, out, expect=""):
+    """Status of one finished command. A --mutate argument marks a control, which must exit non-zero; `expect` is the
+    exit code of a command that is not meant to exit 0, which then passes on that code and no traceback."""
     if rc in (124, 137, -9, -24, 152) or "CPU time limit exceeded" in out:
         return "not run here: time limit"
     if rc != 0:
@@ -453,6 +508,8 @@ def classify(command, rc, out):
             return "missing package: multidouble"
         if re.search(r"^usage:.*\n(.*\n)*?.*error: |unrecognized arguments|invalid choice:|can't open file", out, re.M):
             return "cannot run as written"
+    if expect != "":
+        return "pass" if rc == int(expect) and "Traceback (most recent call last)" not in out else "fail"
     if "--mutate" in command:
         return "control fired" if rc != 0 else "control silent"
     return "pass" if rc == 0 else "fail"
@@ -613,9 +670,12 @@ def do_run(rows, opt):
             tag = f"{i:04d}"
             if not os.path.isdir(cwd):
                 return r, dict(status="cannot run as written", exit="", seconds="", writes="", last_line="no such folder")
+            gone = r["input"] and missing_input(r["command"], cwd)
+            if gone:
+                return r, dict(status="not run here: raw input missing", exit="", seconds="", writes="", last_line=gone)
             rc, sec, out = execute(argv, env, cwd, opt.first_core + k, os.path.join(logs, tag + ".log"))
             writes = restore(tree, os.path.join(logs, "made", tag))
-            return r, dict(status=classify(r["command"], rc, out), exit=rc, seconds=round(sec, 1), writes=writes,
+            return r, dict(status=classify(r["command"], rc, out, r["expect"]), exit=rc, seconds=round(sec, 1), writes=writes,
                            last_line=last_line(out), log=tag + ".log")
         finally:
             slots.put((k, tree))
@@ -642,6 +702,13 @@ PLANTED = {
     "solver/tool.py": '"""Tool.\n\n    python3 tool.py check [--fast]     exit 1 on any failure\n"""\n'
                       "MODES = ['check', 'selftest']\n",
     "other/tool.py": "MODES = []\n",
+    "notes/R.md": "Folder `I1-x-m` of choptuik-large-d-raw2, commit 0123abcd.\n\n`solver/read.py check ../choptuik-large-d-raw2/I1-x-m/a.npz`\n\n"
+                  "`solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz`, whose commit nothing names.\n",
+    "solver/read.py": "MODES = ['check']\n",
+    "solver/two.py": '''"""T.\n\n    two.py check  --fast    quick\n    two.py [--check]     --check draws\n"""\nMODES = ['check']\nFLAGS = ['--check']\n''',
+    "solver/both.py": '''"""B.\n\n    python3 both.py --selftest STATE.npz    controls\n\nFor --selftest a link is dropped.\n"""\nFLAGS = ['--selftest']\n''',
+    "solver/more.py": '''"""M.\n\n    python3 more.py --selftest --deep    controls\n\nFor --selftest a link is dropped.\n"""\nFLAGS = ['--selftest']\n''',
+    "notes/P.md": "`solver/tool.py check <the folder>` compares.\n",
     "solver/fig.py": '"""Draws a picture.\n\nWith --check it compares the file with the table.\n"""\n'
                      "FLAGS = ['--check']\n",
     ".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - name: x\n        working-directory: solver\n"
@@ -650,7 +717,12 @@ PLANTED = {
 EXPECTED = {("python3 solver/tool.py check", "."), ("python3 tool.py selftest --mutate=a", "solver"),
             ("python3 tool.py selftest --mutate=b", "solver"), ("python3 tool.py check --deep", "solver"),
             ("python3 solver/tool.py selftest", "."), ("python3 fig.py --check", "solver"),
-            ("python3 tool.py selftest --mutate=c", "other")}
+            ("python3 tool.py selftest --mutate=c", "other"),
+            ("python3 two.py check --fast", "solver"), ("python3 two.py --check", "solver"), ("python3 both.py --selftest STATE.npz", "solver"),
+            ("python3 more.py --selftest --deep", "solver"), ("python3 more.py --selftest", "solver"),
+            ("python3 solver/tool.py check '<the' 'folder>'", "."),
+            ("python3 solver/read.py check ../choptuik-large-d-raw2/I1-x-m/a.npz", "."),
+            ("python3 solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz", ".")}
 
 
 def selftest(python, mutate):
@@ -661,7 +733,7 @@ def selftest(python, mutate):
             with open(os.path.join(d, f), "w", encoding="utf-8") as fh:
                 fh.write(s)
         repo = Repo(d, list(PLANTED))
-        rows = table_rows(repo, Collector(repo, mutate).collect())
+        rows = table_rows(repo, Collector(repo, mutate).collect(), mutate)
         got = {(r["command"], r["cwd"]) for r in rows}
         for x in sorted(EXPECTED - got):
             bad.append(f"not collected: {x}")
@@ -671,6 +743,14 @@ def selftest(python, mutate):
         r = by.get("python3 tool.py check --deep")
         if r and r["left_out"] != "long by its text":
             bad.append("the 3 hour command was not left out")
+        r = by.get("python3 solver/read.py check ../choptuik-large-d-raw2/I1-x-m/a.npz")
+        if r and (r["left_out"] or r["input"] != "choptuik-large-d-raw2 I1-x-m at 0123abcd"):
+            bad.append("a raw input with its folder and commit named was left out or not recorded")
+        r = by.get("python3 solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz")
+        if r and r["left_out"] != "raw data or an input file":
+            bad.append("a raw input with no commit named was not left out")
+        if missing_input("python3 x.py check ../choptuik-large-d-raw2/I1-x-m/a.npz", d) != "../choptuik-large-d-raw2/I1-x-m/a.npz":
+            bad.append("an absent raw input was not seen")
         r = by.get("python3 solver/tool.py check")
         if r and r["ci"] != "yes":
             bad.append("the workflow's command was not marked as run by CI")
@@ -682,6 +762,10 @@ def selftest(python, mutate):
                                    ("x.py check", 137, "", "not run here: time limit")]:
             if classify(cmd, rc, out) != want:
                 bad.append(f"classify({cmd!r}, {rc}) is not {want!r}")
+        for rc, out, want in [(1, "FAILED", "pass"), (0, "", "fail"), (2, "FAILED", "fail"),
+                              (1, "Traceback (most recent call last):\nKeyError: 'x'", "fail")]:
+            if classify("x.py check", rc, out, "" if mutate == "noexpect" else "1") != want:
+                bad.append(f"exit {rc} where 1 is expected is not {want!r}")
     if tidy("/t/tree/a.py failed", ["/t/tree"], mutate) != "a.py failed":
         bad.append("a tree's folder stayed in the last line")
     for b in bad:
@@ -699,7 +783,7 @@ def main():
     p.add_argument("--python", default=sys.executable)
     p.add_argument("--first-core", type=int, default=max(0, (os.cpu_count() or 2) - 2))
     p.add_argument("--out", default=os.path.join(ROOT, TABLE))
-    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath"])
+    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath", "noinput", "cut", "prose", "redirect", "noexpect"])
     opt = p.parse_args()
     if opt.mode == "selftest":
         return selftest(opt.python, opt.mutate)

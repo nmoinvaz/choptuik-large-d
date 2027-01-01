@@ -630,7 +630,11 @@ The δĉ terms and the δχ terms cancel. So δβ = u + β·Ib with Ib = δχ/χ
 δF = 2(Ψβ/χ) δΨ + (Ψ²/χ) u. The chain `u2` of `exb_split.py` uses u = V(0, sβ̄ W̄, 2c̄) in dF and
 δb̄ = u + β̄ Ib in the rest; every operation is a sum, product or Volterra solve of nonnegative numbers, as in
 `cone_tail.terms`, from the profiles that the proof already has (sbeta, c, PboX, P2oX, beta): no new profile. The true
-chain of u2 equals DN on smooth v (3.2×10⁻¹³ at n = 100: `exb_split.py --selftest --chain u2`).
+chain of u2 equals DN on smooth v (3.2×10⁻¹³ at n = 100:
+`exb_split.py --selftest ../../../choptuik-large-d-raw2/I1326-exist2/s2_n100_h2.npz --chain u2`,
+from `solver/rt`; the orbit is in folder `I1326-exist2` of choptuik-large-d-raw2, commit 45307c86, cloned beside
+the checkout with
+`git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`).
 
 **Result.** The certified b of the chain u2 is
 
@@ -685,7 +689,8 @@ where it extrapolates to 7 % more (closing value 0.385 at 280 groups).
 `cone_ball`), so the closing test at 280 groups passes with an L that is not an enclosure. No sentence here says the
 existence is proved.
 
-**Controls.** `exb_identity.py --mutate=source|sign`: exit 1. `exb_split.py --selftest --mutate=rec` (old chain),
+**Controls.** `exb_identity.py --mutate=source|sign`: exit 1.
+`exb_split.py --selftest ../../../choptuik-large-d-raw2/I1326-exist2/s2_n100_h2.npz --mutate=rec` (old chain),
 `--chain u2 --mutate=ubad`, `--chain u2 --mutate=sign`: exit 1; `true --mutate=feas`: exit 1.
 `exb_close.py --mutate=chain|low`: exit 1. `exb_round.py --mutate=up|exact32`: exit 1.
 
