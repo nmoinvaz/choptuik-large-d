@@ -9,7 +9,7 @@ free limit give +0.05 to +0.42% (x up to 0.2), 22 admissible fits give zero. Sol
 ![Periods against D, the formula and the solved values; its misses on left-out solutions](../solver/newmath/period_all.svg)
 
 Code `solver/newmath/period_all.py` (`period_all.py K D` prints the period, its error estimate, "outside its range"),
-tables `solver/newmath/period_all_*.csv`. `check` exits 0; `--mutate=move|labels|coef|plant` each exit 1.
+tables `solver/newmath/period_all_*.csv`. `check` exits 0; `--mutate=move|labels|coef|plant|source` each exit 1.
 
 ## 1. The formula
 
