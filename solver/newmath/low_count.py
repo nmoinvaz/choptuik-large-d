@@ -11,10 +11,11 @@ repository's root as `python3 solver/newmath/low_count.py CMD`. Every command bu
   fine STATE OUT --bin=PROGRAM   one stored state on the narrow-domain grid FINE (what starts does below D = 3.1)
   run DIR --bin=PROGRAM [--jobs=5] [--only=D,D]       every solve and every rate that is missing, --jobs at a time on one thread each
   table DIR [--write]       low_count.csv (one row per D and grid) and low_count_rates.csv (every listed rate) from DIR, and the stored
-                            gamma of hp/data/gamma_all.csv, hp/data/gamma_cut_refit.csv or solver/rt/data/rt_modes.csv
-  check [--mutate=extra|grid|cone|zero|gamma]   exits 1 unless at every D and grid there is exactly one growing mode, the cone's rate and
+                            gamma of hp/data/gamma_all.csv, hp/data/gamma_cut_refit.csv or solver/rt/data/rt_modes.csv; where
+                            rt_modes.csv has the rate of the shooting method at D, that too
+  check [--mutate=extra|grid|cone|zero|gamma|shooting]   exits 1 unless at every D and grid there is exactly one growing mode, the cone's rate and
                             the rate 0 (twice) are there, the two grids agree on the growing mode within 1e-4 and 1/rate is the stored
-                            gamma within its bar (BARS)
+                            gamma within its bar (BARS), and within its bar the shooting method's rate where there is one
   plot [--check]            low_count.svg from the tables
 """
 import concurrent.futures
@@ -54,14 +55,15 @@ RATE = re.compile(r"^ +rate (\S+) phase (\S+) residual (\S+) change (\S+)", re.M
 ROWS = os.path.join(HERE, "low_count.csv")
 MODES = os.path.join(HERE, "low_count_rates.csv")
 PICTURE = os.path.join(HERE, "low_count.svg")
-ROW = ["D", "grid", "period", "growing", "rate", "inverse_rate", "stored_gamma", "gamma_from", "inverse_rate_minus_gamma", "cone_rate", "cone_kappa_over_h", "zeros", "first_decaying", "turns"]
+ROW = ["D", "grid", "period", "growing", "rate", "inverse_rate", "stored_gamma", "gamma_from", "inverse_rate_minus_gamma", "shooting_rate", "rate_minus_shooting", "cone_rate", "cone_kappa_over_h", "zeros", "first_decaying", "turns"]
 MODE = ["D", "grid", "n", "rate", "phase", "kind"]
 ALL = "hp/data/gamma_all.csv"
 REFIT = "hp/data/gamma_cut_refit.csv"
 RT = "solver/rt/data/rt_modes.csv"
 GAMMA = {"4": ALL, "3.5": ALL, "3.4": ALL, "3.3": ALL, "3.2": REFIT, "3.1": REFIT, "3.05": RT, "3.02": ALL, "3.01": ALL, "3.003": RT, "3.00125": RT}
-# zero: |rate| below it; cone: distance from kappa/h; grid: growing rate between the two grids; gamma: |1/rate - stored gamma|
-BARS = {"zero": 1e-6, "cone": 1e-5, "grid": 1e-4, "gamma": 1e-6}
+# zero: |rate| below it; cone: distance from kappa/h; grid: growing rate between the two grids; gamma: |1/rate - stored gamma|;
+# shooting: distance from the rate of the shooting method
+BARS = {"zero": 1e-6, "cone": 1e-5, "grid": 1e-4, "gamma": 1e-6, "shooting": 1e-6}
 
 
 def env():
@@ -218,6 +220,12 @@ def stored_gamma(D):
     return float(max(got, key=lambda r: int(r["M"]))["gamma"])
 
 
+def shooting(D):
+    """the growing rate of solver/rt's shooting method at D from the finest M, or None"""
+    got = [r for r in read_csv(os.path.join(ROOT, RT)) if r["solution"] == "1" and abs(float(r["D"]) - float(D)) < 1e-9 and r["kind"] == "physical" and r["lambda"]]
+    return float(max(got, key=lambda r: int(r["M"]))["lambda"]) if got else None
+
+
 def cone_rate(track, state):
     """kappa / h with kappa = int (1 - q^2) ds over half a period h on the cone"""
     t = [[float(v) for v in r.split()] for r in open(track).read().split("\n") if r]
@@ -252,8 +260,9 @@ def table(folder):
                 modes.append(dict(zip(MODE, (D, g, n, f"{a:.9f}", f"{b:.6f}", k))))
             top = [a for (a, _), k in zip(got, kinds) if k == "growing"]
             rate = max(top) if top else math.nan
-            gamma = stored_gamma(D)
+            gamma, shot = stored_gamma(D), shooting(D)
             rows.append(dict(zip(ROW, (D, g, f"{period(state):.12f}", len(top), f"{rate:.9f}", f"{1 / rate:.12f}", f"{gamma:.12f}", GAMMA[D], f"{1 / rate - gamma:.2e}",
+                                       "" if shot is None else f"{shot:.9f}", "" if shot is None else f"{rate - shot:.2e}",
                                        ";".join(f"{a:.9f}" for (a, _), k in zip(got, kinds) if k == "cone"), f"{cone:.9f}", kinds.count("zero"),
                                        f"{max((a for (a, _), k in zip(got, kinds) if k == 'decaying'), default=math.nan):.9f}", text.split()[3]))))
     for r in rows:
@@ -286,6 +295,8 @@ def check():
         rows[0]["zeros"] = "1"
     elif mutate == "gamma":
         rows[0]["stored_gamma"] = str(float(rows[0]["stored_gamma"]) + 2 * BARS["gamma"])
+    elif mutate == "shooting":
+        rows[0]["shooting_rate"] = str(float(rows[0]["rate"]) + 2 * BARS["shooting"])
     elif mutate:
         sys.exit("unknown mutation " + mutate)
     bad = []
@@ -304,6 +315,8 @@ def check():
                 bad.append(f"{name}: {r['zeros']} zero rates, not 2")
             if not abs(1 / float(r["rate"]) - float(r["stored_gamma"])) < BARS["gamma"]:
                 bad.append(f"{name}: 1/rate - gamma = {1 / float(r['rate']) - float(r['stored_gamma']):.2e}")
+            if r["shooting_rate"] and not abs(float(r["rate"]) - float(r["shooting_rate"])) < BARS["shooting"]:
+                bad.append(f"{name}: rate - shooting = {float(r['rate']) - float(r['shooting_rate']):.2e}")
         if not abs(float(here[0]["rate"]) - float(here[1]["rate"])) < BARS["grid"]:
             bad.append(f"D {D}: the grids differ by {float(here[0]['rate']) - float(here[1]['rate']):.2e} in the growing rate")
         a, b, n = settled(modes, D)
@@ -321,7 +334,7 @@ def plot():
     W, X, Y, w, h = 900, 74, 76, 780, 430
     svg = dg.Svg(W)
     svg.text(16, 24, "Choptuik's solution below D = 4: one growing spherical mode at every D solved", size=15, fill=dg.INK, weight="bold")
-    svg.text(16, 44, "Each dot is a rate of a perturbation, per unit of -ln(time left). Above zero it grows. Filled: first grid, ring: second.", size=11)
+    svg.text(16, 44, "Each dot is a rate of a perturbation, per unit of -ln(time left). Above zero it grows. Filled: first grid, ring: second. Cross: shooting method.", size=11)
     xa, ya = dg.axes(svg, X, Y, w, h, (0.001, 1.3, "log"), (-4, 12), "D - 3 (log scale)", "growth rate (per unit of -ln T)", lambda v: f"{v:g}", lambda v: f"{v:g}")
     svg.line(X, ya(0), X + w, ya(0), dg.INK, 1.5)
     colors = {"growing": dg.SERIES[1], "cone": dg.SERIES[-1], "zero": dg.SERIES[3], "decaying": dg.SERIES[0]}
@@ -336,6 +349,11 @@ def plot():
             svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{c}">{tip}</circle>')
         else:
             svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="none" stroke="{c}" stroke-width="1.5">{tip}</circle>')
+    for r in rows:
+        if r["shooting_rate"] and r["grid"] == first[r["D"]]:
+            x, y = xa(float(r["D"]) - 3), ya(float(r["shooting_rate"]))
+            svg.line(x - 9, y - 9, x + 9, y + 9, dg.INK, 1.2)
+            svg.line(x - 9, y + 9, x + 9, y - 9, dg.INK, 1.2)
     dg.legend(svg, X + w - 8, Y + 14, [("the growing mode", colors["growing"]), ("light cone's own rate (no mode)", colors["cone"]),
                                       ("zero, twice (no mode)", colors["zero"]), ("decaying", colors["decaying"])])
     height = dg.footnote(svg, ["solver/newmath/low_count.py, flow_period at the commit of low_count.csv", "rates below -4 are not drawn"], "", [], Y + h + 34,
