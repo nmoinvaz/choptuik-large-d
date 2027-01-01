@@ -212,3 +212,16 @@ periods.
 
 `python3 solver/newmath/light_movie_pair.py --check` passes for solution 1, and with `--solution=2` for solution 2. With
 `--mutate=swap` (the two rings exchanged) and `--mutate=open` (a ray that misses its start by 10⁻³) it exits 1.
+
+## The ring in its true size, and the wave it holds
+
+`light_ring_size.py` follows the area radius r along the two rings of Choptuik's solution at D = 3.3
+(`light_ring_size.csv`). In half a period both rings return to their ξ, and ln r falls by 1.6336063, which is Δ/2
+(1.6336063). The ray is thus back at the same place of a solution that is 5.12 times smaller. Two tests can fail: the
+fall of ln r (`--mutate=sign`) and the turns of the ray from the metric, which see the moment of the start
+(`--mutate=phase`).
+
+`light_and_waves.py` carries the leading test wave of ring_waves.py into the same coordinate
+(`light_and_waves_profile.csv`). For ℓ = 16 at D = 3.3 the wave is highest at ξ = 0.26, on the stable ring, and grows
+2.79 times in half a period. At D = 3.5 it reaches the light cone and grows 1.08 times. At D = 3.625 it is highest at
+0.70 and keeps 0.15 of its size. The figures `ring.svg` and `wave.svg` of paper/light are drawn from the two files.
