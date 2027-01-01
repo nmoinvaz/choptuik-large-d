@@ -181,7 +181,7 @@ def family():
     svg.add(f'<rect x="{X(44.4):.1f}" y="{y}" width="{X(92.6) - X(44.4):.1f}" height="{h}" fill="#f1efe9"/>')
     frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3, 4, 5, 7, 10, 20, 50, 100, 200, 500, 1000), (1, 2, 5, 10, 20), left=30); svg.line(X(4), y, X(4), y + h, SOFT, 1); text(svg, X(4) + 5, y + h - 8, "four dimensions")
     for i, t in enumerate(("the order", "reverses")): text(svg, (X(44.4) + X(92.6)) / 2, y + 16 + 15 * i, t, at="middle")
-    for i, t in enumerate(("curves 4 to 11 end where", "the computation ends")): text(svg, X(8.6), Y(19) + 15 * i, t)
+    for i, t in enumerate(("at low D,", "curves 4 to 11 end where", "the computation ends")): text(svg, X(8.6), Y(21.5) + 15 * i, t)
     text(svg, X(13), Y(1.3), "higher number k: longer period", at="middle"); text(svg, X(330), Y(2.5), "higher number k: shorter period", at="middle")
     text(svg, far, y + h + 16, "∞", SOFT, "middle", 14)
     for k in sorted(S, reverse=True):
@@ -219,11 +219,11 @@ def law():
     keep = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; sys.argv = keep; S = solved(); walk = {}
     for r in rows(IN + "limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
     svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 262; lo, hi = 0.018, 1.2; X, Y = span(0.0078, hi, x, x + w, True), span(5.5, 33, y + h, y)
-    f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (0.025 * (1.1 / 0.025) ** (i / 120) for i in range(121))]
+    f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (lo * (hi / lo) ** (i / 120) for i in range(121))]
     frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4"); equal = [(*min(F, key=lambda q: q[1]), INK)]
-    for k, end in ((3, 0.8), (5, 0.8), (10, 0.8), (20, 0.3), (40, 0.3)):
-        c = COL.get(k, SOFT if k == 20 else INK); D = [k / (lo * (end / lo) ** (j / 60)) + 2 for j in range(61)]; L = LN.periods(k, D); line(svg, [(X(k / (d - 2)), Y(L[d] * math.sqrt(d - 2))) for d in sorted(L)], c, 1.6); first = max(L)
-        p = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in sorted((S if k < 12 else walk)[k])]; dots(svg, [(X(a), Y(b)) for a, b in p if lo <= a <= end + 0.02], c, 3, 11); text(svg, X(lo) - 4, Y(L[first] * math.sqrt(first - 2)) + 3, f"k = {k}", c, "end")
+    for k in (3, 5, 10, 20, 40):
+        c = COL.get(k, SOFT if k == 20 else INK); D = [k / (lo * (hi / lo) ** (j / 60)) + 2 for j in range(61)]; L = LN.periods(k, D); line(svg, [(X(k / (d - 2)), Y(L[d] * math.sqrt(d - 2))) for d in sorted(L)], c, 1.6); first = max(L)
+        p = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in sorted((S if k < 12 else walk)[k])]; dots(svg, [(X(a), Y(b)) for a, b in p if lo <= a <= hi], c, 3, 11); text(svg, X(lo) - 4, Y(L[first] * math.sqrt(first - 2)) + 3, f"k = {k}", c, "end")
         # the place where the next solution has the same period: between solved periods up to solution 11, between calculated ones above
         one, two = (dict(S[k]), dict(S[k + 1])) if k < 11 else (L, LN.periods(k + 1, D)); n = np.exp(np.linspace(math.log(k / 0.3), math.log(k / 0.03), 2000)); u, v = (np.interp(np.log(n), [math.log(d - 2) for d in sorted(q) if d > 2], [math.log(q[d]) for d in sorted(q) if d > 2]) for q in (one, two))
         i = int(np.argmax(u > v)); equal.append((k / float(n[i]), math.exp(float(u[i])) * math.sqrt(float(n[i])), c))
