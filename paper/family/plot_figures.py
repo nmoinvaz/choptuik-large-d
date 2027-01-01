@@ -159,7 +159,7 @@ def modesfour():
     svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 148; T, R = {}, {}; period = fields()[1][1]
     for r in rows(NEW + "threshold_copies.csv"): T.setdefault(r["copy"], []).append((float(r["tau"]) / period, float(r["gravity"])))
     X, Y = span(0, 1.8, x, x + w), span(0, 1.1, y + h, y); frame(svg, x, y, w, h, X, Y, "time, in periods of solution 1", "gravity, largest 2m/r", (0, 0.5, 1, 1.5), (0, 0.5, 1)); text(svg, x, 12, "Two slightly changed copies leave solution 1")
-    line(svg, [(x, Y(1)), (x + w, Y(1))], INK, 1.2, "5 4"); text(svg, x + 6, Y(1) + 15, "black hole")
+    line(svg, [(x, Y(1)), (x + w, Y(1))], INK, 1.2, "5 4"); text(svg, x + 6, Y(1) + 15, "2m/r = 1: black hole")
     line(svg, [(X(a), Y(b)) for a, b in T["solution"]], COL[1], 4); line(svg, [(X(a), Y(b)) for a, b in T["more"]], INK, 1.8); line(svg, [(X(a), Y(b)) for a, b in T["less"]], PALE, 2.2)
     a, b = T["more"][-1]; dot(svg, X(a), Y(b), INK, 4); text(svg, X(a) - 10, Y(b) - 1, "more field", at="end"); text(svg, X(1.25) - 8, Y(0.09), "less field", SOFT, "end"); text(svg, X(0.33), Y(0.62), "solution 1", COL[1], "middle")
     y += h + 84; h = 172; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.6, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
@@ -170,7 +170,7 @@ def modesfour():
     for k in range(1, 7):
         for v in R[k].values(): dot(svg, X(k), Y(v), COL[k], 3.9, 0.8)
         text(svg, X(k), y - 7, str(len(R[k])), at="middle", size=14)
-    svg.line(X(0.62), Y(0.3), X(0.62) + 24, Y(0.3), INK, 1.3); text(svg, X(0.62) + 29, Y(0.3) + 4, "predicted"); save(svg, "modesfour", y + h + 38)
+    svg.line(X(0.62), Y(0.3), X(0.62) + 24, Y(0.3), INK, 1.3); text(svg, X(0.62) + 29, Y(0.3) + 4, "predicted beforehand"); save(svg, "modesfour", y + h + 38)
 
 
 def family():
