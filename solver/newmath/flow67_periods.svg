@@ -366,8 +366,8 @@
 <circle cx="76.0" cy="372.6" r="7" fill="none" stroke="#ec8e11" stroke-width="2"><title>solution 5, D 7, new: 8.2782861852361</title></circle>
 <circle cx="76.0" cy="359.5" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.4, new: 8.8740149986120</title></circle>
 <circle cx="76.0" cy="367.0" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.6, new: 8.5322580851125</title></circle>
-<circle cx="76.0" cy="373.9" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.8, new: 8.2178933610796</title></circle>
-<circle cx="76.0" cy="380.3" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8, new: 7.9279553562945</title></circle>
+<circle cx="76.0" cy="373.9" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.8, new: 8.2178933610823</title></circle>
+<circle cx="76.0" cy="380.3" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8, new: 7.9279553562932</title></circle>
 <circle cx="76.0" cy="387.5" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8.25, new: 7.5959790838185</title></circle>
 <line x1="726.0" y1="124.0" x2="726.0" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="726.0" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
@@ -398,8 +398,8 @@
 <circle cx="640.0" cy="337.9" r="7" fill="none" stroke="#ec8e11" stroke-width="2"><title>solution 5, D 7: +1.21e-09</title></circle>
 <circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.4: -9.86e-13</title></circle>
 <circle cx="640.0" cy="339.0" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.6: +5.09e-13</title></circle>
-<circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.8: -2.42e-12</title></circle>
-<circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8: +5.16e-13</title></circle>
+<circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 7.8: +3.22e-13</title></circle>
+<circle cx="640.0" cy="339.0" r="7" fill="none" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8: -8.43e-13</title></circle>
 <circle cx="640.0" cy="504.4" r="7" fill="#ea6337" stroke="#ea6337" stroke-width="2"><title>solution 6, D 8.25: -1.81e-07</title></circle>
 <circle cx="506.0" cy="145.5" r="6" fill="#84a83d"/>
 <text x="518.0" y="150.5" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>

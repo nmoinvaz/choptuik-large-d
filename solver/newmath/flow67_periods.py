@@ -32,7 +32,7 @@ OUT = os.path.join(HERE, "flow67_periods.csv")
 MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
 FLOOR = 1e-11  # the smallest error quoted: the time step's, at cfl 5
 AT_FLOOR = 1e-12  # a solve that stopped at the arithmetic's floor with a residual below this counts as solved
-FIELDS = ("solution", "D", "period", "error", "solves", "grids", "moved_starts", "accepted", "stored", "stored_method", "stored_error",
+FIELDS = ("solution", "D", "period", "error", "solves", "grids", "step_control", "moved_starts", "accepted", "stored", "stored_method", "stored_error",
           "new_minus_stored", "residual")
 
 
@@ -55,7 +55,8 @@ def read_log(path):
         return None
     g = dict(re.findall(r"(\w+): ([\d.]+)", first))
     return dict(start_period=float(re.search(r"start period (\S+)", first)[1]), period=end[1] if end else per, residual=res,
-                nn=g["nn"], nf=g["nf"], pieces=re.search(r"pieces (\d+)", first)[1])
+                nn=g["nn"], nf=g["nf"], pieces=re.search(r"pieces (\d+)", first)[1],
+                step_control=re.search(r"rtol \S+(?: cfl \S+)?", first)[0])
 
 
 def rows_of(folder):
@@ -98,6 +99,7 @@ def table(folder):
         s = stored.get(key)
         out.append(dict(zip(FIELDS, (
             key[0], f"{key[1]:g}", top["period"][:18], f"{error:.1e}", len(q), grids,
+            "; ".join(sorted({r["step_control"] for r in q})),
             " ".join(sorted(f"{m:+.0e}" for m in moved if abs(m) >= MOVED)) or "no", "yes" if grids >= 2 and both else "no",
             *((s["Delta"], s["method"], s["error"], f"{Decimal(top['period']) - Decimal(s['Delta']):.2e}") if s else ("",) * 4),
             top["residual"]))))
