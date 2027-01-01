@@ -280,7 +280,10 @@ def check(kw):
     # the known case: solution 1 itself and next to it, on each grid and width.  A grid and width on which it does not hold and part
     # at its rate judges nothing.
     settings = {}
-    for r in [r for r in runs if r["sol"] == "1" and r["run"] in P and float(r["cut"]) > 1 and int(r["J"]) >= 240]:
+    known = [r for r in runs if r["sol"] == "1" and r["run"] in P and float(r["cut"]) > 1 and int(r["J"]) >= 240]
+    print(f"      known-case searches whose ends never part, no borders: "
+          f"{' '.join(r['run'] for r in known if not P[r['run']]['parted']) or 'none'}")
+    for r in [r for r in known if P[r["run"]]["parted"] or mutate == "false"]:
         p = P[r["run"]]
         strength = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
         ok = p["held"] >= 3 and abs(p["step"] / grow - 1) < 0.05 and (float(r["eps"]) != 0 or abs(strength) < 3e-5)
