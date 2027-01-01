@@ -1,0 +1,12 @@
+data,margin,diff_inside_cone,diff_outside_cone,why,end_over_R1,zeros,dist_solution3_zero1,dist_solution3_zero2,dist_solution3_zero3
+series,1.02,0.0e+00,0.0e+00,late,1.21858,3,8.23e-08,1.14e-05,3.09e-02
+series,1.05,0.0e+00,0.0e+00,late,1.21948,3,2.43e-08,4.58e-06,1.13e-02
+series,1.1,0.0e+00,0.0e+00,collapse,1.21968,3,6.20e-08,1.12e-05,3.21e-03
+series,1.2,0.0e+00,0.0e+00,collapse,1.22242,4,6.04e-08,3.87e-06,1.01e-03
+series,1.4,0.0e+00,0.0e+00,collapse,1.22135,4,1.60e-06,4.04e-04,1.54e-03
+rational,1.02,1.4e-08,1.4e-08,collapse,1.19918,2,5.98e-06,1.45e-02,
+rational,1.05,1.4e-08,3.7e-08,collapse,1.18612,2,5.99e-06,1.45e-02,
+rational,1.1,1.4e-08,5.8e-07,collapse,1.16663,1,5.96e-06,,
+rational,1.2,1.4e-08,2.6e-05,collapse,1.12414,1,5.95e-06,,
+rational,1.4,1.4e-08,1.5e-03,collapse,1.06138,1,7.04e-06,,
+rational,1.6,,,collapse,1.05646,1,2.23e-05,,
