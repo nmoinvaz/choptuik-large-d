@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-91 discovery · 914 result · 133 negative · 140 correction · 8 retraction · 79 superseded
+91 discovery · 915 result · 133 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -104,6 +104,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1449"></a>F1449 | 2027-01-01 | How smooth a perturbation must be at the light cone for the count of growing modes to hold follows from the period: s > (D - 2) Delta/(8 arcoth sqrt(D - 1)). Solutions 3 and up meet it within 0.14 % from D 4 to 5.5. From one solution to the next it rises by 1.992 and 1.998 at D 6, where the rule for the step of the period gives exactly 2, and by 1.40 at D 4. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1447"></a>F1447 | 2027-01-01 | Choptuik's solution has one growing spherical mode at D 4, 3.5, 3.4, 3.3, 3.2, 3.1 and 3.05, counted on two grids each. The rate is 1/gamma within 3.3e-9. At D 3.02 two grids give one as well, but miss the stored period by 1.1e-7. Below that no count is settled by this program. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1446"></a>F1446 | 2027-01-01 | A kink \|1 - y\|^s at the past light cone grows at (D - 2)/2 - a s, a the rate at which light rays leave the cone. So the counts of growing modes hold among perturbations smoother than s = (D - 2)/(2a): 1.63, 2.95, 4.30, 5.70, 7.10, 8.50 for solutions 1 to 6 at D 4. Planted kinks on solutions 1 and 2 follow it. The programs expand in powers there, to order 50 and more. | checked symbolically | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1445"></a>F1445 | 2027-01-01 | Extrapolated from the 62 computed solutions at D = infinity without using the derived value 1.895, the step of omega^2 tends to 1.970, the median of 15 fits. Lists made with the limit 1.895 by construction give 1.97 and 2.02 in the same fits. So the solutions agree with 1.895, and the test resolves no more. | numerical evidence | large D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |

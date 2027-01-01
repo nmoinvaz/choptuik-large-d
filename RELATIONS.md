@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-240 relations. 178 hold (17 proved, 4 certified, 17 checked symbolically, 6 conditional, 128 numerical evidence, 6
+241 relations. 179 hold (17 proved, 4 certified, 17 checked symbolically, 6 conditional, 129 numerical evidence, 6
 conjecture). 41 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -19,7 +19,7 @@ in this repository.
 |---|---|
 | [Echoing period](#echoing-period) | 19 |
 | [Critical exponent](#critical-exponent) | 6 |
-| [Growing modes](#growing-modes) | 19 |
+| [Growing modes](#growing-modes) | 20 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
 | [Reversals and rests](#reversals-and-rests) | 24 |
 | [Center](#center) | 18 |
@@ -99,6 +99,7 @@ in this repository.
 | <a id="r224"></a>R224 | weak mode of rate 0 ↔ a further solution | A solution sits where a mode of a weak field is marginal: the field itself. Each passage adds one growing mode without an echo, two for an oscillating field. | *D = ∞; CSS 0 to 20, oscillating field 0 to 15.* winding numbers; for CSS the marginal rate and the upward passage at 0 are proved and reviewed ([source](notes/WHY_2K_MINUS_1.md)) | condition, numerical evidence | [F1413](FINDINGS.md#f1413) [F1414](FINDINGS.md#f1414), G047 |
 | <a id="r226"></a>R226 | number of growing modes of a weak field ↔ dimension D | It is not fixed in D: five for solution 4 at D 4, six at D = ∞. The full count stays 7. | *solutions 1 to 4.* three grids at D 4; D 4.4 and 5 not settled ([source](notes/WHY_2K_MINUS_1.md)) | numerical evidence | [F1416](FINDINGS.md#f1416) |
 | <a id="r240"></a>R240 | growth of a kink \|1 − y\|^s at the past light cone ↔ rate a at which light rays leave the cone | Such a perturbation has the rate (D − 2)/2 − a s for every s. So the count of growing modes holds only for perturbations smoother than s = (D − 2)/(2a). | *every DSS and CSS solution.* an evolution of solutions 1 and 2 follows it to 2 % in the coefficient; the limits at D 4 are 1.63, 2.95, 4.30, 5.70, 7.10 and 8.50 for solutions 1 to 6 ([source](notes/KINK_RATE.md)) | law, checked symbolically | [F1446](FINDINGS.md#f1446) |
+| <a id="r241"></a>R241 | smoothness that a perturbation needs at the past light cone ↔ period Δ | The limit is (D − 2) Δ/(8 arcoth √(D − 1)). With the step 8w/(D − 2) of the period it rises by exactly 2 from each solution to the next, as the number of growing modes does, but only from D = 6 up. | *solutions 3 and up, D 4 to 7.* within 0.14 % from D 4 to 5.5, 1 to 2.4 % at D 7; steps 1.992 and 1.998 at D 6, 1.40 at D 4 ([source](notes/KINK_RATE.md)) | law, numerical evidence | [F1449](FINDINGS.md#f1449), G054 |
 
 ## Nonspherical modes
 
