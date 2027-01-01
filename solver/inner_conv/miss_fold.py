@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""miss_sheet.py: is the choice of the higher harmonics in miss_map.py the only one?  (notes/MISS_BRANCH_THEORY.md)
+"""miss_fold.py: is the choice of the higher harmonics in miss_map.py the only one?  (notes/MISS_BRANCH_THEORY.md)
 
 At D = infinity omega and the harmonics a_1 = A, a_3, ..., a_M of Y at the center fix the whole series.  miss_map.py holds omega and A and
-solves F_3 = ... = F_M = 0 for a_3, ..., a_M, where F_nu is harmonic nu of the coefficient of v^(J+1); F_1 is the misfit g.  A "sheet" is
+solves F_3 = ... = F_M = 0 for a_3, ..., a_M, where F_nu is harmonic nu of the coefficient of v^(J+1); F_1 is the misfit g.  A branch is
 a connected piece of the solutions (omega, A, a_3, ...) of these held equations.  center_map/ gives F and its exact derivatives:
     cd center_map && cargo build --release --locked
 
-    miss_sheet.py map OUT.csv [--part=0/1]           every point of data/miss_map.csv reached again from A = 0: g against the stored one,
-                                                     the determinant's sign and the smallest singular value under the best scaling
-    miss_sheet.py grid W0 W1 DW AMAX DA OUT.csv      the same from A = 0 up, past the edges of the map
-    miss_sheet.py tongue N M_N J AMAX OUT.csv [--m=3] [--step=30] [--phases=0,180]
-                                                     the second sheet: solution N read over m of its periods, and A turned on
-    miss_sheet.py fit FILE...                        omega on that sheet as omega_N/m (1 - c A^2 + d A^m cos(phase - phase0) + ...)
-    miss_sheet.py powers                             a_nu of the first sheet at small A goes like A^nu
-    miss_sheet.py planted                            a planted fold is found and gone round; a planted closed sheet is not seen
-    miss_sheet.py check [--mutate=sign|conj|rows]    F against ladder/'s g and a second precision, the derivatives against differences
-Options: --lib=FILE the built library, --ladder=FILE the built solver ladder/ (map, grid, check), --M=13 --J=44."""
+    miss_fold.py map OUT.csv [--part=0/10]           points of data/miss_map.csv reached again from A = 0 (--part=i/n: every n-th row): g
+                                                     against the stored one, the determinant's sign, the smallest singular value under the
+                                                     best scaling
+    miss_fold.py grid W0 W1 DW AMAX DA OUT.csv       the same from A = 0 up, past the edges of the map
+    miss_fold.py orders OUT.csv                      a_3, a_5, a_7 at three points of the map with other M and J
+    miss_fold.py tongue N M_N J AMAX OUT.csv [--m=3] [--step=30] [--phases=0,180]
+                                                     the second branch: solution N read over m of its periods, and A turned on up to
+                                                     AMAX times the solution's own amplitude A_N, at held phases of a_m
+    miss_fold.py fit FILE...                         omega on that branch as omega_N/m (1 - c A^2 + d A^m cos(phase - phase0) + ...)
+    miss_fold.py powers                              a_nu of the first branch at small A goes like A^nu
+    miss_fold.py synthetic                           a fold that was built in is found and gone round; a closed branch is not seen
+    miss_fold.py check [--mutate=sign|conj|rows]     F against ladder/'s g, the derivatives against differences, the state in conv_v.py
+Options: --lib=FILE the built library, --ladder=FILE the built solver ladder/ (map, grid, orders, check), --M=13 --J=44."""
 import csv
 import ctypes
 import os
@@ -78,11 +81,17 @@ def linear(w, M, J, a):
     return np.array(out)
 
 
+def limbs_for(w, M, J, a):
+    """64-bit words that leave 12 digits of F after the growth of the highest harmonic"""
+    need = (np.log10(np.abs(linear(w, M, J, a)).max()) + 30) / 19.2
+    return next(n for n in (3, 4, 5, 6, 8, 10, 12, 16) if n >= need)
+
+
 def pairs(q):
     return np.stack([q.real, q.imag], 1).reshape((2 * len(q),) + q.shape[1:])
 
 
-def newton(X, directions, rows, M, J, a, limbs, tol=1e-10, it=8, most=1.0, fine=1e-7):
+def newton(X, directions, rows, M, J, a, limbs, tol=1e-10, it=9, most=1.0, fine=1e-5):
     """F[rows] = 0 for x = (omega, A, Re a_3, ...), moved only along the columns of directions(x); X is the list of its parts"""
     X = [np.array(p, float) for p in np.atleast_2d(X)]
     for i in range(it + 1):
@@ -138,7 +147,7 @@ def walk(X, top, directions, M, J, a, limbs=5, dA=0.03, most=0.25):
             continue
         s["t"] = slope(s, directions, rows)
         P.append(s)
-        if s["it"] <= 4:
+        if s["it"] <= 5:
             dA = min(most, 1.6 * dA)
     return P
 
@@ -154,7 +163,7 @@ def state(s, M, J, a, limbs=5):
 
 
 def first(w, A, M, J, a, limbs=5):
-    """the sheet that starts at zero: the state at (w, A) for a small A"""
+    """the branch that starts at zero: the state at (w, A) for a small A"""
     return walk(np.concatenate([[w, 0], np.zeros(M - 1)]), A, higher, M, J, a, limbs)[-1]
 
 
@@ -204,7 +213,7 @@ def line(w, A, Y, Z, g, M, J, a):
 
 
 def climb(w, stops, M, J, folder, most=0.25):
-    """the first sheet at the given A, from A = 0"""
+    """the first branch at the given A, from A = 0"""
     a = scale(w, J)
     A = min(0.2, stops[0])
     s = first(w, A, M, J, a)
@@ -251,8 +260,23 @@ def run_grid(w0, w1, dw, top, dA, out):
             print(f"omega {w:.3f} to A {A:.2f}{'' if S else ' (no solve)'}", flush=True)
 
 
+def run_orders(out):
+    with tempfile.TemporaryDirectory() as d, open(out, "w", newline="") as f:
+        o = csv.writer(f, lineterminator="\n")
+        o.writerow("omega A M J a3_re a3_im a5_re a5_im a7_re a7_im".split())
+        for w, A in ((3.3, 2.5), (4.2, 3.0), (5.1, 5.2)):
+            base = None
+            for M, J in ((13, 44), (17, 44), (21, 44), (13, 60), (13, 80), (13, 120)):
+                Y = list(climb(w, [A], M, J, d, 0.5))[-1][1][0]
+                v = pairs(Y[0, 1:4])
+                base = v if base is None else base
+                o.writerow([w, A, M, J] + [f"{q:.9f}" for q in v])
+                f.flush()
+                print(f"omega {w} A {A} M {M} J {J}: a_3 {v[0]:.7f} {v[1]:+.7f} i, largest change of a_3 to a_7 from M 13, J 44: {np.abs(v - base).max():.1e}", flush=True)
+
+
 def solution(n, M, J, a):
-    """solution n with M harmonics, from the first sheet at its rounded omega and A; no law enters"""
+    """solution n with M harmonics, from the first branch at its rounded omega and A; no law enters"""
     r = next(r for r in csv.DictReader(open(f"{HERE}/data/ladder_law_solutions.csv")) if r["solution"] == str(n))
     w, A = float(r["omega"]), float(r["A"])
     s = walk(np.concatenate([[w, 0], np.zeros(M - 1)]), A, higher, M, J, a)[-1]
@@ -307,7 +331,7 @@ def run_tongue(n, Mn, J, top, out):
         o = csv.writer(h, lineterminator="\n")
         o.writerow("solution m M J a phase omega_apex A omega am a3 a5 a7 g_over_LA_re g_over_LA_im".split())
         for ph in phases:
-            P = walk(turned(X, np.radians(ph), m), top * A, polar(m), M, J, a, 3 if M * J < 2000 else 4)
+            P = walk(turned(X, np.radians(ph), m), top * A, polar(m), M, J, a, limbs_for(X.sum(0)[0], M, J, a))
             for s in P[1:]:
                 x, v = s["x"], np.hypot(s["x"][2::2], s["x"][3::2])
                 z = s["g"] / s["c"][0] / x[1]
@@ -325,9 +349,11 @@ def fit(files):
         A1 = float(next(r for r in csv.DictReader(open(f"{HERE}/data/ladder_law_solutions.csv")) if r["solution"] == str(n))["A"])
         k = (A < 0.16 * A1) & (A > 0.01)
         T = np.stack([A**2, A**m * np.cos(ph), A**m * np.sin(ph), A**4, A ** (m + 2) * np.cos(ph), A ** (m + 2) * np.sin(ph)], 1)
-        q = np.linalg.lstsq((T / A[:, None] ** 2)[k], (y / A**2)[k], rcond=None)[0]
+        U = (T / A[:, None] ** 2)[k]
+        size = np.abs(U).max(0)
+        q = np.linalg.lstsq(U / size, (y / A**2)[k], rcond=None)[0] / size
         rest = ((T @ q - y) / A**2)[k]
-        print(f"solution {n}, m {m}, M {M}, J {J}: c {-q[0]:.5f}, d {np.hypot(q[1], q[2]):.5f}, c A_n^2 {-q[0] * A1**2:.4f}, d A_n^m {np.hypot(q[1], q[2]) * A1**m:.4f}, phase0 {np.degrees(np.arctan2(q[2], q[1])):.0f} deg, largest rest {np.abs(rest).max():.1e} of A^2;  |g/(L A)| {g[A < 0.1].max():.2e} at small A, {g.min():.2e} at least up to A {A.max() / A1:.2f} A_n")
+        print(f"solution {n}, m {m}, M {M}, J {J}: c {-q[0]:.5f}, d {np.hypot(q[1], q[2]):.5f}, c A_n^2 {-q[0] * A1**2:.4f}, d A_n^m {np.hypot(q[1], q[2]) * A1**m:.4f}, phase0 {np.degrees(np.arctan2(q[2], q[1])):.0f} deg, largest rest {np.abs(rest).max():.1e} of A^2, condition number of the fit {np.linalg.cond(U / size):.0f};  |g/(L A)| {g[A < 0.1].max():.2e} at small A, {g.min():.2e} at least up to A {A.max() / A1:.2f} A_n")
 
 
 def powers():
@@ -403,10 +429,10 @@ class Arc:
         return out
 
 
-class Planted(Arc):
+class Synthetic(Arc):
     """the real part t of F_3/L_3 no longer has to be 0 but solves
     fold:   t - b t^2 = A/(4 b A_f), two roots that meet at A = A_f;
-    apart:  t ((t - 1)^2 + (omega - 4.5)^2 + (A - 3.2)^2 - 0.16) = 0, two more roots inside a disc, on a closed sheet;
+    apart:  t ((t - 0.3)^2 + (omega - 4.5)^2 + (A - 1)^2 - 0.04) = 0, two more roots inside a disc, on a closed branch;
     shift:  t = q, to reach a root of `apart`"""
 
     kind, b, Af, q = "fold", 0.5, 2.5, 0.0
@@ -421,21 +447,21 @@ class Planted(Arc):
             E, dE = t - s.b * t * t - A / (4 * s.b * s.Af), (1 - 2 * s.b * t) * dt
             dE[0] -= 1 / (4 * s.b * s.Af)
         elif s.kind == "apart":
-            q = (t - 1) ** 2 + (w - 4.5) ** 2 + (A - 3.2) ** 2 - 0.16
-            E, dE = t * q, (q + 2 * t * (t - 1)) * dt
-            dE[0] += 2 * t * (A - 3.2)
+            q = (t - 0.3) ** 2 + (w - 4.5) ** 2 + (A - 1) ** 2 - 0.04
+            E, dE = t * q, (q + 2 * t * (t - 0.3)) * dt
+            dE[0] += 2 * t * (A - 1)
         else:
             E, dE = t - s.q, dt
         f[i], f[i + 1], D[i], D[i + 1], s.t = E, z.imag, dE, dz.imag, t
         return f, D
 
 
-def planted():
+def synthetic():
     w, M, J, bad = 4.5, 9, 30, 0
     a = scale(w, J)
     Y, Z = state(first(w, 0.1, M, J, a), M, J, a)
     for kind in ("fold", "apart"):
-        s = Planted(w, M, J, a)
+        s = Synthetic(w, M, J, a)
         s.kind = kind
         out = s.follow(s.settle(s.cv.pack(Y, Z, w)), lambda x: not 0.05 < x[0] < 5)
         A, t = np.array([x[0] for x, _ in out]), []
@@ -443,22 +469,22 @@ def planted():
             s.jac(x)
             t.append(s.t)
         top, folds = A.max(), sum(p[1] * q[1] < 0 for p, q in zip(out, out[1:]))
-        at = [round((t[j] + t[j + 1]) / 2, 2) for j in range(len(A) - 1) if (A[j] - 2) * (A[j + 1] - 2) < 0]
-        print(f"planted {kind}: followed from A 0.1, largest A {top:.5f}, {folds} turns in A, t = {at} at A = 2")
+        at = [float(round((t[j] + t[j + 1]) / 2, 2)) for j in range(len(A) - 1) if (A[j] - 2) * (A[j + 1] - 2) < 0]
+        print(f"synthetic {kind}: followed from A 0.1, largest A {top:.5f}, {folds} turns in A, t = {at} at A = 2")
         if kind == "fold":
             bad += not (abs(top - s.Af) < 1e-3 and max(at) > 1)
             continue
         bad += folds > 0
-        x = out[int(np.argmin(abs(A - 3.2)))][0].copy()
-        x[0], s.kind = 3.2, "shift"
-        for q in np.linspace(0.1, 0.6, 11):
+        x = out[int(np.argmin(abs(A - 1)))][0].copy()
+        x[0], s.kind = 1.0, "shift"
+        for q in np.linspace(0.01, 0.1, 10):
             s.q = q
             x = s.settle(x)
         s.kind = "apart"
         x = s.settle(x)
         s.jac(x)
-        bad += abs(s.t - 0.6) > 1e-6
-        print(f"  yet at A = 3.2 the planted equations have the solution t = {s.t:.6f} too: the walk from A = 0 does not see a closed sheet")
+        bad += abs(s.t - 0.1) > 1e-6
+        print(f"  yet at A = 1 these equations have the solution t = {s.t:.6f} too: the walk from A = 0 does not see a closed branch")
     return bad
 
 
@@ -506,9 +532,11 @@ if __name__ == "__main__":
         run_grid(*map(float, rest[:5]), rest[5])
     elif do == "tongue":
         run_tongue(int(rest[0]), int(rest[1]), int(rest[2]), float(rest[3]), rest[4])
+    elif do == "orders":
+        run_orders(rest[0])
     elif do == "fit":
         fit(rest)
-    elif do in ("powers", "planted", "check"):
+    elif do in ("powers", "synthetic", "check"):
         n = globals()[do]()
         print("FAIL" if n else "ok")
         sys.exit(bool(n))
