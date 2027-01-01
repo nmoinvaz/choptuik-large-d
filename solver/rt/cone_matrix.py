@@ -200,6 +200,370 @@ def cmd_gcheck(orbit, flt, nc):
     print("PASS")
 
 
+U53 = 2.0 ** -53
+
+
+def gam(p):
+    return p * U53 / (1.0 - p * U53)
+
+
+def weights(N, eta_star=0.215, eta_a=0.22):
+    """J, rs (eta_a coordinates to eta_star, twice), and the column weights km of the norm, for N coefficients per component."""
+    m = np.arange(N)
+    rs = np.exp(m * (eta_star - eta_a)) * (1 + np.exp(-2 * m * eta_star)) / (1 + np.exp(-2 * m * eta_a))
+    km = np.r_[1.0, 1 + np.exp(-2 * eta_star * np.arange(1, N))]
+    return np.r_[-np.ones(N), np.ones(N)], np.r_[rs, rs], km
+
+
+def chains(Us, path=None):
+    """F[c] = P(c, 0) = U_{c-1} ... U_0 and B[b] = P(G, b) = U_{G-1} ... U_b, as memory maps in the folder `path` when it is given."""
+    G, n = len(Us), Us[0].shape[0]
+
+    def arr(name):
+        if path is None:
+            return np.zeros((G + 1, n, n))
+        return np.lib.format.open_memmap(os.path.join(path, name + ".npy"), mode="w+", dtype=np.float64, shape=(G + 1, n, n))
+    F, B = arr("F"), arr("B")
+    F[0] = B[G] = np.eye(n)
+    for c in range(G):
+        F[c + 1] = Us[c] @ F[c]
+    for b in range(G - 1, -1, -1):
+        B[b] = B[b + 1] @ Us[b]
+    return F, B
+
+
+def bordered_inverse(U, vc, psi, k1, N, rs, J):
+    """A_fin: the inverse of [[J U - I, vc], [psi, 0]] on degrees <= k1, in the coordinates of eta_star, and the indices."""
+    idx = np.r_[np.arange(k1 + 1), N + np.arange(k1 + 1)]
+    Mst = (J[:, None] * U) * rs[:, None] / rs[None, :]
+    Mf = np.zeros((2 * k1 + 3, 2 * k1 + 3))
+    Mf[:-1, :-1] = Mst[np.ix_(idx, idx)] - np.eye(2 * k1 + 2)
+    Mf[:-1, -1], Mf[-1, :-1] = vc[idx], psi[idx]
+    if MUT == "nophase":
+        Mf[-1, :-1] = 0.0
+    return idx, np.linalg.inv(Mf), Mst
+
+
+def sweep_b(b, Us, F, B, A, idx, rs, J, km):
+    """Column b of the table of the proof's S (cone_linear.py's): for each c, the sum over the columns of km times the column sums of
+    |K(c, b)|, K(c, b) = P(c, 0) A J P(G, b) - [1 <= b <= c] P(c, b) on the degrees <= k1 (`idx`). Also what the rounding bound of
+    `margin` needs from the chain P(c, b): V[c] = rs |P(c, b)| (rs as a row vector), Y[c] = |P(c, b)|[:, idx] (km / rs_idx),
+    cvec = |comps| km, and dB, the weights of the rounding of the product A J P(G, b)."""
+    G, n = len(Us), F.shape[1]
+    ri = rs[idx]
+    w = km / ri
+    sc = lambda M: M * rs[:, None] / ri[None, :]
+    Pb = np.asarray(B[b])
+    if b:
+        comps = A[:-1, :-1] @ ((J * rs)[idx, None] * Pb[np.ix_(idx, idx)] / ri[None, :])
+        dB = rs[idx] * (np.abs(Pb[np.ix_(idx, idx)]) @ w)
+    else:
+        comps, dB = A[:-1, :-1], km.copy()
+    cvec = np.abs(comps) @ km
+    lam = np.zeros(G)
+    V, Y = np.zeros((G, n)), np.zeros((G, n))
+    P = np.eye(n)
+    for c in range(G):
+        left = sc(np.asarray(F[c])[:, idx])
+        K = left @ comps
+        if b == 0:
+            Q = np.asarray(F[c])
+        else:
+            if c > b:
+                P = Us[c - 1] @ P
+            Q = P if c >= b else None
+            if Q is not None:
+                K = K - (0 if MUT == "dropsub" else 1) * sc(P[:, idx])
+        lam[c] = np.abs(K).sum(0) @ km
+        if Q is not None:
+            V[c] = rs @ np.abs(Q)
+            Y[c] = np.abs(Q)[:, idx] @ w
+    return lam, V, Y, cvec, dB
+
+
+def margin(Us, F, B, A, idx, rs, J, km, tabs, G):
+    """A bound of the rounding error of the sums lam[c] of `sweep_b` (first order in u, no directed rounding, second-order terms
+    left out): the error of each chain P(c, b) is sum_a |P(c, a+1)| g |U_a| |P(a, b)|, and with the left vector rs the sums
+    separate into matrix-matrix products over a, so that no triple product is formed. `tabs` is the list of (lam, V, Y, cvec, dB)."""
+    n = F.shape[1]
+    ri = rs[idx]
+    g = gam(n)
+    nu = np.zeros((G, len(idx)))
+    t3 = np.zeros(G)
+    Dv = np.zeros(len(idx))
+    for a in range(G):
+        Ua = np.abs(Us[a])
+        Fa = np.abs(np.asarray(F[a])[:, idx]) / ri[None, :]
+        if a + 1 < G:
+            M = tabs[a + 1][1][a + 1:G]
+            nu[a + 1:G] += (M @ (g * Ua)) @ Fa
+        Z = g * (Ua @ np.stack([tabs[b][2][a] for b in range(a + 1)], axis=1))
+        Wa = np.abs(np.asarray(B[a + 1])[idx]) @ Z
+        Dv += rs[idx] * Wa.sum(1)
+        if a + 1 < G and a >= 1:
+            M = tabs[a + 1][1][a + 1:G]
+            t3[a + 1:G] += (M @ Z[:, 1:]).sum(1)
+    Ap = np.abs(A[:-1, :-1])
+    Cs = sum(t[3] for t in tabs)
+    DBs = sum(t[4] for t in tabs[1:])
+    lam = sum(t[0] for t in tabs)
+    mar = np.zeros(G)
+    for c in range(G):
+        al = rs @ np.abs(np.asarray(F[c]))
+        al = al[idx] / ri
+        a1 = al @ Ap
+        sub = sum(t[1][c][idx] @ (km / ri) for b, t in enumerate(tabs) if 1 <= b <= c)
+        mar[c] = (nu[c] @ Cs + a1 @ Dv + t3[c] + (2 * gam(len(idx)) + 2 * U53) * (a1 @ DBs + al @ km)
+                  + 2500 * U53 * (lam[c] + sub))
+    return lam, 1.01 * mar
+
+
+def brute_S(Us, A, idx, rs, J, km):
+    """cone_linear.py's S by its definition, with every P(c, b) formed as a product of group matrices."""
+    G, n = len(Us), Us[0].shape[0]
+
+    def P(c, b):
+        M = np.eye(n)
+        for g in range(b, c):
+            M = Us[g] @ M
+        return M
+    lam = np.zeros(G)
+    for c in range(G):
+        for b in range(G):
+            K = (rs[:, None] * P(c, 0)[:, idx] / rs[None, idx]) @ (A[:-1, :-1] @ ((J * rs)[idx, None] * P(G, b)[np.ix_(idx, idx)] / rs[None, idx])
+                                                                  if b else A[:-1, :-1])
+            if 1 <= b <= c:
+                K = K - rs[:, None] * P(c, b)[:, idx] / rs[None, idx]
+            lam[c] += np.abs(K).sum(0) @ km
+    return lam
+
+
+def cmd_stest(out):
+    """The sweep against the definition at N = 16 coefficients per component and G = 7 groups, and the rounding margin against the same
+    sums in extended precision. The controls: a dropped subtraction of P(c, b) in the sweep (`--mutate=dropsub`) and a margin cut by 1e6 (`--mutate=nomargin`)."""
+    rng = np.random.default_rng(3)
+    N, G, k1 = 16, 7, 11
+    J, rs, km0 = weights(N)
+    n = 2 * N
+    Us = [np.eye(n) + 0.6 * rng.standard_normal((n, n)) / np.sqrt(n) for _ in range(G)]
+    idx = np.r_[np.arange(k1 + 1), N + np.arange(k1 + 1)]
+    F, B = chains(Us)
+    vc, psi = rng.standard_normal(n), rng.standard_normal(n)
+    idx, A, _ = bordered_inverse(F[G], vc, psi, k1, N, rs, J)
+    km = np.r_[km0[:k1 + 1], km0[:k1 + 1]]
+    ref = brute_S(Us, A, idx, rs, J, km)
+    tabs = [sweep_b(b, Us, F, B, A, idx, rs, J, km) for b in range(G)]
+    lam, mar = margin(Us, F, B, A, idx, rs, J, km, tabs, G)
+    d = np.abs(lam - ref).max() / ref.max()
+    print(f"sweep against the definition: largest relative difference {d:.2e}")
+    ld = np.longdouble
+    Ul = [u.astype(ld) for u in Us]
+    Fl = [np.eye(n, dtype=ld)]
+    for u in Ul:
+        Fl.append(u @ Fl[-1])
+    Al = A.astype(ld)
+    lam_l = np.zeros(G, dtype=ld)
+    for c in range(G):
+        for b in range(G):
+            Pcb = np.eye(n, dtype=ld)
+            for g in range(b, c):
+                Pcb = Ul[g] @ Pcb
+            PGb = np.eye(n, dtype=ld)
+            for g in range(b, G):
+                PGb = Ul[g] @ PGb
+            comp = Al[:-1, :-1] @ ((J * rs).astype(ld)[idx, None] * PGb[np.ix_(idx, idx)] / rs.astype(ld)[None, idx]) if b else Al[:-1, :-1]
+            K = (rs.astype(ld)[:, None] * Fl[c][:, idx] / rs.astype(ld)[None, idx]) @ comp
+            if 1 <= b <= c:
+                K = K - rs.astype(ld)[:, None] * Pcb[:, idx] / rs.astype(ld)[None, idx]
+            lam_l[c] += np.abs(K).sum(0) @ km.astype(ld)
+    err = np.abs(lam - lam_l.astype(np.float64))
+    mm = mar * (1e-6 if MUT == "nomargin" else 1.0)
+    print(f"float64 sums against 80-bit sums: largest error {err.max():.2e} (relative {err.max() / lam.max():.1e}); margin {mm.max():.2e}; "
+          f"margin covers the error: {bool(np.all(err <= mm))}")
+    if d > 1e-10:
+        fail("the sweep and the definition differ")
+    if not np.all(err <= mm):
+        fail("the rounding margin does not cover the error")
+    print("PASS")
+
+
+def load_groups(gdir, G):
+    Us, Es, info = [], [], []
+    for c in range(G):
+        z = np.load(os.path.join(gdir, f"g{c:03d}.npz"))
+        Us.append(z["U"])
+        Es.append(z["D"])
+        with open(os.path.join(gdir, f"g{c:03d}.json")) as f:
+            info.append(json.load(f))
+    return Us, Es, info
+
+
+def cmd_chain(gdir, cdir, G):
+    os.makedirs(cdir, exist_ok=True)
+    t0 = time.time()
+    Us, Es, info = load_groups(gdir, G)
+    F, B = chains(Us, cdir)
+    for x in (F, B):
+        x.flush()
+    print(f"chains of {G} groups, {Us[0].shape[0]} coefficients: {time.time() - t0:.0f} s; largest |P(G,0)| {np.abs(F[G]).max():.3e}")
+
+
+def end_vectors(tg, k1, N):
+    """The time column (velocity at the end of the half echo, J applied) and the phase row, as cone_linear.py forms them."""
+    C, T = tg.C, tg.T
+    xe = tg.data(T)
+    vel = C.rhs(np.r_[-xe[:C.n1], xe[C.n1:]])
+    f0 = C.rhs(tg.data(0.0))
+    i = int(np.argmax(np.abs(f0)))
+    comp, node = i // C.n1, i % C.n1
+    vc = np.zeros(2 * N)
+    for k in (0, 1):
+        co = tg.Cm @ vel[k * C.n1:(k + 1) * C.n1]
+        co[np.abs(co) < 1e-12 * np.abs(co).max()] = 0
+        vc[k * N:k * N + min(C.n + 1, N)] = (co * np.cosh(0.215 * np.arange(C.n + 1)))[:N]
+    x0 = (C.s[node] - tg.b.sc) / tg.b.h
+    psi = np.zeros(2 * N)
+    psi[comp * N:(comp + 1) * N] = np.cos(np.arange(N) * np.arccos(x0)) / np.cosh(0.215 * np.arange(N))
+    return vc, psi
+
+
+def _sweep_job(b):
+    return b, sweep_b(b, *_SW)
+
+
+def cmd_sweep(orbit, flt, gdir, cdir, G, nc, k1, procs, out):
+    import multiprocessing as mp
+    global _SW
+    os.makedirs(out, exist_ok=True)
+    tg = tangent_class()(orbit, flt, 0.22, nc)
+    N = tg.b.N
+    J, rs, km0 = weights(N)
+    Us, Es, info = load_groups(gdir, G)
+    F, B = (np.load(os.path.join(cdir, f"{x}.npy"), mmap_mode="r") for x in ("F", "B"))
+    vc, psi = end_vectors(tg, k1, N)
+    idx, A, Mst = bordered_inverse(np.asarray(F[G]), vc, psi, k1, N, rs, J)
+    np.save(os.path.join(out, "A.npy"), A)
+    km = np.r_[km0[:k1 + 1], km0[:k1 + 1]]
+    _SW = (Us, F, B, A, idx, rs, J, km)
+    todo = [b for b in range(G) if not os.path.exists(os.path.join(out, f"s{b:03d}.npz"))]
+    t0 = time.time()
+    with mp.get_context("fork").Pool(procs) as pool:
+        for b, (lam, V, Y, cvec, dB) in pool.imap_unordered(_sweep_job, todo):
+            nm = os.path.join(out, f"s{b:03d}.npz")
+            np.savez(nm + ".tmp.npz", lam=lam, V=V, Y=Y, cvec=cvec, dB=dB)
+            os.replace(nm + ".tmp.npz", nm)
+            print(f"b {b}: {time.time() - t0:.0f} s", flush=True)
+
+
+def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir):
+    tg = tangent_class()(orbit, flt, 0.22, nc)
+    N = tg.b.N
+    J, rs, km0 = weights(N)
+    Us, Es, info = load_groups(gdir, G)
+    F, B = (np.load(os.path.join(cdir, f"{x}.npy"), mmap_mode="r") for x in ("F", "B"))
+    idx = np.r_[np.arange(k1 + 1), N + np.arange(k1 + 1)]
+    km = np.r_[km0[:k1 + 1], km0[:k1 + 1]]
+    A = np.load(os.path.join(sdir, "A.npy"))
+    tabs = []
+    for b in range(G):
+        z = np.load(os.path.join(sdir, f"s{b:03d}.npz"))
+        tabs.append((z["lam"], z["V"], z["Y"], z["cvec"], z["dB"]))
+    lam, mar = margin(Us, F, B, A, idx, rs, J, km, tabs, G)
+    if MUT == "halved":
+        lam, mar = lam / 2, mar / 2
+    r = dict(S_float=float(lam.max()), margin_at_worst_c=float(mar[lam.argmax()]), S_plus_margin=float((lam + mar).max()),
+             worst_c=int(lam.argmax()), smallest_over_c=float(lam.min()), groups=G, k1=k1, nc=nc,
+             classes=dict(S_float="estimate: float64 sums", S_plus_margin="first-order rounding bound (no directed rounding, "
+                          "second-order terms left out); the propagators' own error is not in it (that is Z1's)"))
+    print(json.dumps(r))
+    with open(os.path.join(sdir, "S.json"), "w") as f:
+        json.dump(r, f, indent=1)
+    return r
+
+
+def cmd_z1(orbit, flt, ftorbit, gdir, cdir, G, nc, k1, sdir, out):
+    """The parts of Z1 for the reduced system on degrees <= k1, with the class of each: the entrywise propagator error of the half
+    echo D = sum_a |P(G,a+1)| E'_a |P(a,0)| (first order; E'_a the group's rounding and Taylor bound plus the rounding of the chain),
+    the residual of the float inverse, the rows above k1, and, as estimates, what the cut at n_c discards and the tail above k1
+    (the comparison flow of cone_majorant.py on the float64 orbit `ftorbit`)."""
+    from cone_majorant import Ellipse, Majorant, schedule
+    t0 = time.time()
+    tg = tangent_class()(orbit, flt, 0.22, nc)
+    N, T = tg.b.N, tg.T
+    J, rs, km0 = weights(N)
+    n2 = 2 * N
+    Us, Es, info = load_groups(gdir, G)
+    F, B = (np.load(os.path.join(cdir, f"{x}.npy"), mmap_mode="r") for x in ("F", "B"))
+    vc, psi = end_vectors(tg, k1, N)
+    idx, A, Mst = bordered_inverse(np.asarray(F[G]), vc, psi, k1, N, rs, J)
+    AA = np.abs(A)
+    g2 = gam(n2)
+    D = np.zeros((n2, n2))
+    comp = np.zeros((len(idx) + 1, len(idx)))
+    ri = rs[idx]
+    for a in range(G):
+        Ep = (Es[a] + g2 * np.abs(Us[a])) * (1 + 4 * g2)
+        Ba1, Fa_ = np.asarray(B[a + 1]), np.asarray(F[a])
+        D += np.abs(Ba1) @ Ep @ np.abs(Fa_)
+        L = np.abs(A[:, :-1] @ ((J * rs)[idx, None] * Ba1[idx]))
+        comp += (L @ Ep) @ (np.abs(Fa_[:, idx]) / ri[None, :])
+    D *= 1 + 1e-9
+    comp *= 1 + 1e-9
+    print(f"D and the composed sum: {time.time() - t0:.0f} s", flush=True)
+    Ds = D * rs[:, None] / rs[None, :]
+    rnd = (AA[:, :-1] @ Ds[np.ix_(idx, idx)]).sum(0)
+    Mf = np.zeros((len(idx) + 1,) * 2)
+    Mf[:-1, :-1] = Mst[np.ix_(idx, idx)] - np.eye(len(idx))
+    Mf[:-1, -1], Mf[-1, :-1] = vc[idx], psi[idx]
+    AM = A @ Mf
+    invres = (np.abs(np.eye(len(idx) + 1) - AM) + gam(len(idx) + 1) * (AA @ np.abs(Mf))).sum(0)[:-1]
+    rest = np.ones(n2, bool)
+    rest[idx] = False
+    row = np.abs(Mst[np.ix_(rest, idx)]).sum(0) + Ds[np.ix_(rest, idx)].sum(0)
+    rel = float((Ds.sum(0) / np.abs(Mst).sum(0))[:k1 + 1].max())
+    mm = np.arange(N)
+    kap = 2 * np.exp(-mm * (0.22 - 0.215)) * 0.5 * (1 + np.exp(-2 * mm * 0.215))
+    kap[0] = 1.0
+    kk = np.r_[kap[:k1 + 1], kap[:k1 + 1]]
+    # the cut at degree n_c and the tail above k1 as in cone_linear.py, with the windows being the groups
+    maj = Majorant(ftorbit, 0.22, G)
+    big = tangent_class()(orbit, flt, 0.22, nc + 60)
+    Nb = big.b.N
+    hi = np.r_[np.arange(N, Nb), Nb + np.arange(N, Nb)]
+    lo = np.r_[np.arange(N), Nb + np.arange(N)]
+    P0 = maj.edge([nc + 1], 0.22, 0.22)
+    marks = [0, G // 4, G // 2, 3 * G // 4, G - max(G // 10, 1)]
+    gr = [np.log(maj.run(P0, w * T / G, T, max(int((G - w) * 8), 8), False, maj.E.g1)[0].max()) for w in marks]
+    cutv = np.zeros(n2)
+    for w in range(G):
+        if w % 5 == 2 or w == 0:
+            push = np.abs(big.DN(big.data((w + 0.5) * T / G))[np.ix_(hi, lo)]).sum(axis=0)
+        cutv += np.exp(np.interp(w, marks, gr)) * (T / G) * (push @ np.abs(np.asarray(F[w])))
+    cs = cutv / rs
+    out_ = (AA[:, :-1] @ kk).sum() * cs[idx]
+    eta0 = schedule(0.22, T, maj.E.sc, maj.E.h)[1][0]
+    g10 = Ellipse(tg.C.sa, tg.C.sb, eta0).g1
+    edge = maj.edge([k1 + 1], 0.215, eta0)
+    chi_ = maj.run(edge, 0, T, 560, True, g10)[0].max()
+    ksum = 2 * np.exp(-(k1 + 1) * 0.005) / (1 - np.exp(-0.005))
+    tail = chi_ * ((AA[:, :-1] @ kk).sum() + 2 * ksum) + AA[:, -1].sum() * 2 * np.exp(-(k1 + 1) * 0.215)
+    z_abs = (rnd + invres + row).max()
+    z_comp = (comp.sum(0) + invres + row).max()
+    r = dict(G=G, nc=nc, k1=k1, norm_A=float(AA.sum(0).max()), rounding_abs=float(rnd.max()), composed=float(comp.sum(0).max()),
+             inverse_residual=float(invres.max()), rows=float(row.max()), outside=float(out_.max()), tail=float(tail),
+             Z1_admissible_abs=float(z_abs), Z1_admissible_composed=float(z_comp),
+             Z1_with_estimates_abs=float(max(z_abs + out_.max(), tail)), Z1_with_estimates_composed=float(max(z_comp + out_.max(), tail)),
+             relative_D_over_M=rel, growth_marks=[float(g) for g in gr],
+             classes=dict(rounding_abs="first-order bound with a margin", composed="first-order bound with a margin",
+                          inverse_residual="bound with a margin", rows="first-order bound with a margin",
+                          outside="estimate (float64 comparison flow and push)", tail="estimate (float64 comparison flow)"),
+             seconds=time.time() - t0)
+    print(json.dumps(r, indent=1))
+    with open(out, "w") as f:
+        json.dump(r, f, indent=1)
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
@@ -214,6 +578,11 @@ def main():
     ap.add_argument("--nc", type=int, default=550)
     ap.add_argument("--NS", type=int, default=4)
     ap.add_argument("--times", type=int, default=14)
+    ap.add_argument("--ft", help="the float64 orbit of cone_orbit.py for the comparison flow (the same file as --float)")
+    ap.add_argument("--gdir")
+    ap.add_argument("--cdir")
+    ap.add_argument("--k1", type=int, default=400)
+    ap.add_argument("--procs", type=int, default=10)
     a = ap.parse_args()
     if a.cmd == "orbit":
         cmd_orbit(a.out, a.keep)
@@ -221,6 +590,16 @@ def main():
         cmd_group(a.orbit, a.flt, a.c, a.G, a.nc, a.NS, a.times, a.out)
     elif a.cmd == "gcheck":
         cmd_gcheck(a.orbit, a.flt, a.nc)
+    elif a.cmd == "chain":
+        cmd_chain(a.gdir, a.cdir, a.G)
+    elif a.cmd == "sweep":
+        cmd_sweep(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.procs, a.out)
+    elif a.cmd == "z1":
+        cmd_z1(a.orbit, a.flt, a.ft, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.out + "/z1.json")
+    elif a.cmd == "ssum":
+        cmd_ssum(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
+    elif a.cmd == "stest":
+        cmd_stest(a.out)
     elif a.cmd == "check":
         cmd_check(a.orbit, a.flt)
     else:
