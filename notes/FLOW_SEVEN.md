@@ -49,7 +49,8 @@ period in `flow_period.csv`, 9.65382118385326 (`flow_seven.py known`, bar 10⁻�
 At D = 9.3 the value stored before, 7.260914408873 (error 6×10⁻⁸), is 2.0×10⁻⁸ lower. Solution 6 is not solved at that
 D. The walk is on G1 at D = 6 and above and on W at D = 5.
 
-At D = 5 the rule was stated before the walk got there: a step of 2.658, within 1.2 %. The Newton corrections on G3 stall
+The value at D = 5, a step of 2.658, stood in PERIOD_CLOSURE.md section 5 before these runs, as a case not yet solved.
+It was to be met within 1.2 %. The Newton corrections on G3 stall
 near 10⁻⁹ there, although the residual reaches 10⁻¹⁸. G2 was solved with `--tol=1e-10` and G3 with `--tol=3e-9`.
 
 The walk's coarse grid G1 is not accurate enough by itself. At D = 6, raising one setting at a time on G1 moves the
