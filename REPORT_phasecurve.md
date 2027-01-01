@@ -134,5 +134,5 @@ Recommended tasks:
 - **Solve the core while a reversal crosses it.** Linear wave inside rho_0 over the whole reversal, joined outside with
   no single radius. Why: it is the failing step. Accept: D 4 difference within 0.02 of the table, a wave at D 5 and 6,
   and a failure with the reflection removed. Depends on: the core's static solutions (GROWTH_LOW_D.md section 5).
-- **Metric test in a second gauge.** Why: the frozen-metric result holds in the flow's coordinates only. Accept: the same
-  verdict, or a named gauge where modes survive. Depends on: nothing.
+- **Metric test in a second gauge.** Why: the frozen-metric result holds in the flow's coordinates only. Accept: the
+  same verdict, or a named gauge where modes survive. Depends on: nothing.
