@@ -7,6 +7,11 @@
     python3 solver/newmath/prior_check.py run CASES.csv DIR --repos=REPO,REPO --exe=RTSHOOT [--priors=1e-3,1e-5] [--jobs=2 --threads=3 --memory=8 --cap=5400]
     python3 solver/newmath/prior_check.py table CASES.csv DIR ... --out=RESULT.csv
     python3 solver/newmath/prior_check.py control DIR --repos=REPO,REPO --exe=RTSHOOT [--mutate=same_prior]
+    python3 solver/newmath/prior_check.py plot solver/newmath/prior_check_pilot.csv [--check] [--mutate=ratio]
+
+The committed table: table writes solver/newmath/prior_check_pilot.csv from the pilot's cases and the control's (CASES.csv may be a
+comma-separated list). plot draws solver/newmath/prior_check.svg from the second; --check exits 1
+if the file differs, as it must with --mutate=ratio.
 
 TREE is a folder holding raw folders of the two raw-data repositories (I1328-rt-logs, I1326-third-dh610, I1326-lowd-mm5, I1326-third96-mm5,
 I1326-low4-mm5, I1326-fourth-checks-mm5, I1326-s4low-win2), as `git archive` writes them. list finds for each point of hp/data/solutions_all_D.csv with
@@ -167,9 +172,10 @@ def list_points(trees, repos, out):
         state = min(state, key=lambda h: (h[1] != beside, h[1]), default=None)
         same = [o for o in other if o[0] == p["solution"] and abs(o[1] - float(D)) < 1e-9]
         rows.append(dict(solution=p["solution"], D=p["D"], M=p["M"], Delta=p["Delta"], error=p["error"], table=os.path.basename(p["source"]),
-                         mode=best["mode"] if best else "", log=best["log"] if best else "", command=best["command"] if best else "",
+                         mode=best["mode"] if best else "", log=best["log"] if best else "",
                          state=f"{state[0]}:{state[1]}" if state else "",
-                         others="; ".join(f"{o[2]} {o[3]} {o[4] - float(Delta):+.1e}" + ("" if math.isnan(o[5]) else f" +- {o[5]:.1e}") for o in same)))
+                         others="; ".join(f"{o[2]} {o[3]} {o[4] - float(Delta):+.1e}" + ("" if math.isnan(o[5]) else f" +- {o[5]:.1e}") for o in same),
+                         verdict="no log" if not best else "not run" if best["mode"] == "noise" else "no prior"))
     with open(out, "w", newline="") as f:
         w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
         w.writeheader()
@@ -182,7 +188,7 @@ def list_points(trees, repos, out):
 
 
 # rtshoot's peak memory in GB by harmonics with exact factors: 96 and 128 from time -l lines of earlier solves, above by the square of M
-MEMORY = {48: 0.8, 64: 1.5, 96: 2.9, 128: 4.5, 160: 6.5, 192: 12.0, 224: 16.0, 256: 21.0}
+MEMORY = {48: 0.8, 64: 1.5, 96: 2.9, 128: 4.0, 160: 6.5, 192: 12.0, 224: 16.0, 256: 21.0}
 PILOT = (("5", "6", "I1326-low5-mm5/walk/M128/6", "-1.0e-4"), ("5", "6.25", "I1326-low5-mm5/walk/M96/6.25", "-1.8e-8"),
          ("4", "4", "I1326-low4-mm5/s4walk/fine128b/4", "+1.4e-11"), ("4", "5", "I1326-fourth-checks-mm5/s4/fine128/5", "+4e-14"))
 NOTE = re.compile(r"by the rows ([\d.e+-]+)")
@@ -297,7 +303,7 @@ def judge(cases, dirs, priors=("1e-5", "1e-3")):
         for prior in priors:
             found = [first_error(os.path.join(d, f"{c['case']}.p{prior}.log")) for d in dirs]
             got.append(next((g for g in found if g), None))
-        row = dict(solution=c["solution"], D=c["D"], M=c["M"], stored_Delta=c["Delta"], stored_error=c["error"])
+        row = dict(case=c["case"], solution=c["solution"], D=c["D"], M=c["M"], miss=c.get("off", ""), state_Delta=c["Delta"], stored_error=c["error"])
         for prior, g in zip(priors, got):
             row["period_" + prior] = f"{g[0]:.20f}" if g else ""
             row["error_" + prior] = f"{g[1]:.1e}" if g else ""
@@ -309,7 +315,7 @@ def judge(cases, dirs, priors=("1e-5", "1e-3")):
 
 
 def table(cases, dirs, out):
-    rows = list(judge(read(cases), dirs))
+    rows = list(judge([c for path in cases.split(",") for c in read(path)], dirs))
     write_rows(out, rows)
     for r in rows: print(r["solution"], r["D"], r["M"], r["error_1e-5"], r["error_1e-3"], r["ratio"], r["verdict"])
     return 0
@@ -341,6 +347,51 @@ def control(out, repos, exe, mutate, jobs, threads, memory, cap):
     return 1 if bad else 0
 
 
+LABEL = {"s5_D6_M128": ("solution 5, D 6", "known wrong"), "s5_D6.25_M96": ("solution 5, D 6.25", "known wrong"),
+         "s4_D4_M128": ("solution 4, D 4", "known right"), "s4_D5_M128": ("solution 4, D 5", "known right"),
+         "plant_unfixed": ("planted", "only the prior"), "plant_fixed": ("planted", "rows fix it")}
+DRAWN = (("miss", "known miss of the period", 7), ("error_1e-5", "printed error, prior 1e-5", 0), ("error_1e-3", "printed error, prior 1e-3", 1))
+
+
+def draw(rows):
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    from data_graphs import GRID, INK, INK_SOFT, SERIES, Axis, Svg, legend, marker
+    svg = Svg(860)
+    svg.text(20, 26, "The prior test flags neither of the two periods known to be wrong", size=15, fill=INK, weight="bold")
+    svg.text(20, 45, "Errors in \u0394 from one exact Jacobian at each stored state. A ratio near 100 means the error is the prior's width; 1, that it is not.", size=11)
+    legend(svg, 840, 68, [(name, SERIES[i]) for _, name, i in DRAWN])
+    top, bottom, left = 84, 400, 86
+    y = Axis(1e-27, 1e-2, bottom, top, log=True)
+    for e in range(-26, -1, 4):
+        svg.line(left, y(10.0 ** e), 840, y(10.0 ** e), GRID)
+        svg.text(left - 8, y(10.0 ** e) + 4, f"1e{e}", size=11, anchor="end", tabular=True)
+    svg.add(f'<text x="24" y="{(top + bottom) / 2:.0f}" font-size="12" fill="{INK}" text-anchor="middle" '
+            f'transform="rotate(-90 24 {(top + bottom) / 2:.0f})">size of the miss or error in \u0394</text>')
+    step = (840 - left) / len(rows)
+    for n, r in enumerate(rows):
+        x = left + step * (n + 0.5)
+        for (column, name, i), dx, shape in zip(DRAWN, (-16, 0, 16), ("diamond", "circle", "square")):
+            if r[column]:
+                v = abs(float(r[column]))
+                marker(svg, shape, x + dx, y(v), SERIES[i], f"{name}: {v:.1e}")
+        for line, text in enumerate((*LABEL[r["case"]], f"ratio {r['ratio']}", "flagged" if r["verdict"] == "prior" else "passes")):
+            svg.text(x, bottom + 18 + 15 * line, text, size=11, fill=INK if line in (0, 3) else INK_SOFT, anchor="middle", weight="bold" if line == 3 else "normal")
+    return svg.finish(bottom + 76)
+
+
+def plot(path, check, mutate):
+    if mutate not in (None, "ratio"): sys.exit(__doc__)
+    rows = read(path)
+    if mutate: rows[0]["ratio"] = "100"
+    text, out = draw(rows), os.path.join(os.path.dirname(os.path.abspath(path)), "prior_check.svg")
+    if check:
+        with open(out) as f: same = f.read() == text
+        print(f"{out}: {'matches' if same else 'DIFFERS from'} {path}")
+        return 0 if same else 1
+    with open(out, "w") as f: f.write(text)
+    return 0
+
+
 def main():
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
@@ -348,6 +399,7 @@ def main():
     repos = kw.get("repos", "").split(",")
     if args[:1] == ["pilot"] and len(args) > 1 and "out" in kw: return pilot(args[1:], repos, kw["out"])
     if args[:1] == ["table"] and len(args) > 2 and "out" in kw: return table(args[1], args[2:], kw["out"])
+    if args[:1] == ["plot"] and len(args) == 2: return plot(args[1], "check" in kw, kw.get("mutate"))
     limits = (int(kw.get("jobs", 2)), int(kw.get("threads", 3)), float(kw.get("memory", 8)), float(kw.get("cap", 5400)))
     if args[:1] == ["control"] and len(args) == 2 and "exe" in kw: return control(args[1], repos, kw["exe"], kw.get("mutate"), *limits)
     if args[:1] == ["run"] and len(args) == 3 and "exe" in kw:

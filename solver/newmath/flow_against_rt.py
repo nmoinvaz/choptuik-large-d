@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""The stored shooting periods (method RT) of solutions 2 and 3 against the flow program, which shares no method with the shooting (#1326).
+
+    python3 solver/newmath/flow_against_rt.py walk SOLUTION up|down ANCHOR --bin=FLOW_PERIOD --dir=DIR [--threads=2] [--stop=D]
+    python3 solver/newmath/flow_against_rt.py compare DIR --out=solver/newmath/flow_against_rt.csv [--mutate=moved]
+    python3 solver/newmath/flow_against_rt.py controls [--mutate=loose]
+    python3 solver/newmath/flow_against_rt.py plot solver/newmath/flow_against_rt.csv [--check] [--mutate=point]
+
+walk goes from ANCHOR, a solution of the flow program at D 4, through the stored dimensions on one side, in steps of at most 0.1 in D. Each
+start is the polynomial in D through up to three solutions already found (the program's predict), so no start comes from a stored state. A step
+that fails is halved, six times at most. Every dimension is solved on the first grid; every third stored one, and every one whose period
+differs from the stored one by more than the stored error, on the second grid too. DIR gets sol/, logs/, solves.csv and progress.txt.
+
+compare writes one row per stored point. The pass criterion is |flow - stored| <= stored error + grid error. The grid error is |G2 - G1| where
+both grids were solved, and else the larger of that number at the two nearest such dimensions of the same walk, an estimate. With
+--mutate=moved one stored period is moved by 1e-6, and the command exits 1 when the row is marked, as it must.
+
+controls: a period moved by 1e-6 against a grid error of 1e-12 and a stated error of 1e-10, and solution 5's old shooting value at D 6 from
+solver/newmath/flow_period.csv, must both be marked; exits 1 otherwise (--mutate=loose adds 1e-3 to the grid error).
+"""
+import csv
+import os
+import re
+import subprocess
+import sys
+from decimal import Decimal, getcontext
+
+getcontext().prec = 34
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+G1 = ["n0=20", "nn=24", "nf=18", "k=50"]
+G2 = ["n0=26", "nn=30", "nf=22", "k=60"]
+STEP, TOL, HALVINGS = Decimal("0.1"), "1e-15", 6
+SOLVES = ["solution", "branch", "D", "grid", "nodes", "start_period", "period", "moved", "last_step", "steps", "seconds", "outcome", "file"]
+
+
+def stored(solution):
+    """the best shooting rows of one solution, by D"""
+    with open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv"), newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["solution"] == solution and r["method"] == "RT" and r["best"] == "1"]
+    return sorted(rows, key=lambda r: Decimal(r["D"]))
+
+
+def read_log(text):
+    """(start period, period, last step, Newton steps, outcome) of one solve's log"""
+    start = re.search(r"start period (\S+)", text)
+    end = re.search(r"^(SOLVED|NOT SOLVED) D \S+ period (\S+) ", text, re.M)
+    steps = re.findall(r"^  it \d+ .*? next (\S+) ", text, re.M)
+    again = re.findall(r"^ +same matrix: .* next (\S+)$", text, re.M)
+    if not (start and end):
+        return (Decimal(start[1]) if start else None), None, None, len(steps), "failed"
+    last = text.rstrip().rfind("same matrix:") > text.rstrip().rfind("\n  it ")
+    return Decimal(start[1]), Decimal(end[2]), (again if last and again else steps or [""])[-1], len(steps), end[1]
+
+
+class Walk:
+    def __init__(self, solution, branch, binary, out, threads):
+        self.solution, self.branch, self.bin, self.out = solution, branch, binary, out
+        self.env = dict(os.environ, RAYON_NUM_THREADS=str(threads))
+        for d in ("sol", "logs"):
+            os.makedirs(os.path.join(out, d), exist_ok=True)
+
+    def call(self, log, *args):
+        r = subprocess.run([self.bin, *args], capture_output=True, text=True, env=self.env)
+        with open(log, "a") as f:
+            f.write(" ".join([self.bin, *args]) + "\n" + r.stdout + r.stderr + f"END rc {r.returncode}\n")
+        return r.returncode, r.stdout
+
+    def solve(self, d, grid, start, nodes):
+        """solve at d on one grid from the file start, or take up an earlier run's solve; returns (ok, period, solution file)"""
+        stem = f"s{self.solution}_{d}_{grid}"
+        out, log = os.path.join(self.out, "sol", stem + ".txt"), os.path.join(self.out, "logs", stem + ".log")
+        text, new = "", True
+        if os.path.exists(log) and os.path.exists(out):
+            with open(log) as f:
+                runs = f.read().split("END rc")
+            if len(runs) > 1 and read_log(runs[-2])[4] == "SOLVED":
+                text, new = runs[-2], False
+        if new:
+            _, text = self.call(log, "solve", start, out, f"d={d}", *(G1 if grid == "G1" else G2), f"tol={TOL}", "it=12")
+        first, period, last, steps, outcome = read_log(text)
+        moved = None if period is None else period - first
+        # a period far from its start is another solution
+        if outcome == "SOLVED" and nodes and abs(moved) > Decimal("0.02") * abs(first):
+            outcome = "jumped"
+        if new:
+            seconds = re.search(r" (\d+) s\s*$", text)
+            self.record(d, grid, nodes, first, period, moved, last, steps, seconds[1] if seconds else "", outcome, out)
+        return outcome == "SOLVED", period, out
+
+    def record(self, *row):
+        path = os.path.join(self.out, "solves.csv")
+        new = not os.path.exists(path)
+        with open(path, "a", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            if new:
+                w.writerow(SOLVES)
+            d, grid, nodes, first, period, moved, last, steps, seconds, outcome, name = row
+            w.writerow([self.solution, self.branch, d, grid, " ".join(map(str, nodes)), first, period, "" if moved is None else f"{moved:.3e}", last, steps, seconds, outcome,
+                        os.path.basename(name)])
+
+    def say(self, line):
+        with open(os.path.join(self.out, "progress.txt"), "a") as f:
+            f.write(line + "\n")
+        print(line, flush=True)
+
+    def start(self, solved, d):
+        """a start at d from the nearest solutions, none closer to another than half the step"""
+        step = min(abs(d - x) for x, _ in solved)
+        nodes = []
+        for x, path in sorted(solved, key=lambda s: abs(d - s[0])):
+            if all(abs(x - y) >= step / 2 for y, _ in nodes):
+                nodes.append((x, path))
+            if len(nodes) == 3:
+                break
+        if len(nodes) == 1:
+            return nodes[0][1], [nodes[0][0]]
+        out = os.path.join(self.out, "sol", f"s{self.solution}_{d}_start.txt")
+        rc, _ = self.call(os.path.join(self.out, "logs", f"s{self.solution}_{d}_start.log"), "predict", out, *[p for _, p in nodes], f"d={d}")
+        return (out if rc == 0 else None), [x for x, _ in nodes]
+
+    def run(self, anchor, stop):
+        four, up = Decimal(4), self.branch == "up"
+        rows = {Decimal(r["D"]): r for r in stored(self.solution)}
+        targets = sorted((d for d in rows if (d > four if up else d <= four) and (stop is None or (d <= stop if up else d >= stop))), reverse=not up)
+        solved, count = [(four, anchor)], 0
+        for target in targets:
+            halvings = 0
+            while True:
+                last = solved[-1][0]
+                if target == four:
+                    d, start, nodes = four, anchor, []
+                else:
+                    n = int((abs(target - last) / STEP).to_integral_value(rounding="ROUND_CEILING"))
+                    d = target if n <= 1 and not halvings else (last + (target - last) / max(n, 1) / 2**halvings).quantize(Decimal("1e-12"))
+                    start, nodes = self.start(solved, d)
+                ok, period, path = (False, None, None) if start is None else self.solve(d, "G1", start, nodes)
+                if not ok:
+                    halvings += 1
+                    if halvings > HALVINGS or target == four:
+                        return self.say(f"STOP {self.solution} {self.branch} at D {target}: no solve at D {d} from D {last} after {halvings - 1} halvings")
+                    continue
+                if d != four:
+                    solved.append((d, path))
+                else:
+                    solved = [(four, path)]
+                halvings = max(halvings - 1, 0)
+                if d == target:
+                    break
+            row, count = rows[target], count + 1
+            differs = abs(period - Decimal(row["Delta"])) > Decimal(row["error"] or 0)
+            if count % 3 == 1 or differs:
+                self.solve(target, "G2", path, [])
+            self.say(f"POINT {self.solution} {target} {self.branch} {period - Decimal(row['Delta']):.1e}")
+        self.say(f"END {self.solution} {self.branch} {count} points")
+
+
+def last_solves(directory):
+    """(solution, D, grid) -> the latest solved row of solves.csv, with its branch"""
+    out = {}
+    with open(os.path.join(directory, "solves.csv"), newline="") as f:
+        for r in csv.DictReader(f):
+            if r["outcome"] == "SOLVED":
+                out[r["solution"], Decimal(r["D"]), r["grid"]] = r
+    return out
+
+
+def judge(rows, solves, solution):
+    """one dict per stored row of a solution"""
+    both = {(solves[k]["branch"], k[1]): abs(Decimal(solves[k]["period"]) - Decimal(solves[solution, k[1], "G1"]["period"]))
+            for k in solves if k[0] == solution and k[2] == "G2" and (solution, k[1], "G1") in solves}
+    for r in rows:
+        d = Decimal(r["D"])
+        out = dict(solution=solution, D=r["D"], stored_period=r["Delta"], stored_error=r["error"], flow_period="", grid_error="", grids="", difference="", verdict="not reached")
+        one, two = solves.get((solution, d, "G1")), solves.get((solution, d, "G2"))
+        if one:
+            if two:
+                period, error, grids = Decimal(two["period"]), both[two["branch"], d], "G1 G2"
+            else:
+                near = sorted((abs(x - d), e) for (b, x), e in both.items() if b == one["branch"])[:2]
+                period, error, grids = Decimal(one["period"]), max((e for _, e in near), default=None), "G1"
+            difference = period - Decimal(r["Delta"])
+            out.update(flow_period=period, grids=grids, difference=f"{difference:.3e}")
+            if error is None:
+                out.update(verdict="no grid error")
+            else:
+                error = max(error, Decimal(one["last_step"] or 0) if grids == "G1" else Decimal(two["last_step"] or 0))
+                inside = abs(difference) <= Decimal(r["error"] or 0) + error
+                out.update(grid_error=f"{error:.1e}", verdict=("inside" if inside else "outside") + ("" if r["error"] else ", no stored error"))
+        yield out
+
+
+def compare(directory, out, mutate):
+    if mutate not in (None, "moved"):
+        sys.exit(__doc__)
+    solves, table, marked = last_solves(directory), [], None
+    for solution in ("2", "3"):
+        rows = stored(solution)
+        if mutate and marked is None:
+            i = next(i for i, r in enumerate(rows) if (solution, Decimal(r["D"]), "G1") in solves)
+            rows[i] = dict(rows[i], Delta=str(Decimal(rows[i]["Delta"]) + Decimal("1e-6")))
+            marked = (solution, rows[i]["D"])
+        table += list(judge(rows, solves, solution))
+    if mutate:
+        row = next(r for r in table if (r["solution"], r["D"]) == marked)
+        print(f"solution {marked[0]} D {marked[1]} moved by 1e-6: {row['verdict']}, difference {row['difference']}")
+        return 1 if row["verdict"].startswith("outside") else 0
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, list(table[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(table)
+    for solution in ("2", "3"):
+        v = [r["verdict"].split(",")[0] for r in table if r["solution"] == solution]
+        print(f"solution {solution}: {len(v)} points, " + ", ".join(f"{v.count(x)} {x}" for x in sorted(set(v))))
+
+
+def controls(mutate):
+    if mutate not in (None, "loose"):
+        sys.exit(__doc__)
+    loose = Decimal("1e-3") if mutate else Decimal(0)
+    with open(os.path.join(HERE, "flow_period.csv"), newline="") as f:
+        old = next(r for r in csv.DictReader(f) if r["solution"] == "5" and Decimal(r["D"]) == 6)
+    cases = (("a period moved by 1e-6", Decimal("1e-6"), Decimal("1e-10") + Decimal("1e-12")),
+             ("solution 5 at D 6, the old shooting value " + old["stored"], abs(Decimal(old["period"]) - Decimal(old["stored"])),
+              Decimal(old["stored_error"]) + Decimal(old["error"])))
+    good = True
+    for name, difference, allowed in cases:
+        marked = difference > allowed + loose
+        good &= marked
+        print(f"{name}: difference {difference:.2e}, allowed {allowed + loose:.2e}, {'marked' if marked else 'NOT MARKED'}")
+    return 0 if good else 1
+
+
+def main():
+    kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if args[:1] == ["walk"] and len(args) == 4 and args[2] in ("up", "down") and {"bin", "dir"} <= set(kw):
+        walk = Walk(args[1], args[2], kw["bin"], kw["dir"], int(kw.get("threads", 2)))
+        return walk.run(args[3], Decimal(kw["stop"]) if "stop" in kw else None)
+    if args[:1] == ["compare"] and len(args) == 2 and "out" in kw:
+        return compare(args[1], kw["out"], kw.get("mutate"))
+    if args == ["controls"]:
+        return controls(kw.get("mutate"))
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
