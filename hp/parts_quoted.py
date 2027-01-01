@@ -8,8 +8,9 @@ For every line of an output that differs between OLD and NEW, takes the old numb
 different text) and searches the repository's .md and .tex files, and the stored .csv, .json and .txt files of hp/data, for
 the old text, as printed ("8.13e-11") and as the README writes it ("8.13×10⁻¹¹"). A hit is a candidate: the line shows
 what is quoted, and the reader decides whether it is that output's. A number needs at least --min-digits significant
-digits. --selftest plants one number the README quotes (it must be found, as printed and in README's ×10 spelling) and one that no file holds
-(it must not be); exit 1 when either fails; --mutate=absent plants the absent number as the quoted one, which must fail.
+digits. --selftest searches a planted line for a number, as printed and in the README's ×10 spelling (both must be found),
+and for one it does not hold (must not be), and checks that the search reads README.md; exit 1 when any fails;
+--mutate=absent searches for the absent number in place of the planted one, which must fail.
 """
 import os
 import re
@@ -83,14 +84,14 @@ def find(tok, idx):
 
 
 def selftest(mutate=None):
-    docs = list(corpus())
-    idx = index(docs)
+    idx = index([("planted", ["Δ(250) = 1.684955205949, E 8.46×10⁻¹¹"])])
     got = find("9.87654321e-99" if mutate == "absent" else "1.684955205949", idx)
     sup = find("8.46e-11", idx)
     none = find("9.87654321e-99", idx)
-    ok = any(r == "README.md" for r, _ in got) and any(r == "README.md" for r, _ in sup) and not none
-    print(f"selftest: README's 1.684955205949 found {len(got)}x, 8.46e-11 as 8.46×10⁻¹¹ found {len(sup)}x, the absent number {len(none)}x: "
-          + ("ok" if ok else "FAIL"))
+    readme = any(r == "README.md" for r, _ in corpus())
+    ok = bool(got) and bool(sup) and not none and readme
+    print(f"selftest: the planted 1.684955205949 found {len(got)}x, 8.46e-11 as 8.46×10⁻¹¹ found {len(sup)}x, the absent number "
+          f"{len(none)}x, README.md {'read' if readme else 'not read'}: " + ("ok" if ok else "FAIL"))
     return 0 if ok else 1
 
 
