@@ -41,7 +41,7 @@ QUIET, LOWD, S4LOW, LOW4, LOW5 = "I1326-quiet-mm5/", "I1326-lowd-mm5/rt/rtwalk/"
 STATES = {(1, 4.0): QUIET + "s1_D4_M48.rts", (2, 4.0): QUIET + "s2_D4_M96.rts", (3, 4.0): QUIET + "s3_D4_M128.rts", (4, 4.0): QUIET + "s4_D4_M192.rts",
           (3, 3.5): LOWD + "M192_oldnodes/3.5.rts", (4, 3.5): S4LOW + "nodes160/3.5.rts", (3, 5.0): LOWD + "s3/M96/5.rts", (4, 5.0): LOW4 + "M128/5.rts",
           (3, 6.0): LOWD + "s3/M96/6.rts", (4, 6.0): LOW4 + "M128/6.rts", (5, 6.0): LOW5 + "two128/6.a.rts"}
-KNOWN = {4.0: 1.1477, 5.0: 1.2135, 6.0: 1.2543, 7.0: 1.2815, 10.0: 1.3391}   # K sqrt(D-1) of the highest solution at each D, CENTER_POLE.md section 4
+KNOWN = {3.2: 1.0433, 3.5: 1.0920, 4.0: 1.1477, 5.0: 1.2135, 6.0: 1.2543, 7.0: 1.2815, 10.0: 1.3391}   # K sqrt(D-1) of the highest solution at each D, CENTER_POLE.md section 4
 
 
 def verdict(ok, text):
@@ -285,6 +285,19 @@ def bounce():
         if D == 4.0 and rate == 1.2:
             v = np.linspace(-6, min(6, c["last"]), 121)
             rows += [(D, "", f"{a:.3f}", "bounce", f"{b:.5f}") for a, b in zip(v, c["w"](v))]
+    for D, Ls in ((3.2, (0.5, 0.7)), (3.5, (0.7, 0.9)), (4.0, (0.9, 1.15)), (5.0, (1.7, 2.2))):
+        # the runs are not yet symmetric in time; their K goes linearly with after/before, and is taken to after/before = 1
+        s, pts = math.sqrt(D - 1), []
+        for L in Ls:
+            c, _ = isolated(D - 2, 1.35 if MUT == "rate" else s, L)
+            p, _ = nearest_pole(c["w"])
+            x = np.linspace(0.15, 1.6, 300)
+            after, before = -c["w"](x).min(), c["w"](-x).max()
+            pts.append((after / before, abs(p.imag) * math.sqrt(after * before) * s))
+        (r1, K1), (r2, K2) = pts
+        K = K2 + (1 - r2) * (K2 - K1) / (r2 - r1)
+        rows += [(D, "", "symmetric", "K_s", f"{K:.4f}")]
+        ok &= verdict(abs(K / KNOWN[D] - 1) < 0.03, f"D {D:g} core rate {s:.3f}: K s {K1:.4f}, {K2:.4f} at after/before {r1:.3f}, {r2:.3f}; taken to 1: {K:.4f} (solved solutions {KNOWN[D]})")
     save("bounce", rows)
     return 0 if ok else 1
 

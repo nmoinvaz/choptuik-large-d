@@ -17,7 +17,7 @@ rate is $`q_v = \sqrt2\,d\phi/d\ln r`$ along an outgoing light ray.
 2. **One bounce is symmetric in time with no wave added** (*derived for the core's tail; numerical evidence for the
    core*). Its core has the rate κ = √(D−1). Nothing in it comes from a DSS solution. Its K, the distance of the pole
    times the root of the product of the two largest rates ([CENTER_POLE.md](CENTER_POLE.md)), is that of the DSS
-   solutions within 0.5 % at D 10, 0.9 % at 7, 2.2 % at 5 and 4 % at 4.
+   solutions within 2.1 % from D 3.2 to 10. It is not equal to it.
 3. **In the DSS solutions the core does not bounce** (*numerical evidence*). At D 4 it comes in at β = 0.79 to 0.85 and
    is left standing, β = 0.00, in solutions 2, 3 and 4 alike.
 4. **Why the pole's distance δ falls with the solution's number** (*numerical evidence*): the reversal hardly changes,
@@ -85,6 +85,16 @@ The data on a ray are a self-similar core of rate κ and size 1 plus 1 + q of th
 "after/before" compares the largest rates of the field at the center. K s is that of CENTER_POLE.md section 4, here with
 the proper time in place of ln T. The pole's strength is 1/s within 1.7 %. β out is read up to 5 core times after the
 reversal. The static region outside is unstable, and small errors of the data end some of the runs soon after.
+
+The runs with κ = s become symmetric only as L grows, and below D 5 the static region ends them before that. Two
+values of L give K s as a linear function of after/before, which is taken to 1 (an extrapolation):
+
+| D | largest after/before | K s there | taken to 1 | highest DSS solution |
+|---|---|---|---|---|
+| 3.2 | 0.856 | 0.997 | 1.049 | 1.043 |
+| 3.5 | 0.885 | 1.043 | 1.084 | 1.092 |
+| 4 | 0.925 | 1.101 | 1.125 | 1.148 |
+| 5 | 0.994 | 1.187 | 1.189 | 1.214 |
 
 **Why it is a bounce** (*by hand*). The exact reversal is symmetric in time (χ → −χ). Its own frame moves at the
 rapidity w₀/2 against the static frames before and after. A core at rest in that frame has
