@@ -247,7 +247,7 @@ then the form of P9.
 
 - Letters: b_p = 1.8997355, 4.0317523, 7.3376883, −0.5345004, 3.5309948, −1.6570319.
 - Range: k = 1 to 100 at D = ∞; finite D as P9.
-- Accuracy: 0.0054 % in ω∞; 0.0096 % over the rows.
+- Accuracy: 0.0054 % in ω∞; 0.0096 % over the fitted rows.
 - Fitted numbers: 6 for ω∞, then 45 and 6.
 - Status: numerical evidence.
 - Script: [period_every.py](../solver/newmath/period_every.py) `K D E010s`.
