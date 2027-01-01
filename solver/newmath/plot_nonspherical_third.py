@@ -1,6 +1,35 @@
 """plot_nonspherical_third.py [--check]: nonspherical_third.svg, the growth rates of the nonspherical modes found on solutions 2 and 3 against D
 (nonspherical_second_verdict.csv, nonspherical_third_verdict.csv; notes/NONSPHERICAL_THIRD.md).  Prints the plotted numbers; --check compares
-the file with the one this would write."""
+the file with the one this would write.
+
+The tables are made from the raw folder I1335-sph3-dh610 of choptuik-large-d-raw2 ($R; its dh170 subfolder holds the runs of solution 3
+made before the crash and the stored solution 2 runs):
+  python3 nonspherical_second.py collect nonspherical_third_rows.csv scalar:D4.1_x0.0005:$R/r3/s/sc_D4.1nt2048x0005_l2.csv
+      scalar:D4.1_x0.0005:$R/r3/s/sc_D4.1nt2048x0005_l3.csv scalar:D4.1_x0.0005:$R/r3/s/sc_D4.1nt2048x0005_l4.csv
+      scalar:D4.55_x0.0008:$R/r3/s/sc_D4.55x0008_l2.csv scalar:D4.55_x0.0016:$R/dh170/r2/s/sc_D4.55_l3.csv
+      scalar:D4.55_x0.0008:$R/r3/s/sc_D4.55x0008_l4.csv scalar:D5_x0.0016:$R/r3/s/sc_D5_l2.csv scalar:D5_x0.0016:$R/dh170/r2/s/sc_D5_l3.csv
+      scalar:D5_x0.0016:$R/dh170/r2/s/sc_D5_l4.csv scalar:D6_x0.0016:$R/dh170/r2/s/sc_D6_l2.csv scalar:D6_x0.0016:$R/r3/s/sc_D6_l3.csv
+      scalar:D6_x0.0016:$R/r3/s/sc_D6_l4.csv vector:D4.1_x0.0025:$R/r3/v/vec_D4.1x0.0025b_l2.csv
+      vector:D4.1_x0.0025:$R/r3/v/vec_D4.1x0.0025_l3.csv vector:D4.1_x0.0025:$R/r3/v/vec_D4.1x0.0025nmap400_l4.csv
+      test:D4.1_x0.0025:$R/r3/v/tes_D4.1x0.0025_l2.csv test:D4.1_x0.0025:$R/r3/v/tes_D4.1x0.0025_l3.csv
+      test:D4.1_x0.0025:$R/r3/v/tes_D4.1x0.0025nmap400_l4.csv test:D4.1_x0.0025:$R/r3/v/tes_D4.1x0.0025_l16.csv
+      test:D4.1_x0.0025:$R/r3/v/tes_D4.1x0.0025diss100_l32.csv test:D4.22_x0.0025:$R/r3/v/tes_D4.22x0.0025diss100nmap400_l4.csv
+      test:D4.22_x0.0025:$R/r3/v/tes_D4.22x0.0025diss100nmap800_l8.csv test:D4.22_x0.0025:$R/r3/v/tes_D4.22x0.0025diss100nmap1600_l16.csv
+      vector:D4.55_x0.0025:$R/r3/v/vec_D4.55x0.0025_l2.csv vector:D4.55_x0.0025:$R/r3/v/vec_D4.55x0.0025_l3.csv
+      vector:D4.55_x0.0025:$R/r3/v/vec_D4.55x0.0025diss100_l4.csv test:D4.55_x0.0025:$R/r3/v/tes_D4.55x0.0025_l2.csv
+      test:D4.55_x0.0025:$R/r3/v/tes_D4.55x0.0025_l3.csv test:D4.55_x0.0025:$R/r3/v/tes_D4.55x0.0025diss100_l4.csv
+  python3 nonspherical_second.py verdict nonspherical_third_rows.csv --out=nonspherical_third_verdict.csv
+  python3 nonspherical_second.py collect nonspherical_third_ladder.csv scalar:D4.1_x0.0016:$R/dh170/r2/s/sc_D4.1nt1536_l2.csv
+      scalar:D4.1_x0.0005:$R/r3/s/sc_D4.1nt2048x0005_l2.csv scalar:D4.1_x0.0005B28:$R/r3/s/sc_D4.1nt2048x0005B28_l2.csv
+      scalar:D4.1_x0.0016:$R/dh170/r2/s/sc_D4.1nt1536_l3.csv scalar:D4.1_x0.0005:$R/r3/s/sc_D4.1nt2048x0005_l3.csv
+      scalar:D4.1_x0.0016:$R/dh170/r2/s/sc_D4.1nt1536_l4.csv scalar:D4.1_x0.0005:$R/r3/s/sc_D4.1nt2048x0005_l4.csv
+      scalar:D4.1_x0.0005B28:$R/r3/s/sc_D4.1nt2048x0005B28_l4.csv scalar:D4.13125_x0.0016B28:$R/r3/s/sc_S2D4.13B28_l2.csv
+      scalar:D4.13125_x0.0016B28:$R/r3/s/sc_S2D4.13B28_l4.csv scalar:D4.55_x0.0016:$R/dh170/r2/s/sc_D4.55_l2.csv
+      scalar:D4.55_x0.0008:$R/r3/s/sc_D4.55x0008_l2.csv scalar:D4.55_x0.0016:$R/dh170/r2/s/sc_D4.55_l4.csv
+      scalar:D4.55_x0.0008:$R/r3/s/sc_D4.55x0008_l4.csv
+(one TYPE:STATE:CSV argument per run; scripts/collect3.sh in $R holds the same list, and the D of a row is read from its state name;
+the x_min 0.00025 run of D 4.1 at l = 2 was stopped before it ended and is not in the tables)
+The ladder file pairs each coarse x_min run with the fine one."""
 import csv
 import os
 import re
