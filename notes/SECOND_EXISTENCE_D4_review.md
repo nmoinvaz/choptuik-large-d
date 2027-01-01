@@ -87,12 +87,25 @@ A DSS orbit is x(σ + T) = J x(σ), and the metric functions have period T, the 
   only through the function space (analytic in s on a neighborhood of [0, 1] that contains s = 1), and through the
   ODE x_σ(1) = −x(1) + N(x)(1) on the cone itself.
 
-### 1.6 Predictions to compare
+### 1.6 Comparison with the note (after reading section 3 and the code)
 
-1. The clock −ln(−u) with u the proper time of the center gives a period equal to the physical echoing period, which is
-   invariant under a smooth change of u. For solution 1 at D = 4 that is Δ = 3.4453 (and Δ/2 = 1.7227 if J halves
-   it). The note quotes T = 1.0575. I do not see how a clock that is linear in ln(−u) gives that. **To settle by
-   reading section 3 and the code.**
-2. Near the center, M = Ψ(0)² s³/12 and R = s/2, so Ω² M/(2R³) = Ψ(0)²/3 and E_s(0) = 2Ψ(0)²/3 (to be checked by the
-   stored orbit).
-3. A = r_v and N must stay positive on the whole orbit (no trapped surface on the ray).
+1. **Clock.** My first prediction was wrong. I had taken u as the proper time of the center (Ω = 1 at s = 0), which makes T
+   equal to half the echoing period Δ/2. The note's chart is another one: u = −e^{−σ} and v = u(1 − s) with the same function
+   f for both null coordinates, chosen so that the state x is analytic in s at the cone s = 1 (Koenigs linearization of the
+   homothety there). In that chart Ω(σ, 0) is not constant: W(σ, 0) = 2E(0) ≠ 0, the scale of the center obeys
+   d ln ℓ/dσ = −1 + W(σ, 0), and the period of the state T is not Δ/2. The proper time of the center per half period is
+   T − ∫W(σ, 0) dσ. For solution 2 the note quotes T = 1.3044723718 and Δ = 7.6963085225 (data/exist2_orbit.json and
+   `cone_realD_check.py: scale_check`). The two are consistent only if ∫₀ᵀ W(σ, 0) dσ ≈ T − Δ/2, a negative number of about
+   −2.54. I did not compute that integral here (not needed for the claims). The regularity conditions E(0) = 0 and
+   E_s(0) = (2/3)Ψ(0)² of 1.5 hold in the proper-time gauge only. In the note's gauge they become conditions on the
+   Koenigs-gauge state that follow from the same expansion with Ω(σ, 0) ≠ 1.
+2. **Variables.** W_note = 2E (E = c_s, c = ln Ω). Ψ = φ_s = A₁q, that is q = 2Ψ + sΨ_s. The flow of the note
+   (x_σ = ∂_s((1 − s)x) + N(x) with x = (q, W)) is my flow (1.4) rewritten for q in place of Ψ: q_σ − ∂_s((1 − s)q) =
+   −Ψ_s + 2F + sF_s with F = W_s (my W), which is the note's N_q, and W_σ − ∂_s((1 − s)W) = 2(−B_s/R − WΨ), which is N_W.
+3. **Numerical comparison.** `solver/rt/exrev_flow.py` evaluates both right-hand sides on the stored x0 of window 0 on 246
+   Chebyshev points (s > 0.08): the ray-ODE version (my R, A, Ω, M, B, W formulas by collocation) and `cone_core.N`. Largest relative
+   difference: N_q 2.6e-11, N_W 3.2e-11. Its controls `--mutate=aeq|mass|nq|wp` all exit 1 (differences 1.3, 1.1, 0.78, 0.78).
+   Same equations, same averages. The center and cone regularity are in the function space only (see section 5).
+4. **Near the center.** Not checked here: A = r_v and N = 1 − 2M/R stay positive along the orbit (it is what makes the
+   division by A in the ray ODEs harmless). The note's Lemma 1 bounds 1/a on the ellipse (column `sup_1_over_a` of
+   data/exist2_defect.csv, at most 2.3).
