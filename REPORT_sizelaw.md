@@ -106,14 +106,19 @@ Center,limit of that slope at large k,sqrt(2/(D-2)),"The slope falls below it, s
 ## Proposed findings row
 
 > (numerical evidence) The slope of the largest sqrt2 |phi| at the center against h, between solutions k and k+1, falls
-> with k from solution 2 on at all 38 D from 4 to 46 with two slopes. The solved ones do not fix its limit: forms
-forecasting the highest > slope within 0.014 end 0.11 to 0.29 apart at D 6 to 20.
+> with k from solution 2 on at all 38 D from 4 to 46 with two slopes or more. The solved ones do not fix its limit:
+> forms forecasting the highest slope within 0.014 end 0.11 to 0.29 apart at D 6 to 20.
 
 ## Proposed issue comment
 
 > The slope dA/dh between neighbor solutions falls with k at every D from 4 to 46 with two or more, but its limit a(D)
-is not fixed by > solutions 2 to 11, so there is no second relation yet and no periods from it (notes/CENTER_SIZE.md,
-branch > wip/i1326-sizelaw). > > | D | slopes from 2–3 on | limits of four forms | > |---|---|---| > | 6 | 0.777, 0.750,
-0.731, 0.720 | 0.57 to 0.68 | > | 7 | 0.772, 0.737, 0.715, 0.700 | 0.52 to 0.66 | > | 16 | 0.960, 0.877, 0.824, 0.787,
-0.760 | 0.38 to 0.67 | > > Large D gives u/2 = 0.5998 (u = coth u) with no fit, which the data neither confirm nor
-refute.
+> is not fixed by solutions 2 to 11, so there is no second relation yet and no periods from it (notes/CENTER_SIZE.md,
+> branch wip/i1326-sizelaw).
+>
+> | D | slopes from 2–3 on | limits of four forms |
+> |---|---|---|
+> | 6 | 0.777, 0.750, 0.731, 0.720 | 0.57 to 0.68 |
+> | 7 | 0.772, 0.737, 0.715, 0.700 | 0.52 to 0.66 |
+> | 16 | 0.960, 0.877, 0.824, 0.787, 0.760 | 0.38 to 0.67 |
+>
+> Large D gives u/2 = 0.5998 (u = coth u) with no fit, which the data neither confirm nor refute.
