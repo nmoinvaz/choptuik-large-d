@@ -69,8 +69,8 @@ rays change speed and even direction with time, so no fixed path keeps all waves
 | down, other solution | 4 + 0.5i | 9.9627328 − 2.9798152i | 3×10⁻⁷ (48 and 64 times, other nodes) |
 | end, other solution | 4 | 12.0586224 − 1.4723558i | 1×10⁻⁶ (48 and 64 times, other nodes) |
 
-At the joining point d²D/dT² = 0.47 + 0.60i, and the slope dD/dT left over is 10⁻⁶. So near it
-T − T\* = ± (2(D − D\*)/(0.47 + 0.60i))^(1/2).
+At the joining point the slope dD/dT left over is 10⁻⁶, and d²D/dT² = 0.46 + 0.57i (`kind`). So near it
+T − T\* = ± (2(D − D\*)/(0.46 + 0.57i))^(1/2).
 
 *Derived.* The field equations are real, so the mirror image of every solution is one too. So the solution with period
 12.0586 + 1.4724i joins solution 2 at the conjugate point, and at real D the two partners are a conjugate pair.
