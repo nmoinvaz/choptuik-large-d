@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ETA_S, ETA_A = 0.215, 0.22
 MUT = None
 CAP = 127
+KEEP = 24
 
 
 def fail(msg):
@@ -233,6 +234,8 @@ class Cache:
 
     def get(self, a):
         if a not in self.c:
+            if len(self.c) >= KEEP:
+                self.c.pop(next(iter(self.c)))
             u = load_U(self.gdir, a)
             self.c[a] = None if u is None else self.be.mat(u)
         return self.c[a]
@@ -387,6 +390,8 @@ def cmd_ddcheck(gdir, vecf, c, b, prec):
         Q = step(be, d["cache"].get(a), Q)
     U = np.load(os.path.join(gdir, f"g{c - 1:03d}.npz"))["U"]
     Cc = be.mm(be.mat(U), Q)
+    if MUT == "ddperturb":
+        Cc = (Cc[0], Cc[1] + 2.0 ** -95 * Cc[0])
     flint.ctx.prec = 3000
     A = flint.arb_mat(n, n, [flint.arb(float(x)) for x in U.ravel()])
     Bh = flint.arb_mat(n, Q[0].shape[1], [flint.arb(float(x)) + flint.arb(float(y)) for x, y in zip(Q[0].ravel(), Q[1].ravel())])
@@ -398,7 +403,9 @@ def cmd_ddcheck(gdir, vecf, c, b, prec):
         for j in range(m):
             ex = E[i * m + j]
             err = float(abs(flint.arb(float(Cc[0][i, j])) + flint.arb(float(Cc[1][i, j])) - ex).upper())
-            bound = 2.0 ** -106 * float(abs(ex).upper()) + 2.0 ** -143 * M[i, j] * (1 + 2.0 ** -41)
+            bound = 2.0 ** -143 * M[i, j] * (1 + 2.0 ** -41)
+            if MUT != "dropsum":
+                bound += 2.0 ** -106 * float(abs(ex).upper())
             if bound > 0:
                 worst_ratio = max(worst_ratio, err / bound)
             if ex != 0:
