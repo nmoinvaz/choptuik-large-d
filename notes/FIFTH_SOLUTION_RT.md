@@ -338,7 +338,9 @@ The fields of the third start move along the difference of the states at D 6.25 
   241 of the 256 weak directions of the first row are at or below 4×10⁻¹².
 - One `SOLVED` line does not show it. The constraint is small in every row, and the smallest singular value goes
   from 4×10⁻²⁰ to 5×10⁻¹⁴ with no relation to the miss.
-- What shows it is a second start with other fields, and a printed error that grows with `--prior`.
+- What shows it is a second start with other fields. A printed error that grows with `--prior` is no warning: at noise
+  10⁻¹² it grows 46 and 18 times for a prior 100 times larger at two points of solution 4 right to 2×10⁻¹¹
+  ([FLOW_AGAINST_RT.md](FLOW_AGAINST_RT.md)).
 - Without `--fast=1` the first row moves by 3×10⁻⁹ and stays `SOLVED`. The third start then stops on a pivot that is
   not a number.
 - multidouble's `dd_matmul` rounded once, in place of its fast sums, moves Δ by 8×10⁻¹⁷ at most at D 6, 6.25 and 6.6.

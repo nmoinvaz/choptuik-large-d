@@ -10,7 +10,8 @@
     python3 solver/newmath/prior_check.py plot solver/newmath/prior_check_pilot.csv [--check] [--mutate=ratio]
 
 The committed table: table writes solver/newmath/prior_check_pilot.csv from the pilot's cases and the control's (CASES.csv may be a
-comma-separated list). plot draws solver/newmath/prior_check.svg from the second; --check exits 1
+comma-separated list), and solver/newmath/prior_check_noise12.csv from three cases at noise 1e-12 (--noise=1e-12 as the last flag) of
+solutions 4 and 5. plot draws solver/newmath/prior_check.svg from the first; --check exits 1
 if the file differs, as it must with --mutate=ratio.
 
 TREE is a folder holding raw folders of the two raw-data repositories (I1328-rt-logs, I1326-third-dh610, I1326-lowd-mm5, I1326-third96-mm5,
