@@ -1,0 +1,3 @@
+# the lane types need fused multiply-add at compile time
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=native"]
