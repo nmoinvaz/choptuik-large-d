@@ -18,6 +18,7 @@ Run from the repository's root as `python3 solver/newmath/center_flip.py CMD`. A
   flow    DIR [--mutate=dimension]    the flow of one function: mismatch of the stored states, period by Newton, growing rates against rt_modes.csv
   push    DIR [--mutate=place]        the push mu that a half period h asks for, next to the solved ones; --walk=K,H,STEP follows it from solution K to h = H
   cone    DIR [--mutate=order]        how ingoing rays separate at the light cone, and how much more a sharper push there moves h, against the exact exponents
+  sharp   DIR [--mutate=order]        solution 3 at a half period 0.02 too long, held by one push that is ever sharper at the light cone
   plot    [--check]                   center_flip.svg from center_flip.csv
 
 DIR holds the raw folders that reversal_core.py lists. The rows go to center_flip.csv. Float64; numpy, scipy, sympy (exact) and the packages of
@@ -35,7 +36,7 @@ CSV, SVG = (os.path.join(HERE, f) for f in ("center_flip.csv", "center_flip.svg"
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
 FIELDS = ["table", "D", "solution", "at", "name", "value"]
-TABLES = ("repeat", "curve", "bounce", "speed", "rays", "ray", "numbers", "flow", "push", "cone")
+TABLES = ("repeat", "curve", "bounce", "speed", "rays", "ray", "numbers", "flow", "push", "cone", "sharp")
 QUIET, LOWD, S4LOW, LOW4, LOW5 = "I1326-quiet-mm5/", "I1326-lowd-mm5/rt/rtwalk/", "I1326-s4low-win2/walk/", "I1326-low4-mm5/s4walk/", "I1326-low5-mm5/"
 STATES = {(1, 4.0): QUIET + "s1_D4_M48.rts", (2, 4.0): QUIET + "s2_D4_M96.rts", (3, 4.0): QUIET + "s3_D4_M128.rts", (4, 4.0): QUIET + "s4_D4_M192.rts",
           (3, 3.5): LOWD + "M192_oldnodes/3.5.rts", (4, 3.5): S4LOW + "nodes160/3.5.rts", (3, 5.0): LOWD + "s3/M96/5.rts", (4, 5.0): LOW4 + "M128/5.rts",
@@ -586,6 +587,22 @@ def push(directory):
     return 0 if ok else 1
 
 
+def sharp(directory):
+    o = solution(directory, (3, 4.0))
+    w, rows, ok, got = 1.31550, [], True, []
+    for p in 4 * np.exp(w * np.arange(3)):
+        q = Pushed(o, 20, N=20, rtol=1e-10)
+        q.shape = lambda p=p, q=q: q.f[0].g.X**p
+        q.h += 0.02
+        ok &= verdict(q.solve(steps=8, bar=1e-4), f"half period {q.h:.6f}: a field repeats with one push (r/R)^{p:.1f} of H of the size {q.mu:+.3e}")
+        got.append(q.mu)
+        rows.append((4.0, 3, f"{p:.3f}", "sharp", f"{q.mu:.4e}"))
+    want = -math.exp(o.n * o.h / 2 - (2 if MUT == "order" else 1) * w)
+    ok &= verdict(abs(got[1] / got[2] / want - 1) < 0.25, f"the last step makes the push {got[1] / got[2]:.1f} times smaller, expected {want:.1f} for small changes")
+    save("sharp", rows)
+    return 0 if ok else 1
+
+
 def cone(directory):
     rows, ok = [], True
     for key in ((1, 4.0), (2, 4.0), (3, 4.0), (4, 4.0), (3, 3.5), (4, 3.5), (3, 5.0), (4, 5.0), (3, 6.0), (4, 6.0), (5, 6.0)):
@@ -704,7 +721,7 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     dirs = [a for a in sys.argv[2:] if not a.startswith("--")]
     alone = {"exact": exact, "core": core, "bounce": bounce, "plot": plot}
-    with_states = {"repeat": repeat, "speed": speed, "rays": rays, "numbers": numbers, "flow": flow, "push": push, "cone": cone}
+    with_states = {"repeat": repeat, "speed": speed, "rays": rays, "numbers": numbers, "flow": flow, "push": push, "cone": cone, "sharp": sharp}
     if cmd in alone:
         return alone[cmd]()
     if cmd in with_states and dirs:

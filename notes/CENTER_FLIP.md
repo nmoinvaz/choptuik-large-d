@@ -26,10 +26,11 @@ rate is $`q_v = \sqrt2\,d\phi/d\ln r`$ along an outgoing light ray.
 5. **What stops the core is a small field** (*numerical evidence*). At each moment of a rest three numbers give q_v on
    the whole light ray from the center to the light cone, within an rms of 0.004 to 0.013 for solutions 3 and 4. Evolved
    from the three numbers, the center bounces. It takes 16 to 24 numbers to leave it standing.
-6. **The period is held by smoothness on the past light cone** (*derived for small changes of a solution; numerical
-   evidence for the exponent*). A field that has fewer than $`\kappa = nh/(2w)`$ derivatives there can repeat after any
-   h near the solved one. κ is 1.6, 2.9, 4.3 and 5.7 for solutions 1 to 4 at D 4. So nothing at the center alone fixes
-   the period, and each further solution is held by a finer condition. This is a condition, not a formula for h.
+6. **At low D too the period is held by smoothness on the past light cone** (*numerical evidence*, with the exponent
+   *proved* in [CONNECTION_LAWS.md](CONNECTION_LAWS.md)). The field may have a part $`|v|^\kappa`$ there, v the distance
+   from the cone and $`\kappa = nh/(2w) = J + n/2`$. Small changes of a solution with such a part repeat after any h
+   nearby. κ is 1.6, 2.9, 4.3 and 5.7 for solutions 1 to 4 at D 4. So nothing at the center alone fixes the period, and
+   each further solution is held by a finer condition. This is a condition, not a formula for h.
 
 ![The center's rate through a bounce and through a solved reversal, one light ray with three numbers, the time left after a reversal, and the push a half period needs](../solver/newmath/center_flip.svg)
 
@@ -164,25 +165,17 @@ comes back as −H when, once per half period, at the center's reversal, a push 
   4.73 there, in solution 4 5.44. So for one h there are several such fields. At both ends the steps of the search
   shrink, and it stops.
 
-**Why a small push is enough** (*by hand*). On the light cone let x = ln(r/R), g the rate of the field along it,
-$`w = \int(1-g^2)\,d\tau`$ over half a period, and $`y = (n-1)(1/|\nabla r|^2 - 1)`$.
-
-- Near the cone $`d\ln\bar G/d\ln r = y`$, so an ingoing ray obeys dx/dτ = (1 − y) x. From $`dy/d\tau = (n-1+y)(y-g^2)`$
-  (REVERSAL_FORMULA.md section 5) y and g² have the same mean over a half period. So neighboring rays separate by
-  exactly $`e^w`$ per half period.
-- A sharp change δH at the cone grows at the rate y + n/2 − 1 along the ray, since there δφ is small against δH. Over
-  half a period that is $`e^{nh/2 - w}`$.
-- So a change $`\delta\phi \propto (-x)^\kappa`$, δH ∝ (−x)^(κ−1), is multiplied by $`-e^{nh/2 - \kappa w}`$. It repeats
-  itself when
+**Why a small push is enough.** Let $`w = \int(1-g^2)\,d\tau`$ on the light cone over half a period, g the rate of the
+field along it. The lemma of CONNECTION_LAWS.md section 1 (*proved* there) says: a change of the field that repeats with
+the solution has at the cone the leading part $`|v|^\kappa`$ with
 
 ```math
-\kappa = \frac{n h}{2 w} .
+\kappa = \frac{n/2}{1-x} = \frac{n h}{2 w} = J + \frac n2 ,
 ```
 
-Rougher changes grow and smoother ones decay. Changes of this kind are known for self-similar solutions as kinks. There
-y = g² = k² on the cone, k the constant rate, and the same steps give $`\kappa = n/(2(1-k^2))`$. At D = 4 that is
-$`\kappa - 1 = k^2/(1-k^2)`$, Christodoulou's exponent[^christodoulou], and κ passes 2 at k² = 1/2, where Harada and
-Maeda find kinks that grow[^kink].
+or it is smooth. Rougher changes grow and smoother ones decay. In the variables of section 1 (*by hand*): neighboring
+ingoing rays at the cone separate by $`e^w`$ per half period, and a sharp change δH there is multiplied by
+$`-e^{nh/2-w}`$.
 
 **The test** (`cone`). The rate $`\bar y`$ gives $`e^w`$ within 10⁻⁵ at all eleven states. A push $`(r/R)^p`$ of H
 turns, half a period later, into the same with $`p\,e^{-w}`$, times $`-e^{nh/2-w}`$. So its effect on h must grow by
@@ -199,9 +192,11 @@ A forecast of 10 % at every clock of the rest held for solution 2 only. The tabl
 itself, and the miss falls about like 1/p.
 
 The push that moves h by a given amount therefore falls like $`p^{-(\kappa-1)}`$. As p grows it vanishes together with
-its first derivatives up to the order κ − 1. In the limit no push is left, only a field that is not smooth on the cone.
-So within small changes of a solution, a field of finite smoothness exists for every h nearby, and only smoothness
-beyond κ derivatives picks the solved h.
+its first derivatives up to the order κ − 1. In the limit no push is left, only a field that is not smooth on the cone
+(*formal*). So within small changes of a solution, a field of finite smoothness exists for every h nearby, and only
+smoothness beyond κ derivatives picks the solved h. The full equations do this too (`sharp`): at D 4 and a
+half period 0.02 above solution 3's a field repeats with one push $`(r/R)^p`$ of H per half period, of the size
+2.5×10⁻³, 1.9×10⁻⁵ and 2.1×10⁻⁷ for p = 4, 14.9 and 55.6.
 
 | D = 4, solution | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
@@ -209,8 +204,10 @@ beyond κ derivatives picks the solved h.
 | κ | 1.63 | 2.95 | 4.30 | 5.70 |
 
 At D 3.5 κ is 3.3 and 4.5 for solutions 3 and 4, at D 5 5.8 and 7.6, and at D 6 6.9, 8.8 and 10.8 for solutions 3 to 5.
-For self-similar solutions the same is known: smoothness at the cone or the sonic point selects a discrete list
-([NEW_MATH.md](NEW_MATH.md), section on prior work).
+
+At D = ∞ the same condition is the selection rule of [SELECTION.md](../SELECTION.md): a solution sits where the part
+that is not smooth on the cone vanishes. For CSS solutions smoothness at the cone or the sonic point selects a discrete
+list ([NEW_MATH.md](NEW_MATH.md), section on prior work).
 
 **What follows.**
 
@@ -252,15 +249,12 @@ not self-similar.
 ```sh
 S=solver/newmath/center_flip.py
 for c in exact core bounce "repeat ../core-states" "speed ../core-states" "rays ../core-states"; do python3 $S $c; done
-for c in "numbers ../core-states" "flow ../core-states" "push ../core-states" "cone ../core-states" "plot --check"; do python3 $S $c; done
+for c in "numbers ../core-states" "flow ../core-states" "push ../core-states" "cone ../core-states" "sharp ../core-states" "plot --check"; do python3 $S $c; done
 python3 $S push ../core-states --walk=3,8.1,0.025
 python3 $S push ../core-states --walk=3,5.28,-0.02
 ```
 
 All exit 0. The last two write the curve of section 5 and take about an hour each. Planted faults that exit 1:
 `exact --mutate=rate`, `core --mutate=dimension`, `bounce --mutate=rate`, `repeat --mutate=kick` and `dimension`,
-`speed --mutate=boost`, `rays --mutate=slope`, `flow --mutate=dimension`, `push --mutate=place`, `cone --mutate=order`.
-
-[^kink]: T. Harada and H. Maeda, gr-qc/0311014, as read for [NEW_MATH.md](NEW_MATH.md), section on prior work.
-[^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994); not read, its exponent as quoted in
-    [NEW_MATH.md](NEW_MATH.md).
+`speed --mutate=boost`, `rays --mutate=slope`, `flow --mutate=dimension`, `push --mutate=place`, `cone --mutate=order`,
+`sharp --mutate=order`.
