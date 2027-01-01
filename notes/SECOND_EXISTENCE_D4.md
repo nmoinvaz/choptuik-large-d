@@ -84,18 +84,24 @@ What the rows are:
   the error terms of the published bound.
 - *L* is the growth of the comparison flow over one shooting group. It sets K₂, so more groups are needed for solution
   2.
-- *The ball.* Hernanz's Lemma 21 by numbers (`cone_ball.py`, float64): on every group the comparison flow is run from data
-  of size ρ, each coefficient is raised by twice the differences that this allows, and the second run has to stay below
-  twice the first. His K₂ also holds a term from the change of T, which ours leaves out.
+- *The ball.* Hernanz's Lemma 21 by numbers (`cone_ball.py`, float64): on every group the comparison flow is run from
+  data of size ρ, each coefficient is raised by twice the differences that this allows, and the second run has to stay
+  below twice the first. His K₂ also holds a term from the change of T, which ours leaves out.
 - *Left out above k₁.* The comparison flow started from T_m / cosh(0.215 m) for m above k₁, after half an echo.
 - *Z₁* has four parts: what is left out above k₁, what the cut at n_c discards on the way, the rows above k₁, and
   rounding. The rounding part counts the entrywise bounds of a real substep (section 3) and multiplies the approximate
   inverse in before absolute values are taken, so that the growing modes cancel.
 
-**The defect** is no obstacle. With 280 groups the test 4 S² K₂ ε ≤ 1 asks for ε below 4×10⁻²⁵. Here K₂ = 4.2×10⁹, and S is
-5×10⁵ (it grows with the number of groups) taken 25 times larger, because the published bound for solution 1 is 25 times
-ours. The stored orbit of section 4 gives ε = 2×10⁻²⁶ in the first group, its residual times the length of the group
-times L, and below 10⁻³⁴ from the tenth on. More digits are cheap: they cost minutes.
+**The defect** is no obstacle. The test is 4 S² K₂ ε ≤ 1. S is taken 25 times larger than ours, because the published
+bound for solution 1 is 25 times ours, and ε is the residual times the length of a group times L.
+
+| groups | S (ours × 25) | K₂ | ε needed | ε of the stored orbit (section 4), first group |
+|---|---|---|---|---|
+| 140 | 6.4×10⁶ | 1.4×10¹¹ | 4×10⁻²⁶ | 2.6×10⁻²⁵ |
+| 280 | 1.3×10⁷ (S doubled, not computed) | 4.2×10⁹ | 4×10⁻²⁵ | 2×10⁻²⁶ |
+
+With 280 groups the stored orbit is good enough. With 140 its first window needs about ten more degrees. From the tenth
+window on ε is below 10⁻³³. Digits cost minutes.
 
 **Two resolutions.** The orbits of degree 80 and 100 (time steps 0.003 and 0.002), the comparison flow on 400 and 800
 cells and the map with 4 and 2 steps per window give the same multipliers to 6 digits, the same growth exponents to
@@ -141,7 +147,7 @@ coefficients times cosh(0.215 m).
 | | solution 1, published | solution 2 |
 |---|---|---|
 | stored orbit: degree, order in time, bits | 352, 54, 256 | 320, 42, 256 on 140 windows (section 4) |
-| shooting groups | 35 | 140 to 280 |
+| shooting groups | 35 | 140 |
 | reduction to degree k₁, matrices of degree n_c | 300, 400 | 400, 500 to 550 |
 | size of the matrices | 802 | 1002 to 1102 |
 
@@ -159,20 +165,20 @@ The whole proof at n_c = 550, counted from these times on the same core:
 | part | CPU hours |
 |---|---|
 | propagators of 140 windows of 8 substeps (26 at n_c = 500, a third more at 550) | 35 |
-| products between all pairs of 140 nodes, with their bounds: 140³/6 triples of three matrix products | 50 |
+| products between all pairs of 140 nodes, with their bounds: 140³/6 triples of three matrix products (eight times that with 280 nodes, unless they are nested in two levels) | 50 |
 | runs of the comparison flow with sources in each window, about 2 minutes each | 5 |
 | the orbit, its defect and the bounds of the coefficient functions (done, section 4) | 1 |
 | **sum** | **about 90, in 4 GB** |
 
 Double precision is enough by our count. With the entrywise bounds of a real substep, rounding adds 0.049 to Z₁ for
-solution 2 (4×10⁻⁷ for solution 1), and 2.7×10⁻⁴ when the approximate inverse is multiplied in before absolute values are
-taken. The published error bounds for solution 1 are about 10³ times ours. With that loss the first way fails and the
-second stays near 0.3. Matrix products in two doubles, each split into several ordinary products, would settle it at
+solution 2 (4×10⁻⁷ for solution 1), and 2.7×10⁻⁴ when the approximate inverse is multiplied in before absolute values
+are taken. The published error bounds for solution 1 are about 10³ times ours. With that loss the first way fails and
+the second stays near 0.3. Matrix products in two doubles, each split into several ordinary products, would settle it at
 about eight times the cost, 700 CPU hours.
 
-**What could still stop it.** Nothing found here points to a number that cannot be repaired by size. The bounds on a ball
-around the orbit (step 6 below), which multiply by L, looked like the weak place, since L is 50 times larger for solution
-2 even with 140 groups. They close, with a smaller ball and more groups (`solver/rt/data/exist2_ball.csv`):
+**What could still stop it.** Nothing found here points to a number that cannot be repaired by size. The bounds on a
+ball around the orbit (step 6 below), which multiply by L, looked like the weak place, since L is 50 times larger for
+solution 2 even with 140 groups. They close, with a smaller ball and more groups (`solver/rt/data/exist2_ball.csv`):
 
 | groups | solution 2: ρ | L | K₂ |
 |---|---|---|---|
@@ -201,9 +207,10 @@ own proof and an independent review here.
 
 ## 4. First certified piece: the orbit solves the equations up to a small defect, and its high degrees die out
 
-**Statement 1** (*certified* by one program, `cone_defect.py verify`, python-flint 0.9.0; the code has had no independent
-review). Let x̄ = (q, W) be the function stored in `solver/rt/data/exist2_orbit.json`, polynomials of degree 320 in s and 42 in
-time on 140 windows of length T/140, T = 1.3044723718250876154435…. Its cone functions exist and are analytic on E, and
+**Statement 1** (*certified* by one program, `cone_defect.py verify`, python-flint 0.9.0; the code has had no
+independent review). Let x̄ = (q, W) be the function stored in `solver/rt/data/exist2_orbit.json`, polynomials of degree
+320 in s and 42 in time on 140 windows of length T/140, T = 1.3044723718250876154435…. Its cone functions exist and are
+analytic on E, and
 
 | | bound on E, over all times |
 |---|---|
@@ -212,22 +219,23 @@ time on 140 windows of length T/140, T = 1.3044723718250876154435…. Its cone f
 | jumps between windows | 0 |
 | \|(−q, W)(T) − (q, W)(0)\| | @@CLOSE@@ |
 
-The first window is by far the worst. @@REST@@ The period of x̄ in proper time is 2T − 2 ∫ W(σ, 0) dσ = @@DELTA2@@. The stored period of
-solution 2 is 7.6963085225141584378769903, from another program in other coordinates.
+The first window is by far the worst. @@REST@@ The period of x̄ in proper time is 2T − 2 ∫ W(σ, 0) dσ = @@DELTA2@@. The
+stored period of solution 2 is 7.6963085225141584378769903, from another program in other coordinates.
 
-**Statement 2** (*certified* by one program, `cone_tail.py`, from the bounds of statement 1's run; no independent review).
-Let k > m and let v solve v′ = ∂_s((1 − s) v) + DN(x̄(σ)) v with v(0) = (T_k, 0)/cosh(0.215 k) or (0, T_k)/cosh(0.215 k). Then on E
+**Statement 2** (*certified* by one program, `cone_tail.py`, from the bounds of statement 1's run; no independent
+review). Let k > m and let v solve v′ = ∂_s((1 − s) v) + DN(x̄(σ)) v with v(0) = (T_k, 0)/cosh(0.215 k) or (0,
+T_k)/cosh(0.215 k). Then on E
 
 | m | bound of \|v(T)\|, both components |
 |---|---|
 @@TAIL@@
 
-The same holds with coefficient functions that exceed those of x̄ by up to 10⁻⁶ of their bounds. So the part of the linearized flow
-that no finite matrix covers is under control for solution 2 at degree 400: with the approximate inverse of section 2 it adds
-@@Z1T@@ to Z₁.
+The same holds with coefficient functions that exceed those of x̄ by up to 10⁻⁶ of their bounds. So the part of the
+linearized flow that no finite matrix covers is under control for solution 2 at degree 400: with the approximate inverse
+of section 2 it adds @@Z1T@@ to Z₁.
 
-Statement 1 is the defect that the Newton-Kantorovich test needs, and it is small enough by the estimate of section 2. Statement 2
-is its hardest entry, the infinite tail, along the stored orbit.
+Statement 1 is the defect that the Newton-Kantorovich test needs, and it is small enough by the estimate of section 2.
+Statement 2 is its hardest entry, the infinite tail, along the stored orbit.
 
 **Setting.** E is the closed ellipse with the foci −1/4 and 21/20 and elliptic coordinate η = 0.22. It contains the
 center s = 0 and the past light cone s = 1 in its interior, and it is star-shaped about 0. s̄ is the largest \|s\| on E,
