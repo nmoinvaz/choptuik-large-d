@@ -10,7 +10,8 @@
   passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
 
-    python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares"""
+    python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares
+The style block of a file lists the colors of all figures drawn before it in the run, so make the files to commit with a full run, not with --only."""
 import csv
 import math
 import sys
@@ -209,10 +210,10 @@ def six():
     svg.line(x, y + h, x + w, y + h, SOFT); text(svg, x + w / 2, y + h + 32, "time −ln T at the center", at="middle")
     for k in sorted(F):
         y0 = -12.2 * (k - 1) - 1; d = period[k]
-        for sign, share, a, b in ((1, 0.38, 0, d / 2), (-1, 0.13, d / 2, d)):
+        for sign, share, a, b in ((1, 0.75, 0, d / 2), (-1, 0.4, d / 2, d)):
             svg.add(f'<polygon fill="{tint(COL[k], share)}" points="{X(a):.2f},{Y(y0):.2f} ' + " ".join(f"{X(t):.2f},{Y(y0 + v):.2f}" for t, v in F[k] if a < t < b and sign * v > 0) + f' {X(b):.2f},{Y(y0):.2f}"/>')
         svg.line(x, Y(y0), x + w, Y(y0), SOFT, 0.6)
-        line(svg, [(X(t + m * d), Y(y0 + v)) for m in range(1, 7) for t, v in F[k] if t + m * d <= 23.4], COL[k], 1); line(svg, [(X(t), Y(y0 + v)) for t, v in F[k]], COL[k], 2.6); dot(svg, X(d), Y(y0), COL[k], 4)
+        line(svg, [(X(t + m * d), Y(y0 + v)) for m in range(1, 7) for t, v in F[k] if t + m * d <= 23.4], COL[k], 1.4); line(svg, [(X(t), Y(y0 + v)) for t, v in F[k]], COL[k], 2.6); dot(svg, X(d), Y(y0), COL[k], 4)
         text(svg, x - 8, Y(y0) - 3, f"solution {k}", COL[k], "end"); text(svg, x - 8, Y(y0) + 12, f"Δ = {d:.2f}", COL[k], "end")
         if k > 3: text(svg, X(d * 0.3), Y(y0 + 0.9), "ϕ > 0" if k == 6 else "+", at="middle", size=12 if k == 6 else 14); text(svg, X(d * 0.8), Y(y0 - 2.9), "ϕ < 0" if k == 6 else "−", at="middle", size=12 if k == 6 else 14)
     text(svg, X(23.3), Y(-7.6), "thin: the next periods", at="end"); svg.line(X(0.7), Y(-72.5), X(0.7), Y(-67.5), INK, 2.5); text(svg, X(1.3), Y(-70) + 4, "height of the bar: ϕ = 5")
@@ -223,12 +224,12 @@ def modesfour():
     svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 42; T, R = {}, {}; period = fields()[1][1]
     for r in rows(NEW + "threshold_copies.csv"): T.setdefault(r["copy"], []).append((float(r["tau"]) / period, float(r["center"]), float(r["gravity"])))
     # two strips on one time axis: the field at the center, and below it the largest 2m/r; solution 1 is a pale band under its two copies
-    less = tint("#2a78d6", 0.75)
+    less = tint("#2a78d6", 0.85)
     X, Y = span(0, 1.8, x, x + w), span(-1.95, 1.95, y + h, y); y2, h2 = y + h + 6, 60; V = span(0, 1.12, y2 + h2, y2); text(svg, x, 12, "Two slightly changed copies leave solution 1")
     for v in (0.5, 1, 1.5): svg.line(X(v), y, X(v), y2, GRID)
     svg.line(x, y, x, y + h, SOFT); svg.line(x, Y(0), x + w, Y(0), GRID); text(svg, x - 6, Y(0) + 4, "0", SOFT, "end", 11.5); text(svg, x - 31, y + h / 2, "field ϕ", at="middle", turn=-90)
     frame(svg, x, y2, w, h2, X, V, "time, in periods of solution 1", "", (0, 0.5, 1, 1.5), (0, 1)); text(svg, x - 31, y2 + h2 / 2, "gravity", at="middle", turn=-90); line(svg, [(x, V(1)), (x + w, V(1))], "#8a857c", 1.1, "5 4")
-    for k, c, t in (("solution", tint(COL[1], 0.38), 5.5), ("more", COL[1], 2), ("less", less, 2)): line(svg, [(X(a), Y(b)) for a, b, _ in T[k]], c, t); line(svg, [(X(a), V(b)) for a, _, b in T[k]], c, t)
+    for k, c, t in (("solution", tint(COL[1], 0.5), 5.5), ("more", COL[1], 2.4), ("less", less, 2.4)): line(svg, [(X(a), Y(b)) for a, b, _ in T[k]], c, t); line(svg, [(X(a), V(b)) for a, _, b in T[k]], c, t)
     a, b, c = T["more"][-1]; dot(svg, X(a), Y(b), COL[1], 3.4); dot(svg, X(a), V(c), COL[1], 4); text(svg, X(a) - 9, V(c) + 3, "more field", COL[1], "end"); text(svg, X(1.25) - 4, V(0) - 5, "less field", less, "end")
     text(svg, X(0.66), Y(0.75), "solution 1", COL[1]); text(svg, x + 6, y + h - 3, "at the center"); text(svg, x + 6, V(1) + 14, "2m/r = 1: black hole"); y, h = y2, h2
     y += h + 80; h = 151; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.5, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
@@ -311,7 +312,7 @@ def passages():
     svg = sheet(PAGE); y, h = 40, 220; x, w = 50, 266; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.75, 3.25, x, x + w), span(-0.6, 1.35, y + h, y)
     frame(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
     for q in rows(NEW + "why_count_lines.csv"):
-        if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.34: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.5" fill="{PALE}"/>')
+        if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.34: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.6" fill="#726d65"/>')
     for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i), at="middle", size=13)
     for i, (a, b) in enumerate(zip([0.75] + r_, r_ + [3.25])): text(svg, (X(a) + X(b)) / 2, y - 7, str(i), at="middle", size=13)
     M = {}; A = {int(r["solution"]): float(r["A"]) for r in rows(IN + "ladder_law_solutions.csv")}
