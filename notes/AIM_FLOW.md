@@ -323,7 +323,7 @@ there, and stage 2 is a different question (nothing on solution 2 lasts beyond 1
 | Stage 1: refit end at least 20 | 13.0 and 12.8 (n0 24 and 14) | wrong |
 | Stage 1: no refit ends before 10 | 11.0 and 10.3 | wrong, near |
 | Stage 1: refit equals unplanted to 1e-6 | 3.7e-7 (D 12), 5.3e-8 (D 4) | right |
-| Stage 1: `mutate=gain` ends before 10 | ends at 10.5 to 13.7; checks 2, 3, 5 fail | wrong on the end clock, the control fires |
+| Stage 1: `mutate=gain` ends before 10 | ends at 10.28 (D 12 n0 14; 9.76 at D 4); four checks fail | wrong by 3% on the end clock, the control fires |
 | Stage 1: `mutate=drift` fails the invariance by more than 1e-4 | 0.111 in proper time | right |
 | Stage 1: runs on n0 28 | n0 28 has its own false pair 33.25 and fails; n0 14 and 24 pass | wrong premise (the forecast said n0 14 and 28 lack false partners) |
 | D 4: shift multiplier 2.879 within 1% | 2.87807 and 2.879177 | right |
