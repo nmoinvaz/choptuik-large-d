@@ -154,8 +154,8 @@ class Case:
         A0 = z["l"][self.rows] @ (float(eps) * S)
         self.linear = [Decimal(float(v)) for v in np.linalg.solve(A[:, 1:], -A0)]
 
-    def lvec(self, J):
-        path = os.path.join(self.dir, f"lvec{J}")
+    def lvec(self, J, tag):
+        path = os.path.join(self.dir, f"{tag}.lvec")
         np.ascontiguousarray(self.left[str(J)][self.rows]).tofile(path)
         return path
 
@@ -173,14 +173,18 @@ class Case:
         the run ends before"""
         n, J = divmod(T, PIECES)
         self.runs += 1
-        nvec = os.path.join(self.dir, f"nvec{J}")
-        np.ascontiguousarray(self.left[f"n{J}"]).tofile(nvec)
-        keys = [f"lvec={self.lvec(J)}", f"nvec={nvec}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000"]
-        self.flow(p, T * self.h / PIECES + 1.5, tag, keys, phase=2)
-        for ln in open(f"{self.dir}/{tag}.phase"):
-            f = ln.split()
-            if f[0] == "read":
-                return np.array([float(f[5 + i]) / (-self.mult[k]) ** n for i, k in enumerate(self.rows)])
+        keys = [f"lvec={self.lvec(J, tag)}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000"]
+        if self.sol == 2:  # solution 1's left vector of the motion is almost normal to the motion, so its clock is the nearest point
+            nvec = os.path.join(self.dir, f"{tag}.nvec")
+            np.ascontiguousarray(self.left[f"n{J}"]).tofile(nvec)
+            keys.append(f"nvec={nvec}")
+        # the solution's frozen time steps are at the edge of stability: a run that ends early is repeated with each step halved
+        for refine in (1, 2):
+            self.flow(p, T * self.h / PIECES + 1.5, tag, [*keys, f"refine={refine}"], phase=2)
+            for ln in open(f"{self.dir}/{tag}.phase"):
+                f = ln.split()
+                if f and f[0] == "read":
+                    return np.array([float(f[5 + i]) / (-self.mult[k]) ** n for i, k in enumerate(self.rows)])
         return None
 
     def jacobian(self, p, a, T, pool):
@@ -200,13 +204,13 @@ class Case:
         """the size at the clock of stage T of a unit amplitude at the start, for each row"""
         return np.array([abs(self.mult[k]) ** (T / PIECES) for k in self.rows])
 
-    def fastest(self, p, J, T, tol):
+    def fastest(self, p, J, T, tol, tag="base"):
         """p with its first number moved until the first mode's amplitude at the stage is zero, and the amplitudes there, or None;
         J[0][0] is kept up to date by the secant through the last two readings"""
         g0 = self.growth(T)[0]
-        a = self.amplitudes(p, T, "base")
-        for _ in range(12):
-            if a is None:
+        a = self.amplitudes(p, T, tag)
+        for _ in range(40):
+            if a is None or abs(a[0] * g0) > 1:
                 return None
             if abs(a[0] * g0) < tol:
                 return p, a
@@ -214,42 +218,64 @@ class Case:
             u = np.clip(a[0] * g0, -0.005, 0.005)
             dp = -u / g0 / J[0][0]
             q = [p[0] + Decimal(float(dp)), *p[1:]]
-            b = self.amplitudes(q, T, "base")
+            b = self.amplitudes(q, T, tag)
             if b is not None and abs(b[0] - a[0]) * g0 > 10 * tol:
                 J[0][0] = (b[0] - a[0]) / float(q[0] - p[0])
             p, a = q, b
         return None
 
-    def solve(self, p, J, T, pool, tol, log):
+    def reduced(self, p, a, J, T, pool, tol):
+        """the slower modes' response to the slower numbers with the fastest mode held at zero, and how the first number has to move
+        with them, or None.  Measured on that surface and not taken from J, whose terms cancel there to one part in a thousand"""
+        d = min(1e-4 / self.growth(T)[min(1, len(p) - 1)], 1e-6)
+
+        def one(j):
+            q = list(p)
+            q[j] += Decimal(d)
+            q[0] -= Decimal(float(d * J[0][j] / J[0][0]))
+            z = self.fastest(q, J.copy(), T, tol, f"red{j}")
+            if z is None:
+                return None
+            ds = float(z[0][j] - p[j])
+            return (z[1] - a)[1:] / ds, float(z[0][0] - p[0]) / ds
+
+        cols = list(pool.map(one, range(1, len(p))))
+        if any(c is None for c in cols):
+            return None
+        return np.array([c for c, _ in cols]).T, np.array([v for _, v in cols])
+
+    def solve(self, p, T, pool, tol, log):
         """Newton at the stage T on the slower modes, with the fastest one brought to zero at every point by the first number:
-        returns the numbers, the Jacobian and the residual, or None"""
-        g, tol0 = self.growth(T), tol * 1e-2
-        fresh = J is None
-        if fresh:
-            a = self.amplitudes(p, T, "base")
-            if a is None:
-                log(f"T {T}: the run ends before the stage")
-                return None
-            J = self.jacobian(p, a, T, pool)
-            if J is None:
-                return None
+        returns the numbers and the residual, or None"""
+        g, tol0 = self.growth(T), tol * 1e-4
+        a = self.amplitudes(p, T, "base")
+        if a is None:
+            log(f"T {T}: the run ends before the stage")
+            return None
+        J = self.jacobian(p, a, T, pool)
+        if J is None:
+            return None
         z = self.fastest(p, J, T, tol0)
         if z is None:
             log(f"T {T}: the fastest mode does not come to zero")
             return None
         p, a = z
-        S = None
-        for it in range(25):
+        S, fresh = None, False
+        for it in range(40):
             res = float(np.abs(a * g)[1:].max())
-            log(f"T {T} it {it} largest slow amplitude at the stage {res:.3e}  p " + " ".join(f"{float(v):+.6e}" for v in p))
+            log(f"T {T} it {it} largest slow amplitude at the stage {res:.3e}  p " + " ".join(f"{float(v):+.9e}" for v in p))
             if res < tol:
-                return p, J, res
+                return p, res
             if S is None:
-                S = J[1:, 1:] - np.outer(J[1:, 0], J[0, 1:]) / J[0, 0]
+                r = self.reduced(p, a, J, T, pool, tol0)
+                if r is None:
+                    log(f"T {T}: no response on the surface of the fastest mode")
+                    return None
+                (S, tangent), fresh = r, True
             slow = np.linalg.solve(S, -a[1:])
-            step = np.array([-(J[0, 1:] @ slow) / J[0, 0], *slow])
-            for damp in [1.0, 0.5, 0.25, 0.1, 0.03]:
-                q = [p[i] + Decimal(float(damp * step[i])) for i in range(len(p))]
+            for damp in [1.0, 0.5, 0.25, 0.1, 0.03, 0.01]:
+                s = damp * slow
+                q = [p[0] + Decimal(float(tangent @ s)), *(p[i] + Decimal(float(s[i - 1])) for i in range(1, len(p)))]
                 z = self.fastest(q, J, T, tol0)
                 if z is not None and np.abs(z[1] * g)[1:].max() < (1 - 0.3 * damp) * res:
                     break
@@ -257,15 +283,16 @@ class Case:
                 if fresh:
                     log(f"T {T}: no step lowers the amplitudes")
                     return None
-                J, S, fresh = self.jacobian(p, a, T, pool), None, True
+                S = None
                 continue
             q, b = z
             s, y = np.array([float(q[i] - p[i]) for i in range(1, len(p))]), b[1:] - a[1:]
-            poor = np.abs(b * g)[1:].max() > 0.2 * res
-            S = S + np.outer(y - S @ s, s) / (s @ s)
+            if np.abs(b * g)[1:].max() > 0.25 * res:
+                S = None
+            else:
+                S = S + np.outer(y - S @ s, s) / (s @ s)
+                tangent = tangent + (float(q[0] - p[0]) - tangent @ s) * s / (s @ s)
             p, a, fresh = q, b, False
-            if poor:
-                J, S, fresh = self.jacobian(p, a, T, pool), None, True
         return None
 
 
@@ -285,7 +312,7 @@ def cmd_solve(args):
     src = opt(args, "from")
     knobs = opt(args, "knobs", KNOBS)
     case = Case(raw, out, name, sol, shape, eps, nk, modes, knobs)
-    J, solved = None, 0
+    solved = 0
     if src:
         d = json.load(open(os.path.join(out, src + ".json")))
         p, solved = [Decimal(v) for v in d["stages"][-1]["p"]], d["stages"][-1]["T"]
@@ -301,7 +328,7 @@ def cmd_solve(args):
     with ThreadPoolExecutor(PROCS) as pool:
         while todo:
             T = todo[0]
-            r = case.solve(p, J, T, pool, tol, log)
+            r = case.solve(p, T, pool, tol, log)
             if r is None:
                 if T - done < 2:
                     break
@@ -309,8 +336,7 @@ def cmd_solve(args):
                 continue
             todo.pop(0)
             done = T
-            p, _, res = r
-            J = None  # the response depends on the data once the errors are no longer small
+            p, res = r
             stages.append(dict(T=T, p=[str(v) for v in p], residual=res, runs=case.runs))
             json.dump(dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=case.knobs[:nk] + ["end point"], all_knobs=knobs, stages=stages), open(os.path.join(out, name + ".json"), "w"), indent=1)
     print(f"{name}: {len(stages)} stages solved, {case.runs} runs")
@@ -335,7 +361,7 @@ def cmd_ramp(args):
             guess = [b + (b - a) * (eps - e1) / (e1 - e0) for a, b in zip(p0, p1)]
             case = Case(raw, out, name, sol, shape, eps, nk, modes, knobs)
             log = []
-            r = case.solve(guess, None, T, pool, tol, log.append)
+            r = case.solve(guess, T, pool, tol, log.append)
             runs += case.runs
             print(f"eps {eps} runs {case.runs} " + (log[-1] if log else ""), flush=True)
             if r is None:
@@ -348,7 +374,7 @@ def cmd_ramp(args):
                 step *= Decimal("1.5")
             if eps == marks[0]:
                 marks.pop(0)
-                stage = dict(T=T, p=[str(v) for v in r[0]], residual=r[2], runs=runs)
+                stage = dict(T=T, p=[str(v) for v in r[0]], residual=r[1], runs=runs)
                 d = dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=case.knobs[:nk] + ["end point"], all_knobs=knobs, stages=[stage])
                 json.dump(d, open(os.path.join(out, f"{name}_{eps}.json"), "w"), indent=1)
     print(f"{name}: reached eps {done[-1][0]}, {runs} runs")
@@ -360,7 +386,7 @@ def cmd_curve(args):
     case, d = load_case(opt(args, "raw"), opt(args, "out"), name)
     st = d["stages"][-1]
     smax = float(opt(args, "smax", "30"))
-    print(case.flow([Decimal(v) for v in st["p"]], smax, "curve"))
+    print(case.flow([Decimal(v) for v in st["p"]], smax, "curve", ["refine=2"]))
     size = np.abs(case.st.u[0][: len(nodes(case.st.grid[0]))]).max()
     with open(os.path.join(case.out, name + ".curve.csv"), "w") as f:
         f.write("clock,shift,distance,distance_same_clock\n")
