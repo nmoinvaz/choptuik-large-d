@@ -74,7 +74,7 @@ the ring cannot tell the period: `--mutate=period` is not a control that fires.
 - **Solutions 5 and 6 at other D.** `rest_wave.py` lists one state of solution 5, at D 6, and none of solution 6.
 - **Controls of the task that are not run:** the static solution of the wrong sign, and a state of another D. The
   controls run are the three `--mutate=` of `level`, `index` of `ratio` and `mass` of `split`.
-- **Relations** ([RELATIONS.md](RELATIONS.md)): the phase of $`T_0`$ bears on R098, and the wave's split on R099 and
+- **Relations** ([RELATIONS.md](../RELATIONS.md)): the phase of $`T_0`$ bears on R098, and the wave's split on R099 and
   R100; the flat size has no row. R203, R208 and R087 are the reason that R was not computed.
 
 ## 4. Reproduce

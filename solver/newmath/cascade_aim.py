@@ -25,7 +25,7 @@ solution's half period, whatever the frame's end point.  Set CASCADE_FLOW, FLOW_
                        by 1.3 and must make it exit 1.
 
 CSVs written, each from the raw files named on the command line: `reread` writes --csv (cascade_aim_control.csv for the sol 1 runs,
-cascade_aim_s2.csv and cascade_aim_s3.csv for the sol 2 and 3 runs, cascade_aim_x2_reread.csv for the runs with x2 = +-1e-4, cascade_aim_x2search_reread.csv for the runs of `search`) and --curve
+cascade_aim_s2.csv and cascade_aim_s3.csv for the sol 2 and 3 runs, cascade_aim_x2_reread.csv for the runs with x2 = +-1e-4, cascade_aim_x2scan_reread.csv and cascade_aim_x2search_reread.csv for the runs of `search`) and --curve
 (cascade_aim_curve_s1.csv); `clock` writes cascade_aim_plane.csv (x2 = 0), cascade_aim_x2.csv (x2 = -1e-4), cascade_aim_x2plus.csv (x2 = +1e-4) and cascade_aim_curve_s2.csv; `search` writes cascade_aim_x2search.csv; `clock` on its runs writes cascade_aim_x2search_clock.csv and, on the scan of x2 between -2.5e-5 and -1.5e-5, cascade_aim_x2scan.csv.
 
 `reread` exits 0 when some run fits within 0.25 of its own rms, 1 otherwise.  `np.longdouble` is not used: float64 only.
