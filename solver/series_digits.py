@@ -20,7 +20,7 @@ carries two things, separately.
     cd solver/data && python3 ../formula.py               prints the table, the bound and the measured error of the printed series
     cd solver/data && python3 ../series_digits.py        prints the table alone (--seeds=N, --no-rhs: other draws of the estimator, for study)
     cd solver/data && python3 ../series_digits.py --check ../../notes/FORMULA_FORMS.md [--mutate=digit|unit|spread]
-                                                          checks (a)-(d) below on the note's table; exit 1 if any fails
+                                                          checks (a)-(d) below on the note's table (the default path); exit 1 if any fails
     cd solver/data && python3 ../series_digits.py --rounding       the float64 route's own rounding of (A w, y w), in ulps of each entry
     cd solver/data && python3 ../series_digits.py --selftest [--mutate=planted|sign|budget]    exit 0 iff every criterion holds
 
@@ -435,7 +435,8 @@ def main():
         return 0
     res, D = analyse_formula(None, seeds, "--no-rhs" not in a)
     if "--check" in a:
-        path = a[a.index("--check") + 1]
+        path = next((v for v in a[a.index("--check") + 1:] if not v.startswith("--")),
+                    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "notes", "FORMULA_FORMS.md"))
         cells = read_cells(open(path, encoding="utf-8").read().split("\n"))
         if mutate:
             cells = mutate_cells(cells, res, mutate)
