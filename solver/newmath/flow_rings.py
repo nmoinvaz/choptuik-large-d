@@ -25,6 +25,9 @@ radius of the past light cone, du/ds = 2 R / g1 (g1 = gb on the cone) and P = q 
 
 G, gb and g1 repeat after h = Delta/2, so (X, P) -> (X, P) after h is the half-echo map; turns = int d theta/(2 pi), trace = tr of
 its derivative, both independent of the gauge.  Only the region exp(-7.5) = 0.00055 <= X < 1 is tabled; a ring with X below it is not seen.
+`flow_rings.csv` is `ring T1.npz T2.npz ... --csv=flow_rings.csv` over the tables that its `table` column names, in the order of
+that column (solution, D, grid), the tables made by `table` from the solutions of the raw folder I1326-five_low-dh370 (its met/ holds
+them); a D with no closed ray is a row with empty X. flow_ends.py reads it.
 Needs numpy, scipy, and the binary of solver/newmath/flow_period (cargo build --release there)."""
 import csv, math, os, subprocess, sys
 import numpy as np
