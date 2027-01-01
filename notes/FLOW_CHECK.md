@@ -286,8 +286,12 @@ the domain at the center. The rest is its own:
 - arithmetic: its own double-double in a Rust kernel (`family_referee_kernel`), with no outside crate. The residual is
   in double-double. The Jacobian is float64, except for the columns of the directions with a singular value below
   1e-7, which come from the double-double linearization;
-- Newton: the Jacobian is kept while the next step is less than 0.3 of the last one. While the step along the weak
-  directions is long, Tikhonov's damping holds that part alone, which leaves the root where it is.
+- the column for h: the derivative of the Runge-Kutta steps taken, not the rate of the flow at the end of a piece, whose
+  difference from it is larger than the weakest singular values;
+- Newton: the Jacobian is kept while the next step is less than 0.3 of the last one. The step along the weak directions
+  is held to a trust radius by Tikhonov's damping of that part alone, which leaves the root where it is. The other
+  directions are then solved again with the same factorization, down to the rounding floor, which brings the state back
+  to the floor of the weak valley. A step is taken if the next whole step with the same matrix is shorter.
 
 The drift printed with every period is the most h moves per unit of residual: the sum of the sizes of the entries in
 the row of the inverse Jacobian that gives h.
