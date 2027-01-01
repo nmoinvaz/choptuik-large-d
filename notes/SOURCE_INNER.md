@@ -22,8 +22,11 @@ to 1/(2Y) − b cosh 2φ for large Y. The next segment is u(Y + 2π, −φ): hal
 point.
 
 At a turning point put χ = Φ(Y) − φ, e^(−χ) = sech z and p = F(Y, z). Then z > 0 is one segment and z < 0 the next,
-seen at Y − π and Y + π. To leading order F = tanh²z/(2Y) and Φ' = −1/(2Y). **b only fixes the constant in Φ**, so no
-term of the series contains it.
+seen at Y − π and Y + π. To leading order F = tanh²z/(2Y) and Φ' = −1/(2Y).
+
+**b enters only through the constant in Φ**, so the coefficients below do not depend on it. The profile tanh²z/(2Y)
+already holds the near half of −b cosh 2φ. The far half comes from the other turning point. It is of order b²Y and
+cannot cancel anything at order b⁰.
 
 What is dropped, all of relative order 1/ω at fixed Y:
 
@@ -51,8 +54,9 @@ line passes T = 1.2116723 from zero (the top of the figure).
 ## With powers of ln Y
 
 The segment's series at order Y⁻² may hold any solution of the heat equation that is a polynomial in (φ, ln Y). Let a_j
-weigh the one that starts at φ^j, and let J be the highest with a_J ≠ 0. This brings powers of ln Y into every order,
-and it can cancel levels. It never cancels all of them (`source_inner.csv`, columns `obstruction` and `predicted`):
+weigh the one that starts at φ^j, and let J be the highest with a_J ≠ 0. The weight a₀ only shifts the origin of Y. This
+brings powers of ln Y into every order, and it can cancel levels. It never cancels all of them (`source_inner.csv`,
+columns `obstruction` and `predicted`):
 
 | weights | levels ln^k Y that solve | first that fails | even part's miss | odd part's miss |
 |---|---|---|---|---|
@@ -82,7 +86,7 @@ for every degree is a *conjecture*.
   center's variables it is ω⁻² below the leading term. Its constant would then come from the center's own expansion.
 - **Not looked at:** a condition on a whole segment at b > 0 that fixes the constants; series in other powers of Y.
 - **Not done:** the jump, the forecast of ln|𝒦| at any solution, the test of the angle −1/4, and the first correction
-  in 1/ω. The control "b = 0 for b > 0" has nothing to act on, since b is in no term.
+  in 1/ω. The control "b = 0 for b > 0" has nothing to act on, since no coefficient depends on b.
 
 ## How it was checked
 
