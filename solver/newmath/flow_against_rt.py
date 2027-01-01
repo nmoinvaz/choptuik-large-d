@@ -8,7 +8,9 @@
 
 walks takes the solutions of the flow program at D 4, ANCHORS/s2_4_G1.txt and ANCHORS/s3_4_G1.txt, and goes from each through the stored
 dimensions on both sides, in steps of at most 0.1 in D. Each start is the polynomial in D through up to three solutions already found (the program's
-predict), so no start comes from a stored state. A step that fails is halved, six times at most. Every dimension is solved on the first grid; every
+predict), so no start comes from a stored state. Above D 10 solution 3 has stored points only from D 17.6 on. There a fifth walk, in
+steps of at most 1, starts from the stored states at D 17.6407 and 25.1407, read from ANCHORS/s3_D_start.txt (made from the .rts of the raw
+data by `flow_period.py start STATE OUT`). A step that fails is halved, six times at most. Every dimension is solved on the first grid; every
 third stored one, and every one whose period differs from the stored one by more than the stored error, on the second grid too; and on a third grid
 where the second still differs by more than both errors, as a check of the verdict. Each solve uses one thread, at most --jobs of them at a time
 (DIR/jobs, if written, replaces the number while the walks run), the walks' own solves first. DIR gets sol/, logs/, solves.csv and progress.txt;
@@ -46,6 +48,7 @@ G2 = ["n0=26", "nn=30", "nf=22", "k=60"]
 G3 = ["n0=28", "nn=36", "nf=26", "k=64", "pieces=24"]
 GRIDS = {"G1": G1, "G2": G2, "G3": G3}
 STEP, TOL, HALVINGS = Decimal("0.1"), "1e-15", 6
+FAR, FAR_STEP, FAR_SEEDS = Decimal(10), Decimal(1), ("17.6407", "25.1407")
 SOLVES = ["solution", "branch", "D", "grid", "nodes", "start_period", "period", "moved", "last_step", "steps", "seconds", "outcome", "file"]
 
 
@@ -192,35 +195,31 @@ class Walk:
             ok, three, _ = self.solve(target, "G3", path, [])
             self.say(f"OUTSIDE {self.solution} {target} G2 {two - stored_period:.1e} G3 {three - stored_period:.1e}" if ok else f"FAIL {self.solution} {target} G3")
 
-    def run(self, anchor):
-        four, up = Decimal(4), self.branch == "up"
+    def run(self, seeds, targets, step):
+        """walk through the stored dimensions in targets; seeds are start files by D"""
         rows = {Decimal(r["D"]): r for r in stored(self.solution)}
-        targets = sorted((d for d in rows if (d > four if up else d <= four)), reverse=not up)
-        solved, count = [(four, anchor)], 0
+        solved, count = [(d, f) for d, f in seeds.items() if d not in targets], 0
         for target in targets:
             halvings = 0
             while True:
-                last = solved[-1][0]
-                if target == four:
-                    d = four
+                if target in seeds:
+                    last = d = target
                 else:
-                    n = int((abs(target - last) / STEP).to_integral_value(rounding="ROUND_CEILING"))
+                    last = min((x for x, _ in solved), key=lambda x: abs(x - target))
+                    n = int((abs(target - last) / step).to_integral_value(rounding="ROUND_CEILING"))
                     d = target if n <= 1 and not halvings else (last + (target - last) / max(n, 1) / 2**halvings).quantize(Decimal("1e-12"))
                 start, nodes = None, []
                 if self.earlier(d, "G1") is None:
-                    start, nodes = (anchor, []) if d == four else self.start(solved, d)
+                    start, nodes = (seeds[d], []) if d in seeds else self.start(solved, d)
                     ok, period, path = (False, None, None) if start is None else self.solve(d, "G1", start, nodes)
                 else:
                     ok, period, path = self.solve(d, "G1", start, nodes)
                 if not ok:
                     halvings += 1
-                    if halvings > HALVINGS or target == four:
+                    if halvings > HALVINGS or target in seeds:
                         return self.say(f"STOP {self.solution} {self.branch} at D {target}: no solve at D {d} from D {last} after {halvings - 1} halvings")
                     continue
-                if d != four:
-                    solved.append((d, path))
-                else:
-                    solved = [(four, path)]
+                solved = [s for s in solved if s[0] != d] + [(d, path)]
                 halvings = max(halvings - 1, 0)
                 if d == target:
                     break
@@ -239,9 +238,17 @@ class Walk:
 def walks(anchors, binary, out, jobs):
     os.makedirs(out, exist_ok=True)
     gate = Gate(os.path.join(out, "jobs"), jobs)
+    four, plans = Decimal(4), []
+    for solution in ("3", "2"):
+        seeds = {four: os.path.join(anchors, f"s{solution}_4_G1.txt")}
+        ds = [Decimal(r["D"]) for r in stored(solution)]
+        plans.append((solution, "down", seeds, sorted((d for d in ds if d <= four), reverse=True), STEP))
+        plans.append((solution, "up", seeds, sorted(d for d in ds if four < d < FAR), STEP))
+        far = {Decimal(d): os.path.join(anchors, f"s{solution}_{d}_start.txt") for d in FAR_SEEDS}
+        if any(d > FAR for d in ds):
+            plans.append((solution, "far", far, sorted((d for d in ds if d > FAR), key=lambda d: (d not in far, d)), FAR_STEP))
     with ThreadPoolExecutor(8) as finer:
-        threads = [threading.Thread(target=Walk(solution, branch, binary, out, gate, finer).run, args=(os.path.join(anchors, f"s{solution}_4_G1.txt"),))
-                   for solution in ("3", "2") for branch in ("down", "up")]
+        threads = [threading.Thread(target=Walk(solution, branch, binary, out, gate, finer).run, args=plan) for solution, branch, *plan in plans]
         for t in threads:
             t.start()
         for t in threads:
