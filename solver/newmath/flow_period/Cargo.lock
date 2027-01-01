@@ -38,6 +38,7 @@ name = "flow_period"
 version = "0.1.0"
 dependencies = [
  "multidouble",
+ "multishoot",
  "rayon",
 ]
 
@@ -47,6 +48,27 @@ version = "10.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4865732ecbe1e6830c1237f075466e5fc402cef29dfa986eb16894e946fb84dd"
 dependencies = [
+ "rayon",
+]
+
+[[package]]
+name = "multishoot"
+version = "15.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "558932b07e18cd6efde21afa6cbbf6eb9b47644cb688ae6ba46f1f2f5e9e5504"
+dependencies = [
+ "multidouble",
+ "multisolver",
+ "rayon",
+]
+
+[[package]]
+name = "multisolver"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "568c4fd181677ba9e8acac3f081a6c8d1dc5da25006394846d4e8fe9efb63b9f"
+dependencies = [
+ "multidouble",
  "rayon",
 ]
 
