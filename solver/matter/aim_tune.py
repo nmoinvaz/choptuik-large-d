@@ -9,6 +9,12 @@
 
     aim_tune.py check  [--data=data] [--mutate=swap|aim|horizon]                 (exit 1 on a missed bar)
 
+table writes aim_tune_runs.csv (one row per border), aim_tune_zeros.csv (every zero of both ends), aim_tune_bracket.csv (how each
+bracket shrank), aim_tune_field.csv (the field at the center, for --field) and aim_tune_refs.csv (the reference states and maps).
+The stored ones in data/ are from RAW = I1331-aim12-win2 of choptuik-large-d-raw2:
+    aim_tune.py table --refs=RAW/refs/refs_J80.npz --dir=RAW/runs --field=s2_m2_e1e-3_J80
+plot_aim_tune.py draws data/aim_tune.svg from them.
+
 DIR of --in holds s1_c_2.txt and s2_c_2.txt of raw I1331-cutpick-dh370/in/cone (rows r phi S h, first line # R1 value).
 The field and the flow are one_strength.py's grid: phi(x) on an outgoing null cone, x = r/s, and the edge r = s is an ingoing
 light ray, so the run is the exact domain of dependence of its data.  The field's equation then holds no s and no u.  u is the
