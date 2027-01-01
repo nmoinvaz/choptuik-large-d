@@ -276,8 +276,11 @@ python3 kink_evolve.py run ../flow_period/s1_4.txt --s=2.5 --turns=2 --outer=384
 python3 kink_evolve.py table /tmp/k.csv --ref=exact --bar=0.01
 python3 kink_evolve.py summary /tmp/summary.csv /tmp/k.csv --ref=exact --bar=0.03
 python3 grid_rates.py check
-python3 grid_rates.py check --extra=s6_4_G3_e.csv --extra=s6_4_G3_a.csv --tol=0.05     # fails: the held-out grids
+python3 grid_rates.py check --extra=../../../../choptuik-large-d-raw2/I1326-kinkrate-dh370/gl/s6_4_G3_e.csv \
+    --extra=../../../../choptuik-large-d-raw2/I1326-kinkrate-dh370/gl/s6_4_G3_a.csv --tol=0.05     # fails: the held-out grids
 ```
 
-The states and the runs are in choptuik-large-d-raw2, folder I1326-kinkrate-dh370 (`in/`, `ev2/`, `gl/`,
+The states and the runs are in choptuik-large-d-raw2, folder I1326-kinkrate-dh370, commit 45307c86, cloned beside the
+checkout with `git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`
+(`in/`, `ev2/`, `gl/`,
 `ev/controls.txt` with every exit code, `forecast.md`). The state files are those of I1326-growthdd/states.

@@ -129,7 +129,11 @@ have not died in the first steps.
 ## 6. Controls
 
 Each check must be able to fail; the commands and exit codes are in the run's REPORT and the controls are:
-`decay_rates.py check` (`--mutate=shift|sign|drop|bar`), `decay_rates.py extrap_check` (`--mutate=truth`),
+`decay_rates.py check ../../../../choptuik-large-d-raw2/I1331-decay1-dh370/r2/all.csv`
+(`--mutate=shift|sign|drop|bar`; from `solver/newmath/decay1`, on the collected table in folder `I1331-decay1-dh370` of
+choptuik-large-d-raw2, commit 45307c86, cloned beside the checkout with
+`git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`),
+`decay_rates.py extrap_check` (`--mutate=truth`),
 `aim_fit.py check` (`--mutate=floor|ratio`), `collapse_d4.py check` (`--mutate=sign|gauge`), `family_referee.py modes`
 (PASS). The first two runs of `collapse_d4.py check` failed on their own. It required five extrema, but the bracket
 after 14 rounds is 1e-9 wide and each extremum multiplies an error of A by about 100, so the fifth gap ratio was 0.90.
