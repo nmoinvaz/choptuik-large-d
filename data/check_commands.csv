@@ -5,7 +5,7 @@ proof/A_all_box_second_d200_review.md,,python3 _sample.py selftest --mutate=drop
 check_links.py,.github/workflows/lint.yml notes/CONSISTENCY_AUDIT.md,python3 check_links.py --selftest,.,yes,docstring,,,pass,0,0.7,,"selftest: 28 GitHub anchors, 15 planted links (9 must fail, 4 in quoted proposal text), 4 split table rows: pass"
 .github/workflows/lint.yml,,python3 check_links.py --selftest '--mutate=*',.,yes,workflow,,"workflow loop, its values are not expanded",,,,,
 notes/LOWD_FIGURES.md,check_numbers.py,python3 check_numbers.py --lowD-tilted --selftest,.,other arguments,inline code,,,pass,0,48.4,,selftest: 2 of 2 input mutations rejected
-SETUP.md,.github/workflows/lint.yml AGENTS.md check_numbers.py notes/CONSISTENCY_AUDIT.md notes/DD_PARTS.md notes/ERR_SCATTER.md notes/LAYER_B_DOCS.md notes/LIT_REVIEW.md notes/LOADER_FIX.md notes/LOWD_FIGURES.md notes/LOW_D_BELOW.md notes/OCTO_DOUBLE.md notes/P6_scope.md notes/P7_scope.md notes/PAPER_FIXES.md notes/README_PLAN.md notes/README_REDUNDANCY.md notes/REVIEW_GHMG25.md proof/B3_scope.md proof/P2b_review.md,python3 check_numbers.py --selftest,.,yes,code block,,,fail,1,56.5,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+SETUP.md,.github/workflows/lint.yml AGENTS.md check_numbers.py notes/CONSISTENCY_AUDIT.md notes/DD_PARTS.md notes/ERR_SCATTER.md notes/LAYER_B_DOCS.md notes/LIT_REVIEW.md notes/LOADER_FIX.md notes/LOWD_FIGURES.md notes/LOW_D_BELOW.md notes/OCTO_DOUBLE.md notes/P6_scope.md notes/P7_scope.md notes/PAPER_FIXES.md notes/README_PLAN.md notes/README_REDUNDANCY.md notes/REVIEW_GHMG25.md proof/B3_scope.md proof/P2b_review.md,python3 check_numbers.py --selftest,.,yes,code block,,,not run here: time limit,-9,331.4,,selftest: 38 of 38 input mutations rejected (gamma_large_limit: the reading at the highest D moved by 1e-20; gamma_large_limit: 1e-12 log(n)/n^2 added to every reading; gamma_large_forecasts: each for
 check_terms.py,.github/workflows/lint.yml,python3 check_terms.py --selftest,.,yes,docstring,,,pass,0,0.1,,"41 words in 3 kinds of text, not found: none"
 hp/abort_replay.py,,python3 abort_replay.py --selftest,hp,no,docstring,,,pass,0,0.1,,selftest passed
 hp/chain_monitor.py,,python3 chain_monitor.py --selftest,hp,no,docstring,,,pass,0,0.1,,selftest: PASS
@@ -40,14 +40,14 @@ hp/form_s.py,,python3 form_s.py check STATE.npz,hp,no,docstring,,raw data or an 
 hp/form_s_gamma.py,,python3 form_s_gamma.py check STATE.npz,hp,no,docstring,,raw data or an input file,,,,,
 hp/form_s_lastnode.py,,python3 form_s_lastnode.py selftest,hp,no,docstring,,build,,,,,
 hp/form_s_relaxed.py,,python3 form_s_relaxed.py check OUT STATE,hp,no,docstring,,raw data or an input file,,,,,
-hp/formula_refit.py,,python3 formula_refit.py --selftest,hp,no,docstring,,,fail,1,0.5,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+hp/formula_refit.py,,python3 formula_refit.py --selftest,hp,no,docstring,,,pass,0,0.5,,selftest: pass
 hp/freezing_cut.py,,python3 freezing_cut.py --selftest,hp,no,docstring,,,pass,0,0.2,,controls: at the points True; linear between True; end segments continued True; outside raises True; add True
 hp/freezing_cut_dd.py,,python3 freezing_cut_dd.py --selftest,hp,no,docstring,,,pass,0,0.3,,controls: at the nodes True; linear between True; outside raises True; bridge True; leave-one-out True; plant recovered and returned-input not True; B0 True; 1e-24 edge True; order True; exact sum Tru
 hp/good_lines_col.py,,python3 good_lines.py check /tmp/closed.npz --lines=/tmp/closed_lines.npz,hp,no,docstring,,raw data or an input file,,,,,
 hp/good_lines_col.py,,python3 good_lines.py check /tmp/patch.npz --lines=/tmp/patch_lines.npz,hp,no,docstring,,raw data or an input file,,,,,
 hp/good_lines_col.py,,python3 good_lines.py check /tmp/planted.npz --lines=/tmp/planted_lines.npz,hp,no,docstring,,raw data or an input file,,,,,
 hp/good_lines.py,,python3 good_lines.py check FIELD.npz,hp,no,docstring,,raw data or an input file,,,,,
-notes/HELD_HARMONICS.md,,python3 held_fit.py check,hp,no,inline code,,,fail,1,0.3,,harmonic-5 cosine coefficient (the control: it must move the column by s_5a times the plant).
+notes/HELD_HARMONICS.md,,python3 held_fit.py check . data/held_fit.json,hp,no,inline code,,,missing package: hpkernel,1,0.3,,ModuleNotFoundError: No module named 'hpkernel'
 hp/held_fit.py,,python3 held_fit.py check RAWDIR FIT.json,hp,no,docstring,,raw data or an input file,,,,,
 hp/horizon_radius.py,,python3 horizon_radius.py selftest,hp,no,docstring,,,pass,0,0.5,,selftest: all planted checks pass
 hp/i1107/negn_dd.py,hp/i1107/negn_solve.py,python3 negn_derive.py check 4,hp/i1107,no,docstring,,,pass,0,176.3,,"constraints (so p^2 = P^2/n < 0 on the branch with real P), the centre's second exponent 1 - n > 1, and Re sigma"
@@ -91,7 +91,7 @@ hp/lowD_conv.py,notes/LOW_D.md,python3 lowD_conv.py --selftest,hp,no,docstring,,
 hp/lowD_cost.py,notes/LOW_D.md,python3 lowD_cost.py --selftest,hp,no,docstring,,,pass,0,0.1,,control (beta 20% low): 77.5 modes fires
 hp/lowD_gamma.py,,python3 lowD_gamma.py --selftest UNIFORM.npz,hp,no,docstring,,raw data or an input file,,,,,
 hp/mode_matched_bracket.py,,python3 mode_matched_bracket.py selftest,hp,no,docstring,,,pass,0,0.6,,"selftest: planted root 6.412345678901234, found 6.412345678901234, |error| 0.0e+00 (<= 1e-11), 10 evaluations, 1 sign change(s): PASS"
-hp/mode_qd.py,,python3 mode_qd.py selftest,hp,no,docstring,,,fail,1,0.7,,TypeError: qd_logdet() got an unexpected keyword argument 'control'
+hp/mode_qd.py,,python3 mode_qd.py selftest,hp,no,docstring,,,pass,0,0.9,,"selftest: planted det (mpmath, 200 digits) sign -1 ln -54.849722004; qd -1 -54.849722004 (PASS); qd equilibrated -1 -54.849722004 (PASS); control update_dd +1 -20.167079025 (fires)"
 hp/mode_scale.py,,python3 mode_scale.py selftest,hp,no,docstring,,,pass,0,0.4,,"selftest: planted scaled matrix: sign -1 (want -1), ln|det| -113.0035359149 (want -113.0035359149), pivot ratio scaled 3.4e-03 vs unscaled 8.5e-64: PASS; noscale control equals unscaled: PASS"
 hp/modecount_f64.py,,python3 modecount_f64.py --check,hp,no,docstring,,,missing package: rustkernel,1,1.3,changed hp/data/modecount_f64_D4.0000_kc39.log,ModuleNotFoundError: No module named 'rustkernel'
 notes/MODE_COUNT.md,hp/modecount_probe.py,python3 hp/modecount_probe.py --selftest,.,no,inline code,,build,,,,,
@@ -110,7 +110,7 @@ hp/points_1326s5up_csv.py,,python3 points_1326s5up_csv.py RAW/I1326-1326s5up --c
 hp/published_table3.py,,python3 published_table3.py --check,hp,no,docstring,,,fail,1,0.1,,FileNotFoundError: [Errno 2] No such file or directory: '--check'
 hp/published_table3.py,,python3 hp/published_table3.py PAPER.txt --check,.,no,docstring,,an argument the text does not give,,,,,
 hp/raw_out.py,,python3 hp/raw_out.py --selftest,.,no,docstring,,,pass,0,0.1,,selftest: PASS
-hp/export_tilted_lowD.py,hp/raw_sources.py,python3 raw_sources.py check,hp,no,docstring,,,fail,1,0.1,,raw_sources: git ls-tree origin/main in hp/../../choptuik-large-d-raw failed: fatal: cannot change to '~/Worktrees/choptuik-large-d/check
+hp/export_tilted_lowD.py,hp/raw_sources.py,python3 raw_sources.py check,hp,no,docstring,,,fail,1,0.1,,raw_sources: git ls-tree origin/main in ~/Worktrees/choptuik-large-d/checks-run2/hp/../../choptuik-large-d-raw failed: fatal: cannot change to '~/Worktrees/choptuik-large-d/check
 hp/update_delta.py,,python3 raw_sources.py check --raw=RAWDIR,hp,no,docstring,,raw data or an input file,,,,,
 hp/raw_sources.py,.github/workflows/lint.yml,python3 raw_sources.py selftest,hp,yes,docstring,,,pass,0,0.1,,selftest: PASS
 .github/workflows/lint.yml,,python3 raw_sources.py selftest '--mutate=*',hp,yes,workflow,,"workflow loop, its values are not expanded",,,,,
@@ -134,7 +134,7 @@ hp/step_spread.py,,python3 step_spread.py --selftest,hp,no,docstring,,,pass,0,0.
 notes/LOW_D_SPEEDUP.md,,python3 tau_map_gain.py check,hp,no,"inline code, script from the text",,,missing package: hpkernel,1,0.3,,ModuleNotFoundError: No module named 'hpkernel'
 hp/tau_map_gain.py,,python3 tau_map_gain.py check --out F.jsonl,hp,no,docstring,,raw data or an input file,,,,,
 notes/LOW_D_SPEEDUP.md,hp/tau_map_gain.py,python3 tau_map_gain.py selftest,hp,no,inline code,,,pass,0,3.0,,selftest: PASS
-notes/TAYLOR_DISCS.md,hp/taylor_discs.py,python3 hp/taylor_discs.py --selftest,.,no,code block,,,fail,1,0.4,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+notes/TAYLOR_DISCS.md,hp/taylor_discs.py,python3 hp/taylor_discs.py --selftest,.,no,code block,,,pass,0,3.3,,selftest passed
 hp/third_low_csv.py,,python3 third_low_csv.py RAW/I1326-third-dh610 --check=data/third_solution_low.csv,hp,no,docstring,,raw data or an input file,,,,,
 hp/third_solution_compare.py,,python3 third_solution_compare.py --check,hp,no,docstring,,build,,,,,
 hp/third_solution_compare.py,,python3 third_solution_compare.py RAWCLONE --low=data/second_solution_low.csv --check=data/third_solution_compare.csv,hp,no,docstring,,raw data or an input file,,,,,
@@ -142,7 +142,8 @@ hp/third_solution_csv.py,,python3 third_solution_csv.py RAW/I1326-mm5/third --ch
 hp/trackb2/t2_atstar.py,,python3 t2_atstar.py --D=1000 --check=TANGENT.json,hp/trackb2,no,docstring,,an argument the text does not give,,,,,
 hp/truth_restep.py,,python3 truth_restep.py check RAW STATE,hp,no,docstring,,raw data or an input file,,,,,
 hp/wall_check.py,notes/LARGE_D_WALL.md,python3 wall_check.py --selftest,hp,no,docstring,,,pass,0,0.2,,selftest: exit without --plant 0 with --plant 1
-proof/FORMAL.md,lean/review/gen_react.py,python3 gen_react.py --check,lean/review,no,inline code,,,fail,1,0.6,,AssertionError
+lean/review/gen_react.py,,python3 gen_react.py --check,lean/review,no,docstring,,,fail,1,0.6,,AssertionError
+proof/FORMAL.md,,python3 review/gen_react.py --src=../solver/newmath/mode_reaction_R.txt --check,lean,no,inline code,,,pass,0,1.5,,"ok: file matches regeneration True; terms read back to the source's R1, R2 and linear in (f, w, a): True"
 lean/review/gen_react.py,,python3 review/gen_react.py '--src=<mode_reaction_R.txt>' --check,lean,no,docstring,,an argument the text does not give,,,,,
 lean/review/make_mustfail_leanbind.py,,python3 review/make_mustfail_leanbind.py --check,lean,no,docstring,,,pass,0,0.1,,
 lean/review/make_mustfail_leanbox.py,,python3 review/make_mustfail_leanbox.py --check,lean,no,docstring,,,pass,0,0.1,,
@@ -191,19 +192,21 @@ raw_check.py,,python3 raw_check.py --selftest,.,no,docstring,,,pass,0,0.2,,selft
 AGENTS.md,.github/workflows/lint.yml notes/PROGRAM_OPTIONS.md raw_type_files.py,python3 raw_type_files.py check,.,yes,inline code,,,pass,0,0.2,,"raw-type files tracked 2115, allowlisted 2115, problems 0"
 .github/workflows/lint.yml,,python3 raw_type_files.py check '--mutate=*',.,yes,workflow,,"workflow loop, its values are not expanded",,,,,
 notes/CONSISTENCY_AUDIT.md,.github/workflows/lint.yml readme_bars.py,python3 readme_bars.py --selftest,.,yes,inline code,,,fail,1,0.1,,selftest: the planted bar is listed
+relations.py,.github/workflows/lint.yml,python3 relations.py check,.,yes,docstring,,,pass,0,0.2,,202 relations: PASS. No list of graphs found: only the form of their identifiers is checked
+relations.py,.github/workflows/lint.yml,python3 relations.py selftest,.,yes,docstring,,,pass,0,1.5,,"11 mutations, without effect: none"
 solver/basics/slow_check.py,,python3 derive.py check 3,solver/basics,no,docstring,,,pass,0,1.4,,"5. free field: 2F1(l/2, (l+1)/2; (n+1)/2; x^2) solves the wave eq. PASS"
 solver/basics/free_field.py,,python3 derive.py check 5,solver/basics,no,docstring,,,pass,0,1.4,,"5. free field: 2F1(l/2, (l+1)/2; (n+1)/2; x^2) solves the wave eq. PASS"
 notes/BEYOND_LIGHT_CONE.md,solver/beyond_lc/toy_table.py,python3 toy_table.py --selftest,solver/beyond_lc,no,inline code,,,pass,0,0.2,,SELFTEST PASS
-notes/STATIC_BALL.md,,python3 ball_slice.py check,solver/cauchy,no,inline code,,,fail,1,0.2,,IndexError: list index out of range
+notes/STATIC_BALL.md,,python3 ball_slice.py check RAW/I1326-lowd-mm5/series/s3/states/s3_D8.5_M41_J1100.txt.gz 8.5 3,solver/cauchy,no,inline code,,raw data or an input file,,,,,
 solver/cauchy/ball_slice.py,,python3 ball_slice.py check STATE.txt.gz D SOLUTION,solver/cauchy,no,docstring,,raw data or an input file,,,,,
 notes/STATIC_BALL.md,solver/cauchy/ball_slice.py,python3 ball_slice.py selftest,solver/cauchy,no,inline code,,,pass,0,1.3,,PASS
 solver/cauchy/cone_states.py,,python3 cone_states.py check,solver/cauchy,no,docstring,,,pass,0,0.3,,CHECK PASS
 solver/cauchy/drift_core.py,,python3 solver/cauchy/drift_core.py selftest,.,no,docstring,,,pass,0,9.9,,"ok n = 8: self-similar ODE at kappa = 0.23570 against the exact Friedmann solution: h off by 9.5e-07, phi_tau off by 8.9e-10"
 notes/CAUCHY_HORIZON.md,solver/cauchy/horizon_phase.py,python3 solver/cauchy/horizon_phase.py check,.,no,code block,,,pass,0,0.3,,"ok solution 3, D 39.11: grids 48, 64: 2.1e-16 degrees and 0.0e+00 of the size apart"
-notes/HORIZON_RULE.md,solver/cauchy/horizon_rule.py,python3 solver/cauchy/horizon_rule.py check,.,no,code block,,,fail,1,0.4,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+notes/HORIZON_RULE.md,solver/cauchy/horizon_rule.py,python3 solver/cauchy/horizon_rule.py check,.,no,code block,,,pass,0,0.7,,check passed
 notes/HORIZON_WAVE.md,solver/cauchy/horizon_wave.py,python3 horizon_wave.py check,solver/cauchy,no,inline code,,,pass,0,138.7,,PASS
 notes/CAUCHY_HORIZON.md,solver/cauchy/outer_patch.py,python3 solver/cauchy/outer_patch.py check,.,no,code block,,,pass,0,163.2,,PASS
-notes/CAUCHY_HORIZON.md,,python3 solver/cauchy/outer_patch.py check --fast,.,no,code block,,,fail,1,0.4,,"solver/cauchy/outer_fast/target/release/outerfast is not built: cargo build --release --locked, in ~/Worktrees/choptuik-large-d/checks-ru"
+notes/CAUCHY_HORIZON.md,,python3 solver/cauchy/outer_patch.py check --fast,.,no,code block,,,fail,1,0.4,,"~/Worktrees/choptuik-large-d/checks-run2/solver/cauchy/outer_fast/target/release/outerfast is not built: cargo build --release --locked, in ~/Worktrees/choptuik-large-d/checks-ru"
 notes/EVEN_SPACING.md,solver/cauchy/plateau.py,python3 solver/cauchy/plateau.py check,.,no,inline code,,,pass,0,1.0,,PASS
 notes/EVEN_SPACING.md,,python3 plateau.py check --mutate=grid,solver/cauchy,no,inline code,,,control fired,1,0.9,,30 FAILED
 notes/EVEN_SPACING.md,,python3 plateau.py check --mutate=rate,solver/cauchy,no,inline code,,,control fired,1,1.0,,9 FAILED
@@ -227,9 +230,9 @@ notes/FACTORED_FORM_S.md,,python3 join2_border.py --check --state=Z.json --ks=10
 solver/factored_s/join2_krawczyk.py,,python3 join2_krawczyk.py --check --state=Z.json,solver/factored_s,no,docstring,,an argument the text does not give,,,,,
 notes/FACTORED_FORM_S.md,,python3 join2_krawczyk.py --check --state=Z.json --K=620 --bits=1700 --digits=210,solver/factored_s,no,code block,,an argument the text does not give,,,,,
 notes/FACTORED_FORM_S.md,solver/factored_s/join2_mp.py,python3 join2_mp.py --check --state=STATE.npz,solver/factored_s,no,code block,,raw data or an input file,,,,,
-notes/QUADRATIC_FORMULA.md,,python3 formula.py check,solver,no,inline code,,,fail,1,0.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/QUADRATIC_FORMULA.md,,python3 formula.py check --file=data/formula_q11_uniform.json --digits=12,solver,no,inline code,,,fail,1,0.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/QUADRATIC_FORMULA.md,,python3 formula.py check --file=data/formula_q24.json,solver,no,code block,,,fail,1,0.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+notes/QUADRATIC_FORMULA.md,,python3 formula.py check,solver,no,inline code,,,pass,0,10.5,,"first 5 terms: Delta max err D>=10 8.8e-02, D>=20 4.4e-03; gamma 8.9e-02, 4.8e-03"
+notes/QUADRATIC_FORMULA.md,,python3 formula.py check --file=data/formula_q11_uniform.json --digits=12,solver,no,inline code,,,pass,0,10.5,,"first 5 terms: Delta max err D>=10 8.8e-02, D>=20 4.4e-03; gamma 8.9e-02, 4.8e-03"
+notes/QUADRATIC_FORMULA.md,,python3 formula.py check --file=data/formula_q24.json,solver,no,code block,,,pass,0,10.5,,"first 5 terms: Delta max err D>=10 8.8e-02, D>=20 4.4e-03; gamma 8.9e-02, 4.8e-03"
 notes/HARMONY.md,solver/harmony/brownian/ks_det.py,python3 ks_det.py check,solver/harmony/brownian,no,inline code,,,pass,0,0.3,,
 notes/HARMONY.md,solver/harmony/implosion/euler_nonradial_checks.py,python3 euler_nonradial_checks.py check,solver/harmony/implosion,no,inline code,,,pass,0,103.2,,ALL CHECKS PASS
 solver/harmony/implosion/euler_nonradial_checks.py,,python3 euler_nonradial_checks.py selftest,solver/harmony/implosion,no,docstring,,,pass,0,275.5,new solver/harmony/implosion/__pycache__/euler_nonradial_E.cpython-314.pyc; new solver/harmony/implosion/__pycache__/euler_radial_E.cpython-314.pyc; new solver/harmony/implosion/__pycache__/euler_radial_checks.cpython-314.pyc; new solver/harmony/nlw/__pycache__/nlw_checks.cpython-314.pyc; new solver/harmony/nlw/__pycache__/nlw_ss.cpython-314.pyc,mutation lamshift check exit code 1 (must be non-zero)
@@ -244,27 +247,27 @@ notes/HARMONY.md,solver/harmony/nlw/nlw_checks.py,python3 solver/harmony/nlw/nlw
 notes/HARMONY.md,,python3 -I nlw_checks.py check --fast,solver/harmony/nlw,no,inline code,,,not run here: time limit,124,1500.0,new solver/harmony/nlw/__pycache__/nlw_ss.cpython-314.pyc,
 solver/harmony/nlw/nlw_checks.py,,python3 nlw_checks.py selftest,solver/harmony/nlw,no,docstring,,,pass,0,1.8,new solver/harmony/nlw/__pycache__/nlw_ss.cpython-314.pyc,mutation sign check exit code 1 (must be non-zero)
 notes/HARMONY.md,solver/harmony/stokes/embedded_eps_n.py,python3 embedded_eps_n.py selftest,solver/harmony/stokes,no,inline code,,,pass,0,1.8,,"ok control nrm_tay: at least one check fails (forced_taylor_normal, consistency_normal)"
-notes/HARMONY.md,solver/harmony/stokes/fit_eps_laws.py,python3 fit_eps_laws.py selftest,solver/harmony/stokes,no,inline code,,,fail,1,0.4,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+notes/HARMONY.md,solver/harmony/stokes/fit_eps_laws.py,python3 fit_eps_laws.py selftest,solver/harmony/stokes,no,inline code,,,pass,0,0.7,,ok planted free exponent recovered by the scan over p best p = 1.200
 solver/harmony/stokes/stokes_bp.py,,python3 stokes_bp.py selftest,solver/harmony/stokes,no,docstring,,,pass,0,1.9,,"selftest: e^{ax} - c e^{bx}, 10 zeros in the region; found 10 (all to 1e-20: yes), winding 10: PASS"
 solver/harmony/stokes/stokes_series.py,,python3 stokes_series.py selftest,solver/harmony/stokes,no,docstring,,,pass,0,0.3,,N = 3 on x1..x6: |x0_hat - x0| = 4.58e-57 (must be < 1e-20); N = 2 on x1..x5: 5.61e-04 (must be > 1e-6); x6 labelled 7: 4.59e+00 (must be > 0.1); PASS
 solver/independent_second_zero/rich_family.py,,python3 rich_family.py check --kind arc3 --data,solver/independent_second_zero,no,docstring,,,fail,1,0.3,,IndexError: list index out of range
 solver/inner_amp/log_compare.py,,python3 log_compare.py --selftest,solver/inner_amp,no,docstring,,,pass,0,0.1,,"selftest: equal logs 0 (want 0), one changed digit 1 (want 1), no orders 2 (want 2)"
-notes/PADE_FAR_END.md,,python3 pade_chord_arc.py selftest,solver/inner_amp,no,inline code,,,fail,1,1.2,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/inner_amp/pade_far_poles.py,,python3 pade_far_poles.py --selftest,solver/inner_amp,no,docstring,,,fail,1,1.2,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/PADE_FAR_END.md,solver/inner_amp/pade_farend.py,python3 pade_farend.py selftest,solver/inner_amp,no,inline code,,,fail,1,4.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/PADE_FAR_END.md,solver/inner_amp/pade_farend_w.py,python3 pade_farend_w.py selftest,solver/inner_amp,no,inline code,,,fail,1,0.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/inner_amp/pade_geometry.py,notes/PADE_FAR_END.md,python3 pade_geometry.py selftest,solver/inner_amp,no,docstring,,,fail,1,0.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/inner_amp/pade_second_ring.py,,python3 pade_second_ring.py --selftest,solver/inner_amp,no,docstring,,,fail,1,1.1,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/PADE_FAR_END.md,solver/inner_amp/pade_second_set.py,python3 pade_second_set.py --selftest,solver/inner_amp,no,inline code,,,fail,1,1.1,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/PADE_FAR_END.md,solver/inner_amp/pade_second_zero.py,python3 pade_second_zero.py --selftest,solver/inner_amp,no,inline code,,,fail,1,0.5,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+notes/PADE_FAR_END.md,,python3 pade_chord_arc.py selftest,solver/inner_amp,no,inline code,,,pass,0,6.2,,selftest: PASS
+solver/inner_amp/pade_far_poles.py,,python3 pade_far_poles.py --selftest,solver/inner_amp,no,docstring,,,pass,0,11.0,,selftest: PASS
+notes/PADE_FAR_END.md,solver/inner_amp/pade_farend.py,python3 pade_farend.py selftest,solver/inner_amp,no,inline code,,,pass,0,6.2,,selftest: PASS
+notes/PADE_FAR_END.md,solver/inner_amp/pade_farend_w.py,python3 pade_farend_w.py selftest,solver/inner_amp,no,inline code,,,pass,0,23.4,,selftest: PASS
+solver/inner_amp/pade_geometry.py,notes/PADE_FAR_END.md,python3 pade_geometry.py selftest,solver/inner_amp,no,docstring,,,pass,0,1.2,,selftest: PASS
+solver/inner_amp/pade_second_ring.py,,python3 pade_second_ring.py --selftest,solver/inner_amp,no,docstring,,,pass,0,8.8,,selftest: PASS
+notes/PADE_FAR_END.md,solver/inner_amp/pade_second_set.py,python3 pade_second_set.py --selftest,solver/inner_amp,no,inline code,,,pass,0,6.4,,selftest: PASS
+notes/PADE_FAR_END.md,solver/inner_amp/pade_second_zero.py,python3 pade_second_zero.py --selftest,solver/inner_amp,no,inline code,,,fail,1,8.6,,selftest: FAIL
 notes/PADE_FAR_END.md,,python3 pade_second_zero.py --selftest --mutate=secmom,solver/inner_amp,no,"inline code, script from the text",,,control fired,1,0.5,,unknown selftest mutation secmom
 solver/inner_amp/pade_twin_arcz.py,,python3 pade_twin_arcz.py --selftest,solver/inner_amp,no,docstring,,,pass,0,2.9,,selftest: PASS
-notes/PADE_FAR_END.md,solver/inner_amp/pade_twin_count.py,python3 pade_twin_count.py --selftest,solver/inner_amp,no,inline code,,,fail,1,1.0,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/inner_amp/pade_twin_end.py,,python3 pade_twin_end.py --selftest,solver/inner_amp,no,docstring,,,fail,1,1.1,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/inner_amp/pade_twin_near.py,,python3 pade_twin_near.py --selftest,solver/inner_amp,no,docstring,,,fail,1,1.3,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/inner_amp/pade_twin_peak.py,.github/workflows/bits.yml,python3 pade_twin_peak.py --selftest,solver/inner_amp,yes,docstring,,,fail,1,0.6,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+notes/PADE_FAR_END.md,solver/inner_amp/pade_twin_count.py,python3 pade_twin_count.py --selftest,solver/inner_amp,no,inline code,,,pass,0,24.6,,selftest: PASS
+solver/inner_amp/pade_twin_end.py,,python3 pade_twin_end.py --selftest,solver/inner_amp,no,docstring,,,pass,0,17.3,,selftest: PASS
+solver/inner_amp/pade_twin_near.py,,python3 pade_twin_near.py --selftest,solver/inner_amp,no,docstring,,,pass,0,29.6,,selftest: PASS
+solver/inner_amp/pade_twin_peak.py,.github/workflows/bits.yml,python3 pade_twin_peak.py --selftest,solver/inner_amp,yes,docstring,,,pass,0,91.2,,selftest: PASS
 .github/workflows/bits.yml,,python3 solver/inner_amp/pade_twin_peak.py --selftest '--mutate=*',.,yes,workflow,,"workflow loop, its values are not expanded",,,,,
-notes/PADE_FAR_END.md,solver/inner_amp/pade_twin_size.py,python3 pade_twin_size.py --selftest,solver/inner_amp,no,inline code,,,fail,1,1.0,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+notes/PADE_FAR_END.md,solver/inner_amp/pade_twin_size.py,python3 pade_twin_size.py --selftest,solver/inner_amp,no,inline code,,,pass,0,58.0,,selftest: PASS
 solver/inner_amp/sigma_err_fit.py,,python3 sigma_err_fit.py --selftest,solver/inner_amp,no,docstring,,,pass,0,0.2,,selftest: 54 files with finite sigma_err reproduced to 1e-12 relative at every order; the a1 mutation fires
 notes/PADE_FAR_END.md,solver/inner_amp/sigma_load.py,python3 sigma_load.py --check,solver/inner_amp,no,inline code,,,pass,0,0.4,,check: PASS
 notes/SIGMA_XCHECK.md,,python3 sigma_xcheck.py selftest RAW --tol RAW/I395-mac/tol_ref.json,solver/inner_amp,no,code block,,raw data or an input file,,,,,
@@ -299,9 +302,9 @@ solver/inner_conv/far_weighted_defect.py,,python3 far_weighted_defect.py check -
 solver/inner_conv/far_weighted_quad.py,,python3 far_weighted_quad.py check --state=S/u_13_90_100.npz,solver/inner_conv,no,docstring,,raw data or an input file,,,,,
 solver/inner_conv/far_weighted_review.py,,python3 far_weighted_review.py check,solver/inner_conv,no,docstring,,,pass,0,37.6,,ok P6: T and eps at radius 0.6 are at most their values at radius 1
 proof/A_far_weighted_lemmas_review.md,,python3 far_weighted_review.py check --state=S --mutate=NAME,solver/inner_conv,no,inline code,,an argument the text does not give,,,,,
-proof/A_far_d100.md,solver/inner_conv/far_weighted_whole.py,python3 far_weighted_whole.py check,solver/inner_conv,no,inline code,,,fail,1,1.5,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/inner_conv/../../../out-89hb/raw0/I89-low-dh370/states/u_13_90_100.npz'
+proof/A_far_d100.md,solver/inner_conv/far_weighted_whole.py,python3 far_weighted_whole.py check,solver/inner_conv,no,inline code,,,fail,1,1.5,,FileNotFoundError: [Errno 2] No such file or directory: '~/Worktrees/choptuik-large-d/checks-run1/solver/inner_conv/../../../out-89hb/raw0/I89-low-dh370/states/u_13_90_100.npz'
 solver/inner_conv/faulty_copies_89.py,,python3 faulty_copies_89.py --check,solver/inner_conv,no,docstring,,,cannot run as written,2,0.1,,"faulty_copies_89.py: error: the following arguments are required: --run, --box"
-solver/inner_conv/finite_dd_meeting.py,,python3 finite_dd_meeting.py selftest,solver/inner_conv,no,docstring,,,fail,1,0.4,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+solver/inner_conv/finite_dd_meeting.py,,python3 finite_dd_meeting.py selftest,solver/inner_conv,no,docstring,,,pass,0,0.3,,PASS: the degree 3 zero is 0.0e+00 from the planted 38.8
 solver/inner_conv/highlow_points.py,,python3 highlow_points.py --selftest,solver/inner_conv,no,docstring,,,pass,0,0.8,,"ok planted changes shrinking tenfold per 12 harmonics, counts at 117: 117"
 solver/inner_conv/j_rate.py,,python3 j_rate.py --selftest,solver/inner_conv,no,docstring,,,pass,0,0.1,,"selftest ok [60.0, 60.0]"
 notes/LADDER_LAW.md,solver/inner_conv/ladder_law.py,python3 ladder_law.py check,solver/inner_conv,no,inline code,,,pass,0,2.3,,PASS
@@ -328,12 +331,12 @@ notes/LIMIT_CURVE_LEFT.md,solver/inner_conv/limit_left.py,python3 limit_left.py 
 notes/LIMIT_CURVE_MISS.md,solver/inner_conv/limit_miss.py,python3 limit_miss.py check,solver/inner_conv,no,inline code,,,pass,0,6.6,,PASS
 notes/EVEN_SPACING.md,solver/inner_conv/limit_next.py,python3 limit_next.py check,solver/inner_conv,no,inline code,,,pass,0,17.2,,PASS
 solver/inner_conv/limit_second.py,notes/LIMIT_CURVE_SECOND.md,python3 limit_second.py check,solver/inner_conv,no,docstring,,,not run here: time limit,-9,300.1,,ok x->0: F sqrt(x) near pi sqrt(C2'(0)/2): 4.58009 against 4.56424
-notes/LOW_D_MATH.md,,python3 log_chain.py check,solver/inner_conv,no,inline code,,,fail,1,0.5,,IndexError: list index out of range
+notes/LOW_D_MATH.md,,python3 log_chain.py check RAW/I1326-ninth-mm5/newton/low/j1/s1_D12_M17_J200_a0.1.txt,solver/inner_conv,no,inline code,,raw data or an input file,,,,,
 solver/inner_conv/log_chain.py,,python3 log_chain.py check STATE_AT_D12,solver/inner_conv,no,docstring,,raw data or an input file,,,,,
 solver/inner_conv/log_colloc.py,,python3 log_colloc.py check STATE_AT_D12,solver/inner_conv,no,docstring,,raw data or an input file,,,,,
 notes/A_FINITE_D_LOW.md,solver/inner_conv/low_symbol.py,python3 solver/inner_conv/low_symbol.py check --u=u_13_90_200.npz --v=v_13_90_60.npz,.,no,code block,,raw data or an input file,,,,,
-notes/CONNECTION_LAWS.md,,python3 miss_map.py check,solver/inner_conv,no,inline code,,,fail,1,5.8,,IndexError: list index out of range
 solver/inner_conv/miss_map.py,,python3 miss_map.py check MAP.csv,solver/inner_conv,no,docstring,,an argument the text does not give,,,,,
+notes/CONNECTION_LAWS.md,,python3 miss_map.py check data/miss_map.csv,solver/inner_conv,no,inline code,,,pass,0,6.1,,"ok: 5 meeting points for solutions 1 to 5, 0 solves failed of 4949"
 proof/A_all_modes_box.md,proof/A_all_modes_multiplicity.md,python3 mode_box.py check,solver/inner_conv,no,inline code,,,fail,1,0.3,,IndexError: list index out of range
 proof/A_all_modes_box2_review.md,proof/A_all_modes_box3_review.md,python3 mode_box.py check F 30 17,solver/inner_conv,no,inline code,,an argument the text does not give,,,,,
 proof/A_all_modes_box_review.md,,python3 mode_box.py check F1.npz 30 17,solver/inner_conv,no,code block,,raw data or an input file,,,,,
@@ -347,7 +350,7 @@ notes/MODE_FIELD_DD.md,,python3 mode_field_dd.py check STATE5,solver/inner_conv,
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md,python3 solver/inner_conv/mode_finite.py check,.,no,inline code,,,pass,0,0.5,,PASS
 solver/inner_conv/mode_finite.py,,python3 mode_finite.py check STATE,solver/inner_conv,no,docstring,,raw data or an input file,,,,,
 solver/inner_conv/mode_finite_dd.py,,python3 mode_finite_dd.py check,solver/inner_conv,no,docstring,,,fail,1,0.5,,FileNotFoundError: [Errno 2] No such file or directory: '~/Source/rawpush-rt3/I1326-ninth-mm5/newton/nodes/s3b/s3_D24.4812_M33_J160_a0.08.txt'
-proof/A_all_modes_second.md,solver/inner_conv/mode_hlu.py,python3 mode_hlu.py check,solver/inner_conv,no,inline code,,,fail,1,0.5,,ImportError: cannot import name 'HessenbergCLu' from 'multidouble' (~/Source/venv-1025/lib/python3.14/site-packages/multidouble/__init__.py)
+proof/A_all_modes_second.md,solver/inner_conv/mode_hlu.py,python3 mode_hlu.py check,solver/inner_conv,no,inline code,,,pass,0,8.9,,PASS: largest difference over its limit 4.0e-02
 solver/inner_conv/mode_s2_check.py,,python3 mode_s2_check.py CENTRE check,solver/inner_conv,no,docstring,,an argument the text does not give,,,,,
 solver/inner_conv/mode_second.py,,python3 mode_second.py CENTER.json check,solver/inner_conv,no,docstring,,an argument the text does not give,,,,,
 solver/inner_conv/mode_tail.py,,python3 mode_tail.py CENTER.json check,solver/inner_conv,no,docstring,,an argument the text does not give,,,,,
@@ -370,6 +373,7 @@ proof/A_all_box_second.md,,python3 nk_box_second_table.py '--parts=$Q' --out=dat
 solver/inner_conv/nk_box_second_table.py,,python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT --out=data/nk_box_second.csv --check,solver/inner_conv,no,docstring,,raw data or an input file,,,,,
 solver/inner_conv/nk_box_second_table.py,,python3 nk_box_second_table.py --parts=CENTRE:DIR:CUT --start=21/5000 --out=data/nk_box_second_wide.csv --check,solver/inner_conv,no,docstring,,raw data or an input file,,,,,
 proof/A_all_box_second.md,,python3 nk_box_second_table.py --parts=centre_hi.json.gz:box3:3 --start=21/5000 --out=data/nk_box_second_wide.csv --check,solver/inner_conv,no,code block,,,fail,1,0.1,,"data/nk_box_second_wide.csv: DIFFERS from the records, 0 rows"
+solver/inner_conv/phase_split.py,notes/PHASE_LEFT.md,python3 phase_split.py check,solver/inner_conv,no,docstring,,,pass,0,4.6,,"ok solution 3 at D 9, 11, 16, 24 and 34, none of them fitted: largest miss of the period 0.443 % (solution 3, D 16), bar 0.5 %"
 solver/inner_conv/plot_large_d_period.py,,python3 plot_large_d_period.py --check,solver/inner_conv,no,docstring,,,pass,0,6.8,,"PASS: 469 dots, the stored picture is the same"
 notes/SECOND_BRANCH.md,solver/inner_conv/plot_second_branch.py,python3 plot_second_branch.py --check,solver/inner_conv,no,inline code,,,pass,0,0.1,,"PASS: 169 rows of the branch table, the stored picture is the same"
 solver/inner_conv/plot_shift_rule.py,proof/A_all_modes_shift.md,python3 solver/inner_conv/plot_shift_rule.py check,.,no,docstring,,,pass,0,0.1,,"ok solution 5: 9 pairs, 2 apart to 4.2e-10"
@@ -390,11 +394,12 @@ solver/inner_conv/six_poly.py,,python3 solver/inner_conv/six_poly.py --check,.,n
 notes/SIX_ALL_D.md,,"python3 solver/inner_conv/six_poly.py --check --only=held,direct",.,no,inline code,,,pass,0,0.2,,"solution 6: 20 nodes, D >= 46, largest M or J step of a node 3.1e-10"
 solver/inner_conv/six_poly.py,,python3 solver/inner_conv/six_poly.py --check --write --main=main.csv,.,no,docstring,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: 'main.csv'
 solver/inner_conv/six_walk.py,,python3 six_walk.py check OUT --main=CSV,solver/inner_conv,no,docstring,,an argument the text does not give,,,,,
+notes/STEP_FIXED_D.md,solver/inner_conv/step_dip.py,python3 step_dip.py check,solver/inner_conv,no,inline code,,,pass,0,7.4,,"ok crossing of k and k + 1, the law's D less the solved one: k 3 +12.0 %, k 5 +7.4 %, k 7 +5.4 %, k 10 +3.8 %"
 notes/CONVERGENT_SERIES.md,solver/inner_conv/weak2.py,python3 weak2.py check DIR,solver/inner_conv,no,inline code,,raw data or an input file,,,,,
 notes/FIRST_ORDER.md,,python3 first_order_mp.py check --M=3 --rho=0.12,solver/inner_pert,no,inline code,,,pass,0,108.4,,stored omega_1 -23.708935: relative difference 4.97e-09; dx max relative difference 2.04e-09; PASS (bar 0.002)
 solver/inner_pert/first_order_mp.py,,python3 first_order_mp.py check --M=5,solver/inner_pert,no,docstring,,,not run here: time limit,-9,300.1,,
 GAMMA.md,solver/inner_pert/growth_count.py,python3 growth_count.py check M,solver/inner_pert,no,inline code,,an argument the text does not give,,,,,
-GAMMA.md,,python3 growth_mp.py check 7,solver/inner_pert,no,inline code,,,fail,1,0.8,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/inner_pert/data/first_order_hier_M7_xi0.2.json'
+GAMMA.md,,python3 growth_mp.py check 7,solver/inner_pert,no,inline code,,,fail,1,0.8,,FileNotFoundError: [Errno 2] No such file or directory: '~/Worktrees/choptuik-large-d/checks-run1/solver/inner_pert/data/first_order_hier_M7_xi0.2.json'
 solver/inner_pert/growth_mp.py,,python3 growth_mp.py check M,solver/inner_pert,no,docstring,,an argument the text does not give,,,,,
 notes/L2_C2_REVIEW.md,solver/inner_pert/l2_c2_review_num.py,python3 l2_c2_review_num.py selftest,solver/inner_pert,no,code block,,,pass,0,52.0,,PASS
 notes/L2_MODE.md,notes/L2_C2_REVIEW.md solver/inner_pert/l2_mode.py,python3 l2_mode.py --check,solver/inner_pert,no,code block,,,pass,0,84.3,,PASS
@@ -407,10 +412,10 @@ solver/inner_stokes/argcount.py,,python3 argcount.py --selftest --mutate=nosplit
 proof/P5_scope.md,,python3 complex_amp.py --M=3 --mutate=conj check,solver/inner_stokes,no,code block,,,control fired,1,256.4,,"FAIL 3 S_1 (late-order read) = sum sigma_k x^k at |x| = 1, M = 3: max relative difference over x = 1, i, -1, e^(i pi/3): 3.67e+04 (bar 1e-3: the fit's own spread plus M's truncation)"
 proof/P5_scope.md,solver/inner_stokes/complex_amp.py,python3 complex_amp.py --M=3 check,solver/inner_stokes,no,code block,,,pass,0,130.1,,"PASS 3 S_1 (late-order read) = sum sigma_k x^k at |x| = 1, M = 3: max relative difference over x = 1, i, -1, e^(i pi/3): 4.21e-05 (bar 1e-3: the fit's own spread plus M's truncation)"
 proof/P5_scope.md,,python3 complex_amp.py check,solver/inner_stokes,no,"inline code, script from the text",,,fail,1,0.7,,IndexError: list index out of range
-proof/P5_scope.md,solver/inner_stokes/complex_amp_jac.py,python3 complex_amp_jac.py check,solver/inner_stokes,no,inline code,,,fail,1,7.4,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/inner_stokes/../../../choptuik-large-d-raw/I363-r12-sprite/R5K4/sector_R5_K4_0.jsonl
+proof/P5_scope.md,solver/inner_stokes/complex_amp_jac.py,python3 complex_amp_jac.py check,solver/inner_stokes,no,inline code,,,fail,1,7.4,,FileNotFoundError: [Errno 2] No such file or directory: '~/Worktrees/choptuik-large-d/checks-run2/solver/inner_stokes/../../../choptuik-large-d-raw/I363-r12-sprite/R5K4/sector_R5_K4_0.jsonl
 solver/inner_stokes/complex_amp_winding.py,,python3 complex_amp_winding.py selftest,solver/inner_stokes,no,docstring,,,pass,0,0.9,,"planted e^(1i phi) on F_3/A: the winding is +3.000000 against +3.000000 expected, F_-3/A +2.000000 against +2.000000: found"
 notes/HIGH_FREQUENCY.md,solver/inner_stokes/gap_count.py,python3 gap_count.py selftest,solver/inner_stokes,no,inline code,,,pass,0,0.1,,"selftest: 84 points, 12 leaves, 2 ZERO cells, windings add to 2, box 2: PASS"
-notes/HIGH_FREQUENCY.md,solver/inner_stokes/hf_points.py,python3 hf_points.py selftest,solver/inner_stokes,no,inline code,,,fail,1,0.2,,KeyError: 'seed'
+notes/HIGH_FREQUENCY.md,solver/inner_stokes/hf_points.py,python3 hf_points.py selftest --seed=GRID,solver/inner_stokes,no,inline code,,an argument the text does not give,,,,,
 proof/B_tail_M7.md,solver/inner_stokes/hier_nb.py,python3 hier_nb.py selftest,solver/inner_stokes,no,code block,,,pass,0,17.0,new solver/inner_stokes/__pycache__/inner_nb.conv-54.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.conv-54.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.dop853-115.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.dop853-115.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.fpath-98.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.fpath-98.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.rhs-71.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.rhs-71.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.rmsnorm-107.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.rmsnorm-107.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.series_nb-226.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.series_nb-226.py314.nbi,PASS
 proof/B_tail_M7.md,,python3 hier_nb.py selftest --mutate=radius,solver/inner_stokes,no,code block,,,control fired,1,16.5,new solver/inner_stokes/__pycache__/inner_nb.conv-54.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.conv-54.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.dop853-115.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.dop853-115.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.fpath-98.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.fpath-98.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.rhs-71.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.rhs-71.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.rmsnorm-107.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.rmsnorm-107.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.series_nb-226.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.series_nb-226.py314.nbi,FAIL
 proof/B_tail_M7.md,solver/inner_stokes/hier_nb.py solver/inner_stokes/inner_nb.py,python3 inner_nb.py check,solver/inner_stokes,no,inline code,,,pass,0,20.2,new solver/inner_stokes/__pycache__/inner_nb.conv-54.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.conv-54.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.dop853-115.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.dop853-115.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.fpath-98.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.fpath-98.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.rhs-71.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.rhs-71.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.rmsnorm-107.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.rmsnorm-107.py314.nbi; new solver/inner_stokes/__pycache__/inner_nb.series_nb-226.py314.1.nbc; new solver/inner_stokes/__pycache__/inner_nb.series_nb-226.py314.nbi,PASS
@@ -427,14 +432,14 @@ solver/lit/cites_filter.py,,python3 cites_filter.py --selftest,solver/lit,no,doc
 solver/matter/ell_formS_check.py,,python3 mc_check.py check S,solver/lit_gaps_dss,no,docstring,,an argument the text does not give,,,,,
 solver/lowd_form/bands.py,,python3 solver/lowd_form/bands.py selftest STATE.npz,.,no,docstring,,raw data or an input file,,,,,
 notes/LOW_D_FORM_S.md,,python3 solver/lowd_form/bands.py selftest spec/D3.016.npz,.,no,code block,,raw data or an input file,,,,,
-notes/LOW_D_FORM_S.md,solver/lowd_form/pulse_forms.py,python3 solver/lowd_form/pulse_forms.py selftest,.,no,code block,,,fail,1,0.4,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/LOW_D_FORM_S.md,solver/lowd_form/scaling.py,python3 solver/lowd_form/scaling.py selftest,.,no,code block,,,fail,1,0.5,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/lowd_law/part2.py,,python3 part2.py selftest,solver/lowd_law,no,docstring,,,fail,1,0.8,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/results/delta_table.csv'
+notes/LOW_D_FORM_S.md,solver/lowd_form/pulse_forms.py,python3 solver/lowd_form/pulse_forms.py selftest,.,no,code block,,,pass,0,2.4,,selftest PASS
+notes/LOW_D_FORM_S.md,solver/lowd_form/scaling.py,python3 solver/lowd_form/scaling.py selftest,.,no,code block,,,pass,0,0.4,,selftest PASS
+solver/lowd_law/part2.py,,python3 part2.py selftest,solver/lowd_law,no,docstring,,,fail,1,0.8,,FileNotFoundError: [Errno 2] No such file or directory: '~/Worktrees/choptuik-large-d/checks-run2/solver/results/delta_table.csv'
 solver/matter/axi_compare.py,,python3 axi_compare.py --check,solver/matter,no,docstring,,,fail,1,0.1,,both must fail.
 solver/matter/axi_converge.py,,python3 axi_converge.py --check,solver/matter,no,docstring,,,fail,1,0.1,,--check compares with the stored table and does not write. --stored judges the stored table without running anything.
 solver/matter/axi_converge.py,,python3 axi_converge.py BIN solver/matter/data/axi_converge.csv --check,solver/matter,no,docstring,,an argument the text does not give,,,,,
 notes/AXI_COLLAPSE.md,solver/matter/axi_eqs.py,python3 solver/matter/axi_eqs.py check,.,no,inline code,,,not run here: time limit,-9,300.1,,
-notes/AXI_COLLAPSE.md,,python3 axi_growth.py check,solver/matter,no,inline code,,,fail,1,0.2,,and --mutate=pstar moves its p* by 0.01; both must fail.
+notes/AXI_COLLAPSE.md,,python3 axi_growth.py check data/axi_growth.csv data/axi_growth_runs.csv,solver/matter,no,inline code,,,fail,1,0.2,,FAIL 5 of 8 comparisons agree
 solver/matter/axi_growth.py,,python3 axi_growth.py check solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv,solver/matter,no,docstring,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/matter/data/axi_growth.csv'
 notes/AXI_COLLAPSE.md,solver/matter/axi_horizon.py,python3 solver/matter/axi_horizon.py check,.,no,inline code,,,pass,0,1.7,,"planted a climb given up, then e^-gam linear in u: collapse, u of zero 5.000000"
 notes/AXI_LOWD.md,,python3 axi_lowD.py compare data/axi_lowD_D3.4_nl9_per60_profile.csv data/axi_lowD_D3.4_nl3_per60_eps0.001_profile.csv data/axi_lowD_D3.4_nl9_compare.csv --factor 10 --to 9.14 --align --check,solver/matter,no,code block,,,pass,0,1.1,,ok stored table
@@ -450,9 +455,10 @@ solver/matter/compare_published_matter.py,,python3 compare_published_matter.py -
 solver/matter/compare_published_matter.py,,python3 solver/matter/compare_published_matter.py RAW --check,.,no,docstring,,raw data or an input file,,,,,
 matter/COMPLEX_CRITICAL.md,solver/matter/complex_css.py,python3 solver/matter/complex_css.py selftest,.,no,code block,,,pass,0,1.4,,"selftest PASS, control fires"
 matter/COMPLEX_CRITICAL.md,,python3 complex_imag.py check,solver/matter,no,inline code,,,fail,1,0.7,,IndexError: list index out of range
+matter/COMPLEX_CRITICAL.md,,python3 complex_imag.py check ../../hp/data/states/up_D10.0000.npz,solver/matter,no,inline code,,raw data or an input file,,,,,
 solver/matter/complex_imag.py,,python3 complex_imag.py check STATE.npz,solver/matter,no,docstring,,raw data or an input file,,,,,
 matter/COMPLEX_CRITICAL.md,solver/matter/complex_imag.py,python3 solver/matter/complex_imag.py selftest,.,no,code block,,,pass,0,0.7,,selftest PASS
-matter/COMPLEX_IMAG_DD.md,,python3 complex_imag_dd.py check,solver/matter,no,inline code,,,fail,1,0.7,,IndexError: list index out of range
+matter/COMPLEX_IMAG_DD.md,,python3 complex_imag_dd.py check ../../hp/data/states/up6_D30.0688.npz,solver/matter,no,inline code,,raw data or an input file,,,,,
 solver/matter/complex_imag_dd.py,,python3 complex_imag_dd.py check STATE.npz,solver/matter,no,docstring,,raw data or an input file,,,,,
 solver/matter/complex_imag_dd.py,,python3 complex_imag_dd.py selftest,solver/matter,no,docstring,,,pass,0,1.0,,"selftest: ln det banded LU error 1.2e-14 (limit 1e-12), no-pivot control 2.4e-02 (fires), solve vs numpy 1.5e-15: PASS"
 matter/CSS.md,solver/matter/css_count.py,python3 css_count.py selftest,solver/matter,no,inline code,,,pass,0,1.3,,"selftest PASS, control fires"
@@ -469,9 +475,9 @@ solver/matter/ddnp.py,,python3 ddnp.py selftest,solver/matter,no,docstring,,,pas
 solver/matter/ell1_roots.py,,python3 ell1_roots.py selftest,solver/matter,no,docstring,,,pass,0,0.2,,selftest: 4 of 4 planted cases read as written
 solver/matter/SPEED_ELL1.md,,python3 ell_b12rs.py check,solver/matter,no,code block,,,fail,1,0.5,,IndexError: list index out of range
 solver/matter/ell_b12rs.py,,python3 ell_b12rs.py check STUB.jsonl STATE.npy D LAMS,solver/matter,no,docstring,,raw data or an input file,,,,,
-solver/matter/SPEED_ELL1.md,solver/matter/ell_b12rs.py,python3 ell_b12rs.py selftest,solver/matter,no,code block,,,fail,1,0.6,,AttributeError: module 'ellrs' has no attribute 'Block12'
-solver/matter/SPEED_ELL1.md,,python3 ell_b12rs.py selftest --mutate=harm,solver/matter,no,code block,,,control fired,1,0.6,,AttributeError: module 'ellrs' has no attribute 'Block12'
-solver/matter/SPEED_ELL1.md,,python3 ell_b12rs.py selftest --mutate=nolam,solver/matter,no,code block,,,control fired,1,0.6,,AttributeError: module 'ellrs' has no attribute 'Block12'
+solver/matter/SPEED_ELL1.md,solver/matter/ell_b12rs.py,python3 ell_b12rs.py selftest,solver/matter,no,code block,,,pass,0,17.7,,selftest (mutate none): PASS
+solver/matter/SPEED_ELL1.md,,python3 ell_b12rs.py selftest --mutate=harm,solver/matter,no,code block,,,control fired,1,17.7,,selftest (mutate harm): FAIL
+solver/matter/SPEED_ELL1.md,,python3 ell_b12rs.py selftest --mutate=nolam,solver/matter,no,code block,,,control fired,1,18.0,,selftest (mutate nolam): FAIL
 solver/matter/ell_coll.py,,python3 ell_coll.py check REC STATE D,solver/matter,no,docstring,,raw data or an input file,,,,,
 solver/matter/ell_collapse_dd.py,,python3 ell_collapse_dd.py selftest,solver/matter,no,docstring,,,pass,0,15.6,,"{""n"": 100000, ""mutate"": ""none"", ""f64"": false, ""worst_rel"": {""add"": 1.721010129486895e-32, ""mul"": 2.852517891984881e-32, ""div"": 2.0023715539508874e-32, ""rsqrt"": 7.308610933929269e-32, ""exp"": 4.95994896"
 notes/NEAR_SECOND.md,,python3 ell_collapse_dd.py selftest --n=20000,solver/matter,no,inline code,,,pass,0,5.5,,"{""n"": 20000, ""mutate"": ""none"", ""f64"": false, ""worst_rel"": {""add"": 1.3083447315610418e-32, ""mul"": 3.256518149398629e-32, ""div"": 2.1291785261510528e-32, ""rsqrt"": 7.255380695084766e-32, ""exp"": 4.26031823"
@@ -479,11 +485,11 @@ solver/matter/ell_dd.py,,python3 ell_dd.py selftest,solver/matter,no,docstring,,
 solver/matter/ell_ddm.py,,python3 ell_ddm.py check,solver/matter,no,docstring,,,cannot run as written,2,0.3,,"ell_ddm.py: error: the following arguments are required: state, D, kc, lam"
 solver/matter/ell_ddm.py,,python3 ell_ddm.py selftest,solver/matter,no,docstring,,,pass,0,0.4,,selftest: PASS
 solver/matter/ell_eigs.py,,python3 ell_eigs.py --check,solver/matter,no,docstring,,,cannot run as written,2,0.6,,"ell_eigs.py: error: the following arguments are required: state, D, kc, lam1"
-solver/matter/SPEED_ELL1.md,,python3 ell_fastdd.py check,solver/matter,no,inline code,,,fail,1,0.5,,IndexError: list index out of range
+solver/matter/SPEED_ELL1.md,,python3 ell_fastdd.py check,solver/matter,no,code block,,long by its text,,,,,
 solver/matter/ell_fastdd.py,,python3 ell_fastdd.py check STUB.jsonl STATE.npy D LAM,solver/matter,no,docstring,,raw data or an input file,,,,,
 solver/matter/SPEED_ELL1.md,solver/matter/ell_fastdd.py,python3 ell_fastdd.py selftest,solver/matter,no,code block,,,pass,0,26.6,,selftest (mutate none): PASS
 solver/matter/SPEED_ELL1.md,,python3 ell_fastdd.py selftest --mutate=jround,solver/matter,no,code block,,,control fired,1,25.6,,selftest (mutate jround): FAIL
-solver/matter/SPEED_ELL1.md,,python3 ell_fastm.py check,solver/matter,no,inline code,,,fail,1,0.6,,IndexError: list index out of range
+solver/matter/SPEED_ELL1.md,,python3 ell_fastm.py check,solver/matter,no,code block,,,fail,1,0.6,,IndexError: list index out of range
 solver/matter/ell_fastm.py,,python3 ell_fastm.py check STUB.jsonl STATE.npy D LAM,solver/matter,no,docstring,,raw data or an input file,,,,,
 solver/matter/SPEED_ELL1.md,solver/matter/ell_fastm.py,python3 ell_fastm.py selftest,solver/matter,no,code block,,,pass,0,137.8,,selftest (mutate none): PASS
 solver/matter/SPEED_ELL1.md,,python3 ell_fastm.py selftest --mutate=nolam,solver/matter,no,code block,,,control fired,1,142.2,,selftest (mutate nolam): FAIL
@@ -507,18 +513,22 @@ matter/STRUCTURE.md,solver/matter/struct_css.py,python3 struct_css.py check,solv
 solver/newmath/center_shift.py,,python3 center_shift.py check,solver/newmath,no,docstring,,,pass,0,52.6,,PASS
 notes/CENTER_SHIFT.md,,python3 center_shift.py check RAW,solver/newmath,no,inline code,,raw data or an input file,,,,,
 notes/CHAIN_BEND.md,,python3 chain_bend.py check,solver/newmath,no,inline code,,,pass,0,59.7,,PASS
-solver/newmath/chain_finite.py,notes/CHAIN_FINITE_D.md,python3 solver/newmath/chain_finite.py check,.,no,docstring,,,fail,1,0.3,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-notes/WHY_TWO_LOBES.md,,python3 cone_match.py check,solver/newmath,no,inline code,,,fail,1,0.2,,KeyError: 'd5'
+solver/newmath/chain_finite.py,notes/CHAIN_FINITE_D.md,python3 solver/newmath/chain_finite.py check,.,no,docstring,,,pass,0,0.3,,"planted power series recovered: yes; real data 28 series, worst 4-term residual 5.46e-05 (k 3, m 0, omega), bar 1e-04"
+notes/WHY_TWO_LOBES.md,,python3 cone_match.py check,solver/newmath,no,"inline code, script from the text",,,fail,1,0.2,,KeyError: 'd5'
 notes/OUT_OF_ROUND_PUZZLE.md,,python3 solver/newmath/cone_match.py check --d5=D5/lift1231_D5.0000_M96.npz,.,no,code block,,raw data or an input file,,,,,
+notes/WHY_TWO_LOBES.md,,python3 cone_match.py check --d5=RAW2/I1332-horizon/st/lift1231_D5.0000_M96.npz,solver/newmath,no,inline code,,raw data or an input file,,,,,
 solver/newmath/cone_match.py,,python3 cone_match.py check --d5=STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 solver/newmath/dot_slope.py,,python3 dot_slope.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 notes/DOT_SLOPE.md,,python3 dot_slope.py check n2.txt '--states=…',solver/newmath,no,inline code,,an argument the text does not give,,,,,
 notes/DOTS_MOVE.md,solver/newmath/dots_move.py,python3 solver/newmath/dots_move.py --check,.,no,code block,,,pass,0,0.2,,PASS
 notes/DOTS_MOVE.md,,python3 solver/newmath/dots_move.py --check --mutate=shift,.,no,code block,,,control fired,1,0.2,,FAIL
 solver/newmath/echo_lower.py,,python3 echo_lower.py check,solver/newmath,no,docstring,,,pass,0,0.1,,PASS
+notes/FLOW_PERIOD.md,solver/newmath/flow_period.py,python3 flow_period.py check,solver/newmath,no,inline code,,,pass,0,0.2,,PASS
+solver/newmath/flow_period/README.md,notes/FLOW_PERIOD.md solver/newmath/flow_period.py,python3 ../flow_period.py selftest,solver/newmath/flow_period,no,inline code,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/newmath/flow_period/target/release/flow_period'
 proof/FRONT_SLOPE.md,,python3 front_slope.py check,solver/newmath,no,inline code,,,fail,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md,python3 front_slope.py check --mutate=r1,solver/newmath,no,inline code,,,control fired,1,0.4,,IndexError: list index out of range
 proof/FRONT_SLOPE.md,proof/FRONT_SLOPE_review.md solver/newmath/front_slope.py,python3 solver/newmath/front_slope.py check STATE,.,no,inline code,,raw data or an input file,,,,,
+notes/HIDDEN_HORIZON.md,solver/newmath/hidden_horizon.py,python3 solver/newmath/hidden_horizon.py check,.,no,code block,,,pass,0,0.2,,all checks passed
 solver/newmath/integer_relations.py,,python3 integer_relations.py check,solver/newmath,no,docstring,,,pass,0,8.1,,"planted failures: 0 of 273 (basis, digits)"
 solver/newmath/integer_relations.py,,python3 integer_relations.py check --mutate=cap,solver/newmath,no,docstring,,,control fired,1,10.2,,"planted failures: 272 of 273 (basis, digits)"
 solver/newmath/integer_relations.py,,python3 integer_relations.py check --mutate=lastdigit,solver/newmath,no,docstring,,,control fired,1,25.8,,"planted failures: 266 of 273 (basis, digits)"
@@ -530,7 +540,7 @@ solver/newmath/light_rays_higher.py,,python3 light_rays_higher.py selftest SAMPL
 notes/LIGHT_RAYS_HIGHER.md,solver/newmath/light_rays_higher_collapse.py,python3 light_rays_higher_collapse.py --selftest,solver/newmath,no,inline code,,,pass,0,0.3,,"planted in k/(D-2): median spread in D 1.3246, in k/(D-2) 0.0000: ok"
 notes/LIGHT_TRAP.md,solver/newmath/light_trap_draw.py,python3 solver/newmath/light_trap_draw.py --check --bg=DIR,.,no,code block,,raw data or an input file,,,,,
 notes/LOCKED_PAIRS.md,solver/newmath/locked_pairs.py,python3 solver/newmath/locked_pairs.py check,.,no,inline code,,,pass,0,0.7,,PASS
-solver/newmath/miss_shapes.py,notes/MISS_SHAPES.md,python3 miss_shapes.py check,solver/newmath,no,docstring,,,fail,1,0.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+solver/newmath/miss_shapes.py,notes/MISS_SHAPES.md,python3 miss_shapes.py check,solver/newmath,no,docstring,,,pass,0,25.5,,PASS
 notes/MODE_REACTION.md,solver/newmath/mode_reaction.py,python3 mode_reaction.py check,solver/newmath,no,inline code,,,fail,1,0.5,,states of s2 D 18.058: []
 notes/MODE_COUNT_RULE.md,solver/newmath/mode_rule.py,python3 solver/newmath/mode_rule.py check,.,no,code block,,,pass,0,38.2,,PASS check
 notes/MODE_TONES.md,solver/newmath/mode_tones.py,python3 mode_tones.py check,solver/newmath,no,inline code,,,pass,0,0.3,,"PASS unfold of mode_field.csv, solution 10 against the hand-unfolded Im L: wrong dots []"
@@ -540,17 +550,18 @@ notes/NO_ECHO_LOWER.md,solver/newmath/no_echo_lower.py,python3 solver/newmath/no
 solver/newmath/no_echo_phase.py,notes/NO_ECHO_FORMULA_review.md,python3 no_echo_phase.py check,solver/newmath,no,docstring,,,pass,0,9.1,,PASS
 solver/newmath/no_echo_phase_D.py,,python3 no_echo_phase_D.py check,solver/newmath,no,docstring,,,pass,0,27.1,,"30 solutions, 0 off by more than 1e-6: PASS"
 solver/newmath/one_law.py,notes/ONE_LAW.md,python3 one_law.py check,solver/newmath,no,docstring,,,pass,0,8.0,changed solver/newmath/one_law_collapse.csv; changed solver/newmath/one_law_echo.csv; changed solver/newmath/one_law_far.csv,check: PASS (0 commands failed)
-solver/newmath/period_all.py,notes/PERIOD_ALL.md,python3 period_all.py check,solver/newmath,no,docstring,,,fail,1,0.4,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
-solver/newmath/period_every.py,notes/PERIOD_EVERY.md,python3 period_every.py check,solver/newmath,no,docstring,,,fail,1,1.9,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+solver/newmath/period_all.py,notes/PERIOD_ALL.md,python3 period_all.py check,solver/newmath,no,docstring,,,fail,1,3.9,,1 FAILED
+solver/newmath/period_every.py,notes/PERIOD_EVERY.md,python3 period_every.py check,solver/newmath,no,docstring,,,fail,1,2.9,,6 FAILED
 solver/newmath/plot_at_ring_end.py,,python3 plot_at_ring_end.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,at_ring_end_wave.svg is current
 solver/newmath/plot_dot_slope.py,,python3 plot_dot_slope.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,dot_slope.svg is current
+notes/HIDDEN_HORIZON.md,solver/newmath/plot_hidden_horizon.py,python3 solver/newmath/plot_hidden_horizon.py --check,.,no,code block,,,pass,0,0.1,,"PASS 46 of 46 and 32 of 32 dots, 78 of 78 values found in the picture"
 notes/LIGHT_RAYS_HIGHER.md,solver/newmath/plot_light_rings_higher.py,python3 plot_light_rings_higher.py --check,solver/newmath,no,inline code,,,pass,0,0.2,,"ok: 220 dots, smallest 8.00 px, 49 ring dots, 150 turn dots, five colors"
 solver/newmath/plot_locked_pairs.py,,python3 plot_locked_pairs.py --check,solver/newmath,no,docstring,,,pass,0,0.2,,locked_pairs.svg is current
 solver/newmath/plot_mode_reaction.py,,python3 plot_mode_reaction.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,mode_reaction.svg is current
 notes/MODE_COUNT_RULE.md,solver/newmath/plot_mode_rule.py,python3 solver/newmath/plot_mode_rule.py --check,.,no,code block,,,pass,0,0.1,,mode_rule_pairs.svg is current
 solver/newmath/plot_nonspherical_second.py,,python3 plot_nonspherical_second.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,nonspherical_second.svg is current
 notes/OUT_OF_ROUND_PUZZLE.md,solver/newmath/plot_out_of_round.py,python3 solver/newmath/plot_out_of_round.py --check,.,no,code block,,,pass,0,0.1,,out_of_round.svg is current
-solver/newmath/plot_pair_pull.py,,python3 plot_pair_pull.py --check,solver/newmath,no,docstring,,,fail,1,0.4,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+solver/newmath/plot_pair_pull.py,,python3 plot_pair_pull.py --check,solver/newmath,no,docstring,,,pass,0,0.3,,pair_pull.svg is current
 notes/PULL_AVERAGE.md,solver/newmath/plot_pull_average.py,python3 plot_pull_average.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,pull_average.svg is current
 solver/newmath/plot_pull_strength.py,,python3 plot_pull_strength.py --check,solver/newmath,no,docstring,,,pass,0,0.5,,pull_strength_curve.svg is current
 notes/RING_END.md,solver/newmath/plot_ring_end.py,python3 plot_ring_end.py --check,solver/newmath,no,inline code,,,pass,0,0.3,,ring_end.svg is current
@@ -580,6 +591,8 @@ notes/RING_MAP.md,,python3 ring_map.py check --mutate=phase,solver/newmath,no,in
 notes/RING_MAP.md,,python3 ring_map.py check --mutate=real,solver/newmath,no,inline code,,,control fired,1,0.6,,KeyError: 'out'
 notes/RING_MAP.md,,python3 solver/newmath/ring_map.py check --raw=../choptuik-large-d-raw --out=/tmp/ringmap --waves=solver/newmath/wave_lobes_rates.csv,.,no,code block,,raw data or an input file,,,,,
 solver/newmath/ring_map.py,,python3 ring_map.py check --raw=CLONE --out=DIR --waves=wave_lobes_rates.csv,solver/newmath,no,docstring,,raw data or an input file,,,,,
+solver/newmath/ring_map_ends_plot.py,,python3 ring_map_ends_plot.py --out=ring_map_ends.svg --check,solver/newmath,no,docstring,,,pass,0,0.1,,check: marks at the D of their titles to 5.3e-05; 0 off by more than 2e-3
+solver/newmath/ring_map_fourth.py,,python3 ring_map_fourth.py selftest,solver/newmath,no,docstring,,,pass,0,0.5,,ok
 notes/RING_THRESHOLD.md,solver/newmath/ring_threshold_draw.py,python3 ring_threshold_draw.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,all checks passed
 notes/OUT_OF_ROUND_EDGES.md,solver/newmath/round_edges.py,python3 round_edges.py check,solver/newmath,no,inline code,,,not run here: time limit,124,1500.0,,"[ok] and the equations not imposed hold to cone_match's bar, 1e-2: largest residual 1.6e-03"
 notes/OUT_OF_ROUND_PUZZLE.md,solver/newmath/size_curves.py,python3 solver/newmath/size_curves.py --b18=1807.10342.pdf --gbh=2404.15839.pdf --check,.,no,code block,,,fail,1,0.3,,FileNotFoundError: [Errno 2] No such file or directory: '1807.10342.pdf'
@@ -633,9 +646,9 @@ solver/proof/excited_echo_zeros_M3.py,proof/A_lemmas_M.md,python3 excited_echo_z
 solver/proof/excited_echo_zeros_M3.py,proof/A_lemmas_M.md,python3 excited_echo_zeros_M3.py --check --mutate=rho,solver/proof,no,docstring,,,control fired,1,0.1,,"e2b: refused, failed: rho_6a"
 solver/proof/excited_echo_zeros_M3.py,proof/A_lemmas_M.md,python3 excited_echo_zeros_M3.py --check --mutate=sha,solver/proof,no,docstring,,,control fired,1,0.1,,excited_echo_zeros_M3.csv differs from the rebuild
 solver/proof/extrap_reach.py,,python3 solver/proof/extrap_reach.py SCRATCH RAW --check=NAME,.,no,docstring,,raw data or an input file,,,,,
-solver/proof/fit_audit.py,.github/workflows/bits.yml,python3 fit_audit.py --selftest,solver/proof,yes,docstring,,,fail,1,0.3,,IndexError: list index out of range
+solver/proof/fit_audit.py,.github/workflows/bits.yml,python3 fit_audit.py --selftest,solver/proof,yes,docstring,,,pass,0,0.3,,SELFTEST PASS
 solver/proof/flint_probe.py,,python3 flint_probe.py --selftest,solver/proof,no,docstring,,,pass,0,2.2,,selftest: PASS
-solver/proof/float64_audit.py,.github/workflows/bits.yml,python3 float64_audit.py --selftest,solver/proof,yes,docstring,,,fail,1,3.2,,SELFTEST FAIL
+solver/proof/float64_audit.py,.github/workflows/bits.yml,python3 float64_audit.py --selftest,solver/proof,yes,docstring,,,pass,0,3.3,,SELFTEST PASS
 .github/workflows/bits.yml,,python3 float64_audit.py --selftest '--mutate=*',solver/proof,yes,workflow,,"workflow loop, its values are not expanded",,,,,
 solver/proof/float64_audit_anchors.py,.github/workflows/bits.yml,python3 float64_audit_anchors.py --selftest,solver/proof,yes,docstring,,,pass,0,0.1,,selftest: PASS
 .github/workflows/bits.yml,,python3 float64_audit_anchors.py --selftest '--mutate=*',solver/proof,yes,workflow,,"workflow loop, its values are not expanded",,,,,
@@ -647,9 +660,9 @@ proof/HJ_scope.md,solver/proof/hj_probe.py,python3 hj_probe.py check,solver/proo
 proof/HJ_scope.md,,python3 hj_probe.py check --mutate=ustar,solver/proof,no,code block,,,control fired,1,1.0,,exit 1
 solver/proof/implosion_r_enclose.py,,python3 solver/proof/implosion_r_enclose.py selftest,.,no,docstring,,,pass,0,99.5,,selftest: PASS (24/24 items)
 solver/proof/j1_flow_M3.py,,python3 j1_flow_M3.py check --M=1 --ustar=0.0081,solver/proof,no,docstring,,,pass,0,112.4,,checks: PASS
-solver/proof/j1_h2_M3.py,,python3 j1_h2_M3.py check,solver/proof,no,docstring,,,fail,1,6.5,,"=> FAILED: no stored actual Z1 for M = 1, u* = 0.0092 under solver/proof/../../../choptuik-large-d-raw/I364-sprite: give the raw-data clone with --r"
-proof/J1_M3.md,,python3 j1_h2_M3.py check --M=1,solver/proof,no,inline code,,,fail,1,6.6,,"=> FAILED: no stored actual Z1 for M = 1, u* = 0.0092 under solver/proof/../../../choptuik-large-d-raw/I364-sprite: give the raw-data clone with --r"
-proof/J1_M3.md,,python3 j1_h2_M3.py check --M=3,solver/proof,no,"inline code, script from the text",,,fail,1,9.9,,"=> FAILED: no stored actual Z1 for M = 3, u* = 0.0081 under solver/proof/../../../choptuik-large-d-raw/I364-sprite: give the raw-data clone with --r"
+solver/proof/j1_h2_M3.py,,python3 j1_h2_M3.py check,solver/proof,no,docstring,,,fail,1,6.5,,"=> FAILED: no stored actual Z1 for M = 1, u* = 0.0092 under ~/Worktrees/choptuik-large-d/checks-run2/solver/proof/../../../choptuik-large-d-raw/I364-sprite: give the raw-data clone with --r"
+proof/J1_M3.md,,python3 j1_h2_M3.py check --M=1,solver/proof,no,inline code,,,fail,1,6.6,,"=> FAILED: no stored actual Z1 for M = 1, u* = 0.0092 under ~/Worktrees/choptuik-large-d/checks-run2/solver/proof/../../../choptuik-large-d-raw/I364-sprite: give the raw-data clone with --r"
+proof/J1_M3.md,,python3 j1_h2_M3.py check --M=3,solver/proof,no,"inline code, script from the text",,,fail,1,9.9,,"=> FAILED: no stored actual Z1 for M = 3, u* = 0.0081 under ~/Worktrees/choptuik-large-d/checks-run2/solver/proof/../../../choptuik-large-d-raw/I364-sprite: give the raw-data clone with --r"
 solver/proof/j1_h2_M3.py,,python3 j1_h2_M3.py check --mut=NAME,solver/proof,no,docstring,,an argument the text does not give,,,,,
 solver/proof/j1_h2_path_M3.py,,python3 j1_h2_path_M3.py check,solver/proof,no,docstring,,,fail,1,123.4,,"=> FAILED: (b) x_end below the actual |Z1| at M = 3, u* = 0.0081"
 solver/proof/j1_h2_second.py,,python3 j1_h2_second.py check,solver/proof,no,docstring,,,pass,0,2.7,,=> all checks pass
@@ -667,7 +680,7 @@ proof/A_certify.md,solver/proof/lemma6b1_cover.py,python3 lemma6b1_cover.py chec
 proof/A_certify.md,,"python3 lemma6b1_cover.py check --drop=5,6",solver/proof,no,code block,,,fail,3,0.4,,"LEMMA 6b_1 CHECK: FAIL (3 failures: ['tile (5, 7): agreement point not in the meeting set', 'tile (6, 5): meeting set not connected', 'point (|u| = 128.8, arg = phi_5,6) not covered without tile (5, 6"
 solver/proof/lemma6b1_cover.py,,"python3 lemma6b1_cover.py check --drop=j,k",solver/proof,no,docstring,,,fail,1,0.4,,ValueError: invalid literal for int() with base 10: 'j'
 proof/A_certify.md,,python3 lemma6b1_cover.py check --json=lemma6b1_check_1e-9.json,solver/proof,no,code block,,,pass,0,0.4,changed solver/proof/lemma6b1_check_1e-9.json,LEMMA 6b_1 CHECK: PASS
-proof/A_certify.md,,python3 lemma6b1_cover.py check --tag=_repro,solver/proof,no,code block,,,fail,1,0.4,,FileNotFoundError: [Errno 2] No such file or directory: 'solver/proof/lemma6b1_runs_repro/ray.json'
+proof/A_certify.md,,python3 lemma6b1_cover.py check --tag=_repro,solver/proof,no,code block,,,fail,1,0.4,,FileNotFoundError: [Errno 2] No such file or directory: '~/Worktrees/choptuik-large-d/checks-run2/solver/proof/lemma6b1_runs_repro/ray.json'
 proof/A7_review.md,proof/A_M_review.md proof/A_lemmas_M.md solver/proof/review_39/controls.py,python3 lemma6b1_cover_M.py check,solver/proof,no,inline code,,,fail,3,1.7,,"LEMMA 6b_1 CHECK: FAIL (13 failures: ['ray.json: other design or box', 'row 0: no run', 'row 1: no run', 'row 2: no run', 'row 3: no run'])"
 solver/proof/lemma6b1_cover_M.py,,python3 lemma6b1_cover_M.py check --M=3,solver/proof,no,docstring,,,fail,3,1.7,,"LEMMA 6b_1 CHECK: FAIL (13 failures: ['ray.json: other design or box', 'row 0: no run', 'row 1: no run', 'row 2: no run', 'row 3: no run'])"
 proof/A_M_review.md,,python3 lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --tag=_cert '--x=$P',solver/proof,no,code block,,an argument the text does not give,,,,,
@@ -748,7 +761,7 @@ notes/QUADRATIC_FORMULA.md,,python3 algfit.py check,solver/quadform,no,"inline c
 notes/QUADRATIC_FORMULA.md,solver/quadform/algfit.py,python3 algfit.py selftest,solver/quadform,no,code block,,,pass,0,0.3,,"selftest: in-sample max miss 8.90e-308, held-out 2.23e-308 (at D 40.0); PASS"
 solver/quadform/cut_compare.py,solver/quadform/formula.py,python3 formula.py check,solver/quadform,no,docstring,,,pass,0,0.3,,check formula_q11.json: PASS
 solver/rt/cone_core.py,,python3 cone_core.py --selftest,solver/rt,no,docstring,,,pass,0,1.2,,"PASS: operators, semigroup, Jacobian and monodromy"
-solver/rt/cone_extrap.py,notes/EXISTENCE_LOW_D.md,python3 cone_extrap.py --selftest,solver/rt,no,docstring,,,fail,1,0.3,,"ImportError: la: multidouble 5.1 is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r requirements-dd.txt"
+solver/rt/cone_extrap.py,notes/EXISTENCE_LOW_D.md,python3 cone_extrap.py --selftest,solver/rt,no,docstring,,,pass,0,0.3,,PASS
 notes/EXISTENCE_LOW_D.md,solver/rt/plot_rt_nk_z.py,python3 plot_rt_nk_z.py --check,solver/rt,no,code block,,,pass,0,0.1,,rt_nk_z.svg is current
 solver/rt/rt_angles.py,,python3 solver/rt/rt_angles.py --selftest,.,no,docstring,,,pass,0,0.2,,selftest: smallest principal cosine 0.999995502: PASS
 solver/rt/rt_angles.py,,python3 solver/rt/rt_angles.py --selftest --complement,.,no,docstring,,,pass,0,0.3,,"selftest --complement: 2 directions, largest cosine with the chords 7.2e-16, part outside the span 1.5e-15: PASS"
