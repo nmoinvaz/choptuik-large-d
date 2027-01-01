@@ -13,8 +13,9 @@ solve per row (solution, D, grid, start, log) and DIR/<log> is its log.
   check DIR [--mutate=period|grid|moved]
         exits 1 unless the table made from the logs is flow67_periods.csv, and unless every accepted period is within its error, and the
         stored error of hp/data/solutions_all_D.csv, of the stored period
-  plot [--check]
-        flow67_periods.svg: the stored and the new periods of solutions 5 to 7, from flow67_periods.csv and the stored table
+  plot [--check] [--mutate=period]
+        flow67_periods.svg: the stored and the new periods of solutions 5 to 7, from flow67_periods.csv and the stored table; --check exits 1
+        when the file is not what the data draws, and with --mutate=period, which moves one new period by 0.01, it must
 """
 import csv
 import math
@@ -33,6 +34,13 @@ FLOOR = 1e-11  # the smallest error quoted: the time step's, at cfl 5
 AT_FLOOR = 1e-12  # a solve that stopped at the arithmetic's floor with a residual below this counts as solved
 FIELDS = ("solution", "D", "period", "error", "solves", "grids", "moved_starts", "accepted", "stored", "stored_method", "stored_error",
           "new_minus_stored", "residual")
+
+
+def num(text):
+    try:
+        return float(text)
+    except ValueError:
+        return math.inf
 
 
 def read_log(path):
@@ -75,8 +83,9 @@ def table(folder):
     rows = mutate(rows_of(folder), KW.get("mutate"))
     stored = {}
     for r in csv.DictReader(open(STORED)):
-        if r["best"] == "1":
-            stored[int(r["solution"]), float(r["D"])] = r
+        k = int(r["solution"]), float(r["D"])
+        if r["method"] != "flow" and num(r["error"]) < num(stored[k]["error"] if k in stored else "inf"):
+            stored[k] = r
     out = []
     for key in sorted({(int(r["solution"]), float(r["D"])) for r in rows}):
         q = [r for r in rows if (int(r["solution"]), float(r["D"])) == key]
@@ -109,7 +118,7 @@ def check(folder):
     print("flow67_periods.csv", "is the table of the logs" if ok else "differs from the table of the logs")
     for r in new:
         if r["accepted"] == "yes" and r["stored"]:
-            tol = max(float(r["error"]), float(r["stored_error"] or 0))
+            tol = max(float(r["error"]), float(r["stored_error"]))
             if abs(float(r["new_minus_stored"])) > tol:
                 print(f"solution {r['solution']} D {r['D']}: {r['new_minus_stored']} from the stored period, error {tol:.1e}")
                 ok = False
@@ -122,15 +131,18 @@ def plot():
     import solution_colors
     ink, soft = G.INK, G.INK_SOFT
     C = solution_colors.ramp([1, 2, 3, 4, 5, 6, 7])
-    old = [(int(r["solution"]), float(r["D"]), float(r["Delta"])) for r in csv.DictReader(open(STORED)) if r["best"] == "1" and int(r["solution"]) >= 5]
+    old = [(int(r["solution"]), float(r["D"]), float(r["Delta"])) for r in csv.DictReader(open(STORED)) if r["best"] == "1" and 5 <= int(r["solution"]) <= 7 and math.isfinite(float(r["D"]))]
     new = [(int(r["solution"]), float(r["D"]), float(r["period"]), r["accepted"] == "yes", float(r["new_minus_stored"] or 0))
            for r in csv.DictReader(open(OUT))]
+    if KW.get("mutate") == "period":
+        new[0] = (new[0][0], new[0][1], new[0][2] + .01, *new[0][3:])
     svg = G.Svg(1100)
     y0 = G.caption(svg, 16, 26, "Solutions 5 to 7: the flow program's periods lie on the stored curves",
                    "Left: the stored periods (small dots) and the new ones (large). Right: new minus stored, filled when accepted.")
     t, H = y0 + 52, 430
-    lo, hi = min(p[1] for p in old + [(0, n[1], 0) for n in new]) - .3, max(p[1] for p in old) + .3
-    X, Y = G.axes(svg, 76, t, 430, H, (lo, hi), (4.5, 13.0), "spacetime dimension D", "period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    lo, hi = min(p[1] for p in old) - .3, max(p[1] for p in old) + .3
+    top = max(p[2] for p in old) * 1.05
+    X, Y = G.axes(svg, 76, t, 430, H, (lo, hi), (0, top), "spacetime dimension D", "period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     for k, D, d in old:
         svg.add(f'<circle cx="{X(D):.1f}" cy="{Y(d):.1f}" r="3" fill="{C[k]}"><title>solution {k}, D {D:g}, stored: {d:.10f}</title></circle>')
     for k, D, d, acc, _ in new:
@@ -144,8 +156,8 @@ def plot():
         svg.add(f'<circle cx="{X2(D):.1f}" cy="{Y2(diff):.1f}" r="7" fill="{C[k] if acc else "none"}" stroke="{C[k]}" stroke-width="2">'
                 f'<title>solution {k}, D {D:g}: {diff:+.2e}</title></circle>')
     for i, k in enumerate(sorted({n[0] for n in new} | {5})):
-        svg.add(f'<circle cx="{X(hi - 1.4):.1f}" cy="{Y(12.4) + 22 * i:.1f}" r="6" fill="{C[k]}"/>')
-        svg.text(X(hi - 1.4) + 12, Y(12.4) + 22 * i + 5, f"solution {k}", size=13, fill=ink)
+        svg.add(f'<circle cx="{X(hi - 1.4):.1f}" cy="{Y(top * .95) + 22 * i:.1f}" r="6" fill="{C[k]}"/>')
+        svg.text(X(hi - 1.4) + 12, Y(top * .95) + 22 * i + 5, f"solution {k}", size=13, fill=ink)
     h = G.footnote(svg, ["flow67_periods.csv, hp/data/solutions_all_D.csv, #1326"], None, ["numerical evidence"], t + H + 60,
                    "https://github.com/nmoinvaz/choptuik-large-d")
     text, out = svg.finish(h), os.path.join(HERE, "flow67_periods.svg")
