@@ -900,12 +900,18 @@ fn main() {
             // half period e = sgain times the amplitude of mode sidx in lvec (the shift-like one)
             let (lnc, gain, emax, refit_from, kick) = (num("lnc", 0.0), num("gain", 0.0), num("emax", 0.08), int("refit_from", 1), num("kick", 0.0));
             let (sgain, sidx, sfrom) = (num("sgain", 0.0), int("sidx", 1), int("sfrom", 1));
+            // phase-free refit on y at each reversal: the shift amplitude is y minus the fast mode's share, which two
+            // successive y fix (multipliers ymu, ymf; yb is the response of y to e); it starts once the extrema of H(0)
+            // have been within ytol of yext twice running
+            let yfast = kw.contains_key("yfast");
+            let (ygain, ymu, yb, ymf, yext, ytol) = (num("ygain", 0.0), num("ymu", 2.3185), num("yb", -1.794), num("ymf", 13.3169), num("yext", 0.0), num("ytol", 0.02));
             let (plant_e, plant_s) = kw.get("plant").map_or((0.0, 0.0), |v| {
                 let (a, b) = v.split_once(':').expect("plant=E:S");
                 (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())
             });
             let mut e = if plant_s > 0.0 { plant_e } else { 0.0 };
             set_drift(e);
+            let mut ys = (f64::NAN, 0.0f64, 0usize, false);
             let (mut tau, mut tau_rev, mut rho_prev, mut p_prev, mut clock_prev, mut nrev) = (0.0f64, 0.0f64, f64::NAN, f64::NAN, 0.0f64, 0usize);
             let mut rev = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.rev")).unwrap()));
             let mut tauf = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.tau")).unwrap()));
@@ -929,7 +935,7 @@ fn main() {
                         g = g2;
                     }
                     let (u_s, clock_s, quiet_s, n_s, mf_s) = (u.clone(), clock, quiet, nstep, minf_all);
-                    let fs_s = (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e);
+                    let fs_s = (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e, ys);
                     let (mut kk, mut buf, mut stop) = (1usize, String::new(), None);
                     let (mut revbuf, mut taubuf) = (String::new(), String::new());
                     loop {
@@ -968,6 +974,26 @@ fn main() {
                                     }
                                     set_drift(e);
                                 }
+                                if ygain != 0.0 && clock > plant_s {
+                                    let (y_prev, e_prev, mut hits, mut armed) = ys;
+                                    if !armed {
+                                        hits = if (u[0].hi.abs() - yext).abs() <= ytol * yext { hits + 1 } else { 0 };
+                                        armed = hits >= 2;
+                                    }
+                                    if armed {
+                                        let a = if y_prev.is_nan() || !yfast {
+                                            y
+                                        } else {
+                                            y - ymf * (y - ymu * y_prev - yb * e_prev) / (ymf - ymu)
+                                        };
+                                        e = (-ygain * ymu * a / yb).clamp(-emax, emax);
+                                        if grid::mutate("gain") {
+                                            e = -e;
+                                        }
+                                        set_drift(e);
+                                    }
+                                    ys = (if armed { y } else { f64::NAN }, e, hits, armed);
+                                }
                                 let _ = writeln!(revbuf, "{nrev} {s_n:?} {t_n:?} {gn:?} {y:e} {e:e}");
                             }
                             if plant_s > 0.0 && clock_prev < plant_s && clock >= plant_s {
@@ -1004,7 +1030,7 @@ fn main() {
                             eprintln!("retry at clock {clock:.6} piece {j}: steps split {kk}");
                         }
                         (u, clock, quiet, nstep, minf_all) = (u_s.clone(), clock_s, quiet_s, n_s, mf_s);
-                        (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e) = fs_s;
+                        (tau, tau_rev, rho_prev, p_prev, clock_prev, nrev, e, ys) = fs_s;
                         set_drift(e);
                         (buf.clear(), revbuf.clear(), taubuf.clear());
                     }
