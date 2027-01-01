@@ -34,6 +34,8 @@ NUMBERS = dict(N=D - 2, DELTA=DELTA, RT_RATES=RT_RATES,
                MARGIN=1.0,          # the references reach 1.59 cone radii
                LATE=-1,             # only a horizon counts: a dispersing run may still be at 2m/r 0.01 when the edge arrives
                KAPPA=4.5,           # with a held end time: solution 2's past light cone is 3.74 (T - u)
+               BLOWN=1,             # held end: a field that blows up before T has collapsed, unresolved in a wide domain
+               LAST=1e-11,          # a held-end run ends at T - u = LAST T: 1e-6 would stop it at the sixth zero
                SOON=0.002)          # solution 2's gap ratio is 0.021: aim_tune.py's 0.08 would drop every zero after its first
 STEP = 2.0                                                          # the time step over the least node spacing times 4 (D = 12: 0.25)
 
