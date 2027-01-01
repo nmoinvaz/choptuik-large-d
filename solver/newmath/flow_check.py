@@ -13,6 +13,8 @@ Run from the repository's root:
   python3 solver/newmath/flow_check.py run FLOWDIR STATES OUT TABLE [--procs=7]     the queue; TABLE is starts, all or controls
   python3 solver/newmath/flow_check.py dd EXE STARTER FLOWDIR STATES OUT [--procs=7] [--only=4,5]
                                                                                     the queue of the double-double program
+  python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES OUT [--procs=8]
+                                                                                    after `dd`: the open states, by small steps in D
   python3 solver/newmath/flow_check.py table FLOWDIR OUT[,OUT2] TABLE               TABLE's CSV from the JSONs, without solving
   python3 solver/newmath/flow_check.py ddcontrol EXE FROM OUT                       the controls in double-double, from FROM's solutions
   python3 solver/newmath/flow_check.py differ FLOWDIR THIRD OTHER                   what else says about each state that differs
@@ -71,6 +73,10 @@ NEAR = 0.6  # farthest D of a solution that a double-double start is taken from
 ANCHOR = {1: 4.0, 2: 4.0, 3: 4.0, 4: 4.0, 5: 7.0}  # where each solution's queue begins, from the stored state
 FROM_STATE = 3.8  # from this D up solutions 1 to 4 start from their stored states, which takes the fewest Newton steps
 SLOW = 0.03  # a solve whose last two Newton steps are shorter than this fraction is stopped
+WALK_PIECES = 20  # pieces of the solutions a walk in D predicts from
+WALK_STEP = {("down", 2): 0.1, ("down", 3): 0.08, ("down", 4): 0.08, ("up", 3): 0.1, ("up", 4): 0.25, ("up", 5): 0.25}
+WALK_ORDER = [("down", 2), ("up", 3), ("down", 3), ("up", 5), ("down", 4), ("up", 4)]  # which chain gets a free process first
+WALK_LEAST = 0.015  # a walk ends where its step would have to be smaller
 DD_BAR = 1e-11  # largest final residual of a double-double solve that counts: its two known cases end below 2e-14
 FINE = (22, 3e-13, 4)  # points, rtol and extra pieces on the second
 STEPS = 14  # most Newton steps
@@ -372,7 +378,7 @@ def main_row(k, D, M, record, stored):
     for tag, v in (("a_up", (*a, "up")), ("a_down", (*a, "down")), ("b_up", (*b, "up"))):
         e = solves.get(label(v))
         row[f"h_{tag}"] = str(e.get("h_digits") or repr(e["h"])) if good(e, program) else ""
-        row[f"res_{tag}"] = f"{e['residual']:.2e}" if e and "residual" in e else ""
+        row[f"res_{tag}"] = "" if not e or e["status"] == "running" else f"{e['residual']:.2e}" if "residual" in e else "inf"
         seconds += e.get("seconds", 0.0) + e.get("earlier_seconds", 0.0) if e else 0.0
         if e:
             d = e.get("from_D", record["D"])
@@ -387,12 +393,6 @@ def gain_of(e):
     """How far h moves per unit of residual, at the last step of a solve."""
     g = next((x["gain"] for x in reversed(e.get("history", [])) if "gain" in x), None) if e else None
     return "" if g is None else f"{g:.1e}"
-
-
-def done(record):
-    a, b = grids_of(record)
-    wanted = [label((*a, "up")), label((*a, "down")), label((*b, "up"))]
-    return all(w in record["solves"] and record["solves"][w]["status"] != "running" for w in wanted)
 
 
 def save_csv(path, cols, rows):
@@ -414,7 +414,7 @@ def table(flowdir, out, which, folder=None):
         of_program = records_of(out, program)
         for k, D, M, _ in listed if which == "all" else []:
             rec = of_program.get((k, D, k, 0))
-            if rec and 3.2 <= D <= 8 and done(rec):
+            if rec and 3.2 <= D <= 8 and any(e["status"] != "running" for e in rec["solves"].values()):
                 main.append(main_row(k, D, M, rec, stored))
     have = {(r["solution"], r["D"]) for r in main}
     for k, D, M, _ in listed if which == "all" else []:
@@ -606,6 +606,12 @@ def dd_entry(text, exit_code):
     return {"status": status, "h": float(period / 2), "h_digits": str(period / 2), "residual": residual, "steps": len(steps)}
 
 
+def crawling(log):
+    with open(log, encoding="utf-8", errors="replace") as lf:
+        steps = re.findall(r"^  it \d+ residual (\S+) .*? step (\S+) of ", lf.read(), re.M)
+    return len(steps) > 1 and all(float(q) < SLOW for _, q in steps[-2:]) and float(steps[-1][0]) > 1e-3
+
+
 def dd(exe, starter, flowdir, statesdir, out):
     """The queue of the double-double program, one thread a solve. The two solves on the first grid start with h moved up and down,
     from the stored state for solutions 1 to 4 from D 3.8 up. Elsewhere the states are taken outward in D from those that solve:
@@ -740,11 +746,6 @@ def dd(exe, starter, flowdir, statesdir, out):
         p = subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low)
         running[k, D, what] = (p, fh, log, time.time(), source)
 
-    def crawling(log):
-        with open(log, encoding="utf-8", errors="replace") as lf:
-            steps = re.findall(r"^  it \d+ residual (\S+) .*? step (\S+) of ", lf.read(), re.M)
-        return len(steps) > 1 and all(float(q) < SLOW for _, q in steps[-2:]) and float(steps[-1][0]) > 1e-3
-
     paper_h, procs, used = paper(), int(KW.get("procs", 7)), {}
     while True:
         while len(running) < procs:
@@ -806,6 +807,190 @@ def dd(exe, starter, flowdir, statesdir, out):
             table(flowdir, out, "all", folder=out)
     print(f"{sum(complete(*key) for key in files)} of {len(files)} states have all three solves")
     return 0
+
+def walk(exe, starter, flowdir, statesdir, out):
+    """The states the queue leaves open, reached by small steps in D after dd() has run. A chain per solution and direction
+    holds solutions on WALK_PIECES pieces and predicts the next D with the polynomial through its last three. At a listed D
+    the two first-grid solves start from the prediction with the state's h moved up and down, and the second grid from their
+    solution, as in dd(). A step whose solves all fail is halved."""
+    env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1",
+           "PYTHONPATH": HERE}
+    low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
+    files = {(k, D): f for k, D, M, f in states(flowdir) if 3.2 <= D <= 8}
+    paper_h = paper()
+    folder = os.path.join(out, "walk")
+    os.makedirs(folder, exist_ok=True)
+
+    def path(k, D):
+        return os.path.join(out, name(k, D, k, 0))
+
+    def record(k, D):
+        return read(path(k, D)) if os.path.exists(path(k, D)) else {"solution": k, "D": D, "from": k, "doff": 0.0, "program": "double-double", "solves": {}}
+
+    def wanted(h):
+        a, b = grids_dd(h)
+        return [(*a, "up"), (*a, "down"), (*b, "up")]
+
+    def solution(k, D, v):
+        return f"{path(k, D)[:-5]}.{v[3]}{v[0]}.sol"
+
+    def held(k, D):
+        """A solution of this state on WALK_PIECES pieces, if it has one."""
+        r = record(k, D)
+        if "h_state" not in r:
+            return None
+        return next((solution(k, D, v) for v in wanted(r["h_state"])[:2]
+                     if v[0] == WALK_PIECES and good(r["solves"].get(label(v)), "double-double") and os.path.exists(solution(k, D, v))), None)
+
+    def run(cmd, log):
+        fh = open(log, "w", encoding="utf-8")
+        return subprocess.Popen(cmd if low else ["nice", "-n", "10", *cmd], stdout=fh, stderr=subprocess.STDOUT, env=env, creationflags=low), fh
+
+    chains = []
+    for side, k in WALK_ORDER:
+        open_ = sorted((D for j, D in files if j == k and not all(good(record(k, D)["solves"].get(label(v)), "double-double")
+                                                                  for v in wanted(record(k, D).get("h_state", 0.0)))
+                        and (D < FROM_STATE) == (side == "down")), reverse=side == "down")
+        if not open_:
+            continue
+        ahead = [(abs(D - open_[0]), D) for j, D in files if j == k and held(k, D) and (D > open_[0]) == (side == "down")]
+        points = [(D, held(k, D)) for _, D in sorted(ahead)[:3]][::-1]
+        if points:
+            chains.append({"k": k, "side": side, "targets": open_, "points": points, "step": WALK_STEP[side, k], "at": None})
+    jobs, queue = {}, []
+
+    def begin(c):
+        """Predict at the chain's next D and queue its solves."""
+        front, t = c["points"][-1][0], c["targets"][0]
+        D = t if abs(t - front) <= 1.25 * c["step"] else round(front + (c["step"] if t > front else -c["step"]), 5)
+        k = c["k"]
+        guess = os.path.join(folder, f"s{k}_D{D:g}.from")
+        use = [f for _, f in c["points"][-3:]][::-1]
+        ran = subprocess.run([exe, "predict", guess, *use, f"d={D!r}"], capture_output=True, text=True, env=env)
+        if ran.returncode:
+            print(f"s{k} D {D:g}: no prediction: {ran.stderr.strip()[-200:]}", flush=True)
+            c["targets"] = []
+            return
+        c["at"] = {"D": D, "guess": guess, "near": [d for d, _ in c["points"][-2:]][::-1], "left": set(), "sol": None}
+        listed = D == t
+        if listed and "h_state" not in record(k, D):
+            start = os.path.join(out, name(k, D, k, 0)[:-5]) + ".start"
+            pieces = grids_dd(float(paper_h[k, D][0]) if (k, D) in paper_h else DD_LEAST * DD_PIECE)[0][0]
+            subprocess.run([sys.executable, "-B", starter, "start", os.path.join(statesdir, files[k, D]), start, f"--pieces={pieces}", f"--bin={exe}"],
+                           capture_output=True, env=env)
+            r = record(k, D)
+            with open(start, encoding="utf-8") as fh:
+                r["h_state"] = float(fh.read().split("\n")[2].split()[0])
+            write(path(k, D), json.dumps(r, indent=1))
+        todo = []
+        if listed:
+            todo = [("A", v) for v in wanted(record(k, D)["h_state"])[:2]]
+        if not listed or todo[0][1][0] != WALK_PIECES:
+            todo.append(("walk", (WALK_PIECES, *DD_BASE, "walk")))
+        for role, v in todo:
+            old = record(k, D)["solves"].get(label(v)) if role == "A" else None
+            if old and good(old, "double-double") and os.path.exists(solution(k, D, v)):
+                if v[0] == WALK_PIECES:
+                    c["at"]["sol"] = solution(k, D, v)
+                continue
+            c["at"]["left"].add(label(v))
+            queue.append((c, role, D, v))
+        if listed:  # a first-grid solve that is already good gets its second grid here
+            r = record(k, D)
+            *first, second = wanted(r["h_state"])
+            if any(good(r["solves"].get(label(v)), "double-double") for v in first) and not good(r["solves"].get(label(second)), "double-double"):
+                queue.append((c, "B", D, second))
+        if not c["at"]["left"]:
+            advance(c)
+
+    def advance(c):
+        at = c["at"]
+        c["at"] = None
+        if at["sol"]:
+            c["points"].append((at["D"], at["sol"]))
+            c["step"] = min(WALK_STEP[c["side"], c["k"]], c["step"] * 1.5)
+            if at["D"] == c["targets"][0]:
+                c["targets"].pop(0)
+        else:
+            c["step"] = abs(at["D"] - c["points"][-1][0]) / 2
+            if c["step"] < WALK_LEAST:
+                print(f"s{c['k']} {c['side']}: stopped before D {c['targets'][0]:g}, step below {WALK_LEAST}", flush=True)
+                c["targets"] = []
+
+    def launch(c, role, D, v):
+        k = c["k"]
+        n_, nn, rtol, kind = v
+        if role == "walk":
+            cmd = [exe, "solve", c["at"]["guess"], os.path.join(folder, f"s{k}_D{D:g}.sol"), f"d={D!r}", f"pieces={n_}", f"nn={nn}", f"rtol={rtol:g}", "it=14"]
+            log = os.path.join(folder, f"s{k}_D{D:g}.log")
+        else:
+            h = record(k, D)["h_state"]
+            shift = h * MOVE * (1 if kind == "up" else -1)
+            if role == "B":
+                start, extra = next(solution(k, D, w) for w in wanted(h)[:2] if good(record(k, D)["solves"].get(label(w)), "double-double")), [f"h={h!r}"]
+            else:
+                start, extra = c["at"]["guess"], [f"d={D!r}", f"h={h!r}"]
+            cmd = [exe, "solve", start, solution(k, D, v), *extra, f"dh={shift!r}", f"pieces={n_}", f"nn={nn}", f"rtol={rtol:g}", "it=14"]
+            cmd += DD_MORE if nn == DD_FINE[0] else []
+            log = path(k, D)[:-5] + f".{kind}{n_}.log"
+        p, fh = run(cmd, log)
+        jobs[p] = (c, role, D, v, fh, log, time.time(), None if role != "A" else (c["at"]["near"]))
+
+    while True:
+        for c in chains:
+            while c["targets"] and c["at"] is None:
+                begin(c)
+        while queue and len(jobs) < int(KW.get("procs", 8)):
+            queue.sort(key=lambda q: (chains.index(q[0]), q[1] == "B"))
+            launch(*queue.pop(0))
+        if not jobs and not queue:
+            break
+        time.sleep(2)
+        for p, (c, role, D, v, fh, log, t0, near) in list(jobs.items()):
+            stopped = ""
+            if p.poll() is None:
+                stopped = "timed out" if time.time() - t0 > float(KW.get("timeout", 3600)) else "crawling" if crawling(log) else ""
+                if not stopped:
+                    continue
+                p.kill()
+                p.wait()
+            fh.close()
+            del jobs[p]
+            with open(log, encoding="utf-8", errors="replace") as lf:
+                entry = dd_entry(lf.read(), p.returncode)
+            n_, nn, rtol, kind = v
+            entry.update(pieces=n_, n=nn, rtol=rtol, start=kind, seconds=round(time.time() - t0, 1))
+            if stopped:
+                entry["status"] = stopped
+            k = c["k"]
+            ok = good(entry, "double-double")
+            if role != "walk":
+                r = record(k, D)
+                old = r["solves"].get(label(v))
+                if old:
+                    entry["earlier_seconds"] = old.get("seconds", 0.0) + old.get("earlier_seconds", 0.0)
+                entry.update(from_D=near[0] if near else D, from_solution="solution")
+                if near and len(near) > 1:
+                    entry["from_D2"] = near[1]
+                r["solves"][label(v)] = entry
+                write(path(k, D), json.dumps(r, indent=1))
+                second = wanted(r["h_state"])[2]
+                if role == "A" and ok and not good(r["solves"].get(label(second)), "double-double") \
+                        and not any(q[1] == "B" and q[0]["k"] == k and q[2] == D for q in queue) \
+                        and not any(j[1] == "B" and j[0]["k"] == k and j[2] == D for j in jobs.values()):
+                    queue.append((c, "B", D, second))
+            print(f"{time.strftime('%H:%M:%S', time.gmtime())} s{k} D {D:g} {label(v)} {role}: {entry['status']} h {entry.get('h', math.nan):.12g}"
+                  f" residual {entry.get('residual', math.nan):.1e} steps {entry['steps']} {entry['seconds']} s", flush=True)
+            if role != "B":
+                c["at"]["left"].discard(label(v))
+                if ok and n_ == WALK_PIECES:
+                    c["at"]["sol"] = os.path.join(folder, f"s{k}_D{D:g}.sol") if role == "walk" else solution(k, D, v)
+                if not c["at"]["left"]:
+                    advance(c)
+            table(flowdir, out, "all", folder=out)
+    print("walk ended")
+    return 0
+
 
 def ddcontrol(exe, found, out):
     """The controls in double-double: a solve from FOUND's solution of the source, at D + doff, to be compared with solution k."""
@@ -1002,6 +1187,8 @@ if __name__ == "__main__":
         sys.exit(dd(*args))
     if cmd == "table":
         sys.exit(table(*args))
+    if cmd == "walk":
+        sys.exit(walk(*args))
     if cmd == "ddcontrol":
         sys.exit(ddcontrol(*args))
     if cmd == "differ":
