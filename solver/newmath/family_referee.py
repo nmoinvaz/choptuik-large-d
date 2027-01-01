@@ -760,7 +760,9 @@ def newton_run(P, u, h, rec, tau, save):
         t1 = time.time()
         norm = abs(E).max()
         if fresh:
-            F = Factors(P, u, h, tau, 16 if F is None else max(16, F.V.shape[1] + 2))
+            # a resumed run starts from the last count, as an unbroken one does: a smaller block can miss a direction near tau
+            last = F.V.shape[1] if F else rec["history"][-1]["weak"] if rec["history"] else 14
+            F = Factors(P, u, h, tau, max(16, last + 2))
             cap = max(cap, float(KW.get("cap", 1e-6)))
         while True:
             step, mu = F.newton(E, cap)
