@@ -189,9 +189,9 @@ class Case:
             nvec = os.path.join(self.dir, f"{tag}.nvec")
             np.ascontiguousarray(self.left[f"n{J}"]).tofile(nvec)
             keys.append(f"nvec={nvec}")
-        # the stored time steps are at the edge of stability: for solution 1 a run can go wrong at them without stopping, so they are halved;
-        # a run that ends early is repeated with steps half as long again
-        for refine in (2, 4) if self.sol == 1 else (1, 2):
+        # the stored time steps are at the edge of stability: near solution 1, and for data far from solution 2, the reading is noisy or a run
+        # goes wrong at them without stopping, so they are halved; a run that ends early is repeated with steps half as long again
+        for refine in (2, 4):
             self.flow(self.numbers(c), T * self.h / PIECES + 1.5, tag, [*keys, f"refine={refine}"], phase=2)
             for ln in open(f"{self.dir}/{tag}.phase"):
                 f = ln.split()
