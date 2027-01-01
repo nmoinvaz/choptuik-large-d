@@ -150,11 +150,11 @@ p = −1.7168×10⁻¹¹ and width 5.2×10⁻²¹.
 
 ## Reproduce
 
-Runs, logs and reference states are in the folder `I1331-aim12-win2` of choptuik-large-d-raw2. Its README gives the
-commands. The stored CSV files come from, with RAW that folder:
+Runs, logs and reference states are in the folder `I1331-aim12-win2` of choptuik-large-d-raw2 (commit 859a349). Its
+README gives the commands. The stored CSV files come from, with RAW that folder:
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
-    python3 solver/matter/aim_tune.py table --refs=RAW/refs/refs_J80.npz --dir=RAW/runs --field=s2_m2_e1e-3_J80
+    python3 solver/matter/aim_tune.py table --refs=RAW/refs/refs_J80.npz,RAW/refs/refs_J60.npz --dir=RAW/runs --field=s2_m2_e1e-3_J80
     python3 solver/matter/aim_tune.py check
     python3 solver/matter/plot_aim_tune.py --check
 

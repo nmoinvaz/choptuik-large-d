@@ -5,14 +5,14 @@
     aim_tune.py border --refs=FILE --name=NAME --out=DIR [--sol=2] [--mode=3] [--eps=1e-3] [--J=80] [--cut=0.45] [--margin=1.6]
                        [--bh=0.8] [--tol=1e-15 (dd: 1e-24)] [--aim=T] [--dd] [--mid=P] [--width=W] [--step=S] [--mutate=horizon]   (bisection in p)
 
-    aim_tune.py table  --refs=FILE --dir=DIR [--out=data] [--field=NAME,...]     (the CSV files from DIR's border runs)
+    aim_tune.py table  --refs=FILE[,FILE] --dir=DIR [--out=data] [--field=NAME,...]     (CSV files from DIR's runs; distances to the first refs)
 
     aim_tune.py check  [--data=data] [--mutate=swap|aim|horizon|rate]            (exit 1 on a missed bar)
 
 table writes aim_tune_runs.csv (one row per border), aim_tune_zeros.csv (every zero of both ends), aim_tune_bracket.csv (how each
 bracket shrank), aim_tune_field.csv (the field at the center, for --field) and aim_tune_refs.csv (the reference states and maps).
 The stored ones in data/ are from RAW = I1331-aim12-win2 of choptuik-large-d-raw2:
-    aim_tune.py table --refs=RAW/refs/refs_J80.npz --dir=RAW/runs --field=s2_m2_e1e-3_J80
+    aim_tune.py table --refs=RAW/refs/refs_J80.npz,RAW/refs/refs_J60.npz --dir=RAW/runs --field=s2_m2_e1e-3_J80
 plot_aim_tune.py draws data/aim_tune.svg from them.
 
 DIR of --in holds s1_c_2.txt and s2_c_2.txt of raw I1331-cutpick-dh370/in/cone (rows r phi S h, first line # R1 value).
@@ -568,7 +568,8 @@ def load_end(out, name, tag):
 
 def table(kw):
     """the CSV files from the border runs of --dir"""
-    refs_ = dict(np.load(kw["refs"]))
+    paths = kw["refs"].split(",")
+    refs_ = dict(np.load(paths[0]))
     root_, out = kw["dir"], kw.get("out", os.path.join(HERE, "data"))
     os.makedirs(out, exist_ok=True)
     q1, q2 = (np.exp(-DELTA[k] / 2) for k in (1, 2))
@@ -623,13 +624,18 @@ def table(kw):
                     left = T[t] - row[0]
                     if left > 0:
                         fl.append(f"{name},{t},{row[0]:.12f},{left:.6e},{row[1]:.6f},{left * row[2]:.6f},{row[3]:.6f}")
-    rf = ["solution,J,Delta,Delta_stored,light_cone_x,domain_over_gap,amp_center,mode,factor_re,factor_im,rate"]
-    for k in (1, 2):
-        w = refs_[f"mu{k}_more"]
-        for i, e in enumerate(w[:4]):
-            rf.append(f"{k},{int(refs_['J'])},{float(refs_[f'D{k}']):.9f},{DELTA[k]:.9f},{float(refs_[f'x{k}']):.6f},"
-                      f"{float(refs_[f'C{k}']):.6f},{float(refs_[f'amp{k}']):.5f},{i + 1},{e.real:.6f},{e.imag:.6f},"
-                      f"{2 * np.log(abs(e)) / float(refs_[f'D{k}']):.6f}")
+    rf = ["solution,J,Delta,Delta_stored,light_cone_x,domain_over_gap,amp_center,from_first_grid,mode,factor_re,factor_im,rate"]
+    for path in paths:
+        other = dict(np.load(path))
+        for k in (1, 2):
+            w = other[f"mu{k}_more"]
+            g, h = _flow(int(refs_["J"])), _flow(int(other["J"]))
+            d = OS.bary(h.x, h.bw, g.x) @ other[f"S{k}"] - refs_[f"S{k}"]
+            d = np.abs(d[g.x <= float(refs_[f"x{k}"])]).max() / np.abs(refs_[f"S{k}"]).max()
+            for i, e in enumerate(w[:4]):
+                rf.append(f"{k},{int(other['J'])},{float(other[f'D{k}']):.9f},{DELTA[k]:.9f},{float(other[f'x{k}']):.6f},"
+                          f"{float(other[f'C{k}']):.6f},{float(other[f'amp{k}']):.5f},{d:.2e},{i + 1},{e.real:.6f},{e.imag:.6f},"
+                          f"{2 * np.log(abs(e)) / float(other[f'D{k}']):.6f}")
     for stem, rows in (("runs", ru), ("zeros", zr), ("bracket", br), ("field", fl), ("refs", rf)):
         with open(os.path.join(out, f"aim_tune_{stem}.csv"), "w", encoding="utf-8", newline="\n") as h:
             h.write("\n".join(rows) + "\n")
@@ -689,7 +695,7 @@ def check(kw):
     q1 = np.exp(-DELTA[1] / 2)
     refs_ = read(data, "refs")
     for k in (1, 2):
-        r = next(v for v in refs_ if v["solution"] == str(k))
+        r = next(v for v in refs_ if v["solution"] == str(k))      # the first grid
         print(f"      solution {k}: gap ratio {np.exp(-DELTA[k] / 2):.4f}, (T - u) |d phi/du| {r['amp_center']} (homogeneous collapse "
               f"{1 / np.sqrt(22):.4f}), Delta {r['Delta']} on the grid against {r['Delta_stored']} stored")
     grow1 = float(np.exp(RT_RATES[1][0] * (1.02 if mutate == "rate" else 1) * DELTA[1] / 2))
@@ -737,6 +743,17 @@ def check(kw):
                 print("      " + text)
     if kind == "tuned":
         bar(measured >= 4, f"growth measured on {measured} runs of J >= 80 (bar: 4)")
+    for r in refs_:
+        if r["mode"] == "1" and float(r["from_first_grid"]):
+            print(f"      solution {r['solution']}: the reference of J = {r['J']} differs from the first by {r['from_first_grid']} inside the cone")
+    starts = {}
+    for r in chosen:
+        if r["zeros_shared"]:
+            starts.setdefault((r["sol"], r["mode"], r["eps"]), {})[int(r["J"])] = float(r["p_lo"])
+    for key, p in sorted(starts.items()):
+        js = sorted(p)
+        for a, b in zip(js, js[1:]):
+            print(f"      mode {key[1]}, eps {key[2]}: p* of J = {a} and J = {b} differ by {abs(p[a] / p[b] - 1):.3%}")
     rows = read(data, "bracket")
     for r in chosen:
         seq = [v for v in rows if v["run"] == r["run"]]
