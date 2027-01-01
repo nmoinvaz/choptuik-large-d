@@ -100,7 +100,7 @@ G.nice_log_ticks = lambda lo, hi: [v for v in (0.01, 0.03, 0.1, 0.3, 2, 4, 8, 16
 s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 196, (1.7, 160, "log"), (0.009, 0.75, "log"), "angular number ℓ", "D at onset of growth − 3.4627", xfmt=tick, yfmt=tick)
 for k, c, t, x, y in (("test", TEST, "test field", 45, 0.034), ("spin", SPIN, "vector type", 2.3, 0.0135), ("round", ROUND, "scalar type", 2.5, 0.42)):
     q = [(xm(a), ym(b - ring)) for a, b in sorted(E[k].items())]; line(s, q, c, 1.4); dots(s, q, c, 3); s.text(xm(x), ym(y), t, 11, c)
-q = [(xm(int(r["l"])), ym(float(r["D_end_ring"]) - ring)) for r in rows(NEW + "ring_map_growth.csv") if int(r["l"]) <= 128]; line(s, q, INK, 1.1, ' stroke-dasharray="5 3"'); s.text(xm(19), ym(0.052), "Eq. (5)", 11, INK)
+q = [(xm(int(r["l"])), ym(float(r["D_end_ring"]) - ring)) for r in rows(NEW + "ring_map_growth.csv") if int(r["l"]) <= 128]; line(s, q, INK, 1.1, ' stroke-dasharray="5 3"'); s.text(xm(19), ym(0.052), "from light rays", 11, INK)
 (out / "ends.svg").write_text(s.finish(12 + 196 + 42), encoding="utf-8")
 
 A = lambda f: sorted((int(r["k"]), float(r["max_angle_over_pi"]) / 2) for r in rows(NEW + f"ring_threshold_angles_{f}.csv")); sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
