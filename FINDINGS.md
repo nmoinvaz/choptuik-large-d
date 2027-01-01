@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-84 discovery · 873 result · 127 negative · 140 correction · 8 retraction · 77 superseded
+84 discovery · 874 result · 127 negative · 140 correction · 8 retraction · 77 superseded
 
 ## Discovery
 
@@ -97,6 +97,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1393"></a>F1393 | 2027-01-01 | The last pair of light rings of solution 4 ends at D 3.9272 +- 4e-4 (change over sets of states), and 3.9275 by a second program. The ends for solutions 1 to 4 are 3.4627, 3.7405, 3.8704 and 3.9272, where light makes 0.98, 1.51, 2.03 and 2.60 turns in half a period. Six simple rules miss the fourth end by 0.009 or more, so whether the ends stay below D 4 is open. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1389"></a>F1389 | 2026-12-31 | The two largest rates beside a reversal of the center give the distance delta of its pole from real time: K = delta sqrt(F+ F-) differs by at most 0.6 % between solutions 2 to 5 at one D. It is not one function of D, and not derived at finite D. At infinite D and high solution number a formal argument gives K sqrt(D-1) = 1.5493. Solutions 20 to 125 extrapolate to 1.546 to 1.553. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1382"></a>F1382 | 2026-12-31 | Solution 4 is solved at eleven more dimensions, from D 3.8 down to 3.15, on 160 to 224 harmonics: the period is 19.906982977 at D 3.2 and 20.268843785 at 3.15. It crosses even spacing (twice solution 3 less solution 2) near D 3.72 and is 1.2 % below it at 3.15. It still rises there, fastest between D 3.25 and 3.2, so its largest value lies lower. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1380"></a>F1380 | 2026-12-31 | In almost round collapse (distortion squared 0.01) at D 3.5 and 3.4 the l = 2 distortion grows at the size of linear theory, within 3.1 %, up to 0.16 and 0.15: it is neither slowed nor sped up. That holds at l up to 4, and at D 3.4 also up to 16. On both finer grids together it is shown only up to 0.013 and 0.06. The closest runs past 0.1 disperse, with one center. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
