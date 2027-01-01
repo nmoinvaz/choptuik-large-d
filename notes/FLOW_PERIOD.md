@@ -156,13 +156,16 @@ long piece at the light cone (raw I1326-s5exact-win2 b96880e2). The program was 
 
 | D | this program | independent program | difference | harmonics the other one leaves out |
 |---|---|---|---|---|
+| 6.125 | 10.1329627144704 | 10.1329627145037 | −3.3×10⁻¹¹ | 1×10⁻¹² |
 | 6.25 | 9.8186308576631 | 9.8186308576636 | −5.3×10⁻¹³ | 6×10⁻¹³ |
 | 6.6 | 9.0317519486692 | 9.0317519486929 | −2.4×10⁻¹¹ | 1×10⁻¹¹ |
 | 7 | 8.2782861852361 | 8.2782861852458 | −9.7×10⁻¹² | 2×10⁻¹¹ |
 | 7.5 | 7.5087868351458 | 7.5087868349211 | +2.2×10⁻¹⁰ | 2×10⁻¹⁰ |
 
 The last column is the tail of the harmonics that the independent solve reports. The differences follow it, so most of
-each comes from the other program's harmonics.
+each comes from the other program's harmonics. At D = 6.125 its last Newton step is 3×10⁻¹⁰, larger than that tail (raw
+I1326-s5exact2-win2). At D = 6 its Newton steps of 10⁻³ did not settle in seven iterations, so there is no independent
+period there. `second_method.py --check` compares three of the rows.
 
 **A smooth curve.** Each period of solution 5 from D = 6.25 to 6.8 lies within 1.3×10⁻⁹ of the polynomial in ln(D − 2)
 through the 14 nearest others. The stored values miss the same curve by up to 2.8×10⁻⁶ (`flow_period.py smooth`; with
