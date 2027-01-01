@@ -564,6 +564,144 @@ def cmd_z1(orbit, flt, ftorbit, gdir, cdir, G, nc, k1, sdir, out):
     return r
 
 
+REF_MULT = [64392.16361, 878.33579, 72.44322, 3.68574, 1.0]
+
+
+def cmd_mult(orbit, flt, gdir, cdir, G, nc, out):
+    """The largest multipliers of J U(G, 0) against those of the float64 orbit (notes/SECOND_EXISTENCE_D4.md section 3): a
+    wrong or missing group changes them. `--mutate=dropgroup` leaves group G // 3 out of the product and must exit 1."""
+    tg = tangent_class()(orbit, flt, 0.22, nc)
+    N = tg.b.N
+    J, rs, km = weights(N)
+    F, B = (np.load(os.path.join(cdir, f"{x}.npy"), mmap_mode="r") for x in ("F", "B"))
+    U = np.asarray(F[G])
+    if MUT == "dropgroup":
+        c = G // 3
+        U = np.asarray(B[c + 1]) @ np.asarray(F[c])
+    Mst = (J[:, None] * U) * rs[:, None] / rs[None, :]
+    ev = np.linalg.eigvals(Mst)
+    ev = np.abs(ev[np.argsort(-np.abs(ev))])[:5]
+    dev = float(np.max(np.abs(ev / REF_MULT - 1)))
+    ok = dev < 1e-4
+    print("multipliers " + " ".join(f"{e:.6f}" for e in ev) + f"; largest relative difference from the float64 orbit's {dev:.2e}")
+    with open(out, "w") as f:
+        json.dump(dict(multipliers=[float(e) for e in ev], ref=REF_MULT, relative_difference=dev, ok=bool(ok)), f, indent=1)
+    if not ok:
+        fail("the multipliers of the half-echo map are not those of the orbit")
+    print("PASS")
+
+
+def cmd_scheck(orbit, flt, gdir, cdir, G, nc, k1, sdir):
+    """S by its definition, formed with the chain P(c, b) built from the left, for a few c, against the sweep's sums."""
+    tg = tangent_class()(orbit, flt, 0.22, nc)
+    N = tg.b.N
+    J, rs, km0 = weights(N)
+    Us, Es, info = load_groups(gdir, G)
+    F, B = (np.load(os.path.join(cdir, f"{x}.npy"), mmap_mode="r") for x in ("F", "B"))
+    idx = np.r_[np.arange(k1 + 1), N + np.arange(k1 + 1)]
+    km = np.r_[km0[:k1 + 1], km0[:k1 + 1]]
+    A = np.load(os.path.join(sdir, "A.npy"))
+    ri = rs[idx]
+    lam = sum(np.load(os.path.join(sdir, f"s{b:03d}.npz"))["lam"] for b in range(G))
+    if MUT == "halved":
+        lam = lam / 2
+    with open(os.path.join(sdir, "S.json")) as f:
+        worst = json.load(f)["worst_c"]
+    res = []
+    for c in sorted({worst, 0, G // 2, G - 1}):
+        left = rs[:, None] * np.asarray(F[c])[:, idx] / ri[None, :]
+        tot = 0.0
+        P = np.eye(Us[0].shape[0])
+        for b in range(c, -1, -1):
+            if b < c:
+                P = P @ Us[b]
+            if b == 0:
+                comps = A[:-1, :-1]
+            else:
+                comps = A[:-1, :-1] @ ((J * rs)[idx, None] * np.asarray(B[b])[np.ix_(idx, idx)] / ri[None, :])
+            K = left @ comps
+            if 1 <= b <= c:
+                K = K - rs[:, None] * P[:, idx] / ri[None, :]
+            tot += np.abs(K).sum(0) @ km
+        for b in range(c + 1, G):
+            comps = A[:-1, :-1] @ ((J * rs)[idx, None] * np.asarray(B[b])[np.ix_(idx, idx)] / ri[None, :])
+            tot += np.abs(left @ comps).sum(0) @ km
+        res.append((c, float(tot), float(lam[c])))
+        print(f"c {c}: by the definition {tot:.6e}, by the sweep {lam[c]:.6e}, relative difference {abs(tot / lam[c] - 1):.1e}", flush=True)
+    d = max(abs(t / l - 1) for c, t, l in res)
+    with open(os.path.join(sdir, "scheck.json"), "w") as f:
+        json.dump(dict(samples=res, largest_relative_difference=d, ok=bool(d < 1e-8)), f, indent=1)
+    if d >= 1e-8:
+        fail("the sweep and the definition differ")
+    print("PASS")
+
+
+def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out):
+    """4 S^2 K2 eps <= 1 and Z1 < 1 with every entry's class. eps is the largest residual of the orbit's windows (ball arithmetic,
+    data/exist2_defect.csv) times the group's length times L; L and K2 = 2 L / rho come from cone_ball.py's log (float64: an estimate).
+    Exit 1 when the test fails or a consistency check (multipliers, S against its definition) does not hold.
+    `--mutate=orbit` takes the defect of the float64 orbit (its distance from the certified one, 5.5e-7) for the residual."""
+    with open(sjson) as f:
+        Sj = json.load(f)
+    with open(zjson) as f:
+        Zj = json.load(f)
+    with open(schk) as f:
+        Cj = json.load(f)
+    with open(mjson) as f:
+        Mj = json.load(f)
+    txt = open(ball).read()
+    mo = re.search(r"ball of radius ([0-9.e+-]+) closes on every group; largest L ([0-9.e+-]+) .*K2 = 2 L / rho ([0-9.e+-]+)", txt)
+    if not mo:
+        fail("no closing ball in the log of cone_ball.py")
+    rho, L, K2 = (float(mo.group(i)) for i in (1, 2, 3))
+    with open(defect) as f:
+        rows = list(csv.DictReader(f))
+    res = max(float(r["residual_q"]) + float(r["residual_W"]) for r in rows)
+    if MUT == "orbit":
+        res = 5.45e-7
+    eps = res * (T / G) * L
+    S_est, S_adm = Sj["S_float"], Sj["S_plus_margin"]
+    if MUT == "halved":
+        S_est, S_adm = S_est / 2, S_adm / 2
+    consistent = Cj["ok"] and abs(S_est / Sj["S_float"] - 1) < 1e-8
+    t_est = 4 * S_est ** 2 * K2 * eps
+    t_adm = 4 * S_adm ** 2 * K2 * eps
+    ball_ok = 2 * S_adm * eps <= rho
+    z_adm, z_est = Zj["Z1_admissible_composed"], Zj["Z1_with_estimates_composed"]
+    z_adm_abs, z_est_abs = Zj["Z1_admissible_abs"], Zj["Z1_with_estimates_abs"]
+    rows_out = [
+        ("eps", f"{eps:.3e}", "residual (ball arithmetic) x group length x L (estimate): so an estimate"),
+        ("residual", f"{res:.3e}", "ball arithmetic (exist2_defect.csv, q plus W, largest window)"),
+        ("L", f"{L:.4e}", "estimate (float64, cone_ball.py)"),
+        ("rho", f"{rho:.2e}", "estimate (float64)"),
+        ("K2 = 2 L / rho", f"{K2:.3e}", "estimate; the part from the change of T is not computed"),
+        ("S float", f"{S_est:.4e}", "estimate"),
+        ("S + rounding margin", f"{S_adm:.4e}", "bound with a margin (first order)"),
+        ("4 S^2 K2 eps, S float", f"{t_est:.3e}", "estimate"),
+        ("4 S^2 K2 eps, S + margin", f"{t_adm:.3e}", "estimate (K2 and L are estimates)"),
+        ("2 S eps <= rho", str(ball_ok), "estimate"),
+        ("Z1 composed, admissible parts", f"{z_adm:.3e}", "bound with a margin (rounding, composed, inverse residual, rows)"),
+        ("Z1 composed, with cut and tail", f"{z_est:.3e}", "parts flagged estimate in z1.json are in it"),
+        ("Z1 absolute values first, admissible", f"{z_adm_abs:.3e}", "bound with a margin"),
+        ("Z1 absolute values first, with cut and tail", f"{z_est_abs:.3e}", "estimate"),
+        ("multipliers match the float64 orbit's", str(Mj["ok"]), "consistency check"),
+        ("S against its definition", str(Cj["ok"]) + f" ({Cj['largest_relative_difference']:.1e})", "consistency check"),
+    ]
+    for r in rows_out:
+        print(f"{r[0]:<46}{r[1]:<14}{r[2]}")
+    passes = bool(t_adm <= 1 and t_est <= 1 and ball_ok and z_est < 1 and z_adm < 1 and Mj["ok"] and consistent)
+    verdict = dict(eps=eps, L=L, rho=rho, K2=K2, S_float=S_est, S_plus_margin=S_adm, test_float=t_est, test_margin=t_adm,
+                   factor_below_1=1 / t_adm if t_adm else None, Z1_admissible=z_adm, Z1_with_estimates=z_est,
+                   admissible_entries_only=False, passes_with_estimates=passes,
+                   why_not_admissible="K2 and L are float64 estimates, the cut and the tail are estimates, the interpolation of B in the "
+                   "time and the float64 evaluation of B are in no bound", rows=rows_out)
+    with open(out, "w") as f:
+        json.dump(verdict, f, indent=1)
+    if not passes:
+        fail("the closing test does not hold")
+    print("PASS (with estimates flagged above; it is not a proof)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
@@ -579,6 +717,10 @@ def main():
     ap.add_argument("--NS", type=int, default=4)
     ap.add_argument("--times", type=int, default=14)
     ap.add_argument("--ft", help="the float64 orbit of cone_orbit.py for the comparison flow (the same file as --float)")
+    ap.add_argument("--mult", help="the output of `mult`")
+    ap.add_argument("--ball", help="the log of cone_ball.py for 280 groups")
+    ap.add_argument("--defect", default=os.path.join(HERE, "data", "exist2_defect.csv"))
+    ap.add_argument("--T", type=float, default=1.3044723718250877)
     ap.add_argument("--gdir")
     ap.add_argument("--cdir")
     ap.add_argument("--k1", type=int, default=400)
@@ -594,6 +736,12 @@ def main():
         cmd_chain(a.gdir, a.cdir, a.G)
     elif a.cmd == "sweep":
         cmd_sweep(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.procs, a.out)
+    elif a.cmd == "mult":
+        cmd_mult(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.out)
+    elif a.cmd == "scheck":
+        cmd_scheck(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
+    elif a.cmd == "close":
+        cmd_close(a.out + "/S.json", a.out + "/z1.json", a.out + "/scheck.json", a.mult, a.ball, a.defect, a.G, a.T, a.out + "/close.json")
     elif a.cmd == "z1":
         cmd_z1(a.orbit, a.flt, a.ft, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.out + "/z1.json")
     elif a.cmd == "ssum":
