@@ -552,7 +552,7 @@ def score():
     return 0
 
 
-def candidates(D):
+def guesses(D):
     """a(D) of the four candidates; None where one does not apply"""
     n = D - 2
     u = brentq(lambda v: v - 1 / math.tanh(v), 1.1, 1.3)  # f = coth f: equal wave sizes at large D
@@ -600,7 +600,7 @@ def limit():
 
     print("candidates against the bound a(D) <= last slope:")
     for name in ("G1", "G2", "G3", "G4"):
-        used = [(D, candidates(D)[name], v[-1][1]) for D, v in strong.items() if D <= 30 and candidates(D)[name] is not None]
+        used = [(D, guesses(D)[name], v[-1][1]) for D, v in strong.items() if D <= 30 and guesses(D)[name] is not None]
         bad = [D for D, a, s in used if a > s]
         print(f"  {name}: above the last slope at {len(bad)} of {len(used)} D"
               + (f", D {min(bad):g} to {max(bad):g}" if bad else f"; a from {min(a for _, a, _ in used):.3f} "
@@ -626,7 +626,7 @@ def limit():
     for D in (4.0, 5.0, 6.0, 7.0):
         n, root = D - 2, math.sqrt(D - (1.5 if MUT == "shift" else 1))
         w0, m2 = 2 * math.atanh(1 / root), 2 - n / 4
-        z = math.sqrt(m2 * ((2 * candidates(D)["G1"]) ** 2 - 1))
+        z = math.sqrt(m2 * ((2 * guesses(D)["G1"]) ** 2 - 1))
         step = 4 * w0 / n if z * w0 <= 1 else 2 * math.pi / (n / 2 * (math.sqrt(z * z - 1 / w0 ** 2)
                                                              + (math.pi - math.acos(1 / (w0 * z))) / w0))
         line = []
@@ -665,7 +665,7 @@ SERIES_OF = {"1/k": 0, "1/(k+1/2)": 1, "k^-q": 2, "1/(k+q)": 3, "ln k": 6}
 def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, footnote
-    got, u = slopes(), candidates(4.0)["G1"]
+    got, u = slopes(), guesses(4.0)["G1"]
     svg = Svg(1000)
     svg.text(16, 28, "Size at the center against half the period: the slope falls with the solution's number, but its limit is not fixed",
              size=15, fill=INK, weight=700)
