@@ -332,7 +332,7 @@ Each row can fail, and the last column shows it failing.
 | the same, \|DN v\| ≤ B̄ \|v\| on 160 random v | largest ratio 0.49 | `--mutate=small` (bounds × 0.6) exits 1 at 1.53 |
 | `cone_tail.py` for solution 1, float profiles | 5.1×10⁻¹⁰ above degree 300 against the published 1.5×10⁻⁹ | on the certified profiles of solution 2, `--bar 1e-4`: exit 0, and 1 with `--mutate=coef`, `trial`, `rate`, `degree` |
 | `cone_ball.py` in the published case, solution 1 with 35 groups at ρ = 10⁻⁵ | closes | `--mutate=once` exits 1 |
-| `cone_defect_check.py`: the residual of the stored orbit at ten points of one ray, by closed forms and Taylor steps in s | 10⁻⁴⁷ in window 1, 3×10⁻⁵⁹ in window 40, @@W128@@ in window 128 | `--mutate=field`, `ray` (a factor 1 + 10⁻¹⁵) exit 1 at 3×10⁻¹⁴ and 3×10⁻¹³ |
+| `cone_defect_check.py`: the residual of the stored orbit at ten points of one ray, by closed forms and Taylor steps in s | at most 2×10⁻⁴⁹, 2×10⁻⁵⁹ and 4×10⁻⁵⁹ in windows 1, 40 and 128 | `--mutate=field`, `ray` (a factor 1 + 10⁻¹⁵) exit 1 at 3×10⁻¹⁴ and 3×10⁻¹³ |
 | the period of the stored orbit against the stored period | equal to all 26 digits that are stored | |
 | `cone_defect.py verify` | section 4 | `--mutate=coef`, `term`, `time`, `cone` (changes of 10⁻¹⁵) exit 1 on window 1; the unchanged run gives the same 7.2×10⁻²⁸ there on a second machine (x86) |
 

@@ -1,17 +1,17 @@
 """The residual of the stored orbit (cone_defect.py) at single points, by other formulas and another method. Not a bound.
 
-    python3 cone_defect_check.py data/exist2_orbit.json [--windows 1,40,100] [--bar 1e-26] [--mutate=NAME]
+    python3 cone_defect_check.py data/exist2_orbit.json [--windows 1,40,100] [--steps 40] [--bar 1e-26] [--mutate=NAME]
 
 Along one ray the functions follow from integrals from the center (the closed forms in the proof of Hernanz's Lemma 9), taken by
-Taylor steps of 1/40 in s with 60 terms, at 300 bits:
+Taylor steps of 1/40 in s (--steps) with 60 terms, at 600 bits. At 300 bits the rounding near s = 1 reaches 1e-26 in window 128.
     rho'' = W rho' - Psi^2 rho, G = int W, Psi = s^-2 int t q dt, a = rho / s, chi = e^G / a^2, beta = s^-1 int e^G dt / a^2,
     Z = int beta a Psi dt / rho, M = int t^2 a^3 Psi^2 beta e^-G dt / (s^2 rho),
 and N_q = (s Z)'' - (q - 2 Psi) / s, N_W = -2 Z Psi + 2 chi M. cone_defect.py uses none of these: it solves averaged
 Volterra equations for c_hat = a'/a, chi, beta, Z and M by polynomials in the time and s. Shared: the file of the orbit, the polynomials
 it stands for (class Window) and the flow's equation.
 
-Printed: the largest |d_sigma x - d_s((1 - s) x) - N(x)| over s = 0.1, 0.2, ..., 1 at the middle and the end of each window. Exits 1 above the
-bar. Mutations (each must exit 1): field (the term 2 chi M scaled by 1 + 1e-15), ray (rho'' with Psi^2 scaled by 1 + 1e-15).
+Printed: the largest |d_sigma x - d_s((1 - s) x) - N(x)|, rounding included, over s = 0.1, 0.2, ..., 1 at the middle and the
+end of each window. Exits 1 above the bar. Mutations (each must exit 1): field (the term 2 chi M scaled by 1 + 1e-15), ray (rho'' with Psi^2 scaled by 1 + 1e-15).
 """
 import argparse
 import json
@@ -60,13 +60,13 @@ def down(f, k):
     return series([f[i + k] for i in range(L - k)])
 
 
-def ray(q, W, mutate):
+def ray(q, W, mutate, steps):
     """N(x) at s = 0.1, ..., 1."""
-    h = arb(1) / 40
+    h = arb(1) / steps
     one = 1 + arb(10) ** -15
     rho, drho, G, Iq, Ie, Iz, Im = arb(0), arb(1), arb(0), arb(0), arb(0), arb(0), arb(0)
     out = []
-    for j in range(41):
+    for j in range(steps + 1):
         s0 = h * j
         s = series([s0, 1])
         qs, Ws = local(q, s0), local(W, s0)
@@ -87,7 +87,7 @@ def ray(q, W, mutate):
         im = integral(s * s * a * a * a * P2 * be / eg, Im)
         Z = down(iz, 1) / a if j == 0 else iz / R
         M = down(im, 3) / a if j == 0 else im / (s * s * R)
-        if j % 4 == 0 and j:
+        if j % (steps // 10) == 0 and j:
             z2 = deriv(deriv(s * Z))
             two = 2 * (one if mutate == "field" else 1)
             out.append((s0, z2[0] - (qs[0] - 2 * Psi[0]) / s0, two * (eg[0] / (a[0] * a[0])) * M[0] - 2 * Z[0] * Psi[0],
@@ -101,12 +101,13 @@ def main():
     ap.add_argument("orbit")
     ap.add_argument("--windows", default="1,40,100")
     ap.add_argument("--bar", type=float, default=1e-26)
+    ap.add_argument("--steps", type=int, default=40, help="Taylor steps from s = 0 to 1, a multiple of 10")
     ap.add_argument("--mutate")
     a = ap.parse_args()
     with open(a.orbit) as f:
         st = json.load(f)
     P, Nw, T = st["P"], st["Nw"], int(st["T"], 16)
-    ctx.prec, ctx.cap = 300, L
+    ctx.prec, ctx.cap = 600, L
     sc = arb(1) / arb(fmpz(1 << P))
     want, worst = [int(v) for v in a.windows.split(",")], 0.0
     for j, _, K, _, Fq, FW in cd.walk(st, max(want)):
@@ -118,8 +119,9 @@ def main():
             for u in (arb(1) / 2, arb(1)):
                 q, W, dq, dW = (f(R, u) for f in (val, der) for R in (Fq, FW))
                 big = 0.0
-                for s0, nq, nw, lq, lw in ray(q, W, a.mutate):
-                    big = max(big, abs(float((local(dq, s0)[0] - lq - nq).mid())), abs(float((local(dW, s0)[0] - lw - nw).mid())))
+                for s0, nq, nw, lq, lw in ray(q, W, a.mutate, a.steps):
+                    for v in (local(dq, s0)[0] - lq - nq, local(dW, s0)[0] - lw - nw):
+                        big = max(big, abs(float(v.mid())) + float(v.rad()))
                 print(f"window {j + 1}, time {u.str(2)} of it: largest residual at ten points {big:.2e}", flush=True)
                 worst = max(worst, big)
     if not worst < a.bar:
