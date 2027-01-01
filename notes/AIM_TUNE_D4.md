@@ -110,9 +110,9 @@ solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three ha
 
 - ε = +10⁻⁵ of mode 2, J = 240, wider domain. It reaches solution 1 at zeros 4 to 6, 10 and 13, but zeros 7 to 9 are
   disturbed (gap ratios 0.01, 2.3 and 7.8), so only one half period in a row passes and the ends separate by 78. The
-  check lists it as the only miss among the judged runs. On J = 320 the same start has no extra zeros and passes: the
-  disturbance was resolution. The start with no mode added is disturbed in the same way on J = 240; its J = 320 run is
-  not done.
+  runs table names the J = 320 run of the same start in `superseded_by`, and the check prints the J = 240 run without
+  judging it. On J = 320 the same start has no extra zeros and passes: the disturbance was resolution. The start with no
+  mode added is disturbed in the same way on J = 240; its J = 320 run is not done.
 - ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
   wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
   place in the table.
@@ -176,7 +176,8 @@ Held at the right T, the run leaves solution 1 where T − u reaches 7 × 10⁻�
 times of the two frames, which cut the grid differently.
 
 With the horizon test's sign turned there is no border. The check also fails, as it must, with solution 2's profile in
-place of solution 1's, with the growth rate 5 % high, and with the known case's strength moved by 10⁻⁴.
+place of solution 1's, with the growth rate 5 % high, with the known case's strength moved by 10⁻⁴, and with the run
+that stands for a replaced one taken away.
 
 ## Second program
 
@@ -200,11 +201,11 @@ This checks the field equations along the run. It does not tune a border of its 
 
 Written at 2027-01-01 18:56 UTC, before any new run. Data to 1.75 light cones and `--cut=1.1` unless said.
 
-**No mode added, J = 320.** Holding solution 2 for four zeros needs no more than the stored state has. The strength tunes
-the fastest mode. The other two grow by 878 and 72 per half period, so three half periods need the second under about
-10⁻⁷, which is the size of the stored state's error. Forecast: zeros 1 to 4 on solution 2 again; the extra pair of zeros
-of J = 240 is gone; then the J = 160 run's approach, gap ratios near 0.09, 0.20, 0.16, 0.16, 0.18, 0.18; 10 zeros shared.
-Three half periods within 0.01 at zeros 8 to 10 would pass, by a small margin. I give a pass an even chance.
+**No mode added, J = 320.** Holding solution 2 for four zeros needs no more than the stored state has. The strength
+tunes the fastest mode. The other two grow by 878 and 72 per half period, so three half periods need the second under
+about 10⁻⁷, which is the size of the stored state's error. Forecast: zeros 1 to 4 on solution 2 again; the extra pair of
+zeros of J = 240 is gone; then the J = 160 run's approach, gap ratios near 0.09, 0.20, 0.16, 0.16, 0.18, 0.18; 10 zeros
+shared. Three half periods within 0.01 at zeros 8 to 10 would pass, by a small margin. I give a pass an even chance.
 
 **Mode 3, ε = +10⁻⁴.** The stored split looks false: on J = 320 with cuts twice as wide, the last 2m/r climbs smoothly
 from 0.009 to 0.80 across 2.4 × 10⁻¹² in p, and the horizon appears where the domain ends. So the two sides do not part

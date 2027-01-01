@@ -3,7 +3,7 @@
     aim_tune_d4.py refs --in=SOL --out=DIR --J=80 [--sols=1,2]   (reference states)
     aim_tune_d4.py border --refs=NPZ ... --margin=1                            (as aim_tune.py border)
     aim_tune_d4.py table --dir=DIR --refs=NPZ[,NPZ] [--out=data]               (data/aim_tune_d4_*.csv)
-    aim_tune_d4.py check [--data=data] [--mutate=swap|aim|horizon|rate|known]  (the forecast's bars)
+    aim_tune_d4.py check [--data=data] [--mutate=swap|aim|horizon|rate|known|replaced]  (the forecast's bars)
 
 SOL is the folder sol/ of the raw data I1326-flow-low-mm5.  A stored solution is H = d(r phi)/dr on an outgoing cone inside the
 past light cone, in X = r / R, on slices of half a period (solver/newmath/flow_period).  So phi(X) is the mean of H over [0, X],
@@ -69,6 +69,7 @@ def start(R, f, sol, mode, eps, margin):
     """aim_tune.py's start on margin times the reference's domain.  margin 1 is the reference's own, where the past light cone is at
     x = 0.32 in solution 1 and 0.89 in solution 2.  Past it the state is the reference's wide one (the same state before frame() cut
     it, good to 1 / keep domains), and the mode goes on from its value and slope at the edge, leveling off: it is only a perturbation.
+    Past the wide state (margin above 1 / keep) the state itself goes on the same way.  Those data are no longer the solution's own.
     A run that leaves solution 2 at once needs the room: its own end point is not solution 2's."""
     S, g = R[f"S{sol}"], A._flow(int(R["J"]))
     v = R[f"v{sol}"][mode - 1] if eps else None
@@ -76,9 +77,9 @@ def start(R, f, sol, mode, eps, margin):
         F = OS.bary(g.x, g.bw, f.x) @ (S + (eps * np.abs(S).max() * v if eps else 0.0))
     else:
         inside = margin * float(R[f"keep{sol}"])
-        if not inside <= 1:
-            raise SystemExit(f"--margin={margin} passes the wide state of solution {sol}: at most {1 / float(R[f'keep{sol}']):.2f}")
-        F = OS.bary(g.x, g.bw, inside * f.x) @ R[f"wide{sol}"]
+        W, y = R[f"wide{sol}"], inside * f.x
+        F = OS.bary(g.x, g.bw, np.minimum(y, 1.0)) @ W
+        F = np.where(y <= 1, F, W[-1] + (g.D[-1] @ W) * -np.expm1(-4 * (y - 1)) / 4)
         if eps:
             y = margin * f.x
             far = v[-1] + (g.D[-1] @ v) * -np.expm1(-4 * (y - 1)) / 4
@@ -322,23 +323,36 @@ def table(kw):
         A.table(dict(kw, out=tmp))
         for name in CSV:
             shutil.move(os.path.join(tmp, name.replace("_d4", "")), os.path.join(out, name))
+    path = os.path.join(out, CSV[0])        # the runs, with the finer run that stands for a replaced one
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = [*csv.DictReader(f)]
+    names = {r["run"] for r in rows}
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, [*rows[0], "superseded_by"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(dict(r, superseded_by=REPLACED.get(r["run"], "") if REPLACED.get(r["run"]) in names else "") for r in rows)
     return 0
 
 
-MISSES = {"p_m2_J240"}                   # zeros 7 to 9 disturbed on this grid, the same start passes on J = 320; the check fails if it or another run changes sides
+REPLACED = {"p_m2_J240": "p_m2_J320"}    # a run with extra zeros, and the same start on a finer grid, which has none
 
 
 def check(kw):
     """the forecast's bars on the CSV files.  Exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's;
     --mutate=aim judges the runs with the end point held wrong in the place of the tuned ones; --mutate=horizon judges the runs with the
     horizon test turned; --mutate=rate takes solution 1's growing rate 5 % high; --mutate=known adds 1e-4 to the strength of a start
-    on solution 1."""
+    on solution 1; --mutate=replaced takes away the runs that stand for replaced ones.  A run with superseded_by set is printed and
+    not judged, and the finer run it names must be among the judged ones."""
     data, mutate = kw.get("data", os.path.join(A.HERE, "data")), kw.get("mutate", "")
     runs, zeros = ([*csv.DictReader(open(os.path.join(data, name), encoding="utf-8"))] for name in CSV[:2])
     kind = {"aim": "aim", "horizon": "turned"}.get(mutate, "tuned")
+    replaced = {r["run"]: r["superseded_by"] for r in runs if r["superseded_by"]}
+    if mutate == "replaced":
+        runs = [r for r in runs if r["run"] not in replaced.values()]
     wrong = ("_Tearly", "_Tlate")          # _Tright holds the end where the tuned run puts it: a check of the holding, judged by no bar
     chosen = [r for r in runs if r["run"].startswith(("s1_", "n_", "p_")) and not r["run"].startswith("n_e0")
-              and (r["run"].endswith(wrong) if kind == "aim" else "_T" not in r["run"]) and ("turned" in r["run"]) == (kind == "turned")]
+              and (r["run"].endswith(wrong) if kind == "aim" else "_T" not in r["run"]) and ("turned" in r["run"]) == (kind == "turned")
+              and r["run"] not in replaced]
     q1 = math.exp(-DELTA[1] / 2)
     grow = math.exp(RT_RATES[1][0] * (1.05 if mutate == "rate" else 1) * DELTA[1] / 2)
     bad = []
@@ -348,6 +362,10 @@ def check(kw):
         if not ok:
             bad.append(text)
     bar(len(chosen) >= 2, f"{len(chosen)} runs of kind {kind}")
+    grid = {r["run"]: int(r["J"]) for r in chosen}
+    for name, by in replaced.items() if kind == "tuned" else ():
+        coarse = next(int(r["J"]) for r in runs if r["run"] == name)
+        bar(grid.get(by, 0) > coarse, f"{name}: J {coarse}, replaced by {by} and not judged; bar: {by} is judged and finer")
     for r in chosen:
         name = r["run"]
         if not r["zeros_shared"]:
@@ -383,9 +401,8 @@ def check(kw):
             z = [v for v in zeros if v["run"] == r["run"] and v["end"] == "lo"][:int(r["zeros_shared"])]
             print(f"      {r['run']}: gap ratios " + " ".join(f"{float(v['gap_ratio']):.4f}" for v in z if v["gap_ratio"]))
             print(f"      {r['run']}: distance to solution 1 " + " ".join(f"{float(v['dist_solution1']):.1e}" for v in z))
-    missed = {t.split(":")[0].split()[0] for t in bad}
-    print(f"{len(bad)} bars missed, by {sorted(missed) or 'no run'}; the note lists {sorted(MISSES)} as the only miss")
-    return int(missed != MISSES or kind != "tuned")
+    print(f"{len(bad)} bars missed")
+    return 1 if bad else 0
 
 
 def main(argv):
