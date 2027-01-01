@@ -1,7 +1,9 @@
 # Why solution k has 2k − 1 growing spherical modes (#1326)
 
 Written by Claude under Nathan Moinvaziri's direction. Status words as in [AGENTS.md](../AGENTS.md). Program
-`solver/newmath/why_count.py`, tables `why_count_*.csv` beside it. Not reviewed.
+`solver/newmath/why_count.py`, tables `why_count_*.csv` beside it. A second agent reviewed
+Propositions 1 to 3 and found them correct ([WHY_2K_MINUS_1_review.md](WHY_2K_MINUS_1_review.md)). The rest is not
+reviewed.
 
 A **weak field** is a second massless scalar that does not act on the metric. Its modes are (−t)^(−ν) times a function
 that repeats; ν is the rate, and the mode grows when Re ν > 0. The full modes, metric included, have the rate λ. k
@@ -15,8 +17,8 @@ So a solution exists only where a weak mode is exactly marginal. As the field is
 another passes from decay to growth, and each passage gives one solution. Solution k is the place where number k passes.
 The k − 1 that passed before it grow. In a field that oscillates the passing mode oscillates too, so it is a complex
 pair: two modes each time. Gravity adds one: the field's own mode, marginal as a weak field, grows as a mode of the full
-equations. The mechanism explains the count at D = ∞. Down to finite D the full count is carried by another fact: its
-marginal rate is protected (section 6).
+equations. The mechanism explains the count at D = ∞. At finite D it does not: there only the parity of the full count
+is protected (section 6), and that the number stays 2k − 1 is counted.
 
 ```math
 2k-1 \;=\; \underbrace{2(k-1)}_{\text{pairs that passed before}} \;+\; \underbrace{1}_{\text{the field's own mode}}
@@ -27,7 +29,8 @@ marginal rate is protected (section 6).
 | step | status |
 |---|---|
 | The field is a marginal weak mode of its own spacetime. At D = ∞ a second weak mode of a CSS spacetime has the rate 0 exactly at the solutions. | *proved* (section 3) |
-| Without an echo every passage is upward: the passing rate moves by exactly r_j per unit of r | *proved* (section 3) |
+| Without an echo every passage at ν = 0 is upward: the passing rate moves by exactly r_j per unit of r | *proved* (section 3) |
+| Without an echo no weak mode passes anywhere else on the imaginary axis | *numerical evidence* to j = 20, *formal* for large r (section 3) |
 | Without the field there are no growing weak modes | *by hand* |
 | CSS solution j, D = ∞: j growing weak modes, j = 0 to 20 | *numerical evidence* (winding numbers); the large-r form is *formal* |
 | A field with a frequency and no echo: solution m has 2m, m = 0 to 15 | *numerical evidence* |
@@ -65,6 +68,8 @@ U_N(ν) = (ν/r) f_N + O(ν²), N ≥ 1. So M(0; r) = 0 and ∂_νM(0; r) = S(r)
 of (−t)^(−ν)U in ν at 0 is −ln(−t) + ∂_νU and solves the same equation with the center values −ln(−t). φ/r does too,
 since φ is a weak field on its own c. A series in s with given center values is unique. ∎
 
+- It takes f(0) = 0. The step from U_N to M exchanges the derivative in ν with the limit N → ∞. That is allowed if the
+  asymptotic form holds uniformly in a complex neighborhood of ν = 0, which is not written out (section 8, item 6).
 - The proof does not use the equation of c. What matters is only that the field is a field on its own background.
 - Write M = νV. The zero at ν = 0 is the constant field. V(0; r) = S(r)/r, so a **second** mode is marginal at ν = 0
   exactly at the solutions r_j.
@@ -88,11 +93,12 @@ dx.
 1. k′ + Ak = −r. At a solution k has no miss, so **∫_C E dx = 0.**
 2. *The miss against r.* Let K, α be the derivatives of k, A in r: K′ = −1 − αk − AK, α′ = −2kK. Then P = KA′ − αk′
    obeys P′ + AP = −A′, and P/A′ is the derivative of k in r at a fixed A. Since A′ → 1 at the center, the miss of k at
-   r_j + ε is ε∫_C E(1 − k²)dx = −εI to first order, with I = ∫_C Ek²dx. At a simple zero I ≠ 0.
+   r_j + ε is ε∫_C E(1 − k²)dx = −εI to first order, with I = ∫_C Ek²dx. Here A′ → 1 at both ends, so the miss at a
+   fixed A is the miss at a fixed x. S has a simple zero exactly when I ≠ 0.
 3. *The weak mode.* G = 1 + νφ/r + ν²g + …, with g″ + Ag′ = −φ/r. At a solution h = g′ − kφ/r² obeys h′ + Ah = −k²/r²,
    and kφ has no miss. So g′ has the miss I/r².
 4. Together the miss of G′ at r_j + ε is −νεI/r + ν²I/r² to second order. It vanishes at ν = 0, the constant, and at
-   ν = r_jε. ∎
+   ν = r_jε. The misses are analytic in (ν, r), and ∂_νV = I/r² ≠ 0 there, so the zero is a real curve ν(r). ∎
 
 *Checked numerically* (`speed`): the ratio dν/dr over r_j is 1 within 10⁻⁴ for nine solutions from j = 0 to 20.
 
@@ -174,19 +180,20 @@ the metric that does not pulse the slowest pair is still at 0.48 at m = 15, and 
 **Proposition 3** (*proved* for the discretized equations; for the field equations it needs that the linearized operator
 is Fredholm of index 0). Let F(z, ω, D) = 0 be the DSS equations for functions of θ = ωτ, in first-order form, and M(λ)
 the linearized operator with ω∂_θ + λ in place of ω∂_θ. If the phase shift is the only solution of M(0)v = 0, then λ = 0
-is a simple rate exactly when the matrix F_z, bordered by F_ω and by a phase condition, is regular.
+is a simple rate exactly when the matrix F_z, bordered by F_ω and by a phase condition pᵀz = const with pᵀz_θ ≠ 0, is
+regular.
 
 *Proof.* M(0)z_θ = 0 is the phase shift. Since ω enters only through ω∂_θ, M(λ)z_θ = λF_ω. A second zero at λ = 0 needs
 v with M(0)v + F_ω = 0. Then (v, 1) solves the bordered system without its phase condition, and adding a multiple of z_θ
 meets that condition too. The converse is the same line read backward. ∎
 
 - Where the bordered matrix is regular the branch continues smoothly in D (implicit function theorem). So along a smooth
-  branch **no real mode with the solution's own symmetry passes the rate 0.** The number of such modes can change only
-  when two of them meet and turn complex or the reverse, so its parity is fixed. It is odd: one at D = ∞ (λ = 2), 2k − 1
-  at D = 4.
+  branch **no real mode with the solution's own symmetry passes the rate 0** or its copies at multiples of iω. The
+  number of such modes can change only when two of them meet and turn complex or the reverse, so its parity is fixed. It
+  is odd: one at D = ∞ (λ = 2), 2k − 1 at D = 4.
 - The count can still change if a pair passes, or a mode with the opposite symmetry, where DSS solutions without the
-  half-period symmetry branch off. Neither is seen: 2k − 1 at D = ∞ and at 41 of 47 states from D 3.3 to 7
-  ([GROWTH_LOW_D.md](GROWTH_LOW_D.md)).
+  half-period symmetry branch off. Proposition 3 sees neither, so it protects the parity of the count and not the count.
+  Neither is found: 2k − 1 at D = ∞ and at 41 of 47 states from D 3.3 to 7 ([GROWTH_LOW_D.md](GROWTH_LOW_D.md)).
 - For CSS solutions the slope of the full miss at λ = 0 has the sign of S′(r_j), which alternates. So neighbors differ
   by an odd number of real growing modes, at every D (*by hand*).
 
