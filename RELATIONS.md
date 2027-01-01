@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-197 relations. 140 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 95 numerical evidence, 4
+198 relations. 141 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 96 numerical evidence, 4
 conjecture). 31 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 17 are open. *Asked* marks the 107 rows that answer, or leave open, a question the work set out from.
 
@@ -17,7 +17,7 @@ in this repository.
 
 | part | relations that hold |
 |---|---|
-| [Echoing period](#echoing-period) | 12 |
+| [Echoing period](#echoing-period) | 13 |
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 15 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
@@ -50,13 +50,14 @@ in this repository.
 | <a id="r003"></a>R003 | singular point of the series in 1/(D − 2) ↔ a second branch of solution 1 | The series of solution 1 ends at a square root at D = −16.29. There the solution joins a second branch of its own, and not solution 2, 3 or 4. | *solution 1, negative D.* exponent 0.495 to 0.514; the branch is reliable up to frequency 20 ([source](notes/DERIVED_PERIOD.md)) | equality, numerical evidence | [F1309](FINDINGS.md#f1309) [F1321](FINDINGS.md#f1321) |
 | <a id="r004"></a>R004 | scaled period Δ√(D − 2) ↔ k/(D − 2), k the solution number | For high solutions Δ√(D − 2) is one function of z = k/(D − 2): 4.564/√z for small z, least value 17.58 at z = 0.24, 16z + 4 for large z. | *high solution numbers, large D.* the derivation is formal; solutions 3 to 11 lie 21 to 44 % below the limit curve, and the miss falls like 1/√k ([source](notes/LIMIT_CURVE_SECOND.md)) | law, numerical evidence (asked) | [F1214](FINDINGS.md#f1214) [F1215](FINDINGS.md#f1215) [F1314](FINDINGS.md#f1314), P006 |
 | <a id="r005"></a>R005 | steepness −d ln Δ/d ln(D − 2) ↔ the value 3/2 | On the limit curve the steepness rises toward 3/2 from below and never passes it, so the curve Δ(D) of a high solution does not become vertical. | *limit of high solution numbers.* derived from the two conditions of the scaling law, which are formal; the largest solved steepness is 1.06 (solution 5, D 6.25) ([source](notes/TURNOVER.md)) | bound, conditional (asked) | [F1253](FINDINGS.md#f1253) [F1254](FINDINGS.md#f1254), P011 |
-| <a id="r006"></a>R006 | step Δ(k + 1) − Δ(k) at one D ↔ dimension D | The step is about 15.3 (D − 2)^(−3/2). The power has a formal argument. The factor is no constant: it extrapolates to 15.0 at D 11 and 14.4 at D 20. | *solutions 2 to 11, D 7 to 20.* D 7 to 9 within a few percent; disagrees with [R004](#r004), whose limit curve makes the factor tend to 16 ([source](notes/EVEN_SPACING.md)) | law, numerical evidence (asked) | [F1211](FINDINGS.md#f1211) [F1224](FINDINGS.md#f1224), P005 |
-| <a id="r008"></a>R008 | order of the periods of two solutions ↔ dimension D | At low D the higher solution has the longer period, at D = ∞ the shorter one. All 55 pairs of solutions 1 to 11 cross, each at its own D from 44.42 to 92.61. There is no D where all are equal. | *solutions 1 to 11.* all 55 pairs found; disagrees with [R004](#r004), whose curve puts the crossings of neighbors at k/(D − 2) = 0.24 ([source](notes/ECHO_LADDER.md)) | order, numerical evidence (asked) | [F1103](FINDINGS.md#f1103) [F1314](FINDINGS.md#f1314), P002 |
+| <a id="r006"></a>R006 | step Δ(k + 1) − Δ(k) at one D ↔ dimension D | The step is close to 15.3 (D − 2)^(−3/2). Its factor dips, to 14.4 at D 20 near solution 9, and then heads for the 16 of the limit curve (R004). The power has a formal argument. | *solutions 2 to 11, D 7 to 28.* the scaling law less the excess of [R198](#r198) gives the steps from solution 4 on within 0.9 % at D 9 to 24 and 1.2 % at D 28; the rise to 16 is a forecast ([source](notes/STEP_FIXED_D.md)) | law, numerical evidence (asked) | [F1211](FINDINGS.md#f1211) [F1394](FINDINGS.md#f1394), P005 P018 |
+| <a id="r008"></a>R008 | order of the periods of two solutions ↔ dimension D | At low D the higher solution has the longer period, at D = ∞ the shorter one. All 55 pairs of solutions 1 to 11 cross, each at its own D from 44.42 to 92.61. There is no D where all are equal. | *solutions 1 to 11.* all 55 pairs found; the scaling law of [R004](#r004) with its next order puts the crossing of neighbors too high, by 18 % for k = 2 and 3.8 % for k = 10, and sends it to k/(D − 2) = 0.24 for high k ([source](notes/ECHO_LADDER.md)) | order, numerical evidence (asked) | [F1103](FINDINGS.md#f1103) [F1314](FINDINGS.md#f1314) [F1394](FINDINGS.md#f1394), P002 |
 | <a id="r009"></a>R009 | D where Δ(D) is largest ↔ solution number k | Solutions 1, 2 and 3 have their largest period at D 3.7557, 3.1924 and 3.0675. D − 3 falls by a factor of about 3 to 4 from one solution to the next. | *solutions 1 to 3.* three values; the forecasts for solutions 4 to 6, D 3.027, 3.013 and 3.008, are not tested ([source](notes/TURNOVER.md)) | order, numerical evidence | [F1254](FINDINGS.md#f1254), S005 |
 | <a id="r012"></a>R012 | period Δ ↔ average slope x on the light cone | Δ = 2w(1 + 2J/(D − 2)): w = (1 − x)Δ/2 is the exponent that a light ray next to the cone collects in half a period, and J = ((D − 2)/2) x/(1 − x). | *every DSS solution.* an identity: 1 + 2J/(D − 2) = 1/(1 − x) ([source](notes/REVERSAL_FORMULA.md)) | equality, proved | [F1259](FINDINGS.md#f1259), P014 |
 | <a id="r013"></a>R013 | J on the light cone ↔ solution number k | J counts half turns of the field. It rises by 2.03 to 2.28 per solution at D 8 to 97, and at D = ∞ by 3.06 falling to 2.45 and on toward 2. So a further solution adds about one whole turn. | *solutions 1 to 11, D from 7 up; 1 to 100 at D = ∞.* the phase condition with the measured J gives k back within 0.075 in 111 cases; below D 7 the step is smaller, 1.35 at D 4 ([source](notes/CONNECTION_LAWS.md)) | law, numerical evidence | [F1236](FINDINGS.md#f1236), P014 M002 |
 | <a id="r014"></a>R014 | period Δ at D = ∞ ↔ solution number k | ω² = (2π/Δ)² ≈ 1.89506 k + 4.1174 √k + 6.9355. The period falls toward zero as k grows. The first number is calculated, the other two are fitted. | *D = ∞, solutions 50 to 125.* forecasts for solutions 110 and 125 were 0.0075 % and 0.015 % high ([source](notes/PERIOD_EVERY.md)) | law, numerical evidence (asked) | [F1272](FINDINGS.md#f1272) [F1313](FINDINGS.md#f1313), P001 |
 | <a id="r023"></a>R023 | misses of the scaling law of the periods ↔ solution number k | At fixed k/(D − 2) the miss of the calculated law is a smooth function of k, so three solutions give the miss of the next one. | *solutions 6 to 50.* worst miss falls from 3.1 % to 0.0047 % (solutions 6 to 11) and from 0.57 % to 0.0085 % (15 to 50) ([source](notes/MISS_SHAPES.md)) | law, numerical evidence (asked) | [F1248](FINDINGS.md#f1248) [F1242](FINDINGS.md#f1242), P007 |
+| <a id="r198"></a>R198 | step between periods by the scaling law, less the solved step ↔ solution number k | The scaling law of R004 with its next order gives steps that are too large by 11.5 (k + 1/2)^(−1.15), times (D − 2)^(−3/2). The excess depends on k alone at D 9 to 28. Why it is free of D is not known. | *solutions 3 to 11, D 9 to 28.* two numbers fitted at D 20 only; 2.8 % off at D 34 and 15 % at D 50 ([source](notes/STEP_FIXED_D.md)) | law, numerical evidence | [F1394](FINDINGS.md#f1394), P018 |
 
 ## Critical exponent
 
@@ -263,8 +264,8 @@ known.
 
 | row | and row | in the words of the first |
 |---|---|---|
-| [R006](#r006) step Δ(k + 1) − Δ(k) at one D ↔ dimension D | [R004](#r004) | D 7 to 9 within a few percent; disagrees with [R004](#r004), whose limit curve makes the factor tend to 16 |
-| [R008](#r008) order of the periods of two solutions ↔ dimension D | [R004](#r004) | all 55 pairs found; disagrees with [R004](#r004), whose curve puts the crossings of neighbors at k/(D − 2) = 0.24 |
+| [R006](#r006) step Δ(k + 1) − Δ(k) at one D ↔ dimension D | [R198](#r198) | the scaling law less the excess of [R198](#r198) gives the steps from solution 4 on within 0.9 % at D 9 to 24 and 1.2 % at D 28; the rise to 16 is a forecast |
+| [R008](#r008) order of the periods of two solutions ↔ dimension D | [R004](#r004) | all 55 pairs found; the scaling law of [R004](#r004) with its next order puts the crossing of neighbors too high, by 18 % for k = 2 and 3.8 % for k = 10, and sends it to k/(D − 2) = 0.24 for high k |
 | [R047](#r047) frequency of the lowest pair ↔ Δ/Δ(∞) | [R046](#r046) | rms 0.0023 for solutions 5 to 9; disagrees with [R046](#r046): from solution 7 on Δ/Δ(∞) at the meeting falls, 1.651 to 1.636, while k/(D − 2) stays |
 
 ## Refuted
