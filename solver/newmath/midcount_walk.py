@@ -49,10 +49,17 @@ def bad(log):
         return True
     return len(r) > 5 and r[-1] > 0.8 * r[-4] and r[-1] > 1e-9
 
+FLOOR = 1e-22
+
 def solved(log, d):
-    for line in reversed(open(log).read().split("$")[-1].split("\n")):
+    """a SOLVED line at d, or a NOT SOLVED one whose residual reached the floor of the arithmetic"""
+    tail = open(log).read().split("$")[-1].split("\n")
+    for line in reversed(tail):
         if line.startswith("SOLVED D "):
             return abs(float(line.split()[2]) - d) < 1e-6
+        if line.startswith("NOT SOLVED D "):
+            r = [float(m.group(2)) for m in map(IT.match, tail) if m]
+            return abs(float(line.split()[3]) - d) < 1e-6 and bool(r) and min(r) < FLOOR
     return False
 
 def main():
