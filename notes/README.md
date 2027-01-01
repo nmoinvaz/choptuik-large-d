@@ -283,6 +283,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) | The third echoing solution below D 45 (#1326, #1328) |
 | [THRESHOLD_THEOREM.md](THRESHOLD_THEOREM.md) | Threshold of collapse: what a theorem for solution 1 would need (#1334) |
 | [THRESHOLD_THEOREM_REVIEW.md](THRESHOLD_THEOREM_REVIEW.md) | Review of THRESHOLD_THEOREM.md against the three papers (#1334) |
+| [TUNE_THREE.md](TUNE_THREE.md) | reach solution 2 in a collapse at D = 4 by tuning three numbers (#1331) |
 | [TURNOVER.md](TURNOVER.md) | Why each solution leaves the common curve near D = 3, and how steep a curve can get (#1326) |
 | [VECTOR_WAVES.md](VECTOR_WAVES.md) | Do gravity's own waves grow on solution 1 near D = 3.2 to 3.8? (#1335) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |

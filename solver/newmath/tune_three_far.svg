@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="502" viewBox="0 0 940 502" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="940" height="502" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="15" fill="#52514e" text-anchor="start" font-weight="bold">Data farther from solution 2, three numbers tuned</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">percent: how far the starting data are off (the curves are field distances, smaller); tuning farther from farther off takes more work</text>
+<line x1="80.0" y1="70.0" x2="80.0" y2="430.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="445.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="264.4" y1="70.0" x2="264.4" y2="430.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="264.4" y="445.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="448.8" y1="70.0" x2="448.8" y2="430.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="448.8" y="445.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="633.1" y1="70.0" x2="633.1" y2="430.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="633.1" y="445.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="80.0" y1="430.0" x2="670.0" y2="430.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="434.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-05</text>
+<line x1="80.0" y1="408.3" x2="670.0" y2="408.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="412.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-05</text>
+<line x1="80.0" y1="379.7" x2="670.0" y2="379.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="383.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-05</text>
+<line x1="80.0" y1="358.0" x2="670.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="362.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.0001</text>
+<line x1="80.0" y1="336.3" x2="670.0" y2="336.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="340.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.0002</text>
+<line x1="80.0" y1="307.7" x2="670.0" y2="307.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="311.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.0005</text>
+<line x1="80.0" y1="286.0" x2="670.0" y2="286.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="290.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.001</text>
+<line x1="80.0" y1="264.3" x2="670.0" y2="264.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="268.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.002</text>
+<line x1="80.0" y1="235.7" x2="670.0" y2="235.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="239.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="80.0" y1="214.0" x2="670.0" y2="214.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="218.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="80.0" y1="192.3" x2="670.0" y2="192.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="196.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="80.0" y1="163.7" x2="670.0" y2="163.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="167.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="80.0" y1="142.0" x2="670.0" y2="142.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="146.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="80.0" y1="120.3" x2="670.0" y2="120.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="124.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="80.0" y1="91.7" x2="670.0" y2="91.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="95.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="80.0" y1="70.0" x2="670.0" y2="70.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="74.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="80.0" y1="430.0" x2="670.0" y2="430.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="70.0" x2="80.0" y2="430.0" stroke="#52514e" stroke-width="1"/>
+<text x="375.0" y="464.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">clock s = −ln R (R: radius of the slice)</text>
+<text x="23.7" y="250.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 23.7 250.0)">distance to solution 2 (share of its size)</text>
+<path d="M80.0,217.3 L85.9,222.1 L91.8,244.5 L97.7,284.1 L103.7,306.8 L109.6,299.4 L115.5,291.2 L121.4,289.4 L127.3,292.1 L133.2,294.1 L139.1,289.6 L145.0,281.5 L151.0,276.7 L156.9,271.5 L162.8,268.0 L168.7,264.0 L174.6,260.2 L180.5,256.9 L186.4,251.4 L192.3,245.1 L198.3,239.1 L204.2,234.0 L210.1,230.1 L216.0,227.0 L221.9,224.4 L227.8,222.2 L233.7,221.3 L239.6,219.9 L245.6,221.5 L251.5,228.3 L257.4,228.1 L263.3,229.1 L269.2,231.6 L275.1,230.1 L281.0,228.2 L286.9,227.8 L292.9,260.0 L298.8,274.4 L304.7,267.1 L310.6,259.1 L316.5,251.8 L322.4,246.3 L328.3,243.5 L334.2,244.6 L340.2,245.6 L346.1,245.6 L352.0,248.8 L357.9,253.4 L363.8,259.0 L369.7,265.4 L375.6,273.5 L381.5,282.4 L387.5,292.1 L393.4,301.8 L399.3,305.7 L405.2,307.3 L411.1,309.7 L417.0,308.1 L422.9,306.1 L428.8,304.2 L434.8,336.2 L440.7,376.3 L446.6,380.3 L452.5,372.5 L458.4,364.7 L464.3,357.5 L470.2,352.6 L476.1,351.6 L482.1,352.3 L488.0,350.3 L493.9,352.1 L499.8,355.9 L505.7,361.5 L511.6,368.9 L517.5,379.3 L523.4,393.3 L529.4,386.8 L535.3,372.9 L541.2,359.2 L547.1,346.5 L553.0,334.7 L558.9,321.5 L564.8,306.8 L570.7,292.8 L576.7,277.1 L582.6,261.5 L588.5,246.8 L594.4,231.8 L600.3,217.3 L606.2,203.4 L612.1,190.1 L618.0,177.7 L624.0,166.2 L629.9,155.1 L635.8,144.4 L641.7,133.9 L647.6,123.6 L653.5,112.7 L659.4,101.3 L665.3,90.1" fill="none" stroke="#2a78d6" stroke-width="1.8"/>
+<text x="684.0" y="86.0" font-size="12" fill="#2a78d6" text-anchor="start" font-weight="bold">2.5 % off, tuned to s = 11.2</text>
+<path d="M80.0,153.8 L85.9,155.5 L91.8,169.9 L97.7,196.7 L103.7,224.3 L109.6,221.2 L115.5,212.8 L121.4,212.2 L127.3,215.6 L133.2,217.8 L139.1,217.0 L145.0,212.5 L151.0,211.3 L156.9,208.9 L162.8,205.9 L168.7,202.4 L174.6,199.1 L180.5,196.2 L186.4,190.8 L192.3,184.9 L198.3,179.5 L204.2,175.3 L210.1,172.5 L216.0,170.6 L221.9,169.3 L227.8,168.3 L233.7,169.3 L239.6,169.1 L245.6,173.4 L251.5,181.2 L257.4,181.1 L263.3,183.3 L269.2,186.5 L275.1,185.8 L281.0,183.5 L286.9,188.3 L292.9,219.8 L298.8,223.4 L304.7,216.7 L310.6,208.9 L316.5,202.0 L322.4,197.0 L328.3,194.4 L334.2,195.0 L340.2,196.7 L346.1,195.8 L352.0,198.2 L357.9,201.4 L363.8,202.8 L369.7,196.2 L375.6,187.0 L381.5,171.9 L387.5,154.8 L393.4,137.9 L399.3,123.8 L405.2,112.1 L411.1,101.5 L417.0,92.4 L422.9,83.9" fill="none" stroke="#eb6834" stroke-width="1.8"/>
+<text x="684.0" y="106.0" font-size="12" fill="#eb6834" text-anchor="start" font-weight="bold">19 % off, tuned to s = 6.9</text>
+<path d="M80.0,145.4 L85.9,146.2 L91.8,158.0 L97.7,181.3 L103.7,211.2 L109.6,208.7 L115.5,201.0 L121.4,201.0 L127.3,204.6 L133.2,206.1 L139.1,206.5 L145.0,204.6 L151.0,201.4 L156.9,201.7 L162.8,199.1 L168.7,196.0 L174.6,193.1 L180.5,190.6 L186.4,185.5 L192.3,179.8 L198.3,174.7 L204.2,170.8 L210.1,168.4 L216.0,166.8 L221.9,165.9 L227.8,165.1 L233.7,165.9 L239.6,164.7 L245.6,166.5 L251.5,167.6 L257.4,159.0 L263.3,151.5 L269.2,143.5 L275.1,132.0 L281.0,119.9 L286.9,109.2 L292.9,99.1" fill="none" stroke="#1baf7a" stroke-width="1.8"/>
+<text x="684.0" y="126.0" font-size="12" fill="#1baf7a" text-anchor="start" font-weight="bold">25 % off, tuned to s = 4.5</text>
+<path d="M80.0,140.0 L85.9,140.0 L91.8,149.8 L97.7,169.9 L103.7,196.8 L109.6,197.9 L115.5,191.8 L121.4,192.1 L127.3,195.6 L133.2,196.5 L139.1,197.2 L145.0,196.8 L151.0,193.1 L156.9,198.7 L162.8,196.5 L168.7,193.3 L174.6,190.1 L180.5,186.9 L186.4,180.2 L192.3,171.9 L198.3,163.5 L204.2,155.4 L210.1,147.4 L216.0,139.0 L221.9,129.8 L227.8,119.9 L233.7,110.0 L239.6,100.5 L245.6,91.5 L251.5,82.5 L257.4,74.5" fill="none" stroke="#eda100" stroke-width="1.8"/>
+<text x="684.0" y="146.0" font-size="12" fill="#eda100" text-anchor="start" font-weight="bold">30 % off, tuned to s = 2.4</text>
+<path d="M80.0,134.4 L85.9,133.6 L91.8,141.1 L97.7,156.5 L103.7,176.5 L109.6,179.6 L115.5,175.7 L121.4,174.2 L127.3,170.8 L133.2,167.0 L139.1,157.9 L145.0,148.5 L151.0,138.2 L156.9,126.1 L162.8,114.0" fill="none" stroke="#e87ba4" stroke-width="1.8"/>
+<text x="684.0" y="166.0" font-size="12" fill="#e87ba4" text-anchor="start" font-weight="bold">36 % off, tuned to s = 1.0</text>
+<text x="16.0" y="490.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/tune_three.py over flow_cascade (double-double)  ·  rows: data/tune_three_far.csv, data/tune_three_runs.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="924" y="490" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
