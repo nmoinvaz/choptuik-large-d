@@ -299,7 +299,7 @@ def toy():
         sol.append((a, w))
         q, y = (a * w) ** 2 / 2, 3 * float(w) + 8
         b, _ = background(a, acb(0, w), K)
-        own_miss = abs(complex(miss(b, q, acb(0, w), K)))
+        own_miss = abs(complex(miss(b, q, acb(0, w), K) / miss(b, q, acb(0.5, w), K)))
         N = growing(b, q, K, 0.01, float(q) / 2 + 4, y, 120)
         pair = ""
         if m:  # the slowest growing pair, by Newton's method from that of the solution below
@@ -314,7 +314,7 @@ def toy():
             bad += abs(d) > 1e-9 or not z.real > 0
         bad += abs(N - 2 * m - (MUT == "count")) > 1e-6 or not o > 0 or own_miss > 1e-12
         out.append((m, "at", f"{float(a):.9f}", f"{float(w):.9f}", f"{o:.4f}", f"{N:.6f}", pair))
-        print(f"solution {m}: strength {float(a):.9f}, frequency {float(w):.9f}, orientation {o:+.3f}, growing weak modes {N:.4f}, the slowest at {pair or '-'}, the field's own miss {own_miss:.0e}", flush=True)
+        print(f"solution {m}: strength {float(a):.9f}, frequency {float(w):.9f}, orientation {o:+.3f}, growing weak modes {N:.4f}, the slowest at {pair or '-'}, the field's own miss {own_miss:.0e} of that at a rate 0.5 higher", flush=True)
     way = [(arb(0.3), arb(2))] + sol[:6]
     for m, (p, s) in enumerate(zip(way, way[1:])):
         for x in (0.1, 0.5, 0.9):
