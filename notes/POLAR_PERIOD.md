@@ -1,12 +1,12 @@
 # A second program for the periods at D = 4, in polar slices (#1326)
 
-![periods and drifts](../solver/newmath/polar_period/polar_period.svg)
+![periods, drifts and the Newton step](../solver/newmath/polar_period/polar_period.svg)
 
-**Verdict** (*numerical evidence*). This is no second check of solution 5. A second program, in polar slices with
-double-double states, finds the flow program's periods of solutions 1 and 2, within 4×10⁻¹⁶ and 2×10⁻¹², on four
-grids each and again from converged states moved by ±0.1 %. Solution 3 is not established: a solve reaches 11.3249790,
-7×10⁻⁶ above the flow program's period, but its residual does not fix the period (section 5). Solutions 4 and 5 were not
-run.
+**Verdict** (*numerical evidence*). This is no second check of solution 5. A second program, in polar slices and
+double-double, finds the flow program's periods of solutions 1 and 2, to 2×10⁻¹⁶ and 3×10⁻¹⁴ on the finest of four
+grids, and again from converged states moved by ±0.1 %. The flow program's own errors there are 6×10⁻¹⁴ and 2×10⁻¹².
+Solution 3 is not established: its Newton step, with the matrix applied in double-double, helps only up to a fraction
+10⁻¹² of itself (section 5). Solutions 4 and 5 were not run.
 
 ## 1. Equations
 
@@ -48,34 +48,36 @@ on the cone and the other leaves the domain.
   radius or farther out.
 - **Arithmetic.** States, residuals and Jacobian-vector products in double-double (multidouble[^dd]), the factors in
   double.
-@COST@
+- **Cost** on an M5 Pro with Apple's LAPACK. A run of solution 1 (M 64 to 128) takes 11 to 39 s on one thread, with 2 or
+  3 matrix products per linear solve. A run of solution 2 (M 192 to 288) takes 6 to 14 min on three threads beside
+  another run, with 4 or 5. For solution 3 (M 320, S 48) the factors take 3 min and each linear solve 2 to 5 min, with 6
+  to 12 products, on two or three threads and 1.1 GB.
 
 ## 3. Periods
 
 | solution | flow program | M | S | Δ here | minus the flow program's | momentum residual |
 |---|---|---|---|---|---|---|
-| 1 | 3.445452402227821 | 64 | 32 | 3.445452323847467 | −8×10⁻⁸ | 8×10⁻⁹ |
+| 1 | 3.445452402227821 | 64 | 32 | 3.445452323847466 | −8×10⁻⁸ | 8×10⁻⁹ |
 | 1 | | 80 | 32 | 3.445452401968487 | −3×10⁻¹⁰ | 3×10⁻¹¹ |
 | 1 | | 96 | 32 | 3.445452402228332 | +5×10⁻¹³ | 2×10⁻¹³ |
-| 1 | | 128 | 32 | 3.445452402227821 | +4×10⁻¹⁶ | 1×10⁻¹⁷ |
-| 2 | 7.696308522514200 | 192 | 32 | 7.696309534404809 | +1×10⁻⁶ | 6×10⁻¹⁴ |
-| 2 | | 224 | 32 | 7.696308581974277 | +6×10⁻⁸ | 2×10⁻¹⁶ |
-| 2 | | 256 | 32 | 7.696308522536430 | +2×10⁻¹¹ | 9×10⁻²⁰ |
-| 2 | | 288 | 32 | 7.696308522516539 | +2×10⁻¹² | 1×10⁻²⁰ |
-| 3 | 11.324972345442 | 320 | 48 | 11.324979029438 | +7×10⁻⁶ (not established) | 5×10⁻⁹ |
+| 1 | | 128 | 32 | 3.445452402227821 | +2×10⁻¹⁶ | 1×10⁻¹⁷ |
+| 2 | 7.6963085225142 | 192 | 32 | 7.696309534404805 | +1×10⁻⁶ | 6×10⁻¹⁴ |
+| 2 | | 224 | 32 | 7.696308581971931 | +6×10⁻⁸ | 2×10⁻¹⁶ |
+| 2 | | 256 | 32 | 7.696308522535686 | +2×10⁻¹¹ | 9×10⁻²⁰ |
+| 2 | | 288 | 32 | 7.696308522514229 | +3×10⁻¹⁴ | 1×10⁻²⁰ |
+| 3 | 11.324972345442 | | | not established | | |
 
 | solution | M | start moved by | Δ here | minus the unmoved run's |
 |---|---|---|---|---|
-| 1 | 96 | +0.1 % | 3.445452402228336 | +4×10⁻¹⁵ |
-| 1 | 96 | −0.1 % | 3.445452402228338 | +6×10⁻¹⁵ |
-| 2 | 224 | +0.1 % | 7.696308581971614 | −3×10⁻¹² |
-| 2 | 224 | −0.1 % | 7.696308581972254 | −2×10⁻¹² |
+| 1 | 96 | +0.1 % | 3.445452402228332 | +3×10⁻²¹ |
+| 1 | 96 | −0.1 % | 3.445452402228332 | −3×10⁻²¹ |
+| 2 | 224 | +0.1 % | 7.696308581971612 | −3×10⁻¹³ |
+| 2 | 224 | −0.1 % | 7.696308581972250 | +3×10⁻¹³ |
 
 Every run is in [polar_period.csv](../solver/newmath/polar_period/polar_period.csv), from
-[runs.py](../solver/newmath/polar_period/runs.py) and [table.py](../solver/newmath/polar_period/table.py). The errors of
-solution 1 fall 300 and 500 times per 16 points. Those of solution 2 fall 17 and then 2700 times per 32 points, which is
-no clean rate. The last grid changes Δ by 2×10⁻¹¹. At M 288 the step of a solve from the first grid's solution stays
-near 2×10⁻⁸ with residuals of 2×10⁻¹⁵, so that grid starts from M 256 and stops at a step of 10⁻⁷.
+[runs.py](../solver/newmath/polar_period/runs.py) and [table.py](../solver/newmath/polar_period/table.py); the logs and
+states are in folder I1326-polar2-mm5 of the second raw-data repository. The errors of solution 1 fall 300 and 500 times
+per 16 points. Those of solution 2 fall 17, 2700 and 750 times per 32 points, which is no clean rate.
 
 The first start of each solution comes from the fields and the period of a flow_period solution file, moved to polar
 slices by [start.py](../solver/newmath/polar_period/start.py). The other grids start from the first grid's solution. A
@@ -83,6 +85,11 @@ moved start is a converged state with its period and fields both moved by ±0.1 
 does not return: Newton's method wanders. So the moved runs test that the period is not free near the solution. The
 first grid starts at the flow program's period and leaves it: solution 2 ends 1×10⁻⁶ away at M 192 and comes back as M
 rises. So the period is set by the discrete equations and not held by the start.
+
+`runs.py --confirm` runs multisolver's `confirm`[^ms] on solution 1: it solves again from the period moved by ±10⁻³ and
+on a finer grid, and accepts if all agree to 10⁻⁶. M 96 and 128: accepted, the starts differ by 6×10⁻²¹ and the grids by
+5×10⁻¹³. With `--mutate coarse`, M 48 in place of M 128, it rejects (the grids differ by 1×10⁻⁵) and exits 1.
+@CONFIRM2@
 
 `table.py check --solutions 1,2` exits 0, and exits 1 with each of `--mutate grid`, `moved`, `other` and `shift`.
 `table.py check` on all three solutions exits 1, for solution 3.
@@ -112,31 +119,51 @@ program is built, not on a control.
 The program solves solutions 1 and 2. It does not settle solution 3.
 
 **The residual stops fixing the period.** `runs.py --drift` takes the row of J⁻¹ that gives Δ/2, for the matrix J of
-the whole linear system, and checks it with one solve; `--mutate adjoint` spoils the row and makes it exit 1. The row
-says how far Δ moves per unit of residual. Times the converged state's own residual, it says how far one more undamped
-Newton step would move Δ.
+the whole linear system, and checks it with one solve; `--mutate adjoint` spoils the row, and the run exits 1. The row
+says how far Δ moves per unit of residual. Times a state's own residual, it says how far one more full Newton step would
+move Δ, to first order. The rows come from the factors in double.
 
 | solution | M | Δ per unit of residual, at worst | by the state's own residual |
 |---|---|---|---|
-| 1 | 128 | 1.6×10⁵ | 5×10⁻¹⁶ or less |
-| 2 | 256 | 1.1×10¹¹ | 7×10⁻¹³ |
+| 1 | 128 | 1.6×10⁵ | 3×10⁻²⁷ or less |
+| 2 | 288 | 8.3×10¹¹ | 2×10⁻¹⁸ |
 | 3 | 320 | 3.2×10¹³ | 0.17 |
 
-For solutions 1 and 2 the error left is the grid's. For solution 3 the step of 0.17 is a linear estimate far outside
-where it holds, and it says that the state does not fix Δ. The solve converges only because the damping holds the weak
-directions. They stay near the start, which carries the flow program's fields and period. So 11.3249790 is not an
-independent number. A start moved by +0.1 % from that state stays near 11.333795,
-9×10⁻³ away, with the residual down to 5×10⁻⁶ after six steps of the second stage. It had not converged when it was
-stopped. The logs and states are in folder
-I1326-polar-mm5 of the second raw-data repository, at commit 2c318673.
+The state of solution 3 is at Δ = 11.3249790, 7×10⁻⁶ above the flow program's. It comes from a solve with the matrix
+factored in double, from the flow program's fields and period, with a damping that holds the weak directions near the
+start (folder I1326-polar-mm5). So it is not an independent number. The residual there is 9.8×10⁻⁹.
 
-**The system is singular to working accuracy.** The smallest singular value of the reduced linear system, over the
-largest, is 2×10⁻¹⁵ for solution 2 (M 224) and 3×10⁻¹⁷ for solution 3 (M 448, B 0.01). The second is below the rounding
-of double, 10⁻¹⁶. By differences of the residual, J δx = −r holds to 10⁻⁸ of r along the Newton step; that bounds the
-backward error and not the error of δx in the weak directions. From the flow start of solution 3 the full step takes the
-residual from 0.85 to 0.12, and the next step is as large as the fields. A smooth continuum of small singular values,
-with no gap, is what a continuum of almost-solutions that are not smooth on the cone would give (*conjecture*). A Newton
-matrix in double-double is the next thing to try. It was not done.
+**Newton's step is right and does not help.** `POLAR_PROBE=1` takes the step dz of the refined solve at the start and
+prints max|r(z + e dz) − (1 − e) r|, the part of the residual that the linear system does not predict. For the exact
+step it falls as e². It does, over 12 decades, and with the step stretched by 10⁻³ (`--mutate step`) it falls as e and
+the run exits 1. So the step is the step of the double-double matrix. The matrix is not what stops solution 3.
+
+| | solution 1 | solution 3 |
+|---|---|---|
+| state | first start, M 96 | Δ = 11.3249790, M 320 |
+| max\|r\| | 1.3×10⁻⁴ | 9.8×10⁻⁹ |
+| Newton step, largest field | 5.4×10⁻⁵ | 3.1×10⁴ |
+| nonlinear part at e = 1 | 8.3×10⁻¹¹ | 3.5×10³ |
+| largest e with the nonlinear part below e max\|r\| | 1 | 10⁻¹² |
+
+The values are in [polar_probe.csv](../solver/newmath/polar_period/polar_probe.csv). The step of solution 3 is 3×10¹²
+times the residual's size, and along it the second derivative is large. No damping of this step lowers the residual by
+more than about 10⁻¹² of itself.
+
+Newton's method was also tried from other places. None converged.
+
+| start | M | result |
+|---|---|---|
+| the state at 11.3249790 | 320 | first step moves Δ by −0.13 and is refused |
+| that state, period and fields moved by −0.1 % | 320 | refused |
+| that state, period and fields moved by +0.1 % | 320 | @PLUS@ |
+| the flow program's fields, brought from M 448 | 320 | 7 steps, max\|r\| 0.5 to 0.1, Δ still moving, stopped by hand |
+| the flow program's fields | 128, 192 | first step refused (max\|r\| 1.6×10⁴ and 330 at the start) |
+| the flow program's fields | 256 | two small steps, then refused |
+
+The three smallest singular values of solution 3 at M 320 are 2×10⁻¹⁸, 9×10⁻¹⁸ and 9×10⁻¹⁷ (from the factors in
+double, so their order of magnitude only). A *conjecture* for the cause: almost-solutions that are not smooth on the
+cone exist at every period, and the discrete system comes close to them.
 
 **The fields need more radial points.** [resolution.py](../solver/newmath/polar_period/resolution.py) reads the
 starting fields and gives the Chebyshev degree from which every coefficient stays small, at the best map
@@ -148,8 +175,9 @@ starting fields and gives the Chebyshev degree from which every coefficient stay
 | degree for 1e-5 of the field | 21 | 23 | 40 | 184 | 1024 or more |
 
 The solve needs many times this: errors of the discrete equations are amplified, solution 2 was run at M 192 to 288, and
-solution 3 was tried up to M 448. Memory rises as M² S. At M 1024 and S 96, solution 5 would take about 24 GB at 5
-threads (*estimate*, from the sizes of the matrices), with no sign that this M would be enough.
+solution 3 was tried up to M 448. Memory rises as M² S and the factors take M³ S. At M 1024 and S 96, solution 5
+would take about 22 GB and 3 hours for the factors of one step on three threads (*estimates*, from M 320, S 48), with no
+sign that this M would be enough.
 
 ## 6. What is shared with the other programs
 
@@ -159,11 +187,15 @@ threads (*estimate*, from the sizes of the matrices), with no sign that this M w
 | gauge | polar slices, areal radius | outgoing light rays (Bondi) |
 | radius | one polynomial in a mapped y, collocation | Chebyshev domains and a Taylor series at the cone |
 | time | Radau IIA, implicit | explicit steps |
-| arithmetic and solver | multidouble, multisolver | multidouble, multishoot (which uses multisolver) |
+| arithmetic and solver | multidouble 10.11.0, multisolver 0.12.1 | multidouble 10.9.0, multishoot 16.0.0 with multisolver 0.12.0 |
 
-Shared: the areal radius, multiple shooting over a half period with Newton's method, and the starting fields. The
-start's converter reads the file's node layout and evolves the Bondi equations between its clocks, in double
-precision. It only feeds Newton's method.
+Shared: the arithmetic and the solver library (other releases), the areal radius, multiple shooting over a half period
+with Newton's method, and the starting fields. The start's converter reads the file's node layout and evolves the Bondi
+equations between its clocks, in double precision. It only feeds Newton's method.
+
+A program in C++ with its own double-double and its own solvers (logs in folder I1326-polar-mm5)
+gives the periods of solution 1 on M 96 and 128 to 1×10⁻²¹, and those of solution 2 on its four grids within 3×10⁻¹²,
+with larger residuals.
 
 The stored half period of solution 5 appeared once on screen, when the header of its start file was printed. No run of
 this program used it.

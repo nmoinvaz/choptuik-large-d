@@ -27,10 +27,12 @@ Python scripts need numpy, scipy, sympy and gmpy2.
 | `python3 runs.py --exe target/release/polar_period --flow DIR --work DIR --solution N` | every run of one solution |
 | `python3 runs.py ... --solution N --drift [--mutate adjoint]` | how far each period moves per unit of residual |
 | `python3 resolution.py --flow DIR` | writes `polar_resolution.csv`, the radial degree the fields need |
+| `python3 runs.py ... --solution 1\|2 --confirm [--mutate coarse]` | multisolver's `confirm`; `coarse` must be rejected |
 | `python3 table.py collect DIR...` | writes `polar_period.csv` from the runs' logs |
-| `python3 table.py check [--mutate grid]` | checks the table; `moved`, `other` and `shift` are the other mutations |
-| `python3 plot.py [--check] [--mutate]` | draws `polar_period.svg` from the table, or compares the file with it |
-| `python3 controls.py --exe target/release/polar_period --flow FILE --work DIR --set coefficient` | the controls |
+| `python3 table.py probe 1=LOG 3=LOG,DRIFTLOG` | writes `polar_probe.csv` from probe and drift logs |
+| `python3 table.py check [--solutions 1,2] [--mutate grid]` | checks the table; `moved`, `other` and `shift` are the other mutations |
+| `python3 plot.py [--check] [--mutate]` | draws `polar_period.svg` from the two tables, or compares the file with it |
+| `python3 controls.py --exe target/release/polar_period --flow FILE --work DIR --set coefficient\|kink` | the controls |
 
 Options of `polar_period`:
 
@@ -50,8 +52,8 @@ Options of `polar_period`:
 The Newton matrix is applied in double-double, as Jacobian-vector products. Its f64 factors precondition GMRES.
 With `POLAR_DRIFT=1` in the environment the program prints the drift and the weak directions at START, and stops.
 
-`POLAR_PROBE=1` takes the Newton step dz at START and prints how far the residual at z + e dz is from (1 − e) r, for e = 1
-to 10⁻¹². It exits 1 unless that falls faster than e^1.7. `--mutate step` stretches dz by 10⁻³ and makes it exit 1.
+`POLAR_PROBE=1` takes the Newton step dz at START and prints how far the residual at z + e dz is from (1 − e) r, for e =
+1 to 10⁻¹². It exits 1 unless that falls faster than e^1.7. `--mutate step` stretches dz by 10⁻³ and makes it exit 1.
 
 `DIR` for `--flow` holds `s1_4_G3.txt` and the like from raw2 I1326-flow-low-mm5.
 
