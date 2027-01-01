@@ -64,13 +64,13 @@ GAMMA = {"4": ALL, "3.5": ALL, "3.4": ALL, "3.3": ALL, "3.2": REFIT, "3.1": REFI
 BARS = {"zero": 1e-6, "cone": 1e-5, "grid": 1e-4, "gamma": 1e-6}
 
 
-def env(threads=1):
-    return dict(os.environ, RAYON_NUM_THREADS=str(threads), OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+def env():
+    return dict(os.environ, RAYON_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
 
 
-def run_program(args, log, threads=1):
+def run_program(args, log):
     with open(log, "w") as f:
-        p = subprocess.run(["nice", "-n", "10", KW["bin"], *args], env=env(threads), stdout=f, stderr=subprocess.STDOUT)
+        p = subprocess.run(["nice", "-n", "10", KW["bin"], *args], env=env(), stdout=f, stderr=subprocess.STDOUT)
     return p.returncode, open(log).read()
 
 
@@ -120,8 +120,8 @@ def starts(folder):
     return True
 
 
-def solve(start, out, D, grid, log, threads=1):
-    code, text = run_program(["solve", start, out, f"d={D}", "it=8", "tol=1e-8", "freeze=1e-2", *GRIDS[grid]], log, threads)
+def solve(start, out, D, grid, log):
+    code, text = run_program(["solve", start, out, f"d={D}", "it=8", "tol=1e-8", "freeze=1e-2", *GRIDS[grid]], log)
     m = SOLVED.search(text)
     if code or not m:
         if os.path.exists(out):
@@ -142,7 +142,7 @@ def walk(folder):
             subprocess.run([KW["bin"], "predict", start, *[have[d] for d in above], f"d={D}"], env=env(), check=True, capture_output=True)
         if D == "3.2":
             return True
-        if not os.path.exists(out) and solve(start, out, D, "G1", os.path.join(folder, "logs", f"walk_{D}.log"), 4) is None:
+        if not os.path.exists(out) and solve(start, out, D, "G1", os.path.join(folder, "logs", f"walk_{D}.log")) is None:
             return False
         have[D] = out
         print(D, period(out), flush=True)
