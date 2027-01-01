@@ -50,6 +50,9 @@ Options of `polar_period`:
 The Newton matrix is applied in double-double, as Jacobian-vector products. Its f64 factors precondition GMRES.
 With `POLAR_DRIFT=1` in the environment the program prints the drift and the weak directions at START, and stops.
 
+`POLAR_PROBE=1` takes the Newton step dz at START and prints how far the residual at z + e dz is from (1 − e) r, for e = 1
+to 10⁻¹². It exits 1 unless that falls faster than e^1.7. `--mutate step` stretches dz by 10⁻³ and makes it exit 1.
+
 `DIR` for `--flow` holds `s1_4_G3.txt` and the like from raw2 I1326-flow-low-mm5.
 
 ## Four things that went wrong

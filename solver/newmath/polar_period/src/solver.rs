@@ -317,6 +317,51 @@ pub fn newton(pr: &Shoot, out: &str, t0: Instant) -> Result<Solved, String> {
     Ok(Solved { state, converged: ended && residual < set.rtol, residual, report })
 }
 
+/// Takes the Newton step dz at the start and prints how far the residual at z + e dz is from (1 - e) r, e = 1 to
+/// 1e-12. For the exact step that falls as e^2; true where it does, on the smallest e that stands above rounding.
+/// `wrong` stretches the step by 1e-3, which leaves a part that falls only as e.
+pub fn probe(pr: &Shoot, wrong: bool, t0: Instant) -> Result<bool, String> {
+    let z = pr.start.unknowns();
+    let refs = parts(&z);
+    let r = pr.residual(&refs, true)?;
+    let lu = pr.factor(&refs)?;
+    println!("  factors  ({:.0} s)", t0.elapsed().as_secs_f64());
+    let gcr = GcrOpts { step_tol: 1e-9, max_products: 40, ..GcrOpts::default() };
+    let mut dz = Logged { inner: Refined::new(pr, &refs, lu, gcr, true), t0 }.try_solve_neg(&r)?;
+    if wrong {
+        let by = DD::ONE + DD::from_f64(1e-3);
+        dz.iter_mut().for_each(|d| *d = *d * by);
+    }
+    let x = join(refs[0], refs[1]);
+    let size = max_abs(&r);
+    println!("probe: max|r| {size:.3e}, step: largest field {:.3e}", max_abs(&dz[..dz.len() - 1]));
+    let (mut last, mut order, mut linear) = (f64::NAN, f64::NAN, 0.0);
+    for k in 0..=12 {
+        let e = 10f64.powi(-k);
+        let moved: Vec<DD> = x.iter().zip(&dz).map(|(&a, &d)| a + d.mul_f(e)).collect();
+        let hi: Vec<f64> = moved.iter().map(|v| v.hi).collect();
+        let lo: Vec<f64> = moved.iter().map(|v| v.lo).collect();
+        let rest = DD::ONE - DD::from_f64(e);
+        let off: Vec<DD> = pr.residual(&[&hi, &lo], true)?.iter().zip(&r).map(|(&a, &b)| a - b * rest).collect();
+        let off = max_abs(&off);
+        println!("probe: e 1e-{k}: max|r(z + e dz) - (1 - e) r| {off:.3e}  ({:.0} s)", t0.elapsed().as_secs_f64());
+        if off.is_finite() && last.is_finite() && off > 1e-19 {
+            order = (last / off).log10();
+        }
+        if linear == 0.0 && off < e * size {
+            linear = e;
+        }
+        last = off;
+    }
+    let ok = order > 1.7;
+    println!(
+        "probe: the rest falls as e^{order:.2}: {}",
+        if ok { "the step is Newton's" } else { "NOT Newton's step" }
+    );
+    println!("probe: largest e tried with the rest below e max|r|: {linear:.0e}");
+    Ok(ok)
+}
+
 /// the damping rules offered
 pub fn damping(name: &str) -> Result<Damping, String> {
     match name {

@@ -16,14 +16,14 @@ use multidouble::dd::DD;
 use multisolver::confirm::{confirm, ConfirmOpts, Resolve};
 use multisolver::subspace::weak_pairs;
 use multisolver::{Double, Problem};
-use solver::{damping, newton, Settings, Shoot};
+use solver::{damping, newton, probe, Settings, Shoot};
 use std::process::exit;
 use std::time::Instant;
 
 const USAGE: &str = "polar_period OPS START OUT [options]
 polar_period confirm OPS FINER STATE [options]
 options: --steps n --refine k:f,... --threads n --move s --scale s --maxit n --tol x --rtol x
-         --damp natural|residual --halvings n --weight none|field --mutate ucoef|vcoef|adjoint";
+         --damp natural|residual --halvings n --weight none|field --mutate ucoef|vcoef|adjoint|step";
 
 struct Args {
     set: Settings,
@@ -85,7 +85,7 @@ fn parse(rest: &[String]) -> Result<Args, String> {
                 }
             }
             "--mutate" => {
-                if !["ucoef", "vcoef", "adjoint"].contains(&v.as_str()) {
+                if !["ucoef", "vcoef", "adjoint", "step"].contains(&v.as_str()) {
                     return Err(bad());
                 }
                 a.set.wrong_adjoint = v == "adjoint";
@@ -219,6 +219,9 @@ fn run(a: &Args, opsfile: &str, startfile: &str, out: &str) -> Result<bool, Stri
     if std::env::var_os("POLAR_DRIFT").is_some() {
         let z = pr.start.unknowns();
         return drift(&pr, &[&z[0], &z[1]]);
+    }
+    if std::env::var_os("POLAR_PROBE").is_some() {
+        return probe(&pr, a.mutate == "step", t0);
     }
     let s = newton(&pr, out, t0)?;
     let (momentum, tail, gmax, cone) = diagnose(&o, &s.state);
