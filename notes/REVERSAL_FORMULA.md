@@ -210,7 +210,18 @@ At D = 4 the higher DSS solutions follow it down to 1.5 times the size of their 
 | 6 | 85 | 1.00 | 0.0035 | 0.0007 | 0.018 |
 
 Solution 1 does not follow it (off by 0.4 and more). The largest distances are at the core. The forecast, written before
-the data were read, was 2 % for solutions 5 and 6. Other D are not tested.
+the data were read, was 2 % for solutions 5 and 6.
+
+**At other D** (`solver/newmath/flow_shell.py`, [flow_shell_states.csv](../solver/newmath/flow_shell_states.csv)) the
+path holds within 2 % down to 1.5 core sizes for solutions 4 to 6 from D = 4 to 6, and best at D = 6 (0.2 %). At D = 3.5
+and 3.7 it fails near the core, by 0.11 and 0.05 in ln(r/R), where waves cross it, and holds to 2 % only from 6 to 10
+core sizes outward. At D = 7 the core is so large that no ray is left to test. A forecast that the path would begin to
+fail above D = 5.4, as the least 2m/r^(n−1) on the cone does, was wrong.
+
+The largest 2m/r in the core comes a fixed time after the shell has reached the core's radius: 1.29 in the clock
+at D = 3.5 to 4, 1.22 to 1.24 at D = 5 to 5.5 and 1.25 at D = 6. At one D the solutions differ by at most 1.4 %.
+
+![The shell of the reversal at other dimensions](../solver/newmath/flow_shell.svg)
 
 ## 6. The center
 
