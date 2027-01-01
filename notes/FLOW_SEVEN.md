@@ -61,10 +61,11 @@ period by:
 
 ## 4. Growing modes at D = 6
 
-Solution 7 at D = 6 has 13 growing modes above the light cone's rate, on G2 and on G3. The 14 real rates agree on the two
-grids within 2×10⁻⁸. The smallest of them times the half period is the cone's 0.963189, within 2×10⁻⁴. It belongs to the
-cone and is no mode. Complex rates with a positive real part differ between the grids and are not counted. The program is
-that of [GROWTH_LOW_D.md](GROWTH_LOW_D.md) section 9 (`flow_seven.py modes` and `count`, table `flow_seven_modes.csv`).
+Solution 7 at D = 6 has 13 growing modes above the light cone's rate, on G2 and on G3. The 14 real rates agree on the
+two grids within 1.1×10⁻⁸. The smallest of them times the half period is the cone's 0.963189, within 2×10⁻⁴. It belongs
+to the cone and is no mode. Complex rates with a positive real part differ between the grids and are not counted. The
+program is that of [GROWTH_LOW_D.md](GROWTH_LOW_D.md) section 9 (`flow_seven.py modes` and `count`, table
+`flow_seven_modes.csv`).
 
 ## 5. How far a residual fixes the period
 
@@ -103,5 +104,6 @@ python3 solver/newmath/flow_seven.py build ../flow-seven
 python3 solver/newmath/flow_seven.py drift $R/sol/s7_6_G3_down.txt --bin=../flow-seven/target/release/flow_period
 ```
 
-`walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. Planted faults that exit 1:
-`check --mutate=grid`, `side`, `period`, `rule` and `drift`, `count --mutate=mode`, `cone` and `grid`, `known --mutate=known`, and `drift --mutate=drift`.
+`walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. Planted faults that exit 1: `check --mutate=grid`,
+`side`, `period`, `rule` and `drift`, `count --mutate=mode`, `cone` and `grid`, `known --mutate=known`, and
+`drift --mutate=drift`.
