@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-97 discovery · 925 result · 137 negative · 141 correction · 8 retraction · 85 superseded
+97 discovery · 926 result · 137 negative · 141 correction · 8 retraction · 85 superseded
 
 ## Discovery
 
@@ -110,6 +110,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1477"></a>F1477 | 2027-01-01 | A second program in ball arithmetic, which shares no code with the first, confirms the enclosure of L in an existence proof of solution 2 at D 4 at four of the 280 groups: 7.901e3 against 7.970e3 at the largest, and the same limit within 0.13 % at all four. No gap was found. S, the bound of 1/chi and the other 276 groups are not recomputed. | numerical evidence | proof | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1476"></a>F1476 | 2027-01-01 | Of 877 check commands that the repository names, 481 pass, 73 controls fire as they should, 70 fail and 8 cannot run as written; the rest are left out, over a limit or without their package. The table's reader had cut three commands. Two controls are caught but exit 0. | numerical evidence | data | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1474"></a>F1474 | 2027-01-01 | The constant L of the closing test in an existence proof of solution 2 at D 4 is enclosed for all 280 groups with the certified profiles: at most 7.970e3. The test closes at 0.50 for S = 5.2e5 on a ball of radius 1e-7; at the radius of the float run 47 groups do not close. It assumes a bound of sup\|1/chi\| that is not certified, and S is not enclosed. | numerical evidence | proof | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1471"></a>F1471 | 2027-01-01 | The bound K2 in the closing test of an existence proof of solution 2 at D 4 has no missing term: every part of the second derivative, derived again by hand and tested on a small flow with five planted errors, is in it. Carrying the constants from the orbit to the ball around it raises them by 1e-13, 7e6 times less than the room left. Not enclosed yet: S, and L on a slightly larger ellipse. | numerical evidence | proof | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
