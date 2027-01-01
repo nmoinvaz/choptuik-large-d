@@ -74,6 +74,7 @@ test = [("15", "302"), ("15", "152"), ("15", "77"), ("20", "402"), ("20", "202")
 note = (ROOT / "notes/EVEN_SPACING.md").read_text(encoding="utf-8").split("**A blind test.**")[1].split("Neither wins")[0]
 walk = {(r["solution"], f"{float(r['D']):g}"): r["Delta"] for r in rows("solver/inner_conv/data/limit_walk_points.csv")}
 tab, worst, same = [], 0, []
+over = [between([(math.exp(a), b) for a, b in F], int(k) / (int(d) - 2)) / (float(walk[k, d]) * math.sqrt(int(d) - 2)) - 1 for k, d in test]; mac("FoverLow", f"{100 * min(over):.0f}"); mac("FoverHigh", f"{100 * max(over):.0f}")
 for k, d in test:
     c = next(x for x in note.splitlines() if x.startswith(f"| {k} | {d} |")).split("|"); m = float(c[3].replace("−", "-")); worst = max(worst, abs(m)); assert (k, d) in walk and any(r["solution"] == k and r["D"] == d for r in stored), (k, d); assert int(k) / (int(d) - 2) < 0.201
     if round(int(k) / (int(d) - 2), 3) == 0.05: same.append((int(k), m))
