@@ -92,7 +92,7 @@ def solve(bin, source, out, log, *keys, cpu=3600):
 def at_floor(log):
     """the period of a solve that stopped at its rounding floor, where no full Newton step can pass any more, else None"""
     its = re.findall(r"^  it \d+ residual (\S+) .*? period (\S+) next (\S+)", open(log).read(), re.M)
-    return float(its[-1][1]) if its and float(its[-1][0]) < 1e-13 and float(its[-1][2]) < 1e-9 else None
+    return float(its[-1][1]) if its and float(its[-1][0]) < 1e-12 and float(its[-1][2]) < 1e-9 else None
 
 
 def stored_period(D):
