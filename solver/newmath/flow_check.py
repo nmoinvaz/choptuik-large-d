@@ -483,7 +483,8 @@ def run(flowdir, statesdir, out, which):
 
 # the double-double program
 
-STEP = re.compile(r"^  it \d+ residual \S+ .*?-> (\S+) step \S+ of \S+ dh \S+ period (\S+) ")
+# a Newton step, and a further correction with the same matrix
+STEP = re.compile(r"^(?:  it \d+ residual .*?-> |       same matrix: residual )(\S+) .*?period (\S+) next ")
 
 
 def dd_entry(text, exit_code):
