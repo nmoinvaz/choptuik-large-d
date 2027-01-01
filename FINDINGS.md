@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-96 discovery · 924 result · 137 negative · 140 correction · 8 retraction · 84 superseded
+97 discovery · 924 result · 137 negative · 140 correction · 8 retraction · 84 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1473"></a>F1473 | 2027-01-01 | Solution 2 is reached in a collapse at D 4 by tuning three numbers of smooth data and the end point: data 2.5 % off come within 3.2e-5 of it and stay for 4.0 half periods, data 25 % off for 1.4, tuned less far. Each factor 6.44e4 of precision adds one half period, as its fastest growing rate says. Runs with one and two numbers left sooner, from other distances. One program. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1472"></a>F1472 | 2027-01-01 | At D 4 a collapse that starts next to solution 2, tuned in its strength alone, goes over to Choptuik's solution if the end point follows the run: five of seven starts pass every test, with 6 or 7 half periods on it. One of them looked disturbed on a coarser grid and passes on J 320. Two are not resolved: one with no mode added and one with the third mode. One program. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1470"></a>F1470 | 2027-01-01 | The thirteen growth rates of solution 7 were forecast from those of solutions 4 to 6 at the same D, by the half-turn rule with curves read off: all within 0.40 % at D 5 and within 1.5 % at D 6. The three fastest at D 5 had been seen before, the others not. The method is the one that gave solution 6 at D 4. Its curves are not derived. | numerical evidence | stability | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1464"></a>F1464 | 2027-01-01 | In the middle of a rest the rate of the center depends on the share of the half period that is over: for shares 0.3 to 0.5 solutions 4, 5, 6 agree within 0.029 at D 4 and 0.047 at D 5, solutions 5, 6 within 0.011 at D 6 (D 5 and 6 were forecast). It is not a function of itself alone, and a center at constant distance from the boost's fixed point, 1.75 to 1.78 h at D 4, does not give it. | numerical evidence | center | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |

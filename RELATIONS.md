@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-254 relations. 191 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 139 numerical evidence, 7
+255 relations. 192 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 140 numerical evidence, 7
 conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -28,7 +28,7 @@ in this repository.
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 10 |
 | [Structure of the problem](#structure-of-the-problem) | 11 |
-| [Near-critical collapse](#near-critical-collapse) | 11 |
+| [Near-critical collapse](#near-critical-collapse) | 12 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
 | [Computation](#computation) | 8 |
@@ -80,7 +80,7 @@ in this repository.
 
 | id | between | relation | where and how well | status | findings, graphs |
 |---|---|---|---|---|---|
-| <a id="r033"></a>R033 | number of growing spherical modes ↔ solution number k | Solution k has 2k − 1 growing spherical modes: 1, 3, 5, 7, 9, … | *k = 1 to 11 at D = ∞; k = 1 to 6 at finite D.* certified for solution 1 at every D from 771.3 up and for solution 2 at D = ∞; all real at low D, 1 to 11 for solutions 1 to 6 at D 4, two grids; two programs for 1 to 5; why: [R224](#r224) ([source](notes/MODES_6_7.md)) | law, numerical evidence (asked) | [F1167](FINDINGS.md#f1167) [F1244](FINDINGS.md#f1244) [F1217](FINDINGS.md#f1217) [F1143](FINDINGS.md#f1143) [F1069](FINDINGS.md#f1069) [F1376](FINDINGS.md#f1376) [F1401](FINDINGS.md#f1401) [F1408](FINDINGS.md#f1408) [F1409](FINDINGS.md#f1409) [F1413](FINDINGS.md#f1413) [F1422](FINDINGS.md#f1422), G001 G005 G046 G047 G051 |
+| <a id="r033"></a>R033 | number of growing spherical modes ↔ solution number k | Solution k has 2k − 1 growing spherical modes: 1, 3, 5, 7, 9, … | *k = 1 to 11 at D = ∞; k = 1 to 6 at finite D.* certified for solution 1 at every D from 771.3 up and for solution 2 at D = ∞; all real at low D, 1 to 11 for solutions 1 to 6 at D 4, two grids; two programs for 1 to 5; why: [R224](#r224) ([source](notes/MODES_6_7.md)) | law, numerical evidence (asked) | [F1167](FINDINGS.md#f1167) [F1244](FINDINGS.md#f1244) [F1217](FINDINGS.md#f1217) [F1143](FINDINGS.md#f1143) [F1069](FINDINGS.md#f1069) [F1376](FINDINGS.md#f1376) [F1401](FINDINGS.md#f1401) [F1408](FINDINGS.md#f1408) [F1409](FINDINGS.md#f1409) [F1413](FINDINGS.md#f1413) [F1422](FINDINGS.md#f1422) [F1473](FINDINGS.md#f1473), G001 G005 G046 G047 G051 |
 | <a id="r035"></a>R035 | number of growing modes at low D ↔ half turns of the phase of the waves between reversals | Counted by the phase of the linear waves on the static regions, one growing mode follows the next after half a turn. A further solution adds one whole turn, so two modes. | *solutions 2 to 6, D 3.4 to 5.5.* within 3 % from D 3.4 to 5 with two constants fitted at D 4, all but the fastest mode; at D 4 the rates of solution 5 within 0.7 % and of 6 within 0.4 %, both forecast; fails above D 5.5; with no constant within 5.1 % ([source](notes/GROWTH_LOW_D.md)) | law, numerical evidence (asked) | [F1402](FINDINGS.md#f1402) [F1408](FINDINGS.md#f1408) [F1423](FINDINGS.md#f1423), G043 G044 G045 G046 G049 |
 | <a id="r037"></a>R037 | pairs of growing modes at D = ∞ ↔ an integral between two turning points | The pairs of solution k sit where an integral of the averaged center between two turning points is −(m + 1/2), m = 0, 1, …. That gives k − 1 pairs. | *solutions 2 to 20, D = ∞.* pairs 0.6 to 0.8 off, mostly from the simplified center; the count rests on a remainder read from solves up to k = 125 ([source](notes/MODE_COUNT_RULE.md)) | law, numerical evidence | [F1350](FINDINGS.md#f1350), G040 G041 |
 | <a id="r038"></a>R038 | rates of the growing modes at D = ∞ ↔ the solution averaged over a period | All rates but the one equal to 2 are those of a weak field on the solution averaged over a period. | *solutions 2 to 12 and 15, D = ∞.* within 0.07 to 0.15; with the pulsing put back at second order 0.005 to 0.064 ([source](notes/MODE_TONES.md)) | law, numerical evidence | [F1265](FINDINGS.md#f1265), G014 |
@@ -267,6 +267,7 @@ in this repository.
 | <a id="r235"></a>R235 | strongest gravity inside the light cone ↔ solution number k | From solution 2 on the largest 2m/r is nearly the same, 0.550 falling slowly to 0.547, while its place moves inward by a factor near 3 a solution. | *solutions 1 to 6, D 4.* solution 1: 0.533; two grids agree to 1e-6 for solutions 1 and 2, the others rest on one ([source](solver/newmath/largest_gravity.csv)) | order, numerical evidence | [F1438](FINDINGS.md#f1438) |
 | <a id="r239"></a>R239 | approach of a tuned collapse to solution 1 ↔ slowest decaying mode of solution 1 | A tuned collapse comes closer to solution 1 in each half period by the factor of its slowest decaying mode, which changes sign every half period. | *D 12.* two tuned runs give 0.318 and 0.376, the mode 0.311 by extrapolation from D 5 to 9.5; at D 4 the rate is −0.8947, the factor 0.214, and a collapse resolves no clean exponential ([source](notes/DECAY_SOLUTION1.md)) | equality, numerical evidence | [F1443](FINDINGS.md#f1443) [F1435](FINDINGS.md#f1435) |
 | <a id="r250"></a>R250 | collapse started next to solution 3 ↔ solutions 1 and 2 | Tuned in its strength alone it goes to solution 1 and stays there. It does not stop at solution 2 on the way. A second tuned number brings it closer to solution 2 at one moment and does not make it stay. | *D = 12, starts 1e-3 from solution 3 along its first two growing modes.* closest pass to solution 2 0.14 to 0.26 of its field, 0.044 with the second number; 5 to 15 half periods on solution 1, left at 13.3 to 14.2 per half period (13.31). One program ([source](notes/AIM_THREE.md)) | law, numerical evidence | [F1463](FINDINGS.md#f1463) |
+| <a id="r255"></a>R255 | precision to which three numbers of the data are tuned ↔ half periods that the collapse stays near solution 2 | Each further factor e^(λδ) = 6.44e4 of precision keeps the run near solution 2 for one half period more. λ is its fastest growing rate and δ its half period. | *D = 4, data 2.5 % off solution 2.* λδ = 2.877 × 3.848; three moves of the data, each time the clock moves by one half period within 0.01 ([source](notes/TUNE_THREE.md)) | law, numerical evidence | [F1473](FINDINGS.md#f1473) |
 
 ## Other fields
 
