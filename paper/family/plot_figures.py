@@ -248,11 +248,13 @@ def passages():
     for r in rows(IN + "mode_field.csv"):
         a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
         if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
-    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-0.6, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "strength of the field (its amplitude)", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (0, 2, 4), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
+    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-1.9, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "strength of the field (its amplitude)", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (-1, 0, 1, 2, 3, 4, 5), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
     for k in range(1, 12):
         for a, b in M[k]:
             if b > 1e-6: ring(svg, X(A[k]), Y(a - 2), COL[k], 3.6, 1.7, "none")
-        dot(svg, X(A[k]), Y(0), COL[k], 3.6, 0); text(svg, X(A[k]), Y(0) + 19, str(k), COL[k], "middle", 13); text(svg, X(A[k]), y - 7, str(2 * sum(b > 1e-6 for _, b in M[k])), at="middle", size=13)
+        for v in (0, -1): dot(svg, X(A[k]), Y(v), COL[k], 3.6, 0)                # the solution's own field and its partner, exact (proof/A_all_modes_shift.md, "The three known rates")
+        text(svg, X(A[k]), Y(0) + 17, str(k), COL[k], "middle", 13); text(svg, X(A[k]), y - 7, str(2 * sum(b > 1e-6 for _, b in M[k])), at="middle", size=13)
+    svg.line(X(A[1]), Y(0) - 5, X(A[1]), Y(2.15), SOFT, 0.8); text(svg, X(2.4), Y(2.3), "the solution's own field"); text(svg, X(2.4), Y(-1) + 19, "the partner of its own field: no mode of the solution")
     save(svg, "passages", y + h + 40)
 
 
