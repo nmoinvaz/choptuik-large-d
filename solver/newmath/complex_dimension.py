@@ -19,6 +19,7 @@ exp(i k (t + ln(1 - x)/mu)) and exp(i k (t - ln(1 + x)/mu)) keep their size; on 
     complex_dimension.py join IN OUT                       from a state near a joining point: the zero of dD/dT, D*, T* and the second derivative
     complex_dimension.py state OUT [--Nt=48]               the state file of solution 2 at D 4 from complex_dimension_start.csv
     complex_dimension.py table NAME=LOG+LOG.. ..           the walks' printed points to complex_dimension_walks.csv
+    complex_dimension.py points NAME=LOG ..                the joining points that `join` printed to complex_dimension_points.csv
     complex_dimension.py plot [--check]                    complex_dimension.svg from the tables; --check: the stored file is what the tables give
 CORES=n runs the intervals on n threads (set the BLAS library to one).  A step takes 4 to 20 s.  Needs numpy and scipy, for plot hp/data_graphs.py.
 """
@@ -687,6 +688,23 @@ def table(items):
         csv.writer(f, lineterminator="\n").writerows([["walk", "step", "D_re", "D_im", "T_re", "T_im", "mu_re", "mu_im", "dTdD_re", "dTdD_im", "last_harmonics"]] + out)
 
 
+JOIN = re.compile(r"(?:joining|singular) point: T\* (\S+) D\* (\S+) (?:d2D/dT2|second derivative) (\S+) slope left (\S+)")
+
+
+def points(items):
+    """NAME=LOG ..: the last joining point that each log states"""
+    out = [["what", "D_re", "D_im", "T_re", "T_im", "second_derivative_re", "second_derivative_im", "slope_left"]]
+    for item in items:
+        name, log = item.split("=")
+        with open(log, errors="ignore") as f:
+            m = [m for m in map(JOIN.search, f) if m][-1]
+        T, D, g, left = (number(v) for v in m.groups())
+        out.append([name] + [f"{v:.7f}" for v in (D.real, D.imag, T.real, T.imag)] + [f"{g.real:.5f}", f"{g.imag:.5f}", f"{abs(left):.0e}"])
+        print(*out[-1])
+    with open(POINTS, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows(out)
+
+
 REAL = ((1, 3.4454524022), (2, 7.6963085225), (3, 11.3249723454), (4, 15.0115195261))      # the stored periods at D 4, hp/data/solutions_all_D.csv
 
 
@@ -700,7 +718,7 @@ def draw():
         rows = list(csv.DictReader(f))
     with open(POINTS) as f:
         P = {r["what"]: {k: float(v) for k, v in r.items() if k[:2] in ("D_", "T_")} for r in csv.DictReader(f)}
-    star, path = P["join of solution 2"], {}
+    star, path = P[next(iter(P))], {}
     for r in rows:
         path.setdefault(r["walk"], []).append(tuple(float(r[k]) for k in ("D_re", "D_im", "T_re", "T_im")))
     at = min(range(len(path["2 across"])), key=lambda i: math.hypot(path["2 across"][i][2] - star["T_re"], path["2 across"][i][3] - star["T_im"]))
@@ -765,7 +783,7 @@ def plot(compare):
 def main():
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
     arg = [v for v in sys.argv[1:] if not v.startswith("--")]
-    if not arg or arg[0] not in ("check", "plant", "walk", "join", "state", "table", "plot"):
+    if not arg or arg[0] not in ("check", "plant", "walk", "join", "state", "table", "points", "plot"):
         sys.exit(__doc__)
     what, mut, t0 = arg[0], kw.get("mutate"), time.time()
     if what == "check":
@@ -781,6 +799,8 @@ def main():
         print(f"D {w.value('D'):.8f} T {w.value('T'):.10f}")
     if what == "table":
         table(arg[1:])
+    if what == "points":
+        points(arg[1:])
     if what == "plot":
         sys.exit(plot("check" in kw))
     if what in ("walk", "join"):
