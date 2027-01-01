@@ -78,11 +78,35 @@ it bounds the differences at every time in the step.
 | A1 | Lemma 3 of the proof steps: the comparison flow with B̄ bounds the profile of the linearized equation; the Volterra difference bounds B4(c); Hernanz's Lemma 21 and the continuity argument of section 5 with t-dependent rec | the meaning of C(g) | *proved* by hand in the proof steps (section 4 and 5); not rechecked here |
 | A2 | the certified profiles `prof_{a..e}.npz` of `cone_defect.py verify --profiles` (23 names, 40 shells, 560 parts) bound the coefficients on ξE_η_a, and so on every smaller ellipse; the program multiplies them by 1 + 10⁻⁶ | every link | *certified* by that run, with the caveat of section 8 of the proof steps on `Shells.bound`; sha256 printed by `inputs` and `run` |
 | A3 | ‖f‖_sup,E_η\* ≤ ‖f‖_ℓ¹_η\*, so data of size ρ in ℓ¹ is data of profile ρ on ξE_η\* | the start of the flow | *proved*: the sup norm of a power series on the ellipse is at most its ℓ¹ norm with the weights of η\* |
-| A4 | the ellipse reading: a profile on the sets ξE_η(t) follows the flow with the transport of `cone_tail`, and E_η(t) may grow linearly from η\* to η_m if the growth rate is below `rate_below` over η in [η\*, η_m], a lower bound in balls | L on E_η_m, not on E_η\* | as `schedule` of `cone_tail`: *certified* up to float64 for the rate; the reading itself is the ray reading of section 7.1, *conditional* there |
+| A4 | the ellipse reading: a profile on the sets ξE_η(t) follows the flow with the transport of `cone_tail`, and E_η(t) may grow linearly from η\* to η_m if the growth rate is below `rate_below` over η in [η\*, η_m], a lower bound in balls | L on E_η_m, not on E_η\* | as `schedule` of `cone_tail`: *certified* up to float64 for the rate; for the carried grid the reading is *proved* by hand below, given φ ≤ 1 (review of L, 3.1 and 3.3) |
 | A5 | the Volterra links, the cells and the maximum principle of `cone_tail.Bbar` (the same class as in the review of b) | the flow | *certified* up to the float64 margin, as the review of b found |
-| A6 | rounding: every evaluation of a link is multiplied by UP = 1 + 10⁻⁹. The bound on its relative error is 3.04×10⁻¹¹ for the chain u2 in the review of b, and not recomputed for the chain of differences and `raise_c` | all of it | *numerical evidence* for the links that the review of b did not cover |
+| A6 | rounding: every evaluation of a link is multiplied by UP = 1 + 10⁻⁹. The bound on its relative error is 3.04×10⁻¹¹ for the chain u2 in the review of b, and not recomputed for the chain of differences and `raise_c` | all of it | *numerical evidence* for the links that the review of b did not cover; the op count and the measured error are below |
 | F1 | sup\|1/χ\| on ξE_η_a is at most 1.1 × the float profile of 1/χ of `cone_majorant.py` (`ichi`, (1 + 10⁻⁶) inflated). 1/χ is not among the 23 certified profiles. It enters the raised profiles PboX, P2oX, P2boX2 (products with 1/χ) and the condition 2 rec(χ) sup\|1/χ\| < 1/2 | the raise | **not certified**; section 6.3 gives the sensitivity |
 | A7 | S, ε, c_D, c_conv, b = 1.5356×10⁴, X₂ and δ of the closing test are those of section 7 of the proof steps and of the review of K₂ (`SOL` in the program) | the closing product | as in those notes; not recomputed |
+
+Four facts that the review of L ([SECOND_EXISTENCE_L_review.md](SECOND_EXISTENCE_L_review.md)) proved or measured and
+this note did not say:
+
+- **Read point (A4).** Let μ be the gauge of E_η_k and φ the least number with w(E_η_(k+1)) ⊂ φ E_η_k, for w(z) = 1 +
+  λ(z − 1). Then μ(w(ξz′)) ≤ a + (φ − a) ξ for z′ in E_η_(k+1), with a = (1 − λ) g₁(η\*). Reason: w is affine, so w(ξz′)
+  = (1 − ξ) w(0) + ξ w(z′), the gauge is convex, and g₁ falls in η. A cell of the carried grid is then read at a point
+  not above the old right end iff (1 − φ)(1 − dl′) ≥ 0, so φ ≤ 1 is all it needs. The exact φ leaves 1 − φ = 2.2×10⁻⁷ at
+  80 steps, 12% of the growth that g₁ allows.
+- **Volterra prefactor (A5).** Taking ξ^−(p+1) at the right end of a cell is legal although the prefactor alone falls.
+  Reason: F(ξ) = ξ^−(p+1) ∫₀^ξ t^p f is nondecreasing for f ≥ 0 nondecreasing, since F′ = ξ⁻¹ (f(ξ) − the mean of f
+  under the weight (p+1) t^p ξ^−(p+1)) and that mean is at most f(ξ).
+- **Windows (gluing).** The profile files end their windows at parts 292, 416, 472, 516 and 560 (`first`, `last` of
+  `prof_a..e.npz` are 0/73, 73/104, 104/118, 118/129 and 129/140 in units of 4 parts). Reason: a group is parts 2g and
+  2g + 1 and every end is even, so no group contains a boundary of two windows.
+- **Rounding (A6).** UP is applied once to the output of B̄ and of each difference, so it covers the whole chain, whose
+  longest path has 8 passes (dΨ 1, dĉh 2, dχ 1, db 2, and dZ or dM 2), not one link. Each pass is a cumulative sum or
+  product of n nonnegative terms, relative error at most n u with u = 2⁻⁵³, and n = 14742 cells at 80 steps (1845 at
+  10). Then 8 n u = 1.3×10⁻¹¹ ≤ UP − 1 = 10⁻⁹. It leaves out the gain of the Volterra solves (the products ∏ 1/(1 − ab)
+  amplify a relative error in g by the sum of the ab), so it is not a proof. The measured error is `l_review.py round`:
+  B̄ and the 14 links of `chain` on float64 and on longdouble (u 2048 times smaller), 4 sampled steps of each group: the
+  largest relative difference is 1.27×10⁻¹³ (group 261), 1.31×10⁻¹³ (260) and 1.32×10⁻¹³ (146), 7.6×10³ times below UP −
+  1. The control (float32 inputs) gives 4.9×10⁻⁵ and exits 1. `raise_c` is not in that test. *Numerical evidence*, not a
+  proof.
 
 F1 is the weakest fact. The closing test passes for any factor on the float profile up to at least 3, and fails at 5
 (section 6.3), so the margin on the factor 1.1 is at least 2.7. A reviewer who wants F1 certified needs a profile bound
@@ -223,7 +247,7 @@ had not estimated.
    `cone_ball`'s code, but the carried-grid scheme, the enclosure iteration and the raise are mine alone. A reviewer
    should rerun `controls.sh` and then read `flow` and `raise_c`.
 3. Rounding: float64 with UP = 1 + 10⁻⁹ after every link, not ball arithmetic (A6). The chain of differences has 14
-   more links than the chain u2, and its rounding bound was not measured.
+   more links than the chain u2. Its error is measured against longdouble at three groups (section 3), not bounded.
 4. The constants S, ε, c_D, c_conv, b, X₂, δ are taken from the notes (A7). The product at S plus its rounding margin is
    about 16 times the one at S in float64 in the review of K₂ (5.761 against 0.3603). With L from this note that puts it
    far above 1; S is not enclosed here.
