@@ -58,7 +58,7 @@ def draw(drop=False):
     y1 = G.caption(svg, 60, y0 + 320, "Distance of each zero's state to the two solutions",
                    "Largest difference inside the past light cone over the solution's largest φ, same frame, nothing fitted. "
                    "Lower end of each border.")
-    nmax = max(int(r["zero"]) for r in zeros if r["run"] in names)
+    nmax = max(int(r["zero"]) for r in zeros if r["run"] in names and r["end"] == "lo")
     X, Y = G.axes(svg, 90, y1, 780, 250, (1, nmax), (1e-5, 2, "log"), "number of the zero of dφ/du at the center",
                   "distance", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     count = 0
