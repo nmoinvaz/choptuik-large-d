@@ -238,7 +238,7 @@ def outcome(r):
     return r["status"] if r["status"] in ("hole", "disp") else "long"
 
 
-def bisect(start, lo, hi, N, ref, rough=12, margin=1.02, adaptive=None, kick=None, log=print):
+def bisect(start, lo, hi, N, ref, rough=12, margin=1.02, adaptive=None, kick=None, log=print, width=0.0):
     """Bisect the strength q between lo (disperses) and hi (forms a horizon).  The first `rough` steps take each run's own time steps
     and cuts (the cone refit); then the schedule of the run nearest the border is fixed for all later runs, so the map from q to the
     state at each zero is smooth.  With adaptive (the mutate control) every run takes its own steps.  Returns the history and the
@@ -295,7 +295,7 @@ def bisect(start, lo, hi, N, ref, rough=12, margin=1.02, adaptive=None, kick=Non
             raise RuntimeError(f"the fixed schedule moved the border out of the bracket: {oa} {ob}")
     while True:
         q = 0.5 * (lo + hi)
-        if not lo < q < hi:
+        if not lo < q < hi or hi - lo < width:
             break
         r, o = go(q, fixed)
         if o == "disp":
@@ -490,7 +490,8 @@ def border_cmd(outdir, sol, modes_npz=None):
     if lo is None:
         lo, hi = scan_bracket(start, N, cones, margin=cut, log=log)
     hist, (ql, ra), (qh, rb) = bisect(start, lo, hi, N, cones, margin=cut, rough=arg("rough", 12, int), adaptive=0.7 if mutate == "adaptive" else None,
-                                           kick=(arg("kick_q", 0.0, float), 1, 1e-3) if mutate == "kick" else None, log=log)
+                                           kick=(arg("kick_q", 0.0, float), 1, 1e-3) if mutate == "kick" else None, log=log,
+                                           width=arg("width", 0.0, float))
     d, ratios = difference_growth(ra, rb)
     expect = [math.exp(r * ref.half) for r in rates if r > 0.5] + [math.exp(float(x) * S1_HALF) for x in arg("s1rate", "", str).split(",") if x]
     ok, inside = growth_check(d, expect) if expect else (None, [])
