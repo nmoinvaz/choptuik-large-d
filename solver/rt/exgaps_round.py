@@ -1,6 +1,6 @@
 """Proved margin for the float64 arithmetic of cone_tail.py (every value there is an upper bound, and no operation rounds upward).
 
-    python3 exgaps_round.py [--mutate=NAME]      NAME in up, cumsum, exact32, const; exits 1 on a miss
+    python3 exgaps_round.py [--mutate=NAME]      NAME in up, cumsum, exact32, const, lowprec; exits 1 on a miss
 
 The claim of cone_tail.py is that each stored float is at least the exact value of the formula that makes it, from the stored
 operands. It holds when the relative error of the unscaled result is below the factor UP - 1 = 1e-9, because every formula is
@@ -15,6 +15,10 @@ B. The same code in exact rational arithmetic (Fractions) on a small grid, again
    below its tracked bound, and the float32 error is not below the float64 bound (the comparison can fail).
 C. The scalars of `run` (h, sbar, g1, eps, fac, em) against mpmath at 60 digits: each is on the side that makes the bound larger.
 D. The cell weights and powers of the grid `Bbar.grid` builds, against exact values, on the grids of the first steps of `run`.
+
+E. The library functions of `run` and `edge` (exp, expm1, log1p, cosh, log, sqrt) on 3000 arguments of their ranges, against mpmath: the
+   largest relative error is below 1e-14, the smallest margin the code puts on one of them; and the T_n that
+   cone_defect.Shells rounds to floats (the recurrence of its midpoints at precision 200) against the closed form in balls.
 
 Mutations (each must exit 1): up (UP = 1 + 1e-12), cumsum (the prefix sums of 10**8 terms), exact32 (part B run in float32 against the
 float64 bound), const (h without its factor 1 + 1e-14). Needs python-flint (the schedule's ball check runs once, about 1 min).
@@ -270,10 +274,53 @@ def part_D():
             bad.append(f"D: a weight or power of order {k} has an error above what part A assumes")
 
 
+def part_E():
+    import mpmath as mp
+    from flint import acb, arb as farb
+    mp.mp.dps = 40
+    rng = np.random.default_rng(11)
+    worst, at = 0.0, None
+    eps_h = -np.expm1(-1.1648e-4)
+    cases = [("exp", np.exp, mp.exp, rng.uniform(-100, 0, 3000)), ("expm1", np.expm1, mp.expm1, -rng.uniform(1e-5, 2e-4, 3000)),
+             ("log1p", np.log1p, mp.log1p, -rng.uniform(1e-5, 2e-3, 3000)), ("cosh", np.cosh, mp.cosh, rng.uniform(0.08, 0.23, 3000)),
+             ("log", np.log, mp.log, rng.uniform(1.0001, 3.0, 3000)), ("sqrt", np.sqrt, mp.sqrt, rng.uniform(1e-4, 9.0, 3000))]
+    for name, f, g, xs in cases:
+        w = max(float(abs((mp.mpf(float(f(x))) - g(mp.mpf(float(x)))) / g(mp.mpf(float(x))))) for x in xs)
+        if w > worst:
+            worst, at = w, name
+    print(f"E. library functions: largest relative error {worst:.2e} ({at}); the code's smallest margin on one is 1e-14")
+    if not worst < 1e-14:
+        bad.append(f"E: {at} has relative error {worst:.2e}")
+    ctx_prec, ct.ctx.prec = ct.ctx.prec, (60 if MUT == "lowprec" else 200)
+    N = 560
+    sc, h = farb(SC.numerator) / SC.denominator, farb(H.numerator) / H.denominator
+    eta = farb(ETA.numerator) / ETA.denominator
+    dev = 0.0
+    for x in (0.025, 0.5, 0.75, 1.0):
+        for j in range(0, 1200, 50):
+            th = farb.pi() * (2 * j + 1) / 2400
+            s = acb((sc + h * eta.cosh() * th.cos()) * x, h * eta.sinh() * th.sin() * x)
+            t = (s - sc) / h
+            T0, T1 = acb(1), t
+            ac = t.acosh()
+            for n in range(2, N + 1):
+                T0, T1 = T1, 2 * t * T1 - T0
+                if n % 7 == 0 or n == N:
+                    ex = (n * ac).cosh()
+                    d = abs(acb(T1.real.mid(), T1.imag.mid()) - ex) / abs(ex)
+                    dev = max(dev, float(d.upper()))
+    ct.ctx.prec = ctx_prec
+    print(f"   T_n by the recurrence at precision 200 (midpoints, as Shells rounds them) against cosh(n acosh t) in balls, "
+          f"n <= {N}: relative difference {dev:.1e}")
+    if not dev < 1e-20:
+        bad.append(f"E: the recurrence's T_n differ from the closed form by {dev:.1e}")
+
+
 e = part_A()
 part_B(e)
 part_D()
 part_C()
+part_E()
 for b in bad:
     print("  ", b)
 print("FAIL" if bad else "PASS")
