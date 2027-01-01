@@ -3,6 +3,7 @@
 
   aim_flow.py calibrate STATE OUT [--kick=1e-5] [--smax=20]
   aim_flow.py stage1 STATE OUT [--plant=1e-4,3e-4] [--procs=3] [--minvisit=20] [--const=FILE] [--mutate=drift|gain|yext]
+  aim_flow.py reversals TAU [TAU ...] --csv=OUT [--h1=0.36378 --h2=0.5400]
   aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=100] [--qmax=2] [--const=FILE] [--norefit] [--mutate=yext|gain]
 
 Every run is made with `qmax=1e9 bigmax=1e30`: no end of a run is decided by a quiet clock or by the size of a series entry.
@@ -247,6 +248,30 @@ def cmd_stage2(args):
     return 0 if best >= 8 else 1
 
 
+def cmd_reversals(args):
+    """the extrema of H at the center of each run (file `.tau`: clock, proper time, H): clock, proper time, H, interval of
+    the clock to the previous one, and the orbit (1 or 2) whose height is within 5 %"""
+    h1, h2 = float(cd.opt(args, "h1", "0.36378")), float(cd.opt(args, "h2", "0.5400"))
+    rows = []
+    for f in [a for a in args if not a.startswith("--")]:
+        x = np.loadtxt(f, ndmin=2)
+        h = x[:, 2]
+        prev = None
+        for i in range(1, len(x) - 1):
+            if (h[i] - h[i - 1]) * (h[i + 1] - h[i]) < 0:
+                near = "1" if abs(abs(h[i]) - h1) <= 0.05 * h1 else "2" if abs(abs(h[i]) - h2) <= 0.05 * h2 else ""
+                rows.append((f, i, f"{x[i, 0]:.9g}", f"{x[i, 1]:.9g}", f"{h[i]:.9g}",
+                             "" if prev is None else f"{x[i, 0] - prev:.6g}", near))
+                prev = x[i, 0]
+    with open(cd.opt(args, "csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["file", "row", "clock", "proper_time", "H", "interval", "orbit"])
+        w.writerows(rows)
+    for r in rows:
+        print(*r[1:])
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "calibrate":
@@ -255,6 +280,8 @@ def main():
         return cmd_stage1(sys.argv[2:])
     if cmd == "stage2":
         return cmd_stage2(sys.argv[2:])
+    if cmd == "reversals":
+        return cmd_reversals(sys.argv[2:])
     print(__doc__)
     return 2
 
