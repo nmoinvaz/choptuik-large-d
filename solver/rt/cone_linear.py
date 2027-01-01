@@ -234,6 +234,7 @@ def main():
     ap.add_argument("--label", default="")
     ap.add_argument("--csv")
     ap.add_argument("--ratio")
+    ap.add_argument("--cut", type=float, default=1e-13, help="coefficients of the orbit's functions below this are its rounding noise and set to 0")
     ap.add_argument("--S", action="store_true")
     ap.add_argument("--groups", type=int, default=35)
     ap.add_argument("--save")
@@ -243,7 +244,7 @@ def main():
     if a.selftest:
         return selftest(a.orbit)
     t0 = time.time()
-    tg = Tangent(a.orbit, a.eta_a, a.nc)
+    tg = Tangent(a.orbit, a.eta_a, a.nc, a.cut)
     b, N, T, nw = tg.b, tg.b.N, tg.T, a.windows
     V = []
     for w in range(nw):
@@ -283,7 +284,7 @@ def main():
     # the cut at degree nc: what the coefficient functions push above it from column j, as entries above nc
     maj = Majorant(a.orbit, a.eta_a, nw)
     E = maj.E
-    big = Tangent(a.orbit, a.eta_a, a.nc + 60)
+    big = Tangent(a.orbit, a.eta_a, a.nc + 60, a.cut)
     Nb = big.b.N
     hi = np.r_[np.arange(N, Nb), Nb + np.arange(N, Nb)]
     lo = np.r_[np.arange(N), Nb + np.arange(N)]
