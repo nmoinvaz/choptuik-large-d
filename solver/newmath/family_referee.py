@@ -761,6 +761,7 @@ def newton_run(P, u, h, rec, tau, save):
         norm = abs(E).max()
         if fresh:
             F = Factors(P, u, h, tau, 16 if F is None else max(16, F.V.shape[1] + 2))
+            cap = max(cap, float(KW.get("cap", 1e-6)))
         while True:
             step, mu = F.newton(E, cap)
             full = F.newton(E, mu=0.0)[0]
@@ -794,7 +795,7 @@ def newton_run(P, u, h, rec, tau, save):
         gain = (1 - ratio_) / max(1 - np.linalg.norm(full - step) / size, 1e-12) if good and size else 0.0
         if gain > 0.4:
             cap = max(cap, abs(step).max()) * 4
-        elif gain < 0.1 and ratio_ < 1:
+        elif fresh and gain < 0.1 and ratio_ < 1:
             cap = min(cap, abs(step).max()) / 2
         entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "held": bool(held), "damping": float(mu), "cap": float(cap), "correctors": back, "dh": float(step[-1]), "contraction": float(ratio_),
                  "h": [float(h[0]), float(h[1])], "weak": int(F.V.shape[1]), "jacobian": bool(fresh), "drift": F.drift, "seconds": round(time.time() - t1, 1)}
