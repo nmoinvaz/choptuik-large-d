@@ -52,11 +52,13 @@ def draw(drop=False):
     zeros, runs = read("zeros"), read("runs")
     colors = solution_colors.ramp([1, 2, 3, 4, 5])
     one, two = colors[1], colors[2]
-    best = {}                           # each start's J = 160 run, or its J = 240 run where there is none
+    best = {}                           # each start's J = 160 run, or its finest grid where there is none
     for r in sorted(runs, key=lambda r: r["run"]):
         name = r["run"]
         if name.startswith(("n_", "p_")) and name.count("_") == 2 and r["zeros_shared"]:
-            best.setdefault(name.rsplit("_", 1)[0], r)
+            start = name.rsplit("_", 1)[0]
+            if start not in best or not best[start]["run"].endswith("_J160"):
+                best[start] = r
     shared = {r["run"]: int(r["zeros_shared"]) for r in best.values()}
     names = sorted(shared, key=lambda n: (n.split("_")[1] != "e0", n))
     assert names[0] == "n_e0_J160" and len(names) <= 7

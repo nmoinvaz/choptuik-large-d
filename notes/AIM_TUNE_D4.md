@@ -30,9 +30,12 @@ A run that shares fewer zeros, or a known case that fails, decides nothing.
 
 ## Result
 
+Seven starts: five pass, two are not resolved (mode 3, ε = +10⁻⁴, and no mode added). One of the five, mode 2 with
+ε = +10⁻⁵, passes on J = 320 only: on J = 240 it reaches solution 1 disturbed.
+
 A collapse started next to solution 2 at D = 4 goes over to solution 1 once its strength is tuned
-and the scale is refit at every central zero. It does so with either sign of the added mode, and with no mode added,
-provided the computed domain reaches past the run's end point.
+and the scale is refit at every central zero. It does so with either sign of the added mode, if the computed domain
+reaches past the run's end point. With no mode added the run moves toward solution 1 but does not meet the bar.
 
 ## Method
 
@@ -65,6 +68,13 @@ D = 12 keeps its limit of 0.08. At 0.002 there, 43 of the 50 run ends give the s
 seven, one differs after the zeros its two ends share. Six are held-end controls, which still show no stretch on
 solution 1.
 
+## The known case
+
+Solution 1's own state, tuned the same way, stays on solution 1 for 12 half periods on J = 160 and on J = 240, both as
+it is and with 10⁻³ of its growing mode added. The gap ratio is 0.1786, and the two ends separate by 100.04 to 100.16
+per half period. Without the added mode the tuned strength is p = 4 × 10⁻⁹ on J = 160 and −2 × 10⁻¹⁵ on J = 240, as it
+should be for a start that is already on the border.
+
 ## The borders
 
 Bars: the two ends share 8 zeros; solution 1 for 3 half periods in a row (gap ratio within 0.01 of 0.1786, profile
@@ -80,21 +90,29 @@ within 0.1); the ends' difference grows by 100.15 per half period, within 2 %.
 | mode 3, ε = −10⁻⁴ | 160 | 6 | 0.1785 | 101.23 |
 | mode 3, ε = −10⁻⁴ | 240 | 6 | 0.1789 | 100.54 |
 | mode 2, ε = +10⁻³, wider domain | 240 | 7 | 0.1786 | 100.09 |
+| mode 2, ε = +10⁻⁵, wider domain | 320 | 7 | 0.1781 | 100.49 |
 | on solution 1, ε = 0 | 160, 240 | 12 | 0.1786 | 100.04, 100.15 |
 | next to solution 1, ε = 10⁻³ | 160, 240 | 12 | 0.1786 | 100.08, 100.16 |
 
 Largest 2m/r on solution 1 is 0.533 in every row. The starts next to solution 2 stay near it for at most one zero.
 
-**No mode added.** Solution 2 times 1 + p (J = 160, p = −4.2 × 10⁻¹⁰) is the start that stays longest: its first four
-zeros have solution 2's gap ratio, 0.0213 to 0.0186. Then come 0.092, 0.200, 0.162, 0.158, 0.179 and 0.183, with the
-distance to solution 1 under 0.03 from the seventh zero on. The ratio still swings by 0.02, so only two half periods
-in a row meet the 0.01 bar, where its forecast asked for three. The ends separate by 102.3 per half period.
+**No mode added.** Solution 2 times 1 + p is the start that stays longest: on both grids its first four zeros have
+solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three half periods in a row.
+
+- J = 160, p = −4.2 × 10⁻¹⁰. The ratios go on as 0.092, 0.200, 0.162, 0.158, 0.179 and 0.183, and the distance to
+  solution 1 is under 0.03 from the seventh zero on. The ratio still swings by 0.02. The ends separate by 102.3 per half
+  period.
+- J = 240, p = −3.8 × 10⁻¹⁰. The ratios go on as 0.087, 0.017, 1.29, 8.09, 0.176 and 0.239. The sixth and seventh
+  zeros barely move the scale at the center: an extra pair of zeros inside one half period. The run does not repeat
+  J = 160, against its forecast. The lower end alone has an eleventh zero 4 × 10⁻³ from solution 1.
 
 **Missed.**
 
 - ε = +10⁻⁵ of mode 2, J = 240, wider domain. It reaches solution 1 at zeros 4 to 6, 10 and 13, but zeros 7 to 9 are
   disturbed (gap ratios 0.01, 2.3 and 7.8), so only one half period in a row passes and the ends separate by 78. The
-  check lists it as the only miss.
+  check lists it as the only miss among the judged runs. On J = 320 the same start has no extra zeros and passes: the
+  disturbance was resolution. The start with no mode added is disturbed in the same way on J = 240; its J = 320 run is
+  not done.
 - ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
   wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
   place in the table.
@@ -104,7 +122,7 @@ in a row meet the 0.01 bar, where its forecast asked for three. The ends separat
 
 | forecast | result |
 | :-- | :-- |
-| gap ratio 0.1786 | met: 0.1785 to 0.1789 |
+| gap ratio 0.1786 | met: 0.1781 to 0.1789 |
 | largest 2m/r 0.53 | met: 0.533 |
 | the ends separate by 100.2 per half period | met: 99.85 to 101.23 |
 | 12 zeros shared by both ends, 10 to 14 | met: 10 to 13 |
@@ -127,8 +145,8 @@ With +ε the run's end point is later than solution 2's, and the data inside sol
 Two changes are needed, and either one alone leaves the false split: data to 1.75 light cones (`--margin=1.75`), and
 cuts twice as wide (`--cut=1.1`).
 
-Wider cuts cost resolution. On J = 160 the starts that stay on solution 2 for longer come out as noise there; J = 240
-and 320 agree with each other. The start with −ε, run both ways on J = 240, gives the same gap ratios.
+Wider cuts cost resolution. On J = 160 the starts that stay on solution 2 for longer come out as noise there, and one of
+them still has extra zeros on J = 240. The start with −ε, run both ways on J = 240, gives the same gap ratios.
 
 So a border whose lower end is late and whose upper end is a horizon says only that the domain is too small.
 
@@ -181,7 +199,7 @@ This checks the field equations along the run. It does not tune a border of its 
 ## Reproduce
 
 Runs, logs and reference states are in the folder `I1331-aim4-win2` of choptuik-large-d-raw2. Its README gives the
-commands (commit 7afaf10). The stored CSV files come from, with RAW that folder:
+commands (commit 18e0f97). The stored CSV files come from, with RAW that folder:
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
     python3 solver/matter/aim_tune_d4.py table --dir=RAW/runs --refs=RAW/refs/refs_J240.npz,RAW/refs/refs_J160.npz --field=n_m2e3_J160
