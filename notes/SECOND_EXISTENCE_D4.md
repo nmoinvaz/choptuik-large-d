@@ -5,16 +5,17 @@ Written by Claude under Nathan Moinvaziri's direction.
 **Verdict.** A proof that solution 2 exists at D = 4 is within reach, by the method that Hernanz used for solution 1:
 validated flow on light rays, shooting, and a Newton-Kantorovich test.
 
-1. Every number that decides it was computed for both solutions and closes for solution 2 (*numerical evidence*). For
-   solution 1 the same programs give numbers compatible with the published proof.
-2. The cost is about 90 CPU hours in double precision and 4 GB, counted from a timed pilot. Seven hundred are enough if
-   every matrix product has to be done in two doubles.
+1. The numbers that decide it were computed for both solutions, and they close for solution 2 (*numerical evidence*).
+   For solution 1 the same programs give numbers compatible with the published proof. One part of a constant is left
+   (section 6).
+2. The cost is about 90 CPU hours in double precision and 4 GB, counted from a timed pilot. It is about 700 if every
+   matrix product has to be done in two doubles.
 3. The reason is the clock. In the time in which the flow is regular on the past light cone, half an echo of solution 2
    is only 23 % longer than that of solution 1, not 2.23 times.
 4. The method of Reiterer and Trubowitz would need seven times the unknowns and more than 10⁵ CPU hours.
-5. A first piece is *certified* by our programs, which nobody has reviewed yet: the stored orbit solves the equations up
-   to @@RES@@ on a complex neighborhood of the light ray, and all degrees above 400 together add at most @@T400@@ to the
-   linearized flow over half an echo. **No solution is certified by this.**
+5. A first piece is *certified* by our programs, which nobody has reviewed yet. The stored orbit solves the equations up
+   to 10⁻²⁶ on a complex neighborhood of the light ray. Data of degree above 400 and norm 1 are below 5.4×10⁻⁶ after
+   half an echo of the linearized flow. **No solution is certified by this.**
 
 ## 1. The four roads
 
@@ -106,16 +107,16 @@ What the rows are:
   rounding. The rounding part counts the entrywise bounds of a real substep (section 3) and multiplies the approximate
   inverse in before absolute values are taken, so that the growing modes cancel.
 
-**The defect** is no obstacle. The test is 4 S² K₂ ε ≤ 1. S is taken 25 times larger than ours, because the published
-bound for solution 1 is 25 times ours, and ε is the residual times the length of a group times L.
+**The defect** is no obstacle. The test is 4 S² K₂ ε ≤ 1. Here ε is the largest residual of section 4 times the length
+of a group times L. The published S for solution 1 is 25 times ours, so the last column takes S 25 times larger.
 
-| groups | S (ours × 25) | K₂ | ε needed | ε of the stored orbit (section 4), first group |
-|---|---|---|---|---|
-| 140 | 6.4×10⁶ | 1.4×10¹¹ | 4×10⁻²⁶ | 2.6×10⁻²⁵ |
-| 280 | 1.3×10⁷ | 4.2×10⁹ | 4×10⁻²⁵ | 2×10⁻²⁶ |
+| groups | S | K₂ | ε of the stored orbit | ε allowed, with our S | ε allowed, S 25 times larger |
+|---|---|---|---|---|---|
+| 140 | 2.6×10⁵ | 1.4×10¹¹ | 3.4×10⁻²⁴ | 2.8×10⁻²³ | 4.5×10⁻²⁶ |
+| 280 | 5.1×10⁵ | 4.2×10⁹ | 3.0×10⁻²⁵ | 2.3×10⁻²² | 3.7×10⁻²⁵ |
 
-With 280 groups the stored orbit is good enough. With 140 its first window needs about ten more degrees. From the tenth
-window on ε is below 10⁻³³. Digits cost minutes.
+With 280 groups the stored orbit is good enough even then. With 140 it needs about 20 more degrees in windows 110 to
+140. That costs minutes.
 
 **Two resolutions.** The orbits of degree 80 and 100 (time steps 0.003 and 0.002), the comparison flow on 400 and 800
 cells and the map with 4 and 2 steps per window give the same multipliers to 6 digits, the same growth exponents to
@@ -228,13 +229,14 @@ on windows 1 to 104, 400 and 52 after. Its cone functions exist and are analytic
 
 | | bound on E, over all times |
 |---|---|
-| \|∂_σ q − ∂_s((1 − s) q) − N_q(x̄)\| | @@RQ@@ |
-| \|∂_σ W − ∂_s((1 − s) W) − N_W(x̄)\| | @@RW@@ |
+| \|∂_σ q − ∂_s((1 − s) q) − N_q(x̄)\| | 9.7×10⁻²⁷ |
+| \|∂_σ W − ∂_s((1 − s) W) − N_W(x̄)\| | 2.7×10⁻²⁷ |
 | jumps between windows | 0 |
-| \|(−q, W)(T) − (q, W)(0)\| | @@CLOSE@@ |
+| \|(−q, W)(T) − (q, W)(0)\| | 1.1×10⁻³⁰ |
 
-@@REST@@ The period of x̄ in proper time is 2T − 2 ∫ W(σ, 0) dσ = @@DELTA2@@. The
-stored period of solution 2 is 7.6963085225141584378769903, from another program in other coordinates.
+The residual is largest on window 128 and below 2×10⁻³⁰ on windows 3 to 104 (`solver/rt/data/exist2_defect.csv`). The
+period of x̄ in proper time is 2T − 2 ∫ W(σ, 0) dσ = 7.69630852251415843787699027…. The stored period of solution 2 is
+7.6963085225141584378769903, from another program in other coordinates.
 
 **Statement 2** (*certified* by one program, `cone_tail.py`, from the bounds of statement 1's run; no independent
 review). Let k > m and let v solve v′ = ∂_s((1 − s) v) + DN(x̄(σ)) v with v(0) = (T_k, 0)/cosh(0.215 k) or (0,
@@ -242,11 +244,14 @@ T_k)/cosh(0.215 k). Then on E
 
 | m | bound of \|v(T)\|, both components |
 |---|---|
-@@TAIL@@
+| 350 | 1.7×10⁻² |
+| 400 | 5.4×10⁻⁶ |
+| 425 | 1.1×10⁻⁷ |
+| 450 | 2.2×10⁻⁹ |
 
 The same holds with coefficient functions that exceed those of x̄ by up to 10⁻⁶ of their bounds. So the part of the
 linearized flow that no finite matrix covers is under control for solution 2 at degree 400: with the approximate inverse
-of section 2 it adds @@Z1T@@ to Z₁.
+of section 2 it adds 5×10⁻³ to Z₁.
 
 Statement 1 is the defect that the Newton-Kantorovich test needs, and it is small enough by the estimate of section 2.
 Statement 2 is its hardest entry, the infinite tail, along the stored orbit.
@@ -325,11 +330,11 @@ Each row can fail, and the last column shows it failing.
 | `rt_road.py` against the published norm | 14.425 against 14.426 | `--mutate=weight`, `parity` exit 1 |
 | `cone_tail.py --selftest`: the formula with its true signs is DN | 2×10⁻¹³; with any one of the 23 functions left out at least 4×10⁻³ | the same loop |
 | the same, \|DN v\| ≤ B̄ \|v\| on 160 random v | largest ratio 0.49 | `--mutate=small` (bounds × 0.6) exits 1 at 1.53 |
-| `cone_tail.py` for solution 1, float profiles | 5.1×10⁻¹⁰ above degree 300 against the published 1.5×10⁻⁹ | `--mutate=coef`, `trial`, `rate`, `degree` exit 1 |
+| `cone_tail.py` for solution 1, float profiles | 5.1×10⁻¹⁰ above degree 300 against the published 1.5×10⁻⁹ | on the certified profiles of solution 2, `--bar 1e-4`: exit 0, and 1 with `--mutate=coef`, `trial`, `rate`, `degree` |
 | `cone_ball.py` in the published case, solution 1 with 35 groups at ρ = 10⁻⁵ | closes | `--mutate=once` exits 1 |
-| `cone_defect_check.py`: the residual of the stored orbit at ten points of one ray, by closed forms and Taylor steps in s | 10⁻⁴⁷ in window 1, 3×10⁻⁵⁹ in window 40 | `--mutate=field`, `ray` (a factor 1 + 10⁻¹⁵) exit 1 at 3×10⁻¹⁴ and 3×10⁻¹³ |
-| the period of the stored orbit against the stored period | @@DELTA@@ | |
-| `cone_defect.py verify` | section 4 | @@MUTDEF@@ |
+| `cone_defect_check.py`: the residual of the stored orbit at ten points of one ray, by closed forms and Taylor steps in s | 10⁻⁴⁷ in window 1, 3×10⁻⁵⁹ in window 40, @@W128@@ in window 128 | `--mutate=field`, `ray` (a factor 1 + 10⁻¹⁵) exit 1 at 3×10⁻¹⁴ and 3×10⁻¹³ |
+| the period of the stored orbit against the stored period | equal to all 26 digits that are stored | |
+| `cone_defect.py verify` | section 4 | `--mutate=coef`, `term`, `time`, `cone` (changes of 10⁻¹⁵) exit 1 on window 1; the unchanged run gives the same 7.2×10⁻²⁸ there on a second machine (x86) |
 
 What the programs share with the published proof: the equations, the norm, the two lemmas on profiles and the list of
 terms, all typed again from its text. No program of it was read or run. What our programs share with each other:

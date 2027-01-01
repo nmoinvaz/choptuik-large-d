@@ -61,11 +61,16 @@
 <g><circle cx="538.0" cy="302.4" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 500, orbit of degree 100: 5.37e-15</title></g>
 <g><circle cx="666.0" cy="360.9" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 600, orbit of degree 80: 1.73e-21</title></g>
 <g><circle cx="666.0" cy="361.1" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 600, orbit of degree 100: 1.63e-21</title></g>
-<text x="422.0" y="233.9" font-size="12" fill="#209d99" text-anchor="start" font-weight="bold">solution 2</text>
+<text x="422.0" y="219.9" font-size="12" fill="#209d99" text-anchor="start" font-weight="bold">solution 2</text>
+<g><polygon points="346.0,183.6 352.5,190.1 346.0,196.6 339.5,190.1" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>certified, solution 2, degree 350: 1.6e-02</title></g>
+<g><polygon points="410.0,214.9 416.5,221.4 410.0,227.9 403.5,221.4" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>certified, solution 2, degree 400: 5.4e-06</title></g>
+<g><polygon points="442.0,230.3 448.5,236.8 442.0,243.3 435.5,236.8" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>certified, solution 2, degree 425: 1.1e-07</title></g>
+<g><polygon points="474.0,245.5 480.5,252.0 474.0,258.5 467.5,252.0" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>certified, solution 2, degree 450: 2.2e-09</title></g>
+<text x="486.0" y="247.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">diamonds: certified for solution 2</text>
 <circle cx="282.0" cy="253.4" r="8" fill="none" stroke="#0b0b0b" stroke-width="1.8"><title>published, solution 1: 1.5e-9</title></circle>
 <text x="268.0" y="258.4" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">ring: published, solution 1</text>
 <text x="16.0" y="528.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/rt/data/exist2_majorant.csv (solver/rt/cone_majorant.py)</text>
 <text x="16.0" y="512.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="512.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence in float64, not a proof; two resolutions, whose dots cover each other</text>
+<text x="30.0" y="512.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">dots: numerical evidence in float64, two resolutions that cover each other</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="744" y="528" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
