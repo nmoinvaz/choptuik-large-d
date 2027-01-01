@@ -314,8 +314,8 @@ N = 28, 40 and 52 on piece 9 of solution 4. With the value taken from upwind the
 
 Grid A has degree 32 in every domain of the cone side (`--N=32 --Nc=32`), grid B 36 and 40. Each run starts from the
 stored state with h moved by 0.1 % up or down and takes nothing from another run. Some earlier runs took a second
-start's first matrix from the end of the first; the CSV marks them (`shared_factors`) and they are not counted. The miss is the period minus the one `flow_period` stores. The records
-are in `solver/newmath/family_referee_solve.csv`.
+start's first matrix from the end of the first; the CSV marks them (`shared_factors`) and they are not counted. The
+miss is the period minus the one `flow_period` stores. The records are in `solver/newmath/family_referee_solve.csv`.
 
 | solution | flow_period's Δ | miss on grid A | miss on grid B | drift |
 |---|---|---|---|---|
