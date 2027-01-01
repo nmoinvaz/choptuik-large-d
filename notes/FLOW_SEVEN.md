@@ -18,6 +18,7 @@ The program is `solver/newmath/flow_period` ([FLOW_PERIOD.md](FLOW_PERIOD.md)), 
 | Grid | n0, nn, nf | k | pieces |
 |---|---|---:|---:|
 | G1 | 20, 24, 18 | 50 | 20 |
+| W | 20, 28, 22 | 50 | 20 |
 | G2 | 26, 30, 22 | 60 | 20 |
 | G3 | 28, 36, 26 | 64 | 24 |
 
@@ -25,7 +26,8 @@ A period is accepted at a D when two of the finer grids G2 and G3 solve it, from
 above and below the end. The value is G3's and the error is the spread of the finer solves. It is not a bound.
 
 The start at D = 9.3 is the state `r8/g1/sol_9.3_g.txt` of `I1326-flow67-dh610`, in choptuik-large-d-raw2 at d38419e8.
-Below it, each start on G1 is extrapolated from the six states before it.
+Below it the walk solves on G1 down to D = 5.8085, then on W. Each start is extrapolated from earlier states of the same
+grid.
 
 **A trap at the start.** That state carries the series range `x1=0.05 xs=0.2`. With it the residual stays near 4×10⁻⁶
 while the period drifts, at 20, 32 or 40 pieces and at k 30, 40 or 60. With `x1=0.2 xs=0.4` the same state converges.
@@ -57,7 +59,14 @@ period by:
 | nn 24 to 27 | +1.1×10⁻⁵ |
 | nf 18 to 21 | +1.9×10⁻⁵ |
 
-## 4. How far a residual fixes the period
+## 4. Growing modes at D = 6
+
+Solution 7 at D = 6 has 13 growing modes above the light cone's rate, on G2 and on G3. The 14 real rates agree on the two
+grids within 2×10⁻⁸. The smallest of them times the half period is the cone's 0.963189, within 2×10⁻⁴. It belongs to the
+cone and is no mode. Complex rates with a positive real part differ between the grids and are not counted. The program is
+that of [GROWTH_LOW_D.md](GROWTH_LOW_D.md) section 9 (`flow_seven.py modes` and `count`, table `flow_seven_modes.csv`).
+
+## 5. How far a residual fixes the period
 
 The drift is how far the period can move per unit of the largest residual, from the Newton matrix
 (`flow_seven.py drift`, which adds a command to a copy of the program through `flow_seven.patch`).
@@ -71,18 +80,19 @@ The drift is how far the period can move per unit of the largest residual, from 
 These are worst cases, and each is far above what the solves show: they agree to 10⁻⁸ or better. A small residual by
 itself therefore says nothing about the period. The acceptance rests on the moved starts on two grids.
 
-## 5. What did not work
+## 6. What did not work
 
 A start built without a walk, from two shorter solutions, cutting the longer rest in its middle and inserting the piece
 by which it exceeds the shorter one. Newton's first step had length 0 in all three tries: solution 6 at D = 4 and 4.5
 from solutions 4 and 5 (residual 1.65 and 0.92), and solution 7 at D = 7 from solutions 5 and 6 (residual 273).
 
-## 6. Reproduce
+## 7. Reproduce
 
 The states and logs are `I1326-flow7-mm5` of choptuik-large-d-raw2. From the repository's root:
 
 ```sh
 python3 solver/newmath/flow_seven.py check
+python3 solver/newmath/flow_seven.py count
 python3 solver/newmath/flow_seven.py plot --check
 cargo build --release --manifest-path solver/newmath/flow_period/Cargo.toml
 P=solver/newmath/flow_period/target/release/flow_period
@@ -94,4 +104,4 @@ python3 solver/newmath/flow_seven.py drift $R/sol/s7_6_G3_down.txt --bin=../flow
 ```
 
 `walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. Planted faults that exit 1:
-`check --mutate=grid`, `side`, `period`, `rule` and `drift`, `known --mutate=known`, and `drift --mutate=drift`.
+`check --mutate=grid`, `side`, `period`, `rule` and `drift`, `count --mutate=mode`, `cone` and `grid`, `known --mutate=known`, and `drift --mutate=drift`.
