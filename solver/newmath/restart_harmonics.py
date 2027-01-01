@@ -12,7 +12,8 @@ and null4d.py of the folder --solver names. This script only turns the data file
     restart_harmonics.py data K --solver=DIR                 the data alone: march the center values outward and compare with the radius and the field on the cone
     restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=192] [--l0=1e-5] [--shift=0.999] [--residual=auto|f64|dd] [--state=OUT.npz] [--start=IN.npz] [--csv]
                                                              Newton's method; --shift moves the period of the start only; --csv writes the row to restart_periods.csv
-    --mutate=sign|swap|exp  sign: one sine coefficient of the center function turned; swap: the functions of solution 2 used as solution K;
+    --mutate=sign|swap|exp  sign: one sine coefficient of the center function turned; swap: the file of solution 2 (functions and period) given as
+                         solution K, which solve finds and rejects (data cannot see it: that file agrees with itself);
                          exp: the exponential of the double-double residual cut short
     --data=FILE          the data file (default paper/family/solution_harmonics.csv)
 Newton's steps are damped by the natural monotonicity test [1]: a factor a is taken when |J^-1 R(x + a dz)| < (1 - a/4) |dz|, not when |R| falls. With
@@ -211,7 +212,9 @@ def solve(k):
     z[-1] *= shift; s.setsteps(z, fac); print(f"solution {k}: N {N}, {K} segments of {s.nst} RK4 steps, start period {2 * z[-1]:.10f}, built in {time.time() - t0:.0f}s", flush=True)
     how = KW.get("residual", "auto"); zl = 0 * z; f64_period = None; stalled = False
     if how != "dd":
-        z, zl, res, stalled = newton(s, z, K, t0); f64_period = 2 * z[-1]; per, weak = per_residual(s.F(z, jac=True)[1])
+        z, zl, res, stalled = newton(s, z, K, t0); f64_period = 2 * z[-1]; J = s.F(z, jac=True)[1]
+        if J is None: sys.exit(f"FAIL solution {k}: the integration of a segment blows up from this start")
+        per, weak = per_residual(J)
         print(f"float64 ends at period {f64_period:.12f}, |R| {res:.2e}{' (stalled)' if stalled else ''}; the period moves {per:.2e} per unit of residual (2-norm), "
               f"{weak:.2e} with multisolver.weak_directions; times 1e-14 that is {per * 1e-14:.1e}")
         if how == "auto": how = "dd" if per * 1e-14 > 1e-6 else "f64"; print(f"the residual is taken in {'double-double' if how == 'dd' else 'float64'}")
