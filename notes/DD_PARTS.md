@@ -165,9 +165,7 @@ columns or `float()` parts.
 
 Other copies of the old numbers, not edited: `notes/LARGE_D_WALL.md:1130` (Δ(142) against the series, with the spread
 ±8.1×10⁻¹¹, now 9.1×10⁻¹¹ at D 250; the differences of −2.25 to −3.06×10⁻¹² from the series were not recomputed),
-`findings.csv:189` (a dated finding quoting Δ(300) 1.678171015417), `notes/REPRODUCTION.md:200` (a run record) and
-`hp/parts_quoted.py --selftest`, which looks for the old digits in the README and fails once the README has the new
-ones.
+`findings.csv:189` (a dated finding quoting Δ(300) 1.678171015417) and `notes/REPRODUCTION.md:200` (a run record).
 
 ### Not rerun
 
