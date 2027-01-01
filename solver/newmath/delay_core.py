@@ -182,7 +182,7 @@ def ray(tab):
         lag, delay = float(r["lag"]), float(r["delay"])
         sa = st["s0"] + delay - lag
         xc = float(st["xcore"])
-        if xc < 2 * FLOOR:
+        if xc < 1.1 * FLOOR:
             print(f"{lab}: X_core {xc:.4f} is under the table's floor, skipped")
             continue
 
@@ -238,6 +238,9 @@ def iso():
     for D in (3.5, 4.0, 5.0, 6.0):
         for L in (0.8, 1.15, 1.5, 2.0):
             _, om, cl, Cc, X, lag = isolated(D, L)
+            if Cc < 0.01 or lag > 10:
+                print(f"D {D} L {L}: the run left the grid (rate max {om:.3g}, core C {Cc:.3g}), no row", flush=True)
+                continue
             print(f"D {D} L {L}: rate max {om:.3f} at clock {cl:.4f}, core C {Cc:.5f} at X {X:.4f}, lag {lag:.4f}", flush=True)
             for name, v in (("omega_max", om), ("clock", cl), ("C_core", Cc), ("X_core", X), ("lag", lag)):
                 rows.append((D, "", f"L={L}", name, v))
