@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-90 discovery · 904 result · 132 negative · 140 correction · 8 retraction · 79 superseded
+90 discovery · 906 result · 132 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -103,6 +103,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1438"></a>F1438 | 2027-01-01 | The strongest gravity hardly differs from solution to solution at D 4: the largest 2m/r inside the light cone is 0.5328, 0.5495, 0.5483, 0.5476, 0.5471 and 0.5468 for solutions 1 to 6, where a horizon has 1. It lies ever deeper, at 0.42 of the cone's radius for solution 1 and 0.0022 for solution 6. Two grids agree to 1e-6 for solutions 1 and 2. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1437"></a>F1437 | 2027-01-01 | The existence proof of solution 2 at D 4 is written out step by step and is not closed. Step 1 backward and Lemma 3 are proved by hand, the kernel identity is checked symbolically. cone_linear.py drops one term of its composition bound, so its entrywise error bounds are too small, and the corrected recursion is proved. Three parts still need a rigorous run. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1436"></a>F1436 | 2027-01-01 | The flow program confirms the stored periods of solution 6 at D 7.4 to 8.25, to 2.4e-12 up to D 8 (D 7.6 and 8.25 from starts moved to both sides and two grids). It decides no period for solution 7: at D 9.3 the residual stalls at 4e-6 while the period drifts by 1e-4. On the way residuals of 1e-5 to 1e-6 stood at wrong periods, so a small residual does not fix a period. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1434"></a>F1434 | 2027-01-01 | Solution 6 at D 4 passes the check that solutions 1 to 5 passed before. A separately written evolution program carries the stored solution over half a period to minus itself: the largest miss of a piece falls from 2.1e-3 to 7.4e-7 and the median from 1.3e-6 to 1.0e-11 as the grid grows from 12 to 24 points a domain. With a wrong source or a wrong half period it stalls near 5e-5. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1433"></a>F1433 | 2027-01-01 | A second program, the flow of one function inside the past light cone, gives the stored periods of solutions 1 to 4 at D 3.3 to 7.9 within their errors at 76 of 78 states. The others are off by 2.4e-10 (solution 3, D 3.7) and 7e-9 (solution 4, D 5.28). For solution 5 at D 6.125 to 6.79 it differs by 1.9e-9 to 8.2e-6: the errors stored then were too small. 14 of 119 states are not decided. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
