@@ -171,6 +171,8 @@ def moved(folder, *Ds):
     for D in Ds:
         source = dict(walked_states(os.path.join(folder, "sol")))[float(D)]
         for grid, start, sign in (("G2", "up", 1), ("G3", "down", -1)):
+            if KW.get("only", grid) != grid:
+                continue
             name = f"s7_{float(D):g}_{grid}_{start}"
             P = solve(bin, source, os.path.join(folder, "sol", name + ".txt"), os.path.join(folder, "logs", name + ".log"), f"dh={sign * dh}", "it=30",
                       *GRIDS[grid].split(), cpu=20000)
