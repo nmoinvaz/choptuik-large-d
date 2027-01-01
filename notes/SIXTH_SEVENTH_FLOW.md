@@ -84,7 +84,9 @@ Three faults, in the order they appeared.
    (8.53219 at the lowest, −6×10⁻⁵ from stored) and came back to the stored value in four steps, and starts moved by
    ±0.1 % and a second grid gave the same period.
 
-D 7.8 went the same way, wandering to 8.2151 (−2.8×10⁻³ from stored) before returning.
+D 7.8 went the same way, wandering to 8.2151 (−2.8×10⁻³ from stored) before returning. Its +0.1 % start and its second
+grid agree with the first run to 3×10⁻¹³; the −0.1 % start was at residual 3×10⁻⁹ after three steps when the time ran
+out, so D 7.8 is not accepted.
 
 ## 4. Solution 7
 
