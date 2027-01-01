@@ -154,7 +154,7 @@ def six():
         y0 = -12.2 * (k - 1) - 1; svg.line(x, Y(y0), x + w, Y(y0), GRID); d = period[k]
         line(svg, [(X(t + m * d), Y(y0 + v)) for m in range(1, 7) for t, v in F[k] if t + m * d <= 23.4], COL[k], 1); line(svg, [(X(t), Y(y0 + v)) for t, v in F[k]], COL[k], 2.6); dot(svg, X(d), Y(y0), COL[k], 4)
         text(svg, x - 8, Y(y0) - 3, f"solution {k}", COL[k], "end"); text(svg, x - 8, Y(y0) + 12, f"Δ = {d:.2f}", COL[k], "end")
-    text(svg, X(23.3), Y(-7.6), "thin: the same again, smaller", at="end"); svg.line(X(0.7), Y(-72.5), X(0.7), Y(-67.5), INK, 2.5); text(svg, X(1.3), Y(-70) + 4, "height of the bar: ϕ = 5")
+    text(svg, X(23.3), Y(-7.6), "thin: the next periods", at="end"); svg.line(X(0.7), Y(-72.5), X(0.7), Y(-67.5), INK, 2.5); text(svg, X(1.3), Y(-70) + 4, "height of the bar: ϕ = 5")
     save(svg, "six", y + h + 38)
 
 

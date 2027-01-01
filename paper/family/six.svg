@@ -54,7 +54,7 @@
 <circle cx="309.4" cy="282.5" r="4" fill="#84a83d" stroke="#ffffff" stroke-width="0.7"/>
 <text x="66.0" y="279.5" font-size="12" fill="#84a83d" text-anchor="end">solution 6</text>
 <text x="66.0" y="294.5" font-size="12" fill="#84a83d" text-anchor="end">Δ = 22.39</text>
-<text x="318.9" y="49.7" font-size="12" fill="#0b0b0b" text-anchor="end">thin: the same again, smaller</text>
+<text x="318.9" y="49.7" font-size="12" fill="#0b0b0b" text-anchor="end">thin: the next periods</text>
 <line x1="81.4" y1="327.4" x2="81.4" y2="306.0" stroke="#0b0b0b" stroke-width="2.5"/>
 <text x="87.7" y="320.7" font-size="12" fill="#0b0b0b" text-anchor="start">height of the bar: ϕ = 5</text>
 </svg>
