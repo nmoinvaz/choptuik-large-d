@@ -29,6 +29,9 @@ The time-domain route, for solution 2, where c - x changes sign and round_edges 
         every stored rate must be matched by a kept row (full_kept: scalar_waves.py's M_t and M_r bar, and E_tr and G_tt at most 1e-2); exit 1 on a miss
     nonspherical_second.py collect OUT.csv TYPE:STATE:CSV ...         rates csvs (TYPE scalar, vector or test) into one table
     nonspherical_second.py verdict COLLECT.csv --out=CSV              the growing rows of a collect table, per (type, D, l)
+    nonspherical_second.py count COLLECT.csv [--bar=1e-3] [--mutate=drop]
+        for the states D<D>_B<vectors>...: the rows with Re > 0 at the two block sizes must be the same and the first row below 0 resolved;
+        exit 1 otherwise.  --mutate=drop leaves the leading row out of the larger block and must fail
 
 The tables of notes/NONSPHERICAL_SECOND.md are written by these three commands from solver/newmath, with R the folder r2 of the raw folder
 I1335-sph2-dh170 of choptuik-large-d-raw2 (nonspherical_second_rows.csv, nonspherical_second_verdict.csv, nonspherical_second_ladder.csv):
@@ -356,6 +359,43 @@ def cmd_verdict():
     return 0
 
 
+def cmd_count():
+    """the count at one D from a collect table, for the states D<D>_B<vectors>...: for each (type, D, l) the rows with Re > 0 at the two block sizes must be the same rates
+    (within --bar, 1e-3, each with a residual below 1e-4 and moved by no more than the bar on the second grid and time step), and the first row below 0 at the larger block
+    must be resolved (residual below 1e-4).  Exit 1 otherwise.  A complex pair is one row.  --mutate=drop leaves the leading row out of the larger block and must fail"""
+    bar = float(KW.get("bar", 1e-3))
+    groups = {}
+    for r in csv.DictReader(open(ARGS[1])):
+        if "_B" in r["state"]:
+            B = int(r["state"].split("_B")[1].split("_")[0])
+            groups.setdefault((r["type"], float(r["D"]), int(r["l"])), {}).setdefault(B, []).append(r)
+    bad = 0 if groups else 1
+    rate = lambda r: complex(float(r["re"]), float(r["im_folded"]))
+    say("type, D, l: rows above 0 at the two block sizes (kept by the filter marked k), largest difference, largest move on the second grid or step; first row below 0")
+    for (typ, D, l), by_B in sorted(groups.items()):
+        if len(by_B) != 2:
+            say("FAIL", typ, D, l, "needs two block sizes, has", sorted(by_B))
+            bad += 1
+            continue
+        (b0, small), (b1, large) = sorted(by_B.items())
+        if MUT == "drop":
+            large = sorted(large, key=lambda r: -float(r["re"]))[1:]
+        above = [sorted((r for r in v if float(r["re"]) > 0), key=lambda r: -float(r["re"])) for v in (small, large)]
+        below = sorted((r for r in large if float(r["re"]) <= 0), key=lambda r: -float(r["re"]))
+        same = len(above[0]) == len(above[1])
+        diff = max((abs(rate(a) - rate(b)) for a, b in zip(*above)), default=0.0)
+        move = max((float(r["dre_max"] or "inf") for v in above for r in v), default=0.0)
+        res = max((float(r["residual"]) for v in above for r in v), default=0.0)
+        resolved = bool(below) and float(below[0]["residual"]) < 1e-4
+        ok = same and diff <= bar and move <= bar and res < 1e-4 and resolved
+        bad += not ok
+        say("%s  %s %g l %d: B%d %d, B%d %d: %s  diff %.1e move %.1e; next %s" % (
+            "ok  " if ok else "FAIL", typ, D, l, b0, len(above[0]), b1, len(above[1]),
+            " ".join("%+.5f%+.4fi%s" % (float(r["re"]), float(r["im_folded"]), "k" if r["kept"] == "1" else "") for r in above[1]) or "none",
+            diff, move, "%+.5f%+.4fi residual %.0e" % (float(below[0]["re"]), float(below[0]["im_folded"]), float(below[0]["residual"])) if below else "none"))
+    return int(bad > 0)
+
+
 def shift_state(z, nt, K, f=1.01):
     z = z.copy()
     z[nt:2 * nt] *= f
@@ -467,4 +507,4 @@ if __name__ == "__main__":
     if ARGS[0] == "sw":
         run_scalar_waves([v for v in sys.argv[1:] if v != "sw" and not v.startswith(("--xcone", "--wrongl"))])
         sys.exit(0)
-    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score, "collect": cmd_collect, "verdict": cmd_verdict}[ARGS[0]]())
+    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score, "collect": cmd_collect, "verdict": cmd_verdict, "count": cmd_count}[ARGS[0]]())
