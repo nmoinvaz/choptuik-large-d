@@ -164,7 +164,7 @@ Selection by exponentially small terms is known from viscous fingering and cryst
 
 \begin{figure}[H]
 \includegraphics[width=\columnwidth]{steps.pdf}
-\caption{The step of $\omega^2$ from each solution to the next at $D=\infty$. Each dot stands between its two solutions. Beyond $k=\Nallto$ we skipped some; there the dots are mean steps. Dashed: the limit of Eq.~\eqref{eq:limitstep}. The last step is still $10\%$ above it.}
+\caption{The step of $\omega^2$ at $D=\infty$ from each solution to the next. Each dot stands between its two solutions. Beyond $k=\Nallto$ we skipped some; there the dots are mean steps. Dashed: the limit of Eq.~\eqref{eq:limitstep}. The last step is still $10\%$ above it.}
 \label{fig:steps}
 \end{figure}
 
@@ -225,7 +225,7 @@ The function $F$ falls, passes a minimum at $k/(D-2)=\FminX$ and rises (Fig.~\re
 
 \emph{Range of validity.} The scaling law applies to high solutions in high dimensions. In four dimensions it fails: for solution 5 the leading order gives $32.7$ instead of $18.7$.
 
-\emph{Low solutions.} The first \Nderived{} solutions can also be continued from $D=\infty$, by a power series in $1/(D-2)$, whose coefficients follow from the field equations one by one. In four dimensions the resummed series gives the period of Choptuik's solution with a relative error of \mbox{$\OffFour$} (Appendix~\ref{app:series}).
+\emph{Low solutions.} The first \Nderived{} solutions can also be continued from $D=\infty$, by a power series in \mbox{$1/(D-2)$}, whose coefficients follow from the field equations one by one. In four dimensions the resummed series gives the period of Choptuik's solution with a relative error of \mbox{$\OffFour$} (Appendix~\ref{app:series}).
 
 \section{Summary and open questions}
 \label{sec:open}
@@ -291,6 +291,8 @@ $k$ & $\Delta$ & grid 1 & grid 2 & $2m/r$ \\ \hline
 \end{table}
 
 \appendix
+\setlength{\abovedisplayskip}{4pt plus 2pt minus 2pt}\setlength{\belowdisplayskip}{4pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
 
 \section{The equations}
 \label{app:equations}
@@ -389,12 +391,6 @@ on the same path as $I$, the two conditions are
 \end{gather}
 The derivation does not give the constants $a_k$ and $\beta$. We take them from the solutions at $D=\infty$, with $\beta$ interpolated in $\omega$, and assume that they hold at finite $D$.
 
-\emph{Comparison.} The corrections to Eq.~\eqref{eq:law} are of relative order $k^{-1/2}\ln k$ and decrease slowly. Solutions 3 to 11 lie below $F$ by $\FbelowLow\%$ to $\FbelowHigh\%$. At next-to-leading order the ten periods of Table~\ref{tab:blind} were predicted within $\WorstBlind\%$. This does not single out our derivation: a fit with the same variables and powers, adjusted to the computed periods of solutions 3 to 11, performs equally well. Whether the deviations vanish as $k\to\infty$ is open. At larger $k/n$ they grow, to $12\%$ for solution 5 at $k/n=1$. With $x=k/n$ the limits of $F$ are
-\begin{equation}
- F\to\frac{4.564}{\sqrt x}\ \ (x\to0),\qquad F\to16x+4\ \ (x\to\infty).
-\end{equation}
-In the second limit the periods are equally spaced at a fixed dimension, $16/n^{3/2}$ apart. The computed step from solution 4 to 5 is $5\%$ smaller at $D=6$ and $35\%$ at $D=4$.
-
 \begin{table}[H]
 \caption{Periods predicted before they were computed. Deviation: scaling law at next-to-leading order minus computed.}
 \label{tab:blind}
@@ -406,7 +402,12 @@ $k$ & $D$ & $k/(D-2)$ & computed $\Delta$ & deviation (\%) \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\clearpage
+\emph{Comparison.} The corrections to Eq.~\eqref{eq:law} are of relative order $k^{-1/2}\ln k$ and decrease slowly. Solutions 3 to 11 lie below $F$ by $\FbelowLow\%$ to $\FbelowHigh\%$. At next-to-leading order the ten periods of Table~\ref{tab:blind} were predicted within $\WorstBlind\%$. This does not single out our derivation: a fit with the same variables and powers, adjusted to the computed periods of solutions 3 to 11, performs equally well. Whether the deviations vanish as $k\to\infty$ is open. At larger $k/n$ they grow, to $12\%$ for solution 5 at $k/n=1$. With $x=k/n$ the limits of $F$ are
+\begin{equation}
+ F\to\frac{4.564}{\sqrt x}\ \ (x\to0),\qquad F\to16x+4\ \ (x\to\infty).
+\end{equation}
+In the second limit the periods are equally spaced at a fixed dimension, $16/n^{3/2}$ apart. The computed step from solution 4 to 5 is $5\%$ smaller at $D=6$ and $35\%$ at $D=4$.
+
 \section{The series in $1/(D-2)$}
 \label{app:series}
 
@@ -456,7 +457,11 @@ $D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $\gamma$ for $k=1$ \\ \hli
 \end{ruledtabular}
 \end{table*}
 
-\begin{table}[t]
+\emph{Modes that are not counted.} A shift of the time of the singularity has the rate 1 but does not change the solution. A change of the unit of length has the rate 0 and does not grow. A constant is a test field with the rate 0 but no mode of the solution, and Fig.~\ref{fig:passages} leaves it out. In four dimensions program 5 holds the past light cone fixed at its boundary. The shift of time then does not appear, but the choice of that boundary does: the same solution, followed from a neighboring light ray, differs by an amount that grows at the rate $a$ at which light rays leave the cone. This is not a mode.
+
+\emph{Perturbations that are not analytic.} A perturbation that is not smooth at the light cone and behaves like ${|1-y|^s}$ there, with $y$ the radius in units of the cone's, grows in four dimensions to leading order at the rate ${1-as}$, where $a$ is again the rate at which light rays leave the cone. So every solution has such growing perturbations, for $s$ up to $1/a$: $1.63$, $2.95$, $4.30$, $5.70$, $7.10$ and $8.50$ for solutions 1 to 6. Smooth initial data do not contain them, so we do not count them. This kink instability was found by Ori and Piran at the sonic point of a collapsing gas~\cite{OriPiran1988}, with the same rate for the velocity potential, and by Harada and Maeda for CSS solutions of the scalar field, for a jump in the second derivative ($s=2$)~\cite{HaradaMaeda2004}. Programs 2 and 5 keep at least 50 powers at the cone, far more than $1/a$. Program 5 also returns a leading pair of complex rates for solutions 5 and 6 that changes with the grid. On the finer grid that of solution 5 no longer grows. We interpret these pairs as such perturbations, cut off by the grid: for both solutions they follow the formula with $s=6.5$ on one grid and $7.1$ on a finer one.
+
+\begin{table}[H]
 \caption{The first \Nfin{} solutions: echoing period $\Delta$ and amplitude $A$ (Appendix~\ref{app:equations}) at $D=\infty$, number of growing spherical modes there, and the lowest $D$ computed with the period at that $D$. The digits shown do not change with more harmonics and powers.}
 \label{tab:family}
 \begin{ruledtabular}
@@ -467,7 +472,9 @@ $k$ & $\Delta(\infty)$ & $A$ & modes & lowest $D$ & $\Delta$ there \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\begin{table}[t]
+\newpage
+\vspace*{-27pt}
+\begin{table}[H]
 \caption{Rates $\lambda$ of the growing modes in four dimensions.}
 \label{tab:rates}
 \setlength{\tabcolsep}{2pt}
@@ -478,10 +485,6 @@ $k$ & \multicolumn{11}{l}{rates $\lambda$} \\ \hline
 \end{tabular}
 \end{ruledtabular}
 \end{table}
-
-\emph{Modes that are not counted.} A shift of the time of the singularity has the rate 1 but does not change the solution. A change of the unit of length has the rate 0 and does not grow. A constant is a test field with the rate 0 but no mode of the solution, and Fig.~\ref{fig:passages} leaves it out. In four dimensions program 5 holds the past light cone fixed at its boundary. The shift of time then does not appear, but the choice of that boundary does: the same solution, followed from a neighboring light ray, differs by an amount that grows at the rate $a$ at which light rays leave the cone. This is not a mode.
-
-\emph{Perturbations that are not analytic.} A perturbation that is not smooth at the light cone and behaves like ${|1-y|^s}$ there, with $y$ the radius in units of the cone's, grows in four dimensions to leading order at the rate ${1-as}$, where $a$ is again the rate at which light rays leave the cone. So every solution has such growing perturbations, for $s$ up to $1/a$: $1.63$, $2.95$, $4.30$, $5.70$, $7.10$ and $8.50$ for solutions 1 to 6. Smooth initial data do not contain them, so we do not count them. This kink instability was found by Ori and Piran at the sonic point of a collapsing gas~\cite{OriPiran1988}, with the same rate for the velocity potential, and by Harada and Maeda for CSS solutions of the scalar field, for a jump in the second derivative ($s=2$)~\cite{HaradaMaeda2004}. Programs 2 and 5 keep at least 50 powers at the cone, far more than $1/a$. Program 5 also returns a leading pair of complex rates for solutions 5 and 6 that changes with the grid. On the finer grid that of solution 5 no longer grows. We interpret these pairs as such perturbations, cut off by the grid: for both solutions they follow the formula with $s=6.5$ on one grid and $7.1$ on a finer one.
 
 \emph{Complex and real rates.} At $D=\infty$ one growing rate is real, $\lambda=2$, and the others form complex pairs. In four dimensions all growing rates of solutions 2 to 6 are real. In between we followed the slowest pair. It meets on the real axis and splits, and the count stays the same (Table~\ref{tab:finite}).
 
