@@ -43,7 +43,8 @@ mac("Nmodes", max(modes)); mac("MaxModes", len(modes[max(modes)]))
 line = lambda k: f"{k} & ${cut(inf[k][0], min(9, inf[k][3]))}$ & ${inf[k][2]:.3f}$ & {len(modes[k])} & ${fin[k][0][1]['D'].rstrip('0').rstrip('.') if k == 1 else short(fin[k][0][0])}$ & ${cut(fin[k][0][1]['Delta'], 4)}$ \\\\"
 mac("tabfamily", "%\n" + "\n".join(line(k) for k in sorted(fin)))
 whole = {(k, d): r["Delta"] for k in fin for d, r in fin[k]}; cell = lambda k, d: f"${cut(whole[k, d], 6)}$" if (k, d) in whole else "--"
-mac("tabwhole", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, float(d)) for k in range(1, 7)) + " \\\\" for d in (4, 5, 6, 7, 10, 12)) + "\n$\\infty$ & " + " & ".join(f"${cut(inf[k][0], 6)}$" for k in range(1, 7)) + " \\\\")
+exponent = {d: max((int(r["M"]), r["gamma"]) for r in rows("hp/data/gamma_all.csv") if float(r["D"]) == d)[1] for d in (4, 5, 6, 7, 10, 12)}
+mac("tabwhole", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, float(d)) for k in range(1, 7)) + f" & ${cut(exponent[d], 5)}$ \\\\" for d in (4, 5, 6, 7, 10, 12)) + "\n$\\infty$ & " + " & ".join(f"${cut(inf[k][0], 6)}$" for k in range(1, 7)) + " & $1/2$ \\\\")
 five = [float(whole[k, 5.0]) for k in (2, 3, 4)]; mac("StepsFive", f"{five[1] - five[0]:.3f}$ and ${five[2] - five[1]:.3f}"); four = [float(whole[k, 4.0]) for k in (1, 2, 3)]; mac("LineFour", f"{100 * (1 - four[0] / (2 * four[1] - four[2])):.0f}")
 four = [float(whole[k, 4.0]) for k in (1, 2, 3, 4, 5, 6)]; step = [b - a for a, b in zip(four, four[1:])]; assert all(abs(v / step[1] - 1) < 0.025 for v in step[1:]); mac("StepsFour", f"{step[1]:.3f}$, ${step[2]:.3f}$ and ${step[3]:.3f}"); mac("FourPeriods", ", ".join(f"${v:.4f}$" for v in four[:5]) + f" and ${four[5]:.4f}$")
 peak = {}

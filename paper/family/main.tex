@@ -55,7 +55,7 @@ Figure~\ref{fig:echo} shows this solution. Each oscillation at the center repeat
 
 Does the scalar field have other solutions of this kind? Gundlach constructed Choptuik's solution directly from the equations and expected them to have at most a discrete set of solutions~\cite{Gundlach1997}. He called a global search ``desirable, but not possible with the present algorithm''~\cite{Gundlach1995}. Ecker, Ecker, Grumiller and Jechtl computed Choptuik's solution for $D$ from 3.05 to 5.5 and write that ``for any $D$ there exists a unique solution for a specific value of the echoing period''~\cite{EckerEtAl2026}. We find more than one.
 
-Other systems are known to have several. For vacuum gravity in five dimensions Bizo\'n, Chmaj and Schmidt found a second DSS solution and conjectured ``a countable family of DSS solutions with increasing number of unstable modes''~\cite{BizonChmajSchmidt2006}. For a wave-map equation without gravity such a family is proved to exist~\cite{GlogicHilditchWallauch2025}. Families of \emph{continuously self-similar} (CSS) solutions, which shrink without an echo, are known for the gravitating $\sigma$-model~\cite{AichelburgBizonTabor2006} and for perfect fluids in infinite dimension~\cite{ClarkPimentel2026a,ClarkPimentel2026b}. In all these families each further member examined has one growing mode more than the one before.
+Other systems are known to have several. For vacuum gravity in five dimensions Bizo\'n, Chmaj and Schmidt found a second DSS solution and conjectured ``a countable family of DSS solutions with increasing number of unstable modes''~\cite{BizonChmajSchmidt2006}. For a wave-map equation without gravity such a family is proved to exist~\cite{GlogicHilditchWallauch2025}. Families of \emph{continuously self-similar} (CSS) solutions, which shrink without an echo, are known for fluids~\cite{HaraKoikeAdachi1996,HaradaMaeda2001,MaedaHarada2001,ClarkPimentel2026a,ClarkPimentel2026b}, for the gravitating $\sigma$-model~\cite{AichelburgBizonTabor2006,BizonWasserman2002} and for a massless scalar field in three spacetime dimensions~\cite{Garfinkle2001,GarfinkleGundlach2002}. Higher members have more growing modes, one more for each in Refs.~\cite{AichelburgBizonTabor2006,ClarkPimentel2026b,MaedaHarada2001,GarfinkleGundlach2002}. A model with angular momentum has a DSS critical solution for each angular number~\cite{OlabarrietaEtAl2007}.
 
 We find that Choptuik's solution is the first of a family of separate DSS solutions, which we number \mbox{$k=1,2,3,\dots$} In the literature we found only the first. All are spherically symmetric, and in all the field changes sign after half a period, as in Choptuik's. We compute them inside the past light cone of the singularity. Our results are:
 \begin{itemize}
@@ -210,7 +210,7 @@ Open questions:
 \item \emph{Proofs.} The first two solutions are proved to exist at $D=\infty$~\cite{math}. In four dimensions this is proved for Choptuik's only~\cite{ReitererTrubowitz2019}. The count $2k-1$ is proved for it there, in two preprints~\cite{Hernanz2026,Goncalves2026}, and for the first two solutions at $D=\infty$~\cite{math}.
 \item \emph{Even steps.} At a fixed dimension from $D=4$ to 20 the periods are nearly equally spaced from solution 2 on (Appendix~\ref{app:tables}). The scaling law does not explain this. Its steps are equal only for large $k/(D-2)$, and in four dimensions they are too large by about half.
 \item \emph{Three dimensions.} We do not know how solutions 4 and up continue toward $D=3$.
-\item \emph{Nonspherical perturbations.} All counts here are for spherical modes. The nonspherical perturbations of Choptuik's solution decay in four dimensions~\cite{MartinGarciaGundlach1999}. For the higher solutions a count is missing.
+\item \emph{Nonspherical perturbations.} All counts here are for spherical modes. The nonspherical perturbations of Choptuik's solution decay in four dimensions to linear order~\cite{MartinGarciaGundlach1999}, while axisymmetric simulations showed signs of growth for larger deformations~\cite{ChoptuikEtAl2003,Baumgarte2018}. For the higher solutions a count is missing.
 \end{itemize}
 
 \section{Computations and checks}
@@ -369,11 +369,11 @@ $k$ & $D$ & $k/(D-2)$ & computed $\Delta$ & deviation (\%) \\ \hline
 \end{figure}
 
 \begin{table*}[t]
-\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals.}
+\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals, and the critical exponent $\gamma=1/\lambda$ of solution 1.}
 \label{tab:whole}
 \begin{ruledtabular}
-\begin{tabular}{lllllll}
-$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ \\ \hline
+\begin{tabular}{llllllll}
+$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $\gamma$ for $k=1$ \\ \hline
 \tabwhole
 \end{tabular}
 \end{ruledtabular}
@@ -433,7 +433,7 @@ Then $\omega=\sum_i q_iz^i$. The $q_i$ follow from the $w_j$ by algebra. We form
 \section{Periods and growing rates}
 \label{app:tables}
 
-Table~\ref{tab:whole} lists periods, Table~\ref{tab:family} the first \Nfin{} solutions and Table~\ref{tab:rates} the growing rates in four dimensions.
+Table~\ref{tab:whole} lists periods, Table~\ref{tab:family} the first \Nfin{} solutions and Table~\ref{tab:rates} the growing rates in four dimensions. The exponents agree with those that Bland et al.\ obtained from evolutions, within their errors of about $1\%$~\cite{BlandEtAl2005}.
 
 \emph{Shift by 2 at $D=\infty$.} Let $s=r^2/(2n)$, and let $\mathcal D$ be the derivative along proper time at fixed $r$. For a suitably scaled $\phi$ the equations at $D=\infty$ read $\phi_s=\mathcal D^2\phi$ and $c_s=\kappa^2c$ with $\kappa=\mathcal D\phi$. A test field obeys $\psi_s=\mathcal D^2\psi$. With $f=\mathcal D\psi$ and $a$ a solution of $a_s=\kappa^2a+\kappa\mathcal Df-f\mathcal D\kappa$,
 \begin{equation}
@@ -443,7 +443,7 @@ solves the linearized equations. Each $\mathcal D$ raises the rate by 1, so the 
 
 \emph{Modes that are not counted.} A shift of the time of the singularity has the rate 1 but does not change the solution. A change of the unit of length has the rate 0 and does not grow. A constant is a test field with the rate 0 but no mode of the solution, and Fig.~\ref{fig:passages} leaves it out. In four dimensions program 5 holds the past light cone fixed at its boundary. The shift of time then does not appear. Instead the choice of that boundary does: the same solution, followed from a neighboring light ray, differs by an amount that grows at the rate at which light rays leave the cone, $0.61$ for solution 1 and $0.12$ for solution 6. This is no mode.
 
-\emph{Perturbations that are not analytic.} A perturbation that behaves like $|1-y|^s$ at the light cone, with $y$ the radius in units of the cone's and $s$ no integer, grows in four dimensions to leading order at the rate $1-as$, where $a$ is this rate of the light rays. So every solution also has growing perturbations that are not analytic, for $s$ up to $1/a$: $1.6$ for solution 1, $8.5$ for solution 6. We do not count them. Programs 2 and 5 keep at least 50 powers at the cone. The complex rates that program 5 returns for solutions 5 and 6 follow this formula with an $s$ set by the grid, $6.5$ on one and $7.1$ on a finer one, and change with it.
+\emph{Perturbations that are not analytic.} A perturbation that behaves like $|1-y|^s$ at the light cone, with $y$ the radius in units of the cone's and $s$ no integer, grows in four dimensions to leading order at the rate $1-as$, where $a$ is this rate of the light rays. So every solution also has growing perturbations that are not analytic, for $s$ up to $1/a$: $1.6$ for solution 1, $8.5$ for solution 6. We do not count them. For CSS solutions of the scalar field Harada and Maeda found this kink instability~\cite{HaradaMaeda2004}. Their rate is the formula with $s=2$. Programs 2 and 5 keep at least 50 powers at the cone. Program 5 also returns complex rates for solutions 5 and 6 that change with the grid. We take them for such perturbations, cut off by the grid: they follow the formula with $s=6.5$ on one grid and $7.1$ on a finer one, for both solutions.
 
 \emph{Complex and real rates.} At $D=\infty$ one growing rate is real, $\lambda=2$, and the others are complex-conjugate pairs. In four dimensions all growing rates of solutions 2 to 6 are real. In between we followed the slowest pair. It meets on the real axis and splits, and the count stays the same (Table~\ref{tab:finite}).
 
@@ -460,10 +460,17 @@ arXiv:2602.10185.
 \bibitem{BizonChmajSchmidt2006} P. Bizo\'n, T. Chmaj and B. G. Schmidt, Codimension-two critical behavior in vacuum
 gravitational collapse, Phys.\ Rev.\ Lett.\ \textbf{97}, 131101 (2006), arXiv:gr-qc/0608102.
 \bibitem{GlogicHilditchWallauch2025} I. Glogi\'c, D. Hilditch and D. Wallauch, Existence and stability of discretely self-similar blowup for a wave maps type equation, arXiv:2512.16623 (2025).
-\bibitem{AichelburgBizonTabor2006} P. C. Aichelburg, P. Bizo\'n and Z. Tabor, Bifurcation and fine structure phenomena in critical collapse of a self-gravitating $\sigma$-field, Class.\ Quantum Grav.\ \textbf{23}, S299 (2006), arXiv:gr-qc/0512136.
+\bibitem{HaraKoikeAdachi1996} T. Hara, T. Koike and S. Adachi, Renormalization group and critical behaviour in gravitational collapse, arXiv:gr-qc/9607010 (1996).
+\bibitem{HaradaMaeda2001} T. Harada and H. Maeda, Convergence to a self-similar solution in general relativistic gravitational collapse, Phys.\ Rev.\ D \textbf{63}, 084022 (2001), arXiv:gr-qc/0101064.
+\bibitem{MaedaHarada2001} H. Maeda and T. Harada, Critical phenomena in Newtonian gravity, Phys.\ Rev.\ D \textbf{64}, 124024 (2001), arXiv:gr-qc/0109095.
 \bibitem{ClarkPimentel2026a} C. R. Clark and G. L. Pimentel, To infinity and beyond: The perfect fluid critical spacetime, arXiv:2612.11914 (2026).
 \bibitem{ClarkPimentel2026b} C. R. Clark and G. L. Pimentel, Gravitational collapse, criticality and universality in
 infinite dimensions, arXiv:2612.11918 (2026).
+\bibitem{AichelburgBizonTabor2006} P. C. Aichelburg, P. Bizo\'n and Z. Tabor, Bifurcation and fine structure phenomena in critical collapse of a self-gravitating $\sigma$-field, Class.\ Quantum Grav.\ \textbf{23}, S299 (2006), arXiv:gr-qc/0512136.
+\bibitem{BizonWasserman2002} P. Bizo\'n and A. Wasserman, On the existence of self-similar spherically symmetric wave maps coupled to gravity, Class.\ Quantum Grav.\ \textbf{19}, 3309 (2002), arXiv:gr-qc/0201046.
+\bibitem{Garfinkle2001} D. Garfinkle, Exact solution for (2+1)-dimensional critical collapse, Phys.\ Rev.\ D \textbf{63}, 044007 (2001), arXiv:gr-qc/0008023.
+\bibitem{GarfinkleGundlach2002} D. Garfinkle and C. Gundlach, Perturbations of an exact solution for (2+1)-dimensional critical collapse, Phys.\ Rev.\ D \textbf{66}, 044015 (2002), arXiv:gr-qc/0205107.
+\bibitem{OlabarrietaEtAl2007} I. Olabarrieta, J. F. Ventrella, M. W. Choptuik and W. G. Unruh, Critical behavior in the gravitational collapse of a scalar field with angular momentum in spherical symmetry, Phys.\ Rev.\ D \textbf{76}, 124014 (2007), arXiv:0708.0513.
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
 Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 \bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
@@ -488,10 +495,14 @@ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026), arXiv:2601.14358.
 \bibitem{BensimonPelceShraiman1987} D. Bensimon, P. Pelc\'e and B. I. Shraiman, Dynamics of curved fronts and pattern selection, J. Physique \textbf{48}, 2081 (1987).
 \bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
+\bibitem{ChoptuikEtAl2003} M. W. Choptuik, E. W. Hirschmann, S. L. Liebling and F. Pretorius, Critical collapse of the massless scalar field in axisymmetry, Phys.\ Rev.\ D \textbf{68}, 044007 (2003), arXiv:gr-qc/0305003.
+\bibitem{Baumgarte2018} T. W. Baumgarte, Aspherical deformations of the Choptuik spacetime, Phys.\ Rev.\ D \textbf{98}, 084012 (2018), arXiv:1807.10342.
 \bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 \bibitem{Sun2026} X. Sun, Choptuik critical solution as a fixed point of an evolution map, and its $\ell=0$ Floquet spectrum, preprint (2026), \url{https://doi.org/10.5281/zenodo.23645466}.
 \bibitem{Halldorsson2015} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
 $\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
+\bibitem{BlandEtAl2005} J. Bland, B. Preston, M. Becker, G. Kunstatter and V. Husain, Dimension-dependence of the critical exponent in spherically symmetric gravitational collapse, Class.\ Quantum Grav.\ \textbf{22}, 5355 (2005), arXiv:gr-qc/0507088.
+\bibitem{HaradaMaeda2004} T. Harada and H. Maeda, Stability criterion for self-similar solutions with a scalar field and those with a stiff fluid in general relativity, Class.\ Quantum Grav.\ \textbf{21}, 371 (2004), arXiv:gr-qc/0311014.
 \end{thebibliography}
 
 \end{document}
