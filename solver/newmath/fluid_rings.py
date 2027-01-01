@@ -298,8 +298,33 @@ def shoot_in(k, a, f, za, eps0, ltol=1e-13, l_min=-12.0):
     return 'none', sol.y[:, -1], sol.t[-1]
 
 
+K_ODE = 0.11
+
+
+def za_of(k):
+    """z where the sonic solution meets the regular centre solution; smaller where the centre goes by the ODE, which is faster."""
+    return 0.05 if k >= K_ODE else 0.02
+
+
+def centre_ode(k, R0, xa, f, mutate=None):
+    """Regular centre solution for k below K_ODE, where R0 is large and the series in x is lost to rounding: a series of
+    order 4 at x0 with R0 x0^2 = 1e-5, then the ODE in ln x out to xa. Returns x0 and the dense solution in ln x."""
+    x0 = math.sqrt(1e-5 / R0)
+    (cw, cv, cz, cq), res = centre_series(k, R0, 4, mutate)
+    sol = solve_ivp(rhs3, [math.log(x0), math.log(xa)], [ev(cw, x0), ev(cv, x0), ev(cz, x0)], args=(k, f), method='DOP853',
+                    rtol=1e-13, atol=1e-16, dense_output=True)
+    if sol.status != 0:
+        raise ValueError("centre ODE failed")
+    return x0, sol, res
+
+
 def regular_at(k, R0, za, f, M=12, mutate=None):
     """x and (w, v, q) of the regular centre solution with central value R0 where z = za."""
+    if k < K_ODE:
+        x0, sol, res = centre_ode(k, R0, 5 * za, f, mutate)
+        lz = brentq(lambda l: sol.sol(l)[2] - za, math.log(x0), math.log(5 * za), xtol=1e-15, rtol=1e-15)
+        w, v, z = sol.sol(lz)
+        return math.exp(lz), w, v, f['q3'](w, v, z, k), res
     (cw, cv, cz, cq), res = centre_series(k, R0, M, mutate)
     x = brentq(lambda x: ev(cz, x) - za, 0.2 * za, 5 * za, xtol=1e-16)
     return x, ev(cw, x), ev(cv, x), ev(cq, x), res
@@ -324,7 +349,7 @@ def defect(k, zs, which, za=0.05, f=None, sigma=1, M=10, eps0=0.02, mutate=None)
     def fR(R0):
         try:
             return regular_at(k, R0, za, f, M=12, mutate=mutate)[1] - wt
-        except ValueError:
+        except (ValueError, np.linalg.LinAlgError):
             return float('nan')
     R0 = None
     lo, hi = wt / za ** 2 * 0.3, wt / za ** 2 * 3
@@ -383,11 +408,6 @@ def find_root(k, ys, which=0, za=0.05, f=None, mutate=None, eps0=0.05):
     return None
 
 
-def za_of(k):
-    """z where the sonic solution meets the centre series; the series needs a smaller z once R0 passes about 100."""
-    return 0.05 if k >= 0.11 else 0.02
-
-
 def profile(k, y, which=0, za=None, eps0=0.05, f=None, mutate=None, n=2500, xmin=1e-3):
     """The solution from the center to the similarity light cone (z = 1). Arrays in increasing x."""
     f = f or fns(mutate)
@@ -436,14 +456,29 @@ def profile(k, y, which=0, za=None, eps0=0.05, f=None, mutate=None, n=2500, xmin
     dq = np.array([np.dot(f['gq'](w[i], v[i], z[i], k), dW[i]) for i in range(len(w))])
     # the centre: series in x below x_a
     xc = np.geomspace(xmin, xa * 0.999, 400)
-    (cw, cv, cz, cq), _ = centre_series(k, R0, 14, mutate)
-    dz_c = np.polyval((cz * np.arange(len(cz)))[::-1], xc)
-    dq_c = np.polyval((cq * np.arange(len(cq)))[::-1], xc)
+    if k < K_ODE:
+        x0, sol, _ = centre_ode(k, R0, xa * 0.999, f, mutate)
+        (sw, sv, sz, sq), _ = centre_series(k, R0, 4, mutate)
+        inn = xc < x0
+        Uc = sol.sol(np.log(np.where(inn, x0, xc)))
+        cw_x = np.where(inn, ev(sw, xc), Uc[0])
+        cv_x = np.where(inn, ev(sv, xc), Uc[1])
+        cz_x = np.where(inn, ev(sz, xc), Uc[2])
+        cq_x = np.array([ev(sq, xc[i]) if inn[i] else f['q3'](Uc[0][i], Uc[1][i], Uc[2][i], k) for i in range(len(xc))])
+        dz_c = np.array([(np.polyval((sz * np.arange(len(sz)))[::-1], xc[i]) if inn[i] else f['Lz3'](Uc[0][i], Uc[1][i], Uc[2][i], k))
+                         for i in range(len(xc))])
+        dq_c = np.array([(np.polyval((sq * np.arange(len(sq)))[::-1], xc[i]) if inn[i] else
+                          np.dot(f['gq'](Uc[0][i], Uc[1][i], Uc[2][i], k), rhs3(0, Uc[:, i], k, f))) for i in range(len(xc))])
+    else:
+        (cw, cv, cz, cq), _ = centre_series(k, R0, 14, mutate)
+        cw_x, cv_x, cz_x, cq_x = (ev(c, xc) for c in (cw, cv, cz, cq))
+        dz_c = np.polyval((cz * np.arange(len(cz)))[::-1], xc)
+        dq_c = np.polyval((cq * np.arange(len(cq)))[::-1], xc)
     x = np.concatenate([xc, xs * np.exp(lall)])
-    W = np.concatenate([ev(cw, xc), w])
-    Vv = np.concatenate([ev(cv, xc), v])
-    Z = np.concatenate([ev(cz, xc), z])
-    Q = np.concatenate([ev(cq, xc), q])
+    W = np.concatenate([cw_x, w])
+    Vv = np.concatenate([cv_x, v])
+    Z = np.concatenate([cz_x, z])
+    Q = np.concatenate([cq_x, q])
     DZ = np.concatenate([dz_c, dW[:, 2]])
     DQ = np.concatenate([dq_c, dq])
     V = Q * (1 - Z * Z) / (Z * Z)
