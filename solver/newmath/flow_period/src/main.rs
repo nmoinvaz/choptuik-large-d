@@ -7,6 +7,8 @@
 //!   flow_period grid key=value ...              the points of a grid (for starts written by other programs)
 //!   flow_period constraint IN                   the residual of the field equation that the flow does not use
 //!   flow_period lin IN                          the linearization against differences
+//!   flow_period drift IN [it=N w=W]             how far the period moves for a residual of size 1 at the state IN: the weakest singular
+//!                                               directions of the closing matrix and multisolver's WeakPairs::drift of the period
 //!
 //! Controls, which must spoil a known period: mutate=edge (domain edges rounded to f64), mutate=field (the field's source
 //! too large by 1e-6), mutate=radius (the spectral radius 4 times too small), and for lin mutate=tangent.
@@ -20,6 +22,8 @@ use multidouble::dd::DD;
 use multidouble::dot::{dd_matmul, dd_matvec};
 use multidouble::linalg::DDLu;
 use multidouble::native::{DDotAcc, DV};
+use multisolver::subspace::{weak_pairs, Inverse};
+use multisolver::Double;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -50,6 +54,9 @@ fn add(u: &[DD], ks: &[&Vec<DD>], c: &[DD], dt: DD) -> Vec<DD> {
             s.finish()
         })
         .collect()
+}
+fn nrm_all(r: &[Vec<DD>]) -> f64 {
+    r.iter().map(|v| big(v)).fold(0.0, f64::max)
 }
 fn big(u: &[DD]) -> f64 {
     u.iter().fold(0.0, |a, v| if v.hi.is_finite() { a.max(v.hi.abs()) } else { f64::INFINITY })
@@ -266,6 +273,23 @@ struct Lin {
     gh: Vec<Vec<DD>>,
     lu: DDLu,
     ps: usize,
+}
+/// the matrix that closes the orbit, for multisolver's weak directions
+struct Closing<'a>(&'a Lin);
+impl Inverse<Double> for Closing<'_> {
+    fn order(&self) -> usize {
+        self.0.ps + 1
+    }
+    fn solve(&self, b: &[DD]) -> Vec<DD> {
+        let mut x = b.to_vec();
+        self.0.lu.solve(&mut x);
+        x
+    }
+    fn solve_t(&self, b: &[DD]) -> Vec<DD> {
+        let mut x = b.to_vec();
+        self.0.lu.solve_t(&mut x);
+        x
+    }
 }
 struct Clock {
     zero: f64,
@@ -807,6 +831,37 @@ fn main() {
             for x in &g.x[..g.m - 1] {
                 println!("{:e}", x.hi);
             }
+        }
+        "drift" => {
+            let s = Sol::load(&a[1]);
+            let (maps, rtol) = (s.maps(), num("rtol", 1e-14));
+            let mut fr = Vec::new();
+            let e = s.ends(&mut fr, false, rtol).expect("the state cannot be evolved");
+            let r = s.residual(&maps, &e);
+            let l = s.linear(&maps, &e, &fr);
+            let (n, w) = (l.ps + 1, int("w", 4));
+            let c = Closing(&l);
+            let pairs = weak_pairs::<Double>(&c, w, int("it", 6), 1);
+            let mut unit = vec![DD::ZERO; n];
+            unit[n - 1] = DD::ONE;
+            let d = pairs.drift(&c, &unit);
+            let (_, dh) = s.correct(&l, &r);
+            println!("{} D {} period {} unknowns {n} residual {:.2e}", a[1], (s.dim + f(2.0)).hi, (s.h * f(2.0)).to_sci(20), nrm_all(&r));
+            println!("weakest singular values of the closing matrix {:?}", pairs.sigma.iter().map(|v| format!("{:.2e}", v.hi)).collect::<Vec<_>>());
+            println!("period per unit residual (2-norm of the closing residual): most {:.3e} rest {:.3e} along the weak left directions {:?}", 2.0 * d.most, 2.0 * d.rest, d.along.iter().map(|v| format!("{:.2e}", 2.0 * v)).collect::<Vec<_>>());
+            let sp = s.s();
+            let mut v: Vec<DD> = { let mut y = unit.clone(); l.lu.solve_t(&mut y); y.truncate(l.ps); y };
+            let mut per = vec![(0.0f64, 0.0f64); sp];
+            for k in (0..sp).rev() {
+                per[k] = (2.0 * v.iter().map(|x| x.hi * x.hi).sum::<f64>().sqrt(), 2.0 * v.iter().map(|x| x.hi.abs()).sum::<f64>());
+                if k > 0 {
+                    let (mm, m2) = (s.g[k].mm, s.g[(k + 1) % sp].mm);
+                    let (jh, jl) = &l.j[k];
+                    v = (0..mm).map(|c| (0..m2).fold(multidouble::dd::DdAcc::zero(), |acc, r| acc.add_prod(DD { hi: jh[r * mm + c], lo: jl[r * mm + c] }, v[r])).finish()).collect();
+                }
+            }
+            println!("period per unit residual in piece k (2-norm, max-norm): {}", per.iter().enumerate().map(|(k, p)| format!("{k}:{:.1e},{:.1e}", p.0, p.1)).collect::<Vec<_>>().join(" "));
+            println!("drift of this residual: {:+.3e} in the period, largest residual {:.2e}", 2.0 * dh.hi, nrm_all(&r));
         }
         "multicheck" => std::process::exit(!multi::check(&Sol::load(&a[1]), num("cfl", 5.0), num("rtol", 1e-14)) as i32),
         "lin" => {
