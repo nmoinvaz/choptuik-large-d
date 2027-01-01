@@ -15,6 +15,7 @@
     The files of this folder: `ring_map_fourth.csv` is `table stored=A.csv new=B.csv --out=ring_map_fourth.csv`, A the output of `follow` on the
     stored states and B that of `follow --add=3.92,3.94` (the states solved at D 3.92 and 3.94 by solver/rt/shoot as well); `ring_map_fourth_ends.csv`
     is `ends ring_map_fourth.csv --out=ring_map_fourth_ends.csv`; `ring_map_ends_plot.py` draws `ring_map_ends.svg` from the second.
+    `ring_map_fourth_rules.csv` and `ring_map_fourth_rules_quantities.csv` are `rules ring_map_fourth_ends.csv --out=ring_map_fourth_rules.csv`.
 
     ring_map_fourth.py selftest [--mutate=truth]                     the fits of `ends` on rows of a planted pair with a known D of merger; --mutate=truth compares with a D 2e-3 off and must exit 1
 

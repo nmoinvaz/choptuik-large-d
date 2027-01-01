@@ -1,0 +1,7 @@
+rule,constants,miss_E3_from_1_2,miss_E4_from_1_3,limit_all_four,kept
+k/n linear in k,2,-0.01232,+0.00913,4.1596,no
+D_inf - c/k,2,-0.03735,-0.01978,4.0702,no
+D_inf - c/sqrt(k),2,-0.00688,+0.01557,4.4052,no
+D_inf - c/k^2,2,-0.07851,-0.06806,3.9154,no
+steps s/k,1,+0.00894,+0.03824,inf,no
+steps s/k^2,1,-0.06050,-0.06700,3.9472,no
