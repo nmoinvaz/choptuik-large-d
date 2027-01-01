@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-93 discovery · 917 result · 136 negative · 140 correction · 8 retraction · 83 superseded
+93 discovery · 919 result · 136 negative · 140 correction · 8 retraction · 83 superseded
 
 ## Discovery
 
@@ -106,6 +106,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1462"></a>F1462 | 2027-01-01 | The bound b on the linearized operator, which made the closing test of an existence proof of solution 2 at D 4 fail, falls from 2.12e5 to a certified 1.5356e4 when a cancellation is kept (an identity checked symbolically). The true value is about 580. With it the test passes at 280 groups, 4 S^2 K2 eps = 0.36, but for the float64 rounding margin of S (5.8 with it). Nothing is proved yet. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1461"></a>F1461 | 2027-01-01 | On solution 5 test waves of large l grow above four dimensions: at D 4.2 for l 8, 12 and 16 (0.627 0.536 0.441), and for l 16 at D 4.3 and 4.4. Their rates are 0.05 to 0.10 below those of its light rings at complex radius, which hold on solution 4 to 0.005. Where the growth ends on solutions 5 and 6 is not measured: near there the runs change with the grid. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1455"></a>F1455 | 2027-01-01 | A third program, in polar slices and with its own unknowns and time stepping, confirms solutions 1 and 2 at D 4: the periods 3.445452402227821 and 7.696308522514229 on the finest of four grids, 2e-16 and 7e-14 from the flow program. Its first start came from that program's fields, and it finds the period again from starts 0.1 % off. Solution 3 is not reached. | numerical evidence | echoing period | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1454"></a>F1454 | 2027-01-01 | The field at the center, the field on the light cone and the cone's radius of solutions 1 to 6 at D 4 are stored as Fourier coefficients, so that another program can start from them (solution_harmonics.csv). Coefficients above 1e-11 reach harmonic 53 for solution 1 and 431 for solution 6. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1453"></a>F1453 | 2027-01-01 | The leading complex rates of the flow program at D 4 are those of kinks cut off by the grid: on one grid solutions 5 and 6 give the same exponent s, 6.528 and 6.531, on a finer grid 7.141 and 7.141. On the finer grid the pair of solution 5 no longer grows (-0.0064 after 0.0799), that of solution 6 does (0.1601 after 0.2318). They are not counted as modes. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |

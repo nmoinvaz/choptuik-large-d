@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-248 relations. 185 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 133 numerical evidence, 7
+249 relations. 186 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 134 numerical evidence, 7
 conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -24,7 +24,7 @@ in this repository.
 | [Reversals and rests](#reversals-and-rests) | 24 |
 | [Center](#center) | 18 |
 | [Light rings](#light-rings) | 18 |
-| [Waves and light rings](#waves-and-light-rings) | 7 |
+| [Waves and light rings](#waves-and-light-rings) | 8 |
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 9 |
 | [Structure of the problem](#structure-of-the-problem) | 11 |
@@ -202,6 +202,7 @@ in this repository.
 | <a id="r138"></a>R138 | growing wave ↔ place of the light ring | Below the end of the rings the growing wave sits on the stable ring. Above it the wave has left and sits outside both. The ring holds the wave; the wave does not hold the light. | *solution 1, D 3.45 and 3.475.* seen in the field of the wave ([source](notes/RINGS_MERGE_WAVES.md)) | condition, numerical evidence (asked) | [F1366](FINDINGS.md#f1366), W011 |
 | <a id="r140"></a>R140 | onset of vector-type gravitational modes ↔ end of the light rings | Gravity's own vector-type modes stop growing just above the end of the light rings, between D 3.478 and 3.524, as test waves do. | *solution 1, ℓ = 2 to 16.* test waves of the same ℓ stop between 3.504 and 3.551 ([source](notes/VECTOR_WAVES.md)) | law, numerical evidence | [F1291](FINDINGS.md#f1291) [F1296](FINDINGS.md#f1296), W004 |
 | <a id="r232"></a>R232 | damping term of the time-domain program ↔ rate of a weak wave | With damping 100 rough modes of the light cone lie above a weak wave. Damping 1000 removes them, but at ℓ = 64 it lowers the wave too. | *solutions 3 and 4.* ℓ = 64, D 3.97: +0.007 at damping 1000, +0.074 at 100 ([source](notes/WAVES_HIGHER.md)) | condition, numerical evidence | [F1429](FINDINGS.md#f1429) |
+| <a id="r249"></a>R249 | growth of test waves of large ℓ on solution 5 ↔ its light rings at complex radius | On solutions 2 to 4 the rings give the growth rates. On solution 5 at D 4.2 they do not: the waves grow more slowly than the formula says and at other frequencies, along a straight line in ℓ that is 1.4 times as steep. | *solution 5, D 4.2, ℓ 8, 12, 16.* 0.627 0.536 0.441 against 0.676 0.610 0.544; solution 4 agrees to 0.005 in rate there ([source](notes/WAVES_HIGHER.md)) | numerical evidence | [F1461](FINDINGS.md#f1461) |
 
 ## CSS solutions
 
@@ -245,7 +246,7 @@ in this repository.
 | <a id="r168"></a>R168 | period Δ ↔ smoothness of the series at the center | The terms of the center series fall only for the right period. The smaller the error of the period, the later they start to grow. | *solution 1, D = ∞.* error 1e-6: growth from the 11th term; error 1e-16: from the 22nd ([source](notes/CONVERGENT_SERIES.md)) | condition, numerical evidence | [F1339](FINDINGS.md#f1339) |
 | <a id="r170"></a>R170 | dimension D = 10 ↔ the periods | The perturbations of the static solution oscillate below D 10 and not above. Nothing in the periods changes there. | *solutions 1 to 11.* seen in the curves of Δ against D; no separate finding ([source](notes/EVEN_SPACING.md)) | numerical evidence | [F1199](FINDINGS.md#f1199), P002 |
 | <a id="r221"></a>R221 | DSS solutions of the scalar field at D = ∞ ↔ CSS solutions of a perfect fluid at D = ∞ | One rule selects both: the power series around the center must converge. Clark and Pimentel use it for the fluid, and there too each higher solution examined has one growing mode more. | *D = ∞.* arXiv:2612.11914 and 2612.11918 read in part; each DSS solution adds two growing modes, each CSS solution one ([source](notes/FAMILY_REFEREE.md)) | analogy, numerical evidence | [F1409](FINDINGS.md#f1409) |
-| <a id="r228"></a>R228 | existence of solution 2 ↔ D = 4 | A Newton-Kantorovich proof by flow on light rays does not close yet. With the part of K₂ that comes from the unknown period, 99 % of it, the closing test fails. It needs a tighter bound b on the linearized operator and a smaller rounding margin of S. | *solution 2, D 4, 280 groups.* 4 S² K₂ ε is 3.5, and 57 with the rounding margin of S; it must be at most 1. Without that part it is 0.0017. The same programs agree with the published proof for solution 1 ([source](notes/SECOND_EXISTENCE_D4_matrix.md)) | condition, numerical evidence | [F1448](FINDINGS.md#f1448) [F1452](FINDINGS.md#f1452) |
+| <a id="r228"></a>R228 | existence of solution 2 ↔ D = 4 | A Newton-Kantorovich proof by flow on light rays closes its last test with the sharper bound b of the linearized operator, except for the rounding margin of S. L on the larger ellipse and the certified run are open. No existence is proved. | *solution 2, D 4, 280 groups.* 4 S² K₂ ε is 0.36 with b = 1.54e4, and 5.8 with the float64 rounding margin of S; it must be at most 1. With the older b = 2.1e5 it was 3.5 ([source](notes/SECOND_EXISTENCE_PROOF_STEPS.md)) | condition, numerical evidence | [F1448](FINDINGS.md#f1448) [F1452](FINDINGS.md#f1452) [F1462](FINDINGS.md#f1462) |
 
 ## Near-critical collapse
 
