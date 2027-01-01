@@ -50,6 +50,7 @@ The sample has the format of `light_rays.py sample` (F (5, Nq + 1, N): rows 2 an
     waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=R.csv,... --out=CSV [--smooth]    the second program's leading mode, converged in degree and step, against ring_waves.py's per grid
     waves_higher.py onsets AGREE.csv RATES.csv ... --out=CSV [--solution=K]    where growth ends on each grid of both programs
     waves_higher.py ends4 ONSETS.csv --out=CSV         one end per solution and l over the grids of ring_waves.py with damping 1000
+    waves_higher.py limit4 ENDS.csv ENDS4.csv --out=CSV    the limit in l on solutions 3 and 4 by the fits of `ends`
     waves_higher.py gather OUT.csv IN.csv ...          the rows of several CSVs with one header in one table
     waves_higher.py resolve PART.npz --out=CSV [--kappa=6] [--degrees=]    where the mode of a `part` file sits, and how well the second program's basis holds it
     waves_higher.py residual SAMPLE.npz PART.npz --out=CSV [--mutate=l|speed]    that mode carried over half an echo by wave_second.py's operator
@@ -86,6 +87,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
         of each are in R4/README.md)
     waves_higher.py onsets waves_higher_agree4.csv waves_higher_lead4.csv --out=waves_higher_onsets4.csv
     waves_higher.py ends4 waves_higher_onsets4.csv --out=waves_higher_ends4.csv
+    waves_higher.py limit4 waves_higher_ends.csv waves_higher_ends4.csv --out=waves_higher_limit4.csv
     waves_higher.py score waves_higher_ends4.csv waves_higher_lead4.csv --forecast=waves_higher_forecast4.csv --out=waves_higher_score4.csv
     waves_higher.py ends waves_higher_rates.csv --swap=waves_higher_rates_grids.csv --out=waves_higher_ends_diss100.csv --limit=waves_higher_limit_diss100.csv
         (solution 2 with its damping 100 runs in place of the damping 5 ones)
@@ -881,17 +883,29 @@ def cmd_ends():
         say("solution %d l %2d: growth ends at D %.4f +- %.4f (spread of the interpolation), %+.4f from the ring end" % (sol, l, end, spread, end - RING_END[sol]))
     write_table(KW["out"], ["solution", "l", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end", "sign_changes", "bracket"], out)
     if "limit" in KW:
-        lim = []
         ends.update({(1, int(r["l"])): float(r["D"]) for r in table("wave_second_zeros.csv") if r["quantity"] == "growth ends"})       # the same rule on solution 1
         ends.update({(1, int(r["l"])): float(r["D_end"]) for r in table("wave_lobes_zeros.csv")})
-        for sol in sorted({k[0] for k in ends}):
-            for name, ls, kw in FITS:
-                if not all((sol, l) in ends for l in ls):
-                    continue
-                Dinf, p = limit_fit([l + (RING_END[sol] - 3) / 2 for l in ls], [ends[sol, l] for l in ls], **kw)
-                lim.append([sol, name, " ".join(map(str, ls)), "%.4f" % Dinf, "" if p is None else "%.3f" % p, "%.4f" % RING_END[sol], "%+.4f" % (Dinf - RING_END[sol])])
-                say("solution %d %s through l = %s: D_inf %.4f (%+.4f from the ring end)%s" % (sol, name, ls, Dinf, Dinf - RING_END[sol], "" if p is None else ", p %.3f" % p))
-        write_table(KW["limit"], ["solution", "fit", "ls", "D_inf", "p", "ring_end", "minus_ring_end"], lim)
+        write_limits(ends, KW["limit"])
+    return 0
+
+
+def write_limits(ends, path):
+    """every fit of FITS that has its l in ends {(solution, l): D}, one row each"""
+    lim = []
+    for sol in sorted({k[0] for k in ends}):
+        for name, ls, kw in FITS:
+            if not all((sol, l) in ends for l in ls):
+                continue
+            Dinf, p = limit_fit([l + (RING_END[sol] - 3) / 2 for l in ls], [ends[sol, l] for l in ls], **kw)
+            lim.append([sol, name, " ".join(map(str, ls)), "%.4f" % Dinf, "" if p is None else "%.3f" % p, "%.4f" % RING_END[sol], "%+.4f" % (Dinf - RING_END[sol])])
+            say("solution %d %s through l = %s: D_inf %.4f (%+.4f from the ring end)%s" % (sol, name, ls, Dinf, Dinf - RING_END[sol], "" if p is None else ", p %.3f" % p))
+    write_table(path, ["solution", "fit", "ls", "D_inf", "p", "ring_end", "minus_ring_end"], lim)
+
+
+def cmd_limit4():
+    """the limit in l on solutions 3 and 4, by the fits of `ends`, from the ends of several tables: limit4 ENDS.csv ENDS4.csv --out=CSV.  A later table wins"""
+    ends = {(int(r["solution"]), int(r["l"])): float(r["D_end"]) for path in ARGS[1:] for r in csv.DictReader(open(path)) if r["D_end"] and r["solution"] in ("3", "4")}
+    write_limits(ends, KW["out"])
     return 0
 
 
@@ -1394,4 +1408,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "ends4": cmd_ends4, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "ends4": cmd_ends4, "limit4": cmd_limit4, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
