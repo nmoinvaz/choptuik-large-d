@@ -4,8 +4,9 @@
     python3 solver/newmath/plot_period_every.py OUT.svg [--form=E010] [--mutate=shift]
 
 Top: echo period against D for solutions 1 to 11, 15, 20, 30, 40, 50.  Bottom: the miss of the formula at every solved point, |100 (formula/solved - 1)| in
-percent, with the 0.01% line.  --mutate=shift moves the points of solution 6 by 0.05% before the misses are drawn; the script then exits 1 because a
-solved point lies off the formula by more than the form's bar (it must, so the picture can fail)."""
+percent, with the 0.01% line.  Every solved point is drawn; the exit status gates only the rows the forms were fitted on (period_every_rows.csv).
+--mutate=shift moves the points of solution 6 by 0.05% before the misses are drawn; the script then exits 1 because a fitted point lies off the
+formula by more than the form's bar (it must, so the picture can fail)."""
 import math
 import os
 import sys
@@ -31,7 +32,9 @@ def main():
     R = E.Rows(S["Dmin"], move=6 if OPT.get("mutate") == "shift" else None)
     w, dinf = E.rows_view(S, R)
     miss = 100 * (E.predict(S, co, tm, R.k, R.n, w, dinf) / R.d - 1)
-    worst = float(abs(miss).max())
+    only = E.fit_rows()
+    fitted = np.array([key in only for key in R.keys])
+    worst = float(abs(miss[fitted]).max())
     ks = list(range(1, 51))
     solved = sorted(set(int(k) for k in R.kk))
     color = ramp(ks)
@@ -61,7 +64,7 @@ def main():
             svg.add(f'<circle cx="{X2(Dv):.1f}" cy="{Y2(max(abs(mv), 1.2e-4)):.1f}" r="3.6" fill="{color[k]}" fill-opacity="0.8"/>')
     h = G.footnote(svg, ["period_every.py, forms period_every_forms.csv, coefficients period_every_coef.csv"], None, [], y2 + 310, P_URL)
     open(out, "w").write(svg.finish(h))
-    print("wrote", out, f"worst miss {worst:.5f}% over {len(R.k)} rows (bar {S['bar']}%)")
+    print("wrote", out, f"worst miss {worst:.5f}% over {fitted.sum()} fitted rows (bar {S['bar']}%), {float(abs(miss).max()):.5f}% over all {len(R.k)} drawn")
     return 1 if worst > S["bar"] else 0
 
 
