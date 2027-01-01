@@ -262,11 +262,11 @@ def derived():
         if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
     svg = sheet(COLUMN); mark = []; x, y, w, h = 52, 8, 268, 180; X0, Y = span(1.02, 19, x, x + w, True), span(1.9, 13, y + h, y, True); X = lambda d: X0(d - 2); frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
     for k in who:
-        P = LP.Period(k, series); p = []
+        P = LP.Period(k, series); p = []; low = min(test[k])[0]
         for i in range(160):
             d = 2 + 1.05 * (19 / 1.05) ** (i / 159); v, off = P(d)
-            if float(off) < 0.01 and 1.9 <= float(v) <= 13: p.append((X(d), Y(float(v))))
-        line(svg, p, COL[k], 1.7); dots(svg, [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13], COL[k], 2.8, 10); d = (6.2, 6, 7.3, 7.7, 6.7, 9.6, 8.1)[k - 1]; v = Y(float(P(d)[0])); mark.append((X(d), v, k))
+            if d >= low and float(off) < 0.01 and 1.9 <= float(v) <= 13: p.append((X(d), Y(float(v))))
+        line(svg, p, COL[k], 1.7); dots(svg, [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13], COL[k], 2.8, 10); d = (6.2, 6, 7.3, 7.7, 6.7, 9.6, 12)[k - 1]; v = Y(float(P(d)[0])); mark.append((X(d), v, k))
     for u, v, k in mark: ring(svg, u, v, "#ffffff", 7.2, 0); text(svg, u, v + 4.5, str(k), COL[k], "middle", 13)
     line(svg, [(X(10.2), Y(11.3)), (X(11.8), Y(11.3))], INK, 1.7); text(svg, X(12.3), Y(11.3) + 4, "from D = ∞"); dot(svg, X(11), Y(11.3) + 17, INK, 2.8); text(svg, X(12.3), Y(11.3) + 21, "computed")
     save(svg, "derived", y + h + 40)
