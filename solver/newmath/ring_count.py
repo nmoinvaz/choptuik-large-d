@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""ring_count.py: how many pairs of light rings do solutions 4 and 5 have, and where does each pair end? (#1335; notes/RING_COUNT.md)
+
+A ring is a closed ray of the half-echo map, stable when |trace| < 2; its rotation number is the turns of a tangent vector of the linearized return map over the
+half echo, counted as in ring_resonance.py (clockwise, whole turns kept).  A pair m is known by its unstable ray, whose rotation number is the whole number m and
+whose trace is above 2; the other ring of the pair has rotation number between m and m + 1/2 when it is born.  The pair m = 0 has the most unstable ray.
+
+    ring_count.py selftest [--mutate=wrap|sense]      the rotation number of a chain of 2 x 2 maps with a known winding, for the trace above 2, below -2 and between
+    ring_count.py rotation TABLE.npz X,P [--seg=48]    a flow ring of a table: turns, trace and rotation number (tangent flow in ln X, ln P)
+
+Every command exits 0, or prints a FAIL line and exits 1.  Float64 only.  Needs numpy, scipy.
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+ARGS = [v for v in sys.argv[1:] if not v.startswith("--")]
+KW = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
+MUT = KW.get("mutate")
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + (f": {detail}" if detail else ""), flush=True)
+    if not ok:
+        FAILS.append(name)
+
+
+def finish():
+    print("FAILED: " + ", ".join(FAILS) if FAILS else "all checks passed")
+    sys.exit(1 if FAILS else 0)
+
+
+def rotation_number(M, f):
+    """rotation number (clockwise turns) of the monodromy M whose first basis vector turned f turns clockwise: the whole turns from f, the rest from M"""
+    tr = M[0, 0] + M[1, 1]
+    if tr > 2:
+        return float(round(f))
+    if tr < -2:
+        return round(f - 0.5) + 0.5
+    th = math.acos(max(-1.0, min(1.0, tr / 2))) / (2 * np.pi)
+    frac = th if M[1, 0] < 0 else 1 - th
+    return frac + round(f - frac)
+
+
+def chain_rotation(J):
+    """the product of the maps J (seg, 2, 2) of the flow's (ln X, ln P), the turns of e1 through them followed piece by piece, and the rotation number.  Those
+    coordinates run the other way from the (x, y) of ring_resonance, so the second coordinate is reflected first"""
+    R = np.diag([1.0, -1.0])
+    if MUT == "sense":
+        R = np.eye(2)
+    Phi = np.eye(2)
+    v = np.array([1.0, 0.0])
+    turn = 0.0
+    for Ji in J:
+        Ji = R @ Ji @ R
+        w = Ji @ v
+        d = math.atan2(w[1], w[0]) - math.atan2(v[1], v[0])
+        if MUT != "wrap":
+            d = (d + math.pi) % (2 * math.pi) - math.pi
+        turn -= d
+        v = w / np.linalg.norm(w)
+        Phi = Ji @ Phi
+    f = turn / (2 * np.pi)
+    return Phi, f, rotation_number(Phi, f)
+
+
+def rot(a):
+    return np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+
+
+def planted_chain(psi_end, lam, seg, shear=0.0):
+    """maps R(psi_{j+1}) D_j R(-psi_j) with psi_j = psi_end j / seg: the product is R(psi_end) D^seg, and e1 turns psi_end / 2 pi when D is diagonal with a long e1 axis"""
+    psi = psi_end * np.arange(seg + 1) / seg
+    D = np.diag([math.exp(lam), math.exp(-lam)])
+    S = np.array([[1.0, shear], [0.0, 1.0]])
+    return np.array([rot(psi[j + 1]) @ S @ D @ np.linalg.inv(S) @ rot(-psi[j]) for j in range(seg)])
+
+
+# ------------------------------------------------------------------------------------------------ rings of the flow tables (solution 5)
+def flow_nodes(M, z, seg, s0=0.0, nsteps=640):
+    """the ln X, ln P of the ray from z at the seg pieces of the half period, by integrating it"""
+    import flow_rings as FR
+    ln = np.zeros((seg, 2))
+    cur = np.log(np.asarray(z, float))
+    for j in range(seg):
+        ln[j] = cur
+        end, _ = FR.half(M, np.exp(cur)[:, None], s0 + j * M.h / seg, nsteps // seg, T=M.h / seg)
+        cur = np.log(end[:, 0])
+    return ln
+
+
+def flow_solve(M, ln, s0=0.0, it=60, nsteps=640):
+    """multiple shooting from the nodes ln (seg, 2): the closed ray with its turns, trace, rotation number, or None"""
+    import flow_rings as FR
+    seg = len(ln)
+    nseg = nsteps // seg
+    np.seterr(all="ignore")
+
+    def resid(ln):
+        le, J, ang, lo, hi = FR.segments(M, ln, s0, seg, nseg)
+        return le - np.roll(ln, -1, axis=0), J, ang, lo, hi
+
+    if not np.isfinite(ln).all():
+        return None
+    F, J, ang, lo, hi = resid(ln)
+    for _ in range(it):
+        if not np.isfinite(F).all():
+            return None
+        if np.abs(F).max() < 1e-11:
+            break
+        A = np.zeros((2 * seg, 2 * seg))
+        for j in range(seg):
+            A[2 * j:2 * j + 2, 2 * j:2 * j + 2] = J[j]
+            k = (j + 1) % seg
+            A[2 * j:2 * j + 2, 2 * k:2 * k + 2] -= np.eye(2)
+        try:
+            dl = -np.linalg.solve(A, F.ravel()).reshape(seg, 2)
+        except np.linalg.LinAlgError:
+            return None
+        t = 1.0
+        while t > 1e-4:
+            Fn = resid(ln + t * dl)[0]
+            if np.isfinite(Fn).all() and np.abs(Fn).max() < (1 - 1e-4 * t) * np.abs(F).max():
+                break
+            t /= 2
+        else:
+            return None
+        ln = ln + t * dl
+        F, J, ang, lo, hi = resid(ln)
+    else:
+        return None
+    Phi, f, rn = chain_rotation(J)
+    z = np.exp(ln[0])
+    return dict(X=float(z[0]), P=float(z[1]), turns=float(ang.sum() / (2 * np.pi)), trace=float(np.trace(Phi)), det=float(np.linalg.det(Phi)), f=float(f),
+                rotation=float(rn), residual=float(np.abs(F).max()), xmin=float(lo), xmax=float(hi), nodes=ln)
+
+
+def flow_net(M, n, xlo, pmax, reach=5.0, s0=0.0):
+    """every closed ray that a net of n x n starts in (ln X, ln P) gives, by the cell-wise linearized fixed point then multiple shooting (flow_rings.rings with a
+    lower X limit xlo and a P limit pmax)"""
+    import flow_rings as FR
+    np.seterr(all="ignore")
+    lx = np.linspace(math.log(xlo), math.log(0.99), n)
+    lp = np.linspace(0.0, math.log(pmax), n)
+    A, B = np.meshgrid(lx, lp, indexing="ij")
+    l0 = np.stack([A.ravel(), B.ravel()])
+    e, _ = FR.half(M, np.exp(l0), s0, 100)
+    F = (np.log(e) - l0).reshape(2, n, n)
+    hx, hp = lx[1] - lx[0], lp[1] - lp[0]
+    ok = np.isfinite(F).all(0)
+    found = []
+    for i in range(1, n - 1):
+        for j in range(1, n - 1):
+            if not ok[i - 1:i + 2, j - 1:j + 2].all():
+                continue
+            J = np.array([[F[0, i + 1, j] - F[0, i - 1, j], F[0, i, j + 1] - F[0, i, j - 1]],
+                          [F[1, i + 1, j] - F[1, i - 1, j], F[1, i, j + 1] - F[1, i, j - 1]]]) / np.array([[2 * hx, 2 * hp]] * 2)
+            if abs(np.linalg.det(J)) < 1e-12:
+                continue
+            dl = -np.linalg.solve(J, F[:, i, j])
+            if abs(dl[0]) < reach * hx and abs(dl[1]) < reach * hp:
+                z = (math.exp(lx[i] + dl[0]), math.exp(lp[j] + dl[1]))
+                r = flow_solve(M, flow_nodes(M, z, 16, nsteps=640), nsteps=640)
+                if r and r["residual"] < 1e-9 and abs(r["det"] - 1) < 1e-3 and not any(same_ring(r, f) for f in found):
+                    found.append(r)
+    return found
+
+
+def same_ring(a, b):
+    return abs(a["X"] / b["X"] - 1) < 1e-5 and abs(a["P"] / b["P"] - 1) < 1e-5
+
+
+def flow_follow(met, Ds, seeds, nets, seg=32, log=print):
+    """the rings of a flow solution at the tables met(D) for the falling list Ds: the seeds (X, P) at Ds[0] and the rings of a net at each D of nets, each followed
+    down by continuation (its nodes extrapolated in D).  Returns rows: D, branch, found_by, the ring"""
+    import flow_rings as FR
+    rows, branches = [], []                                                  # branch: dict(id, hist [(D, nodes)], last ring)
+    for D in Ds:
+        M = FR.Metric(met(D))
+        here = []
+        for b in branches:
+            h = b["hist"]
+            tries = []
+            if len(h) >= 2:
+                (D1, l1), (D2, l2) = h[-1], h[-2]
+                tries.append(l1 + (l1 - l2) * (D - D1) / (D1 - D2))
+                tries.append(l1 + 0.5 * (l1 - l2) * (D - D1) / (D1 - D2))
+            tries.append(h[-1][1].copy())
+            r = None
+            for ln in tries:
+                r = flow_solve(M, ln)
+                if r is not None and r["residual"] < 1e-9 and not any(same_ring(r, q) for q, _ in here):
+                    break
+                r = None
+            if r is None:
+                log(f"D {D:g} branch {b['id']}: lost")
+                b["lost"] = D
+                continue
+            b["hist"].append((D, r["nodes"]))
+            here.append((r, b))
+        branches = [b for b in branches if "lost" not in b]
+        new = []
+        if D == Ds[0]:
+            new = [(flow_solve(M, flow_nodes(M, z, seg)), "seed") for z in seeds]
+        if D in nets:
+            new += [(r, "net") for r in flow_net(M, *nets[D])]
+        for r, how in new:
+            if r is not None and not any(same_ring(r, q) for q, _ in here):
+                b = dict(id=len(rows) and max(x["id"] for x in branches + [dict(id=-1)]) + 1 or len(branches), hist=[(D, r["nodes"])], how=how)
+                b["id"] = max([x["id"] for x in branches] + [-1]) + 1
+                branches.append(b)
+                here.append((r, b))
+        for r, b in here:
+            how = b["how"] if len(b["hist"]) == 1 else "followed"
+            rows.append(dict(D=D, branch=b["id"], found_by=how, **{k: v for k, v in r.items() if k != "nodes"}))
+            log(f"D {D:g} branch {b['id']} {how}: X {r['X']:.6g} P {r['P']:.5g} turns {r['turns']:.5f} trace {r['trace']:.6g} rotation {r['rotation']}")
+    return rows
+
+
+def selftest():
+    for m, lam in ((2, 0.8), (3, 1.5), (0, 0.4)):
+        J = planted_chain(2 * np.pi * m, lam, 37)
+        Phi, f, rn = chain_rotation(J)
+        check(f"hyperbolic, trace above 2, {m} turns", abs(np.trace(Phi)) > 2 and rn == m and abs(f - m) < 1e-9, f"trace {np.trace(Phi):.4g} f {f:.6f} rotation {rn}")
+    for m, lam in ((1, 0.9), (2, 1.3), (0, 0.6)):
+        J = planted_chain(2 * np.pi * (m + 0.5), lam, 41)
+        Phi, f, rn = chain_rotation(J)
+        check(f"hyperbolic, trace below -2, {m} + 1/2 turns", np.trace(Phi) < -2 and rn == m + 0.5, f"trace {np.trace(Phi):.4g} f {f:.6f} rotation {rn}")
+    for turns in (0.37, 1.62, 2.81, 3.13):
+        seg = 64
+        J = np.array([rot(2 * np.pi * turns / seg)] * seg)
+        Phi, f, rn = chain_rotation(J)
+        check(f"elliptic, {turns} turns counterclockwise", abs(rn - turns) < 1e-9, f"rotation {rn:.6f} trace {np.trace(Phi):.5f}")
+    finish()
+
+
+def main():
+    cmd = ARGS[0] if ARGS else ""
+    {"selftest": selftest}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
+
+
+if __name__ == "__main__":
+    main()
