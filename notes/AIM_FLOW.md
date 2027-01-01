@@ -220,6 +220,7 @@ D 12, grid n0 24 (nn 24, nf 18, jn 4), the result of each start (raw `I1331-aim2
 | K 2 (7.24), E 1e-3, n0 24 | yes | -1.065e-7 | dispersal 9.776 / horizon 10.206 | 3 | 0 | 1 |
 | K 2, E 1e-3, n0 14 (45 rounds) | yes | -1.065e-7 | dispersal 9.776 / horizon 10.206 | 3 | 0, 1 | 1 |
 | K 2, E 1e-3, n0 24 (45 rounds) | yes | -1.065e-7 | dispersal 9.776 / horizon 10.206 | 3 | 0 | 1 |
+| K 2, E 1e-3, n0 24, each step cut in two (60 rounds) | yes | -1.065e-7 | dispersal 9.776 / horizon 10.205 | 3 | 0 | 1 |
 | K 2, E 1e-3, n0 24 | no (held) | -1.103e-7 | dispersal 9.813 / horizon 10.242 | 3 | 0 | 1 |
 | K 2, E 1e-4, n0 14 (45 rounds) | yes | -6.98e-9 | dispersal 9.648 / horizon 9.099 | 4 | 0, 1 | 1 |
 | K 2, E 1e-4, n0 24 (45 rounds) | yes | -4.09e-9 | dispersal 10.000 / horizon 10.756 | 4 | 0 | 1 |
@@ -254,9 +255,12 @@ Readings.
 1. **The bisection does not find a critical dwell.** On the same grid (n0 24, K 2, E 1e-3) a bracket of width 5.7e-18
    (45 rounds, `a24e3r45`) and one of 2e-32 (100 rounds, `a24e3`) have ends at the same clocks, 9.775691 (dispersal) and
    10.205958 (horizon), to the digits printed, and x* agrees to 4e-10 (relative). A run tuned to a critical solution
-   lives for a time that grows with the digits of x; these two ends are a step in x at a fixed clock, a fate that is
-   decided after the run has left solution 2 and depends on noise of the integration, not on the tuning. x* is
-   reproduced to 1e-7 between n0 14 and 24 (-1.06542e-7, -1.06515e-7), the ends to 0.005%.
+   lives for a time that grows with the digits of x; these two ends are a step in x at a fixed clock. x* is reproduced
+   to 1e-7 between n0 14 and 24 (-1.06542e-7, -1.06515e-7), the ends to 0.005%. Integration noise of order 1e-14
+   (the adaptive scheme's tolerance, times 59^n) would also cap the digits of x that count, at about 8 half periods.
+   A rerun with each step cut in two (`--refine=2`, 60 rounds from the bracket of `a24e3`, `s2g/a24e3f2.csv`) ends at
+   9.775691 (dispersal, as before to all digits) and 10.205203 (horizon, 10.205958 before): the same step in x at the
+   same clock, with no dwell. The cap is not the step size.
 2. **The refit does not matter at this stage.** With the end point held (`--norefit`) the run leaves solution 2 at the
    same reversal, the ends are at 9.813 and 10.242, 0.4% from the refitted runs'. The frame is not what ends these runs.
 3. **Three growing modes and one tuned number.** Solution 2 has 59.11, 19.56 and 7.24. The start has 1e-3 of one of
