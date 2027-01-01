@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="788" viewBox="0 0 960 788" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="960" height="788" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Step of the period from solution 6 to solution 7</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Dots: solved, two grids and moved starts. Line: the step rule, which has no fitted number and used nothing of solution 7.</text>
+<line x1="115.5" y1="92.0" x2="115.5" y2="422.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="115.5" y="437.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="410.2" y1="92.0" x2="410.2" y2="422.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="410.2" y="437.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="704.9" y1="92.0" x2="704.9" y2="422.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="704.9" y="437.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="86.0" y1="422.0" x2="926.0" y2="422.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="426.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="86.0" y1="339.5" x2="926.0" y2="339.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="343.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="86.0" y1="257.0" x2="926.0" y2="257.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="261.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="86.0" y1="174.5" x2="926.0" y2="174.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="178.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="86.0" y1="92.0" x2="926.0" y2="92.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="96.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="86.0" y1="422.0" x2="926.0" y2="422.0" stroke="#52514e" stroke-width="1"/>
+<line x1="86.0" y1="92.0" x2="86.0" y2="422.0" stroke="#52514e" stroke-width="1"/>
+<text x="506.0" y="456.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="61.6" y="257.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 61.6 257.0)">step of the period</text>
+<polyline points="115.5,116.1 118.4,118.2 121.4,120.4 124.3,122.5 127.3,124.6 130.2,126.7 133.2,128.7 136.1,130.7 139.1,132.8 142.0,134.7 144.9,136.7 147.9,138.7 150.8,140.6 153.8,142.5 156.7,144.4 159.7,146.3 162.6,148.1 165.6,150.0 168.5,151.8 171.5,153.6 174.4,155.4 177.4,157.2 180.3,159.0 183.3,160.7 186.2,162.4 189.2,164.2 192.1,165.9 195.1,167.5 198.0,169.2 200.9,170.9 203.9,172.5 206.8,174.1 209.8,175.8 212.7,177.4 215.7,179.0 218.6,180.5 221.6,182.1 224.5,183.6 227.5,185.2 230.4,186.7 233.4,188.2 236.3,189.7 239.3,191.2 242.2,192.7 245.2,194.2 248.1,195.6 251.1,197.1 254.0,198.5 256.9,199.9 259.9,201.3 262.8,202.7 265.8,204.1 268.7,205.5 271.7,206.9 274.6,208.2 277.6,209.6 280.5,210.9 283.5,212.3 286.4,213.6 289.4,214.9 292.3,216.2 295.3,217.5 298.2,218.8 301.2,220.1 304.1,221.4 307.1,222.6 310.0,223.9 312.9,225.2 315.9,226.4 318.8,227.6 321.8,228.9 324.7,230.1 327.7,231.3 330.6,232.5 333.6,233.7 336.5,234.9 339.5,236.1 342.4,237.3 345.4,238.4 348.3,239.6 351.3,240.8 354.2,241.9 357.2,243.1 360.1,244.2 363.1,245.3 366.0,246.5 368.9,247.6 371.9,248.7 374.8,249.9 377.8,251.0 380.7,252.1 383.7,253.2 386.6,254.3 389.6,255.4 392.5,256.5 395.5,257.6 398.4,258.7 401.4,259.8 404.3,261.0 407.3,262.1 410.2,263.2 413.2,264.4 416.1,265.5 419.1,266.6 422.0,267.7 424.9,268.8 427.9,269.9 430.8,271.0 433.8,272.1 436.7,273.1 439.7,274.2 442.6,275.2 445.6,276.2 448.5,277.2 451.5,278.2 454.4,279.2 457.4,280.1 460.3,281.1 463.3,282.0 466.2,283.0 469.2,283.9 472.1,284.8 475.1,285.7 478.0,286.6 480.9,287.5 483.9,288.4 486.8,289.3 489.8,290.1 492.7,291.0 495.7,291.8 498.6,292.6 501.6,293.5 504.5,294.3 507.5,295.1 510.4,295.9 513.4,296.7 516.3,297.4 519.3,298.2 522.2,299.0 525.2,299.7 528.1,300.5 531.1,301.2 534.0,301.9 536.9,302.7 539.9,303.4 542.8,304.1 545.8,304.8 548.7,305.5 551.7,306.2 554.6,306.9 557.6,307.6 560.5,308.2 563.5,308.9 566.4,309.5 569.4,310.2 572.3,310.8 575.3,311.5 578.2,312.1 581.2,312.7 584.1,313.4 587.1,314.0 590.0,314.6 592.9,315.2 595.9,315.8 598.8,316.4 601.8,317.0 604.7,317.5 607.7,318.1 610.6,318.7 613.6,319.3 616.5,319.8 619.5,320.4 622.4,320.9 625.4,321.5 628.3,322.0 631.3,322.5 634.2,323.1 637.2,323.6 640.1,324.1 643.1,324.6 646.0,325.1 648.9,325.6 651.9,326.2 654.8,326.7 657.8,327.1 660.7,327.6 663.7,328.1 666.6,328.6 669.6,329.1 672.5,329.6 675.5,330.0 678.4,330.5 681.4,331.0 684.3,331.4 687.3,331.9 690.2,332.3 693.2,332.8 696.1,333.2 699.1,333.6 702.0,334.1 704.9,334.5 707.9,334.9 710.8,335.4 713.8,335.8 716.7,336.2 719.7,336.6 722.6,337.0 725.6,337.4 728.5,337.8 731.5,338.2 734.4,338.6 737.4,339.0 740.3,339.4 743.3,339.8 746.2,340.2 749.2,340.6 752.1,341.0 755.1,341.3 758.0,341.7 760.9,342.1 763.9,342.5 766.8,342.8 769.8,343.2 772.7,343.5 775.7,343.9 778.6,344.3 781.6,344.6 784.5,345.0 787.5,345.3 790.4,345.7 793.4,346.0 796.3,346.3 799.3,346.7 802.2,347.0 805.2,347.3 808.1,347.7 811.1,348.0 814.0,348.3 816.9,348.6 819.9,349.0 822.8,349.3 825.8,349.6 828.7,349.9 831.7,350.2 834.6,350.5 837.6,350.8 840.5,351.1 843.5,351.4 846.4,351.7 849.4,352.0 852.3,352.3 855.3,352.6 858.2,352.9 861.2,353.2 864.1,353.5 867.1,353.8 870.0,354.1 872.9,354.3 875.9,354.6 878.8,354.9 881.8,355.2 884.7,355.4 887.7,355.7 890.6,356.0 893.6,356.2 896.5,356.5" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<circle cx="410.2" cy="263.9" r="7" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"><title>D 6: step 1.916786218, rule 1.924847</title></circle>
+<circle cx="557.6" cy="308.2" r="7" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"><title>D 7: step 1.379720038, rule 1.387224</title></circle>
+<text x="86.0" y="496.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How far the rule is from the solved step, in percent. Shaded: the 1.2 % set in advance.</text>
+<line x1="115.5" y1="510.0" x2="115.5" y2="700.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="115.5" y="715.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="410.2" y1="510.0" x2="410.2" y2="700.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="410.2" y="715.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="704.9" y1="510.0" x2="704.9" y2="700.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="704.9" y="715.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="86.0" y1="668.3" x2="926.0" y2="668.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="672.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="86.0" y1="605.0" x2="926.0" y2="605.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="609.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="86.0" y1="541.7" x2="926.0" y2="541.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.0" y="545.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+1</text>
+<line x1="86.0" y1="700.0" x2="926.0" y2="700.0" stroke="#52514e" stroke-width="1"/>
+<line x1="86.0" y1="510.0" x2="86.0" y2="700.0" stroke="#52514e" stroke-width="1"/>
+<text x="506.0" y="734.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="55.2" y="605.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 55.2 605.0)">rule minus solved (%)</text>
+<rect x="86.0" y="529.0" width="840" height="152.0" fill="#4a3aa7" fill-opacity="0.12"/>
+<circle cx="410.2" cy="578.3" r="7" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/>
+<text x="410.2" y="566.3" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal">+0.42</text>
+<circle cx="557.6" cy="570.5" r="7" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/>
+<text x="557.6" y="558.5" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal">+0.54</text>
+<text x="16.0" y="776.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/flow_seven.csv</text>
+<text x="16.0" y="760.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="760.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="944" y="776" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

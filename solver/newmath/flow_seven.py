@@ -15,6 +15,7 @@ The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and t
                                                      rule, every step is within 1.2 % of period_step.rule, and the two drift numbers of
                                                      flow_seven_drift.csv agree
 
+  plot [--check]                                     flow_seven.svg from flow_seven.csv; --check exits 1 unless it is current
   build DIR                                          copies the program to DIR, applies flow_seven.patch and builds it; prints its path
   drift STATE... --bin=PATCHED [--write] [--mutate=drift]   flow_seven_drift.csv: how far the period can move per unit of
                                                      residual, from the Newton matrix; exits 1 unless a Newton step gives it back
@@ -218,6 +219,42 @@ def check():
     return ok
 
 
+def plot():
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G
+    import solution_colors
+    col = solution_colors.ramp([1, 2, 3, 4, 5]) | {6: G.SERIES[4], 7: G.SERIES[6]}
+    rows = [r for r in read("flow_seven.csv") if r["step"]]
+    Ds = [4 + k * 0.02 for k in range(266)]
+    svg = G.Svg(960)
+    y = G.caption(svg, 16, 26, "Step of the period from solution 6 to solution 7",
+                  "Dots: solved, two grids and moved starts. Line: the step rule, which has no fitted number and used nothing of solution 7.")
+    top, hh = y + 20, 330
+    X, Y = G.axes(svg, 86, top, 840, hh, (3.8, 9.5), (0, 4), "dimension D", "step of the period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    pts = " ".join(f"{X(D):.1f},{Y(period_step.rule(D)):.1f}" for D in Ds)
+    svg.add(f'<polyline points="{pts}" fill="none" stroke="{G.INK}" stroke-width="1.5"/>')
+    for r in rows:
+        svg.add(f'<circle cx="{X(float(r["D"])):.1f}" cy="{Y(float(r["step"])):.1f}" r="7" fill="{col[7]}" stroke="{G.SURFACE}" stroke-width="2">'
+                f'<title>D {r["D"]}: step {r["step"]}, rule {r["rule"]}</title></circle>')
+    low = top + hh + 88
+    svg.text(86, low - 14, "How far the rule is from the solved step, in percent. Shaded: the 1.2 % set in advance.", size=12, fill=G.INK)
+    X, Y = G.axes(svg, 86, low, 840, 190, (3.8, 9.5), (-1.5, 1.5), "dimension D", "rule minus solved (%)", xfmt=lambda v: f"{v:g}",
+                  yfmt=lambda v: f"{v:+g}" if v else "0")
+    svg.add(f'<rect x="{X(3.8):.1f}" y="{Y(1.2):.1f}" width="840" height="{Y(-1.2) - Y(1.2):.1f}" fill="{col[7]}" fill-opacity="0.12"/>')
+    for r in rows:
+        m = 100 * float(r["miss"])
+        svg.add(f'<circle cx="{X(float(r["D"])):.1f}" cy="{Y(m):.1f}" r="7" fill="{col[7]}" stroke="{G.SURFACE}" stroke-width="2"/>')
+        svg.text(X(float(r["D"])), Y(m) - 12, f"{m:+.2f}", size=11, fill=G.INK, anchor="middle")
+    h = G.footnote(svg, ["solver/newmath/flow_seven.csv"], None, ["numerical evidence"], low + 190 + 44, "https://github.com/nmoinvaz/choptuik-large-d")
+    new, out = svg.finish(h), os.path.join(HERE, "flow_seven.svg")
+    if "check" in KW:
+        same = os.path.exists(out) and open(out).read() == new
+        print("flow_seven.svg", "matches the table" if same else "DIFFERS")
+        return same
+    with open(out, "w") as f:
+        f.write(new)
+
+
 def drift(*states):
     rows, ok = [], True
     for state in states:
@@ -235,5 +272,5 @@ def drift(*states):
 
 if __name__ == "__main__":
     commands = {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:]),
-                "table": lambda: table(ARGS[1]), "check": check, "drift": lambda: drift(*ARGS[1:])}
+                "table": lambda: table(ARGS[1]), "check": check, "plot": plot, "drift": lambda: drift(*ARGS[1:])}
     sys.exit(1 if commands[ARGS[0]]() is False else 0)
