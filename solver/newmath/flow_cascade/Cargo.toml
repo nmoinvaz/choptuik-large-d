@@ -1,0 +1,18 @@
+[package]
+name = "flow_cascade"
+version = "0.1.0"
+edition = "2021"
+description = "Evolutions of H(X) in the past light cone from a stored discretely self-similar solution plus growing modes, in double-double"
+
+[workspace]
+
+[dependencies]
+multidouble = "=10.9.0"
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+# a stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
+strip = false
