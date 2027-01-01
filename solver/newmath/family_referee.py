@@ -8,7 +8,7 @@
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
-    family_referee.py solve SOLUTION.txt --out=DIR [--N=28 --Nc=N --ratio=2 --last=0.5 --cfl=4 --move=0 --bump=0 --solution=K --mutate=source]    solve for a period at D = 4
+    family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=24 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --grow=1e3 --move=0 --bump=0 --solution=K --mutate=source]    solve for a period at D = 4
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2)
 
 SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and I1326-flow-low-mm5/sol). `close` evolves h = d_r(r phi) on outgoing cones
@@ -17,7 +17,9 @@ the miss falls by 3 at every step of N and ends below 1e-4. `modes` carries pert
 period, as the field does, + does not. The three numbers that are no modes are the rate 0 twice and the rate at which rays leave the cone. Exit 1 on any failure.
 
 `solve` is Newton on the pieces and the half period h (period 2 h), started from SOLUTION.txt with h moved by --move (relative) and h times --bump times its largest
-value added to the field at X = 0.3. It takes from flow_period the equation and that starting state; grid, evolution, linearization and arithmetic are its own.
+value added to the field at X = 0.3. The first domain is --first times the stored field's smallest length and each next one --ratio times wider. On pieces with many
+domains rough perturbations grow (a spurious growth that rises with --N) and a float64 Jacobian is wrong by more than its weakest singular values, so the pieces in
+which they grow more than --grow times take their Jacobian in double-double. It takes from flow_period the equation and that starting state; grid, evolution, linearization and arithmetic are its own.
 Kernel: cargo build --release --manifest-path solver/newmath/family_referee_kernel/Cargo.toml. It exits 1 unless the period found is within 1e-9 of solution K's
 (K from the file name, or --solution). The residual is in double-double; directions with a singular value below 1e-7 take their column from the linearization in
 double-double: the float64 Jacobian is off by about 1e-9 on them. The drift is the most h moves per unit of residual.
@@ -323,10 +325,10 @@ class Saved:
         out[m] = np.polynomial.polynomial.polyval(l[m] / o.xs, series)
         return out
 
-    def grids(o, N, ratio=2.0, last=0.5, Nc=None):
+    def grids(o, N, ratio=2.0, last=0.5, Nc=None, first=0.5):
         X = np.r_[0, np.geomspace(1e-7, 1, 3000)]
         core = [1 / np.abs(np.gradient(o(j, X), X)).max() for j in range(o.S)]
-        return [Grid(0.5 * min(core[j], core[(j + 1) % o.S]), ratio, N, last, Nc or N + 4) for j in range(o.S)]
+        return [Grid(first * min(core[j], core[(j + 1) % o.S]), ratio, N, last, Nc or N + 4) for j in range(o.S)]
 
 
 def close(path):
@@ -533,8 +535,8 @@ def dd_div(a, n):
 
 
 class Shooting:
-    def __init__(s, o, N, Nc, ratio, last, cfl, source, pool):
-        grids = o.grids(N, ratio, last, Nc)
+    def __init__(s, o, N, Nc, ratio, last, first, cfl, source, pool):
+        grids = o.grids(N, ratio, last, Nc, first)
         s.o, s.S, s.pool = o, o.S, pool
         s.dom = [Domains(g) for g in grids]
         s.into = [s.dom[j].interp(s.dom[(j + 1) % s.S]) for j in range(s.S)]
@@ -560,10 +562,19 @@ class Shooting:
         tan = rate(d, d.lift(s.ref)[None])[0, d.free]
         s.tan = tan / np.linalg.norm(tan)
 
+    def growth(s, h, limit):
+        """the pieces in which a rough perturbation grows more than limit: a float64 Jacobian is not good enough there"""
+        def one(j):
+            d = s.dom[j]
+            V = np.linalg.qr(np.random.default_rng(j).standard_normal((s.size[j], 4)))[0]
+            end = evolve(d, np.vstack([d.lift(s.start[j][:, 0]), d.lift(V).T]), dd_div(h, s.S), s.steps[j], s.source)
+            return np.linalg.norm(end[1:][:, d.free], axis=1).max()
+        return [not g <= limit for g in s.each(one)]
+
     def each(s, f, tasks=None):
         """f over the pieces (or the tasks, which start with their piece) in the pool, the costliest first"""
         tasks = list(range(s.S)) if tasks is None else tasks
-        cost = lambda t: s.steps[t] * s.dom[t].t**2 if isinstance(t, int) else s.steps[t[0]] * s.dom[t[0]].t**2 * (t[2] - t[1] + 1)
+        cost = lambda t: s.steps[t] * s.dom[t].t**2 if isinstance(t, int) else s.steps[t[0]] * s.dom[t[0]].t**2 * (t[2] - t[1] + 1) * (8 if s.exact[t[0]] else 1)
         order = sorted(range(len(tasks)), key=lambda i: -cost(tasks[i]))
         out = dict(zip(order, s.pool.map(f, [tasks[i] for i in order])))
         return [out[i] for i in range(len(tasks))]
@@ -596,7 +607,11 @@ class Shooting:
             d, k = s.dom[j], (j + 1) % s.S
             one = np.zeros((s.size[j], c1 - c0))
             one[c0:c1] = np.eye(c1 - c0)
-            end = evolve(d, np.vstack([d.lift(u[j][:, 0]), d.lift(one).T]), dd_div(h, s.S), s.steps[j], s.source)
+            if s.exact[j]:
+                U = np.vstack([s.field(j, u[j])[None], dd(d.lift(one).T)])
+                end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source)[..., 0]
+            else:
+                end = evolve(d, np.vstack([d.lift(u[j][:, 0]), d.lift(one).T]), dd_div(h, s.S), s.steps[j], s.source)
             M = s.into[j][..., 0]
             r = slice(s.row[j], s.row[j + 1])
             J[r, s.at[j] + c0:s.at[j] + c1] = M @ end[1:].T
@@ -650,9 +665,9 @@ def solve(path):
     from concurrent.futures import ThreadPoolExecutor
     from scipy.linalg import lu_factor, lu_solve
     o = Saved(path)
-    N = int(KW.get("N", 28))
-    Nc = int(KW.get("Nc", N))
-    ratio, last, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("cfl", 4))
+    N = int(KW.get("N", 32))
+    Nc = int(KW.get("Nc", 24))
+    ratio, last, first, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("first", 0.5)), float(KW.get("cfl", 4))
     move, bump, tau = float(KW.get("move", 0)), float(KW.get("bump", 0)), float(KW.get("tau", 1e-7))
     source = 1.0001 if MUT == "source" else 1.0
     t0 = time.time()
@@ -660,7 +675,8 @@ def solve(path):
     out.mkdir(parents=True, exist_ok=True)
     tag = KW.get("tag", "") or f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "")
     with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
-        P = Shooting(o, N, Nc, ratio, last, cfl, source, pool)
+        P = Shooting(o, N, Nc, ratio, last, first, cfl, source, pool)
+        P.exact = P.growth(np.array([o.h, 0.0]), float(KW.get("grow", 1e3)))
         u = [v.copy() for v in P.start]
         if bump:
             for j, d in enumerate(P.dom):
@@ -668,9 +684,9 @@ def solve(path):
                 u[j][:, 0] += bump * abs(u[j][:, 0]).max() * shape
         h = np.array([o.h, 0.0])
         h = dd_add(h, np.array([o.h * move, 0.0]))
-        rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "N": N, "Nc": Nc, "ratio": ratio,
-               "last": last, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h), "history": [], "status": "running"}
-        print(f"{tag}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(rec['points'])}..{max(rec['points'])} steps {min(P.steps)}..{max(P.steps)} ({time.time() - t0:.0f} s to set up)", flush=True)
+        rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "exact_pieces": int(sum(P.exact)), "N": N, "Nc": Nc, "ratio": ratio,
+               "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h), "history": [], "status": "running"}
+        print(f"{tag}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(rec['points'])}..{max(rec['points'])} steps {min(P.steps)}..{max(P.steps)} Jacobian in double-double on {sum(P.exact)} pieces ({time.time() - t0:.0f} s to set up)", flush=True)
         E, ends = P.residual(u, h)
         J = V = None
         fresh, k = True, 16
@@ -755,8 +771,8 @@ def table(*runs):
         k = int(r["file"][1])
         target = TARGET[k] + (2e-9 if MUT == "target" else 0)
         control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbour" if r.get("asked", k) != k else ""
-        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "last": r["last"], "cfl": r["cfl"],
-                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "iterations": len(r["history"]),
+        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
+                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "dd_pieces": r["exact_pieces"], "iterations": len(r["history"]),
                      "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"]})
     rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
@@ -772,7 +788,7 @@ def table(*runs):
         grids = {}
         for r in rows:
             if r["solution"] == k and not r["control"] and r["status"] != "failed" and r["h_moved"]:
-                grids.setdefault((r["N"], r["Nc"], r["ratio"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
+                grids.setdefault((r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
         both = [g for g, m in grids.items() if len(m) == 2 and max(m.values()) < 1e-9]
         print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + ("" if len(both) >= 2 else ": does not count"))
         good &= len(both) >= 2
