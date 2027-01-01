@@ -124,7 +124,10 @@ Newton step would move Δ.
 For solutions 1 and 2 the error left is the grid's. For solution 3 the step of 0.17 is a linear estimate far outside
 where it holds, and it says that the state does not fix Δ. The solve converges only because the damping holds the weak
 directions. They stay near the start, which carries the flow program's fields and period. So 11.3249790 is not an
-independent number. MOVED3-PENDING
+independent number. A start moved by +0.1 % from that state stays near 11.333795,
+9×10⁻³ away, with the residual down to 5×10⁻⁶ after six steps of the second stage. It had not converged when it was
+stopped. The logs and states are in folder
+I1326-polar-mm5 of the second raw-data repository, at commit 2c318673.
 
 **The system is singular to working accuracy.** The smallest singular value of the reduced linear system, over the
 largest, is 2×10⁻¹⁵ for solution 2 (M 224) and 3×10⁻¹⁷ for solution 3 (M 448, B 0.01). The second is below the rounding
