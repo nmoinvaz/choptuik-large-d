@@ -333,7 +333,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 1,3.825,3.4646906799396202326949148,,RT,64,201.9,solved,1,solver/rt/data/rt_values.csv
 1,3.85,3.4630282927103799784198834,,RT,64,281.7,solved,1,solver/rt/data/rt_values.csv
 1,3.9,3.4584879976596341524015459,,RT,64,306.6,solved,1,solver/rt/data/rt_values.csv
-1,4,3.4454524022278213499715120,1.0e-25,RT,64,73.8,solved,0,solver/rt/data/rt_values.csv
+1,4,3.4454524022278213499715120,5.0e-17,RT,64,73.8,solved,0,solver/rt/data/rt_values.csv
+1,4,3.4454524022278214,6.4e-14,flow,,,solved,0,solver/newmath/flow_period.csv
 1,4,3.4454524022278213499715119,1.1e-22,Choptuik,192,417.8,solved,1,delta_all.csv
 1,4.25,3.3982728527670945899101030,1.3e-20,Choptuik,160,279.9,solved,1,delta_all.csv
 1,4.5,3.3411373844535172534514934,5.6e-23,Choptuik,160,277.3,solved,1,delta_all.csv
@@ -3301,7 +3302,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 2,3.53125,8.6691634545647798749131092,9.2e-17,RT,96,34.1,solved,1,solver/rt/data/rt_values.csv
 2,3.73125,8.2629991336049766928321303,5.4e-17,RT,96,38.9,solved,1,solver/rt/data/rt_values.csv
 2,3.93125,7.8409322783103668652234440,4.1e-18,RT,96,39.0,solved,1,solver/rt/data/rt_values.csv
-2,4,7.6963085225141584378769903,1.4e-18,RT,96,1197.2,solved,1,solver/rt/data/rt_values.csv
+2,4,7.6963085225141584378769903,3.8e-17,RT,96,1197.2,solved,1,solver/rt/data/rt_values.csv
+2,4,7.6963085225141584,1.7e-12,flow,,,solved,0,solver/newmath/flow_period.csv
 2,4.13125,7.4243174428849319376075620,1.6e-19,RT,96,41.1,solved,1,solver/rt/data/rt_values.csv
 2,4.33125,7.0268179083490893874344715,,RT,64,8.3,solved,1,solver/rt/data/rt_values.csv
 2,4.43125,6.8381712823131100684546614,,RT,64,8.7,solved,1,solver/rt/data/rt_values.csv
@@ -3497,7 +3499,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 3,3.85,11.865364846081,1.2e-10,RT,96,291,solved,1,points_rt_third.csv
 3,3.9,11.680371282232,1.2e-10,RT,96,240,solved,1,points_rt_third.csv
 3,3.95,11.500289214182,1.2e-10,RT,96,248,solved,1,points_rt_third.csv
-3,4,11.324972345442,1.2e-10,RT,96,252,solved,1,points_rt_third.csv
+3,4,11.324972345442,1.2e-10,RT,96,252,solved,0,points_rt_third.csv
+3,4,11.3249723454424207,1.9e-11,flow,,,solved,1,solver/newmath/flow_period.csv
 3,4.05,11.154248657280,2.6e-09,RT,96,85,solved,1,points_rt_third.csv
 3,4.1,10.987927629966,2.8e-09,RT,96,58,solved,1,points_rt_third.csv
 3,4.16,10.793868075700,2.6e-09,RT,96,165,solved,1,points_rt_third.csv
@@ -3670,7 +3673,8 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,4.2,14.104606566946,2.4e-07,RT,128,502,solved,1,points_rt_fourth.csv
 4,4.3,13.681786260352,2.4e-07,RT,128,569,solved,1,points_rt_fourth.csv
 4,4.4,13.277126554206,4.6e-08,RT,128,533,solved,1,points_rt_fourth.csv
-4,4.5,12.889412937849,2.7e-08,RT,128,555,solved,1,points_rt_fourth.csv
+4,4.5,12.889412937849,2.7e-08,RT,128,555,solved,0,points_rt_fourth.csv
+4,4.5,12.8894129378492132,4.9e-11,flow,,,solved,1,solver/newmath/flow_period.csv
 4,4.6,12.517596592331,3.4e-08,RT,128,736,solved,1,points_rt_fourth.csv
 4,4.7,12.160678045778,2.2e-07,RT,128,636,solved,1,points_rt_fourth.csv
 4,4.8,11.817664242517,2.2e-07,RT,128,612,solved,1,points_rt_fourth.csv
@@ -3820,12 +3824,22 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,2934.83,1.307736527026,1.8e-09,series,33,422,solved,1,all_D_nodes.csv
 4,inf,1.2986142107235038465428767,1e-13,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 4,inf,1.2986141345,,inner,,,estimate,0,fit in 1/D of ladder_high_D.csv (#1326)
+5,4,18.6881664279009430,7.6e-10,flow,,,solved,1,solver/newmath/flow_period.csv
+5,4.5,15.9942769342582298,6.3e-10,flow,,,solved,1,solver/newmath/flow_period.csv
+5,4.8,14.6436790703831744,1.5e-9,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5,13.8197807519037175,3.8e-9,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5.225,12.9578603860674033,7.7e-9,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5.35,12.5068258003151130,3.9e-9,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5.45,12.1596745780140267,3.3e-9,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5.6,11.6613766815205991,3.1e-10,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5.75,11.1901331940049424,5.8e-10,flow,,,solved,1,solver/newmath/flow_period.csv
+5,5.875,10.8184523691552874,6.0e-10,flow,,,solved,1,solver/newmath/flow_period.csv
 5,6,10.465991947073,1.0e-4,RT,128,5001,preliminary,0,points_rt_fifth.csv
 5,6,10.4660938121475703,7.0e-10,flow,,,solved,1,solver/newmath/flow_period.csv
 5,6.125,10.132946404568,1.6e-5,RT,96,0,preliminary,0,points_rt_fifth.csv
 5,6.125,10.1329627144704067,3.8e-10,flow,,,solved,1,solver/newmath/flow_period.csv
 5,6.25,9.818630875217,1.8e-8,RT,96,0,solved,0,points_rt_fifth.csv
-5,6.25,9.8186308576630695,1.7e-10,flow,,,solved,1,solver/newmath/flow_period.csv
+5,6.25,9.8186308576631483,1.7e-10,flow,,,solved,1,solver/newmath/flow_period.csv
 5,6.25,9.818630875883,1.5e-07,pieces,181,854.4,solved,0,points_log_s5.csv
 5,6.35,9.580229716886,7.4e-7,RT,96,0,solved,0,points_rt_fifth.csv
 5,6.35,9.5802289786861713,5.8e-11,flow,,,solved,1,solver/newmath/flow_period.csv
@@ -3843,7 +3857,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 5,6.7947,8.6474862958518269,5.1e-11,flow,,,solved,1,solver/newmath/flow_period.csv
 5,6.8,8.637508716565,1.6e-05,pieces,157,1651.4,preliminary,1,points_log_s5.csv
 5,7,8.278286184024,3.0e-08,RT,96,0,solved,0,points_rt_fifth.csv
-5,7,8.2782861852361331,4.5e-11,flow,,,solved,1,solver/newmath/flow_period.csv
+5,7,8.2782861852360751,4.5e-11,flow,,,solved,1,solver/newmath/flow_period.csv
 5,7,8.278286184495,8.0e-08,pieces,125,382.7,solved,0,points_log_s5.csv
 5,7.25,7.8725857616138730,7.2e-11,flow,,,solved,1,solver/newmath/flow_period.csv
 5,7.5,7.508786834095,2.0e-09,RT,96,0,solved,0,points_rt_fifth.csv

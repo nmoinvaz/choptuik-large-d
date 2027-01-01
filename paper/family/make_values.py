@@ -91,11 +91,11 @@ for r in rows("solver/inner_conv/data/large_d_period_test.csv"):
 last = max(T); mac("Nderived", WORDS[last]); mac("Ntested", sum(map(len, T.values()))); mac("Nopen", WORDS[sum(w == "no" for v in T.values() for _, _, w in v)])
 near = lambda k, d: min(T[k], key=lambda t: abs(t[0] - d))
 mac("OffFour", sci(near(1, 4)[1])); mac("OffTen", sci(near(1, 10)[1])); mac("NtestedOne", len(T[1]))
-for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): d = min(t[0] for t in T[k]); mac("DerivedLow" + name, short(d) if k != 2 else f"{d:.2f}")
+for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4), ("Five", 5)): d = min(t[0] for t in T[k]); mac("DerivedLow" + name, short(d) if k != 2 else f"{d:.2f}")
 ten = [float(next(r["Delta"] for d, r in fin[k] if d == 10)) for k in range(2, 8) if any(d == 10 for d, _ in fin[k])]; st = [b - a for a, b in zip(ten, ten[1:])]; assert len(st) >= 4; mac("StepsTen", f"{min(st):.2f}$ to ${max(st):.2f}")
 G = {k: max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] == str(k)) for k in range(1, 5)}
 for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4)): mac("Agree" + name, sci(G[k]))
-S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("SingOne", f"{S[1]:.2f}"); mac("SingFour", f"{S[4]:.1f}"); mac("SingSeven", f"{S[7]:.1f}"); N_ = {int(r["solution"]): int(r["terms"]) for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("TermsFive", N_[5]); mac("TermsSix", N_[6]); mac("TermsSeven", N_[7]); assert max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] in "567" and int(r["order"]) < N_[int(r["solution"])]) < 1e-6 and all(min(t[0] for t in T[k]) == fin[k][0][0] for k in (5, 6, 7))
+S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("SingOne", f"{S[1]:.2f}"); mac("SingFour", f"{S[4]:.1f}"); mac("SingSeven", f"{S[7]:.1f}"); N_ = {int(r["solution"]): int(r["terms"]) for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("TermsFive", N_[5]); mac("TermsSix", N_[6]); mac("TermsSeven", N_[7]); assert max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] in "567" and int(r["order"]) < N_[int(r["solution"])]) < 1e-6 and all(min(t[0] for t in T[k]) == fin[k][0][0] for k in (6, 7))
 
 # growing rates derived from infinite D: the exponent of solution 1 and the meetings
 off = [(float(r["D"]), float(r["miss"])) for r in rows("solver/inner_conv/data/large_d_rates_gamma_test.csv") if r["terms"] == "60"]
