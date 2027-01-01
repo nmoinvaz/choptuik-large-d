@@ -8,10 +8,12 @@ run blocks of .github/workflows. Forms without such an argument (check_x.py alon
     python3 check_commands.py collect                          write data/check_commands.csv, nothing is run
     python3 check_commands.py run --trees=A,B --logs=DIR       run what is not left out, then write the table
     python3 check_commands.py record --trees=A,B --logs=DIR    write DIR's results into the table's own list
-    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath|noinput|cut|prose|redirect]
+    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath|noinput|cut|prose|redirect|noexpect]
 
 A command that reads a raw-data folder is run when the text that names the command also names the folder and a commit; the
 column `input` says which, and the clones have to be beside the worktree. Without a commit the command is left out.
+
+The column `expect` holds the exit code of a command that exits non-zero by design (EXPECT below); it passes on that code.
 
 `run` needs one throwaway worktree per simultaneous command (--trees), since a command may write files. Each command
 runs under ulimit -t 300 and ulimit -v 2500000 at nice 19, pinned to one core. After it, changed tracked files are put
@@ -40,12 +42,18 @@ import time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TABLE = "data/check_commands.csv"
 COLUMNS = ["file", "also_named_in", "command", "cwd", "ci", "source", "as_written", "left_out",
-           "status", "exit", "seconds", "writes", "last_line", "input"]
+           "status", "exit", "seconds", "writes", "last_line", "input", "expect"]
 TOKEN = re.compile(r"^(check|selftest|--check(=.*)?|--selftest)$")
 HINT = re.compile(r"(?<![\w./])(--check|--selftest|selftest|check)(?![\w-])")
 SCRIPT = re.compile(r"^(\./)?[A-Za-z0-9_./-]*[A-Za-z0-9_]\.(py|sh)$")
 INPUT = re.compile(r"STATE|RAW|DIR\b|FOLDER|SAMPLE|JSONL|NPZ|\.npz|\.jsonl|choptuik-large-d-raw|^I\d+-\w+/")
 RAWARG = re.compile(r"^(?:--[\w-]+=)?((?:\.\./)+choptuik-large-d-(raw2?)/(I\d+-[\w.-]+)(?:/\S*)?)$")
+KINK = "../../../../choptuik-large-d-raw2/I1326-kinkrate-dh370/gl/s6_4_G3_"
+EXPECT = {  # (cwd, command) that exits non-zero by design: the code the note beside it states
+    ("solver/newmath/polar_period", "python3 table.py check"): 1,  # notes/POLAR_PERIOD.md: solution 3 does not converge
+    ("solver/newmath/kinkrate",  # notes/KINK_RATE.md: the held-out grids fail
+     f"python3 grid_rates.py check --extra={KINK}e.csv --extra={KINK}a.csv --tol=0.05"): 1,
+}
 CONTROLS = [("control-pass", ["-c", "print('control passes')"], "pass"),
             ("control-fail", ["-c", "raise SystemExit('control fails')"], "fail")]
 CPU_S, VMEM_KB, WALL_S = 300, 2500000, 1500
@@ -481,12 +489,13 @@ def table_rows(repo, found, mutate=""):
         run = c["env"] + ["python3" if tok.endswith(".py") else "bash"] + c["flags"] + [tok] + c["args"]
         rows.append(dict(file=c["file"], also_named_in=" ".join(names), command=shlex.join(run), cwd=c["cwd"], ci=ci,
                          source=c["source"], as_written=as_written, left_out=reason, status="", exit="", seconds="",
-                         writes="", last_line="", input=source))
+                         writes="", last_line="", input=source, expect=str(EXPECT.get((c["cwd"], shlex.join(run)), ""))))
     return rows
 
 
-def classify(command, rc, out):
-    """Status of one finished command. A --mutate argument marks a control, which must exit non-zero."""
+def classify(command, rc, out, expect=""):
+    """Status of one finished command. A --mutate argument marks a control, which must exit non-zero; `expect` is the
+    exit code of a command that is not meant to exit 0, which then passes on that code and no traceback."""
     if rc in (124, 137, -9, -24, 152) or "CPU time limit exceeded" in out:
         return "not run here: time limit"
     if rc != 0:
@@ -499,6 +508,8 @@ def classify(command, rc, out):
             return "missing package: multidouble"
         if re.search(r"^usage:.*\n(.*\n)*?.*error: |unrecognized arguments|invalid choice:|can't open file", out, re.M):
             return "cannot run as written"
+    if expect != "":
+        return "pass" if rc == int(expect) and "Traceback (most recent call last)" not in out else "fail"
     if "--mutate" in command:
         return "control fired" if rc != 0 else "control silent"
     return "pass" if rc == 0 else "fail"
@@ -664,7 +675,7 @@ def do_run(rows, opt):
                 return r, dict(status="not run here: raw input missing", exit="", seconds="", writes="", last_line=gone)
             rc, sec, out = execute(argv, env, cwd, opt.first_core + k, os.path.join(logs, tag + ".log"))
             writes = restore(tree, os.path.join(logs, "made", tag))
-            return r, dict(status=classify(r["command"], rc, out), exit=rc, seconds=round(sec, 1), writes=writes,
+            return r, dict(status=classify(r["command"], rc, out, r["expect"]), exit=rc, seconds=round(sec, 1), writes=writes,
                            last_line=last_line(out), log=tag + ".log")
         finally:
             slots.put((k, tree))
@@ -751,6 +762,10 @@ def selftest(python, mutate):
                                    ("x.py check", 137, "", "not run here: time limit")]:
             if classify(cmd, rc, out) != want:
                 bad.append(f"classify({cmd!r}, {rc}) is not {want!r}")
+        for rc, out, want in [(1, "FAILED", "pass"), (0, "", "fail"), (2, "FAILED", "fail"),
+                              (1, "Traceback (most recent call last):\nKeyError: 'x'", "fail")]:
+            if classify("x.py check", rc, out, "" if mutate == "noexpect" else "1") != want:
+                bad.append(f"exit {rc} where 1 is expected is not {want!r}")
     if tidy("/t/tree/a.py failed", ["/t/tree"], mutate) != "a.py failed":
         bad.append("a tree's folder stayed in the last line")
     for b in bad:
@@ -768,7 +783,7 @@ def main():
     p.add_argument("--python", default=sys.executable)
     p.add_argument("--first-core", type=int, default=max(0, (os.cpu_count() or 2) - 2))
     p.add_argument("--out", default=os.path.join(ROOT, TABLE))
-    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath", "noinput", "cut", "prose", "redirect"])
+    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath", "noinput", "cut", "prose", "redirect", "noexpect"])
     opt = p.parse_args()
     if opt.mode == "selftest":
         return selftest(opt.python, opt.mutate)
