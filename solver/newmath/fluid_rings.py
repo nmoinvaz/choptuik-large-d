@@ -753,9 +753,9 @@ def cmd_rays():
     return tmax
 
 
-def track_root(k, yp, schedule=((6e-4, 25), (6e-4, 75), (4e-5, 161), (1.2e-3, 225), (2.4e-3, 243))):
-    """Root y near the predicted yp: scan a window (half width, points), then a finer one, a tight one and wider ones
-    (the window in y that reaches the centre is about 1e-4 wide at k = 0.85 and about 1e-6 at k = 0.88)."""
+def track_root(k, yp, schedule=((3e-6, 61), (3e-5, 121), (3e-4, 121), (6e-4, 75), (1.2e-3, 225), (2.4e-3, 243))):
+    """Root y near the predicted yp: scan a tight window (half width, points), then wider ones.  The window in y that reaches
+    the centre narrows with k (about 1e-4 wide at k = 0.85, under 1e-5 at k = 0.88) and the predictor is good to 1e-6 or better."""
     f = fns(FMUT)
     for half, n in schedule:
         r = find_root(k, np.linspace(yp - half, yp + half, n), f=f, eps0=0.02, mutate=FMUT)
