@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""polar_period.csv, the periods of polar.cpp, from the logs of runs.py, and the checks on it.
+"""polar_period.csv, the periods of polar_period, from the logs of runs.py, and the checks on it.
 
     python3 table.py collect LOGDIR... [--out polar_period.csv]
     python3 table.py check [--solutions 1,2] [--mutate grid|moved|other|shift]
@@ -22,7 +22,7 @@ CSV = os.path.join(HERE, "polar_period.csv")
 FIELDS = ["run", "solution", "M", "S", "map", "steps", "refine", "move", "status", "period", "residual", "momentum",
           "tail", "seconds", "drift", "shift"]
 # solver/newmath/flow_period, notes/FLOW_PERIOD.md section 2
-OTHER = {1: 3.445452402227821, 2: 7.6963085225142, 3: 11.324972345442}
+OTHER = {1: 3.445452402227821, 2: 7.6963085225142, 3: 11.324972345442421}
 TOL_GRID = {1: 1e-11, 2: 1e-8, 3: 1e-5}
 TOL_MOVED = {1: 1e-11, 2: 1e-8, 3: 1e-5}
 TOL_OTHER = {1: 1e-11, 2: 1e-8, 3: 1e-5}

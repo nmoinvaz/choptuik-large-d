@@ -9,10 +9,11 @@ A second program for the echoing periods of the spherical Einstein-scalar equati
 From this folder (macOS, Apple's Accelerate):
 
 ```
-c++ -O3 -std=c++20 -ffp-contract=off polar.cpp -framework Accelerate -o polar
+cargo build --release
 ```
 
-The Python scripts need numpy, scipy, sympy and gmpy2.
+Newton's method, the weak directions, the drift and `confirm` are multisolver's; the numbers are multidouble's. The
+Python scripts need numpy, scipy, sympy and gmpy2.
 
 ## Commands
 
@@ -21,16 +22,17 @@ The Python scripts need numpy, scipy, sympy and gmpy2.
 | `python3 eqs_check.py [--mutate=...]` | checks the equations against the action |
 | `python3 ops.py --M M --stages 5 --map=B OUT` | writes the operator matrices |
 | `python3 start.py IN OUT --M M --S S --map=B` | makes a start from a flow_period solution file |
-| `./polar OPS START OUT [options]` | Newton's method for the states and the period; exits 1 unless it converges |
-| `python3 runs.py --exe ./polar --flow DIR --work DIR --solution N` | every run of one solution |
-| `python3 runs.py ... --solution N --drift [--mutate adjoint]` | how far each period moves per unit of residual, and by its own residual |
+| `target/release/polar_period OPS START OUT [options]` | Newton's method; exits 1 unless it converges |
+| `target/release/polar_period confirm OPS FINER STATE [options]` | solves from the period moved, and on FINER |
+| `python3 runs.py --exe target/release/polar_period --flow DIR --work DIR --solution N` | every run of one solution |
+| `python3 runs.py ... --solution N --drift [--mutate adjoint]` | how far each period moves per unit of residual |
 | `python3 resolution.py --flow DIR` | writes `polar_resolution.csv`, the radial degree the fields need |
 | `python3 table.py collect DIR...` | writes `polar_period.csv` from the runs' logs |
-| `python3 table.py check --solutions 1,2 [--mutate grid]` | checks the table; `moved`, `other` and `shift` are the other mutations |
+| `python3 table.py check [--mutate grid]` | checks the table; `moved`, `other` and `shift` are the other mutations |
 | `python3 plot.py [--check] [--mutate]` | draws `polar_period.svg` from the table, or compares the file with it |
-| `python3 controls.py --exe ./polar --flow FILE --work DIR --set coefficient` | the controls on solution 1 |
+| `python3 controls.py --exe target/release/polar_period --flow FILE --work DIR --set coefficient` | the controls |
 
-Options of `polar`:
+Options of `polar_period`:
 
 | option | default | meaning |
 |---|---|---|
@@ -38,16 +40,14 @@ Options of `polar`:
 | `--refine k:f,...` | none | piece k takes f times the steps; k < 0 counts from the end |
 | `--threads n` | 5 | one piece per thread |
 | `--move s`, `--scale s` | 0 | start from the period, or the fields, times 1 + s |
-| `--tol x`, `--maxit n` | 1e-22, 30 | largest step of a converged run, and limit of Newton's method |
+| `--tol x`, `--maxit n` | 1e-20, 30 | Newton stops when the 2-norm of the next step is below `tol`, or after `n` steps |
 | `--rtol x` | 1e-12 | largest residual of a converged run |
-| `--damp natural\|residual\|full` | natural | what a damped step must make smaller: the next step, or the residual |
-| `--weight none\|field` | none | `field` scales unknowns and equations by the size of the field |
-| `--mu x` | 0 | damp the singular directions of the reduced system below x of the largest |
-| `--mutate ucoef\|vcoef\|adjoint` | none | one coefficient of the equations 1.0001 times too large; `adjoint` spoils the drift |
+| `--damp natural\|residual` | natural | what a damped step must make smaller: the next step, or the residual |
+| `--weight none\|field` | none | `field` scales the f64 factors by the size of the field |
+| `--mutate ucoef\|vcoef\|adjoint` | none | one coefficient 1.0001 times too large; `adjoint` spoils the drift |
 
-The environment variables `POLAR_LINEAR` (singular values of the reduced system), `POLAR_SV` (the smallest 40 of them),
-`POLAR_DRIFT` (the row of J⁻¹ that gives the period, checked by a solve), `POLAR_FD` (J δx = −r against differences),
-`POLAR_PIECES`, `POLAR_DUMP` and `POLAR_RES=FILE` (residual of the start) print checks.
+The Newton matrix is applied in double-double, as Jacobian-vector products. Its f64 factors precondition GMRES.
+With `POLAR_DRIFT=1` in the environment the program prints the drift and the weak directions at START, and stops.
 
 `DIR` for `--flow` holds `s1_4_G3.txt` and the like from raw2 I1326-flow-low-mm5.
 

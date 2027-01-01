@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Symbolic check of the equations that polar.cpp solves, from the action (D = 4).
+"""Symbolic check of the equations that polar_period solves, from the action (D = 4).
 
 S = int sqrt(-g) [R - 2 g^ab d_a phi d_b phi] / (16 pi G) gives G_ab = 2 (phi_a phi_b - g_ab (dphi)^2 / 2) and
 box phi = 0. Metric ds^2 = -alpha^2 dt^2 + a^2 dr^2 + r^2 dOmega^2 (areal radius, polar slices). The time is

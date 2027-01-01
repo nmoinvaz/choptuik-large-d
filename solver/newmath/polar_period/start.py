@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A starting state for polar.cpp from a solution on outgoing light rays (a flow_period "flow 1" file, n = 2).
+"""A starting state for polar_period from a solution on outgoing light rays (a flow_period "flow 1" file, n = 2).
 
 Only the starting fields are taken from it. The file holds H = d(r phi)/dr on S clocks s = -ln R over half a period,
 R the radius of the past light cone on the ray u, X = r/R. The node positions below are that file's layout; the metric,
@@ -7,8 +7,8 @@ the time derivative, the evolution between the file's clocks (--fine points per 
 integrated here, in double precision, which is enough for a guess.
 
 Bondi form: ds^2 = -g G du^2 - 2 g du dr + r^2 dOmega^2, G = (1/r) int_0^r g dr, (ln g)_r = r phi_r^2 for the
-field of polar.cpp. Polar slices are du/dr = -1/G, and on them a phi_t/alpha = phi_u/G, phi_r|_t = phi_r - phi_u/G.
-The slice through the cone point of clock s0 is the polar time tau = s0 of polar.cpp (the cone is r = -t).
+field of polar_period. Polar slices are du/dr = -1/G, and on them a phi_t/alpha = phi_u/G, phi_r|_t = phi_r - phi_u/G.
+The slice through the cone point of clock s0 is the polar time tau = s0 of polar_period (the cone is r = -t).
 
     python3 start.py IN OUT --M 120 --S 24 [--h H] [--map B] [--fine n]
 
@@ -203,7 +203,7 @@ def refine(g, H, h, n):
     return np.array(out[:-1]).transpose(1, 0, 2, 3).reshape((-1,) + g.X.shape)
 
 
-KAP = 2.0  # (ln g)_r = KAP (H - Hbar)^2 / r for the field of polar.cpp
+KAP = 2.0  # (ln g)_r = KAP (H - Hbar)^2 / r for the field of polar_period
 
 
 def polar_slices(inp, fine):

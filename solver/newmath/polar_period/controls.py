@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The controls of polar.cpp on solution 1 at D = 4 (M 96, S 32, map 0.1, 6 steps per piece).
+"""The controls of polar_period on solution 1 at D = 4 (M 96, S 32, map 0.1, 6 steps per piece).
 
-    python3 controls.py --exe ./polar --flow s1_4_G3.txt --work DIR --set coefficient|kink [--mutate same]
+    python3 controls.py --exe target/release/polar_period --flow s1_4_G3.txt --work DIR --set coefficient|kink [--mutate same]
 
 coefficient: one coefficient of U_tau or of v_tau changed by 1e-4 must move the period and spoil the momentum equation.
 --mutate same runs the two cases with the coefficient unchanged, and the check must then fail.

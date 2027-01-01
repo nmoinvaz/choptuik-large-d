@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The matrices of polar.cpp, in 66 digits, written as double-double.
+"""The matrices of polar_period, in 66 digits, written as double-double.
 
 The fields are polynomials of degree M in a variable q on [0, 1], held at the Chebyshev-Lobatto points, which include
 both ends. y = z^2 is q itself, or with --map B the analytic map
