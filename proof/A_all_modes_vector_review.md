@@ -23,14 +23,16 @@ derived the equations first and read the note's section 1 afterwards. Status wor
    \delta R_{ai} = \frac{V_i}{2 r^n}\big(J_a + m\,r^n A_a\big), \quad A_a = f_a/r,\ J_a = D^b\big(r^{n+2}(D_aA_b - D_bA_a)\big)\text{ up to sign},\ m = (l-1)(l+n).
    ```
 
-   `vector_review_ricci.py` builds δR from Christoffel symbols and partial derivatives only, on Schwarzschild–Tangherlini
-   (n = 2, 3, l = 2), and compares the ratio of the two sides at three random points and both a. The ratio is 1 to 12
-   digits. The ij block is ∇_(iV_j) times one function, D_a(r^(n−1) f^a), the same for all components.
-2. Tangherlini is a vacuum solution, so the check sees the equation with the field off. On the scalar-field background the
-   right side R_ai = κ∂_aφ∂_iφ does not vary (∂_iφ = 0 and δφ = 0 in the vector sector), and the extra terms in δR_ai are
-   proportional to R^θ_θ F_a, which is zero by the sphere equation. That step is by hand, as in the note's section 1.
-3. The test field is M[Ω] = 0 with the weight r^(−n) and the potential m/r². This agrees with the note and with Kodama and
-   Ishibashi.
+   `vector_review_ricci.py` builds δR from Christoffel symbols and partial derivatives only, on
+   Schwarzschild–Tangherlini (n = 2, 3, l = 2), and compares the ratio of the two sides at three random points and both
+   a. The ratio is 1 to 12 digits. The ij block is ∇_(iV_j) times one function, D_a(r^(n−1) f^a), the same for all
+   components.
+2. Tangherlini is a vacuum solution, so the check sees the equation with the field off. On the scalar-field background
+   the right side R_ai = κ∂_aφ∂_iφ does not vary (∂_iφ = 0 and δφ = 0 in the vector sector), and the extra terms in
+   δR_ai are proportional to R^θ_θ F_a, which is zero by the sphere equation. That step is by hand, as in the note's
+   section 1.
+3. The test field is M[Ω] = 0 with the weight r^(−n) and the potential m/r². This agrees with the note and with Kodama
+   and Ishibashi.
 
 ### A.2 The limit e = 1/n → 0 and the pair
 
@@ -157,13 +159,13 @@ Re λ ≤ −ℓ, and λ = −ℓ occurs." What is proved is the chain of A.4 wi
 1. **Which function has finite norm.** The tensor perturbation is h_ij = r²ψT_ij with ψ = r^ℓχ, and the rate of ψ is
    λ_χ − ℓ. The finite norm is that of χ (a series in u). ψ has u^{ℓ/2}, not a series in u, for odd ℓ. Write "χ of
    finite norm" and define the rate of ψ.
-2. **"λ = −ℓ occurs"** is χ = 1, Q = 0, ψ = r^ℓ, a polynomial tensor mode, smooth at the center (the kernel of A.3). It is
-   of finite norm in χ, not in ψ for odd ℓ.
+2. **"λ = −ℓ occurs"** is χ = 1, Q = 0, ψ = r^ℓ, a polynomial tensor mode, smooth at the center (the kernel of A.3). It
+   is of finite norm in χ, not in ψ for odd ℓ.
 3. **Class step.** The image of a finite-norm test mode must again lie in the class of Theorem 4. The shift note gives
    only "analytic on a smaller disc" (G1, and review2 G9); the Limits section covers modes analytic at the center. Add
    sentence A.5-1, or state the class as "analytic at the center" in both places.
-4. **Abstract:** "all of them decay" is too strong. Proved: tensor type, ℓ ≥ 2, D = ∞, finite norm, Re λ ≤ −ℓ.
-   D = ∞ means the limit equation, not a limit of modes at finite D, and ℓ is fixed as n → ∞ (ℓ ~ n is another operator).
+4. **Abstract:** "all of them decay" is too strong. Proved: tensor type, ℓ ≥ 2, D = ∞, finite norm, Re λ ≤ −ℓ. D = ∞
+   means the limit equation, not a limit of modes at finite D, and ℓ is fixed as n → ∞ (ℓ ~ n is another operator).
 
 The checks table lists Theorem 4 with second program "none", and the tensor and slope rows rest on it.
 
@@ -185,7 +187,8 @@ b8c874d4107d8b16 verified.
 
 Edits:
 
-1. The statement holds as D → ∞. e₁ is not evaluated and the O(1/n²) constant has no bound. Do not write "for all D ≥ x".
+1. The statement holds as D → ∞. e₁ is not evaluated and the O(1/n²) constant has no bound. Do not write "for all D ≥
+   x".
 2. The paper's mode (finite norm at ρ) is the unique zero within δ of 2 in 𝒜(r′), and λ(D) → 2, so it is the zero of
    Theorem 1. Write that sentence.
 3. Status: the paper tags the Proposition [certified]. It has one implementation and one review. The mutation r1 (drop
@@ -197,4 +200,5 @@ Edits:
 ## Proposed sentence for the paper
 
 Let D = ∞ and ℓ ≥ 2. Every vector mode of finite norm on the first solution has Re λ ≤ 1 − ℓ, and λ = 1 − ℓ occurs.
-(Status: proved modulo Theorem 4 and the class step, as for the tensor Proposition. Not covered: scalar type, ℓ = 1, finite D.)
+(Status: proved modulo Theorem 4 and the class step, as for the tensor Proposition. Not covered: scalar type, ℓ = 1,
+finite D.)
