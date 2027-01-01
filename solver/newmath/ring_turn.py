@@ -507,7 +507,7 @@ def part_rows(raw2, track):
                 m = (so >= edges[j]) & (so < edges[j + 1])
                 rows.append(dict(solution=sol, D=float(D), margin=mg, part=PART_NAMES[j], s_length=edges[j + 1] - edges[j], tau=float(p["N"][m].sum() * w),
                                  omega_part=float(p["first"][m].sum() * w), second_order=float(p["second"][m].sum() * w),
-                                 net=float((p["first"][m].sum() + p["second"][m].sum()) * w)))
+                                 net=float((p["first"][m].sum() + p["second"][m].sum()) * w), y_max=float(np.abs(p["y"][m]).max())))
             print(sol, mg, "phases", np.round(ph, 3), flush=True)
     return rows
 
@@ -596,12 +596,16 @@ def cmd_plot():
             for r in rr:
                 G.marker(svg, "circle", X(r["D"]), Y(r["estimate"]), C[k], f"solution {k}: estimate {r['estimate']:+.4f} at D {r['D']:g}")
             svg.line(X(ENDS[k]), Y(0) - 7, X(ENDS[k]), Y(0) + 7, C[k], 3)
-            svg.text(X(rr[-1]["D"]) + 10, Y(rr[-1]["estimate"]) + 4, f"solution {k}", size=12, fill=G.INK)
+            if k == 4:
+                svg.text(X(rr[0]["D"]) - 10, Y(rr[0]["estimate"]) + 4, f"solution {k}", size=12, fill=G.INK, anchor="end")
+            else:
+                svg.text(X(rr[-1]["D"]) + 10, Y(rr[-1]["estimate"]) + 4, f"solution {k}", size=12, fill=G.INK)
         top += 260 + 80
         svg.text(76, top - 14, "2. Where omega is gained and lost along the half period, at the end of each solution", size=16, fill=G.INK, weight=700)
         X, Y = G.axes(svg, 76, top, 880, 240, (0.5, 4.5), (-0.8, 1.0), "part of the half period", "omega of the part plus its second-order cost",
                       xfmt=lambda v: {1: "reversal to peak", 2: "the long fall", 3: "least to peak", 4: "peak to reversal"}.get(round(v), "") if abs(v - round(v)) < 1e-9 else "")
         svg.line(X(0.5), Y(0), X(4.5), Y(0), G.INK_SOFT, 1.5)
+        G.legend(svg, 956, top - 18, [(f"solution {k}", C[k]) for k in (4, 5, 6)])
         for k, off in ((4, -0.18), (5, 0), (6, 0.18)):
             for j in range(4):
                 r = [q for q in parts if q["solution"] == k][j]
