@@ -187,6 +187,31 @@ $`|g+q| = u\,(1+gq)`$, $`u = 2s/(s^2+1)`$, and fixes $`2m/r^{n-1}`$ from g (`ins
 So the outer part of the higher solutions is near this solution, more of it for each higher one. Near the center it
 is not.
 
+**The reversal as a shell that runs inward.** In the metric of section 1 the reversal is the shell $`\chi = 0`$, where
+2m/r^(n−1) is least on each ray. Take an outgoing ray, let R be the radius at which it crosses the past light cone, and
+count the clock $`\ell = -\ln R`$ from the reversal on the cone. With a parameter $`d \ge 0`$ the shell is at
+
+```math
+\ell = \frac{s\,d}{2n} - \frac1n\ln\cosh\frac d2,\qquad
+\ln\frac{r}{R} = -\frac{s\,d}{2n} - \frac1n\ln\cosh\frac d2 .
+```
+
+Far inside, r/R falls like $`e^{-\ell(s+1)/(s-1)}`$, at D = 4 with the power 2 + √3. No number is free.
+
+At D = 4 the higher DSS solutions follow it down to 1.5 times the size of their core (`solver/newmath/flip_shell.py`,
+[flip_shell.csv](../solver/newmath/flip_shell.csv)):
+
+| Solution | rays | r/R from | to | off in ln(r/R), median | at most |
+|---|---|---|---|---|---|
+| 2 | 30 | 0.98 | 0.35 | 0.027 | 0.035 |
+| 3 | 51 | 0.98 | 0.11 | 0.0057 | 0.016 |
+| 4 | 57 | 0.98 | 0.036 | 0.0032 | 0.018 |
+| 5 | 68 | 0.98 | 0.011 | 0.0014 | 0.018 |
+| 6 | 85 | 1.00 | 0.0035 | 0.0007 | 0.018 |
+
+Solution 1 does not follow it (off by 0.4 and more). The largest distances are at the core. The forecast, written before
+the data were read, was 2 % for solutions 5 and 6. Other D are not tested.
+
 ## 6. The center
 
 The exact solution has no regular center, and the one member that has is the uniform collapse, where
@@ -279,6 +304,7 @@ From the repository root, with the raw-data repositories at choptuik-large-d-raw
 choptuik-large-d-raw2 beb7ba3e. Float64 only; numpy, and sympy for `exact` and `family`.
 
 ```sh
+python3 solver/newmath/flip_shell.py --check      # the reversal as a shell; --mutate=speed, clock, data must fail
 python3 solver/newmath/cone_gravity.py --check    # gravity at a reversal; --mutate=level, orbit, data must fail
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
