@@ -864,7 +864,7 @@ def walk(exe, starter, flowdir, statesdir, out):
     """The states the queue leaves open, reached by small steps in D after dd() has run. A chain per solution and direction
     holds solutions on WALK_PIECES pieces and predicts the next D with the polynomial through its last three. At a listed D
     the two first-grid solves start from the prediction with the state's h moved up and down, and the second grid from their
-    solution, as in dd(). A step whose solves all fail is halved."""
+    solution, as in dd(). A step whose solves all fail is halved, and a chain that runs out of halvings drops its nearest point."""
     env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "RAYON_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1",
            "PYTHONPATH": HERE}
     low = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0)
@@ -965,7 +965,11 @@ def walk(exe, starter, flowdir, statesdir, out):
                 c["targets"].pop(0)
         else:
             c["step"] = abs(at["D"] - c["points"][-1][0]) / 2
-            if c["step"] < WALK_LEAST:
+            if c["step"] < WALK_LEAST and len(c["points"]) > 2:
+                # solutions from different starts can sit at different phases, and no polynomial joins those: drop the nearest
+                c["points"].pop()
+                c["step"] = WALK_STEP[c["side"], c["k"]]
+            elif c["step"] < WALK_LEAST:
                 print(f"s{c['k']} {c['side']}: stopped before D {c['targets'][0]:g}, step below {WALK_LEAST}", flush=True)
                 c["targets"] = []
 
