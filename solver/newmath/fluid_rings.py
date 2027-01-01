@@ -1,7 +1,9 @@
 """Light rings in the critical collapse of a perfect fluid p = k rho (Evans and Coleman's solution at k = 1/3), D = 4.
 
-    fluid_rings.py solve  [--k=1/3] [--mutate=NAME]   float64 solve: sonic point, centre, matching; checks
-    (more commands below as they are added)
+    fluid_rings.py solve   [--k=1/3] [--mutate=NAME]  float64 solve: sonic point, centre, matching; checks
+    fluid_rings.py profile [--k=1/3]                  V from the center to the similarity light cone; level points
+    fluid_rings.py controls [--mutate=NAME]           flat space and the static black hole
+    fluid_rings.py rays    [--k=1/3] [--mutate=NAME]  null rays in the computed metric; turns before light leaves
 
 Equations and notation: solver/matter/fluid_css.py (w, v, z, q; L = x d/dx; x = r / s, s the central proper time left).
 The ring function is V = -xi^2 / r^2 = q (1 - z^2) / z^2 with xi = t d_t + r d_r the scaling field.
@@ -315,4 +317,471 @@ def defect(k, zs, which, za=0.05, f=None, sigma=1, M=10, eps0=0.02, mutate=None)
     lo, hi = wt / za ** 2 * 0.3, wt / za ** 2 * 3
     R0 = brentq(fR, lo, hi, xtol=1e-14, rtol=1e-14)
     x, wr, vr, qr, _ = regular_at(k, R0, za, f, 12, mutate)
-    return dict(status='reach', d=vt - vr, R0=R0, xa=x, la=le, xs=x * math.exp(-le), sres=ra, u=u, u1=u1)
+    return dict(status='reach', d=vt - vr, R0=R0, xa=x, la=le, xs=x * math.exp(-le), sres=ra, u=u, u1=u1, a=a)
+
+
+# ---------------------------------------------------------------------------------------------- the whole solution
+from scipy.interpolate import CubicSpline   # noqa: E402
+
+
+def kha_check(k, u):
+    """Relative differences of (q_s, q_s w_s) from the closed forms of Koike, Hara and Adachi (PRD 59, 104008,
+    eqs 4.8, 4.9; gamma = 1 + k, their V is our v)."""
+    g, V0 = 1 + k, u[1]
+    sg = math.sqrt(g - 1)
+    A0 = (g * g + 4 * g - 4 + 8 * sg ** 3 * V0 - (3 * g - 2) * (2 - g) * V0 ** 2) / (g * g * (1 - V0 * V0))
+    w0 = 2 * sg * (sg - V0) * (1 + sg * V0) / (g * g * (1 - V0 * V0))
+    return abs(u[3] / A0 - 1), abs(u[3] * u[0] / w0 - 1)
+
+
+def find_root(k, ys, which=0, za=0.05, f=None, mutate=None, eps0=0.05):
+    """Root y = z_s / sqrt(k) of the defect: scan ys for a sign change between two reached trajectories, then brentq.
+    Returns (y, defect dict) or None."""
+    f = f or fns(mutate)
+    sk = math.sqrt(k)
+
+    def dd(y):
+        try:
+            return defect(k, y * sk, which, za, f, eps0=eps0, mutate=mutate)
+        except (ValueError, ZeroDivisionError, np.linalg.LinAlgError):
+            return dict(status='err')
+    prev = None
+    for y in ys:
+        r = dd(y)
+        if r['status'] != 'reach':
+            prev = None
+            continue
+        if prev is not None and prev[1] * r['d'] < 0:
+            yr = brentq(lambda t: dd(t)['d'], prev[0], y, xtol=1e-14, rtol=1e-14)
+            return yr, dd(yr)
+        prev = (y, r['d'])
+    return None
+
+
+def profile(k, y, which=0, za=0.05, eps0=0.05, f=None, mutate=None, n=2500, xmin=1e-3):
+    """The solution from the center to the similarity light cone (z = 1). Arrays in increasing x."""
+    f = f or fns(mutate)
+    r = defect(k, y * math.sqrt(k), which, za, f, eps0=eps0, mutate=mutate)
+    a, xs, R0, xa = r['a'], r['xs'], r['R0'], r['xa']
+    u0 = eval_series(a, -eps0)
+    u1 = eval_series(a, eps0)
+
+    def rhs4(l, u):
+        d = rhs3(l, u[:3], k, f)
+        return [d[0], d[1], d[2], f['Lq'](u[0], u[1], u[2], u[3], k)]
+
+    def go(l0, u, l1, events=None):
+        return solve_ivp(rhs4, [l0, l1], list(u[:3]) + [f['q3'](u[0], u[1], u[2], k)], method='DOP853', rtol=1e-13,
+                         atol=1e-16, dense_output=True, events=events)
+    s_in = go(-eps0, u0, r['la'])
+
+    def cone(l, u):
+        return u[2] - 1.0
+    cone.terminal, cone.direction = True, 1
+    s_out = go(eps0, u1, 40.0, [cone])
+    lc = s_out.t_events[0][0]
+    l_in = np.linspace(r['la'], -eps0, n)
+    l_s = np.linspace(-eps0, eps0, 401)[1:-1]
+    l_out = np.linspace(eps0, lc, n)
+    U = []
+    for lg, kind in ((l_in, 'in'), (l_s, 'ser'), (l_out, 'out')):
+        for l in lg:
+            if kind == 'in':
+                st = s_in.sol(l)
+            elif kind == 'out':
+                st = s_out.sol(l)
+            else:
+                st = np.append(eval_series(a, l)[:3], 0.0)
+            U.append(st)
+    U = np.array(U)
+    lall = np.concatenate([l_in, l_s, l_out])
+    w, v, z = U[:, 0], U[:, 1], U[:, 2]
+    q = np.array([f['q3'](w[i], v[i], z[i], k) for i in range(len(w))])
+    drift = float(max(np.max(np.abs(s_in.y[3] - np.array([f['q3'](*s_in.y[:3, i], k) for i in range(s_in.y.shape[1])]))),
+                      np.max(np.abs(s_out.y[3] - np.array([f['q3'](*s_out.y[:3, i], k) for i in range(s_out.y.shape[1])])))))
+    ns = len(l_in)
+    dser = np.array([np.polyval((a[i, 1:] * np.arange(1, a.shape[1]))[::-1], l_s) for i in range(3)]).T
+    dW = np.array([rhs3(0, U[i, :3], k, f) if not (ns <= i < ns + len(l_s)) else dser[i - ns] for i in range(len(w))])
+    dq = np.array([np.dot(f['gq'](w[i], v[i], z[i], k), dW[i]) for i in range(len(w))])
+    # the centre: series in x below x_a
+    xc = np.geomspace(xmin, xa * 0.999, 400)
+    (cw, cv, cz, cq), _ = centre_series(k, R0, 14, mutate)
+    dz_c = np.polyval((cz * np.arange(len(cz)))[::-1], xc)
+    dq_c = np.polyval((cq * np.arange(len(cq)))[::-1], xc)
+    x = np.concatenate([xc, xs * np.exp(lall)])
+    W = np.concatenate([ev(cw, xc), w])
+    Vv = np.concatenate([ev(cv, xc), v])
+    Z = np.concatenate([ev(cz, xc), z])
+    Q = np.concatenate([ev(cq, xc), q])
+    DZ = np.concatenate([dz_c, dW[:, 2]])
+    DQ = np.concatenate([dq_c, dq])
+    V = Q * (1 - Z * Z) / (Z * Z)
+    dV = DQ * (1 / (Z * Z) - 1) - 2 * Q * DZ / Z ** 3
+    return dict(x=x, w=W, v=Vv, z=Z, q=Q, V=V, dVdl=dV, dq=DQ, dz=DZ, xs=xs, xc=xs * math.exp(lc), lc=lc, R0=R0, drift=drift, u=r['u'],
+                y=y, k=k, root=r)
+
+
+def levels(P):
+    """Level points of V(x): zeros of dV/dl. Returns a list of dicts (x, V, 2m/r, kind) and the largest dV/dl."""
+    lx = np.log(P['x'])
+    cs = CubicSpline(lx, P['dVdl'])
+    cq = CubicSpline(lx, P['q'])
+    cV = CubicSpline(lx, P['V'])
+    out = []
+    d = P['dVdl']
+    for i in range(len(d) - 1):
+        if d[i] * d[i + 1] < 0:
+            t = brentq(cs, lx[i], lx[i + 1], xtol=1e-14)
+            out.append(dict(x=math.exp(t), V=float(cV(t)), m2r=1 - 1 / float(cq(t)), kind='dip' if d[i] < 0 else 'hump'))
+    return out, float(np.max(d))
+
+
+# ---------------------------------------------------------------------------------------------- rays
+from scipy.interpolate import CubicHermiteSpline   # noqa: E402
+from scipy.integrate import quad                   # noqa: E402
+
+
+class Bg:
+    """A metric for the rays: the ring function V(x), the factor g = alpha a of the angle integral, and for the
+    self-similar ones alpha(x), a(x) and their x derivatives. x in [xlo, xhi]; xhi is where rays leave."""
+    selfsimilar = True
+
+    def __init__(self, x, V, dVdl, alpha, a, dlnalpha, dlna):
+        lx = np.log(x)
+        self.xlo, self.xhi = float(x[0]), float(x[-1])
+        self._V = CubicHermiteSpline(lx, V, dVdl)
+        self._la = CubicHermiteSpline(lx, np.log(a), dlna)
+        self._lal = CubicHermiteSpline(lx, np.log(alpha), dlnalpha)
+
+    def V(self, x):
+        return self._V(np.log(x))
+
+    def dV(self, x):
+        return self._V(np.log(x), 1) / x
+
+    def a(self, x):
+        return math.exp(self._la(math.log(x)))
+
+    def alpha(self, x):
+        return math.exp(self._lal(math.log(x)))
+
+    def da(self, x):
+        return self.a(x) * self._la(math.log(x), 1) / x
+
+    def dalpha(self, x):
+        return self.alpha(x) * self._lal(math.log(x), 1) / x
+
+    def g(self, x):
+        return self.a(x) * self.alpha(x)
+
+    def dg(self, x):
+        return self.g(x) * (self._la(math.log(x), 1) + self._lal(math.log(x), 1)) / x
+
+
+def bg_profile(P):
+    x, q, z = P['x'], P['q'], P['z']
+    a = np.sqrt(q)
+    alpha = a * x / z
+    dlna = P['dq'] / (2 * q)
+    dlnal = dlna + 1 - P['dz'] / z
+    return Bg(x, P['V'], P['dVdl'], alpha, a, dlnal, dlna)
+
+
+def bg_flat(mutate=None):
+    """Flat space in the scaled variables: alpha = a = 1, z = x, V = 1/x^2 - 1, light cone at x = 1."""
+    x = np.geomspace(1e-3, 1.0, 4000)
+    sgn = 1.0 if mutate == 'flat' else -1.0
+    V = 1 / x ** 2 + sgn * 1.0
+    dV = -2 / x ** 2
+    one = np.ones_like(x)
+    return Bg(x, V, dV, one, one, 0 * x, 0 * x)
+
+
+def side_angle(bg, E, x0=None, nscan=6000):
+    """Angle swept from x0 (default the cone) in to the turning point V = E^2 and the turning point."""
+    x0 = bg.xhi if x0 is None else x0
+    xg = np.geomspace(bg.xlo, x0, nscan)
+    d = bg.V(xg) - E * E
+    idx = np.nonzero(d > 0)[0]
+    if len(idx) == 0:
+        return math.nan, math.nan
+    i = idx[-1]
+    if i == len(xg) - 1:
+        return 0.0, x0
+    xt = brentq(lambda t: float(bg.V(t)) - E * E, xg[i], xg[i + 1], xtol=1e-15, rtol=1e-15)
+
+    def integrand(sv):
+        xx = xt + sv * sv
+        den = E * E - float(bg.V(xx))
+        if sv == 0.0 or den <= 0:
+            return 2 * float(bg.g(xx)) / (xx * xx * math.sqrt(abs(float(bg.dV(xt)))))
+        return 2 * sv * float(bg.g(xx)) / (xx * xx * math.sqrt(den))
+    val, _ = quad(integrand, 0.0, math.sqrt(x0 - xt), epsabs=1e-13, epsrel=1e-12, limit=200)
+    return val, xt
+
+
+def hamilton_angle(bg, E, x0):
+    """The angle of the same ray from the scaled Hamilton equations (no effective potential): starts at x0 going in
+    and stops when it comes back to x0. Returns (angle, largest drift of E and of the null constraint, returned)."""
+    al, a_ = bg.alpha(x0), bg.a(x0)
+    A2 = 1 / a_ ** 2 - x0 ** 2 / al ** 2
+    B2 = x0 * E / al ** 2
+    C = 1 / x0 ** 2 - E * E / al ** 2
+    b = B2
+    disc = math.sqrt(max(b * b - A2 * C, 0.0))
+    qq = -(b + math.copysign(disc, b))
+    roots = np.array([qq / A2, C / qq])
+    best = None
+    for pr in roots:
+        pr = float(np.real(pr))
+        pt = x0 * pr - E
+        if pr / a_ ** 2 - x0 * pt / al ** 2 < 0:
+            best = (pt, pr)
+    pt, pr = best
+
+    def rhs(sg, y):
+        x, ptt, prr, ph = y
+        al, a_, dal, da_ = bg.alpha(x), bg.a(x), bg.dalpha(x), bg.da(x)
+        B = ptt ** 2 * dal / al ** 3 - prr ** 2 * da_ / a_ ** 3
+        return [prr / a_ ** 2 - x * ptt / al ** 2, ptt ** 2 / al ** 2 - x * B, ptt * prr / al ** 2 - B + 1 / x ** 3, 1 / x ** 2]
+
+    def back(sg, y):
+        return y[0] - x0
+    back.terminal, back.direction = True, 1
+    sol = solve_ivp(rhs, [0, 1e4], [x0, pt, pr, 0.0], method='DOP853', rtol=1e-13, atol=1e-15, events=[back],
+                    dense_output=True)
+    y = sol.y
+    Ed = -y[1] + y[0] * y[2]
+    nul = np.array([-y[1][i] ** 2 / bg.alpha(y[0][i]) ** 2 + y[2][i] ** 2 / bg.a(y[0][i]) ** 2 + 1 / y[0][i] ** 2
+                    for i in range(y.shape[1])])
+    return float(y[3][-1]), float(max(np.max(np.abs(Ed - E)), np.max(np.abs(nul)))), bool(sol.t_events[0].size)
+
+
+def max_turns(bg, nE=120, Elo=1e-3, Ehi=1e3):
+    """Most turns a ray from the cone makes before it leaves again: max over E of 2 x side angle / 2 pi."""
+    Es = np.geomspace(Elo, Ehi, nE)
+    tt = np.array([2 * side_angle(bg, E)[0] / (2 * math.pi) for E in Es])
+    i = int(np.nanargmax(tt))
+    return Es, tt, i
+
+
+# ---------------------------------------------------------------------------------------------- commands
+import csv   # noqa: E402
+
+KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
+MUT = KW.get("mutate")
+FMUT = MUT if MUT in ('Nw', 'NV', 'Dt', 'Lz', 'q') else None    # mutations of the fluid equations
+BAD = []
+
+
+def verdict(ok, text):
+    print(("PASS " if ok else "FAIL ") + text, flush=True)
+    if not ok:
+        BAD.append(text)
+
+
+def write(name, q):
+    with open(os.path.join(HERE, name), "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(q[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows([{kk: f"{v:.10g}" if isinstance(v, float) else v for kk, v in r.items()} for r in q])
+    print(f"{len(q)} rows into {name}")
+
+
+def kval():
+    s = KW.get("k", "1/3")
+    return float(eval(compile(s, "k", "eval"), {"__builtins__": {}})) if "/" in s else float(s)
+
+
+def ygrid():
+    return np.arange(0.60, 1.20, 0.02)
+
+
+def ec_row(k):
+    with open(os.path.join(HERE, "..", "matter", "data", "fluid_css_ec_branch.csv")) as fh:
+        for r in csv.DictReader(fh):
+            if abs(float(r['k']) - k) < 1e-9 and int(r['slope_root']) == 0:
+                return r
+    return None
+
+
+def cmd_solve():
+    k = kval()
+    res = find_root(k, ygrid(), mutate=FMUT)
+    if res is None:
+        verdict(False, f"k = {k:g}: no root of the defect in y = z_s / sqrt(k) over 0.60 to 1.18")
+        return
+    y, r = res
+    u = r['u']
+    dq, dw = kha_check(k, u)
+    print(f"k = {k:g}: y = z_s/sqrt(k) = {y:.14f}, z_s = {y * math.sqrt(k):.14f}, R0 = {r['R0']:.12f}, x_s = {r['xs']:.13f}")
+    print(f"  sonic point w, v, z, q = {u[0]:.13f}, {u[1]:.13f}, {u[2]:.13f}, {u[3]:.13f}")
+    verdict(abs(r['d']) < 1e-10, f"defect at the root {r['d']:.2e} (matching at z = 0.05, centre series of 12 terms)")
+    verdict(max(dq, dw) < 1e-12, f"sonic point against the closed forms of Koike, Hara and Adachi: q_s {dq:.1e}, q_s w_s {dw:.1e}")
+    if "arb" in KW:
+        import json
+        A = json.load(open(KW["arb"]))
+        dy = abs(y - float(A["ys_z"]))
+        dR = abs(r['R0'] / float(A["R0"]) - 1)
+        verdict(dy < 1e-11 and dR < 1e-9, f"root against the arb solver (fluid_css_solve.py, same equations, 128 bits): dy {dy:.1e}, dR0 {dR:.1e}")
+    ref = ec_row(k)
+    if ref is not None:
+        dy, dR, dx = abs(y - float(ref['y_s_over_sqrtk'])), abs(r['R0'] / float(ref['R0']) - 1), abs(r['xs'] / float(ref['x_s']) - 1)
+        verdict(dy < 1e-11 and dR < 1e-9 and dx < 1e-9, f"root against fluid_css_ec_branch.csv: dy {dy:.1e}, dR0 {dR:.1e}, dx_s {dx:.1e}")
+    write("fluid_rings_solve.csv", [dict(k=k, y=y, z_s=y * math.sqrt(k), R0=r['R0'], x_s=r['xs'], w_s=u[0], v_s=u[1], q_s=u[3],
+                                         kha_q=dq, kha_w=dw, defect=float(r['d']))])
+
+
+def sub(P, n=700):
+    lx = np.log(P['x'])
+    idx = np.unique(np.round(np.linspace(0, len(lx) - 1, n)).astype(int))
+    return idx
+
+
+def cmd_profile():
+    k = kval()
+    sol = find_root(k, ygrid(), mutate=FMUT)
+    if sol is None:
+        verdict(False, f"k = {k:g}: no solution")
+        return
+    P = profile(k, sol[0], mutate=FMUT)
+    L, mx = levels(P)
+    z, q, V = P['z'], P['q'], P['V']
+    verdict(P['drift'] < 1e-10, f"q from the constraint against q integrated along the trajectory: {P['drift']:.1e}")
+    verdict(bool(np.all(np.isfinite(V))) and bool(np.all(np.diff(P['x']) > 0)), "V finite and x increasing along the profile")
+    verdict(abs(z[-1] - 1) < 1e-9 and V[-1] < 1e-9, f"the profile ends on the similarity light cone at x_c = {P['xc']:.10f} (z = 1, V = {V[-1]:.1e})")
+    bg = bg_profile(P)
+    verdict(abs(bg.alpha(bg.xlo) - 1) < 1e-5, f"lapse at the center {bg.alpha(bg.xlo):.8f} (normalized to 1)")
+    print(f"k = {k:g}: {len(L)} level point(s) of V on 0 < x < x_c = {P['xc']:.6f}; largest dV/d ln x = {mx:.6f}")
+    for lv in L:
+        print(f"  {lv['kind']:4s} at r/s = {lv['x']:.8f}, V = {lv['V']:.8f}, 2m/r = {lv['m2r']:.6f}")
+    print(f"  largest 2m/r on the profile {np.max(1 - 1 / q):.6f} at r/s = {P['x'][int(np.argmax(1 - 1 / q))]:.5f}")
+    idx = sub(P)
+    write("fluid_rings_profile.csv", [dict(k=k, x=P['x'][i], w=P['w'][i], v=P['v'][i], z=z[i], q=q[i], V=V[i], dVdlnx=P['dVdl'][i],
+                                           m2r=1 - 1 / q[i]) for i in idx])
+    if L:
+        write("fluid_rings_levels.csv", [dict(k=k, **lv) for lv in L])
+    return P, L
+
+
+def ray_ode(bg, x0, E2, sigma, fwd=True):
+    """x(sigma) of the ray with E^2 and dx/dsigma = 0 at x0: x'' = -V'/(2F) - x'^2 F'/(2F), F = g^2."""
+    def rhs(s, y):
+        x, p = y
+        F, dF = bg.g(x) ** 2, 2 * bg.g(x) * bg.dg(x)
+        return [p, -bg.dV(x) / (2 * F) - p * p * dF / (2 * F)]
+
+    def out(s, y):
+        return min(y[0] - bg.xlo, bg.xhi - y[0])
+    out.terminal = True
+    sol = solve_ivp(rhs, [0, sigma], [x0, 0.0], method='DOP853', rtol=1e-12, atol=1e-14, events=[out])
+    return sol
+
+
+def cmd_rays():
+    k = kval()
+    sol = find_root(k, ygrid(), mutate=FMUT)
+    P = profile(k, sol[0], mutate=FMUT)
+    bg = bg_profile(P)
+    if MUT == 'factor':
+        bg.g = lambda x: 1.0
+        bg.dg = lambda x: 0.0
+    x0 = 0.9 * bg.xhi
+    rows = []
+    worst = 0.0
+    for E in (2.0, 3.6, 5.0, 10.0, 20.0, 50.0):
+        a, xt = side_angle(bg, E, x0=x0)
+        ah, drift, ok = hamilton_angle(bg, E, x0)
+        worst = max(worst, abs(2 * a / ah - 1))
+        rows.append(dict(k=k, E=E, x_turn=xt, angle_potential=2 * a, angle_hamilton=ah, drift=drift))
+    verdict(worst < 1e-6, f"angle of a ray from x_c*0.9 in and out: effective potential against the Hamilton equations, worst relative difference {worst:.1e}")
+    Es, tt, i = max_turns(bg, nE=80)
+    from scipy.optimize import minimize_scalar
+    lo, hi = math.log(Es[max(i - 1, 0)]), math.log(Es[min(i + 1, len(Es) - 1)])
+    m = minimize_scalar(lambda t: -2 * side_angle(bg, math.exp(t))[0] / (2 * math.pi), bounds=(lo, hi), method='bounded',
+                        options=dict(xatol=1e-9))
+    Emax, tmax = math.exp(m.x), -m.fun
+    xt = side_angle(bg, Emax)[1]
+    print(f"k = {k:g}: most turns before light leaves through the cone: {tmax:.6f} at E = {Emax:.5f} (turning point r/s = {xt:.5f}); "
+          f"E -> infinity gives {tt[-1]:.4f}, E -> 0 gives {tt[0]:.2e}")
+    L, mx = levels(P)
+    print(f"  {len(L)} level point(s); largest dV/d ln x = {mx:.4f}")
+    write("fluid_rings_rays.csv", [dict(k=k, E=float(E), turns=float(t)) for E, t in zip(Es, tt)])
+    write("fluid_rings_rays_check.csv", rows)
+    if not L:
+        xr = [0.3 * bg.xhi, 0.6 * bg.xhi, 0.9 * bg.xhi]
+        for x_ in xr:
+            s = ray_ode(bg, x_, float(bg.V(x_)), 1e3)
+            print(f"  at rest at r/s = {x_:.4f}: reaches the cone after sigma = {s.t[-1]:.4f}, monotone outward {bool(np.all(np.diff(s.y[0]) >= 0))}")
+            verdict(bool(np.all(np.diff(s.y[0]) >= 0)) and s.t_events[0].size > 0, f"ray at rest at r/s = {x_:.3f} leaves monotonically")
+    return tmax
+
+
+def pdict(x, V, dVdl, q):
+    return dict(x=x, V=V, dVdl=dVdl, q=q)
+
+
+def rest_test(bg, x_r, sigma):
+    """Ray at rest at x_r: returns (largest distance from x_r relative to x_r, left the range)."""
+    s = ray_ode(bg, x_r, float(bg.V(x_r)), sigma)
+    return float(np.max(np.abs(s.y[0] - x_r)) / x_r), bool(s.t_events[0].size), s
+
+
+def cmd_controls():
+    # flat space: no level point, and the angle has a closed form
+    bg = bg_flat(MUT)
+    x = np.geomspace(1e-3, 1.0, 2000)
+    L, mx = levels(pdict(x, 1 / x ** 2 - 1, -2 / x ** 2, np.ones_like(x)))
+    verdict(len(L) == 0, f"flat space: {len(L)} level points of V = 1/x^2 - 1 (none expected)")
+    worst = 0.0
+    for E in (0.5, 2.0, 30.0):
+        a, xt = side_angle(bg, E)
+        worst = max(worst, abs(a - math.acos(1 / math.sqrt(1 + E * E))), abs(xt - 1 / math.sqrt(1 + E * E)))
+    verdict(worst < 1e-8, f"flat space: angle and turning point against acos(1/sqrt(1+E^2)) and 1/sqrt(1+E^2): worst {worst:.1e}")
+    a, xt = side_angle(bg, 300.0)
+    verdict(abs(a - math.pi / 2) < 2 / 300.0, f"flat space: a ray with large E sweeps {a:.5f} on each side, pi/2 = {math.pi / 2:.5f}")
+    ah, dr, ok = hamilton_angle(bg, 2.0, 0.9)
+    verdict(abs(ah - 2 * side_angle(bg, 2.0, 0.9)[0]) < 1e-9 and ok, f"flat space: Hamilton equations against the effective potential, difference {abs(ah - 2 * side_angle(bg, 2.0, 0.9)[0]):.1e}")
+    # the static black hole, M = 1
+    x = np.geomspace(2.05, 200.0, 20000)
+    sg = -1.0 if MUT == 'schw' else 1.0
+    f_ = 1 - sg * 2 / x
+    V = f_ / x ** 2
+    dV = x * (sg * 2 / x ** 2 / x ** 2 - 2 * f_ / x ** 3)
+    L, mx = levels(pdict(x, V, dV, 1 / f_))
+    ok = len(L) == 1 and L[0]['kind'] == 'hump' and abs(L[0]['x'] - 3) < 1e-7 and abs(L[0]['V'] - 1 / 27) < 1e-12
+    verdict(ok, f"static black hole: {len(L)} level point(s)" + (f", {L[0]['kind']} at r = {L[0]['x']:.9f} M, V = {L[0]['V']:.12f} (1/27 = {1 / 27:.12f})" if L else ""))
+    one = np.ones_like(x)
+    bgs = Bg(x, V, dV, one, one, 0 * x, 0 * x)
+    bgs.xhi = 150.0
+    if L:
+        d0, left0, _ = rest_test(bgs, L[0]['x'], 20.0)
+        verdict(d0 < 1e-6 and not left0, f"static black hole: a ray at rest at the level point stays (moves {d0:.1e} in sigma = 20)")
+        d1, left1, s1 = rest_test(bgs, L[0]['x'] * 1.003, 400.0)
+        verdict(d1 > 1.0 or left1, f"static black hole: a ray at rest 0.3% outside it leaves (moves {d1:.2f} in sigma = {s1.t[-1]:.0f})")
+    # a planted dip and hump: rays rest on the dip's neighbourhood and leave the hump
+    x = np.geomspace(0.3, 30.0, 6000)
+    amp = 0.0 if MUT == 'planted' else 0.08
+    V = 0.2 / x ** 2 + amp * np.sin(6 * np.log(x))
+    dV = -0.4 / x ** 2 + 6 * amp * np.cos(6 * np.log(x))
+    L, mx = levels(pdict(x, V, dV, np.ones_like(x)))
+    kinds = [lv['kind'] for lv in L]
+    verdict(len(L) >= 2 and kinds[0] != kinds[1], f"planted ripple: {len(L)} level points, kinds {kinds[:4]}")
+    if len(L) >= 2:
+        one = np.ones_like(x)
+        bgp = Bg(x, V, dV, one, one, 0 * x, 0 * x)
+        dip = next(lv for lv in L if lv['kind'] == 'dip')
+        hump = next(lv for lv in L if lv['kind'] == 'hump')
+        d2, left2, _ = rest_test(bgp, dip['x'] * 1.02, 300.0)
+        verdict(d2 < 0.05 and not left2, f"planted ripple: a ray at rest beside the dip stays near it (largest excursion {d2:.3f} of r)")
+        d3, left3, _ = rest_test(bgp, hump['x'] * 1.02, 300.0)
+        verdict(d3 > 0.3 or left3, f"planted ripple: a ray at rest beside the hump leaves (moves {d3:.2f} of r)")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if "cmd_" + cmd not in globals():
+        sys.exit(__doc__)
+    globals()["cmd_" + cmd]()
+    print("FAILED" if BAD else "all checks passed")
+    sys.exit(1 if BAD else 0)
