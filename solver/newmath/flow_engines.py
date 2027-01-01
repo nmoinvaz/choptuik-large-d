@@ -41,14 +41,15 @@ OWN_TOL = Decimal("1e-12")
 FLOOR_CORRECTION = Decimal("3e-17")
 
 
-def rows():
-    """the accepted rows with the state file of their finest grid"""
+def rows(have=None):
+    """the accepted rows with the state file of their finest grid; with `have` (a function of a file name), of the finest
+    grid that it accepts, since a finer one may have been solved after a run"""
     solves = list(csv.DictReader(open(os.path.join(HERE, "flow_period_solves.csv"))))
     out = []
     for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))):
-        q = [s for s in solves if (s["solution"], float(s["D"])) == (r["solution"], float(r["D"]))]
-        top = max(q, key=lambda s: (int(s["nn"]), int(s["nf"])))
-        out.append((r, top["solution_file"]))
+        q = [s for s in solves if (s["solution"], float(s["D"])) == (r["solution"], float(r["D"])) and (have is None or have(s["solution_file"]))]
+        if q:
+            out.append((r, max(q, key=lambda s: (int(s["nn"]), int(s["nf"])))["solution_file"]))
     return out
 
 
@@ -103,7 +104,7 @@ def run(src, out):
     for d in ("logs", "sol"):
         os.makedirs(os.path.join(out, d), exist_ok=True)
     only = set(KW["only"].split(",")) if "only" in KW else None
-    todo = [(r, n) for r, n in rows() if only is None or r["D"] in only]
+    todo = [(r, n) for r, n in rows(lambda n: os.path.exists(os.path.join(src, n))) if only is None or r["D"] in only]
     todo.sort(key=lambda t: -os.path.getsize(os.path.join(src, t[1])))
     with ThreadPoolExecutor(int(KW.get("jobs", "3"))) as p:
         list(p.map(lambda t: job(src, out, *t), todo))
@@ -141,7 +142,7 @@ def latest(outs, e, name):
 
 def table(outs):
     res = []
-    for r, name in rows():
+    for r, name in rows(lambda n: any(os.path.exists(os.path.join(o, "logs", f"{e}_{n[:-4]}.log")) for o in outs for e in ("own", "multi"))):
         got = {e: latest(outs, e, name) for e in ("own", "multi")}
         if not all(got.values()):
             print(f"solution {r['solution']} D {r['D']}: not solved by {[e for e in got if not got[e]]}")
