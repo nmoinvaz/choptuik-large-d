@@ -802,7 +802,8 @@ def newton_run(P, u, h, rec, tau, save):
         print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {entry['step']:.1e}{' held' if held else ''} corrected {back}x next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
               f"drift {F.drift:.1e} weak {F.V.shape[1]} smallest {F.smallest[0]:.1e}{' J' if fresh else ''} {entry['seconds']:.0f} s", flush=True)
         done = not held and ratio_ < 0.3 and abs(left) < 1e-11 and F.drift * new < 1e-10
-        stuck = not held and new < 1e-18 and ratio_ > 0.5
+        # a small residual alone is no floor: at a drift of 1e16 the next step can still move h by far more than the period allows
+        stuck = not held and new < 1e-18 and ratio_ > 0.5 and abs(left) < 1e-11
         fresh = not ratio_ < 0.3
         rec.update(period=repr(float(2 * h[0])), period_low=float(2 * h[1]), residual=float(new), left_dh=left, drift=F.drift, smallest=F.smallest,
                    seconds=round(time.time() - t0), peak_gb=round(peak_gb(), 2), status="converged" if done else "floor" if stuck else "running")
@@ -883,7 +884,7 @@ def table(*runs):
         control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbor" if r.get("asked", k) != k else ""
         rows.append({"run": r["run"], "solution": k, "asked": r.get("asked", k), "start": r["file"], "guess": r.get("guess", "stored"), "from_move": r.get("from_move", ""), "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
                      "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": "stopped" if r["status"] == "running" else r["status"], "shared_factors": int(r.get("shared_factors", False)), "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
-                     "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
+                     "next_dh": f"{r['left_dh']:.1e}", "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
     rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
     path = Path(__file__).with_name("family_referee_solve.csv")
@@ -894,7 +895,7 @@ def table(*runs):
             w.writerows(rows)
         print(f"{path.name}: {len(rows)} runs")
     good = True
-    counted = [r for r in rows if not r["control"] and r["status"] in ("converged", "floor") and not r["shared_factors"]]
+    counted = [r for r in rows if not r["control"] and r["status"] in ("converged", "floor") and not r["shared_factors"] and abs(float(r["next_dh"])) < 1e-11]
     for k in sorted({r["solution"] for r in rows}):
         # grid: {side of the start: run}; a side is the sign of the move, its own or that of the run its guess ended
         direct, carried = {}, {}
