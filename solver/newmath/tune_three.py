@@ -19,9 +19,11 @@ is then moved out stage by stage.
                                                 at each E and OUT/NAME_last.json at every size solved
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
   rates  NAME --csv=FILE [--sets=..]            the three rates at which small changes of a tuned run's data grow;
-                                                --mutate=mode compares each with another mode's rate
+                                                (data/tune_three_rates.csv); --mutate=mode compares each with another mode's rate
   precision NAME --d=D1,D2 --csv=FILE           the clock of leaving with the first number moved off by each D
+                                                (data/tune_three_precision.csv)
   spacing --csv=FILE --out=DIR [--mutate=mode]  checks the precision table against the fastest mode's rate
+  summary NAME ... --csv=FILE                   each run's distance from the solution at the start and the clock at which it leaves
   table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
 """
 import csv
@@ -561,6 +563,29 @@ def cmd_rates(args):
     return 0 if ok else 1
 
 
+def cmd_summary(args):
+    """one row a run: how far its data are from the solution at the start, and the clock at which the run leaves it (--level, 0.1)"""
+    raw, out, level = opt(args, "raw"), opt(args, "out"), float(opt(args, "level", "0.1"))
+    with open(opt(args, "csv"), "w") as f:
+        f.write("case,solution,tuned,data_largest,data_rms,field_start,least,came,left,half_periods,solved_to\n")
+        for name in args:
+            if name.startswith("--"):
+                continue
+            case, d = load_case(raw, out, name)
+            p = [float(v) for v in d["stages"][-1]["p"]]
+            u, m = case.st.u[0], len(nodes(case.st.grid[0]))
+            V = np.fromfile(case.vec).reshape(len(case.cols), len(u))
+            data = (1 + p[0]) * V[1] + sum(q * v for q, v in zip(p[1:], V[2:]))
+            diff = (data - u)[:m]
+            rows = [(float(c), float(dist)) for c, _, dist, _ in (ln.split(",") for ln in list(open(os.path.join(out, name + ".curve.csv")))[1:])]
+            came = next((i for i, r in enumerate(rows) if r[1] < level), None)
+            left = None if came is None else next((i for i in range(came, len(rows)) if rows[i][1] > level), None)
+            cells = ["" if came is None else f"{rows[came][0]:.4f}", "" if left is None else f"{rows[left][0]:.4f}"]
+            cells.append("" if left is None else f"{(rows[left][0] - rows[came][0]) / case.h:.3f}")
+            f.write(f"{name},{d['sol']},{len(p)},{np.abs(diff).max() / np.abs(u[:m]).max():.4e},{np.sqrt((diff**2).mean() / (u[:m] ** 2).mean()):.4e},{rows[0][1]:.4e},{min(r[1] for r in rows):.4e},{','.join(cells)},{d['stages'][-1]['T']}\n")
+    return 0
+
+
 def cmd_table(args):
     """gather runs' curves into one file: each NAME:LABEL is a run and the number of numbers it tunes"""
     out, path = opt(args, "out"), opt(args, "csv")
@@ -577,7 +602,7 @@ def cmd_table(args):
 
 
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table, summary=cmd_summary).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2
