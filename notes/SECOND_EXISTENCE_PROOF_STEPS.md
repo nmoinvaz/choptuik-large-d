@@ -242,9 +242,9 @@ The code formula of `cone_tail.terms` must be DN with the true signs, and B̄ th
 - **C.** The lines of `cone_defect.check_window` that build N_q, N_W and the list of profiled functions are run on
   symbolic stand-ins and compared with the reference and with the table of definitions.
 
-Result: exit 0. The seven mutations sign, drop, skap, table, bar, ref, cd all exit 1 (`out-exgaps/bbar_*.log`). The
-reference N_q is the same text as the one `exgaps_step1.py` part D checks against the ray equations, so the chain is:
-ray equations →(D)→ cone N →(A)→ `terms` →(B)→ B̄.
+Result: exit 0. The seven mutations sign, drop, skap, table, bar, ref, cd all exit 1 (`I1326-exgaps-dh370/bbar_*.log` of
+the raw-data repository). The reference N_q is the same text as the one `exgaps_step1.py` part D checks against the ray
+equations, so the chain is: ray equations →(D)→ cone N →(A)→ `terms` →(B)→ B̄.
 
 **What the computer must supply.** The profile bounds of the coefficients of DN(x̄) on the sets ξE, from
 `cone_defect.py verify --profiles`: certified, with the caveat of section 8 on `Shells.bound`.
@@ -355,7 +355,7 @@ c_T = c_D + b c_conv, c_D = ‖D₁T₀‖ + 2Σ_(n≥1) e^(−η_m n)‖D₁T_n
 1)],
 
 where D₁ f = ∂_s((1−s)f) is evaluated on T_n, b bounds |DN| on E_η_m, and η_m is η* plus the growth of the ellipse over
-a group. `exgaps_tpart.py` computes the numbers (`out-exgaps/tpart2_plain.log`, exit 0, 93 s):
+a group. `exgaps_tpart.py` computes the numbers (`I1326-exgaps-dh370/tpart2_plain.log`, exit 0, 93 s):
 
 | groups | growth of η | c_D | c_conv | b | c_T | 2L/ρ | 2c_T L | K₂ total | K₂ allowed | ε allowed | ε stored |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -367,7 +367,7 @@ T-part by a factor of 1.66 at 140 groups and 9.1 at 280. The T-part is 79% of K�
 unknown period, and not the tube, sets K₂. The checks (each can fail): the coefficients of D₁T_n against finite
 differences; c_D against random functions analytic on E_η_m; the distance d₁ = h sinh η*(η_m − η*) of the ellipses on
 sampled pairs; the closed-form majorant of the tails of the sums. Mutations sign, nox, dist, bern exit 1
-(out-exgaps/out-exgaps-tpart-*.log; `bern` at `tpart2_bern.log`: the T_n-alone Bernstein check).
+(`I1326-exgaps-dh370/out-exgaps-tpart-*.log`; `bern` at `tpart2_bern.log`: the T_n-alone Bernstein check).
 
 **Why there is no rigorous number.** (i) L on E_η_m is not computed: `cone_ball` measures it on E_η*. (ii) b, the sup of
 DN on E_η_m, is estimated as ln L/τ_g (the growth rate per unit time of the majorant) and is not an enclosure. (iii)
