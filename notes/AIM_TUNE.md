@@ -57,10 +57,11 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
   from the stored tuned data runs. They are continued past the past light cone by rational approximation (AAA:
   Nakatsukasa, Sète and Trefethen, SIAM J. Sci. Comput. 40, A1494, 2018), because a spectral grid sends any kink there
   back to the center.
-- **Border.** Below it a run disperses quietly. Above it are black holes (2m/r past 0.8) and pockets where a pulse
-  disperses after 2m/r passed 0.2. p goes up from −0.05 (−0.003 for the closer starts) to the first run of that kind and
-  is then bisected, in float64 and again in double-double to a width of 10⁻²². A feature narrower than the step of
-  5×10⁻⁴ could be missed below the border found.
+- **Border.** Below it a run disperses quietly. Above it are black holes (2m/r past 0.8, or a breakdown from above 0.4),
+  runs still strong when the domain runs out (late), and pockets where a pulse disperses after 2m/r passed 0.2. p goes
+  up from −0.05 (−0.003 for the closer starts) to the first run of that kind and is then bisected, in float64 and again
+  in double-double to a width of 10⁻²². A feature narrower than the step of 5×10⁻⁴ could be missed below the border
+  found.
 
 ## The borders
 
@@ -81,8 +82,9 @@ The four starts of the task first, on three grids, then the two closer starts.
 | mode 2, eps 10⁻⁴ | 60 | −1.471723×10⁻⁵ | 15 | 4 | 13.99 |
 | eps = 0 | 60 | −5.656550×10⁻⁶ | 17 | 14 | 13.61 |
 
-- **Upper ends.** Eleven end in a black hole. For mode 1, eps 10⁻² on J = 80 the upper end is a pocket: a pulse that
-  reaches 2m/r = 0.77 and disperses.
+- **Upper ends.** Of the twelve, six end in a black hole and five are late, with 2m/r 0.5 to 0.75 when the domain runs
+  out; late runs are counted as collapse, which is not shown. For mode 1, eps 10⁻² on J = 80 the upper end is a pocket:
+  a pulse that reaches 2m/r = 0.77 and disperses.
 - **Both ends** of each bracket show the stay on solution 1, and they end at the same central time to 10⁻⁹.
 - **How the bracket shrinks.** For mode 2, eps 10⁻³ on J = 80 the ends share 5, 9, 12 and 17 zeros at widths 10⁻⁹,
   10⁻¹³, 10⁻¹⁷ and 10⁻²². That is about one zero for each factor 13 in width.
