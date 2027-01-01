@@ -11,7 +11,7 @@ which other stored periods of that solver could be wrong in the same way.
 2. 99 of the 174 stored periods of solutions 2 and 3 were computed again with the flow program of
    [FLOW_PERIOD.md](FLOW_PERIOD.md), which shares no method with the shooting. One disagrees, solution 3 at D = 3.7, by
    4.8×10⁻¹⁰. From D = 3.3 to 8.5 the allowance is at most 10⁻⁷, so an error like solution 5's would show. Below
-   D = 3.3 it grows to 4×10⁻⁵.
+   D = 3.3 it grows to 10⁻⁴.
 3. The stored error of solution 3 at D = 3.7 is too small by a factor of 3.7.
 4. 75 points were not compared: 70 toward D = 3 and 5 above D = 10. Nothing is known about them from this work.
 
@@ -64,7 +64,7 @@ fixed before the first solve. [flow_against_rt.csv](../solver/newmath/flow_again
 | 2 | 105 | 56 | 56 | 0 | 49 | 0 |
 | 3 | 69 | 43 | 42 | 1 | 21 | 5 |
 
-16 of the 56 of solution 2 are inside only at the D the solver used (below). 31 of the 56 have no stored error. 5
+16 of the 56 of solution 2 are inside only at the D the solver used (below). 31 of the 56 have no stored error. 4
 points of solution 2 and 22 of solution 3 were solved on the first grid only and take the grid difference of their
 neighbors.
 
@@ -82,7 +82,7 @@ errors near 10⁻¹⁸. Solved at that double, the flow program gives the stored
 of this kind are corrected by the slope of the period times the offset
 ([flow_against_rt_offset.csv](../solver/newmath/flow_against_rt_offset.csv)).
 
-**Toward D = 3.** The two grids move apart as D falls, for solution 2 from 10⁻⁷ at D = 3.26 to 4×10⁻⁵ at D = 3.12.
+**Toward D = 3.** The two grids move apart as D falls, for solution 2 from 10⁻⁷ at D = 3.26 to 10⁻⁴ at D = 3.10.
 At D = 3.1575 the radial points of the domains between the center and the cone (`nf`) carry all of it. Raised alone
 from 18 to 22, they move the period by 6.197×10⁻⁶, the whole difference of the two grids, and each of the other three
 settings by less than 10⁻¹³ ([flow_against_rt_grid.csv](../solver/newmath/flow_against_rt_grid.csv)). With `nf` = 26
