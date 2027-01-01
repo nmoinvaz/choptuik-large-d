@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""restart_harmonics.py: solve solutions 2 to 4 at D = 4 again with a second program, starting from paper/family/anc/solution_harmonics.csv alone (#1326).
+"""restart_harmonics.py: solve solutions 2 and 3 at D = 4 again with a second program, starting from paper/family/anc/solution_harmonics.csv alone (#1326).
 
 The second program is a multiple-shooting solver on outgoing null slices (Christodoulou's equations, y = r/r_cone), in the files cone4d.py, shoot.py, shoot2.py
 and null4d.py of the folder --solver names. This script only turns the data file into its starting states.
@@ -24,7 +24,7 @@ weak_directions), times 1e-14, is above 1e-6. --l0 is the first surface of the m
 --cuts and --ddcuts put stages before the full Newton steps, in float64 and in double-double, that leave out the directions with singular values below
 each entry. A result in such a stage is not a solution: the directions left out keep the start's values, the file's period among them.
 --refine=k takes the part of the Jacobian along its k weakest singular directions from central differences of the double-double residual, in --procs
-processes. Solution 4 needs it: there the float64 Jacobian is wrong by more than its smallest singular values.
+processes. At solution 4 the float64 Jacobian is wrong by far more than its smallest singular values. Solution 4 has not converged with or without --refine.
 [1] P. Deuflhard, Newton Methods for Nonlinear Problems, Springer 2004, ch. 3.
 data exits 1 when march and cone disagree; compare exits 1 when a function differs by more than --tol (1e-6); solve exits 1 when Newton does not converge or the period differs from the file's by more than --tol (1e-7)."""
 import csv
