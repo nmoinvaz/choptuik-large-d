@@ -196,6 +196,23 @@ This checks the field equations along the run. It does not tune a border of its 
 - What the runs past the border collapse or disperse to was not identified.
 - The second program checks one run's field equations along the way. No second program tuned a border.
 
+## Forecast for the two starts that are left
+
+Written at 2027-01-01 18:56 UTC, before any new run. Data to 1.75 light cones and `--cut=1.1` unless said.
+
+**No mode added, J = 320.** Holding solution 2 for four zeros needs no more than the stored state has. The strength tunes
+the fastest mode. The other two grow by 878 and 72 per half period, so three half periods need the second under about
+10⁻⁷, which is the size of the stored state's error. Forecast: zeros 1 to 4 on solution 2 again; the extra pair of zeros
+of J = 240 is gone; then the J = 160 run's approach, gap ratios near 0.09, 0.20, 0.16, 0.16, 0.18, 0.18; 10 zeros shared.
+Three half periods within 0.01 at zeros 8 to 10 would pass, by a small margin. I give a pass an even chance.
+
+**Mode 3, ε = +10⁻⁴.** The stored split looks false: on J = 320 with cuts twice as wide, the last 2m/r climbs smoothly
+from 0.009 to 0.80 across 2.4 × 10⁻¹² in p, and the horizon appears where the domain ends. So the two sides do not part
+at a mode's rate. Forecast: the split moves in p when the horizon threshold goes from 0.8 to 0.9, and the split of the
+mode 2 start does not. The data reach 1.77 light cones, so a true border needs data continued past that. Forecast: with
+data to 2.5 light cones, leveled off past 1.77, a split appears whose two sides end before the domain does, and on
+J = 320 in double-double it holds solution 1 for 3 half periods or more. I give that two chances in three.
+
 ## Reproduce
 
 Runs, logs and reference states are in the folder `I1331-aim4-win2` of choptuik-large-d-raw2. Its README gives the
