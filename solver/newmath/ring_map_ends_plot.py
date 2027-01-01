@@ -9,7 +9,7 @@ Solutions 1 to 3: `ring_map_merger.csv`.  Solution 4: its last pair is the `real
 `ring_resonance_further.csv`, `_m2` and `_m3` (m = 1, 2, 3), ranked by D below the last one.  Prints the table that is drawn.
 
 --check compares every drawn D with its source file, once as drawn and once from the SVG's own titles, and exits 1 on a miss.
---mutate=shift moves solution 4's last end by 0.01 in the drawing only, which --check must catch (exit 1).  Standard library only."""
+--mutate=shift moves solution 4's last end by 0.01 in the drawing only, which --check must catch (exit 1); it writes nothing.  Standard library only."""
 import csv, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
@@ -38,7 +38,7 @@ def draw(rows):
     shift = 0.01 if KW.get("mutate") == "shift" else 0.0
     svg = G.Svg(900, surface="#ffffff")
     y = G.caption(svg, 16, 26, "Where each pair of light rings ends",
-                  "One mark per pair, at the D where its two rings meet. Solution 4's second to fourth pairs are the resonances m = 1, 2, 3.")
+                  "One mark per pair, at the D where its two rings meet. Solution 4's second to fourth pairs are the resonances m = 1, 2, 3. Pairs that end below D = 3.1 are left out.")
     x0, w, h = 90, 760, 230
     X, Y = G.axes(svg, x0, y + 10, w, h, (3.1, 4.0), (0.5, 4.5), "D of the end of the pair", "solution",
                   xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}" if abs(v - round(v)) < 1e-9 else "")
@@ -83,9 +83,10 @@ def main():
         print(f"{s:8d} {RANK[k]:6s} {d:.5f}")
     text = draw(rows)
     if "out" in KW:
-        with open(KW["out"], "w") as h:
-            h.write(text)
-        print("wrote", KW["out"])
+        if KW.get("mutate") is None:
+            with open(KW["out"], "w") as h:
+                h.write(text)
+            print("wrote", KW["out"])
     if KW.get("check"):
         sys.exit(0 if check(rows, text) else 1)
 
