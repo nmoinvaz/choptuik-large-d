@@ -12,8 +12,8 @@ rate is $`q_v = \sqrt2\,d\phi/d\ln r`$ along an outgoing light ray.
 **Verdict.**
 
 1. **The center's reversal alone is a bounce** (*numerical evidence*). A self-similar core that meets the exact reversal
-   comes in at the rate β and goes out at the same rate. No second rest follows. So the core's rate and the distance of
-   the reversal, two numbers, give no map that repeats itself, and no period.
+   comes in at the rate β and goes out at the same rate, within 0.06 at D 4 to 7. No second rest follows. So the core's
+   rate and the distance of the reversal, two numbers, give no map that repeats itself, and no period.
 2. **One bounce is symmetric in time with no wave added** (*derived for the core's tail; numerical evidence for the
    core*). Its core has the rate κ = √(D−1). Nothing in it comes from a DSS solution. Its K, the distance of the pole
    times the root of the product of the two largest rates ([CENTER_POLE.md](CENTER_POLE.md)), is that of the DSS
@@ -28,10 +28,10 @@ rate is $`q_v = \sqrt2\,d\phi/d\ln r`$ along an outgoing light ray.
    the whole light ray from the center to the light cone, within an rms of 0.004 to 0.013 for solutions 3 and 4. Evolved
    from the three numbers, the center bounces. It takes 16 to 24 numbers to leave it standing.
 6. **At low D too the period is held by smoothness on the past light cone** (*numerical evidence*, with the exponent
-   *proved* in [CONNECTION_LAWS.md](CONNECTION_LAWS.md)). The field may have a part $`|v|^\kappa`$ there, v the distance
-   from the cone and $`\kappa = nh/(2w) = J + n/2`$. Small changes of a solution with such a part repeat after any h
-   nearby. κ is 1.6, 2.9, 4.3 and 5.7 for solutions 1 to 4 at D 4. So nothing at the center alone fixes the period, and
-   each further solution is held by a finer condition. This is a condition, not a formula for h.
+   *proved* in [CONNECTION_LAWS.md](CONNECTION_LAWS.md)). The field may have a part $`|v|^N`$ there, v the distance from
+   the cone and $`N = nh/(2w) = J + n/2`$. Small changes of a solution with such a part repeat after any h nearby. N is
+   1.6, 2.9, 4.3 and 5.7 for solutions 1 to 4 at D 4. So nothing at the center alone fixes the period, and each further
+   solution is held by a finer condition. This is a condition, not a formula for h.
 
 ![The center's rate through a bounce and through a solved reversal, one light ray with three numbers, the time left after a reversal, and the push a half period needs](../solver/newmath/center_flip.svg)
 
@@ -169,19 +169,19 @@ comes back as −H when, once per half period, at the center's reversal, a push 
 
 **Why a small push is enough.** Let $`w = \int(1-g^2)\,d\tau`$ on the light cone over half a period, g the rate of the
 field along it. The lemma of CONNECTION_LAWS.md section 1 (*proved* there) says: a change of the field that repeats with
-the solution has at the cone the leading part $`|v|^\kappa`$ with
+the solution has at the cone the leading part $`|v|^N`$ with
 
 ```math
-\kappa = \frac{n/2}{1-x} = \frac{n h}{2 w} = J + \frac n2 ,
+N = \frac{n/2}{1-x} = \frac{n h}{2 w} = J + \frac n2 ,
 ```
 
-or it is smooth. Rougher changes grow and smoother ones decay. In the variables of section 1 (*by hand*): neighboring
-ingoing rays at the cone separate by $`e^w`$ per half period, and a sharp change δH there is multiplied by
-$`-e^{nh/2-w}`$.
+or it is smooth. The power may have an imaginary part. Rougher changes grow and smoother ones decay. In the variables of
+section 1 (*by hand*): neighboring ingoing rays at the cone separate by $`e^w`$ per half period, and a sharp change δH
+there is multiplied by $`-e^{nh/2-w}`$.
 
-**The test** (`cone`). The rate $`\bar y`$ gives $`e^w`$ within 10⁻⁵ at all eleven states. A push $`(r/R)^p`$ of H
-turns, half a period later, into the same with $`p\,e^{-w}`$, times $`-e^{nh/2-w}`$. So its effect on h must grow by
-that factor when p grows by $`e^w`$:
+**The test** (`cone`). Neighboring rays at the cone separate by $`e^w`$ within 10⁻⁵ at all eleven states. A push
+$`(r/R)^p`$ of H turns, half a period later, into the same with $`p\,e^{-w}`$, times $`-e^{nh/2-w}`$. So its effect on h
+must grow by that factor when p grows by $`e^w`$:
 
 | D = 4, solution | from p | to p | grows by | expected |
 |---|---|---|---|---|
@@ -193,19 +193,20 @@ that factor when p grows by $`e^w`$:
 A forecast of 10 % at every clock of the rest held for solution 2 only. The table weights the clocks with the effect
 itself, and the miss falls about like 1/p.
 
-The push that moves h by a given amount therefore falls like $`p^{-(\kappa-1)}`$. As p grows it vanishes together with
-its first derivatives up to the order κ − 1. In the limit no push is left, only a field that is not smooth on the cone
+The push that moves h by a given amount therefore falls like $`p^{-(N-1)}`$. As p grows it vanishes together with
+its first derivatives up to the order N − 1. In the limit no push is left, only a field that is not smooth on the cone
 (*formal*). So within small changes of a solution, a field of finite smoothness exists for every h nearby, and only
-smoothness beyond κ derivatives picks the solved h. The full equations do this too (`sharp`): at D 4 and a
+smoothness beyond N
+derivatives picks the solved h. The full equations do this too (`sharp`): at D 4 and a
 half period 0.02 above solution 3's a field repeats with one push $`(r/R)^p`$ of H per half period, of the size
 2.5×10⁻³, 1.9×10⁻⁵ and 2.1×10⁻⁷ for p = 4, 14.9 and 55.6.
 
 | D = 4, solution | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
 | w | 1.0575 | 1.3045 | 1.3155 | 1.3172 |
-| κ | 1.63 | 2.95 | 4.30 | 5.70 |
+| N | 1.63 | 2.95 | 4.30 | 5.70 |
 
-At D 3.5 κ is 3.3 and 4.5 for solutions 3 and 4, at D 5 5.8 and 7.6, and at D 6 6.9, 8.8 and 10.8 for solutions 3 to 5.
+At D 3.5 N is 3.3 and 4.5 for solutions 3 and 4, at D 5 5.8 and 7.6, and at D 6 6.9, 8.8 and 10.8 for solutions 3 to 5.
 
 At D = ∞ the same condition is the selection rule of [SELECTION.md](../SELECTION.md): a solution sits where the part
 that is not smooth on the cone vanishes. For CSS solutions smoothness at the cone or the sonic point selects a discrete
@@ -216,7 +217,7 @@ list ([NEW_MATH.md](NEW_MATH.md), section on prior work).
 - The center's rate alone obeys no closed equation. The field on a ray follows from F (section 4), for any F. The
   condition on F is that the field it makes is smooth on the light cone, where the whole future of the center meets.
 - The one relation of PERIOD_CLOSURE.md is this condition for a single wave: it takes $`J_{-\mu}`$ and not $`J_\mu`$,
-  with μ = κ. The wave of a DSS solution has the indices κ + iπ(2q+1)/w for all whole q, and each of them must be smooth
+  with μ = N. The wave of a DSS solution has the indices N + iπ(2q+1)/w for all whole q, and each of them must be smooth
   (*formal*). The second relation that PERIOD_CLOSURE.md misses is the rest of these conditions. They fix the course of
   F in a rest together with h.
 - A computation that resolves the cone to a finite order finds periods that depend on its grid. In double precision a
@@ -236,7 +237,6 @@ list ([NEW_MATH.md](NEW_MATH.md), section on prior work).
   to 5 %.
 - **The next reversal at a node of the core's tail:** the phase between solutions 3 and 4 is 1.1, 0.9, 0.6 and 0.4 of π
   at D 3.5, 4, 5 and 6.
-
 - **A cut of the ray to m numbers** in the repeating map itself: no repeating point was found for m up to 20 (solution
   2), and with 28 numbers the search did not settle (solution 3). After section 5 that is no surprise: a cut is a rough
   change at the cone.
