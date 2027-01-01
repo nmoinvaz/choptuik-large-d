@@ -14,7 +14,7 @@ exponent γ are the same for all initial data and depend on D.
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
 - **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷ (numerical
   evidence).
-- **There are more DSS solutions.** Five are solved at D = 4, and at D = ∞ 62 are solved, up to number 125, and the
+- **There are more DSS solutions.** Six are solved at D = 4, and at D = ∞ 62 are solved, up to number 125, and the
   first eleven are followed to finite D (numerical evidence). The second exists for every real D ≥ 10,002 and at D = ∞
   (certified, computer-assisted).
 - **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 it
@@ -377,10 +377,10 @@ The equations have more than one DSS solution. Solution 1 is Choptuik's. At D = 
 eleven are followed to finite D (numerical evidence). Solution 2 is also certified,
 for every real D ≥ 10,002 and at D = ∞.
 
-**Five solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250, 15.0115 and 18.6882. Two
-programs with different formulations agree on the first four to 2×10⁻¹¹. The fifth comes from one of them, on three
-grids ([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)). They have 1, 3, 5, 7 and 9 growing modes there, as the
-count 2n − 1 below gives ([notes/GROWTH_LOW_D.md](notes/GROWTH_LOW_D.md)).
+**Six solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250, 15.0115, 18.6882 and 22.3917.
+Two programs with different formulations agree on the first four to 2×10⁻¹¹. The fifth and the sixth come from one of
+them, on two grids or more ([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)). They have 1, 3, 5, 7, 9 and 11 growing modes
+there, as the count 2n − 1 below gives ([notes/GROWTH_LOW_D.md](notes/GROWTH_LOW_D.md)).
 
 [![Every DSS solution found so far: the echoing period by dimension](hp/data/solutions_all_D_small.svg)](hp/data/solutions_all_D.svg)
 
@@ -393,7 +393,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | 3 | 3.0017 | 16 |
 | 4 | 3.15 | 22 |
 | 5 | 4 | 46 |
-| 6 | 7.4 | 46 |
+| 6 | 4 | 46 |
 | 7 | 9.3 | 56 |
 | 8 | 11.6 | 56 |
 | 9 | 17.7 | 56 |
@@ -405,8 +405,8 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 Every point of the 11 solutions, colored by the method that solved it (`python3 hp/plot_methods.py`). Near D = 3 the
 points come from the equations of Reiterer and Trubowitz[^10] in the form Ecker et al. gave them for every D[^23], at
 large D from Gundlach's, and for solutions 4 to 11 mostly from a power series around the center. At their lowest D those
-of solutions 6 to 11 come from a grid on a logarithmic radius ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)), and those of
-solution 5 from the flow of one function along light rays ([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)).
+of solutions 7 to 11 come from a grid on a logarithmic radius ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)), and those of
+solutions 5 and 6 from the flow of one function along light rays ([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)).
 
 The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50, every fifth from 55 to 100, 110 and
 125 are solved, and their periods fall to 0.3690 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
@@ -563,7 +563,7 @@ Apart from the certified rate these answers are numerical evidence.
 | <a id="closed-forms-tested-and-excluded"></a>Is there a closed form for Δ∞? | [Nine constants](notes/CLOSED_FORMS.md) were tried. The closest is 1.3×10⁻⁵ away, so none is Δ∞ |
 | Why does Δ∞ have its value? | Our explanation, the [selection rule](SELECTION.md), is a conjecture. No computed value uses it |
 | Is Δ analytic in 1/D? | The points support it. Both fitted values of Δ∞ assume it, the enclosure does not |
-| Why does solution n have 2n − 1 growing modes, and does the sequence of solutions end? | The [count](#further-dss-solutions) holds for n = 1 to 12 and 15 at D = ∞ and for n = 2 to 5 at the [finite D](notes/MODES_FINITE_D.md) tried |
+| Why does solution n have 2n − 1 growing modes, and does the sequence of solutions end? | At D = ∞ each solution lies where one more pair of modes of a test field starts to grow: an [explanation](notes/WHY_2K_MINUS_1.md), no proof. The [count](#further-dss-solutions) holds for n = 1 to 12 and 15 at D = ∞ and for n = 1 to 6 at the [finite D](notes/GROWTH_LOW_D.md) tried |
 | Why are the periods of neighboring solutions evenly spaced? | High solutions follow [one calculated curve](notes/EVEN_SPACING.md#7-the-curve-calculated). With its corrections it predicted ten periods to 0.27% before they were solved, and a small term is missing |
 | Has solution 1 one growing mode at every D? | Certified from D = 772 up. [Below](notes/MODE_COUNT.md#summary) it is counted at a few D, without complex λ of Re λ > 6.6 |
 | Do its nonspherical perturbations all decay? | Not below D = 3.973, where the slowest one of D = 4 [grows](notes/SCALAR_WAVES.md). From D = 4 up they do in every case computed: [rotational](proof/A_all_modes_vector.md) and [gravitational-wave](proof/A_all_modes_tensor.md) from D = 45 up, [scalar](proof/A_all_modes_scalar.md) from D = 55 up, and all three at [D = 5, 6, 8 and 10](proof/A_all_modes_wave_grid.md) |

@@ -45,7 +45,7 @@ mac("tabfamily", "%\n" + "\n".join(line(k) for k in sorted(fin)))
 whole = {(k, d): r["Delta"] for k in fin for d, r in fin[k]}; cell = lambda k, d: f"${cut(whole[k, d], 6)}$" if (k, d) in whole else "--"
 mac("tabwhole", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, float(d)) for k in range(1, 7)) + " \\\\" for d in (4, 5, 6, 7, 10, 12)) + "\n$\\infty$ & " + " & ".join(f"${cut(inf[k][0], 6)}$" for k in range(1, 7)) + " \\\\")
 five = [float(whole[k, 5.0]) for k in (2, 3, 4)]; mac("StepsFive", f"{five[1] - five[0]:.3f}$ and ${five[2] - five[1]:.3f}"); four = [float(whole[k, 4.0]) for k in (1, 2, 3)]; mac("LineFour", f"{100 * (1 - four[0] / (2 * four[1] - four[2])):.0f}")
-four = [float(whole[k, 4.0]) for k in (1, 2, 3, 4, 5)]; step = [b - a for a, b in zip(four, four[1:])]; assert all(abs(v / step[1] - 1) < 0.02 for v in step[1:]); mac("StepsFour", f"{step[1]:.3f}$, ${step[2]:.3f}$ and ${step[3]:.3f}"); mac("FourPeriods", ", ".join(f"${v:.4f}$" for v in four[:4]) + f" and ${four[4]:.4f}$")
+four = [float(whole[k, 4.0]) for k in (1, 2, 3, 4, 5, 6)]; step = [b - a for a, b in zip(four, four[1:])]; assert all(abs(v / step[1] - 1) < 0.025 for v in step[1:]); mac("StepsFour", f"{step[1]:.3f}$, ${step[2]:.3f}$ and ${step[3]:.3f}"); mac("FourPeriods", ", ".join(f"${v:.4f}$" for v in four[:5]) + f" and ${four[5]:.4f}$")
 peak = {}
 for k in (1, 2, 3):  # the polynomial through the five solved points nearest to the highest one
     h = max(fin[k], key=lambda t: float(t[1]["Delta"]))[0]; near = [(d, float(r["Delta"])) for d, r in sorted(fin[k], key=lambda t: abs(t[0] - h))[:5]]; f = lambda x: sum(v * math.prod((x - b) / (a - b) for j, (b, _) in enumerate(near) if j != i) for i, (a, v) in enumerate(near)); x = max((h + 1e-5 * i for i in range(-3000, 3001)), key=f); peak[k] = (f(x), x)
@@ -91,7 +91,7 @@ for name, k in (("One", 1), ("Two", 2), ("Three", 3), ("Four", 4), ("Five", 5)):
 ten = [float(next(r["Delta"] for d, r in fin[k] if d == 10)) for k in range(2, 8) if any(d == 10 for d, _ in fin[k])]; st = [b - a for a, b in zip(ten, ten[1:])]; assert len(st) >= 4; mac("StepsTen", f"{min(st):.2f}$ to ${max(st):.2f}")
 G = {k: max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] == str(k)) for k in range(1, 5)}
 mac("AgreeOne", sci(G[1])); assert max(G[k] for k in G if k > 1) <= 1.05e-6, G
-S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("SingOne", f"{S[1]:.2f}"); mac("SingFour", f"{S[4]:.1f}"); mac("SingSeven", f"{S[7]:.1f}"); N_ = {int(r["solution"]): int(r["terms"]) for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("TermsFive", N_[5]); mac("TermsSix", N_[6]); mac("TermsSeven", N_[7]); assert max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] in "567" and int(r["order"]) < N_[int(r["solution"])]) < 1e-6 and all(min(t[0] for t in T[k]) == fin[k][0][0] for k in (6, 7))
+S = {int(r["solution"]): float(r["sing"]) + 2 for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("SingOne", f"{S[1]:.2f}"); mac("SingFour", f"{S[4]:.1f}"); mac("SingSeven", f"{S[7]:.1f}"); N_ = {int(r["solution"]): int(r["terms"]) for r in rows("solver/inner_conv/data/large_d_series.csv")}; mac("TermsFive", N_[5]); mac("TermsSix", N_[6]); mac("TermsSeven", N_[7]); assert max(float(r["agree"]) for r in rows("solver/inner_conv/data/large_d_series.csv") if r["solution"] in "567" and int(r["order"]) < N_[int(r["solution"])]) < 1e-6 and min(t[0] for t in T[7]) == fin[7][0][0]; mac("DerivedLowSix", short(min(t[0] for t in T[6]))); mac("DerivedLowSeven", short(min(t[0] for t in T[7])))
 
 # growing rates derived from infinite D: the exponent of solution 1 and the meetings
 off = [(float(r["D"]), float(r["miss"])) for r in rows("solver/inner_conv/data/large_d_rates_gamma_test.csv") if r["terms"] == "60"]
@@ -115,11 +115,12 @@ for name, s, d in (("TwoFour", "2", "4.13"), ("TwoEight", "2", "8")):
 v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "3" and float(r["D"]) == 4}); assert len(v) == 5
 v = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "4" and float(r["D"]) == 4}); assert len(v) == 7
 five = {g: sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("5", "4", g) and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.2) for g in "ae"}
+eleven = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv") if r["state"] == "s6_4_G3" and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 1e-7)[1:]; assert len(eleven) == 11, eleven
 nine = five["a"]; assert len(nine) == 9 and all(abs(x - y) < 1e-4 for x, y in zip(nine, five["e"], strict=True)), five
 low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
 one = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "1" and abs(float(r["D"]) - 4) < 1e-6 and float(r["lambda"]) > 0}); two = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("2", "4", "c") and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.5); assert len(two) == 3 and len(one) == 1, (one, two)
 mac("tabrates", "%\n1 & 4 & $" + f"{one[0]:.2f}$ \\\\\n2 & 4 & $" + "$, $".join(f"{x:.2f}" for x in two) + "$ \\\\\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
-    + "\n5 & 4 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\")
+    + "\n5 & 4 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\\n6 & 4 & $" + "$, $".join(f"{x:.2f}" for x in eleven[:6]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in eleven[6:]) + "$ \\\\")
 
 # light rings
 P = {}

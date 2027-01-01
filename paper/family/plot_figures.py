@@ -3,7 +3,7 @@
   family.svg    the echoing period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
   infinity.svg  every solution solved at D = infinity: its period, and the step of omega^2           ladder_law_solutions.csv, ladder_inf_high.csv
   select.svg    the center series for the right period and two wrong ones; the phase of the smoothness condition over omega and A   center_coefs.csv, miss_map.csv
-  waves.svg     the wave on the light cone over one period, solutions 1 to 5 at D = 4                     solver/newmath/cone_waves.csv
+  waves.svg     the wave on the light cone over one period, solutions 1 to 6 at D = 4                     solver/newmath/cone_waves.csv
   law.svg       period times sqrt(D - 2) against k/(D - 2), and the scaling law               solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   derived.svg   the period derived at D = infinity against the solved one, and the difference        large_d_series.csv (through large_d_period.py), large_d_period_test.csv
   modes.svg     the real part of the growing rates of solutions 1 to 11 at D = infinity              mode_field.csv
@@ -178,11 +178,11 @@ for r in rows("solver/inner_conv/data/ladder_law_solutions.csv"):
     if k <= 5: x, y = xm(float(r["omega"])), ym(float(r["A"])); svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="#ffffff" stroke="{INK}" stroke-width="1.4"/>'); svg.add(f'<circle cx="{x + 13:.1f}" cy="{y + 9:.1f}" r="7" fill="#ffffff" fill-opacity="0.85"/>'); svg.text(x + 13, y + 13, str(k), 11.5, INK, anchor="middle", weight="bold")
 (out / "select.svg").write_text(svg.finish(172 + 178 + 42), encoding="utf-8")
 
-# 6: the wave on the light cone, solutions 1 to 5 at D = 4, one period each, their rising flanks on top of each other
+# 6: the wave on the light cone, solutions 1 to 6 at D = 4, one period each, their rising flanks on top of each other
 svg = G.Svg(360, surface="#ffffff"); q = math.sqrt(0.5); X, W = 54, 294; wave = {}
 for r in csv.DictReader((ROOT / "solver/newmath/cone_waves.csv").open(encoding="utf-8")):
     if r["source"] == "flow": wave.setdefault(int(r["solution"]), (float(r["half_period"]), []))[1].append((float(r["s"]), float(r["rate"])))
-xm, ym = G.axes(svg, X, 14, W, 190, (-10, 10), (-0.85, 0.85), "−ln r along the light cone", "dϕ/d ln r", xfmt=lambda v: f"{v:g}".replace("-", "−"), yfmt=lambda v: f"{v:g}".replace("-", "−"))
+xm, ym = G.axes(svg, X, 14, W, 190, (-12, 12), (-0.85, 0.85), "−ln r along the light cone", "dϕ/d ln r", xfmt=lambda v: f"{v:g}".replace("-", "−"), yfmt=lambda v: f"{v:g}".replace("-", "−"))
 for s in (q, -q): svg.add(f'<line x1="{X}" x2="{X + W}" y1="{ym(s):.1f}" y2="{ym(s):.1f}" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/>')
 for k in sorted(wave, reverse=True):
     h, p = wave[k]; p = [(a - h, -v) for a, v in p] + p + [(h, 0.0)]; line(svg, [(xm(a), ym(v)) for a, v in p], COL[k], 1.9); svg.text(xm(h) + 4, ym(0) - 5, str(k), 11.5, COL[k], weight=600)
