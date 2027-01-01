@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-84 discovery · 876 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+84 discovery · 878 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -97,6 +97,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1399"></a>F1399 | 2027-01-01 | At low D too the period is held by smoothness on the past light cone. With a part \|v\|^N there, N = (D - 2) Delta/(4 w), small changes of a solution repeat after any period nearby. N is 1.6, 2.9, 4.3 and 5.7 for solutions 1 to 4 at D 4. At D 4 solution 3's half period made 0.02 too long is held by a push that falls to 2e-7 as it sharpens at the cone. It is a condition and no formula. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1398"></a>F1398 | 2027-01-01 | The center's reversal by itself is a bounce: a self-similar core that meets the exact reversal leaves at the rate at which it came, within 0.06 at D 4 to 7, and no second rest follows. In solutions 2 to 4 at D 4 a small field around the core leaves it standing. The time-symmetric bounce has the core rate sqrt(D - 1), and its pole number K is within 2.1 % of the solutions' at D 3.2 to 10. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1397"></a>F1397 | 2027-01-01 | The shooting solver in Reiterer and Trubowitz's form prints as its error the width of the prior: with a prior 100 times wider the printed error grows 100 times and the period stays. From two starts with other fields it says SOLVED for solution 5 at D 6 at 10.465991947 and 10.466075163, both wrong. No single line of its output shows this. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1396"></a>F1396 | 2027-01-01 | The scaling law of the periods misses at D 9 to 34 by up to 8 % because of its phase. The phase that gives the solved periods is a sum of two logarithms, -1.161 + 0.305 ln(D - 2) - 0.492 ln k. Fitted at D 14 and 20 only, it gives solutions 4 to 11 at D 9, 11, 16, 24 and 34 within 0.20 %. It is fitted, not derived. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1395"></a>F1395 | 2027-01-01 | Solution 5 has the period 10.4660938121 at D 6, +-7e-10 over three grids and starts on both sides. Flowing one function along light rays and closing it after half a period gives 12 periods from D 6 to 7.5 with errors of 3.6e-11 to 7e-10. The stored values were off by up to 1.02e-4 and too sure of themselves at 9 of 11 D. Solution 4 is confirmed at D 4 and 5 to 1.4e-11. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
