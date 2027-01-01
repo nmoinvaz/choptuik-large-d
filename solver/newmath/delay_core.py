@@ -80,7 +80,7 @@ def family():
     for D in (3.5, 4.0, 5.0, 6.0):
         n = D - 2
         nn = n + 0.1 if MUT == "n" else n
-        for k in (1.2, 1.6, 2.0, 3.0, 4.5, 6.0, 10.0):
+        for k in (1.2, 1.6, 2.0, 3.0, 4.5, 6.0, 10.0, 20.0, 40.0, 80.0):
             c, at, end = cfam(nn, k)
             rows.append((D, "", "", f"k={k}", c))
             print(f"D {D} n {n:.2f} 1/n {1 / n:.5f} rate {k:5.2f} C_max {c:.5f} at ln(r/T) {at:.3f}  C at the far end {end:.5f}")

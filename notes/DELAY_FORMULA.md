@@ -34,13 +34,15 @@ The lag is the mean of the solutions 3 to 6 at that D.
 
 **Lead 1, the center's rate turns round** (R096). At each moment the core is the regular self-similar solution of the
 rate F = T/r_c that the center has then, and F is read from the flat core, $`C \approx (r/(s\,r_c))^2`$. F agrees with
-the `max_after` of `reversal_core.csv` within 1.8 % (`check`, control `--mutate=scale` fails). It gives the core's
-C only as the family value $`C_{\max}(F)`$, which is 0.0018 to 0.009 below the measured C at the peak (about 1 %). The
-family's supremum over all rates is below the measured C at every D, so the self-similar core alone does not reach the
-peak. The time from the shell's arrival to F's maximum is 1.30 to 1.59, not the lag, and it varies by 9 % between
-solutions at D 4 where the lag varies by 1 %. F has no closed equation here, so this lead is at best a reduction of the
-lag to another measured time, and it is the wrong one (the peak comes 0.01 to 0.33 before F's maximum, the miss
-growing with D). It misses the bar at D 3.5 (+0.06), 4 (+0.10), 5 (+0.26) and 6 (+0.33).
+the `max_after` of `reversal_core.csv` within 1.8 % (`check`, control `--mutate=scale` fails). It gives the core's C
+only as the family value $`C_{\max}(F)`$, which is 0.0018 to 0.009 below the measured C at the peak (about 1 %). The
+family's largest C over all rates (rate 80: 0.7328, 0.5436, 0.3479, 0.2544 at D 3.5, 4, 5, 6) is below the measured C at
+the peak at D 3.5 (0.7397 to 0.7403) and D 4 (0.5468 to 0.5483), so there the self-similar core alone cannot reach the
+peak. At D 5 (0.3462) and D 6 (0.2518 to 0.2521) it is above it, so no such statement holds there. The time from the
+shell's arrival to F's maximum is 1.30 to 1.59, not the lag, and it varies by 9 % between solutions at D 4 where the lag
+varies by 1 %. F has no closed equation here, so this lead is at best a reduction of the lag to another measured time,
+and it is the wrong one (the peak comes 0.01 to 0.33 before F's maximum, the miss growing with D). It misses the bar at
+D 3.5 (+0.06), 4 (+0.10), 5 (+0.26) and 6 (+0.33).
 
 **Lead 2, the center's own bounce** ([CENTER_FLIP.md](CENTER_FLIP.md)). An isolated core of rate s meets the exact
 reversal at the distance L, and the lag is read in the same way. It has a free parameter and its lag falls with L: at D
