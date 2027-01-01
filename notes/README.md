@@ -202,7 +202,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [POINTS_1326s5up.md](POINTS_1326s5up.md) | Solution 5 on 48 points: D 45, 46, 47, 74 (#1326) |
 | [POINTS_1326s6.md](POINTS_1326s6.md) | The sixth echoing solution at more values of D (#1326) |
 | [POINTS_1326s78.md](POINTS_1326s78.md) | Solution 7 by the series route, D 14.75 to 50: 20 points (#1326) |
-| [POLAR_PERIOD.md](POLAR_PERIOD.md) | A second program for the periods at D = 4, in polar slices (#1326) |
+| [POLAR_PERIOD.md](POLAR_PERIOD.md) | A third program for the periods at D = 4, in polar slices (#1326) |
 | [PRECISION_SURVEY.md](PRECISION_SURVEY.md) | Decimals read before the precision is set, in solver/proof (#879) |
 | [PROGRAM_OPTIONS.md](PROGRAM_OPTIONS.md) | Options and limits of the programs |
 | [PROOF_QUEUE.md](PROOF_QUEUE.md) | The queue of work toward a proof of the selection rule |
