@@ -42,7 +42,7 @@ seconds per Newton step and 1 GB.
 | `x1`, `xs`, `k` | 0.2, 0.4, 50 | the series: half width, length scale, order |
 | `rtol`, `cfl` | 1e-14, 5 | tolerance of the steps; largest step × spectral radius |
 | `it`, `tol`, `max`, `freeze` | 10, 1e-17, 0.3, 1e-4 | Newton: steps, goal, largest change per step, size below which grids and time steps stay fixed |
-| `mutate` | none | controls: `edge` (domain edges in double precision), `field` (the field's source 10⁻⁶ too large), `tangent` (for `lin`) |
+| `mutate` | none | controls: `edge` (domain edges in double precision), `field` (the field's source 10⁻⁶ too large), `radius` (the spectral radius 4 times too small), `tangent` (for `lin`) |
 
 `predict` moves each solution's clock first, so that the reversal at the center falls on the same share of the half
 period. Take the two or three nearest D: a step of 0.06 to 0.1 in D works, and a polynomial through five solutions from
@@ -54,7 +54,8 @@ a kink too.
 ## Three things that went wrong in earlier versions
 
 - Adaptive steps settle at the edge of the explicit method's stability. The solution shows nothing, but the matrix of a
-  piece then has entries of 10⁷ instead of 10. The cure is the bound step × spectral radius ≤ 5, by power iteration.
+  piece then has entries of 10⁷ instead of 10. The cure is the bound step × spectral radius ≤ 5, by power iteration at
+  the end of every step. On these grids `cfl` sets the steps, not `rtol`, so only a smaller `cfl` shows their error.
 - Domain edges rounded to double precision leave kinks of 10⁻¹⁷, which move the period by 10⁻⁶.
 - A solve that keeps its start is no solve: a period counts only when starts pushed to both sides return to it, and when
   it stays with other grids, other numbers of pieces and other time steps.

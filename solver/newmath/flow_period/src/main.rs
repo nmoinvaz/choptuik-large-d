@@ -8,7 +8,7 @@
 //!   flow_period lin IN                          the linearization against differences
 //!
 //! Controls, which must spoil a known period: mutate=edge (domain edges rounded to f64), mutate=field (the field's source
-//! too large by 1e-6), and for lin mutate=tangent.
+//! too large by 1e-6), mutate=radius (the spectral radius 4 times too small), and for lin mutate=tangent.
 mod flow;
 mod grid;
 mod tableau;
@@ -71,22 +71,32 @@ fn step(g: &Grid, u: &[DD], first: Option<Vec<DD>>, dt: DD, keep: bool) -> (Vec<
     }
     (add(u, &ks.iter().collect::<Vec<_>>(), &B, dt), ks, st)
 }
-/// the spectral radius of the linearization, by power iteration from z
-fn radius(g: &Grid, u: &[DD], z: &mut Vec<DV>, it: usize) -> f64 {
-    let st = stage(g, u);
+/// eight fixed vectors, the start of the power iteration
+fn seeds(n: usize) -> Vec<DV> {
+    (0..n).map(|i| DV::load(&std::array::from_fn::<f64, 8, _>(|l| (((i * 31 + l * 17) * 7919 + 13) % 101) as f64 / 101.0 - 0.5), &[0.0; 8])).collect()
+}
+/// the spectral radius of the linearization at a stage, by power iteration from z, which keeps its direction for the next call
+fn radius(g: &Grid, st: &Stage, z: &mut Vec<DV>, it: usize) -> f64 {
+    // a direction whose rate was zero for a while has died out of z: a little of every direction comes back at each call
+    let s0 = seeds(g.mm);
+    z.iter_mut().zip(&s0).for_each(|(z, s)| *z = *z + *s * DV::splat_f(1e-8));
+    let norm = |v: &[DV]| (0..8).map(|l| v.iter().map(|v| v.lane(l).hi.powi(2)).sum::<f64>().sqrt()).collect::<Vec<_>>();
     let mut r = 0.0;
     for q in 0..it {
         let mut o = vec![DV::zero(); g.mm];
-        tangent(g, &st, z, 1, &mut o);
-        let n = |v: &[DV]| (0..8).map(|l| v.iter().map(|v| v.lane(l).hi.powi(2)).sum::<f64>().sqrt()).collect::<Vec<_>>();
-        let (a, b) = (n(z), n(&o));
+        tangent(g, st, z, 1, &mut o);
+        let (a, b) = (norm(z), norm(&o));
         if q >= it / 2 {
             r = (0..8).map(|l| b[l] / a[l]).fold(r, f64::max);
         }
-        let c = DV { hi: multidouble::native::V8::load(&b.iter().map(|v| 1.0 / v).collect::<Vec<_>>()), lo: multidouble::native::V8::zero() };
+        let c: Vec<f64> = b.iter().map(|v| if *v > 1e-200 { 1.0 / v } else { 0.0 }).collect();
+        let (c, zero) = (DV { hi: multidouble::native::V8::load(&c), lo: multidouble::native::V8::zero() }, c.contains(&0.0));
         *z = o.iter().map(|v| *v * c).collect();
+        if zero {
+            z.iter_mut().zip(&s0).for_each(|(z, s)| *z = *z + *s);
+        }
     }
-    r
+    if grid::mutate("radius") { r / 4.0 } else { r }
 }
 /// largest step x spectral radius: the explicit method's stability
 static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
@@ -95,18 +105,14 @@ static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> {
     let atol = rtol / 100.0;
     let (mut y, mut s, mut dt, mut st) = (u.to_vec(), 0.0, t.min(0.01), Vec::new());
-    let mut k0 = stage(g, &y).out;
-    let mut z: Vec<DV> = (0..g.mm).map(|i| DV::load(&std::array::from_fn::<f64, 8, _>(|l| (((i * 31 + l * 17) * 7919 + 13) % 101) as f64 / 101.0 - 0.5), &[0.0; 8])).collect();
+    let first = stage(g, &y);
+    let mut z = seeds(g.mm);
     let cfl = *CFL.get().unwrap();
-    let mut cap = cfl / radius(g, &y, &mut z, 40);
-    let mut last = 0;
+    let mut cap = cfl / radius(g, &first, &mut z, 40);
+    let mut k0 = first.out;
     for _ in 0..20000 {
         if s >= t * (1.0 - 1e-13) {
             return Some((y, st.iter().map(|v| v / t).collect()));
-        }
-        if st.len() >= last + 3 {
-            last = st.len();
-            cap = cfl / radius(g, &y, &mut z, 10);
         }
         dt = dt.min(cap);
         if s + dt > t * (1.0 - 1e-13) {
@@ -122,7 +128,15 @@ fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> 
             }
             continue;
         }
-        ks.push(stage(g, &yn).out);
+        let end = stage(g, &yn);
+        let mut zn = z.clone();
+        let next = cfl / radius(g, &end, &mut zn, 6);
+        if dt > 1.2 * next {
+            cap = next;
+            z = zn;
+            continue;
+        }
+        ks.push(end.out);
         let (mut a, mut b) = (0.0, 0.0);
         for i in 0..y.len() {
             let sc = atol + rtol * y[i].hi.abs().max(yn[i].hi.abs());
@@ -138,7 +152,7 @@ fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> 
         if er < 1.0 {
             s += dt;
             st.push(dt);
-            y = yn;
+            (y, z, cap) = (yn, zn, next);
             k0 = ks.pop().unwrap();
             dt *= if er > 0.0 { (0.9 * er.powf(-0.125)).min(4.0) } else { 4.0 };
         } else {

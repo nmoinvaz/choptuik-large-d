@@ -14,7 +14,7 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
   check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
   plot [--check]                               flow_period.svg from the tables
-  selftest [--mutate=edge|field|stored]        solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
+  selftest [--mutate=edge|field|radius|stored]       solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
                                                within 1e-9, and unless the pole and the unused field equation pass (2 minutes on 8 threads)
 """
 import csv
@@ -456,7 +456,7 @@ def selftest():
     known, ok = 8.2782861852458, True
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "s5_7.txt")
-        extra = [f"mutate={mut}"] if mut in ("edge", "field") else []
+        extra = [f"mutate={mut}"] if mut in ("edge", "field", "radius") else []
         r = subprocess.run([BIN, "solve", os.path.join(HERE, "flow_period", "start_s5_D7.txt"), out, "dh=0.00414", *extra], capture_output=True, text=True)
         print(r.stdout[-400:])
         if r.returncode:
