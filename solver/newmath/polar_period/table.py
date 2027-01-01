@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""polar_period.csv, the periods of polar.cpp, from the logs of runs.py, and the checks on it.
+
+    python3 table.py collect LOGDIR... [--out polar_period.csv]
+    python3 table.py check [--mutate grid|moved|other]
+
+check exits 1 unless, for every solution in the table, three grids or more converged, the two finest agree to TOL_GRID,
+both moved starts return to their grid's period to TOL_MOVED, and the finest grid agrees with the flow program
+(notes/FLOW_PERIOD.md) to TOL_OTHER. The mutations shift one number and must make it exit 1.
+"""
+import argparse
+import csv
+import glob
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CSV = os.path.join(HERE, "polar_period.csv")
+FIELDS = ["run", "solution", "M", "S", "map", "steps", "refine", "move", "status", "period", "residual", "momentum",
+          "tail", "seconds"]
+# solver/newmath/flow_period, notes/FLOW_PERIOD.md section 2
+OTHER = {1: 3.445452402227821, 2: 7.6963085225142, 3: 11.324972345442}
+TOL_GRID = {1: 1e-11, 2: 1e-8, 3: 1e-5}
+TOL_MOVED = {1: 1e-11, 2: 1e-8, 3: 1e-5}
+TOL_OTHER = {1: 1e-11, 2: 1e-8, 3: 1e-5}
+
+
+def read(path):
+    lines = open(path).read().rstrip().split("\n")
+    head = re.match(r"M (\d+) S (\d+) map (\S+) steps (\d+) refine (\S+) .* move (\S+) scale", lines[0])
+    last = re.match(r"(converged|NOT converged) period (\S+) \S+ max\|res\| (\S+) momentum (\S+) tail (\S+) "
+                    r".* seconds (\S+)", lines[-1])
+    name = os.path.basename(path)[:-4]
+    sol = re.match(r"s(\d)_M\d+", name)
+    if not (head and last and sol):
+        return None
+    return dict(zip(FIELDS, [name, sol[1], *head.groups(), *last.groups()]))
+
+
+def collect(dirs, out):
+    rows = [r for d in dirs for p in sorted(glob.glob(os.path.join(d, "s*.log"))) if (r := read(p))]
+    rows.sort(key=lambda r: (int(r["solution"]), float(r["move"]) != 0, int(r["M"]), float(r["move"])))
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print("%d runs written to %s" % (len(rows), out))
+
+
+def check(mutate):
+    rows = list(csv.DictReader(open(CSV)))
+    bad = []
+    for sol in sorted({int(r["solution"]) for r in rows}):
+        mine = [r for r in rows if int(r["solution"]) == sol and r["status"] == "converged"]
+        grids = sorted((int(r["M"]), float(r["period"])) for r in mine if float(r["move"]) == 0)
+        moved = [(int(r["M"]), float(r["move"]), float(r["period"])) for r in mine if float(r["move"]) != 0]
+        if len(grids) < 3:
+            bad.append("solution %d: %d grids" % (sol, len(grids)))
+        if not grids:
+            continue
+        at = dict(grids)
+        finest = grids[-1][1]
+        if mutate == "grid":
+            finest += 10 * TOL_GRID[sol]
+        step = abs(finest - grids[-2][1]) if len(grids) > 1 else float("nan")
+        other = OTHER[sol] * (1 + (1e-5 if mutate == "other" else 0))
+        print("solution %d: period %.13f on %d grids, last change %.1e, from the flow program %+.1e"
+              % (sol, finest, len(grids), step, finest - other))
+        if not step <= TOL_GRID[sol]:
+            bad.append("solution %d: grids differ" % sol)
+        if not abs(finest - other) <= TOL_OTHER[sol]:
+            bad.append("solution %d: differs from the flow program" % sol)
+        if sorted(s > 0 for _, s, _ in moved) != [False, True]:
+            bad.append("solution %d: moved starts on both sides are missing" % sol)
+        for M, s, p in moved:
+            d = p + (10 * TOL_MOVED[sol] if mutate == "moved" else 0) - at.get(M, float("nan"))
+            print("    M %d, start moved by %+g: %+.1e" % (M, s, d))
+            if not abs(d) <= TOL_MOVED[sol]:
+                bad.append("solution %d: moved start %+g does not return" % (sol, s))
+    for b in bad:
+        print("FAIL", b)
+    if not bad:
+        print("all checks pass")
+    sys.exit(1 if bad else 0)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["collect", "check"])
+    ap.add_argument("dirs", nargs="*")
+    ap.add_argument("--out", default=CSV)
+    ap.add_argument("--mutate", default="none", choices=["none", "grid", "moved", "other"])
+    a = ap.parse_args()
+    if a.what == "collect":
+        collect(a.dirs, a.out)
+    else:
+        check(a.mutate)
+
+
+main()

@@ -4,6 +4,8 @@
 // Fields U, v on the Chebyshev-Lobatto points of y = z^2, state (U, v), state(tau + h) = -state(tau).
 // Time: Radau IIA collocation. Period: multiple shooting over S pieces of the half period h, Newton for all pieces and h
 // at once (double-double states and residuals, double Jacobian).
+// Radau IIA: Hairer and Wanner, Solving Ordinary Differential Equations II, chapter IV. Double-double: Dekker,
+// Numer. Math. 18 (1971) 224; Hida, Li and Bailey, ARITH-15 (2001) 155.
 //
 //   polar OPS START OUT [--steps n] [--refine k:f,...] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef] [--damp natural|residual|full]
 //
