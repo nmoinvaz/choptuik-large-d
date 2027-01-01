@@ -58,7 +58,6 @@ C, B = c2(b0); h = mpf(10) ** -6; dC = lambda s: (C(s + h) - C(s - h)) / (2 * h)
 say(abs(C(S) * m - S) < 1e-6 and abs(m / 4 * dC(S) / (1 - m * dC(S)) - x) < 1e-5 and abs(2 * math.pi / math.sqrt(2 * m) - F) < 1e-4, f"App. A's curve, cone and half turns reproduce the first row of limit_second.csv (k/n {x}, F {F:.3f})")
 g = 1.89506 if mut != "limit" else 1.93; t = note("LIMIT_CURVE_SECOND.md"); say(abs(8 / 4.2214 - g) < 1e-4 and "8/(C²)′(0) = 1.89506" in t and "4.564" in t, "the limit step 8/(C^2)'(0)")
 C, B = c2(0.0275233); say(abs(dC(mpf(0)) - 4.2214) < 2e-3, f"(C^2)'(0) = {float(dC(mpf(0))):.4f} at the limit shape")
-spd = {(r["D"], int(r["solution"])): (float(r["miss"]), float(r["largest_speed"])) for r in rows("solver/newmath/reversal_speed.csv")}
 falls = all(m[k] > m[k + 1] for d in ("3.5", "4", "5", "6") for m in [{k: v[0] for (D, k), v in spd.items() if D == d and k > 1}] for k in m if k + 1 in m)
 top_ = sorted((int(r["solution"]), float(r["omega"]) ** 2) for f in ("ladder_law_solutions.csv", "ladder_inf_high.csv") for r in rows(f"solver/inner_conv/data/{f}")); st_ = [(b - a) / (k - j) for (j, a), (k, b) in zip(top_, top_[1:])]
 has("the last computed step of omega^2", "At the last solutions the computed slope is still $10\\%$ larger, and it decreases", ok=f"{st_[-1] / g - 1:.2f}" == "0.10" and all(a > b for a, b in zip(st_, st_[1:])))
