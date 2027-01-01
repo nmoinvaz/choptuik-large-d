@@ -1,0 +1,13 @@
+[package]
+name = "border_second_dd"
+version = "0.1.0"
+edition = "2021"
+description = "Double-double runs of family_referee's flow, on the fixed schedule of border_second.py"
+
+[dependencies]
+multidouble = "=10.11.0"  # the version hp/Cargo.toml pins
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"

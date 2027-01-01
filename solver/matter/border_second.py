@@ -387,15 +387,12 @@ def arg(name, default=None, cast=str):
     return default
 
 
-def border_cmd(outdir, sol, modes_npz=None):
-    import csv
+def setup(sol, modes_npz=None):
+    """the options shared by border and sched: grid size, cone references, start profile and the solution's rates"""
     N, eps, mode = arg("N", 16, int), arg("eps", 0.0, float), arg("mode", 0, int)
-    mutate = arg("mutate", None)
-    tag = arg("tag", "run")
     ref = Reference(sol, N)
     ref2 = Reference(arg("other"), N) if arg("other") else None
     cones = [ref] + ([ref2] if ref2 else [])
-    cut = arg("cut", 1.02, float)
     ms, rates = (), []
     if eps:
         z = np.load(modes_npz)
@@ -403,6 +400,33 @@ def border_cmd(outdir, sol, modes_npz=None):
     elif arg("rates"):
         rates = [float(x) for x in arg("rates").split(",")]
     start = start_fn(ref.o, arg("margin0", 1.0, float), ms, (eps,))
+    return N, ref, cones, start, rates
+
+
+def sched_cmd(outdir, sol, modes_npz=None):
+    """write the schedule of one fresh run at q (--q) and the start profile at its first grid, for border_second_dd"""
+    N, ref, cones, start, _ = setup(sol, modes_npz)
+    tag, q = arg("tag", "run"), arg("q", 1.0, float)
+    sched = []
+    r = run(start, q, sched, N, cone_ref=cones, margin=arg("cut", 1.02, float))
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, tag + "_sched.txt"), "w") as f:
+        for xe, core, dt in sched:
+            f.write(f"{float(xe)!r} {float(core)!r} {float(dt)!r}\n")
+    seg = Segment(sched[0][1], N)
+    with open(os.path.join(outdir, tag + "_start.txt"), "w") as f:
+        for v in start(seg.g.X):
+            f.write(f"{float(v)!r}\n")
+    print(f"schedule of q={q!r}: {len(sched)} segments, Xe={[round(float(x[0]), 5) for x in sched]}, zeros {len(r['t'])} {r['status']}")
+    return 0
+
+
+def border_cmd(outdir, sol, modes_npz=None):
+    import csv
+    mutate = arg("mutate", None)
+    tag = arg("tag", "run")
+    N, ref, cones, start, rates = setup(sol, modes_npz)
+    cut = arg("cut", 1.02, float)
     log = lambda m: print(m, flush=True)
     lo, hi = arg("lo", None, float), arg("hi", None, float)
     if lo is None:
@@ -450,6 +474,8 @@ if __name__ == "__main__":
             print(f"rate {r:.6f} lambda {lam.real:+.6e} imag of vector {im:.1e}")
         np.savez(sys.argv[3], rates=[r for r, *_ in res], lam=[x.real for _, x, *_ in res], coef=[c for *_, c, _ in res])
         sys.exit(0)
+    if cmd == "sched":
+        sys.exit(sched_cmd(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith("--") else None))
     if cmd == "border":
         sys.exit(border_cmd(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith("--") else None))
     sys.exit(__doc__)
