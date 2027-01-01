@@ -66,7 +66,7 @@ def metric(path):
     import flow_rings as F
     sys.argv = argv
     M = F.Metric(path)
-    return M, F.W0
+    return M, getattr(M, "w0", F.W0)
 
 
 class Slices:
