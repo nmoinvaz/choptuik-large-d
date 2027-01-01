@@ -40,7 +40,7 @@ QUIET, LOWD, S4LOW, LOW4, LOW5 = "I1326-quiet-mm5/", "I1326-lowd-mm5/rt/rtwalk/"
 STATES = {(1, 4.0): QUIET + "s1_D4_M48.rts", (2, 4.0): QUIET + "s2_D4_M96.rts", (3, 4.0): QUIET + "s3_D4_M128.rts", (4, 4.0): QUIET + "s4_D4_M192.rts",
           (3, 3.5): LOWD + "M192_oldnodes/3.5.rts", (4, 3.5): S4LOW + "nodes160/3.5.rts", (3, 5.0): LOWD + "s3/M96/5.rts", (4, 5.0): LOW4 + "M128/5.rts",
           (3, 6.0): LOWD + "s3/M96/6.rts", (4, 6.0): LOW4 + "M128/6.rts", (5, 6.0): LOW5 + "two128/6.a.rts"}
-KNOWN = {4.0: 1.154, 5.0: 1.214, 6.2: 1.262, 7.9: 1.308}   # K sqrt(D-1) of solutions 2 to 5 (D 4.05, 5, 6.2, 7.9), read in ln T
+KNOWN = {4.0: 1.1477, 5.0: 1.2135, 6.0: 1.2543, 7.0: 1.2815, 10.0: 1.3391}   # K sqrt(D-1) of the highest solution at each D, CENTER_POLE.md section 4
 
 
 def verdict(ok, text):
@@ -264,14 +264,14 @@ def repeat(directory):
 
 def bounce():
     rows, ok = [], True
-    for D, rate, L in ((4.0, 1.2, 0.7), (4.0, 1.5, 1.4), (4.0, 0, 1.15), (5.0, 1.5, 1.1), (5.0, 0, 1.7), (5.0, 0, 2.2), (6.2, 0, 1.8), (6.2, 0, 2.3), (7.9, 0, 1.5), (7.9, 0, 2.0)):
+    for D, rate, L in ((4.0, 1.2, 0.7), (4.0, 1.5, 1.4), (4.0, 0, 1.15), (5.0, 1.5, 1.1), (5.0, 0, 1.7), (5.0, 0, 2.2), (6.0, 0, 2.2), (7.0, 0, 2.2), (10.0, 0, 2.0)):
         n, s = D - 2, math.sqrt(D - 1)
         k = rate or (1.35 if MUT == "rate" else s)
         c, end = isolated(n, k, L)
         p, res = nearest_pole(c["w"])
         x = np.linspace(0.15, 1.6, 300)
         after, before = -c["w"](x).min(), c["w"](-x).max()
-        K, late = abs(p.imag) * math.sqrt(after * before) * s, min(5.0, c["last"] * 0.97)
+        K, late = abs(p.imag) * math.sqrt(after * before) * s, min(5.0 if D < 9 else 2.5, c["last"] * 0.97)
         out = -float(c["beta"](late))
         rows += [(D, "", f"{k:.4f}/{L:g}", nm, f"{v:.5f}") for nm, v in (("beta_in", 1 / k), ("beta_out", out), ("at_x", late), ("K_s", K), ("after_over_before", after / before), ("pole_im", p.imag), ("pole_re", p.real), ("strength_s", abs(res) * s))]
         good = abs(abs(res) * s - 1) < 0.03
@@ -527,9 +527,12 @@ def follow(p, end, step, say=print, least=1.5e-3, most=0.07):
         p.mu = b[1] + (w * (b[1] - a[1]) if a else 0.0)
         if a:
             p.H = [H + w * (H - f.g.at(Ha, g.g.X)) for H, Ha, f, g in zip(b[3], a[3], a[2], b[2])]
-        for j in range(1, p.S):
-            g = flow_on(p.n, 0.45 * p.f[j].g.core(p.H[j]), N=p.N)
-            if g is not p.f[j]:
+        # the grid follows the core; near the reversal the core has no edge, and the neighbors' counts
+        size = [f.g.core(H) for f, H in zip(p.f, p.H)]
+        for j in range(p.S):
+            x1 = 0.45 * min(size[j], 1.25 * min(size[j - 1], size[(j + 1) % p.S]))
+            if abs(math.log(x1 / p.f[j].g.X1)) > 0.3:
+                g = flow_on(p.n, x1, N=p.N)
                 p.H[j], p.f[j] = p.f[j].g.at(p.H[j], g.g.X), g
         try:
             done = p.solve()
@@ -626,10 +629,10 @@ def cone(directory):
 
 def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
-    from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, caption, footnote
+    from data_graphs import INK, INK_SOFT, SURFACE, Svg, axes, caption, footnote
     from solution_colors import ramp
     color, svg = ramp([1, 2, 3, 4, 5]), Svg(1000)
-    alone, solved = SERIES[1], color[3]
+    alone, solved = INK_SOFT, color[3]
     top = caption(svg, 16, 26, "The center's reversal by itself is a bounce. In the solutions a small field around the core leaves it standing",
                   "D = 4 unless marked. The field's rate at the center is given in units of its largest value before the reversal.")
 
@@ -650,11 +653,11 @@ def plot():
 
     num = lambda v: f"{v:g}"                                 # noqa: E731
     W, H, left, right, t = 390, 270, 70, 560, top + 64
-    X, Y = axes(svg, left, t, W, H, (-6, 6), (-1.6, 1.2), "time from the reversal, in units of the core's size before it", "field's rate at the center", xfmt=num, yfmt=num)
+    X, Y = axes(svg, left, t, W, H, (-6, 6), (-4, 1.5), "time from the reversal, in units of the core's size before it", "field's rate at the center", xfmt=num, yfmt=num)
     head(left, t, "How the center reverses", ((0, "line", alone, "by itself (bounce)"), (190, "line", solved, "in solution 3")))
     svg.line(left, Y(0), left + W, Y(0), INK_SOFT, 1.2)
     curve([(float(r["at"]), float(r["value"])) for r in rows_of("bounce") if r["name"] == "bounce"], X, Y, alone)
-    curve([(float(r["at"]), float(r["value"])) for r in rows_of("speed") if r["name"] == "solved" and abs(float(r["value"])) < 1.6], X, Y, solved)
+    curve([(float(r["at"]), float(r["value"])) for r in rows_of("speed") if r["name"] == "solved" and float(r["value"]) > -4], X, Y, solved)
 
     X, Y = axes(svg, right, t, W, H, (-4, 0), (-1.5, 1.0), "ln r, light cone at 0", "field's rate along a light ray", xfmt=num, yfmt=num)
     head(right, t, "One light ray in the middle of a rest, solution 3", ((0, "dot", solved, "solved"), (100, "line", INK_SOFT, "core and next reversal: 3 numbers")))
@@ -665,8 +668,8 @@ def plot():
         dot(X(x), Y(y), solved, f"ln r {x:.2f}: {y:.3f}", 4)
 
     t2 = t + H + 116
-    X, Y = axes(svg, left, t2, W, H, (3, 9.5), (1, 8), "half the period", "time left over the core's size", xfmt=num, yfmt=num)
-    head(left, t2, "Just after a reversal: longer rests leave more time", ((0, "dot", INK_SOFT, "solved"), (100, "ring", INK_SOFT, "core speeding up evenly")))
+    X, Y = axes(svg, left, t2, W, H, (3, 10), (1, 8), "half the period", "time left over the core's size", xfmt=num, yfmt=num)
+    head(left, t2, "Just after a reversal: longer rests leave more time", ((-8, "dot", color[2], "solution 2"), (88, "dot", color[3], "3"), (132, "dot", color[4], "4"), (176, "dot", color[5], "5"), (220, "ring", INK_SOFT, "core speeding up evenly")))
     got = {}
     for r in rows_of("speed"):
         if r["name"] in ("h", "T_over_r", "T_over_r_even"):
@@ -677,12 +680,12 @@ def plot():
             dot(X(q["h"]), Y(q["T_over_r_even"]), color[k], f"solution {k}, D {D:g}: {q['T_over_r_even']:.2f} from an evenly growing speed", 7, True)
     for D in (3.5, 4.0, 5.0, 6.0):
         k = max(k for d, k in got if d == D)
-        svg.text(X(got[D, k]["h"]) + 14, Y(got[D, k]["T_over_r"]) + 5, f"D = {D:g}, solution {k}", size=13, fill=INK)
+        svg.text(X(got[D, k]["h"]) + 14, Y(got[D, k]["T_over_r"]) + 5, f"D = {D:g}", size=13, fill=INK)
 
     q = sorted((float(r["at"]), 1e4 * float(r["value"])) for r in rows_of("push") if r["name"] == "mu")
     big = 1.15 * max(abs(y) for _, y in q)
     X, Y = axes(svg, right, t2, W, H, (math.floor(q[0][0] * 2) / 2, math.ceil(q[-1][0] * 2) / 2), (-big, big), "half the period asked for", "push needed, in 1/10000", xfmt=num, yfmt=num)
-    head(right, t2, "A tiny push once per half period allows any period", ((0, "line", INK_SOFT, "push followed from solution 3"),))
+    head(right, t2, "A tiny push once per half period allows other periods", ((0, "line", INK_SOFT, "push followed from solution 3"),))
     svg.line(right, Y(0), right + W, Y(0), INK_SOFT, 1.2)
     curve(q, X, Y, INK_SOFT)
     for k, h in ((3, 5.662486),):
