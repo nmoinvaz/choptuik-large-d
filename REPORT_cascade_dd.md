@@ -26,7 +26,7 @@ Raw output: choptuik-large-d-raw2, folder `I1331-cascade_dd-dh610/` (commits 2aa
 
 | command | exit | decisive line |
 |---|---|---|
-| `cascade_dd.py visit r1/u1.rec` (solution 1 tuned, 12.3 half periods) | 0 | two extrema 1.7227 apart, ±1.546 |
+| `cascade_dd.py visit chk/s1.rec` (solution 1 tuned, 12.3 half periods) | 0 | two extrema 1.7227 apart, ±1.546 |
 | `cascade_dd.py visit r6/v_lo.rec`, `v_hi.rec` | 3, 3 | last gaps 2.07 and 2.61 |
 | `cascade_dd.py visit r7/end_*.rec` (six runs) | 3 each | last gaps 2.897 to 3.663 |
 | `cascade_dd.py check chk` | 0 | solution 1 visits, both solution 2 ends do not |
