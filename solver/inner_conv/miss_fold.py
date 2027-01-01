@@ -14,6 +14,7 @@ a connected piece of the solutions (omega, A, a_3, ...) of these held equations.
     miss_fold.py tongue N M_N J AMAX OUT.csv [--m=3] [--step=30] [--phases=0,180]
                                                      the second branch: solution N read over m of its periods, and A turned on up to
                                                      AMAX times the solution's own amplitude A_N, at held phases of a_m
+    miss_fold.py second OUT.csv                      two choices at one point, omega 1.2631289 and A 0.4816, by both programs
     miss_fold.py fit FILE...                         omega on that branch as omega_N/m (1 - c A^2 + d A^m cos(phase - phase0) + ...)
     miss_fold.py powers                              a_nu of the first branch at small A goes like A^nu
     miss_fold.py synthetic                           a fold that was built in is found and gone round; a closed branch is not seen
@@ -340,6 +341,37 @@ def run_tongue(n, Mn, J, top, out):
             print(f"phase {ph}: A to {x[1]:.3f}, omega {x[0]:.6f}, |a_{m}| {v[(m - 3) // 2]:.4f}, |g/(L A)| {abs(z):.2e}, {len(P) - 1} points, {time.time() - t0:.0f} s", flush=True)
 
 
+def run_second(out):
+    w, A, M, J = 1.2631289265, 0.4816, 17, 44
+    a = scale(3.82213590495805, J)
+    with tempfile.TemporaryDirectory() as d, open(out, "w", newline="") as f:
+        o = csv.writer(f, lineterminator="\n")
+        o.writerow("choice program M J omega A a3_re a3_im a5 a7 a_last g_re g_im".split())
+
+        def row(choice, program, M, J, Y, g):
+            o.writerow([choice, program, M, J, w, A, *(f"{v:.9f}" for v in (Y[0, 1].real, Y[0, 1].imag, abs(Y[0, 2]), abs(Y[0, 3]))), f"{abs(Y[0, -1]):.1e}", f"{g.real:.8e}", f"{g.imag:.8e}"])
+            f.flush()
+            print(f"{choice} choice, {program}, M {M}, J {J}: a_3 = {Y[0, 1]:.6f}, |a_5| {abs(Y[0, 2]):.5f}, g = {g:.6e}", flush=True)
+
+        s = first(w, A, M, J, a)
+        row("first", "miss_fold", M, J, state(s, M, J, a)[0], s["g"])
+        X = longer(solution(1, (M - 2) // 3, J, a)[0]["parts"], 3, M)
+        s = walk(turned(X, 0, 3), A, polar(3), M, J, a, 4)[-1]
+        s = newton(np.vstack([s["parts"], np.eye(M + 1)[0] * (w - s["x"][0])]), higher, np.arange(2, M + 1), M, J, a, 4, most=3.0, it=30)
+        Y, Z = state(s, M, J, a)
+        row("second", "miss_fold", M, J, Y, s["g"])
+        for M2, J2 in ((17, 44), (29, 60), (35, 60), (41, 60)):
+            b = scale(3.82213590495805, J2)
+            Y, Z = (lc.fit(lc.revar(F, a, b, J2) if J2 != J else F, M2, J2) for F in (Y, Z))
+            R = held(w, A, Y, Z, M2, J2, b, d)
+            if R is None:
+                print(f"no solution with M {M2}, J {J2}")
+                return 1
+            (Y, Z, g), a, J = R, b, J2
+            row("second", "ladder", M2, J2, Y, g)
+    return 0
+
+
 def fit(files):
     for name in files:
         R = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(name))]
@@ -534,6 +566,8 @@ if __name__ == "__main__":
         run_tongue(int(rest[0]), int(rest[1]), int(rest[2]), float(rest[3]), rest[4])
     elif do == "orders":
         run_orders(rest[0])
+    elif do == "second":
+        sys.exit(run_second(rest[0]))
     elif do == "fit":
         fit(rest)
     elif do in ("powers", "synthetic", "check"):

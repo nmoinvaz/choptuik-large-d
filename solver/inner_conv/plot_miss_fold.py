@@ -85,8 +85,8 @@ def tongue():
 
 def main():
     svg, x, w = G.Svg(900), 74, 790
-    y = G.caption(svg, 16, 26, "The choice of the higher harmonics behind the map of the misfit has no fold, but it is not the only one",
-                  "D = ∞. Color: how far the equations for the higher harmonics are from a fold (0 = fold), on the branch that starts at amplitude 0.") + 16
+    y = G.caption(svg, 16, 26, "The map's choice of the higher harmonics has no fold near it, but it is not the only choice",
+                  "D = ∞. Color: the smallest singular value of the equations for the higher harmonics, on the branch that starts at A = 0. At a fold it is 0.") + 16
     lo, hi, top, h = 1.0, 6.0, 7.0, 400
     good = grid()
     svg.add(f'<image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/png;base64,{base64.b64encode(picture(good, lo, hi, top, 1000, 700)).decode()}"/>')
@@ -105,23 +105,24 @@ def main():
         if lo < v < hi:
             svg.line(ax(v), y + h - (16 if n % 10 == 0 or n < 4 else 10), ax(v), y + h, ORANGE, 2)
             if n in (1, 2, 3, 10, 20, 30, 50, 100):
-                svg.add(f'<text x="{ax(v):.1f}" y="{y + h - 20:.1f}" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">{n}</text>')
-    svg.add(f'<text x="{ax(1.42):.1f}" y="{ay(1.05):.1f}" font-size="12" fill="#ffffff">orange: a second choice. One branch starts at every mark,</text>')
-    svg.add(f'<text x="{ax(1.42):.1f}" y="{ay(1.05) + 16:.1f}" font-size="12" fill="#ffffff">where solution n, read over three of its periods, has A = 0</text>')
-    svg.add(f'<text x="{ax(4.25):.1f}" y="{ay(2.35):.1f}" font-size="12" fill="#ffffff">white outline: the map, with solutions 1 to 5</text>')
+                svg.add(f'<text x="{ax(v):.1f}" y="{y + h - 20:.1f}" font-size="11" font-weight="bold" fill="#0a0a0a" text-anchor="middle">{n}</text>')
+    note = lambda a, b, t, c: svg.add(f'<text x="{ax(a):.1f}" y="{ay(b):.1f}" font-size="12" fill="{c}">{t}</text>')
+    note(1.4, 1.5, "orange: a second choice, computed for solution 1", "#0a0a0a")
+    note(1.4, 1.23, "marks: solution k (numbers), read over three periods, starts another one", "#0a0a0a")
+    note(4.3, 1.7, "white outline: the map, solutions 1 to 5", "#0a0a0a")
     y += h + 50
     lx = x
-    svg.text(lx, y + 10, "smallest singular value:", size=12)
+    svg.text(lx, y + 10, "smallest singular value", size=12)
     lx += 140
     for c, e in zip(RAMP, LEVELS):
         svg.add(f'<rect x="{lx}" y="{y}" width="30" height="12" fill="{c}"/>')
-        svg.text(lx, y + 26, f"10^{e:g}", size=10)
+        svg.text(lx, y + 26, f"{float('%.0g' % 10**e):.5f}".rstrip("0"), size=10)
         lx += 46
-    svg.text(lx + 8, y + 10, "blank: the branch of the cut equations folds or was not followed", size=12)
+    svg.text(lx + 8, y + 10, "blank: past a fold, or not followed", size=12)
     y += 62
     pw = 340
     q = T[0.0] if 0.0 in T else next(iter(T.values()))
-    yb = G.caption(svg, 16, y, "Two choices at the same ω and A", "Size of the third harmonic along the orange strip") + 14
+    yb = G.caption(svg, 16, y, "Two choices at the same ω and A", "Size of the third harmonic at the center, along the orange strip") + 14
     a1 = max(r["A"] for r in q)
     px, py = G.axes(svg, x, yb, pw, 210, (0, 2.1), (0, 3), "amplitude A", "|a₃| at the center", lambda v: f"{v:g}", lambda v: f"{v:g}")
     path(svg, [(px(r["A"]), py(r["am"])) for r in q], ORANGE, 2.5)
@@ -132,7 +133,7 @@ def main():
     near = [(r["A"], np.interp(r["A"], *np.array(G0[min(G0, key=lambda v: abs(v - r["omega"]))]).T)) for r in q]
     path(svg, [(px(a), py(b)) for a, b in near], BLUE, 2.5)
     svg.text(px(0.5), py(2.78), "second branch", fill=ORANGE)
-    svg.text(px(0.5), py(0.22), "branch of the map", fill=BLUE)
+    svg.text(px(0.5), py(0.35), "branch of the map", fill=BLUE)
     x2 = x + pw + 110
     G.caption(svg, x2 - 50, y, "The misfit on the second branch", "Eight phases of the third harmonic. A solution needs 0")
     big = max(math.hypot(r["g_over_LA_re"], r["g_over_LA_im"]) for v in T.values() for r in v)
