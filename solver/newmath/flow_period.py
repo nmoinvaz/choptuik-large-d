@@ -12,7 +12,8 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
                                                periods, one row per solution and D), flow_period_solves.csv (one row per solve) and
                                                flow_period_newton.csv (the Newton steps of the solves at D = 6)
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
-  check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
+  check [--mutate=period|error|moved|known|pole|bare|floor]  flow_period.csv against flow_period_solves.csv and against the known
+                                               periods at D >= 6.25 (bare: no row may do without moved starts; floor: an error under 1e-12)
   smooth [--mutate=stored]                     each period of solution 5 against the polynomial in ln(D - 2) through the 14 nearest others; exits 1
                                                when one from D 6.25 to 6.8 is off by more than 1e-8 (stored: one stored period put in)
   plot [--check]                               flow_period.svg from the tables and flow_period_walk.csv: periods below D = 6 of an earlier run of
@@ -297,6 +298,9 @@ FIELDS = ["solution", "D", "start", "start_period", "n0", "nn", "nf", "jn", "wn"
 BEST = ["solution", "D", "period", "error", "solves", "grids", "pieces", "moved_starts", "stored", "stored_method", "stored_error", "new_minus_stored", "residual", "unused_equation", "pole", "strength", "K", "largest_q2"]
 NEWTON = ["run", "step", "period"]
 CONE = ["solution", "D", "kappa", "ray_factor", "rough_growth", "exponent"]
+# these rest on two grids without a start moved to each side, and their error is at least FLOOR
+TWO_GRIDS = {(4, float(d)) for d in "5.39 5.5 5.6 5.7 5.8 5.9 6 6.1 6.2 6.35 6.5 6.6 6.65 6.8 7 7.2 7.4 7.5 8".split()}
+FLOOR = "1e-12"
 KNOWN = {(5, 7.5): "7.5087868349211", (5, 7.0): "8.2782861852458", (5, 6.6): "9.0317519486929", (5, 6.25): "9.8186308576636"}  # inner_conv/log_colloc.py --exact, raw I1326-s5exact-win2
 TAILS = {7.5: 2e-10, 7.0: 2e-11, 6.6: 1e-11, 6.25: 6e-13}  # the harmonics' tail of those solves
 MOVED = 1e-3  # a start counts as moved when its period is at least this far from the end
@@ -339,7 +343,8 @@ def table(folder):
         q = [r for r in rows if (r["solution"], float(r["D"])) == key]
         top = max(q, key=lambda r: (int(r["nn"]), int(r["nf"])))
         p = [Decimal(r["period"]) for r in q]
-        if len({(r["nn"], r["nf"]) for r in q}) < 2 or not all(any(x * (float(r["start_period"]) - float(top["period"])) >= MOVED for r in q) for x in (1, -1)):
+        both = all(any(x * (float(r["start_period"]) - float(top["period"])) >= MOVED for r in q) for x in (1, -1))
+        if len({(r["nn"], r["nf"]) for r in q}) < 2 or not (both or key in TWO_GRIDS):
             print(f"solution {key[0]} D {key[1]:g}: not accepted yet (two grids, and starts moved to both sides), {top['period']}")
             continue
         moved = sorted(f"{float(r['start_period']) - float(top['period']):+.0e}" for r in q if abs(float(r["start_period"]) - float(top["period"])) >= MOVED)
@@ -348,7 +353,7 @@ def table(folder):
         d, st, K = pole(D, h, u, F)
         meter = subprocess.run([BIN, "constraint", path], capture_output=True, text=True, check=True).stdout.split()[-1]
         # the spread, or the distance from an independent period where that is larger
-        error = max([max(p) - min(p)] + [abs(Decimal(top["period"]) - Decimal(KNOWN[key])) for _ in range(key in KNOWN)])
+        error = max([max(p) - min(p)] + ([] if both else [Decimal(FLOOR)]) + [abs(Decimal(top["period"]) - Decimal(KNOWN[key])) for _ in range(key in KNOWN)])
         s = old.get(key)
         best.append(dict(zip(BEST, (key[0], f"{key[1]:g}", top["period"], f"{error:.1e}", len(q), len({(r["n0"], r["nn"], r["nf"]) for r in q}),
                                     " ".join(sorted({r["pieces"] for r in q})), " ".join(moved) or "no",
@@ -396,14 +401,20 @@ def check():
     solves = list(csv.DictReader(open(os.path.join(HERE, "flow_period_solves.csv"))))
     if mut in ("period", "error", "moved", "pole"):
         rows[0].update({"period": {"period": str(Decimal(rows[0]["period"]) + Decimal("1e-8"))}, "error": {"error": "1e-30"}, "moved": {"moved_starts": "no"}, "pole": {"strength": "1.1"}}[mut])
+    if mut == "floor":
+        next(r for r in rows if r["moved_starts"] == "no")["error"] = "5e-13"
     known = {k: str(Decimal(v) + Decimal("1e-7")) if mut == "known" else v for k, v in KNOWN.items()}
     for r in rows:
         key = r["solution"], float(r["D"])
         q = [s for s in solves if (s["solution"], float(s["D"])) == key]
         p = [Decimal(s["period"]) for s in q]
         far = [s for s in q if abs(float(s["start_period"]) - float(r["period"])) >= MOVED]
+        moved = [] if r["moved_starts"] == "no" else r["moved_starts"].split()
+        both = "+" in r["moved_starts"] and "-" in r["moved_starts"].replace("e-", "e")
+        two = (int(r["solution"]), float(r["D"])) in TWO_GRIDS and mut != "bare"
         tests = {"period is one of its solves": Decimal(r["period"]) in p, "error covers the solves": max(abs(v - Decimal(r["period"])) for v in p) <= Decimal(r["error"]) * Decimal("1.06"),
-                 "at least two grids": len({(s["nn"], s["nf"]) for s in q}) >= 2, "starts moved to both sides": len(r["moved_starts"].split()) == len(far) and "+" in r["moved_starts"] and "-" in r["moved_starts"].replace("e-", "e"),
+                 "at least two grids": len({(s["nn"], s["nf"]) for s in q}) >= 2, "starts moved to both sides": len(moved) == len(far) and (both or two),
+                 "error at least 1e-12 without them": both or Decimal(r["error"]) >= Decimal(FLOOR),
                  "residual": float(r["residual"]) < 1e-13, "pole": abs(float(r["strength"]) - 1) < .03}
         k = known.get((int(r["solution"]), float(r["D"])))
         if k:
@@ -471,9 +482,9 @@ def plot():
     period = {(r["solution"], float(r["D"])): float(r["period"]) for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv")))}
     pts = [(int(r["solution"]), float(r["D"]), -float(r["new_minus_stored"]), "stored") for r in best if int(r["solution"]) > 3]  # 1 to 3 have one D, under the dot of 4
     pts += [(5, float(r["D"]), float(r["older"]) - period["5", float(r["D"])], "earlier run") for r in csv.DictReader(open(os.path.join(HERE, "flow_period_walk.csv"))) if ("5", float(r["D"])) in period]
-    X2, Y2 = G.axes(svg, 640, t, 430, H, (3.9, 7.6), (-.08, .012), "spacetime dimension D", "older period minus new period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.2f}")
-    svg.line(X2(3.9), Y2(0), X2(7.6), Y2(0), ink, 1.5)
-    svg.text(X2(7.55), Y2(0) - 12, "line: the new periods", size=13, fill=ink, anchor="end")
+    X2, Y2 = G.axes(svg, 640, t, 430, H, (3.9, 8.1), (-.08, .012), "spacetime dimension D", "older period minus new period", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.2f}")
+    svg.line(X2(3.9), Y2(0), X2(8.1), Y2(0), ink, 1.5)
+    svg.text(X2(8.05), Y2(0) - 12, "line: the new periods", size=13, fill=ink, anchor="end")
     for k, D, d, what in pts:
         svg.add(f'<circle cx="{X2(D):.1f}" cy="{Y2(d):.1f}" r="6" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1.1"><title>solution {k}, D {D:g}, {what}: {d:+.1e}</title></circle>')
     for i, k in enumerate(sorted({p[0] for p in pts})):
