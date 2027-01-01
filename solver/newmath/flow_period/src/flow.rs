@@ -26,6 +26,12 @@ pub struct Stage {
     a: Vec<DD>,
     hx0: Vec<DD>,
 }
+impl Stage {
+    /// dphi/dX, G and gb at the points, and the series of G and gb on the cone
+    pub fn metric(&self) -> [&[DD]; 5] {
+        [&self.p, &self.g, &self.gb, &self.gs, &self.gbs]
+    }
+}
 fn mv(a: &[DD], n: usize, z: &[DD], o: &mut [DD]) {
     for i in 0..o.len() {
         o[i] = dot(&a[i * n..(i + 1) * n], z);

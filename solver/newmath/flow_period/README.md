@@ -31,6 +31,7 @@ seconds per Newton step and 1 GB.
 | `P predict OUT A B p=PERIOD` | the point with that period on the line through two solutions: a start pushed on purpose |
 | `P track IN` | clock, φ_X at the center, g(cone) and q² on the cone along the half period |
 | `P constraint IN` | the residual of the field equation that the flow does not use, per domain: an error meter that needs no known period |
+| `P metric IN OUT` | binary dump of dφ/dX, G, Ḡ and the series of G and Ḡ on the cone at every step of every piece, read by `../flow_rings.py` |
 | `P lin IN` | the linearization against differences; exits 1 when they disagree |
 
 | key of `solve` | default | meaning |
