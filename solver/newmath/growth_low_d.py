@@ -2,7 +2,7 @@
 
     python3 solver/newmath/growth_low_d.py selftest [--mutate=source|sign]
     python3 solver/newmath/growth_low_d.py forecast LISTING DIR
-    python3 solver/newmath/growth_low_d.py rates STATE.rts K [--grid=a|b|c] [--shift=1e-3] [--out=FILE.csv]
+    python3 solver/newmath/growth_low_d.py rates STATE.rts K [--grid=a|b|c] [--shift=1e-3] [--real=long --kinks=2] [--out=FILE.csv]
     python3 solver/newmath/growth_low_d.py collect FILE.csv ...
     python3 solver/newmath/growth_low_d.py table [--mutate=grid]
     python3 solver/newmath/growth_low_d.py rule [--mutate=mass|turn|boost]
@@ -37,6 +37,7 @@ RATIO, FINE, OUTER = 1.5, 0.45, float(KW.get("outer", 0.4))  # domains grow by R
 #        pieces, points per domain, points in the outer domain, highest coefficient kept there, rtol
 GRIDS = {"a": (20, 24, 24, 23, 1e-12), "b": (14, 20, 28, 20, 1e-12), "c": (12, 18, 24, 16, 1e-11)}
 STEP = float(KW.get("step", 1))  # longest time step
+KINKS = int(KW.get("kinks", 0))  # derivatives made continuous at the joints of the domains
 GRID_BAR = 2e-3  # two grids give the same rate
 ODD, EVEN = 0.726, 0.639  # the two constants of the half-turn rule, read at D 4 on 31 December 2026, 20:41 UTC
 
@@ -118,6 +119,7 @@ class Flow:
         X[-1] = 1.0
         M = f.M = X.size
         Dl = [c[0][2] * 2 / X1] + [q[2] * 2 / (b - a) for q, a, b in zip(c[1:], f.edges[:-1], f.edges[1:])]
+        f.dlog = [X[:N, None] * Dl[0]] + Dl[1:]  # d/d ln X in each domain
         A = np.zeros((M, M), real)
         for j, s in enumerate(f.idx):
             A[s] = 0
@@ -159,7 +161,7 @@ class Flow:
         k = f.N[-1]
         f.cv = np.polynomial.chebyshev.chebvander(c[-1][0], k - 1)
         f.cw = inverse(f.cv)
-        f.rough = None
+        f.rough = f.joined = None
 
     def rhs(f, Z):
         """Z: H, or H and tangents in columns"""
@@ -216,6 +218,31 @@ class Flow:
                 at += N
             f.rough = W.T @ W
         return f.rough
+
+
+    def smooth(f, orders=3):
+        """takes the jumps of the first derivatives at the joints of the domains out of a function, by the least change of its
+        coefficients, high ones first. Domains are joined continuously only, and where light rays stand still in X a kink at a
+        joint stays and grows: a false mode."""
+        if f.joined is None:
+            real = f.real
+            C, Q, powers = np.zeros((orders * len(f.shared), f.M), real), np.zeros((f.M, f.M), real), []
+            for s, N, (x, _, _), L in zip(f.idx, f.N, f.c, f.dlog):
+                P = [L]
+                while len(P) < orders:
+                    P.append(times(L, P[-1]))
+                powers.append(P)
+                W = inverse(np.polynomial.chebyshev.chebvander(x, N - 1)) / (real(1) + np.arange(N))[:, None] ** 4
+                Q[s, s] += times(W.T, W)
+            for j, s in enumerate(f.idx[1:], 1):
+                for r in range(orders):
+                    row = C[orders * (j - 1) + r]
+                    row[f.idx[j - 1]] += powers[j - 1][r][-1]
+                    row[s] -= powers[j][r][0]
+                    row /= np.abs(row).max()
+            K = times(inverse(Q), C.T)
+            f.joined = np.eye(f.M, dtype=real) - times(times(K, inverse(times(C, K))), C)
+        return f.joined
 
 
 FLOWS = {}
@@ -516,6 +543,8 @@ def spectrum(f, Zs, h, keep, count, size=30, turns=12, seed=0):
     w, A = f[0].real(3) ** np.arange(keep + 1), []
     for j, Z in enumerate(Zs):
         a, b = f[j].idx[-1].start, f[(j + 1) % len(f)].idx[-1].start
+        if KINKS:
+            Z = times(f[(j + 1) % len(f)].smooth(KINKS), Z)
         Y = np.c_[Z[:, :a], times(Z[:, a:], f[j].cv[:, :keep + 1]) / w]
         A.append(np.r_[Y[:b], times(w[:, None] * f[(j + 1) % len(f)].cw[:keep + 1], Y[b:])])
     Q = qr(np.random.default_rng(seed).standard_normal((A[0].shape[1], size)).astype(f[0].real))[0]
@@ -562,6 +591,8 @@ def solve(path, grid, shift=0.0, seed=0):
     Zs, miss, end = factors(f, H, h, grid)
     after = max(np.abs(v).max() for v in miss)
     cone = float(np.mean([g.cone(y) for g, y in zip(f, H)]))
+    if "save" in KW:
+        np.savez(KW["save"], Z=np.array(Zs + [None], dtype=object)[:-1], H=np.array(list(H) + [None], dtype=object)[:-1], X1=[float(g.X1) for g in f], h=h, par=[o.D, grid[1], grid[2]])
     for keep in KW.get("keep", "").split(","):
         if keep:
             print("   keep", keep, show(spectrum(f, Zs, h, int(keep), 16, seed=seed), h), flush=True)
