@@ -30,8 +30,9 @@ A run that shares fewer zeros, or a known case that fails, decides nothing.
 
 ## Result
 
-Seven starts: five pass, two are not resolved (mode 3, ε = +10⁻⁴, and no mode added). One of the five, mode 2 with
-ε = +10⁻⁵, passes on J = 320 only: on J = 240 it reaches solution 1 disturbed.
+Seven starts: six pass, one is not resolved (no mode added). Two of the six pass on J = 320 only. Mode 2 with ε = +10⁻⁵
+reaches solution 1 disturbed on J = 240. Mode 3 with ε = +10⁻⁴ needs cuts four times as wide, and holds solution 1 for
+the least, 3 half periods.
 
 A collapse started next to solution 2 at D = 4 goes over to solution 1 once its strength is tuned
 and the scale is refit at every central zero. It does so with either sign of the added mode, if the computed domain
@@ -91,6 +92,7 @@ within 0.1); the ends' difference grows by 100.15 per half period, within 2 %.
 | mode 3, ε = −10⁻⁴ | 240 | 6 | 0.1789 | 100.54 |
 | mode 2, ε = +10⁻³, wider domain | 240 | 7 | 0.1786 | 100.09 |
 | mode 2, ε = +10⁻⁵, wider domain | 320 | 7 | 0.1781 | 100.49 |
+| mode 3, ε = +10⁻⁴, wider domain, cuts four times as wide | 320 | 3 | 0.1793 | 100.13 |
 | on solution 1, ε = 0 | 160, 240 | 12 | 0.1786 | 100.04, 100.15 |
 | next to solution 1, ε = 10⁻³ | 160, 240 | 12 | 0.1786 | 100.08, 100.16 |
 
@@ -116,18 +118,18 @@ solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three ha
 - ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
   wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
   place in the table.
-- ε = +10⁻⁴ of mode 3: not resolved (below).
+- ε = +10⁻⁴ of mode 3 with cuts twice as wide: a false split (below).
 
 ## Score of the forecast
 
 | forecast | result |
 | :-- | :-- |
-| gap ratio 0.1786 | met: 0.1781 to 0.1789 |
+| gap ratio 0.1786 | met: 0.1781 to 0.1793 |
 | largest 2m/r 0.53 | met: 0.533 |
 | the ends separate by 100.2 per half period | met: 99.85 to 101.23 |
 | 12 zeros shared by both ends, 10 to 14 | met: 10 to 13 |
 | 0 or 1 zeros near solution 2 | met; 4 with no mode added |
-| 8 to 10 zeros on solution 1 | missed: 6 or 7 by the bar |
+| 8 to 10 zeros on solution 1 | missed: 3 to 7 by the bar |
 
 Neither refutation fired. The forecast did not say which sign of ε it meant.
 
@@ -165,6 +167,10 @@ the two apart, exit 1 and exit 0, with REFS the reference states of the raw data
 
     python3 solver/matter/aim_tune_d4.py split --refs=REFS/refs_J240.npz --J=320 --mode=3 --eps=1e-4 --margin=1.75 --cut=1.1 --p=-1.499417084938061e-08,-1.499417084938059e-08
     python3 solver/matter/aim_tune_d4.py split --refs=REFS/refs_J240.npz --J=320 --mode=3 --eps=1e-4 --margin=1.75 --cut=2.2 --p=-1.4996412944778825e-08,-1.4996412944778822e-08
+
+In double-double that border passes. Its ends share 12 zeros and separate by 100.13 per half period. The run is near
+solution 1 from zero 5, with gap ratios 0.168, 0.181, 0.170, 0.198 at zeros 6 to 9. Only zeros 10 to 12 are within 0.01
+of 0.1786, so it passes with the 3 half periods that the bar asks for and no more. It rests on one grid.
 
 ## D = 12 with the other sign
 
@@ -206,8 +212,8 @@ This checks the field equations along the run. It does not tune a border of its 
 
 ## Not done
 
-- Mode 3 with ε = +10⁻⁴ is not resolved. Its border lies in a late band 10⁻⁴ wide in p, and the runs on both sides have
-  the same zeros, with gap ratios 0.021, 0.053 and 2.4. The stored data stop at 1.77 light cones, perhaps too short.
+- Mode 3 with ε = +10⁻⁴ has its border on J = 320 only, with cuts four times as wide. No second grid or width confirms
+  it.
 - A start next to solution 3 is not solved. The stored state fits no frame of this method, and the runs tried had the
   narrow domain, so they are not a test of solution 3.
 - What the runs past the border collapse or disperse to was not identified.
@@ -236,6 +242,17 @@ at the same time, set by the cuts, so the forecast of data to 2.5 light cones is
 J = 320. Forecast for J = 320 in double-double: 10 zeros shared, and after the disturbed zeros 3 to 5 solution 1 from
 zero 6 for 3 to 5 half periods, the ends separating by 100.15 within 2 %. I give a pass 0.6: cuts this wide may leave J
 = 320 too coarse, and then the growth factor shows it.
+
+**Scores for mode 3.**
+
+| forecast | result |
+| :-- | :-- |
+| the split moves with the horizon threshold, mode 2's does not | missed: the test does not tell the two apart |
+| data to 2.5 light cones give a border | missed: the cuts set the end time, not the data |
+| 10 zeros shared | met: 12 |
+| solution 1 from zero 6 for 3 to 5 half periods | half met: 3 half periods, from zero 10 |
+| the ends separate by 100.15 within 2 % | met: 100.13 |
+| a pass, at 0.6 | it passed |
 
 ## Reproduce
 
