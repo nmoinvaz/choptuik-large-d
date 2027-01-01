@@ -47,7 +47,9 @@ repeats RT's proof at D = 5. Solution 2 has none at any D below 100.
 
 ## 2. The deciding numbers
 
-@@VERDICT2@@
+**Verdict of this section** (*numerical evidence*). On the flow road every number that decides closes for solution 2, with room. The
+part that no computer matrix covers falls below 1 at degree 300 and below 10⁻⁵ at degree 400, against degree 300 in the published
+proof for solution 1. The series road would need a block seven times as large and 10⁵ CPU hours or more.
 
 ![What a cut at a degree leaves out, solutions 1 and 2](../solver/rt/data/exist2_tail.svg)
 
@@ -56,7 +58,20 @@ repeats RT's proof at D = 5. Solution 2 has none at any D below 100.
 Solution 1 is the known case. Each number of ours has to be compatible with the published proof before the same program
 is believed for solution 2.
 
-@@TABLE@@
+| quantity | solution 1, published | solution 1, ours | solution 2, ours |
+|---|---|---|---|
+| T, half an echo in the time −ln(−u) | 1.0575045656 | 1.0575045657 | 1.3044723718 |
+| largest multipliers | 100.15, e^T, 1 | 100.1535, 2.8792, 1.0000 | 64392, 878.34, 72.443, 3.6857, 1.0000 |
+| all others below | 0.6 | 0.348 | 0.272 |
+| decay of the orbit's coefficients, per degree | | 0.49 | 0.40 |
+| S, 35 groups (solution 2: also 140) | ≤ 7.84×10⁵ | 3.1×10⁴ | 6.4×10⁴ (2.6×10⁵) |
+| L, 35 groups (solution 2: also 140) | "several hundred" | 410 to 490 | 4.3×10⁶ (2.5×10⁴) |
+| ln of the comparison flow's growth, any data | 29.0 | 27.0 to 27.8 | 54.2 to 56.3 |
+| the same, data at the edge, degree 300 (solution 2: 400) | 10 | 9.4 to 10.0 | 32.0 to 36.1 |
+| left out above k₁ | 1.5×10⁻⁹ at 300 | 1.7×10⁻¹⁰ to 5.1×10⁻¹⁰ | 2.8×10⁻⁸ to 3.1×10⁻⁶ at 400 |
+| k₁ / n_c | 300 / 400 | 300 / 400 | 400 / 500 |
+| Z₁, must be below 1 | ≤ 3.1×10⁻² | 2×10⁻⁷ | 4×10⁻⁴ |
+| rounding of double precision alone in Z₁ | | 2×10⁻⁷ | 4×10⁻⁴ |
 
 What the rows are:
 
@@ -71,7 +86,9 @@ What the rows are:
   rounding part counts the entrywise bounds of a real substep (section 3) and multiplies the approximate inverse in before
   absolute values are taken, so that the growing modes cancel.
 
-**The defect** is no obstacle. 4 S² K₂ ε ≤ 1 needs @@EPS@@
+**The defect** is no obstacle. 4 S² K₂ ε ≤ 1 needs ε below about 5×10⁻²⁵ for solution 2 with 140 groups: S = 2.6×10⁵, taken 25 times larger because the
+published bound for solution 1 is 25 times ours, and K₂ = 2L/ρ = 1.2×10¹⁰ at ρ = 0.1/L. The stored orbit of section 4 is that
+good, and digits are cheap. A single bound of S or K₂ that came out a million times larger would cost six more digits.
 
 **Two resolutions.** The orbits of degree 80 and 100 (time steps 0.003 and 0.002), the comparison flow on 400 and 800 cells
 and the map with 4 and 2 steps per window give the same multipliers to 6 digits, the same growth exponents to 0.06, and the same Z₁ to
@@ -109,7 +126,31 @@ inverse is counted. This road is a no.
 
 ## 3. Verdict: go, by the flow on light rays
 
-@@VERDICT3@@
+**Go** (*numerical evidence*, one program of ours, calibrated on a published proof). The norm is the one of that proof: functions of s
+analytic on the ellipse with the foci −1/4 and 21/20 and η = 0.215, in the sum of absolute Chebyshev coefficients times cosh(0.215 m).
+
+| | solution 1, published | solution 2 |
+|---|---|---|
+| stored orbit: degree, order in time, bits | 352, 54, 256 | 320, 42, 256 on 140 windows (section 4) |
+| shooting groups | 35 | 140 |
+| reduction to degree k₁, matrices of degree n_c | 300, 400 | 400, 500 to 550 |
+| size of the matrices | 802 | 1002 to 1102 |
+
+**The cost,** from a timed pilot of the hardest block, the propagator of one substep with its entrywise error bounds
+(`solver/rt/data/exist2_pilot.csv`, one core of an i7-7700 at about 20 Gflop/s, other jobs beside it):
+
+| | size | one substep | memory | all windows |
+|---|---|---|---|---|
+| solution 1, n_c = 400, 70 × 8 substeps | 802 | 41 to 47 s | 0.5 GB | 6.6 to 7.6 CPU hours (published for the whole proof: about 9) |
+| solution 2, n_c = 500, 70 × 8 substeps | 1002 | 105 to 138 s | 0.8 GB | 17 to 22 CPU hours |
+| solution 2, n_c = 500, 70 × 16 substeps | 1002 | 83 s | 0.7 GB | 26 CPU hours |
+
+With n_c = 550 (a third more), the products between all pairs of nodes, and the runs of the comparison flow, the whole is **50 to 100 CPU
+hours and 4 GB** if double precision is enough. @@DOUBLE@@
+
+**What could still stop it.** The bounds along the true trajectories (step 6 below) multiply by L, which is 50 times larger for solution 2 even
+with 140 groups. If they fail there, more groups and more digits are the remedy, and both are cheap. Nothing found here points to a
+number that cannot be repaired by size.
 
 ### What a proof has to establish
 
@@ -192,8 +233,32 @@ functions within 10⁻⁶ of its own, not yet for the true trajectories near it,
 
 ## 6. Not decided
 
-@@OPEN@@
+- **Whether the error bounds of a real proof stay as close to the true sizes as ours.** Our Z₁ for solution 1 is 10⁵ times below the published
+  bound, since ours counts only what was computed to be there. The same loss at n_c = 500 would break solution 2. At n_c = 550 the part that is cut
+  off is 5×10⁶ times smaller, which leaves the room, but no run with full bounds was made.
+- **The bounds on a ball around the stored orbit** (step 6). L comes from the comparison flow along the orbit itself.
+- **The number of growing modes of solution 2.** Three multipliers were computed besides e^T and 1. A certified count needs the homotopy of Hernanz's
+  section 6, at the same size of matrix, and was not looked at.
+- **The best ellipse.** With η = 0.26 in place of 0.22 the part above degree 300 falls from 0.27 to 0.0022, which would save about 50 degrees. Not optimized.
+- **Solution 3.** Its T is 1.3155, nearly that of solution 2, and its fields are 1.5 times larger again. Not run.
 
 ## 7. Reproduce
 
-@@REPRO@@
+The states s1_D4_M48.rts and s2_D4_M96.rts are in the raw-data repository, folder I1326-quiet-mm5. From `solver/rt`:
+
+```
+python3 cone_rts.py s2_D4_M96.rts s2_n80_h3.npz --n 80 --h 0.003 --newton 4      # the orbit, from a stored solution
+python3 cone_closing.py s2_n80_h3.npz --h 0.003 --kmax 55 --k1 20,30,40,50,55 --csv data/exist2_closing.csv
+python3 cone_majorant.py s2_n80_h3.npz --label 2 --m 200,300,350,400,450,500,600 --groups 35,140 --csv data/exist2_majorant.csv
+python3 cone_linear.py s2_n80_h3.npz --nc 500 --k1 350,375,400,425 --S --cut 1e-11 --label 2 --csv data/exist2_linear.csv
+python3 cone_pilot.py s2_n80_h3.npz --nc 500 --label 2 --save ratio2.npz --csv data/exist2_pilot.csv
+python3 rt_road.py s1_D4_M48.rts s2_D4_M96.rts --scan --csv data/exist2_series_road.csv
+python3 plot_exist2.py --check
+```
+
+The certified piece (section 4), about 5 CPU hours:
+
+```
+python3 cone_defect.py verify data/exist2_orbit.json --bar 1e-22 --profiles prof.npz --csv data/exist2_defect.csv
+python3 cone_tail.py prof.npz --m 350,400,450 --bar 0.05 --label 2 --csv data/exist2_tail.csv
+```

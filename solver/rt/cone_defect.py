@@ -15,6 +15,8 @@ the file holds only those, and every machine gets the same polynomials.
         --profiles OUT.npz also writes, for each window and each quarter of it, upper bounds of every coefficient function of the
         linearized flow on 40 sets xi E, xi = 0.025 to 1 (class Shells), which cone_tail.py takes
 
+`data/exist2_orbit.json` is solution 2 (320:42, 256 bits, 140 windows), `data/exist2_defect.csv` its check window by window.
+
 What `verify` proves, when it exits 0: x_bar solves the flow up to a residual below the bar on E, with jumps below the bar, and
 its cone functions exist on E (a has no zero there). It proves no solution: the inverse of the linearized problem is
 not enclosed here. It trusts FLINT's ball arithmetic and this file.
@@ -684,6 +686,9 @@ def verify(a):
     q0, W0 = q, W
     jn = lambda f, h_: up(sum((abs(arb(fmpz(u - v)) * sc * S.w[n]) for n, (u, v) in enumerate(zip(f, h_))), arb(0)))
     info, table = None, []
+    th = (-(arb(SC.numerator) * H.denominator) / (SC.denominator * H.numerator)).acos()
+    at0 = [(th * n).cos() for n in range(N + 1)]                                # T_n at the center s = 0
+    area = arb(0)
     vq, vW = nd.to(q), nd.to(W)
     for j in range(a.last):                                                   # the closing error needs every window, so --last Nw
         check = a.first <= j < a.last
@@ -718,6 +723,8 @@ def verify(a):
             if not max(rq, rW) < bar:
                 print(f"FAIL: the residual on window {j + 1} exceeds {a.bar}")
                 sys.exit(1)
+        for m, row in enumerate(FW):
+            area += w_ball * sum((arb(fmpz(v)) * t for v, t in zip(row, at0)), arb(0)) * sc / (m + 1)
         vq, vW, g = win.end()
         q, W = ([sum(c) for c in zip(*F)] for F in (Fq, FW))                   # the next window starts at the value at u = 1: no jump
     close = max(jn([-v for v in q], q0), jn(W, W0)) if a.last == Nw else arb(0)
@@ -725,6 +732,8 @@ def verify(a):
     print(f"closing error |J x(T) - x(0)| on E at most {close.str(3, radius=False)}" if a.last == Nw else "closing error: not taken (--last)",
           "; jumps between the windows: none (each starts at the end of the last)")
     print(f"T {arb_str(T, P, 36)}")
+    if a.last == Nw:
+        print(f"Delta of the stored orbit, 2 T - 2 int W(sigma, 0) dsigma: {(2 * arb(fmpz(T)) * sc - 2 * area).str(36, radius=False)}")
     if a.csv:
         with open(a.csv, "w", newline="") as f:
             wr = csv.writer(f, lineterminator="\n")
