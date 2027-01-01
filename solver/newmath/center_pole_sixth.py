@@ -56,7 +56,7 @@ LOW, FLOW, SIX, DD = "I1326-flow-low-mm5/sol/", "I1326-flow-mm5/sol/", "I1326-fl
 # (solution, D): {grid: file}; grid 1 is 20/20/24/18 points, grid 2 is 20/26/30/22, grid 3 is 24/28/36/26
 SIXTH = {(6, 4): {1: DD + "s6_4_G1", 2: SIX + "s6_4_G2", 3: SIX + "s6_4_G3"},
          (6, 4.5): {2: SIX + "s6_4.5_G2", 3: SIX + "s6_4.5_G3"},
-         (6, 5): {1: SIX + "s6_5", 2: SIX + "s6_5_G2"},
+         (6, 5): {1: SIX + "s6_5", 2: SIX + "s6_5_G2", 3: SIX + "s6_5_G3"},
          (6, 6): {1: SIX + "s6_6", 2: SIX + "s6_6_G2"},
          (6, 7): {1: SIX + "s6_7", 2: SIX + "s6_7_G2"}}
 KNOWN = {(3, 4): {2: LOW + "s3_4_G2", 3: LOW + "s3_4_G3"},
