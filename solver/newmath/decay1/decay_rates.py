@@ -4,6 +4,8 @@
     decay_rates.py collect OUT.csv CSV...     (rates CSVs of growth_low_d.py; the file stem SOLUTION_D_STATE_GRID names the source)
     decay_rates.py settle ALL.csv OUT.csv [--skip=_c,_d --bar=2e-3]   (real rates that every source of a D gives within the bar; cone class p of each;
                                                               --skip leaves out the sources whose stem ends in a suffix)
+    decay_rates.py extrap SETTLED.csv         (the slowest settled decaying rate carried to D 12: polynomials in 1/D)
+    decay_rates.py extrap_check [--mutate=truth]   (a planted polynomial through the same fit; --mutate=truth adds a wiggle the fit cannot follow; exit 1)
     decay_rates.py check ALL.csv [--rt=FILE] [--mutate=shift|sign|drop|bar]   (known cases at D 4; exit 1 on a miss)
 
 A rate is read per unit of -ln T.  Its multiplier per half period is exp(rate h), negative when the phase is pi (the field's sign
@@ -122,6 +124,58 @@ def settle(all_csv, out, skip=(), bar=BAR):
         print(f"D {D:g}: settled decaying", ", ".join(f"{r['rate']:.4f}{'-' if r['kind'] == 'real-' else ''}(p {r['p']:.2f})" for r in dec))
 
 
+def slowest(settled_csv):
+    """(D, rate) of the slowest settled decaying real rate of each D in a table written by settle."""
+    best = {}
+    for r in csv.DictReader(open(settled_csv, newline="")):
+        v = float(r["rate"])
+        if r["kind"] == "real" or v > -ZERO:
+            continue
+        D = float(r["D"])
+        if D not in best or v > best[D]:
+            best[D] = v
+    return sorted(best.items())
+
+
+def extrap_fit(pts, at, first, deg):
+    """value at `at` of the least-squares polynomial of degree deg in 1/D through the points with D >= first."""
+    sel = [(d, v) for d, v in pts if d >= first]
+    a = [[d ** -j for j in range(deg + 1)] for d, _ in sel]
+    y = [v for _, v in sel]
+    n = deg + 1
+    ata = [[sum(a[k][i] * a[k][j] for k in range(len(a))) for j in range(n)] for i in range(n)]
+    aty = [sum(a[k][i] * y[k] for k in range(len(a))) for i in range(n)]
+    for i in range(n):
+        p = max(range(i, n), key=lambda r: abs(ata[r][i]))
+        ata[i], ata[p], aty[i], aty[p] = ata[p], ata[i], aty[p], aty[i]
+        for r in range(i + 1, n):
+            f = ata[r][i] / ata[i][i]
+            ata[r] = [x - f * z for x, z in zip(ata[r], ata[i])]
+            aty[r] -= f * aty[i]
+    c = [0.0] * n
+    for i in reversed(range(n)):
+        c[i] = (aty[i] - sum(ata[i][j] * c[j] for j in range(i + 1, n))) / ata[i][i]
+    return sum(c[j] * at ** -j for j in range(n))
+
+
+def extrap(settled_csv, at=12.0):
+    """the slowest decaying rate at `at` from the settled ones, over polynomials of degree 2 and 3 in 1/D and first points 5, 6, 7."""
+    pts = slowest(settled_csv)
+    vals = [extrap_fit(pts, at, f, g) for f in (5.0, 6.0, 7.0) for g in (2, 3)]
+    return pts, vals
+
+
+def extrap_check(mutate):
+    poly = lambda d: -0.98 + 0.6 / d - 2.0 / d ** 2 + 5.0 / d ** 3
+    bump = (lambda d: 0.01 * math.sin(3 * d)) if mutate == "truth" else (lambda d: 0.0)
+    pts = [(float(d), poly(d) + bump(d)) for d in (5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10)]
+    want = poly(12.0)
+    vals = [extrap_fit(pts, 12.0, f, 3) for f in (5.0, 6.0, 7.0)]
+    ok = all(abs(v - want) < 1e-9 for v in vals)
+    print("decay_rates extrap check:", "passed" if ok else "FAILED", f"(planted {want:.9f}, recovered {vals[0]:.9f})")
+    return 0 if ok else 1
+
+
 def check(all_csv, mutate, rt=RT, skip=()):
     global BAR
     by = read(all_csv, skip)
@@ -174,6 +228,12 @@ def main(argv):
         collect(args[1], args[2:])
     elif len(args) == 3 and args[0] == "settle":
         settle(args[1], args[2], skip, bar)
+    elif len(args) == 2 and args[0] == "extrap":
+        pts, vals = extrap(args[1])
+        print("slowest settled decaying rates:", ", ".join(f"{d:g}: {v:.4f}" for d, v in pts))
+        print(f"at D 12: {min(vals):.4f} to {max(vals):.4f} over {len(vals)} fit choices (spread, not an error bar)")
+    elif args == ["extrap_check"]:
+        return extrap_check(mut)
     elif len(args) == 2 and args[0] == "check":
         return check(args[1], mut, rt, skip)
     else:
