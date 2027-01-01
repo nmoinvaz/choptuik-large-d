@@ -234,6 +234,8 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
     test with its sign turned.  F may be complex (the complex step): every choice is made on the real parts."""
     F = F.copy()
     ls = u = 0.0
+    # u counts from the last zero and base holds that zero's time: a half echo of 1e-9 would keep only 7 digits of a time near 1
+    base = 0.0
     ls_cut = 0.0
     k = f.rhs(F)[0]
     u_zero = -f.cen(F) / (f.D0 @ f.high(k))            # the data's own zero, one Newton step from u = 0
@@ -244,7 +246,7 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
     h = f.dt
 
     def done(why):
-        return dict(why=why, zeros=zeros, end=float(np.real(u)), top=top, record=record)
+        return dict(why=why, zeros=zeros, end=float(np.real(base + u)), top=top, record=record)
     with np.errstate(all="ignore"):
         while True:
             F1, ls1, u1, mu = f.step(F, ls, u, h)
@@ -255,13 +257,13 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
             peak, top = max(peak, m), max(top, m)
             if (-m if turned else m) > bh:
                 return done("collapse")
-            if ((ls1 - ls_cut).real < GONE) if aim is None else aim - u1.real < LAST * aim:
+            if ((ls1 - ls_cut).real < GONE) if aim is None else aim - (base + u1).real < LAST * aim:
                 # the edge is about to reach the center with no horizon: a run that is not quiet collapses later than that
                 return done("disperse" if m < QUIET or aim is not None else "late")
             if n > 600_000:
                 return done("steps")
             if sample and n % sample == 0:
-                record.append((u.real, f.high(F)[0].real, f.cen(F).real * np.exp(-ls.real), m, np.exp(ls.real)))
+                record.append(((base + u).real, f.high(F)[0].real, f.cen(F).real * np.exp(-ls.real), m, np.exp(ls.real)))
             c1 = f.cen(F1).real
             if sign and c1 * sign < 0:
                 th = root(f, F, ls, u, h, f.cen(F).real, c1)
@@ -289,20 +291,20 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                     ls_cut = lsz
                 H = f.high(Fz)
                 sz = np.sign((f.D20 @ H).real)
-                zeros.append(dict(u=uz, ls=lsz, S=sz * (H - H[0]), gap=uz - u_zero, peak=peak))
-                u_zero, peak = uz, 0.0
+                zeros.append(dict(u=base + uz, ls=lsz, S=sz * (H - H[0]), gap=uz - u_zero, peak=peak))
+                base, u_zero, peak = base + uz, 0.0, 0.0
                 sign = -sign
                 n += 1
                 if stop_at and len(zeros) >= stop_at:
                     return done("zeros")
-                F, ls, u, _ = f.step(Fz, lsz, uz, (1 - th.real) * h)
+                F, ls, u, _ = f.step(Fz, lsz, 0.0, (1 - th.real) * h)
                 continue
             if not sign and n > 8:
                 sign = np.sign(c1)
             F, ls, u = F1, ls1, u1
             n += 1
             if aim is not None and n % 20 == 0:
-                lam = KAPPA * (aim - u.real) / np.exp(ls.real)
+                lam = KAPPA * (aim - (base + u).real) / np.exp(ls.real)
                 if 0 < lam < 1:
                     F = f.cut(F, lam)
                     ls = ls + np.log(lam)
@@ -674,8 +676,8 @@ def summary(name, zeros, n):
     near2 = longest([float(v["dist_solution2"]) < NEAR for v in z])[0]
     m, on = np.median, z[8:16]
     floor = m(d1[8:16])
-    b = next(i for i, d in enumerate(d1) if d < 2 * floor)
-    a = max(i for i in range(b) if d1[i] > NEAR)
+    b = max(next(i for i, d in enumerate(d1) if d < 2 * floor), 1)
+    a = max((i for i in range(b) if d1[i] > NEAR), default=0)
     print(f"      {name}: distance under {NEAR} to solution 2 at {near2} zeros; to solution 1 from {d1[a]:.2g} at zero {a + 1} to "
           f"{d1[b]:.1e} at zero {b + 1}, {(d1[b] / d1[a]) ** (1 / (b - a)):.2f} per half echo; zeros 9 to 16: distance {floor:.1e}, "
           f"gap ratio {m([float(v['gap_ratio']) for v in on]):.4f}, largest 2m/r {m([float(v['peak']) for v in on]):.4f}, "
@@ -690,7 +692,7 @@ def check(kw):
     mutate = kw.get("mutate", "")
     runs, zeros = read(data, "runs"), read(data, "zeros")
     kind = {"aim": "aim", "horizon": "turned"}.get(mutate, "tuned")
-    chosen = [r for r in runs if r["run"].startswith("s2_") and (("_T" in r["run"]) == (kind == "aim"))
+    chosen = [r for r in runs if r["run"].startswith(("s1_", "s2_")) and (("_T" in r["run"]) == (kind == "aim"))
               and (("turned" in r["run"]) == (kind == "turned"))]
     q1 = np.exp(-DELTA[1] / 2)
     refs_ = read(data, "refs")
@@ -742,6 +744,14 @@ def check(kw):
             else:
                 print("      " + text)
     if kind == "tuned":
+        # the known case through the same code: with eps = 0, a start on solution 1 has the strength 0
+        known = [r for r in chosen if r["run"].startswith("s1_")]
+        bar(len(known) >= 3, f"{len(known)} runs of the known case, starts on and next to solution 1 (bar: 3)")
+        for r in known:
+            if float(r["eps"]) == 0:
+                p = float(r["p_lo"])
+                bar(abs(p) < 3e-5, f"{r['run']}: the strength of a start on solution 1 is {p:.2e} (bar 3e-5)")
+    if kind == "tuned":
         bar(measured >= 4, f"growth measured on {measured} runs of J >= 80 (bar: 4)")
     for r in refs_:
         if r["mode"] == "1" and float(r["from_first_grid"]):
@@ -753,7 +763,7 @@ def check(kw):
     for key, p in sorted(starts.items()):
         js = sorted(p)
         for a, b in zip(js, js[1:]):
-            print(f"      mode {key[1]}, eps {key[2]}: p* of J = {a} and J = {b} differ by {abs(p[a] / p[b] - 1):.3%}")
+            print(f"      start on solution {key[0]}, mode {key[1]}, eps {key[2]}: p* of J = {a} and J = {b} differ by {abs(p[a] / p[b] - 1):.3%}")
     rows = read(data, "bracket")
     for r in chosen:
         seq = [v for v in rows if v["run"] == r["run"]]
