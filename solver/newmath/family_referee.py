@@ -743,11 +743,11 @@ def newton_run(P, u, h, rec, F, tau, save):
             trial, ht = move(u, h, step)
             Et, endt = P.residual(trial, ht)
             back, before = 0, np.inf
-            while F.V.shape[1] and back < 8 and np.isfinite(Et).all():
+            while F.V.shape[1] and back < 16 and np.isfinite(Et).all():
                 strong = F.newton(Et, mu=1e30)[0]
                 part = np.linalg.norm(strong)
                 # what is left of the strong part counts through its square over the weakest singular value, so it goes to the floor
-                if not part < 0.5 * before or part < 1e-13:
+                if not part < 0.9 * before or part < 1e-13:
                     break
                 trial, ht = move(trial, ht, strong)
                 Et, endt = P.residual(trial, ht)
@@ -755,7 +755,8 @@ def newton_run(P, u, h, rec, F, tau, save):
             new = abs(Et).max()
             # the natural test: the next whole step with the same matrix has to be shorter
             ratio_ = np.linalg.norm(F.newton(Et, mu=0.0)[0]) / size if np.isfinite(new) else np.inf
-            good = ratio_ < 1 or new < 1e-19
+            # far from the root, what is left of the strong part can swamp the natural test: a residual cut a hundredfold is taken too
+            good = ratio_ < 1 or new < 1e-19 or new < 1e-2 * norm
             if good or not fresh or cap < 1e-7:
                 break
             cap = min(cap, abs(step).max()) / 4
@@ -768,7 +769,7 @@ def newton_run(P, u, h, rec, F, tau, save):
         gain = (1 - ratio_) / max(1 - np.linalg.norm(full - step) / size, 1e-12) if good and size else 0.0
         if gain > 0.4:
             cap = max(cap, abs(step).max()) * 4
-        elif gain < 0.1:
+        elif gain < 0.1 and ratio_ < 1:
             cap = min(cap, abs(step).max()) / 2
         entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "held": bool(held), "damping": float(mu), "cap": float(cap), "correctors": back, "dh": float(step[-1]), "contraction": float(ratio_),
                  "h": [float(h[0]), float(h[1])], "weak": int(F.V.shape[1]), "jacobian": bool(fresh), "drift": F.drift, "seconds": round(time.time() - t1, 1)}
@@ -815,7 +816,7 @@ def solve(path):
             record, state = out / f"{tag}.json", out / f"{tag}.state.npz"
             rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "outward": P.outward, "N": N,
                    "Nc": Nc, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
-                   "shared_factors": F is not None, "history": [], "status": "running"}
+                   "cap": float(KW.get("cap", 1e-6)), "shared_factors": F is not None, "history": [], "status": "running"}
             if "resume" in KW and state.exists():
                 rec = json.loads(record.read_text())
                 with np.load(state) as z:
@@ -834,7 +835,7 @@ def solve(path):
             want = int(KW.get("solution", near))
             rec["asked"] = int(KW.get("solution", int(Path(path).name[1])))
             record.write_text(json.dumps(rec, indent=1))
-            this = rec["status"] != "failed" and abs(period - TARGET[want]) < 1e-9
+            this = rec["status"] in ("converged", "floor") and abs(period - TARGET[want]) < 1e-9
             print(f"  drift {rec['drift']:.1e} in h per unit of residual; times the last residual {rec['residual']:.1e}: {rec['drift'] * rec['residual']:.1e}; "
                   f"the next step would move h by {rec['left_dh']:.1e}; {rec['peak_gb']} GB at most")
             print(f"{rec['status']}: period {period:.13f}; nearest stored solution {near} ({TARGET[near]:.13f}), {period - TARGET[near]:+.2e}"
@@ -845,14 +846,14 @@ def solve(path):
 
 def table(*runs):
     """family_referee_solve.csv from the records of solve; a solution counts if both moved starts on two grids meet its period"""
-    recs = [json.loads(f.read_text()) for d in runs for f in sorted(Path(d).glob("*.json"))]
+    recs = [{**json.loads(f.read_text()), "run": f.stem} for d in runs for f in sorted(Path(d).glob("*.json"))]
     rows = []
     for r in recs:
         k = int(r["file"][1])
         target = TARGET[k] + (2e-9 if MUT == "target" else 0)
-        control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbour" if r.get("asked", k) != k else ""
-        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
-                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
+        control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbor" if r.get("asked", k) != k else ""
+        rows.append({"run": r["run"], "solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
+                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": "stopped" if r["status"] == "running" else r["status"], "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
                      "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
     rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
@@ -867,7 +868,7 @@ def table(*runs):
     for k in sorted({r["solution"] for r in rows}):
         grids = {}
         for r in rows:
-            if r["solution"] == k and not r["control"] and r["status"] != "failed" and r["h_moved"]:
+            if r["solution"] == k and not r["control"] and r["status"] in ("converged", "floor") and r["h_moved"]:
                 grids.setdefault((r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
         both = [g for g, m in grids.items() if len(m) == 2 and max(m.values()) < 1e-9]
         print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + ("" if len(both) >= 2 else ": does not count"))
