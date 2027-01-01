@@ -146,7 +146,14 @@ fn tangent<N: Num>(t: &Tables<N>, y: &[Vec<N::T>], z: &[Vec<N::T>], w: N::T, thr
                     d.count,
                     text::f(d.grown, 0),
                     text::f(start.elapsed().as_secs_f64(), 1)
-                )
+                );
+                // the rows Y_k of that tangent at the powers k = J - 4, J - 9, ...: what the lower powers read of the same
+                // solution
+                let count = text::atoi(&env("LADDER_ROWS")).max(0) as usize;
+                for k in (1..=t.j).rev().skip(4).step_by(5).take(count) {
+                    let row: Vec<String> = d.y[k].iter().map(|x| text::e(x.to_f64(), 17)).collect();
+                    println!("row {name} {k} {}", row.join(" "));
+                }
             }
             Err(e) => {
                 println!("{}", e.0);
