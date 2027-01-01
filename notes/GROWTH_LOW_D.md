@@ -31,8 +31,8 @@ Inside the past light cone the spherical field equations are a flow of one funct
 outgoing cones, in Christodoulou's variables, with $`X = r/R`$, R the radius of the light cone and −ln R the time. A DSS
 solution comes back as −H after half a period. The eigenvalues of the linearized map over half a period are
 $`e^{\lambda h}`$, for all spherical perturbations and both symmetries at once. H and h come from the stored states. One
-least-squares step joins the 12 to 20 pieces of the half period to about $`10^{-10}`$. It leaves h where the state has
-it, so **nothing here is a check of a period**.
+least-squares step joins the 12 to 20 pieces of the half period to $`10^{-9}`$ (median; at worst $`10^{-6}`$, solution 3
+at D = 3.3). It leaves h where the state has it, so **nothing here is a check of a period**.
 
 Three numbers in each list are no modes: twice the rate 0 (the time's origin, and a constant added to φ), and the rate
 at which light rays next to the light cone leave it (the free choice of the ray X = 1). The last one is read off the
@@ -42,8 +42,8 @@ solution as an average along the light cone and equals $`4\pi\mu/\Delta`$ of [MO
 in every domain, of coefficients kept at the light cone and in the step control.
 
 - *Flat space* has the rates 0, −1, −2, −3, … at every D. They come out to $`10^{-7}`$ at D = 4, 5 and 6 (`selftest`).
-- *Another program.* The 13 rates of `rt_modes.csv` at these states, found with other unknowns by a search in λ, are
-  met within 5×10⁻⁷ (`table`).
+- *Another program.* The 23 rows of `rt_modes.csv` for solution 2 at D = 4.13 and solutions 3 and 4 at D = 4, found with
+  other unknowns by a search in λ, are met within 5×10⁻⁷ (`table`).
 - *The period.* With h held 0.001 above the stored value for solution 4, no rate moves by more than 0.0002 at D = 4 (the
   pieces then join to 4×10⁻⁹, so this family of orbits hardly feels h).
 
@@ -100,9 +100,10 @@ The first version of this tool gave extra multipliers of size about 10 for solut
   at D = 4 and 7.5 for solution 5 at D = 6, and each derivative costs about two digits.
 - **The inside.** On the static solution light rays stand still in X. So false numbers can also sit at the joints of the
   inner domains, and move when these are changed.
-- **What did not help** for the two slowest modes of solution 5 at D = 6: 19-digit arithmetic (`--real=long`), wider
-  outer domains, and matching derivatives at the joints (`--kinks=2`). Seven rates stand in all of these, the seventh at
-  0.970 ± 0.002 (range over settings). A real number at 0.70 to 0.71 stands in the cleanest cuts, next to false ones.
+- **Solution 5 at D = 6.** Six rates stand on every setting tried. The seventh is 0.969 on grids a and b, 0.969 to 0.970
+  with 19 digits (`--real=long`) and 0.970 with an outer domain 2.5 to 3.5 times as wide, and it wanders in poorer cuts.
+  For the two slowest modes none of these helped, nor did matching derivatives at the joints (`--kinks=2`). A real
+  number at 0.70 to 0.71 stands in the cleanest cuts, next to false ones.
 
 ## 4. The rule against the table
 
@@ -122,7 +123,8 @@ The rule says that mode j, the slowest first, lags behind the solution's own wav
 
 with b the distance that follows from the size at the center. The two constants are *fitted* to seven modes at D = 4.
 The fastest mode j = 2k − 1 needs 0.32 (λ − 2.455) more, also fitted there, to three modes. The forecasts for 50 states
-are in `growth_low_d_forecast.csv`, which was committed before the runs.
+are in `growth_low_d_forecast.csv`, which was committed before the runs. The rates of four of them were known (solution
+3 at D = 4, 4 at D = 4 and 5, 5 at D = 6), and parts of two more.
 
 | | D 3.3 | D 3.4 to 5.5 | D 5.5 to 7 |
 |---|---|---|---|
@@ -244,6 +246,7 @@ grid.
 ```sh
 python3 solver/newmath/growth_low_d.py selftest
 python3 solver/newmath/growth_low_d.py rates ../core-states/I1326-low4-mm5/s4walk/M128/5.rts 4 --grid=c
+python3 solver/newmath/growth_low_d.py rates ../core-states/I1326-quiet-mm5/s4_D4_M192.rts 4 --grid=c --shift=1e-3
 python3 solver/newmath/growth_low_d.py path ../core-states/I1326-low4-mm5/s4walk/M128/5.rts 4
 for c in table rule core "plot --check"; do python3 solver/newmath/growth_low_d.py $c; done
 ```
