@@ -9,7 +9,7 @@
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
     why_count.py toy [--top=10] [--mutate=count|field]   a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
     why_count.py full [--mutate=count|metric]     all spherical modes of that model, metric included; writes why_count_full.csv
-    why_count.py curves [--terms=360]             where each weak mode of that model is marginal; writes why_count_curves.csv
+    why_count.py curves                           where each weak mode of that model is marginal; writes why_count_curves.csv
     why_count.py weak STATE.rts K [--grid=a|b|c] [--keeps=18,14] [--mutate=ray] [--out=FILE.csv]   weak modes on a stored DSS solution (1 to 3 minutes)
     why_count.py collect FILE.csv ...             writes why_count_weak.csv
     why_count.py table [--mutate=count]           prints the tables from the CSVs and checks the counts; no solves
@@ -439,9 +439,17 @@ def full():
 
 
 def curves():
+    """with 240 and with 360 terms: a point counts as settled where the two agree"""
+    a, b = trace(240), trace(360)
+    out = [(m, t, *b[m, t], *a.get((m, t), ("", ""))) for m, t in sorted(b, key=lambda q: (q[0], float(q[1])))]
+    write("curves", ["index", "ratio", "strength", "frequency", "strength_240", "frequency_240"], out)
+    return 0
+
+
+def trace(K):
     flint(700)
     from flint import acb
-    K, out = int(KW.get("terms", 360)), []
+    out = []
 
     def f(a, w, t):
         b, _ = background(a, acb(0, w), K)
@@ -474,9 +482,8 @@ def curves():
                     out.append((m, f"{t:.2f}", f"{a:.6f}", f"{w:.6f}"))
             if step <= 1e-3:
                 print(f"curve {m} lost at {t:.3f}", flush=True)
-        print("curve", m, sum(q[0] == m for q in out), "points", flush=True)
-    write("curves", ["index", "ratio", "strength", "frequency"], sorted(out, key=lambda q: (q[0], float(q[1]))))
-    return 0
+        print(f"{K} terms, curve {m}: {sum(q[0] == m for q in out)} points", flush=True)
+    return {q[:2]: q[2:] for q in out}
 
 
 # weak modes on a stored DSS solution

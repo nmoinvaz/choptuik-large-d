@@ -15,7 +15,8 @@ So a solution exists only where a weak mode is exactly marginal. As the field is
 another passes from decay to growth, and each passage gives one solution. Solution k is the place where number k passes.
 The k − 1 that passed before it grow. In a field that oscillates the passing mode oscillates too, so it is a complex
 pair: two modes each time. Gravity adds one: the field's own mode, marginal as a weak field, grows as a mode of the full
-equations.
+equations. The mechanism fixes the count at D = ∞. Down to finite D the full count is carried by another fact: its
+marginal rate is protected (section 6).
 
 ```math
 2k-1 \;=\; \underbrace{2(k-1)}_{\text{pairs that passed before}} \;+\; \underbrace{1}_{\text{the field's own mode}}
@@ -33,18 +34,18 @@ equations.
 | Real DSS solutions at D = ∞: 2(k − 1) growing weak modes, k = 1 to 11 | *numerical evidence* (stored tables) |
 | Full modes are weak modes moved up by 2 at D = ∞; the field's own becomes λ = 2 | *proved* ([A_all_modes_shift.md](../proof/A_all_modes_shift.md)) |
 | From D = ∞ to finite D the full count cannot change by a real mode of the solution's own symmetry passing 0, unless the branch folds or branches | *proved* for the discretized equations (section 6) |
-| That no pair passes on the way down in D, and that no passed pair comes back | *counted only*. So the count is **not proved** |
+| That no pair passes the rate 0 at D = ∞ other than these, and none on the way down in D | *counted only*. So the count is **not proved** |
 
 **Tested prediction.** For a complex scalar field at D = ∞ the same reading gives 4m + 3 growing spherical modes for the
-CSS solution number m, counted from 0. The first value, 3, was known. The next four were written down first and came
-out: 7, 11, 15, 19 (section 7).
+CSS solution number m, counted from 0. The first value, 3, was known. The next four, 7, 11, 15 and 19, were written
+down before the runs and came out (section 7).
 
 ## 2. The candidates, written down before any test
 
 | | candidate | what it predicts | outcome |
 |---|---|---|---|
 | A | **Marginal passage**, as above | (1) for every strength the miss of a weak mode near ν = 0 is ν times the miss of the solution itself; (2) no other passage, all upward; (3) 2(k − 1) growing weak modes at every D | (1) and (2) held. (3) held at D = ∞ and for solutions 1 to 3 at D = 4, and **failed for solution 4 at D = 4**: five, not six |
-| B | **Orientation**: the rate 0 of the full problem has a slope given by the Jacobian of the matching conditions. One real unknown (CSS): slopes alternate and the count changes by an odd number. Two (strength, period): equal orientation and the count changes by an even number | equal orientation at all solutions of the oscillating model | held for 11 solutions. It gives the parity, not the number |
+| B | **Orientation**: the rate 0 of the full problem has a slope given by the Jacobian of the matching conditions. One real unknown (CSS): slopes alternate and the count changes by an odd number. Two (strength, period): equal orientation and the count changes by an even number | equal orientation at all solutions of the oscillating model | held for 16 solutions. It gives the parity, not the number |
 | C | **Sturm's theorem** on slices of constant distance from the singular point, where the weak field of a CSS solution obeys a self-adjoint equation with the eigenvalue ν(n − ν), n = D − 2 | all growing modes lie above ν = n/2, and nodes count them | **refuted**: all growing weak modes of solutions 2 to 4 at D = 4 lie below n/2 = 1, and those of solution 2 at D = 6 below 2 |
 | D | **Two from one complex zero** | a field with a frequency but no echo also gains two modes per solution | held, m = 0 to 15 |
 | E | **Solution and modes are zeros of one function**, the solution being member k − 1 of a list that ends at 0 ([MODE_COUNT_RULE.md](MODE_COUNT_RULE.md)) | with the solution's condition taken from the same function no remainder is needed | held in the oscillating model, where it is the same statement as A |
@@ -95,8 +96,8 @@ dx.
 
 *Checked numerically* (`speed`): the ratio dν/dr over r_j is 1 within 10⁻⁴ for nine solutions from j = 0 to 20.
 
-So with simple zeros **N(r_j) = j + 2P**, P the net number of pairs that have passed to the right. What is left is the
-hypothesis H, that P = 0:
+So with simple zeros, and if no rate arrives from infinity, **N(r_j) = j + 2P**, P the net number of pairs that have
+passed to the right. What is left is the hypothesis H, that P = 0:
 
 - *Numerical evidence.* The winding number of V around the right half gives j at r_j and j + 1 halfway to r_(j+1), for j
   = 0 to 20 (`css`).
@@ -119,9 +120,10 @@ are both unknown, and the miss is a complex number: two real conditions.
 
 - **The own field** is the weak mode with ν = iω: its miss is a·M(iω; a, ω), exactly. So a solution is a point (a, ω)
   where a weak mode is marginal *and* has the field's own frequency.
-- **A weak mode is marginal on a curve** of the (a, ω) plane (`curves`, right panel of the picture). Curves 1 to 6 do
-  not cross in the range drawn. Along each the ratio of the mode's frequency to ω runs from 0.6 to 1.4 and is 1 at one
-  point, the solution.
+- **A weak mode is marginal on a curve** of the (a, ω) plane (`curves`, right panel of the picture). The first six
+  curves do not cross in the range drawn. Along each, the ratio of the mode's frequency to ω passes 1 at one point, the
+  solution. This was followed from the ratio 0.84 to 1.4, where 240 and 360 terms give the same curve. Below that the
+  curves are not settled.
 - The background is real, so with ν also its conjugate is a mode. Crossing a curve adds **two**.
 
 | solution m | a | ω | growing weak modes | slowest of them | growing full modes |
@@ -133,9 +135,10 @@ are both unknown, and the miss is a complex number: two real conditions.
 | 4 | 0.980796 | 5.696280 | 8 | 0.594 | 19 |
 | 5 | 1.004139 | 6.016551 | 10 | 0.576 | |
 | 10 | 1.070749 | 7.343109 | 20 | 0.519 | |
+| 15 | 1.104074 | 8.405476 | 30 | 0.485 | |
 
 *Numerical evidence* (`toy`). Between the solutions, at three points of each of the first six steps, the count is 2m all
-the way. At all solutions the miss turns the same way around the point (orientation +0.55 to +0.61, as the sine of the
+the way. At all solutions the miss turns the same way around the point (orientation +0.54 to +0.61, as the sine of the
 angle between its two derivatives). The growth of the passing mode rises with the strength at each of the first four, by
 2.7 to 7.6 per unit of a (`speed`), so these passages are upward too. No exact law like Proposition 2 was found here.
 The DSS solutions have nearby frequencies: 3.82, 4.20, 4.54, 4.84 and 5.12 for k = 1 to 5.
@@ -162,9 +165,9 @@ and a passing rate brings its conjugate.
 So 2(k − 1) + 1.
 
 **How far the weak count carries** (*numerical evidence*, extrapolated). The slowest pair weakens with k: ν = 0.207,
-0.118, 0.058, 0.043 and 0.026 for k = 2, 5, 10, 12 and 15. In 1/ω² it reaches 0 near k = 22. Beyond that the weak count
-should be one pair short. The full count would stay 2k − 1, since that pair has λ = 2 + ν. On the metric that does not
-pulse the slowest pair stays at 0.41 or more.
+0.118, 0.058, 0.043 and 0.026 for k = 2, 5, 10, 12 and 15. A line in 1/ω² through the last two reaches 0 near k = 22.
+Beyond that the weak count should be one pair short. The full count would stay 2k − 1, since that pair has λ = 2 + ν. On
+the metric that does not pulse the slowest pair is still at 0.48 at m = 15, and a line in 1/ω² levels off near 0.41.
 
 ## 6. Finite D: which count is protected
 
@@ -187,8 +190,9 @@ meets that condition too. The converse is the same line read backward. ∎
 - For CSS solutions the slope of the full miss at λ = 0 has the sign of S′(r_j), which alternates. So neighbors differ
   by an odd number of real growing modes, at every D (*by hand*).
 
-**The weak count has no such protection.** Its rate 0 belongs to the constant field, and a second zero may join it at
-any single D. That happens (*numerical evidence*, `weak`, three cuts at the light cone each):
+**The weak count has no such protection.** Its rate 0 belongs to the constant and to the field itself, and a further
+zero may join them at any single D without a fold. Solution 4 shows it, with five at D = 4 against six at D = ∞
+(*numerical evidence*, `weak`, three cuts at the light cone each):
 
 | k | D | grids | growing weak modes | their rates | 2(k − 1) |
 |---|---|---|---|---|---|
@@ -286,7 +290,7 @@ python3 solver/newmath/why_count.py lemma
 python3 solver/newmath/why_count.py css
 python3 solver/newmath/why_count.py speed
 python3 solver/newmath/why_count.py finite
-python3 solver/newmath/why_count.py toy
+python3 solver/newmath/why_count.py toy --top=15
 python3 solver/newmath/why_count.py full
 python3 solver/newmath/why_count.py curves
 python3 solver/newmath/why_count.py table

@@ -49,7 +49,9 @@ def draw():
     U, W = G.axes(svg, 716, t, 490, H, (0.6, 1.2), (2.9, 6.6), "strength of the field at the center", "frequency of the field", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     C = {}
     for q in rows("why_count_curves.csv"):
-        C.setdefault(int(q["index"]), []).append((float(q["strength"]), float(q["frequency"])))
+        a, w = float(q["strength"]), float(q["frequency"])
+        if q["strength_240"] and abs(a - float(q["strength_240"])) < 0.005 and abs(w - float(q["frequency_240"])) < 0.02 and float(q["ratio"]) > 0.77:
+            C.setdefault(int(q["index"]), []).append((a, w))
     for m, v in sorted(C.items()):
         pts = [(a, w) for a, w in v if 0.6 <= a <= 1.2 and 2.9 <= w <= 6.6]
         svg.add(f'<polyline fill="none" stroke="{color[m]}" stroke-width="2.6" points="' + " ".join(f"{U(a):.1f},{W(w):.1f}" for a, w in pts) + '"/>')
@@ -61,9 +63,10 @@ def draw():
         w = 6.3 if m == 6 else sol[m][1] - 0.02
         left, right = at(m - 1, w) if m else 0.62, at(m, w) if m < 6 else 1.16
         svg.text(U((left + right) / 2), W(w) + 6, str(2 * m), size=17, fill=G.INK, anchor="middle", weight=700)
-    svg.text(U(0.612), W(4.35), "growing modes:", size=12.5, fill=G.INK)
-    svg.text(U(0.98), W(3.35), "on a curve one oscillating mode is marginal,", size=12.5, fill=G.INK, anchor="middle")
-    svg.text(U(0.98), W(3.35) + 17, "at its dot it is the solution\u2019s own field", size=12.5, fill=G.INK, anchor="middle")
+    svg.text(U(0.665), W(3.8), "growing", size=12.5, fill=G.INK, anchor="middle")
+    svg.text(U(0.665), W(3.8) + 16, "modes", size=12.5, fill=G.INK, anchor="middle")
+    svg.text(U(1.02), W(3.25), "on a curve one oscillating mode is marginal,", size=12.5, fill=G.INK, anchor="middle")
+    svg.text(U(1.02), W(3.25) + 17, "at its dot it is the solution\u2019s own field", size=12.5, fill=G.INK, anchor="middle")
     end = G.footnote(svg, ["solver/newmath/why_count_lines.csv, why_count_curves.csv, why_count_toy.csv, #1326"], None,
                      ["numerical evidence; each dot at the left is a computed rate; gaps are places where two modes meet and have complex rates"], t + H + 62, "https://github.com/nmoinvaz/choptuik-large-d")
     return svg.finish(end)
