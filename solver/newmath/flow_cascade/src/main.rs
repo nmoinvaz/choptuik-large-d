@@ -2,11 +2,18 @@
 //! modes along its frozen time steps, in double-double.
 //!
 //!   flow_cascade polish IN OUT [tol= it= refine=]  Newton with the frozen steps of IN.fr, to a tolerance far below solve's
-//!   flow_cascade modes IN OUT                      the half-period map (sign flip included) as f64 hi then lo, little endian
+//!   flow_cascade modes IN OUT [pieces=1]           the half-period map (sign flip included) as f64 hi then lo, little endian;
+//!                                                  with pieces=1 also the map of each piece, without the flip, in OUT.jK
 //!   flow_cascade run IN vec=F coef=c0,c1,.. smax= [refine= out= thr= fine= lvec=F theta= thetad= nmin=]
 //!                                                  the evolution on the solution's frozen steps; with lvec F (left vectors, one per
 //!                                                  mode) it stops at the first half period n >= nmin where the first amplitude passes
-//!                                                  theta, or the distance to the solution passes thetad, and prints every amplitude
+//!                                                  theta, or the distance to the solution passes thetad, and prints every amplitude;
+//!                                                  with phase=1 it compares with the solution at the nearest clock and writes
+//!                                                  OUT.phase (clock, piece, shift, distance, distance without the shift);
+//!                                                  phase=2 does so at the start and where the amplitudes are read only
+//!                                                  with read=M and phase=2 it stops where the nearest clock of the solution is
+//!                                                  M pieces and adds to OUT.phase "read M clock shift distance amplitudes", the
+//!                                                  left vectors being those of piece M
 //!
 //! The commands below are flow_period's:
 //!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol
@@ -507,6 +514,28 @@ impl Sol {
         let u = if d > 1e-9 { evolve(&self.g[j], &self.u[j], d, rtol).expect("evolve").0 } else { self.u[j].clone() };
         (self.g[j].clone(), if k.rem_euclid(2.0) == 1.0 { u.iter().map(|v| -*v).collect() } else { u })
     }
+    /// the shift d of the clock, found from the guess d, at which the solution is nearest to u at the points (a constant added to H
+    /// changes nothing and is taken out), half the range of the difference there, and the solution at that shift on the grid g
+    fn near(&self, g: &Arc<Grid>, u: &[DD], clock: f64, mut d: f64) -> (f64, f64, Vec<DD>) {
+        let m = g.m - 1;
+        let mut it = 0;
+        loop {
+            let (gr, r) = self.at(clock + d, 1e-14);
+            let r = if gr.j == g.j { r } else { g.take(&gr, &r) };
+            let e: Vec<f64> = (0..m).map(|i| (u[i] - r[i]).hi).collect();
+            let rate: Vec<f64> = stage(g, &r).out[..m].iter().map(|v| v.hi).collect();
+            let mean = |v: &[f64]| v.iter().sum::<f64>() / m as f64;
+            let (a, b) = (mean(&e), mean(&rate));
+            let (num, den) = (0..m).fold((0.0, 0.0), |(n, q), i| (n + (e[i] - a) * (rate[i] - b), q + (rate[i] - b).powi(2)));
+            let step = (num / den).clamp(-0.3, 0.3);
+            it += 1;
+            if step.abs() < 1e-7 || it == 4 {
+                let (lo, hi) = e.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(*v), h.max(*v)));
+                return (d, (hi - lo) / 2.0, r);
+            }
+            d += step;
+        }
+    }
     /// the clock at which the field's rate at the center goes through zero upward, as a share of h in [0, 2)
     fn reversal(&self) -> f64 {
         let (n, h) = (4 * self.s(), self.h.to_f64());
@@ -855,9 +884,14 @@ fn main() {
             let e = s.ends(&mut fr.clone(), true, num("rtol", 1e-14)).expect("evolve");
             let l = s.linear(&maps, &e, &fr);
             let (sn, m0) = (s.s(), s.g[0].mm);
+            let pieces = int("pieces", 0) == 1;
             let mut p: Option<(Vec<f64>, Vec<f64>)> = None;
             for k in 0..sn {
                 let (mm, m2) = (s.g[k].mm, s.g[(k + 1) % sn].mm);
+                if pieces {
+                    let bytes: Vec<u8> = l.j[k].0.iter().zip(&l.j[k].1).flat_map(|(a, b)| (a + b).to_le_bytes()).collect();
+                    std::fs::write(format!("{}.j{k}", a[2]), bytes).unwrap();
+                }
                 p = Some(match p {
                     None => l.j[0].clone(),
                     Some(p) => dd_matmul(m2, mm, m0, (&l.j[k].0, &l.j[k].1), (&p.0, &p.1), false),
@@ -890,6 +924,9 @@ fn main() {
             let theta = num("theta", 1e-2);
             let thetad = num("thetad", 0.3);
             let nmin = num("nmin", 1.0) as usize;
+            // the piece of each half period at whose start the amplitudes are read, with left vectors that belong to it
+            let at = int("at", 0);
+            let read = kw.get("read").map(|v| v.parse::<usize>().expect("read"));
             let mut g = s.g[0].clone();
             let mut out: Option<[std::io::BufWriter<std::fs::File>; 3]> = kw.get("out").map(|p| {
                 ["rec", "dev", "states"].map(|e| std::io::BufWriter::new(std::fs::File::create(format!("{p}.{e}")).unwrap()))
@@ -897,7 +934,15 @@ fn main() {
             let (mut clock, mut quiet, mut minf_all, mut nstep, mut wraps) = (0.0f64, 0.0f64, f64::INFINITY, 0usize, 0usize);
             let mut outcome = "open";
             let (mut refined_pieces, mut label) = (0usize, String::new());
+            let (phase, mut shift) = (int("phase", 0), 0.0f64);
+            let mut near = kw.get("out").filter(|_| phase > 0).map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.phase")).unwrap()));
             let t0 = Instant::now();
+            if let Some(w) = near.as_mut() {
+                let (d, dist, _) = s.near(&g, &u, 0.0, 0.0);
+                let (lo, hi) = (0..g.m - 1).map(|i| (u[i] - s.u[0][i]).hi).fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(v), h.max(v)));
+                shift = d;
+                let _ = writeln!(w, "0.0 0 {d:e} {dist:e} {:e}", (hi - lo) / 2.0);
+            }
             'run: loop {
                 for j in 0..sn {
                     if j == 0 {
@@ -913,6 +958,40 @@ fn main() {
                         let g2 = s.cache.get(&s.sp, s.dim, n);
                         u = g2.take(&g, &u);
                         g = g2;
+                    }
+                    if let Some(m) = read {
+                        // the run's clock whose nearest point of the solution is piece m's start
+                        let tau = m as f64 * t.hi;
+                        if clock + shift > tau - 3.0 * t.hi {
+                            let (mut d, _, _) = s.near(&g, &u, clock, shift);
+                            shift = d;
+                            if tau - d - clock < 1.25 * t.hi {
+                                let (mut dist, mut left, mut v) = (0.0, tau - d - clock, u.clone());
+                                for _ in 0..4 {
+                                    assert!(left > 0.0 && left < 2.0 * t.hi, "read: {left} from the piece's start");
+                                    let Some(w) = fixed(&g, &u, f(left), &fr[j]) else {
+                                        outcome = "blowup";
+                                        break 'run;
+                                    };
+                                    v = w;
+                                    let y = s.near(&g, &v, clock + left, d);
+                                    (d, dist, left) = (y.0, y.1, tau - y.0 - clock);
+                                }
+                                let (mj, n) = (m % sn, m / sn);
+                                let gm = &s.g[mj];
+                                let vm = if g.j == gm.j { v } else { gm.take(&g, &v) };
+                                let sg = if n % 2 == 1 { -DD::ONE } else { DD::ONE };
+                                let ck: Vec<String> = (0..lvec.len() / gm.mm)
+                                    .map(|k| (0..gm.mm).fold(DD::ZERO, |a, i| a + f(lvec[k * gm.mm + i]) * (vm[i] - sg * s.u[mj][i])))
+                                    .map(|c| format!("{:e}", c.hi))
+                                    .collect();
+                                if let Some(w) = near.as_mut() {
+                                    let _ = writeln!(w, "read {m} {:?} {d:e} {dist:e} {}", tau - d, ck.join(" "));
+                                }
+                                outcome = "read";
+                                break 'run;
+                            }
+                        }
                     }
                     let (u_s, clock_s, quiet_s, n_s, mf_s) = (u.clone(), clock, quiet, nstep, minf_all);
                     let (mut kk, mut buf, mut stop) = (1usize, String::new(), None);
@@ -989,8 +1068,19 @@ fn main() {
                     let m1 = g.m - 1;
                     let dv = |lo: usize, hi: usize| (lo..hi).map(|i| (u[i] - sg * r[i]).hi.abs()).fold(0.0, f64::max);
                     let (dp, ds) = (dv(0, m1), dv(m1, g.mm));
-                    let nl = if nx == 0 && g.mm > 0 { lvec.len() / g.mm } else { 0 };
-                    let ck: Vec<f64> = (0..nl).map(|k| (0..g.mm).fold(DD::ZERO, |a, i| a + f(lvec[k * g.mm + i]) * (u[i] - sg * r[i])).hi).collect();
+                    let nl = if nx == at && g.mm > 0 { lvec.len() / g.mm } else { 0 };
+                    // what u is compared with for the amplitudes: the solution at the same clock, or with phase=1 at the nearest clock
+                    let mut rc: Vec<DD> = r.iter().map(|v| sg * *v).collect();
+                    if phase == 1 || (phase == 2 && nl > 0) {
+                        let (d, dist, rn) = s.near(&g, &u, clock, shift);
+                        shift = d;
+                        let (lo, hi) = (0..m1).map(|i| (u[i] - rc[i]).hi).fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), v| (l.min(v), h.max(v)));
+                        if let Some(w) = near.as_mut() {
+                            let _ = writeln!(w, "{clock:?} {nx} {d:e} {dist:e} {:e}", (hi - lo) / 2.0);
+                        }
+                        rc = rn;
+                    }
+                    let ck: Vec<f64> = (0..nl).map(|k| (0..g.mm).fold(DD::ZERO, |a, i| a + f(lvec[k * g.mm + i]) * (u[i] - rc[i])).hi).collect();
                     if let Some([_, dev, _]) = out.as_mut() {
                         let cs = ck.iter().map(|c| format!("{c:e}")).collect::<Vec<_>>().join(" ");
                         let _ = writeln!(dev, "{clock:?} {nx} {dp:e} {ds:e} {:e} {cs}", (u[0] - sg * r[0]).hi);
@@ -1004,6 +1094,9 @@ fn main() {
             }
             if let Some(o) = out.as_mut() {
                 o.iter_mut().for_each(|w| w.flush().unwrap());
+            }
+            if let Some(w) = near.as_mut() {
+                w.flush().unwrap();
             }
             println!("END {outcome} s {clock:.6} steps {nstep} min_f {minf_all:.4e} refined_pieces {refined_pieces} c {label} {:.1} s", t0.elapsed().as_secs_f64());
         }

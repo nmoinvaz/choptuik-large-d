@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""tune_three.py: reach a DSS solution of D = 4 in a collapse by tuning a few numbers of smooth data (#1331; notes/TUNE_THREE.md).
+
+Run from the repository's root as `python3 solver/newmath/tune_three.py CMD ...` with the flow_cascade binary built.  --raw=DIR is the
+folder I1331-cascade_dd-dh610 of the raw-data repository (pol/s1.txt, s2.txt, .txt.fr, .mono) and --out=DIR the folder for the runs.
+
+The data at the start are H(X) = (1 + p1) (H*(X) + eps S(X)) + p2 B2(X) + p3 B3(X) + a v(X), with H* the stored solution on one
+null slice, S a fixed Gaussian (--shape: core or mid), B2 and B3 Gaussians at X = 0.4 and 0.55 (BUMPS), and v the end-point mode (it only moves where the collapse ends, as the
+overall width of the data does).  Newton's method on the tuned numbers and a makes the chosen mode amplitudes vanish at a clock T, which
+is then moved out stage by stage.
+
+  prep   --raw=DIR --out=DIR                    mode matrices and left vectors at every piece of the half period, both solutions
+  solve  NAME --sol=2 --shape=core --eps=E --nk=3 [--modes=0,1,2] --T=24,48,.. [--from=NAME2]
+                                                nk tuned numbers (the first of strength, B2, B3) cancel the modes given;
+                                                T counts pieces, 24 to a half period.  Writes OUT/NAME.json
+  curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal, getcontext
+
+import mpmath as mp
+import numpy as np
+
+getcontext().prec = 40
+HERE = os.path.dirname(os.path.abspath(__file__))
+BIN = os.environ.get("CASCADE_DD_BIN", os.path.join(HERE, "flow_cascade/target/release/flow_cascade"))
+PIECES = 24
+PROCS = 5
+SOLS = {1: dict(h=1.7227262011139106, aim=1, phys=[0], nkeep=4), 2: dict(h=3.848154261257079, aim=3, phys=[0, 1, 2], nkeep=6)}
+# name: (centre, width) of a Gaussian in X
+BUMPS = {"core": ("0.1", "0.15"), "mid": ("0.3", "0.1"), "b40": ("0.4", "0.15"), "b55": ("0.55", "0.2")}
+KNOBS = ["strength", "b40", "b55"]
+
+
+def opt(args, name, default=None):
+    for a in args:
+        if a.startswith("--" + name + "="):
+            return a.split("=", 1)[1]
+    return default
+
+
+def env():
+    return dict(os.environ, RAYON_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+
+
+class State:
+    """the pieces of a stored solution: grid number, unknowns and the values as hi + lo rounded to f64"""
+
+    def __init__(self, path):
+        t = open(path).read().split()
+        self.spec = t[2:16]
+        n, i = int(t[6]), 16
+        self.grid, self.u = [], []
+        for _ in range(n):
+            j, mm = int(t[i]), int(t[i + 1])
+            self.grid.append(j)
+            self.u.append(np.array(t[i + 2 : i + 2 + 2 * mm], float).reshape(mm, 2).sum(1))
+            i += 2 + 2 * mm
+
+
+def nodes(j):
+    """the points of X on grid j of the stored solutions"""
+    keys = "d=4 n0=28 nn=36 nf=26 jn=4 wn=0.3 wf=0.4 x1=0.2 xs=0.4 k=64".split()
+    p = subprocess.run([BIN, "grid", f"j={j}", *keys], capture_output=True, text=True, check=True, env=env())
+    t = p.stdout.split("\n", 1)[1].split()
+    return [mp.mpf(v) for v in t[2:]]
+
+
+def bump(name):
+    c, w = (mp.mpf(v) for v in BUMPS[name])
+    return lambda X: mp.exp(-(((X - c) / w) ** 2))
+
+
+def shape_vector(f, x, mm):
+    """values of f at the points, then the coefficients of f in (ln X / 0.4)^k"""
+    with mp.workdps(40):
+        b = [c * mp.mpf("0.4") ** k for k, c in enumerate(mp.taylor(lambda y: f(mp.e**y), 0, mm - len(x) - 1))]
+        return np.array([float(f(v)) for v in x] + [float(c) for c in b])
+
+
+def cmd_prep(args):
+    raw, out = opt(args, "raw"), opt(args, "out")
+    for k, c in SOLS.items():
+        d = os.path.join(out, f"s{k}")
+        os.makedirs(d, exist_ok=True)
+        state = os.path.join(raw, "pol", f"s{k}.txt")
+        e = dict(os.environ, RAYON_NUM_THREADS=str(PROCS))
+        subprocess.run(["nice", "-n", "10", BIN, "modes", state, os.path.join(d, "m.mono"), "pieces=1"], check=True, env=e)
+        r = subprocess.run(
+            [sys.executable, os.path.join(HERE, "cascade_dd.py"), "modes", os.path.join(d, "m"), os.path.join(d, "modes.npz"), f"--h={c['h']}", f"--nkeep={c['nkeep']}"],
+            capture_output=True,
+            text=True,
+        )
+        print(r.stdout, end="")
+        z = np.load(os.path.join(d, "modes.npz"))
+        st = State(state)
+        mult, w = z["mult"], z["l"].copy()
+        left = {}
+        for j in range(PIECES - 1, -1, -1):
+            mm, m2 = len(st.u[j]), len(st.u[(j + 1) % PIECES])
+            w = w @ np.fromfile(os.path.join(d, f"m.mono.j{j}")).reshape(m2, mm)
+            left[str(j)] = w / (-mult[:, None])
+        err = [float(np.abs(left["0"][i] - z["l"][i]).max() / np.abs(z["l"][i]).max()) for i in range(len(mult))]
+        print(f"solution {k}: left vectors carried once round the half period come back to " + " ".join(f"{v:.1e}" for v in err))
+        left["0"] = z["l"]
+        np.savez(os.path.join(d, "left.npz"), **left)
+        for j in range(PIECES):
+            os.remove(os.path.join(d, f"m.mono.j{j}"))
+    return 0
+
+
+class Case:
+    def __init__(self, raw, out, name, sol, shape, eps, nk, modes):
+        self.out, self.name, self.sol, self.shape, self.eps, self.nk, self.modes = out, name, sol, shape, eps, nk, modes
+        c = SOLS[sol]
+        d = os.path.join(out, f"s{sol}")
+        self.state = os.path.join(raw, "pol", f"s{sol}.txt")
+        self.st = State(self.state)
+        z = np.load(os.path.join(d, "modes.npz"))
+        self.mult, self.h = z["mult"], c["h"]
+        self.left = np.load(os.path.join(d, "left.npz"))
+        self.rows = list(modes) + [c["aim"]]
+        u = self.st.u[0]
+        x = nodes(self.st.grid[0])
+        S = shape_vector(bump(shape), x, len(u))
+        cols = [S, u + float(eps) * S, shape_vector(bump("b40"), x, len(u)), shape_vector(bump("b55"), x, len(u)), z["v"][c["aim"]]]
+        self.cols = [0, *range(1, 1 + nk), 4]
+        self.dir = os.path.join(out, name)
+        os.makedirs(self.dir, exist_ok=True)
+        self.vec = os.path.join(self.dir, "vec")
+        np.concatenate([cols[i] for i in self.cols]).tofile(self.vec)
+        self.runs = 0
+        d = np.array([cols[i][: len(u)] for i in self.cols])
+        d[1] = u
+        A = z["l"][self.rows] @ d.T
+        A0 = z["l"][self.rows] @ (float(eps) * S)
+        self.linear = [Decimal(float(v)) for v in np.linalg.solve(A[:, 1:], -A0)]
+
+    def lvec(self, J):
+        path = os.path.join(self.dir, f"lvec{J}")
+        np.ascontiguousarray(self.left[str(J)][self.rows]).tofile(path)
+        return path
+
+    def flow(self, p, smax, tag, extra=(), phase=1):
+        coef = ",".join([str(self.eps)] + [str(v) for v in p])
+        cmd = ["nice", "-n", "10", BIN, "run", self.state, f"vec={self.vec}", f"coef={coef}", f"smax={smax}", f"out={self.dir}/{tag}", f"phase={phase}", *extra]
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env())
+        end = [ln for ln in r.stdout.splitlines() if ln.startswith("END")]
+        if r.returncode or not end:
+            raise RuntimeError(r.stderr[-500:])
+        return end[-1]
+
+    def amplitudes(self, p, T, tag):
+        """the amplitudes where the run is nearest to the solution at the clock T h/24, as they would be at the start, or None if
+        the run ends before"""
+        n, J = divmod(T, PIECES)
+        self.runs += 1
+        keys = [f"lvec={self.lvec(J)}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000"]
+        self.flow(p, T * self.h / PIECES + 1.5, tag, keys, phase=2)
+        for ln in open(f"{self.dir}/{tag}.phase"):
+            f = ln.split()
+            if f[0] == "read":
+                return np.array([float(f[5 + i]) / (-self.mult[k]) ** n for i, k in enumerate(self.rows)])
+        return None
+
+    def jacobian(self, p, a, T, pool):
+        d = 1e-5 / abs(self.mult[0]) ** (T / PIECES)
+
+        def one(j):
+            q = list(p)
+            q[j] += Decimal(d)
+            return self.amplitudes(q, T, f"jac{j}")
+
+        cols = list(pool.map(one, range(len(p))))
+        if any(c is None for c in cols):
+            return None
+        return np.array([(c - a) / d for c in cols]).T
+
+    def growth(self, T):
+        """the size at the clock of stage T of a unit amplitude at the start, for each row"""
+        return np.array([abs(self.mult[k]) ** (T / PIECES) for k in self.rows])
+
+    def solve(self, p, J, T, pool, tol, log):
+        """Newton at the stage T: returns the numbers, the Jacobian and the residual, or None"""
+        a = self.amplitudes(p, T, "base")
+        if a is None:
+            log(f"T {T}: the run ends before the stage")
+            return None
+        g = self.growth(T)
+        fresh = J is None
+        if J is None:
+            J = self.jacobian(p, a, T, pool)
+        for it in range(20):
+            res = float(np.abs(a * g).max())
+            log(f"T {T} it {it} largest amplitude at the stage {res:.3e}  p " + " ".join(f"{float(v):+.6e}" for v in p))
+            if res < tol:
+                return p, J, res
+            if J is None:
+                return None
+            step = np.linalg.solve(J, -a)
+            for damp in [1.0, 0.5, 0.25, 0.1, 0.03, 0.01]:
+                q = [p[i] + Decimal(float(damp * step[i])) for i in range(len(p))]
+                b = self.amplitudes(q, T, "trial")
+                if b is not None and np.abs(b * g).max() < (1 - 0.3 * damp) * res:
+                    break
+            else:
+                if fresh:
+                    log(f"T {T}: no step lowers the amplitudes")
+                    return None
+                J, fresh = self.jacobian(p, a, T, pool), True
+                continue
+            s, y = np.array([float(q[i] - p[i]) for i in range(len(p))]), b - a
+            slow = np.abs(b * g).max() > 0.1 * res
+            J = J + np.outer(y - J @ s, s) / (s @ s)
+            p, a, fresh = q, b, False
+            if slow:
+                J, fresh = self.jacobian(p, a, T, pool), True
+        return None
+
+
+def load_case(raw, out, name):
+    d = json.load(open(os.path.join(out, name + ".json")))
+    c = Case(raw, out, name, d["sol"], d["shape"], Decimal(d["eps"]), d["nk"], d["modes"])
+    return c, d
+
+
+def cmd_solve(args):
+    name = args[0]
+    raw, out = opt(args, "raw"), opt(args, "out")
+    sol, nk = int(opt(args, "sol", "2")), int(opt(args, "nk", "3"))
+    shape, eps = opt(args, "shape", "core"), Decimal(opt(args, "eps"))
+    modes = [int(v) for v in opt(args, "modes", ",".join(str(m) for m in SOLS[sol]["phys"][:nk])).split(",")]
+    tol = float(opt(args, "tol", "1e-5"))
+    case = Case(raw, out, name, sol, shape, eps, nk, modes)
+    src = opt(args, "from")
+    J = None
+    if src:
+        d = json.load(open(os.path.join(out, src + ".json")))
+        p = [Decimal(v) for v in d["stages"][-1]["p"]]
+    else:
+        p = case.linear
+    p = [Decimal(v) for v in opt(args, "p0").split(",")] if opt(args, "p0") else p
+
+    def log(s):
+        print(s, flush=True)
+
+    stages = []
+    todo, done = [int(v) for v in opt(args, "T").split(",")], 0
+    with ThreadPoolExecutor(PROCS) as pool:
+        while todo:
+            T = todo[0]
+            r = case.solve(p, J, T, pool, tol, log)
+            if r is None:
+                if T - done < 2:
+                    break
+                todo.insert(0, done + (T - done) // 2)
+                J = None
+                continue
+            todo.pop(0)
+            done = T
+            p, J, res = r
+            stages.append(dict(T=T, p=[str(v) for v in p], residual=res, runs=case.runs))
+            json.dump(dict(sol=sol, shape=shape, eps=str(eps), nk=nk, modes=modes, knobs=KNOBS[:nk] + ["end point"], stages=stages), open(os.path.join(out, name + ".json"), "w"), indent=1)
+    print(f"{name}: {len(stages)} stages solved, {case.runs} runs")
+    return 0 if stages else 1
+
+
+def cmd_curve(args):
+    name = args[0]
+    case, d = load_case(opt(args, "raw"), opt(args, "out"), name)
+    st = d["stages"][-1]
+    smax = float(opt(args, "smax", "30"))
+    print(case.flow([Decimal(v) for v in st["p"]], smax, "curve"))
+    size = np.abs(case.st.u[0][: len(nodes(case.st.grid[0]))]).max()
+    with open(os.path.join(case.out, name + ".curve.csv"), "w") as f:
+        f.write("clock,shift,distance,distance_same_clock\n")
+        for ln in open(os.path.join(case.dir, "curve.phase")):
+            c, _, s, a, b = ln.split()
+            f.write(f"{float(c):.6f},{float(s):.9e},{float(a) / size:.6e},{float(b) / size:.6e}\n")
+    return 0
+
+
+def main():
+    c = dict(prep=cmd_prep, solve=cmd_solve, curve=cmd_curve).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    if not c:
+        print(__doc__)
+        return 2
+    return c(sys.argv[2:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
