@@ -12,6 +12,8 @@ and null4d.py of the folder --solver names. This script only turns the data file
     restart_harmonics.py data K --solver=DIR                 the data alone: march the center values outward and compare with the radius and the field on the cone
     restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=192] [--l0=1e-5] [--shift=0.999] [--residual=auto|f64|dd] [--cuts=1e-2,..] [--ddcuts=1e-9,..] [--state=OUT.npz] [--start=IN.npz] [--csv]
                                                              Newton's method; --shift moves the period of the start only; --csv writes the row to restart_periods.csv
+    restart_harmonics.py compare K --solver=DIR --start=STATE.npz [--csv]
+                                                             a solved state against the file's center and radius; --csv writes restart_functions.csv
     --mutate=sign|swap|exp  sign: one sine coefficient of the center function turned; swap: the file of solution 2 (functions and period) given as
                          solution K, which solve finds and rejects (data cannot see it: that file agrees with itself);
                          exp: the exponential of the double-double residual cut short
@@ -22,7 +24,7 @@ weak_directions), times 1e-14, is above 1e-6. --l0 is the first surface of the m
 --cuts and --ddcuts put stages before the full Newton steps, in float64 and in double-double, that leave out the directions with singular values below
 each entry. A result in such a stage is not a solution: the directions left out keep the start's values, the file's period among them.
 [1] P. Deuflhard, Newton Methods for Nonlinear Problems, Springer 2004, ch. 3.
-data exits 1 when march and cone disagree; solve exits 1 when Newton does not converge or the period differs from the file's by more than --tol (1e-7)."""
+data exits 1 when march and cone disagree; compare exits 1 when a function differs by more than --tol (1e-6); solve exits 1 when Newton does not converge or the period differs from the file's by more than --tol (1e-7)."""
 import csv
 import math
 import os
@@ -33,7 +35,7 @@ from pathlib import Path
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"): os.environ.setdefault(_v, "4")
 import numpy as np
 
-HERE = Path(__file__).resolve().parent; DATA = HERE.parent.parent / "paper/family/anc/solution_harmonics.csv"; OUT = HERE / "restart_periods.csv"
+HERE = Path(__file__).resolve().parent; DATA = HERE.parent.parent / "paper/family/anc/solution_harmonics.csv"; OUT = HERE / "restart_periods.csv"; FUNC = HERE / "restart_functions.csv"
 KW = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a); ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 FLAGS = {a[2:] for a in sys.argv[1:] if a.startswith("--")}; MUT = KW.get("mutate", "")
 HEAD = ["solution", "n", "ymax", "segments", "steps_per_segment", "shift", "start", "march_points", "march_start", "cuts", "dd_cuts", "converged", "period", "minus_file", "residual_in", "residual", "period_per_residual", "rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "rate7"]
@@ -251,6 +253,25 @@ def solve(k):
     print(f"{'ok  ' if ok else 'FAIL'} solution {k} against the file's period {period:.10f} ({time.time() - t0:.0f}s)"); sys.exit(not ok)
 
 
+def compare(k):
+    """a solved state against the data file at the segment times: field at the center and cone radius / T, with one common time shift fitted"""
+    S2 = solver()[1]; _, _, F = read(k); q = np.load(KW["start"]); N, K = int(q["N"]), int(q["K"]); n = S2.Shoot2(N, K, 0.0).n
+    u = q["z"][:-1].reshape(K, -1); t = np.pi * np.arange(K) / K
+    center = np.polynomial.chebyshev.chebval(-1.0, u[:, :n].T) / math.sqrt(2); radius = np.exp(u[:, n])  # Chebyshev coefficients of h in y, then ln x_c
+    miss = lambda d: np.r_[center - value(F["center"], t + d), radius / value(F["radius"], t + d) - 1]; d = 0.0
+    for _ in range(20):
+        r = miss(d); slope = (miss(d + 1e-7) - r) / 1e-7; d -= float(r @ slope / (slope @ slope))
+    r = miss(d); dc, dr = np.abs(r[:K]).max(), np.abs(r[K:]).max(); ok = max(dc, dr) < float(KW.get("tol", 1e-6))
+    print(f"{'ok  ' if ok else 'FAIL'} solution {k}, N {N}: field at the center off by {dc:.2e}, cone radius by {dr:.2e} (relative), at {K} times, time shift {d:.1e}")
+    if "csv" in FLAGS:
+        key = [str(k), str(N), str(K)]; rows = list(csv.reader(open(FUNC, newline="")))[1:] if FUNC.exists() else []
+        rows = [r for r in rows if r[:3] != key] + [key + [f"{d:.2e}", f"{dc:.2e}", f"{dr:.2e}"]]
+        with open(FUNC, "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n"); w.writerow(["solution", "n", "segments", "time_shift", "center_diff", "radius_rel_diff"]); w.writerows(sorted(rows, key=lambda r: tuple(map(int, r[:3]))))
+    sys.exit(not ok)
+
+
 if __name__ == "__main__":
-    if len(ARGS) != 2 or ARGS[0] not in ("data", "solve"): sys.exit(__doc__)
-    (data_check if ARGS[0] == "data" else solve)(int(ARGS[1]))
+    run = {"data": data_check, "solve": solve, "compare": compare}
+    if len(ARGS) != 2 or ARGS[0] not in run: sys.exit(__doc__)
+    run[ARGS[0]](int(ARGS[1]))
