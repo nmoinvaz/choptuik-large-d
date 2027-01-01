@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="540" viewBox="0 0 760 540" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="760" height="540" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">Can the proof stop at a finite degree? At D = 4 it can, for solution 2 as for solution 1</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Each dot bounds what all polynomials above a degree still add after half an echo.</text>
+<text x="16.0" y="57.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Below the line at 1 the finite part decides. Solution 1 is below it from degree 200 on, solution 2 from degree 300 on.</text>
+<line x1="154.0" y1="84.0" x2="154.0" y2="444.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="154.0" y="459.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="282.0" y1="84.0" x2="282.0" y2="444.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="282.0" y="459.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">300</text>
+<line x1="410.0" y1="84.0" x2="410.0" y2="444.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="410.0" y="459.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">400</text>
+<line x1="538.0" y1="84.0" x2="538.0" y2="444.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="538.0" y="459.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="666.0" y1="84.0" x2="666.0" y2="444.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="666.0" y="459.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">600</text>
+<line x1="90.0" y1="444.0" x2="730.0" y2="444.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="448.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-30</text>
+<line x1="90.0" y1="354.0" x2="730.0" y2="354.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="358.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<line x1="90.0" y1="264.0" x2="730.0" y2="264.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="268.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="174.0" x2="730.0" y2="174.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="178.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="84.0" x2="730.0" y2="84.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="88.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e10</text>
+<line x1="90.0" y1="444.0" x2="730.0" y2="444.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="84.0" x2="90.0" y2="444.0" stroke="#52514e" stroke-width="1"/>
+<text x="410.0" y="478.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">degree at which the polynomials are cut</text>
+<text x="40.1" y="264.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 264.0)">bound of the part that is left out</text>
+<line x1="90.0" y1="174.0" x2="730.0" y2="174.0" stroke="#0b0b0b" stroke-width="1.5"/>
+<text x="726.0" y="168.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">1: the cut must lie below</text>
+<polyline points="154.0,206.3 282.0,261.9 346.0,287.6 410.0,312.3 474.0,336.4 538.0,360.0 666.0,405.8" fill="none" stroke="#4a3aa7" stroke-width="2"/>
+<g><circle cx="154.0" cy="206.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 200, orbit of degree 80: 2.59e-04</title></g>
+<g><circle cx="154.0" cy="206.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 200, orbit of degree 100: 2.57e-04</title></g>
+<g><circle cx="282.0" cy="261.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 300, orbit of degree 80: 1.71e-10</title></g>
+<g><circle cx="282.0" cy="261.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 300, orbit of degree 100: 1.70e-10</title></g>
+<g><circle cx="346.0" cy="287.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 350, orbit of degree 80: 2.41e-13</title></g>
+<g><circle cx="346.0" cy="287.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 350, orbit of degree 100: 2.40e-13</title></g>
+<g><circle cx="410.0" cy="312.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 400, orbit of degree 80: 4.26e-16</title></g>
+<g><circle cx="410.0" cy="312.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 400, orbit of degree 100: 4.24e-16</title></g>
+<g><circle cx="474.0" cy="336.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 450, orbit of degree 80: 8.93e-19</title></g>
+<g><circle cx="474.0" cy="336.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 450, orbit of degree 100: 8.89e-19</title></g>
+<g><circle cx="538.0" cy="360.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 500, orbit of degree 80: 2.16e-21</title></g>
+<g><circle cx="538.0" cy="360.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 500, orbit of degree 100: 2.15e-21</title></g>
+<g><circle cx="666.0" cy="405.8" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 600, orbit of degree 80: 1.74e-26</title></g>
+<g><circle cx="666.0" cy="405.8" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1 (Choptuik's), degree 600, orbit of degree 100: 1.74e-26</title></g>
+<text x="398.0" y="328.3" font-size="12" fill="#4a3aa7" text-anchor="end" font-weight="bold">solution 1 (Choptuik's)</text>
+<polyline points="154.0,111.0 282.0,179.1 346.0,211.0 410.0,241.9 474.0,272.3 538.0,302.2 666.0,360.9" fill="none" stroke="#209d99" stroke-width="2"/>
+<g><circle cx="154.0" cy="111.0" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 200, orbit of degree 80: 1.01e+07</title></g>
+<g><circle cx="154.0" cy="111.2" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 200, orbit of degree 100: 9.54e+06</title></g>
+<g><circle cx="282.0" cy="179.1" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 300, orbit of degree 80: 2.71e-01</title></g>
+<g><circle cx="282.0" cy="179.3" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 300, orbit of degree 100: 2.55e-01</title></g>
+<g><circle cx="346.0" cy="211.0" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 350, orbit of degree 80: 7.82e-05</title></g>
+<g><circle cx="346.0" cy="211.2" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 350, orbit of degree 100: 7.39e-05</title></g>
+<g><circle cx="410.0" cy="241.9" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 400, orbit of degree 80: 2.83e-08</title></g>
+<g><circle cx="410.0" cy="242.2" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 400, orbit of degree 100: 2.68e-08</title></g>
+<g><circle cx="474.0" cy="272.3" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 450, orbit of degree 80: 1.20e-11</title></g>
+<g><circle cx="474.0" cy="272.5" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 450, orbit of degree 100: 1.13e-11</title></g>
+<g><circle cx="538.0" cy="302.2" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 500, orbit of degree 80: 5.69e-15</title></g>
+<g><circle cx="538.0" cy="302.4" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 500, orbit of degree 100: 5.37e-15</title></g>
+<g><circle cx="666.0" cy="360.9" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 600, orbit of degree 80: 1.73e-21</title></g>
+<g><circle cx="666.0" cy="361.1" r="5.5" fill="#209d99" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, degree 600, orbit of degree 100: 1.63e-21</title></g>
+<text x="422.0" y="233.9" font-size="12" fill="#209d99" text-anchor="start" font-weight="bold">solution 2</text>
+<circle cx="282.0" cy="253.4" r="8" fill="none" stroke="#0b0b0b" stroke-width="1.8"><title>published, solution 1: 1.5e-9</title></circle>
+<text x="268.0" y="258.4" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">ring: published, solution 1</text>
+<text x="16.0" y="528.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/rt/data/exist2_majorant.csv (solver/rt/cone_majorant.py)</text>
+<text x="16.0" y="512.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="512.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence in float64, not a proof; two resolutions, whose dots cover each other</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="744" y="528" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
