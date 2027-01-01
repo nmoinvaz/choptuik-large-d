@@ -1429,12 +1429,14 @@ n = ω²/step + p ω ln ω + q ω + r ln ω + s + …: 15 fits (three sets of po
 | list | step, median of the 15 fits | known limit |
 |---|---|---|
 | the 62 computed solutions | 1.970 (fits from 1.925 to 2.378) | 1.895 by the derivation |
-| 6 planted lists of the fitted form | within 0.03% | 1.80, 1.95, 2.05 |
+| 6 planted lists of one fitted form and a small extra term | within 0.03% | 1.80, 1.95, 2.05 |
 | 2 planted lists solving the derivation's two conditions with slow terms | 2.020, 1.969 | 1.895 |
 
 The median of the computed list is 0.075 above 1.895. A planted list with limit 1.895 misses it by as much as 0.124, so
-these fits do not tell the two apart. No single fit can be quoted: on those planted lists they run from −2.2 to 7.2, and
-their means are 2.248 and 1.737. The median was taken as the result after these numbers had been seen.
+these fits do not tell the two apart. The accuracy of the stored ω matters too: moving each by its last change in the
+data files puts the median between 1.933 and 2.012 (40 draws, not a bound). No single fit can be quoted: on those
+planted lists they run from −2.2 to 7.2, and their means are 2.248 and 1.737. The median was taken as the result after
+these numbers had been seen.
 
 ## Scripts, data and controls
 

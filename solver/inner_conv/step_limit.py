@@ -5,7 +5,8 @@ The number k of a solution is fitted as k = w^2/step + p w ln w + q w + r ln w +
 squares over the solutions from k0 on.  The value 1.895 that the derivation gives is not used.  The result is the median of the fits: on the
 hard lists below single fits with many powers run from -2 to 7, which no mean survives.
 
-  fit                 the 15 fits (3 sets of powers, 5 starts) on the computed solutions: each step, their median, mean and range
+  fit                 the 15 fits (3 sets of powers, 5 starts) on the computed solutions: each step, their median, mean and range,
+                      and the median with each omega moved by its last change in the data
   planted             writes data/step_limit_planted.csv, lists with a known limit: "easy" ones of the fitted form with one term no fit has,
                       and "hard" ones that solve the two conditions of the derivation with slow terms (limit 1.89506 by construction)
   --check [--mutate=power|noise|list]    the median on the stored lists (within 1% easy, 0.14 hard) and on the computed solutions (1.97 +- 0.03),
@@ -62,6 +63,22 @@ def fit(W, names, k0):
 def fits(W):
     sets = NO_WLNW if MUT == "power" else SETS
     return [(names, k0, *fit(W, names, k0)[:2]) for names in sets for k0 in STARTS]
+
+
+def spread(W, draws=40):
+    """the median when each omega moves up or down by its solution's last change of Delta in the data files: lowest and highest of the draws"""
+    err = {}
+    for f, cols in (("ladder_law_solutions.csv", ("Delta_change_at_last_M", "Delta_change_at_higher_J", "Delta_change_in_another_map")),
+                    ("ladder_inf_high.csv", ("Delta_step_in_M", "Delta_step_in_J"))):
+        for r in rows(f):
+            k = int(r["solution"])
+            err[k] = max(abs(float(r[c] or 0)) for c in cols) * W[k] / mpf(r["Delta"])
+    medians = []
+    for seed in range(draws):
+        rng = random.Random(seed)
+        moved = {k: w + rng.choice((-1, 1)) * err[k] for k, w in W.items()}
+        medians.append(statistics.median(float(v) for _, _, v, _ in fits(moved)))
+    return min(medians), max(medians)
 
 
 def table(W):
@@ -239,6 +256,8 @@ if __name__ == "__main__":
         W = computed()
         print(f"{len(W)} computed solutions")
         table(W)
+        low, high = spread(W)
+        print(f"each omega moved by its last change in the data, 40 draws: median from {low:.4f} to {high:.4f}")
     elif args == ["planted"]:
         planted()
     elif args == ["--check"]:
