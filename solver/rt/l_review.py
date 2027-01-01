@@ -1,0 +1,510 @@
+"""A second enclosure of L for two groups of the existence proof of solution 2 at D = 4, in ball arithmetic, with none of the code of
+l_cert.py, cone_tail.py or cone_ball.py (notes/SECOND_EXISTENCE_L_review.md). The inputs are the stored profiles of the 23 coefficient
+functions (prof_a..e.npz of I1326-exist2), the float profile of 1/chi (ichi_float.npy of I1326-lcert-dh370) and, for `lower`, the orbit.
+
+    l_review.py run   --exist2 DIR --ichi FILE --group 261 [--n 1500] [--per 80] [--out FILE.json] [--mutate=smallell|sign]
+    l_review.py lower --orbit FILE.npz --group 261 [--h 0.0005]
+    l_review.py chain --exist2 DIR --orbit FILE.npz --part 522 [--mutate=sign]
+
+`run` carries a profile P(xi) = sup of |data| over xi E, xi in (0, 1], on nodes that move with the transport of the note (a node keeps its
+value and its position xi -> (xi - e) / (1 - e), e = (1 - exp(-h)) g1; the chord of the convex function xi -> gauge of the read point
+between its value e at 0 and its bound 1 at 1), starts from rho on every node, and advances it by the second order step of the note
+with the links of B-bar written from the tangent map of EXISTENCE_CONE section 5.1. A first flow with the orbit's coefficient profiles
+records the differences of the cone functions of each step's enclosure (rec, at the 40 shells). A second flow raises the coefficient
+profiles by 2 rec and requires its differences below 2 rec at every step, shell and function. L is the largest profile of the second flow
+over rho. Every check of the ellipse (the contracted ellipse of E_(eta + d eta) lies in E_eta, at 200 bits) failing, or a difference not
+below 2 rec, makes the exit code 1; the rounded values are upper balls of 80 bits.
+
+`lower` is a true lower bound: the linearized flow of the group's start state as a matrix, and the largest |column m at a point of the
+boundary of E_eta_m| / cosh(m eta*) over the unit vectors (the extreme points of the l1 ball; sup over E_eta* of |T_m| is cosh(m eta*) too).
+
+`chain` compares B-bar with the true Jacobian of the flow of cone_core.py on random data profiles, at the states of a part.
+
+Mutations (each must exit 1): smallell (the flow reads the old profile where an ellipse that does not grow would put it, and the ellipse
+check still tests the growth of the note), sign (the sign of one coefficient of a link is turned; `chain` and `run`)."""
+import argparse
+import json
+import os
+import sys
+import time
+
+import numpy as np
+from flint import arb, ctx
+
+SC, H = arb(2) / 5, arb(13) / 20
+ETA_S, ETA_A = arb(43) / 200, arb(11) / 50
+DM = {280: arb(6637) / 10 ** 7}
+RHO = arb(1) / 10 ** 7
+NAMES = ("Psi", "sPsi", "ch", "c", "c1", "skap", "kap", "chi", "beta", "sbeta", "Z", "sZ", "M", "sM", "bh", "bp", "cp", "q2P", "sWc",
+         "bPcZ", "PboX", "P2oX", "P2boX2")
+MUT = None
+
+
+def fail(msg):
+    print("FAIL:", msg)
+    sys.exit(1)
+
+
+def up(x):
+    return x.upper()
+
+
+def cosh_ellipse(eta):
+    return SC + H * eta.cosh()
+
+
+mul = lambda a, b: [x * y for x, y in zip(a, b)]
+add = lambda a, b: [x + y for x, y in zip(a, b)]
+sc = lambda a, k: [k * x for x in a]
+nxt = lambda v: v[1:] + v[-1:]
+
+
+class Grid:
+    """The nodes of one step, at the positions the values have at its end, with the weights of the operators."""
+
+    def __init__(self, y, sbar):
+        self.n = len(y)
+        X = self.X = y
+        x1 = [arb(0)] + X[:-1]
+        self.w = [[(xj ** (p + 1) - xi ** (p + 1)) / (p + 1) for xj, xi in zip(X, x1)] for p in range(3)]
+        self.pre = [[1 / xj ** (p + 1) for xj in X] for p in range(3)]
+        self.sbx = [sbar * xj for xj in X]
+        self.sbar = sbar
+        self.kidx = []
+        for xj in X:
+            k = max(1, min(40, int(float(xj.upper()) * 40)))
+            while k < 40 and arb(k) / 40 < xj:
+                k += 1
+            while k > 1 and not arb(k - 1) / 40 < xj:
+                k -= 1
+            self.kidx.append(k - 1)
+
+    def A(self, p, f):
+        out, S, m = [], arb(0), arb(0)
+        for wj, pj, fj in zip(self.w[p], self.pre[p], f):
+            S = S + wj * fj
+            v = up(pj * S)
+            if v > m:
+                m = v
+            out.append(m)
+        return out
+
+    def V(self, p, f, g):
+        """The least nondecreasing bound y with y_j <= pre_j sum_(i<=j) w_i (f_i + g_i y_i)."""
+        out, S, m = [], arb(0), arb(0)
+        for wj, pj, fj, gj in zip(self.w[p], self.pre[p], f, g):
+            if not (fj >= 0 and gj >= 0):
+                fail("a Volterra link has a negative source or coefficient")
+            a = pj * wj * gj
+            if not a < arb(1) / 2:
+                fail("a cell is too wide for the Volterra bound")
+            v = pj * (S + wj * fj + wj * gj * m)
+            if not v <= m:
+                m = max(m, up(pj * (S + wj * fj) / (1 - a)), key=lambda z: float(z.upper()))
+                m = up(m)
+            out.append(m)
+            S = S + wj * (fj + gj * m)
+        return out
+
+    def I(self, f):
+        out, S = [], arb(0)
+        for wj, fj in zip(self.w[0], f):
+            S = S + wj * fj
+            out.append(up(self.sbar * S))
+        return out
+
+    def chain(self, c, q, W):
+        A, V = self.A, self.V
+        r = {}
+        r["dPsi"] = dPsi = A(1, q)
+        sg = -1 if MUT == "sign" else 1
+        r["dch"] = dch = V(1, add(mul(c["c1"], W), sc(mul(c["sPsi"], dPsi), 2)), sc(c["skap"], sg))
+        t = add(W, sc(dch, 2))
+        r["dchi"] = dchi = mul(c["chi"], self.I(t))
+        r["db"] = db = V(0, add(dchi, sc(mul(c["sbeta"], dch), 2)), sc(c["c"], 2))
+        r["y"] = y = add(add(mul(c["Psi"], db), mul(c["beta"], dPsi)), mul(c["sZ"], dch))
+        r["dZ"] = dZ = V(0, y, c["c"])
+        dF = add(add(sc(mul(c["PboX"], dPsi), 2), mul(c["P2oX"], db)), mul(c["P2boX2"], dchi))
+        r["dM"] = dM = V(2, add(dF, mul(c["sM"], dch)), c["c"])
+        r["dchih"] = dchih = A(0, add(mul(c["kap"], dchi), mul(c["chi"], t)))
+        two = add(sc(mul(c["ch"], db), 2), sc(mul(c["beta"], dch), 2))
+        r["dbh"] = dbh = A(1, add(dchih, two))
+        r["dbp"] = dbp = add(add(dchih, dbh), two)
+        r["dcp"] = dcp = add(add(mul(c["c1"], add(W, dch)), mul(c["sWc"], dch)), sc(mul(c["sPsi"], dPsi), 2))
+        nq = mul(c["Psi"], dbp)
+        for f in (mul(c["bp"], dPsi), mul(c["q2P"], dbh), mul(c["bh"], add(q, sc(dPsi, 2))), mul(c["Z"], dcp), mul(c["cp"], dZ),
+                  mul(c["ch"], add(y, mul(c["c1"], dZ))), mul(c["bPcZ"], dch)):
+            nq = add(nq, f)
+        nw = add(add(sc(mul(c["Psi"], dZ), 2), sc(mul(c["Z"], dPsi), 2)), add(sc(mul(c["M"], dchi), 2), sc(mul(c["chi"], dM), 2)))
+        r["nq"], r["nw"] = nq, nw
+        return r
+
+    def diffs(self, c, q, W, r):
+        """The differences of the cone functions of the data (q, W): one entry per function of the 23 that has its own link."""
+        sbx = self.sbx
+        dch, dPsi, db, dZ = r["dch"], r["dPsi"], r["db"], r["dZ"]
+        dc = mul(sbx, dch)
+        kp = add(W, sc(dch, 2))
+        return dict(Psi=dPsi, sPsi=mul(sbx, dPsi), ch=dch, c=dc, c1=dc, kap=kp, skap=mul(sbx, kp), chi=r["dchi"], beta=db,
+                    sbeta=mul(sbx, db), Z=dZ, sZ=mul(sbx, dZ), M=r["dM"], sM=mul(sbx, r["dM"]), bh=r["dbh"], bp=r["dbp"], cp=r["dcp"],
+                    q2P=add(q, sc(dPsi, 2)), sWc=mul(sbx, add(W, dch)),
+                    bPcZ=add(add(mul(c["beta"], dPsi), mul(c["Psi"], db)), add(mul(c["c1"], dZ), mul(c["Z"], dc))), q=q, W=W)
+
+
+def shells(X, v):
+    """v at the first node on or above each of the 40 shells xi = k / 40 (the profile is nondecreasing)."""
+    out, j = [], 0
+    for k in range(1, 41):
+        while j < len(X) - 1 and X[j] < arb(k) / 40:
+            j += 1
+        out.append(v[j])
+    return out
+
+
+def raised(C, rec, ic, f=2):
+    """Coefficient profiles of x-bar + y when the differences of the functions are below f rec: the profile plus f rec, and for the three
+    functions with 1/chi, plus the increment of a product of the factors, where 1/|chi + e| <= ic + 2 ic^2 e while ic e < 1/2."""
+    out = {k: [x + f * d for x, d in zip(C[k], rec[k])] for k in NAMES if k in rec}
+    a, b, e = sc(rec["Psi"], f), sc(rec["beta"], f), sc(rec["chi"], f)
+    if not all(i * x < arb(1) / 2 for i, x in zip(ic, e)):
+        fail("the inflation of 1/chi: 2 rec dchi sup|1/chi| is not below 1/2")
+    di = [2 * i * i * x for i, x in zip(ic, e)]
+    P, bn, i2 = C["Psi"], C["beta"], add(ic, di)
+    out["PboX"] = [x + ((aa * (bb + bx)) + P_ * bx) * ii + P_ * bb * d for x, aa, bb, bx, P_, ii, d in zip(C["PboX"], a, bn, b, P, i2, di)]
+    out["P2oX"] = [x + (2 * P_ * aa + aa * aa) * ii + P_ * P_ * d for x, aa, P_, ii, d in zip(C["P2oX"], a, P, i2, di)]
+    out["P2boX2"] = [x + (2 * P_ * aa + aa * aa) * (bb + bx) * ii * ii + P_ * P_ * bx * ii * ii + P_ * P_ * bb * (2 * i * d + d * d)
+                     for x, aa, bb, bx, P_, ii, d, i in zip(C["P2boX2"], a, bn, b, P, i2, di, ic)]
+    return {k: [up(v) for v in vs] for k, vs in out.items()}
+
+
+def image_in(e0, e1, lam, phi):
+    """True when the image 1 + lam (z - 1) of every point z of the filled ellipse E_e1 lies in phi E_e0 (dilation about 0), at 200 bits.
+    The boundary z = SC + H (cosh e1 cos th + i sinh e1 sin th) has image coordinates affine in x = cos th and y^2 = 1 - x^2, so the
+    inside test is one quadratic f(x) <= 0 on [-1, 1]; the image of a convex set is convex, so the boundary decides."""
+    p = ctx.prec
+    ctx.prec = 200
+    try:
+        A, B = H * arb(e0).cosh(), H * arb(e0).sinh()
+        A1, B1 = H * arb(e1).cosh(), H * arb(e1).sinh()
+        phi = arb(phi)
+        d = 1 - lam + lam * SC - phi * SC
+        qa = lam * lam * (A1 * A1 / (A * A) - B1 * B1 / (B * B))
+        qb = d * lam * A1 / (A * A)
+        qc = d * d / (A * A) + lam * lam * B1 * B1 / (B * B) - phi * phi
+        vals = [qa + 2 * qb + qc, qa - 2 * qb + qc]
+        if qa < 0 and abs(qb / qa) < 1:
+            vals.append(qc - qb * qb / qa)
+        elif not qa < 0 and not qa >= 0:
+            return False
+        return all(v < 0 for v in vals)
+    finally:
+        ctx.prec = p
+
+
+def least_phi(e0, e1, lam):
+    """The least phi (to 1e-15, rounded up) with image_in(e0, e1, lam, phi)."""
+    lo, hi = arb(8) / 10, arb(12) / 10
+    if not image_in(e0, e1, lam, hi):
+        fail("the transported ellipse is not inside 1.2 times the ellipse")
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if image_in(e0, e1, lam, mid):
+            hi = mid
+        else:
+            lo = mid
+    return hi.upper()
+
+
+def gauge_point(eta, x, y):
+    A, B = H * eta.cosh(), H * eta.sinh()
+    Q, b = x * x / (A * A) + y * y / (B * B), x * SC / (A * A)
+    return (1 / ((b + (b * b + Q * (1 - SC * SC / (A * A))).sqrt()) / Q)).upper()
+
+
+def inclusion(e_base, e1, lam, a, phi, xis=(1, 0.5, 0.1), M=400):
+    """Direct check at M points of the boundary: the image 1 + lam (xi z - 1) of xi E_e1 under the transport lies in the set of gauge
+    a + (phi - a) xi of E_e_base (the points are sampled; the run's rigorous bound is the mean value bound)."""
+    bad = 0
+    worst = arb(-1)
+    for xi in xis:
+        xi = arb(xi)
+        for k in range(M + 1):
+            th = arb(k) * arb.pi() / M
+            zx, zy = SC + H * e1.cosh() * th.cos(), H * e1.sinh() * th.sin()
+            px, py = 1 + lam * (xi * zx - 1), lam * xi * zy
+            r = gauge_point(e_base, px, py) - (a + (phi - a) * xi)
+            if r > worst:
+                worst = r
+            if not r <= 0:
+                bad += 1
+    return bad, worst
+
+
+def coef_nodes(C, kidx):
+    return {k: [C[k][i] for i in kidx] for k in C}
+
+
+class Run:
+    """The profile flow of one group on the nodes of its own transport, with the links of B-bar and the tube of Hernanz Lemma 21."""
+
+    def __init__(self, exist2, ichi, group, N, per, dm=DM[280], groups=280):
+        d = [np.load(os.path.join(exist2, f"prof_{c}.npz")) for c in "abcde"]
+        self.names = [str(x) for x in d[0]["names"]]
+        assert sorted(self.names) == sorted(NAMES), self.names
+        self.prof = np.concatenate([x["prof"] for x in d])
+        assert self.prof.shape == (560, 23, 40)
+        self.T = float(d[0]["T"])
+        self.ich = np.load(ichi)
+        self.group, self.N, self.per, self.m = group, N, per, 560 // groups
+        self.parts = range(group * self.m, (group + 1) * self.m)
+        self.nstep = self.m * per
+        self.h = arb(repr(self.T)) / 560 / per
+        self.dm = dm
+        self.eta_m = ETA_S + dm
+        self.g1 = (1 / (SC + H * ETA_S.cosh())).upper()
+        self.sbar = (SC + H * self.eta_m.cosh()).upper()
+        self.lam = (-self.h).exp()
+        self.delta = dm / self.nstep
+        self.phi = [least_phi(ETA_S + self.delta * k, ETA_S + self.delta * (k + (0 if MUT == "smallell" else 1)), self.lam)
+                    for k in range(self.nstep)]
+
+    def coeffs(self, part, rec=None):
+        infl = 1 + arb(1) / 10 ** 6
+        C = {nm: [(arb(float(v)) * infl).upper() for v in self.prof[part, i]] for i, nm in enumerate(self.names)}
+        ic = [(arb(float(v)) * arb(11) / 10 * infl).upper() for v in self.ich[part]]
+        return C, ic
+
+    def run(self, rho, recs=None, verbose=False):
+        ctx.prec = 80
+        h, lam = self.h, (-self.h).exp()
+        a = ((1 - lam) * self.g1).upper()
+        if not all(p < 1 for p in self.phi):
+            fail(f"the ellipse grows too fast: the read point of xi = 1 is {float(max(self.phi)):.12f}, not below 1")
+        alpha, beta = (h * lam).upper(), ((1 - lam) - h * lam).upper()
+        UPF = 1 + arb(1) / 10 ** 12
+        N = self.N
+        xs = [arb(j) / N for j in range(1, N + 1)]
+        P = [[arb(rho)] * N, [arb(rho)] * N]
+        top, out, worst, n, cache = arb(rho), [], arb(0), 0, {}
+        for part in self.parts:
+            C0, ic0 = self.coeffs(part)
+            for _ in range(self.per):
+                if recs is None:
+                    C, ic = C0, ic0
+                else:
+                    C, ic = raised(C0, recs[n], ic0), ic0
+                r = self.step(xs, P, C, lam, a, self.phi[n], alpha, beta, UPF, h)
+                xs, P, diff, ok = r
+                if recs is None:
+                    out.append(diff)
+                else:
+                    for k in diff:
+                        for v, w in zip(diff[k], recs[n][k]):
+                            if not w > 0:
+                                fail(f"the recorded difference of {k} is not positive")
+                            q = v / (2 * w)
+                            if q > worst:
+                                worst = q
+                n += 1
+                t = max(P[0][-1], P[1][-1])
+                if t > top:
+                    top = t
+        return top, out, worst
+
+    def step(self, xs, P, C, lam, a, top_read, alpha, beta, UPF, h):
+        sig = top_read - a
+        ctx.prec = 80
+        n = len(xs)
+        ys = [((x - a) / sig).upper() for x in xs]
+        j0 = next(j for j, y in enumerate(ys) if y > 0)
+        j1 = next(j for j, x in enumerate(xs) if not x < top_read)
+        surv = list(range(j0, j1))
+        X = [max(xs[j], ys[j]).upper() for j in surv] + [arb(1)]
+        ynew = [ys[j] for j in surv] + [arb(1)]
+        Xs = X
+        if not all(Xs[i] < Xs[i + 1] for i in range(len(Xs) - 1)):
+            fail("nodes not increasing")
+        if not all(xs[j + 1] - X[i] > 3 * h for i, j in enumerate(surv)):
+            fail("a node moves farther than a third of the distance to the next node")
+        kidx = []
+        for x in X:
+            k = max(0, min(39, int(float(x) * 40 - 1e-9)))
+            while k < 39 and not x <= arb(k + 1) / 40:
+                k += 1
+            while k > 0 and x <= arb(k) / 40:
+                k -= 1
+            kidx.append(k)
+        cn = coef_nodes(C, kidx)
+        g = Grid(X, self.sbar)
+        read = surv + [n - 1]
+        Pt = [[P[c][min(j + 1, n - 1)] for j in surv] + [P[c][n - 1]] for c in range(2)]
+        Pold = [[P[c][j] for j in surv] + [P[c][n - 1]] for c in range(2)]
+        Q = [[(x * (1 + arb(1) / 1000)).upper() for x in Pt[c]] for c in range(2)]
+        for it in range(60):
+            rq = g.chain(cn, Q[0], Q[1])
+            GQ = (rq["nq"], rq["nw"])
+            need = [[((x + h * y) * UPF).upper() for x, y in zip(Pt[c], GQ[c])] for c in range(2)]
+            if all(all(q >= nd for q, nd in zip(Q[c], need[c])) for c in range(2)):
+                break
+            Q = [[max(q, (nd * (1 + arb(1) / 1000)).upper(), key=lambda z: float(z.upper())) for q, nd in zip(Q[c], need[c])]
+                 for c in range(2)]
+        else:
+            fail("no enclosure of a step after 60 trials")
+        rp = g.chain(cn, Pt[0], Pt[1])
+        GD = g.chain(cn, GQ[0], GQ[1])
+        Pn = []
+        for c, key in enumerate(("nq", "nw")):
+            v = [((lam * po + alpha * gp + beta * gd) * UPF).upper() for po, gp, gd in zip(Pold[c], rp[key], GD[key])]
+            m, o = arb(0), []
+            for x in v:
+                if x > m:
+                    m = x
+                o.append(m)
+            Pn.append(o)
+        d = g.diffs(cn, Q[0], Q[1], rq)
+        dsh = {k: [(x * UPF).upper() for x in shells(X, v)] for k, v in d.items() if k not in ("q", "W")}
+        return ynew, Pn, dsh, True
+
+
+def cmd_run(a):
+    ctx.prec = 80
+    R = Run(a.exist2, a.ichi, a.group, a.n, a.per)
+    a0 = (1 - R.lam) * R.g1
+    print(f"group {a.group}: parts {R.parts.start}..{R.parts.stop - 1}, {R.nstep} steps of h {float(R.h):.6e}, N {a.n}, eta_m {float(R.eta_m):.7f}, "
+          f"g1 {float(R.g1):.9f}, read point of xi = 1 at most {float(max(R.phi)):.12f}, slope - 1 at most {float(max((p - a0) / R.lam for p in R.phi) - 1):.3e}, "
+          f"room {float(1 - max(R.phi)):.3e}")
+    d = R.delta
+    bad, worst = 0, arb(-1)
+    for k in (0, R.nstep // 2, R.nstep - 1):
+        e0, e1 = ETA_S + d * k, ETA_S + d * (k + 1)
+        b, w = inclusion(e0, e1, R.lam, a0, R.phi[k])
+        bad += b
+        worst = max(worst, w, key=lambda z: float(z.upper()))
+    print(f"inclusion of the transported set at 3 steps, 3 dilations, 401 boundary points: {bad} points outside, largest excess "
+          f"{float(worst.upper()):.3e}")
+    if bad:
+        fail("the transported ellipse is not inside the set read")
+    t0 = time.time()
+    top1, recs, _ = R.run(RHO)
+    print(f"run 1: top {float(top1 / RHO):.6e}, {time.time() - t0:.0f} s", flush=True)
+    top2, _, worst = R.run(RHO, recs)
+    L = float(top2.upper() / RHO)
+    print(f"run 2: L {L:.6e}, largest r2 / 2 rec {float(worst.upper()):.6f}, {time.time() - t0:.0f} s")
+    if a.out:
+        json.dump(dict(group=a.group, n=a.n, per=a.per, L=L, L1=float(top1 / RHO), ratio=float(worst.upper()), mutate=MUT,
+                       room=float(1 - max(R.phi)), secs=round(time.time() - t0)), open(a.out, "w"))
+    if not worst < 1:
+        fail("the differences of run 2 are not below twice those of run 1")
+    if a.floor and L < a.floor:
+        fail(f"L {L:.4e} is below the lower bound {a.floor:.4e}")
+    print("PASS run")
+
+
+def cheb_setup(C):
+    n1 = C.n1
+    u = (C.s - (C.sa + C.sb) / 2) / ((C.sb - C.sa) / 2)
+    V = np.polynomial.chebyshev.chebvander(u, n1 - 1)
+    return u, V, np.linalg.inv(V)
+
+
+def group_state(orbit, group, h):
+    from cone_core import Cone
+    d = np.load(orbit)
+    C = Cone(float(d["D"]), int(d["n"]), float(d["sa"]), float(d["sb"]))
+    T, X = float(d["T"]), d["X"]
+    t0 = group * T / 280
+    j = int(t0 / (T / X.shape[0]))
+    x = C.flow(X[j], t0 - j * T / X.shape[0], 0.003)
+    return C, x, T
+
+
+def cmd_lower(a):
+    C, x, T = group_state(a.orbit, a.group, a.h)
+    xe, U = C.flow_tan(x, T / 280, a.h)
+    u, V, Vi = cheb_setup(C)
+    n1 = C.n1
+    Uc = np.block([[Vi @ U[:n1, :n1] @ V, Vi @ U[:n1, n1:] @ V], [Vi @ U[n1:, :n1] @ V, Vi @ U[n1:, n1:] @ V]])
+    th = np.linspace(0, np.pi, 1441)
+    m = np.arange(n1)
+    eta_s, eta_m = float(ETA_S), float(ETA_S + DM[280])
+    w = np.cosh(m * eta_s)
+    res = {}
+    for name, eta in (("E_eta*", eta_s), ("E_eta_m", eta_m)):
+        Tz = np.cosh(m[None, :] * (eta + 1j * th[:, None]))
+        best = 0.0
+        for c in (0, 1):
+            rows = slice(c * n1, (c + 1) * n1)
+            t = [np.abs(Tz @ Uc[rows, i * n1:(i + 1) * n1]) / w[None, :] for i in (0, 1)]
+            best = max(best, float((t[0].max(axis=1) + t[1].max(axis=1)).max()))
+        res[name] = best
+    print(f"group {a.group}: norm of the linearized flow of n = {C.n} from the pair l1(eta*) unit ball to sup on E_eta*: "
+          f"{res['E_eta*']:.6e}, on E_eta_m: {res['E_eta_m']:.6e}")
+    if a.out:
+        json.dump(dict(group=a.group, h=a.h, n=C.n, **res), open(a.out, "w"))
+
+
+def cmd_chain(a):
+    ctx.prec = 80
+    from cone_core import Cone
+    C, x, T = group_state(a.orbit, a.group, a.h)
+    part = a.group * 2
+    n1 = C.n1
+    u, V, Vi = cheb_setup(C)
+    J = C.DN(x)[1]
+    rng = np.random.default_rng(a.seed)
+    d = rng.standard_normal((2, 7)) + 1j * rng.standard_normal((2, 7))
+    d = d / (1 + np.arange(7))
+    deg = np.polynomial.chebyshev.chebvander(u, 6)
+    v = np.r_[deg @ d[0], deg @ d[1]]
+    Jv = J @ v
+    co = [Vi @ Jv[:n1], Vi @ Jv[n1:]]
+    cin = [np.r_[d[0], np.zeros(n1 - 7)], np.r_[d[1], np.zeros(n1 - 7)]]
+    sc_, h_ = float((C.sa + C.sb) / 2), float((C.sb - C.sa) / 2)
+    eta_m = float(ETA_S + DM[280])
+    xi = np.arange(1, 201) / 200
+    th = np.linspace(0, np.pi, 721)
+    edge = sc_ + h_ * np.cosh(eta_m + 1j * th)
+
+    def prof(cf):
+        z = (xi[:, None] * edge[None, :] - sc_) / h_
+        return np.maximum.accumulate(np.abs(np.polynomial.chebyshev.chebval(z, cf)).max(axis=1))
+
+    tq, tw = prof(co[0]), prof(co[1])
+    pq, pw = prof(cin[0]), prof(cin[1])
+    R = Run(a.exist2, a.ichi, a.group, 200, 1)
+    Cf, ic = R.coeffs(part)
+    X = [arb(float(t)) for t in xi]
+    kidx = [max(0, int(np.ceil(t * 40 - 1e-9)) - 1) for t in xi]
+    cn = coef_nodes(Cf, kidx)
+    g = Grid(X, (SC + H * arb(eta_m).cosh()).upper())
+    r = g.chain(cn, [arb(float(t)) for t in pq], [arb(float(t)) for t in pw])
+    bq, bw = np.array([float(t.mid()) for t in r["nq"]]), np.array([float(t.mid()) for t in r["nw"]])
+    rq, rw = bq / tq, bw / tw
+    print(f"part {part}: B-bar over the true profile of DN v: q in [{rq.min():.4f}, {rq.max():.4f}], W in [{rw.min():.4f}, {rw.max():.4f}]")
+    if min(rq.min(), rw.min()) < 1 - 1e-9:
+        fail("the chain lies below the true profile of the derivative at some xi")
+    print("PASS chain")
+
+
+def main():
+    global MUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["run", "lower", "chain"])
+    ap.add_argument("--exist2")
+    ap.add_argument("--ichi")
+    ap.add_argument("--orbit")
+    ap.add_argument("--group", type=int, default=261)
+    ap.add_argument("--n", type=int, default=1000)
+    ap.add_argument("--per", type=int, default=80)
+    ap.add_argument("--h", type=float, default=2.5e-4)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--floor", type=float, default=0.0)
+    ap.add_argument("--out")
+    ap.add_argument("--mutate")
+    a = ap.parse_args()
+    MUT = a.mutate
+    {"run": cmd_run, "lower": cmd_lower, "chain": cmd_chain}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
