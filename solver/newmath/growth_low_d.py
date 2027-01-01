@@ -898,7 +898,7 @@ def score(given, name):
         want, solved = 2 * int(k) - 1, sorted(v[0] for v in m["real"])
         for j, v in given.get((k, D), {}).items():
             at = j - 1 - (want - len(solved))  # the slowest ones may be missing
-            if at >= 0 and v == v:
+            if 0 <= at < len(solved) and v == v:
                 part = "3.25 to 3.4" if D < 3.41 else "3.4 to 5.5" if D < 5.45 else "5.5 to 7"
                 groups.setdefault(("top" if j == want else "below", part), []).append((v / solved[at] - 1, k, D, j))
     for g, v in sorted(groups.items()):
@@ -961,6 +961,8 @@ def core():
     ok = verdict(max(abs(v + 0.25) for v in g) < 0.05, f"from D 3.4 to 6 the gap is near a quarter turn: {min(g):+.3f} to {max(g):+.3f} at {len(g)} states (bar 0.05)")
     if not os.path.exists(CSV):
         return 0 if ok else 1
+    count = [max(L, default=0) - 2 * int(k) + 1 for (k, _), L in given.items()]
+    print(f"modes the formula gives beyond 2k - 1: " + ", ".join(f"{c:+d} at {count.count(c)} states" for c in sorted(set(count))))
     groups = score(given, "the core's shift")
     e = [abs(q[0]) for a, v in groups.items() if a == ("below", "3.4 to 5.5") for q in v]
     return 0 if verdict(max(e) < 0.08, f"from D 3.4 to 5.5 every mode but the top one is within 8 % with no constant: largest miss {100 * max(e):.1f} %") and ok else 1
@@ -1083,7 +1085,7 @@ def wall():
             c = csv.writer(f, lineterminator="\n")
             c.writerow(["solution", "D", "name", "index", "value"])
             c.writerows(rows)
-    return 0 if verdict(ok, "the passing of the reversals takes the quarter turn away within 0.06 at every state, with both conditions at the core") else 1
+    return 0 if verdict(ok, "for solutions 3 and 4 at D 3.5 and 4 the reversals take the gap away but for 0.1 of a turn, with both conditions at the core") else 1
 
 
 def selftest():
