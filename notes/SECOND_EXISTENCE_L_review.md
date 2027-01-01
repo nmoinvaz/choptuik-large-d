@@ -10,26 +10,28 @@ section 4. The profile of 1/χ is taken as given (not certified; another agent w
 ## 1. Verdict
 
 No gap with an inequality was found. The claim that L is enclosed for all 280 groups, the largest 7.970×10³ (group 261),
-holds up as far as the two groups I recomputed go. My program gives L = 7.901×10³ at 8000 nodes and 80 steps per part,
-and 3.650×10² at 4000 nodes for the quiet group 135 (their 3.659×10²). Each finite value is an upper bound by
-construction. Extrapolated to the continuum, mine and theirs agree within 0.06% (group 261) and 0.12% (group 135)
-(section 4). Every value is above the lower bound from a power iteration (2.43 and 3.39), by a factor of 3.3×10³ and
-1.1×10², which is the price of a majorant with positive coefficients.
+holds up as far as the four groups I recomputed go (261, 260, 135 and 146; the last two after the first report). My
+program gives L = 7.901×10³ at 8000 nodes and 80 steps per part for group 261, 7.871×10³ for group 260 (their
+7.940×10³), and 3.650×10² and 4.031×10² at 4000 nodes for the quiet groups 135 and 146 (their 3.659×10² and 4.040×10²).
+Each finite value is an upper bound by construction. Extrapolated to the continuum, mine and theirs agree within 0.06%
+(group 261), 0.05% (260), 0.12% (135) and 0.13% (146) (section 3.7). Every value is above the lower bound from a power
+iteration (2.43, 2.39, 3.39 and 3.01), by a factor of 3.3×10³, 3.3×10³, 1.1×10² and 1.3×10², which is the price of a
+majorant with positive coefficients.
 
 | step | verdict |
 |---|---|
-| S1 larger ellipse, every time of the group | correct; needs a sentence (the read-point inequality, section 3.1) |
-| S2 Volterra links, signs and monotonicity | correct; needs a sentence (why the prefactor may be taken at the upper end) |
+| S1 larger ellipse, every time of the group | correct; the sentence is now in SECOND_EXISTENCE_L.md (section 3.1) |
+| S2 Volterra links, signs and monotonicity | correct; the sentence is now in SECOND_EXISTENCE_L.md (section 3.2) |
 | S3 carried grid | correct; the only condition is φ ≤ 1 |
 | S4 the ball of radius ρ = 10⁻⁷ | correct by the tube argument; my numerical test of the raised coefficients is weak (section 3.4) |
 | S5 the chain of links, B̄ | correct; each link is at or above the true derivative at part 522 (section 3.5) |
-| S6 gluing of the parts of a group | needs a sentence (no group straddles a window boundary) |
-| S7 the value of L, 280 groups | two groups recomputed; the other 278 are not |
-| S8 rounding | needs a sentence and an inequality (section 6); *numerical evidence* beyond chain u2 |
+| S6 gluing of the parts of a group | correct; the sentence is now in SECOND_EXISTENCE_L.md (no group straddles a window boundary) |
+| S7 the value of L, 280 groups | four groups recomputed; the other 276 are not |
+| S8 rounding | the op count and the measured error are now in SECOND_EXISTENCE_L.md (section 6 here); *numerical evidence* beyond chain u2 |
 | constants S, ε, c_D, c_conv, b, X₂, δ | not recomputed |
 | profile of 1/χ | taken as given |
 
-Status: *certified* for the two groups by my program, trusting the library's balls and the rounding assumptions of
+Status: *certified* for the four groups by my program, trusting the library's balls and the rounding assumptions of
 section 6; *conditional* on the facts of section 7.
 
 ## 2. What has to be shown (written before reading the note)
@@ -184,6 +186,10 @@ both parts use their own profile, at steps that do not cross a part.
 | 261 | mine | N 1000 / 2000 / 4000 / 8000, 80 | 8365.7 / 8101.0 / 7967.8 / 7900.8 | upper bounds |
 | 135 | theirs | 10 / 20 / 40 / 80 | 392.9 / 376.9 / 369.5 / 365.9 | upper bounds |
 | 135 | mine | N 1000 / 2000 / 4000, 80 | 373.3 / 367.8 / 365.0 | upper bounds |
+| 260 | theirs | 10 / 20 / 40 / 80 | 9168.8 / 8426.7 / 8096.6 / 7940.0 | upper bounds |
+| 260 | mine | N 2000 / 4000 / 8000, 80 | 8069.8 / 7937.3 / 7870.6 | upper bounds |
+| 146 | theirs | 10 / 20 / 40 / 80 | 435.2 / 416.7 / 408.1 / 404.0 | upper bounds |
+| 146 | mine | N 1000 / 2000 / 4000, 80 | 413.1 / 406.5 / 403.1 | upper bounds |
 
 The differences halve in both programs (`conv`): 264.7, 133.2, 67.0 for mine at group 261, 743.0, 331.1, 157.0 for
 theirs. The geometric tail of the last two differences gives, as an extrapolation (not an enclosure):
@@ -192,13 +198,19 @@ theirs. The geometric tail of the last two differences gives, as an extrapolatio
 |---|---|---|---|
 | 261 | 7832.9 | 7828.3 | +0.06% |
 | 135 | 362.0 | 362.4 | −0.12% |
+| 260 | 7803.0 | 7798.8 | +0.05% |
+| 146 | 399.5 | 400.0 | −0.13% |
 
 So the quoted 7.970×10³ sits 1.8% above the continuum value of both programs, which is the cost of 80 steps per part.
 Mine and theirs use different cells (uniform carried nodes at N against cells of constant ratio carried by shifts), a
 different step (second order with frozen positions against an enclosure iteration), a φ from an exact quadratic against
 a lower bound on the rate, and ball arithmetic against float64 with UP; that they agree in the limit is the independent
 check. What the two share: the tube method of the note, the stored profiles, the float profile of 1/χ and the time grid
-of the parts. The run time of mine for group 261 is 608 s at N = 8000 (both runs of the tube) on one thread.
+of the parts. The run time of mine for group 261 is 608 s at N = 8000 (both runs of the tube) on one thread, and 492 s
+for group 260. Group 260 is the second largest of their table (the five largest are 261, 260, 263, 259, 262). Group 146
+has the smallest L of the window that starts at part 292 (groups 146 to 207), so its first part is the first part of a
+window: the flow starts there on a new profile file. Largest r₂/(2 rec) of mine: 0.5186 (260, N 8000) and 0.5023 (146);
+theirs 0.5154 and 0.5020.
 
 From below: `lower` builds the linearized flow of the group as a matrix on Chebyshev coefficients (n = 80 modes) and
 ascends the p-norm (p = 4 to 256, L-BFGS, 10 starts) of the ratio of the sup of the output on 1440 boundary points of
@@ -208,6 +220,8 @@ E_η_m to the sup of the input on E_η\*. It shares `cone_core.py` with the proo
 |---|---|---|---|---|
 | 261 | 1.308 | 2.429 | 7969.9 | 3.28×10³ |
 | 135 | 1.299 | 3.386 | 365.9 | 1.08×10² |
+| 260 | 1.303 | 2.393 | 7940.0 | 3.32×10³ |
+| 146 | 1.336 | 3.012 | 404.0 | 1.34×10² |
 
 The ascent is a floating-point lower bound, not a certified one. The gap says the majorant B̄ loses all cancellation; it
 is not an error. It does mean there is no test from below that L is near the truth.
@@ -230,6 +244,11 @@ All from `ev/controls.txt` in the raw folder (command, last lines, exit code).
 | `sets`; `sets --mutate=prof99` | 0; 1 | min 1.0009; a stored profile below the float orbit's |
 | `ball`, amp 1 and 10⁴; `ball --mutate=coefscale` | 0; 1 | min ratio 2.386 and 2.386; 0.0050 |
 
+Added for groups 260 and 146 (`ev/controls2.txt`, N 500, 10 steps): `run` exits 0, and `--mutate=smallell`, `sign` and
+`sign2` each exit 1 at both groups; `chain` passes at seeds 1 and 2 at both (`ev/chain_groups2.txt`). `round`, the
+rounding of their B̄ and chain against longdouble (section 6): 1.27×10⁻¹³ (261), 1.31×10⁻¹³ (260), 1.32×10⁻¹³ (146)
+against the limit 10⁻¹⁰ (exit 0), and 4.9×10⁻⁵ with float32 inputs (`--mutate=half`, exit 1).
+
 Planted errors that had to be caught, as asked: the smaller ellipse (`smallell`, exit 1) and one sign (`sign`, exit 1).
 
 ## 5. Where I could not break it
@@ -247,20 +266,27 @@ What is assumed of the library in l_cert: float64 additions, products and divisi
 but not directed, and every link evaluation is multiplied by UP = 1 + 10⁻⁹. It is proved only for chain u2 (relative
 error 3.04×10⁻¹¹); for the chain of differences and `raise_c` it is *numerical evidence* (their A6).
 
-A worst-case inequality closes it, and it is missing from the note. All terms in B̄ are nonnegative, so a cumulative sum
-of n terms has relative error at most n u and a cumulative product at most n u, with u = 2⁻⁵³ = 1.1×10⁻¹⁶; a Volterra
-solve has one of each, plus a division and a few products per cell. The number of cells from the formula of section 4.1
-of the note, n = ⌈ln(10⁷) / (40 (−ln(1 − ε)))⌉ + 2, is 14742 at 80 steps per part (1845 at 10; computed, not read from a
-log). Then, if no link has more than 3 such passes,
+A worst-case inequality closes it, and it is now in the note (section 3 there). All terms in B̄ are nonnegative, so a
+cumulative sum of n terms has relative error at most n u and a cumulative product at most n u, with u = 2⁻⁵³ =
+1.1×10⁻¹⁶. The number of cells from the formula of section 4.1 of the note, n = ⌈ln(10⁷) / (40 (−ln(1 − ε)))⌉ + 2, is
+14742 at 80 steps per part (1845 at 10; computed, not read from a log). UP is applied once to the output of B̄ and of
+each difference (`cone_tail.Bbar.__call__`, `l_cert.flow`), not to each link, so it must cover the longest path of
+passes in `terms`: A (dΨ) 1, V (dĉh) 2, I (dχ) 1, V (db) 2, V (dZ or dM) 2, which is 8. My first draft took 3 passes and
+said UP came with every link; both were wrong. Then
 
 ```
-3 n u = 3 × 14742 × 1.1×10⁻¹⁶ = 4.9×10⁻¹²  ≤  UP − 1 = 10⁻⁹
+8 n u = 8 × 14742 × 1.1×10⁻¹⁶ = 1.3×10⁻¹¹  ≤  UP − 1 = 10⁻⁹
 ```
 
-a factor 200. The inequality holds for every n up to 3×10⁶. `np.exp` at 1 ulp is absorbed by the (1 + 10⁻¹⁴) factors of
-`em` and `fac`. UP is applied once per link evaluation, so the steps multiply it into L (a factor (1 + 10⁻⁹)^160 = 1 +
-1.6×10⁻⁷), which costs nothing in rigor. A reader who wants it proved needs the op count of each link; I did not count
-them.
+a factor 76. It leaves out the gain of a Volterra solve (a relative error in g changes ∏ 1/(1 − ab) by about the sum of
+ab), so it is not a proof. The measurement (`round`, which imports their `Bbar` and `chain`): the same code on float64
+and on longdouble (u = 5.4×10⁻²⁰, 2048 times smaller), at 4 sampled steps of a group at 80 steps per part, for B̄ of P,
+of Q and the 14 links of `chain`: largest |float64 / longdouble − 1| 1.27×10⁻¹³ (261), 1.31×10⁻¹³ (260), 1.32×10⁻¹³
+(146). That is 100 times below 8 n u and 7.6×10³ times below UP − 1. With float32 inputs the same test reads 4.9×10⁻⁵
+and exits 1. `raise_c` and the steps before the first sampled one are not covered, and the error is of one evaluation,
+not of the 160 steps that compound it. `np.exp` at 1 ulp is absorbed by the (1 + 10⁻¹⁴) factors of `em` and `fac`. The
+steps multiply UP into L (a factor (1 + 10⁻⁹)^160 = 1 + 1.6×10⁻⁷), which costs nothing in rigor. *Numerical evidence*,
+not a proof: a proof needs the gain of each Volterra solve and the count of each link.
 
 Mine: arb balls at 80 bits for everything except the node positions, which carry radii near 2⁻⁸⁰ absorbed by UPF = 1 +
 10⁻¹², and the slope of the profile assumed at most 10⁹ (the note's cell widths are the counterpart). These two
@@ -272,7 +298,8 @@ assumptions are named in the docstring; the first is not proved by my code eithe
    margin of about 2.5 to 5 at groups 274 and 261 (their `ics_5` fails there).
 2. S = 5.199×10⁵, ε = 3.763×10⁻²⁵, c_D, c_conv, b, X₂ and δ are not recomputed. The closing product 4 S² K₂ ε = 0.4999
    is linear in L (X₂ is 0% of K₂), so it rests on the enclosed L, not on my continuum value.
-3. The other 278 groups are not recomputed. My own largest group differs from theirs by 0.06%, the quiet one by 0.12%.
+3. The other 276 groups are not recomputed. My continuum values differ from theirs by +0.06% and +0.05% at the largest
+   two groups and by −0.12% and −0.13% at the two quiet ones.
 4. The continuation of x̄ by δT and the D²N part of K₂ are not part of L.
 5. `lower` is one local ascent per start; it is not the operator norm.
 6. The ball test of section 3.4 cannot fail on the tube.
@@ -292,9 +319,25 @@ Written 19:58 (`forecast.md` in the raw folder), before reading the proof.
 | a lower bound below theirs, 0.97 | yes, by factors of 3.3×10³ and 1.1×10² (not forecast) |
 | N = 500 at 10 steps takes under 15 min | 10 s; a run at N = 8000 takes 608 s |
 
+### Forecast 2
+
+Written 2027-01-01 20:55 (`forecast.md` in the raw folder), before any run of groups 260 and 146.
+
+| forecast | outcome |
+|---|---|
+| mine at 260, N 8000, 7870 within 0.5% | 7870.6 |
+| mine at 146, N 4000, 403.0 within 0.5% | 403.1 |
+| continuum of mine over theirs within 0.3% | +0.05% and −0.13% |
+| r₂/(2 rec) 0.5185 at 260, 0.502 at 146 | 0.5186 and 0.5023 |
+| chain passes at both groups, seeds 1 and 2 | yes |
+| lower bound 2.4 at 260, about 3.4 at 146 | 2.39 (right); 3.01 (wrong by 11%) |
+| run time 600 s at 260, N 8000; 290 s at 146, N 4000 | 492 s; 254 s |
+| a gap found, 0.1 | none |
+
 ## 9. Remarks on the other notes
 
 - `SECOND_EXISTENCE_L.md`, section 3, A4: the reading of the larger ellipse is *proved* by the gauge inequality of 3.1
-  and needs no condition beyond φ ≤ 1; the label *conditional* is more cautious than necessary.
+  and needs no condition beyond φ ≤ 1; the label *conditional* was more cautious than necessary. The note now says so
+  and carries the four facts of this review.
 - `SECOND_EXISTENCE_L.md`, section 5: the `smallell` control compares two numbers. It would not catch a flow that
   ignores the growth of the ellipse. `l_review.py run --mutate=smallell` does, through the inclusion check.
