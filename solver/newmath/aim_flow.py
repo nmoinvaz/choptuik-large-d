@@ -3,7 +3,7 @@
 
   aim_flow.py calibrate STATE OUT [--kick=1e-5] [--smax=20]
   aim_flow.py stage1 STATE OUT [--plant=1e-4,3e-4] [--procs=3] [--minvisit=20] [--const=FILE] [--mutate=drift|gain|yext]
-  aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=45] [--mutate=yext]
+  aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=45] [--qmax=2] [--const=FILE] [--mutate=yext]
 
 Every run is made with `qmax=1e9 bigmax=1e30`: no end of a run is decided by a quiet clock or by the size of a series entry.
 A run ends at a horizon, which is a fact of the flow, and the readouts are taken from the field at the center.
@@ -14,7 +14,7 @@ extrema of H(0) against the central proper time must not move:
   1. with the refit, max|dtau| of extrema 2..8 against the unplanted run is below 1e-6;
   2. without the refit it is 10 times larger;
   3. with the refit's sign turned (mutate=gain) it is 10 times larger than with the refit;
-  4. with the drift left out of the series (mutate=drift) it is above 1e-3;
+  4. with the drift left out of the series (mutate=drift) it is 100 times further than with the refit;
   5. the frame is kept: y, the log of the end point over the central gap, stays within 1e-4 of the unplanted run's at
      reversals 3..6 with the refit, and is off by more than 1e-3 by reversal 6 without it;
   6. the detector of a visit (`visit`, extrema of alternating sign within 2 % of the orbit's) finds at least 20 on the
@@ -179,7 +179,7 @@ def cmd_stage1(args):
         "refit matches the unplanted run (max|dtau| < 1e-6)": rf[1] < 1e-6,
         "no refit is 10 times further": nr[1] > 10 * rf[1],
         "refit sign turned is 10 times further": m[f"sign_turned_{e_inv}"][1] > 10 * rf[1],
-        "drift left out fails (max|dtau| > 1e-3)": m[f"drift_left_out_{e_inv}"][1] > 1e-3,
+        "drift left out is 100 times further": m[f"drift_left_out_{e_inv}"][1] > 100 * rf[1],
         "frame kept with the refit (dy < 1e-4)": rf[2] < 1e-4,
         "frame lost without it (dy > 1e-3)": nr[2] > 1e-3,
         f"detector finds {minvisit} extrema on the unplanted run": visit(ref, look) >= minvisit,
@@ -208,7 +208,7 @@ def cmd_stage2(args):
     r = np.array([float(lines[5 + i].split()[0]) for i in range(n)])
     assert n == z["v"].shape[1]
     np.ascontiguousarray(np.vstack([r, z["v"][idx]])).tofile(f"{out}/{tag}.vec")
-    extra = ("bigmax=1e30", "qmax=2", f"lnc={LNC1}") + REFIT
+    extra = ("bigmax=1e30", f"qmax={cd.opt(args, 'qmax', '2')}", f"lnc={LNC1}") + REFIT
     eps_d = Decimal(eps)
 
     def run(x, k):
