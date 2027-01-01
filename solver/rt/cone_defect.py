@@ -103,8 +103,7 @@ class Nodal:
         pr = ctx.prec
         ctx.prec = P + 40
         sc = arb(fmpz(self.one))
-        cs = [int((arb(fmpz(k)) / N).cos_pi().__mul__(sc).mid().unique_fmpz() or 0) if k in (0, N, 2 * N) else
-              int((((arb(fmpz(k)) / N).cos_pi() * sc) + arb(0.5)).floor().mid().unique_fmpz()) for k in range(2 * N + 1)]
+        cs = [int(((arb(fmpz(k)) / N).cos_pi() * sc + arb(0.5)).floor().mid().unique_fmpz()) for k in range(2 * N + 1)]
         ctx.prec = pr
         n = self.n = N + 1
         V = [[cs[(j * m) % (2 * N)] for m in range(n)] for j in range(n)]
