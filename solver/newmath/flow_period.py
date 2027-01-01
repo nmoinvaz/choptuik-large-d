@@ -339,8 +339,10 @@ def table(folder):
         D, h, u, F, t = center(path)
         d, st, K = pole(D, h, u, F)
         meter = subprocess.run([BIN, "constraint", path], capture_output=True, text=True, check=True).stdout.split()[-1]
+        # the spread, or the distance from an independent period where that is larger
+        error = max([max(p) - min(p)] + [abs(Decimal(top["period"]) - Decimal(KNOWN[key])) for _ in range(key in KNOWN)])
         s = old.get(key)
-        best.append(dict(zip(BEST, (key[0], f"{key[1]:g}", top["period"], f"{max(p) - min(p):.1e}", len(q), len({(r["n0"], r["nn"], r["nf"]) for r in q}),
+        best.append(dict(zip(BEST, (key[0], f"{key[1]:g}", top["period"], f"{error:.1e}", len(q), len({(r["n0"], r["nn"], r["nf"]) for r in q}),
                                     " ".join(sorted({r["pieces"] for r in q})), " ".join(moved) or "no",
                                     *((s["Delta"], s["method"], s["error"], f"{Decimal(top['period']) - Decimal(s['Delta']):.2e}") if s else ("",) * 4),
                                     top["residual"], meter, f"{d:.5f}", f"{st:.4f}", f"{K:.4f}", f"{t[:, 3].max():.8f}"))))
@@ -397,7 +399,9 @@ def check():
                  "residual": float(r["residual"]) < 1e-13, "pole": abs(float(r["strength"]) - 1) < .03}
         k = known.get((int(r["solution"]), float(r["D"])))
         if k:
-            tests["known period within 1e-9"] = abs(Decimal(k) - Decimal(r["period"])) < Decimal("1e-9")
+            miss = abs(Decimal(k) - Decimal(r["period"]))
+            tests["known period within 1e-9"] = miss < Decimal("1e-9")
+            tests["error covers the known period"] = miss <= Decimal(r["error"]) * Decimal("1.06")
         bad = [n for n, t in tests.items() if not t]
         ok &= not bad
         print(f"solution {r['solution']} D {r['D']}: {r['period']} +- {r['error']}" + (f", known {Decimal(r['period']) - Decimal(k):+.1e}" if k else "") + ("  FAIL: " + ", ".join(bad) if bad else ""))
@@ -416,14 +420,14 @@ def plot():
     six = next(r for r in best if r["solution"] == "5" and float(r["D"]) == 6)
     end, old = float(six["period"]), float(six["stored"])
     svg = G.Svg(1100)
-    y0 = G.caption(svg, 16, 26, "Solution 5: starts on both sides end at one period, and the stored periods below D = 6.25 are off",
+    y0 = G.caption(svg, 16, 26, "Solution 5: every start ends at one period, and the stored periods were off by up to 0.0001",
                    "Left: one dot per Newton step at D = 6. Right: the distance of the stored periods from the new ones.")
     t, H = y0 + 52, 430
     svg.text(76, t - 12, "D = 6: every start ends at the same period", size=15, fill=ink, weight=700)
     svg.text(640, t - 12, "Stored periods against the new ones", size=15, fill=ink, weight=700)
     X, Y = G.axes(svg, 76, t, 430, H, (-.2, 5.2), (10.4622, 10.4698), "Newton step", "period of solution 5 at D = 6", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.3f}")
     svg.text(X(5.1), Y(end) - 12, f"new: {end:.9f}", size=13, fill=ink, anchor="end")
-    svg.text(X(5.1), Y(old) + 22, f"dashed: stored value {old:.6f}", size=13, fill=soft, anchor="end")
+    svg.text(X(5.1), Y(old) + 40, f"dashed: stored value {old:.6f}", size=13, fill=soft, anchor="end")
     svg.add(f'<line x1="{X(-.2):.1f}" x2="{X(5.2):.1f}" y1="{Y(old):.1f}" y2="{Y(old):.1f}" stroke="{soft}" stroke-width="1.5" stroke-dasharray="6 5"/>')
     for i, (run, label, c) in enumerate((("G1_up", "period 0.003 too high", G.SERIES[1]), ("G1_state", "stored state", G.SERIES[2]), ("G1_dn", "period 0.003 too low", G.SERIES[0]))):
         q = [(int(r["step"]), float(r["period"])) for r in new if r["run"] == run and int(r["step"]) <= 5]

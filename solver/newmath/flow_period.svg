@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="658" viewBox="0 0 1100 658" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
 <rect width="1100" height="658" fill="#fcfcfb"/>
-<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solution 5: starts on both sides end at one period, and the stored periods below D = 6.25 are off</text>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solution 5: every start ends at one period, and the stored periods were off by up to 0.0001</text>
 <text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Left: one dot per Newton step at D = 6. Right: the distance of the stored periods from the new ones.</text>
 <text x="76.0" y="112.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 6: every start ends at the same period</text>
 <text x="640.0" y="112.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">Stored periods against the new ones</text>
@@ -22,7 +22,7 @@
 <text x="291.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">Newton step</text>
 <text x="19.7" y="339.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 19.7 339.0)">period of solution 5 at D = 6</text>
 <text x="498.0" y="321.7" font-size="13" fill="#0b0b0b" text-anchor="end" font-weight="normal">new: 10.466093812</text>
-<text x="498.0" y="361.5" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">dashed: stored value 10.465992</text>
+<text x="498.0" y="379.5" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">dashed: stored value 10.465992</text>
 <line x1="76.0" x2="506.0" y1="339.5" y2="339.5" stroke="#52514e" stroke-width="1.5" stroke-dasharray="6 5"/>
 <polyline fill="none" stroke="#eb6834" stroke-width="2.4" points="91.9,169.7 171.6,323.4 251.2,333.7 330.8,333.7 410.4,333.7 490.1,333.7"/>
 <circle cx="91.9" cy="169.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.1"><title>period 0.003 too high, step 0: 10.4689920000</title></circle>
