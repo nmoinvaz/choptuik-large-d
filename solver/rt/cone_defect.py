@@ -143,7 +143,7 @@ class Window:
     NAMES = ("q", "W", "Psi", "ch", "Wmch", "kap", "chih", "chi", "ichi", "beta", "bh", "bch", "bPsi", "Z", "M", "P2", "P2i", "a", "ia", "bp",
              "cp", "br", "q2P")
 
-    def __init__(self, nd, q0, W0, w, K, guess=None, last=False):
+    def __init__(self, nd, q0, W0, w, K, guess=None):
         self.nd, self.K, self.P, self.s = nd, K, nd.P, nd.s
         self.F = F = {k: [] for k in self.NAMES}
         F["q"].append(q0), F["W"].append(W0)
@@ -154,8 +154,19 @@ class Window:
             nq, nw = self.N(m)
             F["q"].append((w * (nd.mv(nd.TR, F["q"][m]) + nq) // (m + 1)) >> nd.P)
             F["W"].append((w * (nd.mv(nd.TR, F["W"][m]) + nw) // (m + 1)) >> nd.P)
-        if last:
-            self.cone(K)
+
+    @classmethod
+    def of(cls, nd, q, W, K):
+        """The cone functions to order K of a given polynomial x (lists of nodal arrays, one per power of the time)."""
+        self = cls.__new__(cls)
+        self.nd, self.K, self.P, self.s = nd, K, nd.P, nd.s
+        self.F = {k: [] for k in cls.NAMES}
+        zero = np.array([0] * nd.n, dtype=object)
+        self.F["q"], self.F["W"] = (list(f) + [zero] * (K + 1 - len(f)) for f in (q, W))
+        self.start(None)
+        for m in range(1, K + 1):
+            self.cone(m)
+        return self
 
     def conv(self, a, b, i0, i1, m):
         """sum over i0 <= i <= i1 of a_i b_(m-i), before the shift."""
@@ -650,19 +661,21 @@ def verify(a):
     with open(a.out) as f:
         st = json.load(f)
     N, K, P, Nw = st["N"], st["K"], st["P"], st["Nw"]
+    dN, dK, dP = (int(v) for v in a.extra.split(":"))                          # the cone functions of x_bar need more degrees than x_bar
     T = int(st["T"], 16)
     q, W = ([int(v, 16) for v in st[k]] for k in ("q", "W"))
-    ctx.prec = P + 32
-    sc = arb(fmpz(1)) / arb(fmpz(1 << P))
+    ctx.prec = P + dP + 32
+    sc, sc2 = arb(fmpz(1)) / arb(fmpz(1 << P)), arb(fmpz(1)) / arb(fmpz(1 << (P + dP)))
     bar = arb(a.bar)
-    S = Space(N, K)
+    S = Space(N + dN, K + dK)
     w = T // Nw
     w_ball = (arb(fmpz(T)) / Nw) * sc                                        # the window's true length, T / Nw
     if MUT == "time":
         w_ball = (arb(fmpz(T)) * sc + arb(10) ** -15) / Nw
     worst, jump = [arb(0), arb(0)], arb(0)
-    nd = Nodal(N, P)
-    ser = lambda F: [[arb(fmpz(v)) * sc for v in row] for row in F]
+    nd, nd2 = Nodal(N, P), Nodal(N + dN, P + dP)
+    ser = lambda F: [[arb(fmpz(v)) * sc2 for v in row] for row in F]
+    wide = lambda F: [[v << dP for v in row] + [0] * dN for row in F]
     g, t0 = None, time.time()
     if a.profiles:
         xi = np.arange(1, 41) * 0.025
@@ -674,15 +687,19 @@ def verify(a):
     vq, vW = nd.to(q), nd.to(W)
     for j in range(Nw):
         check = a.first <= j < a.last
-        win = Window(nd, vq, vW, w, K, g, last=check)
+        win = Window(nd, vq, vW, w, K, g)
         rows = nd.back(win.F["q"] + win.F["W"])                               # x_bar: these integers, its first row the last window's end
         Fq, FW = rows[:K + 1], rows[K + 1:]
         Fq[0], FW[0] = q, W
         if check:
             keys = ("ch", "chi", "ichi", "beta", "Z", "M", "a", "ia")
-            rows = nd.back([r for k in keys for r in win.F[k]])
-            cand = {k: ser(rows[i * (K + 1):(i + 1) * (K + 1)]) for i, k in enumerate(keys)}
-            cand["q"], cand["W"] = ser(Fq), ser(FW)
+            xq, xW = wide(Fq), wide(FW)
+            cf = Window.of(nd2, [nd2.to(r) for r in xq], [nd2.to(r) for r in xW], K + dK)
+            rows = nd2.back([r for k in keys for r in cf.F[k]])
+            n = K + dK + 1
+            cand = {k: ser(rows[i * n:(i + 1) * n]) for i, k in enumerate(keys)}
+            zero = [[0] * (N + dN + 1)] * dK
+            cand["q"], cand["W"] = ser(xq + zero), ser(xW + zero)
             if MUT == "coef" and j == a.first:
                 cand["q"][0][3] += arb(10) ** -15
             try:
@@ -738,6 +755,7 @@ def main():
     v.add_argument("--bar", default="1e-20")
     v.add_argument("--first", type=int, default=0)
     v.add_argument("--last", type=int, default=10 ** 6)
+    v.add_argument("--extra", default="120:12:60", help="degrees in s, orders in time and bits that the cone functions get beyond x_bar's")
     v.add_argument("--profiles")
     v.add_argument("--csv")
     v.add_argument("--mutate")
