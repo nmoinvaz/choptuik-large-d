@@ -2,13 +2,13 @@
 
 ## Verdict
 
-The numbers agree with the notes except one fit range. The words go too far in several places. **Six sentences are
+The quoted numbers agree with the notes, but one fit is quoted without its range. The words go too far in several places. **Six sentences are
 false** as written (findings 20 to 25), and nine claim more than the work shows (26 to 34). The largest is the link:
 the paper says it learns what causes both changes, but nothing explains why ℓ = 2 starts to grow at D = 3.973.
 
 ```text
  1  student reading          findings  1-19   unclear or taste
- 2  claim against its file   findings 20-34   20-25 FALSE (red), 26-34 TOO STRONG (orange)
+ 2  claim against its file   findings 20-34   20-25 false, 26-34 too strong
  3  against the old version  findings 35-36   no citation lost
  4  causes                   table            which "so" and "therefore" are only plausible
  5  figures                  findings 37-41   colors and symbols that a caption leaves out
@@ -65,8 +65,8 @@ the macros of `values.tex`. A replacement with a new number also needs a source 
 16. L166, **unclear**. "Hod compared the two". Two what? Better: "Hod compared the threshold with the first appearance
     of a light ring."
 17. L172, **unclear**. "for a Gaussian and $0.5\%$ for a shell", "outgoing null slices". None of the three is
-    explained. Better: "for initial data shaped as a bell at the center and as a hollow shell". The text under finding
-    22 avoids the third.
+    explained. Better: "for initial data shaped as a bell at the center and as a hollow shell". Finding 22 words the
+    third plainly.
 18. L212-215, **unclear**. "half the inner edge" and "agree with the exponent $g$". "Inner edge" is undefined, and $g$
     appears only in Appendix D. Better: "half the smallest radius of the grid" and "agree with what Appendix D
     predicts".
@@ -100,8 +100,8 @@ the macros of `values.tex`. A replacement with a new number also needs a source 
     miss, is left out (L240-242 of the note; its threshold is not converged). Better: "In a collapse its first
     appearance need not mark the threshold. It comes before it by 7.3% in the amplitude p for a Gaussian and 0.5% for a
     shell in four dimensions, and by about 20% for a Gaussian at D = 3.4. At D = 5, for a Gaussian, the two coincide."
-24. L262, **false**. "For $\ell=16$ to $256$ the product $L^{1/5}q$ depends only on $L^{4/5}(D-D_{\rm end})$, within
-    $4\%$." The 3.9% holds only for $L^{4/5}(D-D_{\rm end})\ge-0.1$. At $D=3.45$ the points leave the curve by 38%
+24. L262, **false**. "For $\ell=16$ to $256$ the product $L^{1/5}q$ depends only on $L^{4/5}(D-\RingEnd)$, within
+    $4\%$." The 3.9% holds only for $L^{4/5}(D-\RingEnd)\ge-0.1$. At $D=3.45$ the points leave the curve by 38%
     (`notes/RINGS_MERGE_WAVES.md` L17-20; `notes/FORMULAS.md`, L8). The old version had the same sentence. Better:
     "Close to the end of the rings the rates of large ℓ lie on one curve. […] For ℓ = 16 to 256 and
     L^{4/5}(D − 3.4627) ≥ −0.1 the product L^{1/5} q depends only on that variable, within 4%."
@@ -159,7 +159,7 @@ rates up to $\ell=64$; the solution-2 onsets; the fluid turns 1.21.
 
 ## 3. Against the version before (be942409d)
 
-The two versions cite the same 22 sources. Of the numbers in the text only "128" (old abstract) and "3.46" (old
+The two versions cite the same 25 sources. Of the numbers in the text only "128" (old abstract) and "3.46" (old
 figure caption) are gone. Changed in meaning: finding 20 (further pairs became all pairs) and finding 31 (a limit
 lost).
 
@@ -203,7 +203,7 @@ lost).
     of each line give the solution. In each, the pair that lasts to the highest D has m = 0."
 40. Figs. 3 to 6, **taste**. The colors are labeled inside each figure, not in the captions. Fig. 6 uses the orange of
     "unstable ring" for the fluid curve; draw that curve in black and name the dots: "blue: stable ring, orange:
-    unstable". Fig. 3 would show its point better with a mark at D = 3.973, which sits at the edge of the frame.
+    unstable". Fig. 3 would show its point better with a mark at D = 3.973, near its right edge.
 41. L162, **taste**. "Farther right means closer to the threshold: the initial field is $p\,e^{-r^2}$". The colon joins
     two unrelated facts. Better: "The initial field is p e^(−r²) and p* is the threshold, so farther right is closer to
     it."
