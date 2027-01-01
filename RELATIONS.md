@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-239 relations. 177 hold (17 proved, 4 certified, 16 checked symbolically, 6 conditional, 128 numerical evidence, 6
+240 relations. 178 hold (17 proved, 4 certified, 17 checked symbolically, 6 conditional, 128 numerical evidence, 6
 conjecture). 41 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -19,7 +19,7 @@ in this repository.
 |---|---|
 | [Echoing period](#echoing-period) | 19 |
 | [Critical exponent](#critical-exponent) | 6 |
-| [Growing modes](#growing-modes) | 18 |
+| [Growing modes](#growing-modes) | 19 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
 | [Reversals and rests](#reversals-and-rests) | 24 |
 | [Center](#center) | 18 |
@@ -98,6 +98,7 @@ in this repository.
 | <a id="r053"></a>R053 | number of growing modes with an echo ↔ number of growing modes without an echo | In both families half a turn more of the phase adds one growing mode. At the same phase a DSS solution has about one mode more than a CSS solution. | *DSS solutions 1 to 10, CSS solutions 1 to 20, D = ∞.* the difference is 0.90 to 1.01 at four phases; one real mode passes the rate 0 per CSS solution, a complex pair per solution of an oscillating field ([source](notes/MODE_COUNT_RULE.md)) | law, numerical evidence (asked) | [F1167](FINDINGS.md#f1167) [F1354](FINDINGS.md#f1354) [F1413](FINDINGS.md#f1413) [F1414](FINDINGS.md#f1414), G042 |
 | <a id="r224"></a>R224 | weak mode of rate 0 ↔ a further solution | A solution sits where a mode of a weak field is marginal: the field itself. Each passage adds one growing mode without an echo, two for an oscillating field. | *D = ∞; CSS 0 to 20, oscillating field 0 to 15.* winding numbers; for CSS the marginal rate and the upward passage at 0 are proved and reviewed ([source](notes/WHY_2K_MINUS_1.md)) | condition, numerical evidence | [F1413](FINDINGS.md#f1413) [F1414](FINDINGS.md#f1414), G047 |
 | <a id="r226"></a>R226 | number of growing modes of a weak field ↔ dimension D | It is not fixed in D: five for solution 4 at D 4, six at D = ∞. The full count stays 7. | *solutions 1 to 4.* three grids at D 4; D 4.4 and 5 not settled ([source](notes/WHY_2K_MINUS_1.md)) | numerical evidence | [F1416](FINDINGS.md#f1416) |
+| <a id="r240"></a>R240 | growth of a kink \|1 − y\|^s at the past light cone ↔ rate a at which light rays leave the cone | Such a perturbation has the rate (D − 2)/2 − a s for every s. So the count of growing modes holds only for perturbations smoother than s = (D − 2)/(2a). | *every DSS and CSS solution.* an evolution of solutions 1 and 2 follows it to 2 % in the coefficient; the limits at D 4 are 1.63, 2.95, 4.30, 5.70, 7.10 and 8.50 for solutions 1 to 6 ([source](notes/KINK_RATE.md)) | law, checked symbolically | [F1446](FINDINGS.md#f1446) |
 
 ## Nonspherical modes
 
