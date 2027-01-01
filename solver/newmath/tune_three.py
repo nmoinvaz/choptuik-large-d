@@ -31,10 +31,14 @@ is then moved out stage by stage.
   full   NAME --shape=S --eps=E1,.. --p=E:p;E:p --csv=FILE
                                                 Newton on all numbers with the response measured at every step, and its singular
                                                 values (data/tune_three_gauss.csv)
+  shapes NAME ... --runs=FILE --csv=FILE        which three shapes can be the tuned ones, to first order (data/tune_three_shapes.csv);
+                                                --mutate=mode cancels a decaying mode in place of the third
   summary NAME ... --csv=FILE                   each run's distance from the solution at the start and the clock at which it leaves
-  table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
+  table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv,
+                                                data/tune_three_same.csv)
 """
 import csv
+import itertools
 import json
 import math
 import os
@@ -760,6 +764,45 @@ def cmd_full(args):
     return 0
 
 
+def cmd_shapes(args):
+    """which three shapes can be the tuned ones, to first order: for every three of the strength and the Gaussians, the amplitudes that
+    cancel the three growing modes and the end-point mode of H* + eps g0_10, and how far off the data are then.  Writes to --csv the counts
+    over all triples and one row for each solved run NAME.. of three numbers, its solved distance read from --runs
+    (data/tune_three_runs.csv).  Exit 1 if an amplitude of such a run, as
+    solved, differs from its first-order value by more than 20 % (--mutate=mode cancels a decaying mode in place of the third)"""
+    out, E = opt(args, "out"), float(opt(args, "eps", "0.0585"))
+    z = np.load(os.path.join(out, "s2", "modes.npz"))
+    st = State(os.path.join(opt(args, "raw"), "pol", "s2.txt"))
+    u, x = st.u[0], nodes(st.grid[0])
+    m, top = len(x), np.abs(u[: len(x)]).max()
+    rows = [0, 1, 4 if opt(args, "mutate") == "mode" else 2, SOLS[2]["aim"]]
+    L, v = z["l"][rows], z["v"][SOLS[2]["aim"]]
+    shape = {"strength": u, **{n: shape_vector(shape_function(n), x, len(u)) for n in BUMPS}}
+    data = E * shape["g0_10"]
+
+    def first_order(names):
+        V = np.array([*(shape[n] for n in names), v]).T
+        p = np.linalg.solve(L @ V, -L @ data)
+        return np.abs(data + V @ p)[:m].max() / top, p
+
+    got = {t: first_order(t)[0] for t in itertools.combinations([n for n in shape if n != "g0_10"], 3)}
+    every = np.array(list(got.values()))
+    ok = True
+    with open(opt(args, "csv"), "w") as f:
+        f.write("row,shapes,triples,below_0.05,below_0.1,above_1,median_off,off_first_order,off_solved,numbers_first_order,numbers_solved\n")
+        f.write(f"all,,{len(every)},{(every < 0.05).sum()},{(every < 0.1).sum()},{(every > 1).sum()},{np.median(every):.4e},,,,\n")
+        runs = {r["case"]: r for r in csv.DictReader(open(opt(args, "runs")))}
+        for name in (a for a in args if not a.startswith("--")):
+            d = json.load(open(os.path.join(out, name + ".json")))
+            names, q = d["knobs"][:-1], [float(a) for a in d["stages"][-1]["p"]]
+            first, p = first_order(names)
+            ok &= bool(np.abs(np.array(q[:3]) / p[:3] - 1).max() < 0.2)
+            both = ",".join(" ".join(f"{a:.6e}" for a in r) for r in (p, q))
+            f.write(f"{name},{' '.join(names)},,,,,,{first:.4e},{float(runs[name]['data_largest']):.4e},{both}\n")
+    print(open(opt(args, "csv")).read(), end="")
+    return 0 if ok else 1
+
+
 def cmd_table(args):
     """gather runs' curves into one file: each NAME:LABEL is a run and the number of numbers it tunes"""
     out, path = opt(args, "out"), opt(args, "csv")
@@ -776,7 +819,7 @@ def cmd_table(args):
 
 
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table, summary=cmd_summary, leave=cmd_leave, best=cmd_best, full=cmd_full).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table, summary=cmd_summary, leave=cmd_leave, best=cmd_best, full=cmd_full, shapes=cmd_shapes).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""plot_tune_three.py: the distance to solution 2 against time, with one to three tuned numbers and from data farther and farther off
-(notes/TUNE_THREE.md).
+"""plot_tune_three.py: the distance to solution 2 against time, with one to three tuned numbers, on the same data and from data farther
+and farther off (notes/TUNE_THREE.md).
 
-    python3 solver/newmath/plot_tune_three.py             writes tune_three.svg and tune_three_far.svg and prints the tables
+    python3 solver/newmath/plot_tune_three.py             writes tune_three_same.svg, tune_three.svg and tune_three_far.svg and prints the tables
     python3 solver/newmath/plot_tune_three.py --check     compares fresh drawings with the stored ones
     python3 solver/newmath/plot_tune_three.py --check --mutate=drop    leaves out each curve's last row: must exit 1
 
-The rows are data/tune_three_distance.csv and data/tune_three_far.csv, written by `tune_three.py table`; how far off the data of the second
+The rows are data/tune_three_same.csv, data/tune_three_distance.csv and data/tune_three_far.csv, written by `tune_three.py table`; how far off the data of the second
 start, and how far they were tuned, are in data/tune_three_runs.csv, written by `tune_three.py summary`.
 """
 import csv
@@ -27,7 +27,7 @@ PIECES = 24
 def load(name, mutate):
     rows = {}
     for r in csv.DictReader(open(os.path.join(DATA, name))):
-        rows.setdefault(r["case" if name.endswith("far.csv") else "tuned"], []).append((float(r["clock"]), float(r["distance"])))
+        rows.setdefault(r["tuned" if name.endswith("distance.csv") else "case"], []).append((float(r["clock"]), float(r["distance"])))
     if mutate == "drop":
         rows = {k: v[:-1] for k, v in rows.items()}
     return rows
@@ -41,6 +41,12 @@ def near_labels(rows):
 def far_labels(rows):
     runs = {r["case"]: r for r in csv.DictReader(open(os.path.join(DATA, "tune_three_runs.csv")))}
     return {k: f"{100 * float(runs[k]['data_largest']):.2g} % off, tuned to s = {int(runs[k]['solved_to']) * HALF_PERIOD / PIECES:.1f}" for k in rows}
+
+
+def same_labels(rows):
+    runs = {r["case"]: r for r in csv.DictReader(open(os.path.join(DATA, "tune_three_runs.csv")))}
+    names = {"m1": "one tuned number", "m2": "two tuned numbers", "c1": "three tuned numbers", "tri": "three, other shapes"}
+    return {k: f"{names[k]}: {100 * float(runs[k]['data_largest']):.2g} % off" for k in names if k in rows}
 
 
 def draw(rows, labels, title, subtitle, sources):
@@ -63,6 +69,9 @@ def draw(rows, labels, title, subtitle, sources):
 
 
 FIGURES = [
+    ("tune_three_same.svg", "tune_three_same.csv", same_labels, "The same data, about 2.5 % from solution 2: one, two and three numbers tuned",
+     "same smooth shape added to solution 2 in all; percent: how far the tuned starting data are off (the curves are field distances, smaller)",
+     "rows: data/tune_three_same.csv, data/tune_three_runs.csv"),
     ("tune_three.svg", "tune_three_distance.csv", near_labels, "Collapse data 1 % away from solution 2: how long each stays near it",
      "same smooth shape added to solution 2 in all; only the number of tuned numbers differs (each also tunes where the collapse ends)",
      "rows: data/tune_three_distance.csv"),
