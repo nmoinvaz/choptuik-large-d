@@ -270,6 +270,23 @@ def score():
         ok[1] &= bool(t1) and abs(float(np.mean(t1)) - lm) < BAR
         f = lambda v: "/".join(f"{x:.2f}" for x in v) if v else "-"
         print(f"{D:<5} {lm:.4f}   {sp:.4f}   {f(ry):12s}  {f(il):30s}  {f(t1)}")
+    print("\nwhat varies with the solution at one D (range over solutions 3 to 6, relative to the mean; F markers where F max is inside the window):")
+    print("D     n   lag      C_peak   F max    F max - arrival   h")
+    for D in Ds:
+        sel = [d for (dd, sol, _), d in by.items() if dd == D and sol in "3456"]
+        rel = lambda v: f"{100 * np.ptp(v) / np.mean(v):5.1f}%" if len(v) > 1 else "  -  "
+        good = [d for d in sel if not d["Fmax_at_window_edge"]]
+        print(f"{D:<5} {len(sel)}   {rel([d['lag'] for d in sel])}   {rel([d['C_peak'] for d in sel])}   {rel([d['F_max'] for d in good])}   "
+              f"{rel([d['t_Fmax'] - d['arrival'] for d in good])}            {rel([d['h'] for d in sel])}")
+    print("\nlead 4, constants of the exact reversal against the mean lag (miss = constant - lag):")
+    print("D     lag     w       1/n     ln2/n   clock at d=w   2 x clock   ln s")
+    for D in Ds:
+        n, sq = D - 2, math.sqrt(D - 1)
+        w = 2 * math.atanh(1 / sq)
+        cw = sq * w / (2 * n) - math.log(math.cosh(w / 2)) / n
+        lm = lags(D)[0]
+        cand = [w, 1 / n, math.log(2) / n, cw, 2 * cw, math.log(sq)]
+        print(f"{D:<5} {lm:.4f}  " + "  ".join(f"{v:.4f}" for v in cand) + "   misses " + " ".join(f"{v - lm:+.3f}" for v in cand))
     for k, t in ((1, "lead 1, F turns round: time from arrival to F max"), (2, "lead 2, the isolated bounce"), (3, "lead 3, the light ray")):
         print(("passes the bar at D 3.5, 4, 5, 6: " if ok[k] else "misses the bar: ") + t)
     return 0
