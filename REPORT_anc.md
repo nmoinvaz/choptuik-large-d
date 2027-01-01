@@ -1,7 +1,7 @@
 # Ancillary files of the family paper
 
-**Verdict.** `paper/family/anc/` is ready and passes in an empty folder with a fresh venv (numpy 2.6.0). No identity ties all
-three functions together, so the checks are the sign change, dr_c/dT ≥ 1/2, and the paper's Δ and 1/a.
+**Verdict.** `paper/family/anc/` is ready and passes in an empty folder with a fresh venv (numpy 2.6.0).
+No identity ties all three functions together, so the checks are the sign change, dr_c/dT ≥ 1/2, and the paper's Δ and 1/a.
 
 What `example.py` can catch (● the check depends on that column; nothing tests the values of `center`):
 
