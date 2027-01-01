@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""The ten figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
-  family.svg    the echoing period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
-  infinity.svg  every solution solved at D = infinity: its period, and the step of omega^2           ladder_law_solutions.csv, ladder_inf_high.csv
-  select.svg    the center series for the right period and two wrong ones; the phase of the smoothness condition over omega and A   center_coefs.csv, miss_map.csv
-  six.svg       the field on the light cone over one period, solutions 1 to 6 at D = 4                    solver/newmath/cone_waves.csv
-  four.svg      the growing rates of solutions 1 to 6 at D = 4, with the forecast for solution 6          solver/newmath/growth_flow.csv, growth_flow_forecast.csv
-  waves.svg     the wave on the light cone over one period, solutions 1 to 6 at D = 4                     solver/newmath/cone_waves.csv
-  law.svg       period times sqrt(D - 2) against k/(D - 2), and the scaling law               solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
-  derived.svg   the period derived at D = infinity against the solved one, and the difference        large_d_series.csv (through large_d_period.py), large_d_period_test.csv
-  modes.svg     the real part of the growing rates of solutions 1 to 11 at D = infinity              mode_field.csv
-  rates.svg     the three growing rates of solution 2 against D - 2                                  chain_finite_rates.csv, chain_finite_modes_new.csv, mode_finite.csv,
-                                                                                                     rt_modes.csv, growth_low_d.csv, mode_tones_finite_table.csv
+"""The figures of the paper, as SVG. A column is 326 px wide and a page 672 px, so that 12 px print at 9 pt, the size of the captions. Colors: one per solution, hp/solution_colors.py.
+  echo.svg       the field of Choptuik's solution inside the past light cone at D = 4, and at the center against -ln T    solver/newmath/cone_field.csv, family_fields.csv
+  six.svg        the field at the center of solutions 1 to 6 at D = 4                                                family_fields.csv
+  modesfour.svg  two copies that leave Choptuik's solution, and the growing rates of solutions 1 to 6, at D = 4      threshold_copies.csv, growth_flow.csv, growth_flow_forecast.csv
+  family.svg     the echoing period of solutions 1 to 11 against D, and at D = infinity                              hp/data/solutions_all_D.csv, ladder_law_solutions.csv
+  separate.svg   the misfit against the period at D = infinity; omega^2 of every solution solved there               miss_map.csv, ladder_law_solutions.csv, ladder_inf_high.csv
+  law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
+  passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
+  derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
 
-    python3 plot_figures.py [OUTDIR] [--check]     --check draws into a temporary folder and compares"""
+    python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares"""
 import csv
 import math
 import sys
@@ -23,193 +20,264 @@ HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; IC = ROOT / "sol
 import data_graphs as G
 from solution_colors import ramp
 
-CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]
-out = Path(tempfile.mkdtemp()) if CHECK else Path(args[0]) if args else HERE
-rows = lambda f: list(csv.DictReader(x for x in open(ROOT / f, newline="", encoding="utf-8") if x[0] != "#"))
-COL = ramp(list(range(1, 12))); INK = G.INK
-sup = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"); p10 = lambda v: {0: "1", 1: "10"}.get(round(math.log10(v)), "10" + str(round(math.log10(v))).translate(sup))
-sol = {}
-for r in rows("hp/data/solutions_all_D.csv"):
-    if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit": sol.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
-for v in sol.values(): v.sort()
-inf = {int(r["solution"]): (float(r["Delta"]), float(r["omega"])) for f in ("ladder_law_solutions.csv", "ladder_inf_high.csv") for r in rows(f"solver/inner_conv/data/{f}")}
+CHECK = "--check" in sys.argv; ONLY = next((a[7:].split(",") for a in sys.argv[1:] if a.startswith("--only=")), None); ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+OUT = Path(tempfile.mkdtemp()) if CHECK else Path(ARGS[0]) if ARGS else HERE
+COLUMN, PAGE = 326, 672; COL = ramp(list(range(1, 12))); INK, SOFT, GRID = G.INK, G.INK_SOFT, G.GRID; PALE = "#9a958c"; NEW = "solver/newmath/"; IN = "solver/inner_conv/data/"
+plain = lambda v: f"{v:g}".replace("-", "−")
 
 
-def line(svg, pts, c, w=1.4, dash=""):
+def rows(name): return list(csv.DictReader(x for x in open(ROOT / name, newline="", encoding="utf-8") if x[0] != "#"))
+
+
+def sheet(width): return G.Svg(width, surface="#ffffff")
+
+
+def save(svg, name, height): (OUT / f"{name}.svg").write_text(svg.finish(height), encoding="utf-8")
+
+
+def text(svg, x, y, s, c=INK, at="start", size=12, turn=0):
+    svg.add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" fill="{c}" text-anchor="{at}"' + (f' transform="rotate({turn} {x:.1f} {y:.1f})"' if turn else "") + f'>{G.esc(s)}</text>')
+
+
+def line(svg, pts, c=INK, w=1.4, dash=""):
     keep = pts[:1]
     for q in pts[1:]:
         if abs(q[0] - keep[-1][0]) + abs(q[1] - keep[-1][1]) >= 0.5: keep.append(q)
-    svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="{w}"{dash} points="' + " ".join(f"{x:.2f},{y:.2f}" for x, y in keep) + '"/>')
+    svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="{w}"' + (f' stroke-dasharray="{dash}"' if dash else "") + ' stroke-linejoin="round" points="' + " ".join(f"{x:.2f},{y:.2f}" for x, y in keep) + '"/>')
 
 
-def dot(svg, x, y, c, r=2.4, edge=0.6): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{c}" stroke="#ffffff" stroke-width="{edge}"/>')
+def dot(svg, x, y, c, r=3, edge=0.7): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{c}" stroke="#ffffff" stroke-width="{edge}"/>')
 
 
-def dots(svg, pts, c, r=2.4, apart=5):
+def ring(svg, x, y, c, r=3.4, w=1.5, fill="#ffffff"): svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" stroke="{c}" stroke-width="{w}"/>')
+
+
+def box(svg, x, y, w, h, c=INK, fill="none"): svg.add(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{fill}" stroke="{c}" stroke-width="1"/>')
+
+
+def dots(svg, pts, c, r=3, apart=6.5):
     last = None
     for x, y in pts:
         if last is None or math.hypot(x - last[0], y - last[1]) >= apart: dot(svg, x, y, c, r); last = (x, y)
     if pts and last != pts[-1]: dot(svg, *pts[-1], c, r)
 
 
-# 1: the family
-svg = G.Svg(742, surface="#ffffff"); X, Y, W, H = 52, 12, 560, 268
-xm, ym = G.axes(svg, X, Y, W, H, (0.95, 1100, "log"), (0.9, 25, "log"), "D − 2", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-svg.line(xm(2), Y, xm(2), Y + H, G.INK_SOFT, 0.8); svg.text(xm(2) + 5, Y + H - 8, "four dimensions", 11, G.INK_SOFT)
-for k in sorted(sol, reverse=True):
-    p = [(xm(d - 2), ym(v)) for d, v in sol[k] if d <= 1002]; line(svg, p, COL[k], 1.2); dots(svg, p, COL[k])
-for k in sol: dot(svg, X + W + 26, ym(inf[k][0]), COL[k], 3)
-svg.text(X + W + 26, Y + H + 16, "∞", 13, INK, anchor="middle")
-for i, k in enumerate(sol): y = Y + H - 6 - (10 - i) * 13; svg.line(X + W + 31, ym(inf[k][0]), X + W + 52, y, G.GRID, 0.8); svg.text(X + W + 70, y + 4, str(k), 11.5, COL[k], anchor="end", tabular=True); svg.text(X + W + 82, y + 4, f"{inf[k][0]:.4f}", 11.5, COL[k], tabular=True)
-y = Y + H - 6 - 10 * 13 - 14; svg.text(X + W + 70, y, "k", 11.5, INK, anchor="end"); svg.text(X + W + 82, y, "Δ(∞)", 11.5, INK)
-for k in sol:
-    d, v = sol[k][0]
-    if 3 < k < 9: svg.text(xm(d - 2) + (-12 if k == 4 else 3), ym(v) - (-2 if k == 4 else 7), str(k), 11.5, COL[k])
-svg.text(xm(16.5), ym(sol[10][0][1]) - 9, "9 to 11", 11.5, COL[10])
-for k, d in ((1, 3.3), (2, 3.15), (3, 3.15)): v = min(sol[k], key=lambda t: abs(t[0] - d))[1]; svg.text(xm(d - 2), ym(v) - 8, str(k), 11.5, COL[k], anchor="middle")
-(out / "family.svg").write_text(svg.finish(Y + H + 42), encoding="utf-8")
-
-# 2: D = infinity
-svg = G.Svg(360, surface="#ffffff"); X, W = 50, 298; ks = sorted(inf)
-xm, ym = G.axes(svg, X, 12, W, 150, (0, 130), (0.2, 1.8), "number k of the solution", "echoing period Δ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
-dots(svg, [(xm(k), ym(inf[k][0])) for k in ks], G.SERIES[0], 2.6, 0)
-svg.text(xm(1) + 9, ym(inf[1][0]) + 4, "k = 1, Choptuik's solution", 11, INK); svg.text(X + W - 2, ym(inf[ks[-1]][0]) - 10, f"k = {ks[-1]}", 11, INK, anchor="end")
-xm, ym = G.axes(svg, X, 216, W, 110, (0, 130), (1.5, 3.5), "number k of the solution", "step of ω² per solution", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:.1f}")
-line(svg, [(X, ym(1.89506)), (X + W, ym(1.89506))], INK, 1.2, ' stroke-dasharray="4 3"'); svg.text(X + W - 4, ym(1.89506) + 14, "calculated limit 1.895", 11, INK, anchor="end")
-dots(svg, [(xm((a + b) / 2), ym((inf[b][1] ** 2 - inf[a][1] ** 2) / (b - a))) for a, b in zip(ks, ks[1:])], G.SERIES[0], 2.6, 0)
-(out / "infinity.svg").write_text(svg.finish(216 + 110 + 42), encoding="utf-8")
-
-# 3: the law
-argv = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; import large_d_period as LP; sys.argv = argv
-svg = G.Svg(360, surface="#ffffff"); x0, x1, y0, y1 = 0.018, 1.2, 10, 40; SHOW = {3: 0.8, 5: 0.8, 11: 0.8, 15: 0.3, 30: 0.3, 50: 0.3}; LCOL = {3: COL[3], 5: COL[5], 11: COL[11], 15: G.SERIES[1], 30: G.SERIES[8], 50: G.SERIES[9]}
-xm, ym = G.axes(svg, 50, 12, 298, 236, (x0, x1, "log"), (y0, y1), "k/(D − 2)", "Δ × √(D − 2)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-walk = {}
-for r in rows("solver/inner_conv/data/limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
-P = LN.L.spline(LN.L.curve()); F = [(a, float(P(a))) for a in (0.025 * (1.1 / 0.025) ** (i / 120) for i in range(121))]; line(svg, [(xm(a), ym(b)) for a, b in F if x0 <= a <= x1 and y0 <= b <= y1], INK, 2.8)
-for i, (k, end) in enumerate(SHOW.items()):
-    xs = [x0 * (end / x0) ** (j / 60) for j in range(61)]; L = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in LN.periods(k, [k / a + 2 for a in xs]).items()]; line(svg, [(xm(a), ym(b)) for a, b in sorted(L) if y0 <= b <= y1], LCOL[k], 1.1)
-    p = [(xm(k / (d - 2)), ym(v * math.sqrt(d - 2))) for d, v in sorted((sol if k < 12 else walk)[k]) if x0 <= k / (d - 2) <= end + 0.02 and y0 <= v * math.sqrt(d - 2) <= y1]; dots(svg, p, LCOL[k], 2.6, 9)
-    yy = 24 + 14 * i; svg.line(205, yy, 223, yy, LCOL[k], 1.1); dot(svg, 214, yy, LCOL[k], 2.6); svg.text(229, yy + 4, f"solution {k}", 11, INK)
-yy = 24 + 14 * 6; svg.line(205, yy, 223, yy, INK, 2.8); svg.text(229, yy + 4, "leading order, F", 11, INK)
-low = min(F, key=lambda q: q[1]); svg.add(f'<circle cx="{xm(low[0]):.1f}" cy="{ym(low[1]):.1f}" r="4.5" fill="none" stroke="{INK}" stroke-width="1.4"/>'); svg.text(xm(low[0]), ym(low[1]) - 10, "minimum", 11, INK, anchor="middle"); svg.text(54, 244, "large D", 11, G.INK_SOFT); svg.text(344, 244, "low D", 11, G.INK_SOFT, anchor="end")
-(out / "law.svg").write_text(svg.finish(12 + 236 + 42), encoding="utf-8")
-
-# 4: the derived function
-series = rows("solver/inner_conv/data/large_d_series.csv"); who = sorted({int(r["solution"]) for r in series}); test = {}; fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
-for r in rows("solver/inner_conv/data/large_d_period_test.csv"):
-    if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
-svg = G.Svg(360, surface="#ffffff"); span = (3, 21, "log"); X = 58; W = 290; tick = lambda v: f"{v:g}"
-xm, ym = G.axes(svg, X, 12, W, 170, span, (1.4, 12, "log"), "dimension D", "echoing period Δ", xfmt=tick, yfmt=tick); bottom = {}
-for k in who:
-    P = LP.Period(k, series); p = []
-    for i in range(140):
-        d = 3.02 * (21 / 3.02) ** (i / 139); v, sp = P(d)
-        if float(sp) < 0.01 and 1.4 <= float(v) <= 12: p.append((xm(d), ym(float(v))))
-    line(svg, p, COL[k], 1.6); q = [(xm(d), ym(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 12]; dots(svg, q, COL[k], 2.4, 9); svg.text(p[0][0] + (12 if k == 5 else 7), p[0][1] + (3 if k == 5 else 5), str(k), 11.5, COL[k]) if k in (5, 7) else svg.text(q[0][0] + (8 if k == 1 else -6), q[0][1] + (14 if k == 1 else -4), str(k), 11.5, COL[k], anchor="end" if k != 1 else "start")
-xm, ym = G.axes(svg, X, 236, W, 130, span, (-26, 0), "dimension D", "relative difference", xfmt=tick, yfmt=lambda v: "1" if v == 0 else "10" + f"{v:g}".translate(sup))
-for k in reversed(who): dots(svg, [(xm(d), ym(math.log10(o))) for d, _, o in sorted(test[k]) if d <= 21 and o > 1e-26], COL[k], 2.2, 4)
-(out / "derived.svg").write_text(svg.finish(236 + 130 + 42), encoding="utf-8")
-
-# 5: the growing rates, one row for each solution
-svg = G.Svg(360, surface="#ffffff"); m = {}
-for r in rows("solver/inner_conv/data/mode_field.csv"):
-    a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = m.setdefault(int(r["solution"]), [])
-    if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
-xm, ym = G.axes(svg, 34, 12, 314, 188, (1.3, 7.5), (0.3, 11.7), "Re λ (growth rate)", "number k of the solution", xfmt=tick, yfmt=lambda v: "")
-for k in range(1, 12):
-    svg.text(xm(1.3) + 22, ym(k) + 4, str(k), 11, COL[k], anchor="end", tabular=True)
-    for a, b in m[k]:
-        if b < 1e-6: dot(svg, xm(a), ym(k), COL[k], 3.4)
-        else: svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(k):.1f}" r="3.4" fill="#ffffff" stroke="{COL[k]}" stroke-width="1.5"/>')
-    svg.text(xm(max(a for a, _ in m[k])) + 9, ym(k) + 4, str(sum(1 if b < 1e-6 else 2 for _, b in m[k])), 11, INK, tabular=True)
-(out / "modes.svg").write_text(svg.finish(12 + 188 + 42), encoding="utf-8")
-
-# 7: the three growing rates of solution 2
-got = set(); put = lambda d, a, b: got.add((round(float(d), 2), round(float(a), 4), round(abs(float(b)), 4)))
-for r in rows("solver/newmath/chain_finite_rates.csv"):
-    if r["solution"] == "2" and r["keep"] == "1" and r["D"] != "inf": put(r["D"], r["Re"], r["Im"])
-for r in rows("solver/inner_conv/data/mode_finite.csv") + rows("solver/newmath/chain_finite_modes_new.csv"):
-    if r["solution"] == "2" and r["role"] == "growing" and r["D"] != "inf": put(r["D"], r["rate_re"], r["rate_im"])
-for r in rows("solver/rt/data/rt_modes.csv"):
-    if r["solution"] == "2" and r["kind"] == "physical" and float(r["D"]) > 4: put(r["D"], r["lambda"], 0)
-for r in rows("solver/newmath/growth_low_d.csv"):
-    if r["solution"] == "2" and r["grid"] == "c" and int(r["rank"]) <= 3 and float(r["D"]) != 6: put(r["D"], r["rate"], 0)
-alone = sorted((float(r["D"]), math.sqrt(float(r["sq_stack"]))) for r in rows("solver/newmath/mode_tones_finite_table.csv") if r["solution"] == "2"); split = 19.229
-svg = G.Svg(360, surface="#ffffff"); X, W = 50, 298; ring = lambda x, y: svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.2" fill="#ffffff" stroke="{COL[2]}" stroke-width="1.5"/>')
-xm, ym = G.axes(svg, X, 12, W, 114, (1.2, 1800, "log"), (0.9, 3.5), "D − 2", "Re λ", xfmt=tick, yfmt=tick); svg.line(xm(split - 2), 12, xm(split - 2), 126, G.INK_SOFT, 0.9); svg.text(xm(split - 2) + 5, 22, f"D = {split:.2f}", 11, G.INK_SOFT)
-for d, a, b in sorted(got): dot(svg, xm(d - 2), ym(a), COL[2], 3.2) if b == 0 else ring(xm(d - 2), ym(a))
-dot(svg, 232, 103, COL[2], 3.2); svg.text(241, 107, "real rate", 11, INK); ring(232, 117); svg.text(241, 121, "complex pair", 11, INK)
-xm, ym = G.axes(svg, X, 178, W, 86, (1.2, 1800, "log"), (0, 1.4), "D − 2", "Im λ", xfmt=tick, yfmt=tick); svg.line(xm(split - 2), 178, xm(split - 2), 264, G.INK_SOFT, 0.9)
-line(svg, [(xm(d - 2), ym(v)) for d, v in alone if d - 2 <= 1800], G.INK_SOFT, 1.4, ' stroke-dasharray="5 3"')
-for d, a, b in sorted(got):
-    if b > 0: ring(xm(d - 2), ym(b))
-svg.line(226, 238, 244, 238, G.INK_SOFT, 1.4); svg.parts[-1] = svg.parts[-1].replace("/>", ' stroke-dasharray="5 3"/>'); svg.text(249, 242, "no backreaction", 11, INK); ring(235, 252); svg.text(249, 256, "solution 2", 11, INK)
-(out / "rates.svg").write_text(svg.finish(178 + 86 + 42), encoding="utf-8")
-
-# 8: what selects the solutions
-size = {}
-for r in rows("solver/inner_conv/data/center_coefs.csv"): size[r["case"], int(r["power"])] = max(size.get((r["case"], int(r["power"])), 0), float(r["size"]))
-svg = G.Svg(360, surface="#ffffff"); X, W = 58, 290
-xm, ym = G.axes(svg, X, 12, W, 108, (0, 41), (-8, 14), "power of u", "size of the term", xfmt=tick, yfmt=lambda v: p10(10 ** v))
-for case, c, shape, name in (("solved", COL[1], "circle", "period of solution 1"), ("1e-6", G.SERIES[1], "square", "longer by 10⁻⁶"), ("1e-3", G.SERIES[5], "triangle", "longer by 10⁻³")):
-    p = [(xm(j), ym(math.log10(size[case, j]))) for j in range(0, 41, 2) if size.get((case, j), 0) > 0 and math.log10(size[case, j]) <= 14]; line(svg, p, c, 1.3); i = ("solved", "1e-6", "1e-3").index(case)
-    for x, y in p + [(230, 42 + 13 * i)]:
-        svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.5" fill="{c}"/>' if shape == "circle" else f'<rect x="{x - 2.3:.1f}" y="{y - 2.3:.1f}" width="4.6" height="4.6" fill="{c}"/>' if shape == "square" else f'<polygon points="{x:.1f},{y - 3:.1f} {x + 3:.1f},{y + 2.4:.1f} {x - 3:.1f},{y + 2.4:.1f}" fill="{c}"/>')
-    svg.text(238, 46 + 13 * i, name, 11, INK)
-grid = {(float(r["ln_size"]), float(r["number"])): (float(r["omega"]), float(r["A"]), complex(float(r["g_re"]), float(r["g_im"]))) for r in rows("solver/inner_conv/data/miss_map.csv")}
-ys, xs = (sorted({k[i] for k in grid}) for i in (0, 1)); N = 3; six = [G.SERIES[0], G.SERIES[6], G.SERIES[4], G.SERIES[1], G.SERIES[3], G.SERIES[2]]
-xm, ym = G.axes(svg, X, 172, W, 178, (2.7, 5.6), (1.6, 5.8), "frequency ω", "amplitude A", xfmt=tick, yfmt=tick)
+def arrow(svg, x0, x1, y, c=INK):
+    """a double arrow from x0 to x1"""
+    svg.line(x0, y, x1, y, c, 1.2)
+    for x, d in ((x0, 6), (x1, -6)): svg.add(f'<polygon fill="{c}" points="{x:.1f},{y:.1f} {x + d:.1f},{y - 3.2:.1f} {x + d:.1f},{y + 3.2:.1f}"/>')
 
 
-def at(i, j):
-    """omega, A and the unit phase at the fractional place (i, j) of the grid, bilinear"""
-    a, b = min(int(i), len(ys) - 2), min(int(j), len(xs) - 2); u, v = i - a, j - b; c = [(grid[ys[a + p], xs[b + q]], (u if p else 1 - u) * (v if q else 1 - v)) for p in (0, 1) for q in (0, 1)]
-    return sum(g[0] * w for g, w in c), sum(g[1] * w for g, w in c), sum(g[2] / abs(g[2]) * w for g, w in c)
+def frame(svg, x, y, w, h, X, Y, xname, yname, xticks, yticks, xfmt=plain, yfmt=plain, left=34, grid=True):
+    """axes with both names, the ticks given; X and Y map a value to a pixel"""
+    for v in xticks:
+        if grid: svg.line(X(v), y, X(v), y + h, GRID)
+        svg.line(X(v), y + h, X(v), y + h + 4, SOFT); text(svg, X(v), y + h + 16, xfmt(v), SOFT, "middle", 11.5)
+    for v in yticks:
+        if grid: svg.line(x, Y(v), x + w, Y(v), GRID)
+        text(svg, x - 6, Y(v) + 4, yfmt(v), SOFT, "end", 11.5)
+    svg.line(x, y + h, x + w, y + h, SOFT); svg.line(x, y, x, y + h, SOFT); text(svg, x + w / 2, y + h + 32, xname, INK, "middle")
+    if yname: text(svg, x - left, y + h / 2, yname, INK, "middle", turn=-90)
 
 
-for a in range(N * (len(ys) - 1)):                       # strips between neighboring rows, cut where the color changes
-    run = None
-    for b in range(N * (len(xs) - 1) + 1):
-        c = int((math.atan2((z := at((a + 0.5) / N, min(b + 0.5, N * (len(xs) - 1)) / N)[2]).imag, z.real) / 2 / math.pi % 1) * 6) if b < N * (len(xs) - 1) else None
-        if run is None: run = (c, b)
-        elif c != run[0]:
-            cut = list(range(run[1], b, 9)) + [b]; edge = [at(a / N, s / N) for s in cut] + [at((a + 1) / N, s / N) for s in reversed(cut)]
-            svg.add(f'<polygon fill="{six[run[0]]}" stroke="{six[run[0]]}" stroke-width="0.6" points="' + " ".join(f"{xm(w):.1f},{ym(v):.1f}" for w, v, _ in edge) + '"/>'); run = (c, b)
-for r in rows("solver/inner_conv/data/ladder_law_solutions.csv"):
-    k = int(r["solution"])
-    if k <= 5: x, y = xm(float(r["omega"])), ym(float(r["A"])); svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="#ffffff" stroke="{INK}" stroke-width="1.4"/>'); svg.add(f'<circle cx="{x + 13:.1f}" cy="{y + 9:.1f}" r="7" fill="#ffffff" fill-opacity="0.85"/>'); svg.text(x + 13, y + 13, str(k), 11.5, INK, anchor="middle", weight="bold")
-(out / "select.svg").write_text(svg.finish(172 + 178 + 42), encoding="utf-8")
+def span(lo, hi, a, b, log=False): return G.Axis(lo, hi, a, b, log)
 
-# 6: the wave on the light cone, solutions 1 to 6 at D = 4, one period each, their rising flanks on top of each other
-svg = G.Svg(360, surface="#ffffff"); q = math.sqrt(0.5); X, W = 54, 294; wave = {}
-for r in csv.DictReader((ROOT / "solver/newmath/cone_waves.csv").open(encoding="utf-8")):
-    if r["source"] == "flow": wave.setdefault(int(r["solution"]), (float(r["half_period"]), []))[1].append((float(r["s"]), float(r["rate"])))
-xm, ym = G.axes(svg, X, 14, W, 190, (-12, 12), (-0.85, 0.85), "−ln r along the light cone", "dϕ/d ln r", xfmt=lambda v: f"{v:g}".replace("-", "−"), yfmt=lambda v: f"{v:g}".replace("-", "−"))
-for s in (q, -q): svg.add(f'<line x1="{X}" x2="{X + W}" y1="{ym(s):.1f}" y2="{ym(s):.1f}" stroke="{G.INK_SOFT}" stroke-width="1" stroke-dasharray="4 3"/>')
-for k in sorted(wave, reverse=True):
-    h, p = wave[k]; p = [(a - h, -v) for a, v in p] + p + [(h, 0.0)]; line(svg, [(xm(a), ym(v)) for a, v in p], COL[k], 1.9); svg.text(xm(h) + 4, ym(0) - 5, str(k), 11.5, COL[k], weight=600)
-(out / "waves.svg").write_text(svg.finish(14 + 190 + 42), encoding="utf-8")
 
-# the field itself over one period, one above the other on one scale
-svg = G.Svg(360, surface="#ffffff"); nice, G.nice_ticks = G.nice_ticks, lambda lo, hi, *a, **k: [0, 5, 10, 15, 20] if hi > 20 and lo < 0 else []; xm, ym = G.axes(svg, 34, 12, 314, 300, (-0.6, 23.4), (-35, 3.4), "−ln r along the light cone", "field ϕ, each solution shifted", xfmt=lambda v: f"{v:g}", yfmt=lambda v: ""); G.nice_ticks = nice
-for k in sorted(wave):
-    h, p = wave[k]; p = p + [(a + h, -v) for a, v in p] + [(2 * h, p[0][1])]; f, F = 0.0, [(0.0, 0.0)]
-    for (a, u), (b, v) in zip(p, p[1:]): f += (u + v) / 2 * (b - a); F.append((b, f))
-    top = max(v for _, v in F); y0 = -[0.6, 5.0, 10.3, 16.6, 23.8, 31.6][k - 1] + 0.4; line(svg, [(xm(a), ym(y0 + v - top / 2)) for a, v in F], COL[k], 2)
-    svg.add(f'<circle cx="{xm(2 * h):.1f}" cy="{ym(y0 + F[-1][1] - top / 2):.1f}" r="3" fill="{COL[k]}"/>'); svg.text(xm(h) if k > 1 else 36, ym(y0 + top / 2) - 7, f"solution {k}, period {2 * h:.2f}", 11, COL[k], anchor="middle" if k > 1 else "start")
-(out / "six.svg").write_text(svg.finish(12 + 300 + 42), encoding="utf-8")
+def solved():
+    """solution -> its (D, period) at every solved dimension"""
+    out = {}
+    for r in rows("hp/data/solutions_all_D.csv"):
+        if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit": out.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
+    for v in out.values(): v.sort()
+    return out
 
-# the growing modes at D = 4
-svg = G.Svg(360, surface="#ffffff"); nice, G.nice_ticks = G.nice_ticks, lambda lo, hi, *a, **k: [1, 2, 3, 4, 5, 6] if hi > 6 else [0, 1, 2, 3]; xm, ym = G.axes(svg, X, 12, W, 200, (0.5, 6.6), (0, 3.95), "number k of the solution", "growth rate λ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}"); G.nice_ticks = nice
-for r in rows("solver/newmath/growth_flow_forecast.csv"):
-    if r["solution"] == "6" and float(r["D"]) == 4: svg.line(xm(6) - 13, ym(float(r["forecast"])), xm(6) + 13, ym(float(r["forecast"])), INK, 1.2)
-MO = {}
-for r in rows("solver/newmath/growth_flow.csv"):
-    if float(r["D"]) == 4 and int(r["rank"]) < 2 * int(r["solution"]): MO.setdefault(int(r["solution"]), {})[int(r["rank"])] = float(r["rate"])
-for k in range(1, 7):
-    for v in MO[k].values(): svg.add(f'<circle cx="{xm(k):.1f}" cy="{ym(v):.1f}" r="4" fill="{COL[k]}" stroke="#ffffff" stroke-width="0.8"/>')
-    svg.text(xm(k), ym(3.66), str(len(MO[k])), 13, INK, anchor="middle", weight=600)
-(out / "four.svg").write_text(svg.finish(12 + 200 + 42), encoding="utf-8")
+
+def infinite():
+    """solution -> (period, omega) at D = infinity"""
+    return {int(r["solution"]): (float(r["Delta"]), float(r["omega"])) for f in ("ladder_law_solutions.csv", "ladder_inf_high.csv") for r in rows(IN + f)}
+
+
+def fields():
+    """solution -> (time, field) at the center over one period, and solution -> period"""
+    out, period = {}, {}
+    for r in rows(NEW + "family_fields.csv"): out.setdefault(int(r["solution"]), []).append((float(r["time"]), float(r["field"]))); period[int(r["solution"])] = float(r["period"])
+    return out, period
+
+
+def shade(v, top=1.55):
+    """white at 0, toward the color of solution 1 for a positive field and toward a dark gray for a negative one"""
+    t = min(abs(v) / top, 1) ** 0.8; a = (0x4a, 0x3a, 0xa7) if v > 0 else (0x4b, 0x47, 0x42); return "#%02x%02x%02x" % tuple(round(255 + t * (q - 255)) for q in a)
+
+
+def echo():
+    svg = sheet(COLUMN); x, y, w, h = 42, 6, 278, 176; X, Y = span(1, -0.03, x, x + w), span(0, 1.62, y + h, y); ray = {}
+    for r in rows(NEW + "cone_field.csv"): ray.setdefault((float(r["time"]), float(r["cone"])), []).append((float(r["x"]), float(r["field"])))
+    ray = [(math.log(t), math.log(c), v) for (t, c), v in sorted(ray.items(), reverse=True)]; half = len(ray) - 1; fall = ray[-1][0]
+    places = [i for i, (a, _) in enumerate(ray[0][2]) if not i or a > 0.012]
+
+    def at(place):
+        """time, radius of the cone and the field along the light ray at a fractional place, half a period being one"""
+        m, i = divmod(place * half, half); j = min(int(i), half - 1); u = i - j; (t0, c0, a), (t1, c1, b) = ray[j], ray[j + 1]
+        return math.exp(t0 + u * (t1 - t0) + m * fall), math.exp(c0 + u * (c1 - c0) + m * fall), [(a[n][0], (-1) ** m * (a[n][1] + u * (b[n][1] - a[n][1]))) for n in places]
+
+    def shades(U, V, first, name):
+        """one strip for each 1.5 px of time, its shade a gradient along the light ray, and the edge of the cone"""
+        part, n = [at(first)], first
+        while U(0) - U(part[-1][0]) > 1:
+            n += 0.002; q = at(n)
+            if U(q[0]) - U(part[-1][0]) >= 1.5 or U(0) - U(q[0]) <= 1: part.append(q)
+        for i, ((t0, c0, a), (t1, c1, b)) in enumerate(zip(part, part[1:])):
+            stops = "".join(f'<stop offset="{p[0]:.3f}" stop-color="{shade((p[1] + q[1]) / 2)}"/>' for p, q in zip(a, b)); over = U(t1) + (0.5 if i < len(part) - 2 else 0)
+            svg.add(f'<linearGradient id="{name}{i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{V(0):.1f}" y2="{V((c0 + c1) / 2):.1f}">{stops}</linearGradient><polygon fill="url(#{name}{i})" points="{U(t0):.1f},{V(0):.1f} {over:.1f},{V(0):.1f} {over:.1f},{V(c1):.1f} {U(t0):.1f},{V(c0):.1f}"/>')
+        line(svg, [(U(t), V(c)) for t, c, _ in part] + [(U(0), V(0))], INK, 1.8)
+    shades(X, Y, 0, "a"); frame(svg, x, y, w, h, X, Y, "time T left at the center", "radius r", (1, 0.5, 0), (0, 1), grid=False, left=26)
+    # the small box holds what the inset shows: times 1/big to -0.03/big, radii 0 to 1.95/big
+    big = math.exp(-2 * fall); bx, by, bw, bh = X(0.43), y, X(-0.03) - X(0.43), 88; U, V = span(1 / big, -0.03 / big, bx, bx + bw), span(0, 1.95 / big, by + bh, by); shades(U, V, 2, "b"); box(svg, bx, by, bw, bh); a, b, c = X(1 / big), X(-0.03 / big), Y(1.95 / big)
+    box(svg, a, c, b - a, Y(0) - c); svg.line(a, c, bx, by + bh, PALE, 0.8); svg.line(b, c, bx + bw, by + bh, PALE, 0.8); dot(svg, X(0), Y(0), INK, 3.2, 0)
+    for i, t in enumerate(("the same picture,", "31 times smaller")): text(svg, bx + bw - 5, by + 14 + 15 * i, t, at="end")
+    t, c, _ = at(0.12); svg.line(X(t), Y(0), X(t), Y(c) + 8, INK, 1); svg.add(f'<polygon fill="{INK}" points="{X(t):.1f},{Y(c) + 2:.1f} {X(t) - 3.2:.1f},{Y(c) + 9:.1f} {X(t) + 3.2:.1f},{Y(c) + 9:.1f}"/>'); text(svg, X(t) - 5, Y(0.72), "light ray", at="middle", turn=-90)
+    text(svg, X(0.985), Y(0) - 6, "center"); text(svg, X(0.985), Y(1.44), "past light cone"); text(svg, x + w + 5, y + h + 32, "singularity", at="end"); text(svg, X(0.6), Y(0.16), "ϕ > 0", "#ffffff", "middle"); text(svg, X(0.25), Y(0.14), "ϕ < 0", INK, "middle")
+    F, period = fields(); d = period[1]; y2, h2 = y + h + 46, 92; X, Y = span(0, 3 * d, x, x + w), span(-3.1, 1.9, y2 + h2, y2); wave = [(t + m * d, v) for m in range(3) for t, v in F[1]]
+    frame(svg, x, y2, w, h2, X, Y, "time −ln T at the center", "field ϕ", (0, 2, 4, 6, 8, 10), (-1, 0, 1), left=26)
+    for sign in (1, -1): svg.add(f'<polygon fill="{shade(0.55 * sign)}" points="{X(0):.1f},{Y(0):.1f} ' + " ".join(f"{X(t):.1f},{Y(max(v * sign, 0) * sign):.1f}" for t, v in wave[::3]) + f' {X(3 * d):.1f},{Y(0):.1f}"/>')
+    line(svg, [(X(t), Y(v)) for t, v in wave], COL[1], 2.2); top = max(F[1], key=lambda q: -q[1])[0]
+    for m in (0, 1): svg.line(X(top + m * d), Y(-1.65), X(top + m * d), Y(-2.7), SOFT, 0.8)
+    arrow(svg, X(top), X(top + d), Y(-2.35)); text(svg, X(top + d) + 6, Y(-2.35) + 4, "one period, Δ = 3.45")
+    save(svg, "echo", y2 + h2 + 38)
+
+
+def six():
+    F, period = fields(); svg = sheet(COLUMN); x, w, y, h = 74, 246, 6, 330; X, Y = span(0, 23.4, x, x + w), span(-74.5, 2.6, y + h, y)
+    for v in (0, 5, 10, 15, 20): svg.line(X(v), y, X(v), y + h, GRID); svg.line(X(v), y + h, X(v), y + h + 4, SOFT); text(svg, X(v), y + h + 16, plain(v), SOFT, "middle", 11.5)
+    svg.line(x, y + h, x + w, y + h, SOFT); text(svg, x + w / 2, y + h + 32, "time −ln T at the center", at="middle")
+    for k in sorted(F):
+        y0 = -12.2 * (k - 1) - 1; svg.line(x, Y(y0), x + w, Y(y0), GRID); d = period[k]
+        line(svg, [(X(t + m * d), Y(y0 + v)) for m in range(1, 7) for t, v in F[k] if t + m * d <= 23.4], COL[k], 1); line(svg, [(X(t), Y(y0 + v)) for t, v in F[k]], COL[k], 2.6); dot(svg, X(d), Y(y0), COL[k], 4)
+        text(svg, x - 8, Y(y0) - 3, f"solution {k}", COL[k], "end"); text(svg, x - 8, Y(y0) + 12, f"Δ = {d:.2f}", COL[k], "end")
+    text(svg, X(23.3), Y(-7.6), "thin: the next periods", at="end"); svg.line(X(0.7), Y(-72.5), X(0.7), Y(-67.5), INK, 2.5); text(svg, X(1.3), Y(-70) + 4, "height of the bar: ϕ = 5")
+    save(svg, "six", y + h + 38)
+
+
+def modesfour():
+    svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 148; T, R = {}, {}; period = fields()[1][1]
+    for r in rows(NEW + "threshold_copies.csv"): T.setdefault(r["copy"], []).append((float(r["tau"]) / period, float(r["gravity"])))
+    X, Y = span(0, 1.8, x, x + w), span(0, 1.1, y + h, y); frame(svg, x, y, w, h, X, Y, "time, in periods of solution 1", "gravity, largest 2m/r", (0, 0.5, 1, 1.5), (0, 0.5, 1)); text(svg, x, 12, "Two slightly changed copies leave solution 1")
+    line(svg, [(x, Y(1)), (x + w, Y(1))], INK, 1.2, "5 4"); text(svg, x + 6, Y(1) + 15, "2m/r = 1: black hole")
+    line(svg, [(X(a), Y(b)) for a, b in T["solution"]], COL[1], 4); line(svg, [(X(a), Y(b)) for a, b in T["more"]], INK, 1.8); line(svg, [(X(a), Y(b)) for a, b in T["less"]], PALE, 2.2)
+    a, b = T["more"][-1]; dot(svg, X(a), Y(b), INK, 4); text(svg, X(a) - 10, Y(b) - 1, "more field", at="end"); text(svg, X(1.25) - 8, Y(0.09), "less field", SOFT, "end"); text(svg, X(0.33), Y(0.62), "solution 1", COL[1], "middle")
+    y += h + 84; h = 172; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.6, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
+    for r in rows(NEW + "growth_flow_forecast.csv"):
+        if r["solution"] == "6" and float(r["D"]) == 4: svg.line(X(6) - 12, Y(float(r["forecast"])), X(6) + 12, Y(float(r["forecast"])), INK, 1.3)
+    for r in rows(NEW + "growth_flow.csv"):
+        if float(r["D"]) == 4 and int(r["rank"]) < 2 * int(r["solution"]): R.setdefault(int(r["solution"]), {})[int(r["rank"])] = float(r["rate"])
+    for k in range(1, 7):
+        for v in R[k].values(): dot(svg, X(k), Y(v), COL[k], 3.9, 0.8)
+        text(svg, X(k), y - 7, str(len(R[k])), at="middle", size=14)
+    svg.line(X(0.62), Y(0.3), X(0.62) + 24, Y(0.3), INK, 1.3); text(svg, X(0.62) + 29, Y(0.3) + 4, "predicted beforehand"); save(svg, "modesfour", y + h + 38)
+
+
+def family():
+    S, I = solved(), infinite(); svg = sheet(PAGE); x, y, w, h = 44, 8, 556, 300; X0, Y = span(0.985, 1100, x, x + w, True), span(0.9, 26, y + h, y, True); X = lambda d: X0(d - 2); far = x + w + 22
+    svg.add(f'<rect x="{X(44.4):.1f}" y="{y}" width="{X(92.6) - X(44.4):.1f}" height="{h}" fill="#f1efe9"/>')
+    frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3, 4, 5, 7, 10, 20, 50, 100, 200, 500, 1000), (1, 2, 5, 10, 20), left=30); svg.line(X(4), y, X(4), y + h, SOFT, 1); text(svg, X(4) + 5, y + h - 8, "four dimensions")
+    for i, t in enumerate(("the order", "reverses")): text(svg, (X(44.4) + X(92.6)) / 2, y + 16 + 15 * i, t, at="middle")
+    for i, t in enumerate(("at low D,", "curves 4 to 11 end where", "the computation ends")): text(svg, X(8.6), Y(21.5) + 15 * i, t)
+    text(svg, X(13), Y(1.3), "higher number k: longer period", at="middle"); text(svg, X(330), Y(2.5), "higher number k: shorter period", at="middle")
+    text(svg, far, y + h + 16, "∞", SOFT, "middle", 14)
+    for k in sorted(S, reverse=True):
+        p = [(X(d), Y(v)) for d, v in S[k] if 3.01 <= d <= 1002]; line(svg, p, COL[k], 1.3); dots(svg, p, COL[k], 2.7); dot(svg, far, Y(I[k][0]), COL[k], 3.2)
+    for k, d in ((1, 3.5), (2, 3.25), (3, 3.2), (4, 3.16)): v = min(S[k], key=lambda t: abs(t[0] - d))[1]; text(svg, X(d), Y(v) - 8, str(k), COL[k], "middle", 13)
+    for k, dx, dy in ((5, -10, 4), (6, -10, 4), (7, 9, -4), (8, 9, -4), (11, 10, -5)): d, v = S[k][0]; text(svg, X(d) + dx, Y(v) + dy, str(k), COL[k], "middle", 13)
+    text(svg, far + 9, Y(I[1][0]) + 1, "1", COL[1], size=13); text(svg, far + 9, Y(I[11][0]) + 7, "11", COL[11], size=13)
+    save(svg, "family", y + h + 40)
+
+
+def separate():
+    import numpy as np
+    R = rows(IN + "miss_map.csv"); at = {(float(r["number"]), float(r["ln_size"])): r for r in R}; ns, ls = (sorted({q[i] for q in at}) for i in (0, 1)); N = 16
+    grid = lambda f: np.array([[f(at[n, l]) for l in ls] for n in ns])
+
+    def fine(Z):
+        for ax in (0, 1):
+            Z = np.moveaxis(Z, ax, 0); i = np.arange((len(Z) - 1) * N + 1) / N; a = np.minimum(i.astype(int), len(Z) - 2); u = (i - a)[:, None]; Z = np.moveaxis(Z[a] * (1 - u) + Z[a + 1] * u, 0, ax)
+        return Z
+    # the last coefficient over its median among the sizes of the center at each timing, and at each period the least of these
+    g = grid(lambda r: complex(float(r["g_re"]), float(r["g_im"]))); g = abs(fine(g / np.median(abs(g), axis=1)[:, None])); P = 2 * math.pi / fine(grid(lambda r: float(r["omega"]))); edge = np.linspace(1.2, 1.7, 251); I = infinite(); low = []
+    for a, b in zip(edge, edge[1:]): i = np.argmin(np.where((P >= a) & (P < b), g, 9)); low.append((float(P.flat[i]), float(g.flat[i])))
+    svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 118; X, Y = span(1.19, 1.71, x, x + w), span(0, 0.55, y + h, y); frame(svg, x, y, w, h, X, Y, "echoing period Δ", "misfit (0: solution)", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), (0, 0.2, 0.4))
+    line(svg, [(X(a), Y(b)) for a, b in sorted([q for q in low if q[1] > 0.01] + [(I[k][0], 0) for k in range(1, 6)])], SOFT, 1.8)
+    for k in range(1, 6): dot(svg, X(I[k][0]), Y(0), COL[k], 4.5); text(svg, X(I[k][0]), Y(0) - 52, str(k), COL[k], "middle", 13)
+    text(svg, x, 12, "Solutions only at separate periods")
+    y2, h2 = y + h + 62, 150; X, Y = span(0, 130, x, x + w), span(0, 310, y2 + h2, y2); frame(svg, x, y2, w, h2, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, y2 - 10, "Nearly equal steps from each solution to the next")
+    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(85), "dashed: the slope calculated"); text(svg, X(56), Y(85) + 15, "for large k, 1.895")
+    for k in sorted(I, reverse=True): dot(svg, X(k), Y(I[k][1] ** 2), COL.get(k, PALE), 3)
+    save(svg, "separate", y2 + h2 + 38)
+
+
+def law():
+    import numpy as np
+    keep = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; sys.argv = keep; S = solved(); walk = {}
+    for r in rows(IN + "limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
+    svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 262; lo, hi = 0.018, 1.2; X, Y = span(0.0078, hi, x, x + w, True), span(5.5, 33, y + h, y)
+    f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (lo * (hi / lo) ** (i / 120) for i in range(121))]
+    frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4"); equal = [(*min(F, key=lambda q: q[1]), INK)]
+    for k in (3, 5, 10, 20, 40):
+        c = COL.get(k, SOFT if k == 20 else INK); D = [k / (lo * (hi / lo) ** (j / 60)) + 2 for j in range(61)]; L = LN.periods(k, D); line(svg, [(X(k / (d - 2)), Y(L[d] * math.sqrt(d - 2))) for d in sorted(L)], c, 1.6); first = max(L)
+        p = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in sorted((S if k < 12 else walk)[k])]; dots(svg, [(X(a), Y(b)) for a, b in p if lo <= a <= hi], c, 3, 11); text(svg, X(lo) - 4, Y(L[first] * math.sqrt(first - 2)) + 3, f"k = {k}", c, "end")
+        # the place where the next solution has the same period: between solved periods up to solution 11, between calculated ones above
+        one, two = (dict(S[k]), dict(S[k + 1])) if k < 11 else (L, LN.periods(k + 1, D)); n = np.exp(np.linspace(math.log(k / 0.3), math.log(k / 0.03), 2000)); u, v = (np.interp(np.log(n), [math.log(d - 2) for d in sorted(q) if d > 2], [math.log(q[d]) for d in sorted(q) if d > 2]) for q in (one, two))
+        i = int(np.argmax(u > v)); equal.append((k / float(n[i]), math.exp(float(u[i])) * math.sqrt(float(n[i])), c))
+    for a, b, c in equal: ring(svg, X(a), Y(b), c, 4.6, 1.7)
+    for i, s in enumerate(("computed", "calculated from D = ∞", "its limit for large k", "next solution: same period")):
+        yy = y + 12 + 15.5 * i; text(svg, x + 122, yy + 4, s)
+        if i in (1, 2): line(svg, [(x + 94, yy), (x + 116, yy)], INK, 1.5, "6 4" if i == 2 else "")
+        elif i: ring(svg, x + 105, yy, INK, 4.6, 1.7)
+        else: dot(svg, x + 105, yy, INK, 3)
+    for a, s, t in ((0.0084, "left of the circles,", "higher k: shorter period"), (0.137, "right of them,", "higher k: longer period")): text(svg, X(a), Y(8) - 2, s); text(svg, X(a), Y(8) + 13, t)
+    text(svg, x - 4, y + h + 32, "← high dimension"); text(svg, x + w + 4, y + h + 32, "low dimension →", at="end"); save(svg, "law", y + h + 38)
+
+
+def passages():
+    svg = sheet(PAGE); y, h = 40, 220; x, w = 50, 266; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.75, 3.25, x, x + w), span(-0.6, 1.35, y + h, y)
+    frame(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
+    for q in rows(NEW + "why_count_lines.csv"):
+        if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.34: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.5" fill="{PALE}"/>')
+    for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i), at="middle", size=13)
+    for i, (a, b) in enumerate(zip([0.75] + r_, r_ + [3.25])): text(svg, (X(a) + X(b)) / 2, y - 7, str(i), at="middle", size=13)
+    M = {}; A = {int(r["solution"]): float(r["A"]) for r in rows(IN + "ladder_law_solutions.csv")}
+    for r in rows(IN + "mode_field.csv"):
+        a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
+        if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
+    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-1.9, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "amplitude A of the field at the center", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (-1, 0, 1, 2, 3, 4, 5), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
+    for k in range(1, 12):
+        for a, b in M[k]:
+            if b > 1e-6: ring(svg, X(A[k]), Y(a - 2), COL[k], 3.6, 1.7, "none")
+        for v in (0, -1): dot(svg, X(A[k]), Y(v), COL[k], 3.6, 0)                # the solution's own field and its partner, exact (proof/A_all_modes_shift.md, "The three known rates")
+        text(svg, X(A[k]), Y(0) + 17, str(k), COL[k], "middle", 13); text(svg, X(A[k]), y - 7, str(2 * sum(b > 1e-6 for _, b in M[k])), at="middle", size=13)
+    svg.line(X(A[1]), Y(0) - 5, X(A[1]), Y(2.15), SOFT, 0.8); text(svg, X(2.4), Y(2.3), "the solution's own field"); text(svg, X(2.4), Y(-1) + 19, "the partner of its own field: no mode of the solution")
+    save(svg, "passages", y + h + 40)
+
+
+def derived():
+    keep = sys.argv; sys.argv = ["large_d_period.py"]; sys.path.insert(0, str(IC)); import large_d_period as LP; sys.argv = keep; series = rows(IN + "large_d_series.csv"); who = sorted({int(r["solution"]) for r in series}); test = {}
+    fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
+    for r in rows(IN + "large_d_period_test.csv"):
+        if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
+    svg = sheet(COLUMN); mark = []; x, y, w, h = 52, 8, 268, 148; X0, Y = span(1.02, 19, x, x + w, True), span(1.9, 13, y + h, y, True); X = lambda d: X0(d - 2); frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
+    for k in who:
+        P = LP.Period(k, series); p = []; low = min(test[k])[0]
+        for i in range(160):
+            d = 2 + 1.05 * (19 / 1.05) ** (i / 159); v, off = P(d)
+            if d >= low and float(off) < 0.01 and 1.9 <= float(v) <= 13: p.append((X(d), Y(float(v))))
+        line(svg, p, COL[k], 1.7); dots(svg, [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13], COL[k], 2.8, 10); d = (6.2, 6, 7.3, 7.7, 6.7, 9.6, 12)[k - 1]; v = Y(float(P(d)[0])); mark.append((X(d), v, k))
+    for u, v, k in mark: ring(svg, u, v, "#ffffff", 7.2, 0); text(svg, u, v + 4.5, str(k), COL[k], "middle", 13)
+    line(svg, [(X(10.2), Y(11.3)), (X(11.8), Y(11.3))], INK, 1.7); text(svg, X(12.3), Y(11.3) + 4, "from D = ∞"); dot(svg, X(11), Y(11.3) + 17, INK, 2.8); text(svg, X(12.3), Y(11.3) + 21, "computed")
+    save(svg, "derived", y + h + 40)
+
+
+DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, law=law, passages=passages, derived=derived)
+made = [n for n in DRAW if not ONLY or n in ONLY]
+for name in made: DRAW[name]()
 if CHECK:
-    bad = [f.name for f in out.glob("*.svg") if f.read_text(encoding="utf-8") != (HERE / f.name).read_text(encoding="utf-8")]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
-print("wrote", *sorted(f.name for f in out.glob("*.svg")), {k: len(v) for k, v in sol.items()})
+    bad = [n for n in made if not (HERE / f"{n}.svg").exists() or (OUT / f"{n}.svg").read_text(encoding="utf-8") != (HERE / f"{n}.svg").read_text(encoding="utf-8")]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
+print("wrote", *made)
