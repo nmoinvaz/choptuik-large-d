@@ -5,6 +5,7 @@
 
     python3 solver/newmath/prior_check.py pilot TREE ... --repos=REPO,REPO --out=CASES.csv
     python3 solver/newmath/prior_check.py run CASES.csv DIR --repos=REPO,REPO --exe=RTSHOOT [--priors=1e-5,1e-3] [--jobs=2 --threads=3 --memory=8 --cap=5400]
+    python3 solver/newmath/prior_check.py table CASES.csv DIR ... --out=RESULT.csv
 
 TREE is a folder holding raw folders of the two raw-data repositories (I1328-rt-logs, I1326-third-dh610, I1326-lowd-mm5, I1326-third96-mm5,
 I1326-low4-mm5, I1326-fourth-checks-mm5, I1326-s4low-win2), as `git archive` writes them. list finds for each point of hp/data/solutions_all_D.csv with
@@ -15,7 +16,11 @@ state itself gives, and the values other programs have at the same D: solutions_
 flow program (flow_check_starts.csv of origin/wip/i1326-flowcheck).
 
 A case is one stored state with the flags of one noise stage: the stored solve's last, or, for a state made without --noise, the ladder's flags at its M
-with noise 1e-26. run solves each case once for each --prior into DIR/<case>.p<prior>.log, and skips the logs that are already complete.
+with noise 1e-26. The error compared is the first one printed, at the stored state, so the flags end there: --fast=1 --full=0 --iter=2. run solves
+each case once for each --prior into DIR/<case>.p<prior>.log, and skips the logs that are already complete.
+
+table reads the first error each log printed and the period it goes with (the printed one plus the move printed beside it). A case is flagged, verdict
+prior, if the error grows more than 10 times for a prior 100 times larger: near 100 it is the prior's width, near 1 the rows fix the period.
 """
 import csv
 import glob
@@ -170,8 +175,8 @@ def list_points(trees, repos, out):
     return 0
 
 
-# rtshoot's peak memory in GB by harmonics, from the time -l lines of earlier solves, 192 and up estimated by the square of M
-MEMORY = {48: 1.0, 64: 1.5, 96: 2.5, 128: 4.2, 160: 5.5, 192: 7.5, 224: 10.0, 256: 13.0}
+# rtshoot's peak memory in GB by harmonics with f64 factors: 128 from its time -l line, the others by the square of M
+MEMORY = {48: 0.6, 64: 0.9, 96: 1.5, 128: 2.5, 160: 3.9, 192: 5.5, 224: 7.5, 256: 9.8}
 PILOT = (("5", "6", "I1326-low5-mm5/walk/M128/6", "-1.0e-4"), ("5", "6.25", "I1326-low5-mm5/walk/M96/6.25", "-1.8e-8"),
          ("4", "4", "I1326-low4-mm5/s4walk/fine128b/4", "+1.4e-11"), ("4", "5", "I1326-fourth-checks-mm5/s4/fine128/5", "+4e-14"))
 NOTE = re.compile(r"by the rows ([\d.e+-]+)")
@@ -190,6 +195,8 @@ def flags_of(lines, M):
     flags["noise"] = kept or flags["noise"].split(",")[-1]
     flags.pop("accept", None)
     flags.pop("prior", None)
+    # one Jacobian at the stored state is what the error needs: f64 factors, exact derivatives along the weak directions
+    flags.update(fast="1", full="0", iter="2")
     return " ".join(f"--{k}={v}" for k, v in flags.items())
 
 
@@ -257,12 +264,48 @@ def run(cases, out, repos, exe, priors, jobs, threads, memory, cap):
     return 0
 
 
+FLAG = 10.0
+
+
+def first_error(path):
+    """(period, error) at the first weak solve of a log, as decimals, or None"""
+    if not os.path.exists(path): return None
+    with open(path, errors="replace") as f:
+        for line in f:
+            if m := STAGE.search(line): return Decimal(m[4]) + Decimal(m[5]), Decimal(m[6])
+    return None
+
+
+def judge(cases, dirs, priors=("1e-5", "1e-3")):
+    for c in cases:
+        got = []
+        for prior in priors:
+            found = [first_error(os.path.join(d, f"{c['case']}.p{prior}.log")) for d in dirs]
+            got.append(next((g for g in found if g), None))
+        row = dict(solution=c["solution"], D=c["D"], M=c["M"], stored_Delta=c["Delta"], stored_error=c["error"])
+        for prior, g in zip(priors, got):
+            row["period_" + prior] = f"{g[0]:.20f}" if g else ""
+            row["error_" + prior] = f"{g[1]:.1e}" if g else ""
+        ratio = float(got[1][1] / got[0][1]) if all(got) and got[0][1] else None
+        row["ratio"] = "" if ratio is None else f"{ratio:.3g}"
+        row["verdict"] = "not run" if ratio is None else "prior" if ratio > FLAG else "equations"
+        yield row
+
+
+def table(cases, dirs, out):
+    rows = list(judge(read(cases), dirs))
+    write_rows(out, rows)
+    for r in rows: print(r["solution"], r["D"], r["M"], r["error_1e-5"], r["error_1e-3"], r["ratio"], r["verdict"])
+    return 0
+
+
 def main():
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
     if args[:1] == ["list"] and len(args) > 1 and "out" in kw: return list_points(args[1:], kw.get("repos", "").split(","), kw["out"])
     repos = kw.get("repos", "").split(",")
     if args[:1] == ["pilot"] and len(args) > 1 and "out" in kw: return pilot(args[1:], repos, kw["out"])
+    if args[:1] == ["table"] and len(args) > 2 and "out" in kw: return table(args[1], args[2:], kw["out"])
     if args[:1] == ["run"] and len(args) == 3 and "exe" in kw:
         return run(args[1], args[2], repos, kw["exe"], kw.get("priors", "1e-5,1e-3").split(","), int(kw.get("jobs", 2)), int(kw.get("threads", 3)),
                    float(kw.get("memory", 8)), float(kw.get("cap", 5400)))
