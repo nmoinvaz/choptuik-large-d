@@ -72,6 +72,16 @@ fn a_scan_with_too_coarse_a_plan_fails() {
 }
 
 #[test]
+fn the_whole_matrix_gives_the_staircases_determinant() {
+    let det = |args: &[&str]| -> String {
+        let (ok, text) = run(&[&["modes", STATE, "--scan=0.7,0.7,1"], args].concat());
+        assert!(ok, "{text}");
+        text.split("ln|det| ").nth(1).unwrap().lines().next().unwrap().to_string()
+    };
+    assert_eq!(det(&[]), det(&["--lu=dense"]));
+}
+
+#[test]
 fn a_state_in_w_solves_its_equations() {
     let w = temp("w");
     let (ok, text) = run(&["convert", STATE, &w, "--vars=W"]);
