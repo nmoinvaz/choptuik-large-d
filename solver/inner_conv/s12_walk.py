@@ -6,9 +6,9 @@
                                                 D: solved at D 30.01, which must fail
     s12_walk.py walk OUT D,D,... --inf=STATE.txt [--sol=12] [--J=160] [--M=57] [--dJ=40] [--Jmax=2600] [--a-scale=0.93] [--seed=STATE:D,...] [--tol=1e-7] [--no-a]
     s12_walk.py pred OUT D                      the period that the accepted points of OUT predict at D
-    s12_walk.py start OUT D --inf=STATE.txt [--sol=12] [--M=97] [--J=1420] [--seed=STATE:D,...]
+    s12_walk.py start OUT D --inf=STATE.txt [--sol=12] [--M=97] [--J=1420] [--seed=STATE:D,...] [--guess]
                                                 one solve at D from the same predictor, with no check of M, J or a: a start for log_chain.py, not a
-                                                point (nothing goes into OUT/walk.jsonl)
+                                                point (nothing goes into OUT/walk.jsonl).  --guess writes the predictor's own state and solves nothing
     s12_walk.py grid STATE D SPEC OUT.npz [--cone=N]
                                                 a series state on log_chain.py's grid SPEC = M:pieces:uend:u0:bend:cut, not solved: a start or a point
                                                 for its predictor.  A series gives the light cone to about 1e-5; --cone takes N steps on the cone
@@ -355,7 +355,7 @@ def walk(out, sol, Ds, inf, M, J, dJ, Jmax, scale, seeds, law, step_a=True):
     return 0
 
 
-def start_state(out, sol, D, inf, M, J, scale, seeds):
+def start_state(out, sol, D, inf, M, J, scale, seeds, only_guess):
     known = {0.0: inf}
     points = [(0.0, 2 * math.pi / L.read(inf)[3])]
     for x, (path, d, _) in read_points(out, sol).items():
@@ -365,7 +365,13 @@ def start_state(out, sol, D, inf, M, J, scale, seeds):
         known[x_of(Ds)] = path; points.append((x_of(Ds), 2 * math.pi / L.read(path)[3]))
     x, a = x_of(D), a_of(D, scale)
     pred = pred_delta(points, x)
-    path, rec = solve(out, sol, D, M, J, a, (2 * math.pi / pred,) + predict(known, x, M, J, a)[1:])
+    guess = (2 * math.pi / pred,) + predict(known, x, M, J, a)[1:]
+    if only_guess:
+        path = f"{out}/states/guess{sol}_D{D}_M{M}_J{J}_a{a:g}.txt"
+        L.write(path, M, J, a, *guess)
+        print(f"solution {sol} D {D}: predicted state {os.path.basename(path)}, not solved, Delta {pred:.9f}")
+        return 0
+    path, rec = solve(out, sol, D, M, J, a, guess)
     if path is None:
         print(f"solution {sol} D {D}: no solve at M {M} J {J}, exit {rec['exit']}")
         return 1
@@ -405,7 +411,7 @@ if __name__ == "__main__":
         sys.exit(0)
     if args[0] == "start":
         sys.exit(start_state(os.path.abspath(args[1]), int(kw.get("sol", 12)), args[2], os.path.abspath(kw["inf"]), int(kw.get("M", 97)), int(kw.get("J", 1420)),
-                             float(kw.get("a-scale", 0.93)), [v for v in kw.get("seed", "").split(",") if v]))
+                             float(kw.get("a-scale", 0.93)), [v for v in kw.get("seed", "").split(",") if v], "guess" in kw))
     if args[0] == "grid":
         sys.exit(grid(os.path.abspath(args[1]), args[2], args[3], args[4], int(kw.get("cone", 0))))
     if args[0] == "refused":
