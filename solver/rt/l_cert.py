@@ -364,8 +364,10 @@ def cmd_inputs(a):
     n = prof.shape[0]
     print(f"profile files sha256 {digest(a.exist2)}")
     fl = np.load(os.path.join(a.exb, "bbar_split_prof.npz"))["fl"]
-    worst = float(np.min(prof / (1 + INFL) / np.maximum(fl, 1e-300)))
-    print(f"certified profile over the float orbit's, smallest ratio over parts, names and sets: {worst:.6f}")
+    ratio = prof / (1 + INFL) / np.maximum(fl, 1e-300)
+    worst = float(np.min(ratio))
+    print(f"certified profile over the float orbit's, smallest ratio over parts, names and sets: {worst:.6f}, largest {np.max(ratio):.4f}")
+    print("largest ratio by name: " + ", ".join(f"{n} {ratio[:, i].max():.3f}" for i, n in enumerate(PROFILE)))
     bad = []
     if not worst >= 1.0:
         bad.append("a certified profile lies below the float orbit's")
