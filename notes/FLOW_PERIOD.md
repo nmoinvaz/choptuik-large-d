@@ -4,16 +4,16 @@ Written by Claude under Nathan Moinvaziri's direction.
 
 **Verdict** (*numerical evidence*).
 
-1. At D = 4 the four known solutions are confirmed by this program. Their periods 3.44545240222782, 7.696308522514,
-   11.32497234544 and 15.01151905188 agree with the stored ones to 5×10⁻¹⁷, 4×10⁻¹⁷, 4×10⁻¹³ and 1.4×10⁻¹¹. Starts with
-   the half period moved by ±0.1 % return to them.
+1. At D = 4 there are five solutions, with the periods 3.44545240222782, 7.696308522514, 11.32497234544, 15.01151905188
+   and 18.688166428. The first four agree with the stored ones to 5×10⁻¹⁷, 4×10⁻¹⁷, 4×10⁻¹³ and 1.4×10⁻¹¹. Starts with
+   the half period moved to both sides return to each of the five.
 2. The period of solution 5 at D = 6 is 10.4660938121, with an error of 7×10⁻¹⁰. Starts whose period is 0.003 too high
    or too low return to it on three grids. The value stored before is 1.02×10⁻⁴ lower.
 3. At D = 6.25, 6.6, 7 and 7.5 the periods agree with those of an independent program to 5×10⁻¹³, 2×10⁻¹¹, 10⁻¹¹ and
    2×10⁻¹⁰. The program was not given them.
 4. The stated errors of the older periods of solution 5 are too small at 9 of 11 dimensions.
-5. Solution 5 is followed down to D = 5. An earlier run of `solver/rt` below D = 6 had left it: it is 0.017 too low
-   at D = 5.45 and 0.074 at D = 5.225.
+5. Solution 5 is followed in D from 7.5 down to 4. An earlier run of `solver/rt` below D = 6 had left it: it is 0.017
+   too low at D = 5.45 and 0.074 at D = 5.225.
 
 ![Newton steps from three starts at D = 6, and the distance of older periods from the new ones](../solver/newmath/flow_period.svg)
 
@@ -51,6 +51,9 @@ distance is the error, which is the case at D = 7.5. It is no rigorous bound.
 | 4 | 4 | 15.011519051875 | 3.4×10⁻¹¹ | +1.4×10⁻¹¹ | 7.8×10⁻⁷ |
 | 4 | 4.5 | 12.889412937849 | 4.9×10⁻¹¹ | +2.1×10⁻¹³ | 2.7×10⁻⁸ |
 | 4 | 5 | 11.169551460686 | 7.5×10⁻¹¹ | −3.6×10⁻¹² | 1.4×10⁻⁷ |
+| 5 | 4 | 18.68816642790 | 7.6×10⁻¹⁰ | none stored |  |
+| 5 | 4.5 | 15.99427693426 | 6.3×10⁻¹⁰ | none stored |  |
+| 5 | 4.8 | 14.6436790704 | 1.5×10⁻⁹ | none stored |  |
 | 5 | 5 | 13.8197807519 | 3.8×10⁻⁹ | none stored |  |
 | 5 | 5.225 | 12.9578603861 | 7.7×10⁻⁹ | none stored |  |
 | 5 | 5.35 | 12.5068258003 | 3.9×10⁻⁹ | none stored |  |
