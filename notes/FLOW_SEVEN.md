@@ -128,12 +128,15 @@ cargo build --release --manifest-path solver/newmath/flow_period/Cargo.toml
 P=solver/newmath/flow_period/target/release/flow_period
 R=../choptuik-large-d-raw2/I1326-flow7-mm5
 python3 solver/newmath/flow_seven.py table $R
+python3 solver/newmath/flow_seven.py modes $R/rates/k7 6 5 --bin=$P
 python3 solver/newmath/flow_seven.py known $R/in/s6_7.txt $R/known --bin=$P
 python3 solver/newmath/flow_seven.py build ../flow-seven
 python3 solver/newmath/flow_seven.py drift $R/sol/s7_5_G3_down.txt --bin=../flow-seven/target/release/flow_period
 ```
 
 `walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. The walk on W adds `--grid=W --tol=2e-9` to `walk`.
+The rates outputs under `rates/k7` are `rates <state> count=32` of the program of `I1326-growthdd`.
+
 At D = 5 the accepting solves are `moved $R 5 --only=G2 --bin=$P --tol=1e-10` and the same with `--only=G3` and
 `--tol=3e-9`. Planted faults that exit 1: `check --mutate=grid`,
 `side`, `period`, `rule` and `drift`, `count --mutate=mode`, `cone` and `grid`, `known --mutate=known`, and
