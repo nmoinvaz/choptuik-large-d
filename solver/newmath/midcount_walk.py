@@ -2,7 +2,7 @@
 """midcount_walk.py SOL GRID OUTDIR STATE... -- TARGET...: walk flow states of solution SOL up in D (#1326).
 
 STATE files are solved flow states (D = line 2 + 2); the three highest are the predictor's. A step in D starts at
-STEP0 (default 0.25), doubles after a solve up to MAXSTEP (1.0) and halves when predict refuses or the solve stalls
+STEP0 (default 0.25), doubles after a solve up to MAXSTEP (1.0) and halves (down to MINSTEP, default 0.03) when predict refuses or the solve stalls
 (a first residual above 1e3, or one that falls by less than 20 % over three steps after the sixth). Writes
 OUTDIR/s<SOL>_<D>_<GRID>.txt and a line per solve in OUTDIR/walk_s<SOL>_<GRID>.log. FLOW_BIN names the program,
 CMIN the predict's cmin (default -1.5).
@@ -16,7 +16,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIN = os.environ.get("FLOW_BIN", os.path.join(HERE, "flow_period", "target", "release", "flow_period"))
 MAXSTEP = float(os.environ.get("MAXSTEP", "1.0"))
-MINSTEP = 0.03
+MINSTEP = float(os.environ.get("MINSTEP", "0.03"))
 MAXSTEP_NOW = [float(os.environ.get("STEP0", "0.25"))]
 
 def dof(path):

@@ -7,7 +7,7 @@ center (G1 20, G2 and G4 26, G3 28, G5 32 in the innermost domain; G4 and G5 kee
 
   midcount_count.py table DIR... [--states=DIR] [--write]   midcount_rates.csv: every settled line above the cone's rate of every
                         output, and whether every other grid has the same line; prints the lines kept and the lines of one grid only
-  midcount_count.py check [--mutate=drop|shift|cone|phase]   exits 1 unless every state has two grids, a settled real line at the
+  midcount_count.py check [--mutate=drop|shift|cone|phase]   exits 1 unless every state has three grids, a settled real line at the
                         cone's rate kappa / h within 1e-3 (`track` of the state; FLOW_BIN names the program), and 2k - 1 lines
                         above it that every grid has within 1e-3 in rate and phase. A line one grid lacks is a false mode of the
                         grid and is printed, not counted.
@@ -101,9 +101,9 @@ def collect(dirs):
             continue
         cone, lines = read(p, st)
         lines = [v for v in lines if max(v[2], v[3]) < SETTLED]
-        if MUT == "drop" and g == "G2" and lines:
+        if MUT == "drop" and g == "G4" and lines:
             lines = lines[1:]
-        if MUT == "shift" and g == "G2" and lines:
+        if MUT == "shift" and g == "G4" and lines:
             lines[0] = (lines[0][0] + 0.01, *lines[0][1:])
         by.setdefault((k, D), {})[g] = (cone, lines)
     return by
@@ -152,8 +152,8 @@ def check():
     by = collect(ARGS[1:])
     ok = True
     for (k, D), G in sorted(by.items(), key=lambda x: (x[0][0], float(x[0][1]))):
-        if len(G) < 2:
-            print(f"FAIL s{k} D {D}: one grid only")
+        if len(G) < 3:
+            print(f"FAIL s{k} D {D}: {len(G)} grids, fewer than 3")
             ok = False
         for g, (cone, _) in G.items():
             if cone is None:
@@ -165,7 +165,7 @@ def check():
                 ok = False
             if drop:
                 print(f"  s{k} D {D} {g}: not counted, in one grid only: " + " ".join(map(show, drop)))
-    print(f"{len(by)} states, {sum(len(G) > 1 for G in by.values())} with two grids")
+    print(f"{len(by)} states, {sum(len(G) > 2 for G in by.values())} with three grids")
     print("PASS" if ok else "FAIL")
     return ok
 
