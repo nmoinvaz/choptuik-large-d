@@ -7,7 +7,8 @@ the float orbit s2_n80_h3.npz of I1326-exist2.
     l_review.py lower --orbit FILE.npz --group 261 [--starts 10] [--out FILE.json]
     l_review.py sets  --exist2 DIR --orbit FILE.npz --parts 0,100,270,522 [--mutate=prof99]
     l_review.py ball  --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 --save rec.npz [--amp 1e4] [--mutate=coefscale]
-    l_review.py chain --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 [--mutate=sign|sign2]
+    l_review.py chain --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 [--mutate=sign|sign2|drop]
+    l_review.py conv  --logs DIR --theirs DIR --group 261 [--per 80]
 
 `run` carries a profile P(xi) = sup of |data| over xi E, on N uniform nodes that move with the transport (a node keeps its value and
 goes from x to (x - a) / (phi - a), a = (1 - e^-h) g1(eta*), phi the least number with the image of E_(eta_k+1) under w = 1 + e^-h (z - 1)
@@ -670,12 +671,48 @@ def cmd_sets(a):
     print("PASS sets")
 
 
+def richardson(v):
+    """The last three values of a sequence that halves its steps: the differences, their ratio and v[-1] minus the geometric tail."""
+    d = [v[i] - v[i + 1] for i in range(len(v) - 1)]
+    r = d[-2] / d[-1]
+    return d, r, v[-1] - d[-1] / (r - 1)
+
+
+def cmd_conv(a):
+    """The values of L of the logs of `run` against N at fixed per, and the table of l_cert at per = 10, 20, 40, 80 (read as given);
+    each continuum value is the last value minus the geometric tail of the last two differences (an extrapolation, not an enclosure)."""
+    g = a.group
+    mine = []
+    for n in (1000, 2000, 4000, 8000):
+        f = os.path.join(a.logs, f"g{g}_n{n}_p{a.per}.json")
+        if os.path.exists(f):
+            mine.append((n, json.load(open(f))["L"]))
+    theirs = []
+    for p in (10, 20, 40, 80):
+        for line in open(os.path.join(a.theirs, f"l280_per{p}_table.csv")).read().split()[1:]:
+            k, L, _ = line.split(",")
+            if int(k) == g:
+                theirs.append((p, float(L)))
+    for name, rows, x in (("mine, N", mine, "N"), ("theirs, per", theirs, "per")):
+        v = [L for _, L in rows]
+        d, r, lim = richardson(v)
+        print(f"group {g} {name}: " + " ".join(f"{x}={k} L={L:.1f}" for k, L in rows))
+        print(f"   differences {' '.join(f'{q:.1f}' for q in d)}, last ratio {r:.3f}, continuum value {lim:.1f}")
+        if name.startswith("mine"):
+            m = lim
+        else:
+            t = lim
+    print(f"continuum values, mine over theirs - 1: {m / t - 1:+.4f}")
+
+
 def main():
     global MUT
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run", "lower", "chain", "sets", "ball"])
+    ap.add_argument("cmd", choices=["run", "lower", "chain", "sets", "ball", "conv"])
     ap.add_argument("--exist2")
     ap.add_argument("--ichi")
+    ap.add_argument("--logs")
+    ap.add_argument("--theirs")
     ap.add_argument("--orbit")
     ap.add_argument("--group", type=int, default=261)
     ap.add_argument("--n", type=int, default=1000)
@@ -695,7 +732,7 @@ def main():
     ap.add_argument("--mutate")
     a = ap.parse_args()
     MUT = a.mutate
-    {"run": cmd_run, "lower": cmd_lower, "chain": cmd_chain, "sets": cmd_sets, "ball": cmd_ball}[a.cmd](a)
+    {"run": cmd_run, "lower": cmd_lower, "chain": cmd_chain, "sets": cmd_sets, "ball": cmd_ball, "conv": cmd_conv}[a.cmd](a)
 
 
 if __name__ == "__main__":
