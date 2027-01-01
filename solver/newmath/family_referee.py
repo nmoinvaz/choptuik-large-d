@@ -11,7 +11,7 @@
     family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --cap=1e-6 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
                       --resume --mutate=source]        solve for a period at D = 4, from each moved start in turn
     family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52] [--mutate=inward]    growth rates of one linearized piece under the two couplings
-    family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2)
+    family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2); a start that took another start's factorization does not
 
 SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and I1326-flow-low-mm5/sol). `close` evolves h = d_r(r phi) on outgoing cones
 (Christodoulou 1986) in X = r/R, s = -ln R, R the past light cone, from each stored piece to the next, and from the last one to minus the first. It exits 1 unless
@@ -24,7 +24,7 @@ share a point, and it takes the value of the side the rays come from: on strongl
 region, and taking the outer domain's value there (`close`, `modes`) feeds a domain from downwind. It takes from flow_period the equation and that starting state; grid, evolution, linearization and arithmetic are its own.
 Kernel: cargo build --release --manifest-path solver/newmath/family_referee_kernel/Cargo.toml. It exits 1 unless the period found is within 1e-9 of solution K's
 (K from the file name, or --solution). The residual is in double-double; directions with a singular value below 1e-7 take their column from the linearization in
-double-double: the float64 Jacobian is off by about 1e-9 on them. The drift is the most h moves per unit of residual.
+double-double: the rounding of the float64 Jacobian is larger than the weakest singular values. The drift is the most h moves per unit of residual.
 """
 import csv
 import json
@@ -723,14 +723,14 @@ class Factors:
         return y - s.V @ c + along(mu), mu
 
 
-def newton_run(P, u, h, rec, F, tau, save):
-    """Newton from u, h; F is a factorization to begin with, or None. A step is held to a trust radius along the weak directions, then the strong directions
-    are solved again, which brings the state back to the floor of the weak valley. Fills rec and returns the last factorization"""
+def newton_run(P, u, h, rec, tau, save):
+    """Newton from u, h. A step is held to a trust radius along the weak directions, then the strong directions
+    are solved again, which brings the state back to the floor of the weak valley. Fills rec"""
     def move(u, h, step):
         return [dd_add(u[j], dd(step[P.at[j]:P.at[j + 1]])) for j in range(P.S)], dd_add(h, np.array([step[-1], 0.0]))
     t0 = time.time() - rec.get("seconds", 0)
     E, ends = P.residual(u, h)
-    fresh, cap = F is None, float(KW.get("cap", 1e-6))
+    F, fresh, cap = None, True, float(KW.get("cap", 1e-6))
     for it in range(len(rec["history"]), int(KW.get("its", 60))):
         t1 = time.time()
         norm = abs(E).max()
@@ -786,7 +786,6 @@ def newton_run(P, u, h, rec, F, tau, save):
             break
     if rec["status"] == "running":
         rec["status"] = "failed"
-    return F
 
 
 def solve(path):
@@ -805,7 +804,6 @@ def solve(path):
         P = Shooting(o, N, Nc, ratio, last, first, cfl, source, pool)
         print(f"{Path(path).stem} N {N}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(d.t for d in P.dom)}..{max(d.t for d in P.dom)} steps {min(P.steps)}..{max(P.steps)}, "
               f"rays outward at {P.outward} interfaces ({time.time() - t0:.0f} s to set up)", flush=True)
-        F = None
         for move in (float(v) for v in KW.get("move", "0").split(",")):
             tag = f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "") + KW.get("tag", "")
             u = [v.copy() for v in P.start]
@@ -816,7 +814,7 @@ def solve(path):
             record, state = out / f"{tag}.json", out / f"{tag}.state.npz"
             rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "outward": P.outward, "N": N,
                    "Nc": Nc, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
-                   "cap": float(KW.get("cap", 1e-6)), "shared_factors": F is not None, "history": [], "status": "running"}
+                   "cap": float(KW.get("cap", 1e-6)), "history": [], "status": "running"}
             if "resume" in KW and state.exists():
                 rec = json.loads(record.read_text())
                 with np.load(state) as z:
@@ -829,7 +827,7 @@ def solve(path):
             def save(u, h):
                 np.savez(state, h=h, **{f"u{j}": v for j, v in enumerate(u)})
                 record.write_text(json.dumps(rec, indent=1))
-            F = newton_run(P, u, h, rec, F, tau, save)
+            newton_run(P, u, h, rec, tau, save)
             period = float(rec.get("period", "nan"))
             near = min(TARGET, key=lambda k: abs(TARGET[k] - period))
             want = int(KW.get("solution", near))
@@ -846,14 +844,14 @@ def solve(path):
 
 def table(*runs):
     """family_referee_solve.csv from the records of solve; a solution counts if both moved starts on two grids meet its period"""
-    recs = [{**json.loads(f.read_text()), "run": f.stem} for d in runs for f in sorted(Path(d).glob("*.json"))]
+    recs = [{**json.loads(f.read_text()), "run": f"{f.parent.name}/{f.stem}"} for d in runs for f in sorted(Path(d).glob("*.json"))]
     rows = []
     for r in recs:
         k = int(r["file"][1])
         target = TARGET[k] + (2e-9 if MUT == "target" else 0)
         control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbor" if r.get("asked", k) != k else ""
         rows.append({"run": r["run"], "solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
-                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": "stopped" if r["status"] == "running" else r["status"], "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
+                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": "stopped" if r["status"] == "running" else r["status"], "shared_factors": int(r.get("shared_factors", False)), "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
                      "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
     rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
@@ -868,7 +866,7 @@ def table(*runs):
     for k in sorted({r["solution"] for r in rows}):
         grids = {}
         for r in rows:
-            if r["solution"] == k and not r["control"] and r["status"] in ("converged", "floor") and r["h_moved"]:
+            if r["solution"] == k and not r["control"] and r["status"] in ("converged", "floor") and r["h_moved"] and not r["shared_factors"]:
                 grids.setdefault((r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
         both = [g for g, m in grids.items() if len(m) == 2 and max(m.values()) < 1e-9]
         print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + ("" if len(both) >= 2 else ": does not count"))
