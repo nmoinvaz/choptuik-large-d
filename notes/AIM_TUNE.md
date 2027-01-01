@@ -51,6 +51,8 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
 - **End point.** At every zero of dφ/du at the center the domain is cut to s = C g, with g the central time since the
   last zero. Cutting a domain of dependence changes nothing inside it. So the frame is refitted to the run's own end
   point at every half echo, no end time is chosen, and the only tuned number is p.
+- **Place of the end point.** By spherical symmetry it is the center. No iteration over whole runs is done: the time is
+  refitted inside each run.
 - **Data.** Solution 2's state at a zero, plus eps times its first or second growing mode, times 1 + p. The states come
   from the stored tuned data runs. They are continued past the past light cone by rational approximation (AAA:
   Nakatsukasa, Sète and Trefethen, SIAM J. Sci. Comput. 40, A1494, 2018), because a spectral grid sends any kink there
@@ -79,6 +81,8 @@ The four starts of the task first, on three grids, then the two closer starts.
 | mode 2, eps 10⁻⁴ | 60 | −1.471723×10⁻⁵ | 15 | 4 | 13.99 |
 | eps = 0 | 60 | −5.656550×10⁻⁶ | 17 | 14 | 13.61 |
 
+- **Upper ends.** Eleven end in a black hole. For mode 1, eps 10⁻² on J = 80 the upper end is a pocket: a pulse that
+  reaches 2m/r = 0.77 and disperses.
 - **Both ends** of each bracket show the stay on solution 1, and they end at the same central time to 10⁻⁹.
 - **How the bracket shrinks.** For mode 2, eps 10⁻³ on J = 80 the ends share 5, 9, 12 and 17 zeros at widths 10⁻⁹,
   10⁻¹³, 10⁻¹⁷ and 10⁻²². That is about one zero for each factor 13 in width.
@@ -140,6 +144,7 @@ p = −1.7168×10⁻¹¹ and width 5.2×10⁻²¹.
 - u and ln s are float64 in the double-double runs. They set only where the domain is cut.
 - Only D = 12. Only the first two growing modes of solution 2: the third is not resolved by the linearized map.
 - The pockets of pulses above the border are not mapped.
+- No second program: the grid and its operators are one_strength.py's in every run.
 
 ## Reproduce
 
