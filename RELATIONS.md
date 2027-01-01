@@ -5,8 +5,8 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-198 relations. 141 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 96 numerical evidence, 4
-conjecture). 31 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+200 relations. 142 hold (17 proved, 4 certified, 15 checked symbolically, 5 conditional, 97 numerical evidence, 4
+conjecture). 32 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 17 are open. *Asked* marks the 107 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
@@ -17,7 +17,7 @@ in this repository.
 
 | part | relations that hold |
 |---|---|
-| [Echoing period](#echoing-period) | 13 |
+| [Echoing period](#echoing-period) | 14 |
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 15 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
@@ -36,7 +36,7 @@ in this repository.
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 3 |
-| [Refuted](#refuted) | 31 |
+| [Refuted](#refuted) | 32 |
 | [Coincidences](#coincidences) | 9 |
 | [Asked, not yet answered](#asked-not-yet-answered) | 14 |
 | [Also open](#also-open) | 3 |
@@ -58,6 +58,7 @@ in this repository.
 | <a id="r014"></a>R014 | period Δ at D = ∞ ↔ solution number k | ω² = (2π/Δ)² ≈ 1.89506 k + 4.1174 √k + 6.9355. The period falls toward zero as k grows. The first number is calculated, the other two are fitted. | *D = ∞, solutions 50 to 125.* forecasts for solutions 110 and 125 were 0.0075 % and 0.015 % high ([source](notes/PERIOD_EVERY.md)) | law, numerical evidence (asked) | [F1272](FINDINGS.md#f1272) [F1313](FINDINGS.md#f1313), P001 |
 | <a id="r023"></a>R023 | misses of the scaling law of the periods ↔ solution number k | At fixed k/(D − 2) the miss of the calculated law is a smooth function of k, so three solutions give the miss of the next one. | *solutions 6 to 50.* worst miss falls from 3.1 % to 0.0047 % (solutions 6 to 11) and from 0.57 % to 0.0085 % (15 to 50) ([source](notes/MISS_SHAPES.md)) | law, numerical evidence (asked) | [F1248](FINDINGS.md#f1248) [F1242](FINDINGS.md#f1242), P007 |
 | <a id="r198"></a>R198 | step between periods by the scaling law, less the solved step ↔ solution number k | The scaling law of R004 with its next order gives steps that are too large by 11.5 (k + 1/2)^(−1.15), times (D − 2)^(−3/2). The excess depends on k alone at D 9 to 28. Why it is free of D is not known. | *solutions 3 to 11, D 9 to 28.* two numbers fitted at D 20 only; 2.8 % off at D 34 and 15 % at D 50 ([source](notes/STEP_FIXED_D.md)) | law, numerical evidence | [F1394](FINDINGS.md#f1394), P018 |
+| <a id="r199"></a>R199 | half the period Δ/2 ↔ flow of one function along the light rays | With the clock −ln R, R the radius of the light cone, the field equations move one function H on a light ray. A DSS solution is an H that comes back as −H after Δ/2. | *solutions 4 and 5, D 4 to 7.5.* four periods of another program met to 5e-13 to 2.2e-10, as far as that one goes ([source](notes/FLOW_PERIOD.md)) | equality, numerical evidence | [F1395](FINDINGS.md#f1395) |
 
 ## Critical exponent
 
@@ -305,6 +306,7 @@ Tested, and not so.
 | <a id="r178"></a>R178 | echo of solution 1 at large D ↔ birth of an oscillation (Hopf bifurcation) at D = ∞ | The squared amplitude falls like 1/(D − 2), as at such a birth. But the harmonics fall too slowly and the amplitude mode is not there, so this reading fails. | *solution 1, D 45 to 73.* amplitude law to 2e-4; harmonic content falls like D^−0.66, not D^−2 ([source](notes/ECHO_ANALOGUES.md)) | analogy, refuted | [F013](FINDINGS.md#f013) [F527](FINDINGS.md#f527) |
 | <a id="r188"></a>R188 | singular line of the supercritical CSS family at large D ↔ apparent horizon | The line where the leading order blows up is no apparent horizon. Light still moves outward there, and the exact solution passes it smoothly. | *large D.* the expansion of outgoing light rays is positive at every order ([source](notes/SUPERCRITICAL.md)) | refuted (asked) | [F368](FINDINGS.md#f368) [F369](FINDINGS.md#f369) |
 | <a id="r197"></a>R197 | small residual of a solve ↔ a right period | A residual at the rounding floor does not show that the solution is right. With too few powers, points or harmonics the solver converges to a spurious one. The period must stay on a finer grid. | *all solvers.* solution 9 at D 200: residual 1e-14, period 2.9e-3 off; 48 stored periods were withdrawn for this ([source](notes/DERIVED_PERIOD.md)) | refuted | [F1056](FINDINGS.md#f1056) [F1078](FINDINGS.md#f1078) [F1007](FINDINGS.md#f1007), M007 |
+| <a id="r200"></a>R200 | error that the shooting solver states ↔ true error of the period | The stated error does not show a wrong period. The solver ends next to the state it starts from and reports it as solved. | *solution 5, D 6 to 7.5.* too small at 9 of 11 dimensions; off by 1.02e-4 at D 6 against a stated 6.6e-8 ([source](notes/FLOW_PERIOD.md)) | refuted | [F1395](FINDINGS.md#f1395) |
 
 ## Coincidences
 
