@@ -14,6 +14,7 @@ the miss falls by 3 at every step of N and ends below 1e-4. `modes` carries pert
 period, as the field does, + does not. The three numbers that are no modes are the rate 0 twice and the rate at which rays leave the cone. Exit 1 on any failure.
 """
 import csv
+import json
 import math
 import sys
 import time
@@ -332,6 +333,416 @@ def close(path):
     return max(miss) < 1e-4 and all(b < a / 3 for a, b in zip(big, big[1:]))
 
 
+# solving at D = 4: Newton on the pieces and the half period, with the evolution of family_referee_kernel in double-double
+
+KERNEL = Path(__file__).with_name("family_referee_kernel")
+TARGET = {1: 3.445452402227820, 2: 7.696308522514, 3: 11.32497234544, 4: 15.01151905188, 5: 18.6881664279010, 6: 22.3917254830072}
+
+
+def kernel():
+    import ctypes
+    if not hasattr(kernel, "lib"):
+        name = {"win32": "family_referee_kernel.dll", "darwin": "libfamily_referee_kernel.dylib"}.get(sys.platform, "libfamily_referee_kernel.so")
+        path = KERNEL / "target/release" / name
+        if not path.exists():
+            sys.exit(f"build the kernel first: cargo build --release --manifest-path {KERNEL.relative_to(ROOT).as_posix()}/Cargo.toml")
+        kernel.lib = ctypes.CDLL(str(path))
+    return kernel.lib
+
+
+def ptr(a):
+    import ctypes
+    return a.ctypes.data_as(ctypes.c_void_p)
+
+
+# double-double arrays: a last axis of two, the value and its correction
+
+def two_sum(a, b):
+    s = a + b
+    v = s - a
+    return s, (a - (s - v)) + (b - v)
+
+
+def two_prod(a, b):
+    p = a * b
+    t = 134217729.0 * a
+    ah = t - (t - a)
+    t = 134217729.0 * b
+    bh = t - (t - b)
+    al, bl = a - ah, b - bh
+    return p, ((ah * bh - p) + ah * bl + al * bh) + al * bl
+
+
+def dd_add(a, b):
+    s, e = two_sum(a[..., 0], b[..., 0])
+    t, f = two_sum(a[..., 1], b[..., 1])
+    e = e + t
+    v = s + e
+    e = e - (v - s) + f
+    w = v + e
+    return np.stack([w, e - (w - v)], -1)
+
+
+def dd(x):
+    return np.stack([x, np.zeros_like(x)], -1)
+
+
+def dd_matvec(M, v):
+    """M (r, c, 2) times v (c, 2)"""
+    out = np.zeros((M.shape[0], 2))
+    for j in range(M.shape[1]):
+        p, e = two_prod(M[:, j, 0], v[j, 0])
+        e = e + M[:, j, 0] * v[j, 1] + M[:, j, 1] * v[j, 0]
+        w = p + e
+        out = dd_add(out, np.stack([w, e - (w - p)], -1))
+    return out
+
+
+def split(values):
+    """mpmath numbers to double-double"""
+    import mpmath as mp
+    out = np.empty((len(values), 2))
+    for i, v in enumerate(values):
+        hi = float(v)
+        out[i] = hi, float(v - mp.mpf(hi))
+    return out
+
+
+def unit(n, cache={}):
+    """nodes, d/dx, the integral from the first node and (1 + (x + 1) d/dx)^-1 on n Chebyshev points of [-1, 1], in mpmath"""
+    import mpmath as mp
+    if n not in cache:
+        x = [-mp.cos(mp.pi * i / (n - 1)) for i in range(n)]
+        c = [(2 if i in (0, n - 1) else 1) * (-1)**i for i in range(n)]
+        D = mp.matrix(n, n)
+        for i in range(n):
+            for j in range(n):
+                if i != j:
+                    D[i, j] = mp.mpf(c[i]) / c[j] / (x[i] - x[j])
+            D[i, i] = -sum(D[i, j] for j in range(n) if j != i)
+        A = D.copy()
+        for j in range(n):
+            A[0, j] = 1 if j == 0 else 0
+        C = A**-1
+        for i in range(n):
+            C[i, 0] = 0
+        E = mp.eye(n)
+        for i in range(n):
+            for j in range(n):
+                E[i, j] += (x[i] + 1) * D[i, j]
+        cache[n] = x, D, C, E**-1
+    return cache[n]
+
+
+class Domains:
+    """The operators of a Grid in double-double, and its points without the doubled ones"""
+
+    def __init__(s, g):
+        import mpmath as mp
+        mp.mp.dps = 40
+        s.g, s.n, s.t = g, np.array(g.n, np.uint32), g.T
+        X, der, integ = [], [], []
+        for d, n in enumerate(g.n):
+            x, D, C, E = unit(n)
+            a, w = mp.mpf(g.ed[d]), mp.mpf(g.ed[d + 1]) - mp.mpf(g.ed[d])
+            X += [a + w * (v + 1) / 2 for v in x]
+            der += [D[i, j] * 2 / w for j in range(n) for i in range(n)]
+            integ += [C[i, j] * w / 2 for j in range(n) for i in range(n)]
+        E = unit(g.n[0])[3]
+        s.mp = X
+        s.x, s.der, s.int = split(X), split(der), split(integ)
+        s.rx = split([1 / v if v else mp.mpf(0) for v in X])
+        s.first = split([E[i, j] for j in range(g.n[0]) for i in range(g.n[0])])
+        s.fx = s.x[:, 0]
+        s.inn, s.out = g.inn, g.out
+        mask = np.ones(g.T, bool)
+        mask[g.inn] = False
+        s.free = np.flatnonzero(mask)
+
+    def lift(s, v):
+        out = np.zeros((s.t,) + v.shape[1:])
+        out[s.free] = v
+        out[s.inn] = out[s.out]
+        return out
+
+    def head(s):
+        return len(s.n), ptr(s.n), ptr(s.x), ptr(s.rx), ptr(s.der), ptr(s.int), ptr(s.first)
+
+    def interp(s, other):
+        """interpolation from this grid to the free points of another, in double-double"""
+        import mpmath as mp
+        out = np.zeros((len(other.free), s.t, 2))
+        for r, i in enumerate(other.free):
+            z = other.mp[i]
+            d = min(max(np.searchsorted(s.g.ed, float(z), side="right") - 1, 0), len(s.g.n) - 1)
+            n, lo = s.g.n[d], s.g.lo[d]
+            a, b = mp.mpf(s.g.ed[d]), mp.mpf(s.g.ed[d + 1])
+            t, x = (z - a) / (b - a) * 2 - 1, unit(n)[0]
+            hit = [k for k in range(n) if abs(t - x[k]) < mp.mpf(10)**-30]
+            if hit:
+                out[r, lo + hit[0], 0] = 1
+                continue
+            c = [(-1)**k * (mp.mpf(1) / 2 if k in (0, n - 1) else 1) / (t - x[k]) for k in range(n)]
+            tot = sum(c)
+            out[r, lo:lo + n] = split([v / tot for v in c])
+        return out
+
+
+def evolve(dom, U, time, steps, source=(1.0, 0.0)):
+    """U: columns by points, f64 (c, t) or double-double (c, t, 2); returns its value a time later"""
+    import ctypes
+    U = np.array(U, order="C")
+    f = kernel().referee_evolve_dd if U.ndim == 3 else kernel().referee_evolve_f64
+    t, src = np.array(time, float), np.array(source, float)
+    f(*dom.head(), ptr(U), ctypes.c_size_t(len(U)), ptr(t), ctypes.c_size_t(steps), ptr(src))
+    return U
+
+
+def rate(dom, U, source=(1.0, 0.0)):
+    import ctypes
+    U = np.array(U, order="C")
+    out, src = np.empty_like(U), np.array(source, float)
+    f = kernel().referee_rhs_dd if U.ndim == 3 else kernel().referee_rhs_f64
+    f(*dom.head(), ptr(U), ctypes.c_size_t(len(U)), ptr(out), ptr(src))
+    return out
+
+
+def dd_div(a, n):
+    q = a[0] / n
+    p, e = two_prod(q, float(n))
+    return np.array([q, ((a[0] - p) - e + a[1]) / n])
+
+
+class Shooting:
+    def __init__(s, o, N, Nc, ratio, last, cfl, source, pool):
+        grids = o.grids(N, ratio, last, Nc)
+        s.o, s.S, s.pool = o, o.S, pool
+        s.dom = [Domains(g) for g in grids]
+        s.into = [s.dom[j].interp(s.dom[(j + 1) % s.S]) for j in range(s.S)]
+        s.size = [len(d.free) for d in s.dom]
+        s.at = np.cumsum([0] + s.size)
+        s.row = np.cumsum([0] + [s.size[(j + 1) % s.S] for j in range(s.S)])
+        s.n = int(s.at[-1]) + 1
+        s.sign = [1] * (s.S - 1) + [-1]
+        s.source = np.array([source, 0.0])
+        s.start = [dd(o(j, d.fx)[d.free]) for j, d in enumerate(s.dom)]
+        s.steps = []
+        for j, d in enumerate(s.dom):
+            g, H = d.g, d.lift(s.start[j][:, 0])
+            gm = g.B @ np.exp(2 * g.C @ (g.X * (g.DB @ H)**2))
+            w = np.concatenate([[(b - a) / 2 / (n - 1)**2] * n for a, b, n in zip(g.ed, g.ed[1:], g.n)])
+            s.steps.append(math.ceil(o.h / s.S * (abs(g.X - gm / gm[-1]) / w).max() / cfl))
+        d = s.dom[0]
+        s.ref = s.start[0][:, 0].copy()
+        tan = rate(d, d.lift(s.ref)[None])[0, d.free]
+        s.tan = tan / np.linalg.norm(tan)
+
+    def field(s, j, u):
+        d = s.dom[j]
+        return np.stack([d.lift(u[:, 0]), d.lift(u[:, 1])], -1)
+
+    def residual(s, u, h, exact=True):
+        """E of every piece, Phi(H_j) - H_(j+1) (with the sign), and the phase condition; also the ends"""
+        def piece(j):
+            k = (j + 1) % s.S
+            t = dd_div(h, s.S)
+            if exact:
+                end = evolve(s.dom[j], s.field(j, u[j])[None], t, s.steps[j], s.source)[0]
+            else:
+                end = dd(evolve(s.dom[j], s.dom[j].lift(u[j][:, 0])[None], t, s.steps[j], s.source)[0])
+            return end, dd_add(dd_matvec(s.into[j], end), -s.sign[j] * u[k])
+        out = list(s.pool.map(piece, range(s.S)))
+        E = np.concatenate([e[:, 0] for _, e in out] + [[s.tan @ (u[0][:, 0] - s.ref + u[0][:, 1])]])
+        return E, [end for end, _ in out]
+
+    def jacobian(s, u, h, ends):
+        J = np.zeros((s.n, s.n), order="F")
+
+        def piece(j):
+            d, k = s.dom[j], (j + 1) % s.S
+            U = np.vstack([d.lift(u[j][:, 0]), d.lift(np.eye(s.size[j])).T])
+            end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source)
+            M = s.into[j][..., 0]
+            r = slice(s.row[j], s.row[j + 1])
+            J[r, s.at[j]:s.at[j + 1]] = M @ end[1:].T
+            J[r, s.at[k]:s.at[k + 1]] -= s.sign[j] * np.eye(s.size[k])
+            J[r, -1] = M @ rate(d, ends[j][:, 0][None], s.source)[0] / s.S
+        list(s.pool.map(piece, range(s.S)))
+        J[-1, :s.at[1]] = s.tan
+        return J
+
+    def along(s, u, h, ends, V):
+        """J V in double-double, for the columns of V"""
+        k = V.shape[1]
+        Z = np.zeros((s.n, k, 2))
+
+        def piece(j):
+            d, nxt = s.dom[j], (j + 1) % s.S
+            U = np.empty((k + 1, d.t, 2))
+            U[0] = s.field(j, u[j])
+            U[1:] = dd(d.lift(V[s.at[j]:s.at[j + 1]]).T)
+            end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source)
+            dt = rate(d, ends[j][None], s.source)[0]
+            dt = dd_matvec(s.into[j], dt)
+            r = slice(s.row[j], s.row[j + 1])
+            for c in range(k):
+                col = dd_matvec(s.into[j], end[c + 1])
+                col = dd_add(col, -s.sign[j] * dd(V[s.at[nxt]:s.at[nxt + 1], c]))
+                p, e = two_prod(dt[:, 0], V[-1, c] / s.S)
+                Z[r, c] = dd_add(col, np.stack([p, e + dt[:, 1] * V[-1, c] / s.S], -1))
+        list(s.pool.map(piece, range(s.S)))
+        Z[-1, :, 0] = s.tan @ V[:s.at[1]]
+        return Z[..., 0]
+
+
+def weak(J, lu, tau, k=8):
+    """right singular vectors of J with singular values below tau, by inverse iteration, and the smallest values found. The block
+    doubles while all of it is below tau."""
+    from scipy.linalg import lu_solve
+    while True:
+        V = np.linalg.qr(np.random.default_rng(1).standard_normal((len(J), k)))[0]
+        for _ in range(4):
+            V = np.linalg.qr(lu_solve(lu, lu_solve(lu, V, trans=1)))[0]
+        _, sv, wt = np.linalg.svd(J @ V, full_matrices=False)
+        order = np.argsort(sv)
+        V, sv = V @ wt.T[:, order], sv[order]
+        low = int((sv < tau).sum())
+        if low < k or k >= 32:
+            return V[:, :low], sv
+        k *= 2
+
+
+def solve(path):
+    from concurrent.futures import ThreadPoolExecutor
+    from scipy.linalg import lu_factor, lu_solve
+    o = Saved(path)
+    N = int(KW.get("N", 28))
+    Nc = int(KW.get("Nc", N))
+    ratio, last, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("cfl", 4))
+    move, bump, tau = float(KW.get("move", 0)), float(KW.get("bump", 0)), float(KW.get("tau", 1e-9))
+    source = 1.0001 if MUT == "source" else 1.0
+    t0 = time.time()
+    out = Path(KW["out"])
+    out.mkdir(parents=True, exist_ok=True)
+    tag = KW.get("tag", "") or f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "")
+    with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
+        P = Shooting(o, N, Nc, ratio, last, cfl, source, pool)
+        u = [v.copy() for v in P.start]
+        if bump:
+            for j, d in enumerate(P.dom):
+                shape = np.exp(-((d.fx[d.free] - .3) / .08)**2)
+                u[j][:, 0] += bump * abs(u[j][:, 0]).max() * shape
+        h = np.array([o.h, 0.0])
+        h = dd_add(h, np.array([o.h * move, 0.0]))
+        rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "N": N, "Nc": Nc, "ratio": ratio,
+               "last": last, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h), "history": [], "status": "running"}
+        print(f"{tag}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(rec['points'])}..{max(rec['points'])} steps {min(P.steps)}..{max(P.steps)} ({time.time() - t0:.0f} s to set up)", flush=True)
+        E, ends = P.residual(u, h)
+        J = V = None
+        fresh, k = True, 8
+        for it in range(int(KW.get("its", 30))):
+            t1 = time.time()
+            norm = abs(E).max()
+            if fresh:
+                J = P.jacobian(u, h, ends)
+                V, sv = weak(J, lu_factor(J), tau, k)
+                k = max(8, V.shape[1] + 2)
+                rec["smallest"] = [float(v) for v in sv[:8]]
+            # J on the complement of the weak directions, and J V computed in double-double on them
+            if V.shape[1]:
+                Q, R = np.linalg.qr(P.along(u, h, ends, V))
+                lu = lu_factor(J + (Q - J @ V) @ V.T)
+            else:
+                lu = lu_factor(J)
+
+            def newton(E):
+                y = lu_solve(lu, -E)
+                if not V.shape[1]:
+                    return y
+                c = V.T @ y
+                return y - V @ c + V @ np.linalg.solve(R, c)
+            step = newton(E)
+            size, lam = np.linalg.norm(step), 1.0
+            while True:
+                trial = [dd_add(u[j], dd(lam * step[P.at[j]:P.at[j + 1]])) for j in range(P.S)]
+                ht = dd_add(h, np.array([lam * step[-1], 0.0]))
+                Et, endt = P.residual(trial, ht)
+                new = abs(Et).max()
+                # the natural test: the next step with the same matrix has to be shorter
+                ratio_ = np.linalg.norm(newton(Et)) / size if np.isfinite(new) else np.inf
+                if ratio_ < 1 - lam / 4 or new < 1e-19 or lam < 1 / 32:
+                    break
+                lam /= 2
+            u, h, E, ends = trial, ht, Et, endt
+            entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "lam": lam, "dh": float(lam * step[-1]), "contraction": float(ratio_),
+                     "h": [float(h[0]), float(h[1])], "weak": int(V.shape[1]), "jacobian": bool(fresh), "seconds": round(time.time() - t1, 1)}
+            rec["history"].append(entry)
+            print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {lam:g} of {entry['step']:.1e} next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
+                  f"weak {V.shape[1]} smallest {rec['smallest'][0]:.1e}{' J' if fresh else ''} {entry['seconds']:.0f} s", flush=True)
+            done = lam == 1 and abs(step).max() < 1e-9 and ratio_ < 1e-2 and abs(step[-1]) < 1e-10
+            stuck = lam == 1 and new < 1e-18 and ratio_ > 0.5
+            fresh = not (lam == 1 and ratio_ < 0.1)
+            rec.update(period=repr(float(2 * h[0])), period_low=float(2 * h[1]), residual=float(new), last_dh=float(lam * step[-1]), seconds=round(time.time() - t0))
+            rec["status"] = "converged" if done else "floor" if stuck else "running"
+            (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
+            if done or stuck or not np.isfinite(new) or lam < 1 / 32 and ratio_ > 1:
+                break
+    if rec["status"] == "running":
+        rec["status"] = "failed"
+        (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
+    period = float(rec.get("period", "nan"))
+    near = min(TARGET, key=lambda k: abs(TARGET[k] - period))
+    want = int(KW.get("solution", near))
+    good = rec["status"] != "failed" and abs(period - TARGET[want]) < 1e-9
+    print(f"{rec['status']}: period {period:.13f}; nearest stored solution {near} ({TARGET[near]:.13f}), {period - TARGET[near]:+.2e}"
+          + ("" if near == want else f"; asked for solution {want}: this is not it") + f"  ({rec['seconds']} s)")
+    return good
+
+
+def kerneltest():
+    """the kernel's arithmetic against mpmath, and its evolution and linearization against the numpy ones and a difference quotient"""
+    import mpmath as mp
+    mp.mp.dps = 50
+    rng = np.random.default_rng(3)
+    a = np.stack([rng.uniform(-3, 8, 200), rng.uniform(-1, 1, 200) * 1e-17], -1)
+    b = np.stack([rng.uniform(0.1, 9, 200), rng.uniform(-1, 1, 200) * 1e-17], -1)
+    val = lambda v: mp.mpf(float(v[0])) + mp.mpf(float(v[1]))
+    good = True
+    for kind, name, true in ((0, "exp", lambda i: mp.exp(val(a[i]))), (1, "a * b", lambda i: val(a[i]) * val(b[i])), (2, "a + b", lambda i: val(a[i]) + val(b[i])), (3, "1 / b", lambda i: 1 / val(b[i]))):
+        out = np.empty_like(a)
+        x = b if kind == 3 else a
+        kernel().referee_op(kind, len(a), ptr(x), ptr(b), ptr(out))
+        err = max(float(abs(val(out[i]) / true(i) - 1)) for i in range(len(a)))
+        print(f"double-double {name}: largest relative error {err:.1e}")
+        good &= err < 2e-30
+    # one smooth field on one grid: kernel against numpy at the same steps, double-double against f64, tangent against a difference
+    g = Grid(0.02, 2.0, 16, 0.5, 20)
+    d = Domains(g)
+    H = np.exp(-g.X**2) * np.cos(3 * g.X) * 0.3
+    H = d.lift(H[d.free])
+    steps, t = 400, 0.2
+    U = H[:, None].copy()
+    for _ in range(steps):
+        dt = t / steps
+        k1 = g.rhs(U)
+        k2 = g.rhs(U + dt / 2 * k1)
+        k3 = g.rhs(U + dt / 2 * k2)
+        U = U + dt / 6 * (k1 + 2 * k2 + 2 * k3 + g.rhs(U + dt * k3))
+        U[g.inn] = U[g.out]
+    v = d.lift(np.cos(2 * g.X[d.free]) * 1e0)
+    src = (1.0001, 0.0) if MUT == "source" else (1.0, 0.0)
+    plain = evolve(d, np.vstack([H, v]), (t, 0.0), steps, src)
+    exact = evolve(d, np.stack([dd(H), dd(v)]), (t, 0.0), steps, src)
+    e = 1e-9
+    shifted = evolve(d, np.stack([dd_add(dd(H), dd(e * v))]), (t, 0.0), steps, src)
+    quotient = dd_add(shifted[0], -exact[0])[:, 0] / e
+    for name, x, limit in (("f64 kernel against numpy", abs(plain[0] - U[:, 0]).max(), 1e-11), ("double-double against f64", abs(exact[0][:, 0] - plain[0]).max(), 1e-11),
+                           ("f64 tangent against double-double", abs(plain[1] - exact[1][:, 0]).max(), 1e-10), ("tangent against a difference", abs(quotient - exact[1][:, 0]).max(), 1e-6)):
+        print(f"{name}: {x:.1e} (at most {limit:.0e})")
+        good &= x < limit
+    return good
+
+
 def modes(path):
     import mpmath as mp
     mp.mp.dps = 80
@@ -356,7 +767,7 @@ def modes(path):
 
 
 if __name__ == "__main__":
-    do = {"equations": equations, "law": law, "forecasts": forecasts, "static": static, "close": close, "modes": modes}
+    do = {"equations": equations, "law": law, "forecasts": forecasts, "static": static, "close": close, "modes": modes, "kernel": kerneltest, "solve": solve}
     if not ARGS or ARGS[0] not in do:
         sys.exit(__doc__)
     np.seterr(all="ignore")
