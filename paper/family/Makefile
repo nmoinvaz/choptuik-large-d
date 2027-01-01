@@ -1,5 +1,5 @@
 # Build the paper on the family of discretely self-similar solutions: needs tectonic, and cairosvg for the figures.
-FIGS = six.pdf four.pdf family.pdf infinity.pdf waves.pdf law.pdf derived.pdf modes.pdf
+FIGS = six.pdf four.pdf family.pdf infinity.pdf law.pdf derived.pdf modes.pdf
 dss_family.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_family.pdf
