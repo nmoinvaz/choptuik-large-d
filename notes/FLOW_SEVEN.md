@@ -39,14 +39,18 @@ period in `flow_period.csv`, 9.65382118385326 (`flow_seven.py known`, bar 10⁻�
 
 ## 3. Accepted periods
 
-| D | solution 7 | error | step from 6 | rule | rule minus step | G1 minus accepted |
+| D | solution 7 | error | step from 6 | rule | rule minus step | walk minus accepted |
 |---:|---:|---:|---:|---:|---:|---:|
 | 9.3 | 7.260914428485 | 6×10⁻¹⁰ | | | | −2.9×10⁻⁶ |
 | 7 | 11.033541221794 | 2×10⁻⁹ | 1.379720 | 1.387224 | +0.54 % | +1.5×10⁻⁶ |
 | 6 | 14.291849970900 | 3×10⁻⁹ | 1.916786 | 1.924847 | +0.42 % | −2.0×10⁻⁵ |
+| 5 | 19.136887221606 | 1×10⁻⁸ | 2.657478 | 2.657747 | +0.010 % | +7×10⁻⁹ |
 
 At D = 9.3 the value stored before, 7.260914408873 (error 6×10⁻⁸), is 2.0×10⁻⁸ lower. Solution 6 is not solved at that
-D.
+D. The walk is on G1 at D = 6 and above and on W at D = 5.
+
+At D = 5 the rule was stated before the walk got there: a step of 2.658, within 1.2 %. The Newton corrections on G3 stall
+near 10⁻⁹ there, although the residual reaches 10⁻¹⁸. G2 was solved with `--tol=1e-10` and G3 with `--tol=3e-9`.
 
 The walk's coarse grid G1 is not accurate enough by itself. At D = 6, raising one setting at a time on G1 moves the
 period by:
@@ -117,6 +121,8 @@ python3 solver/newmath/flow_seven.py build ../flow-seven
 python3 solver/newmath/flow_seven.py drift $R/sol/s7_6_G3_down.txt --bin=../flow-seven/target/release/flow_period
 ```
 
-`walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. Planted faults that exit 1: `check --mutate=grid`,
+`walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. The walk on W adds `--grid=W --tol=2e-9` to `walk`.
+At D = 5 the accepting solves are `moved $R 5 --only=G2 --bin=$P --tol=1e-10` and the same with `--only=G3` and
+`--tol=3e-9`. Planted faults that exit 1: `check --mutate=grid`,
 `side`, `period`, `rule` and `drift`, `count --mutate=mode`, `cone` and `grid`, `known --mutate=known`, and
 `drift --mutate=drift`.
