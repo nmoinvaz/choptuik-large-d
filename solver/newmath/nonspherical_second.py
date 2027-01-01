@@ -34,7 +34,7 @@ The time-domain route, for solution 2, where c - x changes sign and round_edges 
         exit 1 otherwise.  --mutate=drop leaves the leading row out of the larger block and must fail
     nonspherical_second.py spectrum BG.npz L RATES.csv --type=vector|test --grids=N:delta,N:delta [--csv=OUT] [--mutate=notwist|drop]
         every eigenvalue with Re > 0 of the half-echo map on Chebyshev nodes (vector_waves.monodromy) that the two grids share, against the rows of RATES.csv;
-        appends to OUT; exit 1 unless they match.  Both mutations must fail
+        appends to OUT; exit 1 unless they match.  Both mutations must fail where the unchanged run passes
 
 The tables of notes/NONSPHERICAL_SECOND.md are written by these three commands from solver/newmath, with R the folder r2 of the raw folder
 I1335-sph2-dh170 of choptuik-large-d-raw2, R4 the folder r1 of its I1335-sph4-macm3 (the runs at D = 4) and BG the background that
@@ -79,7 +79,7 @@ nonspherical_second_verdict.csv, nonspherical_second_ladder.csv, and nonspherica
       test:D4.00000_B14_x0.0025:$R4/test_l{2,3,4,5,6,7,8,10,12}_B14.csv test:D4.00000_B28_x0.0025:$R4/test_l{2,3,4,5,6,7,8,10,12}_B28.csv \
       test:D4.00000_waves_higher:$R4/wh_l{2,4,8}.csv
     nonspherical_second.py count nonspherical_second_ladder.csv
-    for l in 2 3 4 5 6 7 8 10; do for t in test vector; do nonspherical_second.py spectrum $BG $l $R4/${t}_l${l}_B28.csv --type=$t --grids=200:0.04,240:0.1 --csv=nonspherical_second_spectrum.csv; done; done
+    for g in 100:0.04,120:0.04 200:0.04,240:0.1; do for l in 2 3 4 5 6 7 8 10; do for t in test vector; do nonspherical_second.py spectrum $BG $l $R4/${t}_l${l}_B28.csv --type=$t --grids=$g --csv=nonspherical_second_spectrum.csv; done; done; done
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
 """
@@ -551,11 +551,11 @@ def cmd_spectrum():
         with open(KW["csv"], "a", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             if new:
-                w.writerow(["D", "type", "l", "above_zero", "re", "im_folded", "re_time_domain", "im_time_domain", "pass", "mutate"])
+                w.writerow(["D", "type", "l", "grids", "above_zero", "re", "im_folded", "re_time_domain", "im_time_domain", "pass", "mutate"])
             for i in range(max(len(shared), len(rates), 1)):
                 z, t = (v[i] if i < len(v) else None for v in (shared, rates))
                 cells = ["" if u is None else f"{f:.6f}" for u in (z, t) for f in ((0, 0) if u is None else (u.real, u.imag))]
-                w.writerow([f"{bg.D:.5g}", vw.TYPE, l, len(shared)] + cells + [int(ok), MUT or ""])
+                w.writerow([f"{bg.D:.5g}", vw.TYPE, l, KW["grids"].replace(",", " "), len(shared)] + cells + [int(ok), MUT or ""])
     sys.exit(0 if ok else 1)
 
 
