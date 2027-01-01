@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rest_wave_states.py: the states of solutions 3, 4 and 5 that fill the gaps between the stored ones from D 5.5 to 9 (#1326).
 
-    rest_wave_states.py --write=CSV RAW_FOLDER...        read the SOLVED line of each <D>.log under RAW_FOLDER/s<solution>/ and write the states that count
+    rest_wave_states.py --write=CSV [--drop=SOL:D,...] RAW_FOLDER...        read the SOLVED line of each <D>.log under RAW_FOLDER/s<solution>/ and write the states that count; --drop leaves out solved states that fail the period rule
     rest_wave_states.py --check=CSV [--raw=DIR] [--mutate=period|constraint|top|log|sparse]     exit 1 if a row fails
 
 A row of solver/newmath/rest_wave_states.csv is a state of `rtshoot newton` (96 harmonics) that counts when
@@ -69,7 +69,7 @@ def read_log(path):
     return float(D), Delta, int(M), c, top
 
 
-def write(csv_path, folders):
+def write(csv_path, folders, drop=()):
     rows = []
     for folder in folders:
         for sol in (3, 4, 5):
@@ -79,7 +79,7 @@ def write(csv_path, folders):
             for name in sorted(os.listdir(d), key=lambda s: (len(s), s)):
                 if name.endswith(".log") and os.path.exists(os.path.join(d, name[:-4] + ".rts")):
                     r = read_log(os.path.join(d, name))
-                    if r and r[2] == 96:
+                    if r and r[2] == 96 and f"{sol}:{r[0]:g}" not in drop:
                         rows.append({"solution": sol, "D": f"{r[0]:g}", "period": r[1][:14], "constraint": r[3], "top_quarter": r[4],
                                      "raw_path": os.path.join(os.path.basename(os.path.normpath(folder)), f"s{sol}", name[:-4] + ".rts")})
     rows.sort(key=lambda r: (int(r["solution"]), float(r["D"])))
@@ -135,7 +135,7 @@ def main(argv):
     opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
     rest = [a for a in argv if not a.startswith("--")]
     if "write" in opts:
-        write(opts["write"], rest)
+        write(opts["write"], rest, opts.get("drop", "").split(","))
         return 0
     if "check" in opts:
         return check(opts["check"], opts.get("raw"), opts.get("mutate"))
