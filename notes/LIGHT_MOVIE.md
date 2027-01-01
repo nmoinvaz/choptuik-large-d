@@ -225,3 +225,12 @@ fall of ln r (`--mutate=sign`) and the turns of the ray from the metric, which s
 (`light_and_waves_profile.csv`). For ℓ = 16 at D = 3.3 the wave is highest at ξ = 0.26, on the stable ring, and grows
 2.79 times in half a period. At D = 3.5 it reaches the light cone and grows 1.08 times. At D = 3.625 it is highest at
 0.70 and keeps 0.15 of its size. The figures `ring.svg` and `wave.svg` of paper/light are drawn from the two files.
+
+`light_ring_size.py ray` follows the ray with the most turns at D = 4 from light cone to light cone
+(`light_ray_four.csv`): 1.368 turns against the stored 1.370, closest to the center at ξ = 0.358.
+
+`threshold_copies.py` runs Choptuik's solution at D = 4 and two copies with a bump of 10⁻⁵ forward
+(`threshold_copies.csv`). The copies leave it in opposite directions, and their distance from a run without a bump grows
+92 times in half a period, against 100.2 from the critical exponent: the rate is met within 2 %. Measured from the
+stored solution instead, the program's own error, 6×10⁻⁵ after a quarter of a period, hides the start of the growth. The
+figures of paper/light use both files.
