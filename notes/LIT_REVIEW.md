@@ -4777,3 +4777,25 @@ Choptuik's spacetime), 25795301 (Mehennaoui), 25582424 and 25547669 (Gonçalves,
 
 **Not covered:** alphaXiv has no search that was usable, Google Scholar was not opened, theses were searched on the web
 only. Paid articles were read from their arXiv versions. No text addressed to an AI agent was seen.
+
+## Addendum (2027-01-01, issue #1326): families of self-similar solutions, the kink instability and nonspherical evolutions
+
+Read in their sources for the introduction of the paper on the family, after a review of the paper asked for them.
+
+| Work | What it says | Cited for |
+|---|---|---|
+| Garfinkle 2001 (gr-qc/0008023) | closed CSS solutions of a massless scalar field with gravity in 2+1 dimensions, one for each integer | a family for the same matter |
+| Garfinkle, Gundlach 2002 (gr-qc/0205107) | "the CSS background solution with index n has n-1 unstable (k>0) modes" | one growing mode more for each member |
+| Koike, Hara, Adachi 1999 (gr-qc/9607010) | "a series of self-similar solutions (specified by the number of zeros of V)" in a perfect fluid. Members 1, 3, 5 and 7 have 1, 4, 5 and 4 growing modes, and the count is not complete | a family with more growing modes, not "one more each" |
+| Harada, Maeda 2001 (gr-qc/0101064) | "there is only a discrete set of solutions which are analytic at the sonic point". It names Ori and Piran (1990) for it | the discrete family in relativistic fluids |
+| Maeda, Harada 2001 (gr-qc/0109095) | "each Hunter solution has the same number of unstable modes as the number of oscillations" | one more for each member, Newtonian fluid |
+| Bizoń, Wasserman 2002 (gr-qc/0201046) | Theorem 1: for every n ≥ 0 an analytic self-similar wave map coupled to gravity with n oscillations | the proof of that family |
+| Olabarrieta, Ventrella, Choptuik, Unruh 2007 (0708.0513) | a DSS critical solution for each angular number l, the period falls with l | DSS solutions for other matter |
+| Harada, Maeda 2004 (gr-qc/0311014) | a jump in the second derivative at the similarity horizon of a CSS solution of this scalar field grows at 8πκ² − 1 | the kink instability. It is n/2 − a s of [KINK_RATE.md](KINK_RATE.md) at s = 2, with a = 1 − 4πκ² |
+| Choptuik, Hirschmann, Liebling, Pretorius 2003 (gr-qc/0305003) | "indications of a growing, non-spherical mode", left open in the continuum limit | nonspherical evolutions at D = 4 |
+| Baumgarte 2018 (1807.10342) | small deformations decay, large ones "become unstable and grow" | the same |
+
+Not read: Ori and Piran (1988, 1990), Hunter (1977), Christodoulou (1994). The publishers' pages refused.
+
+No work read has a second DSS solution of the Einstein equations with a real massless scalar field. Ecker, Ecker,
+Grumiller and Jechtl (2602.10185, section 4.1) state that for any D there is a unique one.

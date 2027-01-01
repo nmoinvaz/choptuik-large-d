@@ -666,3 +666,13 @@ Read in the free copies named. Journal data are from Crossref, and Voros's from 
 | P. V. P. Cunha, E. Berti, C. A. R. Herdeiro, Phys. Rev. Lett. 119, 251102 (2017), arXiv:1708.04211 | arXiv page | title and journal agree |
 | S. Hod, Phys. Rev. D 110, 064036 (2024), arXiv:2409.07517 | arXiv page | title and journal agree |
 | K. R. Meyer, Trans. Am. Math. Soc. 149, 95 (1970) | the journal's page | title, volume and pages agree |
+| D. Garfinkle, Phys. Rev. D 63, 044007 (2001), arXiv:gr-qc/0008023 | arXiv source and Crossref | title, volume and article number agree |
+| D. Garfinkle, C. Gundlach, Phys. Rev. D 66, 044015 (2002), arXiv:gr-qc/0205107 | arXiv source and Crossref | title, volume and article number agree |
+| T. Koike, T. Hara, S. Adachi, Phys. Rev. D 59, 104008 (1999), arXiv:gr-qc/9607010 | arXiv source and Crossref | title, volume and article number agree |
+| T. Harada, H. Maeda, Phys. Rev. D 63, 084022 (2001), arXiv:gr-qc/0101064 | arXiv source and Crossref | title, volume and article number agree |
+| H. Maeda, T. Harada, Phys. Rev. D 64, 124024 (2001), arXiv:gr-qc/0109095 | arXiv source and Crossref | title, volume and article number agree |
+| P. Bizoń, A. Wasserman, Class. Quantum Grav. 19, 3309 (2002), arXiv:gr-qc/0201046 | arXiv source and Crossref | title, volume and page agree |
+| I. Olabarrieta, J. F. Ventrella, M. W. Choptuik, W. G. Unruh, Phys. Rev. D 76, 124014 (2007), arXiv:0708.0513 | arXiv source and Crossref | title, volume and article number agree |
+| T. Harada, H. Maeda, Class. Quantum Grav. 21, 371 (2004), arXiv:gr-qc/0311014 | arXiv source and Crossref | title, volume and page agree |
+| M. W. Choptuik, E. W. Hirschmann, S. L. Liebling, F. Pretorius, Phys. Rev. D 68, 044007 (2003), arXiv:gr-qc/0305003 | arXiv source and Crossref | title, volume and article number agree |
+| T. W. Baumgarte, Phys. Rev. D 98, 084012 (2018), arXiv:1807.10342 | arXiv source and Crossref | title, volume and article number agree |
