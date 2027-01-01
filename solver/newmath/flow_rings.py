@@ -3,7 +3,7 @@
 
     flow_rings.py table SOL.txt OUT.npz [--bin=FLOW_PERIOD] [--nc=320]   the metric of a solution: `flow_period metric` at each step of
                                                              each piece, as Chebyshev series in ln X of G and gb
-    flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE] [--s0=0] [--net=300] [--reach=5]   every closed ray of the half-echo map (a net of starts when
+    flow_rings.py ring TABLE.npz ... [--guess=X,P] [--csv=FILE [--append]] [--s0=0] [--net=300] [--reach=5]   every closed ray of the half-echo map (a net of starts when
                                                              there is no guess), with turns and trace of its return map
     flow_rings.py selftest [--mutate=clock|angle]             the ray equations on Minkowski space (G = gb = g1 = 1), where a ray is a
                                                              straight line, against that line; a mutation must exit 1
@@ -295,12 +295,13 @@ def rings(M, s0=0.0, n=None, nsteps=100):
     found = []
     for z in starts:
         r = newton(M, z, s0, seg=16)
-        if r and r["residual"] < 1e-9 and all(abs(r["X"] - f["X"]) > 1e-6 * r["X"] or abs(r["P"] - f["P"]) > 1e-6 * r["P"] for f in found):
+        if r and r["residual"] < 1e-9 and abs(r["det"] - 1) < 1e-3 and all(abs(r["X"] - f["X"]) > 1e-6 * r["X"] or abs(r["P"] - f["P"]) > 1e-6 * r["P"] for f in found):
             found.append(r)
     return sorted(found, key=lambda r: r["X"])
 
 
 # ---------------------------------------------------------------------------------------------- commands
+WROTE = []
 FIELDS = ["table", "D", "h", "s0", "X", "P", "turns", "trace", "det", "residual", "X_path_min", "X_path_max"]
 
 
@@ -308,8 +309,9 @@ def out_rows(M, name, s0, found):
     rows = [[name, f"{M.D:g}", f"{M.h:.12g}", f"{s0:g}", f"{r['X']:.10g}", f"{r['P']:.10g}", f"{r['turns']:.10g}", f"{r['trace']:.10g}",
              f"{abs(r['det'] - 1):.1e}", f"{r['residual']:.1e}", f"{r['xmin']:.8g}", f"{r['xmax']:.8g}"] for r in found]
     if "csv" in KW and rows:
-        new = not os.path.exists(KW["csv"])
-        with open(KW["csv"], "a", newline="") as h:
+        new = "append" not in KW and not WROTE or not os.path.exists(KW["csv"])
+        WROTE.append(1)
+        with open(KW["csv"], "w" if new else "a", newline="") as h:
             w = csv.writer(h, lineterminator="\n")
             if new:
                 w.writerow(FIELDS)
