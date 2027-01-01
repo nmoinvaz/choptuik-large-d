@@ -16,24 +16,24 @@ certificate.
 
 ## 1. Cost
 
-One substep at full size, timed on the hardest windows (i7-12700, load 6 to 11, one thread each), and the run itself.
+One substep at full size, timed on three windows (i7-12700, one thread each, beside other jobs), and the run itself.
 
 | part | n_c 500 | n_c 550 (used) |
 |---|---|---|
-| one substep: Taylor order, matrix products | 36, 750 | 38, 799 |
-| one substep, CPU seconds (windows 0, 140, 270) | 47 to 82 | 59, 84, 65 |
+| one substep: Taylor order, matrix products | 36 to 37, 750 to 774 | 38, 799 |
+| one substep, CPU seconds (windows 0, 140, 270) | 82, 46, 48 | 59, 84, 65 |
 | peak memory of a group | 0.71 GB | 0.86 GB |
-| rounding and Taylor bound of a substep's columns | 1.4×10⁻⁹ | 4.1×10⁻⁹ |
-| all 280 windows × 4 substeps, forecast from the pilot (CPU h) | 28.9 | 22.6 to 30.8 |
+| relative error bound of a substep's columns | 1.4×10⁻⁹ | 4.1×10⁻⁹ |
+| all 280 windows × 4 substeps, from the pilot (CPU h, windows 0, 140, 270) | 28.9, 15.1, 15.6 | 22.6, 30.8, 24.7 |
 
 | part of the run | measured | memory |
 |---|---|---|
-| 280 group propagators (10 processes, 3 h 47 min wall) | 39.8 CPU h (416 to 1027 s each) | 0.86 GB per process |
-| products P(c, 0), P(G, b) | 22 s | 5.4 GB on disk |
+| 280 group propagators (10 processes, about 4 h wall, 09:49 to 13:50 UTC) | 39.8 CPU h (372 to 1027 s each) | 0.86 GB per process |
+| products P(c, 0), P(G, b) | 22 s | F and B 2.6 GB each on disk |
 | sweep of S, one column b per task, 10 processes | 1066 s wall | not measured |
 | S's rounding margin | under 1 min | not measured |
-| Δ(G, b) and Z1, 10 BLAS threads | 2463 s wall | the groups' maps and bounds 5.4 GB, Δ 2.7 GB on disk |
-| ball (`cone_ball.py`, 280 groups) | not timed | |
+| Δ(G, b) and Z1, 10 BLAS threads | 2463 s wall | the groups' maps 5.1 GB, X = Δ-plus-P chains 2.6 GB on disk |
+| ball (`cone_ball.py`, 280 groups) | see `ball_s2_g280.log` | |
 
 Total CPU about 50 h, under the 90 to 500 h of the review and far under the 500 h stop. The assembly (sweep, Δ) scales
 as G², so 140 groups cost about a quarter of it, and the propagators' CPU is about the same as at 280 (same windows).
@@ -98,13 +98,12 @@ recursion of Δ rounds up by 1 + 4γ only.
 
 ## 5. What is not covered
 
-- **Noise of B.** The scatter of the interpolated B in the time is 2×10⁻⁴ in its column sum (B's is 320) and does not
-  shrink with 8, 14, 20 or 28 nodes or with the cut at 10⁻¹⁶ to 10⁻¹³, so it is the float64 evaluation of DN on the
-  coefficient functions, amplified by the weights, not an interpolation defect. On group 275, the maps made with 8, 14
-  and 20 nodes differ by 1.5 to 1.9×10⁻⁷ in the norm, 151 times the group's bound (1.29×10⁻⁹). If every group's bound
-  were that much larger, Z1 (composed) would be 0.109 and Z1 (absolute values first) 19. Both are *estimates* (one
-  group, scaling linear), and S and the inverse A carry the same noise untested. `cone_matrix.py interp` makes the
-  numbers (`--mutate=same` exits 1).
+- **Noise of B.** On group 275, the maps made with 8, 14 and 20 time nodes differ by 1.9, 1.9 and 1.5×10⁻⁷ in the norm
+  (`interp.json`), 151 times the group's bound (1.29×10⁻⁹): the difference does not fall with more nodes, so it is not
+  an interpolation defect and is taken to be the float64 evaluation of DN on the coefficient functions, amplified by the
+  weights (a reading of one group, not separated further). If every group's bound were that much larger, Z1 (composed)
+  would be 0.109 and Z1 (absolute values first) 19. Both are *estimates* (one group, scaling linear), and S and the
+  inverse A carry the same noise untested. `cone_matrix.py interp` makes the numbers (`--mutate=same` exits 1).
 - The float64 coefficients of the orbit and of DN need certified arithmetic. The interpolation of B in the time is
   estimated, not bounded.
 - L is measured on E_η*, not on E_η_m. The third term of the T part (X₂, 10⁻⁹ of K₂ in the note's table) is left out.
@@ -125,7 +124,7 @@ recursion of Δ rounds up by 1 + 4γ only.
 | check | clean | control | exit of the control |
 |---|---|---|---|
 | `check` (windows against the float orbit) | 0 | `--mutate=shift` | 1 |
-| `gcheck` (group map against Runge-Kutta, nc 100) | 0 | `--mutate=smallbound`, `order` | 1, 1 |
+| `gcheck` (group map at n_c 100 against its own halved-step run, entrywise bound) | 0 | `--mutate=smallbound`, `order` | 1, 1 |
 | `stest` (sweep against the definition and 80-bit sums) | 0 | `--mutate=dropsub`, `nomargin` | 1, 1 |
 | `ztest` (Δ on planted data) | 0 | `--mutate=first`, `swap` | 1, 1 |
 | `mult` (multipliers) | 0 | `--mutate=dropgroup` | 1 |
