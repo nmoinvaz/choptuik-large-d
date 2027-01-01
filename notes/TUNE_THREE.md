@@ -128,6 +128,27 @@ come.
 "With one of the three held they do not come" is only half tested: from data 1 to 3 % off, such runs start near and
 never get much nearer.
 
+## Forecast, second round
+
+Written at 2027-01-01 19:30 UTC, before its runs.
+
+The same data for all: H* + 0.0585 g0_10, which is 3.6 % off before tuning. One number is the strength p1. Two add the
+amplitude of a Gaussian at 0.8 of width 0.50. Three add the amplitude of a Gaussian at 0.3 of width 0.20. The end point
+is tuned each time. To first order the tuned data are 5.7 % off in all three cases. The guesses for one and two numbers
+come from the parts of the data along the modes left untuned, e^(rate x s), scaled by the earlier runs.
+
+| Question | Forecast |
+| :-- | :-- |
+| one number, best value | stays to s = 2.0 or less (0.5 half periods) |
+| two numbers, best values | stays to s between 2.5 and 4.5 (0.65 to 1.2 half periods) |
+| three numbers, tuned to stage 96 (s = 15.4) | stays to s = 18 or more (4.7 half periods or more) |
+| three numbers, each factor 6.4e4 in p1 | one half period more, within 1 % |
+| rate at which the one-number run leaves | between 1.11 and 1.76 |
+| rate at which the two-number run leaves | 1.113 within 10 % |
+| 25 % run, tuned to stage 72 | at least 3 half periods (chance 0.7) |
+| another triple at 2.5 % (bumps 0.3/0.30 and 0.6/0.20) | reached, leaves at the same rates (chance 0.85) |
+| what stops the Gaussian | the search (a secant step that stops updating), not a flat third direction (chance 0.5) |
+
 ## Reproduce
 
 The tuned numbers are in the raw-data folder `I1331-tune3-mm5`. Copy its `run/` folder to a work folder W, build the
