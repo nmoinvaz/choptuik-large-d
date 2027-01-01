@@ -2,7 +2,8 @@
 
 Second program for the result of notes/AIM_TUNE.md (branch wip/i1331-aim12), made with `solver/newmath/flow_cascade`
 (double-double, H on a light ray in the past light cone), which shares no code with the first one. Raw output:
-`I1331-aim2p-dh610/` of the raw-data repository (second clone).
+`I1331-aim2p-dh610/` of the raw-data repository (second clone), commit b08300dfe (the stage 1 folder `stage1_n14`
+first came in with facf0d91).
 
 ## Verdict
 
@@ -378,3 +379,6 @@ as found there, and stage 2 is a different question (nothing on solution 2 lasts
 2. Solution 2 with a second tuned number (two of its three modes tuned).
 3. D 12 with mode K 3 (the shift-like one) and with E above 1e-3; K 1 has no bracket in [-1e-2, 1e-2].
 4. The D 4 runs at other E, and at n0 40 (done for 1e-3 and 1e-4 only).
+5. D 10.5 to 10.9 on the D 12 grid were solved and not checked for false multipliers; D 11 is the first checked D with
+   false ones (D 10 has none), so the onset lies in (10, 11].
+6. Solution 2 at D 4.6 to 10: the false-multiplier walk follows solution 1 only.
