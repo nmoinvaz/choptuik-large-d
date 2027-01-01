@@ -216,6 +216,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REVIEW_GHMG25.md](REVIEW_GHMG25.md) | our results against the 2025 critical-phenomena review (#380, part 1) |
 | [RINGS_MERGE_WAVES.md](RINGS_MERGE_WAVES.md) | Waves where the light rings end (#1335) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
+| [RING_END_SIXTH.md](RING_END_SIXTH.md) | Where the last light rings of solution 6 end (#1326, #1335) |
 | [RING_MAP.md](RING_MAP.md) | Where do the light rings of low dimensions go? (#1335) |
 | [RING_RESONANCES.md](RING_RESONANCES.md) | How many pairs of light rings a solution has, and where each pair ends (#1335) |
 | [RING_STATIC.md](RING_STATIC.md) | Light in the static and reversal solutions, and its turns against the wait (#1335) |
