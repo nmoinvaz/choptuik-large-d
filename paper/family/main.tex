@@ -139,13 +139,13 @@ In spherical symmetry the dimension $D$ of spacetime enters the equations as a n
 \section{Why the solutions are separate}
 \label{sec:equations}
 
-In four dimensions we compute the solutions. At \mbox{$D=\infty$} the equations are simpler, and there we can explain, without a proof, why the solutions are separate.
+In four dimensions we compute the solutions. At \mbox{$D=\infty$}, where the equations are simpler, we can also explain, without a proof, why they are separate.
 
-A critical solution forms from smooth initial data, so it is smooth itself until the singularity. We require a little more, that it is analytic at the two places where the equations are singular: the center and the past light cone of the singularity (Fig.~\ref{fig:echo}). Solutions that are analytic at one of the two places exist for every period. Solutions that are analytic at both exist, as far as we can see, for separate periods only. Solutions that are not analytic may exist for other periods; we did not look for them. Counting free functions gives as many conditions as unknowns~\cite{Gundlach1995}, so isolated solutions are expected (Appendix~\ref{app:equations}).
+A critical solution forms from smooth initial data, so it is smooth itself until the singularity. We require a little more: it must be analytic at the two places where the equations are singular, the center and the past light cone of the singularity (Fig.~\ref{fig:echo}). For every period there are solutions analytic at one of the two places. Those analytic at both exist, as far as we can see, for separate periods only. Solutions that are not analytic may exist for other periods, but we did not look for them. Counting free functions gives as many conditions as unknowns~\cite{Gundlach1995}, so isolated solutions are expected (Appendix~\ref{app:equations}).
 
-\emph{Selection at $D=\infty$.} In high dimension the field varies on a scale that is larger than the light cone by the factor $\sqrt{D-2}$. On this scale the cone moves into the center as $D\to\infty$. For every period the equations at $D=\infty$ have a power series at the center, but in general it converges nowhere. What remains of the two conditions is that it converges (Appendix~\ref{app:equations}). This is one complex condition for each harmonic of the field.
+\emph{Selection at $D=\infty$.} In high dimension the field varies on a scale that is larger than the light cone by the factor $\sqrt{D-2}$. On this scale the cone moves into the center as $D\to\infty$. For every period the equations at $D=\infty$ have a power-series solution at the center, but in general it converges nowhere. The two requirements then become a single one: the series must converge (Appendix~\ref{app:equations}). This gives one complex condition for each harmonic of the field.
 
-For a given period and a given amplitude $A$ of the first harmonic at the center, the higher harmonics at the center can be chosen to meet all of them but one. What is left is a complex number, the \emph{misfit}, and a solution is a zero of it. Its real and its imaginary part must vanish, and there are two numbers to choose, so the zeros are in general separate points. Figure~\ref{fig:separate} shows its size, at the amplitude that makes it smallest. It falls to zero at five periods in the range shown, those of solutions 1 to 5, and nowhere between them for the amplitudes that we computed (Appendix~\ref{app:complete}).
+For a given period and a given amplitude $A$ of the first harmonic at the center, the higher harmonics at the center can be chosen to meet all of these conditions but one. What is left is a complex number, the \emph{misfit}, which is zero for a solution. Both its real and its imaginary part must vanish, and two numbers can still be chosen, the period and $A$, so its zeros are in general separate points. Figure~\ref{fig:separate} shows the size of the misfit at the amplitude that makes it smallest. It falls to zero at five periods in the range shown, those of solutions 1 to 5, and nowhere between them for the amplitudes that we computed (Appendix~\ref{app:complete}).
 
 \begin{figure}[H]
 \includegraphics[width=\columnwidth]{separate.pdf}
@@ -153,14 +153,14 @@ For a given period and a given amplitude $A$ of the first harmonic at the center
 \label{fig:separate}
 \end{figure}
 
-We computed \Ninf{} solutions at $D=\infty$, the first \Nallto{} and some up to number \Ntop{}. The number $k$ counts them by increasing amplitude $A$. Choptuik's solution has the smallest. Up to $k=\Nallto$ we found no other solution between them (Appendix~\ref{app:complete}).
+We computed \Ninf{} solutions at $D=\infty$, the first \Nallto{} and some up to number \Ntop{}. We number them by increasing amplitude $A$, and Choptuik's has the smallest. Up to $k=\Nallto$ we found no other solution between them (Appendix~\ref{app:complete}).
 
-\emph{One solution after another.} For large $k$ the misfit is the sum of two terms, both exponentially small in $k$. One comes from the region near the center, the other from far outside the light cone. They cancel only if they have the same size and opposite phase. For each period one amplitude makes the sizes equal, and then the phase depends on the period. As the frequency $\omega=2\pi/\Delta$ increases, one of them turns against the other, and every full turn gives one more solution (Fig.~\ref{fig:steps}). For large $k$ one turn takes a fixed amount of $\omega^2$:
+\emph{One solution after another.} For large $k$ the misfit is the sum of two terms, both exponentially small in $k$. One comes from the region near the center, the other from far outside the light cone. They cancel only if they have the same size and opposite phase. For each period one amplitude makes the sizes equal, and the phase between them then depends on the period. As the frequency $\omega=2\pi/\Delta$ increases, one term turns against the other, and every full turn gives one more solution (Fig.~\ref{fig:steps}). For large $k$ one turn takes a fixed amount of $\omega^2$:
 \begin{equation}
  \omega_{k+1}^2-\omega_k^2\to1.895\qquad(k\to\infty) .
 \label{eq:limitstep}
 \end{equation}
-The argument is not a proof. It compares orders of magnitude and gives no error bounds (Appendix~\ref{app:law}). A fit that does not use this limit extrapolates the computed steps to $1.97$. Two artificial lists with the limit $1.895$ give $1.97$ and $2.02$ in the same fit, so the steps are compatible with it.
+The argument is not a proof. It compares orders of magnitude and gives no error bounds (Appendix~\ref{app:law}). A fit that does not use this limit extrapolates the computed steps to $1.97$. The same fit gives $1.97$ and $2.02$ for two artificial sequences with the limit $1.895$, so the computed steps are compatible with this limit.
 
 Selection by exponentially small terms is known from viscous fingering and crystal growth~\cite{KruskalSegur1991,Chapman1999} and from perfect fluids~\cite{ClarkPimentel2026a}, and conditions on amplitude and phase from a cubic wave equation~\cite{BizonEtAl2010}.
 
@@ -170,7 +170,7 @@ Selection by exponentially small terms is known from viscous fingering and cryst
 \label{fig:steps}
 \end{figure}
 
-Ecker, Ecker and Grumiller keep the radius in units of the light cone fixed as $D\to\infty$. At leading order every periodic function of time, with any period, then gives a DSS solution, and the next order ties the period to the shape of that function~\cite{EckerEckerGrumiller2026}. The condition of convergence at the center does not appear on that scale. At finite $D$ they expect one solution.
+Ecker, Ecker and Grumiller take the limit $D\to\infty$ at a fixed radius in units of the light cone. At leading order every periodic function of time, with any period, then gives a DSS solution, and the next order ties the period to the shape of that function~\cite{EckerEckerGrumiller2026}. The condition of convergence at the center does not appear on that scale. At finite $D$ they expect one solution.
 
 \clearpage
 \section{How the growing modes add up}
