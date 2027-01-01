@@ -1,4 +1,4 @@
-# WAVES_HIGHER: where do test fields of large angular number stop growing on solutions 2 to 4? (#1335)
+# WAVES_HIGHER: where do test fields of large angular number stop growing on solutions 2 to 6? (#1335)
 
 **Verdict** (*numerical evidence*). A test field of angular number l grows on a solution up to some D. On solution 2
 that D comes down toward the solution's own light ring end, 3.7412: 4.607, 4.190, 3.997, 3.895, 3.836 and 3.801 for
@@ -18,6 +18,9 @@ damping used above; the second program does not confirm them (section 10).
 
 Nothing here puts growth far above a ring end. The reading "light that stays feeds the field" passes on solutions 2 and
 4, and on solution 3 with its l = 64 end from one grid.
+
+On solutions 5 and 6 the question is not settled. Their light rings put the ends of l = 8, 16 and 32 between D 4.29 and
+5.22, all above four dimensions. The waves do not confirm these, and at D 4.2 they differ from the rings (section 11).
 
 ![Where growth ends against the angular number](../solver/newmath/waves_higher.svg)
 
@@ -397,6 +400,8 @@ solutions that are not smooth at the light cone; this is not tested.
 - **Solution 4 at D 4** fails the sample checks up to `--Nq=6400 --Nt=3072`; no end needed it.
 - **The half time step and half inner edge on solution 4** were checked at l = 32, D 4.2 only.
 - **Solution 3 at l = 64** has one grid at the damping it needs.
+- **Solutions 5 and 6 have no end from waves** (section 11). l = 32 was not run on them, and no wave run on solution 6
+  is counted. The picture above does not show them.
 
 ## 10. Solution 4, and l = 8 and 64 on solution 3
 
@@ -535,6 +540,75 @@ of 3.978 the rule would land 0.05 below the ring end.
 | rings of a wrong state (`rings4 --mutate=state`) | fails |
 | Δ scaled by 1.0001 (`echo --mutate=delta`) | fails |
 
+## 11. Solutions 5 and 6
+
+Solutions 5 and 6 come from the flow program, not from `.rts` states. [`flow_polar.py`](../solver/newmath/flow_polar.py)
+builds from a flow solution the sample the waves read, and a window in a double-null frame in which the complex light
+rings are followed; its docstring has the equations.
+
+**Known case.** Solution 4 at D 4.2, from its flow state, gives +0.354099 + 0.200886i at l = 16, within 3.8×10⁻⁵ of the
+run on the stored state ([`waves_higher_known56.csv`](../solver/newmath/waves_higher_known56.csv); bar 10⁻³). The
+window's ring of solution 4 matches the stored one to 3×10⁻⁶ at D 4 and 4.5. With ρ scaled by 1 + 0.02X² the ring
+misses it by 5.4×10⁻⁴ against a bar of 10⁻⁴.
+
+**Where the ring formula puts the ends.** This was written and pushed before any test field was run on these two
+solutions ([`waves_higher_forecast56.csv`](../solver/newmath/waves_higher_forecast56.csv)). It uses the complex ring
+with the smallest |Im turns| ([`waves_higher_rings56.csv`](../solver/newmath/waves_higher_rings56.csv)).
+
+| solution | l = 8 | l = 16 | l = 32 |
+|---:|---:|---:|---:|
+| 5 | 4.96 | 4.52 | 4.29 |
+| 6 | 5.22 | 4.67 | 4.37 |
+
+All are above four dimensions.
+
+**The waves do not confirm these ends.** No run brackets one. The leading converged rate of each run, with its
+frequency, beside the ring formula's ([`waves_higher_lead56.csv`](../solver/newmath/waves_higher_lead56.csv),
+[`waves_higher_ringrates56.csv`](../solver/newmath/waves_higher_ringrates56.csv)). The time step is `--cfl=0.2`.
+
+| solution | D | l | ring formula | step 0.01 | step 0.0075 | damping 3000, step 0.01 | 3000, step 0.0075 | 10⁴, step 0.01 |
+|---:|---:|---:|---|---|---|---|---|---|
+| 4 | 4.2 | 8 | +0.568, 0.087 | +0.563, 0.114 |  |  |  |  |
+| 4 | 4.2 | 16 | +0.357, 0.204 |  | the known case above |  |  | +0.353, 0.202 |
+| 5 | 4.2 | 8 | +0.676, 0.245 | +0.627, 0.167 | +0.626, 0.167 |  |  |  |
+| 5 | 4.2 | 12 | +0.610, 0.087 | +0.536, 0.344 | +0.527, 0.342 |  |  |  |
+| 5 | 4.2 | 16 | +0.544, 0.297 | +0.441, 0.130 | +0.447, 0.119 |  |  | +0.436, 0.127 |
+| 5 | 4.3 | 16 | +0.408, 0.278 | +0.381, 0.132 | +0.420, 0.153 |  |  | +0.389, 0.152 |
+| 5 | 4.4 | 16 | +0.237, 0.004 |  | +0.261, 0.144 |  |  | +0.259, 0.142 |
+| 5 | 4.5 | 16 | +0.041, 0.271 | +0.158, 0.212 | +0.197, 0.382 | +0.141, 0.228 | +0.159, 0.303 | +0.086, 0.261 |
+| 5 | 4.55 | 16 | -0.064, 0.345 | +0.099, 0.201 | +0.135, 0.294 | +0.078, 0.216 | +0.091, 0.343 |  |
+| 6 | 4.65 | 16 | +0.029, 0.020 | +0.480, 0.214 | +0.510, 0.061 | +0.449, 0.202 | +0.503, 0.047 |  |
+| 6 | 4.7 | 16 | -0.062, 0.122 | +0.437, 0.206 | +0.428, 0.109 | +0.418, 0.200 | +0.435, 0.087 |  |
+
+- **At D 4.2 on solution 5 the waves grow, and are not where the formula says.** They agree on two grids to 0.011 in
+  rate and frequency. They are below the ring's rate by 0.05 at l = 8, 0.07 at l = 12 and 0.10 at l = 16, and their
+  frequencies are off by 0.08 to 0.26. On solution 4 at D 4.2 the formula agrees with the wave to 0.004 in both at
+  l = 16, and at l = 8 to 0.005 in rate and 0.027 in frequency. Either these are not the ring's waves or the formula
+  fails here, and we do not know which.
+- **Those rates fall on a line in l.** At l = 8, 12 and 16 they are +0.627, +0.536 and +0.441 at step 0.01; l = 12 was
+  forecast from the other two at +0.537. The ring formula's rates, +0.676, +0.610 and +0.544, fall 0.7 times as fast.
+  We have not found a ring that gives the steeper line. A search at D 4.2 from 396 starts found the ring used and one
+  with |Im turns| 0.099, whose rates are far below the waves.
+- **So growth above four dimensions is seen directly on solution 5:** at D 4.2 for l = 8, 12 and 16, and for l = 16 at
+  D 4.3 (+0.38 and +0.42) and D 4.4 (+0.26). It is not seen to end. At D 4.4 the rate is near the ring's +0.24, but the
+  frequency is 0.14 against 0.00.
+- **Near the forecast ends the runs do not settle the question either way.** Every run there has a positive leading
+  rate, past the forecast ends too. On solution 5 at D 4.5 the rate rises as the grid is refined, +0.158, +0.197 and
+  +0.272 at steps 0.01, 0.0075 and 0.006, and falls to +0.086 at damping 10⁴. On solution 6 the rates hold better
+  between grids and dampings (+0.45 to +0.51 at D 4.65, +0.42 to +0.44 at D 4.7) while their frequencies jump. We
+  cannot show that these are grid artifacts. If solution 6's are real, its l = 16 grows past the forecast end.
+- **Damping does not remove a wave that a ring carries.** Solution 4's at D 4.2 is +0.353 + 0.202i at damping 10⁴,
+  against +0.354 + 0.201i.
+- **Damping beyond x = 0.8 changes nothing** at solution 5's D 4.5.
+- **No ring with a larger rate was found** at solution 5's D 4.5 with 132 more starts or in a window out to x = 0.9.
+- **Samples.** Solution 5 at D 4.2 misses the 10⁻⁴ bar between the x nodes (4×10⁻⁴) and was used all the same. Solution
+  6 at D 4.2 fails by far (8×10⁻³) and was not run.
+- **One grid.** Solution 4's l = 8 and the damping 10⁴ runs are at step 0.01 only. D 4.4 has one run per grid, at
+  different dampings. No end rests on a wave.
+- **l = 8 near solution 5's forecast end** (D 4.9): the four leading waves have |W| largest at x > 0.5 and none is
+  kept.
+- **Not run:** l = 32, any D below 4.2, and any D on solution 6 below 4.65.
+
 ## Files
 
 | file | what |
@@ -558,6 +632,11 @@ of 3.978 the rule would land 0.05 below the ring end.
 | [`waves_higher_onsets4.csv`](../solver/newmath/waves_higher_onsets4.csv), [`waves_higher_ends4.csv`](../solver/newmath/waves_higher_ends4.csv), [`waves_higher_limit4.csv`](../solver/newmath/waves_higher_limit4.csv) | the ends of section 10 per grid and per l, and the fits in l |
 | [`waves_higher_spectrum4.csv`](../solver/newmath/waves_higher_spectrum4.csv), [`waves_higher_agree4.csv`](../solver/newmath/waves_higher_agree4.csv) | the second program on solution 4, and its comparisons |
 | [`waves_higher_known4.csv`](../solver/newmath/waves_higher_known4.csv) | the known case and the controls on it |
+| [`flow_polar.py`](../solver/newmath/flow_polar.py), [`flow_rings.py`](../solver/newmath/flow_rings.py) | samples and ring windows from flow solutions; the metric table they read |
+| [`waves_higher_known56.csv`](../solver/newmath/waves_higher_known56.csv) | solution 4 from its flow state against the stored rate |
+| [`waves_higher_rings56.csv`](../solver/newmath/waves_higher_rings56.csv), [`waves_higher_forecast56.csv`](../solver/newmath/waves_higher_forecast56.csv) | the rings of solutions 5 and 6, and where they put the ends |
+| [`waves_higher_ringrates56.csv`](../solver/newmath/waves_higher_ringrates56.csv), [`waves_higher_lead56.csv`](../solver/newmath/waves_higher_lead56.csv) | the ring formula's rates and frequencies, and the converged waves beside them |
 
 Raw output (newly solved and polished states, logs; the samples are rebuilt by `sample`) is in the folders
-`I1335-waves2-surface/`, `I1335-waves3-surface/` and `I1335-waves4-surface/` of choptuik-large-d-raw2.
+`I1335-waves2-surface/`, `I1335-waves3-surface/`, `I1335-waves4-surface/` and `I1335-waves56-surface/` of
+choptuik-large-d-raw2.
