@@ -4,30 +4,113 @@
 
 use std::ops::{Add, Mul, Neg, Sub};
 
+/// one f64, or four side by side
+pub trait Lane: Copy + Add<Output = Self> + Sub<Output = Self> + Mul<Output = Self> + Neg<Output = Self> {
+    const WIDTH: usize;
+    fn splat(x: f64) -> Self;
+    /// a b - c with one rounding
+    fn mul_sub(a: Self, b: Self, c: Self) -> Self;
+    /// a b + c with one rounding
+    fn fused(a: Self, b: Self, c: Self) -> Self;
+    fn get(&self, i: usize) -> f64;
+    fn set(&mut self, i: usize, x: f64);
+}
+
+impl Lane for f64 {
+    const WIDTH: usize = 1;
+    #[inline(always)]
+    fn splat(x: f64) -> f64 {
+        x
+    }
+    #[inline(always)]
+    fn mul_sub(a: f64, b: f64, c: f64) -> f64 {
+        a.mul_add(b, -c)
+    }
+    #[inline(always)]
+    fn fused(a: f64, b: f64, c: f64) -> f64 {
+        a.mul_add(b, c)
+    }
+    fn get(&self, _: usize) -> f64 {
+        *self
+    }
+    fn set(&mut self, _: usize, x: f64) {
+        *self = x;
+    }
+}
+
+#[derive(Clone, Copy)]
+#[repr(C, align(32))]
+pub struct F4([f64; 4]);
+
+macro_rules! f4 {
+    ($tr:ident, $f:ident, $op:tt) => {
+        impl $tr for F4 {
+            type Output = F4;
+            #[inline(always)]
+            fn $f(self, y: F4) -> F4 {
+                F4(std::array::from_fn(|i| self.0[i] $op y.0[i]))
+            }
+        }
+    };
+}
+f4!(Add, add, +);
+f4!(Sub, sub, -);
+f4!(Mul, mul, *);
+
+impl Neg for F4 {
+    type Output = F4;
+    #[inline(always)]
+    fn neg(self) -> F4 {
+        F4(std::array::from_fn(|i| -self.0[i]))
+    }
+}
+
+impl Lane for F4 {
+    const WIDTH: usize = 4;
+    #[inline(always)]
+    fn splat(x: f64) -> F4 {
+        F4([x; 4])
+    }
+    #[inline(always)]
+    fn mul_sub(a: F4, b: F4, c: F4) -> F4 {
+        F4(std::array::from_fn(|i| a.0[i].mul_add(b.0[i], -c.0[i])))
+    }
+    #[inline(always)]
+    fn fused(a: F4, b: F4, c: F4) -> F4 {
+        F4(std::array::from_fn(|i| a.0[i].mul_add(b.0[i], c.0[i])))
+    }
+    fn get(&self, i: usize) -> f64 {
+        self.0[i]
+    }
+    fn set(&mut self, i: usize, x: f64) {
+        self.0[i] = x;
+    }
+}
+
 #[derive(Clone, Copy)]
 #[repr(C)]
-pub struct Dd {
-    h: f64,
-    l: f64,
+pub struct Dd<T = f64> {
+    h: T,
+    l: T,
 }
 
 #[inline(always)]
-fn quick(a: f64, b: f64) -> Dd {
+fn quick<T: Lane>(a: T, b: T) -> Dd<T> {
     let s = a + b;
     Dd { h: s, l: b - (s - a) }
 }
 
 #[inline(always)]
-fn two_sum(a: f64, b: f64) -> (f64, f64) {
+fn two_sum<T: Lane>(a: T, b: T) -> (T, T) {
     let s = a + b;
     let v = s - a;
     (s, (a - (s - v)) + (b - v))
 }
 
-impl Add for Dd {
-    type Output = Dd;
+impl<T: Lane> Add for Dd<T> {
+    type Output = Dd<T>;
     #[inline(always)]
-    fn add(self, y: Dd) -> Dd {
+    fn add(self, y: Dd<T>) -> Dd<T> {
         let (s, e) = two_sum(self.h, y.h);
         let (t, f) = two_sum(self.l, y.l);
         let v = quick(s, e + t);
@@ -35,47 +118,107 @@ impl Add for Dd {
     }
 }
 
-impl Neg for Dd {
-    type Output = Dd;
+impl<T: Lane> Neg for Dd<T> {
+    type Output = Dd<T>;
     #[inline(always)]
-    fn neg(self) -> Dd {
+    fn neg(self) -> Dd<T> {
         Dd { h: -self.h, l: -self.l }
     }
 }
 
-impl Sub for Dd {
-    type Output = Dd;
+impl<T: Lane> Sub for Dd<T> {
+    type Output = Dd<T>;
     #[inline(always)]
-    fn sub(self, y: Dd) -> Dd {
+    fn sub(self, y: Dd<T>) -> Dd<T> {
         self + -y
     }
 }
 
-impl Mul for Dd {
-    type Output = Dd;
+impl<T: Lane> Mul for Dd<T> {
+    type Output = Dd<T>;
     #[inline(always)]
-    fn mul(self, y: Dd) -> Dd {
+    fn mul(self, y: Dd<T>) -> Dd<T> {
         let p = self.h * y.h;
-        let e = self.h.mul_add(y.h, -p) + (self.h * y.l + self.l * y.h);
+        let e = T::mul_sub(self.h, y.h, p) + (self.h * y.l + self.l * y.h);
         quick(p, e)
     }
 }
 
+/// a value of one precision, alone (the field) or one per lane (perturbations)
 pub trait Num: Copy + Add<Output = Self> + Sub<Output = Self> + Mul<Output = Self> + Neg<Output = Self> {
+    /// the same precision, one lane
+    type One: Field;
+    const WIDTH: usize;
+    fn splat(x: Self::One) -> Self;
+    fn get(&self, i: usize) -> Self::One;
+    fn set(&mut self, i: usize, x: Self::One);
+    /// acc + a u
+    fn muladd(acc: Self, a: Self::One, u: Self) -> Self;
+}
+
+/// what the field itself needs
+pub trait Field: Num<One = Self> {
     const ZERO: Self;
     fn of(x: Dd) -> Self;
-    fn f(x: f64) -> Self;
     fn recip(self) -> Self;
     fn exp(self) -> Self;
 }
 
-impl Num for f64 {
+macro_rules! plain {
+    ($t:ty) => {
+        impl Num for $t {
+            type One = f64;
+            const WIDTH: usize = <$t as Lane>::WIDTH;
+            #[inline(always)]
+            fn splat(x: f64) -> $t {
+                <$t as Lane>::splat(x)
+            }
+            fn get(&self, i: usize) -> f64 {
+                Lane::get(self, i)
+            }
+            fn set(&mut self, i: usize, x: f64) {
+                Lane::set(self, i, x)
+            }
+            #[inline(always)]
+            fn muladd(acc: $t, a: f64, u: $t) -> $t {
+                Lane::fused(<$t as Lane>::splat(a), u, acc)
+            }
+        }
+    };
+}
+plain!(f64);
+plain!(F4);
+
+macro_rules! double {
+    ($t:ty) => {
+        impl Num for Dd<$t> {
+            type One = Dd<f64>;
+            const WIDTH: usize = <$t as Lane>::WIDTH;
+            #[inline(always)]
+            fn splat(x: Dd) -> Dd<$t> {
+                Dd { h: Lane::splat(x.h), l: Lane::splat(x.l) }
+            }
+            fn get(&self, i: usize) -> Dd {
+                Dd { h: Lane::get(&self.h, i), l: Lane::get(&self.l, i) }
+            }
+            fn set(&mut self, i: usize, x: Dd) {
+                Lane::set(&mut self.h, i, x.h);
+                Lane::set(&mut self.l, i, x.l);
+            }
+            #[inline(always)]
+            fn muladd(acc: Dd<$t>, a: Dd, u: Dd<$t>) -> Dd<$t> {
+                acc + Self::splat(a) * u
+            }
+        }
+    };
+}
+double!(f64);
+double!(F4);
+
+impl Field for f64 {
     const ZERO: f64 = 0.0;
     fn of(x: Dd) -> f64 {
         x.h
-    }
-    fn f(x: f64) -> f64 {
-        x
     }
     fn recip(self) -> f64 {
         1.0 / self
@@ -85,38 +228,39 @@ impl Num for f64 {
     }
 }
 
-impl Num for Dd {
+fn dd(x: f64) -> Dd {
+    Dd { h: x, l: 0.0 }
+}
+
+impl Field for Dd {
     const ZERO: Dd = Dd { h: 0.0, l: 0.0 };
     fn of(x: Dd) -> Dd {
         x
     }
-    fn f(x: f64) -> Dd {
-        Dd { h: x, l: 0.0 }
-    }
     fn recip(self) -> Dd {
-        let q = Dd::f(1.0 / self.h);
-        let q = q + q * (Dd::f(1.0) - self * q);
-        q + q * (Dd::f(1.0) - self * q)
+        let q = dd(1.0 / self.h);
+        let q = q + q * (dd(1.0) - self * q);
+        q + q * (dd(1.0) - self * q)
     }
     fn exp(self) -> Dd {
         const LN2: Dd = Dd { h: 0.693_147_180_559_945_3, l: 2.319_046_813_846_299_6e-17 };
         let k = (self.h / LN2.h).round();
-        let r = (self - LN2 * Dd::f(k)) * Dd::f(1.0 / 512.0);
+        let r = (self - LN2 * dd(k)) * dd(1.0 / 512.0);
         // exp(r) - 1 by its series, then (1 + e)^2 - 1 = e (2 + e) nine times
         let mut e = Dd::ZERO;
-        let mut term = Dd::f(1.0);
+        let mut term = dd(1.0);
         for i in 1..14 {
-            term = term * r * Dd::f(i as f64).recip();
+            term = term * r * dd(i as f64).recip();
             e = e + term;
         }
         for _ in 0..9 {
-            e = e * (e + Dd::f(2.0));
+            e = e * (e + dd(2.0));
         }
-        (e + Dd::f(1.0)) * Dd::f(2f64.powi(k as i32))
+        (e + dd(1.0)) * dd(2f64.powi(k as i32))
     }
 }
 
-/// One grid: domain d holds points lo[d]..lo[d]+n[d], its matrices are column-major.
+/// One grid: domain d holds points lo[d]..lo[d]+n[d], its matrices are row by row.
 struct Grid<N> {
     lo: Vec<usize>,
     n: Vec<usize>,
@@ -129,26 +273,44 @@ struct Grid<N> {
     first: Vec<N>,
 }
 
+/// B rows of m (row by row) times u
 #[inline(always)]
-fn apply<N: Num>(m: &[N], u: &[N], out: &mut [N]) {
+fn rows<V: Num, const B: usize>(m: &[V::One], u: &[V], out: &mut [V]) {
     let n = u.len();
-    out.fill(N::ZERO);
+    assert!(m.len() == B * n && out.len() == B);
+    let mut acc = [V::splat(V::One::ZERO); B];
     for (j, &uj) in u.iter().enumerate() {
-        for (o, &a) in out.iter_mut().zip(&m[j * n..(j + 1) * n]) {
-            *o = *o + a * uj;
+        for (r, a) in acc.iter_mut().enumerate() {
+            // r < B and j < n, so r n + j < B n
+            *a = V::muladd(*a, unsafe { *m.get_unchecked(r * n + j) }, uj);
         }
+    }
+    out.copy_from_slice(&acc);
+}
+
+#[inline(always)]
+fn apply<V: Num>(m: &[V::One], u: &[V], out: &mut [V]) {
+    let n = u.len();
+    let mut i = 0;
+    while i + 8 <= n {
+        rows::<V, 8>(&m[i * n..(i + 8) * n], u, &mut out[i..i + 8]);
+        i += 8;
+    }
+    while i < n {
+        rows::<V, 1>(&m[i * n..(i + 1) * n], u, &mut out[i..i + 1]);
+        i += 1;
     }
 }
 
-impl<N: Num> Grid<N> {
-    fn deriv(&self, u: &[N], out: &mut [N]) {
+impl<S: Field> Grid<S> {
+    fn deriv<V: Num<One = S>>(&self, u: &[V], out: &mut [V]) {
         for d in 0..self.n.len() {
             let q = self.lo[d]..self.lo[d] + self.n[d];
             apply(&self.der[d], &u[q.clone()], &mut out[q]);
         }
     }
     /// integral from 0, each domain starting from the end of the one before
-    fn integ(&self, u: &[N], out: &mut [N]) {
+    fn integ<V: Num<One = S>>(&self, u: &[V], out: &mut [V]) {
         for d in 0..self.n.len() {
             let q = self.lo[d]..self.lo[d] + self.n[d];
             apply(&self.int[d], &u[q.clone()], &mut out[q.clone()]);
@@ -160,25 +322,25 @@ impl<N: Num> Grid<N> {
             }
         }
     }
-    fn mean(&self, u: &[N], out: &mut [N]) {
+    fn mean<V: Num<One = S>>(&self, u: &[V], out: &mut [V]) {
         self.integ(u, out);
         for (o, &r) in out.iter_mut().zip(&self.rx).skip(self.n[0]) {
-            *o = *o * r;
+            *o = *o * V::splat(r);
         }
         apply(&self.first, &u[..self.n[0]], &mut out[..self.n[0]]);
     }
-    fn join(&self, u: &mut [N]) {
+    fn join<V: Copy>(&self, u: &mut [V]) {
         for d in 1..self.n.len() {
             u[self.lo[d] - 1] = u[self.lo[d]];
         }
     }
 
-    /// u holds the field, then the perturbations, each of t values
-    fn rhs(&self, u: &[N], out: &mut [N], source: N, w: &mut Work<N>) {
+    /// the time derivative of the field u; leaves in w what the perturbations need
+    fn field(&self, u: &[S], out: &mut [S], source: S, w: &mut Base<S>) {
         let t = self.t;
-        let Work { a, m, p, g, gm, gp, v, f, dh, b, q, dm, dp, dg } = w;
-        let two = N::f(2.0);
-        self.mean(&u[..t], m);
+        let Base { a, m, p, g, gm, gp, v, f, dh, b, r1 } = w;
+        let two = S::of(dd(2.0));
+        self.mean(u, m);
         self.deriv(m, p);
         for i in 0..t {
             a[i] = self.x[i] * p[i] * p[i];
@@ -189,89 +351,153 @@ impl<N: Num> Grid<N> {
         }
         self.mean(g, gm);
         self.deriv(gm, gp);
-        let r1 = gm[t - 1].recip();
+        *r1 = gm[t - 1].recip();
         for i in 0..t {
-            v[i] = self.x[i] - gm[i] * r1;
-            f[i] = self.x[i] * gp[i] * p[i] * r1;
+            v[i] = self.x[i] - gm[i] * *r1;
+            f[i] = self.x[i] * gp[i] * p[i] * *r1;
         }
-        self.deriv(&u[..t], dh);
+        self.deriv(u, dh);
         for i in 0..t {
             out[i] = -(v[i] * dh[i]) + source * f[i];
         }
-        self.join(&mut out[..t]);
-        for (col, o) in u[t..].chunks_exact(t).zip(out[t..].chunks_exact_mut(t)) {
-            self.mean(col, m);
-            self.deriv(m, q);
-            for i in 0..t {
-                a[i] = self.x[i] * p[i] * q[i];
-            }
-            self.integ(a, b);
-            for i in 0..t {
-                dg[i] = N::f(4.0) * g[i] * b[i];
-            }
-            self.mean(dg, dm);
-            self.deriv(dm, dp);
-            let dm1 = dm[t - 1];
-            self.deriv(col, b);
-            for i in 0..t {
-                let dv = (gm[i] * dm1 * r1 - dm[i]) * r1;
-                let df = self.x[i] * (dp[i] * p[i] + gp[i] * q[i]) * r1 - f[i] * dm1 * r1;
-                o[i] = -(v[i] * b[i]) - dv * dh[i] + source * df;
-            }
-            self.join(o);
-        }
+        self.join(out);
     }
 
-    fn evolve(&self, u: &mut [N], h: N, steps: usize, source: N) {
-        let mut w = Work::new(self.t);
-        let len = u.len();
-        let (half, sixth, two) = (h * N::f(0.5), h * N::of(Dd::f(6.0).recip()), N::f(2.0));
-        let mut k = [vec![N::ZERO; len], vec![N::ZERO; len], vec![N::ZERO; len], vec![N::ZERO; len]];
-        let mut y = vec![N::ZERO; len];
+    /// the time derivative of perturbations of the field whose quantities are in w
+    fn tangent<V: Num<One = S>>(&self, col: &[V], out: &mut [V], source: S, w: &Base<S>, z: &mut Work<V>) {
+        let t = self.t;
+        let Work { a, m, q, b, dg, dm, dp } = z;
+        let s = V::splat;
+        let (r1, four) = (s(w.r1), s(S::of(dd(4.0))));
+        self.mean(col, m);
+        self.deriv(m, q);
+        for i in 0..t {
+            a[i] = s(self.x[i] * w.p[i]) * q[i];
+        }
+        self.integ(a, b);
+        for i in 0..t {
+            dg[i] = four * s(w.g[i]) * b[i];
+        }
+        self.mean(dg, dm);
+        self.deriv(dm, dp);
+        let dm1 = dm[t - 1];
+        self.deriv(col, b);
+        for i in 0..t {
+            let dv = (s(w.gm[i]) * dm1 * r1 - dm[i]) * r1;
+            let df = s(self.x[i]) * (dp[i] * s(w.p[i]) + s(w.gp[i]) * q[i]) * r1 - s(w.f[i]) * dm1 * r1;
+            out[i] = -(s(w.v[i]) * b[i]) - dv * s(w.dh[i]) + s(source) * df;
+        }
+        self.join(out);
+    }
+
+    /// RK4 of the field u and of the perturbations in c (t values each group)
+    fn evolve<V: Num<One = S>>(&self, u: &mut [S], c: &mut [V], h: S, steps: usize, source: S) {
+        let t = self.t;
+        let (mut w, mut z) = (Base::new(t), Work::new(t));
+        let half = h * S::of(dd(0.5));
+        let weight = [h * S::of(dd(6.0).recip()), h * S::of(dd(3.0).recip()), h * S::of(dd(3.0).recip()), h * S::of(dd(6.0).recip())];
+        let reach = [half, half, h];
+        let (mut y, mut k, mut sum) = (u.to_vec(), u.to_vec(), u.to_vec());
+        let (mut yc, mut kc, mut sumc) = (c.to_vec(), c.to_vec(), c.to_vec());
         for _ in 0..steps {
-            self.rhs(u, &mut k[0], source, &mut w);
-            for (s, c) in [(1, half), (2, half), (3, h)] {
-                for i in 0..len {
-                    y[i] = u[i] + c * k[s - 1][i];
+            y.copy_from_slice(u);
+            yc.copy_from_slice(c);
+            sum.copy_from_slice(u);
+            sumc.copy_from_slice(c);
+            for stage in 0..4 {
+                self.field(&y, &mut k, source, &mut w);
+                for (col, o) in yc.chunks_exact(t).zip(kc.chunks_exact_mut(t)) {
+                    self.tangent(col, o, source, &w, &mut z);
                 }
-                self.rhs(&y, &mut k[s], source, &mut w);
+                for i in 0..t {
+                    sum[i] = sum[i] + weight[stage] * k[i];
+                }
+                for i in 0..c.len() {
+                    sumc[i] = sumc[i] + V::splat(weight[stage]) * kc[i];
+                }
+                if stage < 3 {
+                    for i in 0..t {
+                        y[i] = u[i] + reach[stage] * k[i];
+                    }
+                    for i in 0..c.len() {
+                        yc[i] = c[i] + V::splat(reach[stage]) * kc[i];
+                    }
+                }
             }
-            for i in 0..len {
-                u[i] = u[i] + sixth * (k[0][i] + two * (k[1][i] + k[2][i]) + k[3][i]);
-            }
-            for col in u.chunks_exact_mut(self.t) {
+            u.copy_from_slice(&sum);
+            c.copy_from_slice(&sumc);
+            self.join(u);
+            for col in c.chunks_exact_mut(t) {
                 self.join(col);
             }
         }
     }
 }
 
-struct Work<N> {
-    a: Vec<N>,
-    m: Vec<N>,
-    p: Vec<N>,
-    g: Vec<N>,
-    gm: Vec<N>,
-    gp: Vec<N>,
-    v: Vec<N>,
-    f: Vec<N>,
-    dh: Vec<N>,
-    b: Vec<N>,
-    q: Vec<N>,
-    dm: Vec<N>,
-    dp: Vec<N>,
-    dg: Vec<N>,
+struct Base<S> {
+    a: Vec<S>,
+    m: Vec<S>,
+    p: Vec<S>,
+    g: Vec<S>,
+    gm: Vec<S>,
+    gp: Vec<S>,
+    v: Vec<S>,
+    f: Vec<S>,
+    dh: Vec<S>,
+    b: Vec<S>,
+    r1: S,
 }
 
-impl<N: Num> Work<N> {
+impl<S: Field> Base<S> {
     fn new(t: usize) -> Self {
-        let z = || vec![N::ZERO; t];
-        Work { a: z(), m: z(), p: z(), g: z(), gm: z(), gp: z(), v: z(), f: z(), dh: z(), b: z(), q: z(), dm: z(), dp: z(), dg: z() }
+        let z = || vec![S::ZERO; t];
+        Base { a: z(), m: z(), p: z(), g: z(), gm: z(), gp: z(), v: z(), f: z(), dh: z(), b: z(), r1: S::ZERO }
+    }
+}
+
+struct Work<V> {
+    a: Vec<V>,
+    m: Vec<V>,
+    q: Vec<V>,
+    b: Vec<V>,
+    dg: Vec<V>,
+    dm: Vec<V>,
+    dp: Vec<V>,
+}
+
+impl<V: Num> Work<V> {
+    fn new(t: usize) -> Self {
+        let z = || vec![V::splat(V::One::ZERO); t];
+        Work { a: z(), m: z(), q: z(), b: z(), dg: z(), dm: z(), dp: z() }
+    }
+}
+
+/// columns 1.. of u (c columns of t values) in lanes, the last group filled up with zeros
+unsafe fn pack<V: Num>(u: *const V::One, c: usize, t: usize) -> Vec<V> {
+    let groups = (c - 1).div_ceil(V::WIDTH);
+    let mut out = vec![V::splat(V::One::ZERO); groups * t];
+    for col in 1..c {
+        let (g, lane) = ((col - 1) / V::WIDTH, (col - 1) % V::WIDTH);
+        for i in 0..t {
+            out[g * t + i].set(lane, *u.add(col * t + i));
+        }
+    }
+    out
+}
+
+unsafe fn unpack<V: Num>(field: &[V::One], lanes: &[V], u: *mut V::One, c: usize) {
+    let t = field.len();
+    std::slice::from_raw_parts_mut(u, t).copy_from_slice(field);
+    for col in 1..c {
+        let (g, lane) = ((col - 1) / V::WIDTH, (col - 1) % V::WIDTH);
+        for i in 0..t {
+            *u.add(col * t + i) = lanes[g * t + i].get(lane);
+        }
     }
 }
 
 /// x, rx: t values; der, int: the matrices of all domains one after another; first: n[0]^2
-unsafe fn grid<N: Num>(k: usize, n: *const u32, x: *const Dd, rx: *const Dd, der: *const Dd, int: *const Dd, first: *const Dd) -> Grid<N> {
+unsafe fn grid<N: Field>(k: usize, n: *const u32, x: *const Dd, rx: *const Dd, der: *const Dd, int: *const Dd, first: *const Dd) -> Grid<N> {
     let n: Vec<usize> = std::slice::from_raw_parts(n, k).iter().map(|&v| v as usize).collect();
     let mut lo = vec![0; k];
     for d in 1..k {
@@ -294,18 +520,21 @@ unsafe fn grid<N: Num>(k: usize, n: *const u32, x: *const Dd, rx: *const Dd, der
 }
 
 macro_rules! export {
-    ($evolve:ident, $rhs:ident, $num:ty) => {
+    ($evolve:ident, $rhs:ident, $one:ty, $lanes:ty) => {
         /// # Safety
-        /// The pointers describe the grid as `grid` reads it; u holds c columns of t values and is replaced by its value a time time later.
+        /// The pointers describe the grid as `grid` reads it; u holds c columns of t values, the field and then perturbations, and is
+        /// replaced by its value a time time later.
         #[no_mangle]
         pub unsafe extern "C" fn $evolve(
             k: usize, n: *const u32, x: *const Dd, rx: *const Dd, der: *const Dd, int: *const Dd, first: *const Dd,
-            u: *mut $num, c: usize, time: *const Dd, steps: usize, source: *const Dd,
+            u: *mut $one, c: usize, time: *const Dd, steps: usize, source: *const Dd,
         ) {
-            let g: Grid<$num> = grid(k, n, x, rx, der, int, first);
-            let u = std::slice::from_raw_parts_mut(u, c * g.t);
-            let h = <$num as Num>::of(*time * Num::recip(Dd::f(steps as f64)));
-            g.evolve(u, h, steps, <$num as Num>::of(*source));
+            let g: Grid<$one> = grid(k, n, x, rx, der, int, first);
+            let mut field = std::slice::from_raw_parts(u, g.t).to_vec();
+            let mut lanes: Vec<$lanes> = pack(u, c, g.t);
+            let h = <$one as Field>::of(*time * dd(steps as f64).recip());
+            g.evolve(&mut field, &mut lanes, h, steps, <$one as Field>::of(*source));
+            unpack(&field, &lanes, u, c);
         }
 
         /// # Safety
@@ -313,18 +542,25 @@ macro_rules! export {
         #[no_mangle]
         pub unsafe extern "C" fn $rhs(
             k: usize, n: *const u32, x: *const Dd, rx: *const Dd, der: *const Dd, int: *const Dd, first: *const Dd,
-            u: *const $num, c: usize, out: *mut $num, source: *const Dd,
+            u: *const $one, c: usize, out: *mut $one, source: *const Dd,
         ) {
-            let g: Grid<$num> = grid(k, n, x, rx, der, int, first);
-            let u = std::slice::from_raw_parts(u, c * g.t);
-            let out = std::slice::from_raw_parts_mut(out, c * g.t);
-            g.rhs(u, out, <$num as Num>::of(*source), &mut Work::new(g.t));
+            let g: Grid<$one> = grid(k, n, x, rx, der, int, first);
+            let field = std::slice::from_raw_parts(u, g.t);
+            let lanes: Vec<$lanes> = pack(u, c, g.t);
+            let (mut df, mut dl) = (field.to_vec(), lanes.clone());
+            let (mut w, mut z) = (Base::new(g.t), Work::new(g.t));
+            let source = <$one as Field>::of(*source);
+            g.field(field, &mut df, source, &mut w);
+            for (col, o) in lanes.chunks_exact(g.t).zip(dl.chunks_exact_mut(g.t)) {
+                g.tangent(col, o, source, &w, &mut z);
+            }
+            unpack(&df, &dl, out, c);
         }
     };
 }
 
-export!(referee_evolve_f64, referee_rhs_f64, f64);
-export!(referee_evolve_dd, referee_rhs_dd, Dd);
+export!(referee_evolve_f64, referee_rhs_f64, f64, F4);
+export!(referee_evolve_dd, referee_rhs_dd, Dd, Dd<F4>);
 
 /// # Safety
 /// a, b, out hold len values each; out receives exp(a) (kind 0), a * b (1), a + b (2) or 1/a (3), for tests.
@@ -333,10 +569,10 @@ pub unsafe extern "C" fn referee_op(kind: u32, len: usize, a: *const Dd, b: *con
     for i in 0..len {
         let (x, y) = (*a.add(i), *b.add(i));
         *out.add(i) = match kind {
-            0 => Num::exp(x),
+            0 => Field::exp(x),
             1 => x * y,
             2 => x + y,
-            _ => Num::recip(x),
+            _ => Field::recip(x),
         };
     }
 }

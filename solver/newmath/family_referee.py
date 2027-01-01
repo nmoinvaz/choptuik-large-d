@@ -7,11 +7,20 @@
     family_referee.py static [--mutate=mass]           the static scale-invariant solution: its value of d phi/d ln r and the period of its static perturbation in D dimensions
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
+    family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
+    family_referee.py solve SOLUTION.txt --out=DIR [--N=28 --Nc=N --ratio=2 --last=0.5 --cfl=4 --move=0 --bump=0 --solution=K --mutate=source]    solve for a period at D = 4
+    family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2)
 
 SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and I1326-flow-low-mm5/sol). `close` evolves h = d_r(r phi) on outgoing cones
 (Christodoulou 1986) in X = r/R, s = -ln R, R the past light cone, from each stored piece to the next, and from the last one to minus the first. It exits 1 unless
 the miss falls by 3 at every step of N and ends below 1e-4. `modes` carries perturbations round the half period. A name after a rate: - changes sign after half a
 period, as the field does, + does not. The three numbers that are no modes are the rate 0 twice and the rate at which rays leave the cone. Exit 1 on any failure.
+
+`solve` is Newton on the pieces and the half period h (period 2 h), started from SOLUTION.txt with h moved by --move (relative) and h times --bump times its largest
+value added to the field at X = 0.3. It takes from flow_period the equation and that starting state; grid, evolution, linearization and arithmetic are its own.
+Kernel: cargo build --release --manifest-path solver/newmath/family_referee_kernel/Cargo.toml. It exits 1 unless the period found is within 1e-9 of solution K's
+(K from the file name, or --solution). The residual is in double-double; directions with a singular value below 1e-9 take their column from the linearization in
+double-double. The drift is the most h moves per unit of residual.
 """
 import csv
 import json
@@ -388,13 +397,23 @@ def dd(x):
 
 
 def dd_matvec(M, v):
-    """M (r, c, 2) times v (c, 2)"""
-    out = np.zeros((M.shape[0], 2))
+    """M (r, c, 2) times v (c, 2) or (c, k, 2)"""
+    out = np.zeros(M.shape[:1] + v.shape[1:])
+    up = (slice(None),) + (None,) * (v.ndim - 2)
     for j in range(M.shape[1]):
-        p, e = two_prod(M[:, j, 0], v[j, 0])
-        e = e + M[:, j, 0] * v[j, 1] + M[:, j, 1] * v[j, 0]
+        a, b = M[:, j, 0][up], M[:, j, 1][up]
+        p, e = two_prod(a, v[j, ..., 0])
+        e = e + a * v[j, ..., 1] + b * v[j, ..., 0]
         w = p + e
         out = dd_add(out, np.stack([w, e - (w - p)], -1))
+    return out
+
+
+def dd_interp(M, blocks, v):
+    """dd_matvec for an interpolation, each row of which reads one domain only"""
+    out = np.zeros(M.shape[:1] + v.shape[1:])
+    for rows, lo, n in blocks:
+        out[rows] = dd_matvec(M[rows, lo:lo + n], v[lo:lo + n])
     return out
 
 
@@ -446,13 +465,13 @@ class Domains:
             x, D, C, E = unit(n)
             a, w = mp.mpf(g.ed[d]), mp.mpf(g.ed[d + 1]) - mp.mpf(g.ed[d])
             X += [a + w * (v + 1) / 2 for v in x]
-            der += [D[i, j] * 2 / w for j in range(n) for i in range(n)]
-            integ += [C[i, j] * w / 2 for j in range(n) for i in range(n)]
+            der += [D[i, j] * 2 / w for i in range(n) for j in range(n)]
+            integ += [C[i, j] * w / 2 for i in range(n) for j in range(n)]
         E = unit(g.n[0])[3]
         s.mp = X
         s.x, s.der, s.int = split(X), split(der), split(integ)
         s.rx = split([1 / v if v else mp.mpf(0) for v in X])
-        s.first = split([E[i, j] for j in range(g.n[0]) for i in range(g.n[0])])
+        s.first = split([E[i, j] for i in range(g.n[0]) for j in range(g.n[0])])
         s.fx = s.x[:, 0]
         s.inn, s.out = g.inn, g.out
         mask = np.ones(g.T, bool)
@@ -519,6 +538,10 @@ class Shooting:
         s.o, s.S, s.pool = o, o.S, pool
         s.dom = [Domains(g) for g in grids]
         s.into = [s.dom[j].interp(s.dom[(j + 1) % s.S]) for j in range(s.S)]
+        s.blocks = []
+        for d, M in zip(s.dom, s.into):
+            rows = [(np.flatnonzero(M[:, lo:lo + n, 0].any(axis=1)), lo, n) for lo, n in zip(d.g.lo, d.g.n)]
+            s.blocks.append([r for r in rows if len(r[0])])
         s.size = [len(d.free) for d in s.dom]
         s.at = np.cumsum([0] + s.size)
         s.row = np.cumsum([0] + [s.size[(j + 1) % s.S] for j in range(s.S)])
@@ -537,6 +560,14 @@ class Shooting:
         tan = rate(d, d.lift(s.ref)[None])[0, d.free]
         s.tan = tan / np.linalg.norm(tan)
 
+    def each(s, f, tasks=None):
+        """f over the pieces (or the tasks, which start with their piece) in the pool, the costliest first"""
+        tasks = list(range(s.S)) if tasks is None else tasks
+        cost = lambda t: s.steps[t] * s.dom[t].t**2 if isinstance(t, int) else s.steps[t[0]] * s.dom[t[0]].t**2 * (t[2] - t[1] + 1)
+        order = sorted(range(len(tasks)), key=lambda i: -cost(tasks[i]))
+        out = dict(zip(order, s.pool.map(f, [tasks[i] for i in order])))
+        return [out[i] for i in range(len(tasks))]
+
     def field(s, j, u):
         d = s.dom[j]
         return np.stack([d.lift(u[:, 0]), d.lift(u[:, 1])], -1)
@@ -550,24 +581,29 @@ class Shooting:
                 end = evolve(s.dom[j], s.field(j, u[j])[None], t, s.steps[j], s.source)[0]
             else:
                 end = dd(evolve(s.dom[j], s.dom[j].lift(u[j][:, 0])[None], t, s.steps[j], s.source)[0])
-            return end, dd_add(dd_matvec(s.into[j], end), -s.sign[j] * u[k])
-        out = list(s.pool.map(piece, range(s.S)))
-        E = np.concatenate([e[:, 0] for _, e in out] + [[s.tan @ (u[0][:, 0] - s.ref + u[0][:, 1])]])
+            return end, dd_add(dd_interp(s.into[j], s.blocks[j], end), -s.sign[j] * u[k])
+        out = s.each(piece)
+        off = dd_add(u[0], -dd(s.ref))
+        phase = math.fsum(np.concatenate([*two_prod(s.tan, off[:, 0]), s.tan * off[:, 1]]))
+        E = np.concatenate([e[:, 0] for _, e in out] + [[phase]])
         return E, [end for end, _ in out]
 
     def jacobian(s, u, h, ends):
         J = np.zeros((s.n, s.n), order="F")
 
-        def piece(j):
+        def columns(task):
+            j, c0, c1 = task
             d, k = s.dom[j], (j + 1) % s.S
-            U = np.vstack([d.lift(u[j][:, 0]), d.lift(np.eye(s.size[j])).T])
-            end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source)
+            one = np.zeros((s.size[j], c1 - c0))
+            one[c0:c1] = np.eye(c1 - c0)
+            end = evolve(d, np.vstack([d.lift(u[j][:, 0]), d.lift(one).T]), dd_div(h, s.S), s.steps[j], s.source)
             M = s.into[j][..., 0]
             r = slice(s.row[j], s.row[j + 1])
-            J[r, s.at[j]:s.at[j + 1]] = M @ end[1:].T
-            J[r, s.at[k]:s.at[k + 1]] -= s.sign[j] * np.eye(s.size[k])
-            J[r, -1] = M @ rate(d, ends[j][:, 0][None], s.source)[0] / s.S
-        list(s.pool.map(piece, range(s.S)))
+            J[r, s.at[j] + c0:s.at[j] + c1] = M @ end[1:].T
+            if c0 == 0:
+                J[r, s.at[k]:s.at[k + 1]] -= s.sign[j] * np.eye(s.size[k])
+                J[r, -1] = M @ rate(d, ends[j][:, 0][None], s.source)[0] / s.S
+        s.each(columns, [(j, c, min(c + 48, s.size[j])) for j in range(s.S) for c in range(0, s.size[j], 48)])
         J[-1, :s.at[1]] = s.tan
         return J
 
@@ -582,15 +618,13 @@ class Shooting:
             U[0] = s.field(j, u[j])
             U[1:] = dd(d.lift(V[s.at[j]:s.at[j + 1]]).T)
             end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source)
-            dt = rate(d, ends[j][None], s.source)[0]
-            dt = dd_matvec(s.into[j], dt)
+            dt = dd_interp(s.into[j], s.blocks[j], rate(d, ends[j][None], s.source)[0])
             r = slice(s.row[j], s.row[j + 1])
-            for c in range(k):
-                col = dd_matvec(s.into[j], end[c + 1])
-                col = dd_add(col, -s.sign[j] * dd(V[s.at[nxt]:s.at[nxt + 1], c]))
-                p, e = two_prod(dt[:, 0], V[-1, c] / s.S)
-                Z[r, c] = dd_add(col, np.stack([p, e + dt[:, 1] * V[-1, c] / s.S], -1))
-        list(s.pool.map(piece, range(s.S)))
+            col = dd_interp(s.into[j], s.blocks[j], end[1:].transpose(1, 0, 2))
+            col = dd_add(col, -s.sign[j] * dd(V[s.at[nxt]:s.at[nxt + 1]]))
+            p, e = two_prod(dt[:, 0, None], V[-1] / s.S)
+            Z[r] = dd_add(col, np.stack([p, e + dt[:, 1, None] * V[-1] / s.S], -1))
+        s.each(piece)
         Z[-1, :, 0] = s.tan @ V[:s.at[1]]
         return Z[..., 0]
 
@@ -648,12 +682,12 @@ def solve(path):
                 V, sv = weak(J, lu_factor(J), tau, k)
                 k = max(8, V.shape[1] + 2)
                 rec["smallest"] = [float(v) for v in sv[:8]]
-            # J on the complement of the weak directions, and J V computed in double-double on them
-            if V.shape[1]:
-                Q, R = np.linalg.qr(P.along(u, h, ends, V))
-                lu = lu_factor(J + (Q - J @ V) @ V.T)
-            else:
-                lu = lu_factor(J)
+                # J on the complement of the weak directions, and J V computed in double-double on them
+                if V.shape[1]:
+                    Q, R = np.linalg.qr(P.along(u, h, ends, V))
+                    lu = lu_factor(J + (Q - J @ V) @ V.T)
+                else:
+                    lu = lu_factor(J)
 
             def newton(E):
                 y = lu_solve(lu, -E)
@@ -661,6 +695,14 @@ def solve(path):
                     return y
                 c = V.T @ y
                 return y - V @ c + V @ np.linalg.solve(R, c)
+            if fresh:
+                # the drift: the most h moves per unit of residual, the row of the inverse Jacobian for h
+                row = np.zeros(P.n)
+                row[-1] = 1
+                if V.shape[1]:
+                    c = V.T @ row
+                    row = row - V @ c + V @ np.linalg.solve(R.T, c)
+                rec["drift"] = float(abs(lu_solve(lu, row, trans=1)).sum())
             step = newton(E)
             size, lam = np.linalg.norm(step), 1.0
             while True:
@@ -679,23 +721,61 @@ def solve(path):
             rec["history"].append(entry)
             print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {lam:g} of {entry['step']:.1e} next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
                   f"weak {V.shape[1]} smallest {rec['smallest'][0]:.1e}{' J' if fresh else ''} {entry['seconds']:.0f} s", flush=True)
-            done = lam == 1 and abs(step).max() < 1e-9 and ratio_ < 1e-2 and abs(step[-1]) < 1e-10
+            left = float(newton(Et)[-1])
+            done = lam == 1 and ratio_ < 1e-1 and abs(left) < 1e-11 and rec["drift"] * new < 1e-10
             stuck = lam == 1 and new < 1e-18 and ratio_ > 0.5
             fresh = not (lam == 1 and ratio_ < 0.1)
-            rec.update(period=repr(float(2 * h[0])), period_low=float(2 * h[1]), residual=float(new), last_dh=float(lam * step[-1]), seconds=round(time.time() - t0))
+            rec.update(period=repr(float(2 * h[0])), period_low=float(2 * h[1]), residual=float(new), last_dh=float(lam * step[-1]), left_dh=left, seconds=round(time.time() - t0))
             rec["status"] = "converged" if done else "floor" if stuck else "running"
             (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
             if done or stuck or not np.isfinite(new) or lam < 1 / 32 and ratio_ > 1:
                 break
+        (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
+        print(f"  drift {rec['drift']:.1e} in h per unit of residual; times the last residual {rec['residual']:.1e}: {rec['drift'] * rec['residual']:.1e}; "
+              f"the next step would move h by {rec['left_dh']:.1e}", flush=True)
     if rec["status"] == "running":
         rec["status"] = "failed"
         (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
     period = float(rec.get("period", "nan"))
     near = min(TARGET, key=lambda k: abs(TARGET[k] - period))
     want = int(KW.get("solution", near))
+    rec["asked"] = int(KW.get("solution", int(Path(path).name[1])))
+    (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
     good = rec["status"] != "failed" and abs(period - TARGET[want]) < 1e-9
     print(f"{rec['status']}: period {period:.13f}; nearest stored solution {near} ({TARGET[near]:.13f}), {period - TARGET[near]:+.2e}"
           + ("" if near == want else f"; asked for solution {want}: this is not it") + f"  ({rec['seconds']} s)")
+    return good
+
+
+def table(*runs):
+    """family_referee_solve.csv from the records of solve; a solution counts if both moved starts on two grids meet its period"""
+    recs = [json.loads(f.read_text()) for d in runs for f in sorted(Path(d).glob("*.json"))]
+    rows = []
+    for r in recs:
+        k = int(r["file"][1])
+        target = TARGET[k] + (2e-9 if MUT == "target" else 0)
+        control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbour" if r.get("asked", k) != k else ""
+        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "last": r["last"], "cfl": r["cfl"],
+                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "iterations": len(r["history"]),
+                     "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
+                     "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"]})
+    rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
+    path = Path(__file__).with_name("family_referee_solve.csv")
+    if not MUT:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, list(rows[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        print(f"{path.name}: {len(rows)} runs")
+    good = True
+    for k in sorted({r["solution"] for r in rows}):
+        grids = {}
+        for r in rows:
+            if r["solution"] == k and not r["control"] and r["status"] != "failed" and r["h_moved"]:
+                grids.setdefault((r["N"], r["Nc"], r["ratio"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
+        both = [g for g, m in grids.items() if len(m) == 2 and max(m.values()) < 1e-9]
+        print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + ("" if len(both) >= 2 else ": does not count"))
+        good &= len(both) >= 2
     return good
 
 
@@ -736,8 +816,16 @@ def kerneltest():
     e = 1e-9
     shifted = evolve(d, np.stack([dd_add(dd(H), dd(e * v))]), (t, 0.0), steps, src)
     quotient = dd_add(shifted[0], -exact[0])[:, 0] / e
+    # seven perturbations fill two lane groups: each column against its own run
+    many = np.stack([d.lift(np.cos(k * g.X[d.free])) for k in range(1, 8)])
+    lanes = 0.0
+    for form in (lambda a: a, dd):
+        V = form(np.vstack([H, many]))
+        together = evolve(d, V, (t, 0.0), steps, src)
+        lanes = max(lanes, max(abs(evolve(d, V[[0, c]], (t, 0.0), steps, src)[1] - together[c]).max() for c in range(1, 8)))
     for name, x, limit in (("f64 kernel against numpy", abs(plain[0] - U[:, 0]).max(), 1e-11), ("double-double against f64", abs(exact[0][:, 0] - plain[0]).max(), 1e-11),
-                           ("f64 tangent against double-double", abs(plain[1] - exact[1][:, 0]).max(), 1e-10), ("tangent against a difference", abs(quotient - exact[1][:, 0]).max(), 1e-6)):
+                           ("f64 tangent against double-double", abs(plain[1] - exact[1][:, 0]).max(), 1e-10), ("tangent against a difference", abs(quotient - exact[1][:, 0]).max(), 1e-6),
+                           ("seven tangents in lanes against one at a time", lanes, 1e-14)):
         print(f"{name}: {x:.1e} (at most {limit:.0e})")
         good &= x < limit
     return good
@@ -767,7 +855,7 @@ def modes(path):
 
 
 if __name__ == "__main__":
-    do = {"equations": equations, "law": law, "forecasts": forecasts, "static": static, "close": close, "modes": modes, "kernel": kerneltest, "solve": solve}
+    do = {"equations": equations, "law": law, "forecasts": forecasts, "static": static, "close": close, "modes": modes, "kernel": kerneltest, "solve": solve, "table": table}
     if not ARGS or ARGS[0] not in do:
         sys.exit(__doc__)
     np.seterr(all="ignore")
