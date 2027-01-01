@@ -162,6 +162,7 @@ pub trait Field: Num<One = Self> {
     fn of(x: Dd) -> Self;
     fn recip(self) -> Self;
     fn exp(self) -> Self;
+    fn positive(self) -> bool;
 }
 
 macro_rules! plain {
@@ -256,6 +257,9 @@ impl Field for f64 {
     fn recip(self) -> f64 {
         1.0 / self
     }
+    fn positive(self) -> bool {
+        self > 0.0
+    }
     fn exp(self) -> f64 {
         f64::exp(self)
     }
@@ -274,6 +278,9 @@ impl Field for Dd {
         let q = dd(1.0 / self.h);
         let q = q + q * (dd(1.0) - self * q);
         q + q * (dd(1.0) - self * q)
+    }
+    fn positive(self) -> bool {
+        self.h > 0.0
     }
     fn exp(self) -> Dd {
         const LN2: Dd = Dd { h: 0.693_147_180_559_945_3, l: 2.319_046_813_846_299_6e-17 };
@@ -421,16 +428,23 @@ impl<S: Field> Grid<S> {
         }
         V::apply(&self.first, &u[..self.n[0]], &mut out[..self.n[0]]);
     }
-    fn join<V: Copy>(&self, u: &mut [V]) {
+    /// The two points that domains share take one value, that of the side the rays come from: the outer domain's where they move
+    /// inward, the inner one's where they move outward (up). Where they stand still the two have one time derivative.
+    fn join<V: Copy>(&self, up: &[bool], u: &mut [V]) {
         for d in 1..self.n.len() {
-            u[self.lo[d] - 1] = u[self.lo[d]];
+            let i = self.lo[d];
+            if up[d] {
+                u[i] = u[i - 1];
+            } else {
+                u[i - 1] = u[i];
+            }
         }
     }
 
     /// the time derivative of the field u; leaves in w what the perturbations need
     fn field(&self, u: &[S], out: &mut [S], source: S, w: &mut Base<S>) {
         let t = self.t;
-        let Base { a, m, p, g, gm, gp, v, f, dh, b, r1 } = w;
+        let Base { a, m, p, g, gm, gp, v, f, dh, b, r1, up } = w;
         let two = S::of(dd(2.0));
         self.mean(u, m);
         self.deriv(m, p);
@@ -452,7 +466,10 @@ impl<S: Field> Grid<S> {
         for i in 0..t {
             out[i] = -(v[i] * dh[i]) + source * f[i];
         }
-        self.join(out);
+        for d in 1..self.n.len() {
+            up[d] = v[self.lo[d] - 1].positive();
+        }
+        self.join(up, out);
     }
 
     /// the time derivative of perturbations of the field whose quantities are in w
@@ -479,7 +496,7 @@ impl<S: Field> Grid<S> {
             let df = s(self.x[i]) * (dp[i] * s(w.p[i]) + s(w.gp[i]) * q[i]) * r1 - s(w.f[i]) * dm1 * r1;
             out[i] = -(s(w.v[i]) * b[i]) - dv * s(w.dh[i]) + s(source) * df;
         }
-        self.join(out);
+        self.join(&w.up, out);
     }
 
     /// RK4 of the field u and of the perturbations in c (t values each group)
@@ -518,9 +535,9 @@ impl<S: Field> Grid<S> {
             }
             u.copy_from_slice(&sum);
             c.copy_from_slice(&sumc);
-            self.join(u);
+            self.join(&w.up, u);
             for col in c.chunks_exact_mut(t) {
-                self.join(col);
+                self.join(&w.up, col);
             }
         }
     }
@@ -538,12 +555,14 @@ struct Base<S> {
     dh: Vec<S>,
     b: Vec<S>,
     r1: S,
+    /// for each domain, whether the rays enter it from the one inside
+    up: Vec<bool>,
 }
 
 impl<S: Field> Base<S> {
     fn new(t: usize) -> Self {
         let z = || vec![S::ZERO; t];
-        Base { a: z(), m: z(), p: z(), g: z(), gm: z(), gp: z(), v: z(), f: z(), dh: z(), b: z(), r1: S::ZERO }
+        Base { a: z(), m: z(), p: z(), g: z(), gm: z(), gp: z(), v: z(), f: z(), dh: z(), b: z(), r1: S::ZERO, up: vec![false; t] }
     }
 }
 
