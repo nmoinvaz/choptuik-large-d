@@ -43,7 +43,8 @@ period in `flow_period.csv`, 9.65382118385326 (`flow_seven.py known`, bar 10⁻�
 | 7 | 11.033541221794 | 2×10⁻⁹ | 1.379720 | 1.387224 | +0.54 % | +1.5×10⁻⁶ |
 | 6 | 14.291849970900 | 3×10⁻⁹ | 1.916786 | 1.924847 | +0.42 % | −2.0×10⁻⁵ |
 
-At D = 9.3 the value stored before, 7.260914408873 (error 6×10⁻⁸), is 2.0×10⁻⁸ lower. Solution 6 is not solved at that D.
+At D = 9.3 the value stored before, 7.260914408873 (error 6×10⁻⁸), is 2.0×10⁻⁸ lower. Solution 6 is not solved at that
+D.
 
 The walk's coarse grid G1 is not accurate enough by itself. At D = 6, raising one setting at a time on G1 moves the
 period by:
@@ -58,8 +59,8 @@ period by:
 
 ## 4. How far a residual fixes the period
 
-The drift is how far the period can move per unit of the largest residual, from the Newton matrix (`flow_seven.py drift`,
-which adds a command to a copy of the program through `flow_seven.patch`).
+The drift is how far the period can move per unit of the largest residual, from the Newton matrix
+(`flow_seven.py drift`, which adds a command to a copy of the program through `flow_seven.patch`).
 
 | D | drift |
 |---:|---:|
