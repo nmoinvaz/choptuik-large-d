@@ -20,6 +20,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CHAIN_BEND.md](CHAIN_BEND.md) | The bend of the growing-rate chain at D = ∞ (#1326) |
 | [CHAIN_FINITE_D.md](CHAIN_FINITE_D.md) | The growing rates of solutions 2 to 5 at finite D (#1326) |
 | [CLOSED_FORMS.md](CLOSED_FORMS.md) | Closed forms tested and excluded: the tests, the table and the search |
+| [COMPLEX_DIMENSION.md](COMPLEX_DIMENSION.md) | The echoing solutions at complex dimension: where two of them join (#1326) |
 | [COMPLEX_D_PORT.md](COMPLEX_D_PORT.md) | hp's real-axis solver at complex D (#1232, step 3, candidate (b)) |
 | [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |

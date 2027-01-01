@@ -27,10 +27,11 @@ The series for the period in 1/(D − 2) stops working just above D = 4 for solu
 singular point of a family of solutions with one parameter is a square root, where two solutions become one. The energy
 levels of the quartic oscillator are the known example (C. M. Bender, T. T. Wu, Phys. Rev. 184, 1231 (1969)): all levels
 of one parity are branches of one function of the coupling (A. Eremenko, A. Gabrielov, Commun. Math. Phys. 287, 431
-(2009); both records seen at Crossref, the texts not read). [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) looked for such a point in the stored periods at real
-D and found none for 1 and 2 or 1 and 3; 2 and 3 stayed undecided. Here the field equations themselves are solved at
-complex D. Ecker, Ecker, Grumiller and Jechtl (arXiv:2602.10185) solve at every real D above 3; their abstract does not
-mention complex D. One search for "critical collapse, complex dimension, branch point" found nothing closer.
+(2009); both records seen at Crossref, the texts not read). [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) looked for such a
+point in the stored periods at real D and found none for 1 and 2 or 1 and 3; 2 and 3 stayed undecided. Here the field
+equations themselves are solved at complex D. Ecker, Ecker, Grumiller and Jechtl (arXiv:2602.10185) solve at every real
+D above 3; their abstract does not mention complex D. One search for "critical collapse, complex dimension, branch
+point" found nothing closer.
 
 ## 2. The method
 
@@ -72,9 +73,9 @@ T − T\* = ± (2(D − D\*)/(0.457 + 0.580i))^(1/2).
 12.0586 + 1.4724i joins solution 2 at the conjugate point, and at real D the two partners are a conjugate pair.
 
 **The way back matters.** The walk came down at Re D from 3.95 to 4. Near the end the slope dT/dD changes fast: its own
-derivative grows from 7 to 34 in size between Im D = 0.084 and 0.004. So another singular point lies close below the real
-axis there, near 4 − 0.05i (a rough reading, not located). A way back that passes such points on the other side may end
-on another solution. What is shown is the partner along the straight way down.
+derivative grows from 7 to 34 in size between Im D = 0.084 and 0.004. So another singular point lies close below the
+real axis there, near 4 − 0.05i (a rough reading, not located). A way back that passes such points on the other side may
+end on another solution. What is shown is the partner along the straight way down.
 
 **Does a moved start come back?**
 
@@ -82,9 +83,26 @@ on another solution. What is shown is the partner along the straight way down.
 |---|---|---|
 | 4 + 1i, solution 2 | ±0.1 % | 2×10⁻⁸ |
 | 4 + 0.5i, the other | ±0.1 % | 3×10⁻⁹ |
-| 4, the other | ENDTEST | ENDTEST |
+| 4, the other | +0.1 % | 2×10⁻⁶ after 9 steps, still falling |
+| 4, the other | +0.01 % | 2×10⁻⁹ |
 
-LOOPS
+**A walk beside the point keeps solution 2.** From D = 4 over 4 + 0.4i and 3.73125 + 0.4i down to the real D = 3.73125
+the period ends at 8.262999133846. The stored one is 8.262999133605. This walk was never given that value, so it also
+tests the solver.
+
+CLOSING
+
+**The partner at real D.** Followed along the real axis from D = 4 up it stays complex.
+
+| D | T of the partner | Solution 3 | Solution 4 |
+|---|---|---|---|
+| 4 | 12.0586 − 1.4724i | 11.3250 | 15.0115 |
+| 4.178 | 11.4851 − 0.6844i | | |
+| 4.386 | 10.650 | 10.1 | 13.3 |
+| 4.413 | 10.5470 + 0.0774i | | |
+
+At D = 4.386 its period is real, but μ = 0.1888 − 0.0022i and the fields are not. There the partner and its mirror image
+have the same period and are still two solutions.
 
 ## 4. Solution 3
 
@@ -92,12 +110,13 @@ THIRD
 
 ## 5. Does the point give a better formula?
 
-No, as far as tested. Fits T = P(D) + s(D) Q(D) with s = ((D − D\*)(D − D̄\*))^(1/2) and polynomials P, Q were made to the
-stored periods of solution 2 at D ≥ 4.
+No, as far as tested. Fits T = P(D) + s(D) Q(D) with s = ((D − D\*)(D − D̄\*))^(1/2) and polynomials P, Q were made to
+the stored periods of solution 2 at D ≥ 4.
 
 - From 8 to 11 numbers they miss the held-back period at D = 3.53 by 1×10⁻² to 5×10⁻². Plain polynomials with as many
   numbers miss it by 2×10⁻³ to 2×10⁻².
-- With D\* left free, the same fits put it anywhere from 2.5 + 1.3i to 3.8 + 1.0i. Stored periods at real D do not fix it.
+- With D\* left free, the same fits put it anywhere from 2.5 + 1.3i to 3.8 + 1.0i. Stored periods at real D do not fix
+  it.
 
 So D\* is not the only singular point that limits the series. The second sheet shows at least one more.
 
