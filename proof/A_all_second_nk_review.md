@@ -106,7 +106,7 @@ radius 10⁻⁷⁶) and normed as in section 2.
 
 "Mine" is my R norm plus the program's `leave` (shared); the program's class is its largest column. The program is at
 or above mine in every column, by at most its rounding part. At (60, 31, 30) they are §8's 0.6449 and 7.8×10⁻⁷. The full
-block was run by the coordinator on x86 with the program after its fixes and at the centre of `polish`: 5600 s, 15.7
+block was run by a separate agent on x86 with the program after its fixes and at the centre of `polish`: 5600 s, 15.7
 GB, largest imaginary part 3.4×10⁻⁹⁰, largest |R − mine| 4.4×10⁻¹². The forecast, written first, had the class to six
 digits and the slack (10⁴ to 10⁶) right, and the largest difference (10⁻¹¹ to 10⁻¹⁰) too large.
 `chunks` (DD_BLOCK 48, ROWS 200 against 512, 4096): DF agrees to 5×10⁻²⁷ of the column maximum (hi not bit for bit:

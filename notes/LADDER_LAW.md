@@ -1516,5 +1516,5 @@ J. reine angew. Math. 704 (2015), 209–243, arXiv:1212.0276v2; abstract, introd
 curve is one of its exact solutions that are not self-similar.
 
 [2] M. Rozali, B. Way, Gravitating scalars and critical collapse in the large D limit, JHEP 11 (2018) 106,
-arXiv:1807.10283; Eq. (2.9), the oscillaton of the limit equations, read by the coordinator of #1326 and not for this
+arXiv:1807.10283; Eq. (2.9), the oscillaton of the limit equations, read by a separate agent on #1326 and not for this
 note.

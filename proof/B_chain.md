@@ -538,7 +538,7 @@ annotations to B5_inner.md and `b5_threshold.py`:
 6. **B7** needed a link the notes did not list, from Theorem A's Jacobian of J_D(0.3) to the Jacobian of the multiplier:
    Lemma P (§8.2).
 7. **notes/PROOF_QUEUE.md, P7 row** quotes "certified threshold n ≥ e^{62}–e^{74}, estimated ln n ≳ 105–285" for
-   Theorem B(1). The chain's threshold is now n₀ = e^{89.75} (§15). That row is left to the coordinator.
+   Theorem B(1). The chain's threshold is now n₀ = e^{89.75} (§15). That row is left to a separate agent.
 8. **B8's gauge statement.** C_selection.md §11 and B8_constants.md call c(0) = c^K(0) "the light-cone gauge up to
    O(n⁻⁵)". This is true (§13: |d| ≤ 3.59×10⁶n⁻⁵), but the notes gave no proof, and the formal argument alone does not
    give it.

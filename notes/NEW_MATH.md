@@ -7,10 +7,10 @@ later check.
 ## Verdicts
 
 - **Theorem 1 (proved by hand, algebra checked by `no_echo_proof.py`): smooth solutions without an echo exist,
-  infinitely many, at every real D with 3 < D < 6.** Read by the coordinator session, which found one gap (step 3), now
+  infinitely many, at every real D with 3 < D < 6.** Read by a separate agent, which found one gap (step 3), now
   closed.
 - **Theorem 2: infinitely many at each integer D from 4 to 34**, D = 6 included. Computer-assisted (ball arithmetic for
-  the first 300 coefficients at each D, `no_echo_every_D.py`), read by the coordinator session, nobody outside. It redid
+  the first 300 coefficients at each D, `no_echo_every_D.py`), read by a separate agent, nobody outside. It redid
   the proof by hand and, with code of its own, the band and the signs at D 5, 6, 12 and 34.
 - **At D = ∞ the problem is a recursion of one line, that of connected chord diagrams with one number changed**, and 24
   smooth members exist there: computer-assisted, given Braaksma's theorem. The list itself is Clark and Pimentel's fluid
@@ -77,7 +77,7 @@ field equations are the plane system (S1, S3)
    integer k > max(1, 2/(4 − n)). ∎
 
 *What it does not say:* that there is only one per interval (seen numerically: N = 1.5, 2.359, 3.299, 4.266, 5.245,
-6.231, 7.221 at D 4), or the count of modes. *Read by the coordinator session (t5):* steps 1, 2 and 4 hold as written;
+6.231, 7.221 at D 4), or the count of modes. *Read by a separate agent:* steps 1, 2 and 4 hold as written;
 step 3 had a gap, closed above as it proposed; its own code finds the same r at D 4, 5 and 7. Nobody outside this
 project has read it. *Prior tools:* Poincaré's and Dulac's normal forms at a node.
 
@@ -309,7 +309,7 @@ The working record, failures included, times from `date -u` on 2026-12-25. Nothi
   2 and n − 1 complex pairs, the k-th near 2 + (0.15 to 0.17)k² ± (1.13 to 1.15)ki.
   - *Not blind:* solutions 1 and 2 (1 and 3, reviewed counts) and 3 (5, read at 04:19 in `modes_by_solution.csv`; a
     recount is under way).
-  - *Against, at finite D:* a preliminary count of solution 3 at D 58 gives 7 (told by the coordinator session). So the
+  - *Against, at finite D:* a preliminary count of solution 3 at D 58 gives 7 (told by a separate agent). So the
     claim is for D = ∞ only.
 - **04:28, late harmonics (idea 10).** Known then: the size 2 for all five solutions at D = ∞. Forecast: the two sizes
   at finite D. **Outcome 04:29: holds at D 4**, later at D 5.5, 7, 8 and for the second solution.

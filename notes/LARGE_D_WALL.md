@@ -638,7 +638,7 @@ tangent turned (t_D 0.99999562): every attempt's first correction stayed near 10
 3.4×10²¹ on a predicted |F| at its floor of about 10⁻³⁵.
 
 **At order 293 Δ's nearest singularities are two complex-conjugate pairs, and no real fold (#966).** Over 26 bases of
-ks_chain3b from D 256.18 to 261.51 (legs 10, 13 and 14, raw `I966-mac-sing/` 60dfcf1e, xfchecks), `singularity_type.py
+ks_chain3b from D 256.18 to 261.51 (legs 10, 13 and 14, raw `I966-mac-sing/` 60dfcf1e), `singularity_type.py
 rows` reads no real square-root point, and `jet_singularity.py locate` finds Δ's nearest stable Padé poles off the axis
 at P1 = 262.081 ± 0.973i (15 consecutive bases from 257.15, ranges 0.006 and 0.007) and P2 = 258.361 ± 2.269i. The root
 test equals the distance to the nearer pair to 2.2% at every base: P2 up to D 259.46, P1 from 259.74. So P1 does not
@@ -647,7 +647,7 @@ the chain's series stays at least 0.973 near D 262.08, against steps of 0.11 to 
 a pole or a branch point, and whether it moves with the order, is not read).
 
 **A real singularity of the order-293 system near D 265.078 lies on the chain's path (#966, #1064).** The located real
-pole holds within 0.0001 over the bases from 262.4705 on (raw `I966-mac-sing/`, xfchecks). Past D 263.425, where it
+pole holds within 0.0001 over the bases from 262.4705 on (raw `I966-mac-sing/`). Past D 263.425, where it
 becomes nearer than P1, the root test leaves |D − P1| and settles onto 265.078 − D. Its excess goes +7.74% at 263.4862,
 +5.90% at 263.5312, +3.27% at 263.5762 and +1.75% at 263.5987. That meets the reading fixed before those bases: two
 consecutive counted bases within 5%, with a scale control that must read "not there" (#966). It does not belong to the
@@ -1145,7 +1145,7 @@ from D 152 at 05:22 UTC on 2026-11-16.
 
 ## The grip on Δ against the horizon order near the wall (#902)
 
-**The order-130 cut is a real but partial cause of the weak grip on Δ.** xfchecks measured g = 1/‖e_Δᵀ J⁻¹‖₂ at
+**The order-130 cut is a real but partial cause of the weak grip on Δ.** A separate agent measured g = 1/‖e_Δᵀ J⁻¹‖₂ at
 #603's stored states, with only the horizon rows changed by `--ks` and no Newton step (raw `I902-mac/` 44d932d4).
 
 | D | ln g(200) − ln g(130) | model P(200), μ = 1 | share | g at order 250 |
@@ -1175,13 +1175,13 @@ an intrinsic weakening remains.
 
 ### The grip near the fold at fixed orders (#903)
 
-**Orders 135 and 142 leave a growing part of the horizon cut, so their folds are those orders' folds.** xfchecks read
-L = ln g(200) − ln g(K) at the fixed-order chains' bases, with the same method (raw `I903-mac-grip/` dbc6640f). It
-exceeds ln 10 at every base from D 229 and rises with D: +9.79 to +21.73 at order 135 (to D 254.70), and +3.84 to
-+9.61 at order 142 (to D 250.25). At order 200 the Δ mode falls a steady 1.488 and 1.475 per unit D, as order 240's
-does along the order-tied chain (1.51, #941). At orders 135 and 142 it falls 2.2 to 3.1 and 1.9 to 2.4 per unit, and
-the fall accelerates. So a fold read from a fixed-order chain likely lies below the problem's, and the fold estimates
-from orders 130, 135 and 142 (D* ≈ 259.90) are read as those orders' folds until the order-tied chain reaches them.
+**Orders 135 and 142 leave a growing part of the horizon cut, so their folds are those orders' folds.** A separate agent
+read L = ln g(200) − ln g(K) at the fixed-order chains' bases, with the same method (raw `I903-mac-grip/` dbc6640f). It
+exceeds ln 10 at every base from D 229 and rises with D: +9.79 to +21.73 at order 135 (to D 254.70), and +3.84 to +9.61
+at order 142 (to D 250.25). At order 200 the Δ mode falls a steady 1.488 and 1.475 per unit D, as order 240's does along
+the order-tied chain (1.51, #941). At orders 135 and 142 it falls 2.2 to 3.1 and 1.9 to 2.4 per unit, and the fall
+accelerates. So a fold read from a fixed-order chain likely lies below the problem's, and the fold estimates from orders
+130, 135 and 142 (D* ≈ 259.90) are read as those orders' folds until the order-tied chain reaches them.
 
 ## The departure split by the adjoint (#905)
 
@@ -1251,9 +1251,9 @@ At order 160 the Δ mode and the pair fall together, about 14–15 per unit, and
 per unit. So no singular point of the high-order problem lies at D 232–235, and the fold near D 259.90 stays the
 reading to test. The Δ values of the two orders agree to a few 10⁻¹² (same branch).
 
-- **Withdrawn.** xfchecks's reading "order-converged at D 231" took order-160 roots to order 200 without a Newton
-  solve. Its σ_Δ/σ_pair of 0.33 belongs to that order-200 reading, where the pair rises above the Δ mode. At order 160
-  dh370 and xfchecks agree on 219–257.
+- **Withdrawn.** A separate agent's reading "order-converged at D 231" took order-160 roots to order 200 without a
+  Newton solve. Its σ_Δ/σ_pair of 0.33 belongs to that order-200 reading, where the pair rises above the Δ mode. At
+  order 160 dh370's run agrees with that agent's on 219–257.
 - **Order 240 is converged for the Δ mode at D 232 (#948).** Base polishes at ks 250 to 320 from the order-tied chain's
   state give σ_Δ = 5.2769245045×10⁻¹⁵ at every order, within 1.4×10⁻⁹ of ks 240's, with the harmonic-3 pair flat at
   2.944×10⁻¹⁰. Δ(K) − Δ(240) is 4.69×10⁻¹⁷ from ks 250 on, and 1.2×10⁻²⁴ between 300 and 320 (dh370, raw `I948-dh370/`
@@ -1608,9 +1608,9 @@ cost about half.
 
 ## Proposed README text
 
-Applied to the README by the coordinator on 2026-11-14 (its checks moved to the README with it). Drafted for the
-coordinator, who edits the README. Each block below replaces the README passage named above it, and
-the README's table of values is left to the coordinator.
+Applied to the README on 2026-11-14 (its checks moved to the README with it). Drafted for a
+separate agent, which edits the README. Each block below replaces the README passage named above it, and
+the README's table of values is left to that agent.
 
 **Where each number comes from.**
 - The chain's reach and the weak pivot's err: `hp/data/delta_all.csv` and `hp/export_delta_all.py`.

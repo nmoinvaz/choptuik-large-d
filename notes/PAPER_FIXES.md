@@ -1,7 +1,7 @@
 # Fixes applied to the two papers from notes/PAPER_CROSSCHECK.md
 
 Applied on 2026-10-22 to [paper/physics/main.tex](../paper/physics/main.tex) and
-[paper/math/main.tex](../paper/math/main.tex) (and their Makefiles), following the coordinator's decisions. Passages
+[paper/math/main.tex](../paper/math/main.tex) (and their Makefiles), following a separate agent's decisions. Passages
 were located by text, not by the cross-check's line numbers. Not touched: Δ∞ and ω∞ (already updated), the
 numerics-review sentences (already fixed), and every number that depends on `hp/dd_fits_mp.py`'s point loading ("823
 cleaned points", the cleaning counts, "1.643893744 to 1.643893752").
@@ -105,7 +105,7 @@ cleaned points", the cleaning counts, "1.643893744 to 1.643893752").
 - **C10.** Math Lemma B6 text now matches `solver/proof/lightcone_exponents.py` (rerun): pairwise differences have
   |Re| < 0.02 and |Im| ≥ 6.89 (≥ 7.26 for M ≥ 3); proof of B6′: ρ < 0.02. Both sources are off (below).
 
-## Source discrepancies for the coordinator
+## Source discrepancies
 
 - **README:1601, "agreement about 1.5×10⁻⁴" (matter selection-rule test).** The data give two numbers. The medians in
   `solver/matter/data/css_fit_k1.json` and `css_fit_k0.json` (3.199388717, 3.978445470) against the inner zeros

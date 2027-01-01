@@ -2,7 +2,7 @@
 
 This file proposes a section for [DIRECTION_REVIEW.md](DIRECTION_REVIEW.md) §2.3 and does not edit that file. It
 summarizes #1021's attempts to carry three excited M = 3 zeros (box 7's, box 16's and b11-15's +1) to M = 5 and M = 7.
-Drafted 2026-11-20 by the Mac's xfchecks session for the coordinator. Raw data are in choptuik-large-d-raw
+Drafted 2026-11-20 on the Mac by a separate agent. Raw data are in choptuik-large-d-raw
 `I1021-mac/z7_m7/` (xi015c at a2ad786e; xi015d at bcdc5de8, d2365a9a, 9789745a and e1073c9f) and
 `I1021-mac/z16_m7/rep3/` at 52359070.
 

@@ -42,7 +42,7 @@ changes at h = 0. *Checked by reading and by the two runs of §5.*
 **Item 5, a missing guard.** `shift_to` is right only for a degree-0 center. A centre file of higher degree with
 `amin == bmax` has `len(cen["w"]) > 1`, and `shift_to` would return its value at shift 0, not at e. The documented runs
 use `--cdeg=0`. An `assert len(cen["w"]) == 1` in the `wide == 0` branch closes it. I did not patch it (code of the
-certificate programs is the coordinator's).
+certificate programs is a separate agent's).
 
 **Status of what is printed.** `nk_box_second.py` prints Z, Y0, Z2, r_min, r_max, ε and Δ, and "closes" when
 `poly(r) = Y0 + (Z−1)r + Z2 r²/2 < 0` and `Z + Z2 r < 1` hold at r_min and r_max (`radius_test`, rechecked in arb from

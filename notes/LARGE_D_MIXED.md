@@ -470,7 +470,7 @@ Everything new is opt-in: `horizon_dd=0`, `Solver.jvp` and `step_timing` are new
    plus 10, is 134 (D = 60), 149 (50), 174 (40) and 217 (30.07), and the residual is bitwise unchanged at each
    (`bench_variants.py --kc=auto`). The scan raised kc by 1.25 whenever its tail check saw a tail above 10⁻³³ (it
    reached 414 by D = 27, in the unfrozen junk-accepted run); it never lowers it. Lowering it is the cheapest speedup
-   of the double-double path at large D and changes no number; proposed for the coordinator. It also matters for the
+   of the double-double path at large D and changes no number; it is a proposal. It also matters for the
    comparisons here: the double-double times at large D in §4 (as the scan ran, kc = 420) are about 3 times what they
    need to be, while the f64 Jacobian stops its series by itself (`TangentTail`).
 3. **Rounding amplification reaches the double-double Jacobian.** The dual pass is not exactly linear in its tangent
@@ -493,7 +493,7 @@ Everything new is opt-in: `horizon_dd=0`, `Solver.jvp` and `step_timing` are new
 
 ## 8. The M = 192 stall at D = 3.7 (for notes/HIGH_M.md §1.4)
 
-The question from the coordinator: does f64 + the correction loop with exact products get the M = 192 lift at D = 3.7
+The question from a separate agent: does f64 + the correction loop with exact products get the M = 192 lift at D = 3.7
 to converge from the state where the plain f64-Jacobian Newton stalled
 (`hp/data/lowD_states/highm_p1_D3.7000_M192_stalled.npz`, |F| = 3.75×10⁻¹⁰, its own 511-step plan, 13 nodes,
 L = 10 753)? `python3 highm_gmres_check.py` (`newton_solve(jac="f64g")`, block storage, step_tol 10⁻¹⁰, at most 12

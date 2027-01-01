@@ -559,7 +559,7 @@ run, a ratio near 0.146, failed in that direction.
   the solver's phase convention (the phase row Σ wⱼ p1ⱼ = 0) were not computed here. Section 4.2's spread over degree
   at 100–200 measures what the anchor would buy.
 
-## 5. For the coordinator
+## 5. Proposed changes and tasks
 
 - **Proposed text for QUAD_DOUBLE.md 13.19 and 13.29** (the held harmonics' bias): "The bias is harmonic 5's held
   trend, a power law fitted over 2.6 units of D and used over 6–140. The pinned system's first-order response to the

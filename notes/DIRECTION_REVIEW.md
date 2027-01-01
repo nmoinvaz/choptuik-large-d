@@ -2,7 +2,7 @@
 
 An independent review of the project's direction, asked for by Nathan Moinvaziri ("check to see we are headed in the
 right direction, we want: discoveries. Also look for anything that hasn't been thought of before"). Written 2026-11-19
-by Claude, from the repository, the issues and the last week's commits, without the coordinator's
+by Claude, from the repository, the issues and the last week's commits, without a separate agent's
 reasoning. Not reviewed. Status words as in [AGENTS.md](../AGENTS.md). Every number is quoted from the file or issue
 named beside it, or marked as this review's own arithmetic or probe. Nothing heavy was run. Two probes ran on the Mac
 (the one-harmonic multiplier on a grid, about 10 minutes of CPU, and finite differences of stored Δ values), and their
@@ -207,7 +207,7 @@ also holds #1020's (2.5986, 0.2218) and (2.8448, 0.2180) and the new zeros of #1
 joined to the known zero by steps of at most 0.0092. #1020's (2.3388, 0.0962) lies on another sheet (every path to
 the known zero needs a step of at least 0.161), so it is a zero of a different branch of S₃ = 0, not an excited
 solution of the same selection. No winding counted in #1013 or #1021 crosses a sheet switch, while 22 cells of
-#1020's wider count at ξ₁ 0.25 do (xfchecks' `diag/sheet_check.py` and `sheet_connect.py`, raw `I1021-mac/`).
+#1020's wider count at ξ₁ 0.25 do (a separate agent's `diag/sheet_check.py` and `sheet_connect.py`, raw `I1021-mac/`).
 
 **The last box of the M = 3 count, followed on one sheet (#1076; numerical evidence, one inner solver).** The box
 A 3.6623–3.9123, ω/ω∞ 0.2065–0.3065 at ξ₁ 0.249 stays open. On the sheet continuous with the known zero the NW quarter

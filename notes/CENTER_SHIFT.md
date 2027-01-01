@@ -161,7 +161,7 @@ read. Solution 15's seventh pair is two rates on the mirror line; the first is u
 cQ and (D₁ + 1)Q = 2cχ_u, D₁ = ∂_τ + 2u∂_u. Eliminating Q gives D₁D₁χ + (1 − uY²/2)D₁χ = 2c²χ_u, with c_u/c = Y²/4. The
 second-order part is (∂_τ + 2u∂_u)², a perfect square: discriminant 0, one repeated characteristic direction, the curves
 s = u e^(−2τ) = const. In (τ, s) it is ∂_τ²X + … = 2c²e^(−2τ)∂_sX: second derivative along the solution's time, first
-derivative in the other variable, so of heat type, as the coordinator read it. At finite n the wave equation of ds² =
+derivative in the other variable, so of heat type, as a separate agent read it. At finite n the wave equation of ds² =
 −2f du dv + r²dΩ_n is 2φ_uv + (n/r)(r_uφ_v + r_vφ_u) = 0, symbol ξ_uξ_v, two families of cones; with v = V/n and
 division by n² the cross derivative has the coefficient 2/n against order-1 first-order terms, so the two families merge
 as n grows. That the elimination of Q above is the large-n limit of this one is *formal*: it was not derived here.

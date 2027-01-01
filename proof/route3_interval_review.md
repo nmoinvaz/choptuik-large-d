@@ -44,9 +44,9 @@ at ω₀ (μ_eff = 0.9001, 0.9028 < 1). **Yes, κ₀ = μω_hi²/4 is allowed at
 
 ## 2. My program: point values (longdouble, ω from 300 bits, `--stage template` then `run`, ν = 101..551 and 553)
 
-Recursion of 10.14.3 with the template and cut of 10.19; tables m ≤ 99, l ≤ 2910. Logs: `~/out361y/runs` (t5 files
-them). At ω₀: x₉₉ = 1.9680585×10⁻¹⁰⁰ (notes 1.96806), worst X/T 0.474825 at ν = 137 (0.47483), X₁₀₁(0)/T 0.26912, gate
-9.650259 at 101 (9.65026).
+Recursion of 10.14.3 with the template and cut of 10.19; tables m ≤ 99, l ≤ 2910. Logs: `~/out361y/runs` (a separate
+agent files them). At ω₀: x₉₉ = 1.9680585×10⁻¹⁰⁰ (notes 1.96806), worst X/T 0.474825 at ν = 137 (0.47483), X₁₀₁(0)/T
+0.26912, gate 9.650259 at 101 (9.65026).
 
 | piece (C from lo) | point | x₉₉ (10⁻¹⁰⁰) | worst X/T, ν = 137 | his bound | gate, m = 101 | his bound | β/margin, ν = 553 | his B/D' |
 |---|---|---|---|---|---|---|---|---|

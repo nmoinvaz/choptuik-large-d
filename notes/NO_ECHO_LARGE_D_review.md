@@ -42,7 +42,7 @@ exponents within 0.02 of min(N, 1) at the same three points.
 | 3.5 | 0.5 | 1.5 | 1.000 | 3.009, 3.001, 3.000 (a₁ = 3) |
 
 Repair: state (a) for N > 1, which is every Q when D ≥ 4. Parts (b) and (c) use k ≥ 2, so N > 2 there. The large-D
-theorem uses only the existence of the center's solution from step 1. The coordinator has confirmed this finding.
+theorem uses only the existence of the center's solution from step 1. A separate agent has confirmed this finding.
 
 ## Large D: what each step needs and does not say
 

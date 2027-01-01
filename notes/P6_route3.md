@@ -187,7 +187,7 @@ After that comes the log-convexity bound of D_entire.md §6.3 (`remainder_sup`) 
 informs is whether the formal (★) of route 3 can hold with a remainder C ν^p / j³ for j ≥ j₀(ν), and what j₀(ν) is. A
 proof of (★) at A* still needs each increment's whole series (B_tail_M7.md §8.3), which this route does not supply.
 
-## 7. Proposed text (for the coordinator)
+## 7. Proposed text
 
 **notes/P6_scope.md** §4, stage 3 row, decision cell, append: "Done (#982, [P6_route3.md](P6_route3.md)): the O(1/j)
 cancellations are identities in ν in the one-A²-step model (*checked symbolically*), and the j⁻² remainder grows like ν

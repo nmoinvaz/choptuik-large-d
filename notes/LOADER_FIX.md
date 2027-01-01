@@ -68,7 +68,7 @@ values, and the cleaning set.
 | A1, A2 | `python3 hp/data/loader_fix/attrib.py 45`, `… 37.5` | — | 642, 319 s |
 
 **Not run:** `hp/planted_dinf.py`, which takes about 50 minutes on an idle core and several hours on the shared machine;
-the coordinator asked to skip it. Its log and JSON are unchanged (see "Planted truth" below). Also not run:
+a separate agent asked to skip it. Its log and JSON are unchanged (see "Planted truth" below). Also not run:
 `dd_fits_mp.py 10 60.1 --clean`, the likely source of README:543/611's "2.6×10⁻¹⁵", which quotes no command.
 
 ## Old → new, quoted numbers
@@ -130,7 +130,7 @@ half-integer limit depends on a threshold decision, not on the data's precision.
 | 1/(D−2) degree 16 "leaves" | README:634 | 3×10⁻¹³ | 3.6×10⁻¹³ | not by the fix (note 4) |
 | **48-fit range** | README:639; physics:339; main.tex:327; check_numbers.py RANGE | 1.643893744–1.643893763 | 1.643893744–1.643893763 | no |
 | 48-fit range, 11 digits | (NUMERICS_REVIEW 4a, exact values) | 1.64389374439–1.64389376313 (X2, old parse) | 1.64389374444–1.64389376313 | +5×10⁻¹¹ at the low end |
-| its centre | (coordinator's 1.6438937535) | 1.64389375376 (X2) | 1.64389375379 | +3×10⁻¹¹ |
+| its centre | (a separate agent's 1.6438937535) | 1.64389375376 (X2) | 1.64389375379 | +3×10⁻¹¹ |
 | fitting on D ≤ 45 alone pins it to | README:640; physics:340; main.tex:327–328 | 2.5×10⁻⁷ | 2.5×10⁻⁷ (24 fits, 1.64389375338–1.64389399905) | no |
 | quoted Δ∞ = 1.64389375 ± 1.5×10⁻⁸ | README:62, 136, 208, 299, 374, 639; physics:34, 84, 248, 342, 385; math:231 | | centre 1.643893754 | no |
 | `reproduce.sh`: checks; Δ∞ from 5 fits | README:668; reproduce.py | 14; 1.643893745–1.643893752 | 14 passed, 0 failed; 1.643893745–1.643893752 | no |
@@ -196,7 +196,7 @@ plants, is still missed. That criterion sits on a cliff, as D = 10.75 shows for 
 - The planted offsets (old loader) are 0.785–0.877×10⁻⁸, the smallest in T1 and T4. Centre minus 0.785×10⁻⁸ is
   1.64389374594; minus 0.78×10⁻⁸ it is 1.64389374599. Both give **1.643893746**, about 4.5×10⁻¹⁰ from a rounding edge,
   15 times the fix's shift.
-- The coordinator's centre 1.6438937535 is the midpoint of the 9-digit ends. The 11-digit centre is 1.64389375379,
+- A separate agent's centre 1.6438937535 is the midpoint of the 9-digit ends. The 11-digit centre is 1.64389375379,
   2.9×10⁻¹⁰ higher, which does not change the rounded value.
 - Not caused by the fix, but follows from the new headline: ω∞ = 2π/1.643893746 = 3.82213590 (not 3.82213589). The bar
   is unchanged (3.5×10⁻⁸, quoted 4×10⁻⁸). `check_numbers.py`'s `dinf_quotes` check (the range centre rounds to DINF at
@@ -216,7 +216,7 @@ plants, is still missed. That criterion sits on a cliff, as D = 10.75 shows for 
   snapshot"; that would become 5.6e-13); its pass criteria are unaffected. `hp/planted_dinf.py`'s docstring says "like
   the 27 points the real cleaning drops", which is still right.
 
-## Proposed wording (for the coordinator)
+## Proposed wording
 
 README:
 - 596: "… `hp/dd_fits_mp.py --clean` drops them (25 on today's file with `--dmax=60.1`)."

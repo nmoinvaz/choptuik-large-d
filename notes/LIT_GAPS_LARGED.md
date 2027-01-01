@@ -1,6 +1,6 @@
 # LIT_GAPS_LARGED: large-D gravity methods and asymptotics against the DSS problem
 
-Issue #1089, slice 2, for the large-D quest #1088. Written by Claude, a subagent of the coordinator on the
+Issue #1089, slice 2, for the large-D quest #1088. Written by Claude, a separate agent on the
 Mac, 2026-11-25, under Nathan Moinvaziri's direction; not reviewed. It goes beyond notes/LARGE_D_LITERATURE.md,
 notes/LARGE_D_WALL.md "What the literature offers" and the large-D rows of notes/LIT_REVIEW.md, which were read first,
 and it uses notes/LARGE_D_BASICS.md (#1086), notes/BEYOND_LIGHT_CONE.md, notes/FACTORED_HORIZON.md,
@@ -446,9 +446,9 @@ at the horizon, per the search summary.
 - LARGE_D_WALL's literature row for the EFT says "no version for self-similar collapse was found". The inner problem in
   the Rozali–Way scaling is such a version, though not in the gravity literature (§2.2). The row's conclusion, that the
   EFT is no cure for the wall, stands.
-- The coordinator's brief for this slice says "beyond our first order". SECOND_ORDER.md already has Δ₂ (§3.1).
+- The brief for this slice says "beyond our first order". SECOND_ORDER.md already has Δ₂ (§3.1).
 
-**Proposed text** (for the coordinator; agents do not edit the README). For the README's large-D section, after the
+**Proposed text** (agents do not edit the README). For the README's large-D section, after the
 sentence on Rozali and Way: "The large-D effective theory of black holes rests on a field localized within r₀/D of the
 horizon. The critical solution has no such field: only the linear mass mode, (r/r₀)^−(D−3) with the self-similarity
 horizon in the role of r₀, has that form, and the project factors it out exactly. The D-uniform large-D problem of the

@@ -144,7 +144,7 @@ All at fixed M 8 (harmonics 1–7), and also reported at M 6 and 10.
 
 ## 6. Stage 2's verdict (2026-12-02)
 
-Stage 2 stopped at T2 by t5's word, and G1, G2 and T3 did not run. The runs and their amendments are in PLAN.md, the raw
+Stage 2 was stopped at T2, and G1, G2 and T3 did not run. The runs and their amendments are in PLAN.md, the raw
 output is in `I1148-mac` of the raw-data repository, and the numbers are in `hp/trackb2/trackb2.csv`,
 `trackb2_xstar.csv` and `trackb2_levels.csv`.
 
@@ -337,7 +337,7 @@ argument's first-order structure.
 
 ## 9. The readout stays at ξ₁ 0.10: where s is against D, and the nested solve there (#1154, 2026-12-03)
 
-t5 kept the readout at ξ₁ ≤ 0.10, with no polish at 0.2. The terms are amendment 5 of `hp/trackb2/PLAN_XI.md`. The
+The readout was kept at ξ₁ ≤ 0.10, with no polish at 0.2. The terms are amendment 5 of `hp/trackb2/PLAN_XI.md`. The
 runs are in `I1154-mm5/sheet` and `/nested`; the checks and the graph are in `I1154-mac`. The numbers are in
 `hp/trackb2/trackb2_sheet.csv`.
 
@@ -405,7 +405,7 @@ only; 6415a52e adds M 8, and the residual at M 32 is bit-identical before and af
   −6.374·10⁻⁵. That is the size truncation predicts, but only to hp's own uncertainty of 5·10⁻⁶ and 8·10⁻⁸ of Δ.
 
 **B₂'s path does not carry an M 16 state at D 10³: the Hermite–Obreshkov step's matrix turns singular on the arc.**
-This was found by (d), which asks whether Δ_M converges in M. t5 set its bars: a fall of the offset by at least 100×
+This was found by (d), which asks whether Δ_M converges in M. Its bars were set: a fall of the offset by at least 100×
 from M 8 to M 16 means truncation, and less than 10× means not truncation alone. The nested solve was to run only if
 estimated under 8 h. It was not run.
 - **Prediction** (`m_decay.py`, the D 10³ ladder state). Each odd harmonic is about 15× smaller than the one before.

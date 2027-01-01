@@ -678,7 +678,7 @@ rule the real stage stopped there. No other real scan was run, and the real size
 
 The cause was read from `twins_real.json`, without a new run. C1's relative test means nothing when χ is zero to
 working precision, and that happens only when M_min = n. That is a defect of the criterion, not a loss of precision.
-The criterion was not changed and the stage was not rerun. One possible amendment, for the coordinator to decide: at
+The criterion was not changed and the stage was not rerun. One possible amendment, for a separate agent to decide: at
 M = n, require χ ≤ 10⁻³⁰ at both precisions instead.
 
 The scan's other rows are unaffected, since C1 holds at M = 22. **No chord twin with fewer than 23 terms reproduces the
@@ -732,7 +732,7 @@ density instead of its coefficient norm.
 ### 9.1 The amendment of C1 (frozen)
 
 Written into `pade_twin_size.py`'s `FROZEN` (`C1_amended_672`, `mutation_C1_672`) and here before `twins` and
-`twins_real` were rerun. It is the coordinator's amendment, and no other criterion of §8.2 changes.
+`twins_real` were rerun. It is a separate agent's amendment, and no other criterion of §8.2 changes.
 
 | check | criterion |
 |---|---|
@@ -1666,7 +1666,7 @@ real series' #672 twin class. The real series' row is #672's (§9.2). Judged by 
   here, not corrected.
 - **Status.** Numerical evidence on plants. Nothing about the real series' twins is judged here.
 
-### 13.6 A proposed amendment, for the coordinator
+### 13.6 A proposed amendment
 
 The issue treats the zero factor separately from the near end, but the frozen gate tied both to K2. One amendment, not
 applied here:
@@ -2686,7 +2686,7 @@ Seen before the freeze, and disclosed.
   gives a difference of 3.2×10⁻² and fires. The selftest prints no d_P, only the difference between the two paths.
 
 - **An amendment to the planted truth and to the grid**, made after the controls first ran and before any scan plant was
-  judged. The first P (three point masses at #541's places) fired: its smallest d_P is 0.109 (§18.3). The coordinator
+  judged. The first P (three point masses at #541's places) fired: its smallest d_P is 0.109 (§18.3). A separate agent
   replaced it by P′ above, which is a gate, and P stays as a finding. The strengths were extended from η = 1 to η = 10
   (the grid from 26624 to 30720 plants, and the refinement's bound from 0 to 1 in log₁₀ η), because tuned point masses
   that reach d_P = 0.031 hold 66% of σ₂₂ at order 22 and 6% at order 12. The first run's files are kept apart as
@@ -3140,12 +3140,12 @@ members counted, as D2's was in 19.8. R+0.05 has both, an error of 0.043 and a n
 left fewer than 3 counted members, so its noise is `inf` by the rule of 19.3 and that estimate does not exist.
 
 **Not run.** The controls (`--mutate=unweighted`, `err_reversed`, `noise1000`, `err_flat` on D1–D5), the real series and
-the scale1.03 equivariance control were not run: the coordinator reassigned the runner on 2026-11-18, with C1 and C3
+the scale1.03 equivariance control were not run: a separate agent reassigned the runner on 2026-11-18, with C1 and C3
 failed on the validation plants. So whether the weights are what removes the noise (the controls of 19.3) is **not
 tested** here, and the real series has no result, estimate or spread, and none is quoted. The selftest of 19.3 (S1–S4
 and the B-regression) did run and pass before the plants, with its five mutations firing.
 
-**For the coordinator.** (1) The selection rule was amended after the development scores (19.8). The original rule would
+**Open points.** (1) The selection rule was amended after the development scores (19.8). The original rule would
 have chosen E1, which misses C1 or C3 on four of five development plants, so the amendment did not make E6 pass the
 validation. (2) On the arcjump plants E6 fails in the same place #547's DA2 did, so the error-weighting alone does not
 meet #547's criteria for a jump in the Borel density. (3) The 26 non-jump plants pass at 0.015 and 0.008, which is a

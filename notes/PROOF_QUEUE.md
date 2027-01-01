@@ -3,7 +3,7 @@
 The work that [PROOF.md](../PROOF.md) and [proof/C_selection.md](../proof/C_selection.md) §13 list as missing, put in
 order and assigned. Status words are those of AGENTS.md. At most two cloud agents run at a time (one is on the low-D
 push toward D = 3), so the cloud items run one after another; the local machine takes the long numerical runs through
-comms.txt. The coordinator keeps this file current: when an item starts, finishes or changes.
+comms.txt. A separate agent keeps this file current: when an item starts, finishes or changes.
 
 | # | Item | Why it is needed | Where | Status |
 |---|---|---|---|---|

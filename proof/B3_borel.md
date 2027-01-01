@@ -844,7 +844,7 @@ of Z⁺ and its asymptotics on the sector), as in A_certify.md.
 
 ## 9. Proposed text for the other files
 
-These are proposals for the coordinator; this note does not edit those files.
+These are proposals; this note does not edit those files.
 
 **C_selection.md §4.2, replacing the paragraph "Borel singularities: two hypotheses to verify" and the H-a1/H-a2
 bullets:**

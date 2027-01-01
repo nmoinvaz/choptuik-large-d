@@ -1,6 +1,6 @@
 # B1_path_review: a second implementation of B_chain.md 17.6 (#366)
 
-Reviewer: a Claude agent (Sonnet 5.5) for t5, not the author of 17.6, under Nathan Moinvaziri's direction; not checked
+Reviewer: a Claude agent (Sonnet 5.5), not the author of 17.6, under Nathan Moinvaziri's direction; not checked
 by a mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/b5_path_review.py`, records
 `solver/proof/b5_path_review_*.json`. Written blind to 17.6, `b5_flow.py` and `b5_labelflow.py`, read afterwards (§4).
 

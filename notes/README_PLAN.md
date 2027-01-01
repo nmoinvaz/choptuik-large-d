@@ -124,7 +124,7 @@ New files are marked (new); every other destination exists. "Proposed README tex
 | 1535–1580 | the argument for Conjecture 1 and gaps (a)–(c) | PROOF.md §1–2 (it is the roadmap); README §9 keeps the three gaps in one sentence each |
 | 1637–1675 | inner problem properties (resummation, Kummer, Borel structure) | notes/INNER_STOKES.md (new) |
 | 1695–1770 | M = 1, 3, 5, 7 computations in detail | notes/INNER_STOKES.md; README §7 keeps a 6-row table (M, ω/ω∞, A, Δ, offset) |
-| 1817–1862 | harmonic-1 condition, σ values, crossing table, Padé | notes/INNER_STOKES.md (or notes/PLANTED_SELECTION.md §1 if the coordinator prefers one file) |
+| 1817–1862 | harmonic-1 condition, σ values, crossing table, Padé | notes/INNER_STOKES.md (or notes/PLANTED_SELECTION.md §1 if one file is preferred) |
 | 1878–1950 | orders 15–21, bullet by bullet | already notes/PLANTED_SELECTION.md §7–13; README §7 keeps a table (order, arg crossing, estimator range, note) |
 | 1970–1978 | selection_zoom.svg | notes/PLANTED_SELECTION.md §7.7 |
 | 2115–2119 | first_order.svg | notes/FIRST_ORDER.md (option: keep in §7, 5 lines) |

@@ -16,8 +16,8 @@ Drawn by `python3 hp/plot_taylor_discs.py <raw>/I1233-mm5`, from `real/real_none
   printed digit. The pattern is A's finite-order reading of a cut, not another singularity.
 - **Pairs.** No plant located a complex pair at any amplitude from 1e-2 to 1e-12.
 - **Dip.** Two registered designs failed on their own plants (§5). No series in √(D − 3) over D 3.02–4.5 or 3.02–3.3
-  represents Δ near D = 3 to the rows' precision (t5's finding, §5), and the window 3.02–3.3 cannot place the peak at D
-  3.7558.
+  represents Δ near D = 3 to the rows' precision (a separate agent's finding, §5), and the window 3.02–3.3 cannot place
+  the peak at D 3.7558.
 - **D < 8.** The K 56 formula disagrees with the stored rows by a median 285× their own `err` at D 3.1–3.5 (max
   1.5×10⁸×, §6). This goes to #1206 Amendment 10.
 - **Defect found at the end (§5):** the first dip's registered plant truth for the peak was a local minimum of the
@@ -60,8 +60,8 @@ D̄₀)), D₀ = 5 + 2i (P2a) or 20 + 8i (P2b), scaled by |g(10)|. Noise N(0, σ
 - A on P1: R/(D_j − 3) = 1.026, 1.012, 0.989, 0.959, 0.949 at D_j = 10, 14, 20, 28, 40, equal on the three seeds to
   three digits. The bias is the branch at −16; the plant with the branch at 3 only gives 1.000 (spread at most 2.6%).
 - **Rule 2 history.** Amendment 1 quoted B's D₀ = −13.9 + 1.2i at D_j = 14 from a scratch script, not a stored run.
-  Amendment 2 (sections 11, 12) changed rule 2 after the data and was withdrawn at t5's order. Rule 2 stays FAILED; B
-  carries no verdict.
+  Amendment 2 (sections 11, 12) changed rule 2 after the data and was withdrawn at a separate agent's order. Rule 2
+  stays FAILED; B carries no verdict.
 - **Detection limit** (`plants/detlimit.md`, a reading of stored runs, not a rule). For 5 ± 2i, A's radius at 1e-2 moves
   the wrong way (1.383, 1.124, 1.025 times P1's at D_j = 10, 14, 20, against 0.769, 0.838, 0.890 expected), and at 1e-3
   and below it does not move. For 20 ± 8i, A reports *smaller* at D_j = 28 (1e-4), 14 and 20 (1e-3), 14 and 28 (1e-2),
@@ -152,11 +152,11 @@ spread 1.75589–1.75605 still excludes 1.755795. The verdict does not change: c
   against Ecker's 3.75578 and 3.466772. c0 is 1.70182–1.72148 against Ecker's 1.7524. The peaks agree at a coarse level
   and c0 does not.
 
-**The finding, as t5 set it down:** no series in √(D − 3) over these windows represents Δ near D 3 to the rows'
-precision, and the 3.02–3.3 window cannot place the peak at 3.7558, which lies outside it. The basis is the missing
-plateau (base choice, one window each) and the two failures on their own plants. It does not rule out that the rows'
-`err` near D 3.1–3.3 (1e-16 to 1e-21) are too small; I have not tested them. No third design was run, by t5's order: a
-statistic chosen after two failures would be fitted to the outcome.
+**The finding, as a separate agent set it down:** no series in √(D − 3) over these windows represents Δ near D 3 to the
+rows' precision, and the 3.02–3.3 window cannot place the peak at 3.7558, which lies outside it. The basis is the
+missing plateau (base choice, one window each) and the two failures on their own plants. It does not rule out that the
+rows' `err` near D 3.1–3.3 (1e-16 to 1e-21) are too small; I have not tested them. No third design was run, by a
+separate agent's order: a statistic chosen after two failures would be fitted to the outcome.
 
 ## 6. The D < 8 gap of the K 56 formula (`diag/p0_below8.md`, `diag/p0_check.json`)
 
@@ -204,7 +204,7 @@ the formula's fit error and not row noise. I have not checked the `err`. To #120
 
 ## 8. Discrepancies and defects, reported and not fixed
 
-- Rule 2 and rule 3 FAILED as registered (§3). Amendment 2 was withdrawn at t5's order.
+- Rule 2 and rule 3 FAILED as registered (§3). Amendment 2 was withdrawn at a separate agent's order.
 - Amendment 1 quoted a value from a scratch script, not a stored run (§3).
 - The first dip's peak truth is a local minimum (§5). The registered pass item on the peak was against the wrong truth.
 - The LOO ≤ 2σ item fails for an exact model on these rows (§5). The redesign's `noweights` control passes on seed 13

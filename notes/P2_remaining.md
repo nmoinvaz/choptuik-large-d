@@ -3,7 +3,7 @@
 Issue #988, queue item P2 of [PROOF_QUEUE.md](PROOF_QUEUE.md). P2 ([proof/P2_review.md](../proof/P2_review.md)) and
 P2b ([proof/P2b_review.md](../proof/P2b_review.md)) left six certificate items without an independent check
 (P2_review.md §5, P2b_review.md §8). This note plans a check of each (§1) and does the smallest (§2). Written
-2026-11-19 by Claude under Nathan Moinvaziri's direction. The reviewer, a helper session, had not worked
+2026-11-19 by Claude under Nathan Moinvaziri's direction. The reviewer, a separate agent, had not worked
 on Theorem B's certificates or read P1's transcripts. It read P2_review.md and P2b_review.md first. Not reviewed.
 Status words as in [AGENTS.md](../AGENTS.md).
 
@@ -264,7 +264,7 @@ disc's centre to the whole disc, with a bound M on |y − y₀|. This section re
 
 The own numbers were committed (ac394431) before the stored per-disc margins were read for the comparison (§4.3).
 The logs and records named below are in the raw-data repository's folder `I992-mac/` (ccf0c978).
-The work paused there at the coordinator's word on 2026-11-19 and resumed the same day.
+The work paused there on 2026-11-19 and resumed the same day.
 
 - **Planted checks pass.** The equation matches `SysU.rhs` at 10 random points to a relative 3.5×10⁻⁵⁸ (`--checkeq`).
   The integrator lands inside each stored ray box from s_j to s_{j+1}, at deviations of 9.6×10⁻²⁴ to 1.3×10⁻²⁰

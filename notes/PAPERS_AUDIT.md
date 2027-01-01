@@ -60,7 +60,7 @@ sentence), other matter (stays in `matter/`; it needs a paper of its own or none
 ### Paper 3, for mathematical relativity
 
 *Infinitely many smooth self-similar solutions of the Einstein–scalar equations in every dimension D ≥ 4.* Its content
-stands as t5 leaves it. Only the form changes, to two columns.
+stands as it is. Only the form changes, to two columns.
 
 **For Nathan to decide:** (a) whether the selection theorem for one harmonic gets a paper of its own later; (b) whether
 "other matter" does; (c) the titles.

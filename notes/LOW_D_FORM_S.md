@@ -250,11 +250,11 @@ What they say:
 
 ## 4. The light cone and the horizon series
 
-### 4.1 What the coordinator's data and mine show
+### 4.1 What a separate agent's data and mine show
 
 The radius is from `horizon_floor.py`: the root test E2 of hp/horizon_radius.py on orders 210–250, ks 250, u₀ 0.025.
-Its t_k is the largest term over the τ points, per field and over all fields. The stored values reproduce the
-coordinator's (0.0257 against 0.0256 at D 3.011, 0.0330 at 3.02, 0.0481 at 3.043).
+Its t_k is the largest term over the τ points, per field and over all fields. The stored values reproduce that
+agent's (0.0257 against 0.0256 at D 3.011, 0.0330 at 3.02, 0.0481 at 3.043).
 
 | state | R stored | R, m_h and a_h low-passed to k ≤ 161 | ratio | R × 319 or 383 |
 |---|---|---|---|---|
@@ -280,23 +280,23 @@ coordinator's (0.0257 against 0.0256 at D 3.011, 0.0330 at 3.02, 0.0481 at 3.043
 
 | # | Prediction | Outcome |
 |---|---|---|
-| P1 | R(M 384) − R(M 320) at D 3.022 between +0.003 and +0.010 (a pole law R = R₀ + b ln(1/floor), fitted on the coordinator's nine R) | **failed**: −0.0021 |
+| P1 | R(M 384) − R(M 320) at D 3.022 between +0.003 and +0.010 (a pole law R = R₀ + b ln(1/floor), fitted on a separate agent's nine R) | **failed**: −0.0021 |
 | P2 | at D 3.011, R(K 121) ≥ R(K 161) | passed: 0.0701 against 0.0519 |
 | P3 | R(K 161) ≥ 1.5 R(stored) at D 3.02 and 3.043 | passed: 1.95 and 1.87 |
 
-The coordinator found the same direction as P1's failure at D 3.016: 0.0302 at M 320, 0.0280 at M 384, from his
+A separate agent found the same direction as P1's failure at D 3.016: 0.0302 at M 320, 0.0280 at M 384, from its
 message (not a file here). P1 assumed that the band's size sets R. The R·K law replaces it: with more harmonics
 present R falls, even though M 384's band is smaller at every k.
 
 ### 4.2 Two readings, and the check between them
 
-- **(i) The coordinator's reading.** The pulse's complex τ singularities carry into complex u near the light cone,
+- **(i) The separate agent's reading.** The pulse's complex τ singularities carry into complex u near the light cone,
   so the true radius narrows like √(D − 3) and finite M overestimates it.
 - **(ii) This note's reading.** The band that sets R at finite M is not the solution's, by the fixed-k check of
   section 2.4. That check can fail: it reads converged for the inner fields.
 
 (ii) is supported over (i)'s premise, that the band in m_h is the solution's content. Neither reading measures the
-true radius, which needs the true band. The coordinator's R/√(D − 3) ≈ 0.23–0.25 at M 320 (his message) is the law
+true radius, which needs the true band. That agent's R/√(D − 3) ≈ 0.23–0.25 at M 320 (its message) is the law
 R·K_top = C(D) with C/√ε = 74–78: C is 8.2 at D 3.011 and 15.3 at 3.043 (arithmetic on the table of 4.1). Why C
 scales like √ε is open.
 
@@ -307,12 +307,12 @@ tests on planted series (its selftest). They differ in the data: the M 384 state
 
 At finite M, the horizon series summed at u₀ converges only while K_top < C/u₀. Here K_top is the highest harmonic
 in the horizon data, and C ≈ 8 at D 3.011 (M 320) and about 12 at D 3.022 (M 384). Raising M at fixed u₀ makes it
-worse. At D 3.011, M 320 sits at u₀/R = 0.97, and the last term at order 250 is 2×10⁻³. The coordinator saw the
+worse. At D 3.011, M 320 sits at u₀/R = 0.97, and the last term at order 250 is 2×10⁻³. The separate agent saw the
 residual's top-band share sit in the horizon block at D 3.010890625.
 
 | fix | effective u₀/R at D 3.011, M 320 | changes the equations? | cost | Δ's accuracy |
 |---|---|---|---|---|
-| node at u₀/2 = 0.0125 (coordinator's `node_half.py --side horizon`) | 0.49 | no: same discrete problem, one more segment | one node (4M unknowns) and the Taylor steps over 0.975–0.9875 | unchanged, to the series' summation error (to be confirmed by T4) |
+| node at u₀/2 = 0.0125 (a separate agent's `node_half.py --side horizon`) | 0.49 | no: same discrete problem, one more segment | one node (4M unknowns) and the Taylor steps over 0.975–0.9875 | unchanged, to the series' summation error (to be confirmed by T4) |
 | low-pass of m_h, a_h to k ≤ M/2 | 0.48 (R 0.0519) | yes: the horizon rows' top band must be dropped or pinned, as the freeze does for p | rows/unknowns projection | not measured. The band removed is error, not solution (section 2.4), so the change should be of the size of the M-error (2.7×10⁻⁸ in Δ at D 3.022), *inferred* |
 | raise ks | none: R does not grow with the order | no | — | — |
 
@@ -472,7 +472,7 @@ Fixed here, before any code of the form exists:
   - Control: K_out = 5 must fail the same test. It drops k 11, which is converged and 4×10⁻⁴ of m_h's first harmonic.
   - Stop the route if T2 fails at D 3.043.
 - **T3, the horizon.** On the T2 solves, horizon_floor.py's R ≥ 2u₀.
-- **T4, the coordinator's comparison.** At D 3.011 from the stored state, three solves at M 320: today's layout,
+- **T4, the separate agent's comparison.** At D 3.011 from the stored state, three solves at M 320: today's layout,
   the node at u₀/2, and the horizon low-pass to M/2 (horizon rows projected).
   - Read: the horizon block's max |F| and Δ against the M 384 Δ once one exists, and Newton's quadratic constant.
   - Pass for a fix: it converges below 10⁻²⁰ with Δ within the M-error estimate (2×10⁻⁶, section 4.3) of the other
@@ -496,7 +496,7 @@ Fixed here, before any code of the form exists:
   β = 0.1588 √ε − 0.0001, 4% lower at D 3.011. The planted
   (1 ± 3/k) case shows a bias of this size, so this is a spread over fit choices.
 - **"max |f0| ∼ (D − 3)^{−0.78}"** (the brief): −0.76 over all nine, −0.78 over the five closest. Agrees.
-- **The horizon radius ∝ √(D − 3)** (the coordinator's reading of his nine R) is the finite-M law R·K_top ≈ 76 √ε,
+- **The horizon radius ∝ √(D − 3)** (the separate agent's reading of its nine R) is the finite-M law R·K_top ≈ 76 √ε,
   not a measured true radius (section 4.2).
 - **My own pole-law prediction P1 failed** (section 4.1).
 - **Ecker et al.'s leading-order decoupling** describes the limit at fixed a. The stored states' outer region is near

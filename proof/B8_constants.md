@@ -590,7 +590,7 @@ coefficients. ∎ The scripts are written for M = 1; running them for M = 3, 5 n
 1. **Harmonic truncation.** C_selection.md §1 and the paper's Definition of the M-model keep b, c on |ν| ≤ M − 1.
    Theorem A(M = 1), B5(1) and this lemma use |ν| ≤ M + 1. `b3_outer_M.py` (commit bcc3eaa, not on main) also uses M −
    1, and it projects each equation once after forming full products, where B5(1) and B8 project every binary product;
-   the two projections agree for M = 1 and differ for M ≥ 3 (`b8m_model.py --mutate=proj`). The coordinator should
+   the two projections agree for M = 1 and differ for M ≥ 3 (`b8m_model.py --mutate=proj`). A separate agent should
    change §1 and the paper.
 2. **R_n.** C_selection.md §11 defines R_n = (κ₁n/ln n)^{1/2}; B5(1) needs (κ₁n/(cos κ ln n))^{1/2}. B8 is proved on the
    larger domain.

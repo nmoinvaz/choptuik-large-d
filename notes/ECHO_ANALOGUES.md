@@ -1,11 +1,11 @@
 # Echo analogues in other fields: discrete self-similarity, log-periodicity and the Hopf route
 
-Provenance. Written 2026-11-04 by a research subagent of the coordinator session, from web searches and fetches only
+Provenance. Written 2026-11-04 by a separate research agent, from web searches and fetches only
 (no code run). Reading depth is marked on every entry of the reference list at the end: "abstract" (abstract page
 only), "part" (sections of the text read through an HTML rendering or a saved PDF), "full" (whole text). No entry was
 read in full. Bibliographic data were confirmed on arXiv, INSPIRE, Crossref (the publisher DOI registry) or the
 publisher's page; entries that could not be confirmed there are marked (unverified). Project numbers quoted below are
-"the project's values" and come from the coordinator's brief, not from the literature.
+"the project's values" and come from the brief, not from the literature.
 
 Search engine queries run (WebSearch, standard mode), in order, separated by "|":
 Dallaston Fontelos Tseluiko Kalliadasis discrete self-similarity Hopf | Eggers Fontelos discrete self-similarity |

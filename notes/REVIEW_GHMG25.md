@@ -239,7 +239,7 @@ periodic in θ [...] Neither template has that") is scoped to the two Stokes-con
 Reiterer and Trubowitz's unknown is also a function of (τ, x), periodic in τ (VII D 7), with no Stokes multipliers, so
 naming them there would make the sentence's scope plain (notes/LIT_REVIEW.md, addendum #380).
 
-## 6. Recommended tasks (for the coordinator to file)
+## 6. Recommended tasks
 
 - **R1. Read Gundlach 1998's mode count.**
   - *What.* Read Phys. Rev. D 57, R7075 (1998) and record how it counted the fluid solution's modes. Correct
@@ -284,7 +284,7 @@ naming them there would make the sentence's scope plain (notes/LIT_REVIEW.md, ad
 
 ## 7. Proposed text for the README
 
-For the coordinator, who edits the README. Each footnote entry is verified in §5.
+Agents do not edit the README. Each footnote entry is verified in §5.
 
 - **Prior work, the Reiterer–Trubowitz bullet** (with #372's check):
   > A computer-assisted proof shows that the D = 4 solution exists and encloses its Δ to 80 digits[^10].
@@ -504,7 +504,7 @@ statement below is the review's account of them.
 - **None.** VI H, VII D's proofs, VII E, VII F's constructions, the conjecture of VII H and VII I are analytic problems
   without a computed parameter. None of the five methods applies to them.
 
-### 9.3 Recommended tasks (for the coordinator to file)
+### 9.3 Recommended tasks
 
 Each is outside the README's scope (another physical system) unless it says otherwise, so by AGENTS.md it is a private
 task of nmoinvaz/agent-comms with the label `choptuik-large-d`.
@@ -536,7 +536,7 @@ task of nmoinvaz/agent-comms with the label `choptuik-large-d`.
      time-translation mode, as their codimension-one threshold implies. If
      the solution ceases to exist or gains a mode at some d, that d is bracketed by two runs at different resolutions.
    - *Depends on.* #380, `solver/harmony/magnetism/wavemap_ss.py`. A day.
-4. **Relativistic Hunter A and B: existence and counts by numerics.** *Public or private: the coordinator's call* (GR
+4. **Relativistic Hunter A and B: existence and counts by numerics.** *Public or private: an open call* (GR
    matter, not among matter/'s models).
    - *What.* M1 for the relativistic Hunter A and B profiles, P = kρ, at k = 0.01, 0.05 and 0.1, and their unstable
      counts by M2.

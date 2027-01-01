@@ -89,5 +89,5 @@ The error control of the outer transport of the jump along the Stokes line x > 1
 arc |x| = n^γ, is not written in C_selection.md, B5_inner.md or B8_constants.md. B6/B6′ cover x ∈ [½, 1), and
 Proposition 3 is a leading-order statement. It enters the explicit factor κ_{n,μ} in C_{n,μ} = κ_{n,μ}[S_μ + R]. Whether
 conclusions (2) and (3) of Theorem B need it, or only the equivalence "analytic at x = 1 ⇔ Y⁺ = Y⁻ on x > 1 ⇔ the jump's
-label vanishes", is for the coordinator (or a mathematician) to decide. Listed as missing item 3 in C_selection.md
+label vanishes", is for a separate agent (or a mathematician) to decide. Listed as missing item 3 in C_selection.md
 §13.1.

@@ -224,7 +224,7 @@ says whether §3 and the M, kc, ks guide hold, at a Re D where the real answer i
 - Open, not answerable at a desk: hp below D = 2, the valley's complex gap structure at Re D below 3, whether the
   formula's rho law near 3 (sqrt(3 - x) times a power series, `cut_scope.py`) is the right shape at the nodes in [2.5,
   3).
-- The decision for t5: build the doubled system for the Re D in [2.4, 3) validation of the formula's cut, or keep the
+- The open decision: build the doubled system for the Re D in [2.4, 3) validation of the formula's cut, or keep the
   cut's data to the Stage A collocation solver and the formula, and spend the days elsewhere.
 
 ## 7. What was built, and Δ at complex D (#1236)

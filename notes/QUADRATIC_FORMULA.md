@@ -1,6 +1,6 @@
 # QUADRATIC_FORMULA: a formula for Δ(D) from a quadratic equation
 
-Written 2026-11-19 by a subagent of the coordinator on the Mac, branch `wip/quadratic-formula`. Scripts and their
+Written 2026-11-19 by a separate agent on the Mac, branch `wip/quadratic-formula`. Scripts and their
 outputs are in [`solver/quadform/`](../solver/quadform/). The question was Nathan's: look at new ways to find a formula
 for Δ(D) "using quadratic base equations", and say whether that gets anything. Restated 2026-12-11 (#1271): the
 experiments were made again on that day's table, and each result is quoted for both tables ("Two tables", below).
@@ -164,8 +164,8 @@ at 3.3×10⁻⁹ where they reach 6×10⁻¹¹ without it. The rule added to the
 row within 10⁻⁴ of its D (those seven, 2314 points left on the 18 November table; on the 11 December table it drops one
 row, section 9, and 2316 points are left). Every run below, plants included, uses the amended points. The first run is
 kept (`data/A_real_before_amendment.json`), and `algfit.py A --data=real --no_amend --table=<the 18 November table>`
-repeats it (section 10). The table is not changed here: the rows need their D from the states, which is the
-coordinator's to decide.
+repeats it (section 10). The table is not changed here: the rows need their D from the states, which is a
+separate agent's to decide.
 
 **Three planted expectations failed** (18 November table).
 

@@ -132,7 +132,7 @@ reduces, after a diffeomorphism, to ∂g₁ = 2 dφ⊗dφ, ∂φ = Δφ on the b
    Proposition 5's 2 is." Emparan and Suzuki, not read then, have the translation and the family μ, though not the
    identification with Kol's exponent.
 
-## 6. Proposed text (for the coordinator)
+## 6. Proposed text
 
 For the README after Proposition 5's proof, or for GAMMA.md:
 
@@ -142,7 +142,7 @@ For the README after Proposition 5's proof, or for GAMMA.md:
 
 with `[^ES]: R. Emparan and R. Suzuki, JHEP 07 (2019) 094, arXiv:1905.01062.`
 
-## 7. Recommended tasks (for the coordinator to file)
+## 7. Recommended tasks
 
 1. **Kol's correspondence at D = ∞.**
    - *What.* Map the U(1)-symmetric Ricci flow of Emparan and Suzuki (the log diffusion of §3) through Kol's double
@@ -220,7 +220,7 @@ in §1–§3.
   - the cone example, Eqs. (3.8)–(3.10).
   - The correspondence is stated at finite D. The large-D limit is not taken there.
 
-**Proposed text** (for the coordinator, for GAMMA.md or after Prop. 5 in the README):
+**Proposed text** (for GAMMA.md or after Prop. 5 in the README):
 
 > At infinite D, Kol's double analytic continuation carries Emparan and Suzuki's U(1)-symmetric Ricci flow onto
 > Proposition 5(i) in its form L exactly, with the time-reflection boundary condition in place of the centre's

@@ -332,7 +332,7 @@ per unit D, the best step-fit knot is D 104 with a step of 1.8×10⁻⁷, and a 
 
   r is close to the Δ-mode's fall, e^0.41 per unit D at order 240 (#941). So the oscillation reads as a fixed-size
   perturbation of the discrete system divided by a weakening grip, the same form as #805's 2.2×10⁻³⁷/p_min on the
-  order-130 chain. It is consistent with xfchecks' complex pair P1 at 262.09 ± 0.97i (#966). It precedes the real
+  order-130 chain. It is consistent with the complex pair P1 at 262.09 ± 0.97i (#966). It precedes the real
   singularity at 265.08.
 - **A period near 4 in D has a candidate source in the continuum problem** (conjecture). The free-field connection
   coefficient carries 1/sin(π(ijω − n/2)), whose phase turns by π/2 per unit n, the same for every harmonic. So it is

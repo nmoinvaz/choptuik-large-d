@@ -593,7 +593,7 @@ tangents only, as they must; the kfreeze-13 cut is applied from D = 35, so γ is
 as Δ. Limits: λ is an f64 root (10⁻¹⁴, enough for the quoted 10⁻¹²), and two roots inside one bracket would cancel in
 the sign test (the bracket starts at ±3×10⁻⁴). I did not rerun it.
 
-**Coordinator's note (#254, #266, 2026-11-09).** At D = 50, gamma_dd's M = 48 record (ΔΔ = +1.2×10⁻¹¹, Δλ = +6.9×10⁻¹³
+**Note (#254, #266, 2026-11-09).** At D = 50, gamma_dd's M = 48 record (ΔΔ = +1.2×10⁻¹¹, Δλ = +6.9×10⁻¹³
 against M = 32) measures a stopped iteration, not convergence in M: its Newton stopped one step short (its tolerance,
 4.2×10⁻²⁴, sat above the residual it reached), along the weak directions of p1's τ-harmonics 13, 11 and 9 (singular
 values 5×10⁻²¹ to 3×10⁻¹⁷). Polished in quad-double, it and this review's M = 48 state reach one solution to 10⁻³⁶,

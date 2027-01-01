@@ -1,6 +1,6 @@
 # B1_ustar_E7_review: a second reader of chain E7, Theorem B(1) from n = e^{62.5} (#366)
 
-Reviewer: a Claude agent for t5, not the author of E7; not checked by a mathematician. Status words as in
+Reviewer: a Claude agent, not the author of E7; not checked by a mathematician. Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/proof/b1_ustar_E7_check.py` (imports nothing from `b1_ustar_E4_levers.py` or
 `b5_bounds_tight.py`); raw files `I366-E7-sprite/`. E7 = E4's u\*, r_p = 0.139, r₁, with L₀ = 62.5, pad 10⁻⁸, (a) R_Φ,
 R_C per panel, (b) lemma S's tight ball ([B1_ustar_E4_review.md](B1_ustar_E4_review.md) §4). python-flint 0.9.0.

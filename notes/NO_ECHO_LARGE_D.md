@@ -25,7 +25,7 @@ at the cone has a term |distance|^N or distance^N ln there (Theorem 1, steps 2 a
 is 3 < D < 4 and r² ≤ (D − 2)(4 − D)/2, the scalar's derivatives are not finite at the cone. **Every whole D ≥ 4** is
 Theorem C, in the same note: computer-assisted, by another route.
 
-*Read by* the coordinator session and by two independent readers, one for each theorem
+*Read by* a separate agent and by two independent readers, one for each theorem
 ([review](NO_ECHO_LARGE_D_review.md)). They found no gap, and their repairs are in the text. The members the first found
 by a method of its own agree with ours to 5e-10. *Gaps, the most serious first.* (1) Nobody outside the project has read
 this. (2) No value of r₀ is given, so A says nothing about any one D. (3) In A,

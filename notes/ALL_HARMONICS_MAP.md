@@ -457,7 +457,7 @@ the distances are not compared with a radius.
 The box polynomial's ω is the better center: the single-D float64 centers are off by 10⁻¹⁵ to 10⁻¹⁴ in ω. The solver's
 ω is within 6×10⁻¹⁸ of the polynomial at every rung, against the box radius 6.14×10⁻¹³.
 
-**To ask t5 for.** A center file of the box (the polynomial x̄(e) of `nk_box.py`, `poly.json` and `X.npy`) would let
+**To ask for.** A center file of the box (the polynomial x̄(e) of `nk_box.py`, `poly.json` and `X.npy`) would let
 every D of the ladder be compared with the box's own center, and not with a single-D one. `data/nk_box1.json` holds ω
 only.
 

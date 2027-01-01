@@ -1,6 +1,6 @@
 # LARGE_D_INNER: a horizon variable whose rounding does not grow with D (#1090)
 
-Issue #1090 (quest P1 of #1088). Written by a subagent of the coordinator on the Mac, 2026-11-25. Code in
+Issue #1090 (quest P1 of #1088). Written by a separate agent on the Mac, 2026-11-25. Code in
 [`solver/inner_large_d/`](../solver/inner_large_d/); raw output in the folder `I1090-mac/` of the raw-data repository.
 Status words as in AGENTS.md. Every number below comes from a log in `I1090-mac/` named beside it.
 
@@ -417,7 +417,7 @@ checks and bars of `hp_mob_check.py` were committed before the runs (4dfefe69); 
 - hp has both corrections of §3 in effect:
   - its z products are full Cauchy sums, exact at O(ks²) cost;
   - a is the caller's, and 8 is the rule's value up to D 3200.
-- The D 5000 rows with Track A's guess and the D 10⁴ rows were dropped on the coordinator's word: with m_h far from a
+- The D 5000 rows with Track A's guess and the D 10⁴ rows were dropped: with m_h far from a
   solution they cannot pass or fail hp, and they cost hours at O(ks²). The check is to be rerun from Track A's
   converged states with `hp_mob_check.py --state=NPZ`:
   - D 2000 (`I1088-dh610`, j2000m);

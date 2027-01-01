@@ -1,7 +1,7 @@
 # Independent review of Theorem A(7) on the path ρ_arc = ξ₁ = 0.15 (#360)
 
 Reviewer: a Claude session (Sonnet 5.5) on x86-64 Linux (a Fly sprite, python-flint 0.9.0, FLINT 3.6.0, mpmath 1.3.0),
-for t5, 2026-12-21. Reviewed: [A_lemmas_M.md](A_lemmas_M.md) §6.2 at ea3ca738, the code of `e5c5db67~1..2da78b48`, and
+2026-12-21. Reviewed: [A_lemmas_M.md](A_lemmas_M.md) §6.2 at ea3ca738, the code of `e5c5db67~1..2da78b48`, and
 raw `I360-win2/m7_cert015/` and `m7_stage3/`. Review code: `solver/proof/review_360/sets_m7_indep.py` and
 `check_6b1_m7.py`.
 

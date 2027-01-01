@@ -729,7 +729,7 @@ ended too (2.1×10⁻¹⁷ apart). The next correction, 1.1×10⁻⁵ in Δ at a
     #830 measures how this spread grows with D.
   - **The reduced map along Δ is not defined there with free horizon data (#823).** The first strong move, w0 of
     2.26×10⁻¹⁹, takes max|F| to 8.6×10⁻⁴. The chord then diverges, and newton_strong stops after one LU. So no root
-    reading was possible at 10⁻⁴ or 10⁻⁵. Inferred, the coordinator's reading: the horizon block's gain, about 10³⁷ at
+    reading was possible at 10⁻⁴ or 10⁻⁵. Inferred, a separate agent's reading: the horizon block's gain, about 10³⁷ at
     this D, is the sensitivity that broke #800's rung and #808's held arm.
   - **Eliminating the horizon data does not define it either (#828; raw `I828-mac/` dc6e9d75, `reduced_cubic.py curve
     --elim`).** w0's Δ part, 1.48×10⁻²², takes the horizon rows to 8×10¹⁴ at fixed horizon data. They respond linearly

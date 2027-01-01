@@ -1,7 +1,7 @@
 # Review of P5 step 1: the S₁ zero across ω (`entire_cert_omega.py`, [P5_cert.md](P5_cert.md))
 
 Independent review for issue #353, of branch `wip/i353-homega` at ebad9121. Written 2026-11-28 by Claude,
-an independent reviewer subagent of t5, under Nathan Moinvaziri's direction. The reviewer had not seen the first agent's
+an independent reviewer agent, under Nathan Moinvaziri's direction. The reviewer had not seen the first agent's
 reasoning, only its code, note, logs and issue comments. Python 3.14.7, python-flint 0.9.0, FLINT 3.6.0, mpmath 1.3.0.
 
 ```
@@ -273,7 +273,7 @@ For P5_cert.md §3, row T1, the result column:
 > 0.044–0.089 of the bound from the midpoints; under the (H_σ) radii, g₂₃ and g₂₄ are uncertain by 1.2 and 6.6 times
 > the bound, so T1 is evidence at the J-spread level (J 1250 and J 1500 agree to 0.010 and 0.003 of the bound)
 
-Independent review: this note. The reviewer recommends that the coordinator merge `wip/i353-homega` after findings 1
+Independent review: this note. The reviewer recommends that a separate agent merge `wip/i353-homega` after findings 1
 and 2 are applied to the note.
 
 A log cited here as `logs/<name>.log` that is not in `solver/proof/logs/` is in the raw-data repository

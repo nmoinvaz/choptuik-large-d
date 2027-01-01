@@ -453,7 +453,7 @@ arXiv:math/0702156, gr-qc/0411078 and the two wave-map papers. EEG, EEGJ and EEG
 re-read here, except that MGG 2003 (Sec. VI B, App. A) and EEGJ (Secs. 3.3 and 4.1) were later read for which equation
 gives a.
 
-## 7. Proposed text (for the coordinator)
+## 7. Proposed text
 
 For ALGORITHM.md §1, if lead 1 is adopted:
 

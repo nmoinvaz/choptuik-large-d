@@ -1,6 +1,6 @@
 # RT_FORMULATION: the Reiterer–Trubowitz formulation of arXiv:2611.07007, evaluated for the large-D chain
 
-Issue #91. Subagent of the coordinator on the Mac, 2026-11-08. Code in [`solver/rt/`](../solver/rt/), raw output in
+Issue #91. A separate agent on the Mac, 2026-11-08. Code in [`solver/rt/`](../solver/rt/), raw output in
 folder `I91-mac/` of the raw-data repository.
 
 **Verdict: adopt in part.** Adopt the map between the gauges with its identity Δ = 4πμ/(1 − (n − 1)⟨a_h² − 1⟩), the
@@ -377,7 +377,7 @@ that and does not prove it.
 
 ## 6. Proposed entries for notes/LIT_REVIEW.md
 
-To be added under the 2026-10-21 addendum's EEG entry and as a new entry (the coordinator edits LIT_REVIEW.md):
+To be added under the 2026-10-21 addendum's EEG entry and as a new entry (a separate agent edits LIT_REVIEW.md):
 
 - **Reiterer & Trubowitz**, "Choptuik's critical spacetime exists", Commun. Math. Phys. 368, 143–186 (2019),
   doi:10.1007/s00220-019-03413-8, arXiv:1203.3766v1 (16 Mar 2012). Verified: the journal reference against the Springer
@@ -446,7 +446,7 @@ anm_pin3_D100.0000).
 
 ## 9. Past D = 10: the multiprecision Jacobian solve
 
-Issue #105. Subagent of the coordinator on the Mac, 2026-11-08. Code in `solver/rt/`: `rt_mpsolve.py` and
+Issue #105. A separate agent on the Mac, 2026-11-08. Code in `solver/rt/`: `rt_mpsolve.py` and
 `rt_mp_cost.py` (new), `rt_run.py --solver mp`, and `rt_grids.py` (new). Raw output is in folder `I105-mac/` of the
 raw-data repository.
 
@@ -611,7 +611,7 @@ E x, not the solve's error, so the check was wrong and the solve was not.
   at EEG's L. The verdict rests partly on that, "on 14 to 24 times our unknowns in a dense LU". The solve here factors
   only in f64 and needs 13 to 35 s per Newton step at L near 10⁴ up to D = 30. What still grows with D is the number
   of GMRES products, which tracks the weak directions, and the Chebyshev resolution that holds Δ: N = 81 stops holding
-  10⁻¹⁰ near D = 20. The coordinator decides whether the verdict changes.
+  10⁻¹⁰ near D = 20. A separate agent decides whether the verdict changes.
 - **The LU pivot ratio is not κ.** The ratio was 5.5×10¹² to 1.4×10¹⁷ along the runs. The f64 LU cannot resolve
   pivots below its rounding, so the ratio saturates near 10¹⁶ to 10¹⁷. κ on the resolving grids past D = 10 was not
   measured.
@@ -639,7 +639,7 @@ N_t = 40), at D = 20, 40 and 60.
 
 ### 9.8 Proposed text for the README
 
-For the coordinator, after the RT sentence of "The large-D wall" (section 7):
+After the RT sentence of "The large-D wall" (section 7):
 
 > With a multiprecision Jacobian solve (f64 LU, flexible GMRES in arb), the RT prototype reproduces our Δ from D = 10
 > to 30 on a 32 × 101 grid to 3×10⁻¹⁶, and on 32 × 121 to 2×10⁻²², 2×10⁻²⁰ and 5×10⁻¹⁸ at D = 15, 20 and 30. It is an
@@ -677,7 +677,7 @@ python3 solver/rt/rt_mp_cost.py OUT.jsonl --state RAW/I105-mac/cont/cont_32x81_D
 
 ## 10. Past D = 30: the Chebyshev N against D, and the cost
 
-Issue #145. Subagent of the coordinator on the Mac, 2026-11-08. Code in `solver/rt/`: new options of `rt_run.py`
+Issue #145. A separate agent on the Mac, 2026-11-08. Code in `solver/rt/`: new options of `rt_run.py`
 (`--start_prev`, `--pred_order`, `--extras_off_path`, `--patient`, `--it_max`, `--full_below`, `--newton_tol`) and of
 `rt_mpsolve.newton_mp` (`stall_any`, `full_below`), and the new `rt_cost_fit.py`, `rt_pred_check.py` and
 `rt_roots.py`. Raw output is in folder `I145-mac/` of the raw-data repository.
@@ -929,7 +929,7 @@ within 3.5×10⁻¹⁵ of our double-double rows.
 
 ### 10.9 Proposed text for the README
 
-For the coordinator, after the RT sentence of "The large-D wall" (sections 7 and 9.8):
+After the RT sentence of "The large-D wall" (sections 7 and 9.8):
 
 > Continued past D = 30 on 32 × 101, the RT prototype reproduces our Δ to 3×10⁻¹⁵ at D = 40 and 50 and to 2×10⁻¹⁴ at
 > 55. It misses by 1.3×10⁻¹² at 60. There it also shows the wall in its own form. From D ≈ 40, refining the Chebyshev
@@ -971,7 +971,7 @@ RAW/I145-mac/run_coef.sh D60.0020                    # 10.6: must exit 1
 
 ## 11. Between 81 and 101 Chebyshev points at D = 55 and 60
 
-Issue #164. Subagent of the coordinator on the Mac, 2026-11-08. The solver is #145's (`rt_run.py --solver mp`,
+Issue #164. A separate agent on the Mac, 2026-11-08. The solver is #145's (`rt_run.py --solver mp`,
 `rt_grids.py`), unchanged. `rt_roots.py` has a new pair test (11.4). Raw output is in folder `I164-mac/` of the
 raw-data repository.
 
@@ -1140,8 +1140,8 @@ in 12 steps (26 min, 2.5 GB). Its Δ lies 1.5×10⁻¹⁶ from 32 × 95's, so N_
   of that ladder (81, 101, 121, 141) has N ≡ 1 mod 4. At D = 60 the grids N ≡ 3 mod 4 run here (87, 91, 95, 99) have
   roots unique to the floor or paired within 7.5×10⁻¹⁴, and 95 and 99 hold 10⁻¹², while 93, 97 and 101 do not.
   Whether the family N ≡ 3 mod 4 keeps converging past 99, and how it behaves from D = 40 to 55, was not measured. Its
-  gain from 95 to 99 at D = 60 is only a factor 2, so it may stall near 3×10⁻¹³ there (an extrapolation). The
-  coordinator decides whether 10.7's reading of the discretization changes (Recommended tasks).
+  gain from 95 to 99 at D = 60 is only a factor 2, so it may stall near 3×10⁻¹³ there (an extrapolation). A
+  separate agent decides whether 10.7's reading of the discretization changes (Recommended tasks).
 - **10.9's proposed README sentence** says that on these grids the usable resolution "closes for 10⁻¹² near D = 60".
   32 × 95 and 32 × 99 hold 10⁻¹² at D = 60.001952, so the sentence needs the qualification of 11.7.
 - **The issue's premise** (from #145) is that the finer grids fail because the horizon's singular branch makes the
@@ -1161,7 +1161,7 @@ in 12 steps (26 min, 2.5 GB). Its Δ lies 1.5×10⁻¹⁶ from 32 × 95's, so N_
 
 ### 11.7 Proposed text for the README
 
-For the coordinator, in place of the last sentence of 10.9's text:
+In place of the last sentence of 10.9's text:
 
 > Between 85 and 99 Chebyshev points, Δ's truncation error alternates in sign with N mod 4 and falls about a decade per
 > 4 points, nearly the same at D = 55 and 60. At D = 60 the 32 × 95 and 32 × 99 grids hold Δ to 6×10⁻¹³ and 3.5×10⁻¹³.
@@ -1230,7 +1230,7 @@ in the raw README. #405 (past D = 60 on 95 and 99) is closed, since the family d
 
 ## 12. EEG's resolution: the truncation of their 40 × 80 grid against D
 
-Issue #106. Subagent of the coordinator on the Mac, 2026-11-08. Code in `solver/rt/`: the new `rt_trunc_fit.py`;
+Issue #106. A separate agent on the Mac, 2026-11-08. Code in `solver/rt/`: the new `rt_trunc_fit.py`;
 the runs use #145's `rt_run.py` unchanged. Raw output is in folder `I106-mac/` of the raw-data repository, whose README
 holds the criteria, written before the main runs.
 
@@ -1480,7 +1480,7 @@ the rule left as it was, before any real data were fitted.
   EEG's departure between D = 50 and 60. At N = 79 it grows from 4.3×10⁻⁹ at D = 30 to 7.1×10⁻⁹ at 40, crosses zero at
   46.5, and reaches +5.8×10⁻⁸ at 60. At N = 77 it is 3.0×10⁻⁷ at 60. 32 × 81's ninefold growth from 20 to 30 was one
   N's curve on its way to a zero, not a law in D.
-- **The issue's control** names N = 121 at N_t = 40. The coordinator's brief replaced it with 32 × 121 at D 20 and 40
+- **The issue's control** names N = 121 at N_t = 40. A separate agent's brief replaced it with 32 × 121 at D 20 and 40
   and 32 × 101 at 60, and that is what ran. N_t does not matter at this precision (12.3; #105, #145).
 - **EEG's bump at D 21–27.** Their table lies 1.4×10⁻⁵ to 2×10⁻³ above ours at D = 21–22.5 and 23.5–27, and back within
   10⁻⁶ at 23.0 and from 27.5 (`hp/data/delta_published_compare.csv`). At their resolution in collocation, the root near
@@ -1498,7 +1498,7 @@ the rule left as it was, before any real data were fitted.
 
 ### 12.9 Proposed text for the README
 
-For the coordinator, after the RT sentences of "The large-D wall" (sections 7, 9.8 and 10.9), and next to the
+After the RT sentences of "The large-D wall" (sections 7, 9.8 and 10.9), and next to the
 comparison with Ecker, Ecker and Grumiller's table:
 
 > At the resolution of Ecker, Ecker and Grumiller (40 Fourier and 80 Chebyshev modes), the RT prototype's Δ departs
@@ -1536,7 +1536,7 @@ python3 solver/rt/rt_trunc_fit.py RAW/I106-mac/cont/cont_40x79.jsonl --at 70,80,
 
 ## 13. Horizon rows: Taylor conditions at ξ = −1 in place of collocation
 
-Issue #163. Subagent of the coordinator on the Mac, 2026-11-08. Code in `solver/rt/`:
+Issue #163. A separate agent on the Mac, 2026-11-08. Code in `solver/rt/`:
 
 - the option `horizon=K` of `rt_model.py` and `rt_mp.py`, used through `rt_run.py --horizon K`, `--mutate=norows` and
   `--resample_mp`;
@@ -1859,7 +1859,7 @@ not to the roots themselves.
 
 ### 13.10 Proposed text for the README
 
-For the coordinator, after section 11.7's text:
+After section 11.7's text:
 
 > Taylor conditions at the horizon in place of the nearest collocation rows (#163) exclude the branch of ω₂, whose
 > exponent is 5.3 to 5.9 at D = 40–60. They do not restore uniqueness: at D = 50 on 32 × 121 the miss falls only from
@@ -2464,7 +2464,7 @@ and a random direction and p_1 rounded to f64 fail T2. The mutations of `rows`, 
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
-Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
+Issue #424. A task agent on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
 option `centre=Kc` of `rt_model.py` and `rt_mp.py`, `rt_run.py --centre Kc` with `--mutate=nocentre`, and
 `rt_roots.py`, which reads Kc from a state. python-flint 0.9.0 (FLINT 3.6.0), sympy 1.14.0. Raw output: `I424-sprite/`
 (4d549b847), whose README holds the criteria, written before the planted check and the solves. An independent review
@@ -2607,7 +2607,7 @@ python3 solver/rt/rt_grids.py OUT/a_32x121.jsonl OUT/b_32x121.jsonl --D 50.00749
 
 ## 16. Double-double products in the inner solves (#394)
 
-Issue #394. Subagent of the coordinator on the Mac (MacBook Air, Apple M5), 2026-12-17. Code in `solver/rt/`: the new
+Issue #394. A separate agent on the Mac (MacBook Air, Apple M5), 2026-12-17. Code in `solver/rt/`: the new
 `rt_dd.py`, `rt_run.py --prod` and `rt_mpsolve.py --selftest --prod dd`. python-flint 0.9.0 (FLINT 3.6.0), multidouble
 6.8.0's Python package, numpy 2.5.4, scipy 1.18.1. Two BLAS threads and the arb parts on one core, at nice 10, on a
 machine shared with other jobs (load average 5 to 167 during the runs). Raw output: `I394-mac/`.
@@ -2722,7 +2722,7 @@ The verdicts on the acceptance of #394:
 
 - **The absolute speed.** #394 asks for at most half of 19 s per Newton step, #105's figure. On this machine, under
   the load of other jobs, an arb step took 36 to 72 s and a product 1.75 s, against #105's 0.48 s. A dd step took 15.7
-  to 19.3 s. The criterion is met as a change on one machine (72% less time), as the coordinator asked it to be
+  to 19.3 s. The criterion is met as a change on one machine (72% less time), as a separate agent asked it to be
   judged, and not in absolute seconds here.
 - **The dd root stops farther from the arb root.** Both runs end below Newton's 10⁻⁴⁰, the dd run at 2.9×10⁻⁴⁴ and the
   arb run at 2.7×10⁻⁵⁴. The dd root lies 1.0×10⁻³⁰ from the arb root, in μ, which moves Δ by 1.1×10⁻²⁹. That is

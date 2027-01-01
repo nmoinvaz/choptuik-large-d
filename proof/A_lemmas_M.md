@@ -835,9 +835,9 @@ below).
 
 **Results of the finer run.** It took 2474 steps (2450 forecast) in 22,654 s of wall time. The Mac was shared with
 other sessions' jobs, which slowed the run to as much as 18 s a step. Unloaded it took 6.1–6.5 s a step, as the 10⁻³⁰
-run did, or about 4.3 hours in all. One deviation: the 6 h cap was deferred by t5, 30 minutes before it would have
-fired, when the run was forecast to reach the cap 2–6 minutes short of its end, near s = 0.996. t5 stopped the timeout
-wrapper; capd_m5 itself was not touched, and its computation and settings are unchanged. The rc 124 in
+run did, or about 4.3 hours in all. One deviation: the 6 h cap was deferred, 30 minutes before it would have
+fired, when the run was forecast to reach the cap 2–6 minutes short of its end, near s = 0.996. The timeout
+wrapper was stopped; capd_m5 itself was not touched, and its computation and settings are unchanged. The rc 124 in
 `exits.txt` comes from the deferred alarm, not from a stopped run, and the log reaches the end of the path. All 1482
 enclosures overlap I184's, and **1466 lie inside**, 4 fewer than at 10⁻³⁰. So the acceptance fails (`compare.py` exit
 3), and the mutation was not run.
@@ -2054,7 +2054,7 @@ almost nothing per step: 100 s for the first ray leg, against 102 s without them
 cost per step (19 against 13 states). That is roughly 6 times M = 3, about 20 hours of process time: 4–5 hours on
 5 local threads with the rows in parallel. A pilot of its innermost row and its disc radii comes first.
 
-**Proposed task for the local 8-thread machine** (for the coordinator to queue in comms.txt; nothing has been written
+**Proposed task for the local 8-thread machine** (to be queued in comms.txt; nothing has been written
 there). Below-normal priority, one process per thread, from `solver/proof/` on a checkout containing this branch.
 
 *Part A, lemma 6a(3) with the certificate's state box: 1 thread, about 1 hour.* When the certificate's M = 3 box run is
@@ -2200,7 +2200,7 @@ rerun them yet.
 
 ## 11. Proposed text for A_certify.md and PROOF.md
 
-The coordinator edits those files; this is proposed text only.
+A separate agent edits those files; this is proposed text only.
 
 **For A_certify.md §7 ("From M = 1 to M = 5"), a new last bullet:**
 

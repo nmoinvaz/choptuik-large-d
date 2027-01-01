@@ -141,7 +141,7 @@ start is on the slit at Re ω = 26 to 40, where a sign argument keeps e in [−0
 with 0.866, exits 1). **Shared with the program:** python-flint's balls, the note's variables, and the fact that the two
 solutions are those of Theorem B. **Not repeated:** I enclose values along my paths only. That they are the values the
 proof speaks of rests on the program's rows (no singularity between the paths), which I read and probed but did not
-recompute by my own method. I wrote the two repairs; the coordinator has since
+recompute by my own method. I wrote the two repairs; a separate agent has since
 rederived both and found them right.
 
 ## Elsewhere in the notes

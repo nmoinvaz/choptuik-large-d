@@ -1,19 +1,19 @@
 # B1_ustar_M: item (M) of B1_ustar by continuity in n and the maximum principle (#366)
 
-Written by Claude (Sonnet 5.5) for t5, under Nathan Moinvaziri's direction; not checked by a mathematician,
+Written by Claude (Sonnet 5.5), under Nathan Moinvaziri's direction; not checked by a mathematician,
 and not by the author of [B1_ustar.md](B1_ustar.md) or [B1_ustar_review.md](B1_ustar_review.md). Status words as in
 [AGENTS.md](../AGENTS.md). Code `solver/proof/b1_ustar_M.py` (record `b1_ustar_M.json`), `b1_ustar_M_routes.py` (§6);
-raw files in `I366-ustar-M-sprite/` (t5 copies them). python-flint 0.9.0, mpmath 1.3.0.
+raw files in `I366-ustar-M-sprite/` (a separate agent copies them). python-flint 0.9.0, mpmath 1.3.0.
 
 ## 0. Verdict
 
 **(M) holds for chains A, B, C (and D) and every real n ≥ e^{L₀}, for real p in K_f, given (N) and (S1) of §2; every
 number is a record's.** The review ([B1_ustar_M_review.md](B1_ustar_M_review.md)) finds no failing step, proves (N), and
 computes (S1)'s constant: it is so small that steps 0, 1 and 5 of §3 are enough and steps 2 to 4 are not needed. No step
-of t5's idea fails. A continuity argument in n, with a strict improvement from the maximum principle; no flow is
+of the proposed idea fails. A continuity argument in n, with a strict improvement from the maximum principle; no flow is
 recomputed.
 - It takes the real-segment bound H2 as input; H2 does not use (M), so there is no circle (§4, item 4).
-- t5's "all three at most e^{-47} of the ball" holds for chain A only. The largest maximum is H2's: e^{-47.6},
+- The proposed "all three at most e^{-47} of the ball" holds for chain A only. The largest maximum is H2's: e^{-47.6},
   e^{-35.1}, e^{-29.4}, e^{-57.1} of the ball for A, B, C, D (§5). The margin is ample; the number is not e^{-47}.
 - Numerical test (§6): five routes agree to 1.2×10⁻⁴⁴; a planted pole gives 1.2×10⁻¹⁸, changed data 1.1×10⁻²⁵.
 - In B1_ustar.md: drop "(M)" from §0's "conditional on" list, add (N) and (S1), let §2's "Open (M)" point here. In the
@@ -77,7 +77,7 @@ an n-dependent harmonic count.
 5. *(M).* u\* = g(0) is the corner of the ray θ = 0 and the spiral. The single function W has one value there: the end
    of γ′ (step 2) and the end of [s₀, u\*] (step 2).
 
-## 4. The checks t5 asked for, one by one
+## 4. The checks a separate agent asked for, one by one
 
 1. *Real n.* Every source says "for every n ≥ e^{L₀}" (B 384–389; F′ B_chain 1270; H J1_lemma 76; B8 41, 56). The code
    asserts one L₀ in the path, H2, B5(1) and F′-start records. Continuity of Y⁺ in n is (N).

@@ -1,6 +1,6 @@
 # B1_ustar_review: independent review of Theorem B(1) at a larger u* (#366)
 
-Reviewer: a Claude agent (Sonnet 5.5) for t5, not the author of [B1_ustar.md](B1_ustar.md), under Nathan Moinvaziri's
+Reviewer: a Claude agent (Sonnet 5.5), not the author of [B1_ustar.md](B1_ustar.md), under Nathan Moinvaziri's
 direction; not checked by a mathematician. Status words as in [AGENTS.md](../AGENTS.md). I read B1_ustar.md first, so
 Claim 1, Lemma C and the split are not blind. Code `solver/proof/b1_ustar_rev.py`.
 

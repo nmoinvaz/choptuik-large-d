@@ -1,6 +1,6 @@
 # B3_hyps_review: independent review of the hypotheses H4, H7, H8, H9, H10 of Theorem B(3) (#364)
 
-Reviewer: a Claude agent (Sonnet 5.5) for t5, not the author of [B3_hyps.md](B3_hyps.md); not checked by a
+Reviewer: a Claude agent (Sonnet 5.5), not the author of [B3_hyps.md](B3_hyps.md); not checked by a
 mathematician. Status words as in [AGENTS.md](../AGENTS.md). Code `solver/proof/b3_hyps_review.py` (`sigma`, `intlemma`,
 `n0`, `b7new`, `descent`, `sym`), run on a copy of the records of `I364-b3chain-sprite` and `I364-b7m3-rev-sprite`.
 python-flint 0.9.0, FLINT 3.6.0. I wrote my forecast, my proof of (N) and my σ program before comparing with the note's.

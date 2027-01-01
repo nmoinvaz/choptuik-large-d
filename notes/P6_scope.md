@@ -450,7 +450,7 @@ coefficient vanishes (PROOF.md §3). Neither is a route to (★).
 Stages 0 to 2 are done (§2.7). Stage 1b can run at any time. Stages 3 and 4 are desk work. Stage 5 waits on stage 3,
 and stage 6 comes last. The costs of stages 3 to 5 are estimates.
 
-## 5. Proposed text (for the coordinator)
+## 5. Proposed text
 
 **PROOF_QUEUE.md**, the P6 row's Status cell, replacing "queued":
 
@@ -1057,7 +1057,7 @@ arguments are templates for the fixed-M forms of items 2–7 and 9, and none of 
 
 ### 9.4 Discrepancies
 
-LIT_REVIEW.md §6.2 lists five, in PROOF.md and C_selection.md, with corrections proposed to the coordinator. None
+LIT_REVIEW.md §6.2 lists five, in PROOF.md and C_selection.md, with proposed corrections. None
 changes §§1–8 of this note.
 
 ### 9.5 Progress
