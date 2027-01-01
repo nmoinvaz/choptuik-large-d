@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """march_start.py: a start file for solver/newmath/flow_period from paper/family/anc/solution_harmonics.csv alone (notes/ANC_README.md, #1326).
 
-    march_start.py K OUT [--bin=PROGRAM] [--pieces=20]     solution K's start; needs numpy, scipy and the built flow_period
+    march_start.py K OUT [--bin=PROGRAM] [--pieces=20] [--points=192]     solution K's start, K = 4 needs --points=256; needs numpy, scipy and the built flow_period
     then: flow_period solve OUT SOL.txt dh=...             dh moves the half period of the start, so that a solve cannot keep it
 
 flow_period's unknown is H = d(r phi)/dr on outgoing rays as a function of X = r/R, R the radius of the past light cone, at equal steps of -ln R over
@@ -29,7 +29,7 @@ class Data:
     """what flow_period.start asks of a stored solution: D, the half period h, the pieces S, and H(X) at a time -ln R"""
 
     def __init__(s, k):
-        P, F = m.read(k); M = max(192, m.POINTS[k]); s.om, s.radius = 2 * np.pi / P, F["radius"]
+        P, F = m.read(k); M = int(m.KW.get("points", max(192, m.POINTS[k]))); s.om, s.radius = 2 * np.pi / P, F["radius"]
         s.D, s.h, s.S = 4.0, P / 2, int(m.KW.get("pieces", 20))
         s.th, steps, _ = m.march(P, F, M, marks=(0.99,), keep=True)
         X, H, Hx = (np.array([step[i] for step in steps]) for i in (1, 3, 4))
