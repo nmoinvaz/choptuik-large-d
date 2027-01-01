@@ -32,9 +32,14 @@ The time-domain route, for solution 2, where c - x changes sign and round_edges 
     nonspherical_second.py count COLLECT.csv [--bar=1e-3] [--mutate=drop]
         for the states D<D>_B<vectors>...: the rows with Re > 0 at the two block sizes must be the same and the first row below 0 resolved;
         exit 1 otherwise.  --mutate=drop leaves the leading row out of the larger block and must fail
+    nonspherical_second.py spectrum BG.npz L RATES.csv --type=vector|test --grids=N:delta,N:delta [--csv=OUT] [--mutate=notwist|drop]
+        every eigenvalue with Re > 0 of the half-echo map on Chebyshev nodes (vector_waves.monodromy) that the two grids share, against the rows of RATES.csv;
+        appends to OUT; exit 1 unless they match.  Both mutations must fail
 
 The tables of notes/NONSPHERICAL_SECOND.md are written by these three commands from solver/newmath, with R the folder r2 of the raw folder
-I1335-sph2-dh170 of choptuik-large-d-raw2 (nonspherical_second_rows.csv, nonspherical_second_verdict.csv, nonspherical_second_ladder.csv):
+I1335-sph2-dh170 of choptuik-large-d-raw2, R4 the folder r1 of its I1335-sph4-macm3 (the runs at D = 4) and BG the background that
+`sample` writes with --nt=512 --Nq=800 from at/s2_D4_M96.rts of the folder I1326-whole-d-dh170 of choptuik-large-d-raw (nonspherical_second_rows.csv,
+nonspherical_second_verdict.csv, nonspherical_second_ladder.csv, and nonspherical_second_spectrum.csv by the last command):
 
     nonspherical_second.py collect nonspherical_second_rows.csv \
       scalar:D3.93125:$R/s39/sc_l2_x0004.csv scalar:D3.93125:$R/s39/sc_l3_x0016_checks.csv scalar:D3.93125:$R/s39/sc_l4_x0016_checks.csv \
@@ -55,13 +60,26 @@ I1335-sph2-dh170 of choptuik-large-d-raw2 (nonspherical_second_rows.csv, nonsphe
       test:D5.03125:$R/s_D5.031250000000006/tes_D5.03_l2.csv test:D5.03125:$R/s_D5.031250000000006/tes_D5.03_l3.csv test:D5.03125:$R/s_D5.031250000000006/tes_D5.03_l4.csv \
       vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l2.csv vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l3.csv vector:D5.93125:$R/s_D5.931250000000003/vec_D5.93_l4.csv \
       test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l2.csv test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l3.csv test:D5.93125:$R/s_D5.931250000000003/tes_D5.93_l4.csv \
-    nonspherical_second.py verdict nonspherical_second_rows.csv --out=nonspherical_second_verdict.csv \
+      scalar:D4.00000:$R4/s2_l2_B28_x12.csv scalar:D4.00000:$R4/s2_l{3,4}_B28.csv scalar:D4.00000:$R4/s2_l6_d014.csv \
+      scalar:D4.00000:$R4/s2_l8_B28.csv scalar:D4.00000:$R4/s2_l10_B14.csv \
+      vector:D4.00000:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B28.csv test:D4.00000:$R4/test_l{2,3,4,5,6,7,8,10,12}_B28.csv
+    nonspherical_second.py verdict nonspherical_second_rows.csv --out=nonspherical_second_verdict.csv
     nonspherical_second.py collect nonspherical_second_ladder.csv \
       scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l2.csv scalar:D4.13125_x0.004:$R/s2g/sc_l2_x004_d020.csv scalar:D4.13125_x0.0016:$R/s2h/sc_l2_x0016_checks.csv \
       scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l3.csv scalar:D4.13125_x0.0016:$R/s2g/sc_l3_x0016_d020.csv \
       scalar:D4.13125_x0.01:$R/s2/sc_D4.13_l4.csv scalar:D4.13125_x0.0016:$R/s2g/sc_l4_x0016_d020.csv \
       scalar:D3.93125_x0.0016:$R/s39/sc_l2_x0016.csv scalar:D3.93125_x0.0008:$R/s39/sc_l2_x0008.csv scalar:D3.93125_x0.0004:$R/s39/sc_l2_x0004.csv \
-      scalar:D3.93125_x0.0016:$R/s39/sc_l3_x0016.csv scalar:D3.93125_x0.0008:$R/s39/sc_l3_x0008.csv scalar:D3.93125_x0.0004:$R/s39/sc_l3_x0004.csv
+      scalar:D3.93125_x0.0016:$R/s39/sc_l3_x0016.csv scalar:D3.93125_x0.0008:$R/s39/sc_l3_x0008.csv scalar:D3.93125_x0.0004:$R/s39/sc_l3_x0004.csv \
+      scalar:D4.00000_x0.0016:$R4/s2_l2_B14.csv scalar:D4.00000_B14_x0.0012:$R4/s2_l2_B14_x12.csv scalar:D4.00000_B28_x0.0012:$R4/s2_l2_B28_x12.csv \
+      scalar:D4.00000_B14_x0.0016:$R4/s2_l{3,4}_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l{3,4}_B28.csv \
+      scalar:D4.00000_B14_x0.004:$R4/s2_l6_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l6_B28_x16.csv \
+      scalar:D4.00000_x0.004_dxi0.014:$R4/s2_l6_dxi014.csv scalar:D4.00000_x0.004_dxi0.01:$R4/s2_l6_dxi010.csv \
+      scalar:D4.00000_B14_x0.004:$R4/s2_l8_B14.csv scalar:D4.00000_B28_x0.004:$R4/s2_l8_B28.csv \
+      vector:D4.00000_B14_x0.0025:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B14.csv vector:D4.00000_B28_x0.0025:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B28.csv \
+      test:D4.00000_B14_x0.0025:$R4/test_l{2,3,4,5,6,7,8,10,12}_B14.csv test:D4.00000_B28_x0.0025:$R4/test_l{2,3,4,5,6,7,8,10,12}_B28.csv \
+      test:D4.00000_waves_higher:$R4/wh_l{2,4,8}.csv
+    nonspherical_second.py count nonspherical_second_ladder.csv
+    for l in 2 3 4 5 6 7 8 10; do for t in test vector; do nonspherical_second.py spectrum $BG $l $R4/${t}_l${l}_B28.csv --type=$t --grids=200:0.04,240:0.1 --csv=nonspherical_second_spectrum.csv; done; done
 
 Needs numpy and scipy; float64 only, no 80-bit longdouble.
 """
@@ -501,10 +519,50 @@ def run_scalar_waves(args):
     exec(compile(new, path, "exec"), {"__name__": "__main__", "__file__": path})
 
 
+def cmd_spectrum():
+    """spectrum BG.npz L RATES.csv --type=vector|test --grids=N:delta,N:delta [--csv=OUT --bar=0.01]: all the eigenvalues of the half-echo map of the vector or test field on
+    Chebyshev nodes in x (vector_waves.monodromy), on two grids.  Those with Re > 0 that the grids share within --bar are the count; they must be the rows of
+    `vector_waves.py rates` (RATES.csv) with Re > 0, one to one and within --bar.  Exit 1 otherwise.  --mutate=notwist (the vector potential without its second term) and
+    --mutate=drop (the leading row of RATES.csv left out) must fail"""
+    keep, sys.argv = sys.argv, [v for v in sys.argv if not v.startswith("--mutate")]
+    import vector_waves as vw
+    sys.argv = keep
+    vw.MUT = "notwist" if MUT == "notwist" else None
+    bg, l, bar = vw.rw.Bg(ARGS[1]), int(ARGS[2]), float(KW.get("bar", 0.01))
+    rates = [complex(float(r["re"]), abs(float(r["im_folded"]))) for r in csv.DictReader(open(ARGS[3])) if float(r["re"]) > 0]
+    rates = sorted(set(rates), key=lambda z: -z.real)[1 if MUT == "drop" else 0:]
+    evs = []
+    for grid in KW["grids"].split(","):
+        N, delta = int(grid.split(":")[0]), float(grid.split(":")[1])
+        ev, ns = vw.monodromy(bg, l, N, delta)
+        evs.append(ev)
+        say(f"  N {N} delta {delta}, {ns} steps: {len(ev)} eigenvalues, {int((ev.real > 0).sum())} with Re > 0 before sharing")
+    if len(evs) != 2:
+        sys.exit("spectrum needs two grids")
+    shared = []
+    for z in sorted(evs[1][evs[1].real > 0], key=lambda u: -u.real):
+        if np.abs(evs[0] - z).min() <= bar and all(abs(z - u) > 1e-6 for u in shared):
+            shared.append(z)
+    ok = len(shared) == len(rates) and all(abs(a - b) <= bar for a, b in zip(shared, rates))
+    show = lambda v: " ".join(f"{z.real:+.5f}{z.imag:+.4f}i" for z in v) or "none"
+    say(f"{'ok  ' if ok else 'FAIL'} D {bg.D:.5g} {vw.TYPE} l {l}: above 0 and shared {len(shared)}: {show(shared)}; time domain {len(rates)}: {show(rates)}")
+    if "csv" in KW:
+        new = not os.path.exists(KW["csv"])
+        with open(KW["csv"], "a", newline="") as h:
+            w = csv.writer(h, lineterminator="\n")
+            if new:
+                w.writerow(["D", "type", "l", "above_zero", "re", "im_folded", "re_time_domain", "im_time_domain", "pass", "mutate"])
+            for i in range(max(len(shared), len(rates), 1)):
+                z, t = (v[i] if i < len(v) else None for v in (shared, rates))
+                cells = ["" if u is None else f"{f:.6f}" for u in (z, t) for f in ((0, 0) if u is None else (u.real, u.imag))]
+                w.writerow([f"{bg.D:.5g}", vw.TYPE, l, len(shared)] + cells + [int(ok), MUT or ""])
+    sys.exit(0 if ok else 1)
+
+
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
     if ARGS[0] == "sw":
         run_scalar_waves([v for v in sys.argv[1:] if v != "sw" and not v.startswith(("--xcone", "--wrongl"))])
         sys.exit(0)
-    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score, "collect": cmd_collect, "verdict": cmd_verdict, "count": cmd_count}[ARGS[0]]())
+    sys.exit({"state": cmd_state, "road": cmd_road, "sample": cmd_sample, "shiftbg": cmd_shiftbg, "score": cmd_score, "collect": cmd_collect, "verdict": cmd_verdict, "count": cmd_count, "spectrum": cmd_spectrum}[ARGS[0]]())
