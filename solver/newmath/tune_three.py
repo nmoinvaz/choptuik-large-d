@@ -77,7 +77,11 @@ def nodes(j):
 
 
 def shape_function(name):
-    """gC_W, a Gaussian at X = 0.C of width 0.W, or cosK for cos(K X)"""
+    """gC_W, a Gaussian at X = 0.C of width 0.W, cosK for cos(K X), or a first shape with others added at weights, as in g0_10+-0.4*g4_50"""
+    if "+" in name:
+        first, *rest = name.split("+")
+        terms = [(mp.mpf(1), shape_function(first))] + [(mp.mpf(w), shape_function(n)) for w, n in (r.split("*") for r in rest)]
+        return lambda X: sum(w * f(X) for w, f in terms)
     if name.startswith("cos"):
         return lambda X: mp.cos(int(name[3:]) * X)
     c, w = (mp.mpf(v) for v in BUMPS[name])
