@@ -8,9 +8,12 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
                                                (.npz with h, n, N, X, H)
   center FILES... [--mutate=flip|clock]        the pole beside the center's reversal: its distance, its strength against 1/sqrt(D-1),
                                                and K sqrt(D-1); exits 1 when a strength is off by more than 3 %
-  table DIR [--write]                          from the logs DIR/logs/*.log and the solutions DIR/sol/*.txt: flow_period.csv (the accepted
+  table DIR [--write] [--keep]                 from the logs DIR/logs/*.log and the solutions DIR/sol/*.txt: flow_period.csv (the accepted
                                                periods, one row per solution and D), flow_period_solves.csv (one row per solve) and
-                                               flow_period_newton.csv (the Newton steps of the solves at D = 6)
+                                               flow_period_newton.csv (the Newton steps of the solves at D = 6); --keep leaves the rows of
+                                               every other solution and D as they are, and the Newton file
+  n0 DIR [--write] [--mutate=n0]               flow_period_n0.csv: the solves of one D on grids of several n0; exits 1 unless they agree within 1e-12 from
+                                               n0 = 32 on and the coarser ones are off by 1e-7 or more (n0: the coarser ones relabeled 32)
   walk POINTS [--write]                        flow_period_walk6.csv: the walk of solution 6 down in D on the first grid alone, from its points.csv
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
   check [--mutate=period|error|moved|known|pole|bare|floor]  flow_period.csv against flow_period_solves.csv and against the known
@@ -299,6 +302,7 @@ FIELDS = ["solution", "D", "start", "start_period", "n0", "nn", "nf", "jn", "wn"
 BEST = ["solution", "D", "period", "error", "solves", "grids", "pieces", "moved_starts", "stored", "stored_method", "stored_error", "new_minus_stored", "residual", "unused_equation", "pole", "strength", "K", "largest_q2"]
 NEWTON = ["run", "step", "period"]
 CONE = ["solution", "D", "kappa", "ray_factor", "rough_growth", "exponent"]
+N0 = ["solution", "D", "n0", "nn", "nf", "k", "rtol", "cfl", "start_period", "period", "residual", "less_finest"]
 WALK = ["solution", "D", "period", "grid", "pieces", "start_residual", "miss", "iterations"]
 # these rest on two grids without a start moved to each side, and their error is at least FLOOR
 TWO_GRIDS = {(4, float(d)) for d in "5.39 5.5 5.6 5.7 5.8 5.9 6 6.1 6.2 6.35 6.5 6.6 6.65 6.8 7 7.2 7.4 7.5 8".split()}
@@ -367,6 +371,12 @@ def table(folder):
         p = [re.search(r"start period (\S+)", t)[1]] + re.findall(r"period (\S+) next", t)
         newton += [dict(zip(NEWTON, (os.path.basename(path)[5:-4], i, f"{float(v):.13f}"))) for i, v in enumerate(p)]
     for name, f, r in (("flow_period_solves.csv", FIELDS, rows), ("flow_period.csv", BEST, best), ("flow_period_newton.csv", NEWTON, newton)):
+        if "keep" in KW:
+            if name == "flow_period_newton.csv":
+                continue
+            new = {(str(x["solution"]), float(x["D"])) for x in rows}
+            r = sorted([x for x in csv.DictReader(open(os.path.join(HERE, name))) if (x["solution"], float(x["D"])) not in new] + r,
+                       key=lambda x: (int(x["solution"]), float(x["D"]), int(x.get("nn") or 0), x.get("start", "")))
         if "write" in KW:
             with open(os.path.join(HERE, name), "w", newline="") as o:
                 w = csv.DictWriter(o, f, lineterminator="\n")
@@ -375,6 +385,30 @@ def table(folder):
     for r in best:
         print(" ".join(f"{k}={r[k]}" for k in BEST))
     return True
+
+
+def n0(folder):
+    """the solves of one (solution, D) on grids of several n0 (flow_period_n0.csv): with n0 below 32 the period is off by at least 1e-7, from 32 on
+    the solves agree within 1e-12 whatever their nn, nf, k, rtol, cfl or start; exits 1 when not"""
+    from decimal import Decimal
+    rows = [r for r in map(read_log, sorted(glob.glob(os.path.join(folder, "logs", "*.log")))) if r]
+    edge = 20 if KW.get("mutate") == "n0" else 32
+    ref = Decimal(max(rows, key=lambda r: (int(r["n0"]), int(r["nn"]), int(r["nf"])))["period"])
+    rows.sort(key=lambda r: (int(r["n0"]), int(r["nn"]), int(r["nf"]), int(r["k"]), r["rtol"], r["cfl"], float(r["start_period"])))
+    out = [dict(zip(N0, (r["solution"], r["D"], r["n0"], r["nn"], r["nf"], r["k"], r["rtol"], r["cfl"], f"{float(r['start_period']):.9f}", str(round(Decimal(r["period"]), 16)),
+                         r["residual"], f"{Decimal(r['period']) - ref:+.2e}"))) for r in rows]
+    fine = [abs(Decimal(r["period"]) - ref) for r in rows if int(r["n0"]) >= edge]
+    coarse = [abs(Decimal(r["period"]) - ref) for r in rows if int(r["n0"]) < edge]
+    for r in out:
+        print(" ".join(f"{k}={v}" for k, v in r.items()))
+    if "write" in KW:
+        with open(os.path.join(HERE, "flow_period_n0.csv"), "w", newline="") as o:
+            w = csv.DictWriter(o, N0, lineterminator="\n")
+            w.writeheader()
+            w.writerows(out)
+    ok = bool(fine) and bool(coarse) and max(fine) < Decimal("1e-12") and min(coarse) >= Decimal("1e-7")
+    print(f"n0 from {edge}: {len(fine)} solves within {max(fine):.1e}; n0 below {edge}: {len(coarse)} solves", *([f"off by {min(coarse):.1e} to {max(coarse):.1e}"] if coarse else []), "PASS" if ok else "FAIL")
+    return ok
 
 
 def walk(path):
@@ -541,4 +575,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "walk": lambda: walk(ARGS[1]), "cone": lambda: cone(ARGS[1]), "check": check, "smooth": smooth, "plot": plot, "selftest": selftest}[ARGS[0]]())
+    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "n0": lambda: n0(ARGS[1]), "walk": lambda: walk(ARGS[1]), "cone": lambda: cone(ARGS[1]), "check": check, "smooth": smooth, "plot": plot, "selftest": selftest}[ARGS[0]]())
