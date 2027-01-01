@@ -144,6 +144,8 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_MATH_REVIEW.md](LOW_D_MATH_REVIEW.md) | an independent review of log_colloc.py and its rows (#1326) |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
+| [MISS_BRANCH.md](MISS_BRANCH.md) | A second choice of the higher harmonics behind the misfit map, D = ∞ (#1326) |
+| [MISS_BRANCH_THEORY.md](MISS_BRANCH_THEORY.md) | A second choice of the higher harmonics behind the map of the misfit (#1326) |
 | [MISS_SHAPES.md](MISS_SHAPES.md) | Does the shape of the misses help the other calculations? (#1326) |
 | [MIXED_PRECISION.md](MIXED_PRECISION.md) | Mixed-precision Newton for the double-double solver (`hp/`) |
 | [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 to 11 at D = ∞, counted on a test field (#1330) |
@@ -198,6 +200,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PERIOD_ALL.md](PERIOD_ALL.md) | One formula for the period of every echoing solution (#1326) |
 | [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md) | What fixes the period of the higher echoing solutions: one relation of two (#1326) |
 | [PERIOD_EVERY.md](PERIOD_EVERY.md) | One formula for the period of every echoing solution, 1 to 50, from low D up (#1326) |
+| [PERIOD_SCAN_D4.md](PERIOD_SCAN_D4.md) | Is there another echoing solution in four dimensions? A scan over the period (#1326) |
 | [PHASE_CURVES.md](PHASE_CURVES.md) | The two curves of the half-turn rule: not derived |
 | [PHASE_LEFT.md](PHASE_LEFT.md) | The phase that the scaling law leaves over at low D (#1326) |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
@@ -254,6 +257,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SCALAR_MODES_EQS.md](SCALAR_MODES_EQS.md) | Scalar-type perturbations on a time-dependent scalar-field background: the equations (#1335) |
 | [SCALAR_WAVES.md](SCALAR_WAVES.md) | Do gravity's waves of scalar type grow on solution 1 below D = 4? (#1335) |
 | [SECOND_BRANCH.md](SECOND_BRANCH.md) | Solution 1 at negative e: the square-root point, the resonances at e_k, and the second branch |
+| [SECOND_EXISTENCE_CHI.md](SECOND_EXISTENCE_CHI.md) | a certified profile of 1/χ, and L with it (#1326) |
 | [SECOND_EXISTENCE_D4.md](SECOND_EXISTENCE_D4.md) | what a proof that solution 2 exists at D = 4 would take (#1326) |
 | [SECOND_EXISTENCE_D4_matrix.md](SECOND_EXISTENCE_D4_matrix.md) | the matrix step for solution 2 at D = 4, 280 groups (#1326) |
 | [SECOND_EXISTENCE_D4_review.md](SECOND_EXISTENCE_D4_review.md) | an independent review of the first certified piece for solution 2 at D = 4 (#1326) |
@@ -276,6 +280,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) | Are the echoing solutions sheets of one function of complex D? (#1326, #1236) |
 | [SOLVER_HP.md](SOLVER_HP.md) | The double-double solver: how it works, benchmarks, spacing, a sample of points, error indicators |
 | [SOLVER_SURVEY.md](SOLVER_SURVEY.md) | Survey: the double-double solver (`hp/`) against existing tools, and whether to split it out |
+| [SOURCE_INNER.md](SOURCE_INNER.md) | The source at −S₀: its inner problem has no series to read it from (#1326) |
 | [STATIC_BALL.md](STATIC_BALL.md) | The static ball as the core of the plateau (#1326) |
 | [STEP_FIXED_D.md](STEP_FIXED_D.md) | The step between echoing solutions at a fixed D (#1326) |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
