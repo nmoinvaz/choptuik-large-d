@@ -8,7 +8,7 @@
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
-    family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=24 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --grow=1e3 --move=0,... --bump=0 --solution=K
+    family_referee.py solve SOLUTION.txt --out=DIR [--points=chebyshev|legendre --N=32 --Nc=24 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --grow=1e3 --move=0,... --bump=0 --solution=K
                       --resume --mutate=source]        solve for a period at D = 4, from each moved start in turn
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2)
 
@@ -430,17 +430,30 @@ def split(values):
     return out
 
 
-def unit(n, cache={}):
-    """nodes, d/dx, the integral from the first node and (1 + (x + 1) d/dx)^-1 on n Chebyshev points of [-1, 1], in mpmath"""
+def unit(n, kind="chebyshev", cache={}):
+    """nodes, barycentric weights, d/dx, the integral from the first node and (1 + (x + 1) d/dx)^-1 on n points of [-1, 1], in mpmath: Chebyshev's
+    points or Legendre-Gauss-Lobatto's"""
     import mpmath as mp
-    if n not in cache:
+    if (n, kind) not in cache:
         x = [-mp.cos(mp.pi * i / (n - 1)) for i in range(n)]
-        c = [(2 if i in (0, n - 1) else 1) * (-1)**i for i in range(n)]
+        if kind == "legendre":
+            for i in range(1, n - 1):
+                t = x[i]
+                for _ in range(60):
+                    a, b = mp.mpf(1), t
+                    for k in range(2, n):
+                        a, b = b, ((2 * k - 1) * t * b - (k - 1) * a) / k
+                    step = (t * b - a) / (n * b)
+                    t -= step
+                    if abs(step) < mp.mpf(10)**(5 - mp.mp.dps):
+                        break
+                x[i] = t
+        lam = [1 / mp.fprod(x[i] - x[j] for j in range(n) if j != i) for i in range(n)]
         D = mp.matrix(n, n)
         for i in range(n):
             for j in range(n):
                 if i != j:
-                    D[i, j] = mp.mpf(c[i]) / c[j] / (x[i] - x[j])
+                    D[i, j] = lam[j] / lam[i] / (x[i] - x[j])
             D[i, i] = -sum(D[i, j] for j in range(n) if j != i)
         A = D.copy()
         for j in range(n):
@@ -452,25 +465,25 @@ def unit(n, cache={}):
         for i in range(n):
             for j in range(n):
                 E[i, j] += (x[i] + 1) * D[i, j]
-        cache[n] = x, D, C, E**-1
-    return cache[n]
+        cache[n, kind] = x, lam, D, C, E**-1
+    return cache[n, kind]
 
 
 class Domains:
     """The operators of a Grid in double-double, and its points without the doubled ones"""
 
-    def __init__(s, g):
+    def __init__(s, g, kind="chebyshev"):
         import mpmath as mp
         mp.mp.dps = 40
-        s.g, s.n, s.t = g, np.array(g.n, np.uint32), g.T
+        s.g, s.kind, s.n, s.t = g, kind, np.array(g.n, np.uint32), g.T
         X, der, integ = [], [], []
         for d, n in enumerate(g.n):
-            x, D, C, E = unit(n)
+            x, _, D, C, E = unit(n, kind)
             a, w = mp.mpf(g.ed[d]), mp.mpf(g.ed[d + 1]) - mp.mpf(g.ed[d])
             X += [a + w * (v + 1) / 2 for v in x]
             der += [D[i, j] * 2 / w for i in range(n) for j in range(n)]
             integ += [C[i, j] * w / 2 for i in range(n) for j in range(n)]
-        E = unit(g.n[0])[3]
+        E = unit(g.n[0], kind)[4]
         s.mp = X
         s.x, s.der, s.int = split(X), split(der), split(integ)
         s.rx = split([1 / v if v else mp.mpf(0) for v in X])
@@ -499,12 +512,12 @@ class Domains:
             d = min(max(np.searchsorted(s.g.ed, float(z), side="right") - 1, 0), len(s.g.n) - 1)
             n, lo = s.g.n[d], s.g.lo[d]
             a, b = mp.mpf(s.g.ed[d]), mp.mpf(s.g.ed[d + 1])
-            t, x = (z - a) / (b - a) * 2 - 1, unit(n)[0]
+            t, (x, lam) = (z - a) / (b - a) * 2 - 1, unit(n, s.kind)[:2]
             hit = [k for k in range(n) if abs(t - x[k]) < mp.mpf(10)**-30]
             if hit:
                 out[r, lo + hit[0], 0] = 1
                 continue
-            c = [(-1)**k * (mp.mpf(1) / 2 if k in (0, n - 1) else 1) / (t - x[k]) for k in range(n)]
+            c = [lam[k] / (t - x[k]) for k in range(n)]
             tot = sum(c)
             out[r, lo:lo + n] = split([v / tot for v in c])
         return out
@@ -536,10 +549,10 @@ def dd_div(a, n):
 
 
 class Shooting:
-    def __init__(s, o, N, Nc, ratio, last, first, cfl, source, pool):
+    def __init__(s, o, N, Nc, ratio, last, first, cfl, source, pool, kind="chebyshev"):
         grids = o.grids(N, ratio, last, Nc, first)
         s.o, s.S, s.pool = o, o.S, pool
-        s.dom = [Domains(g) for g in grids]
+        s.dom = [Domains(g, kind) for g in grids]
         s.into = [s.dom[j].interp(s.dom[(j + 1) % s.S]) for j in range(s.S)]
         s.blocks = []
         for d, M in zip(s.dom, s.into):
@@ -761,20 +774,20 @@ def solve(path):
     N = int(KW.get("N", 32))
     Nc = int(KW.get("Nc", 24))
     ratio, last, first, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("first", 0.5)), float(KW.get("cfl", 4))
-    bump, tau = float(KW.get("bump", 0)), float(KW.get("tau", 1e-7))
+    bump, tau, points = float(KW.get("bump", 0)), float(KW.get("tau", 1e-7)), KW.get("points", "chebyshev")
     source = 1.0001 if MUT == "source" else 1.0
     t0 = time.time()
     out = Path(KW["out"])
     out.mkdir(parents=True, exist_ok=True)
     good = True
     with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
-        P = Shooting(o, N, Nc, ratio, last, first, cfl, source, pool)
+        P = Shooting(o, N, Nc, ratio, last, first, cfl, source, pool, points)
         P.exact = P.growth(np.array([o.h, 0.0]), float(KW.get("grow", 1e3)))
         print(f"{Path(path).stem} N {N}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(d.t for d in P.dom)}..{max(d.t for d in P.dom)} steps {min(P.steps)}..{max(P.steps)}, "
               f"Jacobian in double-double on {sum(P.exact)} pieces ({time.time() - t0:.0f} s to set up)", flush=True)
         F = None
         for move in (float(v) for v in KW.get("move", "0").split(",")):
-            tag = f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "") + KW.get("tag", "")
+            tag = f"{Path(path).stem}_N{N}c{Nc}{points[0]}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "") + KW.get("tag", "")
             u = [v.copy() for v in P.start]
             if bump:
                 for j, d in enumerate(P.dom):
@@ -782,7 +795,7 @@ def solve(path):
             h = dd_add(np.array([o.h, 0.0]), np.array([o.h * move, 0.0]))
             record, state = out / f"{tag}.json", out / f"{tag}.state.npz"
             rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "exact_pieces": int(sum(P.exact)), "N": N,
-                   "Nc": Nc, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
+                   "Nc": Nc, "points_kind": points, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
                    "shared_factors": F is not None, "history": [], "status": "running"}
             if "resume" in KW and state.exists():
                 rec = json.loads(record.read_text())
@@ -819,7 +832,7 @@ def table(*runs):
         k = int(r["file"][1])
         target = TARGET[k] + (2e-9 if MUT == "target" else 0)
         control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbour" if r.get("asked", k) != k else ""
-        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
+        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "points": r["points_kind"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
                      "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "dd_pieces": r["exact_pieces"], "iterations": len(r["history"]),
                      "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
@@ -836,7 +849,7 @@ def table(*runs):
         grids = {}
         for r in rows:
             if r["solution"] == k and not r["control"] and r["status"] != "failed" and r["h_moved"]:
-                grids.setdefault((r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
+                grids.setdefault((r["points"], r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
         both = [g for g, m in grids.items() if len(m) == 2 and max(m.values()) < 1e-9]
         print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + ("" if len(both) >= 2 else ": does not count"))
         good &= len(both) >= 2
