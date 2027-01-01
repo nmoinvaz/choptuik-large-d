@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """grid_rates.py: do the complex rates that move with the grid sit at one kink exponent per grid? (#1326; notes/KINK_RATE.md)
 
-    grid_rates.py table [--extra=FILE.csv ...] [--solutions=4,5,6] [--tol=0.01] [--mutate=drop|sign|a|grid]
+    grid_rates.py table [--write=FILE.csv] [--extra=FILE.csv ...] [--solutions=4,5,6] [--tol=0.01] [--mutate=drop|sign|a|grid]
     grid_rates.py check [same options]                exit 1 unless the grids agree, and 1 on each mutation
 
 A kink |1 - X|^s of the field has the rate n/2 - a s (notes/KINK_RATE.md), with a the rate at which light rays leave the light
@@ -135,6 +135,12 @@ def main():
     rows = pairs()
     if ARGS == ["table"]:
         show(rows)
+        if KW.get("write"):
+            with open(KW["write"][0], "w", newline="") as fh:
+                w = csv.writer(fh, lineterminator="\n")
+                w.writerow(["program", "grid", "solution", "a", "re", "im", "s_eff"])
+                for r in sorted(rows, key=lambda r: (key_grid(r), r["sol"], r["s"])):
+                    w.writerow([key_grid(r)[0], key_grid(r)[1], r["sol"], f"{r['a']:.6f}", f"{r['re']:+.9f}", f"{r['im']:.6f}", f"{r['s']:.4f}"])
         matched, total, lines = analyse(rows)
         print(f"\n{matched} of {total} pairs of grids with two solutions or more have a partner within {TOL} in s_eff")
         for k, r, b, ok in lines:
