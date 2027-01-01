@@ -4,8 +4,10 @@
     s12_walk.py known WALKDIR [--mutate=D]      solution 11 at D 30, its start predicted from the stored states at D 31 to 34 of WALKDIR (walk11 of
                                                 raw2 folder I1326-s1011low-mm5), solved at the stored M and J: the stored period within 1e-8.
                                                 D: solved at D 30.01, which must fail
-    s12_walk.py walk OUT D,D,... --inf=STATE.txt [--sol=12] [--J=160] [--M=57] [--dJ=40] [--Jmax=2600] [--a-scale=0.93] [--seed=STATE:D,...]
+    s12_walk.py walk OUT D,D,... --inf=STATE.txt [--sol=12] [--J=160] [--M=57] [--dJ=40] [--Jmax=2600] [--a-scale=0.93] [--seed=STATE:D,...] [--tol=1e-7] [--no-a]
     s12_walk.py pred OUT D                      the period that the accepted points of OUT predict at D
+    s12_walk.py grid STATE D SPEC OUT.npz        a series state on log_chain.py's grid SPEC = M:pieces:uend:u0:bend:cut, not solved: a point for its
+                                                predictor, so that a chain solve can start below the lowest series state
     s12_walk.py refused OUT WALKDIR [--mutate=D]
                                                 the roots that the walk refused at D <= 50 are solution 11: each within 1e-6 of the polynomial through
                                                 its five nearest points of WALKDIR.  D: read 0.01 higher, which must fail
@@ -15,6 +17,9 @@ Each D takes three solves, (M, J), (M + 8, J) and (M + 8, J + dJ), and one at (M
 when the M step, the J step and the a step are each below 1e-6; otherwise it is redone with more harmonics or powers.  The start is the polynomial
 in x = 1/(D - 2) through the four nearest accepted states, each re-expanded to the new a in exact integers (float64 loses the high powers).  A solve far from the period that those states predict is another solution: the step
 in x is then halved.  a is --a-scale times the a of solution 11's walk (0.93 is the ratio of the two at D = infinity), linear in x.
+
+--tol is the solver's: Newton ends with a whole step below it (1e-6 is enough for 1e-12).  --no-a leaves out the solve at the smaller a, and the point
+records no a step.
 
 OUT/walk.jsonl has the columns that series_low.py table reads, so the table is
     python3 series_low.py table OUT --write=../../hp/data/points_series_s12.csv
@@ -161,6 +166,17 @@ def refused(out, walkdir, mutate):
     return 0 if ok else 1
 
 
+def grid(state, D, spec, out):
+    import log_chain as C
+    M, pieces, ue, u0, bend, cut = spec.split(":")
+    if u0 == "auto": u0 = f"{C.lc.CENTER / C.lc.near_scale(D, M, ue, state):.3g}"
+    g = C.Pieces(D, int(M), pieces, ue, u0, bend, cut=cut)
+    x = C.lc.start(g, state)
+    g.save(out, x)
+    print(f"D {D} M {M} {pieces} uend {ue} u0 {u0}: period {g.period(x):.13f} from {os.path.basename(state)}")
+    return 0
+
+
 def revar_check(mutate):
     rng = np.random.default_rng(1)
     J, a0, a = 24, 0.015, 0.018
@@ -234,7 +250,7 @@ def read_points(out, sol):
     return got
 
 
-def walk(out, sol, Ds, inf, M, J, dJ, Jmax, scale, seeds, law):
+def walk(out, sol, Ds, inf, M, J, dJ, Jmax, scale, seeds, law, step_a=True):
     os.makedirs(f"{out}/states", exist_ok=True)
     done = read_points(out, sol)
     known = {0.0: inf}
@@ -266,10 +282,14 @@ def walk(out, sol, Ds, inf, M, J, dJ, Jmax, scale, seeds, law):
             pathB, B = solve(out, sol, D, M + 8, J, a, load(pathA, M + 8, J, a))
             if pathB is None: why = f"no solve at M {M + 8} J {J}, exit {B['exit']}"
         if why is None:
-            with ThreadPoolExecutor(2) as pool:
-                jc = pool.submit(solve, out, sol, D, M + 8, J + dJn, a, load(pathB, M + 8, J + dJn, a), max(1, THREADS // 2))
-                ja = pool.submit(solve, out, sol, D, M + 8, J + dJn, a2, load(pathB, M + 8, J + dJn, a2), max(1, THREADS // 2))
-                (pathC, C), (pathE, E) = jc.result(), ja.result()
+            guessC = load(pathB, M + 8, J + dJn, a)
+            if step_a:
+                with ThreadPoolExecutor(2) as pool:
+                    jc = pool.submit(solve, out, sol, D, M + 8, J + dJn, a, guessC, max(1, THREADS // 2))
+                    ja = pool.submit(solve, out, sol, D, M + 8, J + dJn, a2, load(pathB, M + 8, J + dJn, a2), max(1, THREADS // 2))
+                    (pathC, C), (pathE, E) = jc.result(), ja.result()
+            else:
+                (pathC, C), pathE, E = solve(out, sol, D, M + 8, J + dJn, a, guessC), "", None
             if pathC is None: why = f"no solve at M {M + 8} J {J + dJn}, exit {C['exit']}"
             elif pathE is None: why = f"no solve at a {a2:g}, exit {E['exit']}"
         if why is not None:
@@ -280,22 +300,23 @@ def walk(out, sol, Ds, inf, M, J, dJ, Jmax, scale, seeds, law):
             if abs(x_of(mid) - below[0]) < 2e-4: print(f"solution {sol}: stopped before D {D}", flush=True); return 2
             todo = [mid] + todo
             continue
-        Ms, Js, As = B["Delta"] - A["Delta"], C["Delta"] - B["Delta"], E["Delta"] - C["Delta"]
-        if (abs(Js) >= 1e-6 or abs(As) >= 1e-6) and J + dJn + dJ <= Jmax:
-            print(f"solution {sol} D {D}: J step {Js:+.1e}, a step {As:+.1e} at J {J + dJn}, again with more powers", flush=True)
+        Ms, Js, As = B["Delta"] - A["Delta"], C["Delta"] - B["Delta"], E["Delta"] - C["Delta"] if step_a else None
+        atext = "not taken" if As is None else f"{As:+.1e}"
+        if (abs(Js) >= 1e-6 or abs(As or 0) >= 1e-6) and J + dJn + dJ <= Jmax:
+            print(f"solution {sol} D {D}: J step {Js:+.1e}, a step {atext} at J {J + dJn}, again with more powers", flush=True)
             J += dJn
             continue
         if abs(Ms) >= 1e-6 and M + 16 <= 137:
             print(f"solution {sol} D {D}: M step {Ms:+.1e} at M {M + 8}, again with more harmonics", flush=True)
             M += 8
             continue
-        counts = max(abs(Ms), abs(Js), abs(As)) < 1e-6
+        counts = max(abs(Ms), abs(Js), abs(As or 0)) < 1e-6
         J_next = J + (dJ if abs(Js) > 1e-8 else 0)
         rec = dict(solution=sol, D=D, Delta=f"{C['Delta']:.12f}", M_step=Ms, J_step=Js, a_step=As, M=M + 8, J=J + dJn, a=a, J_next=J_next, counts=counts,
                    pred=pred, states=[os.path.basename(p) for p in (pathA, pathB, pathC)], solves=[A, B, C], a_solve=E,
                    point_seconds=round(time.time() - t0, 1), utc=time.strftime("%Y-%m-%d %H:%M", time.gmtime()))
         with open(f"{out}/walk.jsonl", "a", encoding="utf-8", newline="\n") as f: f.write(json.dumps(rec) + "\n")
-        print(f"solution {sol} D {D}: Delta {C['Delta']:.12f}  M {M + 8} step {Ms:+.1e}  J {J + dJn} step {Js:+.1e}  a {a:g} step {As:+.1e}  off prediction {C['Delta'] - pred:+.1e}  "
+        print(f"solution {sol} D {D}: Delta {C['Delta']:.12f}  M {M + 8} step {Ms:+.1e}  J {J + dJn} step {Js:+.1e}  a {a:g} step {atext}  off prediction {C['Delta'] - pred:+.1e}  "
               f"{rec['point_seconds']:.0f} s{'' if counts else '  does NOT count'}", flush=True)
         known[x] = pathC; points.append((x, C["Delta"]))
         J = J_next
@@ -334,14 +355,17 @@ if __name__ == "__main__":
         pts = [(x, d) for x, (_, d, _) in read_points(os.path.abspath(args[1]), int(kw.get("sol", 12))).items()]
         print(pred_delta(pts, x_of(args[2])))
         sys.exit(0)
+    if args[0] == "grid":
+        sys.exit(grid(os.path.abspath(args[1]), args[2], args[3], args[4]))
     if args[0] == "refused":
         sys.exit(refused(args[1], args[2], kw.get("mutate", "")))
     if args[0] == "revar":
         sys.exit(revar_check(kw.get("mutate", "")))
     if args[0] == "walk":
+        TOL = kw.get("tol", TOL)
         here = os.path.dirname(os.path.abspath(__file__))
         with open(f"{here}/data/s12_forecast.csv", encoding="utf-8") as f: law = {r.split(",")[0]: float(r.split(",")[1]) for r in f.read().split()[1:]}
         seeds = [s for s in kw.get("seed", "").split(",") if s]
         sys.exit(walk(os.path.abspath(args[1]), int(kw.get("sol", 12)), args[2].split(","), os.path.abspath(kw["inf"]), int(kw.get("M", 57)),
-                      int(kw.get("J", 160)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 2600)), float(kw.get("a-scale", 0.93)), seeds, law))
+                      int(kw.get("J", 160)), int(kw.get("dJ", 40)), int(kw.get("Jmax", 2600)), float(kw.get("a-scale", 0.93)), seeds, law, "no-a" not in kw))
     sys.exit(__doc__)
