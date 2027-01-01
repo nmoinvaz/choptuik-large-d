@@ -26,6 +26,7 @@ equations.
 | step | status |
 |---|---|
 | The field is a marginal weak mode of its own spacetime. At D = ∞ a second weak mode of a CSS spacetime has the rate 0 exactly at the solutions. | *proved* (section 3) |
+| Without an echo every passage is upward: the passing rate moves by exactly r_j per unit of r | *proved* (section 3) |
 | Without the field there are no growing weak modes | *by hand* |
 | CSS solution j, D = ∞: j growing weak modes, j = 0 to 20 | *numerical evidence* (winding numbers); the large-r form is *formal* |
 | A field with a frequency and no echo: solution m has 2m, m = 0 to 15 | *numerical evidence* |
@@ -69,17 +70,36 @@ weak field on its own c. A series in s with given center values is unique. ∎
 - At r = 0, flat space, M = 1/(Γ(ν/2)Γ((ν + 1)/2)) (*by hand*, MODE_COUNT_RULE.md section 1). Its zeros are 0, −1, −2, …:
   none grows.
 
-**What follows.** Let N(r) be the number of zeros of V with Re ν > 0. For ν = ∞ kept out (the largest rates are near r²/4)
+**What follows.** Let N(r) be the number of zeros of V with Re ν > 0. The largest rates are near r²/4, and none
+arrives from infinity (*numerical evidence*). So
 N changes only when a zero meets the imaginary axis: at ν = 0, which happens at the solutions and nowhere else, by one; or at
-±iy, by two. If every passage at 0 is upward and no pair passes, then **N(r_j) = j**. These two conditions are the
-hypothesis H. It is checked, not proved:
+±iy, by two.
+
+**Proposition 2** (*proved*). At a simple zero r_j > 0 of S the passing mode moves with dν/dr = r_j. So it passes upward.
+
+*Proof.* On a slice s = const > 0 let x be the arclength over √(2s) and k = dφ/dx. The equations become ordinary ones,
+k′ = −r − Ak, A′ = 1 − k², and for a weak mode G″ + AG′ + νG = 0. Put E = exp ∫A dx. The center, z → 0, is |A| → ∞. Let C be the
+path from A → −i∞ to A → +i∞ through large negative A. E dies at both ends. The solution that is smooth at z = 0 for z < 0
+is given at each end, and the miss is the difference of the two where C crosses the real axis, in units of 1/E.
+
+1. (Ek)′ = −rE. So the miss of k is −r∫_C E dx, and **r is a solution exactly when ∫_C E dx = 0.**
+2. *The miss against r.* Let K, α be the derivatives of k, A in r: K′ = −1 − αk − AK, α′ = −2kK. Then P = KA′ − αk′ obeys
+   P′ + AP = −A′. For |A| → ∞ A′ → 1 and αk′ is smaller than K by two powers of A, so K and P have the same miss,
+   −∫_C E(1 − k²)dx = ∫_C Ek²dx at a solution.
+3. *The weak mode.* G = 1 + νφ/r + ν²g, with g″ + Ag′ = −φ/r. So h = g′ − kφ/r² obeys h′ + Ah = −k²/r². At a solution kφ has no
+   miss, and g′ has the miss −r⁻²∫_C Ek²dx.
+4. At r_j + ε the miss of G′ is (ν/r)·ε∫_C Ek² − (ν²/r²)∫_C Ek². The factor is not 0 at a simple zero. So ν = r_jε. ∎
+
+*Checked numerically* (`speed`): the ratio dν/dr over r_j is 1 within 10⁻⁴ for nine solutions from j = 0 to 20.
+
+So with simple zeros **N(r_j) = j + 2P**, P the net number of pairs that have passed to the right. What is left is the
+hypothesis H, that P = 0:
 
 - *Numerical evidence.* The winding number of V around the right half gives j at r_j and j + 1 halfway to r_(j+1), for j = 0 to 20
-  (`css`). At each solution the rate passes 0 upward with dν/dr between 1.00 r_j and 1.08 r_j. Together these leave no room for
-  a net passage of pairs between neighbors.
+  (`css`).
 - *Formal.* For large r a weak mode sits where ¼[r² − 2ν + r√(r² − 4ν)] equals r_i²/2, one of a fixed list
-  ([NO_ECHO_LOWER.md](NO_ECHO_LOWER.md) section 1; good near the top of the spectrum only). That is ν = r_i(r − r_i). It
-  rises through 0 at r = r_i with slope r_i, and for ν = iy, y ≠ 0, the left side is not real, so no pair passes near 0.
+  ([NO_ECHO_LOWER.md](NO_ECHO_LOWER.md) section 1; good near the top of the spectrum only). That is ν = r_i(r − r_i), with the exact
+  slope at 0. For ν = iy, y ≠ 0, the left side is not real, so no pair passes near 0.
 - *Finite D.* The same counts come out at D = 22 and 12 for j = 0 to 3 (`finite`).
 
 **From weak to full modes.** λ = ν + 2. The constant gives nothing, the field's own mode gives λ = 2. One weak mode has no
@@ -113,7 +133,8 @@ both unknown, and the miss is a complex number: two real conditions.
 
 *Numerical evidence* (`toy`). Between the solutions, at three points of each of the first six steps, the count is 2m all
 the way. At all solutions the miss turns the same way around the point (orientation +0.55 to +0.61, as the sine of the angle
-between its two derivatives). The DSS solutions have nearby frequencies: 3.82, 4.20, 4.54, 4.84 and 5.12 for k = 1 to 5.
+between its two derivatives). The growth of the passing mode rises with the strength at each of the first four, by 2.7 to 7.6
+per unit of a (`speed`), so these passages are upward too. No exact law like Proposition 2 was found here. The DSS solutions have nearby frequencies: 3.82, 4.20, 4.54, 4.84 and 5.12 for k = 1 to 5.
 
 **Why one or two, in one sentence.** Without an echo the miss is a real function of one real number, its zeros have
 alternating slopes, and a passing rate is real; with a frequency the miss is complex, its zeros all turn the same way, and a
@@ -142,7 +163,7 @@ slowest pair stays at 0.41 or more.
 
 ## 6. Finite D: which count is protected
 
-**Proposition 2** (*proved* for the discretized equations; for the field equations it needs that the linearized operator is
+**Proposition 3** (*proved* for the discretized equations; for the field equations it needs that the linearized operator is
 Fredholm of index 0). Let F(z, ω, D) = 0 be the DSS equations for functions of θ = ωτ, in first-order form, and M(λ) the
 linearized operator with ω∂_θ + λ in place of ω∂_θ. If the phase shift is the only solution of M(0)v = 0, then λ = 0 is a
 simple rate exactly when the matrix F_z, bordered by F_ω and by a phase condition, is regular.
@@ -195,9 +216,9 @@ solutions at D = ∞ drops by a pair near k = 22.
 
 ## 8. Gaps, the largest first
 
-1. Hypothesis H and its counterpart in the (a, ω) plane: that every passage is upward, that there is one solution on each
-   curve, and that no passed pair comes back. Checked to j = 20 and m = 15. A proof would need a bound on the miss along the
-   imaginary axis.
+1. Hypothesis H, that without an echo no pair passes: checked to j = 20. In the (a, ω) plane more is open: that every passage
+   is upward, that each curve holds one solution, and that no passed pair comes back. Checked to m = 15. A proof would need a
+   bound on the miss along the imaginary axis.
 2. The pulsing of the metric. That it moves no pair across the rate 0, or for large k not below ν = −2, is counted.
 3. That no other weak mode lies between −2 and 0 (section 5, item 4).
 4. That no pair passes between D = ∞ and finite D.
@@ -237,6 +258,7 @@ From the repository root; python-flint is needed, and for `weak` the stored stat
 ```sh
 python3 solver/newmath/why_count.py identity
 python3 solver/newmath/why_count.py css
+python3 solver/newmath/why_count.py speed
 python3 solver/newmath/why_count.py finite
 python3 solver/newmath/why_count.py toy
 python3 solver/newmath/why_count.py full
@@ -245,5 +267,5 @@ python3 solver/newmath/why_count.py table
 python3 solver/newmath/plot_why_count.py --check
 ```
 
-Controls that exit 1: `identity --mutate=field`, `css --top=2 --mutate=count`, `toy --top=2 --mutate=count`,
+Controls that exit 1: `identity --mutate=field`, `css --top=2 --mutate=count`, `speed --mutate=law`, `toy --top=2 --mutate=count`,
 `full --top=1 --mutate=metric`, `table --mutate=count`, and `weak STATE 1 --mutate=ray`.
