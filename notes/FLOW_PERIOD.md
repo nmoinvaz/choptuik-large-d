@@ -1,12 +1,12 @@
-# Periods of solutions 1 to 5 from the flow of one function (#1326)
+# Periods of solutions 1 to 6 from the flow of one function (#1326)
 
 Written by Claude under Nathan Moinvaziri's direction.
 
 **Verdict** (*numerical evidence*).
 
-1. At D = 4 there are five solutions, with the periods 3.44545240222782, 7.696308522514, 11.32497234544, 15.01151905188
-   and 18.688166428. The first four agree with the stored ones to 5×10⁻¹⁷, 4×10⁻¹⁷, 4×10⁻¹³ and 1.4×10⁻¹¹. Starts with
-   the half period moved to both sides return to each of the five.
+1. At D = 4 there are six solutions, with the periods 3.44545240222782, 7.696308522514, 11.32497234544, 15.01151905188,
+   18.688166428 and 22.391725483. The first four agree with the stored ones to 5×10⁻¹⁷, 4×10⁻¹⁷, 4×10⁻¹³ and
+   1.4×10⁻¹¹. Starts with the half period moved to both sides return to each of the six.
 2. The period of solution 5 at D = 6 is 10.4660938121, with an error of 7×10⁻¹⁰. Starts whose period is 0.003 too high
    or too low return to it on three grids. The value stored before is 1.02×10⁻⁴ lower.
 3. At D = 6.25, 6.6, 7 and 7.5 the periods agree with those of an independent program to 5×10⁻¹³, 2×10⁻¹¹, 10⁻¹¹ and
@@ -14,6 +14,9 @@ Written by Claude under Nathan Moinvaziri's direction.
 4. The stated errors of the older periods of solution 5 are too small at 9 of 11 dimensions.
 5. Solution 5 is followed in D from 7.5 down to 4. An earlier run of `solver/rt` below D = 6 had left it: it is 0.017
    too low at D = 5.45 and 0.074 at D = 5.225.
+6. Solution 6 is followed in D from 8.25 down to 4. The steps between the periods at D = 4 are 4.251, 3.629, 3.687,
+   3.677 and 3.704, so they do not go down after solution 4.
+7. Solution 4 has periods at 19 more dimensions from D = 5.39 to 8, on two grids.
 
 ![Newton steps from three starts at D = 6, and the distance of older periods from the new ones](../solver/newmath/flow_period.svg)
 
@@ -36,14 +39,16 @@ functions exist. All arithmetic is double-double, the edges of the domains inclu
 alone had moved the period by 5×10⁻⁷.
 
 The program and its commands: [solver/newmath/flow_period](../solver/newmath/flow_period/README.md). Logs and solutions:
-raw I1326-flow-mm5 d2ec0fb7 and I1326-flow-low-mm5 7d9c77ff.
+raw I1326-flow-mm5 d2ec0fb7, I1326-flow-low-mm5 7d9c77ff and, for sections 3 and 4, I1326-flow6-mm5 d1702751 in
+choptuik-large-d-raw2.
 
 ## 2. Accepted periods
 
 A period is accepted when it holds on two grids or more, and when starts with the period moved to both sides return to
-it. The error is the spread over all solves of that D. Where an independent period is known and is farther away, that
-distance is the error, which is the case at D = 7.5. It is no rigorous bound. The first grid makes most of it: for
-solution 5 the second and the third agree to 10⁻¹³ at D = 4 and to 4×10⁻¹² at D = 5.
+it. The 19 periods of solution 4 from D = 5.39 to 8 are the exception (section 4). The error is the spread over all
+solves of that D. Where an independent period is known and is farther away, that distance is the error, which is the
+case at D = 7.5. It is no rigorous bound. The first grid makes most of it: for solution 5 the second and the third agree
+to 10⁻¹³ at D = 4 and to 4×10⁻¹² at D = 5.
 
 | solution | D | period Δ | error | new − stored | stored error |
 |---|---|---|---|---|---|
@@ -53,6 +58,25 @@ solution 5 the second and the third agree to 10⁻¹³ at D = 4 and to 4×10⁻�
 | 4 | 4 | 15.011519051875 | 3.4×10⁻¹¹ | +1.4×10⁻¹¹ | 7.8×10⁻⁷ |
 | 4 | 4.5 | 12.889412937849 | 4.9×10⁻¹¹ | +2.1×10⁻¹³ | 2.7×10⁻⁸ |
 | 4 | 5 | 11.169551460686 | 7.5×10⁻¹¹ | −3.6×10⁻¹² | 1.4×10⁻⁷ |
+| 4 | 5.39 | 10.032947817150 | 8×10⁻¹¹ | +7.8×10⁻¹⁰ | 1.1×10⁻⁸ |
+| 4 | 5.5 | 9.740780942712 | 5×10⁻¹¹ | +1.8×10⁻¹² | 7.6×10⁻¹⁰ |
+| 4 | 5.6 | 9.485999622255 | 2.6×10⁻¹¹ | none stored |  |
+| 4 | 5.7 | 9.241588352485 | 1.3×10⁻¹¹ | none stored |  |
+| 4 | 5.8 | 9.0075467195699 | 6.2×10⁻¹² | none stored |  |
+| 4 | 5.9 | 8.7837854672713 | 1.3×10⁻¹² | none stored |  |
+| 4 | 6 | 8.5701191589235 | 1.3×10⁻¹² | −9×10⁻¹¹ | 1.7×10⁻⁸ |
+| 4 | 6.1 | 8.3662751447492 | 10⁻¹² | none stored |  |
+| 4 | 6.2 | 8.1719112516994 | 10⁻¹² | none stored |  |
+| 4 | 6.35 | 7.8972757843441 | 10⁻¹² | none stored |  |
+| 4 | 6.5 | 7.6416518449557 | 10⁻¹² | none stored |  |
+| 4 | 6.6 | 7.4810698182417 | 10⁻¹² | +2.4×10⁻⁸ | 1.4×10⁻⁶ |
+| 4 | 6.65 | 7.4035668230478 | 10⁻¹² | none stored |  |
+| 4 | 6.8 | 7.1815822509688 | 10⁻¹² | none stored |  |
+| 4 | 7 | 6.9083101226111 | 10⁻¹² | −1.6×10⁻¹⁰ | 1.6×10⁻⁷ |
+| 4 | 7.2 | 6.6583051267040 | 10⁻¹² | none stored |  |
+| 4 | 7.4 | 6.4289527647389 | 10⁻¹² | none stored |  |
+| 4 | 7.5 | 6.3212927613885 | 10⁻¹² | −3.4×10⁻¹⁰ | 4.5×10⁻⁸ |
+| 4 | 8 | 5.8432962965613 | 10⁻¹² | −8.1×10⁻¹¹ | 7.8×10⁻⁹ |
 | 5 | 4 | 18.68816642790 | 7.6×10⁻¹⁰ | none stored |  |
 | 5 | 4.3 | 16.98993481337 | 8.7×10⁻¹⁰ | none stored |  |
 | 5 | 4.5 | 15.99427693426 | 6.3×10⁻¹⁰ | none stored |  |
@@ -76,11 +100,56 @@ solution 5 the second and the third agree to 10⁻¹³ at D = 4 and to 4×10⁻�
 | 5 | 7 | 8.278286185236 | 4.5×10⁻¹¹ | +1.2×10⁻⁹ | 3×10⁻⁸ |
 | 5 | 7.25 | 7.872585761614 | 7.2×10⁻¹¹ | none stored |  |
 | 5 | 7.5 | 7.50878683515 | 2.2×10⁻¹⁰ | +1.1×10⁻⁹ | 2×10⁻⁹ |
+| 6 | 4 | 22.3917254830072 | 1.9×10⁻¹² | none stored |  |
+| 6 | 4.5 | 19.094945522126 | 2.3×10⁻¹¹ | none stored |  |
+| 6 | 5 | 16.47940946966 | 2.1×10⁻¹⁰ | none stored |  |
+| 6 | 6 | 12.375063753 | 3.7×10⁻⁸ | none stored |  |
+| 6 | 7 | 9.65382118385 | 4.5×10⁻¹⁰ | none stored |  |
 
 The stored values are the best rows that `hp/data/solutions_all_D.csv` had before. For solution 5 it had none below
 D = 6.
 
-## 3. Checks
+## 3. Solution 6 down to D = 4
+
+**The walk.** The first grid alone takes solution 6 from D = 8.25 down to 4 (`flow_period_walk6.csv`). The states at D =
+8.25, 8, 7.5 and 7.4 were solved from stored ones. Each later D starts from the polynomial in D through the four or five
+nearest solved states (`predict` with `cmin=-2`), in steps of 0.1 or less, with up to 30 damped Newton steps. The goal
+of the Newton correction is 10⁻¹³ here and in every solve of this section, not the default 10⁻¹⁷: the correction stops
+falling near 10⁻¹⁴. Every D of the walk ends SOLVED.
+
+**Accepted periods.** At D = 7 and 6 the second grid stands against the first, at D = 5, 4.5 and 4 against the third
+(28, 36 and 26 points, 24 pieces). At all five, starts with the half period moved by 0.1 % to both sides return, and
+half the time steps (`cfl=2.5`) move the period by 2×10⁻¹² at most.
+
+| D | first grid − second | second grid − third | error |
+|---|---|---|---|
+| 7 | +4.5×10⁻¹⁰ | not run | 4.5×10⁻¹⁰ |
+| 6 | +3.7×10⁻⁸ | not run | 3.7×10⁻⁸ |
+| 5 | −1.6×10⁻⁶ | −2.1×10⁻¹⁰ | 2.1×10⁻¹⁰ |
+| 4.5 | −1.1×10⁻⁶ | −2.3×10⁻¹¹ | 2.3×10⁻¹¹ |
+| 4 | +2.2×10⁻⁸ | −1.8×10⁻¹² | 1.9×10⁻¹² |
+
+The difference of the first grid is not monotonic in D. Of these five it is largest at D = 5, and it changes sign
+between D = 4.5 and 4. So at D = 5 and below the first grid only provides starts. The second grid is within 2.1×10⁻¹⁰ of
+the third at D = 5, 4.5 and 4. At D = 6 and 7 the stated error is the difference from the first grid, which is probably
+much more than the error of the second.
+
+**Which solution it is.** The phase J on the light cone, the last column of `flow_period_cone.csv`, is 0.63, 1.95,
+3.30, 4.70, 6.10 and 7.50 for solutions 1 to 6 at D = 4. The rate √2 dφ/d ln T at the center changes sign twice per
+period in all six, so a count of its reversals does not tell them apart.
+
+**Against the other coordinates.** At D = 7.2 the two Reiterer and Trubowitz solves of
+[SIXTH_SOLUTION_RT.md](SIXTH_SOLUTION_RT.md) end 3.7×10⁻⁵ and 3.9×10⁻⁵ above this program's period.
+
+## 4. Solution 4 from D = 5.39 to 8
+
+Each of the 19 periods starts from a converged state of `solver/rt` and holds on the first and second grids, which
+differ by 8×10⁻¹¹ at most (D = 5.39). No start was moved, and the last Newton correction of each solve is at most
+6×10⁻¹⁴. The error is the difference of the grids and at least 10⁻¹². As a test, one start at D = 6.35 with the half
+period 0.1 % too high returns to 8×10⁻¹⁵ of the second grid's value. Where a period was stored, the new one is within
+2.4×10⁻⁸ of it (D = 6.6, stored with an error of 1.4×10⁻⁶).
+
+## 5. Checks
 
 **Independent periods.** They come from `solver/inner_conv/log_colloc.py --exact`, which solves on a grid in ln x with a
 long piece at the light cone (raw I1326-s5exact-win2 b96880e2). The program was started at D = 6 and led upward in D.
@@ -109,15 +178,15 @@ by 4×10⁻¹⁰ from the first to the second and by 3×10⁻¹³ to the third. 
 rises to 9×10⁻¹⁶. It measures the grid only, not the time steps.
 
 **The center.** Beside the reversal at the center the rate $`\sqrt2\,d\phi/d\ln T`$ has a pole of strength
-$`1/\sqrt{D-1}`$. All accepted solutions have it to 1.3 %.
+$`1/\sqrt{D-1}`$. All accepted solutions have it to 1.4 %.
 
-**Controls.** `flow_period.py check` exits 1 with each of `--mutate=period`, `error`, `moved`, `known` and `pole`.
-`flow_period.py selftest` solves D = 7 from a period 0.1 % too high and exits 1 with each of `--mutate=edge`, `field`,
-`radius` and `stored`.
+**Controls.** `flow_period.py check` exits 1 with each of `--mutate=period`, `error`, `moved`, `known`, `pole`, `bare`
+(no row may do without moved starts) and `floor` (an error under 10⁻¹²). `flow_period.py selftest` solves D = 7 from a
+period 0.1 % too high and exits 1 with each of `--mutate=edge`, `field`, `radius` and `stored`.
 
-## 4. Open
+## 6. Open
 
-- Below D = 6 no other program has a period of solution 5 yet, and nothing here looks for a sixth solution at D = 4.
+- Below D = 6 no other program has a period of solution 5 yet. Below D = 7.4 none has one of solution 6.
 - At D = 7.5 the two programs differ by 2.2×10⁻¹⁰, as much as the other one's harmonics leave out. A third grid with 24
   pieces moves the period here by 2×10⁻¹⁴. The independent solve with more harmonics would confirm it.
 - A predicted start with a small residual can still fail, as at D = 6.35 from five solutions. Smaller steps in D work.
