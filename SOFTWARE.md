@@ -450,10 +450,10 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_form/` | 5 | Is the top band of two solves of one D the solution's? (notes/LOW_D_FORM_S.md, section 4) |
 | `solver/lowd_law/` | 11 | Float64 (numpy QR) against double-double (la.lstsq) on the pipeline's own fits, which fit_audit.py cannot see inside: it instruments numpy.linalg.lstsq, … |
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
-| `solver/matter/` | 175 | Bisects the amplitude of the data between dispersal and black hole with solver/matter/axi_collapse (#1335). |
+| `solver/matter/` | 177 | aim_tune.py: strength and aim tuned together for a collapse started next to solution 2 at D = 12 (#1331; notes/AIM_TUNE.md). |
 | `solver/matter/axi_collapse/src/` | 9 | Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D = n + 2. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 216 | at_ring_end.py: test waves of angular number l where the light rings of solution 1 end (#1335; notes/RINGS_MERGE_WAVES.md) |
+| `solver/newmath/` | 217 | at_ring_end.py: test waves of angular number l where the light rings of solution 1 end (#1335; notes/RINGS_MERGE_WAVES.md) |
 | `solver/newmath/flow_cascade/src/` | 4 | flow_cascade: a copy of flow_period (same solver) with commands that evolve a stored discretely self-similar solution plus modes along its frozen time steps, … |
 | `solver/newmath/flow_period/src/` | 4 | flow_period: a discretely self-similar solution is a function H(X) that the flow of `flow.rs` turns into -H after half a period h. |
 | `solver/newmath/review/front_slope/` | 7 | cert_scaled.py: front_slope_cert.py with the r1 term of its right side multiplied by a factor, to see whether the enclosure moves as the center does (#1326 … |

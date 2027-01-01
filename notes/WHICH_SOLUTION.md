@@ -7,6 +7,9 @@ and one growing mode (a factor 13.3 per half echo), and solution 2 has echo 2.90
 This note records what the tuning in `solver/matter/one_strength.py` shows. Status: *numerical evidence*, and
 *conditional* on the edge law of section 2 for every number below.
 
+[AIM_TUNE.md](AIM_TUNE.md) has the later result: with the end point refitted inside the run, a start next to solution 2
+goes over to solution 1. The runs of this note aim the edge at a fixed point.
+
 ## Summary
 
 State after round 6 (*numerical evidence*; a *conjecture* on the aim; the hand derivation is *checked* for the scalar

@@ -5,6 +5,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 
 | note | title |
 |---|---|
+| [AIM_TUNE.md](AIM_TUNE.md) | strength and aim tuned together, starting near solution 2 at D = 12 (#1331) |
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |
 | [AXI_COLLAPSE.md](AXI_COLLAPSE.md) | Collapse without spherical symmetry: an axisymmetric program on null cones (#1335) |
 | [AXI_LOWD.md](AXI_LOWD.md) | Almost round collapse below D = 3.8: D = 3.6, 3.5 and 3.4 (#1335) |
@@ -248,6 +249,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SELECTION_PRIOR.md](SELECTION_PRIOR.md) | The closest published selection rule, read in full against ours (#1326) |
 | [SERIES_SOLVER_REVIEW.md](SERIES_SOLVER_REVIEW.md) | A second reading of the series solver at D = ∞ (#1326) |
 | [SIGMA_XCHECK.md](SIGMA_XCHECK.md) | Cross-check of #82's amplitude coefficients against K 33 runs (#395) |
+| [SIXTH_SEVENTH_FLOW.md](SIXTH_SEVENTH_FLOW.md) | The sixth and seventh echoing solutions from the flow program (#1326) |
 | [SIXTH_SOLUTION_RT.md](SIXTH_SOLUTION_RT.md) | The sixth echoing solution in Reiterer and Trubowitz's coordinates (#1326) |
 | [SIX_ALL_D.md](SIX_ALL_D.md) | Solution 6 at every D from 46 up: one polynomial in 1/(D - 2) (#1326) |
 | [SLAVING_BOUND.md](SLAVING_BOUND.md) | a D-uniform bound for form S's slaving solve (#1128, question 1) |

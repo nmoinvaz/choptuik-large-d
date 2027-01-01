@@ -29,7 +29,7 @@ The field at the center on the border, against ln of the time left T − u:
 ## Result
 
 A collapse started next to solution 2 goes over to solution 1 once the strength is tuned and the end point follows the
-run (*numerical evidence*). It does so for all four starts, and also for a start on solution 2 itself and one 10⁻⁴ from
+run. It does so for all four starts, and also for a start on solution 2 itself and one 10⁻⁴ from
 it.
 
 | Question | Measured | Solution 1 |
