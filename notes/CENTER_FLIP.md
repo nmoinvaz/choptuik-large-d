@@ -26,8 +26,10 @@ rate is $`q_v = \sqrt2\,d\phi/d\ln r`$ along an outgoing light ray.
 5. **What stops the core is a small field** (*numerical evidence*). At each moment of a rest three numbers give q_v on
    the whole light ray from the center to the light cone, within an rms of 0.004 to 0.013 for solutions 3 and 4. Evolved
    from the three numbers, the center bounces. It takes 16 to 24 numbers to leave it standing.
-6. **The period is not derived.** It is held by one tiny condition. For every h from 5.3 to 7.4 at D 4 there is a field that
-   repeats after h if once per half period it gets a push of at most 8×10⁻⁴. At solution 3's h = 5.662 it needs none.
+6. **The period is held by smoothness on the past light cone** (*derived for small changes of a solution; numerical
+   evidence for the exponent*). A field that has fewer than $`\kappa = nh/(2w)`$ derivatives there can repeat after any
+   h near the solved one. κ is 1.6, 2.9, 4.3 and 5.7 for solutions 1 to 4 at D 4. So nothing at the center alone fixes
+   the period, and each further solution is held by a finer condition. This is a condition, not a formula for h.
 
 ![The center's rate through a bounce and through a solved reversal, one light ray with three numbers, the time left after a reversal, and the push a half period needs](../solver/newmath/center_flip.svg)
 
@@ -58,9 +60,9 @@ no boundary condition enters.
 | 3 | 8×10⁻⁸ | 5.6624858 | 5.6624862 | 3.0925, 2.1906, 1.6793, 1.1275, 0.7126 |
 | 4 | 2×10⁻⁷ | not settled in double precision | 7.5057595 | 3.2127, 2.4421, 2.0138, 1.5582, 1.2037, 0.8279, 0.5285 |
 
-The rates of solution 3 agree with `rt_modes.csv` within 3×10⁻⁷, those of solution 4 within 6×10⁻⁴. For solution 4 a rounding
-error of 10⁻⁸ moves h by 10⁻³: near the light cone rays separate only by a factor of 3 per half period, and rough errors
-there grow.
+The rates of solution 3 agree with `rt_modes.csv` within 3×10⁻⁷, those of solution 4 within 6×10⁻⁴. For solution 4 a
+rounding error of 10⁻⁸ moves h by 10⁻³: near the light cone rays separate only by a factor of 3 per half period, and
+rough errors there grow.
 
 ## 2. The isolated reversal
 
@@ -77,21 +79,23 @@ The data on a ray are a self-similar core of rate κ and size 1 plus 1 + q of th
 | 7.9 | √6.9 | 0.381 | 0.421 | 1.000 | 1.298 | 1.308 |
 
 "after/before" compares the largest rates of the field at the center. K is the distance of the nearest pole in complex
-time times the root of the product of the two largest rates. The pole's strength is $`1/\sqrt{D-1}`$ within 2.4 %. β out is
-read up to 5 core times after the reversal. The static region outside is unstable, and small errors of the data end some
-of the runs soon after.
+time times the root of the product of the two largest rates. The pole's strength is $`1/\sqrt{D-1}`$ within 2.4 %. β out
+is read up to 5 core times after the reversal. The static region outside is unstable, and small errors of the data end
+some of the runs soon after.
 
-**Why it is a bounce** (*by hand*). The exact reversal is symmetric in time (χ → −χ). Its own frame moves at the rapidity
-w₀/2 against the static frames before and after. A core at rest in that frame has $`\kappa = \coth(w_0/2) = \sqrt{D-1}`$
-before and −κ after. Its tail on the reversal is $`e^{iq\theta}f(\chi)`$ with $`f = e^{-\chi/2}`$ before,
-$`q = \tfrac12\sqrt{7-n}`$. In the equation of [REST_WAVE.md](REST_WAVE.md) section 1 that solution is
+**Why it is a bounce** (*by hand*). The exact reversal is symmetric in time (χ → −χ). Its own frame moves at the
+rapidity w₀/2 against the static frames before and after. A core at rest in that frame has
+$`\kappa = \coth(w_0/2) = \sqrt{D-1}`$ before and −κ after. Its tail on the reversal is $`e^{iq\theta}f(\chi)`$ with
+$`f = e^{-\chi/2}`$ before, $`q = \tfrac12\sqrt{7-n}`$. In the equation of [REST_WAVE.md](REST_WAVE.md) section 1 that
+solution is
 
 ```math
 \frac{f}{\sqrt{\cosh\chi}} = \frac{\cosh\chi\,A + \tanh\chi}{1 + \sinh\chi\,A},\qquad A = \arctan\sinh\chi ,
 ```
 
-an odd function from −1 to 1 (*checked symbolically*, `exact`). So the tail leaves as it came, and nothing is transmitted: the factor
-$`\mathcal T`$ of PERIOD_CLOSURE.md section 3 is zero there. For any other κ a part is transmitted.
+an odd function from −1 to 1 (*checked symbolically*, `exact`). So the tail leaves as it came, and nothing is
+transmitted: the factor $`\mathcal T`$ of PERIOD_CLOSURE.md section 3 is zero there. For any other κ a part is
+transmitted.
 
 ## 3. The reversal in the solutions, and δ
 
@@ -107,12 +111,12 @@ $`\mathcal T`$ of PERIOD_CLOSURE.md section 3 is zero there. For any other κ a 
 - **The core goes nearly straight through the reversal.** In the flat plane of the static solutions the core is a point
   with rapidity b. A reversal turns the static frame by w₀. A point that keeps its line has b after = b before − w₀. The
   solutions differ from that by at most 0.13.
-- **The time left.** The exact relation is $`T/r_c = \int e^{-\int\beta\,d\sigma}\,d\sigma`$ over all that follows, σ the
-  core's own time ∫dT/r_c. With b growing evenly by w₀ over the rest it gives the last column. It needs b after the
+- **The time left.** The exact relation is $`T/r_c = \int e^{-\int\beta\,d\sigma}\,d\sigma`$ over all that follows, σ
+  the core's own time ∫dT/r_c. With b growing evenly by w₀ over the rest it gives the last column. It needs b after the
   reversal, which is read off, and the length of the rest.
-- **So δ is no law of its own.** The pole's distance in units of the core's size is nearly the same in all solutions, and δ is
-  that distance over T. Two consequences for long rests, *by hand*: where b after the reversal is positive (above D 4) δ tends to
-  a constant, where it is negative it falls without bound. No power of h.
+- **So δ is no law of its own.** The pole's distance in units of the core's size is nearly the same in all solutions,
+  and δ is that distance over T. Two consequences for long rests, *by hand*: where b after the reversal is positive
+  (above D 4) δ tends to a constant, where it is negative it falls without bound. No power of h.
 
 ## 4. A light ray needs three numbers, the reversal more
 
@@ -132,10 +136,11 @@ and meets the core at its next reversal, so
 \ln\frac L{r_c} = \frac{(\sigma_f - \sigma) - \frac1s\ln\frac{r_c}{r_f}}{1 + 1/s} + \text{const},
 ```
 
-the index f at the next reversal. One constant, −1.0 to −1.2, serves all three solutions. So to about 1 % the field at any time can
-be written from the center's own rate, with no memory of the time before. This gives no equation for F.
+the index f at the next reversal. One constant, −1.0 to −1.2, serves all three solutions. So to about 1 % the field at
+any time can be written from the center's own rate, with no memory of the time before. This gives no equation for F.
 
-**The last 1 % decides.** Solution 3's ray at 0.75 of the rest, kept by m numbers and evolved through the reversal (`numbers`):
+**The last 1 % decides.** Solution 3's ray at 0.75 of the rest, kept by m numbers and evolved through the reversal
+(`numbers`):
 
 | m | rms of q_v | β in | rate at which the core goes out |
 |---|---|---|---|
@@ -148,41 +153,96 @@ be written from the center's own rate, with no memory of the time before. This g
 
 ## 5. What holds the period
 
-`push` asks the flow of section 1 directly. For a given h it looks for a field that comes back as −H after h when, once
-per half period, at the center's reversal, a push μ is added. The push is a bump of q_v at ln(r/R) = −0.6 with the
-width 0.3 and the area μ. A DSS solution is a zero of μ.
+**A push sets any period** (`push`, *numerical evidence*). For a given h the flow of section 1 is asked for a field that
+comes back as −H when, once per half period, at the center's reversal, a push μ is added: a bump of q_v at ln(r/R) =
+−0.6 with the width 0.3 and the area μ. From solution 3 at D 4 such a field was followed from h = 5.28 to 8.12.
 
-- **Every h has such a field, and the push is tiny.** From solution 3 at D 4, h was followed from 5.28 to 7.54. μ is
-  zero at 5.662, +7.9×10⁻⁴ at 5.28, least at 6.31 with −3.9×10⁻⁴ and −1.6×10⁻⁴ at 7.54. So a push of 10⁻⁴ of q_v
-  moves the half period by 0.07.
-- **A higher solution's period is held more weakly.** Per unit of h the push is +2.3×10⁻², −1.4×10⁻³ and SLOPE4 at
-  solutions 2, 3 and 4. It changes sign and falls by a factor of 16 and RATIO4 from one solution to the next.
-- **It is not one curve through all solutions.** At h = 7.506 the curve that starts at solution 3 has μ = −1.6×10⁻⁴, and
-  the field at the center reaches 4.73. Solution 4 has 5.44 there. For one h there are several such fields. Below 5.28 the steps
-  of the search shrink, and it was stopped.
+- μ is zero at 5.662, +7.9×10⁻⁴ at 5.28, −3.9×10⁻⁴ at 6.31 and −1.4×10⁻⁴ at 7.93. It does not come back to zero.
+- Near the solved solutions μ per unit of h is +2.3×10⁻² for solution 2 and −1.4×10⁻³ for solution 3.
+- The curve does not pass through solution 4. At h = 7.506 it has μ = −1.6×10⁻⁴, and the field at the center reaches
+  4.73 there, in solution 4 5.44. So for one h there are several such fields. At both ends the steps of the search
+  shrink, and it stops.
 
-**What this says** (*by hand*). A chain of exact reversals at the distance d = nh/2 from its fixed point repeats for every
-h. The core and the tails move the next reversal a little. A solution needs that this push cancels over one half period.
-That is the missing second relation of PERIOD_CLOSURE.md section 4, as a statement, not as a formula. The three numbers of section
-4 cannot give it: they are good to 10⁻², and the push is 10⁻⁴.
+**Why a small push is enough** (*by hand*). On the light cone let x = ln(r/R), g the rate of the field along it,
+$`w = \int(1-g^2)\,d\tau`$ over half a period, and $`y = (n-1)(1/|\nabla r|^2 - 1)`$.
+
+- Near the cone $`d\ln\bar G/d\ln r = y`$, so an ingoing ray obeys dx/dτ = (1 − y) x. From $`dy/d\tau = (n-1+y)(y-g^2)`$
+  (REVERSAL_FORMULA.md section 5) y and g² have the same mean over a half period. So neighboring rays separate by
+  exactly $`e^w`$ per half period.
+- A sharp change δH at the cone grows at the rate y + n/2 − 1 along the ray, since there δφ is small against δH. Over
+  half a period that is $`e^{nh/2 - w}`$.
+- So a change $`\delta\phi \propto (-x)^\kappa`$, δH ∝ (−x)^(κ−1), is multiplied by $`-e^{nh/2 - \kappa w}`$. It repeats
+  itself when
+
+```math
+\kappa = \frac{n h}{2 w} .
+```
+
+Rougher changes grow and smoother ones decay. Changes of this kind are known for self-similar solutions as kinks. There
+y = g² = k² on the cone, k the constant rate, and the same steps give $`\kappa = n/(2(1-k^2))`$. At D = 4 that is
+$`\kappa - 1 = k^2/(1-k^2)`$, Christodoulou's exponent[^christodoulou], and κ passes 2 at k² = 1/2, where Harada and
+Maeda find kinks that grow[^kink].
+
+**The test** (`cone`). The rate $`\bar y`$ gives $`e^w`$ within 10⁻⁵ at all eleven states. A push $`(r/R)^p`$ of H
+turns, half a period later, into the same with $`p\,e^{-w}`$, times $`-e^{nh/2-w}`$. So its effect on h must grow by
+that factor when p grows by $`e^w`$:
+
+| D = 4, solution | from p | to p | grows by | expected |
+|---|---|---|---|---|
+| 2 | 4 | 14.7 | −8.7 | −12.7 |
+| 2 | 14.7 | 54.3 | −12.1 | −12.7 |
+| 3 | 4 | 14.9 | −50.6 | −77.3 |
+| 3 | 14.9 | 55.6 | −72.6 | −77.3 |
+
+A forecast of 10 % at every clock of the rest held for solution 2 only. The table weights the clocks with the effect
+itself, and the miss falls about like 1/p.
+
+The push that moves h by a given amount therefore falls like $`p^{-(\kappa-1)}`$. As p grows it vanishes together with
+its first derivatives up to the order κ − 1. In the limit no push is left, only a field that is not smooth on the cone.
+So within small changes of a solution, a field of finite smoothness exists for every h nearby, and only smoothness
+beyond κ derivatives picks the solved h.
+
+| D = 4, solution | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| w | 1.0575 | 1.3045 | 1.3155 | 1.3172 |
+| κ | 1.63 | 2.95 | 4.30 | 5.70 |
+
+At D 3.5 κ is KA35 for solutions 3 and 4, at D 5 KA5, at D 6 KA6 for solutions 3 to 5. For self-similar solutions the
+same is known: smoothness at the cone or the sonic point selects a discrete list ([NEW_MATH.md](NEW_MATH.md), section on
+prior work).
+
+**What follows.**
+
+- The center's rate alone obeys no closed equation. The field on a ray follows from F (section 4), for any F. The
+  condition on F is that the field it makes is smooth on the light cone, where the whole future of the center meets.
+  That is the missing second relation of PERIOD_CLOSURE.md section 4.
+- A computation that resolves the cone to a finite order finds periods that depend on its grid. In double precision a
+  rounding error of 10⁻⁸ there moves h of solution 4 by 10⁻³.
 
 ## 6. Tried and failed
 
 - **The map of two numbers** (core rate, distance of the reversal): a bounce, see section 2.
 - **A fit of δ by $`h^{-1/2n}`$.** Between solutions 3 and 4 the exponent is 0.47, 0.33, 0.23, 0.15 and 0.15 at D 3.2,
   3.5, 4, 5 and 5.5, where 1/2n is 0.42, 0.33, 0.25, 0.17 and 0.14.
-- **The core on an orbit of the boost** (constant distance from the chain's fixed point): b after a reversal comes out as
-  −0.13 at D 4 and −0.30 at D 3.5 instead of 0 and −0.15, and δT/r_c differs by 8 % to 24 % between solutions 3 and 4 below D 4.
-- **A wave added to the isolated reversal and tuned** between collapse and dispersal does not give the reversal of the solutions. The
-  added wave acts long after the reversal.
-- **Three numbers on every ray of a rest,** closed by least squares: any h from 3.9 to 5.7 repeats with a misfit of 2 % to 5 %.
-- **The next reversal at a node of the core's tail:** the phase between solutions 3 and 4 is 1.1, 0.9, 0.6 and 0.4 of π at D 3.5, 4, 5 and 6.
+- **The core on an orbit of the boost** (constant distance from the chain's fixed point): b after a reversal comes out
+  as −0.13 at D 4 and −0.30 at D 3.5 instead of 0 and −0.15, and δT/r_c differs by 8 % to 24 % between solutions 3 and 4
+  below D 4.
+- **A wave added to the isolated reversal and tuned** between collapse and dispersal does not give the reversal of the
+  solutions. The added wave acts long after the reversal.
+- **Three numbers on every ray of a rest,** closed by least squares: any h from 3.9 to 5.7 repeats with a misfit of 2 %
+  to 5 %.
+- **The next reversal at a node of the core's tail:** the phase between solutions 3 and 4 is 1.1, 0.9, 0.6 and 0.4 of π
+  at D 3.5, 4, 5 and 6.
 
-The last five were done without a script in this repository, so few numbers are given.
+The last six were done without a script in this repository, so few numbers are given.
 
-**Open.** A formula for the push. The field left out by the three numbers is one hump at the edge of the core, the same shape at all times and
-for solutions 2 and 3. If it follows from the center's rate, the push can be calculated from F alone, and that would be an
-equation for F.
+- **A cut of the ray to m numbers** in the repeating map itself: no repeating point was found for m up to 20 (solution
+  2), and with 28 numbers the search did not settle (solution 3). After this section's result that is no surprise: a cut
+  is a rough change at the cone.
+
+**Open.** The size of the field that is not smooth, as a functional of F for long rests. With it the condition of
+section 5 would be an equation for h. It needs the wave of REST_WAVE.md through the core's reversal, where the core is
+not self-similar.
 
 ## 7. Reproduce
 
@@ -191,11 +251,15 @@ equation for F.
 ```sh
 S=solver/newmath/center_flip.py
 for c in exact core bounce "repeat ../core-states" "speed ../core-states" "rays ../core-states"; do python3 $S $c; done
-for c in "numbers ../core-states" "flow ../core-states" "push ../core-states" "plot --check"; do python3 $S $c; done
-python3 $S push ../core-states --walk=3,7.5,0.025
+for c in "numbers ../core-states" "flow ../core-states" "push ../core-states" "cone ../core-states" "plot --check"; do python3 $S $c; done
+python3 $S push ../core-states --walk=3,8.1,0.025
 python3 $S push ../core-states --walk=3,5.28,-0.02
 ```
 
 All exit 0. The last two write the curve of section 5 and take about an hour each. Planted faults that exit 1:
 `exact --mutate=rate`, `core --mutate=dimension`, `bounce --mutate=rate`, `repeat --mutate=kick` and `dimension`,
-`speed --mutate=boost`, `rays --mutate=slope`, `flow --mutate=dimension`, `push --mutate=place`.
+`speed --mutate=boost`, `rays --mutate=slope`, `flow --mutate=dimension`, `push --mutate=place`, `cone --mutate=order`.
+
+[^kink]: T. Harada and H. Maeda, gr-qc/0311014, as read for [NEW_MATH.md](NEW_MATH.md), section on prior work.
+[^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994); not read, its exponent as quoted in
+    [NEW_MATH.md](NEW_MATH.md).

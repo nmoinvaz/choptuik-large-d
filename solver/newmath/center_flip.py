@@ -17,7 +17,7 @@ Run from the repository's root as `python3 solver/newmath/center_flip.py CMD`. A
   numbers DIR                         one solved ray kept by m numbers only and evolved through the reversal. Exits 0 when m = 4 bounces and m = 24 does not
   flow    DIR [--mutate=dimension]    the flow of one function: mismatch of the stored states, period by Newton, growing rates against rt_modes.csv
   push    DIR [--mutate=place]        the push mu that a half period h asks for, next to the solved ones; --walk=K,H,STEP follows it from solution K to h = H
-  cone    DIR [--mutate=order]        how a change that is rough on the light cone grows over half a period, against the exact exponents
+  cone    DIR [--mutate=order]        how ingoing rays separate at the light cone, and how much more a sharper push there moves h, against the exact exponents
   plot    [--check]                   center_flip.svg from center_flip.csv
 
 DIR holds the raw folders that reversal_core.py lists. The rows go to center_flip.csv. Float64; numpy, scipy, sympy (exact) and the packages of
@@ -561,7 +561,7 @@ def push(directory):
     if MUT == "place":
         Pushed.X0 = -2.5
     stored, ok, rows, slopes = sorted((float(r["at"]), float(r["value"])) for r in rows_of("push") if r["name"] == "mu"), True, [], {}
-    for k, S in ((2, 14), (3, 20), (4, 28)):
+    for k, S in ((2, 14), (3, 20)):
         o = solution(directory, (k, 4.0), pieces=max(8, 6 * k - 6))
         got = []
         for N in (16, 20):
@@ -577,17 +577,17 @@ def push(directory):
         p.h += step
         ok &= verdict(p.solve(), f"solution 3, h {p.h:.6f}: push {p.mu:+.3e}, from the slope {slopes[3] * step:+.3e}")
         ok &= verdict(abs(p.mu / (slopes[3] * step) - 1) < 0.05 and abs(np.interp(p.h, *zip(*stored)) / p.mu - 1) < 0.05, "the slope and the stored curve agree with it")
-    ok &= verdict(abs(slopes[3] / slopes[2]) < 0.2 and abs(slopes[4] / slopes[3]) < 0.2, "a higher solution's period is held by a smaller push, by more than a factor 5 per solution")
+    ok &= verdict(abs(slopes[3] / slopes[2]) < 0.1, "solution 3's period is held by a push more than 10 times smaller than solution 2's")
     kept = [(float(r["D"]), r["solution"], r["at"], r["name"], r["value"]) for r in rows_of("push") if r["name"] == "mu"]
     save("push", kept + rows)
     return 0 if ok else 1
 
 
 def cone(directory):
-    from center_flow import flow as flow_on
     rows, ok = [], True
     for key in ((1, 4.0), (2, 4.0), (3, 4.0), (4, 4.0), (3, 3.5), (4, 3.5), (3, 5.0), (4, 5.0), (3, 6.0), (4, 6.0), (5, 6.0)):
-        o = solution(directory, key, pieces=8 if key[0] < 3 else 12 if key[0] == 3 else 20)
+        test = key in ((2, 4.0), (3, 4.0))
+        o = solution(directory, key, pieces=8 if key[0] < 3 else 12 if key[0] == 3 else 20, N=24 if test else 18)
         n, m = o.n, 24 * o.S
         g2, y = [], []
         for j in range(m):
@@ -599,25 +599,27 @@ def cone(directory):
         order = n * o.h / (2 * w)
         rows += [(key[1], key[0], "", nm, f"{v:.5f}") for nm, v in (("w", w), ("separation", apart), ("order", order))]
         text, good = "", abs(apart / w - 1) < 2e-4
-        if key in ((1, 4.0), (2, 4.0), (3, 5.0)):
-            # a change (-x)^nu at the cone, x = ln X, carried by the linearized flow; each piece starts anew, so that growing modes stay out
-            nu, total = 1.5, 1.0
-            for q, H in zip(o.f, o.H):
-                f = flow_on(n, q.g.X1, N=64)
-                x = np.log(np.maximum(f.g.X, 1e-300))
-                A = np.c_[q.g.at(H, f.g.X), (-x)**nu * np.exp(-(x / 0.6)**2)]
-                for dt in f.evolve(A[:, 0], o.h / o.S, 1e-9)[1]:
-                    A, _ = f.step(A, dt)
-                t = -x[-64:]
-                near = (t > 1e-3) & (t < 0.2)
-                t = t[near] / 0.2
-                basis = np.array([t**j for j in range(5)] + [t**(nu + j) for j in range(4)]).T
-                total *= np.linalg.lstsq(basis, A[-64:, 1][near], rcond=None)[0][5] / 0.2**nu
-            want = math.exp(n * o.h / 2 - (nu + (2 if MUT == "order" else 1)) * w)
-            good &= abs(total / want - 1) < 0.1
-            text = f"; a change (-x)^1.5 is multiplied by {total:.3f} in half a period, expected {want:.3f}"
-            rows += [(key[1], key[0], "", "rough", f"{total:.4f}"), (key[1], key[0], "", "rough_expected", f"{want:.4f}")]
-        ok &= verdict(good, f"solution {key[0]} D {key[1]:g}: w {w:.5f}, rays near the cone separate by exp({apart:.5f}); marginal power of v in the field n h/(2 w) = {order:.3f}{text}")
+        if test:
+            # dh for a unit push (r/R)^p of H at the end of each piece
+            off = np.cumsum([0] + [f.M for f in o.f])
+            T, p = off[-1], 4 * np.exp(w * np.arange(3))
+            A, B = np.zeros((T + 1, T + 1)), np.zeros((T + 1, 3 * o.S))
+            for j, (_, Z, v) in enumerate(o.linear()):
+                k = (j + 1) % o.S
+                to = slice(off[k], off[k + 1])
+                A[to, off[j]:off[j + 1]] += Z
+                A[to, to] -= (1 if k else -1) * np.eye(o.f[k].M)
+                A[to, T] = v
+                B[to, 3 * j:3 * j + 3] = o.f[k].g.X[:, None]**p
+            A[T, :off[1]] = o.f[0].rhs(o.H[0]) * np.gradient(np.log(o.f[0].g.X + 0.02))
+            R = np.linalg.solve(A, B)[T].reshape(o.S, 3)
+            got = [float(R[:, i] @ R[:, i + 1] / (R[:, i] @ R[:, i])) for i in range(2)]
+            want = -math.exp(n * o.h / 2 - (2 if MUT == "order" else 1) * w)
+            good &= abs(got[1] / want - 1) < 0.1
+            text = f"; a push (r/R)^p moves h {got[1]:.2f} times as much when p grows from {p[1]:.1f} to {p[2]:.1f} ({got[0]:.2f} from {p[0]:.0f} to {p[1]:.1f}), expected {want:.2f}"
+            rows += [(key[1], key[0], "", nm, f"{v:.4f}") for nm, v in (("sharper", got[1]), ("sharper_expected", want))]
+            rows += [(key[1], key[0], f"{(j + 1) * o.h / o.S:.4f}", f"response_{q:.3f}", f"{R[j, i]:.5e}") for j in range(o.S) for i, q in enumerate(p)]
+        ok &= verdict(good, f"solution {key[0]} D {key[1]:g}: w {w:.5f}, rays near the cone separate by exp({apart:.5f}); n h/(2 w) = {order:.3f}{text}")
     save("cone", rows)
     return 0 if ok else 1
 
@@ -628,8 +630,8 @@ def plot():
     from solution_colors import ramp
     color, svg = ramp([1, 2, 3, 4, 5]), Svg(1000)
     alone, solved = SERIES[1], color[3]
-    top = caption(svg, 16, 26, "The center's reversal by itself is a bounce. In the solutions the core goes on inward, and that takes a push from the field around it",
-                  "D = 4 unless marked. Numerical evidence, nothing fitted in the first and third panel.")
+    top = caption(svg, 16, 26, "The center's reversal by itself is a bounce. In the solutions a small field around the core leaves it standing",
+                  "D = 4 unless marked. The field's rate at the center is given in units of its largest value before the reversal.")
 
     def curve(pts, X, Y, c, dash="", width=3):
         svg.add('<path d="' + "".join(("L" if i else "M") + f"{X(x):.1f} {Y(y):.1f}" for i, (x, y) in enumerate(pts)) + f'" fill="none" stroke="{c}" stroke-width="{width}"{dash}/>')
@@ -680,10 +682,10 @@ def plot():
     q = sorted((float(r["at"]), 1e4 * float(r["value"])) for r in rows_of("push") if r["name"] == "mu")
     big = 1.15 * max(abs(y) for _, y in q)
     X, Y = axes(svg, right, t2, W, H, (math.floor(q[0][0] * 2) / 2, math.ceil(q[-1][0] * 2) / 2), (-big, big), "half the period asked for", "push needed, in 1/10000", xfmt=num, yfmt=num)
-    head(right, t2, "The period is where no push is needed", ((0, "line", INK_SOFT, "push on the field near the light cone"),))
+    head(right, t2, "A tiny push once per half period allows any period", ((0, "line", INK_SOFT, "push followed from solution 3"),))
     svg.line(right, Y(0), right + W, Y(0), INK_SOFT, 1.2)
     curve(q, X, Y, INK_SOFT)
-    for k, h in ((2, 3.848154), (3, 5.662486), (4, 7.505760)):
+    for k, h in ((3, 5.662486),):
         if q[0][0] <= h <= q[-1][0]:
             dot(X(h), Y(0), color[k], f"solution {k}, half period {h}", 7)
             svg.text(X(h) + 10, Y(0) - 10, f"solution {k}", size=13, fill=INK)
