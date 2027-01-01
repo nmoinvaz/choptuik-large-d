@@ -285,7 +285,7 @@ def table_rows(found):
 def limit_rows(rows):
     """parabolas in 1/omega and in 1/k through the solved solutions, carried to infinity: a spread over fit choices"""
     import la
-    got = {int(r[0]): (float(r[3]), float(r[5]), float(r[1])) for r in rows if r[2] == "solved"}
+    got = {int(r[0]): (float(r[3]), float(r[5]), float(r[8]), float(r[9]), float(r[1])) for r in rows if r[2] == "solved" and r[8]}
     out = []
     for name, u in (("omega", lambda k, w: 1 / w), ("solution", lambda k, w: 1 / k)):
         for start in (16, 20):
@@ -293,8 +293,8 @@ def limit_rows(rows):
             for degree in (1, 2):
                 if len(use) < degree + 3:
                     continue
-                design = [[u(k, got[k][2]) ** p for p in range(degree + 1)] for k in use]
-                for i, what in enumerate(("lam", "freq")):
+                design = [[u(k, got[k][4]) ** p for p in range(degree + 1)] for k in use]
+                for i, what in enumerate(("lam", "freq", "pair2_lam", "pair2_freq")):
                     x = la.lstsq(design, [got[k][i] for k in use], cov=False).x
                     miss = max(abs(sum(c * d for c, d in zip(x, row)) - got[k][i]) for row, k in zip(design, use))
                     out.append([what, name, str(degree), str(start), str(len(use)), f"{float(x[0]):.4f}", f"{miss:.1e}"])
