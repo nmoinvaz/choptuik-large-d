@@ -22,9 +22,12 @@ VARIANT is S:N:RTOL:START with S pieces of the half period, N points in each dom
 START one of kept (the state's h), up (h x 1.001), down (h x 0.999), bump (H plus 1% of its largest value in a Gaussian at
 X = 0.5 of width 0.15), times (H x (1 + 1% of that Gaussian)), small (as bump with 0.1%). --from=J starts from solution J's state at D, --doff=X solves at D + X.
 
-flow_check.csv         one row per state: the three solves of the period and the verdict
-flow_check_starts.csv  one row per solve: moved starts and single changes of pieces, N and rtol
-flow_check_controls.csv  the wrong solution's start and a D off by 0.001, which must be reported as different
+flow_check.csv, written by `table FLOWDIR OUT_FLOAT64,OUT_DOUBLE_DOUBLE all`: one row per state and program, with the three
+solves of the period and the verdict.
+flow_check_starts.csv, written by `table FLOWDIR OUT starts` after `run FLOWDIR STATES OUT starts`: one row per solve, moved
+starts and single changes of pieces, N and rtol.
+flow_check_controls.csv, written by `table FLOWDIR OUT controls` after `run FLOWDIR STATES OUT controls`: the wrong solution's
+start and a D off by 0.001, which must be reported as different.
 Float64; no np.longdouble. Needs numpy, scipy, python-flint, mpmath, gmpy2, multidouble and sympy.
 """
 import csv
