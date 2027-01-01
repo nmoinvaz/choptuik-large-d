@@ -308,6 +308,9 @@ def cmd_table(a):
           f"{max(r['ratio'] for r in rows.values()):.4f}, eta_m {rows[gm]['eta_m']:.6f}")
     prod = closing(s, L.max())
     print(f"4 S^2 K2 eps with S = {s['S']:.4g}: {prod:.4f}")
+    Lm = L.max()
+    cT = s["cD"] + B_U2 * s["cconv"]
+    print(f"K2 = {2 * Lm / s['rho'] + 2 * cT * Lm + X2:.4e}: 2L/rho {2 * Lm / s['rho']:.4e}, 2 c_T L {2 * cT * Lm:.4e}, X2 {X2:.4e}, c_T {cT:.4e}")
     a1 = 2 / s["rho"] + 2 * (s["cD"] + B_U2 * s["cconv"])
     print(f"the product is 1 at S = {s['S'] / prod ** 0.5:.4g} (L fixed) and at L = {(1 / (4 * s['S'] ** 2 * s['eps']) - X2) / a1:.4g} (S fixed)")
 
