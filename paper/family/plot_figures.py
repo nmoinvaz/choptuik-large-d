@@ -176,7 +176,7 @@ def echo():
     # the small box holds what the inset shows: times 1/big to -0.03/big, radii 0 to 1.62/big
     big = math.exp(-2 * fall); bx, bw, by, bh = X(0.385), x + w - X(0.385), y + 32, 66; U, V = span(1 / big, -0.03 / big, bx, bx + bw), span(0, 1.62 / big, by + bh, by); a, b, c = X(1 / big), X(-0.03 / big), Y(1.62 / big)
     svg.add(f'<polygon fill="#f4f2ee" points="{bx:.1f},{by + bh:.1f} {bx + bw:.1f},{by + bh:.1f} {b:.1f},{c:.1f} {a:.1f},{c:.1f}"/>'); box(svg, bx, by, bw, bh, PALE, "#ffffff"); steps(U, V, 2); box(svg, a, c, b - a, Y(0) - c, PALE); dot(svg, X(0), Y(0), INK, 3.2, 0)
-    for i, t in enumerate(("the small corner, 31 times", "larger: the same picture")): text(svg, bx + bw, y + 10 + 14 * i, t, at="end", size=11.5)
+    for i, t in enumerate(("the small corner: the same", "picture, 31 times smaller")): text(svg, bx + bw, y + 10 + 14 * i, t, at="end", size=11.5)
     t, c, _ = at(0.12); svg.line(X(t), Y(0), X(t), Y(c) + 7, INK, 1); svg.add(f'<polygon fill="{INK}" points="{X(t):.1f},{Y(c) + 2:.1f} {X(t) - 3.2:.1f},{Y(c) + 9:.1f} {X(t) + 3.2:.1f},{Y(c) + 9:.1f}"/>'); text(svg, X(t) + 6, Y(0.72), "light ray", INK)
     text(svg, X(0.985), Y(0) - 6, "center"); text(svg, X(0.985), Y(1.42), "past light cone"); text(svg, x + w + 5, y + h + 32, "singularity", at="end"); text(svg, X(0.60), Y(0.16), "ϕ > 0", "#ffffff", "middle"); text(svg, X(0.255), Y(0.13), "ϕ < 0", INK, "middle")
     F, period = fields(); d = period[1]; y2, h2 = y + h + 46, 92; X, Y = span(0, 3 * d, x, x + w), span(-1.9, 3.1, y2 + h2, y2); wave = [(t + m * d, v) for m in range(3) for t, v in F[1]]
