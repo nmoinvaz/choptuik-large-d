@@ -75,7 +75,7 @@ The bars (dd 1e-28, qd |F| 1e-50) are met. The note's figures are now those of t
 This difference was not bisected.
 
 **mode.json.** Two of 42 values differ: c4.det[1][2] -715.0915981984 -> -715.0915964773 (2.4e-9 relative) and
-c4.det[2][2] by 2.6e-12 relative. mode_check exits 0 on both. Not bisected.
+c4.det[2][2] by 2.6e-12 relative. mode_check exits 0 on both. SIGMA_DSS.md does not quote them. Not bisected.
 
 ## Decisions on converged and at_floor
 
@@ -87,6 +87,7 @@ programs. Every `converged` below comes from a multisolver report.
 | hp/src/python.rs:2832, 3069, 3275 (returned to Python) | no, multisolver stays 0.12.0 |
 | solver/rt/shoot/src/galerkin.rs:250 | only through multisolver 0.12.0's stricter tol_dz stop; its direct factors always pass it |
 | solver/rt/shoot/src/main.rs:941, 961, 973, 981 | the same; outputs equal |
+| solver/rt/shoot/src/main.rs:1404 (the walk) | takes the flag of solve, as at line 981 |
 
 solver/newmath/flow_period was not touched.
 
