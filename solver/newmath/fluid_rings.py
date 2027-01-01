@@ -768,11 +768,20 @@ def track_root(k, yp, half=6e-4, n=25, tries=6):
     return None
 
 
-def chain(k0, y0, ks):
-    """Roots along ks (ordered away from k0), each predicted from the last two by a secant."""
-    kk, yy, out = [k0], [y0], []
+def predict(kk, yy, k):
+    """y at k from the last solutions: the quadratic through the last three, the secant through two, else a slope of 0.62."""
+    if len(yy) >= 3:
+        (k1, k2, k3), (y1, y2, y3) = kk[-3:], yy[-3:]
+        return (y1 * (k - k2) * (k - k3) / ((k1 - k2) * (k1 - k3)) + y2 * (k - k1) * (k - k3) / ((k2 - k1) * (k2 - k3))
+                + y3 * (k - k1) * (k - k2) / ((k3 - k1) * (k3 - k2)))
+    return yy[-1] + ((yy[-1] - yy[-2]) / (kk[-1] - kk[-2]) if len(yy) > 1 else 0.62) * (k - kk[-1])
+
+
+def chain(k0, y0, ks, done=()):
+    """Roots along ks (ordered away from k0); done is earlier solutions of the chain, (k, y) nearest k0 first."""
+    kk, yy, out = [k0] + [d[0] for d in done], [y0] + [d[1] for d in done], []
     for k in ks:
-        yp = yy[-1] + ((yy[-1] - yy[-2]) / (kk[-1] - kk[-2]) if len(yy) > 1 else 0.62) * (k - kk[-1])
+        yp = predict(kk, yy, k)
         r = track_root(k, yp)
         if r is None:
             print(f"k = {k:g}: no root near y = {yp:.6f}", flush=True)
@@ -790,11 +799,17 @@ def klist(lo, hi, step):
 
 
 def cmd_track():
+    """--resume=1 goes on from the rows already in the output folder's file, and writes old and new rows together."""
     k0, y0 = 1 / 3, 0.86115261851204
-    up = chain(k0, y0, klist(0.34, 0.88, 0.01)) if KW.get("dir", "up") == "up" else []
-    dn = chain(k0, y0, [k for k in klist(0.01, 0.33, 0.01)[::-1]]) if KW.get("dir") == "down" else []
-    rows = sorted(up + dn, key=lambda r: r['k'])
-    write("fluid_rings_track_up.csv" if KW.get("dir", "up") == "up" else "fluid_rings_track_down.csv", rows)
+    up = KW.get("dir", "up") == "up"
+    name = "fluid_rings_track_up.csv" if up else "fluid_rings_track_down.csv"
+    old = read_csv(os.path.join(KW.get("outdir", HERE), name)) if "resume" in KW else []
+    old = sorted(old, key=lambda r: r['k'], reverse=not up)
+    ks = klist(0.34, 0.88, 0.01) if up else klist(0.01, 0.33, 0.01)[::-1]
+    ks = [k for k in ks if all(abs(k - r['k']) > 1e-9 for r in old)]
+    new = chain(k0, y0, ks, [(r['k'], r['y']) for r in old])
+    rows = sorted(old + new, key=lambda r: r['k'])
+    write(name, rows)
     for r in rows:
         ref = ec_row(round(r['k'], 4))
         if ref is not None:
