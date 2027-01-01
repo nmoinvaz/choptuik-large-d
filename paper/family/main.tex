@@ -51,7 +51,7 @@ A massless scalar field at the threshold of black-hole formation approaches Chop
 
 A massless scalar field that collapses under its own gravity has two possible ends. A weak field disperses, and a strong one forms a black hole. Choptuik tuned the strength of the initial field to the threshold between the two. He found that the collapse then approaches one critical solution, whatever the shape of the initial field~\cite{Choptuik1993}.
 
-Figure~\ref{fig:echo} shows this solution. At the center the field swings from one side to the other and back, and each full swing repeats the one before on a smaller scale. In four dimensions the scale is 31 times smaller, in space and in time. Infinitely many swings therefore fit into a finite time, which ends in a singularity at the center. A solution that repeats itself in this way is called \emph{discretely self-similar} (DSS). Let $T$ be the time that is left until the singularity. Measured by $-\ln T$, all full swings last equally long (Fig.~\ref{fig:echo}, bottom). Their length is the \emph{echoing period} $\Delta$, and each repetition is smaller by the factor $e^{-\Delta}$. For Choptuik's solution $\Delta=3.445$~\cite{MartinGarciaGundlach2003}.
+Figure~\ref{fig:echo} shows this solution. At the center the field oscillates, and each oscillation repeats the one before on a smaller scale. In four dimensions the scale is 31 times smaller, in space and in time. Infinitely many oscillations therefore fit into a finite time, which ends in a singularity at the center. A solution that repeats itself in this way is called \emph{discretely self-similar} (DSS). Let $T$ be the time that is left until the singularity. Measured by $-\ln T$, all oscillations last equally long (Fig.~\ref{fig:echo}, bottom). Their length is the \emph{echoing period} $\Delta$, and each repetition is smaller by the factor $e^{-\Delta}$. For Choptuik's solution $\Delta=3.445$~\cite{MartinGarciaGundlach2003}.
 
 Whether the scalar field has other solutions of this kind has been left open. Gundlach constructed Choptuik's solution directly from the equations and expected them to have at most a discrete set of solutions~\cite{Gundlach1997}. He called a global search ``desirable, but not possible with the present algorithm''~\cite{Gundlach1995}. Ecker, Ecker, Grumiller and Jechtl write: ``In practice, only a single such solution exists''~\cite{EckerEtAl2026}. Other systems do have several. For vacuum gravity in five dimensions Bizo\'n, Chmaj and Schmidt found a second DSS solution and conjectured ``a countable family of DSS solutions with increasing number of unstable modes''~\cite{BizonChmajSchmidt2006}. For a wave-map equation without gravity such a family is proved to exist~\cite{GlogicHilditchWallauch2025}. Families of solutions that shrink without an echo are known for the gravitating $\sigma$-model~\cite{AichelburgBizonTabor2006}, for perfect fluids in infinite dimension~\cite{ClarkPimentel2026a,ClarkPimentel2026b} and for the scalar field itself~\cite{echofree}.
 
@@ -122,7 +122,7 @@ This is also a reason why the higher solutions have not been met before. Evoluti
 \label{fig:law}
 \end{figure}
 
-In spherical symmetry the dimension $D$ of spacetime enters the equations as a number. It can be varied continuously and need not be an integer. Varied in this way, each solution changes smoothly, and its period becomes a function of $D$ (Fig.~\ref{fig:family}). We followed the first \Nfin{} solutions. Solutions 1 to 3 reach nearly down to $D=3$. Their periods have a maximum below four dimensions, and Ref.~\cite{lowd} treats that region. Solutions 5 and 6 reach $D=4$, and for the higher ones the memory or the accuracy of the computation ends at a larger $D$ (Table~\ref{tab:family}). We saw no solution end.
+In spherical symmetry the dimension $D$ of spacetime enters the equations as a number. It can be varied continuously and need not be an integer. Varied in this way, each solution changes smoothly, and its period becomes a function of $D$ (Fig.~\ref{fig:family}). We followed the first \Nfin{} solutions. Solutions 1 to 3 reach nearly down to $D=3$. Their periods have a maximum below four dimensions, and Ref.~\cite{lowd} treats that region. Solutions 5 and 6 reach $D=4$, and for the higher ones the memory or the accuracy of the computation ends at a larger $D$ (Appendix~\ref{app:tables}). We saw no solution end.
 
 \emph{Order of the periods.} In four dimensions the higher solution has the longer period. As $D$ increases, all periods fall, and those of the higher solutions fall faster. Between $D=44$ and $93$ the periods of neighboring solutions cross. At higher $D$ the order is reversed, and the higher solution has the shorter period. Section~\ref{sec:law} explains why.
 
@@ -197,7 +197,7 @@ The following questions are open.
 \begin{itemize}
 \item \emph{Extent of the family.} The scaling law gives a solution for every large $k$, but a formal argument does not exclude that the family ends.
 \item \emph{Proofs.} The first two solutions are proved to exist at $D=\infty$~\cite{math}. In four dimensions this is proved for Choptuik's only, and the count $2k-1$ is proved for it there~\cite{Hernanz2026,Goncalves2026} and for the first two solutions at $D=\infty$~\cite{math}.
-\item \emph{Even steps.} At a fixed dimension from $D=4$ to 20 the periods are nearly equally spaced from solution 2 on (Table~\ref{tab:whole}). The scaling law does not explain this. Its steps are equal only for large $k/(D-2)$, and in four dimensions they are too large by about half.
+\item \emph{Even steps.} At a fixed dimension from $D=4$ to 20 the periods are nearly equally spaced from solution 2 on (Appendix~\ref{app:tables}). The scaling law does not explain this. Its steps are equal only for large $k/(D-2)$, and in four dimensions they are too large by about half.
 \item \emph{Three dimensions.} We do not know how solutions 4 and up continue toward $D=3$.
 \item \emph{Nonspherical perturbations.} All counts here are for spherical modes. The nonspherical perturbations of Choptuik's solution decay in four dimensions~\cite{MartinGarciaGundlach1999}, and one of them grows below $D=3.973$~\cite{light}. At large $D$ some grow on solution 2 and on solutions 6 to 11~\cite{repo}. A systematic count is missing.
 \end{itemize}
@@ -281,7 +281,7 @@ Three checks support that no solution is missing between the computed ones at $D
 \begin{itemize}
 \item \emph{Phase count up to $k=\Nallto$.} Each further turn of the phase gives one more solution (Sec.~\ref{sec:equations}). Taken at the computed solutions this phase grows by about one turn from each to the next. A missing solution would appear as two turns.
 \item \emph{Zeros of the misfit.} The turns of the phase of the misfit along a closed curve in the plane of $A$ and $\omega$ count the solutions inside. In a strip around the known solutions none is missing between 1 and 9. A coarser search away from them confirmed no other solution, but it left $14\%$ of its area undecided.
-\item \emph{A second program.} It computed solutions 1 to 11 again, from $A$ and $\omega$ rounded to four or five decimals for 2 to 11, and agrees in every digit of the periods and amplitudes in Table~\ref{tab:family}. It shares with the first the equations, the scale of $u$ and the rule for the number of powers, but no code.
+\item \emph{A second program.} It computed solutions 1 to 11 again, from $A$ and $\omega$ rounded to four or five decimals for 2 to 11, and agrees in every digit of the periods and amplitudes listed in Appendix~\ref{app:tables}. It shares with the first the equations, the scale of $u$ and the rule for the number of powers, but no code.
 \end{itemize}
 
 We looked only for solutions whose field changes sign after half a period. Solutions whose field also increases by a constant in each period would be of another kind. We found none that branches off solutions 1 to 10 at $D=\infty$.
@@ -433,82 +433,49 @@ $k$ & lowest $D$ of the count & pair merges at $D$ & $k/(D-2)$ \\ \hline
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,
 Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
-
 \bibitem{MartinGarciaGundlach2003} J. M. Mart\'in-Garc\'ia and C. Gundlach, Global structure of Choptuik's critical
 solution in scalar field collapse, Phys.\ Rev.\ D \textbf{68}, 024011 (2003), arXiv:gr-qc/0304070.
-
-\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
-Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
-
-\bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
-
 \bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695
 (1997), arXiv:gr-qc/9604019.
-
-\bibitem{Hernanz2026} M. Hernanz, Critical collapse of a scalar field: the Choptuik solution, its unstable mode and the threshold hypersurface, technical report (2026),
-\url{https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse}.
-
-\bibitem{Goncalves2026} E. A. Gon\c{c}alves, Exactly one unstable mode: a computer-assisted spectral count for Choptuik's critical spacetime under spherically symmetric perturbations, preprint, version 3 (2026),
-\url{https://doi.org/10.5281/zenodo.25547669}.
-
 \bibitem{Gundlach1995} C. Gundlach, The Choptuik spacetime as an eigenvalue problem, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214 (1995), arXiv:gr-qc/9507054.
-
 \bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, Critical spacetime crystals in continuous dimensions, SciPost Phys.\ \textbf{20}, 176 (2026),
 arXiv:2602.10185.
-
 \bibitem{BizonChmajSchmidt2006} P. Bizo\'n, T. Chmaj and B. G. Schmidt, Codimension-two critical behavior in vacuum
 gravitational collapse, Phys.\ Rev.\ Lett.\ \textbf{97}, 131101 (2006), arXiv:gr-qc/0608102.
-
 \bibitem{GlogicHilditchWallauch2025} I. Glogi\'c, D. Hilditch and D. Wallauch, Existence and stability of discretely self-similar blowup for a wave maps type equation, arXiv:2512.16623 (2025).
-
 \bibitem{AichelburgBizonTabor2006} P. C. Aichelburg, P. Bizo\'n and Z. Tabor, Bifurcation and fine structure phenomena in critical collapse of a self-gravitating $\sigma$-field, Class.\ Quantum Grav.\ \textbf{23}, S299 (2006), arXiv:gr-qc/0512136.
-
 \bibitem{ClarkPimentel2026a} C. R. Clark and G. L. Pimentel, To infinity and beyond: The perfect fluid critical spacetime, arXiv:2612.11914 (2026).
-
 \bibitem{ClarkPimentel2026b} C. R. Clark and G. L. Pimentel, Gravitational collapse, criticality and universality in
 infinite dimensions, arXiv:2612.11918 (2026).
-
 \bibitem{echofree} N. Moinvaziri, Infinitely many smooth self-similar solutions of the Einstein--scalar equations in every dimension $D\ge4$ (in preparation).
-
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
+\bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\
+Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
+\bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.
+\bibitem{Hernanz2026} M. Hernanz, Critical collapse of a scalar field: the Choptuik solution, its unstable mode and the threshold hypersurface, technical report (2026),
+\url{https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse}.
+\bibitem{Goncalves2026} E. A. Gon\c{c}alves, Exactly one unstable mode: a computer-assisted spectral count for Choptuik's critical spacetime under spherically symmetric perturbations, preprint, version 3 (2026),
+\url{https://doi.org/10.5281/zenodo.25547669}.
+\bibitem{math} N. Moinvaziri, The discretely self-similar critical solution in every dimension $D\ge175$ (in preparation).
+\bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
+\bibitem{lowd} N. Moinvaziri, Critical collapse of a scalar field close to three dimensions (in preparation).
+\bibitem{light} N. Moinvaziri, Light rings and nonspherical instability in critical collapse below four dimensions (in preparation).
+\bibitem{reversal} N. Moinvaziri, The reversals of the scalar field in echoing collapse (in preparation).
+\bibitem{HirschmannEardley1995} E. W. Hirschmann and D. M. Eardley, Critical exponents and stability at the black hole threshold for a complex scalar field, Phys.\ Rev.\ D \textbf{52}, 5850 (1995), arXiv:gr-qc/9506078.
+\bibitem{Liebling1998} S. L. Liebling, Multiply unstable black hole critical solutions, Phys.\ Rev.\ D \textbf{58}, 084015 (1998), arXiv:gr-qc/9805043.
+\bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar at large $D$, arXiv:2611.07007 (2026).
 \bibitem{EckerEckerGrumiller2026} C. Ecker, F. Ecker and D. Grumiller, Analytic discrete self-similar solutions of
 Einstein--Klein--Gordon at large $D$, Phys.\ Rev.\ Lett.\ \textbf{136}, 191401 (2026), arXiv:2601.14358.
-
-\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
-
-\bibitem{math} N. Moinvaziri, The discretely self-similar critical solution in every dimension $D\ge175$ (in preparation).
-
-\bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
-
-\bibitem{lowd} N. Moinvaziri, Critical collapse of a scalar field close to three dimensions (in preparation).
-
-\bibitem{light} N. Moinvaziri, Light rings and nonspherical instability in critical collapse below four dimensions (in preparation).
-
-\bibitem{reversal} N. Moinvaziri, The reversals of the scalar field in echoing collapse (in preparation).
-
-\bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely self-similar at large $D$, arXiv:2611.07007 (2026).
-
-\bibitem{Halldorsson2015} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
-$\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
-
 \bibitem{KruskalSegur1991} M. D. Kruskal and H. Segur, Asymptotics beyond all orders in a model of crystal growth, Stud.\ Appl.\ Math.\ \textbf{85}, 129 (1991).
-
 \bibitem{Chapman1999} S. J. Chapman, On the role of Stokes lines in the selection of Saffman--Taylor fingers with small surface tension, Eur.\ J.\ Appl.\ Math.\ \textbf{10}, 513 (1999).
-
 \bibitem{BizonEtAl2010} P. Bizo\'n, P. Breitenlohner, D. Maison and A. Wasserman, Self-similar solutions of the cubic wave equation, Nonlinearity \textbf{23}, 225 (2010), arXiv:0905.3834.
-
-\bibitem{HirschmannEardley1995} E. W. Hirschmann and D. M. Eardley, Critical exponents and stability at the black hole threshold for a complex scalar field, Phys.\ Rev.\ D \textbf{52}, 5850 (1995), arXiv:gr-qc/9506078.
-
 \bibitem{BensimonPelceShraiman1987} D. Bensimon, P. Pelc\'e and B. I. Shraiman, Dynamics of curved fronts and pattern selection, J. Physique \textbf{48}, 2081 (1987).
-
-\bibitem{Liebling1998} S. L. Liebling, Multiply unstable black hole critical solutions, Phys.\ Rev.\ D \textbf{58}, 084015 (1998), arXiv:gr-qc/9805043.
-
 \bibitem{MartinGarciaGundlach1999} J. M. Mart\'in-Garc\'ia and C. Gundlach, All nonspherical perturbations of the Choptuik spacetime decay, Phys.\ Rev.\ D \textbf{59}, 064031 (1999), arXiv:gr-qc/9809059.
-
 \bibitem{Sun2026} X. Sun, Choptuik critical solution as a fixed point of an evolution map, and its $\ell=0$ Floquet spectrum, preprint (2026), \url{https://doi.org/10.5281/zenodo.23645466}.
-
 \bibitem{RozaliWay2018} M. Rozali and B. Way, Gravitating scalar stars in the large $D$ limit, J.\ High Energy Phys.\
 \textbf{11} (2018) 106, arXiv:1807.10283.
-
+\bibitem{Halldorsson2015} H. P. Halldorsson, Self-similar solutions to the mean curvature flow in the Minkowski plane
+$\mathbb R^{1,1}$, J.\ reine angew.\ Math.\ \textbf{704}, 209 (2015), arXiv:1212.0276.
 \end{thebibliography}
 
 \end{document}
