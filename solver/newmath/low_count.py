@@ -15,9 +15,9 @@ repository's root as `python3 solver/newmath/low_count.py CMD`. Every command bu
   table DIR [--write]       low_count.csv (one row per D and grid) and low_count_rates.csv (every listed rate) from DIR, and the stored
                             gamma of hp/data/gamma_all.csv, hp/data/gamma_cut_refit.csv or solver/rt/data/rt_modes.csv; where
                             rt_modes.csv has the rate of the shooting method at D, that too
-  check [--mutate=extra|grid|cone|zero|gamma|shooting|period]   exits 1 unless at every D of SETTLED two grids resolve the solution and agree
+  check [--mutate=extra|grid|cone|zero|gamma|shooting|period|tail]   exits 1 unless at every D of SETTLED two grids resolve the solution and agree
                             on the growing mode within 1e-4, and on every resolving grid there is exactly one growing mode, the cone's rate
-                            and the rate 0 (twice) are there, 1/rate is the stored gamma within its bar (BARS) and, where there is one, the
+                            the rate 0 (twice) are there and the listed rates reach a decaying one, 1/rate is the stored gamma within its bar (BARS) and, where there is one, the
                             rate is the shooting method's within its bar; other grids are printed and not counted
   plot [--check]            low_count.svg from the tables
 """
@@ -315,6 +315,8 @@ def check():
         rows[0]["shooting_rate"] = str(float(rows[0]["rate"]) + 2 * BARS["shooting"])
     elif mutate == "period":
         rows[0]["period_minus_stored"] = str(2 * BARS["period"])
+    elif mutate == "tail":
+        modes = [m for m in modes if (m["D"], m["grid"]) != (rows[0]["D"], rows[0]["grid"]) or float(m["rate"]) > -1e-3]
     elif mutate:
         sys.exit("unknown mutation " + mutate)
     bad = []
@@ -325,6 +327,9 @@ def check():
             continue
         for r in here:
             name = f"D {D} {r['grid']}"
+            listed = [float(m["rate"]) for m in modes if (m["D"], m["grid"]) == (D, r["grid"])]
+            if not min(listed, default=0) < -0.1:
+                bad.append(f"{name}: the listed rates do not reach a decaying one")
             off = 1 / float(r["rate"]) - float(r["stored_gamma"])
             if not resolves(r):
                 print(f"{name}: not resolved, period off the stored one by {float(r['period_minus_stored']):.1e}; {r['growing']} positive rates",
@@ -368,7 +373,7 @@ def plot():
     svg.text(16, 24, "Choptuik's solution below D = 4: one growing spherical mode at every D solved", size=15, fill=dg.INK, weight="bold")
     svg.text(16, 44, "Each mark is a rate of a perturbation, per unit of -ln(time left); above zero it grows. Filled and ring: two grids that reach the stored period.", size=11)
     svg.text(16, 60, "Dashed ring: a grid that misses the stored period. Cross: the growing rate from the shooting method.", size=11)
-    xa, ya = dg.axes(svg, X, Y, w, h, (0.001, 1.3, "log"), (-4, 12), "D - 3 (log scale)", "growth rate (per unit of -ln T)", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    xa, ya = dg.axes(svg, X, Y, w, h, (0.006, 1.3, "log"), (-5, 12), "D - 3 (log scale)", "growth rate (per unit of -ln T)", lambda v: f"{v:g}", lambda v: f"{v:g}")
     svg.line(X, ya(0), X + w, ya(0), dg.INK, 1.5)
     colors = {"growing": dg.SERIES[1], "cone": dg.SERIES[-1], "zero": dg.SERIES[3], "decaying": dg.SERIES[0]}
     good = {(r["D"], r["grid"]) for r in rows if resolves(r)}
@@ -378,7 +383,7 @@ def plot():
             filled.setdefault(r["D"], r["grid"])
     for m in modes:
         v = float(m["rate"])
-        if v < -4:
+        if v < -5:
             continue
         x, y, c = xa(float(m["D"]) - 3), ya(v), colors[m["kind"]]
         tip = f"<title>D {m['D']} {m['grid']}: {v:+.6f}, phase {float(m['phase']):+.3f}, {m['kind']}</title>"
@@ -393,9 +398,12 @@ def plot():
             x, y = xa(float(r["D"]) - 3), ya(float(r["shooting_rate"]))
             svg.line(x - 9, y - 9, x + 9, y + 9, dg.INK, 1.2)
             svg.line(x - 9, y + 9, x + 9, y - 9, dg.INK, 1.2)
-    dg.legend(svg, X + w - 8, Y + 14, [("the growing mode", colors["growing"]), ("light cone's own rate (no mode)", colors["cone"]),
-                                      ("zero, twice (no mode)", colors["zero"]), ("decaying", colors["decaying"])])
-    height = dg.footnote(svg, ["solver/newmath/low_count.py, flow_period at the commit of low_count.csv", "rates below -4 are not drawn"], "", [], Y + h + 34,
+    for i, (label, name) in enumerate([("the growing mode", "growing"), ("light cone's own rate (no mode)", "cone"),
+                                       ("zero, twice (no mode)", "zero"), ("decaying", "decaying")]):
+        y = Y + 20 + 18 * i
+        svg.add(f'<circle cx="{X + 16}" cy="{y - 4}" r="4.5" fill="{colors[name]}"/>')
+        svg.text(X + 28, y, label, size=11, fill=dg.INK)
+    height = dg.footnote(svg, ["solver/newmath/low_count.py, flow_period at the commit of low_count.csv", "rates below -5 are not drawn"], "", [], Y + h + 34,
                          "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(height)
     if "check" in KW:
