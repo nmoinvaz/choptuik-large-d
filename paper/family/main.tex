@@ -86,26 +86,26 @@ All results are computed unless we call them proved or derived. Section~\ref{sec
 \label{fig:family}
 \end{figure*}
 
-In four dimensions we computed six DSS solutions (Fig.~\ref{fig:six}). The first is Choptuik's. In all six the field at the center does the same. It moves to one side, turns, moves to the other side and turns again, and after one period everything repeats on a smaller scale. What differs is how long the field moves in one direction before it turns. From solution 2 on, each period is longer than the one before by nearly the same amount, about $3.7$.
+In four dimensions we computed six DSS solutions (Fig.~\ref{fig:six}). The first is Choptuik's. In all six the field at the center does the same. It moves to one side, turns, moves to the other side and turns again, and after one period everything repeats on a smaller scale. What differs is how long, and so how far, the field moves in one direction before it turns. From solution 2 on, each period is longer than the one before by nearly the same amount, about $3.7$. Two different programs agree on the first four solutions. Solutions 5 and 6 come from one of them, on two grids or more (Sec.~\ref{sec:checks}).
 
 A longer period means a larger step in scale. Choptuik's solution repeats itself 31 times smaller, solution 2 about 2200 times and solution 3 about 83\,000 times. Reference~\cite{reversal} studies how the field turns.
 
-The solutions are separate. We know of none with a period in between, and Sec.~\ref{sec:equations} shows why none is expected. We number them by their order in infinite dimension, where the family is most complete (Sec.~\ref{sec:equations}). In four dimensions this is also the order of their periods.
+The solutions are separate. We know of none with a period in between, and Sec.~\ref{sec:equations} shows why none is expected. We number them by the strength of the field in infinite dimension, where the family is most complete (Sec.~\ref{sec:equations}). In four dimensions this is also the order of their periods.
 
 \section{Growing modes}
 \label{sec:modes}
 
 All six solve the field equations, and yet simulations of collapse have shown only the first. The reason is their stability.
 
-\emph{Definition.} A DSS solution is a balance between gravity, which pulls the field together, and its tendency to disperse. If Choptuik's solution is changed slightly, the change grows and the collapse leaves it. With slightly more field a black hole forms, with slightly less the field disperses (Fig.~\ref{fig:modesfour}, top). A small spherical deviation from a DSS solution is a sum of \emph{modes}. Each mode behaves like $T^{-\lambda}$ times a function that repeats with the solution, and it has its own rate $\lambda$. It grows if the real part of $\lambda$ is positive.
+\emph{Definition.} A DSS solution is a balance between gravity, which pulls the field together, and the field's tendency to disperse. If Choptuik's solution is changed slightly, the change grows and the collapse leaves it. With slightly more field a black hole forms, with slightly less the field disperses (Fig.~\ref{fig:modesfour}, top). A small spherical deviation from a DSS solution is a sum of \emph{modes}. Each mode behaves like $T^{-\lambda}$ times a function that repeats with the solution, and it has its own rate $\lambda$. It grows if the real part of $\lambda$ is positive.
 
 \emph{Tuning.} A collapse approaches a solution only if no growing mode is present in it. Each growing mode therefore requires one parameter of the initial data to be tuned. Choptuik's solution has one growing mode~\cite{Gundlach1997}, with $\lambda=2.67$. In one period it makes a deviation about $10^4$ times larger, and one tuned parameter removes it.
 
-\emph{Count.} Solution 2 has three growing modes in four dimensions, solution 3 has five, and each further solution has two more (Fig.~\ref{fig:modesfour}, bottom). Solution $k$ has $2k-1$ growing modes. The same rule holds in the other dimensions in which we counted, and at $D=\infty$ for the first \Nmodes{} solutions (Appendix~\ref{app:tables}). The rates form a regular pattern. From solutions 3 to 5 we predicted all eleven rates of solution 6 before they were computed, and the largest error was $0.4\%$.
+\emph{Count.} Solution 2 has three growing modes in four dimensions, solution 3 has five, and each further solution has two more (Fig.~\ref{fig:modesfour}, bottom). So solution $k$ has $2k-1$ growing modes. A shift of the time of the singularity is trivial and is not counted. The same rule holds in the other dimensions in which we counted, and at $D=\infty$ for the first \Nmodes{} solutions (Appendix~\ref{app:tables}). The rates form a regular pattern. From solutions 3 to 5 we predicted all eleven rates of solution 6 before they were computed, and the largest error was $0.4\%$.
 
-\emph{Consequence.} Solution 2 can be reached only if three parameters are tuned at once. Of the solutions we counted, a generic one-parameter family of spherical initial data can therefore reach only the first. Special families can reach others: Liebling reached a self-similar solution of a complex scalar field with three growing modes~\cite{HirschmannEardley1995} by tuning one parameter~\cite{Liebling1998}. Our evolutions agree with the count. In twelve dimensions data that start close to solution 2, with one parameter tuned, follow it for about one period and then leave it.
+\emph{Consequence.} With generic data solution 2 can be reached only if three parameters are tuned at once. Of the solutions we counted, a generic one-parameter family of spherical initial data can therefore reach only the first. Special families can reach others: Liebling reached a self-similar solution of a complex scalar field with three growing modes~\cite{HirschmannEardley1995} by tuning one parameter~\cite{Liebling1998}. Our evolutions agree with the count. In twelve dimensions data that start close to solution 2, with one parameter tuned, follow it for about one period and then leave it.
 
-This is also a reason why the higher solutions have not been met before. Evolutions lead to the first, and a direct construction is likely to find only a solution close to its starting point, which was taken from such evolutions~\cite{Gundlach1995}. Section~\ref{sec:why} explains why the number of modes rises by two from each solution to the next.
+This may also be a reason why the higher solutions have not been met before. Evolutions lead to the first, and a direct construction finds a solution close to its starting point. Gundlach took his from Choptuik's evolutions~\cite{Gundlach1995}. Section~\ref{sec:why} explains why the number of modes rises by two from each solution to the next.
 
 \section{From four dimensions to infinity}
 \label{sec:finite}
@@ -118,11 +118,11 @@ This is also a reason why the higher solutions have not been met before. Evoluti
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{law.pdf}
-\caption{Scaling law. Dots: computed periods. Lines: calculated from the solutions at $D=\infty$, at next-to-leading order; no solution at finite $D$ enters. Dashed: the function $F$ of Eq.~\eqref{eq:law}, which the lines approach as $k$ grows. Circle: its minimum, where the order of the periods is reversed.}
+\caption{Scaling law. Dots: computed periods. Lines: calculated from the solutions at $D=\infty$, at next-to-leading order; no solution at finite $D$ enters. Dashed: the function $F$ of Eq.~\eqref{eq:law}, which the lines approach as $k$ grows. Circles: here the next solution has the same period (from computed periods up to $k=10$, from the lines for 20 and 40, at the minimum of $F$ for large $k$).}
 \label{fig:law}
 \end{figure}
 
-In spherical symmetry the dimension $D$ of spacetime enters the equations as a number. It can be varied continuously and need not be an integer. Varied in this way, each solution changes smoothly, and its period becomes a function of $D$ (Fig.~\ref{fig:family}). We followed the first \Nfin{} solutions. Solutions 1 to 3 reach nearly down to $D=3$. Their periods have a maximum below four dimensions, and Ref.~\cite{lowd} treats that region. Solutions 5 and 6 reach $D=4$, and for the higher ones the memory or the accuracy of the computation ends at a larger $D$ (Appendix~\ref{app:tables}). We saw no solution end.
+In spherical symmetry the dimension $D$ of spacetime enters the equations as a number. It can be varied continuously and need not be an integer. Varied in this way, each solution changes smoothly, and its period becomes a function of $D$ (Fig.~\ref{fig:family}). We followed the first \Nfin{} solutions. Solutions 1 to 3 reach nearly down to $D=3$. Their periods have a maximum below four dimensions, and Ref.~\cite{lowd} treats that region. Solutions 5 and 6 reach $D=4$. Solutions 7 to \Nmodes{} stop at a larger $D$, where the computation runs out of memory or accuracy (Appendix~\ref{app:tables}). We saw no solution end.
 
 \emph{Order of the periods.} In four dimensions the higher solution has the longer period. As $D$ increases, all periods fall, and those of the higher solutions fall faster. Between $D=44$ and $93$ the periods of neighboring solutions cross. At higher $D$ the order is reversed, and the higher solution has the shorter period. Section~\ref{sec:law} explains why.
 
@@ -133,7 +133,7 @@ In spherical symmetry the dimension $D$ of spacetime enters the equations as a n
 
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{passages.pdf}
-\caption{Growth rates of a test field at $D=\infty$; above, the number of growing modes. Left: on CSS spacetimes, which have no echo, while the strength of the field rises (the rate at which the field at the center changes in $-\ln T$). Small dots: computed rates. A solution (large dot) lies where the next rate passes zero. Right: on solutions 1 to \Nmodes. Full dots: the field of the solution itself, with the rate zero. Open dots: real part of a pair of complex rates, which counts twice. Nothing is computed between the solutions.}
+\caption{Growth rates of a test field at $D=\infty$; above, the number of growing modes. Left: on CSS spacetimes, which have no echo, while the strength of the field rises (the rate at which the field at the center changes in $-\ln T$). Small dots: computed rates. A solution (large dot) lies where the next rate passes zero. The CSS solutions are numbered from 0, and number $j$ has $j$ growing modes. Right: on solutions 1 to \Nmodes. Full dots: the field of the solution itself, with the rate zero. Open dots: real part of a pair of complex rates, which counts twice. Nothing is computed between the solutions.}
 \label{fig:passages}
 \end{figure*}
 
@@ -162,7 +162,7 @@ The rule of the last section, one more turn for one more solution, holds at fini
  \Delta_k(D)\approx\frac{1}{\sqrt{D-2}}\,F\!\left(\frac k{D-2}\right) .
 \label{eq:law}
 \end{equation}
-$F$ falls, passes a minimum at $k/(D-2)=\FminX$ and rises (Fig.~\ref{fig:law}). At a fixed dimension the next solution lies further to the right. At high $D$ this is to the left of the minimum, and the next solution has the shorter period. At low $D$ it is to the right, and the next solution has the longer one. This is why the order of the periods is reversed in Fig.~\ref{fig:family}.
+$F$ falls, passes a minimum at $k/(D-2)=\FminX$ and rises (Fig.~\ref{fig:law}). At a fixed dimension the next solution lies further to the right. At high $D$ this is where $F$ falls, and the next solution has the shorter period. At low $D$ it is where $F$ rises, and the next solution has the longer one. For large $k$ the order therefore reverses at the minimum. For lower solutions it reverses further to the left (circles in Fig.~\ref{fig:law}), because their curves still rise with $k$. For the first \Nfin{} this happens between $D=44$ and $93$ (Fig.~\ref{fig:family}).
 
 \emph{Test.} The lines in Fig.~\ref{fig:law} through the computed periods include the next-to-leading order, which needs the solutions at $D=\infty$ and none at finite $D$ (Appendix~\ref{app:law}). Ten periods were predicted in this way before they were computed, all at $k/(D-2)\le0.2$, and the largest error is $\WorstBlind\%$.
 
@@ -179,7 +179,7 @@ The field of the solution is itself a test field on its own spacetime. It repeat
 
 \emph{One mode after another.} This is easiest to draw for CSS solutions, which have no echo (Fig.~\ref{fig:passages}, left). Suppose that the field is made stronger. Then one mode of the test field after another passes from decay to growth, and each passage gives one solution. The modes that passed before it grow. At these solutions we can prove that the rate crosses zero, and always upward. So each CSS solution has one growing mode more than the one before.
 
-\emph{Two at a time.} In a DSS solution the field oscillates, and so does the mode that passes. Its rate is complex, and with it the complex-conjugate mode passes. So each passage adds two growing modes. Solution $k$ lies at the $k$-th passage (Fig.~\ref{fig:passages}, right). The $k-1$ pairs that passed before grow. The solution itself has one growing mode more than the test field, because the rates of the two differ by 2: its own field, with the rate 0 as a test field, becomes a mode with the rate 2. Together these are
+\emph{Two at a time.} In a DSS solution the field oscillates, and so does the mode that passes. Its rate is complex, and with it the complex-conjugate mode passes. So each passage adds two growing modes. Solution $k$ lies at the $k$-th passage (Fig.~\ref{fig:passages}, right). We followed the passage itself only in a model whose metric does not oscillate. The $k-1$ pairs that passed before grow. The solution itself has one growing mode more than the test field, because the rates of the two differ by 2: its own field, with the rate 0 as a test field, becomes a mode with the rate 2. Together these are
 \begin{equation}
  2(k-1)+1=2k-1 .
 \label{eq:count}
@@ -191,7 +191,7 @@ Choptuik's solution has only this last mode.
 \section{Summary and open questions}
 \label{sec:open}
 
-Choptuik's solution is the first of a numbered family of DSS solutions. In four dimensions we have six of them. Solution $k$ has $2k-1$ growing modes as far as we counted, so a collapse from generic data with one tuned parameter leads to the first only. The family continues to infinite dimension, and there its structure can be explained. Smoothness at the center and on the light cone selects separate periods, and each further turn of a phase gives one more. The same rule at finite dimension gives a scaling law, which reverses the order of the periods between low and high dimension. Each solution lies where one more pair of modes of a test field starts to grow.
+Choptuik's solution is the first of a numbered family of DSS solutions. In four dimensions we have six of them. Solution $k$ has $2k-1$ growing modes as far as we counted, so a collapse from generic data with one tuned parameter leads to the first only. The family continues to infinite dimension, and there its structure can be explained. Smoothness at the center and on the light cone selects separate periods, and each further turn of a phase gives one more. The same rule at finite dimension gives a scaling law, which explains why the order of the periods reverses between low and high dimension. Each solution lies where one more pair of modes of a test field starts to grow.
 
 The following questions are open.
 \begin{itemize}
