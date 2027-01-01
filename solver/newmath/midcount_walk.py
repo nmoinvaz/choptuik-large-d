@@ -3,7 +3,7 @@
 
 STATE files are solved flow states (D = line 2 + 2); the three highest are the predictor's. A step in D starts at
 STEP0 (default 0.25), doubles after a solve up to MAXSTEP (1.0) and halves when predict refuses or the solve stalls
-(a first residual above 1, or one that falls by less than 40 % after the fourth step). Writes
+(a first residual above 1e3, or one that falls by less than 20 % over three steps after the sixth). Writes
 OUTDIR/s<SOL>_<D>_<GRID>.txt and a line per solve in OUTDIR/walk_s<SOL>_<GRID>.log. FLOW_BIN names the program,
 CMIN the predict's cmin (default -1.5).
 """
@@ -45,9 +45,15 @@ def run(args, log, watch=False):
 def bad(log):
     L = [m.groups() for m in map(IT.match, open(log).read().split("$")[-1].split("\n")) if m]
     r = [float(v) for _, v in L]
-    if r and r[0] > 1.0:
+    if r and r[0] > 1e3:
         return True
-    return len(r) > 3 and r[-1] > 0.6 * r[-2] and r[-1] > 1e-9
+    return len(r) > 5 and r[-1] > 0.8 * r[-4] and r[-1] > 1e-9
+
+def solved(log, d):
+    for line in reversed(open(log).read().split("$")[-1].split("\n")):
+        if line.startswith("SOLVED D "):
+            return abs(float(line.split()[2]) - d) < 1e-6
+    return False
 
 def main():
     sol, grid, out = sys.argv[1:4]
@@ -73,11 +79,12 @@ def main():
                     rc, dt = run([BIN, "solve", pre, dst], log, True)
                     with open(log, "a") as lf:
                         lf.write(f"# D {d} rc {rc} {dt:.0f} s {time.strftime('%H:%M', time.gmtime())} UTC\n")
-                    if rc == 0:
+                    if rc == 0 and solved(log, d):
                         chain.append(dst)
                         MAXSTEP_NOW[0] = min(MAXSTEP, step * 2)
                         break
                 step /= 2
+                MAXSTEP_NOW[0] = min(MAXSTEP_NOW[0], step)
                 if step < MINSTEP:
                     with open(log, "a") as lf:
                         lf.write(f"# STOP at D {cur}: step below {MINSTEP}\n")

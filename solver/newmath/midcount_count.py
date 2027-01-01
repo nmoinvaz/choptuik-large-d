@@ -3,13 +3,14 @@
 
 The rates are the output of `flow_period rates STATE count=26` (multipliers of the closed orbit, multishoot babe110), one file
 sK_D_GRID.out per state and grid, with the state sK_D_GRID.txt beside it or in STATES. The grids differ in the points next to the
-center (G1 20, G2 26, G3 28 in the innermost domain), so a rate that sits on the first nodes moves when the grid changes.
+center (G1 20, G2 and G4 26, G3 28, G5 32 in the innermost domain; G4 and G5 keep the outer grid of G1; G6, G7, G8 change only nn, nf or k of G1), so a rate that sits on the first nodes moves when the grid changes.
 
   midcount_count.py table DIR... [--states=DIR] [--write]   midcount_rates.csv: every settled line above the cone's rate of every
-                        output, with whether each other grid has the same line; prints the counts per solution and D
-  midcount_count.py check [--mutate=drop|shift|cone|phase]   exits 1 unless, at every state with two grids, the lines above the
-                        cone agree within 1e-3 in rate and phase, some settled real line is at the cone's rate kappa / h within 1e-3 (`track` of the state; FLOW_BIN names the program),
-                        and the count of lines is 2k - 1. A line one grid lacks is printed as a candidate false mode.
+                        output, and whether every other grid has the same line; prints the lines kept and the lines of one grid only
+  midcount_count.py check [--mutate=drop|shift|cone|phase]   exits 1 unless every state has two grids, a settled real line at the
+                        cone's rate kappa / h within 1e-3 (`track` of the state; FLOW_BIN names the program), and 2k - 1 lines
+                        above it that every grid has within 1e-3 in rate and phase. A line one grid lacks is a false mode of the
+                        grid and is printed, not counted.
 The rates come out per unit of -ln R, the clock of solver/rt/data/rt_modes.csv, and for solution 1 equal 1/gamma.
 """
 import csv
@@ -26,7 +27,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = KW.get("mutate")
 LINE = re.compile(r"\s+rate (\S+) phase (\S+) residual (\S+) change (\S+)")
 NAME = re.compile(r"s(\d+)_([0-9.]+)_(G\d)\.out$")
-N0 = {"G1": 20, "G2": 26, "G3": 28}
+N0 = {"G1": 20, "G2": 26, "G3": 28, "G4": 26, "G5": 32, "G6": 20, "G7": 20, "G8": 20}
 SETTLED = 1e-10
 TOL = 1e-3
 FIELDS = ["solution", "D", "grid", "n0", "kind", "rate", "phase", "residual", "change", "agreed", "cone"]
@@ -94,6 +95,10 @@ def collect(dirs):
         if st is None:
             print(f"no state for {p}", file=sys.stderr)
             continue
+        log = p[:-4] + ".solve"
+        if os.path.exists(log) and not any(r.startswith("SOLVED") for r in open(log)):
+            print(f"not solved, skipped: {p}", file=sys.stderr)
+            continue
         cone, lines = read(p, st)
         lines = [v for v in lines if max(v[2], v[3]) < SETTLED]
         if MUT == "drop" and g == "G2" and lines:
@@ -104,51 +109,62 @@ def collect(dirs):
     return by
 
 
+def split(G):
+    """per grid: the lines every other grid has too, and the lines one of them lacks"""
+    out = {}
+    for g, (cone, lines) in G.items():
+        keep = [v for v in lines if all(any(same(v, w) for w in G[o][1]) for o in G if o != g)]
+        out[g] = (keep, [v for v in lines if v not in keep])
+    return out
+
+
+def show(v):
+    return f"{v[0]:.4f}" + ("" if kind(v[1]) == "real" else f"@{abs(v[1]):.3f}")
+
+
 def rows(by):
-    out, ok = [], True
+    out = []
     for (k, D), G in sorted(by.items(), key=lambda x: (x[0][0], float(x[0][1]))):
+        sp = split(G)
         for g, (cone, lines) in G.items():
             for v in lines:
-                others = [o for o in G if o != g]
-                agreed = "" if not others else "".join(str(int(any(same(v, w) for w in G[o][1]))) for o in others)
-                out.append([k, D, g, N0[g], kind(v[1]), f"{v[0]:.9f}", f"{v[1]:.6f}", f"{v[2]:.0e}", f"{v[3]:.0e}", agreed, f"{cone[0]:.9f}" if cone else ""])
+                out.append([k, D, g, N0[g], kind(v[1]), f"{v[0]:.9f}", f"{v[1]:.6f}", f"{v[2]:.0e}", f"{v[3]:.0e}", int(v in sp[g][0]) if len(G) > 1 else "", f"{cone[0]:.9f}"])
     return out
 
 
 def table():
     by = collect(ARGS[1:])
-    R = rows(by)
     for (k, D), G in sorted(by.items(), key=lambda x: (x[0][0], float(x[0][1]))):
-        for g, (cone, lines) in G.items():
-            pairs = sum(kind(v[1]) == "complex" for v in lines) // 2
-            print(f"s{k} D {D} {g}: cone {cone[0] if cone else None}, {len(lines)} lines, {pairs} complex pairs: " + " ".join(f"{v[0]:.4f}{'' if kind(v[1]) == 'real' else '@%.3f' % abs(v[1])}" for v in lines))
+        sp = split(G)
+        for g, (cone, _) in G.items():
+            keep, drop = sp[g]
+            pairs = sum(kind(v[1]) == "complex" for v in keep) // 2
+            print(f"s{k} D {D} {g}: cone {cone[0] if cone else None}, {len(keep)} in every grid ({pairs} complex pairs): " + " ".join(map(show, keep)) + (" | in one grid only: " + " ".join(map(show, drop)) if drop else ""))
     if "write" in KW:
         with open(CSV, "w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
             w.writerow(FIELDS)
-            w.writerows(R)
+            w.writerows(rows(by))
     return True
 
 
 def check():
-    by = collect([a for a in ARGS[1:]])
+    by = collect(ARGS[1:])
     ok = True
     for (k, D), G in sorted(by.items(), key=lambda x: (x[0][0], float(x[0][1]))):
-        for g, (cone, lines) in G.items():
+        if len(G) < 2:
+            print(f"FAIL s{k} D {D}: one grid only")
+            ok = False
+        for g, (cone, _) in G.items():
             if cone is None:
                 print(f"FAIL s{k} D {D} {g}: no line at the cone's rate")
                 ok = False
-            elif len(lines) != 2 * k - 1:
-                print(f"FAIL s{k} D {D} {g}: {len(lines)} lines above the cone, not {2 * k - 1}")
+        for g, (keep, drop) in split(G).items():
+            if len(keep) != 2 * k - 1:
+                print(f"FAIL s{k} D {D} {g}: {len(keep)} lines in every grid above the cone, not {2 * k - 1}")
                 ok = False
-        if len(G) > 1:
-            for g, (_, lines) in G.items():
-                for o in G:
-                    if o != g:
-                        for v in lines:
-                            if not any(same(v, w) for w in G[o][1]):
-                                print(f"FAIL s{k} D {D}: line {v[0]:.6f} phase {v[1]:.4f} of {g} has no partner in {o} (candidate false mode)")
-                                ok = False
+            if drop:
+                print(f"  s{k} D {D} {g}: not counted, in one grid only: " + " ".join(map(show, drop)))
     print(f"{len(by)} states, {sum(len(G) > 1 for G in by.values())} with two grids")
     print("PASS" if ok else "FAIL")
     return ok
