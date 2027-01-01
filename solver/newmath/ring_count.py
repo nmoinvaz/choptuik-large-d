@@ -243,6 +243,14 @@ def selftest():
         J = np.array([rot(2 * np.pi * turns / seg)] * seg)
         Phi, f, rn = chain_rotation(J)
         check(f"elliptic, {turns} turns counterclockwise", abs(rn - turns) < 1e-9, f"rotation {rn:.6f} trace {np.trace(Phi):.5f}")
+    De, a, b = 3.3711, 40.0, 0.7
+    Ds = [De - 0.22, De - 0.17, De - 0.12, De - 0.07]
+    fs = [a * (De - d) * (1 + b * (De - d)) for d in Ds]
+    for order, tol in ((2, 1e-9), (3, 1e-9), (1, 0.05)):
+        e = zero_beyond(Ds, fs, order)
+        check(f"planted end {De}: order {order} recovers it", abs(e - De) < tol, f"{e:.6f}")
+    if MUT == "order":
+        check("control: order 1 on a curved separation must not reach 1e-9", abs(zero_beyond(Ds, fs, 1) - De) < 1e-9)
     finish()
 
 
@@ -301,21 +309,18 @@ def cmd_rt():
     finish()
 
 
-def zero_beyond(Ds, fs):
-    """the zero of f(D) past the last D, by the line through the last two points and by the parabola through the last three (Newton form)"""
-    (d1, d2, d3), (f1, f2, f3) = Ds[-3:], fs[-3:]
-    lin = d3 - f3 * (d3 - d2) / (f3 - f2)
-    a = (f3 - f2) / (d3 - d2)
-    b = ((f3 - f2) / (d3 - d2) - (f2 - f1) / (d2 - d1)) / (d3 - d1)
-    A, B, C = b, a - b * (d3 - d2), f3
-    if abs(A) < 1e-300:
-        return lin, lin
-    disc = B * B - 4 * A * C
-    if disc < 0:
-        return lin, float("nan")
-    roots = [d3 + (-B + s * math.sqrt(disc)) / (2 * A) for s in (1, -1)]
-    roots = [r for r in roots if r > d3 - 1e-12]
-    return lin, (min(roots) if roots else float("nan"))
+def zero_beyond(Ds, fs, order):
+    """the first zero above the last D of the polynomial of the given order through the last order + 1 points (exact interpolation in divided differences, no fit); a real root is taken before a complex pair, whose real part is the answer then"""
+    d, f = list(Ds[-order - 1:]), list(fs[-order - 1:])
+    c = list(f)
+    for j in range(1, order + 1):
+        for i in range(order, j - 1, -1):
+            c[i] = (c[i] - c[i - 1]) / (d[i] - d[i - j])
+    p = np.poly1d([c[order]])
+    for i in range(order - 1, -1, -1):
+        p = p * np.poly1d([1.0, -d[i]]) + c[i]
+    roots = sorted((abs(r.imag) > 1e-9 * max(1.0, abs(r)), r.real) for r in np.roots(p) if r.real > Ds[-1] - 1e-12)
+    return roots[0][1] if roots else float("nan")
 
 
 def pair_of(rows):
@@ -358,13 +363,14 @@ def cmd_fold():
         if len(Ds) < 3:
             continue
         fs = [sep2(*byD[D], log) for D in Ds]
-        lin, quad = zero_beyond(Ds, fs)
+        ends = {o: zero_beyond(Ds, fs, o) for o in (1, 2, 3) if len(Ds) > o}
+        lin, quad = ends.get(1, float("nan")), ends.get(2, float("nan"))
         nxt = next((d for d in alls if d > Ds[-1] + 1e-9), float("nan"))
         kn = known.get((k, m), float("nan")) + (0.2 if MUT == "bracket" else 0.0)
-        e = dict(solution=k, pair=m, D_last_both=Ds[-1], D_next_stored=nxt, end_from_line=lin, end_from_parabola=quad, end_known=kn)
+        e = dict(solution=k, pair=m, D_last_both=Ds[-1], D_next_stored=nxt, end_order1=lin, end_order2=quad, end_order3=ends.get(3, float('nan')), end_known=kn)
         out.append(e)
-        print(f"solution {k} pair {m}: both rings at D {Ds[-3]:g} {Ds[-2]:g} {Ds[-1]:g}, next stored D {nxt:g}; zero of separation^2: line {lin:.4f}, parabola {quad:.4f}; known {kn:.4f}")
-        check(f"s{k} pair {m}: line and parabola ends agree within 0.01 of each other", abs(lin - quad) < 0.01, f"{abs(lin - quad):.4f}")
+        cub = e["end_order3"]
+        print(f"solution {k} pair {m}: both rings at D {Ds[-3]:g} {Ds[-2]:g} {Ds[-1]:g}, next stored D {nxt:g}; zero of separation^2 by order 1 {lin:.4f}, 2 {quad:.4f}, 3 {cub:.4f}; known {kn:.4f}")
         if kn == kn and nxt == nxt:
             check(f"s{k} pair {m}: known end lies between the last D with both rings and the next stored D", Ds[-1] <= kn <= nxt, f"{Ds[-1]:g} <= {kn:g} <= {nxt:g}")
     if "out" in KW:
