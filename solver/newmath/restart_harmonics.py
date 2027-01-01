@@ -196,6 +196,7 @@ def newton(s, z, K, t0, grid=None, low=None, cuts=(0.0,)):
             x, R = xn, Rn; step = abs(2 * a * dz[-1])
             print(f"  {name} {it:2d} period {2 * x[0][-1]:.12f} |R| {np.linalg.norm(R):.2e} period step {step:.1e} next/this {nxt / size:.1e} factor {a:g}"
                   f"{f' without {left} directions below {cut:g}' if cut else ''} {time.time() - t0:.0f}s", flush=True)
+            if "state" in KW: np.savez(KW["state"] + ".part.npz", z=x[0], zl=x[1], N=int(KW["N"]), K=K, nst=s.nst)  # a start for --start
             if floor or a == 1 and step < 1e-10 and size < 1e-7: stalled = False; break
             fresh = False
             if a < 1 or nxt > 0.2 * size: J = None
