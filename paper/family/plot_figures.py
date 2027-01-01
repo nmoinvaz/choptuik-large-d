@@ -4,7 +4,8 @@
   six.svg        the field at the center of solutions 1 to 6 at D = 4                                                family_fields.csv
   modesfour.svg  two copies that leave Choptuik's solution, and the growing rates of solutions 1 to 6, at D = 4      threshold_copies.csv, growth_flow.csv, growth_flow_forecast.csv
   family.svg     the echoing period of solutions 1 to 11 against D, and at D = infinity                              hp/data/solutions_all_D.csv, ladder_law_solutions.csv
-  separate.svg   the misfit against the period at D = infinity; omega^2 of every solution solved there               miss_map.csv, ladder_law_solutions.csv, ladder_inf_high.csv
+  separate.svg   the misfit against the period at D = infinity                                                       miss_map.csv, ladder_law_solutions.csv
+  steps.svg      omega^2 of every solution solved at D = infinity against its number                                 ladder_law_solutions.csv, ladder_inf_high.csv
   law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
@@ -205,30 +206,30 @@ def six():
 
 
 def modesfour():
-    svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 148; T, R = {}, {}; period = fields()[1][1]
+    svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 108; T, R = {}, {}; period = fields()[1][1]
     for r in rows(NEW + "threshold_copies.csv"): T.setdefault(r["copy"], []).append((float(r["tau"]) / period, float(r["gravity"])))
     X, Y = span(0, 1.8, x, x + w), span(0, 1.1, y + h, y); frame(svg, x, y, w, h, X, Y, "time, in periods of solution 1", "gravity, largest 2m/r", (0, 0.5, 1, 1.5), (0, 0.5, 1)); text(svg, x, 12, "Two slightly changed copies leave solution 1")
     line(svg, [(x, Y(1)), (x + w, Y(1))], INK, 1.2, "5 4"); text(svg, x + 6, Y(1) + 15, "2m/r = 1: black hole")
     line(svg, [(X(a), Y(b)) for a, b in T["solution"]], COL[1], 4); line(svg, [(X(a), Y(b)) for a, b in T["more"]], INK, 1.8); line(svg, [(X(a), Y(b)) for a, b in T["less"]], PALE, 2.2)
-    a, b = T["more"][-1]; dot(svg, X(a), Y(b), INK, 4); text(svg, X(a) - 10, Y(b) - 1, "more field", at="end"); text(svg, X(1.25) - 8, Y(0.09), "less field", SOFT, "end"); text(svg, X(0.33), Y(0.62), "solution 1", COL[1], "middle")
-    y += h + 84; h = 172; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.6, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
+    a, b = T["more"][-1]; dot(svg, X(a), Y(b), INK, 4); text(svg, X(a) - 10, Y(b) - 1, "more field", at="end"); text(svg, X(1.25) - 8, Y(0.09), "less field", SOFT, "end"); text(svg, X(0.3), Y(0.62), "solution 1", COL[1], "middle")
+    y += h + 80; h = 151; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.5, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
     for r in rows(NEW + "growth_flow_forecast.csv"):
         if r["solution"] == "6" and float(r["D"]) == 4: svg.line(X(6) - 12, Y(float(r["forecast"])), X(6) + 12, Y(float(r["forecast"])), INK, 1.3)
     for r in rows(NEW + "growth_flow.csv"):
         if float(r["D"]) == 4 and int(r["rank"]) < 2 * int(r["solution"]): R.setdefault(int(r["solution"]), {})[int(r["rank"])] = float(r["rate"])
     for k in range(1, 7):
-        for v in R[k].values(): dot(svg, X(k), Y(v), COL[k], 3.9, 0.8)
+        for v in R[k].values(): dot(svg, X(k), Y(v), COL[k], 3.7, 0.5)
         text(svg, X(k), y - 7, str(len(R[k])), at="middle", size=14)
     svg.line(X(0.62), Y(0.3), X(0.62) + 24, Y(0.3), INK, 1.3); text(svg, X(0.62) + 29, Y(0.3) + 4, "predicted beforehand"); save(svg, "modesfour", y + h + 38)
 
 
 def family():
-    S, I = solved(), infinite(); svg = sheet(PAGE); x, y, w, h = 44, 8, 556, 300; X0, Y = span(0.985, 1100, x, x + w, True), span(0.9, 26, y + h, y, True); X = lambda d: X0(d - 2); far = x + w + 22
+    S, I = solved(), infinite(); svg = sheet(PAGE); x, y, w, h = 44, 8, 556, 252; X0, Y = span(0.985, 1100, x, x + w, True), span(0.9, 26, y + h, y, True); X = lambda d: X0(d - 2); far = x + w + 22
     svg.add(f'<rect x="{X(44.4):.1f}" y="{y}" width="{X(92.6) - X(44.4):.1f}" height="{h}" fill="#f1efe9"/>')
-    frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3, 4, 5, 7, 10, 20, 50, 100, 200, 500, 1000), (1, 2, 5, 10, 20), left=30); svg.line(X(4), y, X(4), y + h, SOFT, 1); text(svg, X(4) + 5, y + h - 8, "four dimensions")
+    frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3, 4, 5, 7, 10, 20, 50, 100, 200, 500, 1000), (1, 2, 5, 10, 20), left=30); svg.line(X(4), y, X(4), y + h, SOFT, 1); text(svg, X(4) + 5, Y(1) - 5, "four dimensions")
     for i, t in enumerate(("the order", "reverses")): text(svg, (X(44.4) + X(92.6)) / 2, y + 16 + 15 * i, t, at="middle")
-    for i, t in enumerate(("at low D,", "curves 4 to 11 end where", "the computation ends")): text(svg, X(8.6), Y(21.5) + 15 * i, t)
-    text(svg, X(13), Y(1.3), "higher number k: longer period", at="middle"); text(svg, X(330), Y(2.5), "higher number k: shorter period", at="middle")
+    for i, t in enumerate(("at low D,", "curves 4 to 11 end where", "the computation ends")): text(svg, X(8.6), Y(20) + 15 + 15 * i, t)
+    text(svg, X(15), Y(1.45), "higher number k: longer period", at="middle"); text(svg, X(330), Y(2.5), "higher number k: shorter period", at="middle")
     text(svg, far, y + h + 16, "∞", SOFT, "middle", 14)
     for k in sorted(S, reverse=True):
         p = [(X(d), Y(v)) for d, v in S[k] if 3.01 <= d <= 1002]; line(svg, p, COL[k], 1.3); dots(svg, p, COL[k], 2.7); dot(svg, far, Y(I[k][0]), COL[k], 3.2)
@@ -250,21 +251,24 @@ def separate():
     # the last coefficient over its median among the sizes of the center at each timing, and at each period the least of these
     g = grid(lambda r: complex(float(r["g_re"]), float(r["g_im"]))); g = abs(fine(g / np.median(abs(g), axis=1)[:, None])); P = 2 * math.pi / fine(grid(lambda r: float(r["omega"]))); edge = np.linspace(1.2, 1.7, 251); I = infinite(); low = []
     for a, b in zip(edge, edge[1:]): i = np.argmin(np.where((P >= a) & (P < b), g, 9)); low.append((float(P.flat[i]), float(g.flat[i])))
-    svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 118; X, Y = span(1.19, 1.71, x, x + w), span(0, 0.55, y + h, y); frame(svg, x, y, w, h, X, Y, "echoing period Δ", "misfit (0: solution)", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), (0, 0.2, 0.4))
+    svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 178; X, Y = span(1.19, 1.71, x, x + w), span(0, 0.55, y + h, y); frame(svg, x, y, w, h, X, Y, "echoing period Δ", "misfit (0: solution)", (1.2, 1.3, 1.4, 1.5, 1.6, 1.7), (0, 0.2, 0.4))
     line(svg, [(X(a), Y(b)) for a, b in sorted([q for q in low if q[1] > 0.01] + [(I[k][0], 0) for k in range(1, 6)])], SOFT, 1.8)
-    for k in range(1, 6): dot(svg, X(I[k][0]), Y(0), COL[k], 4.5); text(svg, X(I[k][0]), Y(0) - 52, str(k), COL[k], "middle", 13)
-    text(svg, x, 12, "Solutions only at separate periods")
-    y2, h2 = y + h + 62, 150; X, Y = span(0, 130, x, x + w), span(0, 310, y2 + h2, y2); frame(svg, x, y2, w, h2, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, y2 - 10, "Nearly equal steps from each solution to the next")
-    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(85), "dashed: the slope calculated"); text(svg, X(56), Y(85) + 15, "for large k, 1.895")
+    for k in range(1, 6): dot(svg, X(I[k][0]), Y(0), COL[k], 4.5); text(svg, X(I[k][0]), Y(0) - 78, str(k), COL[k], "middle", 13)
+    text(svg, x, 12, "Solutions only at separate periods"); save(svg, "separate", y + h + 38)
+
+
+def steps():
+    I = infinite(); svg = sheet(COLUMN); x, y, w, h = 48, 22, 272, 194; X, Y = span(0, 130, x, x + w), span(0, 310, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "ω², with ω = 2π/Δ", (0, 25, 50, 75, 100, 125), (0, 100, 200, 300)); text(svg, x, 12, "Nearly equal steps from each solution to the next")
+    top = max(I); line(svg, [(X(k), Y(I[top][1] ** 2 + 1.89506 * (k - top))) for k in (78, 130)], INK, 1.4, "5 4"); text(svg, X(56), Y(81), "dashed: the slope calculated"); text(svg, X(56), Y(81) + 15, "for large k, 1.895"); text(svg, X(56), Y(20), "in color: solutions 1 to 11")
     for k in sorted(I, reverse=True): dot(svg, X(k), Y(I[k][1] ** 2), COL.get(k, PALE), 3)
-    save(svg, "separate", y2 + h2 + 38)
+    save(svg, "steps", y + h + 38)
 
 
 def law():
     import numpy as np
     keep = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; sys.argv = keep; S = solved(); walk = {}
     for r in rows(IN + "limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
-    svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 262; lo, hi = 0.018, 1.2; X, Y = span(0.0078, hi, x, x + w, True), span(5.5, 33, y + h, y)
+    svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 240; lo, hi = 0.018, 1.2; X, Y = span(0.0078, hi, x, x + w, True), span(5.5, 33, y + h, y)
     f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (lo * (hi / lo) ** (i / 120) for i in range(121))]
     frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4"); equal = [(*min(F, key=lambda q: q[1]), INK)]
     for k in (3, 5, 10, 20, 40):
@@ -321,7 +325,7 @@ def derived():
     save(svg, "derived", y + h + 40)
 
 
-DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, law=law, passages=passages, derived=derived)
+DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, derived=derived)
 made = [n for n in DRAW if not ONLY or n in ONLY]
 for name in made: DRAW[name]()
 if CHECK:
