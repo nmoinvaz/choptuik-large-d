@@ -1,0 +1,311 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="530" viewBox="0 0 1000 530" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3a59be"]{fill:#4e6ed2}[stroke="#3a59be"]{stroke:#4e6ed2}[fill="#2a78d6"]{fill:#2a78d6}[stroke="#2a78d6"]{stroke:#2a78d6}[fill="#2294a8"]{fill:#2294a8}[stroke="#2294a8"]{stroke:#2294a8}[fill="#1baf7a"]{fill:#1baf7a}[stroke="#1baf7a"]{stroke:#1baf7a}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec841a"]{fill:#ce7213}[stroke="#ec841a"]{stroke:#ce7213}[fill="#e7583e"]{fill:#e05237}[stroke="#e7583e"]{stroke:#e05237}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1000" height="530" fill="#fcfcfb"/>
+<text x="24.0" y="30.0" font-size="17" fill="#0b0b0b" text-anchor="start" font-weight="bold">The phase missing from the scaling law is a sum of two logarithms</text>
+<text x="24.0" y="52.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Left: the phase that gives the solved period, one color for each solution. Lines: a + b ln(D − 2) + c ln k, fitted at D = 14 and 20 only.</text>
+<text x="24.0" y="70.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Right: the law's miss of the period with these three numbers (dots) and before (crosses).</text>
+<circle cx="30" cy="96" r="6" fill="#2a78d6"/>
+<text x="41.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 3</text>
+<circle cx="118" cy="96" r="6" fill="#2294a8"/>
+<text x="129.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 4</text>
+<circle cx="206" cy="96" r="6" fill="#1baf7a"/>
+<text x="217.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 5</text>
+<circle cx="294" cy="96" r="6" fill="#84a83d"/>
+<text x="305.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 6</text>
+<circle cx="382" cy="96" r="6" fill="#eda100"/>
+<text x="393.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 7</text>
+<circle cx="470" cy="96" r="6" fill="#ec841a"/>
+<text x="481.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 8</text>
+<circle cx="558" cy="96" r="6" fill="#eb6834"/>
+<text x="569.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 9</text>
+<circle cx="646" cy="96" r="6" fill="#e7583e"/>
+<text x="657.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 10</text>
+<circle cx="734" cy="96" r="6" fill="#e34948"/>
+<text x="745.0" y="100.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">k = 11</text>
+<line x1="84.5" y1="128.0" x2="84.5" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.5" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="193.5" y1="128.0" x2="193.5" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="193.5" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="275.9" y1="128.0" x2="275.9" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="275.9" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="358.4" y1="128.0" x2="358.4" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="358.4" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="467.3" y1="128.0" x2="467.3" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="467.3" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="72.0" y1="400.7" x2="472.0" y2="400.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="404.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1.5</text>
+<line x1="72.0" y1="264.4" x2="472.0" y2="264.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="268.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1.0</text>
+<line x1="72.0" y1="128.0" x2="472.0" y2="128.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="132.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="72.0" y1="428.0" x2="472.0" y2="428.0" stroke="#52514e" stroke-width="1"/>
+<line x1="72.0" y1="128.0" x2="72.0" y2="428.0" stroke="#52514e" stroke-width="1"/>
+<text x="272.0" y="462.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 2</text>
+<text x="28.5" y="278.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.5 278.0)">phase left over, in turns</text>
+<path d="M297.6,128 L297.6,428" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="3 4"><title>D = 14: fitted here</title></path>
+<path d="M345.8,128 L345.8,428" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="3 4"><title>D = 20: fitted here</title></path>
+<path d="M132.8,364.2 L139.1,359.8 L145.4,355.4 L151.7,350.9 L158.0,346.5 L164.3,342.1 L170.7,337.7 L177.0,333.2 L183.3,328.8 L189.6,324.4 L195.9,320.0 L202.2,315.6 L208.6,311.1 L214.9,306.7 L221.2,302.3 L227.5,297.9 L233.8,293.4 L240.1,289.0 L246.5,284.6 L252.8,280.2 L259.1,275.8 L265.4,271.3 L271.7,266.9 L278.0,262.5 L284.4,258.1 L290.7,253.6 L297.0,249.2 L303.3,244.8 L309.6,240.4 L315.9,236.0" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
+<circle cx="132.8" cy="391.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 5: phase -1.46419</title></circle>
+<circle cx="167.0" cy="347.8" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 6: phase -1.30578</title></circle>
+<circle cx="193.5" cy="325.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 7: phase -1.22325</title></circle>
+<circle cx="249.4" cy="286.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 10: phase -1.07938</title></circle>
+<circle cx="275.9" cy="269.1" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 12: phase -1.01722</title></circle>
+<circle cx="315.9" cy="244.4" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 16: phase -0.92694</title></circle>
+<path d="M132.8,402.8 L144.1,394.8 L155.5,386.8 L166.9,378.9 L178.2,370.9 L189.6,363.0 L201.0,355.0 L212.3,347.1 L223.7,339.1 L235.1,331.1 L246.5,323.2 L257.8,315.2 L269.2,307.3 L280.6,299.3 L291.9,291.3 L303.3,283.4 L314.7,275.4 L326.0,267.5 L337.4,259.5 L348.8,251.5 L360.2,243.6 L371.5,235.6 L382.9,227.7 L394.3,219.7 L405.6,211.7 L417.0,203.8 L428.4,195.8 L439.7,187.9 L451.1,179.9 L462.5,172.0" fill="none" stroke="#2294a8" stroke-width="1.6"/>
+<circle cx="167.0" cy="394.5" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 6: phase -1.47722</title></circle>
+<circle cx="193.5" cy="367.0" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 7: phase -1.37625</title></circle>
+<circle cx="215.2" cy="348.7" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 8: phase -1.30927</title></circle>
+<circle cx="233.5" cy="334.4" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 9: phase -1.2567</title></circle>
+<circle cx="249.4" cy="322.5" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 10: phase -1.213</title></circle>
+<circle cx="263.4" cy="312.2" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 11: phase -1.17557</title></circle>
+<circle cx="275.9" cy="303.3" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 12: phase -1.14287</title></circle>
+<circle cx="297.6" cy="288.3" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 14: phase -1.08775</title></circle>
+<circle cx="315.9" cy="275.9" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 16: phase -1.04219</title></circle>
+<circle cx="345.8" cy="255.7" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 20: phase -0.96814</title></circle>
+<circle cx="369.7" cy="238.8" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 24: phase -0.90633</title></circle>
+<circle cx="389.6" cy="223.4" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 28: phase -0.84972</title></circle>
+<circle cx="434.7" cy="175.2" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 40: phase -0.6731</title></circle>
+<path d="M167.0,408.7 L177.2,401.6 L187.3,394.5 L197.5,387.3 L207.7,380.2 L217.9,373.1 L228.1,365.9 L238.3,358.8 L248.5,351.7 L258.7,344.5 L268.9,337.4 L279.1,330.3 L289.2,323.1 L299.4,316.0 L309.6,308.9 L319.8,301.7 L330.0,294.6 L340.2,287.5 L350.4,280.3 L360.6,273.2 L370.8,266.1 L381.0,258.9 L391.1,251.8 L401.3,244.7 L411.5,237.5 L421.7,230.4 L431.9,223.3 L442.1,216.1 L452.3,209.0 L462.5,201.9" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
+<circle cx="193.5" cy="399.7" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 7: phase -1.49608</title></circle>
+<circle cx="215.2" cy="380.4" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 8: phase -1.42549</title></circle>
+<circle cx="233.5" cy="365.4" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 9: phase -1.37058</title></circle>
+<circle cx="249.4" cy="352.9" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 10: phase -1.32472</title></circle>
+<circle cx="263.4" cy="342.2" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 11: phase -1.28522</title></circle>
+<circle cx="275.9" cy="332.7" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 12: phase -1.25055</title></circle>
+<circle cx="297.6" cy="316.7" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 14: phase -1.19203</title></circle>
+<circle cx="315.9" cy="303.6" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 16: phase -1.14388</title></circle>
+<circle cx="345.8" cy="282.6" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 20: phase -1.06693</title></circle>
+<circle cx="462.5" cy="158.4" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 50: phase -0.61136</title></circle>
+<path d="M215.2,399.4 L223.7,393.5 L232.2,387.5 L240.8,381.5 L249.3,375.6 L257.8,369.6 L266.3,363.6 L274.9,357.6 L283.4,351.7 L291.9,345.7 L300.5,339.7 L309.0,333.8 L317.5,327.8 L326.0,321.8 L334.6,315.9 L343.1,309.9 L351.6,303.9 L360.2,297.9 L368.7,292.0 L377.2,286.0 L385.7,280.0 L394.3,274.1 L402.8,268.1 L411.3,262.1 L419.8,256.2 L428.4,250.2 L436.9,244.2 L445.4,238.3 L454.0,232.3 L462.5,226.3" fill="none" stroke="#84a83d" stroke-width="1.6"/>
+<circle cx="215.2" cy="405.9" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 8: phase -1.51889</title></circle>
+<circle cx="249.4" cy="378.3" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 10: phase -1.41777</title></circle>
+<circle cx="263.4" cy="367.4" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 11: phase -1.37774</title></circle>
+<circle cx="275.9" cy="357.7" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 12: phase -1.34236</title></circle>
+<circle cx="297.6" cy="341.3" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 14: phase -1.28222</title></circle>
+<circle cx="315.9" cy="327.8" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 16: phase -1.23263</title></circle>
+<circle cx="345.8" cy="306.4" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 20: phase -1.1541</title></circle>
+<circle cx="414.3" cy="255.3" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 34: phase -0.96659</title></circle>
+<circle cx="434.7" cy="235.4" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 40: phase -0.89371</title></circle>
+<circle cx="462.5" cy="195.9" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 50: phase -0.74894</title></circle>
+<path d="M315.9,349.6 L321.0,346.0 L326.1,342.5 L331.1,338.9 L336.2,335.4 L341.2,331.9 L346.3,328.3 L351.3,324.8 L356.4,321.3 L361.4,317.7 L366.5,314.2 L371.5,310.7 L376.6,307.1 L381.6,303.6 L386.7,300.0 L391.7,296.5 L396.8,293.0 L401.8,289.4 L406.9,285.9 L412.0,282.4 L417.0,278.8 L422.1,275.3 L427.1,271.7 L432.2,268.2 L437.2,264.7 L442.3,261.1 L447.3,257.6 L452.4,254.1 L457.4,250.5 L462.5,247.0" fill="none" stroke="#eda100" stroke-width="1.6"/>
+<circle cx="315.9" cy="349.0" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 16: phase -1.31024</title></circle>
+<circle cx="345.8" cy="327.3" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 20: phase -1.2309</title></circle>
+<circle cx="369.7" cy="310.6" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 24: phase -1.16944</title></circle>
+<circle cx="389.6" cy="296.6" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 28: phase -1.1183</title></circle>
+<circle cx="414.3" cy="278.3" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 34: phase -1.05128</title></circle>
+<circle cx="434.7" cy="261.0" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 40: phase -0.98753</title></circle>
+<circle cx="462.5" cy="228.7" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 50: phase -0.86937</title></circle>
+<path d="M345.8,346.5 L349.9,343.7 L353.9,340.9 L357.9,338.1 L361.9,335.3 L365.9,332.5 L370.0,329.6 L374.0,326.8 L378.0,324.0 L382.0,321.2 L386.1,318.4 L390.1,315.6 L394.1,312.8 L398.1,309.9 L402.1,307.1 L406.2,304.3 L410.2,301.5 L414.2,298.7 L418.2,295.9 L422.3,293.0 L426.3,290.2 L430.3,287.4 L434.3,284.6 L438.3,281.8 L442.4,279.0 L446.4,276.2 L450.4,273.3 L454.4,270.5 L458.5,267.7 L462.5,264.9" fill="none" stroke="#ec841a" stroke-width="1.6"/>
+<circle cx="345.8" cy="345.9" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 20: phase -1.29891</title></circle>
+<circle cx="369.7" cy="329.2" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 24: phase -1.23788</title></circle>
+<circle cx="389.6" cy="315.7" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 28: phase -1.18823</title></circle>
+<circle cx="414.3" cy="298.6" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 34: phase -1.12563</title></circle>
+<circle cx="434.7" cy="283.2" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 40: phase -1.06923</title></circle>
+<circle cx="462.5" cy="256.7" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 50: phase -0.97208</title></circle>
+<path d="M345.8,362.3 L349.9,359.5 L353.9,356.7 L357.9,353.9 L361.9,351.1 L365.9,348.3 L370.0,345.4 L374.0,342.6 L378.0,339.8 L382.0,337.0 L386.1,334.2 L390.1,331.4 L394.1,328.5 L398.1,325.7 L402.1,322.9 L406.2,320.1 L410.2,317.3 L414.2,314.5 L418.2,311.7 L422.3,308.8 L426.3,306.0 L430.3,303.2 L434.3,300.4 L438.3,297.6 L442.4,294.8 L446.4,291.9 L450.4,289.1 L454.4,286.3 L458.5,283.5 L462.5,280.7" fill="none" stroke="#eb6834" stroke-width="1.6"/>
+<circle cx="345.8" cy="362.4" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 20: phase -1.35957</title></circle>
+<circle cx="369.7" cy="345.9" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 24: phase -1.29894</title></circle>
+<circle cx="414.3" cy="316.5" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 34: phase -1.19119</title></circle>
+<circle cx="434.7" cy="302.7" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 40: phase -1.14047</title></circle>
+<circle cx="462.5" cy="280.6" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 50: phase -1.05944</title></circle>
+<path d="M345.8,376.5 L349.9,373.6 L353.9,370.8 L357.9,368.0 L361.9,365.2 L365.9,362.4 L370.0,359.6 L374.0,356.8 L378.0,353.9 L382.0,351.1 L386.1,348.3 L390.1,345.5 L394.1,342.7 L398.1,339.9 L402.1,337.0 L406.2,334.2 L410.2,331.4 L414.2,328.6 L418.2,325.8 L422.3,323.0 L426.3,320.2 L430.3,317.3 L434.3,314.5 L438.3,311.7 L442.4,308.9 L446.4,306.1 L450.4,303.3 L454.4,300.4 L458.5,297.6 L462.5,294.8" fill="none" stroke="#e7583e" stroke-width="1.6"/>
+<circle cx="345.8" cy="377.3" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 20: phase -1.41404</title></circle>
+<circle cx="369.7" cy="360.9" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 24: phase -1.35383</title></circle>
+<circle cx="389.6" cy="347.9" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 28: phase -1.30614</title></circle>
+<circle cx="462.5" cy="301.0" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 50: phase -1.13428</title></circle>
+<path d="M345.8,389.2 L349.9,386.4 L353.9,383.6 L357.9,380.8 L361.9,378.0 L365.9,375.2 L370.0,372.3 L374.0,369.5 L378.0,366.7 L382.0,363.9 L386.1,361.1 L390.1,358.3 L394.1,355.5 L398.1,352.6 L402.1,349.8 L406.2,347.0 L410.2,344.2 L414.2,341.4 L418.2,338.6 L422.3,335.7 L426.3,332.9 L430.3,330.1 L434.3,327.3 L438.3,324.5 L442.4,321.7 L446.4,318.9 L450.4,316.0 L454.4,313.2 L458.5,310.4 L462.5,307.6" fill="none" stroke="#e34948" stroke-width="1.6"/>
+<circle cx="345.8" cy="390.7" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 20: phase -1.46326</title></circle>
+<circle cx="369.7" cy="374.4" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 24: phase -1.40353</title></circle>
+<circle cx="389.6" cy="361.6" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 28: phase -1.3565</title></circle>
+<circle cx="414.3" cy="346.7" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 34: phase -1.30172</title></circle>
+<circle cx="462.5" cy="318.7" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 50: phase -1.19907</title></circle>
+<text x="293.6" y="420.0" font-size="11.5" fill="#52514e" text-anchor="end" font-weight="normal">fitted</text>
+<line x1="580.5" y1="128.0" x2="580.5" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="580.5" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="689.5" y1="128.0" x2="689.5" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="689.5" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="771.9" y1="128.0" x2="771.9" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="771.9" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="854.4" y1="128.0" x2="854.4" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="854.4" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="963.3" y1="128.0" x2="963.3" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="963.3" y="443.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="568.0" y1="428.0" x2="968.0" y2="428.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="432.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.001</text>
+<line x1="568.0" y1="409.9" x2="968.0" y2="409.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="413.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.002</text>
+<line x1="568.0" y1="386.1" x2="968.0" y2="386.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="390.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="568.0" y1="368.0" x2="968.0" y2="368.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="372.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="568.0" y1="349.9" x2="968.0" y2="349.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="353.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="568.0" y1="326.1" x2="968.0" y2="326.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="330.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="568.0" y1="308.0" x2="968.0" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="312.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="568.0" y1="289.9" x2="968.0" y2="289.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="293.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="568.0" y1="266.1" x2="968.0" y2="266.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="270.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="568.0" y1="248.0" x2="968.0" y2="248.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="252.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="568.0" y1="229.9" x2="968.0" y2="229.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="233.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="568.0" y1="206.1" x2="968.0" y2="206.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="210.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="568.0" y1="188.0" x2="968.0" y2="188.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="192.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="568.0" y1="169.9" x2="968.0" y2="169.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="173.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="568.0" y1="146.1" x2="968.0" y2="146.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="150.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="568.0" y1="128.0" x2="968.0" y2="128.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="562.0" y="132.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="568.0" y1="428.0" x2="968.0" y2="428.0" stroke="#52514e" stroke-width="1"/>
+<line x1="568.0" y1="128.0" x2="568.0" y2="428.0" stroke="#52514e" stroke-width="1"/>
+<text x="768.0" y="462.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 2</text>
+<text x="518.1" y="278.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 518.1 278.0)">miss of the period (%)</text>
+<path d="M624.8,158.4 L632.8,166.4 M624.8,166.4 L632.8,158.4" stroke="#2a78d6" stroke-width="1.8" fill="none"><title>solution 3, D 5: 26.707 %, before</title></path>
+<circle cx="628.8" cy="210.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 5: 4.297 %, three numbers</title></circle>
+<path d="M624.8,157.6 L632.8,165.6 M624.8,165.6 L632.8,157.6" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 5: 27.571 %, before</title></path>
+<circle cx="628.8" cy="198.5" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 5: 6.673 %, three numbers</title></circle>
+<path d="M659.0,171.8 L667.0,179.8 M659.0,179.8 L667.0,171.8" stroke="#2a78d6" stroke-width="1.8" fill="none"><title>solution 3, D 6: 15.964 %, before</title></path>
+<circle cx="663.0" cy="248.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 6: 1.001 %, three numbers</title></circle>
+<path d="M659.0,170.7 L667.0,178.7 M659.0,178.7 L667.0,170.7" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 6: 16.662 %, before</title></path>
+<circle cx="663.0" cy="236.8" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 6: 1.539 %, three numbers</title></circle>
+<path d="M659.0,171.6 L667.0,179.6 M659.0,179.6 L667.0,171.6" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 6: 16.101 %, before</title></path>
+<circle cx="663.0" cy="234.1" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 6: 1.704 %, three numbers</title></circle>
+<path d="M685.5,182.0 L693.5,190.0 M685.5,190.0 L693.5,182.0" stroke="#2a78d6" stroke-width="1.8" fill="none"><title>solution 3, D 7: 10.813 %, before</title></path>
+<circle cx="689.5" cy="271.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 7: 0.414 %, three numbers</title></circle>
+<path d="M685.5,178.9 L693.5,186.9 M685.5,186.9 L693.5,178.9" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 7: 12.161 %, before</title></path>
+<circle cx="689.5" cy="261.8" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 7: 0.589 %, three numbers</title></circle>
+<path d="M685.5,178.8 L693.5,186.8 M685.5,186.8 L693.5,178.8" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 7: 12.213 %, before</title></path>
+<circle cx="689.5" cy="258.7" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 7: 0.664 %, three numbers</title></circle>
+<path d="M707.2,185.9 L715.2,193.9 M707.2,193.9 L715.2,185.9" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 8: 9.286 %, before</title></path>
+<circle cx="711.2" cy="280.4" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 8: 0.288 %, three numbers</title></circle>
+<path d="M707.2,184.6 L715.2,192.6 M707.2,192.6 L715.2,184.6" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 8: 9.774 %, before</title></path>
+<circle cx="711.2" cy="275.5" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 8: 0.348 %, three numbers</title></circle>
+<path d="M707.2,184.7 L715.2,192.7 M707.2,192.7 L715.2,184.7" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 8: 9.739 %, before</title></path>
+<circle cx="711.2" cy="275.5" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 8: 0.348 %, three numbers</title></circle>
+<path d="M725.5,192.6 L733.5,200.6 M725.5,200.6 L733.5,192.6" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 9: 7.199 %, before</title></path>
+<circle cx="729.5" cy="296.7" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 9: 0.154 %, three numbers</title></circle>
+<path d="M725.5,190.0 L733.5,198.0 M725.5,198.0 L733.5,190.0" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 9: 7.954 %, before</title></path>
+<circle cx="729.5" cy="290.7" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 9: 0.194 %, three numbers</title></circle>
+<path d="M741.4,210.3 L749.4,218.3 M741.4,218.3 L749.4,210.3" stroke="#2a78d6" stroke-width="1.8" fill="none"><title>solution 3, D 10: 3.641 %, before</title></path>
+<circle cx="745.4" cy="280.3" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 10: 0.289 %, three numbers</title></circle>
+<path d="M741.4,199.0 L749.4,207.0 M741.4,207.0 L749.4,199.0" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 10: 5.617 %, before</title></path>
+<circle cx="745.4" cy="311.3" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 10: 0.088 %, three numbers</title></circle>
+<path d="M741.4,195.1 L749.4,203.1 M741.4,203.1 L749.4,195.1" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 10: 6.527 %, before</title></path>
+<circle cx="745.4" cy="307.0" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 10: 0.104 %, three numbers</title></circle>
+<path d="M741.4,193.6 L749.4,201.6 M741.4,201.6 L749.4,193.6" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 10: 6.916 %, before</title></path>
+<circle cx="745.4" cy="300.6" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 10: 0.133 %, three numbers</title></circle>
+<path d="M755.4,205.5 L763.4,213.5 M755.4,213.5 L763.4,205.5" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 11: 4.386 %, before</title></path>
+<circle cx="759.4" cy="322.6" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 11: 0.057 %, three numbers</title></circle>
+<path d="M755.4,200.1 L763.4,208.1 M755.4,208.1 L763.4,200.1" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 11: 5.383 %, before</title></path>
+<circle cx="759.4" cy="327.7" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 11: 0.047 %, three numbers</title></circle>
+<path d="M755.4,197.8 L763.4,205.8 M755.4,205.8 L763.4,197.8" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 11: 5.883 %, before</title></path>
+<circle cx="759.4" cy="315.5" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 11: 0.075 %, three numbers</title></circle>
+<path d="M767.9,233.8 L775.9,241.8 M767.9,241.8 L775.9,233.8" stroke="#2a78d6" stroke-width="1.8" fill="none"><title>solution 3, D 12: 1.478 %, before</title></path>
+<circle cx="771.9" cy="274.9" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 12: 0.356 %, three numbers</title></circle>
+<path d="M767.9,212.0 L775.9,220.0 M767.9,220.0 L775.9,212.0" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 12: 3.413 %, before</title></path>
+<circle cx="771.9" cy="329.4" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 12: 0.044 %, three numbers</title></circle>
+<path d="M767.9,205.1 L775.9,213.1 M767.9,213.1 L775.9,205.1" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 12: 4.452 %, before</title></path>
+<circle cx="771.9" cy="365.5" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 12: 0.011 %, three numbers</title></circle>
+<path d="M767.9,201.9 L775.9,209.9 M767.9,209.9 L775.9,201.9" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 12: 5.023 %, before</title></path>
+<circle cx="771.9" cy="336.1" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 12: 0.034 %, three numbers</title></circle>
+<path d="M789.6,226.0 L797.6,234.0 M789.6,234.0 L797.6,226.0" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 14: 1.995 %, before</title></path>
+<circle cx="793.6" cy="328.2" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 14: 0.046 %, three numbers</title></circle>
+<path d="M789.6,215.0 L797.6,223.0 M789.6,223.0 L797.6,215.0" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 14: 3.048 %, before</title></path>
+<circle cx="793.6" cy="346.3" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 14: -0.023 %, three numbers</title></circle>
+<path d="M789.6,210.0 L797.6,218.0 M789.6,218.0 L797.6,210.0" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 14: 3.688 %, before</title></path>
+<circle cx="793.6" cy="359.2" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 14: -0.014 %, three numbers</title></circle>
+<path d="M807.9,255.1 L815.9,263.1 M807.9,263.1 L815.9,255.1" stroke="#2a78d6" stroke-width="1.8" fill="none"><title>solution 3, D 16: -0.652 %, before</title></path>
+<circle cx="811.9" cy="269.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3, D 16: 0.443 %, three numbers</title></circle>
+<path d="M807.9,243.0 L815.9,251.0 M807.9,251.0 L815.9,243.0" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 16: 1.040 %, before</title></path>
+<circle cx="811.9" cy="322.2" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 16: 0.058 %, three numbers</title></circle>
+<path d="M807.9,225.1 L815.9,233.1 M807.9,233.1 L815.9,225.1" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 16: 2.062 %, before</title></path>
+<circle cx="811.9" cy="338.5" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 16: -0.031 %, three numbers</title></circle>
+<path d="M807.9,217.9 L815.9,225.9 M807.9,225.9 L815.9,217.9" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 16: 2.718 %, before</title></path>
+<circle cx="811.9" cy="334.6" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 16: -0.036 %, three numbers</title></circle>
+<path d="M807.9,214.1 L815.9,222.1 M807.9,222.1 L815.9,214.1" stroke="#eda100" stroke-width="1.8" fill="none"><title>solution 7, D 16: 3.152 %, before</title></path>
+<circle cx="811.9" cy="354.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 16: -0.017 %, three numbers</title></circle>
+<path d="M837.8,302.7 L845.8,310.7 M837.8,310.7 L845.8,302.7" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 20: -0.105 %, before</title></path>
+<circle cx="841.8" cy="316.9" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 20: 0.071 %, three numbers</title></circle>
+<path d="M837.8,249.1 L845.8,257.1 M837.8,257.1 L845.8,249.1" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 20: 0.821 %, before</title></path>
+<circle cx="841.8" cy="342.1" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 20: -0.027 %, three numbers</title></circle>
+<path d="M837.8,234.3 L845.8,242.3 M837.8,242.3 L845.8,234.3" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 20: 1.450 %, before</title></path>
+<circle cx="841.8" cy="330.6" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 20: -0.042 %, three numbers</title></circle>
+<path d="M837.8,227.3 L845.8,235.3 M837.8,235.3 L845.8,227.3" stroke="#eda100" stroke-width="1.8" fill="none"><title>solution 7, D 20: 1.896 %, before</title></path>
+<circle cx="841.8" cy="337.7" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 20: -0.032 %, three numbers</title></circle>
+<path d="M837.8,223.2 L845.8,231.2 M837.8,231.2 L845.8,223.2" stroke="#ec841a" stroke-width="1.8" fill="none"><title>solution 8, D 20: 2.219 %, before</title></path>
+<circle cx="841.8" cy="357.4" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 20: -0.015 %, three numbers</title></circle>
+<path d="M837.8,220.6 L845.8,228.6 M837.8,228.6 L845.8,220.6" stroke="#eb6834" stroke-width="1.8" fill="none"><title>solution 9, D 20: 2.458 %, before</title></path>
+<circle cx="841.8" cy="409.9" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 20: 0.002 %, three numbers</title></circle>
+<path d="M837.8,218.8 L845.8,226.8 M837.8,226.8 L845.8,218.8" stroke="#e7583e" stroke-width="1.8" fill="none"><title>solution 10, D 20: 2.634 %, before</title></path>
+<circle cx="841.8" cy="355.8" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 20: 0.016 %, three numbers</title></circle>
+<path d="M837.8,217.5 L845.8,225.5 M837.8,225.5 L845.8,217.5" stroke="#e34948" stroke-width="1.8" fill="none"><title>solution 11, D 20: 2.765 %, before</title></path>
+<circle cx="841.8" cy="342.1" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 20: 0.027 %, three numbers</title></circle>
+<path d="M861.7,252.7 L869.7,260.7 M861.7,260.7 L869.7,252.7" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 24: -0.716 %, before</title></path>
+<circle cx="865.7" cy="324.5" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 24: 0.053 %, three numbers</title></circle>
+<path d="M861.7,241.0 L869.7,249.0 M861.7,249.0 L869.7,241.0" stroke="#eda100" stroke-width="1.8" fill="none"><title>solution 7, D 24: 1.120 %, before</title></path>
+<circle cx="865.7" cy="341.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 24: -0.028 %, three numbers</title></circle>
+<path d="M861.7,234.5 L869.7,242.5 M861.7,242.5 L869.7,234.5" stroke="#ec841a" stroke-width="1.8" fill="none"><title>solution 8, D 24: 1.441 %, before</title></path>
+<circle cx="865.7" cy="365.5" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 24: -0.011 %, three numbers</title></circle>
+<path d="M861.7,230.4 L869.7,238.4 M861.7,238.4 L869.7,230.4" stroke="#eb6834" stroke-width="1.8" fill="none"><title>solution 9, D 24: 1.687 %, before</title></path>
+<circle cx="865.7" cy="386.1" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 24: 0.005 %, three numbers</title></circle>
+<path d="M861.7,227.6 L869.7,235.6 M861.7,235.6 L869.7,227.6" stroke="#e7583e" stroke-width="1.8" fill="none"><title>solution 10, D 24: 1.880 %, before</title></path>
+<circle cx="865.7" cy="351.3" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 24: 0.019 %, three numbers</title></circle>
+<path d="M861.7,225.6 L869.7,233.6 M861.7,233.6 L869.7,225.6" stroke="#e34948" stroke-width="1.8" fill="none"><title>solution 11, D 24: 2.030 %, before</title></path>
+<circle cx="865.7" cy="339.4" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 24: 0.030 %, three numbers</title></circle>
+<path d="M881.6,242.5 L889.6,250.5 M881.6,250.5 L889.6,242.5" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 28: -1.061 %, before</title></path>
+<circle cx="885.6" cy="370.7" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 28: 0.009 %, three numbers</title></circle>
+<path d="M881.6,256.6 L889.6,264.6 M881.6,264.6 L889.6,256.6" stroke="#eda100" stroke-width="1.8" fill="none"><title>solution 7, D 28: 0.616 %, before</title></path>
+<circle cx="885.6" cy="345.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 28: -0.024 %, three numbers</title></circle>
+<path d="M881.6,246.1 L889.6,254.1 M881.6,254.1 L889.6,246.1" stroke="#ec841a" stroke-width="1.8" fill="none"><title>solution 8, D 28: 0.922 %, before</title></path>
+<circle cx="885.6" cy="391.9" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 28: -0.004 %, three numbers</title></circle>
+<path d="M881.6,236.1 L889.6,244.1 M881.6,244.1 L889.6,236.1" stroke="#e7583e" stroke-width="1.8" fill="none"><title>solution 10, D 28: 1.356 %, before</title></path>
+<circle cx="885.6" cy="340.3" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 28: 0.029 %, three numbers</title></circle>
+<path d="M881.6,233.2 L889.6,241.2 M881.6,241.2 L889.6,233.2" stroke="#e34948" stroke-width="1.8" fill="none"><title>solution 11, D 28: 1.512 %, before</title></path>
+<circle cx="885.6" cy="331.2" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 28: 0.041 %, three numbers</title></circle>
+<path d="M906.3,284.5 L914.3,292.5 M906.3,292.5 L914.3,284.5" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 34: -0.211 %, before</title></path>
+<circle cx="910.3" cy="317.3" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 34: -0.070 %, three numbers</title></circle>
+<path d="M906.3,294.3 L914.3,302.3 M906.3,302.3 L914.3,294.3" stroke="#eda100" stroke-width="1.8" fill="none"><title>solution 7, D 34: 0.145 %, before</title></path>
+<circle cx="910.3" cy="336.9" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 34: -0.033 %, three numbers</title></circle>
+<path d="M906.3,266.3 L914.3,274.3 M906.3,274.3 L914.3,266.3" stroke="#ec841a" stroke-width="1.8" fill="none"><title>solution 8, D 34: 0.425 %, before</title></path>
+<circle cx="910.3" cy="427.7" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 34: -0.000 %, three numbers</title></circle>
+<path d="M906.3,255.2 L914.3,263.2 M906.3,263.2 L914.3,255.2" stroke="#eb6834" stroke-width="1.8" fill="none"><title>solution 9, D 34: 0.650 %, before</title></path>
+<circle cx="910.3" cy="343.1" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 34: 0.026 %, three numbers</title></circle>
+<path d="M906.3,244.3 L914.3,252.3 M906.3,252.3 L914.3,244.3" stroke="#e34948" stroke-width="1.8" fill="none"><title>solution 11, D 34: 0.987 %, before</title></path>
+<circle cx="910.3" cy="320.9" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 34: 0.061 %, three numbers</title></circle>
+<path d="M926.7,234.6 L934.7,242.6 M926.7,242.6 L934.7,234.6" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 40: -1.437 %, before</title></path>
+<circle cx="930.7" cy="287.7" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 40: -0.218 %, three numbers</title></circle>
+<path d="M926.7,264.6 L934.7,272.6 M926.7,272.6 L934.7,264.6" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 40: -0.454 %, before</title></path>
+<circle cx="930.7" cy="303.5" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 40: -0.119 %, three numbers</title></circle>
+<path d="M926.7,296.4 L934.7,304.4 M926.7,304.4 L934.7,296.4" stroke="#eda100" stroke-width="1.8" fill="none"><title>solution 7, D 40: -0.134 %, before</title></path>
+<circle cx="930.7" cy="321.7" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 40: -0.059 %, three numbers</title></circle>
+<path d="M926.7,299.0 L934.7,307.0 M926.7,307.0 L934.7,299.0" stroke="#ec841a" stroke-width="1.8" fill="none"><title>solution 8, D 40: 0.121 %, before</title></path>
+<circle cx="930.7" cy="365.5" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 40: -0.011 %, three numbers</title></circle>
+<path d="M926.7,273.0 L934.7,281.0 M926.7,281.0 L934.7,273.0" stroke="#eb6834" stroke-width="1.8" fill="none"><title>solution 9, D 40: 0.329 %, before</title></path>
+<circle cx="930.7" cy="343.1" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 40: 0.026 %, three numbers</title></circle>
+<path d="M954.5,233.9 L962.5,241.9 M954.5,241.9 L962.5,233.9" stroke="#2294a8" stroke-width="1.8" fill="none"><title>solution 4, D 50: -1.475 %, before</title></path>
+<circle cx="958.5" cy="268.8" r="5" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4, D 50: -0.450 %, three numbers</title></circle>
+<path d="M954.5,243.8 L962.5,251.8 M954.5,251.8 L962.5,243.8" stroke="#1baf7a" stroke-width="1.8" fill="none"><title>solution 5, D 50: -1.007 %, before</title></path>
+<circle cx="958.5" cy="275.7" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5, D 50: -0.345 %, three numbers</title></circle>
+<path d="M954.5,254.9 L962.5,262.9 M954.5,262.9 L962.5,254.9" stroke="#84a83d" stroke-width="1.8" fill="none"><title>solution 6, D 50: -0.657 %, before</title></path>
+<circle cx="958.5" cy="286.2" r="5" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6, D 50: -0.231 %, three numbers</title></circle>
+<path d="M954.5,268.9 L962.5,276.9 M954.5,276.9 L962.5,268.9" stroke="#eda100" stroke-width="1.8" fill="none"><title>solution 7, D 50: -0.385 %, before</title></path>
+<circle cx="958.5" cy="300.2" r="5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 7, D 50: -0.135 %, three numbers</title></circle>
+<path d="M954.5,291.0 L962.5,299.0 M954.5,299.0 L962.5,291.0" stroke="#ec841a" stroke-width="1.8" fill="none"><title>solution 8, D 50: -0.165 %, before</title></path>
+<circle cx="958.5" cy="321.7" r="5" fill="#ec841a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 8, D 50: -0.059 %, three numbers</title></circle>
+<path d="M954.5,350.2 L962.5,358.2 M954.5,358.2 L962.5,350.2" stroke="#eb6834" stroke-width="1.8" fill="none"><title>solution 9, D 50: 0.017 %, before</title></path>
+<circle cx="958.5" cy="427.7" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 9, D 50: -0.001 %, three numbers</title></circle>
+<path d="M954.5,290.2 L962.5,298.2 M954.5,298.2 L962.5,290.2" stroke="#e7583e" stroke-width="1.8" fill="none"><title>solution 10, D 50: 0.170 %, before</title></path>
+<circle cx="958.5" cy="329.4" r="5" fill="#e7583e" stroke="#fcfcfb" stroke-width="1.2"><title>solution 10, D 50: 0.044 %, three numbers</title></circle>
+<path d="M954.5,275.4 L962.5,283.4 M954.5,283.4 L962.5,275.4" stroke="#e34948" stroke-width="1.8" fill="none"><title>solution 11, D 50: 0.300 %, before</title></path>
+<circle cx="958.5" cy="314.8" r="5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 11, D 50: 0.077 %, three numbers</title></circle>
+<text x="16.0" y="518.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">phase_split.csv (phase_split.py)</text>
+<text x="16.0" y="502.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="502.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; the scaling law is formal, and the two logarithms are fitted, not derived</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="518" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
