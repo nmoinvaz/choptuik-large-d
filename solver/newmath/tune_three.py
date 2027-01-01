@@ -209,17 +209,22 @@ class Case:
         J[0][0] is kept up to date by the secant through the last two readings"""
         g0 = self.growth(T)[0]
         a = self.amplitudes(p, T, tag)
+        reach = 0.005  # the longest step in the stage amplitude: it grows while the secant's prediction holds
         for _ in range(40):
             if a is None or abs(a[0] * g0) > 1:
                 return None
             if abs(a[0] * g0) < tol:
                 return p, a
-            # the response bends at a few thousandths of the solution's size, so no step is longer than that
-            u = np.clip(a[0] * g0, -0.005, 0.005)
+            u = np.clip(a[0] * g0, -reach, reach)
             dp = -u / g0 / J[0][0]
             q = [p[0] + Decimal(float(dp)), *p[1:]]
             b = self.amplitudes(q, T, tag)
-            if b is not None and abs(b[0] - a[0]) * g0 > 10 * tol:
+            if b is None:
+                reach /= 4
+                continue
+            miss = abs((b[0] - a[0]) * g0 + u) / abs(u)
+            reach = reach * 3 if miss < 0.25 else max(reach / 3, 0.001) if miss > 0.75 else reach
+            if abs(b[0] - a[0]) * g0 > 10 * tol:
                 J[0][0] = (b[0] - a[0]) / float(q[0] - p[0])
             p, a = q, b
         return None
