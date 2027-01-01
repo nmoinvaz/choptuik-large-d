@@ -23,6 +23,8 @@ import time
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 ETA_S, ETA_A = 0.215, 0.22
 MUT = None
 CAP = 127
@@ -407,6 +409,53 @@ def cmd_ddcheck(gdir, vecf, c, b, prec):
     print("PASS: every entry within the bound")
 
 
+def cmd_mparts(gdir, cdir, sdir, vecf, cs):
+    """The terms of the first-order margin of cone_matrix.margin at c in cs, each over S_c, and Q_c, S_c formed from absolute values of
+    the same matrices (the size the margin scales with). The sum of the terms times 1.01 must be their margin (checked)."""
+    from cone_matrix import U53, gam, load_groups, margin as their_margin
+    d = setup(gdir, vecf, "f64", 200)
+    idx, G, nI = d["idx"], d["G"], d["nI"]
+    rs = np.array([float(x) for x in d["rsl"]])
+    km = np.array([float(x) for x in weights(d["N"])[2]])
+    ri = rs[idx]
+    Us, _, _ = load_groups(gdir, G)
+    F, B = (np.load(os.path.join(cdir, f"{x}.npy"), mmap_mode="r") for x in ("F", "B"))
+    A = np.load(os.path.join(sdir, "A.npy"))
+    tabs = []
+    for b in range(G):
+        z = np.load(os.path.join(sdir, f"s{b:03d}.npz"))
+        tabs.append((z["lam"], z["V"], z["Y"], z["cvec"], z["dB"]))
+    n, g = F.shape[1], gam(F.shape[1])
+    nu, t3, Dv = np.zeros((G, nI)), np.zeros(G), np.zeros(nI)
+    for a_ in range(G):
+        Ua = np.abs(Us[a_])
+        Fa = np.abs(np.asarray(F[a_])[:, idx]) / ri[None, :]
+        if a_ + 1 < G:
+            M = tabs[a_ + 1][1][a_ + 1:G]
+            nu[a_ + 1:G] += (M @ (g * Ua)) @ Fa
+        Z = g * (Ua @ np.stack([tabs[b][2][a_] for b in range(a_ + 1)], axis=1))
+        Dv += rs[idx] * (np.abs(np.asarray(B[a_ + 1])[idx]) @ Z).sum(1)
+        if a_ + 1 < G and a_ >= 1:
+            t3[a_ + 1:G] += (tabs[a_ + 1][1][a_ + 1:G] @ Z[:, 1:]).sum(1)
+    Ap = np.abs(A[:-1, :-1])
+    Cs, DBs, lam = sum(t[3] for t in tabs), sum(t[4] for t in tabs[1:]), sum(t[0] for t in tabs)
+    _, mar_their = their_margin(Us, F, B, A, idx, rs, d["J"], np.r_[km[:d["k1"] + 1], km[:d["k1"] + 1]][:nI], tabs, G)
+    print(f"{'c':>4} {'S_c':>11} {'Q_c/S_c':>9} | terms over S_c: {'left chain':>10} {'right chain':>11} {'sub chain':>10} {'products':>9} {'2500u(S+sub)':>12} | {'margin/S':>9} {'margin/(u Q)':>12} {'their mar ok':>12}")
+    out = {}
+    for c in cs:
+        al = (rs @ np.abs(np.asarray(F[c])))[idx] / ri
+        a1 = al @ Ap
+        kmI = np.r_[km[:d["k1"] + 1], km[:d["k1"] + 1]]
+        sub = sum(t[1][c][idx] @ (kmI / ri) for b, t in enumerate(tabs) if 1 <= b <= c)
+        T = [nu[c] @ Cs, a1 @ Dv, t3[c], (2 * gam(nI) + 2 * U53) * (a1 @ DBs + al @ kmI), 2500 * U53 * (lam[c] + sub)]
+        Q = a1 @ DBs + al @ kmI + sub
+        tot = 1.01 * sum(T)
+        out[c] = dict(S=lam[c], Q=Q, terms=T, margin=tot, their=mar_their[c])
+        print(f"{c:>4} {lam[c]:>11.4e} {Q / lam[c]:>9.2e} | {'':>16}" + " ".join(f"{t / lam[c]:>11.2e}" for t in T)
+              + f" | {tot / lam[c]:>9.2e} {tot / (U53 * Q):>12.2e} {abs(tot / mar_their[c] - 1) < 1e-9!s:>12}")
+    return out
+
+
 def main():
     global MUT
     ap = argparse.ArgumentParser()
@@ -426,6 +475,8 @@ def main():
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--mutate")
     ap.add_argument("--theirs")
+    ap.add_argument("--cdir")
+    ap.add_argument("--sdir")
     ap.add_argument("--tol", type=float, default=1e-6)
     a = ap.parse_args()
     MUT = a.mutate
@@ -437,6 +488,8 @@ def main():
         cmd_run(a.gdir, a.vec, a.be, cs, bs, a.out, a.prec, a.procs)
     elif a.cmd == "cmp":
         cmd_cmp(a.out, a.theirs, a.be, a.G, a.tol)
+    elif a.cmd == "mparts":
+        cmd_mparts(a.gdir, a.cdir, a.sdir, a.vec, [int(x) for x in a.c.split(",")])
     elif a.cmd == "eig":
         cmd_eig(a.gdir, a.vec)
     elif a.cmd == "ddcheck":
