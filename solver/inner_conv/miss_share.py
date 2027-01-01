@@ -308,7 +308,8 @@ def job(j):
 
 def run(states, path):
     jobs = [(states, k, M) for k in SOLUTIONS for M in harmonics(k)]
-    jobs.sort(key=lambda j: (j[1], j[2]))  # cheapest first, so that a run that is stopped still leaves the lower solutions
+    # cheapest first, but 15 and 20 ahead of 7 to 14, so that a run that is stopped still has them
+    jobs.sort(key=lambda j: ({15: 6.3, 20: 6.6}.get(j[1], j[1]), j[2]))
     with multiprocessing.get_context("fork").Pool(int(OPT.get("procs", 3))) as pool:
         done = pool.map(job, jobs, chunksize=1)
     if "keep" in OPT:
