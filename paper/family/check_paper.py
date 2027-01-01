@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
+"""check_paper.py [--mutate=NAME | --selftest]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
+--selftest runs the checks and then every mutation, and exits 1 if the checks fail or a mutation passes (two minutes). Any other option is an error.
 The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
 What it does not see: a coefficient in a formula, words, an exchange of two macros. The formulas of App. A are computed again below.
 Mutations, each must fail: digit (a number of the text changed), steps (the largest step at D = 4 1% larger), waves (the fields of Fig. 1 with the wrong symmetry), eleven (the forecast for solution 6 1% larger), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), gaps (the gaps between the zeros at D = 4 10% larger), cite (an unused reference)"""
@@ -12,7 +13,16 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
-mut = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
+MUTATIONS = ("digit", "steps", "waves", "eleven", "extra", "values", "limit", "blind", "modes", "meet", "map", "gaps", "cite")
+if [a for a in sys.argv[1:] if a != "--selftest" and a not in [f"--mutate={m}" for m in MUTATIONS]] or len(sys.argv) > 2: sys.exit(f"usage: check_paper.py [--selftest | --mutate={'|'.join(MUTATIONS)}]")
+if sys.argv[1:] == ["--selftest"]:
+    miss = []
+    for m in ("",) + MUTATIONS:
+        run = subprocess.run([sys.executable, "-B", __file__] + ([f"--mutate={m}"] if m else []), capture_output=True, text=True); named = [l[6:60] for l in run.stdout.splitlines() if l.startswith("FAIL  ")]
+        good = run.returncode == 1 and bool(named) if m else run.returncode == 0  # a crash also exits 1, but names no check
+        miss += [] if good else [m or "the checks"]; print("ok   " if good else "FAIL ", f"{m} fails at: {'; '.join(named)}" if m else f"the checks, {'all pass' if good else named}", flush=True)
+    sys.exit(print(f"{len(MUTATIONS)} mutations, {f'not as they should be: {miss}' if miss else 'each fails as it should: PASS'}") or bool(miss))
+mut = next((a.split("=", 1)[1] for a in sys.argv[1:]), "")
 src = (HERE / "main.tex").read_text(encoding="utf-8"); body, bib = src.split("\\begin{document}")[1].split("\\begin{thebibliography}")
 tex = " ".join(re.sub(r"(?<!\\)%.*", "", body).split())
 if mut == "digit": assert "1.89506" in tex; tex = tex.replace("1.89506", "1.89605")
