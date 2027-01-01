@@ -39,8 +39,9 @@ on the cone and the other leaves the domain.
   farther out. The singular directions of the reduced system below a fraction μ of the largest are damped
   (Tikhonov). The damping shortens steps and leaves the root where it is.
 - **Arithmetic.** States and residuals in double-double[^dd], the Newton matrix in double.
-- **Cost.** One piece holds a dense matrix of size 5n × 5n, n = 2(M + 1). At M 448 and 5 threads one Newton step takes
-  COST-PENDING and 1.6 GB.
+- **Cost.** With n = 2(M + 1), each thread works on one dense matrix of size 5n × 5n, and each piece keeps six of size
+  n × n. At M 320, S 48 and 3 threads the program takes 1.4 GB. At M 448, S 48 and 5 threads one new Newton matrix
+  takes 6 to 9 minutes on a loaded machine.
 
 ## 3. Periods
 
@@ -92,8 +93,8 @@ starting fields and gives the Chebyshev degree from which every coefficient stay
 | degree for 1e-5 of the field | 21 | 23 | 40 | 184 | 1024 or more |
 
 The solve needs many times this: errors of the discrete equations are amplified, and solutions 2 and 3 were run at
-M 192 to 288 and 288 to 384. Memory rises as M² S. From 1.6 GB at M 448 and S 48, solution 5 at M 1024 and S 96 would
-take about 17 GB (*estimate*), with no sign that this M would be enough.
+M 192 to 288 and 288 to 384. Memory rises as M² S. At M 1024 and S 96, solution 5 would take about 24 GB at 5 threads
+(*estimate*, from the sizes of the matrices), with no sign that this M would be enough.
 
 ## 6. What is shared with the other programs
 
