@@ -3,7 +3,7 @@
 Second program for the result of notes/AIM_TUNE.md (branch wip/i1331-aim12), made with `solver/newmath/flow_cascade`
 (double-double, H on a light ray in the past light cone), which shares no code with the first one. Raw output:
 `I1331-aim2p-dh610/` of the raw-data repository (second clone), commit b08300dfe (the stage 1 folder `stage1_n14`
-first came in with facf0d91).
+first came in with facf0d91; the folder `border` with 8d38e9aa).
 
 ## Verdict
 
@@ -11,11 +11,21 @@ numerical evidence, negative. The collapse from solution 2 to solution 1 of note
 this program at D 12 or at D 4, and the program does not contradict it either: its refit of the frame works while the
 run is on an orbit and is lost once the run leaves one.
 
+**The border of the tuning at D 12 is false; at D 4 it is a jump** (section "Borders: timer or jump",
+`border_check.py`). At D 12 the two ends of every bracket read are one trajectory, equal in H(0) to 2e-16 on every row
+up to the clock where the run called a dispersal is stopped by the quiet timer (`qmax` 2). The partner called a horizon
+has a feature at X = 0.82 inside the cone at that same clock and goes on to a horizon 0.43 of clock later (2m/r 0.96).
+What the bisection splits there is whether the feature crosses 0.25 before the timer runs out, not the fate of the run:
+the last 2m/r is 0.0094 on one side and 0.96 on the other, and the dispersal side would have collapsed too. So the D 12
+stage 2 result tests nothing against AIM_TUNE, in either sign. At D 4 the two ends are equal to clock 1.12 to 1.28 (f =
+0.56 at the split of `d100a`), then one is quiet with 2m/r = 0.0000 for 3.0 of clock (`qmax` 3) and the other reaches
+0.95 to 0.99: a jump, so the no-visit result stands at D 4 for the runs of this program.
+
 | Stage | Result |
 | :-- | :-- |
 | 1. solution 1 at D 12, planted wrong end point | the refit keeps the frame: the refitted run equals the unplanted one to 3.7e-7 in proper time (n0 = 14 and 24), the run without it is 60 to 470 times further. It does not keep the dwell: the planted runs end at s = 13 to 14 with the refit and 11 to 12.5 without it, the unplanted one at 33 |
-| 2. solution 2, D 12 | no visit to solution 1 (at most 1 extremum within 2% of its size) from 4 starts on 2 grids; the tuned ends leave solution 2 after 3 to 4 reversals and end at s = 9.1 to 10.8, the same at 45 and at 100 bisection rounds |
-| 2. solution 2, D 4 | no visit from 4 starts on 2 grids; the ends come before 1.3 half periods of solution 2 |
+| 2. solution 2, D 12 | no visit to solution 1 (at most 1 extremum within 2% of its size) from 4 starts on 2 grids; the tuned ends leave solution 2 after 3 to 4 reversals and end at s = 9.1 to 10.8, the same at 45 and at 100 bisection rounds. The border is the quiet timer (above), so this row is not a test |
+| 2. solution 2, D 4 | no visit from 4 starts on 2 grids; the ends come before 1.3 half periods of solution 2; the border is a jump |
 | 3. D 4 | the planted-drift invariance holds (5.3e-8); the shift multiplier is 2.87807 against 2.879 forecast |
 | 4. controls | `mutate=gain`, `mutate=drift`, `mutate=yext` fail 4, 5 and 1 of 7 checks (exit 1) at D 12 and at D 4 |
 | false multipliers | all 8 grids of D 12 solution 1 carry false growing multipliers, real or complex, sitting on the first nodes; two of the five n0 grids (18, 28) carry one above the physical 13.32, and the shared pair of modulus 1.173 depends on nn. There are none at D 4 to D 10 on the grids tried (D 4.6 to 9.5 on one base grid, D 4.6 to 10 on the D 12 grid) and they appear at D 11 (3 rows) and D 12 (6 rows). `cascade_dd.py modes` keeps real ones only, so complex ones were invisible |
@@ -23,8 +33,8 @@ run is on an orbit and is lost once the run leaves one.
 What this does and does not say about AIM_TUNE: the forecast (solution 1 for at least 8 half periods in double-double)
 is not met. Three things keep this program from testing the claim. It holds the frame by a continuous drift fitted to an
 orbit constant, so on no orbit the end point is off (y = -0.75 at the fifth reversal of the D 12 runs, 0.19 on solution
-2); notes/AIM_TUNE.md cuts the domain exactly at each zero. Its tuned ends are a step in x at a fixed clock, with no
-dwell, and do not move when the bisection is carried on or the integration step is halved (below). A drift of e
+2); notes/AIM_TUNE.md cuts the domain exactly at each zero. Its D 12 tuned ends are one trajectory cut by the quiet
+timer, so they do not move when the bisection is carried on or the integration step is halved (below). A drift of e
 contaminates the state with about 6e-12 e of the fast mode, so a run on a drifted frame cannot dwell longer than about
 12 half periods on solution 1 (stage 1).
 
@@ -283,12 +293,13 @@ Readings.
 1. **The bisection does not find a critical dwell.** On the same grid (n0 24, K 2, E 1e-3) a bracket of width 5.7e-18
    (45 rounds, `a24e3r45`) and one of 2e-32 (100 rounds, `a24e3`) have ends at the same clocks, 9.775691 (dispersal) and
    10.205958 (horizon), to the digits printed, and x* agrees to 4e-10 (relative). A run tuned to a critical solution
-   lives for a time that grows with the digits of x; these two ends are a step in x at a fixed clock. x* is reproduced
-   to 1e-7 between n0 14 and 24 (-1.06542e-7, -1.06515e-7), the ends to 0.005%. Integration noise of order 1e-14
-   (the adaptive scheme's tolerance, times 59^n) would also cap the digits of x that count, at about 8 half periods.
-   A rerun with each step cut in two (`--refine=2`, 60 rounds from the bracket of `a24e3`, `s2g/a24e3f2.csv`) ends at
-   9.775691 (dispersal, as before to all digits) and 10.205203 (horizon, 10.205958 before): the same step in x at the
-   same clock, with no dwell. The cap is not the step size.
+   lives for a time that grows with the digits of x; these two ends do not, because the dispersal end is the quiet
+   timer: it stops at 7.7814 + 2 (`border_check.py`), and the run it is cut from is the horizon end's. x* is reproduced
+   to 1e-7 between n0 14 and 24 (-1.06542e-7, -1.06515e-7), the ends to 0.005%. Integration noise of order 1e-14 (the
+   adaptive scheme's tolerance, times 59^n) would also cap the digits of x that count, at about 8 half periods. A rerun
+   with each step cut in two (`--refine=2`, 60 rounds from the bracket of `a24e3`, `s2g/a24e3f2.csv`) ends at 9.775691
+   (dispersal, as before to all digits) and 10.205203 (horizon, 10.205958 before): the timer end does not move, and the
+   horizon end moves by 7.5e-4 with the step. The cap is not the step size.
 2. **The refit does not matter at this stage.** With the end point held (`--norefit`) the run leaves solution 2 at the
    same reversal, the ends are at 9.813 and 10.242, 0.4% from the refitted runs'. The frame is not what ends these runs.
 3. **Three growing modes and one tuned number.** Solution 2 has 59.11, 19.56 and 7.24. The start has 1e-3 of one of
@@ -370,15 +381,63 @@ as found there, and stage 2 is a different question (nothing on solution 2 lasts
 | D 4: no visit from solution 2 (65%) | none | right |
 | D 4: at least 2 half periods near solution 2 | none (1.3 at most) | wrong |
 
+## Borders: timer or jump
+
+The bracket that stage 2 ends on has two runs, `TAG_end_lo` (a dispersal) and `TAG_end_hi` (a horizon). A dispersal is
+declared by the program when nothing above |p X| = 0.25 lies inside the cone and f is above 0.8 for `qmax` of clock; a
+horizon when f falls below 0.05. notes/AIM_TUNE_D4.md ("The domain must reach past the end point") found that a run cut
+where the data end is split from the horizons by the bisection with no border behind it. The same test here, on the
+stored end runs only (no new run), is `border_check.py`, which reads `.rec` files (clock, H(0), min f, core) of the two
+ends and says `timer` when they are one trajectory and the lower end is stopped by the quiet clock while the upper one
+has a feature in the cone, and `jump` when they part on a row before the quiet clock starts and one is quiet at f above
+0.99 while the other reaches a horizon.
+
+Command, from the repository root, with the raw-data repository cloned beside it (exit 0):
+
+```
+python3 solver/newmath/border_check.py ../choptuik-large-d-raw2/I1331-aim2p-dh610/border \
+    a24e3:2:timer a24e3nr:2:timer a24i0:2:timer d100a:3:jump d100b:3:jump n40b:3:jump b1e-4:3:jump --csv=border.csv
+```
+
+Its controls: `--mutate=swap` (ends exchanged) exits 1, `--mutate=qmax` (timer read with `qmax` plus 1) exits 1.
+
+| Run | D | grid, start | lo end (clock) | quiet since | quiet length | last 2m/r at lo end | hi end (clock) | hi last 2m/r | hi core at lo end | first row apart | max \|dH\| before | reading |
+| :-- | --: | :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: | :-- |
+| `a24e3` | 12 | K 2, E 1e-3, n0 24, refit | 9.7757 | 7.7814 | 1.994 | 0.0094 | 10.2060 | 0.9596 | 0.8187 | none | 1.1e-16 | timer |
+| `a24e3nr` | 12 | K 2, E 1e-3, n0 24, end point held | 9.8133 | 7.8181 | 1.995 | 0.0094 | 10.2421 | 0.9502 | 0.8187 | none | 1.1e-16 | timer |
+| `a24i0` | 12 | K 0, E 1e-3, n0 24, refit | 9.8189 | 7.8248 | 1.994 | 0.0094 | 10.2484 | 0.9540 | 0.8187 | none | 2.2e-16 | timer |
+| `d100a` | 4 | K 1, E 1e-4, n0 18 | 4.8514 | 1.8536 | 2.998 | 0.0000 | 1.5374 | 0.9522 | 0.0010 | 1.2833 | 0.0e+00 | jump |
+| `d100b` | 4 | K 1, E 1e-3, n0 18 | 4.7669 | 1.7691 | 2.998 | 0.0000 | 1.4044 | 0.9932 | 0.0059 | 1.2829 | 0.0e+00 | jump |
+| `n40b` | 4 | K 1, E 1e-3, n0 40 | 4.5920 | 1.5956 | 2.996 | 0.0000 | 1.1699 | 0.9541 | 0.0000 | 1.1224 | 0.0e+00 | jump |
+| `b1e-4` | 4 | K 1, E 1e-4, n0 18 (45 rounds) | 4.8514 | 1.8536 | 2.998 | 0.0000 | 1.4431 | 0.9933 | 0.0081 | 1.2833 | 6.3e-14 | jump |
+
+"First row apart" is the clock of the first row where the two ends differ in clock or in H(0) by more than 1e-12
+("none": they agree on every row of the lower end). The refit and the no-refit runs of K 2, E 1e-3 (`a24e3nr`) and the
+run from the other start (`a24i0`) read the same as `a24e3`. The core of the horizon end at the clock where the lower
+end stops is 0.8187 for the three D 12 runs: a feature at X = 0.82 is already inside the cone, and the lower end has
+none on its last row, while H(0) of the two differs by 1e-16. So at D 12 every 'dispersal' of stage 2 (qmax 2) is the
+timer, and the partner shows that the same trajectory collapses. At D 4 the two ends are equal on every row until 1.12
+to 1.28 (863 rows for `d100a`, bit for bit in three of the four), where the integrator's step choice first differs; the
+lower end is then quiet from 1.6 to 1.9 for 3.0 of clock with 2m/r = 0.0000 and the upper one is at 0.95 to 0.99 by 1.2
+to 1.5. That is a jump of the class at a split of x below its stored digits (1e-19), at f = 0.56 for `d100a` at the
+split (near the edge of a collapse, where the noise of the integrator, not x, may decide which side a run falls). It is
+not a timer: the lower end is quiet for 3 of clock with nothing in the cone and f = 1.
+
+What is not shown: the dispersal side at D 12 was not continued past the timer (one run with `qmax=1e9` would do it);
+the reading that it would collapse rests on its equality to the horizon end to 2e-16 up to the timer. The D 4 lower ends
+were not continued either.
+
 ## What is not done
 
-1. No exact cut or rescale of the frame at a reversal (the refit here is a continuous drift with a clamp of 0.08 per
+1. Stage 2 at D 12 with a classifier that has no timer (a run is a dispersal only when its field has left the cone and
+   stays away, or a horizon only when f falls below 0.05 over a run continued to `smax`). Its border is false now.
+2. No exact cut or rescale of the frame at a reversal (the refit here is a continuous drift with a clamp of 0.08 per
    reversal, on orbit constants). While the run is on no solution only the geometry could hold the frame, and nothing
    here does. So the claim of AIM_TUNE.md (the visit to solution 1 after 3 to 6 half periods on neither solution) is
    untested in this program, not contradicted.
-2. Solution 2 with a second tuned number (two of its three modes tuned).
-3. D 12 with mode K 3 (the shift-like one) and with E above 1e-3; K 1 has no bracket in [-1e-2, 1e-2].
-4. The D 4 runs at other E, and at n0 40 (done for 1e-3 and 1e-4 only).
-5. D 10.5 to 10.9 on the D 12 grid were solved and not checked for false multipliers; D 11 is the first checked D with
+3. Solution 2 with a second tuned number (two of its three modes tuned).
+4. D 12 with mode K 3 (the shift-like one) and with E above 1e-3; K 1 has no bracket in [-1e-2, 1e-2].
+5. The D 4 runs at other E, and at n0 40 (done for 1e-3 and 1e-4 only).
+6. D 10.5 to 10.9 on the D 12 grid were solved and not checked for false multipliers; D 11 is the first checked D with
    false ones (D 10 has none), so the onset lies in (10, 11].
-6. Solution 2 at D 4.6 to 10: the false-multiplier walk follows solution 1 only.
+7. Solution 2 at D 4.6 to 10: the false-multiplier walk follows solution 1 only.
