@@ -76,6 +76,17 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py rings4 R4/ring/w --work=R4/ring/interp --out=waves_higher_rings4.csv     (R4 = the raw folder I1335-waves4-surface; the states of solution 4 at D 3.8 to 4.6
         are the files fine128b/D.rts of I1326-low4-mm5/s4walk, copied as st/s4_D<D>.rts)
     waves_higher.py forecast4 waves_higher_rings4.csv --out=waves_higher_forecast4.csv
+    waves_higher.py echo R4/st/s4_*.rts --solution=4 --out=waves_higher_echo_s4.csv     (the stored states and those solved between them)
+    waves_higher.py known R4/rw/s3_D4.1_l16_dxi0.0075.csv --value=0.1816,0.0501 "--case=solution 3, D 4.1, l 16" --out=waves_higher_known4.csv     (one line
+        per case; the controls append theirs)
+    waves_higher.py collect R4/rw/*.csv --bygrid --ranks=4 --out=waves_higher_rates4.csv     (solutions 3 and 4, most with --diss=1000)
+    waves_higher.py collect R4/rw/*.csv --bygrid --off-cone --out=waves_higher_lead4.csv
+    waves_higher.py gather waves_higher_spectrum4.csv R4/spec/*.csv
+    waves_higher.py agree --spectra=A.csv,B.csv,C.csv --rings=waves_higher_lead4.csv --smooth --out=waves_higher_agree4.csv     (one line per point; the spectra
+        of each are in R4/README.md)
+    waves_higher.py onsets waves_higher_agree4.csv waves_higher_lead4.csv --out=waves_higher_onsets4.csv
+    waves_higher.py ends4 waves_higher_onsets4.csv --out=waves_higher_ends4.csv
+    waves_higher.py score waves_higher_ends4.csv waves_higher_lead4.csv --forecast=waves_higher_forecast4.csv --out=waves_higher_score4.csv
     waves_higher.py ends waves_higher_rates.csv --swap=waves_higher_rates_grids.csv --out=waves_higher_ends_diss100.csv --limit=waves_higher_limit_diss100.csv
         (solution 2 with its damping 100 runs in place of the damping 5 ones)
     waves_higher.py echo R/s2/*.rts R3/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
@@ -1289,7 +1300,7 @@ def cmd_ends4():
     for (sol, l), v in sorted(got.items()):
         v.sort(reverse=True)
         ends = [d for _, d in v]
-        out.append([sol, l, "%.4f" % ends[0], "%.4f" % v[0][0], len(v), "%.4f" % min(ends), "%.4f" % max(ends), "%+.4f" % (ends[0] - RING_END[sol]), "two grids" if len(v) > 1 else "one grid"])
+        out.append([sol, l, "%.4f" % ends[0], "%.4f" % v[0][0], len(v), "%.4f" % min(ends), "%.4f" % max(ends), "%+.4f" % (ends[0] - RING_END[sol]), "two or more grids" if len(v) > 1 else "one grid"])
     write_table(KW["out"], ["solution", "l", "D_end", "dxi", "grids", "lo", "hi", "minus_ring_end", "bracket"], out)
     for r in out:
         say(*r)
