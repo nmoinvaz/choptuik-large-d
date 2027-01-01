@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-249 relations. 186 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 134 numerical evidence, 7
+250 relations. 187 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 135 numerical evidence, 7
 conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -28,7 +28,7 @@ in this repository.
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 9 |
 | [Structure of the problem](#structure-of-the-problem) | 11 |
-| [Near-critical collapse](#near-critical-collapse) | 10 |
+| [Near-critical collapse](#near-critical-collapse) | 11 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
 | [Computation](#computation) | 8 |
@@ -262,6 +262,7 @@ in this repository.
 | <a id="r233"></a>R233 | end point of a tuned collapse that starts next to solution 2 ↔ Choptuik's solution | The run passes solution 1 only if its end point follows it. Held 0.1 % early or late at D 4, or 2 % early at D 12, nothing of solution 1 shows, also not with 32 digits. | *D 4 and 12.* the same start gives 7 half periods on solution 1 with the end refitted and 0 with it held wrong ([source](notes/AIM_TUNE_D4.md)) | condition, numerical evidence | [F1435](FINDINGS.md#f1435) [F1459](FINDINGS.md#f1459) |
 | <a id="r235"></a>R235 | strongest gravity inside the light cone ↔ solution number k | From solution 2 on the largest 2m/r is nearly the same, 0.550 falling slowly to 0.547, while its place moves inward by a factor near 3 a solution. | *solutions 1 to 6, D 4.* solution 1: 0.533; two grids agree to 1e-6 for solutions 1 and 2, the others rest on one ([source](solver/newmath/largest_gravity.csv)) | order, numerical evidence | [F1438](FINDINGS.md#f1438) |
 | <a id="r239"></a>R239 | approach of a tuned collapse to solution 1 ↔ slowest decaying mode of solution 1 | A tuned collapse comes closer to solution 1 in each half period by the factor of its slowest decaying mode, which changes sign every half period. | *D 12.* two tuned runs give 0.318 and 0.376, the mode 0.311 by extrapolation from D 5 to 9.5; at D 4 the rate is −0.8947, the factor 0.214, and a collapse resolves no clean exponential ([source](notes/DECAY_SOLUTION1.md)) | equality, numerical evidence | [F1443](FINDINGS.md#f1443) [F1435](FINDINGS.md#f1435) |
+| <a id="r250"></a>R250 | collapse started next to solution 3 ↔ solutions 1 and 2 | Tuned in its strength alone it goes to solution 1 and stays there. It does not stop at solution 2 on the way. A second tuned number brings it closer to solution 2 at one moment and does not make it stay. | *D = 12, starts 1e-3 from solution 3 along its first two growing modes.* closest pass to solution 2 0.14 to 0.26 of its field, 0.044 with the second number; 5 to 15 half periods on solution 1, left at 13.3 to 14.2 per half period (13.31). One program ([source](notes/AIM_THREE.md)) | law, numerical evidence | [F1463](FINDINGS.md#f1463) |
 
 ## Other fields
 
