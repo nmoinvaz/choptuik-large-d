@@ -23,6 +23,8 @@ Z1 is the largest column sum; the reduction to degree k1 works when Z1 < 1.
 
     python3 cone_linear.py ORBIT.npz --nc 400 --k1 300 [--eta_star 0.215] [--eta_a 0.22] [--windows 70] [--steps 4]
                            [--bits 53] [--csv OUT.csv] [--label 1] [--save P.npz] [--mutate=NAME]
+`data/exist2_linear.csv` holds the rows of solutions 1 and 2 with --cut 1e-11, `data/exist2_linear_bounds.csv` those with --ratio.
+
     python3 cone_linear.py --selftest ORBIT.npz       (DN and the map against cone_core.py at degree 40; exit 1 on a miss)
 
 Mutations for --selftest (each must exit 1): ak (A_1 in place of A_2), semi (transport without its factor e^-t), sign (one term

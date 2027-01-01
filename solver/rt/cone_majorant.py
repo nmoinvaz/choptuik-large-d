@@ -16,6 +16,8 @@ xi^-(k+1) int_0^xi t^k p dt, every sign by +. The transport becomes P(xi) -> e^-
             K2 = 2 L / rho, the change of the derivative on a ball of radius rho (his text: L is several hundred for
             solution 1 and 35 groups, and rho = 1e-5)
 
+`data/exist2_majorant.csv` holds its rows for solutions 1 and 2 (`--m 200,300,350,400,450,500,600 --groups 35,140`).
+
 Prints ln of the growth over half an echo and over its eighths. --expect compares with published numbers (within 3 %
 for `one`, 1.5 in the exponent for `edge`) and exits 1 when they differ. Mutations, each of which must then exit 1:
 sign (half of the terms dropped: signs kept instead of +, modeled by the coefficient of delta c' set to 0), jump (the

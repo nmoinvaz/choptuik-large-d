@@ -3,6 +3,8 @@ on the solution, for any stored solution at D = 4, in float64: numerical evidenc
 
     python3 rt_road.py STATE.rts [STATE.rts ...] [--csv OUT.csv] [--N 80] [--scan] [--mutate=weight|parity]
 
+`data/exist2_series_road.csv` is the --scan of solutions 1 and 2.
+
 Norm: sum of |Re| + |Im| of the coefficients of e^(i m t / 2) T_n(xi), n in Z, with the weights (65/64)^m (5/4)^n, and the sum
 over the four fields omega_1, omega_2^-, omega_3^-, omega_4^-.
   norm   of the fields (theirs for solution 1: 3693/256 = 14.43)

@@ -5,6 +5,8 @@ degree: the part that a reduction to polynomials leaves out. D = 4.
     python3 cone_tail.py --float ORBIT.npz --m 300 [--label 1]        (profiles of a float64 orbit: numerical evidence only)
     python3 cone_tail.py --selftest ORBIT.npz                         (B-bar against DN on random data; exit 1 on a miss)
 
+`data/exist2_tail.csv` holds the bounds for solution 2 (certified) and, as kind float, for solutions 1 and 2.
+
 PROFILES.npz comes from `cone_defect.py verify --profiles`: upper bounds of the coefficient functions of DN(x_bar) on the sets
 xi E, E the ellipse eta_a = 0.22. Claim proved when the program exits 0, for every degree k > m and for v(0) = (T_k, 0) /
 cosh(k eta_star) or (0, T_k) / cosh(k eta_star), eta_star = 0.215: the solution of v' = d_s((1 - s) v) + DN(x(t)) v with

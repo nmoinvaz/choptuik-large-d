@@ -18,6 +18,8 @@ K2 differences): it is 1e-9 at m = 55 and above 1e-3 near m = 100, which spoiled
 
     python3 cone_closing.py ORBIT.npz --h 0.003 --kmax 55 --csv OUT.csv [--lift N] [--mutate=NAME]
 
+`data/exist2_closing.csv` holds the rows of solutions 1 and 2 at D = 4, degree 80, on [-1/4, 21/20] (orbits of cone_rts.py).
+
 Mutations (each must exit 1 with a FAIL line): jump (one coefficient of the orbit moved by 1e-6: fails through eps),
 quad (the W equation's nonlinear term scaled by 1.01: fails through eps), small (k1 = 1: fails through Z1, not eps).
 """

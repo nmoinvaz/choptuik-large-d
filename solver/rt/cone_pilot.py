@@ -9,6 +9,8 @@ rounding error, and the substep's errors are carried by the exponential series o
 
     python3 cone_pilot.py ORBIT.npz --nc 550 [--windows 70] [--substeps 8] [--window 0] [--do 1] [--csv OUT.csv] [--label 2]
 
+`data/exist2_pilot.csv` holds the rows of solution 1 at n_c 400 and solution 2 at n_c 500.
+
 Checked: the product of a window's substeps against cone_linear.py's Runge-Kutta window (--do 8), exit 1 when they differ
 by more than 1e-7; --mutate=order cuts the expansion at order 6 and must then exit 1. --save writes the ratio, column by
 column, of the error bound to gamma |V| (gamma = 2^-53 times the size), which cone_linear.py --ratio takes.
