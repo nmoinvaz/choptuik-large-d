@@ -233,4 +233,5 @@ fall of ln r (`--mutate=sign`) and the turns of the ray from the metric, which s
 (`threshold_copies.csv`). The copies leave it in opposite directions, and their distance from a run without a bump grows
 92 times in half a period, against 100.2 from the critical exponent: the rate is met within 2 %. Measured from the
 stored solution instead, the program's own error, 6×10⁻⁵ after a quarter of a period, hides the start of the growth. The
-figures of paper/light use both files.
+file also has the field at the center, which for three quarters of a period stays within 0.3 % of its peak from that of
+solution 1 in both copies. The figures of paper/light use both files, and Fig. 3 of paper/family the copies.
