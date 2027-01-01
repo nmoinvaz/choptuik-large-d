@@ -12,6 +12,7 @@ Printed, for columns m <= k1 in the basis of eta_star:
   rounding     |A_fin| D, D = sum_a |P(n, a+1)| E_a |P(a, 0)|, E_a = gamma |V| of the 8 substeps of a window: what the
                rounding of matrix products in double precision (u = 2^-53) adds to Z1; --bits sets another precision
   composed     the same with A_fin multiplied into P(n, a+1) before absolute values are taken, so that the growing modes cancel
+               --ratio FILE takes the entrywise bounds of one real substep (cone_pilot.py --save) in place of gamma |V|
   outside      |A_fin| times the part that the cut at degree n_c discards, carried to the end by the comparison flow
                (cone_majorant.py) from its profile at the time it is made
   rows         the rows of degree above k1
@@ -232,6 +233,7 @@ def main():
     ap.add_argument("--bits", type=int, default=53)
     ap.add_argument("--label", default="")
     ap.add_argument("--csv")
+    ap.add_argument("--ratio")
     ap.add_argument("--S", action="store_true")
     ap.add_argument("--groups", type=int, default=35)
     ap.add_argument("--save")
@@ -286,6 +288,14 @@ def main():
     hi = np.r_[np.arange(N, Nb), Nb + np.arange(N, Nb)]
     lo = np.r_[np.arange(N), Nb + np.arange(N)]
     gam = 2 * N * 2.0 ** -a.bits
+    if a.ratio:
+        r_ = np.load(a.ratio)
+        nr = int(r_["nc"]) + 1
+        col = np.interp(np.arange(N), np.arange(nr), np.maximum.accumulate(r_["ratio"][:nr]))
+        cow = np.interp(np.arange(N), np.arange(nr), np.maximum.accumulate(r_["ratio"][nr:]))
+        rat = np.r_[col, cow]
+    else:
+        rat = np.ones(2 * N)
     D = np.zeros((2 * N, 2 * N))
     cutv = np.zeros(2 * N)                                                   # the part outside the polynomials, by column
     # growth of edge data of degree > nc from the time of each window to the end, on the fixed ellipse
@@ -313,8 +323,8 @@ def main():
             Ub[(w + 1) // gw] = back.copy() if a.S else None
         for k1, (idx, A) in As.items():
             L = np.abs(A[:, :-1] @ ((J * rs)[idx, None] * back[idx]))
-            comp_[k1] += (8 * gam * L) @ (Va @ (np.abs(F[w][:, idx]) / rs[None, idx]))
-        D += np.abs(back) @ ((8 * gam) * (Va @ np.abs(F[w])))
+            comp_[k1] += (8 * gam * L) @ (Va @ (rat[:, None] * np.abs(F[w][:, idx]) / rs[None, idx]))
+        D += np.abs(back) @ ((8 * gam) * (Va @ (rat[:, None] * np.abs(F[w]))))
         if w % 5 == 2 or w == nw - 1:
             dn = big.DN(big.data((w + 0.5) * T / nw))[np.ix_(hi, lo)]
             push = np.abs(dn).sum(axis=0)
