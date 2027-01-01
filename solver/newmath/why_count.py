@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""why_count.py: why the k-th DSS solution has 2k - 1 growing spherical modes (notes/WHY_2K_MINUS_1.md, #1326).
+
+    why_count.py identity [--mutate=field]        the miss of a weak field near the rate 0 against the miss of the solution itself
+    why_count.py css [--top=39] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
+    why_count.py lines                            the same rates against the drift rate r; writes why_count_lines.csv
+    why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
+    why_count.py toy [--mutate=count|field]       a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
+    why_count.py curves                           where each weak mode of that model is marginal; writes why_count_curves.csv
+    why_count.py weak STATE.rts K [--grid=a|b|c] [--keeps=18,14] [--mutate=ray] [--out=FILE.csv]   weak modes on a stored DSS solution (1 to 3 minutes)
+    why_count.py collect FILE.csv ...             writes why_count_weak.csv
+    why_count.py table [--mutate=count]           prints the tables from the CSVs and checks the counts; no solves
+
+A weak field is a second massless scalar that does not act on the metric. Its rate nu: the field is (-t)^(-nu) times a function that repeats.
+
+At D = infinity, with s = r^2/(2(D - 2)) and z = s/t^2, a weak field obeys u_s = D(Du), D = (1/c) d/dt, c_s = (D phi)^2 c. The series in z of a mode is
+finite at every rate and its coefficients grow like 4^n Gamma(n + nu - 1/2 - q), q half the mean square of t D phi at z = 0. The factor in front is the
+miss: the mode is regular at the light cone when the miss is zero. All counts are turns of the miss around a contour."""
+import csv
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ARGV, sys.argv = sys.argv, sys.argv[:1]
+KW = dict(a[2:].partition("=")[::2] for a in ARGV[1:] if a.startswith("--"))
+ARGS = [a for a in ARGV[1:] if not a.startswith("--")]
+MUT = KW.get("mutate", "")
+path = lambda name: os.path.join(HERE, f"why_count_{name}.csv")
+
+
+def rows(name):
+    with open(path(name), newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def write(name, head, data):
+    if MUT:
+        return
+    with open(path(name), "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(head)
+        w.writerows(data)
+
+
+def verdict(ok, text):
+    print(("ok   " if ok else "FAIL ") + text, flush=True)
+    return ok
+
+
+# the series at D = infinity, in ball arithmetic
+
+
+def flint(bits):
+    from flint import acb, arb, ctx
+    ctx.prec = bits
+    return arb, acb
+
+
+def dot(u, v):
+    """sum of u_i v_(m-i)"""
+    from flint import acb
+    return sum((x * y for x, y in zip(u, reversed(v))), acb(0))
+
+
+def background(a, rate, K):
+    """1/c and phi = (-t)^(-rate) chi(z), chi(0) = a; for a real drift instead, a = None and phi = -rate ln(-t) + f(z)"""
+    from flint import acb
+    b, k, k2 = [acb(1)], [], []
+    X, nu = ([acb(0)], acb(0)) if a is None else ([acb(a)], acb(rate))
+    R, kk = [acb(rate) if a is None else nu * a], []
+    for m in range(K):
+        k.append(dot(b, R))
+        kk.append((1 + nu + 2 * m) * k[m])
+        X.append(dot(b, kk) / (m + 1))
+        R.append((nu + 2 * (m + 1)) * X[-1])
+        k2.append(acb(dot(k, [v.conjugate() for v in k]).real))
+        b.append(-dot(k2, b) / (m + 1))
+    return b, X
+
+
+def weak(b, nu, K):
+    """the coefficient K of a weak field that is 1 at z = 0"""
+    from flint import acb
+    nu = acb(nu)
+    X, R, kk = [acb(1)], [nu], []
+    for m in range(K):
+        kk.append((1 + nu * (0 if MUT == "field" else 1) + 2 * m) * dot(b[:m + 1], R))
+        X.append(dot(b[:m + 1], kk) / (m + 1))
+        R.append((nu + 2 * (m + 1)) * X[-1])
+    return X[K]
+
+
+def scale(K, q, nu):
+    from flint import acb, arb
+    return arb(4) ** K * (K + acb(nu) - 0.5 - q).gamma()
+
+
+def miss(b, q, nu, K):
+    """the miss without its zero at nu = 0 (the constant), divided by that of empty space: real for real nu"""
+    from flint import acb
+    nu = acb(nu if abs(complex(nu)) > 1e-12 else 1e-12)
+    return weak(b, nu, K) / scale(K, q, nu) / nu * 2 * (nu / 2 + 1).gamma() * ((nu + 1) / 2).gamma()
+
+
+def turns(f, corners, n, lim=0.8):
+    """turns of f along a closed polygon; a step that turns by more than lim is halved"""
+    P = [z for p, q in zip(corners, corners[1:] + corners[:1]) for z in np.linspace(p, q, n, endpoint=False)]
+    v = [f(p) for p in P]
+    P.append(P[0])
+    v.append(v[0])
+    i = total = 0
+    while i < len(P) - 1:
+        d = float((v[i + 1] / v[i]).arg())
+        if abs(d) > lim and abs(P[i + 1] - P[i]) > 1e-8:
+            m = (P[i] + P[i + 1]) / 2
+            P.insert(i + 1, m)
+            v.insert(i + 1, f(m))
+        else:
+            total += d
+            i += 1
+    return total / 2 / math.pi
+
+
+def growing(b, q, K, x0, x1, y, n=40):
+    return turns(lambda z: miss(b, q, z, K), [x0 - 1j * y, x1 - 1j * y, x1 + 1j * y, x0 + 1j * y], n)
+
+
+# CSS solutions at D = infinity
+
+
+def drift():
+    """r of the CSS solutions, indexes from 0"""
+    from flint import arb
+    with open(os.path.join(HERE, "no_echo_phase.csv"), newline="") as f:
+        return [arb(q["r2"]).sqrt() for q in csv.DictReader(f) if int(q["number"]) <= 41]
+
+
+def identity():
+    flint(400)
+    from flint import arb
+    K, bad = 160, 0
+    print("drift rate r, miss of the solution itself, (miss of a weak field / rate) r over it")
+    for r in (0.3, 1.3, 1.9, 2.3, 3.0):
+        r = arb(r)
+        b, X = background(None, r, K)
+        q = r * r / 2
+        own = (X[K] / scale(K, q, 0)).real
+        v = (weak(b, 1e-30, K) / scale(K, q, 1e-30)).real / arb(1e-30) * r / own
+        bad += abs(float(v) - 1) > 1e-12
+        print(f"  {float(r):.2f}  {float(own):+.6e}  {float(v):.15f}")
+    return 0 if verdict(not bad, "a weak field's miss is rate x (the solution's miss)/r near the rate 0, at drift rates that are no solutions too") else 1
+
+
+def css():
+    flint(700)
+    from flint import arb
+    R, top, out, bad = drift(), int(KW.get("top", 39)), [], 0
+    for j in range(top + 1):
+        K = 120 + 6 * j
+        for place, r in (("at", R[j]), ("after", (R[j] + R[j + 1]) / 2)):
+            r = r.mid()
+            b, _ = background(None, r, K)
+            q = r * r / 2
+            h = float(q)
+            N = growing(b, q, K, 0.02 if place == "at" else 0.0, h / 2 + 3, h / 2 + 8)
+            speed = ""
+            if place == "at":  # of the rate that passes 0 here
+                e = arb(1e-20)
+                b2, _ = background(None, r + e, K)
+                v0, v1, v2 = miss(b, q, 0, K), miss(b, q, 1e-10, K), miss(b2, (r + e) ** 2 / 2, 0, K)
+                speed = f"{float((-(v2 - v0) / e / ((v1 - v0) / arb(1e-10 - 1e-12))).real):.4f}"
+            want = j + (place == "after") + (MUT == "count")
+            bad += abs(N - want) > 1e-6 or (place == "at" and not float(speed) > 0)
+            out.append((j, place, f"{float(r):.10f}", K, f"{N:.6f}", speed))
+            print("solution" if place == "at" else "   after", j, f"r {float(r):.6f}  growing weak modes {N:.4f}", speed and f"  the rate at 0 moves by {speed} per unit of r", flush=True)
+    write("css", ["index", "place", "r", "terms", "growing", "speed"], out)
+    return 0 if verdict(not bad, f"solution j has j growing weak modes and one more after it, j = 0 to {top}; every passage of the rate 0 is upward") else 1
+
+
+def lines():
+    """double precision, good to r = 5"""
+    from scipy.special import loggamma
+    K, W, out = 260, [], []
+    for m in range(K):
+        w = np.ones(m + 1)
+        for i in range(1, m + 1):
+            w[i] = w[i - 1] * i / (m - i + 1)
+        W.append(w)
+    nu = np.arange(-0.985, 7.5, 0.01)
+    for r in np.arange(0.02, 4.7, 0.02):
+        b, k, k2, R, kk = (np.zeros(K + 1) for _ in range(5))  # coefficients over 4^n n!
+        b[0], R[0] = 1, r
+        for m in range(K):
+            k[m] = (W[m] * b[:m + 1] * R[m::-1]).sum()
+            kk[m] = (1 + 2 * m) * k[m]
+            R[m + 1] = (W[m] * b[:m + 1] * kk[m::-1]).sum() / (2 * (m + 1))
+            k2[m] = (W[m] * k[:m + 1] * k[m::-1]).sum()
+            b[m + 1] = -(W[m] * k2[:m + 1] * b[m::-1]).sum() / (4 * (m + 1) ** 2)
+
+        def f(x):
+            R, kk = np.zeros((K + 1, x.size)), np.zeros((K + 1, x.size))
+            R[0] = x
+            for m in range(K):
+                v = W[m] * b[:m + 1]
+                kk[m] = (1 + x + 2 * m) * (v @ R[m::-1])
+                X = v @ kk[m::-1] / (4 * (m + 1) ** 2)
+                R[m + 1] = (x + 2 * (m + 1)) * X
+            return X / x * np.exp(loggamma(K + 1.0) - loggamma(K + x - 0.5 - r * r / 2) + loggamma(x / 2 + 1) + loggamma((x + 1) / 2))
+        v = f(nu)
+        for i in np.where(v[1:] * v[:-1] < 0)[0]:
+            x = nu[i:i + 2].copy()
+            for _ in range(4):
+                g = f(x)
+                x = np.sort(np.array([x[0] - g[0] * (x[1] - x[0]) / (g[1] - g[0])] * 2) + np.array([-1, 1]) * 1e-3 * (x[1] - x[0]))
+            out.append((f"{r:.2f}", f"{x.mean():.6f}"))
+    write("lines", ["r", "rate"], out)
+    print(len(out), "rates")
+    return 0
+
+
+# CSS solutions at finite D
+
+
+def finite():
+    arb, acb = flint(500)
+    import no_echo as ne
+    bad, out = 0, []
+    for D, J, K in ((22, 4, 90), (12, 4, 100)):
+        n, R = D - 2, []
+        for x in ne.roots(D - 2, K, J):  # to 40 digits
+            a, b = arb(x) - arb(1e-9), arb(x) + arb(1e-9)
+            s = ne.sign(n, a, K)
+            for _ in range(110):
+                m = ((a + b) / 2).mid()
+                a, b = (m, b) if ne.sign(n, m, K) == s else (a, m)
+            R.append(((a + b) / 2).mid())
+        for j in range(J):
+            for place, r in (("at", R[j]),) + ((("after", ((R[j] + R[j + 1]) / 2).mid()),) if j + 1 < J else ()):
+                c = [acb(v) for v in ne.center(n, r, K)[0]]
+                G = [2 * i * v for i, v in enumerate(c)]
+
+                def late(lam):  # E and O of a weak field (no_echo.py), without the metric's answer
+                    lam = acb(lam)
+                    e, o, he, ho = [acb(0)], [acb(1)], [acb(0)], [acb(0)]
+                    for k in range(1, K):
+                        v = ((2 * k - 1 + lam) * o[k - 1] - dot(he, c[1:k + 1]) - dot(e, G[1:k + 1])) / (2 * k + n - 1)
+                        e.append(v)
+                        he.append((2 * k + n - 1) * v)
+                        o.append(((2 * k + lam) * v - dot(ho, c[1:k + 1]) - dot(o, G[1:k + 1])) / (2 * k))
+                        ho.append(2 * k * o[-1])
+                    return o[-1] * acb(-lam * math.log(K) / (1 - float(r * r) / n)).exp()
+                x0 = 0.02 if place == "at" else 0.0
+                N = turns(late, [x0 - 6j, 4 - 6j, 4 + 6j, x0 + 6j], 40, 0.9)
+                bad += abs(N - j - (place == "after") - (MUT == "count")) > 1e-6
+                out.append((D, j, place, f"{float(r):.10f}", K, f"{N:.6f}"))
+                print(f"D {D}", "solution" if place == "at" else "   after", j, f"r {float(r):.6f}  growing weak modes {N:.4f}", flush=True)
+    write("finite", ["D", "index", "place", "r", "terms", "growing"], out)
+    return 0 if verdict(not bad, "the same count at D 22 and 12") else 1
+
+
+# a field with a frequency and no echo: phi = (-t)^(-i w) chi(z), D = infinity
+
+GUESS = [(0.7098, 3.9790), (0.8396, 4.5125), (0.9069, 4.9576), (0.9501, 5.3466), (0.9808, 5.6963), (1.0041, 6.0166)]
+
+
+def own(a, w, K):
+    from flint import acb
+    return background(a, acb(0, w), K)[1][K] / scale(K, (a * w) ** 2 / 2, acb(0, w))
+
+
+def toy_solution(a, w, K):
+    """strength, frequency and the orientation of the miss in the plane of the two, as the sine of an angle"""
+    from flint import arb
+    a, w, h = arb(a), arb(w), arb(1e-18)
+    for _ in range(40):
+        f = own(a, w, K)
+        fa, fw = (own(a + h, w, K) - f) / h, (own(a, w + h, K) - f) / h
+        det = fa.real * fw.imag - fa.imag * fw.real
+        da, dw = (f.imag * fw.real - f.real * fw.imag) / det, (fa.imag * f.real - fa.real * f.imag) / det
+        a, w = (a + da).mid(), (w + dw).mid()
+        if max(abs(float(da)), abs(float(dw))) < 1e-16:
+            return a, w, float(det / abs(fa) / abs(fw))
+    raise RuntimeError("no solution")
+
+
+def toy():
+    flint(420)
+    from flint import acb, arb
+    K, bad, out, sol = 150, 0, [], []
+    for m, g in enumerate(GUESS):
+        a, w, o = toy_solution(*g, K)
+        sol.append((a, w))
+        q = (a * w) ** 2 / 2
+        b, _ = background(a, acb(0, w), K)
+        own_miss = abs(complex(miss(b, q, acb(0, w), K)))
+        N = growing(b, q, K, 0.05, float(q) / 2 + 4, 3 * float(w) + 8)
+        bad += abs(N - 2 * m - (MUT == "count")) > 1e-6 or not o > 0 or own_miss > 1e-12
+        out.append((m, "at", f"{float(a):.9f}", f"{float(w):.9f}", f"{o:.4f}", f"{N:.6f}"))
+        print(f"solution {m}: strength {float(a):.9f}, frequency {float(w):.9f}, orientation {o:+.3f}, growing weak modes {N:.4f}, the field's own miss {own_miss:.0e}", flush=True)
+    way = [(arb(0.3), arb(2))] + sol
+    for m, (p, s) in enumerate(zip(way, way[1:])):
+        for x in (0.1, 0.5, 0.9):
+            a, w = p[0] + arb(x) * (s[0] - p[0]), p[1] + arb(x) * (s[1] - p[1])
+            q = (a * w) ** 2 / 2
+            N = growing(background(a, acb(0, w), K)[0], q, K, 0.0, float(q) / 2 + 4, 3 * float(w) + 8)
+            bad += abs(N - 2 * m - (MUT == "count")) > 1e-6
+            out.append((m, "before", f"{float(a):.9f}", f"{float(w):.9f}", "", f"{N:.6f}"))
+            print(f"   before solution {m}, at {x:.1f} of the way: {N:.4f}", flush=True)
+    write("toy", ["index", "place", "strength", "frequency", "orientation", "growing"], out)
+    return 0 if verdict(not bad, "solution m has 2m growing weak modes, two more after it, and all orientations are alike") else 1
+
+
+def curves():
+    flint(300)
+    from flint import acb
+    K, out = 110, []
+
+    def f(a, w, t):
+        b, _ = background(a, acb(0, w), K)
+        return complex(weak(b, acb(0, t * w), K) / scale(K, (a * w) ** 2 / 2, acb(0, t * w)))
+    for m, (a0, w0) in enumerate(GUESS[:5]):
+        for side in (-1, 1):
+            a, w = a0, w0
+            for i in range(0 if side > 0 else 1, 21):
+                t, ok = 1 + side * 0.02 * i, False
+                for _ in range(25):
+                    h = 1e-7
+                    g, ga, gw = f(a, w, t), f(a + h, w, t), f(a, w + h, t)
+                    ga, gw = (ga - g) / h, (gw - g) / h
+                    d = np.linalg.solve([[ga.real, gw.real], [ga.imag, gw.imag]], [-g.real, -g.imag])
+                    d *= min(1, 0.04 / np.abs(d).max())
+                    a, w = a + d[0], w + d[1]
+                    ok = np.abs(d).max() < 1e-7
+                    if ok:
+                        break
+                if not ok:
+                    print(f"curve {m} lost at {t:.2f}")
+                    break
+                out.append((m, f"{t:.2f}", f"{a:.6f}", f"{w:.6f}"))
+        print("curve", m, sum(q[0] == m for q in out), "points", flush=True)
+    write("curves", ["index", "ratio", "strength", "frequency"], sorted(out, key=lambda q: (q[0], float(q[1]))))
+    return 0
+
+
+# weak modes on a stored DSS solution
+
+
+FIELDS = ["solution", "D", "grid", "kept", "rank", "rate", "phase", "half_period", "joint"]
+
+
+def weak_state(file, k):
+    """the flow of growth_low_d.py with tangents that do not act on the metric"""
+    sys.argv = ["x"] + [a for a in ARGV if a.startswith("--") and not a.startswith("--mutate")]
+    import growth_low_d as g
+
+    class Weak(g.Flow):
+        def rhs(f, Z):
+            if Z.ndim == 1:
+                return super().rhs(Z)
+            n, p = f.n, f.p @ Z
+            G = np.exp(f.lnG @ (p[:, 0] * p[:, 0]))
+            q = f.avg @ G
+            a = (q - f.X * q[-1]) / 2
+            d = f.DX @ Z[:, 1:]
+            m = a[f.shared] < 0
+            d[f.shared[m]] = (f.DXi @ Z[:, 1:])[m]
+            b = (n - 1) * G - n / 2 * q * (1.02 if MUT == "ray" else 1)
+            return np.c_[super().rhs(Z[:, 0]), 2 * (p[:, 1:] * b[:, None] / n + a[:, None] * d) / q[-1]]
+    name = KW.get("grid", "c")
+    grid = g.GRIDS[name]
+    o = g.Rays(file)
+    f, H = g.pieces(o.n, o.h, o, grid)
+    Zs, mis, end = g.factors(f, H, o.h, grid)
+    H, h = g.closing(f, H, o.h, Zs, end)(H, o.h, mis)
+    for x in f:
+        x.__class__ = Weak
+    Zs, mis, end = g.factors(f, H, h, grid)
+    joint = max(np.abs(v).max() for v in mis)
+    out, bad = [], 0
+    print(f"solution {k} D {o.D:g} grid {name} half period {float(h):.6f} joints {joint:.0e}")
+    for keep in (int(v) for v in KW.get("keeps", str(grid[3])).split(",")):
+        E = g.spectrum(f, Zs, h, keep, 14)
+        flat = sorted(abs(r) for r, p in E)[:2]
+        bad += flat[1] > 1e-3
+        print(f"   {keep} coefficients: ", g.show(E, h), f"| growing {sum(r > 1e-3 for r, _ in E)}", flush=True)
+        out += [(k, f"{o.D:.10g}", name, keep, i, f"{r:.6f}", f"{p:.6f}", f"{float(h):.8f}", f"{joint:.1e}") for i, (r, p) in enumerate(E, 1)]
+    if "out" in KW and not MUT:
+        with open(KW["out"], "w", newline="") as q:
+            w = csv.writer(q, lineterminator="\n")
+            w.writerow(FIELDS)
+            w.writerows(out)
+    return 0 if verdict(not bad, "the constant and the solution's own field come out with the rate 0") else 1
+
+
+def collect(files):
+    data = []
+    for name in files:
+        with open(name, newline="") as f:
+            data += [[q[c] for c in FIELDS] for q in csv.DictReader(f)]
+    data.sort(key=lambda q: (int(q[0]), float(q[1]), q[2], int(q[3]), int(q[4])))
+    write("weak", FIELDS, data)
+    print(len(data), "rows")
+    return 0
+
+
+if __name__ == "__main__":
+    cmd = ARGS[0] if ARGS else ""
+    if cmd == "weak":
+        sys.exit(weak_state(ARGS[1], int(ARGS[2])))
+    if cmd == "collect":
+        sys.exit(collect(ARGS[1:]))
+    sys.exit({"identity": identity, "css": css, "lines": lines, "finite": finite, "toy": toy, "curves": curves, "table": lambda: table()}[cmd]())
