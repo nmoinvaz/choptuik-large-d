@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-91 discovery · 909 result · 132 negative · 140 correction · 8 retraction · 79 superseded
+91 discovery · 910 result · 132 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -104,6 +104,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1443"></a>F1443 | 2027-01-01 | The slowest decaying spherical mode of Choptuik's solution is real and changes sign every half period. Its rate is -0.8947 at D 4, -0.9371 at 5, -0.9715 at 8 and -0.9756 at 9.5, settled on three grids or more. At D 12 the grids do not settle it, and the extrapolation gives a factor 0.311 per half period, where tuned runs approach the solution by 0.318 and 0.376. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1442"></a>F1442 | 2027-01-01 | The exact path of a reversal, a shell that runs inward, holds at D 4 to 6 for solutions 4 to 6: within 2 % in radius down to 1.5 core sizes, at D 6 within 0.2 %. At D 3.5 and 3.7 it fails near the core, by 0.11 and 0.05 in ln r, where waves cross it. The largest 2m/r in the core follows the shell's arrival after 1.22 to 1.30 in -ln R, the same for all solutions at one D within 1.4 %. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1440"></a>F1440 | 2027-01-01 | The flow program's periods do not depend on its own Newton loop. The closed orbits of multishoot 16.0.0, with other time steps, derivatives and iteration, give the same periods on 14 accepted states of solutions 4 and 5 at D 4 to 7.5, each from a start with the half period moved by 0.1 %, to 9e-17. The field equations and the grids are shared. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1439"></a>F1439 | 2027-01-01 | The flow program agrees with 98 of 99 stored periods of solutions 2 and 3 from D 3.1 to 8.5. The exception, solution 3 at D 3.7, was off by 4.8e-10 with a stated error of 1.3e-10, and a second check finds the same. How the shooting solver's printed error grows with its prior marks no wrong period. Toward D 3 the flow program is limited by its points in the middle domains. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |

@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-238 relations. 176 hold (17 proved, 4 certified, 16 checked symbolically, 6 conditional, 127 numerical evidence, 6
+239 relations. 177 hold (17 proved, 4 certified, 16 checked symbolically, 6 conditional, 128 numerical evidence, 6
 conjecture). 41 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -28,7 +28,7 @@ in this repository.
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 9 |
 | [Structure of the problem](#structure-of-the-problem) | 11 |
-| [Near-critical collapse](#near-critical-collapse) | 8 |
+| [Near-critical collapse](#near-critical-collapse) | 9 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
 | [Computation](#computation) | 5 |
@@ -255,6 +255,7 @@ in this repository.
 | <a id="r220"></a>R220 | strength of the initial data ↔ aim of the end point | Both cross the same border between collapse and dispersal: 2e-9 in the strength at the first aim, 8.708e-4 in the end point at strength zero. | *data near solution 2, D 12.* end point bisected to 1.9e-9; at the strength 1e-6 no shift of the end point disperses the run ([source](notes/WHICH_SOLUTION.md)) | condition, numerical evidence | [F1406](FINDINGS.md#f1406) |
 | <a id="r222"></a>R222 | number of growing modes of a solution ↔ parameters to tune in the initial data to reach it | They are equal for generic data only. With special data one parameter is enough: Liebling reached a CSS solution with three growing modes. | *linear growth near the solution.* the amplitude of each growing mode must vanish; the special case is from print, gr-qc/9805043 ([source](notes/FAMILY_REFEREE.md)) | condition, conditional | [F1409](FINDINGS.md#f1409) |
 | <a id="r235"></a>R235 | strongest gravity inside the light cone ↔ solution number k | From solution 2 on the largest 2m/r is nearly the same, 0.550 falling slowly to 0.547, while its place moves inward by a factor near 3 a solution. | *solutions 1 to 6, D 4.* solution 1: 0.533; two grids agree to 1e-6 for solutions 1 and 2, the others rest on one ([source](solver/newmath/largest_gravity.csv)) | order, numerical evidence | [F1438](FINDINGS.md#f1438) |
+| <a id="r239"></a>R239 | approach of a tuned collapse to solution 1 ↔ slowest decaying mode of solution 1 | A tuned collapse comes closer to solution 1 in each half period by the factor of its slowest decaying mode, which changes sign every half period. | *D 12.* two tuned runs give 0.318 and 0.376, the mode 0.311 by extrapolation from D 5 to 9.5; at D 4 the rate is −0.8947, the factor 0.214, and a collapse resolves no clean exponential ([source](notes/DECAY_SOLUTION1.md)) | equality, numerical evidence | [F1443](FINDINGS.md#f1443) [F1435](FINDINGS.md#f1435) |
 
 ## Other fields
 
