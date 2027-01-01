@@ -570,7 +570,9 @@ def limit():
     strong = {D: v for D, v in strong.items() if v}
     falls = [D for D, v in strong.items() if any(b[1] >= a[1] for a, b in zip(v, v[1:]))]
     ok = not falls
-    print(f"{'PASS' if ok else 'FAIL'} the slope falls with k (k >= 2) at every D from 4 to 47 ({len(strong)} values of D)"
+    two = [D for D, v in strong.items() if len(v) > 1]
+    print(f"{'PASS' if ok else 'FAIL'} the slope falls with k (k >= 2) at every D from {min(two):g} to {max(two):g} with two slopes or more "
+          f"({len(two)} values of D)"
           + (f"; not at D {', '.join(f'{D:g}' for D in falls)}" if falls else ""))
 
     out, spread = [], {}
