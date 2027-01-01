@@ -140,7 +140,8 @@ evidence*).
 **Where it fails.** Below D = 3.5 it is too small, by 4.4 % at D 3.15 (solution 3 to 4), and the ratio falls with the
 solution's number there. Above D = 6 the solved steps lie up to 5.8 % below it at D 14, as known: the rests are short.
 Why the angle should be proportional to n w₀ is not known, and the constant rests on continuity at D = 6 only. The rule
-gives for the step from solution 6 to 7 the values 3.708, 3.125 and 2.658 at D 4, 4.5 and 5, which are not solved.
+gives for the step from solution 6 to 7 the values 3.708, 3.125 and 2.658 at D 4, 4.5 and 5, written before any of them
+was solved. At D = 5 the solved step is 2.6575 ([FLOW_SEVEN.md](FLOW_SEVEN.md)). The other two are open.
 
 ## 6. Reproduce
 
