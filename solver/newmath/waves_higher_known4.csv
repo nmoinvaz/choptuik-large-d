@@ -1,3 +1,4 @@
 case,run,l,re,im_folded,re_known,im_known,difference,passes,mutate
 "solution 3, D 4.1, l 16",s3_D4.1_l16_dxi0.0075,16,0.181559,0.050120,0.1816,0.0501,4.56e-05,yes,
 "solution 3, D 4.1, l 16, angular term dropped",s3_D4.1_nq2400_l16_noang,16,0.513082,0.496397,0.1816,0.0501,5.56e-01,no,noang
+"solution 3, D 4.1, l 16 (sample of D 4.22)",s3_D4.22_nq2400_l16_wrongD,16,-0.212017,0.333028,0.1816,0.0501,4.85e-01,no,
