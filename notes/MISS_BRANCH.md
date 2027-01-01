@@ -54,17 +54,18 @@ itself, the fields of solutions 1 to 9 scaled to this A, sign patterns, and the 
 |---|---|---|---|---|---|
 | 8160 | 6672 | 142 | 1346 | 85 | 0 |
 
-- Every start with random changes of size up to 1 returns to the stored root, at all 30 points. At size 3 the worst point
-  keeps 70%.
+- Every start with random changes of size up to 1 returns to the stored root, at all 30 points. At size 3 the worst
+  point keeps 70%.
 - All 810 starts from other solutions' fields and all 150 sign and conjugate starts return to it.
 - The 1346 starts that do not converge say nothing either way.
 
-A does move the field: over A ± 1% harmonic 3 changes by 5% (`acheck`, `data/miss_branch_a.csv`). A second code gives the
-same g to 4.9×10⁻¹².
+A does move the field: over A ± 1% harmonic 3 changes by 5% (`acheck`, `data/miss_branch_a.csv`). A second code gives
+the same g to 4.9×10⁻¹².
 
 ## 4. The zeros near solutions 8, 9 and 10
 
-`zeros` solves g = 0 from numbers 8, 9 and 10 at ln size 0, and counts the turns of the phase of g round 7.5 ≤ number ≤ 10.5,
+`zeros` solves g = 0 from numbers 8, 9 and 10 at ln size 0, and counts the turns of the phase of g round 7.5 ≤ number ≤
+10.5,
 |ln size| ≤ 0.3. A place is given as number, ln size (`data/miss_zeros_*.csv`).
 
 | J, M | zero from 8 | zero from 9 | zero from 10 | net turns |
@@ -80,15 +81,15 @@ zeros of opposite sense would not show in the count.
 With more harmonics the zeros close on ln size 0, the solutions' own size: 0.04 to 0.19 off at M 13, 0.007 to 0.038 at
 M 17, at most 0.003 at M 21. The number at 10 is the one that J moves: 9.974 at J 100, 9.993 at J 140.
 
-The size of g itself is no measure of convergence. Its normalization depends on J: |g| at J 140 is 38 to 2300 times that at
-J 100 (`compare`). The zeros' places are what can be compared.
+The size of g itself is no measure of convergence. Its normalization depends on J: |g| at J 140 is 38 to 2300 times that
+at J 100 (`compare`). The zeros' places are what can be compared.
 
 Control: `zeros ... --mutate=short` ends the loop at number 9.5 and fails (exit 1).
 
 ## 5. Turning and backward turning along a line
 
-Near a solution g = E (z₀ + z + c z̄) with z = e^{2πin}, n the number and E smooth. `fit` takes E as a quadratic times an
-envelope and reads |c|, the backward part over the turning part. At ln size 0 (`data/miss_line_paper_*.csv`):
+Near a solution g = E (z₀ + z + c z̄) with z = e^{2πin}, n the number and E smooth. `fit` takes E as a quadratic times
+an envelope and reads |c|, the backward part over the turning part. At ln size 0 (`data/miss_line_paper_*.csv`):
 
 | number | J 100, M 13 | J 140, M 13 | J 100, M 17 | formula of section 7 |
 |---|---|---|---|---|
@@ -96,8 +97,8 @@ envelope and reads |c|, the backward part over the turning part. At ln size 0 (`
 | 9 | 0.619 | 0.623 | 0.619 | 0.609 |
 | 10 | 0.648 | 0.639 | 0.640 | 0.629 |
 
-At ln size −0.3 and +0.3 the values lie within 0.007 of these. The spread over envelopes of degree 1 to 3 reaches 0.07 at
-number 10.
+At ln size −0.3 and +0.3 the values lie within 0.007 of these. The spread over envelopes of degree 1 to 3 reaches 0.07
+at number 10.
 
 Farther out in size, at ln size +1.8, where g is all but periodic in form (`data/miss_line_late_*.csv`):
 
@@ -114,8 +115,8 @@ Control: `fit ... --mutate=oneway` fits no backward part and fails (exit 1).
 
 ## 8. The sentence for Appendix B
 
-In place of "All this holds for one choice of the higher harmonics, followed from point to point. A second choice for the
-same period and A is not excluded." (`paper/family/main.tex`, Appendix B, *Zeros of the misfit*):
+In place of "All this holds for one choice of the higher harmonics, followed from point to point. A second choice for
+the same period and A is not excluded." (`paper/family/main.tex`, Appendix B, *Zeros of the misfit*):
 
 > All this counts zeros for one choice of the higher harmonics, followed from point to point; at 30 points of the map
 > between numbers 0.5 and 5.5, 8160 starts of Newton's method found no second choice that stays with more harmonics and
