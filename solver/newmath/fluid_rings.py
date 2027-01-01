@@ -753,15 +753,18 @@ def cmd_rays():
     return tmax
 
 
-def track_root(k, yp, half=6e-4, n=25, tries=5):
-    """Root y near the predicted yp: scan a narrow window, widen it when no sign change is found."""
+def track_root(k, yp, half=6e-4, n=25, tries=6):
+    """Root y near the predicted yp: scan a narrow window, refine the grid and then widen the window when no sign change is found
+    (the window in y that reaches the centre is about 1e-4 wide at k = 0.85 and narrows as k grows)."""
     f = fns(FMUT)
-    for _ in range(tries):
+    for t in range(tries):
         r = find_root(k, np.linspace(yp - half, yp + half, n), f=f, eps0=0.02, mutate=FMUT)
         if r:
             return r
-        half *= 3
-        n = min(2 * n, 121)
+        if t % 2 == 0:
+            n = min(3 * n, 243)
+        else:
+            half *= 2
     return None
 
 
