@@ -9,10 +9,14 @@ whose trace is above 2; the other ring of the pair has rotation number between m
     ring_count.py rt ROWS.csv --solution=K --bg=DIR [--out=CSV]   the rotation number of every ring of a ring_map.py table (DIR holds the state samples)
     ring_count.py flow --solution=K --tables=DIR,DIR --Ds=D,D,.. --seeds=D:X:P,.. [--nets=D:n,..] [--out=CSV]   the rings of flow tables DIR/sK_D_G1.npz, each seed
                                                       (X, P at its D) and each net ring followed through the list of D by continuation of its nodes
-    ring_count.py net TABLE.npz --solution=K --D=D --n=300 [--out=CSV]   every ring that a net of n x n starts finds in one flow table
+    ring_count.py net TABLE.npz --solution=K --D=D --n=300 [--xlo --xhi --plo --pmax] [--out=CSV]   every ring that a net of n x n starts finds in one flow table (a window of the
+                                                      (X, P) plane with the options)
     ring_count.py merge A.csv B.csv .. --out=CSV     the tables in one, a ring once, with the rings and index sum per D
     ring_count.py fold ROWS.csv [--known=CSV] [--log] [--out=CSV] [--mutate=bracket]   the end of each pair: the zero of the squared ray separation by the
                                                       polynomial of order 1, 2, 3 through the last D that hold both rings, and the bracket with the next stored D
+
+    ring_count.py ends --rings=ring_count_rings.csv --out=ring_count_ends.csv [--mutate=drop|reference]   the table of ends: fold, bracket, partner rotation, reference
+    ring_count.py svg [--check] [--mutate=shift]      ring_count.svg from ring_count_rings.csv and ring_count_ends.csv
 
 Every command exits 0, or prints a FAIL line and exits 1.  Float64 only.  Needs numpy, scipy.
 """
@@ -146,13 +150,13 @@ def flow_solve(M, ln, s0=0.0, it=60, nsteps=640):
                 rotation=float(rn), residual=float(np.abs(F).max()), xmin=float(lo), xmax=float(hi), nodes=ln)
 
 
-def flow_net(M, n, xlo, pmax, reach=5.0, s0=0.0):
+def flow_net(M, n, xlo, pmax, reach=5.0, s0=0.0, xhi=0.99, plo=1.0):
     """every closed ray that a net of n x n starts in (ln X, ln P) gives, by the cell-wise linearized fixed point then multiple shooting (flow_rings.rings with a
     lower X limit xlo and a P limit pmax)"""
     import flow_rings as FR
     np.seterr(all="ignore")
-    lx = np.linspace(math.log(xlo), math.log(0.99), n)
-    lp = np.linspace(0.0, math.log(pmax), n)
+    lx = np.linspace(math.log(xlo), math.log(xhi), n)
+    lp = np.linspace(math.log(plo), math.log(pmax), n)
     A, B = np.meshgrid(lx, lp, indexing="ij")
     l0 = np.stack([A.ravel(), B.ravel()])
     e, _ = FR.half(M, np.exp(l0), s0, 100)
@@ -172,6 +176,7 @@ def flow_net(M, n, xlo, pmax, reach=5.0, s0=0.0):
             if abs(dl[0]) < reach * hx and abs(dl[1]) < reach * hp:
                 starts.append((lx[i] + dl[0], lp[j] + dl[1]))
     print(f"{len(starts)} starts", flush=True)
+    flow_net.starts = len(starts)
     tried = []
     for a, b in starts:
         if any(abs(a - c) < 0.02 and abs(b - d) < 0.02 for c, d in tried):
@@ -425,15 +430,27 @@ def write_rows(path, rows):
         w.writerows(rows)
 
 
+NET_COLS = ["solution", "D", "n", "xlo", "xhi", "plo", "pmax", "starts", "rings", "pairs"]
+
+
 def cmd_net():
-    """every ring of the flow table TABLE.npz that a net of --n x --n starts finds (flow_net), to --out as ring_count.py's rows: net TABLE.npz --solution=K --D=D --n=300 [--xlo=1e-4 --pmax=5000]"""
+    """every ring of the flow table TABLE.npz that a net of --n x --n starts finds (flow_net), to --out as ring_count.py's rows: net TABLE.npz --solution=K --D=D --n=300 [--xlo=1e-4 --xhi=0.99 --plo=1 --pmax=5000] [--summary=CSV appends one row: the net, its starts and its rings]"""
+    import csv
     import flow_rings as FR
     k, D = int(KW["solution"]), float(KW["D"])
-    found = flow_net(FR.Metric(ARGS[1]), int(KW.get("n", 300)), float(KW.get("xlo", 1e-4)), float(KW.get("pmax", 5000)), 5.0)
+    found = flow_net(FR.Metric(ARGS[1]), int(KW.get("n", 300)), float(KW.get("xlo", 1e-4)), float(KW.get("pmax", 5000)), 5.0, 0.0, float(KW.get("xhi", 0.99)), float(KW.get("plo", 1.0)))
     rows = [flow_row(k, D, r, "net") for r in sorted(found, key=lambda r: r["X"])]
     print(f"D {D:g}: {len(rows)} rings, index sum {index_sum(rows)}")
     if "out" in KW:
         write_rows(KW["out"], rows)
+    if "summary" in KW:
+        new = not os.path.exists(KW["summary"])
+        with open(KW["summary"], "a", newline="") as h:
+            w = csv.DictWriter(h, NET_COLS, lineterminator="\n")
+            if new:
+                w.writeheader()
+            w.writerow(dict(solution=k, D=f"{D:g}", n=int(KW.get("n", 300)), xlo=KW.get("xlo", "1e-4"), xhi=KW.get("xhi", "0.99"), plo=KW.get("plo", "1"), pmax=KW.get("pmax", "5000"),
+                            starts=flow_net.starts, rings=len(rows), pairs=" ".join(sorted({f"{r['pair']}:{r['kind']}" for r in rows}))))
     finish()
 
 
@@ -458,9 +475,149 @@ def cmd_merge():
     finish()
 
 
+def read_all(path):
+    import csv
+    return [dict(r, D=float(r["D"]), x=float(r["x"]), y=float(r["y"]), trace=float(r["trace"]), rotation=float(r["rotation"]), pair=int(r["pair"]), solution=int(r["solution"]))
+            for r in csv.DictReader(open(path))]
+
+
+def reference_ends():
+    """{(solution, pair): (D, file)} of the ends already in the repository: core_rings_ends.csv (solutions 1 to 4, every pair), flow_ends.csv (solution 5)"""
+    import csv
+    out = {}
+    for r in csv.DictReader(open(os.path.join(HERE, "core_rings_ends.csv"))):
+        if int(r["solution"]) == 4:
+            out[(4, int(r["pair"]))] = (float(r["D"]), "core_rings_ends.csv")
+    for r in csv.DictReader(open(os.path.join(HERE, "flow_ends.csv"))):
+        if int(r["solution"]) == 5:
+            out[(5, {"last": 0, "second": 1}[r["pair"]])] = (float(r["end"]), "flow_ends.csv")
+    return out
+
+
+ENDS_COLS = ["solution", "pair", "D_both_last", "D_without", "fold_order1", "fold_order2", "fold_order3", "fold_spread", "partner_zero", "reference_D", "reference_from",
+             "reference_in_bracket", "end_D", "end_from"]
+
+
+def ends_table(rows):
+    """one row per pair: the last stored D that holds both its rings, the next stored D above it at which the census has no ring of the pair, the zero of the squared
+    separation by order 1, 2, 3, the zero of (rotation - m)^2 of an elliptic partner, and the end taken"""
+    ref = reference_ends()
+    if MUT == "reference":
+        ref = {k: (d + 0.2, f) for k, (d, f) in ref.items()}
+    found = pair_of([dict(r, turns=0.0) for r in rows])
+    out = []
+    for (k, m), byD in sorted(found.items()):
+        Ds = sorted(byD)
+        alls = sorted({r["D"] for r in rows if r["solution"] == k})
+        nxt = next((d for d in alls if d > Ds[-1] + 1e-9 and not any(r["solution"] == k and r["pair"] == m and r["D"] == d for r in rows)), float("nan"))
+        fs = [sep2(*byD[D], False) for D in Ds]
+        fold = {o: zero_beyond(Ds, fs, o) for o in (1, 2, 3) if len(Ds) > o}
+        vals = [v for v in fold.values() if v == v]
+        ell = sorted((r["D"], (r["rotation"] - m) ** 2) for r in rows if r["solution"] == k and r["pair"] == m and r["kind"] == "stable" and m < r["rotation"] < m + 0.5)
+        pz = zero_beyond([d for d, _ in ell], [v for _, v in ell], 1) if len(ell) >= 2 else float("nan")
+        rd, rf = ref.get((k, m), (float("nan"), ""))
+        inside = "" if rd != rd or nxt != nxt else ("yes" if Ds[-1] <= rd <= nxt else "no")
+        if rd == rd and inside != "no":
+            end, how = rd, rf
+        elif vals:
+            end, how = sum(vals) / len(vals), "fold, mean over order"
+        else:
+            end, how = float("nan"), "bracket only"
+        out.append(dict(solution=k, pair=m, D_both_last=Ds[-1], D_without=nxt, fold_order1=fold.get(1, float("nan")), fold_order2=fold.get(2, float("nan")), fold_order3=fold.get(3, float("nan")),
+                        fold_spread=(max(vals) - min(vals)) if vals else float("nan"), partner_zero=pz, reference_D=rd, reference_from=rf, reference_in_bracket=inside, end_D=end, end_from=how))
+    return out
+
+
+def cmd_ends():
+    """the table of ends: ends --rings=ring_count_rings.csv --out=ring_count_ends.csv [--mutate=drop|reference]"""
+    import csv
+    rows = read_all(KW["rings"])
+    if MUT == "drop":
+        rows = [r for r in rows if not (r["solution"] == 5 and abs(r["D"] - 3.6) < 1e-6 and r["pair"] == 1 and r["kind"] == "ray")]
+    for k, D in sorted({(r["solution"], r["D"]) for r in rows}):
+        s = index_sum([r for r in rows if r["solution"] == k and r["D"] == D])
+        check(f"solution {k} D {D:g}: the sum of sign(2 - trace) over the rings is 0", s == 0, f"index sum {s}")
+    tab = ends_table(rows)
+    for e in tab:
+        if e["solution"] == 4 and e["reference_D"] == e["reference_D"] and e["D_without"] == e["D_without"]:
+            check(f"solution 4 pair {e['pair']}: the end of core_rings_ends.csv lies between the last D with both rings and the next D without", e["reference_in_bracket"] == "yes",
+                  f"{e['D_both_last']:g} <= {e['reference_D']:g} <= {e['D_without']:g}")
+    print("solution pair  both-ring D up to  without  fold o1  o2  o3   spread   partner  reference  in bracket  end")
+    for e in tab:
+        f = lambda v: "   -   " if v != v else f"{v:.4f}"
+        print(f"{e['solution']:>5} {e['pair']:>4}  {e['D_both_last']:>10g} {f(e['D_without']):>9} {f(e['fold_order1'])} {f(e['fold_order2'])} {f(e['fold_order3'])} {f(e['fold_spread'])} {f(e['partner_zero'])} "
+              f"{f(e['reference_D'])} {e['reference_in_bracket'] or '-':>4}  {f(e['end_D'])}  ({e['end_from']})")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.DictWriter(h, ENDS_COLS, lineterminator="\n")
+            w.writeheader()
+            for e in tab:
+                w.writerow({c: (f"{v:.6g}" if isinstance(v, float) and v == v else ("" if isinstance(v, float) else v)) for c, v in e.items()})
+    finish()
+
+
+def svg_text():
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G
+    import csv
+
+    rows = read_all(os.path.join(HERE, "ring_count_rings.csv"))
+    ends = list(csv.DictReader(open(os.path.join(HERE, "ring_count_ends.csv"))))
+    if MUT == "shift":
+        ends = [dict(e, end_D=str(float(e["end_D"]) + 0.1) if e["end_D"] else "") for e in ends]
+    svg = G.Svg(1000)
+    y = G.caption(svg, 16, 26, "Pairs of light rings of solutions 4 and 5: how often light swings about each ring in half a period",
+                  "One point per closed ray at a stored D: the unstable ray of pair m at height m, the pair's other ring at m + 1/2 or between. A cross marks the end of a pair.")
+    shape = {"ray": "circle", "negative": "square", "stable": "diamond"}
+    top = y
+    for k, ylab in ((4, "solution 4"), (5, "solution 5")):
+        X, Y = G.axes(svg, 100, top + 6, 840, 230, (3.1, 4.0), (-0.4, 4.4), "D", f"rotation number, {ylab}", xfmt=lambda v: f"{v:.2f}".rstrip("0").rstrip("."), yfmt=lambda v: f"{v:g}" if abs(v - round(v)) < 1e-9 else "")
+        for r in rows:
+            if r["solution"] != k:
+                continue
+            m = r["pair"]
+            G.marker(svg, shape[r["kind"]], X(r["D"]), Y(r["rotation"]), G.SERIES[m], f"solution {k}, D {r['D']:g}, pair {m}, {r['kind']} ring: rotation {r['rotation']:.4g}, trace {r['trace']:.6g}")
+        for e in ends:
+            if int(e["solution"]) != k:
+                continue
+            m = int(e["pair"])
+            if e["end_D"]:
+                G.marker(svg, "cross", X(float(e["end_D"])), Y(m), G.INK, f"solution {k} pair {m} ends at D {float(e['end_D']):.5g} ({e['end_from']})")
+            else:
+                svg.line(X(float(e["D_both_last"])), Y(m), X(float(e["D_without"])), Y(m), G.INK, 3)
+                svg.add(f'<title>solution {k} pair {m} ends between D {e["D_both_last"]} and {e["D_without"]}</title>')
+        G.legend(svg, 940, top - 4, [(f"pair {m}", G.SERIES[m]) for m in range(4 if k == 4 else 3)])
+        top += 290
+    h = G.footnote(svg, ["ring_count.py; ring_count_rings.csv and ring_count_ends.csv of solver/newmath"], None,
+                   ["circle: unstable ray, square: the other ring when unstable, diamond: stable ring; a bar is an end known only to lie between two stored D (solution 5, pair 2)"],
+                   top, "https://github.com/nmoinvaz/choptuik-large-d")
+    return svg.finish(h)
+
+
+def cmd_svg():
+    """the figure ring_count.svg from the two tables: svg [--check] [--mutate=shift]; also prints the points behind it"""
+    text = svg_text()
+    path = os.path.join(HERE, "ring_count.svg")
+    rows = read_all(os.path.join(HERE, "ring_count_rings.csv"))
+    print("solution  D  rings by pair (ray/other)")
+    for k in (4, 5):
+        for D in sorted({r["D"] for r in rows if r["solution"] == k}):
+            here = [r for r in rows if r["solution"] == k and r["D"] == D]
+            print(f"{k:>5} {D:6g}  " + " ".join(f"{m}:{sum(1 for r in here if r['pair'] == m)}" for m in sorted({r['pair'] for r in here})))
+    if "check" in KW:
+        same = os.path.exists(path) and open(path, encoding="utf-8").read() == text
+        check("ring_count.svg is current", same)
+        finish()
+        return
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    print("wrote", path)
+    finish()
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
-    {"selftest": selftest, "rt": cmd_rt, "fold": cmd_fold, "flow": cmd_flow, "net": cmd_net, "merge": cmd_merge}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
+    {"selftest": selftest, "rt": cmd_rt, "fold": cmd_fold, "flow": cmd_flow, "net": cmd_net, "merge": cmd_merge, "ends": cmd_ends, "svg": cmd_svg}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
 
 
 if __name__ == "__main__":
