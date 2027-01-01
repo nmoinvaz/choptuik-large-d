@@ -6,13 +6,21 @@ solver/inner_conv/data/mode_field.csv (solutions 2 to 11) and solver/newmath/cha
 
     low_pair.py forecast [--check] [--mutate=data]    five fits through the stored values of solutions 6 to 15, evaluated at 16 to 30, to
                                                       solver/newmath/low_pair_forecast.csv; --check recomputes and compares, and must fail with --mutate=data
+    low_pair.py solve STATE --solution=K --J= --M= --start=LAM,FREQ --out=DIR [--cache=DIR] [--tj=0.7] [--tj_check=0.85] [--pair2=LAM,FREQ] [--tag=] [--mutate=term]
+                                                      one root of solver/inner_conv/mode_field_dd.py's pencil by Newton in double-double, at two radial
+                                                      scalings, to a JSON record in DIR; --mutate=term leaves a term out of the pencil
 
-The spread of the five fits is a spread over fit choices, not an error bar.
+STATE is a state of the ladder; the block keeps the powers 0..J and the odd harmonics up to M of the field.  The spread of the five fits is a spread over fit
+choices, not an error bar.  Numerical evidence, not a certificate.
 """
 import csv
+import json
 import math
 import os
+import resource
 import sys
+import time
+from decimal import Decimal, localcontext
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -29,6 +37,10 @@ FORMS = dict(
     lnw=lambda k, w: [1.0, math.log(w), 1.0 / w],
     sqrtk=lambda k, w: [1.0, k ** -0.5, 1.0 / k],
 )
+
+
+def say(*a):
+    print(*a, flush=True)
 
 
 def table(*path):
@@ -86,17 +98,59 @@ def forecast():
         with open(FORECAST, newline="") as f:
             old = list(csv.reader(f))
         ok = old == [head] + rows
-        print("PASS" if ok else "FAIL", "forecast against", os.path.relpath(FORECAST, ROOT))
+        say("PASS" if ok else "FAIL", "forecast against", os.path.relpath(FORECAST, ROOT))
         return 0 if ok else 1
     write(FORECAST, head, rows)
     for r in rows:
-        print(*r)
+        say(*r)
     return 0
+
+
+def decimals(z4):
+    """a double-double complex [re_hi, re_lo, im_hi, im_lo] as two strings of 20 places"""
+    with localcontext() as c:
+        c.prec = 50
+        return [f"{Decimal(z4[i]) + Decimal(z4[i + 1]):.20f}" for i in (0, 2)]
+
+
+def solve(path):
+    import mode_field_dd as mfd
+    t0 = time.time()
+    k, J, M = int(OPT["solution"]), int(OPT["J"]), int(OPT["M"])
+    scales = [float(OPT.get("tj", 0.7)), float(OPT.get("tj_check", 0.85))]
+    S = mfd.FieldDD(path, J, M, cache=OPT.get("cache"), factor_kind="dd")
+    say(f"block ({J}, {M}), order {S.N}, omega {S.omega!r}, arrays in {time.time() - t0:.0f} s")
+    pair = lambda text: complex(*(float(v) for v in text.split(",")))
+    wanted = [("pair1", pair(OPT["start"]), scales), ("zero", 0.002 + 0.001j, scales[:1])]      # lam = 0 is exact: how far off it comes out is the block's own error
+    if "pair2" in OPT:
+        wanted.append(("pair2", pair(OPT["pair2"]), scales[:1]))
+    runs = []
+    for name, z, tjs in wanted:
+        for tj in [s for s in tjs if s]:
+            t = time.time()
+            z, step = S.newton(z, tj, MUT)
+            lam, freq = decimals(S.root)
+            runs.append(dict(root=name, tj=tj, lam=lam, freq=freq, last_step=step, residual=S.stats["residual"],
+                             factorizations=S.stats["factorizations"], seconds=time.time() - t))
+            say(f"{name} tj {tj}: lam {lam} freq {freq}, step {step:.1e}, {S.stats['factorizations']} factorizations, {time.time() - t:.0f} s")
+            z = complex(float(lam), float(freq))
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 ** 3 if sys.platform == "darwin" else 1024 ** 2)
+    ok = all(r["last_step"] < 1e-12 for r in runs)
+    res = dict(solution=k, state=os.path.basename(path), state_sha256=S.sha, J=J, M=M, omega=S.omega, a=S.a, bits=S.S.prec, radius=S.S.radius,
+               start=OPT["start"], start_pair2=OPT.get("pair2"), mutate=MUT, runs=runs, seconds=time.time() - t0, peak_gb=rss, ok=ok)
+    stem = f"n{k}_{os.path.splitext(res['state'])[0]}_J{J}_M{M}" + "".join("_" + v for v in (OPT.get("tag", ""), MUT) if v)
+    os.makedirs(OPT["out"], exist_ok=True)
+    with open(os.path.join(OPT["out"], stem + ".json"), "w") as f:
+        json.dump(res, f, indent=1)
+    say(("PASS " if ok else "FAIL ") + stem + f", {res['seconds']:.0f} s, {rss:.2f} GB")
+    return 0 if ok else 1
 
 
 def main():
     if ARGS[:1] == ["forecast"]:
         return forecast()
+    if ARGS[:1] == ["solve"]:
+        return solve(ARGS[1])
     print(__doc__)
     return 2
 
