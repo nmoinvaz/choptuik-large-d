@@ -160,7 +160,8 @@ unknown (October 2026). The paper describes its fifth program in nearly these wo
 a static perturbation of it is periodic in ln r with Δ = 2π/√3 = 3.63, which he compares with Choptuik's 3.44. The steps
 between the paper's periods at D = 4 are 3.63 to 3.69. Any reader who knows his paper will take that for the
 explanation. It is not: in D dimensions that period is 4π/√(n(8 − n)), which is 3.24 at D = 5 and 3.14 at D = 6, against
-steps of 2.63 and 1.88 (`static`). Say so. The static solution at D = 4 is Wyman's (1981), as Ref. [23] itself states.
+steps of 2.63 and 1.88 (`static`; R017 of [relations.csv](../relations.csv) has the
+comparison, without Hayward). Say so. The static solution at D = 4 is Wyman's (1981), as Ref. [23] itself states.
 
 ```diff
 - and a scalar field linear in the static time~\cite{FranzinSmolic2021}. The higher
