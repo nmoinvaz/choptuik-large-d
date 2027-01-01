@@ -32,10 +32,13 @@ def read(path):
     last = re.match(r"(converged|NOT converged) period (\S+) \S+ max\|res\| (\S+) momentum (\S+) tail (\S+) "
                     r".* seconds (\S+)", lines[-1])
     name = os.path.basename(path)[:-4]
-    sol = re.match(r"s(\d)_M\d+", name)
+    sol = re.match(r"s(\d)_M\d+(_plus|_minus)?$", name)  # first stages (_a) are left out
     if not (head and last and sol):
         return None
-    return dict(zip(FIELDS, [name, sol[1], *head.groups(), *last.groups()]))
+    row = dict(zip(FIELDS, [name, sol[1], *head.groups(), *last.groups()]))
+    if sol[2]:  # the move may belong to a first stage
+        row["move"] = "0.001" if sol[2] == "_plus" else "-0.001"
+    return row
 
 
 def collect(dirs, out):

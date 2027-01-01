@@ -15,14 +15,17 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 # time steps by piece: the two pieces at each end of the half period take more
 REFINE = "0:8,1:4,-1:4,-2:2"
-# solution 3 is near singular: scale by the field, damp the reduced system, accept a step when the residual falls
-SOL3 = ["--steps", "16", "--refine", REFINE, "--tol", "1e-5", "--rtol", "1e-8", "--weight", "field", "--mu", "1e-12",
-        "--damp", "residual"]
+# solution 3 is near singular: scale by the field and damp the reduced system, in two stages, first with natural damping
+# and then accepting a step when the residual falls
+NEAR = ["--steps", "16", "--refine", REFINE, "--tol", "1e-5", "--rtol", "1e-8", "--weight", "field"]
+SOL3A = NEAR + ["--mu", "1e-13", "--maxit", "4"]
+SOL3 = NEAR + ["--mu", "1e-12", "--damp", "residual", "--maxit", "8"]
 SOLUTIONS = {
-    # flow file, M of the start, S, map of the start, map, options of polar.cpp, grids, moved starts on grid
-    1: ("s1_4_G3.txt", 96, 32, "0.1", "0.1", ["--steps", "6", "--tol", "1e-10"], [64, 80, 96, 128], 96),
-    2: ("s2_4_G3.txt", 224, 32, "0.01", "0.01", ["--steps", "16", "--refine", REFINE, "--tol", "1e-9"], [192, 224, 256], 224),
-    3: ("s3_4_G3.txt", 448, 48, "0.01", "0.003", SOL3, [320, 384, 448], 320),
+    # flow file, M of the start, S, map of the start, map, first stage, options of polar.cpp, grids, moved starts on grid
+    1: ("s1_4_G3.txt", 96, 32, "0.1", "0.1", None, ["--steps", "6", "--tol", "1e-10"], [64, 80, 96, 128], 96),
+    2: ("s2_4_G3.txt", 224, 32, "0.01", "0.01", None, ["--steps", "16", "--refine", REFINE, "--tol", "1e-9"],
+        [192, 224, 256, 288], 224),
+    3: ("s3_4_G3.txt", 448, 48, "0.01", "0.003", SOL3A, SOL3, [320, 288, 384], 320),  # a start on 0.003 is noisy
 }
 
 
@@ -36,7 +39,7 @@ def main():
     ap.add_argument("--threads", type=int, default=5)
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
-    flow, M0, S, B0, B, opts, grids, moved = SOLUTIONS[a.solution]
+    flow, M0, S, B0, B, first_stage, opts, grids, moved = SOLUTIONS[a.solution]
     os.makedirs(a.work, exist_ok=True)
     path = lambda name: os.path.join(a.work, name)
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
@@ -56,14 +59,15 @@ def main():
         call([sys.executable, os.path.join(HERE, "start.py"), os.path.join(a.flow, flow), start,
               "--M", str(M0), "--S", str(S), "--map=" + B0])
 
-    # name, grid, state to start from, extra options
+    # name, grid, state to start from, extra options, with a first stage or not
     first = "s%d_M%d" % (a.solution, grids[0])
-    runs = [(first, grids[0], start, [])]
-    runs += [("s%d_M%d" % (a.solution, M), M, path(first + ".state"), []) for M in grids[1:]]
-    # the moved starts: period and fields of the first start, both moved by 0.1 %
-    runs += [("s%d_M%d_%s" % (a.solution, moved, tag), moved, start, ["--move", s, "--scale", s])
+    runs = [(first, grids[0], start, [], True)]
+    runs += [("s%d_M%d" % (a.solution, M), M, path(first + ".state"), [], False) for M in grids[1:]]
+    # the moved starts: period and fields of one grid's solution, both moved by 0.1 %
+    solved = path("s%d_M%d.state" % (a.solution, moved))
+    runs += [("s%d_M%d_%s" % (a.solution, moved, tag), moved, solved, ["--move", s, "--scale", s], True)
              for tag, s in (("plus", "0.001"), ("minus", "-0.001"))]
-    for name, M, frm, extra in runs:
+    for name, M, frm, extra, staged in runs:
         if a.only and name not in a.only.split(","):
             continue
         log = path(name + ".log")
@@ -72,7 +76,11 @@ def main():
         ops = path("m%d_%s.ops" % (M, B))
         if not os.path.exists(ops):
             call([sys.executable, os.path.join(HERE, "ops.py"), "--M", str(M), "--stages", "5", "--map=" + B, ops])
-        call([a.exe, ops, frm, path(name + ".state"), "--threads", str(a.threads), "--maxit", "20", *opts, *extra], log)
+        polar = lambda frm, to, more, log: call([a.exe, ops, frm, to, "--threads", str(a.threads), "--maxit", "20", *more], log)
+        if first_stage and staged:  # the move belongs to the first stage
+            polar(frm, path(name + "_a.state"), first_stage + extra, path(name + "_a.log"))
+            frm, extra = path(name + "_a.state"), []
+        polar(frm, path(name + ".state"), opts + extra, log)
         if not a.dry:
             print("  " + open(log).read().rstrip().split("\n")[-1], flush=True)
 
