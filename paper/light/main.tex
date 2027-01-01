@@ -42,9 +42,9 @@ Light can circle a collapsing object. We ask whether it can circle forever in th
 \section{Introduction}
 \label{sec:intro}
 
-Take a massless scalar field that falls in on itself. If it is weak it disperses, and if it is strong it forms a black hole. Exactly between the two it does neither. It approaches one special solution, which Choptuik found~\cite{Choptuik1993,GundlachReview2025}. This \emph{critical solution} repeats itself on smaller and smaller scales and is called discretely self-similar (DSS). Spherical collapses that are tuned to the threshold approach it whatever they start from, because there is only one way to leave it: it has one growing spherical mode~\cite{Gundlach1997}.
+Consider a massless scalar field that collapses under its own gravity. If it is weak it disperses, and if it is strong it forms a black hole. Exactly between the two it does neither. It approaches one special solution, which Choptuik found~\cite{Choptuik1993,GundlachReview2025}. This \emph{critical solution} repeats itself on smaller and smaller scales and is called discretely self-similar (DSS). Spherical collapses that are tuned to the threshold approach it whatever they start from, because there is only one way to leave it: it has one growing spherical mode~\cite{Gundlach1997}.
 
-We ask two questions about it. Can light be trapped there, although there is no black hole? And does the solution survive if the collapse is not exactly spherical? The two turn out to be connected.
+We ask whether light can be trapped there, although there is no black hole, and whether the solution survives if the collapse is not exactly spherical. The two turn out to be connected.
 
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{rings.pdf}
@@ -54,17 +54,17 @@ We ask two questions about it. Can light be trapped there, although there is no 
 
 To see the connection we change the dimension of spacetime. It enters the equations as a number $D$, and they make sense for every real value. In four dimensions light gets away, and small nonspherical perturbations decay. A little below four both change (Fig.~\ref{fig:rings}). No integer dimension lies between three and four. What we learn is how close four dimensions are to the change, and what causes it.
 
-\emph{Results.}
+Our results are the following.
 \begin{itemize}
 \item \emph{Light rings.} Below $D=\RingEnd$ a light ray can circle the center forever while it shrinks with the solution (Sec.~\ref{sec:rings}).
 \item \emph{Nonspherical perturbations.} The longest wave, $\ell=2$, grows below $D=\RoundTwo$. Four dimensions lie just above that value, so the decay there is slow (Sec.~\ref{sec:round}).
-\item \emph{The link.} A light ring holds short waves and makes them grow. The shorter a wave of a test field, the closer the $D$ at which its growth begins lies to the end of the rings (Sec.~\ref{sec:waves}).
-\item \emph{Collapses close to the threshold.} Below the end of the rings light makes more and more turns the closer a collapse is to the threshold. In four and five dimensions it does not (Sec.~\ref{sec:threshold}).
-\item \emph{Where the rings come from.} A scalar field that collapses steadily and fast enough has light rings without end. The critical solutions of perfect fluids have none (Sec.~\ref{sec:origin}).
+\item \emph{Short waves.} A light ring holds short waves and makes them grow. The shorter a wave of a test field, the closer the $D$ at which its growth begins lies to the end of the rings (Sec.~\ref{sec:waves}).
+\item \emph{Near-critical collapse.} Below the end of the rings light makes more and more turns the closer a collapse is to the threshold. In four and five dimensions it does not (Sec.~\ref{sec:threshold}).
+\item \emph{Origin of the rings.} A scalar field that collapses steadily and fast enough has light rings without end. The critical solutions of perfect fluids have none (Sec.~\ref{sec:origin}).
 \end{itemize}
 Everything here is numerical evidence unless we say otherwise. The equations and the methods are in the Appendices.
 
-\emph{What was known.} In four dimensions Mart\'in-Garc\'ia and Gundlach found numerically that all nonspherical perturbations
+\emph{Previous work.} In four dimensions Mart\'in-Garc\'ia and Gundlach found numerically that all nonspherical perturbations
 decay~\cite{MartinGarciaGundlach1999}. The slowest has $\ell=2$ and decays by about $6\%$ per period.
 Simulations have studied larger deformations. Choptuik, Hirschmann, Liebling and Pretorius saw an $\ell=2$ part grow slowly, and the most strongly deformed collapses split into two centers. They could not decide whether the growth survives in the limit of fine grids~\cite{ChoptuikEtAl2003}. Baumgarte found that small deformations decay and
 large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found decay at about the predicted rate up to moderate amplitudes, and placed the change near a difference of $0.1$ in the field between pole and equator~\cite{GundlachBaumgarteHilditch2024}. In perfect fluids nonspherical perturbations of the critical solution grow for some equations of state, as simulations confirm~\cite{Gundlach2002,CelestinoBaumgarte2018}.
@@ -72,7 +72,7 @@ large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found dec
 \section{Light rings}
 \label{sec:rings}
 
-\emph{A ring that shrinks.} Around a black hole that does not change, light can circle at one fixed radius, the light ring. Choptuik's solution does change. After each half of its echoing period $\Delta$ it is the same again with the field reversed, but smaller by the factor $e^{-\Delta/2}$. A ray can only keep up with it by coming inward at the same pace. So we call a ray a \emph{light ring} if after each half period it is back at the same place relative to the solution and moves in the same direction.
+\emph{Definition.} Around a black hole that does not change, light can circle at one fixed radius, the light ring. Choptuik's solution does change. After each half of its echoing period $\Delta$ it is the same again with the field reversed, but smaller by the factor $e^{-\Delta/2}$. A ray can only keep up with it by coming inward at the same pace. So we call a ray a \emph{light ring} if after each half period it is back at the same place relative to the solution and moves in the same direction.
 Such a ray never leaves. Its radius falls by the factor $e^{-\Delta/2}$ in each half period, and it circles infinitely many times until the solution has shrunk to a point, the singularity.
 
 Let $r$ be the radius and $t$ the time, which is negative and reaches zero at the singularity. We use
@@ -82,9 +82,9 @@ Let $r$ be the radius and $t$ the time, which is negative and reaches zero at th
 \end{equation}
 In $x$ the shrinking solution keeps its size, and each half period takes $\Delta/2$ in $\tau$. We scale $t$ so that the past light cone of the singularity lies at $x=1$. A light ring returns to its $x$ after every half period.
 
-\emph{Stable and unstable.} If rays that start close to a ring stay close to it, the ring is stable. If they move away exponentially, it is unstable. Appendix~\ref{app:rays} describes how we find the rings and tell the two apart.
+\emph{Stability.} If rays that start close to a ring stay close to it, the ring is stable. If they move away exponentially, it is unstable. Appendix~\ref{app:rays} describes how we find the rings and tell the two apart.
 
-\emph{Choptuik's solution} has one ring of each kind below $D=\RingEnd$, at every $D$ examined down to $\RingLow$ (Fig.~\ref{fig:rings}). As $D$ rises the two approach each other. At $D=\RingEnd$ they merge, with $\RingEndTurns$ turns in half a period, and above it there is no ring. In stationary spacetimes light rings also appear and vanish in pairs~\cite{CunhaBertiHerdeiro2017}. A black hole whose mass changes in proportion to time has a ring that moves with the same scaling~\cite{SolankiPerlick2022}.
+\emph{Choptuik's solution.} Below $D=\RingEnd$ there is one ring of each kind, at every $D$ examined down to $\RingLow$ (Fig.~\ref{fig:rings}). As $D$ rises the two approach each other. At $D=\RingEnd$ they merge, with $\RingEndTurns$ turns in half a period, and above it there is no ring. In stationary spacetimes light rings also appear and vanish in pairs~\cite{CunhaBertiHerdeiro2017}. A black hole whose mass changes in proportion to time has a ring that moves with the same scaling~\cite{SolankiPerlick2022}.
 
 The stable ring traps light. Of 4000 rays started inside the light cone, a few are still there after 60 half periods at each $D$ examined below the end: \CaughtLow{} at $D=3.4$ and \CaughtHigh{} at $3.2$. At $D=3.5$ and above none remains. Just above the end a ray that starts where the last ring was still stays near it for several half periods. Their number falls with $D-\RingEnd$, in agreement with the power $-\frac14$ expected close to such a merger. At $D=4$ and above we followed many random rays and found none that circles for long.
 
@@ -94,7 +94,7 @@ The stable ring traps light. Of 4000 rays started inside the light cone, a few a
 \label{fig:pairs}
 \end{figure}
 
-\emph{The next solutions.} Choptuik's is the first of a family of DSS solutions~\cite{family}. Solutions 2 to 4 have light rings as well, in several pairs that end in the same way (Fig.~\ref{fig:pairs}). Their last pairs end at $D=3.74$, $3.87$ and $3.93$, closer and closer to four dimensions. Light makes $0.98$, $1.51$, $2.03$ and $2.60$ turns in half a period at the last end of solutions 1 to 4, a little more than half a turn more for each solution. No pair reaches $D=4$. For higher solutions this is open.
+\emph{Higher solutions.} Choptuik's is the first of a family of DSS solutions~\cite{family}. Solutions 2 to 4 have light rings as well, in several pairs that end in the same way (Fig.~\ref{fig:pairs}). Their last pairs end at $D=3.74$, $3.87$ and $3.93$, closer and closer to four dimensions. Light makes $0.98$, $1.51$, $2.03$ and $2.60$ turns in half a period at the last end of solutions 1 to 4, a little more than half a turn more for each solution. No pair reaches $D=4$. For higher solutions this is open.
 
 Close to three dimensions Choptuik's solution too has a second pair, below $D=\SecondEnd$ and found down to $D=\SecondLow$. What ends a pair is a resonance. Light near the stable ring moves in and out around it while the metric pulses. A pair ends where it goes in and out a whole number $m$ of times in half a period. Here $m=1$, and the last pair of each solution has $m=0$.
 
@@ -118,19 +118,19 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\emph{The question.} Change the solution slightly, so that it is no longer spherical. The change can be divided into parts with an angular number $\ell$. The part with $\ell=2$ makes the solution longer along one axis. A part with larger $\ell$ changes sign more often, $\ell$ times from pole to pole if it is symmetric about an axis. Each part grows or decays like $e^{\lambda\tau}$ while the solution shrinks. It grows if the real part of $\lambda$ is positive, and the imaginary part says how fast it oscillates.
+\emph{Angular number.} A small nonspherical perturbation is a sum of parts, each with its own angular number $\ell$. The part with $\ell=2$ makes the solution longer along one axis. A part with larger $\ell$ changes sign more often, $\ell$ times from pole to pole if it is symmetric about an axis. Each part grows or decays like $e^{\lambda\tau}$ while the solution shrinks. It grows if the real part of $\lambda$ is positive, and the imaginary part says how fast it oscillates.
 
 There are three kinds. In the \emph{scalar type} the field and the metric change together. In the \emph{vector type} only the metric changes, by a twist. As a simpler relative we also follow a \emph{test field}, a second wave so weak that it feels the metric but does not change it. Appendix~\ref{app:pert} has the equations.
 
 \emph{Four dimensions.} The scalar type with $\ell=2$ has $\lambda=\RateFour$. Mart\'in-Garc\'ia and Gundlach give $-0.02$ and $0.55$ for the two parts~\cite{MartinGarciaGundlach1999}. The perturbation oscillates and decays slowly.
 
-\emph{Below four dimensions} its real part rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$, still well below the rate of the growing spherical mode, $3.10$. For larger $\ell$ the growth begins at lower $D$ (Table~\ref{tab:ends}). Two programs with different methods give the same values (Sec.~\ref{sec:checks}).
+\emph{Below four dimensions.} The real part of this rate rises steadily and passes zero at $D=\RoundTwo$ (Fig.~\ref{fig:rates}). At $D=3.5$ it is $\RateHalf$, still well below the rate of the growing spherical mode, $3.10$. For larger $\ell$ the growth begins at lower $D$ (Table~\ref{tab:ends}). Two programs with different methods give the same values (Sec.~\ref{sec:checks}).
 
-\emph{What it means.} In four dimensions it is enough to tune one parameter of the initial data to approach Choptuik's solution, even if they are slightly nonspherical. Below $D=\RoundTwo$ it is not. The growing modes form a complex pair with two independent amplitudes, and both must be tuned to zero as well. This makes at least three parameters, and more without axisymmetry, where the perturbation can have different orientations. Close to $D=\RoundTwo$ the growth is very slow.
+\emph{Consequence.} In four dimensions it is enough to tune one parameter of the initial data to approach Choptuik's solution, even if they are slightly nonspherical. Below $D=\RoundTwo$ it is not. The growing modes form a complex pair with two independent amplitudes, and both must be tuned to zero as well. This makes at least three parameters, and more without axisymmetry, where the perturbation can have different orientations. Close to $D=\RoundTwo$ the growth is very slow.
 
-\emph{Above four dimensions} no perturbation that we computed grows. For $\ell=2$ and 3 this includes all three types at $D=5$, 6, 8 and 10 and at several $D$ from 70 to 150. Between $D=10$ and 45 we computed only the scalar type at $\ell=2$, and it decays. The same holds for $\ell=2$ between 4 and 5, at $D=4.25$, 4.5 and 4.75. In four dimensions, for $\ell\ge5$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
+\emph{Above four dimensions.} No perturbation that we computed here grows. For $\ell=2$ and 3 this includes all three types at $D=5$, 6, 8 and 10 and at several $D$ from 70 to 150. Between $D=10$ and 45 we computed only the scalar type at $\ell=2$, and it decays. The same holds for $\ell=2$ between 4 and 5, at $D=4.25$, 4.5 and 4.75. In four dimensions, for $\ell\ge5$, we rely on Ref.~\cite{MartinGarciaGundlach1999}.
 
-\section{Why rings make short waves grow}
+\section{Growth of short waves}
 \label{sec:waves}
 
 \begin{figure}[t]
@@ -139,7 +139,7 @@ There are three kinds. In the \emph{scalar type} the field and the metric change
 \label{fig:ends}
 \end{figure}
 
-\emph{The mechanism.} A wave with large $\ell$ is short, and a short wave follows light rays~\cite{CardosoEtAl2009}. A stable light ring therefore holds it, as in stationary spacetimes~\cite{Keir2016}. But here the ring shrinks, and the wave has to shrink with it. That squeezes it and raises its amplitude. For large $\ell$ the growth rate does not depend on the details of the solution:
+\emph{Mechanism.} A wave with large $\ell$ is short, and a short wave follows light rays~\cite{CardosoEtAl2009}. A stable light ring therefore holds it, as in stationary spacetimes~\cite{Keir2016}. But here the ring shrinks, and the wave has to shrink with it. That squeezes it and raises its amplitude. For large $\ell$ the growth rate does not depend on the details of the solution:
 \begin{equation}
  \mathrm{Re}\,\lambda\to\frac D2-1 .
 \label{eq:short}
@@ -148,13 +148,13 @@ Appendix~\ref{app:short} derives this. Below the end of the rings a test field g
 
 If this holds for the perturbations of the metric at every larger $\ell$ and every $D$ below $\RingEnd$, infinitely many perturbations grow there. Then no finite number of tuned parameters leads to Choptuik's solution.
 
-\emph{Above the end of the rings} nothing holds a wave forever, and it leaks out through the light cone. It still grows if squeezing wins over the leak. A short wave leaks more than a long one (Appendix~\ref{app:short}). So long waves can grow where there is no ring, and short ones only close to the rings. This is what we find. Each doubling of $\ell$ brings the onset of growth of a test field closer to the end of the rings (Fig.~\ref{fig:ends}, Table~\ref{tab:ends}). A geometric extrapolation from the three largest $\ell$ gives the limit $\LimitThree$, against $\RingEnd$ for the end. We conjecture that the two agree. The vector type follows the test field from about $\ell=8$ on. The scalar type starts to grow at much higher $D$ for small $\ell$, but at $\ell=8$ it is close to the others.
+\emph{Above the end of the rings.} Nothing holds a wave forever, and it leaks out through the light cone. It still grows if squeezing wins over the leak. A short wave leaks more than a long one (Appendix~\ref{app:short}). So long waves can grow where there is no ring, and short ones only close to the rings. This is what we find. Each doubling of $\ell$ brings the onset of growth of a test field closer to the end of the rings (Fig.~\ref{fig:ends}, Table~\ref{tab:ends}). A geometric extrapolation from the three largest $\ell$ gives the limit $\LimitThree$, against $\RingEnd$ for the end. We conjecture that the two agree. The vector type follows the test field from about $\ell=8$ on. The scalar type starts to grow at much higher $D$ for small $\ell$, but at $\ell=8$ it is close to the others.
 
 The leak can be calculated from the light rays alone (Appendix~\ref{app:short}). The result agrees with the computed onsets better and better as $\ell$ grows (Fig.~\ref{fig:ends}, dashed).
 
-\emph{Solution 2} behaves in the same way. Its rings end at $D=3.74$, and the onset of growth of a test field falls toward that value, to $3.84$ for $\ell=32$. From $\ell=8$ on Eq.~\eqref{eq:complex} gives the onset within $0.01$.
+\emph{Solution 2.} The second solution behaves in the same way. Its rings end at $D=3.74$, and the onset of growth of a test field falls toward that value, to $3.84$ for $\ell=32$. From $\ell=8$ on Eq.~\eqref{eq:complex} gives the onset within $0.01$.
 
-\section{Light in collapses close to the threshold}
+\section{Light rays in near-critical collapse}
 \label{sec:threshold}
 
 \begin{figure}[t]
@@ -163,15 +163,15 @@ The leak can be calculated from the light rays alone (Appendix~\ref{app:short}).
 \label{fig:turns}
 \end{figure}
 
-A real collapse only comes close to the critical solution, stays for some periods and leaves. Does light circle during that time? For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}. The critical solution of that fluid itself has none (Sec.~\ref{sec:origin}). For a scalar field in four dimensions Hod compared the two, with the metric taken as static at one moment~\cite{Hod2024}. We test this for the scalar field in two ways: with light rays of the evolving spacetime, and with the metric frozen at one moment.
+A real collapse only comes close to the critical solution, stays for some periods and leaves. We ask whether light circles during that time. For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}. The critical solution of that fluid itself has none (Sec.~\ref{sec:origin}). For a scalar field in four dimensions Hod compared the two, with the metric taken as static at one moment~\cite{Hod2024}. We test this for the scalar field in two ways: with light rays of the evolving spacetime, and with the metric frozen at one moment.
 
 \emph{Turns of a light ray.} We started rays from 12 radii in 120 directions, repeatedly during collapses up to one part in $10^9$ below the threshold, and counted the turns of each from its start. At $D=4$ and 5 the largest count levels off, at about one turn or less (Fig.~\ref{fig:turns}). It is a maximum over the rays followed, which start at a few radii only. On Choptuik's solution itself the best ray, which comes in along the light cone, makes up to $1.37$ turns at $D=4$ and $0.80$ at $D=5$. This maximum grows as $D$ decreases, to $5.8$ turns at $D=3.475$, just above the end of the rings. In collapses close to the threshold we therefore find no light ray that circles repeatedly at $D=4$ and 5.
 
 At $D=3.4$, below the end of the rings, the number of turns keeps rising, by about half a turn for every factor of ten closer to the threshold (Fig.~\ref{fig:turns}). The light rings of Choptuik's solution predict nearly this rise. A collapse ten times closer to the threshold follows the solution for $2\gamma\ln10/\Delta$ more half periods, with $\gamma$ the critical exponent, and a ray near a ring makes the turns of the ring in each of them. Beyond $\TurnsLast$ turns the resolution of the evolution, which follows two to three periods at this $D$, sets the limit.
 
-\emph{The metric frozen at one moment} can have light rings where the evolving spacetime has none. In Choptuik's solution at $D=4$ such a ring exists during about half of the time. In a collapse its first appearance does not mark the threshold. In four dimensions it first appears when the amplitude $p$ of the initial field is $7.3\%$ below the threshold for a Gaussian and $0.5\%$ for a shell. At $D=5$ it appears only in collapses that form a black hole. These numbers refer to outgoing null slices and depend on the slicing. The number of turns of a light ray does not.
+\emph{Instantaneous light rings.} The metric frozen at one moment can have light rings where the evolving spacetime has none. In Choptuik's solution at $D=4$ such a ring exists during about half of the time. In a collapse its first appearance does not mark the threshold. In four dimensions it first appears when the amplitude $p$ of the initial field is $7.3\%$ below the threshold for a Gaussian and $0.5\%$ for a shell. At $D=5$ it appears only in collapses that form a black hole. These numbers refer to outgoing null slices and depend on the slicing. The number of turns of a light ray does not.
 
-\section{Where the rings come from}
+\section{Origin of the light rings}
 \label{sec:origin}
 
 \begin{figure}[t]
@@ -182,7 +182,7 @@ At $D=3.4$, below the end of the rings, the number of turns keeps rising, by abo
 
 \emph{Steady collapse.} In each half period the field at the center of a DSS solution moves in one direction and then reverses. Between two reversals the solution is close to one that shrinks steadily and has no period, a continuously self-similar (CSS) solution. In four dimensions these are solutions of Christodoulou~\cite{Christodoulou1994}. Apart from the change of scale such a solution is at rest, so for light it is like a stationary spacetime.
 
-What matters is how fast the field changes. Let $T$ be the proper time left at the center, and let the field there change at the constant rate $\kappa=\sqrt2\,d\phi/d\ln T$. If
+Whether there are light rings depends on how fast the field changes. Let $T$ be the proper time left at the center, and let the field there change at the constant rate $\kappa=\sqrt2\,d\phi/d\ln T$. If
 \begin{equation}
  \kappa^2>\frac8{10-D},\qquad 3<D<10 ,
 \label{eq:rate}
@@ -259,7 +259,7 @@ We require regularity at the center and on the light cone $x=1$. No characterist
 \end{equation}
 The first term is the growth of Eq.~\eqref{eq:short}, and the bracket is the leak. On a stable ring $\chi$ and $\beta$ are real, and the leak vanishes. Above the end of the rings no real ray circles forever, and $|\mathrm{Im}\,\chi|$ grows with $D$. It is multiplied by $\ell$, so a larger $\ell$ has the larger leak, and the onset of its growth lies closer to the end of the rings.
 
-\emph{Close to the end of the rings} the rates of all $\ell$ lie on one curve. Put $L=\ell+\frac{D-3}2$, and let $q=\frac{D-2}2-\mathrm{Re}\,\lambda$ be the leak. For $\ell=16$ to $256$ the product $L^{1/5}q$ depends only on $L^{4/5}(D-\RingEnd)$, within $4\%$. Near the merger of a stable and an unstable ring the wave moves in a cubic potential, and the curve is that of the lowest resonance of the cubic oscillator in quantum mechanics~\cite{repo}.
+\emph{Close to the end of the rings.} The rates of all $\ell$ lie on one curve. Put $L=\ell+\frac{D-3}2$, and let $q=\frac{D-2}2-\mathrm{Re}\,\lambda$ be the leak. For $\ell=16$ to $256$ the product $L^{1/5}q$ depends only on $L^{4/5}(D-\RingEnd)$, within $4\%$. Near the merger of a stable and an unstable ring the wave moves in a cubic potential, and the curve is that of the lowest resonance of the cubic oscillator in quantum mechanics~\cite{repo}.
 
 \section{Steady collapse}
 \label{app:steady}
