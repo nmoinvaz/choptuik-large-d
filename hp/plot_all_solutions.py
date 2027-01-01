@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every discretely self-similar solution found so far in one graph, over all dimensions: the echo period, and its difference from the first solution's (#1326).
 
-    python3 plot_all_solutions.py table [--mutate=shift|drop|tail]    data/solutions_all_D.csv and data/solutions_by_method.csv
+    python3 plot_all_solutions.py table [--mutate=shift|drop|tail|flow]    data/solutions_all_D.csv and data/solutions_by_method.csv
     python3 plot_all_solutions.py [--out=data/solutions_all_D.svg]
 
 It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140),
@@ -10,6 +10,7 @@ conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv, and the rows of kin
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (for the first solution a fit of the differences of Gundlach's direct solves; for the others
 the polynomial of delta_nodes.py, at a D where no solve of theirs counts as solved),
+flow (the solution as a flow of one function that returns with the opposite sign after half a period, solver/newmath/flow_period.csv; an RT row's error is at least its distance from it),
 series (the convergent series around the center; error is its last step in the number of harmonics) or inner (the limit of the inner problem or of a fit in 1/D). best marks one row per solution and D, the one the graph draws: for the first
 solution delta_all.csv's row where there is one, for the others the solved row with the smallest stated error. error is the source's own estimate, empty where it states none; Delta has 26 digits at most.
 data/published_lowD_marks.csv: the published values ringed in the second panel (rows of main's published_delta.csv, and Bland's thesis, Table 4.4).
@@ -22,7 +23,7 @@ none of the three: fit, series, inner, or interpolated between our solved points
 there (published_delta.csv, published_delta_enclosures.csv and published_lowD_table.csv state the sources and uncertainties). note names each value that is not solved in the sense below.
 Solutions 12 and up are solved at infinite D only and stay in solver/inner_conv/data/ladder_law_solutions.csv.
 table exits 1 when two solved values differ by more than 1e-12 and than ten times either's error, or when a solved point is missing; --mutate=shift moves one of each pair by 1e-9 and
---mutate=drop leaves one point out, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
+--mutate=drop leaves one point out, --mutate=flow moves a flow row by 1e-4, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
 estimated for it, where the source gives one; without that estimate the row is preliminary. An RT row with a constraint above 1e-4 is preliminary. Where RT has the same D
 and its own error is a hundred times smaller, a tilted row's error is at least its distance from RT's value. Below D 15 RT's error is its change from the next smaller grid (grid_change of
 rt_values.csv, an estimate and not a bound), or its distance from delta_all.csv where one grid was solved. RT's error from D 15 up is the largest
@@ -33,6 +34,7 @@ form past D 245.64, where its error estimate rises from 4e-11 to order 1). Chopt
 """
 import csv
 import glob
+import itertools
 import math
 import os
 import re
@@ -58,7 +60,7 @@ OFF = {(3, 16.5157), *((4, D) for D in (54, 58, 63, 68, 82, 92, 105, 120)),
        *((6, D) for D in (62.37745049756, 62.74345049756, 62.97345049756, 65.275554089608, 65.502120661168, 65.740925730384, 65.980238318829, 66.222667848945, 66.464180580849,
                           66.706121994217, 66.941971148564, 67.171971148564, 67.481971148564, 67.821971148564, 68.161971148564, 68.501971148564, 68.841971148564, 69.181971148564,
                           69.521971148564, 69.861971148564, 70.201971148564, 70.541971148564, 70.781971148564, 71.031971148564, 71.301971148564, 71.571971148564, 71.841971148564))}
-ORDER = ["RT", "Gundlach", "Choptuik", "Choptuik tilted", "fit", "pieces", "series", "inner"]
+ORDER = ["RT", "flow", "Gundlach", "Choptuik", "Choptuik tilted", "fit", "pieces", "series", "inner"]
 
 
 def digits(v, n=26):
@@ -118,6 +120,12 @@ def table(*flags):
         for r in read(f):
             n = int(r["solution"]); done = r["error"] and float(r["error"]) < 1e-6 and (n < 8 or r["returns"])
             put(NAMES[n - 1], r["D"], r["Delta"], (2, int(r["M"])), os.path.basename(f), "pieces", r["M"], "solved" if done else "preliminary", r["error"], r["seconds"])
+    for r in read(os.path.join(HERE, "..", "solver", "newmath", "flow_period.csv")):
+        put(NAMES[int(r["solution"]) - 1], r["D"], r["period"], (1,), "solver/newmath/flow_period.csv", "flow", "", "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"])
+    if mutate == "flow": k = next(k for k in sorted(out) if k[2] == "flow" and (*k[:2], "pieces") in out); out[k] = (out[k][0], str(Decimal(out[k][1]) + Decimal("1e-4")), *out[k][2:])  # noqa: E702
+    for (i, D, m), v in [(k, v) for k, v in out.items() if k[2] == "flow" and v[6] == "solved" and (*k[:2], "RT") in out]:
+        w = out[i, D, "RT"]; off = abs(Decimal(v[1]) - Decimal(w[1]))
+        if off > Decimal(w[2] or 0): out[i, D, "RT"] = (*w[:2], f"{off:.1e}", *w[3:6], "preliminary" if off >= Decimal("1e-6") and w[6] == "solved" else w[6], w[7])
     conv = os.path.join(HERE, "..", "solver", "inner_conv", "data")
     for n in (6, 7):
         for r in read(f"{conv}/conv_walk_sol{n}_M17_J130.csv"): put(NAMES[n - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (1, int(r["M"])), f"solver/inner_conv/data/conv_walk_sol{n}_M17_J130.csv", "series", r["M"], "preliminary", secs=r["seconds"])
@@ -170,7 +178,7 @@ def published():
 
 def by_method(out, mutate=None):
     """data/solutions_by_method.csv: every solution and D, one column per method; exit 1 when two of our methods disagree or a solved point is missing"""
-    points, bad, used, rest = {}, 0, ["RT", "Choptuik", "Gundlach"], ["fit", "pieces", "series", "inner"]
+    points, bad, used, rest = {}, 0, ["RT", "Choptuik", "Gundlach"], ["flow", "fit", "pieces", "series", "inner"]
     for (i, D, m), v in sorted(out.items(), key=lambda e: e[0][2] == "Choptuik"): points.setdefault((i, D), {})[m.split()[0]] = v
     pub, near = published(); far = []
     for D in pub: points.setdefault((0, D), {})
@@ -187,8 +195,10 @@ def by_method(out, mutate=None):
             q.writerow([i + 1, "inf" if D == INF else f"{D:.12g}", *[v[m][1] if m in v else "" for m in used], *other, f"{gap:.1e}" if len(x) > 1 else "",
                         *([r[0], r[2], f"{Decimal(r[0]) - Decimal(ours):.1e}" if ours else ""] if r else [""] * 3), "; ".join(f"{m}: {v[m][6]}" for m in [*used, *rest] if m in v and v[m][6] != "solved")])
             if len(solved) > 1 and gap > max([BAR, *[10 * abs(Decimal(r[2])) for r in both if r[2]]]) and len(solved) == len(both): bad += 1; print(f"solution {i + 1} D {D:.12g}: the methods differ by {gap:.1e} FAIL")
-            two = [v[m] for m in ("pieces", "series") if m in v and v[m][6] == "solved"]; apart = abs(Decimal(two[0][1]) - Decimal(two[1][1])) if len(two) == 2 else 0
-            if apart > max([BAR, *[10 * Decimal(r[2] or 0) for r in two]]): bad += 1; print(f"solution {i + 1} D {D:.12g}: the grid and the series differ by {apart:.1e} FAIL")
+            two = [v[m] for m in ("flow", "pieces", "series") if m in v and v[m][6] == "solved"]
+            for a, b in itertools.combinations(two, 2):
+                apart = abs(Decimal(a[1]) - Decimal(b[1]))
+                if apart > max(BAR, *[10 * Decimal(r[2] or 0) for r in (a, b)]): bad += 1; print(f"solution {i + 1} D {D:.12g}: {a[3]} and {b[3]} differ by {apart:.1e} FAIL")
     lost = {(i, D) for i, D, _ in out} - set(points)
     print(len(points), "points,", sum(sum(m in v for m in used) > 1 for v in points.values()), f"solved by two methods or more, {bad} apart by more than {BAR};", len(lost), "solved points missing;",
           f"{len(pub)} published values, the farthest from ours", *(f"{a:.1e} at D {b:g} ({c})" for a, b, c in sorted(far, reverse=True)[:3]))

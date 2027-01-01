@@ -123,6 +123,9 @@ sys.path.insert(0, str(ROOT / "hp")); import delta_nodes  # noqa: E702,E402
 n_ = {k: v["node"] for k, v in delta_nodes.rows().items()}; l_ = {k: min(float(r["D"]) for r in v if r["D"] != "inf") for k, v in n_.items()}
 w_ = [(d, k) for r in rows("hp/data/solutions_all_D.csv") if (k := r["solution"]) in n_ and r["method"] == "Gundlach" and r["grade"] != "not resolved" and r["D"] != "inf" and float(r["D"]) >= l_[k] and (d := abs(float(r["Delta"]) - delta_nodes.period(n_[k], r["D"]))) > 1e-6]
 has("withdrawn solves", "64 solutions of the first program for $k=4$ to 6", "by up to $1.6\\times10^{-3}$ for lack of points", ok=len(w_) == 64 and {k for _, k in w_} == {"4", "5", "6"} and 1.5e-3 < max(w_)[0] < 1.6e-3)
+all5 = {(r["D"], r["method"]): r for r in rows("hp/data/solutions_all_D.csv") if r["solution"] == "5"}
+off5 = {D: abs(float(r["Delta"]) - float(all5[D, "flow"]["Delta"])) for (D, m), r in all5.items() if m == "RT" and r["grade"] == "preliminary" and (D, "flow") in all5}
+has("solution 5 at D = 6", "two of the second for $k=5$ at $D=6$ and 6.125, which deviate by up to $1.0\\times10^{-4}$", ok=set(off5) == {"6", "6.125"} and 0.95e-4 < max(off5.values()) < 1.05e-4 and all5["6", "flow"]["best"] == "1")
 has("published period", "\\Delta=3.445452402(3)")
 # in the text for another reason than a result
 FREE = {"$k/(D-2)\\le0.2$": "the range of tabblind, asserted by make_values.py", "to $10^{-6}$ for 5 to 7": "the same", "$D-2=1000$": "the end of Fig. 1", "one part in $10^8$": "the bar of the comparison, counted by make_values.py", "at $D=4.13$": "rt_modes.csv, D 4.13125, checked by make_values.py", "for 8 to 10 and by one for 11": "MODES_6_7.md", "$1\\%$": "the limit of the spread, large_d_period.py", "solutions 1 to 11 at $D=\\infty$": "the count checked above"}
