@@ -22,7 +22,7 @@ inf = {int(r["solution"]): (r["Delta"], float(r["omega"]), float(r["A"]), int(r[
 for r in rows("solver/inner_conv/data/ladder_inf_high.csv"): inf[int(r["solution"])] = (r["Delta"], float(r["omega"]), float(r["A"]), min(7, math.floor(-math.log10(2 * float(r["Delta_step_in_M"])))))
 allto = 0
 while allto + 1 in inf: allto += 1
-top = max(inf); mac("Ninf", len(inf)); mac("Nallto", allto); mac("Ntop", top); mac("DeltaTop", cut(inf[top][0], 4)); mac("DeltaOne", cut(inf[1][0], 4))
+top = max(inf); mac("Ninf", len(inf)); mac("Nallto", allto); mac("NaboveAll", WORDS[len(inf) - allto]); mac("Ntop", top); mac("DeltaTop", cut(inf[top][0], 4)); mac("DeltaOne", cut(inf[1][0], 4))
 step = lambda a, b: (inf[b][1] ** 2 - inf[a][1] ** 2) / (b - a)
 ks = sorted(inf); mac("StepLow", f"{step(1, 2):.2f}"); mac("StepMid", f"{step(45, 50):.2f}"); mac("StepHigh", f"{step(ks[-2], ks[-1]):.2f}"); mac("StepHighFrom", ks[-2])
 
@@ -43,7 +43,8 @@ mac("Nmodes", max(modes)); mac("MaxModes", len(modes[max(modes)]))
 line = lambda k: f"{k} & ${cut(inf[k][0], min(9, inf[k][3]))}$ & ${inf[k][2]:.3f}$ & {len(modes[k])} & ${fin[k][0][1]['D'].rstrip('0').rstrip('.') if k == 1 else short(fin[k][0][0])}$ & ${cut(fin[k][0][1]['Delta'], 4)}$ \\\\"
 mac("tabfamily", "%\n" + "\n".join(line(k) for k in sorted(fin)))
 whole = {(k, d): r["Delta"] for k in fin for d, r in fin[k]}; cell = lambda k, d: f"${cut(whole[k, d], 6)}$" if (k, d) in whole else "--"
-mac("tabwhole", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, float(d)) for k in range(1, 7)) + " \\\\" for d in (4, 5, 6, 7, 10, 12)) + "\n$\\infty$ & " + " & ".join(f"${cut(inf[k][0], 6)}$" for k in range(1, 7)) + " \\\\")
+exponent = {d: max((int(r["M"]), r["gamma"]) for r in rows("hp/data/gamma_all.csv") if float(r["D"]) == d)[1] for d in (4, 5, 6, 7, 10, 12)}
+mac("tabwhole", "%\n" + "\n".join(f"{d} & " + " & ".join(cell(k, float(d)) for k in range(1, 7)) + f" & ${cut(exponent[d], 5)}$ \\\\" for d in (4, 5, 6, 7, 10, 12)) + "\n$\\infty$ & " + " & ".join(f"${cut(inf[k][0], 6)}$" for k in range(1, 7)) + " & $1/2$ \\\\")
 five = [float(whole[k, 5.0]) for k in (2, 3, 4)]; mac("StepsFive", f"{five[1] - five[0]:.3f}$ and ${five[2] - five[1]:.3f}"); four = [float(whole[k, 4.0]) for k in (1, 2, 3)]; mac("LineFour", f"{100 * (1 - four[0] / (2 * four[1] - four[2])):.0f}")
 four = [float(whole[k, 4.0]) for k in (1, 2, 3, 4, 5, 6)]; step = [b - a for a, b in zip(four, four[1:])]; assert all(abs(v / step[1] - 1) < 0.025 for v in step[1:]); mac("StepsFour", f"{step[1]:.3f}$, ${step[2]:.3f}$ and ${step[3]:.3f}"); mac("FourPeriods", ", ".join(f"${v:.4f}$" for v in four[:5]) + f" and ${four[5]:.4f}$")
 peak = {}
@@ -58,7 +59,7 @@ for r in rows("hp/data/solutions_all_D.csv"):
     if r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit": two.setdefault((r["solution"], float(r["D"])), {})[r["method"]] = float(r["Delta"])
 gap = {first: [abs(a / b - 1) for (s, _), v in two.items() if (s == "1") == first for x, a in v.items() for y, b in v.items() if x < y] for first in (True, False)}
 own = [d for (s, d), v in two.items() if s == "1" and "RT" in v and len(v) > 1]; forms = [d for (s, d), v in two.items() if s == "1" and {"Choptuik", "Gundlach"} <= set(v)];
-assert max(gap[True]) < 1e-8; mac("NtwoPrograms", len(own)); mac("NtwoForms", len(forms)); mac("NtwoOther", len(gap[False])); mac("NcloseOther", sum(g < 1e-8 for g in gap[False])); mac("WorstTwo", sci(max(gap[False])))
+assert max(gap[True]) < 1e-8; mac("NtwoPrograms", len(own)); mac("NtwoForms", len(forms)); mac("NtwoOther", len(gap[False])); mac("NfarOther", sum(g >= 1e-8 for g in gap[False])); mac("WorstTwo", sci(max(gap[False])))
 
 # the law
 F = sorted((math.log(float(r["x"])), float(r["F"])) for r in rows("solver/inner_conv/data/limit_second.csv")); i = min(range(len(F)), key=lambda i: F[i][1]); (x0, y0), (x1, y1), (x2, y2) = F[i - 1:i + 2]
@@ -74,6 +75,7 @@ test = [("15", "302"), ("15", "152"), ("15", "77"), ("20", "402"), ("20", "202")
 note = (ROOT / "notes/EVEN_SPACING.md").read_text(encoding="utf-8").split("**A blind test.**")[1].split("Neither wins")[0]
 walk = {(r["solution"], f"{float(r['D']):g}"): r["Delta"] for r in rows("solver/inner_conv/data/limit_walk_points.csv")}
 tab, worst, same = [], 0, []
+over = [between([(math.exp(a), b) for a, b in F], int(k) / (int(d) - 2)) / (float(walk[k, d]) * math.sqrt(int(d) - 2)) - 1 for k, d in test]; mac("FoverLow", f"{100 * min(over):.0f}"); mac("FoverHigh", f"{100 * max(over):.0f}")
 for k, d in test:
     c = next(x for x in note.splitlines() if x.startswith(f"| {k} | {d} |")).split("|"); m = float(c[3].replace("−", "-")); worst = max(worst, abs(m)); assert (k, d) in walk and any(r["solution"] == k and r["D"] == d for r in stored), (k, d); assert int(k) / (int(d) - 2) < 0.201
     if round(int(k) / (int(d) - 2), 3) == 0.05: same.append((int(k), m))
@@ -119,8 +121,7 @@ eleven = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv")
 nine = five["a"]; assert len(nine) == 9 and all(abs(x - y) < 1e-4 for x, y in zip(nine, five["e"], strict=True)), five
 low_ = lambda s, d: sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == s and abs(float(r["D"]) - d) < 1e-6})
 one = sorted({round(float(r["lambda"]), 3) for r in B if r["solution"] == "1" and abs(float(r["D"]) - 4) < 1e-6 and float(r["lambda"]) > 0}); two = sorted(float(r["rate"]) for r in rows("solver/newmath/growth_low_d.csv") if (r["solution"], r["D"], r["grid"]) == ("2", "4", "c") and abs(float(r["phase"])) < 1e-6 and float(r["rate"]) > 0.5); assert len(two) == 3 and len(one) == 1, (one, two)
-mac("tabrates", "%\n1 & 4 & $" + f"{one[0]:.2f}$ \\\\\n2 & 4 & $" + "$, $".join(f"{x:.2f}" for x in two) + "$ \\\\\n" + "\n".join(f"{s} & {d:.3g} & $" + "$, $".join(f"{x:.2f}" for x in low_(s, d)) + "$ \\\\" for s, d in (("3", 4), ("4", 4)))
-    + "\n5 & 4 & $" + "$, $".join(f"{x:.2f}" for x in nine[:5]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in nine[5:]) + "$ \\\\\n6 & 4 & $" + "$, $".join(f"{x:.2f}" for x in eleven[:6]) + "$, \\\\\n & & $" + "$, $".join(f"{x:.2f}" for x in eleven[6:]) + "$ \\\\")
+mac("tabrates", "%\n" + "\n".join(f"{k} & $" + "$ & $".join(f"{x:.2f}" for x in v) + "$ \\\\" for k, v in enumerate((one, two, low_("3", 4), low_("4", 4), nine, eleven), 1)))
 
 # light rings
 P = {}
@@ -128,6 +129,26 @@ for r in rows("solver/newmath/ring_map_pairs.csv"):
     if float(r["D"]) == 3.05: P[int(r["solution"])] = P.get(int(r["solution"]), 0) + 1
 assert P == {2: 4, 3: 6}, P
 E = {}
+# the six solutions in four dimensions
+solve, gravity, rate, mapped = {}, {}, {}, {}
+for r in rows("solver/newmath/flow_period_solves.csv"):                  # the three grids, by the points of the innermost domain; the other rows of a grid are moved starts and a smaller time step
+    if float(r["D"]) == 4 and r["start"] in ("G1_state", "G1_walk", "G2", "G3"): solve.setdefault(int(r["solution"]), {})[{"20": 1, "26": 2, "28": 3}[r["n0"]]] = (D(r["period"]), float(r["residual"]))
+for r in rows("solver/newmath/largest_gravity.csv"): gravity.setdefault(int(r["solution"]), []).append(float(r["largest_2m_over_r"]))
+for r in rows("solver/newmath/growth_flow.csv"):                         # after the 2k - 1 modes comes the rate a at which light rays leave the cone
+    if float(r["D"]) == 4 and abs(float(r["phase"])) < 1e-6: rate.setdefault(int(r["solution"]), {}).setdefault(r["state"], []).append(float(r["rate"]))
+for r in rows("solver/newmath/flow_period_cone.csv"):
+    if r["D"] == "4": mapped[int(r["solution"])] = 1 + float(r["exponent"])
+six = []
+
+
+def power(v): return "--" if v is None else "$<10^{-15}$" if abs(v) < 1e-15 else "${}\\times10^{{{}}}$".format(*(int(x) for x in f"{v:.0e}".split("e")))
+
+
+for k, grid in sorted(solve.items()):
+    last = max(grid); best = grid[last][0]; off = {g: float(grid[g][0] - best) for g in grid if g < last}; a = [sorted(v, reverse=True)[2 * k - 1] for v in rate[k].values()]
+    assert last == (2 if k == 4 else 3) and all(r < 1e-13 for _, r in grid.values()) and abs(off[max(off)]) < 5e-11 and max(gravity[k]) - min(gravity[k]) < 2e-6 and all(abs(v * mapped[k] - 1) < 4e-3 for v in a), (k, off, a)
+    six.append(f"{k} & ${best:.10f}$ & {power(off.get(1))} & {power(off.get(2))} & ${max(gravity[k]):.3f}$ \\\\")
+assert sorted(solve) == [1, 2, 3, 4, 5, 6]; mac("tabsix", "%\n" + "\n".join(six))
 main = (HERE / "main.tex").read_text(encoding="utf-8"); out = [o for o in out if not (g := re.match(r"\\newcommand\{(\\\w+)\}", o)) or re.search(re.escape(g[1]) + r"(?![A-Za-z])", main)]  # only what the text uses
 text = "\n".join(out) + "\n"; f = HERE / "values.tex"
 if "--check" in sys.argv: sys.exit(print("values.tex is current") if (sys.stdin.read() if "-" in sys.argv else f.read_text(encoding="utf-8")) == text else "values.tex is not what the files give")

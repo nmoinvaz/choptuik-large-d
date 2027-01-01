@@ -404,7 +404,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `matter/sigma_ms/src/` | 5 | The self-gravitating hedgehog sigma-model's DSS (echoing) critical solution on the multishoot engine. |
 | `paper/` | 2 | check_floats.py [--mutate=uncited\|order\|label\|bare\|stale]: the figures and tables of the six papers and how the texts refer to them. |
 | `paper/echofree/` | 4 | check_paper.py [--mutate=table\|modes\|bound\|quote\|real\|lean\|poly\|accuracy\|degree]: the numbers printed in main.tex against the files of solver/newmath. |
-| `paper/family/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
+| `paper/family/` | 3 | check_paper.py [--mutate=NAME \| --selftest]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
 | `paper/light/` | 4 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
 | `paper/lowd/` | 3 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss. |
 | `paper/math/` | 4 | check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository. |
@@ -453,7 +453,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/matter/` | 180 | aim_tune.py: strength and aim tuned together for a collapse started next to solution 2 at D = 12 (#1331; notes/AIM_TUNE.md). |
 | `solver/matter/axi_collapse/src/` | 9 | Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D = n + 2. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 228 | at_ring_end.py: test waves of angular number l where the light rings of solution 1 end (#1335; notes/RINGS_MERGE_WAVES.md) |
+| `solver/newmath/` | 231 | at_ring_end.py: test waves of angular number l where the light rings of solution 1 end (#1335; notes/RINGS_MERGE_WAVES.md) |
 | `solver/newmath/decay1/` | 3 | aim_fit.py: the approach of a tuned collapse at D 12 to solution 1, from the zeros of solver/matter/data/aim_tune_zeros.csv (#1331; notes/DECAY_SOLUTION1.md). |
 | `solver/newmath/flow_cascade/src/` | 4 | flow_cascade: a copy of flow_period (same solver) with commands that evolve a stored discretely self-similar solution plus modes along its frozen time steps, … |
 | `solver/newmath/flow_period/src/` | 5 | flow_period: a discretely self-similar solution is a function H(X) that the flow of `flow.rs` turns into -H after half a period h. |
