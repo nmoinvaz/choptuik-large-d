@@ -907,7 +907,7 @@ def walk(exe, starter, flowdir, statesdir, out):
         at = c["at"]
         c["at"] = None
         if at["sol"]:
-            c["points"].append((at["D"], at["sol"]))
+            c["points"] = [q for q in c["points"] if q[0] != at["D"]] + [(at["D"], at["sol"])]  # two points at one D give no polynomial
             c["step"] = min(WALK_STEP[c["side"], c["k"]], c["step"] * 1.5)
             if at["D"] == c["targets"][0]:
                 c["targets"].pop(0)
