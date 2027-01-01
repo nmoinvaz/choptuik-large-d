@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""The eight figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
+"""The ten figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (742 px at 7 in). Colors: one per solution, hp/solution_colors.py.
   family.svg    the echoing period of solutions 1 to 11 against D - 2, and at D = infinity             hp/data/solutions_all_D.csv, ladder_law_solutions.csv
   infinity.svg  every solution solved at D = infinity: its period, and the step of omega^2           ladder_law_solutions.csv, ladder_inf_high.csv
   select.svg    the center series for the right period and two wrong ones; the phase of the smoothness condition over omega and A   center_coefs.csv, miss_map.csv
+  six.svg       the field on the light cone over one period, solutions 1 to 6 at D = 4                    solver/newmath/cone_waves.csv
+  four.svg      the growing rates of solutions 1 to 6 at D = 4, with the forecast for solution 6          solver/newmath/growth_flow.csv, growth_flow_forecast.csv
   waves.svg     the wave on the light cone over one period, solutions 1 to 6 at D = 4                     solver/newmath/cone_waves.csv
   law.svg       period times sqrt(D - 2) against k/(D - 2), and the scaling law               solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   derived.svg   the period derived at D = infinity against the solved one, and the difference        large_d_series.csv (through large_d_period.py), large_d_period_test.csv
@@ -187,6 +189,27 @@ for s in (q, -q): svg.add(f'<line x1="{X}" x2="{X + W}" y1="{ym(s):.1f}" y2="{ym
 for k in sorted(wave, reverse=True):
     h, p = wave[k]; p = [(a - h, -v) for a, v in p] + p + [(h, 0.0)]; line(svg, [(xm(a), ym(v)) for a, v in p], COL[k], 1.9); svg.text(xm(h) + 4, ym(0) - 5, str(k), 11.5, COL[k], weight=600)
 (out / "waves.svg").write_text(svg.finish(14 + 190 + 42), encoding="utf-8")
+
+# the field itself over one period, one above the other on one scale
+svg = G.Svg(360, surface="#ffffff"); nice, G.nice_ticks = G.nice_ticks, lambda lo, hi, *a, **k: [0, 5, 10, 15, 20] if hi > 20 and lo < 0 else []; xm, ym = G.axes(svg, 34, 12, 314, 300, (-0.6, 23.4), (-35, 3.4), "−ln r along the light cone", "field ϕ, each solution shifted", xfmt=lambda v: f"{v:g}", yfmt=lambda v: ""); G.nice_ticks = nice
+for k in sorted(wave):
+    h, p = wave[k]; p = p + [(a + h, -v) for a, v in p] + [(2 * h, p[0][1])]; f, F = 0.0, [(0.0, 0.0)]
+    for (a, u), (b, v) in zip(p, p[1:]): f += (u + v) / 2 * (b - a); F.append((b, f))
+    top = max(v for _, v in F); y0 = -[0.6, 5.0, 10.3, 16.6, 23.8, 31.6][k - 1] + 0.4; line(svg, [(xm(a), ym(y0 + v - top / 2)) for a, v in F], COL[k], 2)
+    svg.add(f'<circle cx="{xm(2 * h):.1f}" cy="{ym(y0 + F[-1][1] - top / 2):.1f}" r="3" fill="{COL[k]}"/>'); svg.text(xm(h) if k > 1 else 36, ym(y0 + top / 2) - 7, f"solution {k}, period {2 * h:.2f}", 11, COL[k], anchor="middle" if k > 1 else "start")
+(out / "six.svg").write_text(svg.finish(12 + 300 + 42), encoding="utf-8")
+
+# the growing modes at D = 4
+svg = G.Svg(360, surface="#ffffff"); nice, G.nice_ticks = G.nice_ticks, lambda lo, hi, *a, **k: [1, 2, 3, 4, 5, 6] if hi > 6 else [0, 1, 2, 3]; xm, ym = G.axes(svg, X, 12, W, 200, (0.5, 6.6), (0, 3.95), "number k of the solution", "growth rate λ", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}"); G.nice_ticks = nice
+for r in rows("solver/newmath/growth_flow_forecast.csv"):
+    if r["solution"] == "6" and float(r["D"]) == 4: svg.line(xm(6) - 13, ym(float(r["forecast"])), xm(6) + 13, ym(float(r["forecast"])), INK, 1.2)
+MO = {}
+for r in rows("solver/newmath/growth_flow.csv"):
+    if float(r["D"]) == 4 and int(r["rank"]) < 2 * int(r["solution"]): MO.setdefault(int(r["solution"]), {})[int(r["rank"])] = float(r["rate"])
+for k in range(1, 7):
+    for v in MO[k].values(): svg.add(f'<circle cx="{xm(k):.1f}" cy="{ym(v):.1f}" r="4" fill="{COL[k]}" stroke="#ffffff" stroke-width="0.8"/>')
+    svg.text(xm(k), ym(3.66), str(len(MO[k])), 13, INK, anchor="middle", weight=600)
+(out / "four.svg").write_text(svg.finish(12 + 200 + 42), encoding="utf-8")
 if CHECK:
     bad = [f.name for f in out.glob("*.svg") if f.read_text(encoding="utf-8") != (HERE / f.name).read_text(encoding="utf-8")]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
 print("wrote", *sorted(f.name for f in out.glob("*.svg")), {k: len(v) for k, v in sol.items()})
