@@ -1,12 +1,14 @@
 """Planted test of the composition bound of step 7 of notes/SECOND_EXISTENCE_PROOF_STEPS.md.
 
-    python3 exgaps_compose.py [--mutate=NAME]      NAME in first, swap, drift; exits 1 on a miss
+    python3 exgaps_compose.py [--mutate=NAME]      NAME in first, swap, drift, gauge; exits 1 on a miss
 
 V_a are the exact step matrices, P(a+1, b) stored approximations of V(a+1, b) = V_a ... V_b with P(b, b) = I, and H(a, b) >= |V_a P(a, b) -
 P(a+1, b)| entrywise (the local defect). Then V(n, b) - P(n, b) = sum_a V(n, a+1) [V_a P(a, b) - P(a+1, b)] exactly, and with
 |V(n, a+1)| <= |P(n, a+1)| + Delta(n, a+1) the recursion Delta(n, b) = sum_a (|P(n, a+1)| + Delta(n, a+1)) H(a, b), Delta(n, n) = 0,
 bounds |V(n, b) - P(n, b)| entrywise. The first-order version drops Delta inside the sum; it is not a bound when P entries cancel.
-Mutations: first (drop Delta), swap (H(a, b) multiplied from the wrong side), drift (H without the local defect of the last step).
+The gauge of Lemma 2, 1 - d_t = (1 - xi)(1 - (1 - e^-t) g), composes as d_a(d_b) = d_(a+b) + (1 - xi) g (1 - g)(1 - e^-a)(1 - e^-b) (sympy).
+Mutations: first (drop Delta), swap (H(a, b) multiplied from the wrong side), drift (H without the local defect of the last step), gauge (a sign
+in the composition of the gauges).
 Floating point with a 1e-9 relative slack: a check of the algebra, not an enclosure.
 """
 import sys
@@ -31,7 +33,7 @@ def V(hi, lo):
 
 
 # stored P: exact products with a relative perturbation of 2e-2 of each entry's row-column scale; P(b, b) = I
-P = {(a, b): V(a, b) * (1 + 0.05 * rng.standard_normal((m, m))) if a > b else np.eye(m) for a in range(n + 1) for b in range(a + 1)}
+P = {(a, b): V(a, b) * (1 + 0.2 * rng.standard_normal((m, m))) if a > b else np.eye(m) for a in range(n + 1) for b in range(a + 1)}
 H = {}
 for b in range(n):
     for a in range(b, n):
@@ -56,6 +58,14 @@ for nn in range(1, n + 1):
             fails.append(("telescoping", nn, b))
         if np.any(exact > Delta[b] * (1 + 1e-9) + 1e-300):
             fails.append(("Delta", nn, b))
+import sympy as sp
+
+xi, g, x, y = sp.symbols("xi g x y")
+d1 = lambda z, e: 1 - (1 - z) * (1 - (1 - e) * g)
+comp = d1(d1(xi, y), x) - d1(xi, x * y)
+claim = (1 if MUT == "gauge" else -1) * (1 - xi) * g * (1 - g) * (1 - x) * (1 - y)
+if sp.expand(comp + claim) != 0:
+    fails.append(("gauge", 0, 0))
 print("composition bound:", "OK" if not fails else f"FAIL {len(fails)} misses, first {fails[0]}")
 print("PASS" if not fails else "FAIL")
 sys.exit(1 if fails else 0)
