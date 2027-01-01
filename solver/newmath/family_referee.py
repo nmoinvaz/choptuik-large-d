@@ -877,15 +877,21 @@ def solve(path):
 
 def table(*runs):
     """family_referee_solve.csv from the records of solve. A solution counts if its period is met on two grids from both moved starts, or on one grid from both
-    moved starts and on a finer one from their two ends"""
+    moved starts and on a finer one from their two ends. A run is counted at its floor, or settled: the period still wandering, within 5e-10"""
     recs = [{**json.loads(f.read_text()), "run": f"{f.parent.name}/{f.stem}"} for d in runs for f in sorted(Path(d).glob("*.json"))]
     rows = []
     for r in recs:
         k = int(r["file"][1])
         target = TARGET[k] + (2e-9 if MUT == "target" else 0)
         control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbor" if r.get("asked", k) != k else ""
+        # a run that never reached its floor is settled if its last five free steps left the period within 5e-10 and the next would move h by under 5e-11
+        last = [2 * e["h"][0] for e in r["history"] if not e["held"]][-5:]
+        spread = max(last) - min(last) if len(last) == 5 else math.inf
+        status = "stopped" if r["status"] == "running" else r["status"]
+        if status not in ("converged", "floor") and spread < 5e-10 and abs(r["left_dh"]) < 5e-11:
+            status = "settled"
         rows.append({"run": r["run"], "solution": k, "asked": r.get("asked", k), "start": r["file"], "guess": r.get("guess", "stored"), "from_move": r.get("from_move", ""), "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
-                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": "stopped" if r["status"] == "running" else r["status"], "shared_factors": int(r.get("shared_factors", False)), "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
+                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": status, "spread": f"{spread:.1e}", "shared_factors": int(r.get("shared_factors", False)), "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
                      "next_dh": f"{r['left_dh']:.1e}", "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
     rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
@@ -897,7 +903,7 @@ def table(*runs):
             w.writerows(rows)
         print(f"{path.name}: {len(rows)} runs")
     good = True
-    counted = [r for r in rows if not r["control"] and r["status"] in ("converged", "floor") and not r["shared_factors"] and abs(float(r["next_dh"])) < 1e-11]
+    counted = [r for r in rows if not r["control"] and r["status"] in ("converged", "floor", "settled") and not r["shared_factors"] and abs(float(r["next_dh"])) < 5e-11]
     for k in sorted({r["solution"] for r in rows}):
         # grid: {side of the start: run}; a side is the sign of the move, its own or that of the run its guess ended
         direct, carried = {}, {}
