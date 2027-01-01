@@ -53,6 +53,13 @@ impl Mat {
         }
         p
     }
+    pub fn mv(&self, v: &[f64]) -> Vec<f64> {
+        let mut o = vec![0.0; self.rows];
+        for (c, x) in v.iter().enumerate() {
+            o.iter_mut().zip(self.col(c)).for_each(|(o, a)| *o += a * x);
+        }
+        o
+    }
     pub fn tv(&self, v: &[f64]) -> Vec<f64> {
         (0..self.cols).map(|c| dot(self.col(c), v)).collect()
     }

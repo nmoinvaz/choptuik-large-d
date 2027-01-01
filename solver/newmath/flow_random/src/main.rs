@@ -2,18 +2,23 @@
 //! +H) after a time h of the flow. The equations and grids are those of ../flow_period, here in float64, so that one start
 //! costs seconds. The files are those of flow_period, so its double-double solver reads what this one finds.
 //!
-//!   flow_random solve START OUT [key=value ...]    damped Newton; the last line is RESULT and the reason it stopped
+//!   flow_random solve START OUT [key=value ...]    the search from one start; the last line is RESULT and why it stopped
 //!   flow_random sample STATE OUT [key=value ...]   H on a common grid at n clock times of the half period
 //!   flow_random res STATE [sign=plus]              the residual of a state as it stands, and one Newton correction
+//!   flow_random drift STATE [sign=plus]            how far h moves per unit of residual, by two routes; exits 1 when
+//!                                                  they differ by 1 % (mutate=drift)
 //!   flow_random check STATE [mutate=tangent]       float64 against flow_period's double-double; exits 1 when they differ
 //!
+//! solve runs Levenberg-Marquardt on the sum of squares of the shooting residuals, first on a coarser grid, then damped
+//! Newton. Far from a solution Newton's matrix is close to singular and its step is many times the field.
+//!
 //! Keys of solve: sign (minus: H(h) = -H(0), plus: H(h) = +H(0) + mu with H(center, 0) = 0), it, tmax (seconds), rtol,
-//! res (dd, or f64 to keep the residual in float64), hmax (the largest h), lm (steps of
-//! Levenberg-Marquardt before Newton, 0 for none), lmtol (the residual that hands over to Newton), lmtol1 (the
-//! residual that leaves the coarser grid), lmnear (a stalled search below it goes on instead of stopping), lam (the first damping),
-//! lmmax (the largest step), lmn0, lmnn, lmnf, lmk (the grid of Levenberg-Marquardt where it differs), lmdd (the residual below which Levenberg-Marquardt computes it in double-double),
-//! fine, freeze, max (largest change per step), lmin (smallest damping), tol, d, h, pieces, and the grid's
-//! n0 nn nf jn wn wf x1 xs k.
+//! res (dd, or f64 to keep the residual in float64), hmax (the largest h), fine, freeze, max (largest change of a Newton
+//! step), lmin (smallest damping), tol, d, h, pieces, and the grid's n0 nn nf jn wn wf x1 xs k.
+//! Keys of the first stage: lm (steps, 0 for none), lmn0, lmnn, lmnf, lmk (its grid where that differs), lmtol1 (the
+//! residual that leaves the coarser grid), lmtol (the residual that hands over to Newton), lmnear (a stalled search below
+//! it goes on instead of stopping), lmdd (the residual below which it is computed in double-double), lam (the first
+//! damping), lmmax (the largest step).
 mod flow;
 #[path = "../../flow_period/src/flow.rs"]
 #[allow(dead_code)]
@@ -577,6 +582,41 @@ impl Sol {
         }
         let lu = DDLu::factor(n, ld, hi, lo, true).ok()?;
         Some(Lin { j: js, gh: ghs, lu })
+    }
+    /// How far h moves for a residual of 2-norm 1: the norm of h's row of J^-1, which is the `most` of multisolver's
+    /// WeakPairs::drift for g the unit vector of h, here from the normal equations, |row|^2 = ((J'J)^-1)_hh. The second
+    /// number is the same from the condensed Newton solve, given the residual that moves h the most
+    fn drift(&self, maps: &[Rows], e: &[Vec<DD>], fr: &[Vec<f64>], skew: f64) -> Option<(f64, f64)> {
+        let (j, gh) = self.blocks(maps, e, fr);
+        let s = self.s();
+        let m0 = self.g[0].mm;
+        let zero: Vec<Vec<DD>> = (0..s).map(|k| vec![DD::ZERO; self.g[(k + 1) % s].mm + usize::from(k == s - 1 && self.sign < 0.0)]).collect();
+        let sys = self.normal(&j, &gh, &zero);
+        let k = sys.factor(0.0)?;
+        let mut v: lm::Vector = (sys.g.0.clone(), sys.g.1.clone());
+        v.1[m0] = 1.0;
+        let (x, b) = k.solve(&v);
+        let size = b[m0].sqrt();
+        let one = self.one(0);
+        let at = |a: usize| if a == 0 { &b[..m0] } else { &x[a - 1][..] };
+        let r: Vec<Vec<DD>> = (0..s)
+            .map(|a| {
+                let mut o = j[a].mv(at(a));
+                o.iter_mut().zip(&gh[a]).for_each(|(o, g)| *o += skew * g * b[m0]);
+                if a < s - 1 {
+                    o.iter_mut().zip(at(a + 1)).for_each(|(o, x)| *o -= x);
+                } else {
+                    o.iter_mut().zip(at(0)).for_each(|(o, x)| *o += self.sign * x);
+                    if self.sign < 0.0 {
+                        o.iter_mut().zip(&one).for_each(|(o, c)| *o -= b[m0 + 1] * c);
+                        o.push(b[0]);
+                    }
+                }
+                o.iter().map(|v| grid::f(v / size)).collect()
+            })
+            .collect();
+        let l = self.linear(maps, e, fr)?;
+        Some((size, self.correct(&l, &r).1.hi.abs()))
     }
     /// Newton's correction (per piece, of h and of mu) for residuals r
     fn correct(&self, l: &Lin, r: &[Vec<DD>]) -> (Vec<Vec<DD>>, DD, DD) {
@@ -1153,6 +1193,17 @@ fn main() {
                 size(&d).max(dh.hi.abs()).max(dmu.hi.abs())
             });
             println!("RES residual={:.3e} correction={c:.3e} h={:.12} field={:.4}", size(&r), p.h.hi, p.field());
+        }
+        "drift" => {
+            // mutate=drift takes h's column 2 % long in the residual given to the condensed solve, and the two numbers part
+            let mut p = Sol::load(&a[1]);
+            p.sign = if kw.get("sign") == Some(&"plus") { -1.0 } else { 1.0 };
+            let maps = p.maps();
+            let mut fr = Vec::new();
+            let e = p.ends(&mut fr, false, rtol).expect("evolve");
+            let (a, b) = p.drift(&maps, &e, &fr, if kw.get("mutate") == Some(&"drift") { 1.02 } else { 1.0 }).expect("factor");
+            println!("DRIFT per_residual={a:.4e} condensed={b:.4e} h={:.12}", p.h.hi);
+            std::process::exit((!((a - b).abs() < 0.01 * a)) as i32);
         }
         "sample" => {
             // one line per time: dphi/dX at the center, then H on the common grid; first line: D-2, h, n, grid
