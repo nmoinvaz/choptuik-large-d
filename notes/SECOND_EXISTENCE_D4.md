@@ -146,7 +146,7 @@ coefficients times cosh(0.215 m).
 
 | | solution 1, published | solution 2 |
 |---|---|---|
-| stored orbit: degree, order in time, bits | 352, 54, 256 | 320, 42, 256 on 140 windows (section 4) |
+| stored orbit: degree, order in time, bits | 352, 54, 256 | 320 to 400, 42 to 52, 256 on 140 windows (section 4) |
 | shooting groups | 35 | 140 |
 | reduction to degree k₁, matrices of degree n_c | 300, 400 | 400, 500 to 550 |
 | size of the matrices | 802 | 1002 to 1102 |
@@ -208,9 +208,9 @@ own proof and an independent review here.
 ## 4. First certified piece: the orbit solves the equations up to a small defect, and its high degrees die out
 
 **Statement 1** (*certified* by one program, `cone_defect.py verify`, python-flint 0.9.0; the code has had no
-independent review). Let x̄ = (q, W) be the function stored in `solver/rt/data/exist2_orbit.json`, polynomials of degree
-320 in s and 42 in time on 140 windows of length T/140, T = 1.3044723718250876154435…. Its cone functions exist and are
-analytic on E, and
+independent review). Let x̄ = (q, W) be the function that the program makes from `solver/rt/data/exist2_orbit.json`: 140
+windows of length T/140, T = 1.3044723718250876154435…, on each a polynomial in s and time, of degree 320 and order 42
+on windows 1 to 104, 400 and 52 after. Its cone functions exist and are analytic on E, and
 
 | | bound on E, over all times |
 |---|---|
@@ -219,7 +219,7 @@ analytic on E, and
 | jumps between windows | 0 |
 | \|(−q, W)(T) − (q, W)(0)\| | @@CLOSE@@ |
 
-The first window is by far the worst. @@REST@@ The period of x̄ in proper time is 2T − 2 ∫ W(σ, 0) dσ = @@DELTA2@@. The
+@@REST@@ The period of x̄ in proper time is 2T − 2 ∫ W(σ, 0) dσ = @@DELTA2@@. The
 stored period of solution 2 is 7.6963085225141584378769903, from another program in other coordinates.
 
 **Statement 2** (*certified* by one program, `cone_tail.py`, from the bounds of statement 1's run; no independent
@@ -325,8 +325,8 @@ terms, all typed again from its text. No program of it was read or run. What our
 
 - **Whether the error bounds of a real proof stay as close to the true sizes as ours.** Our Z₁ for solution 1 is 10⁵
   times below the published bound, since ours counts only what was computed to be there. The same loss at n_c = 500
-  would break solution 2. At n_c = 550 the part that the cut discards falls from 3×10⁻⁵ to 2×10⁻¹², which leaves the room
-  (`solver/rt/data/exist2_linear_bounds.csv`), but no run with full bounds was made.
+  would break solution 2. At n_c = 550 the part that the cut discards falls from 3×10⁻⁵ to 2×10⁻¹², which leaves the
+  room (`solver/rt/data/exist2_linear_bounds.csv`), but no run with full bounds was made.
 - **The part of K₂ that comes from the change of T.** It loses a derivative, is bounded by Cauchy's estimate between two
   ellipses, and makes most of the published K₂. We did not compute it.
 - **The number of growing modes of solution 2.** Three multipliers were computed besides e^T and 1. A certified count
@@ -349,9 +349,17 @@ python3 rt_road.py s1_D4_M48.rts s2_D4_M96.rts --scan --csv data/exist2_series_r
 python3 plot_exist2.py --check
 ```
 
-The certified piece (section 4), about 5 CPU hours:
+The certified piece (section 4). The check runs in parts, since the last windows need more degrees. They took about 75
+minutes in all on two cores of a laptop (Apple M5):
 
 ```
-python3 cone_defect.py verify data/exist2_orbit.json --bar 1e-22 --profiles prof.npz --csv data/exist2_defect.csv
-python3 cone_tail.py prof.npz --m 350,400,450 --bar 0.05 --label 2 --csv data/exist2_tail.csv
+V="python3 cone_defect.py verify data/exist2_orbit.json --bar 1e-26"
+$V --first 0   --last 73  --extra 160:16:80  --profiles a.npz --csv a.csv
+$V --first 73  --last 104 --extra 100:10:60  --profiles b.npz --csv b.csv
+$V --first 104 --last 118 --extra 160:16:80  --profiles c.npz --csv c.csv
+$V --first 118 --last 129 --extra 240:24:100 --profiles d.npz --csv d.csv
+$V --first 129 --last 140 --extra 240:24:100 --profiles e.npz --csv e.csv      # with the closing error and the period
+python3 cone_tail.py a.npz,b.npz,c.npz,d.npz,e.npz --m 300,350,400,450 --bar 1 --label 2 --csv data/exist2_tail.csv
 ```
+
+`data/exist2_defect.csv` is the five tables one after another.
