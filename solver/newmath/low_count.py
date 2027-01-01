@@ -9,7 +9,8 @@ repository's root as `python3 solver/newmath/low_count.py CMD`. Every command bu
   walk DIR --bin=PROGRAM    DIR/starts/3.2.txt, which has no stored state that loads: solves D = 3.4, 3.3, 3.25, 3.225 in turn, each from
                             the polynomial in D through the three solutions above, starting at DIR/starts/3.5.txt and 3.4.txt
   run DIR --bin=PROGRAM [--jobs=5] [--only=D,D]       every solve and every rate that is missing, --jobs at a time on one thread each
-  table DIR [--write]       low_count.csv (one row per D and grid) and low_count_rates.csv (every listed rate) from DIR
+  table DIR [--write]       low_count.csv (one row per D and grid) and low_count_rates.csv (every listed rate) from DIR, and the stored
+                            gamma of hp/data/gamma_all.csv, hp/data/gamma_cut_refit.csv or solver/rt/data/rt_modes.csv
   check [--mutate=extra|grid|cone|zero|gamma]   exits 1 unless at every D and grid there is exactly one growing mode, the cone's rate and
                             the rate 0 (twice) are there, the two grids agree on the growing mode within 1e-4 and 1/rate is the stored
                             gamma within its bar (BARS)
@@ -38,14 +39,26 @@ PLAN = {"4": ("G1", "G2"), "3.5": ("G1", "G2"), "3.4": ("G1", "G2"), "3.3": ("G1
 SOURCES = {"4": ("raw2", "I1326-growthdd/states/s1_4.txt", "txt"),
            "3.5": ("raw2", "I1335-lightpage/states/s1_3.49.rts", "rts"),
            "3.4": ("raw2", "I1335-lightpage/states/s1_3.39970703125.rts", "rts"),
-           "3.1": ("raw2", "I1335-lightpage/states/s1_3.1.rts", "rts"),
+           "3.1": ("raw2", "I1326-split-mm5/down/D3.1.rts", "rts"),
            "3.05": ("raw", "I1326-rtspeed-dh370/states/s48_3.05.rts", "rts"),
-           "3.02": ("raw2", "I1335-lightpage/states/s1_3.02.rts", "rts"),
+           "3.02": ("raw", "I1328-modes-dh610/low/D3.02_M96.rts", "rts"),
            "3.01": ("raw", "I1195-d3-sprites/d3/states/solved_3.01.rts", "rtsW"),
            "3.003": ("raw", "I1195-d3-sprites/d3/states/solved_3.003.rts", "rtsW"),
-           "3.00125": ("raw2", "I1335-lightpage/states/s1_3.00125.rts", "rts")}
+           "3.00125": ("raw", "I1274-dh370/rtgam/cut64/in_lowG_D3.00125.rts", "rts")}
 WALK = ["3.4", "3.3", "3.25", "3.225"]
 SOLVED = re.compile(r"^SOLVED D \S+ period (\S+)", re.M)
+RATE = re.compile(r"^ +rate (\S+) phase (\S+) residual (\S+) change (\S+)", re.M)
+ROWS = os.path.join(HERE, "low_count.csv")
+MODES = os.path.join(HERE, "low_count_rates.csv")
+PICTURE = os.path.join(HERE, "low_count.svg")
+ROW = ["D", "grid", "period", "growing", "rate", "inverse_rate", "stored_gamma", "gamma_from", "inverse_rate_minus_gamma", "cone_rate", "cone_kappa_over_h", "zeros", "first_decaying", "turns"]
+MODE = ["D", "grid", "n", "rate", "phase", "kind"]
+ALL = "hp/data/gamma_all.csv"
+REFIT = "hp/data/gamma_cut_refit.csv"
+RT = "solver/rt/data/rt_modes.csv"
+GAMMA = {"4": ALL, "3.5": ALL, "3.4": ALL, "3.3": ALL, "3.2": REFIT, "3.1": REFIT, "3.05": RT, "3.02": ALL, "3.01": ALL, "3.003": RT, "3.00125": RT}
+# zero: |rate| below it; cone: distance from kappa/h; grid: growing rate between the two grids; gamma: |1/rate - stored gamma|
+BARS = {"zero": 1e-6, "cone": 1e-5, "grid": 1e-4, "gamma": 1e-6}
 
 
 def env(threads=1):
@@ -93,7 +106,7 @@ def starts(folder):
 
 
 def solve(start, out, D, grid, log, threads=1):
-    code, text = run_program(["solve", start, out, f"d={D}", "it=8", *GRIDS[grid]], log, threads)
+    code, text = run_program(["solve", start, out, f"d={D}", "it=8", "tol=1e-8", "freeze=1e-2", *GRIDS[grid]], log, threads)
     m = SOLVED.search(text)
     if code or not m:
         if os.path.exists(out):
@@ -134,7 +147,7 @@ def run(folder):
 
     def rate_job(D, g):
         t = time.time()
-        code, _ = run_program(["rates", state(D, g), "count=" + KW.get("count", "10")], rate(D, g) + ".part")
+        code, _ = run_program(["rates", state(D, g), "cfl=5", "count=" + KW.get("count", "10")], rate(D, g) + ".part")
         run_program(["track", state(D, g)], rate(D, g)[:-4] + ".track")
         if code == 0:
             os.replace(rate(D, g) + ".part", rate(D, g))
@@ -165,8 +178,164 @@ def run(folder):
                 done.add(busy.pop(f))
 
 
+def read_csv(path):
+    return list(csv.DictReader(open(path)))
+
+
+def write_csv(path, head, rows):
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, head, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def stored_gamma(D):
+    """the gamma on record at D: the entry of the finest M in the file"""
+    name = GAMMA[D]
+    rows = read_csv(os.path.join(ROOT, name))
+    if name == ALL:
+        got = [r for r in rows if float(r["D"]) == float(D)]
+        return float(max(got, key=lambda r: int(r["M"]))["gamma"])
+    if name == REFIT:
+        got = [r for r in rows if r["part"] == "score" and r["item"] == f"gamma({D})"]
+        return float(got[0]["reference"])
+    got = [r for r in rows if r["solution"] == "1" and abs(float(r["D"]) - float(D)) < 1e-9 and r["kind"] == "physical" and r["gamma"]]
+    return float(max(got, key=lambda r: int(r["M"]))["gamma"])
+
+
+def cone_rate(track, state):
+    """kappa / h with kappa = int (1 - q^2) ds over half a period h on the cone"""
+    t = [[float(v) for v in r.split()] for r in open(track).read().split("\n") if r]
+    h = period(state) / 2
+    s = [r[0] for r in t] + [h]
+    v = [1 - r[3] for r in t] + [1 - t[0][3]]
+    return sum((v[i] + v[i + 1]) * (s[i + 1] - s[i]) / 2 for i in range(len(t))) / h
+
+
+def kind(rate, phase, cone):
+    if abs(rate) < BARS["zero"]:
+        return "zero"
+    if abs(rate - cone) < BARS["cone"] and abs(phase) < 1e-3:
+        return "cone"
+    return "growing" if rate > 0 else "decaying"
+
+
+def table(folder):
+    rows, modes = [], []
+    for D, grids in PLAN.items():
+        for g in grids:
+            state, rates = os.path.join(folder, "states", f"s1_{D}_{g}.txt"), os.path.join(folder, "rates", f"s1_{D}_{g}.out")
+            if not os.path.exists(rates):
+                print("missing", D, g)
+                continue
+            text = open(rates).read()
+            assert text.startswith("converged true"), rates
+            cone = cone_rate(rates[:-4] + ".track", state)
+            got = [(float(a), float(b)) for a, b, _, _ in RATE.findall(text)]
+            kinds = [kind(a, b, cone) for a, b in got]
+            for n, ((a, b), k) in enumerate(zip(got, kinds)):
+                modes.append(dict(zip(MODE, (D, g, n, f"{a:.9f}", f"{b:.6f}", k))))
+            top = [a for (a, _), k in zip(got, kinds) if k == "growing"]
+            rate = max(top) if top else math.nan
+            gamma = stored_gamma(D)
+            rows.append(dict(zip(ROW, (D, g, f"{period(state):.12f}", len(top), f"{rate:.9f}", f"{1 / rate:.12f}", f"{gamma:.12f}", GAMMA[D], f"{1 / rate - gamma:.2e}",
+                                       ";".join(f"{a:.9f}" for (a, _), k in zip(got, kinds) if k == "cone"), f"{cone:.9f}", kinds.count("zero"),
+                                       f"{max((a for (a, _), k in zip(got, kinds) if k == 'decaying'), default=math.nan):.9f}", text.split()[3]))))
+    for r in rows:
+        print(" ".join(f"{k}={r[k]}" for k in ("D", "grid", "period", "growing", "rate", "inverse_rate_minus_gamma", "cone_rate", "zeros")))
+    if "write" in KW:
+        write_csv(ROWS, ROW, rows)
+        write_csv(MODES, MODE, modes)
+    return len(rows) == sum(map(len, PLAN.values()))
+
+
+def settled(modes, D):
+    """(rates of each grid, how many of them from the top agree between the two grids within BARS['grid'])"""
+    a, b = [sorted((complex(float(m["rate"]), abs(float(m["phase"]))) for m in modes if m["D"] == D and m["grid"] == g), key=lambda z: (-z.real, z.imag)) for g in PLAN[D]]
+    n = 0
+    while n < min(len(a), len(b)) and abs(a[n] - b[n]) < BARS["grid"]:
+        n += 1
+    return a, b, n
+
+
+def check():
+    rows, modes = read_csv(ROWS), read_csv(MODES)
+    mutate = KW.get("mutate")
+    if mutate == "extra":
+        rows[0]["growing"] = "2"
+    elif mutate == "grid":
+        rows[0]["rate"] = str(float(rows[0]["rate"]) + 2 * BARS["grid"])
+    elif mutate == "cone":
+        rows[0]["cone_rate"] = ""
+    elif mutate == "zero":
+        rows[0]["zeros"] = "1"
+    elif mutate == "gamma":
+        rows[0]["stored_gamma"] = str(float(rows[0]["stored_gamma"]) + 2 * BARS["gamma"])
+    elif mutate:
+        sys.exit("unknown mutation " + mutate)
+    bad = []
+    for D, grids in PLAN.items():
+        here = [r for r in rows if r["D"] == D]
+        if [r["grid"] for r in here] != list(grids):
+            bad.append(f"D {D}: grids {[r['grid'] for r in here]}, not {list(grids)}")
+            continue
+        for r in here:
+            name = f"D {D} {r['grid']}"
+            if r["growing"] != "1":
+                bad.append(f"{name}: {r['growing']} growing modes")
+            if not r["cone_rate"] or abs(float(r["cone_rate"]) - float(r["cone_kappa_over_h"])) > BARS["cone"]:
+                bad.append(f"{name}: no rate at the cone's kappa/h")
+            if r["zeros"] != "2":
+                bad.append(f"{name}: {r['zeros']} zero rates, not 2")
+            if not abs(1 / float(r["rate"]) - float(r["stored_gamma"])) < BARS["gamma"]:
+                bad.append(f"{name}: 1/rate - gamma = {1 / float(r['rate']) - float(r['stored_gamma']):.2e}")
+        if not abs(float(here[0]["rate"]) - float(here[1]["rate"])) < BARS["grid"]:
+            bad.append(f"D {D}: the grids differ by {float(here[0]['rate']) - float(here[1]['rate']):.2e} in the growing rate")
+        a, b, n = settled(modes, D)
+        print(f"D {D}: rate {here[0]['rate']} / {here[1]['rate']}, {n} of {min(len(a), len(b))} listed rates agree between the grids, lowest {a[n - 1].real if n else math.nan:+.4f}")
+    for x in bad:
+        print("FAIL", x)
+    print("check", "failed" if bad else "passed", f"({len(rows)} rows)")
+    return not bad
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as dg
+    rows, modes = read_csv(ROWS), read_csv(MODES)
+    W, X, Y, w, h = 900, 74, 76, 780, 430
+    svg = dg.Svg(W)
+    svg.text(16, 24, "Choptuik's solution below D = 4: one growing spherical mode at every D solved", size=15, fill=dg.INK, weight="bold")
+    svg.text(16, 44, "Each dot is a rate of a perturbation, per unit of -ln(time left). Above zero it grows. Filled: first grid, ring: second.", size=11)
+    xa, ya = dg.axes(svg, X, Y, w, h, (0.001, 1.3, "log"), (-4, 12), "D - 3 (log scale)", "growth rate (per unit of -ln T)", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    svg.line(X, ya(0), X + w, ya(0), dg.INK, 1.5)
+    colors = {"growing": dg.SERIES[1], "cone": dg.SERIES[-1], "zero": dg.SERIES[3], "decaying": dg.SERIES[0]}
+    first = {r["D"]: PLAN[r["D"]][0] for r in rows}
+    for m in modes:
+        v = float(m["rate"])
+        if v < -4:
+            continue
+        x, y, c = xa(float(m["D"]) - 3), ya(v), colors[m["kind"]]
+        tip = f"<title>D {m['D']} {m['grid']}: {v:+.6f}, phase {float(m['phase']):+.3f}, {m['kind']}</title>"
+        if m["grid"] == first[m["D"]]:
+            svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{c}">{tip}</circle>')
+        else:
+            svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="none" stroke="{c}" stroke-width="1.5">{tip}</circle>')
+    dg.legend(svg, X + w - 8, Y + 14, [("the growing mode", colors["growing"]), ("light cone's own rate (no mode)", colors["cone"]),
+                                      ("zero, twice (no mode)", colors["zero"]), ("decaying", colors["decaying"])])
+    height = dg.footnote(svg, ["solver/newmath/low_count.py, flow_period at the commit of low_count.csv", "rates below -4 are not drawn"], "", [], Y + h + 34,
+                         "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(height)
+    if "check" in KW:
+        have = open(PICTURE).read()
+        print("plot", "matches" if have == text else "differs", PICTURE)
+        return have == text
+    open(PICTURE, "w").write(text)
+    return True
+
+
 if __name__ == "__main__":
-    do = {"starts": starts, "walk": walk, "run": run}
+    do = {"starts": starts, "walk": walk, "run": run, "table": table, "check": check, "plot": plot}
     if not ARGS or ARGS[0] not in do:
         sys.exit(__doc__)
     sys.exit(0 if do[ARGS[0]](*ARGS[1:]) else 1)
