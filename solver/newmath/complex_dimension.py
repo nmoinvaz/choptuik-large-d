@@ -17,9 +17,11 @@ exp(i k (t + ln(1 - x)/mu)) and exp(i k (t - ln(1 + x)/mu)) keep their size; on 
                                                           twice around the first, a loop beside D* the first; outside: the loop is moved off D*; pole: no join
     complex_dimension.py walk IN OUT KIND P1 P2 .. [--Nt=] from a state file through the points P (complex) in D (KIND D) or in the period (KIND T)
     complex_dimension.py join IN OUT                       from a state near a joining point: the zero of dD/dT, D*, T* and the second derivative
+    complex_dimension.py moved IN [--by=1e-3]              the solution of a state file from a start with the period moved by this share; exit 1 when it does not come back
     complex_dimension.py state OUT [--Nt=48]               the state file of solution 2 at D 4 from complex_dimension_start.csv
     complex_dimension.py kind [--mutate=swap]              a square root: near the joining point D is a polynomial in T; swap: T as a polynomial in D, which fails
     complex_dimension.py second [--mutate=cut]             a fit: the next joining point on the partner's sheet, near real D 4; cut: the root's cut laid across the walk
+    complex_dimension.py lowd                              the period below D 4 from D 4 to 8, with the known root and without, and the same for a planted root
     complex_dimension.py table NAME=LOG+LOG.. ..           the walks' printed points to complex_dimension_walks.csv
     complex_dimension.py points NAME=LOG ..                the joining points that `join` printed to complex_dimension_points.csv
     complex_dimension.py plot [--check]                    complex_dimension.svg from the tables; --check: the stored file is what the tables give
@@ -297,15 +299,15 @@ class Shoot:
 # ------------------------------------------------------------------------------------------------ the walker
 class Walker:
     """follows z along a line of values of D or of the period T; a system gives solve(z, kind, value, log) and row(kind)"""
-    floor, want, kind, degree, log = 1e-5, 3e-4, 'D', 4, staticmethod(print)
+    floor, kind, degree, log = 1e-5, 'D', 3, staticmethod(print)
 
     def value(w, kind):
         return w.row(kind)@w.z
 
     def fit(w, v):
-        """weights on the last points for the value and the slope at v of the best polynomial of degree 4 at most.  The solved values carry noise in the
+        """weights on the last points for the value and the slope at v of the best polynomial of degree 3 at most.  The solved values carry noise in the
         weak directions of the Jacobian, and a higher degree would multiply it."""
-        P = w.past[-8:]
+        P = w.past[-6:]
         v0 = P[-1][0]
         sc = max([abs(p[0] - v0) for p in P] + [1e-3])
         rows = [(p[0], 0) for p in P] + [(p[0], 1) for p in P if p[2] is not None]
@@ -340,15 +342,15 @@ class Walker:
             v = target if r <= step else here + (target - here)/r*step
             ds = abs(v - here)
             z, ok, hist, fac = w.solve(w.fit(v)[0], kind, v)
-            if not ok or hist[0] > 50*w.want:
-                step = ds*max(.25, min(.6, (w.want/hist[0])**(1/3)))
+            if not ok or hist[0] > .03:
+                step = ds*max(.25, min(.6, (2e-3/hist[0])**(1/3)))
                 if step < least:
                     return False
                 continue
             w.z = z
             w.past = w.past[-8:] + [(w.value(kind), z, None)]
             w.tell(kind, w.fit(v)[1], hist)
-            step = min(.3, ds*min(1.8, max(.4, (w.want/hist[0])**.2)))
+            step = min(.3, ds*(1.8 if hist[0] < 1e-3 else 1.4 if hist[0] < 4e-3 else 1. if hist[0] < 1e-2 else .6))
             w.adjust()
         return False
 
@@ -380,7 +382,7 @@ class Walker:
 
 class Solution(Walker):
     """an echoing solution on a Shoot system"""
-    weight, turn = 1e-5, .005
+    weight, turn = 1e-5, .01
 
     def __init__(w, sys_, z, log=print):
         k = int(os.environ.get('CORES', '1'))
@@ -663,6 +665,24 @@ def plant(mut=None):
     return verdict(r)
 
 
+def moved(path, by):
+    """does the solution come back from a start with the period moved by this share of itself?  Full Newton steps at fixed D"""
+    w = Solution.load(path)
+    w.begin('D')
+    D, T, z = w.value('D'), w.value('T'), w.z + w.tangent*(by*w.value('T')/(w.row('T')@w.tangent))
+    hist = []
+    for _ in range(9):
+        R = w.rows(z, 'D', D, True)
+        x = w.apply(w.factor(R), [[a[0] for a in r] for r in R])
+        z = z + x
+        hist.append(np.abs(x).max())
+        if not 1e-5 < hist[-1] < 3:
+            break
+    away = abs(w.row('T')@z - T)
+    print(f"D {D:.6f} T {T:.8f}: moved by {abs(by*T):.1e}, ends {away:.1e} away, steps " + " ".join(f"{h:.0e}" for h in hist))
+    return 0 if away < 1e-5 else 1
+
+
 # ------------------------------------------------------------------------------------------------ tables and the picture
 LINE = re.compile(r"D (\S+) T (\S+) mu (\S+)\s+(dT/dD|dD/dT) (\S+).*?tails (\S+) (\S+)(?: (\S+))?")
 
@@ -728,6 +748,31 @@ def kind(mut=None):
     if mut != "swap":
         rows.append(("the polynomial's zero of dD/dT: D there less D*", abs(np.poly1d(a)(z) - D0), 1e-4))
     return verdict(rows)
+
+
+def lowd():
+    """does the known joining point help to predict the period at low D?  Fits to the stored periods of solution 2 at D 4 to 8, the lower ones held back; with the
+    root T = P + s Q, s^2 = (D - D*)(D - conj D*), and without.  The same for a planted
+    period with its root at D*.  No verdict: the planted root gains nothing either, so the test cannot tell"""
+    with open(POINTS) as f:
+        r = next(csv.DictReader(f))
+    star = complex(float(r["D_re"]), float(r["D_im"]))
+    with open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")) as f:
+        S = {float(r["D"]): float(r["Delta"]) for r in csv.DictReader(f) if r["solution"] == "2" and r["best"] == "1" and r["D"] != "inf"}
+    D = []
+    for d in sorted(S):
+        if 4 <= d <= 8 and (not D or d - D[-1] > .03):
+            D.append(d)
+    D, held = np.array(D), np.array([min(S, key=lambda d: abs(d - v)) for v in (3.73, 3.53, 3.3)])
+    root = lambda d, z: np.sqrt((d - z)*(d - np.conj(z))).real
+    plant = lambda z: lambda d: 7.7 - 2*(d - 4) + .3*(d - 4)**2*np.exp(-.3*d) + .5*root(d, z)*np.exp(-.2*d)
+    for name, f, star in (("stored periods", lambda d: np.array([S[v] for v in d]), star), ("planted root at D*", plant(star), star)):
+        print(f"{name}, fitted at {len(D)} points: miss at D " + ", ".join(f"{d:.2f}" for d in held))
+        for a, b in ((4, 4), (5, 5), (6, 5)):
+            C = lambda d, n: np.polynomial.chebyshev.chebvander((d - 6)/2, n - 1)
+            with_ = lambda d: np.c_[C(d, a), root(d, star)[:, None]*C(d, b)]
+            miss = [np.abs(M(held)@np.linalg.lstsq(M(D), f(D), rcond=1e-14)[0] - f(held)) for M in (with_, lambda d: C(d, a + b))]
+            print(f"  {a + b:2d} numbers: with the root " + " ".join(f"{v:.0e}" for v in miss[0]) + "   without " + " ".join(f"{v:.0e}" for v in miss[1]))
 
 
 def second(mut=None):
@@ -833,7 +878,7 @@ def plot(compare):
 def main():
     kw = dict(v[2:].split("=", 1) if "=" in v else (v[2:], "1") for v in sys.argv[1:] if v.startswith("--"))
     arg = [v for v in sys.argv[1:] if not v.startswith("--")]
-    if not arg or arg[0] not in ("check", "plant", "walk", "join", "state", "kind", "second", "table", "points", "plot"):
+    if not arg or arg[0] not in ("check", "plant", "walk", "join", "moved", "state", "kind", "second", "lowd", "table", "points", "plot"):
         sys.exit(__doc__)
     what, mut, t0 = arg[0], kw.get("mutate"), time.time()
     if what == "check":
@@ -842,11 +887,15 @@ def main():
     if what == "plant":
         assert mut in (None, "outside", "pole"), mut
         sys.exit(plant(mut))
+    if what == "moved":
+        sys.exit(moved(arg[1], float(kw.get("by", 1e-3))))
     if what == "state":
         w = start(int(kw.get("Nt", 48)))
         w.begin('D')
         w.save(arg[1])
         print(f"D {w.value('D'):.8f} T {w.value('T'):.10f}")
+    if what == "lowd":
+        lowd()
     if what == "second":
         assert mut in (None, "cut"), mut
         sys.exit(second(mut))

@@ -14,7 +14,7 @@ k-th discretely self-similar solution, T(D) its echo period. Code
 3. So one turn around D\* does not turn solution 2 into solution 1, 3 or 4, on the way back taken here (section 3).
 4. Poles of rational fits to the solved periods had put the point at 3.60 ± 1.38i. That is 0.49 away. Such fits do not
    find the place.
-5. The known point gives no better formula for the period at low D (section 5).
+5. Whether the known point gives a better formula for the period at low D is open (section 5).
 
 ![One turn around a point at complex dimension](../solver/newmath/complex_dimension.svg)
 
@@ -78,7 +78,7 @@ eight fits with misses up to 4×10⁻⁵ and places within 0.005 of each other (
 there has a complex period at D = 4 too, about 13.1 − 2.7i, which the fits give to 0.5 only. A way back that passes on
 the other side of such a point ends on another solution. What is shown is the partner along the way taken.
 
-**Does a moved start come back?**
+**Does a moved start come back?** (`moved`)
 
 | D | Start moved in T by | Ends from the solution by |
 |---|---|---|
@@ -107,27 +107,37 @@ the two paths.
 |---|---|---|---|
 | 4 | 12.0586 − 1.4724i | 11.3250 | 15.0115 |
 | 4.178 | 11.4851 − 0.6844i | | |
-| 4.386 | 10.650 | 10.1 | 13.3 |
-| 4.413 | 10.5470 + 0.0774i | | |
+| 4.386, between two solved points | 10.650 | 10.1 | 13.3 |
+| 4.523 | 10.1515 + 0.3655i | | |
 
 At D = 4.386 its period is real, but μ = 0.1888 − 0.0022i and the fields are not. There the partner and its mirror image
 have the same period and are still two solutions.
 
 ## 4. Solution 3
 
-THIRD
+Its joining point was **not found**, and solution 4 was not tried. The walk of solution 3 on 64 times goes from D = 4 to
+4.157 + 0.739i, where T = 10.3832 − 2.2174i. Along it the slope dT/dD falls slowly, from 3.46 to 2.81 in size, and shows
+no joining point near by. So 4.75 ± 1.19i, from the poles of rational fits, is neither confirmed nor refuted.
+
+What stops it is precision. The weak directions of solution 3 have singular values near 3×10⁻⁸ at D = 4, against 4×10⁻⁶
+for solution 2. Double precision then leaves noise near 10⁻³ in them, and the steps shrink to 0.01. The same equations
+in double-double arithmetic should go on.
 
 ## 5. Does the point give a better formula?
 
-No, as far as tested. Fits T = P(D) + s(D) Q(D) with s = ((D − D\*)(D − D̄\*))^(1/2) and polynomials P, Q were made to
-the stored periods of solution 2 at D ≥ 4.
+Not decided. Fits T = P(D) + s(D) Q(D) with s² = (D − D\*)(D − D̄\*) and polynomials P, Q were made to the stored
+periods of solution 2 from D = 4 to 8, and polynomials with as many numbers beside them (`lowd`). The period at D = 3.53
+was held back.
 
-- From 8 to 11 numbers they miss the held-back period at D = 3.53 by 1×10⁻² to 5×10⁻². Plain polynomials with as many
-  numbers miss it by 2×10⁻³ to 2×10⁻².
-- With D\* left free, the same fits put it anywhere from 2.5 + 1.3i to 3.8 + 1.0i. Stored periods at real D do not fix
-  it.
+| Numbers in the fit | Miss with the root | Miss without |
+|---|---|---|
+| 8 | 5×10⁻² | 2×10⁻³ |
+| 10 | 1×10⁻² | 2×10⁻² |
+| 11 | 3×10⁻² | 7×10⁻³ |
 
-So D\* is not the only singular point that limits the series. The partner's sheet shows at least one more.
+So nothing is gained. But a planted period that does have its root at D\* shows no gain either (2×10⁻³ against 3×10⁻³
+with 11 numbers). The point lies too far from the axis for this test. Joining the root to the series from D = ∞ was not
+tried.
 
 ## 6. Checks that can fail
 
@@ -157,6 +167,7 @@ python3 solver/newmath/complex_dimension.py walk S2.npz A.npz D 4+1j            
 python3 solver/newmath/complex_dimension.py walk A.npz B.npz T 7.42-3.2j 7.517-3.523j
 python3 solver/newmath/complex_dimension.py join B.npz J.npz
 python3 solver/newmath/complex_dimension.py walk B.npz C.npz D 3.985+0.7j 4+0.5j 4
+python3 solver/newmath/complex_dimension.py moved A.npz --by=1e-3
 python3 solver/newmath/complex_dimension.py kind
 python3 solver/newmath/complex_dimension.py second
 python3 solver/newmath/complex_dimension.py plot --check
