@@ -634,8 +634,14 @@ solver/newmath/plot_waves_higher.py,,python3 plot_waves_higher.py --check,solver
 notes/WHY_2K_MINUS_1.md,solver/newmath/plot_why_count.py,python3 solver/newmath/plot_why_count.py --check,.,no,code block,,,pass,0,0.4,,why_count.svg matches the CSVs
 notes/WHY_TWO_LOBES.md,solver/newmath/plot_why_two.py,python3 plot_why_two.py --check,solver/newmath,no,inline code,,,pass,0,0.3,,why_two_split.svg is current
 notes/WHY_TWO_LOBES.md,,python3 plot_why_two.py --check --mutate=move,solver/newmath,no,inline code,,,control fired,1,0.1,,FAIL: a figure differs from its tables
+solver/newmath/polar_period/README.md,solver/newmath/polar_period/plot.py,python3 plot.py --check,solver/newmath/polar_period,no,inline code,,,pass,0,0.1,,solver/newmath/polar_period/polar_period.svg agrees with the table
+solver/newmath/polar_period/README.md,notes/POLAR_PERIOD.md solver/newmath/polar_period/table.py,python3 table.py check,solver/newmath/polar_period,no,inline code,,,fail,1,0.1,,FAIL solution 3: nothing converged
+notes/POLAR_PERIOD.md,,"python3 table.py check --solutions 1,2",solver/newmath/polar_period,no,inline code,,,pass,0,0.1,,all checks pass
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/prior_check.py plot solver/newmath/prior_check_pilot.csv --check,.,no,code block,,,pass,0,0.2,,solver/newmath/prior_check.svg: matches solver/newmath/prior_check_pilot.csv
+notes/FLOW_AGAINST_RT.md,,python3 solver/newmath/prior_check.py plot solver/newmath/prior_check_pilot.csv --check --mutate=ratio,.,no,code block,,,control fired,1,0.2,,solver/newmath/prior_check.svg: DIFFERS from solver/newmath/prior_check_pilot.csv
 solver/newmath/pull_average.py,,python3 pull_average.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
 solver/newmath/pull_strength.py,,python3 pull_strength.py check STATE,solver/newmath,no,docstring,,raw data or an input file,,,,,
+solver/newmath/rest_shape.py,,python3 rest_shape.py --check,solver/newmath,no,docstring,,,pass,0,0.8,,PASS
 notes/REVERSAL_CORE.md,,python3 solver/newmath/reversal_core.py plot --check,.,no,code block,,,pass,0,0.8,,reversal_core.svg matches the CSV
 notes/REVERSAL_PUSH.md,,python3 solver/newmath/reversal_push.py plot --check,.,no,code block,,,pass,0,0.3,,reversal_push.svg matches the CSV
 notes/REVERSAL_SWITCH.md,,python3 solver/newmath/reversal_switch.py plot --check,.,no,code block,,,pass,0,0.2,,reversal_switch.svg matches the CSV
@@ -649,7 +655,9 @@ solver/newmath/ring_map_ends_plot.py,,python3 ring_map_ends_plot.py --out=ring_m
 solver/newmath/ring_map_fourth.py,,python3 ring_map_fourth.py selftest,solver/newmath,no,docstring,,,pass,0,0.5,,ok
 notes/RING_THRESHOLD.md,solver/newmath/ring_threshold_draw.py,python3 ring_threshold_draw.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,all checks passed
 notes/OUT_OF_ROUND_EDGES.md,solver/newmath/round_edges.py,python3 round_edges.py check,solver/newmath,no,inline code,,,not run here: time limit,124,1500.0,,"[ok] and the equations not imposed hold to cone_match's bar, 1e-2: largest residual 1.6e-03"
+notes/FLOW_PERIOD.md,solver/newmath/second_method.py,python3 second_method.py --check,solver/newmath,no,inline code,,,pass,0,0.1,,PASS
 notes/OUT_OF_ROUND_PUZZLE.md,solver/newmath/size_curves.py,python3 solver/newmath/size_curves.py --b18=1807.10342.pdf --gbh=2404.15839.pdf --check,.,no,code block,,,fail,1,0.3,,FileNotFoundError: [Errno 2] No such file or directory: '1807.10342.pdf'
+solver/newmath/threshold_copies.py,,python3 threshold_copies.py --check,solver/newmath,no,docstring,,,pass,0,0.1,,"ok less: the difference grows 91.5 times in half a period, e^(lambda Delta/2) = 100.2; the largest 2m/r ends at 0.000 (tau 5.89)"
 solver/newmath/wave_lobes.py,,python3 solver/newmath/wave_lobes.py check --out=solver/newmath/wave_lobes_checks.csv,.,no,docstring,,,pass,0,378.4,,"ok D = 3.475, l = 32, background from its neighbours against the stored state 1.016e-03 (bar 2e-03)"
 solver/newmath/wave_second.py,,python3 wave_second.py check,solver/newmath,no,docstring,,,pass,0,220.6,,"ok D=3.6 field of solution 1: Pi +- W_x against p/x, -m/x 1.552e-06 (bar 1e-03)"
 notes/WHY_TWO_LOBES.md,,python3 why_two.py check,solver/newmath,no,inline code,,,fail,1,0.2,,FileNotFoundError: [Errno 2] No such file or directory: 'None/lift1231_D5.0000_M96.npz'
@@ -817,6 +825,13 @@ notes/QUADRATIC_FORMULA.md,solver/quadform/algfit.py,python3 algfit.py selftest,
 solver/quadform/cut_compare.py,solver/quadform/formula.py,python3 formula.py check,solver/quadform,no,docstring,,,pass,0,0.3,,check formula_q11.json: PASS
 solver/rt/cone_core.py,,python3 cone_core.py --selftest,solver/rt,no,docstring,,,pass,0,1.2,,"PASS: operators, semigroup, Jacobian and monodromy"
 solver/rt/cone_extrap.py,notes/EXISTENCE_LOW_D.md,python3 cone_extrap.py --selftest,solver/rt,no,docstring,,,pass,0,0.3,,PASS
+notes/SECOND_EXISTENCE_D4.md,solver/rt/cone_linear.py,python3 cone_linear.py --selftest,solver/rt,no,inline code,,,cannot run as written,2,1.3,,cone_linear.py: error: the following arguments are required: orbit
+solver/rt/cone_matrix.py,,python3 cone_matrix.py check,solver/rt,no,docstring,,,fail,1,0.5,,"TypeError: expected str, bytes or os.PathLike object, not NoneType"
+notes/SECOND_EXISTENCE_D4.md,notes/SECOND_EXISTENCE_D4_review.md solver/rt/cone_tail.py,python3 cone_tail.py --selftest,solver/rt,no,inline code,,,cannot run as written,2,0.5,,cone_tail.py: error: the following arguments are required: profiles
+solver/rt/exb_split.py,,python3 exb_split.py --selftest,solver/rt,no,docstring,,,cannot run as written,2,1.2,,exb_split.py: error: argument --selftest: expected one argument
+notes/SECOND_EXISTENCE_PROOF_STEPS.md,,python3 exb_split.py --selftest --chain u2,solver/rt,no,inline code,,,cannot run as written,2,1.2,,exb_split.py: error: argument --selftest: expected one argument
+notes/SECOND_EXISTENCE_PROOF_STEPS.md,,python3 exb_split.py --selftest --mutate=rec,solver/rt,no,inline code,,,cannot run as written,2,1.2,,exb_split.py: error: argument --selftest: expected one argument
+notes/SECOND_EXISTENCE_D4.md,solver/rt/plot_exist2.py,python3 plot_exist2.py --check,solver/rt,no,code block,,,pass,0,0.1,,current
 notes/EXISTENCE_LOW_D.md,solver/rt/plot_rt_nk_z.py,python3 plot_rt_nk_z.py --check,solver/rt,no,code block,,,pass,0,0.1,,rt_nk_z.svg is current
 solver/rt/rt_angles.py,,python3 solver/rt/rt_angles.py --selftest,.,no,docstring,,,pass,0,0.2,,selftest: smallest principal cosine 0.999995502: PASS
 solver/rt/rt_angles.py,,python3 solver/rt/rt_angles.py --selftest --complement,.,no,docstring,,,pass,0,0.3,,"selftest --complement: 2 directions, largest cosine with the chords 7.2e-16, part outside the span 1.5e-15: PASS"
