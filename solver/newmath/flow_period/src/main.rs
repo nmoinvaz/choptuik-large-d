@@ -1,7 +1,7 @@
 //! flow_period: a discretely self-similar solution is a function H(X) that the flow of `flow.rs` turns into -H after half
 //! a period h. Newton's method on S pieces of the half period at once, in double-double.
 //!
-//!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol
+//!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol engine rounds
 //!   flow_period track IN                        the rate of the field at the center along half a period
 //!   flow_period grid key=value ...              the points of a grid (for starts written by other programs)
 //!   flow_period constraint IN                   the residual of the field equation that the flow does not use
@@ -11,6 +11,7 @@
 //! too large by 1e-6), mutate=radius (the spectral radius 4 times too small), and for lin mutate=tangent.
 mod flow;
 mod grid;
+mod multi;
 mod tableau;
 use flow::{stage, tangent, Stage};
 use grid::{f, Cache, Grid, Spec};
@@ -679,7 +680,14 @@ fn main() {
             let t = Instant::now();
             let mut p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
             println!("{} D {} start period {} pieces {} {:?} rtol {rtol:e} cfl {} fine {fine} unknowns {:?}", a[1], (dim + f(2.0)).hi, (h * f(2.0)).to_sci(20), p.s(), sp, CFL.get().unwrap(), p.g.iter().map(|g| g.mm).collect::<Vec<_>>());
-            let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]));
+            let ok = if kw.get("engine") == Some(&"multi") {
+                let o = multi::Opts { rtol, stable: num("cfl", 5.0), hold: num("freeze", 1e-4), tol: num("tol", 1e-17), it: int("it", 10), fine, rounds: int("rounds", 6) };
+                let ok = multi::solve(&mut p, &o);
+                p.save(&a[2]);
+                ok
+            } else {
+                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]))
+            };
             println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
             std::process::exit(!ok as i32);
         }
@@ -768,6 +776,7 @@ fn main() {
                 println!("{:e}", x.hi);
             }
         }
+        "multicheck" => std::process::exit(!multi::check(&Sol::load(&a[1]), num("cfl", 5.0), num("rtol", 1e-14)) as i32),
         "lin" => {
             let s = Sol::load(&a[1]);
             let (mut w1, mut w2) = (0.0f64, 0.0f64);

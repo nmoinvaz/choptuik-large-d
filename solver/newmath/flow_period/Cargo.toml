@@ -8,6 +8,7 @@ description = "Discretely self-similar solutions as repeating points of a flow o
 
 [dependencies]
 multidouble = "=10.9.0"
+multishoot = "=16.0.0"
 rayon = "1.10"
 
 [profile.release]

@@ -184,6 +184,13 @@ $`1/\sqrt{D-1}`$. All accepted solutions have it to 1.4 %.
 (no row may do without moved starts) and `floor` (an error under 10⁻¹²). `flow_period.py selftest` solves D = 7 from a
 period 0.1 % too high and exits 1 with each of `--mutate=edge`, `field`, `radius` and `stored`.
 
+**A second Newton loop.** `solve ... engine=multi` gives the same pieces to the closed orbits of multishoot 16.0.0,
+which has its own time steps, derivatives and Newton iteration. The field equations stay ours. On 14 accepted states of
+solutions 4 and 5, each started with the half period moved by 0.1 %, the two loops agree in the period to 9×10⁻¹⁷
+([flow_engines.csv](../solver/newmath/flow_engines.csv), `flow_engines.py check`; its four mutations fail). The
+comparison was written with a version before the release, and the release repeats all 14 periods in every printed digit.
+This tests the iteration and the time stepping, not the equations or the grids.
+
 ## 6. Open
 
 - Below D = 6 no other program has a period of solution 5 yet. Below D = 7.4 none has one of solution 6.
