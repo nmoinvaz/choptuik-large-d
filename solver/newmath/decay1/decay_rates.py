@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""decay_rates.py: which decaying rates of solution 1 settle when the grid changes, D 4 to 12 (#1331; notes/DECAY_SOLUTION1.md).
+
+    decay_rates.py collect OUT.csv CSV...     (rates CSVs of growth_low_d.py; the file stem SOLUTION_D_STATE_GRID names the source)
+    decay_rates.py settle ALL.csv OUT.csv     (real rates that every source of a D gives within the bar; cone class p of each)
+    decay_rates.py check ALL.csv [--rt=FILE] [--mutate=shift|sign|drop|bar]   (known cases at D 4; exit 1 on a miss)
+
+A rate is read per unit of -ln T.  Its multiplier per half period is exp(rate h), negative when the phase is pi (the field's sign
+symmetry, marked "-" in growth_low_d.py).  A rate *settles* at a D when every source (state file x quadrature grid) that ran at
+that D has a real rate within BAR of it (relative above 1), a complex pair when both members are within BAR in real part and in
+imaginary part.  Rates that do not settle are not reported as modes.
+
+The cone class.  A perturbation (1 - X)^p at the outgoing cone grows at n/2 - lam_g (1 + p), lam_g the light cone's rate
+(the ray X = 1 is a free choice, so lam_g is no mode).  A rate lam is therefore defined on functions with p of
+P(lam) = (n/2 - lam)/lam_g - 1 derivatives at the cone: smooth up to the closed cone, or C^k with k above P.  Rough
+functions decay at every rate below n/2 - lam_g, so no rate is defined for them.
+
+`check` reads ALL.csv (the collected table) and tests at D 4: the growing rate 2.674078 (CASCADE_DD.md), the light cone's rate
+0.613855, a double rate 0 (one of each sign), the slowest decaying rate against the independent program of solver/rt
+(rt_modes.csv, solution 1, D 4, kind physical), and that exactly the settled decaying rates are the three of the table.
+--mutate=shift adds 1e-2 to every rate of one source, sign turns every phase of one source, drop removes all but one source, and
+bar sets BAR to 1e-12: each must exit 1."""
+import csv
+import math
+import os
+import sys
+
+BAR = 2e-3
+KNOWN_GROW = 2.674078
+KNOWN_CONE = 0.613855
+KNOWN_RT = -0.8946910705
+SETTLED_D4 = 3
+HERE = os.path.dirname(os.path.abspath(__file__))
+RT = os.path.join(HERE, "..", "..", "rt", "data", "rt_modes.csv")
+COLS = ["source", "solution", "D", "grid", "rank", "rate", "phase", "period", "cone_rate", "joint_after"]
+
+
+def source_of(path):
+    return os.path.basename(path).rsplit(".", 1)[0]
+
+
+def collect(out, paths):
+    rows = []
+    for p in sorted(paths):
+        for r in csv.DictReader(open(p, newline="")):
+            rows.append({"source": source_of(p), **{k: r[k] for k in COLS[1:]}})
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, COLS)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{len(rows)} rows from {len(paths)} files -> {out}")
+
+
+def read(path):
+    by = {}
+    for r in csv.DictReader(open(path, newline="")):
+        by.setdefault((float(r["D"]), r["source"]), []).append(
+            dict(rank=int(r["rank"]), rate=float(r["rate"]), phase=float(r["phase"]), cone=float(r["cone_rate"]), D=float(r["D"]),
+                 period=float(r["period"]), joint=float(r["joint_after"])))
+    return by
+
+
+def near(a, b, bar):
+    return abs(a - b) <= bar * max(1.0, abs(a), abs(b))
+
+
+def cone_class(rate, D, cone):
+    return ((D - 2) / 2 - rate) / cone - 1
+
+
+def kind(r):
+    if abs(r["phase"]) < 1e-5:
+        return "real"
+    if abs(abs(r["phase"]) - math.pi) < 1e-5:
+        return "real-"
+    return "pair" if r["phase"] > 0 else "conj"
+
+
+def settle_rows(by, bar=BAR):
+    """one row per settled rate of each D: the rates of the first source that every other source reproduces."""
+    out = []
+    for D in sorted({d for d, _ in by}):
+        srcs = sorted(s for d, s in by if d == D)
+        base = by[(D, srcs[0])]
+        for r in base:
+            k = kind(r)
+            if k == "conj":
+                continue
+            vals = [r["rate"]]
+            ok = True
+            for s in srcs[1:]:
+                hit = [q for q in by[(D, s)] if kind(q) == k and near(q["rate"], r["rate"], bar)
+                       and (k != "pair" or near(q["phase"], r["phase"], bar))]
+                if not hit:
+                    ok = False
+                    break
+                vals.append(hit[0]["rate"])
+            if ok and len(srcs) > 1:
+                cone = r["cone"]
+                out.append(dict(D=D, kind=k, rate=sum(vals) / len(vals), spread=max(vals) - min(vals), sources=len(srcs),
+                                imag=r["phase"] / r["period"] * 2 if k == "pair" else 0.0, cone=cone,
+                                p=cone_class(sum(vals) / len(vals), D, cone), period=r["period"]))
+    return out
+
+
+def settle(all_csv, out):
+    rows = settle_rows(read(all_csv))
+    with open(out, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["D", "kind", "rate", "spread", "sources", "imag", "cone_rate", "cone_class_p", "period"])
+        for r in rows:
+            w.writerow([f"{r['D']:g}", r["kind"], f"{r['rate']:.6f}", f"{r['spread']:.1e}", r["sources"], f"{r['imag']:.6f}",
+                        f"{r['cone']:.6f}", f"{r['p']:.3f}", f"{r['period']:.9f}"])
+    for D in sorted({r["D"] for r in rows}):
+        dec = [r for r in rows if r["D"] == D and r["rate"] < -1e-5]
+        print(f"D {D:g}: settled decaying", ", ".join(f"{r['rate']:.4f}{'-' if r['kind'] == 'real-' else ''}(p {r['p']:.2f})" for r in dec))
+
+
+def check(all_csv, mutate, rt=RT):
+    global BAR
+    by = read(all_csv)
+    if mutate == "bar":
+        BAR = 1e-12
+    if mutate == "drop":
+        keep = sorted(s for d, s in by if d == 4.0)[0]
+        by = {k: v for k, v in by.items() if k[0] != 4.0 or k[1] == keep}
+    srcs = sorted(s for d, s in by if d == 4.0)
+    if mutate == "shift":
+        by[(4.0, srcs[-1])] = [dict(r, rate=r["rate"] + 1e-2) for r in by[(4.0, srcs[-1])]]
+    if mutate == "sign":
+        by[(4.0, srcs[-1])] = [dict(r, phase=r["phase"] + math.pi) for r in by[(4.0, srcs[-1])]]
+    fails = []
+    if len(srcs) < 3:
+        fails.append(f"D 4 has {len(srcs)} sources, 3 needed")
+    for s in srcs:
+        rs = by[(4.0, s)]
+        g = [r["rate"] for r in rs if r["rate"] > 1]
+        if not g or abs(g[0] - KNOWN_GROW) > 1e-5:
+            fails.append(f"{s}: growing rate {g[:1]} not {KNOWN_GROW}")
+        if not any(abs(r["rate"] - KNOWN_CONE) < 1e-5 and kind(r) == "real" for r in rs):
+            fails.append(f"{s}: no real rate {KNOWN_CONE}")
+        z = sorted(kind(r) for r in rs if abs(r["rate"]) < 1e-5)
+        if z != ["real", "real-"]:
+            fails.append(f"{s}: rate 0 kinds {z}, not one of each sign")
+    rows = [r for r in settle_rows(by) if r["D"] == 4.0 and r["rate"] < -1e-5]
+    if rows:
+        if not near(rows[0]["rate"], KNOWN_RT, BAR) or rows[0]["kind"] != "real-":
+            fails.append(f"slowest settled decaying {rows[0]['rate']:.6f} {rows[0]['kind']} not {KNOWN_RT} real-")
+    if len(rows) != SETTLED_D4:
+        fails.append(f"{len(rows)} decaying rates settle at D 4, not {SETTLED_D4}")
+    rt_vals = [float(r["lambda"]) for r in csv.DictReader(open(rt)) if r["solution"] == "1" and abs(float(r["D"]) - 4) < 1e-9
+               and r["kind"] == "physical" and r["M"] == "24"]
+    if not rt_vals or not any(abs(v - KNOWN_RT) < 1e-8 for v in rt_vals):
+        fails.append(f"rt_modes.csv has no D 4 physical rate {KNOWN_RT}: {rt_vals[:3]}")
+    for f in fails:
+        print("FAIL", f)
+    print("decay_rates check:", "FAILED" if fails else "passed", f"({len(srcs)} sources at D 4, {len(rows)} settled decaying)")
+    return 1 if fails else 0
+
+
+def main(argv):
+    mut = next((a[9:] for a in argv if a.startswith("--mutate=")), "")
+    rt = next((a[5:] for a in argv if a.startswith("--rt=")), RT)
+    args = [a for a in argv if not a.startswith("--")]
+    if len(args) >= 3 and args[0] == "collect":
+        collect(args[1], args[2:])
+    elif len(args) == 3 and args[0] == "settle":
+        settle(args[1], args[2])
+    elif len(args) == 2 and args[0] == "check":
+        return check(args[1], mut, rt)
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
