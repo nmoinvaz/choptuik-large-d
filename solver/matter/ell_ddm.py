@@ -14,12 +14,21 @@ far below double rounding. Differences of method, all exact in exact arithmetic:
 
     python ell_ddm.py selftest [--mutate=slices|ops]
     python ell_ddm.py det STATE D KC LAMS [--kappa K] [--out F.jsonl] [--noise EPS,...]   (K sets the RK4 steps, 0.7)
-    python ell_ddm.py check|sshres|det|root ... [--mutate=lam|hionly]   (lam: tangents without lambda; hionly: every
-                                                 double-double result rounded to double, the build's precision control)
+    python ell_ddm.py check STATE D KC LAM [--blocks B,...] [--bar 1e-12]
+    python ell_ddm.py sshres|root ...
+      (check, sshres, det and root take --mutate=lam|hionly; lam: tangents without lambda; hionly: every
+      double-double result rounded to double, the build's precision control)
+    selftest compares
         operators against DSSEll's float64 ones (1e-14), the Ozaki product against ddnp.matmul (1e-28 relative), and
         dual-number derivatives against the analytic ones in double-double (1e-28); --mutate=slices (2 slices) and
         --mutate=ops (one harmonic off) must fail.
     check and sshres take --Ks K --u0 U (default 30 and 0.04, the records' horizon series)
+Check A1 holds blocks 0-11 to the bar. Block 12 (the horizon series to the last node) cannot be compared with float64,
+whose recursion for that series is unstable, so name the blocks. On a state of folder I1025-mac of
+choptuik-large-d-raw (commit e82fada82), where any lambda serves, the clone from the repository root is
+    git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
+and the check, from solver/matter:
+    python ell_ddm.py check ../../../choptuik-large-d-raw/I1025-mac/out/sol_l1kc23m1025_D12.0000.npy 12 23 2.0 --blocks 0,1,2,3,4,5,6,7,8,9,10,11 --bar 1e-13
 References: Ozaki, Ogita, Oishi and Rump, Numer. Algorithms 59, 95 (2012) (error-free splitting of matrix products);
 double-double arithmetic as in ddnp.py (Dekker 1971; Hida, Li and Bailey 2001)."""
 import math

@@ -339,7 +339,8 @@ would speed every call.
     recursion. It applies the planner's rule at every order from 12 to 120 and writes the steps to
     `hp/data/plan_auto/planted.txt`.
   - Its own check: the series satisfy both recursions and sum to the closed forms to 10⁻²⁸ (4.5×10⁻³⁷). Its control,
-    `--mutate n` (the plant at n + 0.25), fails `--check` against the stored file.
+    `--mutate n` (the plant at n + 0.25), fails against the stored file. From `hp`:
+    `python3 plan_auto_gain.py planted --check data/plan_auto/planted.txt`.
   - **multishoot's planner on hp's equations takes the table's steps at all 109 orders.** Control: the equations at
     n + 0.25 do not.
   - **plan_auto keeps the table's least cost**, order 38 at k² + 20k (22 steps, cost 48488, against 50400 at 36). The

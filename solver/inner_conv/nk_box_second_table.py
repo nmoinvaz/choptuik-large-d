@@ -12,9 +12,15 @@ nk_box_second_wide.py beside this script or by an earlier one that EARLIER lists
 e = --start (0 by default; data/nk_box_second_wide.csv holds the rows from 21/5000 on). e and D = 2 + 1/e are
 exact; Z, Y0, Z2, r_min, r_max are the record's numbers; Delta_at_e_lo and Delta_at_e_hi are the enclosures of the
 solution's Delta at the two ends. --md writes nothing and prints one markdown row per part, the largest Z, Y0, Z2 and
-r_min rounded up and the smallest r_max rounded down. --check compares with the file instead of writing it. The controls
-each must exit 1: stale (another program's hash), gap (a row dropped), value (one number changed, with --check). Needs
-the standard library only."""
+r_min rounded up and the smallest r_max rounded down. The check mode compares with the file instead of writing it. The
+controls each must exit 1: stale (another program's hash), gap (a row dropped), value (one number changed, in check
+mode). Needs the standard library only.
+
+The three rows from 21/5000, from the records of folder I361-361d200 of choptuik-large-d-raw (commit 12a5b262f). The
+clone, from the repository root, is
+    git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
+and the check, from solver/inner_conv:
+    python3 nk_box_second_table.py --parts=../../../choptuik-large-d-raw/I361-361d200/centre_hi.json.gz:../../../choptuik-large-d-raw/I361-361d200/box3:3 --start=21/5000 --out=data/nk_box_second_wide.csv --check"""
 import argparse
 import csv
 import hashlib

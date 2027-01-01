@@ -14,16 +14,16 @@ real for real lam (complex step). For complex lam, DSSEll.mode_matrix_c forms it
 W.-J. Beyn, An integral method for solving nonlinear eigenvalue problems, Linear Algebra Appl. 436 (2012) 3839.
 A. Ruhe, Algorithms for the nonlinear eigenvalue problem, SIAM J. Numer. Anal. 10 (1973) 674.
 
-usage: python ell_eigs.py STATE D kc lam1 [--l 1] [--kappa 0.7] [--u0 0.04] [--Ks 30] [--r 1.2] [--N 48] [--p 10]
-                          [--eps 1e-6] [--skip_b] [--no_polish_complex]
+usage: python ell_eigs.py STATE D kc lam1 [--check | --check_only] [--l 1] [--kappa 0.7] [--u0 0.04] [--Ks 30] [--r 1.2] [--N 48]
+                          [--p 10] [--eps 1e-6] [--skip_b] [--no_polish_complex]
 --eps is mode_matrix_c's relative differencing step. At k_c 47, D 17.5, check (a) gives 2.1e-6 at 1e-7 (roundoff,
   ~1/eps), 1.9e-7 at 1e-6 and 1.0e-6 at 1e-5 (truncation, ~eps^2) (#1025, raw I1025-mac eigs_check_*.log).
 --r 0 takes r = max(1, 1.25 (lam1 - lam_gauge)), so the gauge mode lies inside: Beyn must find it there.
 --no_polish_complex leaves complex eigenvalues at Beyn's values; half_diff (the distance to the N/2 rule's nearest
   eigenvalue) is recorded for every eigenvalue as an error estimate.
-                          [--lo 0.05] [--hi H] [--dlam 0.1] [--out FILE] [--check | --check_only] [--mutate=step]
+                          [--lo 0.05] [--hi H] [--dlam 0.1] [--out FILE] [--mutate=step]
        python ell_eigs.py planted [--mutate=beyn]
---check, on the state, before the rest (--check_only: the checks and the timings alone):
+Check mode, on the state, before the rest (--check_only: the checks and the timings alone):
   (a) mode_matrix_c at real lam1 against mode_matrix: every column within 1e-6 of the column's max;
   (b) mode_matrix_c(conj lam) = conj mode_matrix_c(lam) at lam = lam1 + 0.3i, relative 1e-12.
   --mutate=step scales one column's differencing denominator by 1.001, and (a) must fail (exit 1).
@@ -40,6 +40,12 @@ planted_ill: the production contour (N 24, p 12) on T(lam) joined to m = 8 direc
   eigenvalues inside, merged within 1e-8, are the true ones inside (1e-8). Beyn on M^-1 V fails it at 1e-13 and 1e-17 (#1025: winb's D 17.5 scans saturated A_0's rank).
 The ARPACK start vector and the probes are fixed, so a rerun gives the same numbers.
 Records (one per call): data/ell_eigs.jsonl, or --out.
+
+The checks alone on a state of folder I1025-mac of choptuik-large-d-raw (commit e82fada82); any lambda serves. The clone,
+from the repository root, is
+    git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
+and the checks, from solver/matter:
+    python ell_eigs.py ../../../choptuik-large-d-raw/I1025-mac/out/sol_l1kc23m1025_D12.0000.npy 12 23 2.0 --check --check_only
 """
 import argparse
 import json

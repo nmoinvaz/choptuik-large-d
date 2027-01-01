@@ -2650,9 +2650,12 @@ The second step's max|dz| is the error the first step left, which was 3.2 in siz
 
 ### 16.3 The product against arb's
 
-`rt_dd.py --check` compares the dd residual at z + v, for three random v, and the dd product of five vectors with arb's
-(criteria in its docstring, written before the first run). On 32 × 101 the state is #105's root at D = 20.043653. The
-small grids resample it in f64 and add the horizon and centre rows.
+`python3 solver/rt/rt_dd.py --check ../choptuik-large-d-raw/I105-mac/cont/cont_32x101_D20.0437_32x101.npz`,
+from the repository root, compares the dd residual at z + v, for three random v, and the dd product of five vectors
+with arb's (criteria in its docstring, written before the first run). On 32 × 101 the state is #105's root at
+D = 20.043653. The small grids resample it in f64 and add the horizon and centre rows. The state is in folder `I105-mac` of
+choptuik-large-d-raw, commit `c6944d9d8`
+(`git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`).
 
 | grid, rows | residual | product | verdict |
 |---|---|---|---|

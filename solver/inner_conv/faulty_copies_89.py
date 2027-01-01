@@ -2,12 +2,12 @@
 """faulty_copies_89.py --run=RUN --box=PARTS [--only=NAME,...] [--out=FILE.csv]
 
 Review of #89.  Makes a copy of nk_box_second_point.py with one fault of the reviewer's, next to the original, runs it in
-the mode of the documented check (--check) and without it, and prints which fault the run catches.  The copies are
+its documented check mode and without it, and prints which fault the run catches.  The copies are
 deleted afterwards.  Each fault replaces one exact piece of the text; a piece that is not found stops the driver, so a
 fault cannot silently be a copy of the original.
 
-A run catches a fault when it exits 1.  --check compares every printed number with data/nk_box_second_point.csv, so it
-catches any change of a printed value; the run without --check catches only what flips a verdict (PASS / FAIL).  A fault
+A run catches a fault when it exits 1.  The check mode compares every printed number with data/nk_box_second_point.csv,
+so it catches any change of a printed value; the run without it catches only what flips a verdict (PASS / FAIL).  A fault
 that neither catches is reported as UNCAUGHT: it is a part of the script that the four D do not test.
 Exit 0 when the unmodified copy passes and the faults named EXPECT_CAUGHT below are all caught, 1 otherwise.
 
