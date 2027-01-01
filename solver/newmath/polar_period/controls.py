@@ -36,8 +36,8 @@ def ops(work, name, *extra):
 
 def solve(exe, work, opsfile, start, name, *extra):
     state = os.path.join(work, name + ".state")
-    run = subprocess.run([exe, opsfile, start, state, "--steps", "6", "--threads", "1", "--tol", "1e-10",
-                          "--maxit", "30", *extra], capture_output=True, text=True)
+    run = subprocess.run([exe, opsfile, start, state, "--steps", "6", "--threads", "1", "--maxit", "30",
+                          *extra], capture_output=True, text=True)
     last = run.stdout.strip().splitlines()[-1]
     got = re.match(r"converged period (\S+) .* momentum (\S+)", last)
     period, momentum = (float(got[1]), float(got[2])) if got else (float("nan"), float("nan"))
