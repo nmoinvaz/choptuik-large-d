@@ -37,7 +37,7 @@ def main():
     top, w = y + 40, 880
     svg.text(76, top - 12, "V against distance from the center", size=14, fill=G.INK)
     X, Y = G.axes(svg, 76, top, w, 280, (1e-3, 5, "log"), (1e-2, 1e7, "log"), "distance from the center, r / time left (log scale)",
-                  "V (1 / time left squared, log scale)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
+                  "V (1 / time left squared, log scale)", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}" if abs(math.log10(v) - round(math.log10(v))) < 1e-9 else "")
     for j, k in enumerate(ks):
         col = G.SERIES[j % (len(G.SERIES) - 1)]
         pts = [r for r in cur if r["k"] == k and r["V"] > 1e-2]
