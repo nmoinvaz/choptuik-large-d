@@ -27,6 +27,12 @@ difference in memory, so the check must fail).
 
 The third grid's difference is a column of its own and does not enter the verdict.
 
+    python3 solver/newmath/flow_against_rt.py why DIR --bin=FLOW_PERIOD --out=solver/newmath/flow_against_rt_grid.csv [--solution=2 --d=3.1575]
+
+why finds which setting carries the difference between the two grids at one point of a walk: it solves the first grid again with one of n0, nn,
+nf and k at a time at its second-grid value, two solves at a time, and writes each period's distance from the first grid's. A last row, nf26, is the
+second grid with nf=26.
+
     python3 solver/newmath/flow_against_rt.py offset TABLE DIR --bin=FLOW_PERIOD --out=OFFSET.csv [--one=5.13125] [--mutate=label]
 
 Shooting walks that add up their steps stand a few ulps beside the D they are listed at (D_solved of solver/rt/data/rt_values.csv; the table of
@@ -474,6 +480,38 @@ def plot(path, check, mutate):
     return 0
 
 
+def why(directory, binary, out, solution="2", d="3.1575"):
+    os.makedirs(os.path.join(directory, "why"), exist_ok=True)
+    base = os.path.join(directory, "sol", f"s{solution}_{d}_G1.txt")
+
+    def with_value(grid, key, value):
+        return [f"{key}={value}" if v.split("=")[0] == key else v for v in grid]
+
+    def run(key, grid, start=base):
+        stem = os.path.join(directory, "why", f"s{solution}_{d}_{key}")
+        if not os.path.exists(stem + ".log") or read_log(open(stem + ".log").read())[4] != "SOLVED":
+            with open(stem + ".log", "w") as log:
+                subprocess.run([binary, "solve", base, stem + ".txt", f"d={d}", *grid, f"tol={TOL}", "it=12"], stdout=log, stderr=subprocess.STDOUT,
+                               env=dict(os.environ, RAYON_NUM_THREADS="1"))
+        _, period, _, _, outcome = read_log(open(stem + ".log").read())
+        return key, grid, period if outcome == "SOLVED" else None
+
+    second = dict(v.split("=") for v in G2)
+    with ThreadPoolExecutor(2) as pool:
+        solved = list(pool.map(run, ("n0", "nn", "nf", "k"), [with_value(G1, k, second[k]) for k in ("n0", "nn", "nf", "k")]))
+    finest = run("nf26", with_value(G2, "nf", "26"), base.replace("_G1.txt", "_G2.txt"))
+    with open(os.path.join(directory, "solves.csv"), newline="") as f:
+        walk = {r["grid"]: Decimal(r["period"]) for r in csv.DictReader(f) if (r["solution"], r["D"], r["outcome"]) == (solution, d, "SOLVED")}
+    rows = [("G1", G1, walk["G1"])] + solved + [("G2", G2, walk["G2"]), finest]
+    with open(out, "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["solution", "D", "changed", "n0", "nn", "nf", "k", "period", "minus_G1"])
+        for changed, grid, period in rows:
+            shift = "" if period is None else f"{period - walk['G1']:.3e}"
+            w.writerow([solution, d, changed, *[v.split("=")[1] for v in grid], "" if period is None else period, shift])
+            print(changed, shift or "not solved")
+
+
 def main():
     kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -483,6 +521,8 @@ def main():
         return compare(args[1], kw["out"], kw.get("mutate"), kw.get("offset"))
     if args[:1] == ["offset"] and len(args) == 3 and {"bin", "out"} <= set(kw):
         return offset(args[1], args[2], kw["bin"], kw["out"], kw.get("one", "5.13125"), kw.get("mutate"))
+    if args[:1] == ["why"] and len(args) == 2 and {"bin", "out"} <= set(kw):
+        return why(args[1], kw["bin"], kw["out"], kw.get("solution", "2"), kw.get("d", "3.1575"))
     if args[:1] == ["plot"] and len(args) == 2:
         return plot(args[1], "check" in kw, kw.get("mutate"))
     if args == ["controls"]:
