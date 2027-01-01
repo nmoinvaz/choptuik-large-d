@@ -24,7 +24,8 @@ FIELDS = ["D", "period", "start_period", "miss", "start_residual", "iterations",
 
 def run(cmd, th, log=None):
     env = dict(os.environ, RAYON_NUM_THREADS=str(th), OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
-    return subprocess.run(["nice", "-n", "10", BIN, *cmd], env=env, capture_output=True, text=True)
+    nice = ["nice", "-n", "10"] if os.nice(0) < 10 else []
+    return subprocess.run([*nice, BIN, *cmd], env=env, capture_output=True, text=True)
 
 
 def solve(start, out, d, keys, th, log):

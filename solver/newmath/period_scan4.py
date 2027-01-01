@@ -353,6 +353,9 @@ SOLUTIONS_D4 = {k: v / 2 for k, v in enumerate([3.445452402227821, 7.69630852251
 SOLUTIONS_D12 = {k: v / 2 for k, v in enumerate([2.389189, 2.902559, 3.396246, 3.881117, 4.361442, 4.839179], 1)}
 
 
+NICE = ["nice", "-n", "10"] if os.nice(0) < 10 else []
+
+
 def sweep(a):
     """Every branch of one dimension as a job of its own, a.jobs at a time; a.state is the folder of the states
     s<k>_<grid>.txt."""
@@ -377,7 +380,7 @@ def sweep(a):
 
     def go(j):
         with open(j[j.index("--out") + 1] + ".log", "w") as lg:
-            return subprocess.run(["nice", "-n", "10"] + j, stdout=lg, stderr=subprocess.STDOUT, env=env).returncode
+            return subprocess.run(NICE + j, stdout=lg, stderr=subprocess.STDOUT, env=env).returncode
 
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         print(list(ex.map(go, jobs)))
@@ -395,7 +398,7 @@ def confirm_one(j):
     pieces, keys = GRIDS[grid]
     env = dict(os.environ, RAYON_NUM_THREADS="2", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     t = time.time()
-    p = subprocess.run(["nice", "-n", "10", BIN, "solve", state, out, f"dh={dh}", f"pieces={pieces}", *keys, "it=30", "tol=1e-13"],
+    p = subprocess.run([*NICE, BIN, "solve", state, out, f"dh={dh}", f"pieces={pieces}", *keys, "it=30", "tol=1e-13"],
                        capture_output=True, text=True, env=env)
     open(out + ".log", "w").write(p.stdout + p.stderr)
     its = [l for l in p.stdout.split("\n") if l.startswith("  it ")]
