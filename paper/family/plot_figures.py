@@ -220,12 +220,17 @@ def six():
 
 
 def modesfour():
-    svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 108; T, R = {}, {}; period = fields()[1][1]
-    for r in rows(NEW + "threshold_copies.csv"): T.setdefault(r["copy"], []).append((float(r["tau"]) / period, float(r["gravity"])))
-    X, Y = span(0, 1.8, x, x + w), span(0, 1.1, y + h, y); frame(svg, x, y, w, h, X, Y, "time, in periods of solution 1", "gravity, largest 2m/r", (0, 0.5, 1, 1.5), (0, 0.5, 1)); text(svg, x, 12, "Two slightly changed copies leave solution 1")
-    line(svg, [(x, Y(1)), (x + w, Y(1))], INK, 1.2, "5 4"); text(svg, x + 6, Y(1) + 15, "2m/r = 1: black hole")
-    line(svg, [(X(a), Y(b)) for a, b in T["solution"]], COL[1], 4); line(svg, [(X(a), Y(b)) for a, b in T["more"]], INK, 1.8); line(svg, [(X(a), Y(b)) for a, b in T["less"]], PALE, 2.2)
-    a, b = T["more"][-1]; dot(svg, X(a), Y(b), INK, 4); text(svg, X(a) - 10, Y(b) - 1, "more field", at="end"); text(svg, X(1.25) - 8, Y(0.09), "less field", SOFT, "end"); text(svg, X(0.3), Y(0.62), "solution 1", COL[1], "middle")
+    svg = sheet(COLUMN); x, w, y, h = 47, 273, 20, 42; T, R = {}, {}; period = fields()[1][1]
+    for r in rows(NEW + "threshold_copies.csv"): T.setdefault(r["copy"], []).append((float(r["tau"]) / period, float(r["center"]), float(r["gravity"])))
+    # two strips on one time axis: the field at the center, and below it the largest 2m/r; solution 1 is a pale band under its two copies
+    less = tint("#2a78d6", 0.75)
+    X, Y = span(0, 1.8, x, x + w), span(-1.95, 1.95, y + h, y); y2, h2 = y + h + 6, 60; V = span(0, 1.12, y2 + h2, y2); text(svg, x, 12, "Two slightly changed copies leave solution 1")
+    for v in (0.5, 1, 1.5): svg.line(X(v), y, X(v), y2, GRID)
+    svg.line(x, y, x, y + h, SOFT); svg.line(x, Y(0), x + w, Y(0), GRID); text(svg, x - 6, Y(0) + 4, "0", SOFT, "end", 11.5); text(svg, x - 31, y + h / 2, "field ϕ", at="middle", turn=-90)
+    frame(svg, x, y2, w, h2, X, V, "time, in periods of solution 1", "", (0, 0.5, 1, 1.5), (0, 1)); text(svg, x - 31, y2 + h2 / 2, "gravity", at="middle", turn=-90); line(svg, [(x, V(1)), (x + w, V(1))], "#8a857c", 1.1, "5 4")
+    for k, c, t in (("solution", tint(COL[1], 0.38), 5.5), ("more", COL[1], 2), ("less", less, 2)): line(svg, [(X(a), Y(b)) for a, b, _ in T[k]], c, t); line(svg, [(X(a), V(b)) for a, _, b in T[k]], c, t)
+    a, b, c = T["more"][-1]; dot(svg, X(a), Y(b), COL[1], 3.4); dot(svg, X(a), V(c), COL[1], 4); text(svg, X(a) - 9, V(c) + 3, "more field", COL[1], "end"); text(svg, X(1.25) - 4, V(0) - 5, "less field", less, "end")
+    text(svg, X(0.66), Y(0.75), "solution 1", COL[1]); text(svg, x + 6, V(1) + 14, "2m/r = 1: black hole"); y, h = y2, h2
     y += h + 80; h = 151; X, Y = span(0.5, 6.5, x, x + w), span(0, 3.5, y + h, y); frame(svg, x, y, w, h, X, Y, "number k of the solution", "growth rate λ", range(1, 7), (0, 1, 2, 3)); text(svg, x, y - 26, "Number of growing modes of each solution")
     for r in rows(NEW + "growth_flow_forecast.csv"):
         if r["solution"] == "6" and float(r["D"]) == 4: svg.line(X(6) - 12, Y(float(r["forecast"])), X(6) + 12, Y(float(r["forecast"])), INK, 1.3)
