@@ -6,10 +6,14 @@
                                                 D: solved at D 30.01, which must fail
     s12_walk.py walk OUT D,D,... --inf=STATE.txt [--sol=12] [--J=160] [--M=57] [--dJ=40] [--Jmax=2600] [--a-scale=0.93] [--seed=STATE:D,...]
     s12_walk.py pred OUT D                      the period that the accepted points of OUT predict at D
+    s12_walk.py refused OUT WALKDIR [--mutate=D]
+                                                the roots that the walk refused at D <= 50 are solution 11: each within 1e-6 of the polynomial through
+                                                its five nearest points of WALKDIR.  D: read 0.01 higher, which must fail
+    s12_walk.py revar [--mutate=sign]           the exact re-expansion against conv_v.revar, and a round trip; sign flips a term and must fail
 
 Each D takes three solves, (M, J), (M + 8, J) and (M + 8, J + dJ), and one at (M + 8, J + dJ) with a smaller map parameter a.  The point counts
 when the M step, the J step and the a step are each below 1e-6; otherwise it is redone with more harmonics or powers.  The start is the polynomial
-in x = 1/(D - 2) through the four nearest accepted states.  A solve far from the period that those states predict is another solution: the step
+in x = 1/(D - 2) through the four nearest accepted states, each re-expanded to the new a in exact integers (float64 loses the high powers).  A solve far from the period that those states predict is another solution: the step
 in x is then halved.  a is --a-scale times the a of solution 11's walk (0.93 is the ratio of the two at D = infinity), linear in x.
 
 OUT/walk.jsonl has the columns that series_low.py table reads, so the table is
@@ -30,6 +34,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from fractions import Fraction
 
 import numpy as np
 
@@ -63,28 +68,112 @@ def state_a(path):
     with open(path) as f: return float(f.readline().split()[2])
 
 
-def powers_kept(a0, a):
-    """the powers of a series in u/(u + a0) that survive re-expansion to a in float64"""
-    return 1 << 30 if a <= a0 else int(math.log(1e10) / math.log(2 * a / a0 - 1)) + 1
+BITS = 400
+
+
+def fix(text):
+    """a decimal as an integer in units of 2^-BITS"""
+    num, den = Decimal(text).as_integer_ratio()
+    return (num << BITS) // den
+
+
+def read_fix(path):
+    """M, J, a, omega, and Y and Z as object arrays (J + 1, 2, K, 2) of fixed point"""
+    with open(path) as f: t = f.read().split()
+    M, J, K = int(t[0]), int(t[1]), (int(t[0]) + 1) // 2
+    x = np.array([fix(v) for v in t[4:]], dtype=object).reshape(J + 1, 2, K, 2)
+    return M, J, float(t[2]), float(t[3]), x
+
+
+def expansion(a0, a, J, mutate=""):
+    """T[n, j], the coefficient of t^n in v0^j, where v0 = u/(u + a0), t = u/(u + a) and r = a/a0: r^j (1 - r)^(n - j) C(n - 1, n - j)"""
+    r = Fraction(a) / Fraction(a0)
+    p, q = r.numerator, r.denominator
+    minus = q - p if mutate != "sign" else p - q
+    T = np.zeros((J + 1, J + 1), dtype=object)
+    T[0, 0] = 1 << BITS
+    lead = 1 << BITS
+    for j in range(1, J + 1):
+        lead = lead * p // q
+        v = T[j, j] = lead
+        for n in range(j + 1, J + 1):
+            v = v * minus * (n - 1) // (q * (n - j))
+            T[n, j] = v
+    return T
+
+
+def revar_fix(x, a0, a, J, mutate=""):
+    """the state's series in t up to power J, as floats (J + 1, 2, K, 2); a = a0 only cuts or pads"""
+    have = min(len(x), J + 1)
+    flat = x[:have].reshape(have, -1)
+    out = np.zeros((J + 1, flat.shape[1]), dtype=object)
+    if a == a0:
+        out[:have] = flat * (1 << BITS)
+    else:
+        T = expansion(a0, a, J, mutate)
+        for j in range(have):
+            out[j:] += np.multiply.outer(T[j:, j], flat[j])
+    return (out / (1 << 2 * BITS)).astype(float).reshape((J + 1,) + x.shape[1:])
+
+
+def state_a(path):
+    with open(path) as f: return float(f.readline().split()[2])
 
 
 def load(path, M, J, a, keep=1 << 30):
-    """a state as (w, Y, Z) at this M, J and a"""
-    M0, J0, a0, w, Y, Z = L.read(path)
-    if a != a0:
-        keep = min(keep, powers_kept(a0, a))
-        Y, Z = revar(Y[:keep], a0, a, J), revar(Z[:keep], a0, a, J)
-    Y, Z = L.fit(Y, M, J), L.fit(Z, M, J)
+    """a state as (w, Y, Z) at this M, J and a, with no power from keep on"""
+    M0, J0, a0, w, x = read_fix(path)
+    v = revar_fix(x, a0, a, J)
+    Y, Z = (L.fit(v[:, i, :, 0] + 1j * v[:, i, :, 1], M, J) for i in (0, 1))
     Y[keep:], Z[keep:] = 0, 0
     return w, Y, Z
 
 
+def lost(a0, a, J):
+    """the decimals that a re-expansion from a0 to a can take from the digits of a state"""
+    return J * math.log10(max(1.0, 2 * a / a0 - 1))
+
+
 def predict(known, x, M, J, a):
-    """the polynomial in x through up to four states of known {x: path}, the nearest ones"""
-    near = sorted(known, key=lambda u: abs(u - x))[:4]
-    keep = min(powers_kept(state_a(known[u]), a) for u in near)
+    """the polynomial in x through up to four states of known {x: path}: the nearest ones that lose at most 15 digits, else the nearest one, cut"""
+    order = sorted(known, key=lambda u: abs(u - x))
+    good = [u for u in order if lost(state_a(known[u]), a, J) <= 15]
+    near = good[:4] or order[:1]
+    keep = 1 << 30 if good else int(15 / math.log10(2 * a / state_a(known[order[0]]) - 1))
     states = [load(known[u], M, J, a, keep) for u in near]
     return tuple(sum(c * s[n] for c, s in zip(lagrange(near, x), states)) for n in range(3))
+
+
+def refused(out, walkdir, mutate):
+    with open(f"{walkdir}/walk.jsonl", encoding="utf-8") as f: old = {x_of(r["D"]): float(r["Delta"]) for r in map(json.loads, f)}
+    worst, n = 0.0, 0
+    for p in sorted(glob.glob(f"{out}/states/*.rejected")):
+        D = re.search(r"_D([0-9.]+)_M", p)[1]
+        if float(D) > 50: continue
+        with open(p) as f: d = 2 * math.pi / float(f.read().split()[3])
+        x = x_of(float(D) + (0.01 if mutate == "D" else 0))
+        near = sorted(old, key=lambda u: abs(u - x))[:5]
+        want = float(sum(c * old[u] for c, u in zip(lagrange(near, x), near)))
+        print(f"D {D}: refused root {d:.9f}, solution 11 {want:.9f}, difference {d - want:+.1e}")
+        worst, n = max(worst, abs(d - want)), n + 1
+    ok = n > 0 and worst < 1e-6
+    print(("PASS" if ok else "FAIL") + f": {n} refused roots, largest difference from solution 11 {worst:.1e} (bar 1e-6)")
+    return 0 if ok else 1
+
+
+def revar_check(mutate):
+    rng = np.random.default_rng(1)
+    J, a0, a = 24, 0.015, 0.018
+    x = (rng.standard_normal((J + 1, 2, 3, 2)) * 0.5 ** np.arange(J + 1)[:, None, None, None])
+    xf = np.vectorize(lambda v: fix(repr(float(v))), otypes=[object])(x)
+    got = revar_fix(xf, a0, a, J, mutate)
+    want = revar(x[:, 0, :, 0] + 0j, a0, a, J).real
+    d1 = float(np.abs(got[:, 0, :, 0] - want).max())
+    back = revar_fix(np.vectorize(lambda v: fix(repr(float(v))), otypes=[object])(got), a, a0, J)
+    d2 = float(np.abs(back - x).max())
+    ok = d1 < 1e-12 and d2 < 1e-12
+    print(("PASS" if ok else "FAIL") + f": exact against float64 re-expansion {d1:.1e}, round trip {d2:.1e} (bars 1e-12)")
+    return 0 if ok else 1
 
 
 def pred_delta(points, x, k=4):
@@ -164,16 +253,14 @@ def walk(out, sol, Ds, inf, M, J, dJ, Jmax, scale, seeds, law):
         a2 = round(a - 0.002, 6)
         below = max(points, key=lambda p: p[0] if p[0] < x else -1)
         pred = pred_delta(points, x) if len(points) > 2 else law.get(D, pred_delta(points, x, len(points)))
-        guess = predict(known, x, M, J, a)
-        if len(known) < 2:                                              # only D = infinity: omega from the law
-            guess = (2 * math.pi / pred,) + guess[1:]
+        guess = (2 * math.pi / pred,) + predict(known, x, M, J, a)[1:]
         t0 = time.time()
         dJn = max(dJ, 20 * math.ceil(0.12 * J / 20))
         pathA, A = solve(out, sol, D, M, J, a, guess)
         why = None
         if pathA is None: why = f"no solve at M {M} J {J}, exit {A['exit']}"
         else:
-            tol = 0.02 if len(points) < 3 else 0.006
+            tol = 0.03 if len(points) < 2 else 0.02 if len(points) < 3 else 0.006 if len(points) < 5 else 0.002    # 1 point: only D = infinity
             if abs(A["Delta"] / pred - 1) > tol: why = f"Delta {A['Delta']:.6f} against {pred:.6f} predicted"
         if why is None:
             pathB, B = solve(out, sol, D, M + 8, J, a, load(pathA, M + 8, J, a))
@@ -247,6 +334,10 @@ if __name__ == "__main__":
         pts = [(x, d) for x, (_, d, _) in read_points(os.path.abspath(args[1]), int(kw.get("sol", 12))).items()]
         print(pred_delta(pts, x_of(args[2])))
         sys.exit(0)
+    if args[0] == "refused":
+        sys.exit(refused(args[1], args[2], kw.get("mutate", "")))
+    if args[0] == "revar":
+        sys.exit(revar_check(kw.get("mutate", "")))
     if args[0] == "walk":
         here = os.path.dirname(os.path.abspath(__file__))
         with open(f"{here}/data/s12_forecast.csv", encoding="utf-8") as f: law = {r.split(",")[0]: float(r.split(",")[1]) for r in f.read().split()[1:]}
