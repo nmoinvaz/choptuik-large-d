@@ -385,7 +385,8 @@ solutions that are not smooth at the light cone; this is not tested.
 - **Solution 2 stops at l = 64.** The fits still differ by 0.16 in D∞ there; l = 128 would narrow them. The ring formula
   puts it at 3.776.
 - **Solution 2 has no second program above l = 8.** Its ends at l = 16 to 64 rest on `ring_waves.py`.
-- **The damping term's effect on the rates** is measured at a few points only (sections 2, 4 and 7), not on every run.
+- **The damping term's effect on the rates** is measured at a few points only (sections 2, 4, 7 and 10), not on every
+  run.
 - **On solution 3 at l = 32 the time step and the inner edge were halved at one point only**, D 4.05 with damping 100.
 - **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
 - **The extra eigenvalues of the second program** at high degree are not explained.
@@ -416,9 +417,10 @@ alone; (B) solution 3's distance from its own ring end, moved to solution 4's.
 | 64 | 4.086 | 4.034, extrapolated |
 
 **States.** D 3.8 to 5 are the stored ones. D 4.18 and 4.35 were solved here with `rtshoot newton` from the six states
-around each, to constraints of 3.1×10⁻⁹ and 5.4×10⁻⁹. `rtshoot` needs `--features large-sizes` for 128 harmonics,
-and plain Newton refuses these states: the options are `--kc=256 --ks=240 --weak=288 --fast=1 --noise=1e-12,1e-16
---tau_c=1e-9`. Δ agrees with the table ([`waves_higher_echo_s4.csv`](../solver/newmath/waves_higher_echo_s4.csv)).
+around each, to constraints of 3.1×10⁻⁹ and 5.4×10⁻⁹. `rtshoot` needs `--features large-sizes` for 128 harmonics, and
+plain Newton refuses these states: the options are
+`--kc=256 --ks=240 --weak=288 --fast=1 --iter=16 --noise=1e-12,1e-16 --tau_c=1e-9 --pass=1e-4 --tol=1e-4`. Δ agrees with
+the table ([`waves_higher_echo_s4.csv`](../solver/newmath/waves_higher_echo_s4.csv)).
 
 **Samples** need a finer grid than solution 3's: `--Nq=4800 --Nt=2048` at D 4.1, 3600 and 1536 at D 4.2, 3600 and
 2048 at D 4.18, 2400 and 1536 from D 4.3 up. D 4 fails the checks up to 6400 and 3072 and was not needed. The known
@@ -492,7 +494,7 @@ too few for a limit.
 So no decaying side of solution 4's ends is confirmed by a second program. The second program's difficulty grows with D
 on this solution; why is not explained.
 
-**Solution 3 at l = 8 and 64** (damping 1000).
+**Solution 3 at l = 8 and 64.**
 
 | l | D | grid step | damping | leading rate |
 |---:|---:|---:|---:|---|
@@ -507,10 +509,11 @@ on this solution; why is not explained.
 | 64 | 4 | 0.0059 | 100 | −0.213 + 0.206i |
 
 **l = 8 stops growing at D 4.359** on both grids, 0.49 above the ring end. The leading wave at D 4.4 has another
-frequency than at D 4.34. The wave at D 4.34, followed from D 4.22 alone, would cross zero at 4.360.
+frequency than at D 4.34. A straight line through the values of the wave at D 4.22 and 4.34 crosses zero at the same D
+to within 0.001.
 
 **l = 64 needs less damping.** The damping is a fourth difference with a fixed coefficient, and at l = 64 a coefficient
-of 1000 takes the wave itself down: at D 3.95 the grid of step 0.0059 gives +0.175 and that of 0.0075 gives −0.194. The
+of 1000 takes the wave itself down: on the same grid at D 3.97 damping 100 gives +0.074 and damping 1000 +0.007. The
 runs at damping 1000 are in the table of rates and are not used for the end.
 
 **l = 64 stops growing at D 3.978** (damping 100, one grid, between D 3.97 and 4), 0.107 above the ring end; damping
