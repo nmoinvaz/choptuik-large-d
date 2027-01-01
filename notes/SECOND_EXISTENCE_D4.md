@@ -30,7 +30,7 @@ repeats RT's proof at D = 5. Solution 2 has none at any D below 100.
   times larger (at the center max \|Ψ\| is 3.69 against 2.48 and max \|W\| 4.61 against 2.25), and the exponent of that
   flow grows with them.
 
-### Forecast, written before any of section 2 was computed (2027-01-01 03:40 UTC)
+### Forecast, written before any of section 2 was computed (2027-01-01 03:33 UTC)
 
 | quantity | solution 1 | forecast for solution 2 |
 |---|---|---|
