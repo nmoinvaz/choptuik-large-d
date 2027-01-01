@@ -10,7 +10,8 @@ rounding error, and the substep's errors are carried by the exponential series o
     python3 cone_pilot.py ORBIT.npz --nc 550 [--windows 70] [--substeps 8] [--window 0] [--do 1] [--csv OUT.csv] [--label 2]
 
 Checked: the product of a window's substeps against cone_linear.py's Runge-Kutta window (--do 8), exit 1 when they differ
-by more than 1e-5; --mutate=order cuts the expansion at order 6 and must then exit 1.
+by more than 1e-7; --mutate=order cuts the expansion at order 6 and must then exit 1. --save writes the ratio, column by
+column, of the error bound to gamma |V| (gamma = 2^-53 times the size), which cone_linear.py --ratio takes.
 """
 import argparse
 import csv
@@ -36,6 +37,7 @@ def main():
     ap.add_argument("--do", type=int, default=1)
     ap.add_argument("--label", default="")
     ap.add_argument("--csv")
+    ap.add_argument("--save")
     ap.add_argument("--mutate")
     a = ap.parse_args()
     cpu = time.process_time
@@ -102,6 +104,11 @@ def main():
         errs.append((err.sum(0) / np.abs(S).sum(0)).max())
         U = S @ U
         if sub == 0:
+            rat = err.sum(0) / (np.abs(S).sum(0) * 2 * N * 2.0 ** -53)
+            print("error bound over gamma |V|, columns q (W) of degree: " + "  ".join(
+                f"{k}: {rat[k]:.1e} ({rat[N + k]:.1e})" for k in range(0, N, 50)))
+            if a.save:
+                np.savez(a.save, ratio=rat, nc=a.nc)
             c2 = cpu()
             one = c2 - c1
             order = m
@@ -123,7 +130,7 @@ def main():
         R = tg.window(t0, t0 + w, 8)
         e = np.abs(U - R)[:, :N // 2].sum(0).max() / np.abs(R).sum(0).max()
         print(f"against the Runge-Kutta window, columns of degree < {N // 2}: {e:.1e}")
-        if not e < 1e-5:
+        if not e < 1e-7:
             fail("the two windows differ")
     print("PASS")
 
