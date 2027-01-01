@@ -1,7 +1,9 @@
 """aim_tune_d4.py: aim_tune.py at D = 4, from the solutions stored by the flow program (#1331; notes/AIM_TUNE_D4.md).
 
     aim_tune_d4.py refs --in=SOL --out=DIR --J=80 [--sols=1,2]   (reference states)
-    aim_tune_d4.py border ...                                                  (as aim_tune.py border)
+    aim_tune_d4.py border --refs=NPZ ... --margin=1                            (as aim_tune.py border)
+    aim_tune_d4.py table --dir=DIR --refs=NPZ[,NPZ] [--out=data]               (data/aim_tune_d4_*.csv)
+    aim_tune_d4.py check [--data=data] [--mutate=swap|aim|horizon|rate|known]  (the forecast's bars)
 
 SOL is the folder sol/ of the raw data I1326-flow-low-mm5.  A stored solution is H = d(r phi)/dr on an outgoing cone inside the
 past light cone, in X = r / R, on slices of half a period (solver/newmath/flow_period).  So phi(X) is the mean of H over [0, X],
@@ -9,8 +11,10 @@ with the normalization of one_strength.py.  H is a Taylor series in ln X at the 
 data are continued by the series itself.
 
 Everything else is aim_tune.py with the constants of D = 4.  Importing this module sets them."""
+import csv
 import math
 import os
+import shutil
 import sys
 
 import numpy as np
@@ -27,7 +31,7 @@ NUMBERS = dict(N=D - 2, DELTA=DELTA, RT_RATES=RT_RATES,
                NEAR_Q=0.01,         # the gap ratios of solutions 1 and 2 are 0.1786 and 0.0213
                CUT=0.55,          # unused by frame()
                FIRST=0.01,          # solution 1's half period is under 0.1 long in this frame
-               MARGIN=1.5)          # the references reach 1.59 cone radii
+               MARGIN=1.0)          # the references reach 1.59 cone radii
 STEP = 2.0                                                          # the time step over the least node spacing times 4 (D = 12: 0.25)
 
 
@@ -43,7 +47,7 @@ def rate(f, F, ls):
 
 def frame(f, C, Fz, lsz, gap):
     """s = FRAME / sqrt |d(d phi/dr)/du| at the center of the state at a zero.  The last gap is no measure at D = 4: it shrinks 5.6
-    times per half period in solution 1 and 47 times in solution 2.  Puts the past light cone near x = 0.31 in solution 1 and 0.83 in
+    times per half period in solution 1 and 47 times in solution 2.  Puts the past light cone near x = 0.31 in solution 1 and 0.89 in
     solution 2."""
     v = rate(f, Fz, lsz)[1]
     return FRAME * np.exp(lsz) / np.sqrt(v if v.real > 0 else -v)
@@ -56,12 +60,35 @@ def live(f, F, ls):
     return LIVE / np.sqrt((v if v.real > 0 else -v) + 4 * c * c)
 
 
+def start(R, f, sol, mode, eps, margin):
+    """aim_tune.py's start on the reference's own domain (margin 1), by the grid's polynomial: no rational continuation is needed, and
+    the past light cone is inside, at x = 0.31 in solution 1 and 0.89 in solution 2"""
+    if margin != 1:
+        raise SystemExit("aim_tune_d4.py starts on the reference's domain: --margin=1")
+    S, g = R[f"S{sol}"], A._flow(int(R["J"]))
+    F = OS.bary(g.x, g.bw, f.x) @ (S + (eps * np.abs(S).max() * R[f"v{sol}"][mode - 1] if eps else 0.0))
+    return F - F[0]
+
+
+def aligned(refs, k, z):
+    """aim_tune.py's aligned under frame(): the run's state is cut to its own canonical domain, which is the reference's, so neither
+    the gap nor C enters.  z is (S, s, gap)."""
+    S = z[0]
+    g, Sk, xr = A._flow(len(S) - 1), refs[f"S{k}"], float(refs[f"x{k}"])
+    gr = A._flow(len(Sk) - 1)
+    m = frame(g, 0.0, S, 0.0, 0.0)
+    if not m <= 1.05:
+        return np.nan, None
+    d = OS.bary(g.x, g.bw, m * gr.x) @ S - Sk
+    vec = refs[f"vec{k}"]
+    return np.abs(d[gr.x <= xr]).max() / np.abs(Sk).max(), np.linalg.solve(vec, A.basis(gr, len(vec))[1] @ d)
+
+
 def setup():
     """set D = 4 in aim_tune.py and in one_strength.py (also in a fresh worker process)"""
     for k, v in NUMBERS.items():
         setattr(A, k, v)
-    A.frame = frame
-    A.live = live
+    A.frame, A.live, A.start, A.aligned = frame, live, start, aligned
     OS.N = D - 2
     OS.Grid.__init__.__defaults__ = (D - 2,)
     OS.mpf_grid.__defaults__ = (D - 2,)
@@ -265,6 +292,74 @@ def refs(kw):
     return 0
 
 
+CSV = ("aim_tune_d4_runs.csv", "aim_tune_d4_zeros.csv", "aim_tune_d4_bracket.csv", "aim_tune_d4_field.csv", "aim_tune_d4_refs.csv")
+
+
+def table(kw):
+    """aim_tune.py's table of the border runs under --dir, written as the five files of CSV into --out (default data/)"""
+    import tempfile
+    out = kw.get("out", os.path.join(A.HERE, "data"))
+    os.makedirs(out, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        A.table(dict(kw, out=tmp))
+        for name in CSV:
+            shutil.move(os.path.join(tmp, name.replace("_d4", "")), os.path.join(out, name))
+    return 0
+
+
+def check(kw):
+    """the forecast's bars on the CSV files.  Exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's;
+    --mutate=aim judges the runs with a held end point in the place of the tuned ones; --mutate=horizon judges the runs with the
+    horizon test turned; --mutate=rate takes solution 1's growing rate 5 % high; --mutate=known adds 1e-4 to the strength of a start
+    on solution 1."""
+    data, mutate = kw.get("data", os.path.join(A.HERE, "data")), kw.get("mutate", "")
+    runs, zeros = ([*csv.DictReader(open(os.path.join(data, name), encoding="utf-8"))] for name in CSV[:2])
+    kind = {"aim": "aim", "horizon": "turned"}.get(mutate, "tuned")
+    chosen = [r for r in runs if r["run"].startswith(("s1_", "s2_")) and ("_T" in r["run"]) == (kind == "aim")
+              and ("turned" in r["run"]) == (kind == "turned")]
+    q1 = math.exp(-DELTA[1] / 2)
+    grow = math.exp(RT_RATES[1][0] * (1.05 if mutate == "rate" else 1) * DELTA[1] / 2)
+    bad = []
+
+    def bar(ok, text):
+        print(("pass  " if ok else "FAIL  ") + text)
+        if not ok:
+            bad.append(text)
+    bar(len(chosen) >= 2, f"{len(chosen)} runs of kind {kind}")
+    for r in chosen:
+        name = r["run"]
+        if not r["zeros_shared"]:
+            bar(False, f"{name}: no border ({r['why_lo']})")
+            continue
+        n = int(r["zeros_shared"])
+        print(f"      {name}: J {r['J']}, p {r['p_lo']}, {r['why_lo']} below, {r['why_hi']} above, ends share {n} zeros")
+        key = "dist_solution2" if mutate == "swap" else "dist_solution1"
+        for end in ("lo", "hi"):
+            z = [v for v in zeros if v["run"] == name and v["end"] == end][:n]
+            on = [float(v[key]) < A.NEAR and v["gap_ratio"] != "" and abs(float(v["gap_ratio"]) - q1) < A.NEAR_Q for v in z]
+            length, at = A.longest(on)
+            stay = sum(float(v["dist_solution2"]) < A.NEAR for v in z)
+            text = f"{name} {end}: near solution 2 at {stay} zeros, then on solution 1 for {length} half periods"
+            if length:
+                m = z[at:at + length]
+                text += (f" (zeros {at + 1} to {at + length}): gap ratio {np.median([float(v['gap_ratio']) for v in m]):.4f}, largest 2m/r "
+                         f"{np.median([float(v['peak']) for v in m]):.4f}, least distance {min(float(v[key]) for v in m):.1e}")
+            bar(length >= 3, text + "; bar: 3 half periods")
+        d = [float(v["lo_hi_difference"]) for v in zeros if v["run"] == name and v["end"] == "lo"][:n]
+        step = [b / a for a, b in zip(d, d[1:]) if 1e-9 < a and b < 1e-3]
+        if step:
+            g = math.exp(np.median(np.log(step)))
+            bar(abs(g / grow - 1) < 0.02, f"{name}: the ends separate by {g:.2f} per half period (median of {len(step)} steps), solution 1's "
+                f"growing mode {grow:.2f}: {g / grow - 1:+.2%}, bar 2 %")
+        else:
+            bar(False, f"{name}: no step of the difference between 1e-9 and 1e-3")
+        if r["run"].startswith("s1_") and float(r["eps"]) == 0:
+            p = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
+            bar(abs(p) < 3e-5, f"{name}: the strength of a start on solution 1 is {p:.2e} (bar 3e-5)")
+    print(f"{len(bad)} bars missed")
+    return 1 if bad else 0
+
+
 def main(argv):
     kw, words = OS.args(argv)
     words = [v for v in words if not v.startswith("--")]
@@ -276,6 +371,10 @@ def main(argv):
         return refs(kw)
     if words[:1] == ["border"]:
         return A.main(argv)
+    if words[:1] == ["table"]:
+        return table(kw)
+    if words[:1] == ["check"]:
+        return check(kw)
     print(__doc__)
     return 2
 
