@@ -5,8 +5,14 @@ A ring is a closed ray of the half-echo map, stable when |trace| < 2; its rotati
 half echo, counted as in ring_resonance.py (clockwise, whole turns kept).  A pair m is known by its unstable ray, whose rotation number is the whole number m and
 whose trace is above 2; the other ring of the pair has rotation number between m and m + 1/2 when it is born.  The pair m = 0 has the most unstable ray.
 
-    ring_count.py selftest [--mutate=wrap|sense]      the rotation number of a chain of 2 x 2 maps with a known winding, for the trace above 2, below -2 and between
+    ring_count.py selftest [--mutate=wrap|sense|order]      the rotation number of a chain of 2 x 2 maps with a known winding, for the trace above 2, below -2 and between
     ring_count.py rt ROWS.csv --solution=K --bg=DIR [--out=CSV]   the rotation number of every ring of a ring_map.py table (DIR holds the state samples)
+    ring_count.py flow --solution=K --tables=DIR,DIR --Ds=D,D,.. --seeds=D:X:P,.. [--nets=D:n,..] [--out=CSV]   the rings of flow tables DIR/sK_D_G1.npz, each seed
+                                                      (X, P at its D) and each net ring followed through the list of D by continuation of its nodes
+    ring_count.py net TABLE.npz --solution=K --D=D --n=300 [--out=CSV]   every ring that a net of n x n starts finds in one flow table
+    ring_count.py merge A.csv B.csv .. --out=CSV     the tables in one, a ring once, with the rings and index sum per D
+    ring_count.py fold ROWS.csv [--known=CSV] [--log] [--out=CSV] [--mutate=bracket]   the end of each pair: the zero of the squared ray separation by the
+                                                      polynomial of order 1, 2, 3 through the last D that hold both rings, and the bracket with the next stored D
 
 Every command exits 0, or prints a FAIL line and exits 1.  Float64 only.  Needs numpy, scipy.
 """
@@ -183,10 +189,10 @@ def same_ring(a, b):
 
 
 def flow_follow(met, Ds, seeds, nets, seg=32, log=print):
-    """the rings of a flow solution at the tables met(D) for the falling list Ds: the seeds (X, P) at Ds[0] and the rings of a net at each D of nets, each followed
+    """the rings of a flow solution at the tables met(D) for the falling list Ds: the seeds (D, X, P), each taken at its own D, and the rings of a net at each D of nets, each followed
     down by continuation (its nodes extrapolated in D).  Returns rows: D, branch, found_by, the ring"""
     import flow_rings as FR
-    rows, branches = [], []                                                  # branch: dict(id, hist [(D, nodes)], last ring)
+    rows, branches, nid = [], [], 0                                          # branch: dict(id, hist [(D, nodes)], how)
     for D in Ds:
         M = FR.Metric(met(D))
         here = []
@@ -212,14 +218,13 @@ def flow_follow(met, Ds, seeds, nets, seg=32, log=print):
             here.append((r, b))
         branches = [b for b in branches if "lost" not in b]
         new = []
-        if D == Ds[0]:
-            new = [(flow_solve(M, flow_nodes(M, z, seg)), "seed") for z in seeds]
+        new = [(flow_solve(M, flow_nodes(M, z[1:], seg)), "seed") for z in seeds if z[0] == D]
         if D in nets:
             new += [(r, "net") for r in flow_net(M, *nets[D])]
         for r, how in new:
             if r is not None and not any(same_ring(r, q) for q, _ in here):
-                b = dict(id=len(rows) and max(x["id"] for x in branches + [dict(id=-1)]) + 1 or len(branches), hist=[(D, r["nodes"])], how=how)
-                b["id"] = max([x["id"] for x in branches] + [-1]) + 1
+                b = dict(id=nid, hist=[(D, r["nodes"])], how=how)
+                nid += 1
                 branches.append(b)
                 here.append((r, b))
         for r, b in here:
@@ -382,7 +387,7 @@ def cmd_fold():
 
 
 def cmd_flow():
-    """the rings of a flow solution over a falling list of D, by continuation of the --seeds (X:P at the first D) and by wide nets at the D of --nets (D:n)"""
+    """the rings of a flow solution over a falling list of D, by continuation of the --seeds (D:X:P) and by wide nets at the D of --nets (D:n)"""
     import csv
     k = int(KW["solution"])
     dirs = KW["tables"].split(",")
@@ -395,28 +400,67 @@ def cmd_flow():
                 return p
         raise FileNotFoundError(f"no table of solution {k} at D {D:g} in {dirs}")
 
-    seeds = [tuple(float(t) for t in v.split(":")) for v in KW.get("seeds", "").split(",") if v]
+    seeds = [tuple(float(t) for t in v.split(":")) for v in KW.get("seeds", "").split(",") if v]       # D:X:P
     nets = {float(v.split(":")[0]): (int(v.split(":")[1]), 1e-4, 5000.0) for v in KW.get("nets", "").split(",") if v}
     rows = flow_follow(met, Ds, seeds, nets, log=lambda t: print(t, flush=True))
-    out = []
-    for r in rows:
-        m = int(math.floor(r["rotation"] + 1e-9))
-        out.append(dict(solution=k, D=f"{r['D']:.6f}", x=f"{r['X']:.10g}", y=f"{r['P']:.10g}", turns=f"{r['turns']:.8g}", trace=f"{r['trace']:.10g}", rotation=r["rotation"],
-                        kind=kind_of(r["trace"]), pair=m, found_by=r["found_by"]))
+    out = [flow_row(k, r["D"], r, r["found_by"]) for r in rows]
     for D in Ds:
         here = [r for r in out if float(r["D"]) == D]
         print(f"D {D:g}: {len(here)} rings, index sum {index_sum(here)}")
     if "out" in KW:
-        with open(KW["out"], "w", newline="") as h:
-            w = csv.DictWriter(h, COLS, lineterminator="\n")
-            w.writeheader()
-            w.writerows(out)
+        write_rows(KW["out"], out)
+    finish()
+
+
+def flow_row(k, D, r, how):
+    return dict(solution=k, D=f"{D:.6f}", x=f"{r['X']:.10g}", y=f"{r['P']:.10g}", turns=f"{r['turns']:.8g}", trace=f"{r['trace']:.10g}", rotation=r["rotation"],
+                kind=kind_of(r["trace"]), pair=int(math.floor(r["rotation"] + 1e-9)), found_by=how)
+
+
+def write_rows(path, rows):
+    import csv
+    with open(path, "w", newline="") as h:
+        w = csv.DictWriter(h, COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def cmd_net():
+    """every ring of the flow table TABLE.npz that a net of --n x --n starts finds (flow_net), to --out as ring_count.py's rows: net TABLE.npz --solution=K --D=D --n=300 [--xlo=1e-4 --pmax=5000]"""
+    import flow_rings as FR
+    k, D = int(KW["solution"]), float(KW["D"])
+    found = flow_net(FR.Metric(ARGS[1]), int(KW.get("n", 300)), float(KW.get("xlo", 1e-4)), float(KW.get("pmax", 5000)), 5.0)
+    rows = [flow_row(k, D, r, "net") for r in sorted(found, key=lambda r: r["X"])]
+    print(f"D {D:g}: {len(rows)} rings, index sum {index_sum(rows)}")
+    if "out" in KW:
+        write_rows(KW["out"], rows)
+    finish()
+
+
+def cmd_merge():
+    """the rows of several ring_count.py tables in one, a ring of the same D, x and y once (the first), sorted by D and x, with the rings and index sum per D: merge A.csv B.csv ... --out=CSV"""
+    import csv
+    rows = []
+    for p in ARGS[1:]:
+        for r in csv.DictReader(open(p)):
+            if not any(r["solution"] == q["solution"] and abs(float(r["D"]) - float(q["D"])) < 1e-9 and abs(float(r["x"]) / float(q["x"]) - 1) < 1e-5
+                       and abs(float(r["y"]) / float(q["y"]) - 1) < 1e-5 for q in rows):
+                rows.append(r)
+    rows.sort(key=lambda r: (int(r["solution"]), float(r["D"]), float(r["x"])))
+    for k, D in sorted({(int(r["solution"]), float(r["D"])) for r in rows}):
+        here = [r for r in rows if int(r["solution"]) == k and float(r["D"]) == D]
+        pairs = {}
+        for r in here:
+            pairs[r["pair"]] = pairs.get(r["pair"], 0) + 1
+        print(f"solution {k} D {D:g}: {len(here)} rings, index sum {index_sum(here)}, pairs " + " ".join(f"{m}:{c}" for m, c in sorted(pairs.items())))
+    if "out" in KW:
+        write_rows(KW["out"], rows)
     finish()
 
 
 def main():
     cmd = ARGS[0] if ARGS else ""
-    {"selftest": selftest, "rt": cmd_rt, "fold": cmd_fold, "flow": cmd_flow}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
+    {"selftest": selftest, "rt": cmd_rt, "fold": cmd_fold, "flow": cmd_flow, "net": cmd_net, "merge": cmd_merge}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
 
 
 if __name__ == "__main__":
