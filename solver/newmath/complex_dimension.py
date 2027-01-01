@@ -746,6 +746,7 @@ def kind(mut=None):
     print(f"{len(Q)} points, {held.sum()} held back; |D - D*| up to {abs(Q[:, 0] - D0).max():.3f}")
     rows = [("the held-back points against the polynomial", abs(V[held]@a - y[held]).max(), 2e-4)]
     if mut != "swap":
+        print(f"d2D/dT2 at the joining point {np.polyval(np.polyder(np.poly1d(a), 2), z)/.35**2:.4f}")
         rows.append(("the polynomial's zero of dD/dT: D there less D*", abs(np.poly1d(a)(z) - D0), 1e-4))
     return verdict(rows)
 
