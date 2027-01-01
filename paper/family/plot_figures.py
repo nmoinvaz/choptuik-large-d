@@ -104,9 +104,50 @@ def fields():
     return out, period
 
 
-def shade(v, top=1.55):
-    """white at 0, toward the color of solution 1 for a positive field and toward orange for a negative one"""
-    t = min(abs(v) / top, 1) ** 0.8; a = (0x4a, 0x3a, 0xa7) if v > 0 else (0xc8, 0x6a, 0x12); return "#%02x%02x%02x" % tuple(round(255 + t * (q - 255)) for q in a)
+STEPS = (0, 0.25, 0.5, 0.75, 1, 1.25, 1.5)
+
+
+def tone(n, sign):
+    """the n-th step of |field|: purple, the color of solution 1, where the field is positive, and blue where it is negative"""
+    t = (0.07 + 0.125 * n) if sign > 0 else (0.10 + 0.14 * n); a = (0x4a, 0x3a, 0xa7) if sign > 0 else (0x3f, 0xa9, 0xd4); return "#%02x%02x%02x" % tuple(round(255 + t * (q - 255)) for q in a)
+
+
+def finer(ray, parts=6):
+    """the field along a light ray at more points, by a cubic through the values and slopes at the given ones"""
+    x, v = zip(*ray); m = [(v[1] - v[0]) / (x[1] - x[0])] + [((v[i] - v[i - 1]) / (x[i] - x[i - 1]) * (x[i + 1] - x[i]) + (v[i + 1] - v[i]) / (x[i + 1] - x[i]) * (x[i] - x[i - 1])) / (x[i + 1] - x[i - 1]) for i in range(1, len(x) - 1)] + [(v[-1] - v[-2]) / (x[-1] - x[-2])]; out = []
+    for i in range(len(x) - 1):
+        h = x[i + 1] - x[i]
+        for k in range(parts): t = k / parts; out.append((x[i] + t * h, (1 + 2 * t) * (1 - t) ** 2 * v[i] + t * (1 - t) ** 2 * h * m[i] + t * t * (3 - 2 * t) * v[i + 1] + t * t * (t - 1) * h * m[i + 1]))
+    return out + [ray[-1]]
+
+
+def above(ray, sign, level):
+    """the stretches of a light ray, as fractions of its length, on which sign times the field exceeds a level"""
+    out, start = [], None
+    for (x0, v0), (x1, v1) in zip(ray, ray[1:]):
+        a, b = sign * v0 - level, sign * v1 - level
+        if a > 0 and start is None: start = x0
+        if a * b < 0:
+            x = x0 + (x1 - x0) * a / (a - b)
+            if b > 0: start = x
+            else: out.append((start, x)); start = None
+    return out + ([(start, ray[-1][0])] if start is not None else [])
+
+
+def region(svg, rays, sign, level, color):
+    """fills where sign times the field exceeds a level; rays: (pixel of the time, pixel of the radius as a function, field along the ray)"""
+    alive = []
+    def close(c): svg.add(f'<polygon fill="{color}" points="' + " ".join(f"{x:.2f},{y:.2f}" for x, y in c[0] + c[1][::-1]) + '"/>')
+    for x, y, ray in rays:
+        new = above(ray, sign, level); keep = []
+        for a, b in new:
+            old = next((c for c in alive if c[2][0] < b and a < c[2][1]), None)
+            if old: alive.remove(old)
+            else: old = [[(x, y((a + b) / 2))], [(x, y((a + b) / 2))], None]
+            old[0].append((x, y(a))); old[1].append((x, y(b))); old[2] = (a, b); keep.append(old)
+        for c in alive: close(c)
+        alive = keep
+    for c in alive: close(c)
 
 
 def echo():
@@ -120,26 +161,31 @@ def echo():
         m, i = divmod(place * half, half); j = min(int(i), half - 1); u = i - j; (t0, c0, a), (t1, c1, b) = ray[j], ray[j + 1]
         return math.exp(t0 + u * (t1 - t0) + m * fall), math.exp(c0 + u * (c1 - c0) + m * fall), [(a[n][0], (-1) ** m * (a[n][1] + u * (b[n][1] - a[n][1]))) for n in places]
 
-    def shades(U, V, first, name):
-        """one strip for each 1.5 px of time, its shade a gradient along the light ray, and the edge of the cone"""
+    def steps(U, V, first):
+        """the field in steps of equal height, and the edge of the cone"""
         part, n = [at(first)], first
         while U(0) - U(part[-1][0]) > 1:
-            n += 0.002; q = at(n)
-            if U(q[0]) - U(part[-1][0]) >= 1.5 or U(0) - U(q[0]) <= 1: part.append(q)
-        for i, ((t0, c0, a), (t1, c1, b)) in enumerate(zip(part, part[1:])):
-            stops = "".join(f'<stop offset="{p[0]:.3f}" stop-color="{shade((p[1] + q[1]) / 2)}"/>' for p, q in zip(a, b)); over = U(t1) + (0.5 if i < len(part) - 2 else 0)
-            svg.add(f'<linearGradient id="{name}{i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{V(0):.1f}" y2="{V((c0 + c1) / 2):.1f}">{stops}</linearGradient><polygon fill="url(#{name}{i})" points="{U(t0):.1f},{V(0):.1f} {over:.1f},{V(0):.1f} {over:.1f},{V(c1):.1f} {U(t0):.1f},{V(c0):.1f}"/>')
-        line(svg, [(U(t), V(c)) for t, c, _ in part] + [(U(0), V(0))], INK, 1.8)
-    frame(svg, x, y, w, h, X, Y, "time T left at the center", "radius r", (1, 0.5, 0), (0, 1), grid=False, left=26); shades(X, Y, 0, "a")
+            n += 0.0005; q = at(n)
+            if U(q[0]) - U(part[-1][0]) >= 0.4 or U(0) - U(q[0]) <= 1: part.append(q)
+        rays = [(U(t), lambda f, r=r: V(f * r), finer(v)) for t, r, v in part]
+        for sign in (1, -1):
+            for k, level in enumerate(STEPS): region(svg, rays, sign, level, tone(k, sign))
+        line(svg, [(U(t), V(r)) for t, r, _ in part] + [(U(0), V(0))], INK, 1.8)
+    frame(svg, x, y, w, h, X, Y, "time T left at the center", "radius r", (1, 0.5, 0), (0, 1), grid=False, left=26); steps(X, Y, 0)
     # the small box holds what the inset shows: times 1/big to -0.03/big, radii 0 to 1.62/big
     big = math.exp(-2 * fall); bx, bw, by, bh = X(0.385), x + w - X(0.385), y + 32, 66; U, V = span(1 / big, -0.03 / big, bx, bx + bw), span(0, 1.62 / big, by + bh, by); a, b, c = X(1 / big), X(-0.03 / big), Y(1.62 / big)
-    svg.add(f'<polygon fill="#f4f2ee" points="{bx:.1f},{by + bh:.1f} {bx + bw:.1f},{by + bh:.1f} {b:.1f},{c:.1f} {a:.1f},{c:.1f}"/>'); shades(X, Y, 0, "c"); box(svg, bx, by, bw, bh, PALE, "#ffffff"); shades(U, V, 2, "b"); box(svg, a, c, b - a, Y(0) - c, PALE); dot(svg, X(0), Y(0), INK, 3.2, 0)
+    svg.add(f'<polygon fill="#f4f2ee" points="{bx:.1f},{by + bh:.1f} {bx + bw:.1f},{by + bh:.1f} {b:.1f},{c:.1f} {a:.1f},{c:.1f}"/>'); box(svg, bx, by, bw, bh, PALE, "#ffffff"); steps(U, V, 2); box(svg, a, c, b - a, Y(0) - c, PALE); dot(svg, X(0), Y(0), INK, 3.2, 0)
     for i, t in enumerate(("the small corner, 31 times", "larger: the same picture")): text(svg, bx + bw, y + 10 + 14 * i, t, at="end", size=11.5)
-    t, c, _ = at(0.12); svg.line(X(t), Y(0), X(t), Y(c) + 7, "#ffffff", 1.2); svg.add(f'<polygon fill="#ffffff" points="{X(t):.1f},{Y(c) + 2:.1f} {X(t) - 3.2:.1f},{Y(c) + 9:.1f} {X(t) + 3.2:.1f},{Y(c) + 9:.1f}"/>'); text(svg, X(t) + 6, Y(0.72), "light ray", INK)
+    t, c, _ = at(0.12); svg.line(X(t), Y(0), X(t), Y(c) + 7, INK, 1); svg.add(f'<polygon fill="{INK}" points="{X(t):.1f},{Y(c) + 2:.1f} {X(t) - 3.2:.1f},{Y(c) + 9:.1f} {X(t) + 3.2:.1f},{Y(c) + 9:.1f}"/>'); text(svg, X(t) + 6, Y(0.72), "light ray", INK)
     text(svg, X(0.985), Y(0) - 6, "center"); text(svg, X(0.985), Y(1.42), "past light cone"); text(svg, x + w + 5, y + h + 32, "singularity", at="end"); text(svg, X(0.60), Y(0.16), "ϕ > 0", "#ffffff", "middle"); text(svg, X(0.255), Y(0.13), "ϕ < 0", INK, "middle")
     F, period = fields(); d = period[1]; y2, h2 = y + h + 46, 92; X, Y = span(0, 3 * d, x, x + w), span(-1.9, 3.1, y2 + h2, y2); wave = [(t + m * d, v) for m in range(3) for t, v in F[1]]
     frame(svg, x, y2, w, h2, X, Y, "time −ln T at the center", "field ϕ", (0, 2, 4, 6, 8, 10), (-1, 0, 1), left=26)
-    for sign in (1, -1): svg.add(f'<polygon fill="{shade(0.55 * sign)}" points="{X(0):.1f},{Y(0):.1f} ' + " ".join(f"{X(t):.1f},{Y(max(v * sign, 0) * sign):.1f}" for t, v in wave[::3]) + f' {X(3 * d):.1f},{Y(0):.1f}"/>')
+    for sign in (1, -1):
+        for k, level in enumerate(STEPS):
+            run = []
+            for t, v in wave + [(3 * d, 0)]:
+                if sign * v > level + 1e-9: run.append((t, v))
+                elif run: svg.add(f'<polygon fill="{tone(k, sign)}" points="{X(run[0][0]):.2f},{Y(sign * level):.2f} ' + " ".join(f"{X(a):.2f},{Y(b):.2f}" for a, b in run) + f' {X(run[-1][0]):.2f},{Y(sign * level):.2f}"/>'); run = []
     line(svg, [(X(t), Y(v)) for t, v in wave], COL[1], 2.2); top = max(F[1], key=lambda q: q[1])[0]
     for m in (0, 1): svg.line(X(top + m * d), Y(1.7), X(top + m * d), Y(2.75), SOFT, 0.8)
     arrow(svg, X(top), X(top + d), Y(2.4)); text(svg, X(top + d) + 6, Y(2.4) + 4, "one period, Δ = 3.45")
