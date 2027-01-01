@@ -542,7 +542,7 @@ def weak_state(file, k):
             return np.c_[super().rhs(Z[:, 0]), 2 * (p[:, 1:] * b[:, None] / n + a[:, None] * d) / q[-1]]
     name = KW.get("grid", "c")
     grid = g.GRIDS[name]
-    o = g.Rays(file)
+    o = getattr(g, "solution", g.Rays)(file)
     f, H = g.pieces(o.n, o.h, o, grid)
     Zs, mis, end = g.factors(f, H, o.h, grid)
     H, h = g.closing(f, H, o.h, Zs, end)(H, o.h, mis)
