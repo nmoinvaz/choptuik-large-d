@@ -1,4 +1,4 @@
-# WAVES_HIGHER: where do test fields of large angular number stop growing on solutions 2 and 3? (#1335)
+# WAVES_HIGHER: where do test fields of large angular number stop growing on solutions 2 to 4? (#1335)
 
 **Verdict** (*numerical evidence*). A test field of angular number l grows on a solution up to some D. On solution 2
 that D comes down toward the solution's own light ring end, 3.7412: 4.607, 4.190, 3.997, 3.895, 3.836 and 3.801 for
@@ -10,8 +10,13 @@ l ≤ 64 does not pin the limit. A formula that uses the light rings alone, writ
 On solution 3 two programs give the same ends: 4.157 at l = 16 and 4.045 at l = 32, 0.286 and 0.175 above its ring end
 3.870. The distance falls by about the same factor as on solution 2. Two points are too few for a limit.
 
-Nothing here puts growth far above a ring end. The reading "light that stays feeds the field" passes on solution 2 and
-is not contradicted on solution 3.
+Solution 4 took no part in any of this. The forecast from its light rings alone, written first, was 4.353 and 4.185 for
+l = 16 and 32. Growth ends at 4.347 to 4.364 and at 4.183 to 4.190, over the grids and dampings run. The forecast that moves solution 3's
+distances over said 4.213 and 4.102 and missed. These ends rest on `ring_waves.py` with ten times the damping used
+above; the second program does not confirm them (section 10).
+
+Nothing here puts growth far above a ring end. The reading "light that stays feeds the field" passes on solutions 2 and
+4 and is not contradicted on solution 3.
 
 ![Where growth ends against the angular number](../solver/newmath/waves_higher.svg)
 
@@ -220,8 +225,8 @@ beyond the ring table's last D, not scored). On solution 2 the same l ends 0.154
 **l = 32 stops growing at D 4.045**, 0.175 above the ring end. The distance to the ring end falls by a factor of 0.61
 from l = 16 to 32; on solution 2 it is 0.62. The main-grid runs with damping 5 give the same two ends to 0.001.
 
-**l = 8** still grows at D 4.22, and its end lies beyond 4.34, where the runs do not converge. **l = 2 and 4** still
-grow at D 4.22. At higher D the grid fills with rough modes near the dominant one
+**l = 8** still grows at D 4.22, and with this damping its end lies beyond 4.34, where the runs do not converge; section
+10 has it. **l = 2 and 4** still grow at D 4.22. At higher D the grid fills with rough modes near the dominant one
 ([RING_WAVES.md](RING_WAVES.md) section 4), and their ends are not determined. At D 4.5 and l = 8 the second program
 finds no smooth mode at degrees 96 and 128.
 
@@ -375,8 +380,7 @@ solutions that are not smooth at the light cone; this is not tested.
 
 ## 9. What is not done
 
-- **Solution 3 has no limit in l.** Only l = 16 and 32 cross zero. The end of l = 8 lies beyond D 4.34, and those of
-  l = 2 and 4 are not determined.
+- **Solution 3's limit in l is not pinned** (section 10). The ends of l = 2 and 4 are not determined.
 - **Solution 2 stops at l = 64.** The fits still differ by 0.16 in D∞ there; l = 128 would narrow them. The ring formula
   puts it at 3.776.
 - **Solution 2 has no second program above l = 8.** Its ends at l = 16 to 64 rest on `ring_waves.py`.
@@ -385,6 +389,131 @@ solutions that are not smooth at the light cone; this is not tested.
 - **The constant on solution 3 at D 4.34** misses its bar (3.4×10⁻⁴ against 10⁻⁴).
 - **The extra eigenvalues of the second program** at high degree are not explained.
 - **No background between the states** was interpolated: each D used here is a stored or a newly solved state.
+- **Solution 4 has ends at l = 16 and 32 only**, so no limit in l. l = 8 was forecast beyond the rings' last D and was
+  not run to its end; l = 64 was not run.
+- **Solution 4's ends have no second program on the decaying side** (section 10).
+- **Solution 4 at D 4** fails the sample checks up to `--Nq=6400 --Nt=3072`; no end needed it.
+- **The half time step and half inner edge on solution 4** were checked at l = 32, D 4.2 only.
+
+## 10. Solution 4, and l = 8 and 64 on solution 3
+
+Solution 4 took no part in anything above. Its light rings end at D 3.92746
+([RING_RESONANCES.md](RING_RESONANCES.md)), and it is solved at D 3.8 to 5 on 128 harmonics.
+
+**The forecast, written and pushed before any test field was run on it**
+([`waves_higher_forecast4.csv`](../solver/newmath/waves_higher_forecast4.csv), from the rings in
+[`waves_higher_rings4.csv`](../solver/newmath/waves_higher_rings4.csv)): (A) the ring formula of RING_MAP.md section 4
+alone; (B) solution 3's distance from its own ring end, moved to solution 4's.
+
+| l | (A) light rings alone | (B) solution 3's distance |
+|---:|---:|---:|
+| 4 | 5.445, beyond the rings' last D | 4.697, extrapolated |
+| 8 | 4.676, beyond the rings' last D | 4.396, extrapolated |
+| 16 | 4.353 | 4.213 |
+| 32 | 4.185 | 4.102 |
+| 64 | 4.086 | 4.034, extrapolated |
+
+**States.** D 3.8 to 5 are the stored ones. D 4.18 and 4.35 were solved here with `rtshoot newton` from the six states
+around each, to constraints of 3.1×10⁻⁹ and 5.4×10⁻⁹. `rtshoot` needs `--features large-sizes` for 128 harmonics,
+and plain Newton refuses these states: the options are `--kc=256 --ks=240 --weak=288 --fast=1 --noise=1e-12,1e-16
+--tau_c=1e-9`. Δ agrees with the table ([`waves_higher_echo_s4.csv`](../solver/newmath/waves_higher_echo_s4.csv)).
+
+**Samples** need a finer grid than solution 3's: `--Nq=4800 --Nt=2048` at D 4.1, 3600 and 1536 at D 4.2, 3600 and
+2048 at D 4.18, 2400 and 1536 from D 4.3 up. D 4 fails the checks up to 6400 and 3072 and was not needed. The known
+case, solution 3 at D 4.1 and l = 16, comes back as +0.181559 + 0.050120i against +0.1816 + 0.0501i
+([`waves_higher_known4.csv`](../solver/newmath/waves_higher_known4.csv); bar 10⁻³).
+
+**Damping 100 is not enough here.** Where the wave is weak, rough modes that sit on the light cone lie above it. Damping
+1000 (`--diss=1000`) removes them and leaves the known cases where they were: solution 3 at D 4.1 and l = 16 gives
++0.181551 + 0.050124i, solution 4 at D 4.2 and l = 16 +0.354067 against +0.354126 with damping 100. It was chosen after
+the damping 100 runs had been seen. The leading rate, grid step 0.0075 at l = 16 and 0.0089 at l = 32
+([`waves_higher_lead4.csv`](../solver/newmath/waves_higher_lead4.csv); the ring formula,
+[`waves_higher_ringrates4.csv`](../solver/newmath/waves_higher_ringrates4.csv)):
+
+| l | D | damping 100 | damping 1000 | damping 3000 | ring formula |
+|---:|---:|---|---|---|---|
+| 16 | 4.2 | +0.354 | +0.354 | | +0.358 |
+| 16 | 4.3 | +0.132 | +0.118 | +0.113 | +0.132 |
+| 16 | 4.35 | | +0.014 | | +0.008 |
+| 16 | 4.4 | +0.079 | −0.128 | −0.127 | −0.119 |
+| 32 | 4.1 | +0.304 | +0.297 | | +0.330 |
+| 32 | 4.2 | −0.034 | −0.063 | −0.087 | −0.064 |
+
+At l = 16 the damping hardly matters from 1000 up. At l = 32 it still does: each step in damping takes about 0.025 off
+the rate at D 4.2, which moves that end by a few thousandths in D.
+
+Damping the region outside some x instead (`--xs=0.3`) moves the known case to +0.239 + 0.056i and is not used.
+
+**Where growth ends** ([`waves_higher_ends4.csv`](../solver/newmath/waves_higher_ends4.csv), per grid in
+[`waves_higher_onsets4.csv`](../solver/newmath/waves_higher_onsets4.csv); all `ring_waves.py`, damping 1000). The range
+is over the grids, not an error bound.
+
+| l | grid step | damping | growth ends at D | between the states |
+|---:|---:|---:|---|---|
+| 16 | 0.01 | 1000 | 4.348 | 4.3 and 4.35 |
+| 16 | 0.0075 | 1000 | 4.355 | 4.35 and 4.4 |
+| 16 | 0.006 | 1000 | 4.364 | 4.3 and 4.4 |
+| 16 | 0.0075 | 3000 | 4.347 | 4.3 and 4.4 |
+| 32 | 0.0089 | 1000 | 4.183 | 4.18 and 4.2 |
+| 32 | 0.006 | 1000 | 4.183 | 4.1 and 4.2 |
+| 32 | 0.0089 | 100 | 4.190 | 4.1 and 4.2 |
+
+**l = 16 stops growing near D 4.35**, 0.42 above the ring end, and **l = 32 near D 4.18**, 0.26 above it. The distance
+falls by a factor of 0.61 from l = 16 to 32, as on solution 3 (0.61) and about as on solution 2 (0.62). Two points are
+too few for a limit.
+
+**Score** ([`waves_higher_score4.csv`](../solver/newmath/waves_higher_score4.csv); A passes within 0.05 in D, B within
+0.02).
+
+- **A passed at both l.** 4.353 against 4.348, and 4.185 against 4.183: misses of −0.005 and −0.001 on the coarsest
+  grid, smaller than the spread over grids.
+- **B missed at both.** 4.213 and 4.102 are off by +0.13 and +0.08. Solution 3's distances do not carry over, as solution
+  1's did not carry over to solution 2.
+- The rates themselves follow the ring formula to 0.03 or better from D 4.2 to 4.4 (table above), and miss it by 0.03 at
+  D 4.1 and l = 32.
+
+**The second program** confirms less than on solutions 2 and 3
+([`waves_higher_spectrum4.csv`](../solver/newmath/waves_higher_spectrum4.csv),
+[`waves_higher_agree4.csv`](../solver/newmath/waves_higher_agree4.csv)).
+
+- **l = 16, D 4.2, the growing side.** At degree 192 and 3200 steps with κ = 8 it gives +0.355464 + 0.201478i, within
+  1.5×10⁻³ of `ring_waves.py`. It does not pass its own agreement rule: degree 256 gives +0.352759 + 0.130582i and 6400
+  steps +0.356205 + 0.186086i. The growth rate holds to 0.003, the frequency does not.
+- **l = 16, D 4.3 to 4.5.** It does not find the wave. At D 4.3 it leads with +0.210 where `ring_waves.py` has +0.11 to +0.16 over the grids. At
+  D 4.4 and 4.5 its leading values are +0.097 and +0.136 at degree 192, and at D 4.4 degree 256 moves to +0.250.
+- **l = 32.** At degree 192 it leads with −0.36 at D 4.1 and −0.37 at D 4.2, and at degree 320 with +0.110 at D 4.2.
+
+So no decaying side of solution 4's ends is confirmed by a second program. The second program's difficulty grows with D
+on this solution; why is not explained.
+
+**Solution 3 at l = 8 and 64** (damping 1000).
+
+| l | D | grid step | damping | leading rate |
+|---:|---:|---:|---:|---|
+| 8 | 4.22 | 0.01 | 1000 | +0.236 + 0.515i |
+| 8 | 4.34 | 0.01, 0.0075 | 1000 | +0.033 + 0.570i |
+| 8 | 4.4 | 0.01 | 1000 | −0.069 + 0.033i |
+| 8 | 4.4 | 0.0075 | 1000 | −0.070 + 0.032i |
+@@L64ROWS@@
+
+**l = 8 stops growing at D 4.359** on both grids, 0.49 above the ring end. The leading wave at D 4.4 has another
+frequency than at D 4.34. The wave at D 4.34, followed from D 4.22 alone, would cross zero at 4.360.
+
+**l = 64 needs less damping.** The damping is a fourth difference with a fixed coefficient, and at l = 64 a coefficient
+of 1000 takes the wave itself down: at D 3.95 the grid of step 0.0059 gives +0.175 and that of 0.0075 gives −0.194. The
+runs at damping 1000 are in the table of rates and are not used for the end.
+
+@@L64END@@
+
+**Controls**, each of which ends with a FAIL line and exit 1:
+
+| control | result |
+|---|---|
+| angular term dropped (`--mutate=noang`), solution 3 at D 4.1 | +0.513 + 0.496i, fails the known case |
+| sample of the wrong D (4.22 for 4.1) | −0.212 + 0.333i, fails the known case |
+| second program with its x derivative scaled by 1.02 | +0.545 + 0.452i against +0.1816 + 0.0501i, fails |
+| rings of a wrong state (`rings4 --mutate=state`) | fails |
+| Δ scaled by 1.0001 (`echo --mutate=delta`) | fails |
 
 ## Files
 
@@ -403,7 +532,12 @@ solutions that are not smooth at the light cone; this is not tested.
 | [`waves_higher_spectrum.csv`](../solver/newmath/waves_higher_spectrum.csv), [`waves_higher_agree.csv`](../solver/newmath/waves_higher_agree.csv) | the second program on solution 3, and its comparison |
 | [`waves_higher_residual.csv`](../solver/newmath/waves_higher_residual.csv), [`waves_higher_resolve.csv`](../solver/newmath/waves_higher_resolve.csv) | the mode in the second program's operator and basis |
 | [`waves_higher_own.csv`](../solver/newmath/waves_higher_own.csv), [`waves_higher_road.csv`](../solver/newmath/waves_higher_road.csv) | the two controls on the samples |
-| [`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv), [`waves_higher_echo_s3.csv`](../solver/newmath/waves_higher_echo_s3.csv) | each state's Δ |
+| [`waves_higher_echo_s2.csv`](../solver/newmath/waves_higher_echo_s2.csv), [`waves_higher_echo_s3.csv`](../solver/newmath/waves_higher_echo_s3.csv), [`waves_higher_echo_s4.csv`](../solver/newmath/waves_higher_echo_s4.csv) | each state's Δ |
+| [`waves_higher_rings4.csv`](../solver/newmath/waves_higher_rings4.csv), [`waves_higher_forecast4.csv`](../solver/newmath/waves_higher_forecast4.csv), [`waves_higher_score4.csv`](../solver/newmath/waves_higher_score4.csv) | solution 4's rings, its forecasts and their score |
+| [`waves_higher_rates4.csv`](../solver/newmath/waves_higher_rates4.csv), [`waves_higher_lead4.csv`](../solver/newmath/waves_higher_lead4.csv) | the runs of section 10; the second without the modes on the light cone |
+| [`waves_higher_onsets4.csv`](../solver/newmath/waves_higher_onsets4.csv), [`waves_higher_ends4.csv`](../solver/newmath/waves_higher_ends4.csv), [`waves_higher_limit4.csv`](../solver/newmath/waves_higher_limit4.csv) | the ends of section 10 per grid and per l, and the fits in l |
+| [`waves_higher_spectrum4.csv`](../solver/newmath/waves_higher_spectrum4.csv), [`waves_higher_agree4.csv`](../solver/newmath/waves_higher_agree4.csv) | the second program on solution 4, and its comparisons |
+| [`waves_higher_known4.csv`](../solver/newmath/waves_higher_known4.csv) | the known case and the controls on it |
 
 Raw output (newly solved and polished states, logs; the samples are rebuilt by `sample`) is in the folders
-`I1335-waves2-surface/` and `I1335-waves3-surface/` of choptuik-large-d-raw2.
+`I1335-waves2-surface/`, `I1335-waves3-surface/` and `I1335-waves4-surface/` of choptuik-large-d-raw2.
