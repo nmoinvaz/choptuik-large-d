@@ -475,7 +475,7 @@ def plot():
     svg.text(X2(7.55), Y2(0) - 12, "line: the new periods", size=13, fill=ink, anchor="end")
     for k, D, d, what in pts:
         svg.add(f'<circle cx="{X2(D):.1f}" cy="{Y2(d):.1f}" r="6" fill="{C[k]}" stroke="{G.SURFACE}" stroke-width="1.1"><title>solution {k}, D {D:g}, {what}: {d:+.1e}</title></circle>')
-    for i, k in enumerate((4, 5)):
+    for i, k in enumerate(sorted({p[0] for p in pts})):
         svg.add(f'<circle cx="{X2(6.1):.1f}" cy="{Y2(-.045) + 22 * i:.1f}" r="6" fill="{C[k]}"/>')
         svg.text(X2(6.1) + 12, Y2(-.045) + 22 * i + 5, f"solution {k}", size=13, fill=ink)
     h = G.footnote(svg, ["flow_period_newton.csv, flow_period.csv, flow_period_walk.csv, #1326"], None, ["numerical evidence"], t + H + 60, "https://github.com/nmoinvaz/choptuik-large-d")
