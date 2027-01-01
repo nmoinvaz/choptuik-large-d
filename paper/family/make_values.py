@@ -22,7 +22,7 @@ inf = {int(r["solution"]): (r["Delta"], float(r["omega"]), float(r["A"]), int(r[
 for r in rows("solver/inner_conv/data/ladder_inf_high.csv"): inf[int(r["solution"])] = (r["Delta"], float(r["omega"]), float(r["A"]), min(7, math.floor(-math.log10(2 * float(r["Delta_step_in_M"])))))
 allto = 0
 while allto + 1 in inf: allto += 1
-top = max(inf); mac("Ninf", len(inf)); mac("Nallto", allto); mac("Ntop", top); mac("DeltaTop", cut(inf[top][0], 4)); mac("DeltaOne", cut(inf[1][0], 4))
+top = max(inf); mac("Ninf", len(inf)); mac("Nallto", allto); mac("NaboveAll", WORDS[len(inf) - allto]); mac("Ntop", top); mac("DeltaTop", cut(inf[top][0], 4)); mac("DeltaOne", cut(inf[1][0], 4))
 step = lambda a, b: (inf[b][1] ** 2 - inf[a][1] ** 2) / (b - a)
 ks = sorted(inf); mac("StepLow", f"{step(1, 2):.2f}"); mac("StepMid", f"{step(45, 50):.2f}"); mac("StepHigh", f"{step(ks[-2], ks[-1]):.2f}"); mac("StepHighFrom", ks[-2])
 
@@ -58,7 +58,7 @@ for r in rows("hp/data/solutions_all_D.csv"):
     if r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit": two.setdefault((r["solution"], float(r["D"])), {})[r["method"]] = float(r["Delta"])
 gap = {first: [abs(a / b - 1) for (s, _), v in two.items() if (s == "1") == first for x, a in v.items() for y, b in v.items() if x < y] for first in (True, False)}
 own = [d for (s, d), v in two.items() if s == "1" and "RT" in v and len(v) > 1]; forms = [d for (s, d), v in two.items() if s == "1" and {"Choptuik", "Gundlach"} <= set(v)];
-assert max(gap[True]) < 1e-8; mac("NtwoPrograms", len(own)); mac("NtwoForms", len(forms)); mac("NtwoOther", len(gap[False])); mac("NcloseOther", sum(g < 1e-8 for g in gap[False])); mac("WorstTwo", sci(max(gap[False])))
+assert max(gap[True]) < 1e-8; mac("NtwoPrograms", len(own)); mac("NtwoForms", len(forms)); mac("NtwoOther", len(gap[False])); mac("NfarOther", sum(g >= 1e-8 for g in gap[False])); mac("WorstTwo", sci(max(gap[False])))
 
 # the law
 F = sorted((math.log(float(r["x"])), float(r["F"])) for r in rows("solver/inner_conv/data/limit_second.csv")); i = min(range(len(F)), key=lambda i: F[i][1]); (x0, y0), (x1, y1), (x2, y2) = F[i - 1:i + 2]
