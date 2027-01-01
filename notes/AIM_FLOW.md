@@ -17,14 +17,15 @@ run is on an orbit and is lost once the run leaves one.
 | 2. solution 2, D 4 | no visit from 4 starts on 2 grids; the ends come before 1.3 half periods of solution 2 |
 | 3. D 4 | the planted-drift invariance holds (5.3e-8); the shift multiplier is 2.87807 against 2.879 forecast |
 | 4. controls | `mutate=gain`, `mutate=drift`, `mutate=yext` fail 4, 5 and 1 of 7 checks (exit 1) at D 12 and at D 4 |
-| false multipliers | all 8 grids of D 12 solution 1 carry false growing multipliers, real or complex, sitting on the first nodes; two of the five n0 grids (18, 28) carry one above the physical 13.32, and the shared pair of modulus 1.173 depends on nn. At D 4 there are none. `cascade_dd.py modes` keeps real ones only, so complex ones were invisible |
+| false multipliers | all 8 grids of D 12 solution 1 carry false growing multipliers, real or complex, sitting on the first nodes; two of the five n0 grids (18, 28) carry one above the physical 13.32, and the shared pair of modulus 1.173 depends on nn. There are none at D 4 to D 10 on the grids tried (D 4.6 to 9.5 on one base grid, D 4.6 to 10 on the D 12 grid) and they appear at D 11 (3 rows) and D 12 (6 rows). `cascade_dd.py modes` keeps real ones only, so complex ones were invisible |
 
 What this does and does not say about AIM_TUNE: the forecast (solution 1 for at least 8 half periods in double-double)
 is not met. Three things keep this program from testing the claim. It holds the frame by a continuous drift fitted to an
 orbit constant, so on no orbit the end point is off (y = -0.75 at the fifth reversal of the D 12 runs, 0.19 on solution
-2); notes/AIM_TUNE.md cuts the domain exactly at each zero. Its ends are decided by amplified noise, not by tuning
-(below). A drift of e contaminates the state with about 6e-12 e of the fast mode, so a run on a drifted frame cannot
-dwell longer than about 12 half periods on solution 1 (stage 1).
+2); notes/AIM_TUNE.md cuts the domain exactly at each zero. Its tuned ends are a step in x at a fixed clock, with no
+dwell, and do not move when the bisection is carried on or the integration step is halved (below). A drift of e
+contaminates the state with about 6e-12 e of the fast mode, so a run on a drifted frame cannot dwell longer than about
+12 half periods on solution 1 (stage 1).
 
 ## Forecast
 
@@ -201,7 +202,33 @@ Readings:
 4. At D 4 no false growing multiplier appears on three grids for either solution. `--mutate=shift` of the second grid:
    exit 1.
 
-From which D on false ones appear: D 12 yes, D 4 no. D 6 and D 8 are checked below.
+### From which D on false ones appear
+
+Solution 1 was followed from D 4 up by the continuation of `flow_cascade solve` (`walk/`), and `walk/fm.sh` made the
+false-multiplier check (`false_spectrum.py`, count 2) on each state: the state's own grid, the same with n0 30, and the
+same with nn 44. Two base grids: the D 4 grid (n0 18, nn 36, nf 26, k 64) for D 4.6 to 9.5, and the D 12 grid (n0 24,
+nn 24, nf 18, k 50) for D 4.6, 6, 8, 9, 10, 11. Each row is an exit 0 of `false_spectrum.py` (the grids keep exactly the
+two multipliers of the solution and the shift one); the last column counts the multipliers of modulus above 1.05 that
+some grid has and another does not (CSVs `fm/walk_D*.csv`).
+
+| D | Base grid | Physical (kept on all grids) | False growing multipliers |
+| --: | :-- | :-- | --: |
+| 4.6, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 9.5 | D 4 grid | 61.92, 49.36, 39.50, 33.07, 28.59, 25.29, 22.78, 20.81, 17.92, 16.83 (shift 2.77 to 2.37) | 0 |
+| 4.6, 6, 8, 9, 10 | D 12 grid | 61.92, 33.07, 20.81, 17.92, 15.91 | 0 |
+| 11 | D 12 grid | 14.44 (shift 2.335) | 3: real -2.868 (n0 24), -2.768 (nn 44), both share 0.997; -50.18 (share 0.93) on n0 30 |
+| 12 | D 12 grid | 13.32 (shift 2.318) | 6: pairs of modulus 6.34 and 1.173 (n0 24), reals +71.7, +29.5 and the 1.173 pair (n0 30), pair 5.93 (nn 44) |
+
+The D 12 grid has no false growing multiplier up to D 10 and has them at D 11 and 12, so the false ones belong to D, not
+to a coarse grid. They have the inner share of 0.93 and above that the location check expects. A false multiplier larger
+than the physical one (-50.18 at D 11, +71.7 at D 12) sits on n0 30. The pair of modulus 1.173 is absent at nn 44. D
+10.5 to 10.9 were solved on the way (`walk/sp12/`) and not checked. D 10 from D 9 and D 10.75 from D 10.5 did not
+converge in one step of the continuation (`walk/s1_D10_from_D9_failed.log`, `walk/sp12/D10.75.log`) and were reached
+with steps of 0.25 and 0.1. A step down from the D 12 state to D 11.75 did not converge either (series residual 5 at the
+start): the D 11 state comes from the walk up. Controls at D 11 (`false_spectrum.py` on `fm_D11sp12`): `--mutate=shift`,
+`drop` and `loose` each exit 1. At D 6 `shift` and `drop` exit 1 and `loose` exits 0, since nothing there is false to
+keep. So a count of growing modes of the solution from `cascade_dd.py modes` at D 11 and above must use the two-grid
+rule of `false_spectrum.py` (n0 and nn both varied), on complex multipliers as well, and the n0-only rule of
+growth_flow.py does not remove the pair of 1.173 at D 12.
 
 ## Stage 2: solution 2 plus a growing mode, tuned in its strength
 
