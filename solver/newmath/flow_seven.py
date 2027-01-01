@@ -89,6 +89,12 @@ def solve(bin, source, out, log, *keys, cpu=3600):
     return float(end[1]) if end else None
 
 
+def at_floor(log):
+    """the period of a solve that stopped at its rounding floor, where no full Newton step can pass any more, else None"""
+    its = re.findall(r"^  it \d+ residual (\S+) .*? period (\S+) next (\S+)", open(log).read(), re.M)
+    return float(its[-1][1]) if its and float(its[-1][0]) < 1e-13 and float(its[-1][2]) < 1e-9 else None
+
+
 def stored_period(D):
     """the parabola through the three stored periods of solution 7 at the lowest D"""
     with open(os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")) as f:
@@ -144,6 +150,8 @@ def walk(folder):
         want = stored_period(D) if len(done) < 3 else float(guess[1]) if guess else 0.0
         keys = [f"h={want / 2:.12f}"] if len(done) < 3 else []
         P = solve(bin, start, trial, log, f"d={D:g}", *keys, f"it={KW.get('it', '30' if len(done) < 3 else '12')}", *GRIDS[grid].split()) if guess else None
+        if guess and P is None:
+            P = at_floor(log)  # good enough to extrapolate from; accepted periods come from moved()
         if P is not None and abs(P - want) < 0.02:
             iterations = len(re.findall(r"^  it \d", open(log).read(), re.M))
             print(f"D {D:g} period {P:.12f} start off by {P - want:+.1e} iterations {iterations} step {last - D:g}", flush=True)
