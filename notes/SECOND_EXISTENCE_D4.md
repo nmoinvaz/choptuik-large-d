@@ -65,14 +65,14 @@ is believed for solution 2.
 | largest multipliers | 100.15, e^T, 1 | 100.1535, 2.8792, 1.0000 | 64392, 878.34, 72.443, 3.6857, 1.0000 |
 | all others below | 0.6 | 0.348 | 0.272 |
 | decay of the orbit's coefficients, per degree | | 0.49 | 0.40 |
-| S, 35 groups (solution 2: also 140) | ≤ 7.84×10⁵ | 3.1×10⁴ | 6.4×10⁴ (2.6×10⁵) |
+| S, 35 groups (solution 2: also 140, 280) | ≤ 7.84×10⁵ | 3.1×10⁴ | 6.4×10⁴ (2.6×10⁵, 5.1×10⁵) |
 | L, 35 groups (solution 2: also 140) | "several hundred" | 410 to 490 | 4.3×10⁶ (2.5×10⁴) |
 | largest ball ρ on which the bounds hold, and K₂ = 2L/ρ there | 10⁻⁵ used, K₂ ≤ 2.5×10⁹ | 10⁻⁴, 1.2×10⁷ | 5.6×10⁻⁷, 1.4×10¹¹ with 140 groups; 3.2×10⁻⁶, 4.2×10⁹ with 280 |
 | ln of the comparison flow's growth, any data | 29.0 | 27.0 to 27.8 | 54.2 to 56.3 |
 | the same, data at the edge, degree 300 (solution 2: 400) | 10 | 9.4 to 10.0 | 32.0 to 36.1 |
 | left out above k₁ | 1.5×10⁻⁹ at 300 | 1.7×10⁻¹⁰ to 5.1×10⁻¹⁰ | 2.8×10⁻⁸ to 3.1×10⁻⁶ at 400 |
-| k₁ / n_c | 300 / 400 | 300 / 400 | 400 / 500 |
-| Z₁, must be below 1 | ≤ 3.1×10⁻² | 1.1×10⁻⁷ | 2.7×10⁻⁴ |
+| k₁ / n_c | 300 / 400 | 300 / 400 | 400 / 500 or 550 |
+| Z₁, must be below 1 | ≤ 3.1×10⁻² | 1.1×10⁻⁷ | 3×10⁻⁴ |
 | rounding of double precision alone in Z₁, multiplied in first or not | | 4×10⁻⁸ or 4×10⁻⁷ | 2.7×10⁻⁴ or 4.9×10⁻² |
 
 What the rows are:
@@ -98,7 +98,7 @@ bound for solution 1 is 25 times ours, and ε is the residual times the length o
 | groups | S (ours × 25) | K₂ | ε needed | ε of the stored orbit (section 4), first group |
 |---|---|---|---|---|
 | 140 | 6.4×10⁶ | 1.4×10¹¹ | 4×10⁻²⁶ | 2.6×10⁻²⁵ |
-| 280 | 1.3×10⁷ (S doubled, not computed) | 4.2×10⁹ | 4×10⁻²⁵ | 2×10⁻²⁶ |
+| 280 | 1.3×10⁷ | 4.2×10⁹ | 4×10⁻²⁵ | 2×10⁻²⁶ |
 
 With 280 groups the stored orbit is good enough. With 140 its first window needs about ten more degrees. From the tenth
 window on ε is below 10⁻³³. Digits cost minutes.
@@ -307,7 +307,7 @@ Each row can fail, and the last column shows it failing.
 | `cone_rts.py`: the stored solution satisfies the flow's equation | 3.5×10⁻⁵ of 86 at degree 60; Newton's method then moves T by 9×10⁻⁹, the error of its time steps | `--mutate=sign`, `parity` exit 1 |
 | `cone_majorant.py` against the published growth of solution 1 | 27.0 (27.8 rounded up) against 29.0; 10.4 to 10.7 over an eighth against 11; 9.4 to 9.7 at the edge against 10 | with `--expect`, `--mutate=sign` and `jump` exit 1 |
 | `cone_linear.py --selftest`: DN and the flow over one group against `cone_core.py` | 4×10⁻¹³ and 4×10⁻¹⁰ | `--mutate=ak`, `semi`, `sign` exit 1 |
-| `cone_pilot.py --do 8` against Runge-Kutta steps | 6×10⁻⁹ | `--mutate=order` exits 1 |
+| `cone_pilot.py --do 8` against Runge-Kutta steps | 6×10⁻⁹ and 4×10⁻⁸ for solutions 1 and 2 | `--mutate=order` exits 1 |
 | `rt_road.py` against the published norm | 14.425 against 14.426 | `--mutate=weight`, `parity` exit 1 |
 | `cone_tail.py --selftest`: the formula with its true signs is DN | 2×10⁻¹³; with any one of the 23 functions left out at least 4×10⁻³ | the same loop |
 | the same, \|DN v\| ≤ B̄ \|v\| on 160 random v | largest ratio 0.49 | `--mutate=small` (bounds × 0.6) exits 1 at 1.53 |
@@ -325,8 +325,8 @@ terms, all typed again from its text. No program of it was read or run. What our
 
 - **Whether the error bounds of a real proof stay as close to the true sizes as ours.** Our Z₁ for solution 1 is 10⁵
   times below the published bound, since ours counts only what was computed to be there. The same loss at n_c = 500
-  would break solution 2. At n_c = 550 the part that is cut off is 5×10⁶ times smaller, which leaves the room, but no
-  run with full bounds was made.
+  would break solution 2. At n_c = 550 the part that the cut discards falls from 3×10⁻⁵ to 2×10⁻¹², which leaves the room
+  (`solver/rt/data/exist2_linear_bounds.csv`), but no run with full bounds was made.
 - **The part of K₂ that comes from the change of T.** It loses a derivative, is bounded by Cauchy's estimate between two
   ellipses, and makes most of the published K₂. We did not compute it.
 - **The number of growing modes of solution 2.** Three multipliers were computed besides e^T and 1. A certified count
