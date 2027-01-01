@@ -41,7 +41,7 @@ def run(kw, A):
     dn = np.array([x[0] for x in r["dsn"]])
     np.savez(kw["out"], tr=tr, dn=dn, dFh=np.array([x[1] for x in r["dsn"]], dtype=float),
              dFl=np.array([x[2] for x in r["dsn"]], dtype=float), zs=np.array([float(z) for z in r["zs"]]),
-             aims=np.array(r["aims"]), pk=np.array(r["pk"]), why=r["why"], p=A[2])
+             aims=np.array(r["aims"]), pk=np.array(r["pk"]), why=r["why"], p=A[2], ushift=repr(float(cfg.get("ushift", 0.0))))
     print(OS.say(r))
     return 0
 
