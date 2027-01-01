@@ -46,7 +46,7 @@ def main():
         svg.add(f'<circle class="c" cx="{X(pts[-1]["x"]):.1f}" cy="{Y(pts[-1]["V"]):.1f}" r="5" fill="{col}" stroke="{G.SURFACE}" stroke-width="2">'
                 f'<title>k = {k:g}: V = 0 at the light cone, r / time left = {xc:.4f}</title></circle>')
         svg.add(f'<circle cx="{X(5) - 120:.1f}" cy="{top + 20 + 18 * j}" r="5" fill="{col}"/>')
-        svg.text(X(5) - 108, top + 24 + 18 * j, f"k = {k:g}", size=12, fill=G.INK)
+        svg.text(X(5) - 108, top + 24 + 18 * j, "k = 1/3" if abs(k - 1 / 3) < 1e-6 else f"k = {k:g}", size=12, fill=G.INK)
     for r in lev:
         j = ks.index(r["k"]) if r["k"] in ks else None
         if j is not None:

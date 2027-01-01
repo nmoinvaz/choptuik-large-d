@@ -650,6 +650,9 @@ import csv   # noqa: E402
 
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
+KNOWN_MUTATIONS = (None, 'Nw', 'NV', 'Dt', 'Lz', 'q', 'flat', 'schw', 'planted', 'factor')
+if MUT not in KNOWN_MUTATIONS:
+    sys.exit(f"no mutation {MUT}: {', '.join(KNOWN_MUTATIONS[1:])}")
 FMUT = MUT if MUT in ('Nw', 'NV', 'Dt', 'Lz', 'q') else None    # mutations of the fluid equations
 BAD = []
 
@@ -691,6 +694,11 @@ def ec_row(k):
     return None
 
 
+def arb_row(k):
+    with open(os.path.join(HERE, "fluid_rings_arb.csv")) as fh:
+        return next((r for r in csv.DictReader(fh) if abs(float(r['k']) - k) < 1e-9), None)
+
+
 def cmd_solve():
     k = kval()
     res = find_root(k, ygrid(), mutate=FMUT)
@@ -704,11 +712,9 @@ def cmd_solve():
     print(f"  sonic point w, v, z, q = {u[0]:.13f}, {u[1]:.13f}, {u[2]:.13f}, {u[3]:.13f}")
     verdict(abs(r['d']) < 1e-10, f"defect at the root {r['d']:.2e} (matching at z = 0.05, centre series of 12 terms)")
     verdict(max(dq, dw) < 1e-12, f"sonic point against the closed forms of Koike, Hara and Adachi: q_s {dq:.1e}, q_s w_s {dw:.1e}")
-    if "arb" in KW:
-        import json
-        A = json.load(open(KW["arb"]))
-        dy = abs(y - float(A["ys_z"]))
-        dR = abs(r['R0'] / float(A["R0"]) - 1)
+    arb = arb_row(k)
+    if arb is not None:
+        dy, dR = abs(y - float(arb['y'])), abs(r['R0'] / float(arb['R0']) - 1)
         verdict(dy < 1e-11 and dR < 1e-9, f"root against the arb solver (fluid_css_solve.py, same equations, 128 bits): dy {dy:.1e}, dR0 {dR:.1e}")
     ref = ec_row(k)
     if ref is not None:

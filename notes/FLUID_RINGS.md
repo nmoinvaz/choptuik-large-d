@@ -5,7 +5,7 @@ P = kρ in D = 4 and the solution is the regular, sonic-analytic, continuously s
 k = 1/3). Code [fluid_rings.py](../solver/newmath/fluid_rings.py), graph script
 [plot_fluid_rings.py](../solver/newmath/plot_fluid_rings.py), tables `solver/newmath/fluid_rings_*.csv`. The equations
 and the variables w, v, z, q are those of [fluid_css.py](../solver/matter/fluid_css.py). The scalar case is in
-CORE_RINGS.md (branch `merge/hidhor`). Raw output: `I1335-fluidrings-dh170` of the second raw-data repository.
+[CORE_RINGS.md](CORE_RINGS.md). Raw output: `I1335-fluidrings-dh170` of the second raw-data repository.
 
 **Verdict (*numerical evidence*).**
 
@@ -148,7 +148,7 @@ the closed forms, the arb solver or the stored branch, or by losing the root (`q
 tested by the planted ripple and the black hole of `controls`, not by a mutation of `scan` itself.
 
 ```bash
-python3 solver/newmath/fluid_rings.py solve --arb=<raw>/arb_k13.json
+python3 solver/newmath/fluid_rings.py solve         # also --k=0.1 and --k=0.2
 python3 solver/newmath/fluid_rings.py profile
 python3 solver/newmath/fluid_rings.py controls
 python3 solver/newmath/fluid_rings.py rays
@@ -160,7 +160,7 @@ python3 solver/newmath/fluid_rings.py curves
 python3 solver/newmath/plot_fluid_rings.py --check
 ```
 
-`arb_k13.json` is the output of `python3 solver/matter/fluid_css_solve.py 1/3 0 -0.86 -0.87 0.05 20 arb_k13.json` (30 s;
+`fluid_rings_arb.csv` holds the three solves of the arb solver. The one at k = 1/3 is the output of `python3 solver/matter/fluid_css_solve.py 1/3 0 -0.86 -0.87 0.05 20 arb_k13.json` (30 s;
 the rerun gives the same digits). The cross-checks at k = 0.2 and 0.1 are
 `fluid_css_solve.py 0.2 0 -0.7806 -0.7808 0.05 20 OUT.json` and
 `fluid_css_solve.py 0.1 0 -0.7380 -0.7382 0.02 20 OUT.json 20`.
