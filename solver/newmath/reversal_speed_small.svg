@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="822" viewBox="0 0 1000 822" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1000" height="822" fill="#fcfcfb"/>
+<text x="16" y="26" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">One formula gives the reversal of the field in the higher DSS solutions</text>
+<text x="16" y="42" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Rate of g on the past light cone against g = √2 dφ/d ln r. White line: dg/dτ = (1 − g²)(√(D − 1) + g), nothing fitted.</text>
+<line x1="22" y1="88" x2="48" y2="88" stroke="#0b0b0b" stroke-width="3"/>
+<text x="56" y="93" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">exact solution</text>
+<circle cx="188" cy="88" r="6.5" fill="#2686bf"/>
+<text x="200" y="93" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2</text>
+<circle cx="296" cy="88" r="6.5" fill="#84a83d"/>
+<text x="308" y="93" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<circle cx="404" cy="88" r="6.5" fill="#ec7627"/>
+<text x="416" y="93" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<circle cx="512" cy="88" r="6.5" fill="#e34948"/>
+<text x="524" y="93" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<text x="72" y="122" font-size="14.5" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 3.5</text>
+<line x1="81.5" y1="134" x2="81.5" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="81.5" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="176.8" y1="134" x2="176.8" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="176.8" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="272" y1="134" x2="272" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="272" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="367.2" y1="134" x2="367.2" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="367.2" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="462.5" y1="134" x2="462.5" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="462.5" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="72" y1="364" x2="472" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66" y="368" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="72" y1="281.9" x2="472" y2="281.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66" y="285.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="72" y1="199.7" x2="472" y2="199.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66" y="203.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<g stroke="#52514e" stroke-width="1"><line x1="72" y1="364" x2="472" y2="364"/><line x1="72" y1="134" x2="72" y2="364"/></g>
+<text x="272" y="398" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">g</text>
+<text x="47.6" y="249" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 47.6 249.0)">dg/dτ</text>
+<path d="M81.5,364L88.7,360.3L100.6,353.4L114.9,344.2L126.8,335.9L145.8,321.7L193.4,284.3L210.1,271.7L217.2,266.5L229.1,258.2L241,250.5L255.3,242.2L262.5,238.5L272,234.1L281.5,230.3L293.4,226.6L300.6,225L310.1,223.5L317.2,223L326.8,223.2L331.5,223.6L336.3,224.3L343.4,225.9L348.2,227.3L357.7,230.9L364.9,234.5L374.4,240.2L383.9,247.3L388.7,251.4L393.4,255.8L403,265.7L410.1,274.1L414.9,280.2L419.6,286.7L426.8,297.2L433.9,308.6L438.7,316.7L445.8,329.7L453,343.7L462.5,364" fill="none" stroke="#0b0b0b" stroke-width="2.6"/>
+<g fill="#84a83d" stroke="#fcfcfb" stroke-width="1.1"><circle cx="86.3" cy="361.1" r="5"/><circle cx="109.2" cy="347.8" r="5"/><circle cx="132" cy="332.1" r="5"/><circle cx="155" cy="314.8" r="5"/><circle cx="177.6" cy="297.2" r="5"/><circle cx="200.3" cy="279.7" r="5"/><circle cx="223.1" cy="263.2" r="5"/><circle cx="246.5" cy="248.1" r="5"/><circle cx="269" cy="236.4" r="5"/><circle cx="292.5" cy="227.9" r="5"/><circle cx="314.9" cy="224.2" r="5"/><circle cx="337.5" cy="225.7" r="5"/><circle cx="360.4" cy="233.3" r="5"/><circle cx="383.3" cy="248" r="5"/><circle cx="406" cy="270.2" r="5"/><circle cx="429.3" cy="301.9" r="5"/><circle cx="452.1" cy="342.2" r="5"/></g>
+<g fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><circle cx="92" cy="358.4" r="5"/><circle cx="115" cy="344" r="5"/><circle cx="137.7" cy="327.8" r="5"/><circle cx="160.6" cy="310.1" r="5"/><circle cx="183.8" cy="291.8" r="5"/><circle cx="206.2" cy="274.6" r="5"/><circle cx="229.3" cy="258.1" r="5"/><circle cx="251.4" cy="244.5" r="5"/><circle cx="274.7" cy="233.1" r="5"/><circle cx="298.3" cy="225.6" r="5"/><circle cx="320" cy="223.2" r="5"/><circle cx="343.1" cy="226" r="5"/><circle cx="366.5" cy="235.6" r="5"/><circle cx="388.9" cy="251.8" r="5"/><circle cx="411.6" cy="276.2" r="5"/><circle cx="434.8" cy="310.2" r="5"/><circle cx="457.7" cy="353.7" r="5"/></g>
+<text x="81.5" y="158.6" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">largest miss, solution 3: 0.017, 4: 0.002</text>
+<text x="572" y="122" font-size="14.5" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4</text>
+<line x1="581.5" y1="134" x2="581.5" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="581.5" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="676.8" y1="134" x2="676.8" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="676.8" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="772" y1="134" x2="772" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="772" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="867.2" y1="134" x2="867.2" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="867.2" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="962.5" y1="134" x2="962.5" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="962.5" y="379" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="572" y1="364" x2="972" y2="364" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566" y="368" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="572" y1="281.9" x2="972" y2="281.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566" y="285.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="572" y1="199.7" x2="972" y2="199.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566" y="203.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<g stroke="#52514e" stroke-width="1"><line x1="572" y1="364" x2="972" y2="364"/><line x1="572" y1="134" x2="572" y2="364"/></g>
+<text x="772" y="398" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">g</text>
+<text x="547.6" y="249" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 547.6 249.0)">dg/dτ</text>
+<path d="M581.5,364L593.4,356.1L603,349.3L612.5,342.1L626.8,330.7L638.7,320.8L681.5,284L698.2,270.1L717.2,255.1L731.5,244.8L741,238.5L750.6,232.6L760.1,227.4L772,221.7L779.1,218.8L791,215L798.2,213.3L805.3,212.1L810.1,211.6L817.2,211.3L826.8,211.8L833.9,212.9L838.7,213.9L845.8,216L850.6,217.8L853,218.8L860.1,222.3L864.9,225L867.2,226.5L872,229.7L876.8,233.3L881.5,237.1L886.3,241.4L895.8,251L903,259.2L912.5,271.5L922,285.4L926.8,293L936.3,309.4L945.8,327.6L953,342.5L962.5,364" fill="none" stroke="#0b0b0b" stroke-width="2.6"/>
+<g fill="#2686bf" stroke="#fcfcfb" stroke-width="1.1"><circle cx="603.4" cy="349.5" r="5"/><circle cx="626.3" cy="330.7" r="5"/><circle cx="649.2" cy="310.7" r="5"/><circle cx="672" cy="290.2" r="5"/><circle cx="694.7" cy="270.2" r="5"/><circle cx="717.7" cy="251.2" r="5"/><circle cx="740.4" cy="234.5" r="5"/><circle cx="763.6" cy="220.7" r="5"/><circle cx="786.1" cy="211" r="5"/><circle cx="809" cy="206.1" r="5"/><circle cx="832.3" cy="207.1" r="5"/><circle cx="854.9" cy="214.7" r="5"/><circle cx="877.8" cy="230" r="5"/><circle cx="900.6" cy="254.2" r="5"/><circle cx="923.4" cy="288" r="5"/><circle cx="946.3" cy="333.7" r="5"/></g>
+<g fill="#84a83d" stroke="#fcfcfb" stroke-width="1.1"><circle cx="586.3" cy="360.8" r="5"/><circle cx="609.1" cy="345" r="5"/><circle cx="631.9" cy="326.8" r="5"/><circle cx="655" cy="307.3" r="5"/><circle cx="677.5" cy="287.8" r="5"/><circle cx="700.5" cy="268.5" r="5"/><circle cx="723.1" cy="250.9" r="5"/><circle cx="746.1" cy="235.3" r="5"/><circle cx="769.2" cy="222.8" r="5"/><circle cx="792.2" cy="214.4" r="5"/><circle cx="815.1" cy="210.9" r="5"/><circle cx="838.1" cy="213.1" r="5"/><circle cx="860.3" cy="221.6" r="5"/><circle cx="883.4" cy="237.8" r="5"/><circle cx="906.6" cy="262.6" r="5"/><circle cx="929.3" cy="296" r="5"/><circle cx="952" cy="339.8" r="5"/></g>
+<g fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><circle cx="592" cy="357.1" r="5"/><circle cx="614.8" cy="340.3" r="5"/><circle cx="637.7" cy="321.7" r="5"/><circle cx="660.5" cy="302.2" r="5"/><circle cx="683.4" cy="282.6" r="5"/><circle cx="706.2" cy="263.8" r="5"/><circle cx="728.9" cy="246.8" r="5"/><circle cx="751.7" cy="232.1" r="5"/><circle cx="774.5" cy="220.8" r="5"/><circle cx="797.5" cy="213.6" r="5"/><circle cx="820" cy="211.5" r="5"/><circle cx="843.7" cy="215.4" r="5"/><circle cx="866.2" cy="225.9" r="5"/><circle cx="888.8" cy="243.8" r="5"/><circle cx="912" cy="270.9" r="5"/><circle cx="934.7" cy="306.6" r="5"/><circle cx="957.7" cy="352.9" r="5"/></g>
+<text x="581.5" y="158.6" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">largest miss, solution 2: 0.147, 3: 0.014, 4: 0.002</text>
+<text x="72" y="440" font-size="14.5" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 5</text>
+<line x1="81.5" y1="452" x2="81.5" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="81.5" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="176.8" y1="452" x2="176.8" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="176.8" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="272" y1="452" x2="272" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="272" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="367.2" y1="452" x2="367.2" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="367.2" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="462.5" y1="452" x2="462.5" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="462.5" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="72" y1="682" x2="472" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66" y="686" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="72" y1="599.9" x2="472" y2="599.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66" y="603.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="72" y1="517.7" x2="472" y2="517.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66" y="521.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<g stroke="#52514e" stroke-width="1"><line x1="72" y1="682" x2="472" y2="682"/><line x1="72" y1="452" x2="72" y2="682"/></g>
+<text x="272" y="716" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">g</text>
+<text x="47.6" y="567" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 47.6 567.0)">dg/dτ</text>
+<path d="M81.5,682L98.2,667.1L114.9,651.2L167.2,598.9L191,576L210.1,558.9L219.6,551L229.1,543.6L241,535L250.6,528.9L255.3,526.1L262.5,522.2L272,517.7L281.5,514L291,511.2L298.2,509.7L305.3,508.8L310.1,508.5L319.6,508.7L326.8,509.6L331.5,510.6L338.7,512.6L343.4,514.3L348.2,516.4L353,518.8L360.1,523L364.9,526.2L369.6,529.8L376.8,535.9L383.9,542.8L388.7,547.9L395.8,556.3L400.6,562.4L410.1,575.8L417.2,587L422,595L426.8,603.5L436.3,621.8L443.4,636.7L453,658.4L462.5,682" fill="none" stroke="#0b0b0b" stroke-width="2.6"/>
+<g fill="#84a83d" stroke="#fcfcfb" stroke-width="1.1"><circle cx="86.3" cy="677.7" r="5"/><circle cx="109.1" cy="656.4" r="5"/><circle cx="132.1" cy="633.6" r="5"/><circle cx="155" cy="610.5" r="5"/><circle cx="177.8" cy="587.9" r="5"/><circle cx="200.6" cy="566.6" r="5"/><circle cx="223.5" cy="547.3" r="5"/><circle cx="246.2" cy="531.1" r="5"/><circle cx="268.7" cy="518.6" r="5"/><circle cx="292" cy="510.6" r="5"/><circle cx="315.2" cy="508.3" r="5"/><circle cx="337.3" cy="512.2" r="5"/><circle cx="360.2" cy="523.3" r="5"/><circle cx="383.2" cy="542.6" r="5"/><circle cx="406.1" cy="571" r="5"/><circle cx="429.2" cy="609.4" r="5"/><circle cx="452" cy="658.1" r="5"/></g>
+<g fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><circle cx="92" cy="672.7" r="5"/><circle cx="114.8" cy="651.1" r="5"/><circle cx="137.7" cy="628.3" r="5"/><circle cx="160.7" cy="605.2" r="5"/><circle cx="183.4" cy="583" r="5"/><circle cx="206" cy="562.2" r="5"/><circle cx="229.5" cy="543" r="5"/><circle cx="252.3" cy="527.5" r="5"/><circle cx="275.2" cy="516" r="5"/><circle cx="297.2" cy="509.6" r="5"/><circle cx="320.8" cy="508.5" r="5"/><circle cx="343" cy="513.8" r="5"/><circle cx="366.1" cy="526.8" r="5"/><circle cx="389.5" cy="548.6" r="5"/><circle cx="411.8" cy="578.3" r="5"/><circle cx="434.8" cy="618.8" r="5"/><circle cx="457.7" cy="670.2" r="5"/></g>
+<text x="81.5" y="476.6" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">largest miss, solution 3: 0.030, 4: 0.004</text>
+<text x="572" y="440" font-size="14.5" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 6</text>
+<line x1="581.5" y1="452" x2="581.5" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="581.5" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="676.8" y1="452" x2="676.8" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="676.8" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="772" y1="452" x2="772" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="772" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="867.2" y1="452" x2="867.2" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="867.2" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="962.5" y1="452" x2="962.5" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="962.5" y="697" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="572" y1="682" x2="972" y2="682" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566" y="686" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="572" y1="599.9" x2="972" y2="599.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566" y="603.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="572" y1="517.7" x2="972" y2="517.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566" y="521.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<g stroke="#52514e" stroke-width="1"><line x1="572" y1="682" x2="972" y2="682"/><line x1="572" y1="452" x2="572" y2="682"/></g>
+<text x="772" y="716" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">g</text>
+<text x="547.6" y="567" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 547.6 567.0)">dg/dτ</text>
+<path d="M581.5,682L603,658.5L655.3,598.7L667.2,585.4L679.1,572.5L691,560.1L700.6,550.6L707.7,543.8L719.6,533.1L733.9,521.4L743.4,514.5L755.3,506.9L767.2,500.5L772,498.3L779.1,495.5L786.3,493.2L791,492L798.2,490.7L807.7,489.9L817.2,490.3L822,490.9L826.8,491.8L833.9,493.8L838.7,495.6L848.2,500.1L853,502.9L860.1,507.7L864.9,511.4L869.6,515.5L876.8,522.4L883.9,530.1L888.7,535.8L895.8,545.1L900.6,551.8L910.1,566.6L914.9,574.7L919.6,583.2L926.8,596.9L936.3,616.8L945.8,638.7L953,656.5L962.5,682" fill="none" stroke="#0b0b0b" stroke-width="2.6"/>
+<g fill="#84a83d" stroke="#fcfcfb" stroke-width="1.1"><circle cx="586.3" cy="676.3" r="5"/><circle cx="609.2" cy="651.2" r="5"/><circle cx="632" cy="625.4" r="5"/><circle cx="655" cy="599.6" r="5"/><circle cx="677.7" cy="575" r="5"/><circle cx="700.6" cy="552" r="5"/><circle cx="723.5" cy="531.7" r="5"/><circle cx="746.3" cy="515" r="5"/><circle cx="769.2" cy="502.5" r="5"/><circle cx="792" cy="495.2" r="5"/><circle cx="814.6" cy="493.9" r="5"/><circle cx="837.7" cy="499.5" r="5"/><circle cx="860.3" cy="512.5" r="5"/><circle cx="883.2" cy="534.1" r="5"/><circle cx="906.3" cy="565.4" r="5"/><circle cx="929.3" cy="606.5" r="5"/><circle cx="952" cy="657.4" r="5"/></g>
+<g fill="#ec7627" stroke="#fcfcfb" stroke-width="1.1"><circle cx="592" cy="670.5" r="5"/><circle cx="614.8" cy="645" r="5"/><circle cx="637.6" cy="619" r="5"/><circle cx="660.4" cy="593.2" r="5"/><circle cx="683.5" cy="568.4" r="5"/><circle cx="706.4" cy="545.7" r="5"/><circle cx="728.9" cy="526.2" r="5"/><circle cx="751.7" cy="510.1" r="5"/><circle cx="774.7" cy="498.5" r="5"/><circle cx="798" cy="492.3" r="5"/><circle cx="820.6" cy="492.4" r="5"/><circle cx="843.8" cy="499.8" r="5"/><circle cx="866.5" cy="514.9" r="5"/><circle cx="888.9" cy="538.3" r="5"/><circle cx="912.2" cy="572.4" r="5"/><circle cx="934.7" cy="615.5" r="5"/><circle cx="957.7" cy="670.3" r="5"/></g>
+<g fill="#e34948" stroke="#fcfcfb" stroke-width="1.1"><circle cx="597.8" cy="664.2" r="5"/><circle cx="620.6" cy="638.5" r="5"/><circle cx="643.5" cy="612.2" r="5"/><circle cx="666.4" cy="586.4" r="5"/><circle cx="689.2" cy="562.2" r="5"/><circle cx="712.3" cy="539.9" r="5"/><circle cx="735.3" cy="520.8" r="5"/><circle cx="757.8" cy="505.9" r="5"/><circle cx="781" cy="495.4" r="5"/><circle cx="804" cy="490.8" r="5"/><circle cx="826" cy="492.4" r="5"/><circle cx="849.6" cy="501.8" r="5"/><circle cx="871.6" cy="518.3" r="5"/><circle cx="894.5" cy="544.3" r="5"/><circle cx="917.7" cy="580.7" r="5"/><circle cx="940.5" cy="627.1" r="5"/><circle cx="961.8" cy="680.3" r="5"/></g>
+<text x="581.5" y="476.6" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">largest miss, solution 3: 0.059, 4: 0.027, 5: 0.012</text>
+<text x="16" y="810" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">reversal_speed_points.csv, reversal_speed.csv (reversal.py speed)</text>
+<text x="16" y="794" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30" y="794" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">dots: numerical evidence; the line is proved for the exact solution, not that the DSS solutions tend to it</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="810" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

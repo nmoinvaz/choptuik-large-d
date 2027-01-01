@@ -61,7 +61,8 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
 
     reversal.py speed DIR... [--mutate=s_n|reverse]
         dg/dtau itself through the rising reversal against (1 - g^2)(s + g), abs(g) < 0.999, at D 3.5, 4, 5 and 6: the largest
-        difference and the largest speed, one row a solution in reversal_speed.csv.  Exits 1 unless at each D the
+        difference and the largest speed, one row a solution in reversal_speed.csv, and 17 points of each curve of solutions 2
+        to 5 in reversal_speed_points.csv.  `reversal.py speed` without DIR draws both, reversal_speed.svg.  Exits 1 unless at each D the
         difference falls from solution 2 on and is below 1 % of the largest speed in the highest one.  s_n: s = sqrt n.
         reverse: time turned around.  A mutation writes nothing; each must exit 1.
     reversal.py inside DIR... [--mutate=s_n|s_n2|swap]
@@ -290,7 +291,7 @@ def best_states(dirs):
 def speed(dirs):
     assert MUT in (None, "s_n", "reverse"), MUT
     best, _, Q = best_states(dirs)
-    rows, ok = [], True
+    rows, points, ok = [], [], True
     for D in (3.5, 4, 5, 6):
         s, seen = s_of(D, -1 if MUT == "s_n" else 0), []
         for (k, D_), (st, src) in sorted(best.items()):
@@ -309,14 +310,57 @@ def speed(dirs):
             print(f"D {D:g} solution {k}: largest difference {miss:.4f}, largest speed {top:.4f}")
             if k > 1:
                 seen.append(miss)
+                near = np.where(d > 0, 0.02 * np.abs(t), 9)
+                for w in np.linspace(-.96, .96, 17) + .03 * (k - 3.5):
+                    j = int(np.argmin(np.abs(v - w) + near))
+                    if abs(v[j] - w) < 0.01:
+                        points.append([f"{D:g}", k, f"{v[j]:.4f}", f"{d[j]:.4f}"])
         ok &= len(seen) > 1 and all(b < a for a, b in zip(seen, seen[1:])) and seen[-1] < 0.01 * top
     if MUT is None:
         with open(os.path.join(HERE, "reversal_speed.csv"), "w", newline="") as h:
             out = csv.DictWriter(h, list(rows[0]), lineterminator="\n")
             out.writeheader()
             out.writerows(rows)
+        with open(os.path.join(HERE, "reversal_speed_points.csv"), "w", newline="") as h:
+            csv.writer(h, lineterminator="\n").writerows([["D", "solution", "g", "dg_dtau"], *points])
     print("PASS" if ok else "FAIL", "the difference falls from solution to solution and ends below 1 % of the largest speed")
     return 0 if ok else 1
+
+
+def plot_speed():
+    sys.path[:0] = [os.path.join(ROOT, "hp")]
+    from data_graphs import INK, SURFACE, Svg, axes, caption, footnote
+    from solution_colors import ramp
+    read = lambda name: list(csv.DictReader(open(os.path.join(HERE, name))))
+    points, miss, color = read("reversal_speed_points.csv"), read("reversal_speed.csv"), ramp([1, 2, 3, 4, 5])
+    svg = Svg(1000)
+    y0 = caption(svg, 16, 26, "One formula gives the reversal of the field in the higher DSS solutions",
+                 "Rate of g on the past light cone against g = \u221a2 d\u03c6/d ln r. White line: dg/d\u03c4 = (1 \u2212 g\u00b2)(\u221a(D \u2212 1) + g), nothing fitted.")
+    x = 22
+    svg.line(x, y0 + 16, x + 26, y0 + 16, INK, 3)
+    svg.text(x + 34, y0 + 21, "exact solution", size=13.5, fill=INK)
+    x += 160
+    for k in range(2, 6):
+        svg.add(f'<circle cx="{x + 6}" cy="{y0 + 16}" r="6.5" fill="{color[k]}"/>')
+        svg.text(x + 18, y0 + 21, f"solution {k}", size=13.5, fill=INK)
+        x += 108
+    top, high = y0 + 62, 230
+    for a, D in enumerate(("3.5", "4", "5", "6")):
+        px, py, s = 72 + 500 * (a % 2), top + (a // 2) * (high + 88), math.sqrt(float(D) - 1)
+        svg.text(px, py - 12, f"D = {D}", size=14.5, fill=INK, weight=700)
+        X, Y = axes(svg, px, py, 400, high, (-1.05, 1.05), (0, 2.8), "g", "dg/d\u03c4", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        line = " L".join(f"{X(g):.1f},{Y((1 - g * g) * (s + g)):.1f}" for g in np.linspace(-1, 1, 161))
+        svg.add(f'<path d="M{line}" fill="none" stroke="{INK}" stroke-width="2.6"/>')
+        for r in points:
+            if r["D"] == D:
+                svg.add(f'<circle cx="{X(float(r["g"])):.1f}" cy="{Y(float(r["dg_dtau"])):.1f}" r="5" fill="{color[int(r["solution"])]}" stroke="{SURFACE}" stroke-width="1.1">'
+                        f'<title>solution {r["solution"]}: g {r["g"]}, rate {r["dg_dtau"]}</title></circle>')
+        svg.text(X(-1.0), Y(2.5), "largest miss, solution " + ", ".join(f"{r['solution']}: {float(r['miss']):.3f}" for r in miss if r["D"] == D and r["solution"] != "1"), size=12.5, fill=INK)
+    h = footnote(svg, ["reversal_speed_points.csv, reversal_speed.csv (reversal.py speed)"], None,
+                 ["dots: numerical evidence; the line is proved for the exact solution, not that the DSS solutions tend to it"], top + 2 * (high + 88) + 8, "https://github.com/nmoinvaz/choptuik-large-d")
+    with open(os.path.join(HERE, "reversal_speed.svg"), "w") as f:
+        f.write(svg.finish(h))
+    return 0
 
 
 def states(dirs):
@@ -1210,6 +1254,8 @@ def line():
 if __name__ == "__main__":
     if ARGS[:1] == ["states"] and len(ARGS) > 1:
         sys.exit(states(ARGS[1:]))
+    if ARGS == ["speed"]:
+        sys.exit(plot_speed())
     if ARGS[:1] == ["speed"] and len(ARGS) > 1:
         sys.exit(speed(ARGS[1:]))
     if ARGS[:1] == ["inside"] and len(ARGS) > 1:

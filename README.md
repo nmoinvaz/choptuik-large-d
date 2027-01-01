@@ -311,6 +311,12 @@ ends where light oscillates about its ring exactly once in half a period
 One ray on each ring. At D = 3.30 the rings are apart, at 3.46 almost one, at 3.50 there is none and both rays leave.
 Below: the distance of the two rings from the center at every D solved.
 
+**Solutions 2 to 4 keep light rings up to a larger D.** Their last pairs merge at D = 3.7405, 3.8704 and 3.9272
+(numerical evidence, [notes/RING_MAP.md](notes/RING_MAP.md)). At D = 4 none of the four solutions has a light ring.
+Whether the ends of higher solutions stay below D = 4 is open.
+
+[![The D at which each pair of light rings of solutions 1 to 4 merges](solver/newmath/ring_map_ends_small.svg)](solver/newmath/ring_map_ends.svg)
+
 - For the stored solution the merger is certified ([proof/RING_END_PROOF.md](proof/RING_END_PROOF.md)). For the exact
   solution it is not proved.
 - Perturbations that are not spherical start to grow below D = 4: the ℓ = 2 one below D = 3.973, larger ℓ lower down
@@ -380,7 +386,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
 | 3 | 3.0017 | 16 |
 | 4 | 3.15 | 22 |
-| 5 | 6.25 | 46 |
+| 5 | 6 | 46 |
 | 6 | 7.4 | 46 |
 | 7 | 9.3 | 56 |
 | 8 | 11.6 | 56 |
@@ -392,12 +398,20 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 
 Every point of the 11 solutions, colored by the method that solved it (`python3 hp/plot_methods.py`). Near D = 3 the
 points come from the equations of Reiterer and Trubowitz[^10] in the form Ecker et al. gave them for every D[^23], at
-large D from Gundlach's, and for solutions 4 to 11 mostly from a power series around the center, and at the lowest D of
-5 to 10 from a grid on a logarithmic radius ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)).
+large D from Gundlach's, and for solutions 4 to 11 mostly from a power series around the center. At their lowest D those
+of solutions 6 to 11 come from a grid on a logarithmic radius ([notes/LOW_D_MATH.md](notes/LOW_D_MATH.md)), and those of
+solution 5 from the flow of one function along light rays ([notes/FLOW_PERIOD.md](notes/FLOW_PERIOD.md)).
 
 The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 to 50, every fifth from 55 to 100, 110 and
 125 are solved, and their periods fall to 0.3690 ([notes/LADDER_LAW.md](notes/LADDER_LAW.md),
 [notes/ECHO_LADDER.md](notes/ECHO_LADDER.md)).
+
+**The step from one period to the next.** At one D neighboring periods differ by nearly the same step. Multiplied by (D
+− 2)^(3/2), the step first falls with the solution's number, to 14.44 at D = 20, and then rises. A calculated scaling
+law, less one curve fitted at D = 20, gives the steps from solution 4 on at D = 9 to 24 within 0.9%. Its limit is 16
+(numerical evidence, [notes/STEP_FIXED_D.md](notes/STEP_FIXED_D.md)).
+
+[![Step from one solution's period to the next against the solution's number at D = 11, 14, 20 and 28, with the scaling law less one fitted curve; below, the excess of the scaling law](solver/inner_conv/data/step_dip_small.svg)](solver/inner_conv/data/step_dip.svg)
 
 **Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 11: 1, 3, 5, … 21 (certified for 1 and
 2, numerical evidence for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the rate 2, and
@@ -412,6 +426,21 @@ solution 1 only, which is why simulations find Choptuik's solution and not the o
 In five-dimensional vacuum gravity Bizoń, Chmaj and Schmidt found a second DSS solution with two growing modes, and
 conjectured an infinite sequence[^30]. For perfect fluids at D = ∞ Clark and Pimentel find a discrete family, and each
 branch they examined has one growing mode more than the last[^31].
+
+### How the field reverses
+
+On the past light cone the field's slope g = √2 dφ/d ln r changes sign twice in every period. In solutions 2 to 5 this
+reversal comes close to an exact solution, in which g changes at the rate (1 − g²)(√(D − 1) + g). At D = 4 that solution
+is in Christodoulou's paper of 1994[^32]. The largest miss there falls from 0.147 in solution 2 to 0.002 in solution 4.
+The formula is proved for the exact solution. That the DSS solutions tend to it is numerical evidence
+([notes/REVERSAL_FORMULA.md](notes/REVERSAL_FORMULA.md)).
+
+[![Rate of the reversal on the light cone against g at D = 3.5, 4, 5 and 6: solved solutions 2 to 5 as dots on the line of the exact solution](solver/newmath/reversal_speed_small.svg)](solver/newmath/reversal_speed.svg)
+
+Beside each reversal the field at the center has a pole at complex time. Its strength is 1/√(D − 1) in every solution
+(checked symbolically, and met at 250 solved states, [notes/CENTER_POLE.md](notes/CENTER_POLE.md)).
+
+[![Rate of the field at the center of solution 4 at D = 4, the poles beside its reversals at complex time, and the strength of the pole against D for solutions 1 to 5](solver/newmath/center_pole_poles_small.svg)](solver/newmath/center_pole_poles.svg)
 
 ### Continuously self-similar solutions
 <a id="solutions-without-an-echo"></a>
@@ -561,6 +590,7 @@ reviewed the work yet, and corrections are welcome.
 `./reproduce.sh` reruns the headline numbers ([REPRODUCE.md](REPRODUCE.md)).
 
 - [FINDINGS.md](FINDINGS.md): every finding in one line.
+- [RELATIONS.md](RELATIONS.md): what is tied to what, with the relations that were refuted.
 - [METHODS.md](METHODS.md): the solvers, how the points are computed and checked, and the sources of the values.
 - [LARGE_D.md](LARGE_D.md): the large-D theory, Propositions 1–5, and other matter at large D.
 - [GAMMA.md](GAMMA.md): why γ∞ = 1/2.
@@ -597,7 +627,7 @@ reviewed the work yet, and corrections are welcome.
 [^30]: P. Bizoń, T. Chmaj and B. G. Schmidt, PRL 97, 131101 (2006),
     [gr-qc/0608102](https://arxiv.org/abs/gr-qc/0608102).
 [^31]: C. R. Clark and G. L. Pimentel, [arXiv:2612.11918](https://arxiv.org/abs/2612.11918) (2026).
-[^32]: D. Christodoulou, Ann. Math. 140, 607 (1994); not read here, credited through Brady's paper.
+[^32]: D. Christodoulou, Ann. Math. 140, 607 (1994).
 [^33]: P. R. Brady, PRD 51, 4168 (1995), [gr-qc/9409035](https://arxiv.org/abs/gr-qc/9409035).
 [^34]: W. Zhao, [arXiv:1503.00666](https://arxiv.org/abs/1503.00666) (2015).
 [^35]: P. R. Brady, M. W. Choptuik, C. Gundlach and D. W. Neilsen, CQG 19, 6359 (2002),
