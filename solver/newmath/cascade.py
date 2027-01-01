@@ -8,8 +8,11 @@ repository).  Set CASCADE_FLOW to its folder, FLOW_REPO to this repository and F
   modes STATE [--csv=FILE] [--ref=R1,R2,.. --tol=1e-4] [--mutate=h]   rates ln|mult|/h of the half-period map of the solution, the growing ones and the extra ones;
                                                                with --ref, every listed rate of solver/rt/data/rt_modes.csv must be a rate of the map
   control STATE [--eps=1e-3] [--smax=8] [--mutate=sign]        solution 1 with +eps and -eps along its one growing mode: one must collapse and one disperse
+  undisturbed STATE [--csv=FILE] [--smax=9] [--mutate=rate]   the stored solution evolved from its own values: the distance to it against s, and the slope of its log between the crossings of 1e-5 and 1e-2 after s 3.5,
+                                                               which must be the fastest growing rate of the solution's half-period map
   circle STATE --csv=FILE [--eps=1e-3] [--n=24] [--smax=8]     the outcome for n angles a of STATE + eps (cos a v1 + sin a v2), v1, v2 the two fastest growing modes
-  border STATE LO HI OUT.npz [--eps=1e-3] [--smax=24] [--amp]  bisect the angle (or with --amp the amplitude along v1) between two ends of different outcome;
+  border STATE LO HI OUT.npz [--eps=1e-3] [--smax=24] [--amp] [--b=0 --idx=K]  bisect the angle (or with --amp the amplitude along v1) between two ends of different outcome;
+                                                               with --b the data also hold b times the mode K of the half-period map (the shift of u);
                                                                OUT.npz holds the records (s, u, tau, H0, g, core, M) of both ends
   readout OUT.npz [--csv=FILE] [--mutate=drop]                 the center's field against the center's proper time tau on the border: extrema, zero crossings, and the
                                                                half period from three extrema with the end time tau* fitted
@@ -21,7 +24,7 @@ The outcome is 'horizon' when min over X of |grad r|^2 = gb/G falls below 0.05, 
 gb/G > 0.8 for 0.3 in s), 'open' when neither happens by smax.  A dispersal that is the structure leaving the cone of a fixed end point is not a proof
 of dispersal (notes/CASCADE.md).
 
-Files, all made by the commands above: cascade_modes_s1.csv and cascade_modes_s2.csv (modes), cascade_circle_s2.csv and cascade_circle_s3.csv (circle), cascade_events_s1.csv and
+Files, all made by the commands above: cascade_modes_s1.csv and cascade_modes_s2.csv (modes), cascade_undisturbed_s2.csv (undisturbed), cascade_circle_s2.csv and cascade_circle_s3.csv (circle), cascade_events_s1.csv and
 cascade_events_s2.csv (readout), cascade.svg (svg)."""
 import csv
 import math
@@ -218,6 +221,36 @@ def cmd_control(args):
     return 0 if ok else 1
 
 
+def cmd_undisturbed(args):
+    b = Sol(pos(args)[0])
+    smax = opt(args, "smax", 9., float)
+    w, V = modes(b)
+    rate = fmt_rate(w, b)[0] if opt(args, "mutate") != "rate" else 2.6741
+    f0, H0 = b.at(0.)
+    e = Evo(b.n, f0, H0)
+    rows = [(0., 0.)]
+    while e.s < smax - 1e-12:
+        e.run(e.s + .02, .02)
+        if e.out in ("horizon", "dispersal", "fail"):
+            break
+        f, Hr = b.at(e.s)
+        rows.append((e.s, np.abs(imat(e.f, f) @ e.H - Hr).max()))
+    t = np.array(rows)
+    after = t[t[:, 0] > 3.5]
+    t1, t2 = (after[after[:, 1] > x][0, 0] for x in (1e-5, 1e-2))
+    slope = math.log(1e3) / (t2 - t1)
+    s01 = t[t[:, 1] > .1][0, 0] if (t[:, 1] > .1).any() else float("nan")
+    print("distance 0.1 at s %.2f (%.2f half periods); slope of ln distance between 1e-5 and 1e-2 %.4f, fastest rate %.4f" % (s01, s01 / b.h, slope, rate))
+    if opt(args, "csv"):
+        with open(opt(args, "csv"), "w", newline="") as fh:
+            c = csv.writer(fh)
+            c.writerow(["s", "distance"])
+            c.writerows([("%.4f" % x, "%.6e" % y) for x, y in rows])
+    ok = abs(slope - rate) < .03 * rate
+    print("slope within 3% of the rate:", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
 def cmd_circle(args):
     b = Sol(pos(args)[0])
     eps, n, smax = opt(args, "eps", 1e-3, float), opt(args, "n", 24, int), opt(args, "smax", 8., float)
@@ -244,6 +277,7 @@ def cmd_border(args):
     lo, hi, out = float(p[1]), float(p[2]), p[3]
     eps, smax = opt(args, "eps", 1e-3, float), opt(args, "smax", 24., float)
     amp = "--amp" in args
+    sh, ish = opt(args, "b", 0., float), opt(args, "idx", 1, int)
     nit = int(os.environ.get("NIT", "60"))
     Evo.fine, Evo.ratio, Evo.NN = float(os.environ.get("FINE", ".45")), float(os.environ.get("RATIO", "1.5")), int(os.environ.get("NN", "16"))
     rt = float(os.environ.get("RTOL", "1e-10"))
@@ -251,7 +285,7 @@ def cmd_border(args):
     f0, H0 = b.at(0.)
 
     def go(x):
-        H = H0 + x * V[:, 0].real if amp else start(b, eps, x, V)[1]
+        H = (H0 + x * V[:, 0].real if amp else start(b, eps, x, V)[1]) + sh * V[:, ish].real
         e = Evo(b.n, f0, H, rtol=rt)
         e.run(smax)
         return e
@@ -307,7 +341,7 @@ def half_periods(t):
 
 def cmd_readout(args):
     z = np.load(pos(args)[0], allow_pickle=True)
-    rows = []
+    rows, best = [], []
     for side in ("lo", "hi"):
         r = z["rec" + side]
         zc, ex = events(r)
@@ -315,6 +349,7 @@ def cmd_readout(args):
         if opt(args, "mutate") == "drop":
             ex = ex[::2]
         hp = half_periods(ex[:, 0]) if len(ex) >= 3 else []
+        best += hp
         print(side, z["out" + side], "s_end %.2f tau_end %.6f" % (r[-1, 0], r[-1, 2]), "zero crossings", len(zc), "extrema", len(ex))
         print("  extrema H0:", " ".join("%+.3f" % x for x in ex[:, 1]), " s spacing:", " ".join("%.3f" % x for x in np.diff(ex[:, 2])))
         print("  tau*, half period:", " ".join("(%.6f, %.3f)" % x for x in hp))
@@ -327,9 +362,7 @@ def cmd_readout(args):
             c = csv.writer(fh)
             c.writerow(["side", "outcome", "kind", "tau", "H0", "s", "core"])
             c.writerows(rows)
-    hs = [float(x[3]) for x in rows if x[2] == "extremum"]
-    best = [h for side in ("lo", "hi") for h in [half_periods(events(z["rec" + side])[1][:, 0])] if h]
-    ok = any(abs(h - H_RING) < .03 * H_RING for hp in best for _, h in hp)
+    ok = any(abs(h - H_RING) < .03 * H_RING for _, h in best)
     print("a half period within 3%% of %.4f:" % H_RING, "yes" if ok else "no")
     return 0 if ok else 1
 
