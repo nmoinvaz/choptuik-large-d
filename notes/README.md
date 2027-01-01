@@ -262,6 +262,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
 | [WAVES_HIGHER.md](WAVES_HIGHER.md) | where do test fields of large angular number stop growing on solutions 2 and 3? (#1335) |
 | [WHICH_SOLUTION.md](WHICH_SOLUTION.md) | Which echoing solution does a collapse end on when only its strength is tuned? |
+| [WHY_2K_MINUS_1_review.md](WHY_2K_MINUS_1_review.md) | independent review of Propositions 1 to 3 (#1335) |
 | [WHY_TWO_LOBES.md](WHY_TWO_LOBES.md) | Why does the l = 2 perturbation of solution 1 start to grow at D = 3.973? (#1335) |
 | [WINDING_MODES.md](WINDING_MODES.md) | Echoing solutions whose scalar also grows per echo: the equations and the branch test (#1333) |
 | [YANG_MILLS_AI.md](YANG_MILLS_AI.md) | Yang–Mills results made with AI, 2024–2026, and what they mean for this project |
