@@ -7,7 +7,7 @@
 
     aim_tune.py table  --refs=FILE[,FILE] --dir=DIR [--out=data] [--field=NAME,...]     (CSV files from DIR's runs; distances to the first refs)
 
-    aim_tune.py check  [--data=data] [--mutate=swap|aim|horizon|rate]            (exit 1 on a missed bar)
+    aim_tune.py check  [--data=data] [--mutate=swap|aim|horizon|rate|known]            (exit 1 on a missed bar)
 
 table writes aim_tune_runs.csv (one row per border), aim_tune_zeros.csv (every zero of both ends), aim_tune_bracket.csv (how each
 bracket shrank), aim_tune_field.csv (the field at the center, for --field) and aim_tune_refs.csv (the reference states and maps).
@@ -591,8 +591,9 @@ def table(kw):
             continue
         E = {t: load_end(root_, name, t) for t in ("lo", "hi")}
         shared = j["bracket"][-1]["shared"]
+        top = {v["p"]: v["top"] for v in j["steps"]}      # the largest 2m/r over every step, which the record only samples
         ru.append(f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
-                  f"{j['aim'] or ''},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{E['lo']['record'][:, 3].max():.4f},{E['hi']['record'][:, 3].max():.4f},{len(E['lo']['u'])},{len(E['hi']['u'])},"
+                  f"{j['aim'] or ''},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{top[j['lo']]:.4f},{top[j['hi']]:.4f},{len(E['lo']['u'])},{len(E['hi']['u'])},"
                   f"{shared},{j['seconds']:.0f}")
         for i, b in enumerate(j["bracket"]):
             br.append(f"{name},{i + 1},{b['width']:.3e},{b['zeros_lo']},{b['zeros_hi']},{b['shared']},"
@@ -687,7 +688,7 @@ def summary(name, zeros, n):
 def check(kw):
     """exit 1 on a missed bar.  --mutate=swap reads solution 2's distance as solution 1's; --mutate=aim judges the runs with a held
     end point in the place of the tuned ones; --mutate=horizon judges the runs with the horizon test turned; --mutate=rate takes
-    solution 1's growing rate 2 % high.  The growth bar is on the runs of J >= 80: J = 60 reads it 2 to 5 % high."""
+    solution 1's growing rate 2 % high; --mutate=known adds 1e-4 to every strength of a start on solution 1.  The growth bar is on the runs of J >= 80: J = 60 reads it 2 to 5 % high."""
     data = kw.get("data", os.path.join(HERE, "data"))
     mutate = kw.get("mutate", "")
     runs, zeros = read(data, "runs"), read(data, "zeros")
@@ -749,7 +750,7 @@ def check(kw):
         bar(len(known) >= 3, f"{len(known)} runs of the known case, starts on and next to solution 1 (bar: 3)")
         for r in known:
             if float(r["eps"]) == 0:
-                p = float(r["p_lo"])
+                p = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
                 bar(abs(p) < 3e-5, f"{r['run']}: the strength of a start on solution 1 is {p:.2e} (bar 3e-5)")
     if kind == "tuned":
         bar(measured >= 4, f"growth measured on {measured} runs of J >= 80 (bar: 4)")
@@ -757,13 +758,13 @@ def check(kw):
         if r["mode"] == "1" and float(r["from_first_grid"]):
             print(f"      solution {r['solution']}: the reference of J = {r['J']} differs from the first by {r['from_first_grid']} inside the cone")
     starts = {}
-    for r in chosen:
+    for r in chosen + ([r for r in runs if r["run"].startswith("grid_")] if kind == "tuned" else []):
         if r["zeros_shared"]:
             starts.setdefault((r["sol"], r["mode"], r["eps"]), {})[int(r["J"])] = float(r["p_lo"])
     for key, p in sorted(starts.items()):
         js = sorted(p)
         for a, b in zip(js, js[1:]):
-            print(f"      start on solution {key[0]}, mode {key[1]}, eps {key[2]}: p* of J = {a} and J = {b} differ by {abs(p[a] / p[b] - 1):.3%}")
+            print(f"      start on solution {key[0]}, mode {key[1]}, eps {key[2]}: p* of J = {a} and J = {b} differ by {abs(p[a] / p[b] - 1):.3%} ({p[a]:.6e}, {p[b]:.6e})")
     rows = read(data, "bracket")
     for r in chosen:
         seq = [v for v in rows if v["run"] == r["run"]]
