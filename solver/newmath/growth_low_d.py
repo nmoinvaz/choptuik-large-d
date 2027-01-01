@@ -42,7 +42,7 @@ RATIO, FINE, OUTER = 1.5, 0.45, float(KW.get("outer", 0.4))  # domains grow by R
 GRIDS = {"a": (20, 24, 24, 23, 1e-12), "b": (14, 20, 28, 20, 1e-12), "c": (12, 18, 24, 16, 1e-11), "d": (10, 20, 28, 20, 1e-12), "e": (16, 22, 28, 18, 1e-12)}
 STEP = float(KW.get("step", 1))  # longest time step
 KINKS = int(KW.get("kinks", 0))  # derivatives made continuous at the joints of the domains
-GRID_BAR = 2e-3  # two grids give the same rate
+GRID_BAR = float(KW.get("bar", 2e-3))  # two grids give the same rate, relative above 1
 ODD, EVEN = 0.726, 0.639  # the two constants of the half-turn rule, read at D 4 on 31 December 2026, 20:41 UTC
 
 
@@ -956,13 +956,19 @@ def read(name):
 
 
 def collect(*files):
-    """the runs of `rates` into one table: every number from -0.02 up, true or false"""
+    """the runs of `rates` into the table: every number from -0.02 up, true or false. Rows of states that the files do not
+    hold stay."""
     rows = []
     for name in sorted(files):
         for r in read(name):
             if float(r["rate"]) > -0.02:
                 r["D"], r["solution"] = f"{float(r['D']):.6g}", int(r["solution"])
                 rows.append(r)
+    new = {(r["solution"], r["D"]) for r in rows}
+    for r in read(CSV) if os.path.exists(CSV) else []:
+        r["solution"] = int(r["solution"])
+        if (r["solution"], f"{float(r['D']):.6g}") not in new:
+            rows.append(r)
     rows.sort(key=lambda r: (r["solution"], float(r["D"]), r["grid"], int(r["rank"])))
     with open(CSV, "w", newline="") as f:
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
