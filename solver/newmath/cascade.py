@@ -14,9 +14,9 @@ repository).  Set CASCADE_FLOW to its folder, FLOW_REPO to this repository and F
   border STATE LO HI OUT.npz [--eps=1e-3] [--smax=24] [--amp] [--b=0 --idx=K]  bisect the angle (or with --amp the amplitude along v1) between two ends of different outcome;
                                                                with --b the data also hold b times the mode K of the half-period map (the shift of u);
                                                                OUT.npz holds the records (s, u, tau, H0, g, core, M) of both ends
-  readout OUT.npz [--csv=FILE] [--mutate=drop]                 the center's field against the center's proper time tau on the border: extrema, zero crossings, and the
+  readout OUT.npz [--csv=FILE] [--curve=FILE] [--mutate=drop]           the center's field against the center's proper time tau on the border: extrema, zero crossings, and the
                                                                half period from three extrema with the end time tau* fitted
-  svg CIRCLE.csv BORDER_S2.csv BORDER_S1.csv OUT.svg           the graph
+  scan RUN.npz... [--csv=FILE]                                  where each border run ended, and the slope of H0 over the last 3 of s\n  dwell LOG... [--csv=FILE]                                     the end clock after each bisection step, from the logs of border\n  svg [--check] [--mutate=flip]                                cascade.svg from the tracked CSVs; --check exits 1 when the file is not what they give
 
 The clock: s = -ln R, R the radius of the cone; u the time of the flow and tau the center's proper time, both summed along the run: du/ds = 2R/gb(1),
 dtau/ds = G(0) R/gb(1) (lapse alpha = sqrt(gb G)/2 at the center, from the metric functions of the flow; not checked against another program).
@@ -25,7 +25,7 @@ gb/G > 0.8 for 0.3 in s), 'open' when neither happens by smax.  A dispersal that
 of dispersal (notes/CASCADE.md).
 
 Files, all made by the commands above: cascade_modes_s1.csv and cascade_modes_s2.csv (modes), cascade_undisturbed_s2.csv (undisturbed), cascade_circle_s2.csv and cascade_circle_s3.csv (circle), cascade_events_s1.csv and
-cascade_events_s2.csv (readout), cascade.svg (svg)."""
+cascade_events_s2.csv, cascade_curve_s1.csv and cascade_curve_s2.csv (readout), cascade_scan.csv (scan), cascade_dwell.csv (dwell), cascade.svg (svg)."""
 import csv
 import math
 import os
@@ -278,6 +278,7 @@ def cmd_border(args):
     eps, smax = opt(args, "eps", 1e-3, float), opt(args, "smax", 24., float)
     amp = "--amp" in args
     sh, ish = opt(args, "b", 0., float), opt(args, "idx", 1, int)
+    x2 = opt(args, "x2", 0., float)
     nit = int(os.environ.get("NIT", "60"))
     Evo.fine, Evo.ratio, Evo.NN = float(os.environ.get("FINE", ".45")), float(os.environ.get("RATIO", "1.5")), int(os.environ.get("NN", "16"))
     rt = float(os.environ.get("RTOL", "1e-10"))
@@ -285,7 +286,7 @@ def cmd_border(args):
     f0, H0 = b.at(0.)
 
     def go(x):
-        H = (H0 + x * V[:, 0].real if amp else start(b, eps, x, V)[1]) + sh * V[:, ish].real
+        H = (H0 + x * V[:, 0].real + x2 * V[:, 1].real if amp else start(b, eps, x, V)[1]) + sh * V[:, ish].real
         e = Evo(b.n, f0, H, rtol=rt)
         e.run(smax)
         return e
@@ -357,6 +358,12 @@ def cmd_readout(args):
             rows.append((side, str(z["out" + side]), "extremum", "%.8f" % tx, "%.5f" % hx, "%.3f" % sx, "%.5f" % cx))
         for (tx, sx, cx) in zc:
             rows.append((side, str(z["out" + side]), "zero", "%.8f" % tx, "0", "%.3f" % sx, "%.5f" % cx))
+    if opt(args, "curve"):
+        r = z["reclo"]
+        with open(opt(args, "curve"), "w", newline="") as fh:
+            c = csv.writer(fh)
+            c.writerow(["s", "tau", "H0", "min_g", "core"])
+            c.writerows([("%.4f" % x[0], "%.8f" % x[2], "%.5f" % x[3], "%.4f" % x[4], "%.4f" % x[5]) for x in r[::2]])
     if opt(args, "csv"):
         with open(opt(args, "csv"), "w", newline="") as fh:
             c = csv.writer(fh)
@@ -370,9 +377,104 @@ def cmd_readout(args):
 COLORS = {"horizon": "#c0392b", "dispersal": "#2471a3", "open": "#7f8c8d", "fail": "#7f8c8d"}
 
 
-def cmd_svg(args):
+def cmd_scan(args):
+    """one row per border run: where it ended, for how long, and the slope of H0 over the last 3 of s (a state that has left the solution drifts linearly)"""
+    rows = []
+    for f in pos(args):
+        z = np.load(f, allow_pickle=True)
+        row = [os.path.basename(f)[:-4]]
+        for side in ("lo", "hi"):
+            r = z["rec" + side]
+            m = r[:, 0] > r[-1, 0] - 3.
+            row += [str(z["out" + side]), "%.2f" % r[-1, 0], "%.4f" % np.polyfit(r[m, 0], r[m, 3], 1)[0]]
+        row += ["%.17g" % z["lo"], "%.17g" % z["hi"]]
+        rows.append(row)
+        print(" ".join(row))
+    if opt(args, "csv"):
+        with open(opt(args, "csv"), "w", newline="") as fh:
+            c = csv.writer(fh)
+            c.writerow(["run", "out_lo", "s_end_lo", "h0_slope_lo", "out_hi", "s_end_hi", "h0_slope_hi", "lo", "hi"])
+            c.writerows(rows)
+    return 0
+
+
+def cmd_dwell(args):
+    """the end clock of the two sides after each bisection step, from the logs of `border`: for solution 1 it grows with every step, for solution 2 it stops"""
+    rows = []
+    for f in pos(args):
+        for line in open(f):
+            w = line.split()
+            if len(w) >= 8 and w[0] == "it" and w[4] == "s_lo":
+                rows.append((os.path.basename(f)[:-4], int(w[1]) + 1, w[3], w[5], w[7]))
+    if opt(args, "csv"):
+        with open(opt(args, "csv"), "w", newline="") as fh:
+            c = csv.writer(fh)
+            c.writerow(["run", "bit", "outcome_of_mid", "s_end_lo", "s_end_hi"])
+            c.writerows(rows)
+    for run in dict.fromkeys(r[0] for r in rows):
+        m = [max(float(r[3]), float(r[4])) for r in rows if r[0] == run]
+        print("%-16s bits %2d  longest end clock at bit 10 %.2f, at the last bit %.2f" % (run, len(m), m[min(9, len(m) - 1)], m[-1]))
+    return 0
+
+
+def read_rows(name):
+    with open(os.path.join(HERE, name), newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def end_time(name):
+    """tau* of a border run: the median end time fitted from successive extrema of the lo side"""
+    t = [float(r["tau"]) for r in read_rows(name) if r["side"] == "lo" and r["kind"] == "extremum" and float(r["core"]) > 1e-3]
+    return float(np.median([x for x, _ in half_periods(t)]))
+
+
+def svg_text(mutate=None):
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
-    raise SystemExit("svg: see notes/CASCADE.md")
+    import data_graphs as G
+
+    svg = G.Svg(1000)
+    y = G.caption(svg, 16, 26, "Disturbed solutions 2 and 3: the outcome at each angle, and the field at the center on the border",
+                  "Top: solution + 0.001 (cos a v1 + sin a v2), v1 and v2 the two fastest growing modes, a in radians. Bottom: the border of solution 1 (one number tuned) and of solution 2 (angle tuned).")
+    col = {"horizon": G.SERIES[1], "dispersal": G.SERIES[0]}
+    X, Yp = G.axes(svg, 100, y + 6, 840, 110, (0, 2 * math.pi), (0.5, 2.5), "angle a (rad)", "solution", xfmt=lambda v: "%.2f" % v, yfmt=lambda v: {1: "2", 2: "3"}.get(round(v), "") if abs(v - round(v)) < 1e-9 else "")
+    for row, name in ((1, "cascade_circle_s2.csv"), (2, "cascade_circle_s3.csv")):
+        for r in read_rows(name):
+            o = r["outcome"]
+            if mutate == "flip":
+                o = {"horizon": "dispersal", "dispersal": "horizon"}.get(o, o)
+            a = float(r["angle"])
+            G.marker(svg, "circle" if o == "horizon" else "square", X(a), Yp(row), col.get(o, G.SERIES[-1]), "solution %d, a %.3f: %s at s %s" % (row + 1, a, o, r["s_end"]))
+    G.legend(svg, 940, y - 4, [("horizon", col["horizon"]), ("dispersal", col["dispersal"])])
+    y += 200
+    sets = (("cascade_curve_s1.csv", "cascade_events_s1.csv", "solution 1, tuned amplitude", G.SERIES[0]),
+            ("cascade_curve_s2.csv", "cascade_events_s2.csv", "solution 2, tuned angle", G.SERIES[1]))
+    data = []
+    for cv, ev, label, c in sets:
+        ts = end_time(ev)
+        rows = [(-math.log(ts - float(r["tau"])), float(r["H0"])) for r in read_rows(cv) if float(r["tau"]) < ts and float(r["core"]) > 1e-3]
+        data.append((label, c, rows))
+    xs = [a for _, _, rows in data for a, _ in rows]
+    X, Yp = G.axes(svg, 100, y + 6, 840, 200, (math.floor(min(xs)), math.ceil(max(xs))), (-3.2, 3.2), "ln of 1 / (time left), time = center's proper time, end time fitted", "field at the center H(0)",
+                   xfmt=lambda v: "%g" % v, yfmt=lambda v: "%g" % v)
+    for label, c, rows in data:
+        svg.add('<polyline fill="none" stroke="%s" stroke-width="1.6" points="%s"><title>%s</title></polyline>' % (c, " ".join("%.1f,%.1f" % (X(a), Yp(b)) for a, b in rows), label))
+    G.legend(svg, 940, y - 4, [(d[0], d[1]) for d in data])
+    h = G.footnote(svg, ["cascade.py; the cascade_circle, cascade_curve and cascade_events CSVs of solver/newmath"],
+                   None, ["frame of the cone of the solution's own end point; a dispersal is the structure leaving that cone"], y + 265, "https://github.com/nmoinvaz/choptuik-large-d")
+    return svg.finish(h)
+
+
+def cmd_svg(args):
+    text = svg_text(opt(args, "mutate"))
+    path = os.path.join(HERE, "cascade.svg")
+    if "--check" in args:
+        same = os.path.exists(path) and open(path, encoding="utf-8").read() == text
+        print("cascade.svg", "is current" if same else "DIFFERS")
+        return 0 if same else 1
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    print("wrote", path)
+    return 0
 
 
 def main():
