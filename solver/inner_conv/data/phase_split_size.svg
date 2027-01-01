@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="476" viewBox="0 0 1000 476" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1000" height="476" fill="#fcfcfb"/>
+<text x="24.0" y="30.0" font-size="17" fill="#0b0b0b" text-anchor="start" font-weight="bold">At D = 9 to 34 each solution still has the number that it has at D = infinity</text>
+<text x="24.0" y="52.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">The size left over in the scaling law, changed on purpose in three ways. The lower the curve, the better the solved periods fit.</text>
+<text x="24.0" y="70.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">White line: the value that the solution has at D = infinity. Nothing forces the lowest point to lie there.</text>
+<line x1="72.0" y1="104.0" x2="72.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="72.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="135.0" y1="104.0" x2="135.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="135.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.9</text>
+<line x1="198.0" y1="104.0" x2="198.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="198.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1.0</text>
+<line x1="261.0" y1="104.0" x2="261.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="261.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1.1</text>
+<line x1="324.0" y1="104.0" x2="324.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="324.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1.2</text>
+<line x1="72.0" y1="374.0" x2="324.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="378.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.00</text>
+<line x1="72.0" y1="320.0" x2="324.0" y2="320.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="324.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="72.0" y1="266.0" x2="324.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="270.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="72.0" y1="212.0" x2="324.0" y2="212.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.03</text>
+<line x1="72.0" y1="158.0" x2="324.0" y2="158.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="162.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.04</text>
+<line x1="72.0" y1="104.0" x2="324.0" y2="104.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="108.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="72.0" y1="374.0" x2="324.0" y2="374.0" stroke="#52514e" stroke-width="1"/>
+<line x1="72.0" y1="104.0" x2="72.0" y2="374.0" stroke="#52514e" stroke-width="1"/>
+<text x="198.0" y="408.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">size, multiplied by</text>
+<text x="28.5" y="239.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.5 239.0)">scatter of the phase, in turns</text>
+<line x1="198.0" y1="104.0" x2="198.0" y2="374.0" stroke="#0b0b0b" stroke-width="1.6"/>
+<path d="M72.0,144.8 L103.5,208.2 L135.0,265.7 L150.8,292.0 L166.5,315.7 L182.2,334.1 L198.0,340.0 L213.7,329.6 L229.5,311.3 L245.2,290.7 L261.0,269.6 L292.5,227.8 L324.0,187.4" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="72.0" cy="144.8" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 0.8: scatter 0.04244</title></circle>
+<circle cx="103.5" cy="208.2" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 0.85: scatter 0.03071</title></circle>
+<circle cx="135.0" cy="265.7" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 0.9: scatter 0.02005</title></circle>
+<circle cx="150.8" cy="292.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 0.925: scatter 0.01518</title></circle>
+<circle cx="166.5" cy="315.7" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 0.95: scatter 0.01079</title></circle>
+<circle cx="182.2" cy="334.1" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 0.975: scatter 0.00738</title></circle>
+<circle cx="198.0" cy="340.0" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 1: scatter 0.00629</title></circle>
+<circle cx="213.7" cy="329.6" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 1.025: scatter 0.00823</title></circle>
+<circle cx="229.5" cy="311.3" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 1.05: scatter 0.01162</title></circle>
+<circle cx="245.2" cy="290.7" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 1.075: scatter 0.01543</title></circle>
+<circle cx="261.0" cy="269.6" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 1.1: scatter 0.01933</title></circle>
+<circle cx="292.5" cy="227.8" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 1.15: scatter 0.02707</title></circle>
+<circle cx="324.0" cy="187.4" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.3"><title>size, multiplied by 1.2: scatter 0.03456</title></circle>
+<line x1="433.2" y1="104.0" x2="433.2" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="433.2" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="512.0" y1="104.0" x2="512.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="512.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="590.8" y1="104.0" x2="590.8" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="590.8" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="386.0" y1="374.0" x2="638.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="378.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.00</text>
+<line x1="386.0" y1="320.0" x2="638.0" y2="320.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="324.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="386.0" y1="266.0" x2="638.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="270.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="386.0" y1="212.0" x2="638.0" y2="212.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.03</text>
+<line x1="386.0" y1="158.0" x2="638.0" y2="158.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="162.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.04</text>
+<line x1="386.0" y1="104.0" x2="638.0" y2="104.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="108.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="386.0" y1="374.0" x2="638.0" y2="374.0" stroke="#52514e" stroke-width="1"/>
+<line x1="386.0" y1="104.0" x2="386.0" y2="374.0" stroke="#52514e" stroke-width="1"/>
+<text x="512.0" y="408.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">size, plus</text>
+<text x="342.5" y="239.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 342.5 239.0)">scatter</text>
+<line x1="512.0" y1="104.0" x2="512.0" y2="374.0" stroke="#0b0b0b" stroke-width="1.6"/>
+<path d="M386.0,257.4 L417.5,286.7 L449.0,313.1 L464.8,324.6 L480.5,333.8 L496.2,339.4 L512.0,340.0 L527.8,335.6 L543.5,327.8 L559.2,318.2 L575.0,307.7 L606.5,285.5 L638.0,263.2" fill="none" stroke="#eb6834" stroke-width="2"/>
+<circle cx="386.0" cy="257.4" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus -0.8: scatter 0.02159</title></circle>
+<circle cx="417.5" cy="286.7" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus -0.6: scatter 0.01616</title></circle>
+<circle cx="449.0" cy="313.1" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus -0.4: scatter 0.01127</title></circle>
+<circle cx="464.8" cy="324.6" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus -0.3: scatter 0.00915</title></circle>
+<circle cx="480.5" cy="333.8" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus -0.2: scatter 0.00745</title></circle>
+<circle cx="496.2" cy="339.4" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus -0.1: scatter 0.0064</title></circle>
+<circle cx="512.0" cy="340.0" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus 0: scatter 0.00629</title></circle>
+<circle cx="527.8" cy="335.6" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus 0.1: scatter 0.00711</title></circle>
+<circle cx="543.5" cy="327.8" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus 0.2: scatter 0.00855</title></circle>
+<circle cx="559.2" cy="318.2" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus 0.3: scatter 0.01033</title></circle>
+<circle cx="575.0" cy="307.7" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus 0.4: scatter 0.01228</title></circle>
+<circle cx="606.5" cy="285.5" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus 0.6: scatter 0.01638</title></circle>
+<circle cx="638.0" cy="263.2" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus 0.8: scatter 0.02052</title></circle>
+<line x1="700.0" y1="104.0" x2="700.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="700.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.4</text>
+<line x1="763.0" y1="104.0" x2="763.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="763.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-0.2</text>
+<line x1="826.0" y1="104.0" x2="826.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="826.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
+<line x1="889.0" y1="104.0" x2="889.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="889.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="952.0" y1="104.0" x2="952.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="952.0" y="389.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="700.0" y1="374.0" x2="952.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="378.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.00</text>
+<line x1="700.0" y1="320.0" x2="952.0" y2="320.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="324.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="700.0" y1="266.0" x2="952.0" y2="266.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="270.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="700.0" y1="212.0" x2="952.0" y2="212.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="216.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.03</text>
+<line x1="700.0" y1="158.0" x2="952.0" y2="158.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="162.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.04</text>
+<line x1="700.0" y1="104.0" x2="952.0" y2="104.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="694.0" y="108.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="700.0" y1="374.0" x2="952.0" y2="374.0" stroke="#52514e" stroke-width="1"/>
+<line x1="700.0" y1="104.0" x2="700.0" y2="374.0" stroke="#52514e" stroke-width="1"/>
+<text x="826.0" y="408.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">size, plus this times ln((D − 2)/18)</text>
+<text x="656.5" y="239.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 656.5 239.0)">scatter</text>
+<line x1="826.0" y1="104.0" x2="826.0" y2="374.0" stroke="#0b0b0b" stroke-width="1.6"/>
+<path d="M700.0,276.3 L731.5,297.5 L763.0,317.0 L778.8,325.6 L794.5,332.9 L810.2,338.0 L826.0,340.0 L841.8,338.6 L857.5,334.0 L873.2,327.2 L889.0,319.2 L920.5,301.0 L952.0,281.6" fill="none" stroke="#1baf7a" stroke-width="2"/>
+<circle cx="700.0" cy="276.3" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) -0.4: scatter 0.0181</title></circle>
+<circle cx="731.5" cy="297.5" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) -0.3: scatter 0.01417</title></circle>
+<circle cx="763.0" cy="317.0" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) -0.2: scatter 0.01055</title></circle>
+<circle cx="778.8" cy="325.6" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) -0.15: scatter 0.00896</title></circle>
+<circle cx="794.5" cy="332.9" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) -0.1: scatter 0.00762</title></circle>
+<circle cx="810.2" cy="338.0" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) -0.05: scatter 0.00667</title></circle>
+<circle cx="826.0" cy="340.0" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) 0: scatter 0.00629</title></circle>
+<circle cx="841.8" cy="338.6" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) 0.05: scatter 0.00656</title></circle>
+<circle cx="857.5" cy="334.0" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) 0.1: scatter 0.00741</title></circle>
+<circle cx="873.2" cy="327.2" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) 0.15: scatter 0.00866</title></circle>
+<circle cx="889.0" cy="319.2" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) 0.2: scatter 0.01015</title></circle>
+<circle cx="920.5" cy="301.0" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) 0.3: scatter 0.01352</title></circle>
+<circle cx="952.0" cy="281.6" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.3"><title>size, plus this times ln((D − 2)/18) 0.4: scatter 0.01712</title></circle>
+<text x="16.0" y="464.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">phase_split_size.csv (phase_split.py size)</text>
+<text x="16.0" y="448.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="448.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solutions 4 to 11, D 9 to 34, numerical evidence; the scaling law is formal</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="464" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

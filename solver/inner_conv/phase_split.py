@@ -10,7 +10,12 @@ b = c0 + c1 ln(D - 2) + c2 ln k.
     phase_split.py check [--mutate=phase|swap|plant]   exit 1 unless the three numbers give the periods at the D that are not in the fit, 9 to 34, within 0.25 % for solutions 4 to 11 and 0.5 % for solution 3, and a
                                             planted sum of logarithms comes back.  phase: limit_next.py's own b; swap: ln k and ln(D - 2) exchanged; plant: the
                                             planted phase gets a term ln k ln(D - 2)
+    phase_split.py size [--write] [--mutate=size]   is the size left over the one of D = infinity?  At a solved point omega is known, so a size a gives the shape
+                                            and the shape the phase, with no march from D = infinity.  For a = f a_k, a_k + c and a_k + c ln((D - 2)/18) the scatter
+                                            of the phase about c0 + c1 ln(D - 2) + c2 ln k, k 4 to 11, D 9 to 34: data/phase_split_size.csv.  Exits 1 unless the
+                                            least scatter of each row is at the a_k of D = infinity, within 0.02, 0.1 and 0.05 (size: a_k taken 10 % too large)
     phase_split.py plot [--out=FILE]        the graph data/phase_split.svg
+    phase_split.py plot_size [--out=FILE]   the graph data/phase_split_size.svg
 Two minutes for table."""
 import csv
 import math
@@ -83,6 +88,52 @@ def check():
     sys.exit(bool(bad))
 
 
+SIZES = HERE + "/data/phase_split_size.csv"
+SCANS = {"factor": (1.0, .02, [.8, .85, .9, .925, .95, .975, 1, 1.025, 1.05, 1.075, 1.1, 1.15, 1.2]), "shift": (0.0, .1, [-.8, -.6, -.4, -.3, -.2, -.1, 0, .1, .2, .3, .4, .6, .8]),
+         "drift": (0.0, .05, [-.4, -.3, -.2, -.15, -.1, -.05, 0, .05, .1, .15, .2, .3, .4])}
+
+
+def size():
+    from scipy.interpolate import CubicSpline
+    from scipy.optimize import brentq
+    P = [(k, D, 2 * math.pi / v) for k, D, v in solved_points([9, 11, 14, 16, 20, 24, 28, 34]) if k > 3]; T = np.geomspace(1e-5, .3, 45); grid = []
+    for k, D, w in P: grid.append([N.balance(w, D - 2., t).real for t in T])
+
+    def phase(i, a):
+        k, D, w = P[i]; y = np.array(grid[i]) - a; j = [j for j in range(len(T) - 1) if y[j] * y[j + 1] <= 0]
+        if not j: return float("nan")
+        j = min(j, key=lambda j: abs(math.log(T[j] / N.STATES[k][1]))); u = brentq(lambda u: N.balance(w, D - 2., math.exp(u)).real - a, math.log(T[j]), math.log(T[j + 1]))
+        return N.balance(w, D - 2., math.exp(u)).imag / 2 / math.pi - k
+    k, D = np.array([p[0] for p in P], float), np.array([p[1] for p in P], float); own = np.array([N.SIZE[p[0]] for p in P]) * (1.1 if MUT == "size" else 1); A = np.column_stack([np.ones_like(k), np.log(D - 2), np.log(k)])
+    change = {"factor": lambda c: c * own, "shift": lambda c: own + c, "drift": lambda c: own + c * np.log((D - 2) / 18)}; out, bad = [], 0
+    for name, (want, bar, values) in SCANS.items():
+        rms = []
+        for c in values:
+            a = change[name](c); b = np.array([phase(i, a[i]) for i in range(len(P))]); m = np.isfinite(b); q = np.linalg.lstsq(A[m], b[m], rcond=None)[0]; r = b[m] - A[m] @ q; rms.append(float(np.sqrt((r * r).mean())))
+            out.append([name, c, f"{rms[-1]:.5f}", int(m.sum()), f"{q[1]:+.3f}", f"{q[2]:+.3f}"])
+        j = min(range(1, len(values) - 1), key=lambda j: rms[j]); s = CubicSpline(values, rms); x = np.linspace(values[j - 1], values[j + 1], 401); least = float(x[np.argmin(s(x))]); ok = abs(least - want) < bar; bad += not ok
+        print("ok  " if ok else "FAIL", f"{name}: least scatter {s(least):.4f} at {least:+.3f}, the size of D = infinity is {want:+.0f}, bar {bar}; scatter at the ends {rms[0]:.3f} and {rms[-1]:.3f}")
+    if "write" in o and not MUT:
+        with open(SIZES, "w", newline="") as f: q = csv.writer(f, lineterminator="\n"); q.writerow(["change", "value", "scatter", "points", "factor_ln_n", "factor_ln_k"]); q.writerows(out)
+    sys.exit(bool(bad))
+
+
+def plot_size():
+    import data_graphs as G
+    R = list(csv.DictReader(open(SIZES))); svg = G.Svg(1000); svg.text(24, 30, "At D = 9 to 34 each solution still has the number that it has at D = infinity", size=17, weight="bold", fill=G.INK)
+    svg.text(24, 52, "The size left over in the scaling law, changed on purpose in three ways. The lower the curve, the better the solved periods fit.", size=12.5)
+    svg.text(24, 70, "White line: the value that the solution has at D = infinity. Nothing forces the lowest point to lie there.", size=12.5)
+    label = {"factor": "size, multiplied by", "shift": "size, plus", "drift": "size, plus this times ln((D \u2212 2)/18)"}; y, w, h = 104, 252, 270
+    for i, (name, (want, _, values)) in enumerate(SCANS.items()):
+        x = 72 + 314 * i; c = G.SERIES[i]; q = [(float(r["value"]), float(r["scatter"])) for r in R if r["change"] == name]; top = .05
+        xm, ym = G.axes(svg, x, y, w, h, (values[0], values[-1]), (0, top), label[name], "scatter of the phase, in turns" if i == 0 else "scatter", yfmt=lambda v: f"{v:.2f}")
+        svg.line(xm(want), y, xm(want), y + h, G.INK, 1.6)
+        q = [p for p in q if p[1] <= top]; svg.add('<path d="M' + " L".join(f"{xm(a):.1f},{ym(b):.1f}" for a, b in q) + f'" fill="none" stroke="{c}" stroke-width="2"/>')
+        for a, b in q: svg.add(f'<circle cx="{xm(a):.1f}" cy="{ym(b):.1f}" r="5" fill="{c}" stroke="{G.SURFACE}" stroke-width="1.3"><title>{label[name]} {a:g}: scatter {b}</title></circle>')
+    f = G.footnote(svg, ["phase_split_size.csv (phase_split.py size)"], None, ["solutions 4 to 11, D 9 to 34, numerical evidence; the scaling law is formal"], y + h + 58, "https://github.com/nmoinvaz/choptuik-large-d")
+    p = o.get("out", HERE + "/data/phase_split_size.svg"); open(p, "w").write(svg.finish(f)); print("wrote", p)
+
+
 def plot():
     import data_graphs as G
     from solution_colors import ramp
@@ -114,4 +165,4 @@ def plot():
     p = o.get("out", HERE + "/data/phase_split.svg"); open(p, "w").write(svg.finish(f)); print("wrote", p)
 
 
-if __name__ == "__main__": {"table": table, "check": check, "plot": plot}[next((v for v in sys.argv[1:] if not v.startswith("--")), "check")]()
+if __name__ == "__main__": {"table": table, "check": check, "size": size, "plot": plot, "plot_size": plot_size}[next((v for v in sys.argv[1:] if not v.startswith("--")), "check")]()
