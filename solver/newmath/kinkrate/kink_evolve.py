@@ -5,7 +5,7 @@
     kink_evolve.py run STATE --s=1.6 [--turns=2] [--outer=384] [--rtol=1e-11] [--width=0.2] [--out=FILE.csv] [--through=0.3 --extra=N] [--mut=advect]
     kink_evolve.py through_check STATE [--mut=offset]             the grid that passes the cone keeps the right side at X <= 1
     kink_evolve.py summary DEST.csv FILE.csv ... [--bar=0.1] [--mut=...]   table, as a csv of whole half periods
-    kink_evolve.py table FILE.csv ... [--mut=plus|drop|shift] [--bar=0.05] [--side=out]     the measured coefficient against e^(int (n/2 - s lambda_g) ds)
+    kink_evolve.py table FILE.csv ... [--mut=plus|drop|shift] [--bar=0.05] [--side=out] [--ref=exact]     the measured coefficient against e^(int (n/2 - s lambda_g) ds)
 
 STATE is a solution of solver/newmath/flow_period (.txt, read by growth_low_d.Saved). The background H and the perturbation
 delta H are integrated together with growth_low_d.Flow.rhs (Dormand and Prince order 8, the background's steps), on one grid whose
@@ -239,6 +239,8 @@ def table(files):
         rows = list(csv.DictReader(open(fn)))
         col = "c_out" if "out" in KW.get("side", "") else "c"
         c0 = float(rows[0][col])
+        if KW.get("ref") == "exact":
+            c0 = 2 * float(rows[0]["s"]) / float(rows[0]["n"])
         for r in rows[1:]:
             n, s, t, h, kappa = (float(r[k]) for k in ("n", "s", "t", "h", "kappa_run"))
             law = {"plus": n / 2 * t + s * kappa, "drop": -s * kappa, "shift": n / 2 * t - (s - 1) * kappa}.get(MUT, n / 2 * t - s * kappa)
@@ -262,6 +264,8 @@ def summary(dest, files):
             if col not in rows[0] or rows[0][col] in ("nan", ""):
                 continue
             c0 = float(rows[0][col])
+            if KW.get("ref") == "exact":
+                c0 = 2 * float(rows[0]["s"]) / float(rows[0]["n"])
             for r in rows[1:]:
                 n, s, t, h, kappa = (float(r[k]) for k in ("n", "s", "t", "h", "kappa_run"))
                 k = t / h * 2
