@@ -2,10 +2,13 @@
 
 Written by Claude under Nathan Moinvaziri's direction.
 
-**Verdict.** A proof that solution 2 exists at D = 4 is within reach, by the method that Hernanz used for solution 1:
-validated flow on light rays, shooting, and a Newton-Kantorovich test.
+**Verdict.** The best road to a proof that solution 2 exists at D = 4 is the method that Hernanz used for solution 1:
+validated flow on light rays, shooting, and a Newton-Kantorovich test. **The test does not close yet.** This note
+computed its constants without the part of K₂ that comes from the unknown period. That part is 99 % of K₂ at 280 groups,
+and with it the test fails by a factor of 3.5, or 57 with the rounding margin of S
+([SECOND_EXISTENCE_D4_matrix.md](SECOND_EXISTENCE_D4_matrix.md)).
 
-1. The numbers that decide it were computed for both solutions, and they close for solution 2 (*numerical evidence*).
+1. The other numbers were computed for both solutions, and they close for solution 2 (*numerical evidence*).
    For solution 1 the same programs give numbers compatible with the published proof. One part of a constant is left
    (section 6).
 2. The cost is about 90 CPU hours in double precision and 4 GB, counted from a timed pilot. The review puts it at 90 to
@@ -66,10 +69,10 @@ repeats RT's proof at D = 5. Solution 2 has none at any D below 100.
 
 ## 2. The deciding numbers
 
-**Verdict of this section** (*numerical evidence*). On the flow road every number that decides closes for solution 2,
-with room. The part that no computer matrix covers falls below 1 at degree 300 and below 10⁻⁵ at degree 400, against
-degree 300 in the published proof for solution 1. The series road would need a block seven times as large and 10⁵ CPU
-hours or more.
+**Verdict of this section** (*numerical evidence*). On the flow road the numbers of this section close for solution 2,
+with room. K₂ lacks the part from the unknown period here (see the verdict above). The part that no computer matrix
+covers falls below 1 at degree 300 and below 10⁻⁵ at degree 400, against degree 300 in the published proof for solution
+1. The series road would need a block seven times as large and 10⁵ CPU hours or more.
 
 ![What a cut at a degree leaves out, solutions 1 and 2](../solver/rt/data/exist2_tail.svg)
 
@@ -85,7 +88,7 @@ is believed for solution 2.
 | all others below | 0.6 | 0.348 | 0.272 |
 | decay of the orbit's coefficients, per degree | | 0.49 | 0.40 |
 | S, 35 groups (solution 2: also 140, 280) | ≤ 7.84×10⁵ | 3.1×10⁴ | 6.4×10⁴ (2.6×10⁵, 5.1×10⁵) |
-| L, 35 groups (solution 2: also 140) | "several hundred" | 410 to 490 | 4.3×10⁶ (2.5×10⁴) |
+| L, 35 groups (solution 2: also 140) | "several hundred" | 410 to 590 | 4.3×10⁶ (2.5×10⁴) |
 | largest ball ρ on which the bounds hold, and K₂ = 2L/ρ there | 10⁻⁵ used, K₂ ≤ 2.5×10⁹ | 10⁻⁴, 1.2×10⁷ | 5.6×10⁻⁷, 1.4×10¹¹ with 140 groups; 3.2×10⁻⁶, 4.2×10⁹ with 280 |
 | ln of the comparison flow's growth, any data | 29.0 | 27.0 to 27.8 | 54.2 to 56.3 |
 | the same, data at the edge, degree 300 (solution 2: 400) | 10 | 9.4 to 10.0 | 32.0 to 36.1 |

@@ -481,7 +481,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review_p2c/` | 13 | P2c review (#1019): Lemma B5(1) (B5_inner.md sections 1-4) recomputed independently (P2_remaining.md section 6). |
 | `solver/proof/review_p6/` | 8 | PC1 of notes/P6_route3_review.md: the review's model against amp_flint.py's own passes and S_at. |
 | `solver/quadform/` | 5 | Algebraic approximants of Delta(D) fitted to points: sum_k A_k(eps) Delta^k = 0, eps = 1 / (D - 2). |
-| `solver/rt/` | 126 | Half period T of the D = 4 cone-data orbit against the step h of the Lawson-RK4 flow (cone_orbit.py), and the limit h -> 0 from the two smallest steps … |
+| `solver/rt/` | 127 | Half period T of the D = 4 cone-data orbit against the step h of the Lawson-RK4 flow (cone_orbit.py), and the limit h -> 0 from the two smallest steps … |
 | `solver/rt/review/` | 9 | d1_check4.py [--mutate]: my own warped-product reduction of Ric = 2 dphi dphi, box phi = 0 in the (tau, xi) gauge of Reiterer-Trubowitz (1203.3766), n = D-2 … |
 | `solver/rt/shoot/examples/` | 3 |  |
 | `solver/rt/shoot/src/` | 7 | Command line of the RT shooting solver (solver/rt/shoot, the equations in `eqs`). |
