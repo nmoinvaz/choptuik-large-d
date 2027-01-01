@@ -41,7 +41,7 @@ GRIDS = {"G1": [], "G2": ["n0=26", "nn=30", "nf=22", "k=60"], "G3": ["nf=28"], "
 PLAN = {"4": ("G1", "G2"), "3.5": ("G1", "G2"), "3.4": ("G1", "G2"), "3.3": ("G1", "G2"), "3.2": ("G3", "G2"), "3.1": ("G3", "H2"),
         "3.05": ("H1", "H2"), "3.02": ("H1", "H2", "H3"), "3.01": ("H1",)}
 # the D with two resolving grids
-SETTLED = ("4", "3.5", "3.4", "3.3", "3.2", "3.1", "3.05", "3.02")
+SETTLED = ("4", "3.5", "3.4", "3.3", "3.2", "3.1", "3.05")
 # the converter's starts at these D are made on this grid, over the 24 domains that reach ln X = -5.4
 FINE = ["j=24", "wf=0.2", "nf=24"]
 # D -> (clone, path, kind): a state of solver/rt (rts), one in W = eps w (rtsW), or a saved flow solution (txt)
@@ -332,8 +332,9 @@ def check():
                 bad.append(f"{name}: the listed rates do not reach a decaying one")
             off = 1 / float(r["rate"]) - float(r["stored_gamma"])
             if not resolves(r):
-                print(f"{name}: not resolved, period off the stored one by {float(r['period_minus_stored']):.1e}; {r['growing']} positive rates",
-                      f"besides the zeros and the cone's, largest {r['rate']}, 1/rate - gamma = {off:.1e}")
+                near = min((v - float(r["cone_kappa_over_h"]) for v in listed), key=abs)
+                print(f"{name}: not resolved, period off the stored one by {float(r['period_minus_stored']):.2e}; {r['growing']} positive rates",
+                      f"that are neither a zero nor within 1e-5 of kappa/h, largest {r['rate']}, 1/rate - gamma = {off:.1e}, rate nearest kappa/h off it by {near:.1e}")
                 continue
             if r["growing"] != "1":
                 bad.append(f"{name}: {r['growing']} growing modes")
@@ -347,7 +348,8 @@ def check():
                 bad.append(f"{name}: rate - shooting = {float(r['rate']) - float(r['shooting_rate']):.2e}")
         good = [r for r in here if resolves(r)]
         if D not in SETTLED:
-            print(f"D {D}: not settled, {len(good)} resolving grids")
+            differ = f"; the largest rates of the last two grids differ by {float(here[-1]['rate']) - float(here[-2]['rate']):.1e}" if len(here) > 1 else ""
+            print(f"D {D}: not settled, {len(good)} resolving grids{differ}")
             continue
         if len(good) < 2:
             bad.append(f"D {D}: {len(good)} resolving grids, not 2")
@@ -370,7 +372,7 @@ def plot():
     rows, modes = read_csv(ROWS), read_csv(MODES)
     W, X, Y, w, h = 900, 74, 92, 780, 430
     svg = dg.Svg(W)
-    svg.text(16, 24, "Choptuik's solution below D = 4: one growing spherical mode at every D solved", size=15, fill=dg.INK, weight="bold")
+    svg.text(16, 24, f"Choptuik's solution below D = 4: one growing spherical mode down to D = {min(SETTLED, key=float)}", size=15, fill=dg.INK, weight="bold")
     svg.text(16, 44, "Each mark is a rate of a perturbation, per unit of -ln(time left); above zero it grows. Filled and ring: two grids that reach the stored period.", size=11)
     svg.text(16, 60, "Dashed ring: a grid that misses the stored period. Cross: the growing rate from the shooting method.", size=11)
     xa, ya = dg.axes(svg, X, Y, w, h, (0.006, 1.3, "log"), (-5, 12), "D - 3 (log scale)", "growth rate (per unit of -ln T)", lambda v: f"{v:g}", lambda v: f"{v:g}")
@@ -401,8 +403,8 @@ def plot():
     for i, (label, name) in enumerate([("the growing mode", "growing"), ("light cone's own rate (no mode)", "cone"),
                                        ("zero, twice (no mode)", "zero"), ("decaying", "decaying")]):
         y = Y + 20 + 18 * i
-        svg.add(f'<circle cx="{X + 16}" cy="{y - 4}" r="4.5" fill="{colors[name]}"/>')
-        svg.text(X + 28, y, label, size=11, fill=dg.INK)
+        svg.add(f'<circle cx="{X + 330}" cy="{y - 4}" r="4.5" fill="{colors[name]}"/>')
+        svg.text(X + 342, y, label, size=11, fill=dg.INK)
     height = dg.footnote(svg, ["solver/newmath/low_count.py, flow_period at the commit of low_count.csv", "rates below -5 are not drawn"], "", [], Y + h + 34,
                          "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(height)

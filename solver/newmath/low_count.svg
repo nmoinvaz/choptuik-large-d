@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="584" viewBox="0 0 900 584" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="900" height="584" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">Choptuik's solution below D = 4: one growing spherical mode down to D = 3.05</text>
+<text x="16.0" y="44.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Each mark is a rate of a perturbation, per unit of -ln(time left); above zero it grows. Filled and ring: two grids that reach the stored period.</text>
+<text x="16.0" y="60.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Dashed ring: a grid that misses the stored period. Cross: the growing rate from the shooting method.</text>
+<line x1="148.1" y1="92.0" x2="148.1" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="148.1" y="537.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="248.6" y1="92.0" x2="248.6" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="248.6" y="537.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="381.5" y1="92.0" x2="381.5" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="381.5" y="537.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="482.0" y1="92.0" x2="482.0" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="482.0" y="537.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="582.5" y1="92.0" x2="582.5" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="582.5" y="537.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="715.4" y1="92.0" x2="715.4" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="715.4" y="537.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="816.0" y1="92.0" x2="816.0" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="816.0" y="537.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="74.0" y1="522.0" x2="854.0" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="68.0" y="526.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-5</text>
+<line x1="74.0" y1="395.5" x2="854.0" y2="395.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="68.0" y="399.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="74.0" y1="269.1" x2="854.0" y2="269.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="68.0" y="273.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="74.0" y1="142.6" x2="854.0" y2="142.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="68.0" y="146.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="74.0" y1="522.0" x2="854.0" y2="522.0" stroke="#52514e" stroke-width="1"/>
+<line x1="74.0" y1="92.0" x2="74.0" y2="522.0" stroke="#52514e" stroke-width="1"/>
+<text x="464.0" y="556.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D - 3 (log scale)</text>
+<text x="43.2" y="307.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 43.2 307.0)">growth rate (per unit of -ln T)</text>
+<line x1="74.0" y1="395.5" x2="854.0" y2="395.5" stroke="#0b0b0b" stroke-width="1.5"/>
+<circle cx="816.0" cy="327.9" r="4" fill="#eb6834"><title>D 4 G1: +2.674078, phase -0.000, growing</title></circle>
+<circle cx="816.0" cy="380.0" r="4" fill="#7a7668"><title>D 4 G1: +0.613855, phase +0.000, cone</title></circle>
+<circle cx="816.0" cy="395.5" r="4" fill="#eda100"><title>D 4 G1: +0.000000, phase +0.000, zero</title></circle>
+<circle cx="816.0" cy="395.5" r="4" fill="#eda100"><title>D 4 G1: +0.000000, phase -3.142, zero</title></circle>
+<circle cx="816.0" cy="418.2" r="4" fill="#2a78d6"><title>D 4 G1: -0.894691, phase -3.142, decaying</title></circle>
+<circle cx="816.0" cy="439.5" r="4" fill="#2a78d6"><title>D 4 G1: -1.738362, phase +3.142, decaying</title></circle>
+<circle cx="816.0" cy="459.6" r="4" fill="#2a78d6"><title>D 4 G1: -2.531464, phase +3.142, decaying</title></circle>
+<circle cx="816.0" cy="477.2" r="4" fill="#2a78d6"><title>D 4 G1: -3.228985, phase +3.142, decaying</title></circle>
+<circle cx="816.0" cy="478.5" r="4" fill="#2a78d6"><title>D 4 G1: -3.278361, phase -3.142, decaying</title></circle>
+<circle cx="816.0" cy="491.8" r="4" fill="#2a78d6"><title>D 4 G1: -3.805825, phase +0.276, decaying</title></circle>
+<circle cx="816.0" cy="327.9" r="7" fill="none" stroke="#eb6834" stroke-width="1.5"><title>D 4 G2: +2.674078, phase +0.000, growing</title></circle>
+<circle cx="816.0" cy="380.0" r="7" fill="none" stroke="#7a7668" stroke-width="1.5"><title>D 4 G2: +0.613855, phase -0.000, cone</title></circle>
+<circle cx="816.0" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 4 G2: +0.000000, phase +0.000, zero</title></circle>
+<circle cx="816.0" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 4 G2: -0.000000, phase -3.142, zero</title></circle>
+<circle cx="816.0" cy="418.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 4 G2: -0.894691, phase -3.142, decaying</title></circle>
+<circle cx="816.0" cy="439.5" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 4 G2: -1.738362, phase +3.142, decaying</title></circle>
+<circle cx="816.0" cy="459.6" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 4 G2: -2.531464, phase +3.142, decaying</title></circle>
+<circle cx="816.0" cy="475.1" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 4 G2: -3.143913, phase +0.297, decaying</title></circle>
+<circle cx="816.0" cy="475.1" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 4 G2: -3.143913, phase -0.297, decaying</title></circle>
+<circle cx="816.0" cy="477.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 4 G2: -3.228985, phase -3.142, decaying</title></circle>
+<circle cx="715.4" cy="317.1" r="4" fill="#eb6834"><title>D 3.5 G1: +3.101876, phase -0.000, growing</title></circle>
+<circle cx="715.4" cy="379.7" r="4" fill="#7a7668"><title>D 3.5 G1: +0.625178, phase +0.000, cone</title></circle>
+<circle cx="715.4" cy="395.5" r="4" fill="#eda100"><title>D 3.5 G1: +0.000000, phase -0.000, zero</title></circle>
+<circle cx="715.4" cy="395.5" r="4" fill="#eda100"><title>D 3.5 G1: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="715.4" cy="417.1" r="4" fill="#2a78d6"><title>D 3.5 G1: -0.852270, phase +3.142, decaying</title></circle>
+<circle cx="715.4" cy="437.7" r="4" fill="#2a78d6"><title>D 3.5 G1: -1.666634, phase +3.142, decaying</title></circle>
+<circle cx="715.4" cy="457.4" r="4" fill="#2a78d6"><title>D 3.5 G1: -2.445137, phase -3.142, decaying</title></circle>
+<circle cx="715.4" cy="476.6" r="4" fill="#2a78d6"><title>D 3.5 G1: -3.206507, phase +3.142, decaying</title></circle>
+<circle cx="715.4" cy="480.8" r="4" fill="#2a78d6"><title>D 3.5 G1: -3.369683, phase +2.012, decaying</title></circle>
+<circle cx="715.4" cy="480.8" r="4" fill="#2a78d6"><title>D 3.5 G1: -3.369683, phase -2.012, decaying</title></circle>
+<circle cx="715.4" cy="317.1" r="7" fill="none" stroke="#eb6834" stroke-width="1.5"><title>D 3.5 G2: +3.101876, phase +0.000, growing</title></circle>
+<circle cx="715.4" cy="379.7" r="7" fill="none" stroke="#7a7668" stroke-width="1.5"><title>D 3.5 G2: +0.625178, phase +0.000, cone</title></circle>
+<circle cx="715.4" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.5 G2: +0.000000, phase +0.000, zero</title></circle>
+<circle cx="715.4" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.5 G2: -0.000000, phase -3.142, zero</title></circle>
+<circle cx="715.4" cy="417.1" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.5 G2: -0.852270, phase -3.142, decaying</title></circle>
+<circle cx="715.4" cy="437.7" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.5 G2: -1.666634, phase +3.142, decaying</title></circle>
+<circle cx="715.4" cy="457.4" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.5 G2: -2.445137, phase +3.142, decaying</title></circle>
+<circle cx="715.4" cy="476.6" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.5 G2: -3.206507, phase -3.142, decaying</title></circle>
+<circle cx="715.4" cy="488.5" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.5 G2: -3.674558, phase +2.922, decaying</title></circle>
+<circle cx="715.4" cy="488.5" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.5 G2: -3.674558, phase -2.922, decaying</title></circle>
+<circle cx="683.1" cy="312.4" r="4" fill="#eb6834"><title>D 3.4 G1: +3.286805, phase +0.000, growing</title></circle>
+<circle cx="683.1" cy="379.6" r="4" fill="#7a7668"><title>D 3.4 G1: +0.630471, phase -0.000, cone</title></circle>
+<circle cx="683.1" cy="395.5" r="4" fill="#eda100"><title>D 3.4 G1: +0.000000, phase -0.000, zero</title></circle>
+<circle cx="683.1" cy="395.5" r="4" fill="#eda100"><title>D 3.4 G1: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="683.1" cy="416.8" r="4" fill="#2a78d6"><title>D 3.4 G1: -0.840525, phase -3.142, decaying</title></circle>
+<circle cx="683.1" cy="437.2" r="4" fill="#2a78d6"><title>D 3.4 G1: -1.648286, phase -3.142, decaying</title></circle>
+<circle cx="683.1" cy="456.9" r="4" fill="#2a78d6"><title>D 3.4 G1: -2.425406, phase +3.142, decaying</title></circle>
+<circle cx="683.1" cy="476.2" r="4" fill="#2a78d6"><title>D 3.4 G1: -3.191071, phase +3.142, decaying</title></circle>
+<circle cx="683.1" cy="485.1" r="4" fill="#2a78d6"><title>D 3.4 G1: -3.540456, phase +1.997, decaying</title></circle>
+<circle cx="683.1" cy="485.1" r="4" fill="#2a78d6"><title>D 3.4 G1: -3.540456, phase -1.997, decaying</title></circle>
+<circle cx="683.1" cy="312.4" r="7" fill="none" stroke="#eb6834" stroke-width="1.5"><title>D 3.4 G2: +3.286805, phase -0.000, growing</title></circle>
+<circle cx="683.1" cy="379.6" r="7" fill="none" stroke="#7a7668" stroke-width="1.5"><title>D 3.4 G2: +0.630471, phase +0.000, cone</title></circle>
+<circle cx="683.1" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.4 G2: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="683.1" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.4 G2: +0.000000, phase -0.000, zero</title></circle>
+<circle cx="683.1" cy="416.8" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.4 G2: -0.840525, phase -3.142, decaying</title></circle>
+<circle cx="683.1" cy="437.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.4 G2: -1.648286, phase +3.142, decaying</title></circle>
+<circle cx="683.1" cy="456.9" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.4 G2: -2.425406, phase +3.142, decaying</title></circle>
+<circle cx="683.1" cy="476.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.4 G2: -3.191071, phase -3.142, decaying</title></circle>
+<circle cx="683.1" cy="492.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.4 G2: -3.821353, phase +2.933, decaying</title></circle>
+<circle cx="683.1" cy="492.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.4 G2: -3.821353, phase -2.933, decaying</title></circle>
+<circle cx="641.3" cy="305.4" r="4" fill="#eb6834"><title>D 3.3 G1: +3.562368, phase +0.000, growing</title></circle>
+<circle cx="641.3" cy="379.4" r="4" fill="#7a7668"><title>D 3.3 G1: +0.637990, phase +0.000, cone</title></circle>
+<circle cx="641.3" cy="395.5" r="4" fill="#eda100"><title>D 3.3 G1: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="641.3" cy="395.5" r="4" fill="#eda100"><title>D 3.3 G1: -0.000000, phase +0.000, zero</title></circle>
+<circle cx="641.3" cy="416.5" r="4" fill="#2a78d6"><title>D 3.3 G1: -0.827294, phase -3.142, decaying</title></circle>
+<circle cx="641.3" cy="436.7" r="4" fill="#2a78d6"><title>D 3.3 G1: -1.628150, phase -3.142, decaying</title></circle>
+<circle cx="641.3" cy="456.3" r="4" fill="#2a78d6"><title>D 3.3 G1: -2.403734, phase +3.142, decaying</title></circle>
+<circle cx="641.3" cy="475.7" r="4" fill="#2a78d6"><title>D 3.3 G1: -3.170811, phase +3.142, decaying</title></circle>
+<circle cx="641.3" cy="490.1" r="4" fill="#2a78d6"><title>D 3.3 G1: -3.737684, phase +2.379, decaying</title></circle>
+<circle cx="641.3" cy="490.1" r="4" fill="#2a78d6"><title>D 3.3 G1: -3.737684, phase -2.379, decaying</title></circle>
+<circle cx="641.3" cy="305.4" r="7" fill="none" stroke="#eb6834" stroke-width="1.5"><title>D 3.3 G2: +3.562368, phase -0.000, growing</title></circle>
+<circle cx="641.3" cy="379.4" r="7" fill="none" stroke="#7a7668" stroke-width="1.5"><title>D 3.3 G2: +0.637990, phase +0.000, cone</title></circle>
+<circle cx="641.3" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.3 G2: +0.000000, phase -0.000, zero</title></circle>
+<circle cx="641.3" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.3 G2: -0.000000, phase +3.142, zero</title></circle>
+<circle cx="641.3" cy="416.5" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.3 G2: -0.827294, phase -3.142, decaying</title></circle>
+<circle cx="641.3" cy="436.7" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.3 G2: -1.628150, phase -3.142, decaying</title></circle>
+<circle cx="641.3" cy="456.3" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.3 G2: -2.403734, phase -3.142, decaying</title></circle>
+<circle cx="641.3" cy="475.7" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.3 G2: -3.170811, phase +3.142, decaying</title></circle>
+<circle cx="641.3" cy="495.8" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.3 G2: -3.963747, phase -3.142, decaying</title></circle>
+<circle cx="641.3" cy="496.5" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.3 G2: -3.993206, phase +2.393, decaying</title></circle>
+<circle cx="582.5" cy="293.8" r="4" fill="#eb6834"><title>D 3.2 G3: +4.022450, phase +0.000, growing</title></circle>
+<circle cx="582.5" cy="379.1" r="4" fill="#7a7668"><title>D 3.2 G3: +0.649364, phase -0.000, cone</title></circle>
+<circle cx="582.5" cy="395.5" r="4" fill="#eda100"><title>D 3.2 G3: -0.000000, phase -3.142, zero</title></circle>
+<circle cx="582.5" cy="395.5" r="4" fill="#eda100"><title>D 3.2 G3: -0.000000, phase +0.000, zero</title></circle>
+<circle cx="582.5" cy="416.1" r="4" fill="#2a78d6"><title>D 3.2 G3: -0.812489, phase -3.142, decaying</title></circle>
+<circle cx="582.5" cy="436.2" r="4" fill="#2a78d6"><title>D 3.2 G3: -1.606271, phase -3.142, decaying</title></circle>
+<circle cx="582.5" cy="455.7" r="4" fill="#2a78d6"><title>D 3.2 G3: -2.380371, phase -3.142, decaying</title></circle>
+<circle cx="582.5" cy="475.1" r="4" fill="#2a78d6"><title>D 3.2 G3: -3.147052, phase +3.142, decaying</title></circle>
+<circle cx="582.5" cy="494.8" r="4" fill="#2a78d6"><title>D 3.2 G3: -3.923225, phase +3.142, decaying</title></circle>
+<circle cx="582.5" cy="495.0" r="4" fill="#2a78d6"><title>D 3.2 G3: -3.932800, phase -0.000, decaying</title></circle>
+<circle cx="582.5" cy="293.8" r="7" fill="none" stroke="#eb6834" stroke-width="1.5"><title>D 3.2 G2: +4.022450, phase -0.000, growing</title></circle>
+<circle cx="582.5" cy="379.1" r="7" fill="none" stroke="#7a7668" stroke-width="1.5"><title>D 3.2 G2: +0.649364, phase +0.000, cone</title></circle>
+<circle cx="582.5" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.2 G2: -0.000000, phase -3.142, zero</title></circle>
+<circle cx="582.5" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.2 G2: -0.000000, phase -0.000, zero</title></circle>
+<circle cx="582.5" cy="416.1" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.2 G2: -0.812489, phase -3.142, decaying</title></circle>
+<circle cx="582.5" cy="436.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.2 G2: -1.606271, phase -3.142, decaying</title></circle>
+<circle cx="582.5" cy="455.7" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.2 G2: -2.380371, phase +3.142, decaying</title></circle>
+<circle cx="582.5" cy="475.1" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.2 G2: -3.147052, phase +3.142, decaying</title></circle>
+<circle cx="582.5" cy="494.8" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.2 G2: -3.923225, phase -3.142, decaying</title></circle>
+<circle cx="582.5" cy="495.0" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.2 G2: -3.932801, phase +0.000, decaying</title></circle>
+<circle cx="482.0" cy="269.4" r="4" fill="#eb6834"><title>D 3.1 G3: +4.988390, phase +0.000, growing</title></circle>
+<circle cx="482.0" cy="378.6" r="4" fill="#7a7668"><title>D 3.1 G3: +0.669170, phase +0.000, cone</title></circle>
+<circle cx="482.0" cy="395.5" r="4" fill="#eda100"><title>D 3.1 G3: +0.000000, phase +0.000, zero</title></circle>
+<circle cx="482.0" cy="395.5" r="4" fill="#eda100"><title>D 3.1 G3: -0.000000, phase +3.142, zero</title></circle>
+<circle cx="482.0" cy="415.7" r="4" fill="#2a78d6"><title>D 3.1 G3: -0.796708, phase -3.142, decaying</title></circle>
+<circle cx="482.0" cy="435.6" r="4" fill="#2a78d6"><title>D 3.1 G3: -1.584117, phase +3.142, decaying</title></circle>
+<circle cx="482.0" cy="455.2" r="4" fill="#2a78d6"><title>D 3.1 G3: -2.358397, phase +3.142, decaying</title></circle>
+<circle cx="482.0" cy="474.6" r="4" fill="#2a78d6"><title>D 3.1 G3: -3.126239, phase -3.142, decaying</title></circle>
+<circle cx="482.0" cy="494.0" r="4" fill="#2a78d6"><title>D 3.1 G3: -3.892767, phase +3.142, decaying</title></circle>
+<circle cx="482.0" cy="495.9" r="4" fill="#2a78d6"><title>D 3.1 G3: -3.969507, phase +0.751, decaying</title></circle>
+<circle cx="482.0" cy="269.4" r="7" fill="none" stroke="#eb6834" stroke-width="1.5"><title>D 3.1 H2: +4.988390, phase +0.000, growing</title></circle>
+<circle cx="482.0" cy="378.6" r="7" fill="none" stroke="#7a7668" stroke-width="1.5"><title>D 3.1 H2: +0.669170, phase +0.000, cone</title></circle>
+<circle cx="482.0" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.1 H2: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="482.0" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.1 H2: -0.000000, phase -0.000, zero</title></circle>
+<circle cx="482.0" cy="415.7" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.1 H2: -0.796708, phase -3.142, decaying</title></circle>
+<circle cx="482.0" cy="435.6" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.1 H2: -1.584117, phase +3.142, decaying</title></circle>
+<circle cx="482.0" cy="455.2" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.1 H2: -2.358397, phase -3.142, decaying</title></circle>
+<circle cx="482.0" cy="474.6" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.1 H2: -3.126240, phase -3.142, decaying</title></circle>
+<circle cx="482.0" cy="494.0" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.1 H2: -3.892767, phase -3.142, decaying</title></circle>
+<circle cx="482.0" cy="495.9" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.1 H2: -3.969509, phase +0.751, decaying</title></circle>
+<circle cx="381.5" cy="240.6" r="4" fill="#eb6834"><title>D 3.05 H1: +6.125170, phase +0.000, growing</title></circle>
+<circle cx="381.5" cy="378.1" r="4" fill="#7a7668"><title>D 3.05 H1: +0.687521, phase -0.000, cone</title></circle>
+<circle cx="381.5" cy="395.5" r="4" fill="#eda100"><title>D 3.05 H1: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="381.5" cy="395.5" r="4" fill="#eda100"><title>D 3.05 H1: -0.000000, phase +0.000, zero</title></circle>
+<circle cx="381.5" cy="415.5" r="4" fill="#2a78d6"><title>D 3.05 H1: -0.789897, phase +3.142, decaying</title></circle>
+<circle cx="381.5" cy="435.4" r="4" fill="#2a78d6"><title>D 3.05 H1: -1.575826, phase +3.142, decaying</title></circle>
+<circle cx="381.5" cy="455.0" r="4" fill="#2a78d6"><title>D 3.05 H1: -2.353085, phase -3.142, decaying</title></circle>
+<circle cx="381.5" cy="474.6" r="4" fill="#2a78d6"><title>D 3.05 H1: -3.125293, phase -3.142, decaying</title></circle>
+<circle cx="381.5" cy="492.8" r="4" fill="#2a78d6"><title>D 3.05 H1: -3.847453, phase +1.146, decaying</title></circle>
+<circle cx="381.5" cy="492.8" r="4" fill="#2a78d6"><title>D 3.05 H1: -3.847453, phase -1.146, decaying</title></circle>
+<circle cx="381.5" cy="240.6" r="7" fill="none" stroke="#eb6834" stroke-width="1.5"><title>D 3.05 H2: +6.125170, phase +0.000, growing</title></circle>
+<circle cx="381.5" cy="378.1" r="7" fill="none" stroke="#7a7668" stroke-width="1.5"><title>D 3.05 H2: +0.687521, phase +0.000, cone</title></circle>
+<circle cx="381.5" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.05 H2: -0.000000, phase +3.142, zero</title></circle>
+<circle cx="381.5" cy="395.5" r="7" fill="none" stroke="#eda100" stroke-width="1.5"><title>D 3.05 H2: -0.000000, phase +0.000, zero</title></circle>
+<circle cx="381.5" cy="415.5" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.05 H2: -0.789897, phase +3.142, decaying</title></circle>
+<circle cx="381.5" cy="435.4" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.05 H2: -1.575826, phase +3.142, decaying</title></circle>
+<circle cx="381.5" cy="455.0" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.05 H2: -2.353085, phase +3.142, decaying</title></circle>
+<circle cx="381.5" cy="474.6" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.05 H2: -3.125293, phase +3.142, decaying</title></circle>
+<circle cx="381.5" cy="492.8" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.05 H2: -3.847454, phase +1.146, decaying</title></circle>
+<circle cx="381.5" cy="492.8" r="7" fill="none" stroke="#2a78d6" stroke-width="1.5"><title>D 3.05 H2: -3.847454, phase -1.146, decaying</title></circle>
+<circle cx="248.6" cy="199.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: +7.735366, phase -0.000, growing</title></circle>
+<circle cx="248.6" cy="377.6" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: +0.708896, phase -0.000, growing</title></circle>
+<circle cx="248.6" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: +0.000000, phase -0.000, zero</title></circle>
+<circle cx="248.6" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: -0.000000, phase +3.142, zero</title></circle>
+<circle cx="248.6" cy="415.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: -0.788530, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="435.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: -1.576329, phase +3.142, decaying</title></circle>
+<circle cx="248.6" cy="455.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: -2.359319, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="474.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: -3.138785, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="486.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: -3.598344, phase +1.378, decaying</title></circle>
+<circle cx="248.6" cy="486.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H1: -3.598344, phase -1.378, decaying</title></circle>
+<circle cx="248.6" cy="199.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: +7.735428, phase +0.000, growing</title></circle>
+<circle cx="248.6" cy="377.6" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: +0.707742, phase -0.000, growing</title></circle>
+<circle cx="248.6" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: +0.000000, phase -0.000, zero</title></circle>
+<circle cx="248.6" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="248.6" cy="415.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: -0.788531, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="435.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: -1.576320, phase +3.142, decaying</title></circle>
+<circle cx="248.6" cy="455.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: -2.359277, phase +3.142, decaying</title></circle>
+<circle cx="248.6" cy="474.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: -3.138695, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="486.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: -3.597133, phase +1.375, decaying</title></circle>
+<circle cx="248.6" cy="486.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H2: -3.597133, phase -1.375, decaying</title></circle>
+<circle cx="248.6" cy="199.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: +7.735431, phase +0.000, growing</title></circle>
+<circle cx="248.6" cy="377.6" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: +0.707697, phase +0.000, growing</title></circle>
+<circle cx="248.6" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: +0.000000, phase -0.000, zero</title></circle>
+<circle cx="248.6" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: +0.000000, phase +3.142, zero</title></circle>
+<circle cx="248.6" cy="415.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: -0.788531, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="435.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: -1.576320, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="455.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: -2.359275, phase -3.142, decaying</title></circle>
+<circle cx="248.6" cy="474.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: -3.138689, phase +3.142, decaying</title></circle>
+<circle cx="248.6" cy="486.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: -3.597123, phase +1.375, decaying</title></circle>
+<circle cx="248.6" cy="486.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.02 H3: -3.597123, phase -1.375, decaying</title></circle>
+<circle cx="148.1" cy="170.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: +8.915456, phase +0.000, growing</title></circle>
+<circle cx="148.1" cy="376.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: +0.756450, phase +0.000, growing</title></circle>
+<circle cx="148.1" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: +0.000000, phase -3.142, zero</title></circle>
+<circle cx="148.1" cy="395.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: -0.000000, phase -0.000, zero</title></circle>
+<circle cx="148.1" cy="415.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: -0.790070, phase -3.142, decaying</title></circle>
+<circle cx="148.1" cy="435.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: -1.580612, phase +3.142, decaying</title></circle>
+<circle cx="148.1" cy="455.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: -2.368516, phase +3.142, decaying</title></circle>
+<circle cx="148.1" cy="475.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: -3.152514, phase +3.142, decaying</title></circle>
+<circle cx="148.1" cy="480.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: -3.345343, phase +1.509, decaying</title></circle>
+<circle cx="148.1" cy="480.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1" stroke-dasharray="3,3"><title>D 3.01 H1: -3.345343, phase -1.509, decaying</title></circle>
+<line x1="807.0" y1="318.9" x2="825.0" y2="336.9" stroke="#0b0b0b" stroke-width="1.2"/>
+<line x1="807.0" y1="336.9" x2="825.0" y2="318.9" stroke="#0b0b0b" stroke-width="1.2"/>
+<line x1="706.4" y1="308.1" x2="724.4" y2="326.1" stroke="#0b0b0b" stroke-width="1.2"/>
+<line x1="706.4" y1="326.1" x2="724.4" y2="308.1" stroke="#0b0b0b" stroke-width="1.2"/>
+<line x1="372.5" y1="231.6" x2="390.5" y2="249.6" stroke="#0b0b0b" stroke-width="1.2"/>
+<line x1="372.5" y1="249.6" x2="390.5" y2="231.6" stroke="#0b0b0b" stroke-width="1.2"/>
+<circle cx="404" cy="108" r="4.5" fill="#eb6834"/>
+<text x="416.0" y="112.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">the growing mode</text>
+<circle cx="404" cy="126" r="4.5" fill="#7a7668"/>
+<text x="416.0" y="130.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">light cone's own rate (no mode)</text>
+<circle cx="404" cy="144" r="4.5" fill="#eda100"/>
+<text x="416.0" y="148.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">zero, twice (no mode)</text>
+<circle cx="404" cy="162" r="4.5" fill="#2a78d6"/>
+<text x="416.0" y="166.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">decaying</text>
+<text x="16.0" y="572.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/low_count.py, flow_period at the commit of low_count.csv  ·  rates below -5 are not drawn</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="572" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

@@ -119,6 +119,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOADER_FIX.md](LOADER_FIX.md) | Loader fix: `dd_fits_mp.load_points` reads the doubles, not their decimal strings |
 | [LOCKED_PAIRS.md](LOCKED_PAIRS.md) | When two modes lock to the echoing period (#1335) |
 | [LOWD_FIGURES.md](LOWD_FIGURES.md) | The low-D figures after the tilted march (#1234) |
+| [LOW_COUNT.md](LOW_COUNT.md) | Choptuik's solution has one growing spherical mode down to D = 3.05 (#1326) |
 | [LOW_D.md](LOW_D.md) | Low D: how close to D = 3 the solvers get |
 | [LOW_D_ANM.md](LOW_D_ANM.md) | Low D by the Taylor continuation in D: a design and a pilot (#927) |
 | [LOW_D_AT_3.md](LOW_D_AT_3.md) | the equations at D = 3 itself, in W = eps w and eps |
