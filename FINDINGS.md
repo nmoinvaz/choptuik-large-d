@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-93 discovery · 917 result · 135 negative · 140 correction · 8 retraction · 83 superseded
+93 discovery · 917 result · 136 negative · 140 correction · 8 retraction · 83 superseded
 
 ## Discovery
 
@@ -1028,6 +1028,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1460"></a>F1460 | 2027-01-01 | A second program, the flow on light rays, cannot test whether a collapse next to solution 2 goes over to Choptuik's solution. Its borders are false: a timer at D 12, and at D 4 two sides that are bit for bit equal until clock 1.28 and then part at once, while the fastest mode makes a difference 40 times larger at most. So the result of F1435 and F1459 still rests on one program. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1458"></a>F1458 | 2027-01-01 | The time from the arrival of the reversal's shell to the strongest gravity in the core depends on D only: solutions 3 to 6 agree within 0.3 to 1.4 % at D 3.5 to 6 while their half periods differ by 23 to 66 %. Four derivations of its value (a light ray to the center, an isolated bounce, the rate of the core, the constants of the exact reversal) fail. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1457"></a>F1457 | 2027-01-01 | Two reasons for the end of the last light rings fail on solutions 5 and 6. The slope of the steady core times half a period, about 2 at the ends of solutions 1 to 4, is 2.9 and 3.4 there. And the center never gets slower than the critical rate 1.155 of rings: its least rate at D 4 is 2.38 1.65 1.52 1.42 1.37 1.32 for solutions 1 to 6. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1452"></a>F1452 | 2027-01-01 | The matrix step of an existence proof of solution 2 at D 4 ran with 280 groups: S = 5.2e5 (2.1e6 with its rounding margin) and Z1 = 7.2e-4. The closing test fails: 4 S^2 K2 eps is 3.5, or 57 with the margin, once K2 has the part from the unknown period, 99 % of it. One group's matrices change with the number of time nodes by 151 times their bound. Nothing is proved. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |

@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-246 relations. 183 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 131 numerical evidence, 7
+248 relations. 185 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 133 numerical evidence, 7
 conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -31,7 +31,7 @@ in this repository.
 | [Near-critical collapse](#near-critical-collapse) | 10 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
-| [Computation](#computation) | 6 |
+| [Computation](#computation) | 8 |
 
 | list | rows |
 |---|---|
@@ -298,6 +298,8 @@ in this repository.
 | <a id="r214"></a>R214 | false growth rates of the linearized flow ↔ rounding in the multiplied-out matrix | The false rates are rounding. They vanish when the product of the pieces is never formed. More points made them larger. | *solution 4, D 4.* at D 6 two more kinds appear, at the light cone and at the joints of the inner grid ([source](notes/GROWTH_LOW_D.md)) | equality, numerical evidence | [F1401](FINDINGS.md#f1401) |
 | <a id="r236"></a>R236 | periods of solutions 2 and 3 by the shooting solver ↔ periods by the flow program | They agree within the stored error plus the flow's grid difference at 98 of 99 dimensions compared. The exception is solution 3 at D = 3.7, by 4.8e-10. | *solution 2 from D 3.0975 to 8, solution 3 from 3.17 to 8.5.* the allowance is at most 1e-7 above D 3.3 and up to 1e-4 below; 75 of 174 stored periods were not compared ([source](notes/FLOW_AGAINST_RT.md)) | equality, numerical evidence | [F1439](FINDINGS.md#f1439) |
 | <a id="r244"></a>R244 | periods from a program in polar slices ↔ periods from the flow program on light rays | They agree for solutions 1 and 2 at D = 4. The programs share no code, no time coordinate and no unknown. So solution 2 in four dimensions rests on three programs. | *solutions 1 and 2, D = 4; solution 3 is not established by the polar program.* 2e-16 and 7e-14 on the finest of four grids; the flow program's own errors are 6e-14 and 2e-12 ([source](notes/POLAR_PERIOD.md)) | equality, numerical evidence | [F1455](FINDINGS.md#f1455) |
+| <a id="r247"></a>R247 | split between collapse and dispersal found by bisection ↔ growth of the difference of its two sides | At a true border the two sides part smoothly, at the rate of a growing mode. Sides that stay equal to rounding and then part at once show a false border: a timer, a domain that is too small, or a choice of step. | *tuned collapses at D 4 and 12.* all 7 borders of the flow program fail it; the 4 clean starts of aim_tune_d4.py meet it within 1.1 % ([source](notes/AIM_FLOW.md)) | condition, numerical evidence | [F1460](FINDINGS.md#f1460) [F1459](FINDINGS.md#f1459) |
+| <a id="r248"></a>R248 | false growing modes of the flow program ↔ dimension D | The half-period map has growing modes that sit on the first grid points and move with the grid. None are seen from D 4 to 10 on the grids tried, three at D 11 and six at D 12. | *solution 1, double-double.* they move with the number of points near the center; the true modes stay ([source](notes/AIM_FLOW.md)) | condition, numerical evidence | [F1460](FINDINGS.md#f1460) |
 
 ## Relations that disagree with each other
 
