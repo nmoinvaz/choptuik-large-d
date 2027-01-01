@@ -673,8 +673,11 @@ u2 the 280-group run that exists serves.
 program in ball arithmetic puts all 560 parts of b_u2 at or above the exact value of the chain. Two sentences belong
 here. The ray reading follows from the chain: each link is a product at z or an integral along the segment from 0 to z,
 and contains no derivative, so |DN v(z)| ≤ b for |v| ≤ 1 on that segment. And b is the bound at the stored orbit. The
-closing test needs it on the ball around the orbit, whose radius is of order 2Sε; the term that carries it there is not
-written down yet.
+closing test needs it on the ball around the orbit, of radius 2Sε ≈ 4×10⁻¹⁹. There every profile rises by at most
+1.4×10⁻¹³ of its value, and b is computed on profiles raised by 10⁻⁶
+([SECOND_EXISTENCE_K2_review.md](SECOND_EXISTENCE_K2_review.md), section 3; float64, no rounding bounds). The same
+review finds no term of the second derivative missing in K₂. What is not enclosed: S, and L on the larger ellipse E_η_m,
+where it extrapolates to 7 % more (closing value 0.385 at 280 groups).
 
 **Status.** The chain u2: its identity *checked symbolically*; b_u2 *certified* in the sense of 7.1, that is
 *conditional* on the ray reading of Lemma 2 and 3 and with the rounding margin of section 9 rerun for this chain
