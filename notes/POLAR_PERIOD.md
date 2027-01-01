@@ -41,13 +41,14 @@ on the cone and the other leaves the domain.
 - **Time.** Radau IIA with five stages[^radau], in S pieces of the half period.
 - **Period.** Newton's method for the states at the piece starts and for Δ/2 at once, with the exact derivative of the
   discrete time steps. A phase condition fixes the shift in τ.
-- **Near-singular systems** (solution 3). Each unknown and equation is scaled by the size of the field at that radius or
-  farther out. The singular directions of the reduced system below a fraction μ of the largest are damped
-  (Tikhonov). The damping shortens steps and leaves the root where it is.
-- **Arithmetic.** States and residuals in double-double[^dd], the Newton matrix in double.
-- **Cost.** With n = 2(M + 1), each thread works on one dense matrix of size 5n × 5n, and each piece keeps six of size
-  n × n. At M 320, S 48 and 3 threads the program takes 1.4 GB. At M 448, S 48 and 5 threads one new Newton matrix
-  takes 6 to 9 minutes on a loaded machine.
+- **Newton matrix.** It is applied in double-double, as the exact Jacobian-vector product of the discrete time steps.
+  Its factors in double, by a block QR that multiplies no transfer matrices together, precondition GMRES
+  (multisolver[^ms]). So the step is the step of the double-double matrix, without forming or factoring it.
+- **Near-singular systems** (solution 3). The factors scale each unknown and equation by the size of the field at that
+  radius or farther out.
+- **Arithmetic.** States, residuals and Jacobian-vector products in double-double (multidouble[^dd]), the factors in
+  double.
+@COST@
 
 ## 3. Periods
 
@@ -158,7 +159,7 @@ threads (*estimate*, from the sizes of the matrices), with no sign that this M w
 | gauge | polar slices, areal radius | outgoing light rays (Bondi) |
 | radius | one polynomial in a mapped y, collocation | Chebyshev domains and a Taylor series at the cone |
 | time | Radau IIA, implicit | explicit steps |
-| arithmetic | its own double-double, written out in `polar.cpp` | multidouble |
+| arithmetic and solver | multidouble, multisolver | multidouble, multishoot (which uses multisolver) |
 
 Shared: the areal radius, multiple shooting over a half period with Newton's method, and the starting fields. The
 start's converter reads the file's node layout and evolves the Bondi equations between its clocks, in double
@@ -167,6 +168,8 @@ precision. It only feeds Newton's method.
 The stored half period of solution 5 appeared once on screen, when the header of its start file was printed. No run of
 this program used it.
 
+[^ms]: multisolver 0.12.1, github.com/nmoinvaz/multisolver. Refinement of a double factorization by GMRES in the
+    higher precision: E. Carson and N. J. Higham, SIAM J. Sci. Comput. 39 (2017) A2834, doi:10.1137/17M1122918.
 [^radau]: E. Hairer and G. Wanner, Solving Ordinary Differential Equations II, 2nd ed., Springer 1996.
-[^dd]: T. J. Dekker, Numer. Math. 18 (1971) 224. Y. Hida, X. S. Li and D. H. Bailey, Proc. 15th IEEE Symposium on
+[^dd]: multidouble 10.11.0, github.com/nmoinvaz/multidouble. T. J. Dekker, Numer. Math. 18 (1971) 224. Y. Hida, X. S. Li and D. H. Bailey, Proc. 15th IEEE Symposium on
     Computer Arithmetic (2001) 155.

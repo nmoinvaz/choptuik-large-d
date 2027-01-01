@@ -7,7 +7,7 @@ use crate::flow::{self, Traj};
 use crate::io::{Ops, State};
 use multidouble::dd::{join, DD};
 use multisolver::gcr::{GcrOpts, Refined};
-use multisolver::newton::{newton_with_hooks, Damping, Factored, Hooks, NewtonOpts, NewtonReport, StepEvent};
+use multisolver::newton::{newton_with_hooks, Damping, Factored, Hooks, NewtonOpts, NewtonReport, StepEvent, Stop};
 use multisolver::{Double, Jvp, Problem};
 use rayon::prelude::*;
 use std::sync::{Arc, Mutex};
