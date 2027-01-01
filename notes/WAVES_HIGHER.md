@@ -511,7 +511,7 @@ runs at damping 1000 are in the table of rates and are not used for the end.
 |---|---|
 | angular term dropped (`--mutate=noang`), solution 3 at D 4.1 | +0.513 + 0.496i, fails the known case |
 | sample of the wrong D (4.22 for 4.1) | −0.212 + 0.333i, fails the known case |
-| second program with its x derivative scaled by 1.02 | +0.545 + 0.452i against +0.1816 + 0.0501i, fails |
+| second program with its x derivative scaled by 1.02, solution 3 at D 4.1 | +0.545 + 0.452i against +0.182 + 0.050i, fails; unscaled it agrees (section 7) |
 | rings of a wrong state (`rings4 --mutate=state`) | fails |
 | Δ scaled by 1.0001 (`echo --mutate=delta`) | fails |
 
