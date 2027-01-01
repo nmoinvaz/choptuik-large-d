@@ -805,6 +805,7 @@ def cmd_track():
     old = sorted(old, key=lambda r: r['k'], reverse=not up)
     ks = klist(0.34, 0.88, 0.01) if up else klist(0.01, 0.33, 0.01)[::-1]
     ks = [k for k in ks if all(abs(k - r['k']) > 1e-9 for r in old)]
+    ks = [k for k in ks if k <= float(KW.get('kmax', 1))]
     path = os.path.join(KW.get("outdir", HERE), name)
 
     def save(new):
