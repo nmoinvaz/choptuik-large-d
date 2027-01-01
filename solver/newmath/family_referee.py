@@ -3,6 +3,7 @@
 
     family_referee.py equations [--mutate=epsilon]     Eqs. (5) to (8) of paper/family/main.tex follow from R_ab = 2n d_a phi d_b phi, by the Ricci tensor at n = 2 and 3
     family_referee.py law [--mutate=pole]              the function F of the scaling law from the formulas of App. A, and its step between neighbors against the solved ones
+    family_referee.py forecasts [--mutate=harmonic]    Table III from the next-to-leading conditions in the paper's own symbols (notes/FAMILY_REFEREE.md, section 5)
     family_referee.py static [--mutate=mass]           the static scale-invariant solution: its value of d phi/d ln r and the period of its static perturbation in D dimensions
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3]       all growing spherical modes of a stored solution at D = 4
@@ -110,6 +111,69 @@ def law():
         print(f" {D:3g} | " + " ".join(f"{v:.3f}" for v in st) + " | " + " ".join(f"{at(k + 1) - at(k):.2f}" for k in (2, 3, 4))
               + f" | {16 / n**1.5:.3f} {100 * (16 / n**1.5 / st[-1] - 1):+.0f}% | {per['5', D]:.2f} {at(5):.2f}")
     return abs(F[i] - 17.58) < 0.01 and abs(x[i] - 0.24) < 0.006
+
+
+def panels(edges):
+    x, w = np.polynomial.legendre.leggauss(24)
+    a, b = np.asarray(edges)[:-1, None], np.asarray(edges)[1:, None]
+    return (a + b) / 2 + (b - a) / 2 * x, (b - a) / 2 * w
+
+
+def conditions(w, n, q):
+    """L = -omega^2 I - i omega J + pi omega/2 + i Im ln[Gamma(n/2)/(Gamma(n/2 + 1/2 + i omega) 2^(i omega) Gamma(-i omega))], n = None: D = infinity.
+    I = int C^2/(4S(S - m C^2)) dS, J = lim int dS/(S - m C^2) - ln(R/(m C_inf^2)), from -S_0 to infinity (R), on a path above the poles"""
+    from scipy.optimize import brentq
+    from scipy.special import ellipk, loggamma
+    C2, S0 = shape(q)
+    Ci = np.pi**2 / 4 / ellipk(-1 / np.expm1(2 * q))**2  # C^2 at infinity, 1/(2B)
+    end = -loggamma(-1j * w).imag
+    if n is None:
+        h = 1e-4 * S0
+        d = (8 * (C2(h) - C2(-h)) - (C2(2 * h) - C2(-2 * h))) / (12 * h)
+        S, W = panels(np.r_[-S0 + S0 * np.geomspace(1e-12, 1, 50)[:-1], np.linspace(-S0, S0, 41)[1:]])
+        T, V = panels(S0 * np.geomspace(1, 1e4, 80))
+        I = ((C2(S) - 1 - d * S) / (4 * S * S) * W).sum() - 1 / (2 * S0) + (C2(T) / (4 * T * T) * V).sum() + Ci / (4e4 * S0) - 1j * np.pi * d / 4
+        J = math.log(w * w * Ci / 2 / S0) - 1j * np.pi  # with the ln n of the Gamma functions, which cancels
+    else:
+        m, hi = w * w / (2 * n), 1.0
+        while hi < m * C2(hi):
+            hi *= 2
+        c = brentq(lambda S: S - m * C2(S), 0, hi, xtol=1e-300, rtol=1e-15)
+        h = 1e-4 * max(c, 1e-3 * S0)
+        rho = 1 / (1 - m * (C2(c + h) - C2(c - h)) / (2 * h))
+        r0, rc, L, s = -1 / (4 * m), rho / (4 * m), 1e3 * max(c, S0), min(c, S0)
+        S, W = panels(np.unique(np.r_[-S0 + S0 * np.geomspace(1e-12, 1, 50), -np.geomspace(1e-4 * s, S0 * .999, 60), np.geomspace(1e-4 * s, L, 160), c * np.linspace(.05, 1.95, 41)]))
+        t, V = panels([0.0, 1.0])
+        T, D = L / t, S - m * C2(S)
+        I = ((C2(S) / (4 * S * D) - r0 / S - rc / (S - c)) * W).sum() + r0 * np.log(L / S0) + rc * np.log((L - c) / (c + S0)) + (V * C2(T) / (4 * (T - m * C2(T))) * T / L).sum() - 1j * np.pi * (r0 + rc)
+        J = ((1 / D - rho / (S - c)) * W).sum() + rho * np.log((L - c) / (c + S0)) - np.log(L / (m * Ci)) + (V * (1 / (T - m * C2(T)) - 1 / T) * T**2 / L).sum() - 1j * np.pi * rho
+        end += (loggamma(n / 2) - loggamma(n / 2 + .5 + 1j * w)).imag - w * math.log(2)
+    return -w * w * I - (0 if MUT == "harmonic" and n else 1j * w * J) + 1j * end + math.pi * w / 2
+
+
+def forecasts():
+    from scipy.interpolate import CubicSpline
+    from scipy.optimize import fsolve
+    st = {int(r["solution"]): (float(r["omega"]), math.atanh(float(r["k"]))) for r in csv.DictReader(open(ROOT / "solver/inner_conv/data/ladder_law_states.csv"))}
+    left = {k: conditions(w, None, q) for k, (w, q) in sorted(st.items())}
+    b = CubicSpline([st[k][0] for k in left], [v.imag / 2 / np.pi - k for k, v in left.items()])
+    text, good = (ROOT / "paper/family/values.tex").read_text(), True
+    for row in text.split("\\tabblind}{%")[1].split("}\n")[0].split("\\\\"):
+        cell = [c.strip(" $%\n") for c in row.split("&")]
+        if len(cell) < 5:
+            continue
+        k, D, solved, said = int(cell[0]), int(cell[1]), float(cell[3]), float(cell[4])
+        x = np.log(st[k])
+        for n in np.geomspace(1e5, D - 2, 14):
+            def miss(x):
+                v = conditions(math.exp(x[0]), n, math.exp(x[1]))
+                return [v.real - left[k].real, v.imag / 2 / np.pi - k - float(b(math.exp(x[0])))]
+            x = fsolve(miss, x, xtol=1e-11)
+        p = 2 * np.pi / math.exp(x[0])
+        dev = 100 * (p / solved - 1)
+        good &= abs(dev - said) < 0.015
+        print(f"solution {k:2d} D {D:4d}: from the formula {p:.5f}, solved {solved}, deviation {dev:+.2f}% (Table III {said:+.2f}%)")
+    return good
 
 
 def static():
@@ -288,7 +352,7 @@ def modes(path):
 
 
 if __name__ == "__main__":
-    do = {"equations": equations, "law": law, "static": static, "close": close, "modes": modes}
+    do = {"equations": equations, "law": law, "forecasts": forecasts, "static": static, "close": close, "modes": modes}
     if not ARGS or ARGS[0] not in do:
         sys.exit(__doc__)
     np.seterr(all="ignore")
