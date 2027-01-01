@@ -1,5 +1,6 @@
 //! The determinant of a mode matrix by elimination inside its staircase. A row of the multiple-shooting matrix reaches
 //! two neighbouring nodes only, so the pivot's rows and columns stay in a window of 11 M by 14 M of the 63 M by 63 M.
+use multidouble::linalg::clu_logdet;
 use multishoot::mode::ModeMatrix;
 use multishoot::DD;
 use rayon::prelude::*;
@@ -309,6 +310,15 @@ fn accumulate(ch: &mut [f64], cl: &mut [f64], vh: &[f64], vl: &[f64], s: (f64, f
     }
 }
 
+/// By multidouble's elimination of the whole matrix. `ModeMatrix::logdet` keeps to the staircase, so it checks nothing here.
+pub fn whole_logdet(m: ModeMatrix, par: bool) -> Result<(f64, f64), String> {
+    let parts = "ModeMatrix: 2 parts of each kind".to_string();
+    let [rh, rl]: [Vec<f64>; 2] = m.re.try_into().map_err(|_| parts.clone())?;
+    let [ih, il]: [Vec<f64>; 2] = m.im.try_into().map_err(|_| parts)?;
+    let (ln, arg, _, _) = clu_logdet(m.n, m.ld, rh, rl, ih, il, par)?;
+    Ok((ln, arg))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -337,7 +347,7 @@ mod tests {
     fn the_staircase_has_the_whole_matrix_determinant_and_solution() {
         for real in [true, false] {
             let make = || stairs(7, 5, real, 3);
-            let (a, b) = (logdet(make(), false).unwrap(), make().logdet(false).unwrap());
+            let (a, b) = (logdet(make(), false).unwrap(), whole_logdet(make(), false).unwrap());
             assert!((a.0 - b.0).abs() < 1e-12 && ((a.1 - b.1) / 2.0).sin().abs() < 1e-12, "{a:?} {b:?}");
             let mut other = make();
             other.re[0][0] *= 1.001;

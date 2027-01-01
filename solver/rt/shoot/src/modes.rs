@@ -115,7 +115,7 @@ impl<const B: usize> Modes<B> {
 
     fn logdet(&self, l: C64, par: bool) -> LogDet {
         if self.dense {
-            return self.exact(l, par)?.logdet(par);
+            return stair::whole_logdet(self.exact(l, par)?, par);
         }
         self.logdet_of(0, l, par)
     }
