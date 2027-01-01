@@ -55,7 +55,7 @@ def draw(drop=False):
     best = {}                           # each start's J = 160 run, or its finest grid where there is none
     for r in sorted(runs, key=lambda r: r["run"]):
         name = r["run"]
-        if name.startswith(("n_", "p_")) and name.count("_") == 2 and r["zeros_shared"]:
+        if name.startswith(("n_", "p_")) and name.count("_") == 2 and r["zeros_shared"] and not r["superseded_by"]:
             start = name.rsplit("_", 1)[0]
             if start not in best or not best[start]["run"].endswith("_J160"):
                 best[start] = r
