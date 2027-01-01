@@ -20,9 +20,10 @@ rate is $`q_v = \sqrt2\,d\phi/d\ln r`$ along an outgoing light ray.
    solutions within 0.5 % at D 10, 0.9 % at 7, 2.2 % at 5 and 4 % at 4.
 3. **In the DSS solutions the core does not bounce** (*numerical evidence*). At D 4 it comes in at β = 0.79 to 0.85 and
    is left standing, β = 0.00, in solutions 2, 3 and 4 alike.
-4. **Why the pole's distance δ falls with the solution's number:** the reversal hardly changes, but a longer rest leaves
-   more time after it. The time left in units of the core's size follows from the length of the rest within 9 % for
-   solutions 3 to 5, with one number read from the states.
+4. **Why the pole's distance δ falls with the solution's number** (*numerical evidence*): the reversal hardly changes,
+   but a longer rest leaves more time after it. The time left in units of the core's size follows from the length of the
+   rest within 9 % for solutions 3 to 5, with one number read from the states. Its growth from one solution to the next
+   comes out 1.4 to 3 times too large, so δ cannot be calculated this way to better than 10 %.
 5. **What stops the core is a small field** (*numerical evidence*). At each moment of a rest three numbers give q_v on
    the whole light ray from the center to the light cone, within an rms of 0.004 to 0.013 for solutions 3 and 4. Evolved
    from the three numbers, the center bounces. It takes 16 to 24 numbers to leave it standing.
@@ -115,10 +116,11 @@ transmitted.
   solutions differ from that by at most 0.13.
 - **The time left.** The exact relation is $`T/r_c = \int e^{-\int\beta\,d\sigma}\,d\sigma`$ over all that follows, σ
   the core's own time ∫dT/r_c. With b growing evenly by w₀ over the rest it gives the last column. It needs b after the
-  reversal, which is read off, and the length of the rest.
+  reversal, which is read off, and the length of the rest. From one solution to the next the solved values grow by 3 %
+  to 15 %, the calculated ones by 8 % to 21 %.
 - **So δ is no law of its own.** The pole's distance in units of the core's size is nearly the same in all solutions,
   and δ is that distance over T. Two consequences for long rests, *by hand*: where b after the reversal is positive
-  (above D 4) δ tends to a constant, where it is negative it falls without bound. No power of h.
+  (above D 4) δ tends to a constant, where it is negative it falls to zero. No power of h.
 
 ## 4. A light ray needs three numbers, the reversal more
 
@@ -213,7 +215,10 @@ list ([NEW_MATH.md](NEW_MATH.md), section on prior work).
 
 - The center's rate alone obeys no closed equation. The field on a ray follows from F (section 4), for any F. The
   condition on F is that the field it makes is smooth on the light cone, where the whole future of the center meets.
-  That is the missing second relation of PERIOD_CLOSURE.md section 4.
+- The one relation of PERIOD_CLOSURE.md is this condition for a single wave: it takes $`J_{-\mu}`$ and not $`J_\mu`$,
+  with μ = κ. The wave of a DSS solution has the indices κ + iπ(2q+1)/w for all whole q, and each of them must be smooth
+  (*formal*). The second relation that PERIOD_CLOSURE.md misses is the rest of these conditions. They fix the course of
+  F in a rest together with h.
 - A computation that resolves the cone to a finite order finds periods that depend on its grid. In double precision a
   rounding error of 10⁻⁸ there moves h of solution 4 by 10⁻³.
 
