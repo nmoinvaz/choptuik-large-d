@@ -3,7 +3,10 @@
 //!
 //!   flow_cascade polish IN OUT [tol= it= refine=]  Newton with the frozen steps of IN.fr, to a tolerance far below solve's
 //!   flow_cascade modes IN OUT                      the half-period map (sign flip included) as f64 hi then lo, little endian
-//!   flow_cascade run IN vec=F coef=c0,c1,.. smax= [refine= out= thr= fine=]  the evolution on the solution's steps
+//!   flow_cascade run IN vec=F coef=c0,c1,.. smax= [refine= out= thr= fine= lvec=F theta= thetad= nmin=]
+//!                                                  the evolution on the solution's frozen steps; with lvec F (left vectors, one per
+//!                                                  mode) it stops at the first half period n >= nmin where the first amplitude passes
+//!                                                  theta, or the distance to the solution passes thetad, and prints every amplitude
 //!
 //! The commands below are flow_period's:
 //!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol
@@ -883,13 +886,17 @@ fn main() {
                     u[i] = u[i] + *c * f(f64::from_le_bytes(x.try_into().unwrap()));
                 }
             }
+            let lvec: Vec<f64> = kw.get("lvec").map_or(Vec::new(), |p| std::fs::read(p).unwrap().chunks(8).map(|x| f64::from_le_bytes(x.try_into().unwrap())).collect());
+            let theta = num("theta", 1e-2);
+            let thetad = num("thetad", 0.3);
+            let nmin = num("nmin", 1.0) as usize;
             let mut g = s.g[0].clone();
             let mut out: Option<[std::io::BufWriter<std::fs::File>; 3]> = kw.get("out").map(|p| {
                 ["rec", "dev", "states"].map(|e| std::io::BufWriter::new(std::fs::File::create(format!("{p}.{e}")).unwrap()))
             });
             let (mut clock, mut quiet, mut minf_all, mut nstep, mut wraps) = (0.0f64, 0.0f64, f64::INFINITY, 0usize, 0usize);
             let mut outcome = "open";
-            let mut refined_pieces = 0usize;
+            let (mut refined_pieces, mut label) = (0usize, String::new());
             let t0 = Instant::now();
             'run: loop {
                 for j in 0..sn {
@@ -971,19 +978,28 @@ fn main() {
                         g = s.g[nx].clone();
                     }
                     wraps += wrap as usize;
+                    let sg = if wraps % 2 == 1 { -DD::ONE } else { DD::ONE };
+                    let r = if g.j == s.g[nx].j { s.u[nx].clone() } else { g.take(&s.g[nx], &s.u[nx]) };
+                    let m1 = g.m - 1;
+                    let dv = |lo: usize, hi: usize| (lo..hi).map(|i| (u[i] - sg * r[i]).hi.abs()).fold(0.0, f64::max);
+                    let (dp, ds) = (dv(0, m1), dv(m1, g.mm));
+                    let nl = if nx == 0 && g.mm > 0 { lvec.len() / g.mm } else { 0 };
+                    let ck: Vec<f64> = (0..nl).map(|k| (0..g.mm).fold(DD::ZERO, |a, i| a + f(lvec[k * g.mm + i]) * (u[i] - sg * r[i])).hi).collect();
                     if let Some([_, dev, _]) = out.as_mut() {
-                        let sg = if wraps % 2 == 1 { -DD::ONE } else { DD::ONE };
-                        let r = if g.j == s.g[nx].j { s.u[nx].clone() } else { g.take(&s.g[nx], &s.u[nx]) };
-                        let m1 = g.m - 1;
-                        let dv = |lo: usize, hi: usize| (lo..hi).map(|i| (u[i] - sg * r[i]).hi.abs()).fold(0.0, f64::max);
-                        let _ = writeln!(dev, "{clock:?} {nx} {:e} {:e} {:e}", dv(0, m1), dv(m1, g.mm), (u[0] - sg * r[0]).hi);
+                        let cs = ck.iter().map(|c| format!("{c:e}")).collect::<Vec<_>>().join(" ");
+                        let _ = writeln!(dev, "{clock:?} {nx} {dp:e} {ds:e} {:e} {cs}", (u[0] - sg * r[0]).hi);
+                    }
+                    if nl > 0 && ((wraps >= nmin && ck[0].abs() > theta) || dp > thetad) {
+                        outcome = if ck[0] > 0.0 { "label_plus" } else { "label_minus" };
+                        label = ck.iter().map(|c| format!("{c:e}")).collect::<Vec<_>>().join(",");
+                        break 'run;
                     }
                 }
             }
             if let Some(o) = out.as_mut() {
                 o.iter_mut().for_each(|w| w.flush().unwrap());
             }
-            println!("END {outcome} s {clock:.6} steps {nstep} min_f {minf_all:.4e} refined_pieces {refined_pieces} {:.1} s", t0.elapsed().as_secs_f64());
+            println!("END {outcome} s {clock:.6} steps {nstep} min_f {minf_all:.4e} refined_pieces {refined_pieces} c {label} {:.1} s", t0.elapsed().as_secs_f64());
         }
         c => panic!("unknown command {c}"),
     }
