@@ -12,6 +12,11 @@ Newton's method (M 13, J 44) gave 85 other roots of the truncated equations. Non
 J 60 and M 17: each moves by at least 11% of its harmonics in one of the three. The stored root moves by at most
 1.3×10⁻⁴ there. This is a search, not a proof.
 
+**What the search cannot see.** It had 13 harmonics at the center (17 in the check). A second choice does exist: solution
+k read over three of its periods, at frequency ω_k/3 (`MISS_BRANCH_THEORY.md`). The ones computed there lie below the
+map's frequencies. Those that could reach the map belong to k of 23 and up, and that note expects them to need more than
+120 harmonics. The search says nothing about them.
+
 ## 1. What could give the same solution again
 
 A is held real and positive, so a symmetry counts only if it keeps A.
@@ -111,14 +116,14 @@ Control: `fit ... --mutate=oneway` fits no backward part and fails (exit 1).
 
 ## 8. The sentence for Appendix B
 
-In place of "All this holds for one choice of the higher harmonics, followed from point to point. A second choice for the
-same period and A is not excluded." (`paper/family/main.tex`, Appendix B, *Zeros of the misfit*):
+The sentence to replace is "All this holds for one choice of the higher harmonics, followed from point to point. A second
+choice for the same period and A is not excluded." (`paper/family/main.tex`, Appendix B, *Zeros of the misfit*). Second
+choices exist, so the new sentence has to say which one the count is on. `MISS_BRANCH_THEORY.md` gives that wording.
 
-> All this counts zeros for one choice of the higher harmonics, followed from point to point; at 30 points of the map
-> between numbers 0.5 and 5.5, 8160 starts of Newton's method found no second choice that stays with more harmonics and
-> more terms.
+What this search adds, if wanted beside it:
 
-It says nothing about points outside that strip of the map, or about a root that no start reaches.
+> At 30 points of the map between numbers 0.5 and 5.5, 8160 starts of Newton's method with 13 harmonics found no second
+> choice that stays with more harmonics and more terms.
 
 ## 9. Runs and controls
 
