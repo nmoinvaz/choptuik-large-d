@@ -30,7 +30,7 @@ The method (section 12.2). Rows j = 0, 1, ... of polar tiles T_jk = { a_j < |u| 
     python3 lemma6b1_cover.py control                     negative control: discs at 14 e^{-3 i pi/4} of radius 2 ... 8;
                                                           y+ has a branch point at distance 4.67 (review R6), so the
                                                           radii above 4.67 must fail
-    python3 lemma6b1_cover.py check --drop=j,k            mutation test of the gluing check: tile (j, k) left out;
+    python3 lemma6b1_cover.py check --drop=<j>,<k>        mutation test of the gluing check: tile (j, k) left out;
                                                           the check must fail
     Every command takes --tag=T. Its runs are then read from and written to lemma6b1_runs<T>/ and no other run
     directory. `rows` skips every row already saved, so a reproduction gives a tag (--tag=_repro) and computes its

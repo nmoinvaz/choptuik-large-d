@@ -8,7 +8,7 @@ No import of nk_box_tau.py. The fields of a sample (its State, and the enclosure
     review_box_tau.py tau   NORMS.npz SAMPLE.npz N0,... [--xr=VALUE]                                       my tV and tF at each N0 (a stored sample: its XA, its X' rounding)
     review_box_tau.py join  N N0 FILE,FILE,...                                                             the join's arithmetic with my cosine and the author's, on the samples given
     review_box_tau.py direct [--mutate=...]                                                                the dense small case: V and X'F with H and with H frozen against my tau
-    review_box_tau.py selftest                                                                             runs every control of this file and prints the exit code each must give
+    review_box_tau.py selftest NORMS13.npz N0 ELLS DIR210 DIR300                                           runs every control of this file and prints the exit code each must give
 
 --mutate=NAME (planted faults, each must exit 1): see FAULTS."""
 import json

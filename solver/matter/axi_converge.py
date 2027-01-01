@@ -1,6 +1,7 @@
 """Grid convergence of one strongly distorted run below D = 4 (#1335).
 
     python3 axi_converge.py BIN solver/matter/data/axi_converge.csv [--check] [--stored] [--mutate=coarse|cut]
+    python3 solver/matter/axi_converge.py - solver/matter/data/axi_converge.csv --check --stored
 
 One run of the pulse with eps = 0.75 at D = 3.8 and p = 0.2894, close above the threshold, repeated with the nodes per
 e-folding, the outer radius and the number of angular degrees changed one at a time from the base (60 nodes, radius 32,
@@ -13,7 +14,8 @@ and radius.  It exits 1 with a FAIL line unless 80 nodes agree with the base to 
 the mass, radius 48 and l to 20 and 24 agree with it to 0.001 in u and 2 % in the mass, the run under the 0.999
 bound disperses after a compactness above 0.99 and the run further up collapses past 0.99999.  --mutate=coarse takes the
 40-node run in place of the 80-node one and --mutate=cut the 0.99 run in place of the 0.999 one; both must fail.
---check compares with the stored table and does not write.  --stored judges the stored table without running anything.
+The check flag compares with the stored table and does not write.  The stored flag judges the stored table without running
+anything, and then BIN is not read.
 """
 import csv
 import os

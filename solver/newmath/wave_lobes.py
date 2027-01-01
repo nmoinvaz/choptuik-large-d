@@ -2,11 +2,11 @@
 differences on [x_in, 1] in r = Pi + W_x, s = Pi - W_x [Jiang-Shu's linear stencil], RK4 in time, and the largest
 eigenvalues of the half-echo map by block Arnoldi.
 
-    wave_lobes.py forecast --out=solver/newmath/wave_lobes_forecast.csv
-    wave_lobes.py check --out=solver/newmath/wave_lobes_checks.csv [--mutate=mass|phase]
-    wave_lobes.py zeros --out=solver/newmath/wave_lobes_zeros.csv [--l=8,16,32,64,128]
-    wave_lobes.py zeros --l=64 --mutate=edge        (the inner edge twice as far out: must exit 1)
-    wave_lobes.py above --out=solver/newmath/wave_lobes_above.csv [--mutate=below]
+    python3 solver/newmath/wave_lobes.py forecast --out=solver/newmath/wave_lobes_forecast.csv
+    python3 solver/newmath/wave_lobes.py check --out=solver/newmath/wave_lobes_checks.csv [--mutate=mass|phase]
+    python3 solver/newmath/wave_lobes.py zeros --out=solver/newmath/wave_lobes_zeros.csv [--l=8,16,32,64,128]
+    python3 solver/newmath/wave_lobes.py zeros --l=64 --mutate=edge   (the inner edge twice as far out: must exit 1)
+    python3 solver/newmath/wave_lobes.py above --out=solver/newmath/wave_lobes_above.csv [--mutate=below]
 
 zeros also writes wave_lobes_rates.csv, every rate it computed.  forecast reads where growth ends at l = 2, 4, 8, 16
 (wave_second_zeros.csv) and writes what two laws give at l = 32, 64, 128.  Both end at D = 3.4625, where the two light

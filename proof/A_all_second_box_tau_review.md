@@ -2,8 +2,8 @@
 
 Reviewed: `nk_box_tau.py` (75621f038) and the τ paragraph of [A_all.md](A_all.md) section 7, for the stored samples of
 [A_all_second_box.md](A_all_second_box.md) frozen at N₀ = 300. My code is `solver/inner_conv/review_box_tau.py`
-(`selftest` runs every check and planted fault below). It imports `nk_box.py`, `nk_point.py` and `nk_fixed.py` (fields,
-enclosures at weights, `grow`), never `nk_box_tau.py`.
+(its selftest runs every check and planted fault below). It imports `nk_box.py`, `nk_point.py` and `nk_fixed.py`
+(fields, enclosures at weights, `grow`), never `nk_box_tau.py`.
 
 ## 1. Verdict
 
@@ -108,7 +108,7 @@ the maximum to that at the 27 nodes is 1.1115, 1.4224, 1.8110, 2.3619 at d = 8, 
 
 ## 7. Planted faults
 
-In `review_box_tau.py`, each exits 1 under `selftest`: `exponent --mutate=highN0`, `ez --mutate=cosine`, `tau` with
+In the selftest of `review_box_tau.py` each exits 1: `exponent --mutate=highN0`, `ez --mutate=cosine`, `tau` with
 `dropdelta`, `nocontract` (a weight without an enclosure) and `x0` (weight 1), `ellipse --mutate=pole` (R = 70, beyond
 the pole, not refused), `join --mutate=mixed`. In a copy of the author's program (its exit code):
 

@@ -1,14 +1,13 @@
 """The l = 2 parts of a slightly out-of-round near-critical run against the figures of paper II (#1335).
 
-    python3 axi_compare.py solver/matter/data/axi_eps0.01_envelope.csv eps0.01_per60 0.01 solver/matter/data/axi_compare.svg
-                           [--check]
-                           [--mutate=scale|rate]
+    python3 solver/matter/axi_compare.py solver/matter/data/axi_eps0.01_envelope.csv eps0.01_per60 0.01 solver/matter/data/axi_compare.svg --check
+        (the last flag left off draws the picture; also --mutate=scale|rate)
 
 The envelope (axi_families.py) is scaled as Gundlach, Baumgarte and Hilditch scale theirs (arXiv:2404.15839),
 eps^-1 e^(0.03 tau).  solver/matter/data/axi_paper2_extrema.csv holds extrema of their eps = 1e-2 curves of psi2 and
 f2, read by eye from the figures.  Each must be matched within 15 % by the largest (or smallest) scaled value within
-0.25 in tau, for every one that lies inside the run.  OUT.svg draws both envelopes and the published points; --check
-compares it with the stored picture.  --mutate=scale doubles the factor eps^-1 and --mutate=rate takes e^(0.3 tau);
+0.25 in tau, for every one that lies inside the run.  OUT.svg draws both envelopes and the published points; the
+last flag of the command above compares it with the stored picture.  --mutate=scale doubles the factor eps^-1 and --mutate=rate takes e^(0.3 tau);
 both must fail.
 """
 import csv

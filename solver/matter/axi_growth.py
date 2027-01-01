@@ -1,9 +1,9 @@
 """Size of the distortion against tau in near-critical runs at D = 4, 3.9 and 3.8, and its picture (#1335).
 
-    python3 axi_growth.py collect solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv
+    python3 solver/matter/axi_growth.py collect solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv
                           solver/matter/data/axi_growth_bisect.csv RUNDIR ...
-    python3 axi_growth.py plot solver/matter/data/axi_growth.csv solver/matter/data/axi_growth.svg [--check]
-    python3 axi_growth.py check solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv
+    python3 solver/matter/axi_growth.py plot solver/matter/data/axi_growth.csv solver/matter/data/axi_growth.svg [--check]
+    python3 solver/matter/axi_growth.py check solver/matter/data/axi_growth.csv solver/matter/data/axi_growth_runs.csv
                           [--mutate=shift|pstar]
 
 RUNDIR is what axi_families.py left for one bisection (axi_bisect.py) of the pulse with eps = 0.75 ("prolate") or

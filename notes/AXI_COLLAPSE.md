@@ -204,6 +204,17 @@ This program's ε₂ = 0.75 run agrees with the surfaces. Over −1 ≤ τ ≤ 2
 third is what their basis gives: f = Σ f_l P_l''(y) with P₂'' = 3, and f₂ here multiplies 1. `--mutate=norm` and
 `--mutate=shift` fail.
 
+The stored table and picture are checked from the repository's root by these. The last one exits 1, on f₂ above.
+
+```sh
+python3 solver/matter/axi_rates.py fit solver/matter/data/axi_eps0.01_profile.csv \
+    solver/matter/data/axi_eps0.01_rates.csv --check
+python3 solver/matter/axi_thresholds.py table solver/matter/data/axi_families_extrema.csv \
+    solver/matter/data/axi_families_thresholds.csv --check
+python3 solver/matter/axi_compare.py solver/matter/data/axi_eps0.01_envelope.csv eps0.01_per60 0.01 \
+    solver/matter/data/axi_compare.svg --check
+```
+
 ## 6. D = 3.9 and 3.8: small distortions grow at the linear rate
 
 Below D ≈ 3.97 the l = 2 mode of the round solution grows. The same pulse with ε² = 10⁻², bisected at 60 nodes per
