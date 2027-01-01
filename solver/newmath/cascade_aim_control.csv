@@ -1,0 +1,7 @@
+run,outcome,s_end,tau_end,rms_ratio,T_star,phi,records,span_half_periods,extrema
+border_s1_b0:lo,horizon,11.8800,0.383744,0.0113,0.38375026,0.0000,520,5.49,6
+border_s1_b0:hi,dispersal,11.5400,0.383752,0.1762,0.38375242,3.4110,503,8.25,7
+border_s1_b1e-2:lo,horizon,9.5200,0.382650,0.0089,0.38265359,0.0000,402,5.87,7
+border_s1_b1e-2:hi,dispersal,9.5600,0.382678,0.4750,0.38267854,3.3737,404,7.30,8
+border_s1_b3e-2:lo,horizon,7.5600,0.380242,0.0030,0.38024423,0.0000,302,5.96,7
+border_s1_b3e-2:hi,dispersal,7.7800,0.380392,0.5823,0.38039256,3.3651,315,7.25,12
