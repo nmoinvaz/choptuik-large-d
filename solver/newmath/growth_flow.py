@@ -12,6 +12,8 @@ stored solutions and with flow_period's equations and grids. The adapter, the st
   growth_flow.py forecast [--mutate=shift]   the eleven rates of solution 6 at D = 4 from those of solutions 3 to 5, period 22.3911 and size
                        11.2377 as forecast (growth_flow_forecast.csv, written before the solution existed), against the solved ones; exits 1
                        when one is off by more than 1 % or when the stored forecast does not come out again
+  growth_flow.py clock [--mutate=boost]   the cone's rate times half the period against w = 2 artanh(1/sqrt(D - 1)), the area of one exact reversal (F1358);
+                       exits 1 unless the distance falls with k at D = 4, 5 and 6 from solution 2 on, in size, and is below 1e-5 for solution 6 at D = 4
   growth_flow.py plot [--check]   growth_flow.svg
 """
 import csv
@@ -141,6 +143,23 @@ def forecast():
     return ok
 
 
+def clock():
+    period = {(int(r["solution"]), r["D"]): float(r["period"]) for r in csv.DictReader(open(path("flow_period.csv")))}
+    for r in csv.DictReader(open(path("growth_low_d.csv"))):
+        period.setdefault((int(r["solution"]), r["D"]), float(r["period"]))
+    off = {}
+    for (k, D, name), L in sorted(states().items()):
+        if (k, D) in period:
+            w = 2 * math.atanh(1 / math.sqrt(float(D) - (0 if MUT == "boost" else 1)))
+            off.setdefault(D, {})[k] = real(L)[-1] * period[k, D] / 2 - w
+    for D, q in off.items():
+        print(f"D {D}: " + "  ".join(f"{k}: {v:+.1e}" for k, v in sorted(q.items())))
+    falls = all(abs(off[D][a]) > abs(off[D][b]) for D in ("4", "5", "6") for a, b in zip(sorted(off[D]), sorted(off[D])[1:]))
+    ok = falls and abs(off["4"][6]) < 1e-5
+    print("PASS" if ok else "FAIL")
+    return ok
+
+
 def plot():
     sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
     import data_graphs as G
@@ -180,7 +199,7 @@ def plot():
 
 
 if __name__ == "__main__":
-    do = {"table": table, "check": check, "forecast": forecast, "plot": plot}
+    do = {"table": table, "check": check, "forecast": forecast, "clock": clock, "plot": plot}
     if not ARGS or ARGS[0] not in do:
         sys.exit(__doc__)
     sys.exit(0 if do[ARGS[0]]() else 1)

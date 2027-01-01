@@ -122,7 +122,27 @@ solution k. The last one is a rival without theory: the mean rate of solution k 
 **Open.** The reversal of the core for a long rest before and after it, as a problem of its own: which mean rate F can
 come back to itself. It has no small number and no closed form is known for it. The constant c(D) hangs on it too.
 
-## 5. Reproduce
+## 5. One constant for the step below D = 6 (*conjecture*)
+
+Solution 6 at D = 4, 4.5 and 5 gives further steps of the period. Turned into the angle η\* of a rest, with
+sinh η\* = √n/(w₀ s) and s the distance of the center over half a period, they look proportional to n w₀: the ratio is
+0.225 to 0.230 from D = 3.5 to 5.4 for solutions 3 to 6. The step of long rests above D = 6, 8w₀/n, has such an angle
+too, arsinh(2m/√n). At D = 6, where m = 1, it gives the ratio
+
+```math
+c = \frac{\mathrm{arsinh}\,1}{4\,w_0(6)} = 0.228947 .
+```
+
+**The rule.** η\* = c n w₀ with this c below D = 6, and 8w₀/n above. No number is fitted to the steps. It gives the 22
+steps from solution 3 on between D 3.5 and 5.5 that are solved at one D within 1.2 % (`period_step.py check`, *numerical
+evidence*).
+
+**Where it fails.** Below D = 3.5 it is too small, by 4.4 % at D 3.15 (solution 3 to 4), and the ratio falls with the
+solution's number there. Above D = 6 the solved steps lie up to 5.8 % below it at D 14, as known: the rests are short.
+Why the angle should be proportional to n w₀ is not known, and the constant rests on continuity at D = 6 only. The rule
+gives for the step from solution 6 to 7 the values 3.708, 3.125 and 2.658 at D 4, 4.5 and 5, which are not solved.
+
+## 6. Reproduce
 
 The raw states are those of REVERSAL_CORE.md section 6, unpacked to `../core-states`, with `I1326-low5-mm5`,
 `I1326-whole-d-dh170` and `I1326-s4low-win2` of choptuik-large-d-raw2 at dec3c8a2.
