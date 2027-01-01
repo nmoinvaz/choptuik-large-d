@@ -30,7 +30,8 @@ in x = 1/(D - 2) through the four nearest accepted states, each re-expanded to t
 in x is then halved.  a is --a-scale times the a of solution 11's walk (0.93 is the ratio of the two at D = infinity), linear in x.
 
 --tol is the solver's: Newton ends with a whole step below it (1e-6 is enough for 1e-12).  --no-a leaves out the solve at the smaller a, and the point
-records no a step.
+records no a step.  --f64=0, for start and again, leaves out the solver's float64 first steps: from a start that is already close they can
+walk away along the weak directions, and the first double-double step then leaps to another root.
 
 OUT/walk.jsonl has the columns that series_low.py table reads.  The committed table, from a clone of choptuik-large-d-raw2 beside this
 repository, run from the root:
@@ -62,6 +63,7 @@ from conv_v import revar
 EXE = os.environ.get("LADDER", L.EXE)
 TOL = "1e-7"
 NUM = os.environ.get("LADDER_NUM", "dd")
+F64 = True
 THREADS = int(os.environ.get("THREADS", 6))
 # (D, a) of solution 11's walk: data/nodes_eleven.csv
 A11 = [(math.inf, .0158017), (314.917, .0158017), (186.746, .0159557), (127.92, .0201112), (96.5449, .0246155), (78.3027, .0279418), (67.2623, .03),
@@ -249,7 +251,7 @@ def peak_gb(p):
 def run_solver(src, dst, D, threads):
     n = "0" if D == "inf" else str(Decimal(D) - 2)
     with tempfile.TemporaryFile("w+") as so:
-        p = subprocess.Popen([EXE, src, dst, n, "0", str(threads), "20", TOL, "1" if NUM == "dd" else "0"], stdout=so, stderr=subprocess.STDOUT, env=dict(os.environ, LADDER_NUM=NUM),
+        p = subprocess.Popen([EXE, src, dst, n, "0", str(threads), "20", TOL, "1" if NUM == "dd" and F64 else "0"], stdout=so, stderr=subprocess.STDOUT, env=dict(os.environ, LADDER_NUM=NUM),
                              creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
         p.wait(); so.seek(0)
         return p.returncode, so.read(), peak_gb(p)
@@ -444,6 +446,7 @@ if __name__ == "__main__":
         pts = [(x, d) for x, (_, d, _) in read_points(os.path.abspath(args[1]), int(kw.get("sol", 12))).items()]
         print(pred_delta(pts, x_of(args[2])))
         sys.exit(0)
+    F64 = kw.get("f64", "1") != "0"
     if args[0] == "again":
         sys.exit(again(os.path.abspath(args[1]), os.path.abspath(args[2]), args[3], int(kw.get("sol", 12)), int(kw.get("M", 0)), int(kw.get("J", 0)),
                        float(kw.get("a", 0)), float(kw.get("off", 0)), kw.get("mutate", "")))
