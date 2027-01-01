@@ -6,7 +6,7 @@
   family.svg     the echoing period of solutions 1 to 11 against D, and at D = infinity                              hp/data/solutions_all_D.csv, ladder_law_solutions.csv
   separate.svg   the misfit against the period at D = infinity; omega^2 of every solution solved there               miss_map.csv, ladder_law_solutions.csv, ladder_inf_high.csv
   law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
-  passages.svg   rates of a test field: without an echo against the strength of the field, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
+  passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
 
     python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares"""
@@ -239,7 +239,7 @@ def law():
 
 def passages():
     svg = sheet(PAGE); y, h = 40, 220; x, w = 50, 266; r_ = [float(q["r"]) for q in rows(NEW + "no_echo_phase.csv")][:6]; X, Y = span(0.75, 3.25, x, x + w), span(-0.6, 1.35, y + h, y)
-    frame(svg, x, y, w, h, X, Y, "strength of the field (its rate of rise)", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
+    frame(svg, x, y, w, h, X, Y, "rate at which the field rises at the center", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
     for q in rows(NEW + "why_count_lines.csv"):
         if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.34: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.5" fill="{PALE}"/>')
     for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i), at="middle", size=13)
@@ -248,7 +248,7 @@ def passages():
     for r in rows(IN + "mode_field.csv"):
         a, b = float(r["rate_re"]), abs(float(r["rate_im"])); of = M.setdefault(int(r["solution"]), [])
         if r["role"] == "spherical" and a > 1e-3 and abs(complex(a, b) - 1) > 1e-3 and all(abs(a - v) > 1e-3 for v, _ in of): of.append((a, b))
-    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-1.9, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "strength of the field (its amplitude)", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (-1, 0, 1, 2, 3, 4, 5), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
+    x, w = 378, 288; X, Y = span(2.3, 8, x, x + w), span(-1.9, 5.3, y + h, y); frame(svg, x, y, w, h, X, Y, "amplitude A of the field at the center", "growth rate of a test field", (3, 4, 5, 6, 7, 8), (-1, 0, 1, 2, 3, 4, 5), left=30); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "With an echo: growing modes of the test field")
     for k in range(1, 12):
         for a, b in M[k]:
             if b > 1e-6: ring(svg, X(A[k]), Y(a - 2), COL[k], 3.6, 1.7, "none")
