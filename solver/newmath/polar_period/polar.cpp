@@ -268,17 +268,17 @@ static void jacobian(const Ops &o, const dd *w, double *J) {
 // ---------------------------------------------------------------- one piece
 struct Flow {
     vector<dd> end;
-    vector<double> M;  // column-major d end / d start
+    vector<double> M;  // column-major d end / d start, then one column d end / d h
     bool ok = true;
 };
 
-static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, bool tangent) {
+static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, double dt_dh, bool tangent) {
     const int s = o.s, n = 2 * o.N;
     Flow out;
     vector<dd> y = w0, Z(size_t(s) * n), F(size_t(s) * n), yy(n), R(size_t(s) * n);
     vector<double> V;
     if (tangent) {
-        V.assign(size_t(n) * n, 0.0);
+        V.assign(size_t(n) * (n + 1), 0.0);
         for (int i = 0; i < n; i++) V[i + size_t(i) * n] = 1;
     }
     // stage abscissae and the predictor from the previous step
@@ -383,11 +383,11 @@ static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, bool
         fresh = false;
         if (tangent) {
             __LAPACK_int m = s * n;
-            vector<double> S(size_t(m) * m, 0.0), B(size_t(m) * n, 0.0), Jj(size_t(n) * n), JV(size_t(n) * n);
+            vector<double> S(size_t(m) * m, 0.0), B(size_t(m) * (n + 1), 0.0), Jj(size_t(n) * n), JV(size_t(n) * (n + 1));
             for (int j = 0; j < s; j++) {
                 for (int k = 0; k < n; k++) yy[k] = y[k] + Z[size_t(j) * n + k];
                 jacobian(o, yy.data(), Jj.data());
-                gemm(n, n, n, Jj.data(), V.data(), JV.data());
+                gemm(n, n + 1, n, Jj.data(), V.data(), JV.data());
                 for (int i = 0; i < s; i++) {
                     double a = dt.hi * o.A[i * s + j].hi;
                     for (int q = 0; q < n; q++)
@@ -395,15 +395,18 @@ static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, bool
                             S[(i * n + p) + size_t(j * n + q) * m] -= a * Jj[p + size_t(q) * n];
                             B[(i * n + p) + size_t(q) * m] += a * JV[p + size_t(q) * n];
                         }
+                    for (int p = 0; p < n; p++)  // d/dh, with the stage's dt
+                        B[(i * n + p) + size_t(n) * m] +=
+                            a * JV[p + size_t(n) * n] + o.A[i * s + j].hi * dt_dh * F[size_t(j) * n + p].hi;
                 }
             }
             for (int d = 0; d < m; d++) S[d + size_t(d) * m] += 1;
             vector<__LAPACK_int> p(m);
             char tr = 'N';
-            __LAPACK_int mm = m;
+            __LAPACK_int mm = m, nc = n + 1;
             dgetrf_(&mm, &mm, S.data(), &mm, p.data(), &info);
-            dgetrs_(&tr, &mm, &ln, S.data(), &mm, p.data(), B.data(), &mm, &info);
-            for (int q = 0; q < n; q++)
+            dgetrs_(&tr, &mm, &nc, S.data(), &mm, p.data(), B.data(), &mm, &info);
+            for (int q = 0; q <= n; q++)
                 for (int k = 0; k < n; k++) V[k + size_t(q) * n] += B[((s - 1) * n + k) + size_t(q) * m];
         }
         for (int k = 0; k < n; k++) y[k] = y[k] + Z[size_t(s - 1) * n + k];
@@ -711,7 +714,7 @@ int main(int argc, char **argv) {
     auto residual = [&](const State &x, vector<double> &r, vector<Flow> &fl, bool tangent) {
         dd dt = x.h / dd{double(S) * steps, 0};
         fl.assign(S, Flow{});
-        parallel_for(S, threads, [&](int k) { fl[k] = integrate(o, x.w[k], dt, steps, tangent); });
+        parallel_for(S, threads, [&](int k) { fl[k] = integrate(o, x.w[k], dt, steps, 1.0 / (double(S) * steps), tangent); });
         r.assign(m, 0.0);
         for (int k = 0; k < S; k++) {
             if (!fl[k].ok) return false;
@@ -730,9 +733,7 @@ int main(int argc, char **argv) {
         vector<vector<double>> c(S, vector<double>(n));
         for (int k = 0; k < S; k++) {
             M[k] = fl[k].M.data();
-            vector<dd> f(n);
-            rhs(o, fl[k].end.data(), f.data());
-            for (int p = 0; p < n; p++) c[k][p] = f[p].hi / S;
+            c[k].assign(fl[k].M.end() - n, fl[k].M.end());
         }
         lin.factor(M, c, phase);
         if (getenv("POLAR_LINEAR")) {  // is the linear solve accurate, and is the system near singular
