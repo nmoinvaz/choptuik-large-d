@@ -689,6 +689,7 @@ class Factors:
         s.smallest = [float(v) for v in sv[:8]]
         if s.V.shape[1]:
             Q, s.R = np.linalg.qr(P.along(u, h, s.V))
+            s.parts = np.linalg.svd(s.R)
             J += (Q - J @ s.V) @ s.V.T
         s.lu = lu_factor(J, overwrite_a=True)
         # the drift: the most h moves per unit of residual, the row of the inverse Jacobian for h
@@ -699,31 +700,34 @@ class Factors:
             row = row - s.V @ c + s.V @ np.linalg.solve(s.R.T, c)
         s.drift = float(abs(lu_solve(s.lu, row, trans=1)).sum())
 
-    def newton(s, E, cap=np.inf):
-        """the step, and whether its part along the weak directions was held to cap in the fields: Tikhonov's damping of that part only, which leaves the root alone"""
+    def newton(s, E, cap=np.inf, mu=None):
+        """the step and its damping mu: Tikhonov's, on the part along the weak directions alone, which leaves the root where it is. Without mu, the least
+        that holds that part to cap in the fields, 0 if the whole step does"""
         from scipy.linalg import lu_solve
         y = lu_solve(s.lu, -E)
         if not s.V.shape[1]:
-            return y, False
+            return y, 0.0
         c = s.V.T @ y
-        U, sv, Wt = np.linalg.svd(s.R)
+        U, sv, Wt = s.parts
         d = U.T @ c
 
         def along(mu):
             return s.V @ (Wt.T @ (sv * d / (sv**2 + mu**2)))
-        w = along(0.0)
-        held = abs(w).max() > cap
-        if held:
-            lo, hi = sv[-1] * 1e-3, sv[0] * 1e6
-            for _ in range(60):
-                mid = math.sqrt(lo * hi)
-                lo, hi = (mid, hi) if abs(along(mid)).max() > cap else (lo, mid)
-            w = along(hi)
-        return y - s.V @ c + w, held
+        if mu is None:
+            mu = 0.0
+            if abs(along(0.0)).max() > cap:
+                lo, mu = sv[-1] * 1e-3, sv[0] * 1e6
+                for _ in range(60):
+                    mid = math.sqrt(lo * mu)
+                    lo, mu = (mid, mu) if abs(along(mid)).max() > cap else (lo, mid)
+        return y - s.V @ c + along(mu), mu
 
 
 def newton_run(P, u, h, rec, F, tau, save):
-    """Newton from u, h with its weak part held while it is long; F is a factorization to begin with, or None. Fills rec and returns the last factorization"""
+    """Newton from u, h; F is a factorization to begin with, or None. A step is held to a trust radius along the weak directions, then the strong directions
+    are solved again, which brings the state back to the floor of the weak valley. Fills rec and returns the last factorization"""
+    def move(u, h, step):
+        return [dd_add(u[j], dd(step[P.at[j]:P.at[j + 1]])) for j in range(P.S)], dd_add(h, np.array([step[-1], 0.0]))
     t0 = time.time() - rec.get("seconds", 0)
     E, ends = P.residual(u, h)
     fresh, cap = F is None, float(KW.get("cap", 1e-2))
@@ -733,15 +737,24 @@ def newton_run(P, u, h, rec, F, tau, save):
         if fresh:
             F = Factors(P, u, h, tau, 16 if F is None else max(16, F.V.shape[1] + 2))
         while True:
-            step, held = F.newton(E, cap)
-            size = np.linalg.norm(step)
-            trial = [dd_add(u[j], dd(step[P.at[j]:P.at[j + 1]])) for j in range(P.S)]
-            ht = dd_add(h, np.array([step[-1], 0.0]))
+            step, mu = F.newton(E, cap)
+            full = F.newton(E, mu=0.0)[0]
+            size = np.linalg.norm(full)
+            trial, ht = move(u, h, step)
             Et, endt = P.residual(trial, ht)
+            back, before = 0, np.inf
+            while F.V.shape[1] and back < 6 and np.isfinite(Et).all():
+                strong = F.newton(Et, mu=1e30)[0]
+                part = np.linalg.norm(strong)
+                if not part < 0.5 * before or part < 1e-4 * np.linalg.norm(F.newton(Et, mu=0.0)[0]) or part < 1e-16:
+                    break
+                trial, ht = move(trial, ht, strong)
+                Et, endt = P.residual(trial, ht)
+                back, before = back + 1, part
             new = abs(Et).max()
-            # the natural test: the next step with the same matrix has to be shorter
-            ratio_ = np.linalg.norm(F.newton(Et, cap)[0]) / size if np.isfinite(new) else np.inf
-            good = ratio_ < 0.9 or new < 1e-19
+            # the natural test: the next whole step with the same matrix has to be shorter
+            ratio_ = np.linalg.norm(F.newton(Et, mu=0.0)[0]) / size if np.isfinite(new) else np.inf
+            good = ratio_ < 1 or new < 1e-19
             if good or not fresh or cap < 1e-9:
                 break
             cap = min(cap, abs(step).max()) / 4
@@ -749,13 +762,17 @@ def newton_run(P, u, h, rec, F, tau, save):
             fresh = True
             continue
         u, h, E, ends = trial, ht, Et, endt
-        left = float(F.newton(E)[0][-1])
-        if good and ratio_ < 0.5:
-            cap *= 4
-        entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "held": bool(held), "cap": float(cap), "dh": float(step[-1]), "contraction": float(ratio_),
+        left, held = float(F.newton(E)[0][-1]), mu > 0
+        # the gain against the linear model's
+        gain = (1 - ratio_) / max(1 - np.linalg.norm(full - step) / size, 1e-12) if good and size else 0.0
+        if gain > 0.4:
+            cap = max(cap, abs(step).max()) * 4
+        elif gain < 0.1:
+            cap = min(cap, abs(step).max()) / 2
+        entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "held": bool(held), "damping": float(mu), "cap": float(cap), "correctors": back, "dh": float(step[-1]), "contraction": float(ratio_),
                  "h": [float(h[0]), float(h[1])], "weak": int(F.V.shape[1]), "jacobian": bool(fresh), "drift": F.drift, "seconds": round(time.time() - t1, 1)}
         rec["history"].append(entry)
-        print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {entry['step']:.1e}{' held' if held else ''} next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
+        print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {entry['step']:.1e}{' held' if held else ''} corrected {back}x next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
               f"drift {F.drift:.1e} weak {F.V.shape[1]} smallest {F.smallest[0]:.1e}{' J' if fresh else ''} {entry['seconds']:.0f} s", flush=True)
         done = not held and ratio_ < 0.3 and abs(left) < 1e-11 and F.drift * new < 1e-10
         stuck = not held and new < 1e-18 and ratio_ > 0.5
