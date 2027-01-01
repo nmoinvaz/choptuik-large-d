@@ -19,7 +19,7 @@ of AGENTS.md. A step that fails is marked **fails**, with the reason.
 | 6 | bounds along true trajectories near the stored one | *conditional* (argument complete, its run is not rigorous) | rigorous run; L on E_η_m; L is 10⁴ times that of solution 1 at 35 groups |
 | 7 | matrix of the linearized flow, entrywise error bounds | **fails** as coded: one term of the composition bound is dropped (`cone_linear.py`) | recursion of section 6 (*checked* on planted data), time interpolation of B, float64 entries |
 | 8 | inverse of the shooting operator | *proved* for given Z₁, S, ε, K₂; these are *numerical evidence* | Z₁ above k₁ and S not supplied |
-| K₂ | change-of-T part of K₂ | formula *proved*; b and x̄_tt enclosed (7.1, *conditional* on the ray reading of Lemma 2 and 3); L on E_η_m not; with the enclosed b the closing test **fails** (23 at 140 groups, 2.71 at 280) | a tighter b (≤ 4.8×10³ at 140 groups, ≤ 7.4×10⁴ at 280), L on E_η_m |
+| K₂ | change-of-T part of K₂ | formula *proved*; b and x̄_tt enclosed (7.1, *conditional* on the ray reading of Lemma 2 and 3); L on E_η_m not; with the enclosed b the closing test **fails** (23 at 140 groups, 2.71 at 280) | a tighter b (≤ 4.8×10³ at 140 groups, ≤ 7.4×10⁴ at 280): the chain u2 of 7.2 gives 1.54×10⁴, which passes at 280 groups (by 3.6) and not at 140; L on E_η_m |
 | rounding | directed rounding for `cone_tail.py` | *proved* margin 3.84×10⁻¹¹ against 10⁻⁹ for B̄; *proved* for the float lines of `Shells.bound` of `cone_defect.py` given the library guarantees stated (section 9) | a ball-arithmetic version of `Shells.bound`, if the guarantees are not accepted |
 
 The long list is the same as the review's: no claim of existence is made. What is new is where each gap is, what closes
@@ -39,6 +39,10 @@ Programs of this branch (each has a `--mutate=` control that exits 1):
 | `solver/rt/exrig_h1.py` | 3.7: enclosure of c₁ = 1 + sĉ from below on the stored orbit | noone, shift, err, coarse |
 | `solver/rt/exrig_shells.py` | 9: margin of the float lines of `Shells.bound` on planted data | f32, nog, nolip |
 | `solver/rt/exrig_tpart.py` | 7.1: enclosures of b and x̄_tt, the K₂ table with them | coef, nocosh, notau |
+| `solver/rt/exb_split.py` | 7.2: B̄ link by link (certified, float), the true norms, the chain u2 | rec, sign, ubad, feas |
+| `solver/rt/exb_identity.py` | 7.2: the identity of the chain u2, symbolically | source, sign |
+| `solver/rt/exb_close.py` | 7.2: the closing table for both chains, true-norm checks | chain, low |
+| `solver/rt/exb_round.py` | 7.2: `exgaps_round.py` with the chain u2 | up, cumsum, exact32, const, lowprec |
 | `solver/rt/exrig_pivots.py`, `exrig_e5.py` | 3.4: the stages and the parity of the center series at all orders | e1, e2, e3; e3, e5, swap |
 | `solver/rt/exrig_interp.py` | 6.1: the interpolation lemma on planted data, and the float64 orbit | noexp, nodes |
 
@@ -572,6 +576,108 @@ truth. The table: *numerical evidence* (c_D, c_conv float64 with a closed-form t
 and ε from the note). The closing test **fails** at 140 and 280 groups with b_enc. The section 7 estimate of "×1.66"
 rests on a b that is not a bound.
 
+### 7.2 Where b = 2.12×10⁵ comes from, the true b, and a chain that keeps a cancellation (task exb)
+
+**Question.** Is b really that large, or is B̄ loose? Three values of the same quantity are compared, each at x = 1 with
+P ≡ 1, link by link (`exb_split.py bbar`): the **certified** B̄ (the profiles of the proof), the **float** B̄ (profiles
+of the float64 orbit at the start, center and end of each part, the largest; same grid), and the **true** operator
+norm sup_E |link(v)| over |v_q|, |v_W| ≤ 1 on E, for the matrices of cone_core.py on polynomials of degree at most 100
+with the true signs (`exb_split.py true`; a convex program with 400 boundary points, Clarabel; an upper bound is the
+program's value and a lower bound the solution rescaled by its supremum on 4000 points: *numerical evidence*, float64
+orbit, not double-double).
+
+**Finding 1: the profiles are not the cause.** b falls from 2.1215×10⁵ (certified, part 531) to 1.5381×10⁵ (float, part
+534), −27.5%. The profiles are loose by 1 to 1.5 for most of the 23 functions and by more for a few that matter little
+(`exb_split.py` prints each ratio; the largest are bPcZ 105, q2P 73, sM 18.5, c 15.9).
+
+**Finding 2: the true b is about 5.8×10² (numerical evidence).** At the 140 window centers the largest lower bound of
+the norm of nq is 573.67 (program value 579.92, at t/T = 0.1464) and of nw 94.67, over all 140 centers, at the output
+angles 0 and π (at t/T = 0.1464 sixteen angles give the same maximum, at 0; the degree-80 orbit gives 575.6 and 341.69
+at t/T = 0.1464 and 0.949 against 573.65 and 341.24 at degree 100). Lower bound and program value agree within 1.1% (nq)
+and 10⁻⁶ (nw) at part 531. The certified b is therefore 366 times the largest program value.
+
+**Finding 3: the cause is the absolute value of the chain.** At part 531, link by link (`exb_close.py`):
+
+| link | B̄ old, certified | B̄ old, float | B̄ u2, certified | B̄ u2, float | true norm (lower bound) |
+|---|---|---|---|---|---|
+| dPsi | 0.5 | 0.5 | 0.5 | 0.5 | 0.5 |
+| dch | 12.5 | 11.8 | 12.5 | 11.8 | 7.08 |
+| dchi | 279 | 267 | 279 | 267 | 159 |
+| db | 357 | 329 | 46.6 | 43.8 | 19.3 |
+| y | 2.24×10³ | 1.91×10³ | 328 | 286 | 78.3 |
+| dZ | 471 | 408 | 144 | 129 | 14.5 |
+| dF | 2.96×10⁴ | 2.11×10⁴ | 491 | 355 | 2.63 |
+| dM | 3.96×10³ | 2.88×10³ | 76.5 | 58.1 | 1.04 |
+| dchih | 478 | 452 | 478 | 452 | 149 |
+| dbh | 370 | 331 | 151 | 140 | 18.1 |
+| dbp | 3.57×10³ | 3.13×10³ | 1.05×10³ | 968 | 39.1 |
+| dcp | 130 | 121 | 130 | 121 | 7.96 |
+| nq | 5.03×10⁴ | 4.01×10⁴ | 1.48×10⁴ | 1.22×10⁴ | 341 |
+| nw | 2.12×10⁵ | 1.54×10⁵ | 9.97×10³ | 7.55×10³ | 72.8 |
+
+The old chain has dF = 2(Ψβ/χ) δΨ + (Ψ²/χ) δβ − (Ψ²β/χ²) δχ: with the true signs δβ and δχ nearly cancel in it, and with
+all signs positive they add. dF is 2.96×10⁴ against a true norm of 2.6, and dM, which integrates it, 3.96×10³ against
+1.04, so that nw = 2.12×10⁵ (nw is the larger of the two at this part). The loss is the lost cancellation, not growth.
+
+**The chain u2 (*checked symbolically* by `exb_identity.py`).** With c = sĉ, κ = W − 2ĉ, (sβ)′ = χ − 2cβ, χ′ = κχ
+and u := δβ − (β/χ) δχ, the variation satisfies
+
+```math
+(s u)' = -2c\,u - s\beta\,\delta W .
+```
+
+The δĉ terms and the δχ terms cancel. So δβ = u + β·Ib with Ib = δχ/χ = I(W − 2δch) (`dch` of the chain), and
+δF = 2(Ψβ/χ) δΨ + (Ψ²/χ) u. The chain `u2` of `exb_split.py` uses u = V(0, sβ̄ W̄, 2c̄) in dF and
+δb̄ = u + β̄ Ib in the rest; every operation is a sum, product or Volterra solve of nonnegative numbers, as in
+`cone_tail.terms`, from the profiles that the proof already has (sbeta, c, PboX, P2oX, beta): no new profile. The true
+chain of u2 equals DN on smooth v (3.2×10⁻¹³ at n = 100: `exb_split.py --selftest --chain u2`).
+
+**Result.** The certified b of the chain u2 is
+
+```math
+b_{u2} = 1.5356\times 10^{4}
+```
+
+(part 506; old chain 2.1215×10⁵, −92.8%; 203 s on one process, `exb_split.py bbar`). The float value is 1.356×10⁴
+(−11.7% against certified) and the true b about 5.8×10²: the chain u2 is still 26.5 times the largest program value;
+what is left is mostly nq (links dbp 1.05×10³, y, dZ), where signs are lost that the identity does not reach (dbp is the
+difference of a function and its average).
+
+**Rounding.** `exb_round.py` runs `exgaps_round.py` (section 9) with `cone_tail.terms` replaced by the chain u2: part A
+bounds the relative error of one evaluation by 3.04×10⁻¹¹, against 10⁻⁹ allowed (exit 0; `--mutate=up` and `exact32`
+exit 1). The chain has no subtraction of tracked values.
+
+**The closing test with b_u2** (`exb_close.py`, same constants as 7):
+
+| groups | chain | b | K₂ total | K₂ allowed | allowed / total | largest b allowed |
+|---|---|---|---|---|---|---|
+| 140 | old | 2.1215×10⁵ | 2.51×10¹³ | 1.09×10¹² | 0.04 | 4.845×10³ |
+| 140 | u2 | 1.5356×10⁴ | 2.30×10¹² | 1.09×10¹² | 0.47 | 4.845×10³ |
+| 280 | old | 2.1215×10⁵ | 8.69×10¹² | 3.20×10¹² | 0.37 | 7.385×10⁴ |
+| 280 | u2 | 1.5356×10⁴ | 8.85×10¹¹ | 3.20×10¹² | 3.62 | 7.385×10⁴ |
+
+At 140 groups u2 still fails, by 2.1. At 280 groups it passes by 3.6 (b may be 4.8 times larger). The largest b the test
+allows grows as G^3.93 between the two computed counts (two points: an estimate). By that law the test needs about 366
+groups with the old b (an extrapolation beyond the computed counts; L, c_D and S, ε are not computed there) and about
+188 with u2.
+
+**Cost.** The matrix step of the exmat run (`wip/i1326-exmat`, notes/SECOND_EXISTENCE_D4_matrix.md 1) at 280 groups took
+39.8 CPU h for the propagators (10 processes, about 4 h wall), 1066 s for the sweep and 2463 s for Δ and Z₁ on 10
+threads: about 50 CPU h in all. The propagators depend on the windows, not on the groups; the assembly scales as G². At
+366 groups that is about 50 CPU h times a factor between 1 and 1.7: the same order. At 5 threads the 280-group run takes
+about 10 h of wall time. The closing test is not limited by machine time, but by the analytic constants: with the chain
+u2 the 280-group run that exists serves.
+
+**Status.** The chain u2: its identity *checked symbolically*; b_u2 *certified* in the sense of 7.1, that is
+*conditional* on the ray reading of Lemma 2 and 3 and with the rounding margin of section 9 rerun for this chain
+(above), not re-derived by hand. The true b: *numerical evidence*. L on E_η_m is still not computed (float64
+`cone_ball`), so the closing test at 280 groups passes with an L that is not an enclosure. No sentence here says the
+existence is proved.
+
+**Controls.** `exb_identity.py --mutate=source|sign`: exit 1. `exb_split.py --selftest --mutate=rec` (old chain),
+`--chain u2 --mutate=ubad`, `--chain u2 --mutate=sign`: exit 1; `true --mutate=feas`: exit 1.
+`exb_close.py --mutate=chain|low`: exit 1. `exb_round.py --mutate=up|exact32`: exit 1.
+
 ## 8. Step 8: the inverse of the shooting operator
 
 **Statement.** Let F: X^G × ℝ → X^G be the shooting map of EXISTENCE_CONE.md §4, ℳ = [[J U(G,0) − I, v],[ψ, 0]] its
@@ -706,10 +812,11 @@ recurrence table are tested (check 2, largest error 5 times below 2u), not bound
 | `cone_ball` float64, L on E_η*, and the growth b | steps 6, K₂ | rigorous run on E_η_m | days; the cost of the run of step 6 |
 | step 7: Δ inside the entries of V, time interpolation of B, float64 entries | step 7 | recursion of section 6, a bound for the interpolation, interval P | the same cost as the matrix pass itself: 90 to 500 h |
 | Z₁ above k₁, S | step 8 | from step 7's matrices | as step 7 |
-| b tighter than 2.1×10⁵ (7.1), L on E_η_m | K₂ | a sign-keeping bound of DN, or more groups; the run of step 6 for L | days |
+| b below 4.8×10³ for 140 groups (7.2 gives 1.5×10⁴), L on E_η_m | K₂ | more of the chain's cancellations kept, or 280 groups; the run of step 6 for L | days |
 
 Where a step fails: **step 7**, as coded (it drops Δ); and the **K₂** closing test, which fails with the enclosed b
-(7.1). Step 6's argument is complete, and its run is not rigorous. The remaining steps are proved.
+(7.1) and, with the chain u2 (7.2), at 140 groups; at 280 groups it passes with u2 (by 3.6). Step 6's argument is
+complete, and its run is not rigorous. The remaining steps are proved.
 
 ## 11. Reproduce
 
@@ -724,6 +831,13 @@ python3 solver/rt/exrig_e5.py                   # exit 0; --mutate=e3|e5|swap ex
 python3 solver/rt/exrig_shells.py               # exit 0, 4 s; --mutate=f32|nog|nolip exit 1
 python3 solver/rt/exrig_interp.py               # exit 0, 13 s (--orbit ORBIT.npz adds the float64 part); --mutate=noexp|nodes exit 1
 python3 solver/rt/exrig_h1.py --share R/4 --csv h1_R.csv   # R = 0..3, 87 min each; --first 0 --last 1 --mutate=noone|shift|err|coarse exit 1
+python3 solver/rt/exb_identity.py               # exit 0; --mutate=source|sign exit 1
+python3 solver/rt/exb_split.py --selftest s2_n100_h2.npz --chain u2      # exit 0; --mutate=ubad|sign exit 1 (old chain: --mutate=rec)
+python3 solver/rt/exb_split.py bbar prof_a.npz,...,prof_e.npz --float s2_n100_h2.npz --procs 3 [--chain u2] --csv bbar.csv   # 90 s, u2 203 s
+python3 solver/rt/exb_split.py true s2_n100_h2.npz --times 0.949 --csv true.csv   # the dual norms; --mutate=feas exit 1
+python3 solver/rt/exb_split.py true s2_n100_h2.npz --times 0.00357,0.01071,...,0.99643 --names nq,nw --csv scan_R.csv   # 140 centers (j + 0.5) / 140, split in 3 processes; about 1.7 h
+python3 solver/rt/exb_close.py bbar_old.csv bbar_u2.csv --true true.csv --scan scan_0.csv,scan_1.csv,scan_2.csv   # exit 0 (about 3 min); --mutate=chain|low exit 1
+python3 solver/rt/exb_round.py                  # exit 0, python-flint needed; --mutate=up|exact32 exit 1
 python3 solver/rt/exrig_tpart.py prof_a.npz,...,prof_e.npz --float s2_n100_h2.npz   # exit 0, 50 min; --every 28 --mutate=coef|nocosh|notau exit 1
 ```
 
