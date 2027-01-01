@@ -42,7 +42,8 @@ center. I derived that lapse from the metric functions of the flow and did not c
 The outcome is *horizon* when min |∇r|² = gb/G falls below 0.05, *dispersal* when the structure has left the cone (its
 core is at the cone and gb/G > 0.8 for 0.3 in s), and *open* when neither happens by the last clock. A dispersal in
 this frame is not proof of dispersal: the cone belongs to the end point of the unperturbed solution, and a structure
-that left it can still collapse later around another end point.
+that left it can still collapse later around another end point. The run stops at the end of the 0.3, so a return after
+a dispersal end was not looked at.
 
 Each solution is a start only. The periods come from a plain Newton solve of the half-period residual with full
 steps: solution 1 has h = 1.722726201 (stored value minus 1.1×10⁻¹²), solution 2 has h = 3.848154261 (stored minus

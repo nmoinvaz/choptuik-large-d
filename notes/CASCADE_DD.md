@@ -10,7 +10,9 @@ repository (second one). The float64 runs this follows up are in [CASCADE.md](CA
 and advances the flow piece after piece in double-double on those steps, to s = 40. It writes the field at the center,
 the least f = |∇r|² and the place of the core at every step. A run ends as a horizon (f < 0.05), as dispersal (the core
 is at the edge and f > 0.8 for 0.3 in s), or as a blow-up of the series on the cone; a blow-up with f below 0.4 counts
-as collapse (`cascade_dd.py`, `collapse_class`). The modes are the eigenvectors of the half-period matrix
+as collapse (`cascade_dd.py`, `collapse_class`). Every dispersal end is cut after 0.3 of quiet clock, so a later return
+of the run to a horizon or to solution 1 was not looked at. The blow-up is the run's abort on a series entry above 1e3
+(`r2/p*`, `r6/cb_*`: entries 1.0013e3 to 1.0217e3), not a divergence of the solution. The modes are the eigenvectors of the half-period matrix
 (`flow_cascade modes`). Their rates, with ln|μ|/h:
 
 | solution | growing rates | shift-like mode | slowest decaying |
@@ -62,8 +64,9 @@ shortening to 2.9 to 3.7, never to 1.7227. The dwell rises with 1/v only between
 decades, as 3·ln 10/1.76 = 3.9 asks); the step from 1e-8 to 1e-11 gives +0.8. At v = 1e-8 the dispersal end stays at s
 9.200535 from round 5 to round 13 (bracket 1e-13 to 8e-20), so the last rounds add nothing; the dwell is set by v.
 
-**Controls.** b held wrong by 1e-3: both ends of the last bracket end at s 5.17 as blow-ups with f 0.29, about 14 in s
-sooner. The horizon test with its sign turned (`mutate=sign`): both ends stop at the first step as horizons.
+**Controls.** b held wrong by 1e-3: both ends of the last bracket end at s 5.17 at the same series entry (356 of 357,
+value 1.0217e3), the run's abort on an entry above 1e3 (`big(u) < 1e3`). The ends are not outcomes of the flow, so this
+run says nothing about the dwell with b held wrong. The horizon test with its sign turned (`mutate=sign`): both ends stop at the first step as horizons.
 
 ## What does not hold
 
