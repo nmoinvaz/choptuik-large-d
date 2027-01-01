@@ -1,0 +1,247 @@
+# The periods of solutions 2 to 5 at low D from a second program (#1326)
+
+![Difference between the second program's periods and the stored ones](../solver/newmath/flow_check.svg)
+
+**Verdict** (numerical evidence). The second program gives the stored periods of solutions 2 to 4, and it does not give
+those of solution 5 from D = 6.125 to 6.7947. All numbers are half periods h = Δ/2.
+
+- 105 of the 119 listed states from D 3.2 to 8 are solved three times with agreeing results. 101 of them have a stored
+  value.
+- Solutions 1 to 4: of 78 states with a stored value and error, 76 agree within the errors. The two others are
+  solution 3 at D = 3.7 (2.4×10⁻¹⁰, stored error 6.5×10⁻¹¹) and solution 4 at D = 5.28 (7.1×10⁻⁹, stored error 7.0×10⁻⁹).
+  13 states of solution 2 have no stored error and differ by at most 3.4×10⁻¹⁰.
+- Solution 5: eight states from D 6.125 to 6.7947 differ by 1.9×10⁻⁹ to 8.2×10⁻⁶, more than their stored errors. D = 7
+  agrees.
+- Solution 5 at D = 6: h = 5.233046906059, with no conclusion drawn here.
+- 14 states are not decided, 12 of them at D 3.5 or below and two at D 7.5.
+
+## 1. The two programs
+
+The stored periods Δ (`hp/data/solutions_all_D.csv`) come from one program at low D. It solves the field equations in
+double null coordinates with a Fourier series in time.
+
+The second program treats a solution as the flow of one function H on the past light cone and inside it. The flow
+returns H with the opposite sign after half a period h. Newton's method closes the loop over S pieces of the half
+period. It has no Fourier series in time and no elliptic solve.
+
+It exists in two forms, and both were used:
+
+| | float64 (Python) | double-double (Rust, `solver/newmath/flow_period` on the branch `wip/i1326-flow5`, at cd4628ad0) |
+|---|---|---|
+| time steps | adaptive, here capped | fixed once Newton is near, cfl 5 |
+| states | solutions 1 and 2 | all |
+
+What they share with the first program: the field equations, and the stored state as the place where a start or a walk
+in D begins.
+
+The float64 program was handed over with a ridge in its Newton step. A ridge can hold h where it starts, so no solve
+here uses it. `flow_check.py` takes full steps, and it keeps each time step times the spectral radius of the linearized
+flow at most 5, inside the region where the integrator is stable.
+
+The stored values and errors are those of the table at commit 9201ea0a5. The table has since taken periods of this
+double-double program as rows of their own (method `flow`). Those rows are left out here: a program cannot check itself.
+
+## 2. When a period counts
+
+Three solves must give the same h to 1e-6 of h:
+
+- two on one grid, started from h raised and lowered by 0.1 %;
+- one on a finer grid with more pieces and a tighter tolerance, started from the first grid's solution with h raised
+  by 0.1 %.
+
+Each must end with a residual of at most 5e-9 in float64 and 1e-11 in double-double, the level of the known cases. A
+small residual alone is no proof: float64 solves of solution 3 at D = 5 with residuals of 4e-10 to 5e-9 end 5e-5 to
+1.6e-4 from the stored h.
+
+The error of a counted h is the spread of the three solves. In double-double it is at least 1e-11, since the time step
+at cfl 5 is off by a few 1e-12. A difference is real if it exceeds that error plus the stored one.
+
+The function H of a first-grid start is the stored state's, or a prediction from solutions at neighboring D. The h of
+the start is the stored state's h, moved. The column `start_from` says which.
+
+## 3. Known cases
+
+| solution, D | stored h | float64, one solve | double-double | double-double − stored |
+|---|---|---|---|---|
+| 2, 4 | 3.848154261257079 | 3.848154261268 | 3.848154261257167 | 8.8e-14 |
+| 3, 4 | 5.662486172721 | 5.662486687 | 5.662486172721388 | 3.9e-13 |
+| 4, 4 | 7.505759525930 | stalls at residual 3e-4 | 7.505759525937090 | 6.6e-12 |
+
+All three hold. The values given with the program for solutions 2 and 4 at D = 4, 3.848154372 and 7.505759549, are
+1.1e-7 and 2.3e-8 from these. The second came from a run with the ridge.
+
+## 4. Does it find the solution or keep the start?
+
+Float64, from `solver/newmath/flow_check_starts.csv`:
+
+| solution, D | h moved by 0.1 % or not at all: solves | h − h stored | H bumped or scaled: solves |
+|---|---|---|---|
+| 2, 4 | 9 of 9 | −2.1e-10 to +5.6e-10 | 2 of 3, the 1 % bump diverges |
+| 2, 5.03125 | 9 of 9 | −3.5e-9 to +1.7e-8 | 3 of 3 |
+| 3, 4 | 9 of 9 | −8.6e-7 to +2.0e-6 | 1 of 3 |
+| 3, 5 | 4 of 9 | −1.6e-4 to −4.8e-5 | 0 of 3 |
+
+Solution 2 has no stored state at D = 5, so the nearest is used. Float64 finds solution 2 and does not keep its start.
+For solution 3 it fixes h to 2e-6 at D = 4 and not at all at D = 5, where a unit of residual moves h by 1e12. Solution 4
+does not come back: it stalls at a residual of 3e-4. So float64 can check solution 2 and no more.
+
+In double-double every counted state passes the moved h of section 2. Over the 105 counted states the solves from h
+raised and lowered agree to 2.4e-11, and no solve ends where it started.
+
+The changes of H in double-double, by 1 % of its largest value in a bump and by a factor of up to 1 %, with h left
+alone:
+
+XXX
+
+## 5. All states
+
+`solver/newmath/flow_check.csv` has one row for each state and program.
+
+| solution | states listed | counted | D counted | median difference | largest difference | at D |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 1 | 4 | 2.5e-15 | 2.5e-15 | 4 |
+| 2 | 28 | 27 | 3.33438 to 5.93125 | 1.8e-15 | 3.4e-10 | 3.34375 |
+| 3 | 44 | 41 | 3.3 to 7.9 | 2.5e-13 | 5.3e-9 | 3.3 |
+| 4 | 34 | 25 | 3.6 to 7 | 2.1e-12 | 2.0e-8 | 5.08 |
+| 5 | 12 | 11 | 6 to 7 | 3.0e-7 | 5.1e-5 | 6 |
+
+The finer grid differs from the first by at most 3.7e-8 in the counted states, at solution 3, D = 3.3. Below D = 3.4 the
+check of solution 3 is only that good. The residuals are at most 1.1e-13 in double-double.
+
+The three double-double solves of a state take 864 s in the median and 7408 s at the most, each on one thread, beside
+other jobs. In float64 the median is 209 s.
+
+Where both programs count a state (28 of them), they agree to 1.5e-7. Float64 alone differs from the stored value at six
+states of solution 2 by more than the two errors. Double-double agrees with the stored value at all six, so this is
+float64's own error.
+
+How the starts were found matters at low D. The conversion of a state's own file serves most states down to D = 3.3. A
+start from a solution at a nearby D often fails below D = 3.9, even 0.02 away. Solutions reached from different starts
+can also sit at different phases of the period, so a polynomial in D through them is no start.
+
+Not counted:
+
+| solution, D | what happened |
+|---|---|
+| 2, 3.43125 | no start converges: its own state or a neighbor's solution |
+| 3, 3.2, 3.22, 3.26 | from their own states, stopped unconverged (residual 0.66 to 2.9; at 3.2 no step had finished) |
+| 4, 3.25 to 3.35, and 7.5 | the start from the stored state cannot be evolved |
+| 4, 3.4 to 3.5 | Newton crawls |
+| 4, 3.225 | stopped before its first step |
+| 4, 3.2 | not run |
+| 5, 7.5 | no start converges |
+
+At solution 5, D = 7.5, `log_colloc.py` and `solver/newmath/flow_period.csv` of `origin/main` have values; this run adds
+none.
+
+## 6. Where the two programs differ
+
+`solver/newmath/flow_check_differ.csv` has one row for each state that differs or has no stored value.
+
+### Solution 5
+
+| D | second − stored | stored error | what else says |
+|---|---|---|---|
+| 6 | +5.09e-5 | 3.3e-8 | reported only |
+| 6.125 | +8.16e-6 | 1.05e-8 | no independent value |
+| 6.25 | −8.8e-9 | 4.0e-10 | third program: 7e-13 from the second, 8.8e-9 from the stored |
+| 6.35 | −3.7e-7 | 4.5e-9 | curve: second off by 4.8e-9, stored by 3.7e-7 |
+| 6.4205 | −1.9e-9 | 1.5e-9 | finer grid moves the second by 4e-14 |
+| 6.5 | +2.3e-7 | 8.0e-10 | curve: 2.2e-9 and 2.3e-7 |
+| 6.6 | −4.5e-8 | 3.6e-9 | third program: 1.2e-11 and 4.5e-8 |
+| 6.7 | −7.8e-7 | 2.4e-9 | curve: 2.3e-9 and 7.8e-7 |
+| 6.7947 | −1.4e-6 | 7.0e-10 | curve: 4.6e-9 and 1.4e-6 |
+
+The third program is `solver/inner_conv/log_colloc.py --exact`, which solves on a grid in ln x with a long piece at the
+light cone (folder `I1326-s5exact-win2` of the second raw-data repository, at b96880e2).
+
+The curve is the polynomial in ln(D − 2) through the 8 nearest other values of the second program above D = 6. Dropping
+its farthest point moves it by 4e-9 to 9e-9 at D 6.35 to 6.7947, so it settles only differences well above 1e-8.
+
+At D = 6.25, 6.35, 6.5, 6.6, 6.7 and 6.7947 the stored periods are off by more than their stated errors. At
+D = 6.125 the second program's value does not move with the grid or the start, but nothing independent was run there. At D = 6.4205
+the difference is 1.3 times the stored error, and only the second program itself speaks for its value.
+
+At D = 6 the second program gives h = 5.233046906059, that is Δ = 10.466093812119, against the stored 5.2329959735365.
+Solution 5 at D = 6 and below is decided elsewhere, and no conclusion is drawn here.
+
+`solver/newmath/flow_period.csv` of `origin/main`, the same double-double program from other starts, agrees to 1.5e-11
+at the states it has.
+
+Why the stored values are off was not studied. [FIFTH_SOLUTION_RT.md](FIFTH_SOLUTION_RT.md) section 2 says that its
+solve can keep a wrong Δ; whether that happened here was not tested.
+
+### Solutions 3 and 4
+
+- Solution 3, D = 3.7: the second program is 2.4e-10 below the stored value, whose error is 6.5e-11. A finer grid with
+  half the time step moves it by 1.9e-13. No third value was found. On this evidence the stored value, or its error, is
+  off by a factor 3.7.
+- Solution 4, D = 5.28: the difference is 7.07e-9 against a stored error of 7.0e-9. The table also holds a value of
+  `log_colloc.py` at this D (method `pieces`, preliminary), and it agrees with the second program to 1.7e-10.
+
+### No stored value
+
+At four states the table of all solutions has no solved value, and the difference is from the h of the state itself:
+
+| solution, D | second − state |
+|---|---|
+| 3, 3.32452 | −1.9e-9 |
+| 4, 4.59783 | +8.1e-8 |
+| 4, 6.5 | −1.6e-3 |
+| 5, 6.9 | −2.5e-6 |
+
+The state of solution 4 at D = 6.5 has 48 harmonics and is far off.
+
+## 7. Controls
+
+`solver/newmath/flow_check_controls.csv`. Each is a start or a D that must be reported as different from the stored
+period:
+
+| control | programs | solved − stored h | reported |
+|---|---|---|---|
+| D off by 0.001, solution 2 at D 4 | both | −1.048e-3 | different |
+| D off by 0.001, solution 3 at D 4 | both | −1.729e-3 | different |
+| D off by 0.001, solution 4 at D 4 | double-double | −2.380e-3 | different |
+| start of solution 3 for solution 4 at D 4 | both | −1.843 | different |
+
+## 8. Not done
+
+- The 14 states of section 5.
+- Float64 for solutions 3 to 5 beyond the starts of section 4.
+- The finer grid with half the time step was run at four states. Elsewhere an error under 1e-11 is not claimed.
+- Why the stored values of solution 5, and of solution 3 at D = 3.7, are off.
+
+## Commands
+
+From the repository's root. FLOWDIR is the folder of the float64 program and STATES the folder of its states; neither is
+in this repository. EXE is the built crate `solver/newmath/flow_period` and STARTER `solver/newmath/flow_period.py`,
+both of `wip/i1326-flow5` at cd4628ad0. F64, STARTS, CTL, BUMP, DD and FINER are output folders. The runs' outputs are
+in the folder `I1326-flowcheck-win2` of the second raw-data repository.
+
+```
+python3 solver/newmath/flow_check.py run FLOWDIR STATES STARTS starts
+python3 solver/newmath/flow_check.py run FLOWDIR STATES F64 all --only=1,2
+python3 solver/newmath/flow_check.py run FLOWDIR STATES CTL controls
+python3 solver/newmath/flow_check.py dd EXE STARTER FLOWDIR STATES DD
+python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES DD
+python3 solver/newmath/flow_check.py dd EXE STARTER FLOWDIR STATES DD --state
+python3 solver/newmath/flow_check.py walk EXE STARTER FLOWDIR STATES DD --side=up
+python3 solver/newmath/flow_check.py stopped DD
+python3 solver/newmath/flow_check.py bump EXE DD BUMP
+python3 solver/newmath/flow_check.py ddcontrol EXE DD CTL
+python3 solver/newmath/flow_check.py table FLOWDIR F64,DD all
+python3 solver/newmath/flow_check.py table FLOWDIR STARTS,BUMP starts
+python3 solver/newmath/flow_check.py table FLOWDIR CTL controls
+python3 solver/newmath/flow_check.py finer EXE DD FINER
+python3 solver/newmath/flow_check.py differ FLOWDIR THIRD OTHER FINER
+python3 solver/newmath/flow_check.py summary
+python3 solver/newmath/flow_check.py check
+python3 solver/newmath/flow_check.py plot
+```
+
+THIRD is the folder `I1326-s5exact-win2` and OTHER the file `solver/newmath/flow_period.csv` of `origin/main`.
+`check` exits 1 with each of `--mutate=shift`, `drop`, `stored`, `keep`, `same` and `differ`, and `plot --check` with
+`--mutate=svg`.
+
+The runs were made in the order above, with the script as it grew. The queues were stopped and restarted as their lists
+were reordered, and their records carry over from one to the next.
