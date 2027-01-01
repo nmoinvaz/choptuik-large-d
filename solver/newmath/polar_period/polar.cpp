@@ -503,6 +503,7 @@ struct Cyclic {
     int n = 0, S = 0;
     vector<vector<double>> qr, tau, T, U, u;  // per eliminated block
     vector<double> last, reduced;             // the system left for (d_0, dh), factored and not
+    vector<double> w;                         // the elimination solves for w times each state
     vector<__LAPACK_int> piv;
 
     static void apply(const vector<double> &qr, const vector<double> &tau, double *C, int m, int n, int cols) {
@@ -515,8 +516,18 @@ struct Cyclic {
         dormqr_(&side, &tr, &mm, &nc, &nn, const_cast<double *>(qr.data()), &mm, tau.data(), C, &mm, work.data(), &lwork, &info);
     }
 
-    void factor(const vector<const double *> &M, const vector<vector<double>> &c, const vector<double> &phase) {
+    void factor(const vector<const double *> &M0, const vector<vector<double>> &c0, const vector<double> &phase0) {
         const int m = 2 * n;
+        vector<vector<double>> Ms(S, vector<double>(size_t(n) * n)), c(c0);
+        vector<const double *> M(S);
+        vector<double> phase(phase0);
+        for (int k = 0; k < S; k++) {
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++) Ms[k][i + size_t(j) * n] = w[i] * M0[k][i + size_t(j) * n] / w[j];
+            for (int i = 0; i < n; i++) c[k][i] *= w[i];
+            M[k] = Ms[k].data();
+        }
+        for (int j = 0; j < n; j++) phase[j] /= w[j];
         qr.assign(S, {});
         tau.assign(S, {});
         T.assign(S, {});
@@ -584,8 +595,11 @@ struct Cyclic {
     }
 
     // f has S blocks of n and the phase entry; x gets d_0 ... d_{S-1}, dh
-    void solve(const vector<double> &f, vector<double> &x) const {
+    void solve(const vector<double> &f0, vector<double> &x) const {
         const int m = 2 * n;
+        vector<double> f(f0);
+        for (int k = 0; k < S; k++)
+            for (int i = 0; i < n; i++) f[size_t(k) * n + i] *= w[i];
         vector<double> act(f.begin(), f.begin() + n);
         vector<vector<double>> z(S);
         for (int k = 1; k < S; k++) {
@@ -616,6 +630,8 @@ struct Cyclic {
             cblas_dtrsv(CblasColMajor, CblasUpper, CblasNoTrans, CblasNonUnit, n, qr[k].data(), m, r.data(), 1);
             std::copy(r.begin(), r.end(), x.begin() + size_t(k) * n);
         }
+        for (int k = 0; k < S; k++)
+            for (int i = 0; i < n; i++) x[size_t(k) * n + i] /= w[i];
     }
 };
 
@@ -712,6 +728,8 @@ int main(int argc, char **argv) {
     Cyclic lin;
     lin.n = n;
     lin.S = S;
+    lin.w.assign(n, 1.0);  // v counts as z v near the center
+    for (int i = 0; i < N; i++) lin.w[N + i] = std::sqrt(o.dy[i] + o.dy[1]);
     auto residual = [&](const State &x, vector<double> &r, vector<Flow> &fl, bool tangent) {
         dd dt = x.h / dd{double(S) * steps, 0};
         fl.assign(S, Flow{});

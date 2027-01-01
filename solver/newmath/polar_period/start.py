@@ -211,7 +211,7 @@ def main():
     ap.add_argument("--S", type=int, default=24)
     ap.add_argument("--h", type=float, default=None)
     ap.add_argument("--map", type=float, default=0.0)
-    ap.add_argument("--fine", type=int, default=8)
+    ap.add_argument("--fine", type=int, default=32)
     a = ap.parse_args()
     h, S0, spec, pieces = read(a.inp)
     g = Grid()
@@ -250,17 +250,17 @@ def main():
     elif a.map:
         y = a.map * y / (1 + a.map - y)
     z = np.sqrt(y)
-    # v = e^-tau phi_r / z loses its digits at the center. Where X = r/R < 0.002 it is a cubic in y fitted at
-    # 0.002 <= X <= 0.008; X = z e^sigma, and sigma at the center can be large, so these radii differ from slice to slice.
+    # v = e^-tau phi_r / z loses its digits at the center. Where X = r/R < 1e-4 it is a cubic in y fitted at
+    # 1e-4 <= X <= 8e-4; X = z e^sigma, and sigma at the center can be large, so these radii differ from slice to slice.
     out = []
     for k in range(a.S):
         s0 = k * h / a.S
         sol = solve_ivp(slope, (1.0, 1e-9), [0.0], args=(s0,), rtol=1e-11, atol=1e-13, dense_output=True)
         s_center = sol.sol(1e-9)[0]
-        zfit = np.linspace(0.002, 0.008, 9) * np.exp(-s_center)
+        zfit = np.linspace(1e-4, 8e-4, 25) * np.exp(-s_center)
         zc = np.concatenate([z, zfit])
         sg = sol.sol(np.maximum(zc, 1e-9))[0]
-        near = z * np.exp(sg[:M + 1]) < 0.002
+        near = z * np.exp(sg[:M + 1]) < 1e-4
         U, v = np.empty(len(zc)), np.empty(len(zc))
         for j in range(len(zc)):
             X = zc[j] * np.exp(sg[j])
