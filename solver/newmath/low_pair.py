@@ -10,6 +10,9 @@ solver/inner_conv/data/mode_field.csv (solutions 2 to 11) and solver/newmath/cha
                                                       one root of the determinant of solver/inner_conv/mode_field_dd.py's pencil, factorized in double-double,
                                                       by the secant method at two radial scalings, to a JSON record in DIR; the exact root 0 is found too and
                                                       the run fails if it is off by 1e-4; --mutate=term leaves a term out of the pencil
+    low_pair.py roots STATE --J= --M= --start=CSV --out=DIR [--cache=DIR] [--line=0.003] [--top=1.0716] [--procs=N]
+                                                      every root right of the line from the starts of a forecast (columns rate, swing), by the same secant, as
+                                                      the list that `mode_field_dd.py walk STATE --list=` counts against; the walk says whether the list is whole
     low_pair.py table RECORDS... [--check] [--mutate=state]
                                                       the records of the folders RECORDS to low_pair_runs.csv (every root found), low_pair.csv (one row a
                                                       solution, beside the stored values) and low_pair_limit.csv (fits carried to infinitely many bumps);
@@ -168,6 +171,55 @@ def solve(path):
         json.dump(res, f, indent=1)
     say(("PASS " if ok else "FAIL ") + stem + f", {res['seconds']:.0f} s, {rss:.2f} GB")
     return 0 if ok else 1
+
+
+FIELD = {}
+
+
+def open_field(path, J, M, cache):
+    import mode_field_dd as mfd
+    FIELD["S"] = mfd.FieldDD(path, J, M, cache=cache, factor_kind="dd")
+
+
+def refine(job):
+    start, tj = job
+    try:
+        z, step, _ = secant(lambda w: FIELD["S"].logdet(w, tj), start, cap=0.05, most=40)
+    except ZeroDivisionError:
+        return start, start, 1.0
+    return start, z, step
+
+
+def roots(path):
+    """every root right of --line and within --top omega of the real axis, from the starts of a forecast: the list mode_field_dd.py walk counts against"""
+    import multiprocessing as mp
+    import mode_field as mf
+    import mode_field_dd as mfd
+    t0 = time.time()
+    J, M, procs = int(OPT["J"]), int(OPT["M"]), int(OPT.get("procs", 1))
+    tj, tc = float(OPT.get("tj", 1.0)), float(OPT.get("tj_check", 0.93))
+    line, top = float(OPT.get("line", 0.003)), float(OPT.get("top", 1.0716))
+    S = mfd.FieldDD(path, J, M, cache=OPT.get("cache"), factor_kind="dd")
+    jobs = []
+    for z in sorted(mf.starts(OPT["start"], S.omega, top, line), key=lambda z: (-z.real, z.imag)):
+        if z.imag > -1e-9 and not any(abs(z - w) < 0.05 for w, _ in jobs):
+            jobs.append((z, tj))
+    say(f"block ({J}, {M}), omega {S.omega!r}, {len(jobs)} starts, {procs} processes")
+    found = []
+    with mp.get_context("spawn").Pool(procs, initializer=open_field, initargs=(path, J, M, OPT.get("cache"))) as pool:
+        for start, z, step in pool.imap(refine, jobs):
+            new = step < 1e-6 and z.real > line and abs(z.imag) <= top * S.omega and not any(abs(z - w) < 1e-4 or abs(z.conjugate() - w) < 1e-4 for w, _ in found)
+            say(f"start {start:.4f}: {z.real:+.9f} {z.imag:+.9f}i, step {step:.1e}" + ("" if new else ", not added"))
+            if new:
+                found.append((z, step))
+    found += [(z.conjugate(), step) for z, step in found if z.imag > 1e-4]
+    res = dict(state=os.path.basename(path), state_sha256=S.sha, J=J, M=M, tj=tj, tj_check=tc, line=line, top=top, right=mf.row_sum(S, tj) + 1, omega=S.omega,
+               mutate="", start=os.path.basename(OPT["start"]), eigen=[dict(re=z.real, im=z.imag, step=step) for z, step in found], seconds=time.time() - t0)
+    os.makedirs(OPT["out"], exist_ok=True)
+    with open(os.path.join(OPT["out"], f"roots_J{J}_M{M}.json"), "w") as f:
+        json.dump(res, f, indent=1)
+    say(f"{len(found)} roots, {time.time() - t0:.0f} s")
+    return 0
 
 
 def second_stored():
@@ -341,6 +393,8 @@ def main():
         return forecast()
     if ARGS[:1] == ["solve"]:
         return solve(ARGS[1])
+    if ARGS[:1] == ["roots"]:
+        return roots(ARGS[1])
     if ARGS[:1] == ["table"]:
         return tables(ARGS[1:])
     if ARGS[:1] == ["plot"]:
