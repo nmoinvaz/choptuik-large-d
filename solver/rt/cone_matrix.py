@@ -15,6 +15,7 @@ rounding bound of the propagator (a bound with a margin, no directed rounding) o
     python3 cone_matrix.py mult   ... --out FILE.json                        the multipliers of the half-echo map against the float64 orbit's
     python3 cone_matrix.py scheck ... --out DIR                              S at sample groups from its definition, against the sweep
     python3 cone_matrix.py close  ... --out DIR --mult FILE.json --ball LOG  the closing test, each entry's class (close.json)
+    python3 cone_matrix.py ztest   the composition bound of z1 on planted data (--mutate=first or swap must exit 1)
     python3 cone_matrix.py stest   the sweep and its margin on a small random case against the definition and 80-bit sums
     python3 cone_matrix.py cost   --out data/exist2_matrix_cost.csv [--gdir DIR] LOG...  the timing logs of cone_pilot.py and the groups as rows
 
@@ -493,6 +494,67 @@ def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir):
     return r
 
 
+def delta_recursion(Us, Eps, B, X, g):
+    """The composition bound of the exact half-echo product: with V_a the exact group maps, |V_a P(a, b) - P(a+1, b)| <= Eps_a |P(a, b)|
+    entrywise, and Delta(n, b) = sum_{a >= b} (|P(n, a+1)| + Delta(n, a+1)) Eps_a |P(a, b)| bounds |V(n, b) - P(n, b)| for n = G. Writes
+    X[b] = |B[b]| + Delta(G, b) (the bound of |V(G, b)|, X[G] = I) for b = G-1..0, each Delta rounded up by 1 + 4 g, and returns
+    Delta(G, 0). One chain P(a, b) per b and three products per pair. `--mutate=first` leaves Delta out of the sum (the bound of the
+    first-order code), `swap` applies Eps_a from the wrong side; both must make `ztest` exit 1."""
+    G, n = len(Us), Us[0].shape[0]
+    X[G] = np.eye(n)
+    for b in range(G - 1, -1, -1):
+        P = np.eye(n)
+        Dl = np.zeros((n, n))
+        for a in range(b, G):
+            Pa = np.abs(P)
+            R = Pa @ Eps[a] if MUT == "swap" else Eps[a] @ Pa
+            Xa = np.abs(np.asarray(B[a + 1])) if MUT == "first" else np.asarray(X[a + 1])
+            Dl += Xa @ R
+            P = Us[a] @ P
+        Dl *= 1 + 4 * g
+        X[b] = np.abs(np.asarray(B[b])) + Dl
+        if b == 0:
+            return Dl
+
+
+def cmd_ztest():
+    """Planted data for `delta_recursion`: random group maps U_a with singular values in [1, 4], exact maps V_a = U_a + Theta_a with
+    Theta_a = 0.2 U_a times a standard normal entry by entry and Eps_a = |Theta_a| (the local defect, with no slack), G = 6. The bound must hold in every entry of
+    |V(G, b) - P(G, b)| for every b over 40 draws, and `--mutate=first` or `swap` must miss."""
+    rng = np.random.default_rng(5)
+    n, G = 7, 6
+    miss = 0
+    worst = 0.0
+    for _ in range(40):
+        Us, Vs, Eps = [], [], []
+        for a in range(G):
+            Q1, _r = np.linalg.qr(rng.standard_normal((n, n)))
+            Q2, _r = np.linalg.qr(rng.standard_normal((n, n)))
+            U = Q1 @ np.diag(rng.uniform(1, 4, n)) @ Q2
+            Th = 0.2 * U * rng.standard_normal((n, n))
+            Us.append(U)
+            Eps.append(np.abs(Th))
+            Vs.append(U + Th)
+        B = np.zeros((G + 1, n, n))
+        B[G] = np.eye(n)
+        for b in range(G - 1, -1, -1):
+            B[b] = B[b + 1] @ Us[b]
+        X = np.zeros((G + 1, n, n))
+        D0 = delta_recursion(Us, Eps, B, X, 0.0)
+        for b in range(G):
+            Vn, Pn = np.eye(n), np.eye(n)
+            for a in range(b, G):
+                Vn, Pn = Vs[a] @ Vn, Us[a] @ Pn
+            Db = X[b] - np.abs(B[b])
+            gap = np.abs(Vn - Pn) - Db
+            miss += int((gap > 1e-9 * np.abs(Pn)).sum())
+            worst = max(worst, float(np.max(np.abs(Vn - Pn) / np.maximum(Db, 1e-300))))
+    print(f"entries of |V - P| above the bound: {miss}; largest ratio of |V - P| to the bound {worst:.3f}")
+    if miss:
+        fail("the composition bound misses an entry")
+    print("PASS")
+
+
 def cmd_z1(orbit, flt, ftorbit, gdir, cdir, G, nc, k1, sdir, out):
     """The parts of Z1 for the reduced system on degrees <= k1, with the class of each: the entrywise propagator error of the half
     echo D = sum_a |P(G,a+1)| E'_a |P(a,0)| (first order; E'_a the group's rounding and Taylor bound plus the rounding of the chain),
@@ -510,18 +572,23 @@ def cmd_z1(orbit, flt, ftorbit, gdir, cdir, G, nc, k1, sdir, out):
     idx, A, Mst = bordered_inverse(np.asarray(F[G]), vc, psi, k1, N, rs, J)
     AA = np.abs(A)
     g2 = gam(n2)
-    D = np.zeros((n2, n2))
-    comp = np.zeros((len(idx) + 1, len(idx)))
     ri = rs[idx]
+    Eps = [(Es[a] + g2 * np.abs(Us[a])) * (1 + 4 * g2) for a in range(G)]
+    X = np.lib.format.open_memmap(os.path.join(cdir, "X.npy"), mode="w+", dtype=np.float64, shape=(G + 1, n2, n2))
+    D = delta_recursion(Us, Eps, B, X, g2)
+    X.flush()
+    print(f"the composition bound Delta(G, b): {time.time() - t0:.0f} s", flush=True)
+    comp = np.zeros((len(idx) + 1, len(idx)))
+    Jr = (J * rs)[idx, None]
+    Ai, Aab = A[:, :-1], np.abs(A[:, :-1])
     for a in range(G):
-        Ep = (Es[a] + g2 * np.abs(Us[a])) * (1 + 4 * g2)
-        Ba1, Fa_ = np.asarray(B[a + 1]), np.asarray(F[a])
-        D += np.abs(Ba1) @ Ep @ np.abs(Fa_)
-        L = np.abs(A[:, :-1] @ ((J * rs)[idx, None] * Ba1[idx]))
-        comp += (L @ Ep) @ (np.abs(Fa_[:, idx]) / ri[None, :])
+        Ba1 = np.asarray(B[a + 1])
+        Dl1 = np.asarray(X[a + 1]) - np.abs(Ba1)
+        L = np.abs(Ai @ (Jr * Ba1[idx])) + Aab @ (Jr * Dl1[idx])
+        comp += (L @ Eps[a]) @ (np.abs(np.asarray(F[a])[:, idx]) / ri[None, :])
     D *= 1 + 1e-9
     comp *= 1 + 1e-9
-    print(f"D and the composed sum: {time.time() - t0:.0f} s", flush=True)
+    print(f"and the composed sum: {time.time() - t0:.0f} s", flush=True)
     Ds = D * rs[:, None] / rs[None, :]
     rnd = (AA[:, :-1] @ Ds[np.ix_(idx, idx)]).sum(0)
     Mf = np.zeros((len(idx) + 1,) * 2)
@@ -566,7 +633,7 @@ def cmd_z1(orbit, flt, ftorbit, gdir, cdir, G, nc, k1, sdir, out):
              Z1_admissible_abs=float(z_abs), Z1_admissible_composed=float(z_comp),
              Z1_with_estimates_abs=float(max(z_abs + out_.max(), tail)), Z1_with_estimates_composed=float(max(z_comp + out_.max(), tail)),
              relative_D_over_M=rel, growth_marks=[float(g) for g in gr],
-             classes=dict(rounding_abs="first-order bound with a margin", composed="first-order bound with a margin",
+             classes=dict(rounding_abs="bound with a margin (composition of the proof, no directed rounding)", composed="bound with a margin (same)",
                           inverse_residual="bound with a margin", rows="first-order bound with a margin",
                           outside="estimate (float64 comparison flow and push)", tail="estimate (float64 comparison flow)"),
              seconds=time.time() - t0)
@@ -792,6 +859,8 @@ def main():
         cmd_z1(a.orbit, a.flt, a.ft, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.out + "/z1.json")
     elif a.cmd == "ssum":
         cmd_ssum(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
+    elif a.cmd == "ztest":
+        cmd_ztest()
     elif a.cmd == "stest":
         cmd_stest(a.out)
     elif a.cmd == "cost":
