@@ -14,7 +14,8 @@ the powers J+2..J+N and the odd harmonics |mu| < L, the power the slow index.
     far_inverse_table.sh STATES_DIR LOG_DIR                              writes data/far_inverse.csv (run from solver/inner_conv)
     far_inverse.py factors STATE.npz --r=R --csv=FILE.csv                  the l1 norms of the factors of V1: x_h, 1/k and the series of powers of x_h
     far_inverse.py svmin STATE.npz --rho=0.04,0.055 --csv=FILE.csv [--mutate=e]   smallest singular values of the block Jacobian of conv.py (all harmonics, ratios r)
-    far_inverse.py check                                                    controls; exit 1 when one fails
+    far_inverse.py check [--states=DIR] [--mutate=kappa|noq|nomu|e]         controls; exit 1 when one fails. DIR holds
+        u_13_90_60.npz: folder I89-low-dh370/states of the raw-data repository
 
 The parametrices A (the defect is the largest column sum of I - A (I - K) over the first nc powers):
     I     A = identity (the present certificate)
@@ -237,7 +238,7 @@ def main(argv):
         if not __import__("os").path.exists(out): open(out, "w").write("state,e,M,J,rho,F,sv_min,sv_2,sv_3,sv_max\n")
         for r in svmin(pos[1], [float(v) for v in o["rho"].split(",")], out, o.get("mutate")): print(r)
         return 0
-    if pos and pos[0] == "check": return 1 if check(o.get("mutate")) else 0
+    if pos and pos[0] == "check": return 1 if check(o.get("mutate"), o.get("states", STATES).rstrip("/") + "/") else 0
     print(__doc__); return 2
 
 

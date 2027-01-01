@@ -2,10 +2,11 @@
 """gen_react.py: writes lean/DSS/ModeShiftReactR.lean, the remainders R1 and R2 of the finite-D identity (#1329 piece 4),
 from solver/newmath/mode_reaction_R.txt (#1326; proof/A_all_modes_shift.md section 5).
 
-    python3 review/gen_react.py --src=<mode_reaction_R.txt>            writes DSS/ModeShiftReactR.lean
-    python3 review/gen_react.py --src=<mode_reaction_R.txt> --check    exit 0 when the file on disk is what the source gives
-                                                                        and its terms read back to the source's R1, R2
+    python3 review/gen_react.py [--src=FILE]            writes DSS/ModeShiftReactR.lean
+    python3 review/gen_react.py [--src=FILE] --check    exit 0 when the file on disk is what the source gives
+                                                        and its terms read back to the source's R1, R2
     --mutate=coef | drop | sign   changes one term of the output: --check exits 1
+    FILE is solver/newmath/mode_reaction_R.txt when --src is not given
 
 The source's R1 and R2 are the remainders rho - (tau part), each divisible by e. The Lean R1, R2 are those divided by e,
 term by term, so that rho1 = D^2 tau + e R1 and rho2 = -kappa D tau/(2 (1 - e)) + e R2.
@@ -19,10 +20,10 @@ import sympy as sp
 here = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(here, "..", "DSS", "ModeShiftReactR.lean")
 args = sys.argv[1:]
-src = next((v[6:] for v in args if v.startswith("--src=")), None)
+src = next((v[6:] for v in args if v.startswith("--src=")), os.path.join(here, "..", "..", "solver", "newmath", "mode_reaction_R.txt"))
 mutate = next((v[9:] for v in args if v.startswith("--mutate=")), None)
 check = "--check" in args
-assert src and mutate in (None, "coef", "drop", "sign")
+assert mutate in (None, "coef", "drop", "sign")
 
 e, s, H = sp.symbols("e s H")
 JETS = {"k": 3, "z": 3, "f": 3, "w": 3, "a": 2}
