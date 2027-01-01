@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="932" viewBox="0 0 760 932" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="760" height="932" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">The source at the zigzag: its own small problem has no series to read it from</text>
+<text x="16.0" y="50.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Top: the tail at order 1/Y^3 that the series leaves behind.</text>
+<text x="16.0" y="66.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Blue line: every tail that the one free real constant c reaches. It misses zero, so no c removes it.</text>
+<line x1="260.0" y1="108.0" x2="260.0" y2="468.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="260.0" y="483.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="380.0" y1="108.0" x2="380.0" y2="468.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="380.0" y="483.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="500.0" y1="108.0" x2="500.0" y2="468.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="500.0" y="483.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="200.0" y1="468.0" x2="560.0" y2="468.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="194.0" y="472.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-1</text>
+<line x1="200.0" y1="348.0" x2="560.0" y2="348.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="194.0" y="352.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="200.0" y1="228.0" x2="560.0" y2="228.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="194.0" y="232.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="200.0" y1="108.0" x2="560.0" y2="108.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="194.0" y="112.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="200.0" y1="468.0" x2="560.0" y2="468.0" stroke="#52514e" stroke-width="1"/>
+<line x1="200.0" y1="108.0" x2="200.0" y2="468.0" stroke="#52514e" stroke-width="1"/>
+<text x="380.0" y="502.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">real part of the tail</text>
+<text x="169.2" y="288.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 169.2 288.0)">imaginary part of the tail</text>
+<line x1="267.9" y1="139.9" x2="529.2" y2="429.0" stroke="#2a78d6" stroke-width="2.5"/>
+<line x1="260.0" y1="348.0" x2="367.9" y2="250.5" stroke="#eb6834" stroke-width="2.5"/>
+<g><circle cx="425.8" cy="314.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>c = 0: 1.38146 + 0.27866i</title></g>
+<g><polygon points="260.0,341.5 266.5,348.0 260.0,354.5 253.5,348.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>zero tail: what a series needs</title></g>
+<text x="250.0" y="366.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">no tail</text>
+<text x="435.8" y="310.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">c = 0</text>
+<text x="274.4" y="381.6" font-size="12" fill="#eb6834" text-anchor="start" font-weight="normal">red: the closest it comes,</text>
+<text x="274.4" y="402.0" font-size="12" fill="#eb6834" text-anchor="start" font-weight="normal">1.2116 from zero</text>
+<text x="16.0" y="534.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Bottom: the measured size of the source, solutions 8 to 28 (dots).</text>
+<text x="16.0" y="550.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">No computed curve is drawn: this problem gives none. Dashed: where solutions 50 and 100 sit.</text>
+<text x="16.0" y="582.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Each was read at a finite S/S0, not taken to S/S0 = 0. Solution: range of S/S0.</text>
+<text x="16.0" y="599.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">8: 0.163 to 0.273,   12: 0.228 to 0.355,   16: 0.293 to 0.463,   20: 0.331 to 0.550,   28: 0.423 to 0.638</text>
+<line x1="84.0" y1="614.0" x2="84.0" y2="854.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="869.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="244.0" y1="614.0" x2="244.0" y2="854.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="244.0" y="869.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5.5</text>
+<line x1="404.0" y1="614.0" x2="404.0" y2="854.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="404.0" y="869.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="564.0" y1="614.0" x2="564.0" y2="854.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="564.0" y="869.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6.5</text>
+<line x1="724.0" y1="614.0" x2="724.0" y2="854.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="724.0" y="869.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<line x1="84.0" y1="854.0" x2="724.0" y2="854.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="858.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="84.0" y1="774.0" x2="724.0" y2="774.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="778.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="84.0" y1="694.0" x2="724.0" y2="694.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="698.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="84.0" y1="614.0" x2="724.0" y2="614.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="618.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="84.0" y1="854.0" x2="724.0" y2="854.0" stroke="#52514e" stroke-width="1"/>
+<line x1="84.0" y1="614.0" x2="84.0" y2="854.0" stroke="#52514e" stroke-width="1"/>
+<text x="404.0" y="888.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">l = ln(2 omega / artanh k)</text>
+<text x="59.6" y="734.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 59.6 734.0)">ln of the source's size</text>
+<line x1="533.6" y1="614" x2="533.6" y2="854" stroke="#52514e" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="537.6" y="628.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">solution 50</text>
+<line x1="665.8" y1="614" x2="665.8" y2="854" stroke="#52514e" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="669.8" y="628.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">solution 100</text>
+<g><circle cx="124.4" cy="812.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: l 5.1264, ln size 3.5198</title></g>
+<text x="124.4" y="802.4" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal">8</text>
+<g><circle cx="223.8" cy="775.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: l 5.4368, ln size 3.9784</title></g>
+<text x="223.8" y="765.7" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal">12</text>
+<g><circle cx="291.1" cy="748.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: l 5.6471, ln size 4.3188</title></g>
+<text x="291.1" y="738.5" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal">16</text>
+<g><circle cx="341.4" cy="724.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: l 5.8045, ln size 4.6187</title></g>
+<text x="341.4" y="714.5" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal">20</text>
+<g><circle cx="414.6" cy="695.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: l 6.0331, ln size 4.9863</title></g>
+<text x="414.6" y="685.1" font-size="11" fill="#0b0b0b" text-anchor="middle" font-weight="normal">28</text>
+<text x="16.0" y="920.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">source_inner.py  ·  data/source_inner.csv  ·  data/ladder_law_parts_at_solutions.csv  ·  data/ladder_law_parts.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="744" y="920" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
