@@ -12,7 +12,8 @@ is then moved out stage by stage.
   prep   --raw=DIR --out=DIR                    mode matrices and left vectors at every piece of the half period, both solutions
   solve  NAME [--from=NAME2]: the start is NAME2's last stage, and the stages up to its clock are left out
   solve  NAME --sol=2 --shape=S --eps=E --nk=3 [--knobs=strength,g4_15,g5_20] [--modes=0,1,2] --T=24,48,..
-                                                nk tuned numbers (the first of strength, B2, B3) cancel the modes given;
+                                                nk tuned numbers (the first of the knobs, strength or a Gaussian, B2, B3) cancel
+                                                the modes given;
                                                 T counts pieces, 24 to a half period.  Writes OUT/NAME.json
   ramp   NAME --from=NAME2[,NAME3] --T=6 --to=E1,E2 [--step=D]
                                                 the solve at T carried from the sources' eps to larger ones; writes OUT/NAME_E.json
@@ -168,13 +169,15 @@ class Case:
             S = u + float(w) * shape_vector(shape_function(bump), x, len(u))
         else:
             S = shape_vector(shape_function(shape), x, len(u))
-        cols = [S, u + float(eps) * S, *(shape_vector(shape_function(b), x, len(u)) for b in self.knobs[1:]), z["v"][c["aim"]]]
+        first = u + float(eps) * S if self.knobs[0] == "strength" else shape_vector(shape_function(self.knobs[0]), x, len(u))
+        cols = [S, first, *(shape_vector(shape_function(b), x, len(u)) for b in self.knobs[1:]), z["v"][c["aim"]]]
         self.cols = [0, *range(1, 1 + nk), 4]
         self.vec = os.path.join(self.dir, "vec")
         np.concatenate([cols[i] for i in self.cols]).tofile(self.vec)
         self.runs, self.slope = 0, {}
         d = np.array([cols[i][: len(u)] for i in self.cols])
-        d[1] = u
+        if self.knobs[0] == "strength":
+            d[1] = u  # to first order
         A = z["l"][self.rows] @ d.T
         A0 = z["l"][self.rows] @ (float(eps) * S)
         self.linear = [Decimal(float(v)) for v in np.linalg.solve(A[:, 1:], -A0)]
@@ -582,7 +585,7 @@ def cmd_summary(args):
             p = [float(v) for v in d["stages"][-1]["p"]]
             u, m = case.st.u[0], len(nodes(case.st.grid[0]))
             V = np.fromfile(case.vec).reshape(len(case.cols), len(u))
-            data = (1 + p[0]) * V[1] + sum(q * v for q, v in zip(p[1:], V[2:]))
+            data = u + float(d["eps"]) * V[0] + sum(q * v for q, v in zip(p, V[1:]))
             diff = (data - u)[:m]
             rows = [(float(c), float(dist)) for c, _, dist, _ in (ln.split(",") for ln in list(open(os.path.join(out, name + ".curve.csv")))[1:])]
             came = next((i for i, r in enumerate(rows) if r[1] < level), None)
