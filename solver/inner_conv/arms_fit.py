@@ -8,10 +8,12 @@ beta the angle in turns, solution k is the point z_k = a_k e^(2 pi i beta(omega_
 
 are fitted to the points: six real numbers, the rates r and the complex A.  They are fitted, not derived, and the arms are not the near and the far term of the
 misfit.  The fit keeps the lengths bounded: to the squared misses it adds RIDGE times the number of points times |A|^2.
+Two parabolas in s, one for a_k and one for beta, have six numbers too.  Fitted to the same misses in the plane they do nearly as well, so the arms are a way to
+draw the points and no evidence for a mechanism.
 
     arms_fit.py fit [--tries=60]                        writes data/arms_fit.csv, from random starts (fixed seed)
-    arms_fit.py --check [--mutate=rate|length|points]   the fit from the stored rates comes back to them, no start of another seed does better, and the
-                                                        stored numbers give the misses; exit 1 on a miss"""
+    arms_fit.py --check [--mutate=rate|length|points|line]   the fit from the stored rates comes back to them, no start of another seed does better, and the
+                                                        stored numbers give the misses; two parabolas miss by at most a quarter more; exit 1 on a miss"""
 import csv
 import math
 import os
@@ -51,6 +53,12 @@ def stored(): return [(float(r["turns_per_ln_omega"]), float(r["length"]) * np.e
 def tips(s, which=(0, 1)): return sum(A * np.exp(2j * math.pi * r * np.asarray(s)) for r, A in (stored()[i] for i in which))
 
 
+def parabolas(s, z, degree=2):
+    """the misses of two polynomials in s, for a_k and beta, fitted at once to the distances in the plane"""
+    n = degree + 1; curve = lambda c: np.polyval(c[:n], s) * np.exp(2j * math.pi * np.polyval(c[n:], s)); start = np.r_[np.polyfit(s, abs(z), degree), np.polyfit(s, np.unwrap(np.angle(z)) / 2 / math.pi, degree)]
+    return curve(least_squares(lambda c: np.r_[(curve(c) - z).real, (curve(c) - z).imag], start, x_scale="jac", xtol=1e-14, ftol=1e-14, gtol=1e-14).x) - z
+
+
 if __name__ == "__main__":
     KW = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a); k, s, z = points()
     if "fit" in sys.argv[1:]:
@@ -62,9 +70,10 @@ if __name__ == "__main__":
         if mut == "rate": S[1] = (S[1][0] * 1.01, S[1][1])
         if mut == "length": S[0] = (S[0][0], S[0][1] * 1.02)
         if mut == "points": z = z * np.exp(0.02j * k)
-        q = fit([r for r, _ in S], s, z); A, e = arms(q.x, s, z); other = best(s, z, 20, 7); m = abs(sum(a * np.exp(2j * math.pi * r * s) for r, a in S) - z)
+        q = fit([r for r, _ in S], s, z); A, e = arms(q.x, s, z); other = best(s, z, 20, 7); m = abs(sum(a * np.exp(2j * math.pi * r * s) for r, a in S) - z); two = abs(parabolas(s, z, 1 if mut == "line" else 2)); rms = lambda v: math.sqrt(np.mean(v ** 2))
         for ok, t in ((max(abs(q.x - [r for r, _ in S])) < 1e-6 and max(abs(A - [a for _, a in S])) < 1e-5, f"the fit from the stored rates gives rates {np.round(q.x, 4)} and lengths {np.round(abs(A), 3)}"),
-                      (other.cost > q.cost * (1 - 1e-7), f"20 starts of another seed: no smaller sum (best {other.cost / q.cost:.6f} of it)"), (abs(math.sqrt(np.mean(m ** 2)) - math.sqrt(np.mean(abs(e) ** 2))) < 1e-5, f"{len(k)} solutions: rms miss {math.sqrt(np.mean(m ** 2)):.3f}, largest {m.max():.3f} at solution {k[m.argmax()]}")):
+                      (other.cost > q.cost * (1 - 1e-7), f"20 starts of another seed: no smaller sum (best {other.cost / q.cost:.6f} of it)"), (abs(math.sqrt(np.mean(m ** 2)) - math.sqrt(np.mean(abs(e) ** 2))) < 1e-5, f"{len(k)} solutions: rms miss {math.sqrt(np.mean(m ** 2)):.3f}, largest {m.max():.3f} at solution {k[m.argmax()]}"),
+                      (rms(m) < rms(two) < 1.25 * rms(m), f"two {'straight lines' if mut == 'line' else 'parabolas'} in ln omega for a_k and beta: rms miss {rms(two):.3f}, largest {two.max():.3f} at solution {k[two.argmax()]}")):
             print(("ok   " if ok else "FAIL ") + t); bad += not ok
         sys.exit(bool(bad))
     else: sys.exit(__doc__)
