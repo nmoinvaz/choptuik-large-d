@@ -17,7 +17,7 @@ whose trace is above 2; the other ring of the pair has rotation number between m
 
     ring_count.py ends --rings=ring_count_rings.csv --out=ring_count_ends.csv [--mutate=drop|reference]   the table of ends: fold, bracket, partner rotation, reference
     ring_count.py table --rings=CSV --solution=K --Ds=D,D,..   the rings at those D with turns, trace and rotation number, as a markdown table
-    ring_count.py swings --bg=DIR [--out=CSV] [--mutate=order]   n of the averaged ring of solution 4 at each stored D
+    ring_count.py swings --bg=DIR [--out=CSV] [--mutate=order]   n of the averaged ring of solution 4 at each stored D (ring_count_swings.csv)
     ring_count.py svg [--check] [--mutate=shift]      ring_count.svg from ring_count_rings.csv and ring_count_ends.csv
 
 Every command exits 0, or prints a FAIL line and exits 1.  Float64 only.  Needs numpy, scipy.
