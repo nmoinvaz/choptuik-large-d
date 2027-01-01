@@ -245,7 +245,9 @@ def main():
 
     M = a.M
     y = (1 - np.cos(np.pi * np.arange(M + 1) / M)) / 2
-    if a.map:
+    if a.map < 0:
+        y = -a.map * np.expm1(y * np.log1p(-1 / a.map))
+    elif a.map:
         y = a.map * y / (1 + a.map - y)
     z = np.sqrt(y)
     # v = e^-tau phi_r / z loses its digits at the center. Where X = r/R < 0.002 it is a cubic in y fitted at

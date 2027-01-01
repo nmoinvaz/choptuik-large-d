@@ -6,7 +6,8 @@ both ends. y = z^2 is q itself, or with --map B the analytic map
 
     y = B q / (1 + B - q),    q = (1 + B) y / (B + y),
 
-which packs points toward the center; its pole is outside [0, 1], so smooth in q is smooth in y. q = 0 is the center
+which packs points toward the center; its pole is outside [0, 1], so smooth in q is smooth in y. With --map -B it is
+the entire map y = B ((1 + 1/B)^q - 1), which spaces the points evenly in log y from y = B up. q = 0 is the center
 and q = 1 the light cone, where nothing enters: no boundary condition is set anywhere and only functions smooth at the
 cone exist. Everything follows from the derivative matrix:
 
@@ -18,12 +19,12 @@ cone exist. Everything follows from the derivative matrix:
 
 --enrich P replaces the highest polynomial by (1 - q)^P, which is not smooth on the cone (a control).
 
-    python3 ops.py --M 96 --stages 5 [--map 0.1] [--enrich 1.5] OUT
+    python3 ops.py --M 96 --stages 5 [--map=-1e-5] [--enrich 1.5] OUT
 """
 import argparse
 
 import numpy as np
-from gmpy2 import mpfr, get_context, const_pi, sin, cos
+from gmpy2 import mpfr, get_context, const_pi, sin, cos, exp, log
 
 get_context().precision = 220
 ONE, TWO = mpfr(1), mpfr(2)
@@ -88,7 +89,11 @@ def derivative(M, enrich):
 def matrices(M, B, enrich):
     q, Dq = derivative(M, enrich)
     N = M + 1
-    if B:
+    if B < 0:
+        L = log(1 - 1 / B)
+        y = [-B * (exp(L * s) - 1) for s in q]
+        dq = [1 / (L * (v - B)) for v in y]  # dq/dy
+    elif B:
         y = [B * s / (1 + B - s) for s in q]
         dq = [(1 + B - s) ** 2 / (B * (1 + B)) for s in q]  # dq/dy
     else:
@@ -141,7 +146,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--M", type=int, required=True)
     ap.add_argument("--stages", type=int, default=5)
-    ap.add_argument("--map", type=str, default="0", help="B of the map; 0 for none")
+    ap.add_argument("--map", type=str, default="0", help="B of the map: positive rational, negative logarithmic, 0 none")
     ap.add_argument("--enrich", type=str, default=None)
     a = ap.parse_args()
     y, D, I, K, e1 = matrices(a.M, mpfr(a.map), a.enrich)

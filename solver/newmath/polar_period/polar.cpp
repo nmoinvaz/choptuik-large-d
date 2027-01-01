@@ -98,7 +98,7 @@ static void matvec(const vector<dd> &M, const dd *x, dd *y, int n) {
 // ---------------------------------------------------------------- operators
 struct Ops {
     int N = 0, s = 0;
-    double B = 0;  // the map of ops.py: q = (1 + B) y / (B + y), none if 0
+    double B = 0;  // the map of ops.py: q = (1 + B) y / (B + y) if B > 0, log(1 + y/|B|) / log(1 + 1/|B|) if B < 0, y if 0
     vector<dd> y, D, I, K, e1, A;
     vector<double> dD, dI, dK, de1, dy;
     vector<cplx> lam, T, Ti;
@@ -464,7 +464,7 @@ static void regrid(State &st, const Ops &o) {
     for (auto &p : st.w) {
         vector<dd> r(2 * (M1 + 1));
         for (int i = 0; i <= M1; i++) {
-            double y = o.dy[i], q = st.B > 0 ? (1 + st.B) * y / (st.B + y) : y, den = 0, a = 0, b = 0;
+            double y = o.dy[i], q = st.B > 0 ? (1 + st.B) * y / (st.B + y) : st.B < 0 ? std::log1p(-y / st.B) / std::log1p(-1 / st.B) : y, den = 0, a = 0, b = 0;
             int hit = -1;
             for (int j = 0; j <= M0; j++) {
                 if (std::fabs(q - q0[j]) < 1e-14) {
