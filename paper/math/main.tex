@@ -47,7 +47,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-At the threshold of black-hole formation a massless scalar field approaches a discretely self-similar solution, which repeats itself on ever smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinite dimension, at a solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the shift of time, exactly one growing spherical mode that is smooth across the past light cone. Its rate tends to $2$, which corresponds to a critical exponent of one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. Near the solution only one period lets the power series at the center converge. At infinite dimension the spherical modes are those of a massless test field on the solution, with every rate larger by $2$. From this we show that the nonspherical modes of tensor and vector type that are analytic at the center decay there. We do not treat the region far outside the light cone, or the approach of generic data to the solution.
+At the threshold of black-hole formation a massless scalar field approaches a discretely self-similar solution, which repeats itself on ever smaller scales. We prove, with computer assistance, that such a solution exists in every spacetime dimension $D\ge\Dlow$. The solutions form one continuous branch that ends, in the limit of infinite dimension, at a solution with echoing period $\Delta=1.64389$, which we enclose to 18 decimals. For $D\ge772$ the solution has, besides the shift of time, exactly one growing spherical mode that is smooth across the past light cone. Its rate tends to $2$, which corresponds to a critical exponent of one half. A second discretely self-similar solution exists in every dimension $D\ge\Dsec$. Near the solution only one period lets the power series at the center converge. At infinite dimension the spherical modes are those of a massless test field on the solution, with every rate larger by $2$. From this we show that there all nonspherical modes of tensor and vector type that are analytic at the center decay, for every angular number $\ell\ge2$. Modes of scalar type are not treated. We do not treat the region far outside the light cone, or the approach of generic data to the solution.
 \end{abstract}
 
 \maketitle
@@ -244,7 +244,7 @@ $\theta$ and $\norm h$ finite, that solves the linearized equations. It is spher
 so across the light cone. It grows toward the singularity if $\operatorname{Re}\lambda>0$. Multiplying $h$ by
 $e^{2i\theta}$ changes $\lambda$ by $2i\omega$, and multiplying it by $e^{i\theta}$ exchanges even and odd harmonics. So
 every mode is counted once if $h$ has odd harmonics and $|\operatorname{Im}\lambda|\le\omega$, with the two ends
-identified.
+identified. We call a function of $u$ and $\theta$ \emph{analytic at the center} if its norm of Eq.~\eqref{eq:norm} is finite with some $\rho>0$ of its own.
 
 \begin{theorem}[certified]
 \label{th:modes}
@@ -286,13 +286,13 @@ Eqs.~\eqref{eq:Y}--\eqref{eq:c} become
 For constant $c$ this is the heat equation $y_{tt}=2c^2y_s$, with $s$ in the role of time. Rozali and Way found the
 corresponding equation for scalar stars at large $D$~\cite{RozaliWay2018}. The variable $s$ does not appear in the
 equations. So a shift of $r^2$ takes solutions to solutions, once $t$ is again made the proper time at the center. A
-shift $s\to s+\epsilon$ changes $u$ by $\epsilon/t^2=\epsilon\,(-t)^{-2}$, which grows at the rate $2$.
+shift $s\to s+s_0$ changes $u$ by $s_0/t^2=s_0\,(-t)^{-2}$, which grows at the rate $2$.
 
 \emph{Test fields.} A \emph{test field} is a second massless scalar field, too weak to change the metric. On a solution its modes of rate $\nu$ are $(-t)^{-\nu}$ times functions of $u$ and $\theta$. At $D=\infty$ they give all spherical modes of the solution.
 
 \begin{proposition}
 \label{prop:shift}
-Let $D=\infty$, and let $\lambda$ differ from $1$, $1+i\omega$ and $2+i\omega$ by no multiple of $2i\omega$. The spherical modes of rate $\lambda$ of a solution of Eqs.~\eqref{eq:Y}--\eqref{eq:c} that are analytic at the center correspond one to one to the modes of rate $\lambda-2$ of a test field on it that have odd harmonics and are analytic at the center. The two rates have the same multiplicity.
+Let $D=\infty$, and let $\lambda$ differ from $1$, $1+i\omega$ and $2+i\omega$ by no multiple of $2i\omega$. Take a solution of Eqs.~\eqref{eq:Y}--\eqref{eq:c}. Its spherical perturbations of rate $\lambda$ with odd harmonics that are analytic at the center correspond one to one to the modes of rate $\lambda-2$ of a test field on it that have odd harmonics and are analytic at the center. The two rates have the same multiplicity.
 \end{proposition}
 
 The field of the solution is itself a test field of rate $0$, and it gives the rate $2$ above. Appendix~\ref{app:test} has the proof, by hand.
@@ -304,7 +304,7 @@ The field of the solution is itself a test field of rate $0$, and it gives the r
 Let $D=\infty$ and $\ell\ge2$, and take the solution of Theorem~\ref{th:branch}. Every tensor mode that is analytic at the center has $\operatorname{Re}\lambda\le-\ell$, and $\lambda=-\ell$ occurs. Every vector mode that is analytic at the center has $\operatorname{Re}\lambda\le1-\ell$, and $\lambda=1-\ell$ occurs.
 \end{proposition}
 
-So none of them grows. The proof is by hand, apart from the count of Theorem~\ref{th:modes}: by Proposition~\ref{prop:shift} a test field that grows would give a spherical mode that grows faster than $2$, and there is none.
+So none of them grows. Only the count of Theorem~\ref{th:modes} is certified here; the rest of the proof is by hand: by Proposition~\ref{prop:shift} a test field that grows would give a spherical mode that grows faster than $2$, and there is none.
 
 \subsection{A second DSS solution}
 
@@ -477,7 +477,7 @@ Theorem~\ref{th:modes}, smooth modes & \file{mode_energy_check.py} & \file{mode_
 \file{A_all_modes_energy.md}\\
 Proposition~\ref{prop:slope} & \file{front_slope_cert.py} & none & \file{FRONT_SLOPE.md}\\
 Proposition~\ref{prop:shift} & \file{mode_shift_check.py} & \file{mode_tensor.py} & \file{A_all_modes_shift.md}\\
-Proposition~\ref{prop:tensor}, tensor & \file{mode_tensor.py} & none & \file{A_all_modes_tensor.md}\\
+Proposition~\ref{prop:tensor}, tensor & \file{mode_tensor.py} & \file{apprev_check.py} & \file{A_all_modes_tensor.md}\\
 Proposition~\ref{prop:tensor}, vector & \file{mode_vector.py} & \file{vector_review_rates.py} & \file{A_all_modes_vector.md}\\
 Theorem~\ref{th:second}, $D=\infty$ & \file{nk_point.py} & \file{nk_second.py}, to $\pm4.7\times10^{-20}$ &
 \file{A_all_second.md}\\
@@ -793,7 +793,7 @@ Put $s=r^2/(2n)$, half of the $s$ in Eq.~\eqref{eq:heat}, $\ds=c^{-1}\partial_t$
  \Phi_s=\ds ^2\Phi,\qquad c_s=\tfrac12y^2c,\qquad [\partial_s,\ds ]=-\tfrac12y^2\ds .
 \label{eq:curve}
 \end{equation}
-A test field $v$ obeys $v_s=\ds ^2v$ on the same $c$. Let $w=s/t^2$. The fields are powers of $-t$ times functions of $w$ and $\theta$, analytic in a disc $|w|<R$, and we call the exponent $\nu$ in $(-t)^{-\nu}$ the \emph{power}. Since $\ds =(ct)^{-1}(-\omega\dth-2w\partial_w)$ on functions of $w$ and $\theta$, and $c$ has no zero, $\ds $ keeps analyticity and adds $1$ to the power. An $s$-derivative adds $2$.
+A test field $v$ obeys $v_s=\ds ^2v$ on the same $c$. Let $w=s/t^2$. The fields are powers of $-t$ times functions of $w$ and $\theta$, analytic in a disc $|w|<R$, and we call the exponent $\nu$ in $(-t)^{-\nu}$ the \emph{power}. On $(-t)^{-\nu}F(w,\theta)$ the derivative acts as $\ds =(ct)^{-1}(-\nu-\omega\dth-2w\partial_w)$ on $F$. Since $c$ has no zero, $\ds $ keeps analyticity and adds $1$ to the power. An $s$-derivative adds $2$.
 
 \emph{The map.} Let $f=\ds v$, and let $a$ solve
 \begin{equation}
@@ -808,9 +808,9 @@ Then $p=\ds f+y a$ and $\eta=\ds a+\frac12y f$ solve the equations linearized in
 To see this, insert $p$ and $\eta$ and use the commutator, which gives $y_s=\ds ^2y-\frac12y^3$ and $f_s=\ds ^2f-\frac12y^2f$. Both sides are then the same polynomials in the derivatives of $y$, $f$ and $a$ (\file{mode_shift_check.py}). If $v$ has the power $\lambda-2$, then $f$ and $a$ have $\lambda-1$, and $p$ has $\lambda$. At $s=0$ we have $\eta=0$, so $t$ stays the proper time at the center.
 
 \begin{proof}[Proof of Proposition~\ref{prop:shift}]
-\emph{A test field gives a mode.} At $s=0$ the condition $\ds a=-\frac12y f$ has one solution of the power $\lambda-1$, because $\lambda-1$ is no multiple of $i\omega$. At fixed $t$ Eq.~\eqref{eq:gauge} is a linear ordinary differential equation in $w$ with analytic coefficients, so $a$ is analytic in the same disc.
+\emph{A test field gives a mode.} At $s=0$ the condition $\ds a=-\frac12y f$ has one solution of the power $\lambda-1$, because $\lambda-1$ is no multiple of $i\omega$; for even harmonics, those of $a$, no even multiple would do. At fixed $t$ Eq.~\eqref{eq:gauge} is a linear ordinary differential equation in $w$ with analytic coefficients, so $a$ is analytic in the same disc.
 
-\emph{One to one.} Suppose $p=\eta=0$. Then $\ds f=-y a$ and $\ds a=-\frac12y f$ at $s=0$. The solutions of this pair are combinations of $e^{\pm\Phi/\sqrt2}$ with constant coefficients, so they have the power $0$. But $f$ has the power $\lambda-1$, which is no multiple of $i\omega$. So $f=a=0$ at $s=0$. Equation~\eqref{eq:onto} below with $p=\delta y=0$ then gives $f=a=0$ for all $s$, and $v$ is a constant. A constant has the power $0$ and the harmonic $0$. Among fields with odd harmonics its rate $\lambda-2$ differs from $i\omega$ by a multiple of $2i\omega$, which is excluded.
+\emph{One to one.} Suppose $p=\eta=0$. Then $\ds f=-y a$ and $\ds a=-\frac12y f$ at $s=0$. The solutions of this pair are combinations of $e^{\pm\Phi/\sqrt2}$ with constant coefficients, so they have the power $0$. But $f$ has the power $\lambda-1$, which is no multiple of $i\omega$. So $f=a=0$ at $s=0$. Equation~\eqref{eq:onto} below with $p=\eta=0$, so $\delta y=0$, then gives $f=a=0$ for all $s$, and $v$ is a constant. A constant has the power $0$ and the harmonic $0$. Among fields with odd harmonics its rate $\lambda-2$ differs from $i\omega$ by a multiple of $2i\omega$, which is excluded.
 
 \emph{Onto.} Let $(p,\eta)$ be a spherical mode of rate $\lambda$. At $s=0$ solve $\ds f+y a=p$ and $\ds a+\frac12y f=\eta$ for $f$ and $a$ of the power $\lambda-1$. By the last paragraph the homogeneous problem has only the solution $0$, so there is exactly one. Continue it by
 \begin{equation}
@@ -830,7 +830,7 @@ which at fixed $t$ is again a linear ordinary differential equation in $w$ with 
 with $\epsilon=0$ for tensor type and $\epsilon=1$ for vector type. We call a mode analytic at the center if $\chi$ and $Q$ are analytic at $u=0$. In both, $\lambda$ and $\ell$ enter only as $\lambda+\ell$.
 
 \begin{proof}[Proof of Proposition~\ref{prop:tensor}]
-\emph{Tensor type.} For $\ell=0$ and $\epsilon=0$ the pair is the equation of a spherical test field. So a tensor mode of rate $\lambda$ is one of a spherical test field of rate $\lambda+\ell$. Multiplying it by $e^{i\theta}$, if needed, gives it odd harmonics and adds $i\omega$ to the rate. If $\operatorname{Re}\lambda>-\ell$, Proposition~\ref{prop:shift} gives a spherical mode of real part $\operatorname{Re}\lambda+\ell+2>2$ that is analytic at the center. Such a mode has a finite norm (\file{A_all_modes_disc.md}). By Theorem~\ref{th:modes} there is none. The constant $\chi=1$, $Q=0$ has the rate $-\ell$.
+\emph{Tensor type.} For $\ell=0$ and $\epsilon=0$ the pair is the equation of a spherical test field. So a tensor mode of rate $\lambda$ is one of a spherical test field of rate $\lambda+\ell$. Its even and odd harmonics solve the equations separately. An even part is $e^{-i\theta}=(-t)^{i\omega}$ times one with odd harmonics, whose rate has the same real part. If $\operatorname{Re}\lambda>-\ell$, Proposition~\ref{prop:shift} gives a spherical mode of real part $\operatorname{Re}\lambda+\ell+2>2$ that is analytic at the center. Such a mode has a finite norm (\file{A_all_modes_disc.md}). By Theorem~\ref{th:modes} there is none. The constant $\chi=1$, $Q=0$ has the rate $-\ell$.
 
 \emph{Vector type.} Let $(\chi,Q)$ solve the tensor pair at the rate $\lambda$. Since $c_u=\frac12cE$ and $2\partial_uT=2(T+1)\partial_u$, the functions $(Q,2\chi_u)$ solve the vector pair at the rate $\lambda+1$. Conversely let $(\chi',Q')$ solve the vector pair at the rate $\lambda+1$, where $\lambda+\ell$ is no multiple of $i\omega$. Put $\chi=\chi_0(\theta)+\frac12\int_0^uQ'\,du$, with $\chi_0$ the periodic solution of $(\lambda+\ell+\omega\dth)\chi_0=\chi'(0,\theta)$. Then $(\chi,\chi')$ solves the tensor pair at the rate $\lambda$. So a vector mode with $\operatorname{Re}(\lambda+1)>1-\ell$ would give a tensor mode with $\operatorname{Re}\lambda>-\ell$. The field of the solution itself, a test field of rate $0$ that is not constant, gives a vector mode of the rate $1-\ell$.
 \end{proof}
