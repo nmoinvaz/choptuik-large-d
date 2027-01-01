@@ -4777,3 +4777,19 @@ Choptuik's spacetime), 25795301 (Mehennaoui), 25582424 and 25547669 (Gonçalves,
 
 **Not covered:** alphaXiv has no search that was usable, Google Scholar was not opened, theses were searched on the web
 only. Paid articles were read from their arXiv versions. No text addressed to an AI agent was seen.
+
+## Addendum (2027-01-01, issue #1326): prior work for the paper on the reversals
+
+Read for a short paper on the reversals of the field ([REVERSAL_FORMULA.md](REVERSAL_FORMULA.md),
+[CENTER_POLE.md](CENTER_POLE.md)). It adds to the addendum of 2026-12-31. Page numbers are those of the PDF.
+
+### Christodoulou's type k
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| P1 | **D. Christodoulou**, CPAM 46, 1131 (1993) | **not read**: no free copy found (the publisher answers 403; OpenAlex and Semantic Scholar list it as closed). Crossref and zbMATH records (Zbl 0853.35122) | By Christodoulou's own later summary (Ann. of Math. 149, 183, p. 184), bounded variation solutions, which "at each point in the center of symmetry" are "locally scale invariant" | by the two rows below, its explicit solutions have k = 0, so they cannot hold the reversal (*inferred*: the paper was not seen) |
+| P2 | **I. Rodnianski, Y. Shlapentokh-Rothman**, arXiv:1912.08478 | Sec. 1.1 (pp. 6–9), pp. 19–22, text search of the rest | p. 7: "In Section 2 of [Chr93] Christodoulou analyzed a natural class of scale-invariant solutions and showed that it is possible to write them all down explicitly", scale-invariant being k = 0. Theorems 1.1 and 1.2 quote Chr94: "Let 0 < k² < 1/3". Its one comparison, p. 22: "the parameter κ as being (roughly) the analogue of k²/2" | the reversal, 1/(D − 1), that orbit, complex time. Vacuum, 3 + 1 |
+| P3 | **Y. Shlapentokh-Rothman**, arXiv:2204.09891 | pp. 3, 6, 7, text search of the rest | p. 3: Christodoulou's construction relies on "a certain 'k-self-similarity' to a two dimensional autonomous system"; p. 6: shared "qualitative features" | any value of k²; the reversal, 1/(D − 1), complex time. Vacuum, 3 + 1 |
+| P4 | **J. Singh**, arXiv:2210.11325 | Sec. 1.1, Theorem 3, App. A in part, text search of the rest | p. 5: "The case with k ≠ 0 does not lend itself to analytical expressions for the solution." p. 67: "we will work exclusively with k ∈ R+ satisfying k² ∈ (0, 1/3)". p. 67: "the so called scale-invariant solutions with k = 0 can be written down explicitly". p. 73: 2m/r near the past cone is k²/(1 + k²) + O(abs(z)^(1 − 3k²)), with "1 − 3k² > 0" used | the value k² = 1/3, the reversal, 1/(D − 1), complex time |
+
+At D = 4 the reversal has k² = 1/3 and a closed form, so P4's sentence on k ≠ 0 is about the range that paper uses.
