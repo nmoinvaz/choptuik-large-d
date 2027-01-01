@@ -6,13 +6,27 @@ solver/inner_conv/data/mode_field.csv (solutions 2 to 11) and solver/newmath/cha
 
     low_pair.py forecast [--check] [--mutate=data]    five fits through the stored values of solutions 6 to 15, evaluated at 16 to 30, to
                                                       solver/newmath/low_pair_forecast.csv; --check recomputes and compares, and must fail with --mutate=data
-    low_pair.py solve STATE --solution=K --J= --M= --start=LAM,FREQ --out=DIR [--cache=DIR] [--tj=0.7] [--tj_check=0.85] [--pair2=LAM,FREQ] [--tag=] [--mutate=term]
-                                                      one root of solver/inner_conv/mode_field_dd.py's pencil by Newton in double-double, at two radial
-                                                      scalings, to a JSON record in DIR; --mutate=term leaves a term out of the pencil
+    low_pair.py solve STATE --solution=K --J= --M= --start=LAM,FREQ --out=DIR [--cache=DIR] [--tj=1.0] [--tj_check=0.93] [--pair2=LAM,FREQ] [--tag=] [--mutate=term]
+                                                      one root of the determinant of solver/inner_conv/mode_field_dd.py's pencil, factorized in double-double,
+                                                      by the secant method at two radial scalings, to a JSON record in DIR; the exact root 0 is found too and
+                                                      the run fails if it is off by 1e-4; --mutate=term leaves a term out of the pencil
+    low_pair.py table RECORDS... [--check] [--mutate=state]
+                                                      the records of the folders RECORDS to low_pair_runs.csv (every root found), low_pair.csv (one row a
+                                                      solution, beside the stored values) and low_pair_limit.csv (fits carried to infinitely many bumps);
+                                                      --check compares, and must fail with --mutate=state
+    low_pair.py plot [--check] [--mutate=state]       low_pair.svg from low_pair.csv
 
-STATE is a state of the ladder; the block keeps the powers 0..J and the odd harmonics up to M of the field.  The spread of the five fits is a spread over fit
-choices, not an error bar.  Numerical evidence, not a certificate.
+STATE is a state of the ladder; the block keeps the powers 0..J and the odd harmonics up to M of the field.  RECORDS are the record folders in the raw-data
+repository choptuik-large-d-raw2, folder I1326-lowpair-mm5:
+
+    git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
+    python3 solver/newmath/low_pair.py table ../choptuik-large-d-raw2/I1326-lowpair-mm5/runs --check
+
+lam_spread and freq_spread in low_pair.csv are the largest difference between the finest block and every other block, state and scaling: a spread, not a
+bound.  zero_root is how far from 0 the exact root 0 comes out on the same blocks.  The spread of fits is a spread over fit choices, not an error bar.
+Numerical evidence, not a certificate.
 """
+import cmath
 import csv
 import json
 import math
@@ -20,7 +34,7 @@ import os
 import resource
 import sys
 import time
-from decimal import Decimal, localcontext
+from decimal import Decimal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -106,18 +120,30 @@ def forecast():
     return 0
 
 
-def decimals(z4):
-    """a double-double complex [re_hi, re_lo, im_hi, im_lo] as two strings of 20 places"""
-    with localcontext() as c:
-        c.prec = 50
-        return [f"{Decimal(z4[i]) + Decimal(z4[i + 1]):.20f}" for i in (0, 2)]
+def secant(logdet, z, cap=0.003, tol=1e-9, most=30):
+    """a root of exp(logdet(z)) near z by the secant method: (root, last step, determinants).  It stops at a step below tol, or, below 1e-6, at the first step that
+    is no smaller than the smallest before it (the floor of the determinant's rounding).  logdet may be known only modulo 2 pi i"""
+    a, b = z, z + 1e-4
+    la, lb = logdet(a), logdet(b)
+    best = size = 1.0
+    for it in range(most):
+        step = (b - a) / (1 - cmath.exp(la - lb))
+        size = abs(step)
+        if size > cap:
+            step *= cap / size
+        a, la, b = b, lb, b - step
+        lb = logdet(b)
+        if size < tol or (best < 1e-6 and size >= best):
+            break
+        best = min(best, size)
+    return b, size, it + 3
 
 
 def solve(path):
     import mode_field_dd as mfd
     t0 = time.time()
     k, J, M = int(OPT["solution"]), int(OPT["J"]), int(OPT["M"])
-    scales = [float(OPT.get("tj", 0.7)), float(OPT.get("tj_check", 0.85))]
+    scales = [float(OPT.get("tj", 1.0)), float(OPT.get("tj_check", 0.93))]
     S = mfd.FieldDD(path, J, M, cache=OPT.get("cache"), factor_kind="dd")
     say(f"block ({J}, {M}), order {S.N}, omega {S.omega!r}, arrays in {time.time() - t0:.0f} s")
     pair = lambda text: complex(*(float(v) for v in text.split(",")))
@@ -128,14 +154,12 @@ def solve(path):
     for name, z, tjs in wanted:
         for tj in [s for s in tjs if s]:
             t = time.time()
-            z, step = S.newton(z, tj, MUT)
-            lam, freq = decimals(S.root)
-            runs.append(dict(root=name, tj=tj, lam=lam, freq=freq, last_step=step, residual=S.stats["residual"],
-                             factorizations=S.stats["factorizations"], seconds=time.time() - t))
-            say(f"{name} tj {tj}: lam {lam} freq {freq}, step {step:.1e}, {S.stats['factorizations']} factorizations, {time.time() - t:.0f} s")
-            z = complex(float(lam), float(freq))
+            z, step, used = secant(lambda w: S.logdet(w, tj, MUT), z)
+            lam, freq = repr(z.real), repr(z.imag)
+            runs.append(dict(root=name, tj=tj, lam=lam, freq=freq, last_step=step, determinants=used, seconds=time.time() - t))
+            say(f"{name} tj {tj}: lam {z.real:.12f} freq {z.imag:.12f}, step {step:.1e}, {used} determinants, {time.time() - t:.0f} s")
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 ** 3 if sys.platform == "darwin" else 1024 ** 2)
-    ok = all(r["last_step"] < 1e-12 for r in runs)
+    ok = all(r["last_step"] < 1e-6 for r in runs) and all(math.hypot(float(r["lam"]), float(r["freq"])) < 1e-4 for r in runs if r["root"] == "zero")
     res = dict(solution=k, state=os.path.basename(path), state_sha256=S.sha, J=J, M=M, omega=S.omega, a=S.a, bits=S.S.prec, radius=S.S.radius,
                start=OPT["start"], start_pair2=OPT.get("pair2"), mutate=MUT, runs=runs, seconds=time.time() - t0, peak_gb=rss, ok=ok)
     stem = f"n{k}_{os.path.splitext(res['state'])[0]}_J{J}_M{M}" + "".join("_" + v for v in (OPT.get("tag", ""), MUT) if v)
@@ -146,11 +170,181 @@ def solve(path):
     return 0 if ok else 1
 
 
+def second_stored():
+    """{solution: (lam, w)} of the second slowest growing pair"""
+    first, out = stored(), {}
+    for r in table("solver", "inner_conv", "data", "mode_field.csv"):
+        k, lam, w = int(r["solution"]), float(r["rate_re"]) - 2, float(r["rate_im"])
+        if r["role"] == "spherical" and lam > first.get(k, (0, 0))[0] + 1e-3 and w > 1e-3 and (k not in out or lam < out[k][0]):
+            out[k] = (lam, w)
+    for r in table("solver", "newmath", "chain_high.csv"):
+        if r["pair"] == "2":
+            out[int(r["solution"])] = (float(r["rate"]) - 2, float(r["swing"]))
+    return out
+
+
+def records(folders):
+    """the solve records of the folders that passed and were not mutated"""
+    out = []
+    for folder in folders:
+        for name in sorted(os.listdir(folder)):
+            if name.endswith(".json"):
+                with open(os.path.join(folder, name)) as f:
+                    r = json.load(f)
+                if r["ok"] and not r["mutate"]:
+                    out.append(r)
+    return sorted(out, key=lambda r: (r["solution"], r["M"], r["J"], r["state"]))
+
+
+def runs_rows(found):
+    return [[r["solution"], r["state"], r["state_sha256"][:16], r["J"], r["M"], r["bits"], x.get("root", "pair1"), x["tj"], x["lam"], x["freq"], f"{x['last_step']:.1e}"]
+            for r in found for x in r["runs"]]
+
+
+def table_rows(found):
+    """one row a solution: the finest block's pair (most harmonics, then most powers), and the spread of all blocks and scalings about it"""
+    om, first, second = omegas(), stored(), second_stored()
+    if MUT == "state":
+        found[-1]["runs"][0]["lam"] = str(Decimal(found[-1]["runs"][0]["lam"]) + Decimal("0.001"))
+    rows = []
+    for k in sorted(set(first) | {r["solution"] for r in found}):
+        mine = [r for r in found if r["solution"] == k]
+        have = first.get(k)
+        old = [f"{have[0]:.9f}", f"{have[1]:.9f}"] if have else ["", ""]
+        if not mine:
+            two = second.get(k)
+            rows.append([k, f"{om[k]:.6f}", "stored", old[0], "", old[1], "", "", f"{two[0]:.6f}" if two else "", f"{two[1]:.6f}" if two else "", *old, ""])
+            continue
+        best = max(mine, key=lambda r: (r["M"], r["J"]))
+        of = lambda r, name: [x for x in r["runs"] if x.get("root", "pair1") == name]
+        lam, w = float(of(best, "pair1")[0]["lam"]), float(of(best, "pair1")[0]["freq"])
+        every = [x for r in mine for x in of(r, "pair1")]
+        zero = max((math.hypot(float(x["lam"]), float(x["freq"])) for r in mine for x in of(r, "zero")), default=None)
+        two = [x for r in sorted(mine, key=lambda r: (r["M"], r["J"])) for x in of(r, "pair2")]
+        rows.append([k, f"{om[k]:.6f}", "solved", f"{lam:.9f}", f"{max(abs(float(x['lam']) - lam) for x in every):.1e}", f"{w:.9f}",
+                     f"{max(abs(float(x['freq']) - w) for x in every):.1e}", "" if zero is None else f"{zero:.1e}",
+                     f"{float(two[-1]['lam']):.6f}" if two else "", f"{float(two[-1]['freq']):.6f}" if two else "", *old,
+                     "+".join(f"{r['J']}x{r['M']}" for r in mine)])
+    return rows
+
+
+def limit_rows(rows):
+    """parabolas in 1/omega and in 1/k through the solved solutions, carried to infinity: a spread over fit choices"""
+    import la
+    got = {int(r[0]): (float(r[3]), float(r[5]), float(r[1])) for r in rows if r[2] == "solved"}
+    out = []
+    for name, u in (("omega", lambda k, w: 1 / w), ("solution", lambda k, w: 1 / k)):
+        for start in (16, 20):
+            use = [k for k in sorted(got) if k >= start]
+            for degree in (1, 2):
+                if len(use) < degree + 3:
+                    continue
+                design = [[u(k, got[k][2]) ** p for p in range(degree + 1)] for k in use]
+                for i, what in enumerate(("lam", "freq")):
+                    x = la.lstsq(design, [got[k][i] for k in use], cov=False).x
+                    miss = max(abs(sum(c * d for c, d in zip(x, row)) - got[k][i]) for row, k in zip(design, use))
+                    out.append([what, name, str(degree), str(start), str(len(use)), f"{float(x[0]):.4f}", f"{miss:.1e}"])
+    return out
+
+
+def read_rows(path):
+    with open(path, newline="") as f:
+        return list(csv.reader(f))
+
+
+def tables(folders):
+    found = records(folders)
+    runs = (os.path.join(HERE, "low_pair_runs.csv"), ["solution", "state", "state_sha256", "J", "M", "bits", "root", "tj", "lam", "freq", "last_step"],
+            runs_rows(found))
+    rows = table_rows(found)
+    main_ = (os.path.join(HERE, "low_pair.csv"), ["solution", "omega", "source", "lam", "lam_spread", "freq", "freq_spread", "zero_root", "pair2_lam", "pair2_freq",
+                                                  "stored_lam", "stored_freq", "blocks"], rows)
+    limit = (os.path.join(HERE, "low_pair_limit.csv"), ["quantity", "in_one_over", "degree", "from_solution", "points", "at_infinity", "largest_miss"],
+             limit_rows(rows))
+    if "check" in OPT:
+        bad = [os.path.basename(p) for p, head, body in (runs, main_, limit) if read_rows(p) != [head] + [[str(v) for v in r] for r in body]]
+        say("FAIL " + ", ".join(bad) if bad else "PASS the three tables")
+        return 1 if bad else 0
+    for path, head, body in (runs, main_, limit):
+        write(path, head, body)
+    for r in [main_[1]] + rows + [limit[1]] + limit[2]:
+        say(*r)
+    return 0
+
+
+def figure(rows):
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    for r in rows:
+        r["solution"] = int(r["solution"])
+    if MUT == "state":
+        rows[-1]["lam"] = str(float(rows[-1]["lam"]) + 0.01)
+    svg = G.Svg(860)
+    top = max(r["solution"] for r in rows)
+    last = max((r for r in rows if float(r["lam"]) > 0), key=lambda r: r["solution"])
+    below = [r for r in rows if float(r["lam"]) < 0]
+    first = min(below, key=lambda r: r["solution"]) if below else None
+
+    def panel(y0, h, field, span, ylabel, fmt):
+        xm, ym = G.axes(svg, 88, y0, 700, h, (0, top + 2), span, "solution", ylabel, xfmt=lambda v: f"{v:g}", yfmt=fmt)
+        for r in rows:
+            if not r[field]:
+                continue
+            new = r["source"] == "solved"
+            G.marker(svg, "circle", xm(r["solution"]), ym(float(r[field])), G.SERIES[1 if new else 0],
+                     f"solution {r['solution']}: {float(r[field]):.6f}" + (" (solved here)" if new else " (stored)"))
+        return xm, ym
+
+    def key(y):
+        for i, (c, text) in enumerate(((0, "stored values"), (1, "solved here, in double-double"))):
+            G.marker(svg, "circle", 100 + 190 * i, y, G.SERIES[c], text)
+            svg.text(112 + 190 * i, y + 4, text, size=12)
+
+    title = (f"The slowest pair of a test field stops growing after solution {last['solution']}" if first else
+             f"The slowest pair of a test field still grows at solution {top}")
+    y0 = G.caption(svg, 16, 26, title, "Growth rate of the slowest pair. Above the line at zero it grows; below it, it dies out.") + 34
+    key(y0 - 18)
+    lams = [float(r["lam"]) for r in rows]
+    xm, ym = panel(y0, 320, "lam", (min(-0.05, min(lams) - 0.01), max(lams) + 0.02), "growth rate", lambda v: f"{v:g}")
+    svg.line(88, ym(0), 788, ym(0), G.INK, 1)
+    if first:
+        G.callout(svg, xm(first["solution"]), ym(float(first["lam"])), f"solution {first['solution']}: {float(first['lam']):+.4f}", dx=10, dy=34)
+    y1 = G.caption(svg, 16, y0 + 320 + 70, "How fast it swings", "Frequency of the same pair. It keeps falling toward 1; the solution's own is 7 to 9.") + 14
+    ws = [float(r["freq"]) for r in rows]
+    panel(y1, 220, "freq", (1.0, max(ws) + 0.02), "frequency", lambda v: f"{v:g}")
+    y2 = G.caption(svg, 16, y1 + 220 + 70, "The next pair stays far from zero", "Growth rate of the second slowest pair, on the same solutions.") + 14
+    twos = [float(r["pair2_lam"]) for r in rows if r["pair2_lam"]]
+    xm, ym = panel(y2, 220, "pair2_lam", (0, max(twos) + 0.05), "growth rate", lambda v: f"{v:g}")
+    h = G.footnote(svg, ["Infinite D; solver/newmath/low_pair.csv"], None, [], y2 + 220 + 56, "https://github.com/nmoinvaz/choptuik-large-d")
+    return svg.finish(h)
+
+
+def plot():
+    path = os.path.join(HERE, "low_pair.svg")
+    with open(os.path.join(HERE, "low_pair.csv"), newline="") as f:
+        rows = list(csv.DictReader(f))
+    text = figure(rows)
+    if "check" in OPT:
+        with open(path) as f:
+            ok = f.read() == text
+        say("PASS" if ok else "FAIL", "figure against low_pair.csv")
+        return 0 if ok else 1
+    with open(path, "w") as f:
+        f.write(text)
+    for r in rows:
+        say(r["solution"], r["source"], r["lam"], r["freq"], r["pair2_lam"])
+    return 0
+
+
 def main():
     if ARGS[:1] == ["forecast"]:
         return forecast()
     if ARGS[:1] == ["solve"]:
         return solve(ARGS[1])
+    if ARGS[:1] == ["table"]:
+        return tables(ARGS[1:])
+    if ARGS[:1] == ["plot"]:
+        return plot()
     print(__doc__)
     return 2
 
