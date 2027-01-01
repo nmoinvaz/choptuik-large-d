@@ -8,7 +8,10 @@
 //!   flow_random check STATE [mutate=tangent]       float64 against flow_period's double-double; exits 1 when they differ
 //!
 //! Keys of solve: sign (minus: H(h) = -H(0), plus: H(h) = +H(0) + mu with H(center, 0) = 0), it, tmax (seconds), rtol,
-//! res (dd, or f64 to keep the residual in float64), hmax (the largest h),
+//! res (dd, or f64 to keep the residual in float64), hmax (the largest h), deflate (1: deflate the zero solution), lm (steps of
+//! Levenberg-Marquardt before Newton, 0 for none), lmtol (the residual that hands over), lam (the first damping),
+//! lmmax (the largest step), lmd (eta of the deflation M = 1 + eta/|u|^2 in Levenberg-Marquardt, 0 for none),
+//! lmn0, lmnn, lmnf, lmk (the grid of Levenberg-Marquardt where it differs), lmdd (the residual below which Levenberg-Marquardt computes it in double-double),
 //! fine, freeze, max (largest change per step), lmin (smallest damping), tol, d, h, pieces, and the grid's
 //! n0 nn nf jn wn wf x1 xs k.
 mod flow;
@@ -20,6 +23,7 @@ mod flowdd;
 mod grid;
 #[path = "../../flow_period/src/tableau.rs"]
 mod tableau;
+mod lm;
 
 use flow::{stage, tangent, Grid, Row, Stage};
 use grid::{Cache, Spec};
@@ -424,7 +428,8 @@ impl Sol {
         let r = stage(g, &hi(&self.u[0])).out;
         (0..g.mm).map(|i| if i >= g.m - 1 { 0.0 } else { r[i] * (l[i + 1] - l[i.saturating_sub(1)]) }).collect()
     }
-    fn linear(&self, maps: &[Rows], e: &[Vec<DD>], fr: &[Vec<f64>]) -> Option<Lin> {
+    /// per piece the derivative of carry(E_j) in u_j and in h, in float64
+    fn blocks(&self, maps: &[Rows], e: &[Vec<DD>], fr: &[Vec<f64>]) -> (Vec<lm::Mat>, Vec<Vec<f64>>) {
         let s = self.s();
         let t = self.h.hi / s as f64;
         let (mut js, mut ghs) = (Vec::new(), Vec::new());
@@ -432,17 +437,104 @@ impl Sol {
             let (g, k) = (&self.g[j], (j + 1) % s);
             let a = jacobian(g, &hi(&self.u[j]), t, &fr[j]);
             let (mm, m2) = (g.mm, self.g[k].mm);
-            let mut jm = vec![0.0; m2 * mm];
+            let mut jm = lm::Mat::zero(m2, mm);
             for c in 0..mm {
                 let v: Vec<f64> = (0..mm).map(|i| a[i * mm + c]).collect();
-                for (i, x) in carry(&maps[j], &v, g.m - 1).iter().enumerate() {
-                    jm[i * mm + c] = *x;
-                }
+                jm.col_mut(c).copy_from_slice(&carry(&maps[j], &v, g.m - 1));
             }
-            js.push((jm, vec![0.0; m2 * mm]));
+            js.push(jm);
             let d: Vec<f64> = stage(g, &hi(&e[j])).out.iter().map(|v| v / s as f64).collect();
             ghs.push(carry(&maps[j], &d, g.m - 1));
         }
+        (js, ghs)
+    }
+    /// the normal equations of the linearized system, with the phase condition as one more row
+    fn normal(&self, j: &[lm::Mat], gh: &[Vec<f64>], r: &[Vec<DD>]) -> lm::System {
+        let s = self.s();
+        let m0 = self.g[0].mm;
+        let plus = self.sign < 0.0;
+        let nb = m0 + if plus { 2 } else { 1 };
+        let r: Vec<Vec<f64>> = r.iter().map(|v| hi(v)).collect();
+        let last = &r[s - 1][..m0];
+        let one = self.one(0);
+        let (mut diag, mut low, mut cpl, mut g) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for a in 1..s {
+            let mm = self.g[a].mm;
+            let mut d = j[a].tm(&j[a]);
+            (0..mm).for_each(|i| *d.at(i, i) += 1.0);
+            diag.push(d);
+            if a + 1 < s {
+                let mut l = j[a].clone();
+                l.a.iter_mut().for_each(|v| *v = -*v);
+                low.push(l);
+            }
+            let mut c = lm::Mat::zero(mm, nb);
+            if a == 1 {
+                for k in 0..m0 {
+                    c.col_mut(k).iter_mut().zip(j[0].col(k)).for_each(|(c, v)| *c -= v);
+                }
+            }
+            if a == s - 1 {
+                for i in 0..mm {
+                    for k in 0..m0 {
+                        *c.at(i, k) += self.sign * j[a].col(i)[k];
+                    }
+                }
+            }
+            let h: Vec<f64> = j[a].tv(&gh[a]).iter().zip(&gh[a - 1]).map(|(a, b)| a - b).collect();
+            c.col_mut(m0).copy_from_slice(&h);
+            if plus && a == s - 1 {
+                let v: Vec<f64> = j[a].tv(&one).iter().map(|v| -v).collect();
+                c.col_mut(m0 + 1).copy_from_slice(&v);
+            }
+            cpl.push(c);
+            g.push(j[a].tv(&r[a][..j[a].rows]).iter().zip(&r[a - 1]).map(|(a, b)| a - b).collect());
+        }
+        let mut b = lm::Mat::zero(nb, nb);
+        let jj = j[0].tm(&j[0]);
+        let c = self.phase();
+        let mut gb = vec![0.0; nb];
+        let jr = j[0].tv(&r[0]);
+        let jh = j[0].tv(&gh[0]);
+        for a in 0..m0 {
+            for k in 0..m0 {
+                *b.at(a, k) = jj.col(k)[a] + c[a] * c[k];
+            }
+            *b.at(a, a) += 1.0;
+            let v = jh[a] + self.sign * gh[s - 1][a];
+            *b.at(a, m0) = v;
+            *b.at(m0, a) = v;
+            gb[a] = jr[a] + self.sign * last[a];
+        }
+        *b.at(m0, m0) = gh.iter().map(|v| lm::dot(v, v)).sum();
+        gb[m0] = (0..s).map(|a| lm::dot(&gh[a], &r[a])).sum();
+        if plus {
+            *b.at(0, 0) += 1.0;
+            gb[0] += r[s - 1][m0];
+            for a in 0..m0 {
+                let v = -self.sign * one[a];
+                *b.at(a, m0 + 1) = v;
+                *b.at(m0 + 1, a) = v;
+            }
+            let v = -lm::dot(&gh[s - 1], &one);
+            *b.at(m0, m0 + 1) = v;
+            *b.at(m0 + 1, m0) = v;
+            *b.at(m0 + 1, m0 + 1) = lm::dot(&one, &one);
+            gb[m0 + 1] = -lm::dot(&one, last);
+        }
+        lm::System { diag, low, cpl, border: b, g: (g, gb) }
+    }
+    fn linear(&self, maps: &[Rows], e: &[Vec<DD>], fr: &[Vec<f64>]) -> Option<Lin> {
+        let s = self.s();
+        let (jc, ghs) = self.blocks(maps, e, fr);
+        let js: Vec<(Vec<f64>, Vec<f64>)> = jc
+            .iter()
+            .map(|j| {
+                let jm: Vec<f64> = (0..j.rows).flat_map(|i| (0..j.cols).map(move |c| j.a[c * j.rows + i])).collect();
+                let n = jm.len();
+                (jm, vec![0.0; n])
+            })
+            .collect();
         let m0 = self.g[0].mm;
         let mut p: Option<(Vec<f64>, Vec<f64>)> = None;
         let mut q = vec![DD::ZERO; m0];
@@ -576,6 +668,21 @@ impl Sol {
         }
         Some((self.g[j].clone(), u))
     }
+    /// each piece on another grid, as it stands
+    fn respec(&mut self, sp: Spec, fine: f64) {
+        let mut cache = Grids::default();
+        for j in 0..self.s() {
+            let common = cache.get(&sp, self.dim, JMAX);
+            self.u[j] = take(&common, &self.g[j], &self.u[j]);
+            self.g[j] = common;
+        }
+        (self.sp, self.cache) = (sp, cache);
+        for j in 0..self.s() {
+            let g = self.cache.get(&sp, self.dim, self.fit(j, fine));
+            self.u[j] = take(&g, &self.g[j], &self.u[j]);
+            self.g[j] = g;
+        }
+    }
     /// the same function on another grid and another number of pieces
     fn turn(&self, sp: Spec, dim: DD, h: DD, s: usize, fine: f64, rtol: f64) -> Option<Sol> {
         let mut o = Sol { double: self.double, dim, h, mu: self.mu, sign: self.sign, sp, cache: Grids::default(), g: Vec::new(), u: Vec::new() };
@@ -639,6 +746,31 @@ impl Sol {
 }
 const JMAX: usize = 28;
 
+/// deflation of the zero solution (Farrell, Birkisson and Funke 2015): Newton on M F with M = 1 + 1/N, N the mean square of
+/// the unknowns. Its step is the plain one times a number, so only `size`, M and the gradient of M along steps are needed
+struct Defl {
+    m: f64,
+    n: f64,
+    count: f64,
+    u: Vec<Vec<f64>>,
+}
+impl Defl {
+    fn new(u: &[Vec<DD>]) -> Defl {
+        let u: Vec<Vec<f64>> = u.iter().map(|v| hi(v)).collect();
+        let count = u.iter().map(|v| v.len()).sum::<usize>() as f64;
+        let n = u.iter().flatten().map(|v| v * v).sum::<f64>() / count;
+        Defl { m: 1.0 + 1.0 / n, n, count, u }
+    }
+    /// the gradient of M along d
+    fn along(&self, d: &[Vec<DD>]) -> f64 {
+        let dot: f64 = self.u.iter().zip(d).map(|(u, d)| u.iter().zip(d).map(|(u, d)| u * d.hi).sum::<f64>()).sum();
+        -2.0 * dot / (self.count * self.n * self.n)
+    }
+}
+fn times(d: &[Vec<DD>], c: f64) -> Vec<Vec<DD>> {
+    let c = grid::f(c);
+    d.iter().map(|v| v.iter().map(|x| *x * c).collect()).collect()
+}
 struct Opts {
     rtol: f64,
     fine: f64,
@@ -650,12 +782,172 @@ struct Opts {
     tmax: f64,
     hmax: f64,
     trace: bool,
+    deflate: bool,
+    lm: usize,
+    lmtol: f64,
+    lam: f64,
+    lmmax: f64,
+    lmd: f64,
+    lmdd: f64,
 }
 struct End {
     status: &'static str,
     it: usize,
     res: f64,
     step: f64,
+}
+/// Levenberg-Marquardt on the sum of squares of the residuals, ahead of Newton: far from any solution the matrix is close to
+/// singular and Newton's step is many times the field. None when the residual is below lmtol and Newton can take over
+fn levenberg(p: &mut Sol, o: &Opts) -> Option<End> {
+    let t0 = Instant::now();
+    let mut fr = Vec::new();
+    let mut maps = p.maps();
+    let end = |status, it, res, step| Some(End { status, it, res, step });
+    let nrm = |r: &[Vec<DD>]| r.iter().flatten().fold(0.0f64, |a, v| if v.hi.is_finite() { a.max(v.hi.abs()) } else { f64::INFINITY });
+    let cost = |r: &[Vec<DD>]| r.iter().flatten().map(|v| v.hi * v.hi).sum::<f64>();
+    // far from a solution a float64 residual is enough, and much cheaper
+    let double = p.double;
+    p.double = false;
+    let Some(mut e) = p.ends(&mut fr, false, o.rtol) else {
+        p.double = double;
+        return end("blowup_start", 0, f64::NAN, f64::NAN);
+    };
+    let mut r = p.residual(&maps, &e);
+    let (mut lam, mut nu, mut last) = (o.lam, 2.0, f64::INFINITY);
+    let mut hist: Vec<f64> = Vec::new();
+    for i in 0..o.lm {
+        if double && !p.double && nrm(&r) < o.lmdd {
+            p.double = true;
+            let Some(q) = p.ends(&mut fr, false, o.rtol) else { return end("blowup", i, nrm(&r), last) };
+            e = q;
+            r = p.residual(&maps, &e);
+            hist.clear();
+        }
+        if nrm(&r) < o.lmtol {
+            p.double = double;
+            return None;
+        }
+        if t0.elapsed().as_secs_f64() > o.tmax {
+            return end("time", i, nrm(&r), last);
+        }
+        let f = cost(&r);
+        if !f.is_finite() {
+            return end("diverged", i, nrm(&r), last);
+        }
+        let (j, gh) = p.blocks(&maps, &e, &fr);
+        let sys = p.normal(&j, &gh, &r);
+        // deflation of the zero solution: the residual is M r with M = 1 + eta/N, N the mean square of the unknowns; its
+        // matrix is M (J + r a'), a = grad M / M, which changes J' J by rank two
+        let (m, a) = if o.lmd > 0.0 {
+            let d = Defl::new(&p.u);
+            let c = -2.0 * o.lmd / (d.count * d.n * (d.n + o.lmd));
+            let a: lm::Vector = (d.u[1..].iter().map(|u| u.iter().map(|v| c * v).collect()).collect(), {
+                let mut a: Vec<f64> = d.u[0].iter().map(|v| c * v).collect();
+                a.resize(sys.g.1.len(), 0.0);
+                a
+            });
+            (1.0 + o.lmd / d.n, Some(a))
+        } else {
+            (1.0, None)
+        };
+        let (u0, h0, mu0, fr0) = (p.u.clone(), p.h, p.mu, fr.clone());
+        let m0 = p.g[0].mm;
+        loop {
+            if lam > 1e10 {
+                (p.u, p.h, p.mu) = (u0, h0, mu0);
+                return end("stuck", i, nrm(&r), last);
+            }
+            let Some(k) = sys.factor(lam) else {
+                lam *= 10.0;
+                continue;
+            };
+            // (K + [a g] C [a g]') d = -(g + f a), C = [[f, 1], [1, 0]], by Woodbury
+            let (rhs, d) = match &a {
+                None => {
+                    let d = k.solve(&sys.g);
+                    (sys.g.clone(), lm::plus(&d, -2.0, &d))
+                }
+                Some(a) => {
+                    let (xa, xg) = (k.solve(a), k.solve(&sys.g));
+                    let rhs = lm::plus(&sys.g, f, a);
+                    let y = lm::plus(&xg, f, &xa); // K^-1 rhs
+                    // (C^-1 + U' K^-1 U) t = U' y with C^-1 = [[0, 1], [1, -f]]
+                    let (p11, p12, p22) = (lm::inner(a, &xa), 1.0 + lm::inner(a, &xg), -f + lm::inner(&sys.g, &xg));
+                    let (q1, q2) = (lm::inner(a, &y), lm::inner(&sys.g, &y));
+                    let det = p11 * p22 - p12 * p12;
+                    let (t1, t2) = ((p22 * q1 - p12 * q2) / det, (p11 * q2 - p12 * q1) / det);
+                    let d = lm::plus(&lm::plus(&y, -t1, &xa), -t2, &xg);
+                    (rhs, lm::plus(&d, -2.0, &d))
+                }
+            };
+            let pred = lam * lm::inner(&d, &d) - lm::inner(&d, &rhs);
+            let (x, b) = d;
+            let size = x.iter().flatten().chain(&b).fold(0.0f64, |a, v| a.max(v.abs()));
+            if size > o.lmmax {
+                lam *= 4.0;
+                continue;
+            }
+            for a in 0..p.s() {
+                let d: &[f64] = if a == 0 { &b[..m0] } else { &x[a - 1] };
+                p.u[a] = u0[a].iter().zip(d).map(|(a, b)| *a + grid::f(*b)).collect();
+            }
+            p.h = h0 + grid::f(b[m0]);
+            if p.sign < 0.0 {
+                p.mu = mu0 + grid::f(b[m0 + 1]);
+            }
+            let mut got = None;
+            let weight = if o.lmd > 0.0 { ((1.0 + o.lmd / Defl::new(&p.u).n) / m).powi(2) } else { 1.0 };
+            if p.h.hi > 0.05 {
+                if let Some(q) = p.ends(&mut fr, false, o.rtol) {
+                    let rq = p.residual(&maps, &q);
+                    if weight * cost(&rq) < f {
+                        got = Some((q, rq));
+                    }
+                }
+            }
+            let Some((q, rq)) = got else {
+                lam *= nu;
+                nu *= 2.0;
+                fr.clone_from(&fr0);
+                continue;
+            };
+            let rho = (f - weight * cost(&rq)) / pred;
+            if o.trace {
+                println!("lm {i} res {:.3e} -> {:.3e} cost {f:.3e} -> {:.3e} lam {lam:.2e} rho {rho:.2} step {size:.3e} dh {:.2e} h {:.9} field {:.3} {:.1} s", nrm(&r), nrm(&rq), cost(&rq), b[m0], p.h.hi, p.field(), t0.elapsed().as_secs_f64());
+            }
+            // fast down along a narrow valley: a step that does what the linear model says takes a much smaller damping next
+            lam *= if rho > 0.4 { 0.25 } else if rho < 0.1 { 3.0 } else { 1.0 };
+            lam = lam.max(1e-9);
+            nu = 2.0;
+            (e, r, last) = (q, rq, size);
+            break;
+        }
+        if p.field() < 0.02 {
+            return end("zero", i + 1, nrm(&r), last);
+        }
+        if p.h.hi < 0.3 || p.h.hi > o.hmax {
+            return end("period_out", i + 1, nrm(&r), last);
+        }
+        if p.field() > 50.0 {
+            return end("diverged", i + 1, nrm(&r), last);
+        }
+        // a minimum of the sum of squares that is no zero
+        hist.push(cost(&r) * if o.lmd > 0.0 { (1.0 + o.lmd / Defl::new(&p.u).n).powi(2) } else { 1.0 });
+        if hist.len() > 10 && hist[hist.len() - 1] > 0.7 * hist[hist.len() - 11] {
+            return end("stuck", i + 1, nrm(&r), last);
+        }
+        if p.regrid(o.fine) {
+            maps = p.maps();
+            let Some(q) = p.ends(&mut fr, false, o.rtol) else { return end("blowup", i + 1, nrm(&r), last) };
+            e = q;
+            r = p.residual(&maps, &e);
+        }
+    }
+    if nrm(&r) < o.lmtol {
+        p.double = double;
+        return None;
+    }
+    end("cap", o.lm, nrm(&r), last)
 }
 fn newton(p: &mut Sol, o: &Opts) -> End {
     let t0 = Instant::now();
@@ -677,12 +969,26 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
             return end("diverged", i, n0, last);
         }
         let Some(l) = p.linear(&maps, &e, &fr) else { return end("singular", i, n0, last) };
-        let (d, dh, dmu) = p.correct(&l, &r);
+        let (mut d, mut dh, mut dmu) = p.correct(&l, &r);
+        let defl = Defl::new(&p.u);
+        if o.deflate {
+            let gm = defl.along(&d);
+            let tau = defl.m / (defl.m - gm);
+            d = times(&d, tau);
+            dh = dh * grid::f(tau);
+            dmu = dmu * grid::f(tau);
+        }
         let size = nrm(&d).max(dh.hi.abs()).max(dmu.hi.abs());
         if !size.is_finite() {
             return end("singular", i, n0, last);
         }
         let mut lam = (o.max / size).min(1.0);
+        if o.trace {
+            let m = p.g[0].m;
+            let part = |lo: usize, hi_: usize| (0..p.s()).map(|j| d[j][lo.min(d[j].len())..hi_.min(d[j].len())].iter().fold(0.0f64, |a, v| a.max(v.hi.abs()))).fold(0.0, f64::max);
+            let m1 = m - 1;
+            println!("  parts: values {:.2e} c0-7 {:.2e} c8-15 {:.2e} c16+ {:.2e} dh {:.2e}", part(0, m1), part(m1, m1 + 8), part(m1 + 8, m1 + 16), part(m1 + 16, 1 << 20), dh.hi);
+        }
         let (u0, h0, mu0) = (p.u.clone(), p.h, p.mu);
         let (mut n2, mut x2) = (f64::INFINITY, f64::INFINITY);
         let mut accepted = false;
@@ -697,7 +1003,17 @@ fn newton(p: &mut Sol, o: &Opts) -> End {
                     e = q;
                     r = p.residual(&maps, &e);
                     n2 = nrm(&r);
-                    let (d2, h2, m2) = p.correct(&l, &r);
+                    let (mut d2, mut h2, mut m2) = p.correct(&l, &r);
+                    if o.deflate {
+                        // the correction of the deflated system with the matrix of the step's start
+                        let ratio = Defl::new(&p.u).m / defl.m;
+                        let b = times(&d2, ratio);
+                        // d is the deflated step
+                        let c = defl.along(&b) / defl.m;
+                        d2 = b.iter().zip(&d).map(|(b, d)| b.iter().zip(d).map(|(b, d)| *b + *d * grid::f(c)).collect()).collect();
+                        h2 = h2 * grid::f(ratio) + dh * grid::f(c);
+                        m2 = m2 * grid::f(ratio) + dmu * grid::f(c);
+                    }
                     x2 = nrm(&d2).max(h2.hi.abs()).max(m2.hi.abs()) / size;
                 }
             }
@@ -847,8 +1163,33 @@ fn main() {
                 tmax: num("tmax", 900.0),
                 hmax: num("hmax", 14.0),
                 trace: int("trace", 0) == 1,
+                deflate: int("deflate", 0) == 1,
+                lm: int("lm", 0),
+                lmtol: num("lmtol", 1e-3),
+                lam: num("lam", 1e-2),
+                lmmax: num("lmmax", 1.0),
+                lmd: num("lmd", 0.05),
+                lmdd: num("lmdd", 0.05),
             };
-            let end = newton(&mut p, &o);
+            // Levenberg-Marquardt on a coarser grid, then back for Newton
+            let full = p.sp;
+            let coarse = Spec { n0: int("lmn0", full.n0), nn: int("lmnn", full.nn), nf: int("lmnf", full.nf), k: int("lmk", full.k), ..full };
+            let first = if o.lm > 0 {
+                if coarse != full {
+                    p.respec(coarse, fine);
+                }
+                let end = levenberg(&mut p, &o);
+                if end.is_none() && coarse != full {
+                    p.respec(full, fine);
+                }
+                end
+            } else {
+                None
+            };
+            let end = match first {
+                Some(end) => end,
+                None => newton(&mut p, &o),
+            };
             let (sub, half) = if end.status == "converged" { p.repeats(rtol, num("subtol", 2e-2)) } else { (1, 0) };
             let dh: f64 = p.h.hi;
             p.save(&a[2]);

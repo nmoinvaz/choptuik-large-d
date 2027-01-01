@@ -71,6 +71,8 @@ ENTRIES = (
     + [(7, d, "I1326-flow7-mm5/sol/s7_%s_G1.txt" % d) for d in (6, 7, 8.0496)]
 )
 SAMPLES = 384
+LM = "80"  # Levenberg-Marquardt steps ahead of Newton
+DEGREES = 3  # the change of a start: polynomials in X of degree 0 to 2. Degrees 3 and 4 collapse half of the starts at once
 
 
 def run_solver(args, timeout=None):
@@ -193,7 +195,7 @@ def draw(seed, target, sign, exclude):
     w = rng.dirichlet(np.ones(len(members)))
     shift = rng.uniform(0, 2)
     eps = rng.uniform(0.01, 0.3)
-    noise = rng.standard_normal((2, 5, 4))
+    noise = rng.standard_normal((2, DEGREES, 4))
     return h, members, w, shift, eps, noise
 
 
@@ -223,13 +225,13 @@ def make_start(lib, seed, target, sign, exclude, path, h_fix=None, members_fix=N
     u = (1 - sig)[:, None] * blend(t) + flip * sig[:, None] * blend(t - h)
     m1 = len(x)
     k = u.shape[1] - m1 - 1
-    # a smooth change: polynomials in X of degree 4, times the first harmonics that keep the closing sign
-    cheb = [np.polynomial.chebyshev.cheb2poly(np.eye(5)[p]) for p in range(5)]
+    # a smooth change: Chebyshev polynomials of 2X - 1, times the first harmonics that keep the closing sign
     shifted = []
-    for c in cheb:
+    for p in range(DEGREES):
+        c = np.polynomial.chebyshev.cheb2poly(np.eye(DEGREES)[p])
         q = np.polynomial.Polynomial(c)(np.polynomial.Polynomial([-1.0, 2.0])).coef
-        shifted.append(np.pad(q, (0, 5 - len(q))))
-    powers = np.arange(5)
+        shifted.append(np.pad(q, (0, DEGREES - len(q))))
+    powers = np.arange(DEGREES)
     at_points = x[:, None] ** powers
     in_series = np.array([(powers * 0.4) ** j / math.factorial(j) for j in range(k + 1)])
     basis = np.vstack([at_points, in_series])  # unknowns x powers of X
@@ -306,7 +308,7 @@ def run(lib_dir, out):
         row = make_start(lib, seed, target, sign, exclude, start)
         t0 = time.time()
         try:
-            code, text, err = run_solver(["solve", start, sol, "sign=" + sign, "it=" + KW.get("it", "40"),
+            code, text, err = run_solver(["solve", start, sol, "sign=" + sign, "it=" + KW.get("it", "40"), "lm=" + KW.get("lm", LM),
                                           "tmax=" + KW.get("tmax", "300")] + GRID, timeout=float(KW.get("tmax", 300)) * 3)
             r = result(text)
             if not r:
@@ -387,7 +389,7 @@ def known(lib_dir, out):
         hk = KNOWN[4][n - 1] * (2 if sign == "plus" else 1)
         tag = os.path.join(folder, "s%d_%s" % (n, factor))
         make_start(lib, n, 4, sign, (), tag + ".start", h_fix=hk, members_fix=[(n, 4)], eps_fix=1e-9, moved=factor)
-        code, text, err = run_solver(["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=1800"] + GRID + ["hmax=30"])
+        code, text, err = run_solver(["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=1800", "lm=" + LM] + GRID + ["hmax=30"])
         with open(tag + ".log", "w", encoding="utf-8") as f:
             f.write(text + err)
         r = result(text)
