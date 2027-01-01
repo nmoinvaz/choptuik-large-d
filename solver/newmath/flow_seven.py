@@ -18,6 +18,10 @@ The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and t
                                                      flow_seven_drift.csv agree
 
   plot [--check]                                     flow_seven.svg from flow_seven.csv; --check exits 1 unless it is current
+  modes FOLDER D... --bin=PROGRAM [--write]          flow_seven_modes.csv from the rates outputs FOLDER/s7_<D>_<grid>.out of two grids (the
+                                                     program of raw I1326-growthdd) and the cone's rate of the state beside each
+  count [--mutate=mode|cone|grid]                    exits 1 unless at every D of flow_seven_modes.csv both grids have 13 settled real
+                                                     rates above the cone's, agree on them within 1e-6 and share no complex rate
   build DIR                                          copies the program to DIR, applies flow_seven.patch and builds it; prints its path
   drift STATE... --bin=PATCHED [--write] [--mutate=drift]   flow_seven_drift.csv: how far the period can move per unit of
                                                      residual, from the Newton matrix; exits 1 unless a Newton step gives it back
@@ -36,6 +40,7 @@ import sys
 from decimal import Decimal
 
 import period_step
+from growth_flow import LINE, SETTLED, real
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
@@ -70,6 +75,7 @@ MUT = KW.get("mutate")
 SOLVES = ["D", "grid", "start", "start_period", "n0", "nn", "nf", "k", "pieces", "period", "residual", "last_step", "seconds"]
 ACCEPTED = ["D", "period", "error", "solves", "moved_starts", "walk_minus_period", "period6", "step", "rule", "miss"]
 DRIFT = ["D", "state", "period", "residual", "drift", "check"]
+MODES = ["D", "grid", "half_period", "kappa", "rank", "rate", "phase", "residual", "change"]
 
 
 def solve(bin, source, out, log, *keys, cpu=3600):
@@ -274,6 +280,61 @@ def plot():
         f.write(new)
 
 
+def kappa(bin, state):
+    """half the period and int (1 - q^2) ds over it on the light cone, as flow_period.py takes it"""
+    with open(state) as f:
+        h = float(f.read(400).split("\n")[2].split()[0])
+    said = subprocess.run([bin, "track", state], capture_output=True, text=True, check=True).stdout
+    t = [[float(v) for v in r.split()] for r in said.split("\n") if r]
+    s, g = [r[0] for r in t] + [h], [1 - r[3] for r in t] + [1 - t[0][3]]
+    return h, sum((g[i] + g[i + 1]) / 2 * (s[i + 1] - s[i]) for i in range(len(t)))
+
+
+def modes(folder, *Ds):
+    rows = []
+    for D in Ds:
+        for grid in ("G2", "G3"):
+            name = os.path.join(folder, f"s7_{float(D):g}_{grid}")
+            h, k = kappa(os.path.expanduser(KW["bin"]), name + ".txt")
+            with open(name + ".out") as f:
+                L = [m.groups() for m in map(LINE.match, f) if m]
+            for rank, (rate, phase, res, change) in enumerate((v for v in L if float(v[0]) > -0.05), 1):
+                rows.append(dict(zip(MODES, (f"{float(D):g}", grid, f"{h:.12f}", f"{k:.6f}", rank, f"{float(rate):.9f}", f"{float(phase):.6f}", res, change))))
+    if "write" in KW:
+        write("flow_seven_modes.csv", MODES, rows)
+    return count(rows)
+
+
+def count(rows=None):
+    rows = rows or read("flow_seven_modes.csv")
+    ok = True
+    for D in sorted({r["D"] for r in rows}, key=float):
+        got, pairs, bad = [], [], []
+        for grid in ("G2", "G3"):
+            q = [r for r in rows if r["D"] == D and r["grid"] == grid]
+            L = [(float(r["rate"]), float(r["phase"]), float(r["residual"]), float(r["change"])) for r in q]
+            if MUT == "mode" and grid == "G3":
+                L.pop(3)
+            R = real(L)
+            h, k = float(q[0]["half_period"]), float(q[0]["kappa"]) * (1.001 if MUT == "cone" else 1)
+            if MUT == "grid" and grid == "G3":
+                R[3] += 1e-5
+            if len(R) != 14:
+                bad.append(f"{grid} has {len(R) - 1} above the cone's, not 13")
+            if abs(R[-1] * h - k) >= 2e-4:
+                bad.append(f"{grid}: the smallest rate times h is {R[-1] * h:.6f}, the cone's kappa {k:.6f}")
+            got.append(R)
+            pairs.append([(v, abs(p)) for v, p, a, b in L if 1e-6 < abs(p) < math.pi - 1e-5 and v > 0.05 and max(a, b) < SETTLED])
+        d = max((abs(a - b) for a, b in zip(*got)), default=9)
+        if d >= 1e-6:
+            bad.append(f"the grids differ by {d:.1e}")
+        if any(abs(a[0] - b[0]) + abs(a[1] - b[1]) <= 0.01 for a in pairs[0] for b in pairs[1]):
+            bad.append("the grids share a complex rate")
+        print(f"D {D}: {len(got[0]) - 1} and {len(got[1]) - 1} modes above the cone's rate, largest difference {d:.1e}" + ("  FAIL: " + "; ".join(bad) if bad else ""))
+        ok &= not bad
+    return ok
+
+
 def drift(*states):
     rows, ok = [], True
     for state in states:
@@ -291,5 +352,5 @@ def drift(*states):
 
 if __name__ == "__main__":
     commands = {"known": lambda: known(*ARGS[1:3]), "build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:]),
-                "table": lambda: table(ARGS[1]), "check": check, "plot": plot, "drift": lambda: drift(*ARGS[1:])}
+                "table": lambda: table(ARGS[1]), "check": check, "plot": plot, "modes": lambda: modes(*ARGS[1:]), "count": count, "drift": lambda: drift(*ARGS[1:])}
     sys.exit(1 if commands[ARGS[0]]() is False else 0)
