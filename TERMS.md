@@ -15,7 +15,7 @@ still use the words of the middle column. To ban a word, add it there in backtic
 | critical solution, threshold of black-hole formation | `edge of collapse` | what a tuned collapse approaches |
 | one-parameter family of initial data | `one tuned strength`, `one tuned number` | the data that are tuned to the threshold |
 | near-critical collapse, just below the threshold | `just miss forming a black hole`, `just misses forming a black hole` | |
-| perturbation | `disturbance`, `disturbances` | a small change of a solution |
+| perturbation | `disturbance`, `disturbances`, `ripple`, `ripples`, `nudge`, `nudged` | a small change of a solution |
 | growing or unstable mode | `way to grow`, `ways to grow` | a perturbation that grows |
 | complex-conjugate pair, it oscillates | `swing`, `swings`, `swinging` | two modes with opposite frequencies |
 | nonspherical | `out of round`, `out-of-round` | without spherical symmetry |
