@@ -457,6 +457,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/newmath/decay1/` | 3 | aim_fit.py: the approach of a tuned collapse at D 12 to solution 1, from the zeros of solver/matter/data/aim_tune_zeros.csv (#1331; notes/DECAY_SOLUTION1.md). |
 | `solver/newmath/flow_cascade/src/` | 4 | flow_cascade: a copy of flow_period (same solver) with commands that evolve a stored discretely self-similar solution plus modes along its frozen time steps, … |
 | `solver/newmath/flow_period/src/` | 5 | flow_period: a discretely self-similar solution is a function H(X) that the flow of `flow.rs` turns into -H after half a period h. |
+| `solver/newmath/kinkrate/` | 3 | grid_rates.py: do the complex rates that move with the grid sit at one kink exponent per grid? (#1326; notes/KINK_RATE.md) |
 | `solver/newmath/review/front_slope/` | 7 | cert_scaled.py: front_slope_cert.py with the r1 term of its right side multiplied by a factor, to see whether the enclosure moves as the center does (#1326 … |
 | `solver/proof/` | 258 | The amplitude expansion with the harmonics truncated at \|mu\| <= M (the analogue of the M-harmonic lateral model), to measure order by order how much the … |
 | `solver/proof/capd_check/` | 3 | capd_check: an independent CAPD check of the M = 1 certificate |
