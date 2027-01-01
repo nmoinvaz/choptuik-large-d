@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-235 relations. 173 hold (17 proved, 4 certified, 16 checked symbolically, 6 conditional, 124 numerical evidence, 6
+236 relations. 174 hold (17 proved, 4 certified, 16 checked symbolically, 6 conditional, 125 numerical evidence, 6
 conjecture). 41 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -31,7 +31,7 @@ in this repository.
 | [Near-critical collapse](#near-critical-collapse) | 8 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
-| [Computation](#computation) | 4 |
+| [Computation](#computation) | 5 |
 
 | list | rows |
 |---|---|
@@ -288,6 +288,7 @@ in this repository.
 | <a id="r195"></a>R195 | wrong period from a converged solve ↔ grid at the light cone | If the last coefficients at the light cone exceed the smallest singular value, the solve converges to a wrong period without a warning. Their ratio must be below 1. | *solutions 2 and up, low D.* solution 8 at D 23: ratio below 1 gives 1e-10, ratio 1.1e6 gives no solution ([source](notes/LOW_D_MATH.md)) | condition, numerical evidence | [F1229](FINDINGS.md#f1229) [F1078](FINDINGS.md#f1078), M007 |
 | <a id="r196"></a>R196 | number of points in time ↔ solution number k | Each higher solution needs a finer grid than the one before. At D 46 the step from 32 to 48 points moves the period by 1e-12, 3e-8, 3e-6 and 1e-3 for solutions 3 to 6. | *solutions 3 to 6, D 46.* measured ([source](notes/ECHO_LADDER.md)) | law, numerical evidence | [F1012](FINDINGS.md#f1012) |
 | <a id="r214"></a>R214 | false growth rates of the linearized flow ↔ rounding in the multiplied-out matrix | The false rates are rounding. They vanish when the product of the pieces is never formed. More points made them larger. | *solution 4, D 4.* at D 6 two more kinds appear, at the light cone and at the joints of the inner grid ([source](notes/GROWTH_LOW_D.md)) | equality, numerical evidence | [F1401](FINDINGS.md#f1401) |
+| <a id="r236"></a>R236 | periods of solutions 2 and 3 by the shooting solver ↔ periods by the flow program | They agree within the stored error plus the flow's grid difference at 98 of 99 dimensions compared. The exception is solution 3 at D = 3.7, by 4.8e-10. | *solution 2 from D 3.0975 to 8, solution 3 from 3.17 to 8.5.* the allowance is at most 1e-7 above D 3.3 and up to 1e-4 below; 75 of 174 stored periods were not compared ([source](notes/FLOW_AGAINST_RT.md)) | equality, numerical evidence | [F1439](FINDINGS.md#f1439) |
 
 ## Relations that disagree with each other
 
@@ -341,7 +342,7 @@ Tested, and not so.
 | <a id="r178"></a>R178 | echo of solution 1 at large D ↔ birth of an oscillation (Hopf bifurcation) at D = ∞ | The squared amplitude falls like 1/(D − 2), as at such a birth. But the harmonics fall too slowly and the amplitude mode is not there, so this reading fails. | *solution 1, D 45 to 73.* amplitude law to 2e-4; harmonic content falls like D^−0.66, not D^−2 ([source](notes/ECHO_ANALOGUES.md)) | analogy, refuted | [F013](FINDINGS.md#f013) [F527](FINDINGS.md#f527) |
 | <a id="r188"></a>R188 | singular line of the supercritical CSS family at large D ↔ apparent horizon | The line where the leading order blows up is no apparent horizon. Light still moves outward there, and the exact solution passes it smoothly. | *large D.* the expansion of outgoing light rays is positive at every order ([source](notes/SUPERCRITICAL.md)) | refuted (asked) | [F368](FINDINGS.md#f368) [F369](FINDINGS.md#f369) |
 | <a id="r197"></a>R197 | small residual of a solve ↔ a right period | A residual at the rounding floor does not show that the solution is right. With too few powers, points or harmonics the solver converges to a spurious one. The period must stay on a finer grid. | *all solvers.* solution 9 at D 200: residual 1e-14, period 2.9e-3 off; 48 stored periods were withdrawn for this ([source](notes/DERIVED_PERIOD.md)) | refuted | [F1056](FINDINGS.md#f1056) [F1078](FINDINGS.md#f1078) [F1007](FINDINGS.md#f1007), M007 |
-| <a id="r200"></a>R200 | error that the shooting solver prints ↔ true error of the period | The printed error is the width of the prior and not a distance from the solution. It grows 100 times with a prior 100 times wider while the period stays. The solver ends near the fields it starts from and says SOLVED. | *solution 5, D 6 to 7.5.* too small at 9 of 11 dimensions; at D 6 two starts end 8.3e-5 apart, each printed 9.9e-8 ([source](notes/FIFTH_SOLUTION_RT.md)) | refuted | [F1395](FINDINGS.md#f1395) [F1397](FINDINGS.md#f1397) |
+| <a id="r200"></a>R200 | error that the shooting solver prints ↔ true error of the period | The printed error is the width of the prior and not a distance from the solution. How it grows with the prior shows no wrong period either: 1 time for a period 1e-4 off, 17 to 100 times for right and wrong ones alike. The solver ends near the fields it starts from. | *solution 5, D 6 to 7.5.* too small at 9 of 11 dimensions; at D 6 two starts end 8.3e-5 apart, each printed 9.9e-8 ([source](notes/FIFTH_SOLUTION_RT.md)) | refuted | [F1395](FINDINGS.md#f1395) [F1397](FINDINGS.md#f1397) [F1439](FINDINGS.md#f1439) |
 | <a id="r208"></a>R208 | period Δ ↔ core rate and distance of the reversal | A map of these two numbers from one reversal to the next does not repeat itself, so they do not give the period. | *D 4.* the reversal bounces ([source](notes/CENTER_FLIP.md)) | refuted (asked) | [F1398](FINDINGS.md#f1398) |
 | <a id="r211"></a>R211 | leftover quarter turn of the wave of a solution ↔ phase of the wave that passes one reversal | They have the same sign and nearly the same size, and they are not equal. | *D 3.4 to 6.* off by 0.03 to 0.10 of a turn ([source](notes/GROWTH_LOW_D.md)) | refuted | [F1402](FINDINGS.md#f1402) |
 | <a id="r213"></a>R213 | fastest growing mode of a solution ↔ field in the core | The fastest mode does not live in the core. | *solution 4, D 5.* 14 % of its field lies within 1.6 core radii, from an unscripted run ([source](notes/GROWTH_LOW_D.md)) | refuted | [F1402](FINDINGS.md#f1402) |
