@@ -306,14 +306,19 @@ def za_of(k):
     return 0.05 if k >= K_ODE else 0.02
 
 
-def centre_ode(k, R0, xa, f, mutate=None):
+def centre_ode(k, R0, xa, f, mutate=None, zstop=None):
     """Regular centre solution for k below K_ODE, where R0 is large and the series in x is lost to rounding: a series of
-    order 4 at x0 with R0 x0^2 = 1e-5, then the ODE in ln x out to xa. Returns x0 and the dense solution in ln x."""
+    order 4 at x0 with R0 x0^2 = 1e-5, then the ODE in ln x out to xa, or to z = zstop if that comes first. Returns x0 and the dense
+    solution in ln x."""
     x0 = math.sqrt(1e-5 / R0)
     (cw, cv, cz, cq), res = centre_series(k, R0, 4, mutate)
+    def hit(l, u, k, f):
+        return u[2] - zstop
+
+    hit.terminal = True
     sol = solve_ivp(rhs3, [math.log(x0), math.log(xa)], [ev(cw, x0), ev(cv, x0), ev(cz, x0)], args=(k, f), method='DOP853',
-                    rtol=1e-13, atol=1e-16, dense_output=True)
-    if sol.status != 0:
+                    rtol=1e-13, atol=1e-16, dense_output=True, events=hit if zstop else None)
+    if sol.status < 0:
         raise ValueError("centre ODE failed")
     return x0, sol, res
 
@@ -321,9 +326,11 @@ def centre_ode(k, R0, xa, f, mutate=None):
 def regular_at(k, R0, za, f, M=12, mutate=None):
     """x and (w, v, q) of the regular centre solution with central value R0 where z = za."""
     if k < K_ODE:
-        x0, sol, res = centre_ode(k, R0, 5 * za, f, mutate)
-        lz = brentq(lambda l: sol.sol(l)[2] - za, math.log(x0), math.log(5 * za), xtol=1e-15, rtol=1e-15)
-        w, v, z = sol.sol(lz)
+        x0, sol, res = centre_ode(k, R0, 5 * za, f, mutate, zstop=za)
+        if not sol.t_events[0].size:
+            raise ValueError("z_a not reached")
+        lz = sol.t_events[0][0]
+        w, v, z = sol.y_events[0][0]
         return math.exp(lz), w, v, f['q3'](w, v, z, k), res
     (cw, cv, cz, cq), res = centre_series(k, R0, M, mutate)
     x = brentq(lambda x: ev(cz, x) - za, 0.2 * za, 5 * za, xtol=1e-16)
@@ -353,7 +360,14 @@ def defect(k, zs, which, za=0.05, f=None, sigma=1, M=10, eps0=0.02, mutate=None)
             return float('nan')
     R0 = None
     lo, hi = wt / za ** 2 * 0.3, wt / za ** 2 * 3
-    if fR(lo) * fR(hi) < 0:
+    if k < K_ODE:
+        cs = wt / za ** 2 * np.geomspace(0.3, 100, 60)
+        fs = [fR(c) for c in cs]
+        for c0, c1, f0, f1 in list(zip(cs[:-1], cs[1:], fs[:-1], fs[1:]))[::-1]:
+            if f0 * f1 < 0:
+                R0 = brentq(fR, c0, c1, xtol=1e-14, rtol=1e-14)
+                break
+    elif fR(lo) * fR(hi) < 0:
         R0 = brentq(fR, lo, hi, xtol=1e-14, rtol=1e-14)
     else:
         cs = wt / za ** 2 * np.geomspace(0.3, 3, 25)
