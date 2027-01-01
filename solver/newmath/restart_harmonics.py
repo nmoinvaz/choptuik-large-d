@@ -10,7 +10,7 @@ and null4d.py of the folder --solver names. This script only turns the data file
     inside:        surfaces x = X(l, tau), dX/dtau = X - l gbar/2 (l = 1 is the cone), on which dh/dx = 2 (h_tau - (g - gbar) w/(2 x))/((1 - l) gbar)
 
     restart_harmonics.py data K --solver=DIR                 the data alone: march the center values outward and compare with the radius and the field on the cone
-    restart_harmonics.py solve K --solver=DIR --N=64 --seg=8 [--steps=1.15] [--M=128] [--shift=0.999] [--state=OUT.npz] [--start=IN.npz] [--csv]
+    restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=128] [--shift=0.999] [--state=OUT.npz] [--start=IN.npz] [--csv]
                                                              Newton's method; --shift moves the period of the start only; --csv writes the row to restart_periods.csv
     --mutate=sign|swap   sign: one sine coefficient of the center function turned; swap: the functions of solution 2 used as solution K
     --data=FILE          the data file (default paper/family/solution_harmonics.csv)
@@ -34,6 +34,7 @@ HEAD = ["solution", "n", "segments", "steps_per_segment", "shift", "period", "mi
 def solver():
     if "solver" not in KW: sys.exit("give --solver=DIR, the folder with cone4d.py, shoot.py, shoot2.py and null4d.py")
     sys.path.insert(0, KW["solver"])
+    os.environ["YMAX"] = KW.get("ymax", "1.25")
     import cone4d, shoot2
     return cone4d, shoot2
 
@@ -63,6 +64,23 @@ class Cone_data:
         mu = periodic(Deven, 1 + 2 * xc * dhb**2 / gb, -xc**2 * dhb**2 / gb); g = gb / (1 - 2 * mu / xc); w = periodic(Dodd, (g - gb) / (2 * xc), -dhb)
         hx = periodic(Dodd, (g - gb) / xc - 1, (g * w**2 - 3 * (g - gb)) * w / (2 * xc**2))
         s.th, s.m, s.inv, s.h, s.hy, s.gbar_min, s.two_m_r = th, odd, odd_inv, hb + w, xc * hx, gb.min(), (1 - gb / g).max()
+        s.d, s.Dodd, s.xc, s.hbar, s.g, s.gbar = d, Dodd, xc, hb, g, gb
+        s.exponent = np.mean((g - gb) / xc) / np.mean((2 * gb - g) / xc)
+
+    def taylor(s, order):
+        """the Taylor coefficients in y - 1 of the solution that is smooth on the cone, h[k] for k <= order.
+        Others leave the cone as (y - 1)^p with p = s.exponent, and no start from the cone alone avoids them"""
+        h, hb, g, gb, w = [s.h], [s.hbar], [s.g], [s.gbar], [s.h - s.hbar]
+        times = lambda a, b, k: sum(a[i] * b[k - i] for i in range(k + 1))
+        for k in range(1, order + 1):
+            hb.append((h[k - 1] - k * hb[k - 1]) / k); gb.append((g[k - 1] - k * gb[k - 1]) / k)
+            g.append((times(g, [times(w, w, j) for j in range(k)], k - 1) - (k - 1) * g[k - 1]) / k)
+            A = [0, gb[1] - gb[0], *gb[2:]]; B = [0, A[1]] + [A[i] + A[i - 1] for i in range(2, k + 1)]
+            h.append(0 * s.h); w.append(h[k] - hb[k])
+            known = (sum(B[i] * (k - i + 1) * h[k - i + 1] for i in range(1, k + 1)) + times([a - b for a, b in zip(g, gb)], w, k)) / (2 * s.xc)
+            rate = (k * A[1] + g[0] - gb[0]) / (2 * s.xc)
+            h[k] = np.linalg.solve(s.d * s.Dodd - np.diag(rate), known - s.d * (s.Dodd @ h[k - 1])); w[k] = h[k] - hb[k]
+        return np.array(h)
 
     def at(s, th, which):
         c = s.inv @ getattr(s, which); m = s.m
@@ -110,17 +128,18 @@ def data_check(k):
 
 
 def start(k, F, T, s):
-    """the state of the shooting solver at its segment starts, from the data: the march inside, then a cubic to the value and slope the cone values give"""
+    """the state of the shooting solver at its segment starts, from the data: the march inside, and from l = 0.9 outward the Taylor series at the cone"""
     from scipy.interpolate import CubicHermiteSpline
-    c = Cone_data(F, T); M = int(KW.get("M", 128)); out = march(F, T, M, (float(KW.get("upto", 0.95)),))
+    c = Cone_data(F, T); co = c.taylor(int(KW.get("order", 12))); M = int(KW.get("M", 128)); out = march(F, T, M, (float(KW.get("upto", 0.99)),))
     if out is None: sys.exit("the march from the center values blows up")
-    th, Bei, me, Bi, m, (ls, Xs, Xls, hs, hxs) = out; cX, ch, chx = Xs @ Bei.T, hs @ Bi.T, hxs @ Bi.T; u = np.zeros((s.K, s.m))
+    th, Bei, me, Bi, m, (ls, Xs, Xls, hs, hxs) = out; cX, ch, chx = Xs @ Bei.T, hs @ Bi.T, hxs @ Bi.T; tay = co @ c.inv.T; u = np.zeros((s.K, s.m))
     for j in range(s.K):
         t = math.pi * j / s.K; odd = np.concatenate([np.cos(t * m), np.sin(t * m)]); even = np.concatenate([np.cos(t * me), np.sin(t * me[1:-1])])
-        x, h, hx = cX @ even, ch @ odd, chx @ odd; xc = value(F["radius"], [t])[0]; hc, hy = c.at([t], "h")[0], c.at([t], "hy")[0]
-        keep = x < 0.999 * xc; x, h, hx = x[keep], h[keep], hx[keep]
-        spline = CubicHermiteSpline(np.r_[0.0, x, xc], np.r_[math.sqrt(2) * value(F["center"], [t])[0], h, hc], np.r_[hx[0], hx, hy / xc])
-        y = s.c.x; u[j, :s.n] = s.c.Vi @ np.where(y <= 1, spline(np.minimum(y, 1) * xc), hc + hy * (y - 1)); u[j, s.n] = math.log(xc)
+        x, h, hx = cX @ even, ch @ odd, chx @ odd; xc = value(F["radius"], [t])[0]; y = s.c.x
+        hk = tay @ np.concatenate([np.cos(t * c.m), np.sin(t * c.m)]); series = np.polynomial.polynomial.polyval
+        join = 0.9; keep = x < 0.98 * join * xc; x, h, hx = x[keep], h[keep], hx[keep]; dk = hk[1:] * np.arange(1, len(hk))
+        spline = CubicHermiteSpline(np.r_[0.0, x, join * xc], np.r_[math.sqrt(2) * value(F["center"], [t])[0], h, series(join - 1, hk)], np.r_[hx[0], hx, series(join - 1, dk) / xc])
+        u[j, :s.n] = s.c.Vi @ np.where(y <= join, spline(np.minimum(y, join) * xc), series(y - 1, hk)); u[j, s.n] = math.log(xc)
     return np.append(u.ravel(), T)
 
 
@@ -147,7 +166,7 @@ def newton(s, z, t0):
 
 
 def solve(k):
-    t0 = time.time(); S2 = solver()[1]; period, used, F = read(k); N, K, fac = int(KW["N"]), int(KW["seg"]), float(KW.get("steps", 1.15)); shift = float(KW.get("shift", 1))
+    t0 = time.time(); S2 = solver()[1]; period, used, F = read(k); N, K, fac = int(KW["N"]), int(KW.get("seg", 8)), float(KW.get("steps", 1.15)); shift = float(KW.get("shift", 1))
     s = S2.Shoot2(N, K, 0.0)
     if "start" in KW:
         q = np.load(KW["start"]); old = S2.Shoot2(int(q["N"]), int(q["K"]), 0.0); _, z = S2.regrid(old, q["z"], N, K)
