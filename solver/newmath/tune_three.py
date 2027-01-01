@@ -439,6 +439,39 @@ def cmd_curve(args):
     return 0
 
 
+def mode_sizes(case, p, T, tag):
+    """the clock at the stage T of the run with the numbers p and the size there of the part along each of the three growing modes, or None if it ends before"""
+    J, modes = T % PIECES, SOLS[2]["phys"]
+    lvec, nvec = (os.path.join(case.dir, f"{tag}.{e}") for e in ("lvec", "nvec"))
+    np.ascontiguousarray(case.left[str(J)][modes]).tofile(lvec)
+    np.ascontiguousarray(case.left[f"n{J}"]).tofile(nvec)
+    keys = [f"lvec={lvec}", f"nvec={nvec}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000", "refine=2"]
+    case.flow(p, T * case.h / PIECES + 1.5, tag, keys, phase=2)
+    for ln in open(f"{case.dir}/{tag}.phase"):
+        f = ln.split()
+        if f and f[0] == "read":
+            return float(f[2]), [abs(float(f[5 + i])) * abs(case.mult[k]) ** (J / PIECES) for i, k in enumerate(modes)]
+    return None
+
+
+def cmd_modes(args):
+    """solution 2 only: the sizes of the growing modes along each run's last solve, at the stages --T"""
+    names = [a for a in args if not a.startswith("--")]
+    stages = [int(v) for v in opt(args, "T").split(",")]
+    with open(opt(args, "csv"), "w") as f, ThreadPoolExecutor(PROCS) as pool:
+        f.write("case,stage,clock,mode,size\n")
+        for name in names:
+            case, d = load_case(opt(args, "raw"), opt(args, "out"), name)
+            p = [Decimal(v) for v in d["stages"][-1]["p"]]
+            for T, r in zip(stages, pool.map(lambda T: mode_sizes(case, p, T, f"modes{T}"), stages)):
+                if r is None:
+                    continue
+                for k, v in enumerate(r[1]):
+                    f.write(f"{name},{T},{r[0]:.6f},{k},{v:.6e}\n")
+                print(f"{name} stage {T} clock {r[0]:.3f}  " + "  ".join(f"{v:.3e}" for v in r[1]), flush=True)
+    return 0
+
+
 def cmd_table(args):
     """gather runs' curves into one file: each NAME:LABEL is a run and the number of numbers it tunes"""
     out, path = opt(args, "out"), opt(args, "csv")
@@ -455,7 +488,7 @@ def cmd_table(args):
 
 
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, modes=cmd_modes, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2
