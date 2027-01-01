@@ -574,7 +574,7 @@ def table(kw):
     zr = ["run,end,zero,u,T_minus_u,gap_ratio,peak,domain_over_gap,dist_solution1,dist_solution2,"
           "growing_coef_solution1,decaying_coef_solution1,amp_center,lo_hi_difference,change_from_last_zero"]
     br = ["run,step,width,zeros_lo,zeros_hi,zeros_shared,end_lo,end_hi"]
-    ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,zeros_lo,zeros_hi,zeros_shared,seconds"]
+    ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,mu_max_lo,mu_max_hi,zeros_lo,zeros_hi,zeros_shared,seconds"]
     fl = ["run,end,u,T_minus_u,phi_center,T_minus_u_dphidu,mu_max"]
     for name in sorted(os.listdir(root_)):
         path = os.path.join(root_, name, "border.json")
@@ -583,12 +583,12 @@ def table(kw):
         j = json.load(open(path, encoding="utf-8"))
         if "failed" in j:
             ru.append(f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
-                      f"{j['aim'] or ''},,,{j['failed']},,,,,")
+                      f"{j['aim'] or ''},,,{j['failed']},,,,,,,")
             continue
         E = {t: load_end(root_, name, t) for t in ("lo", "hi")}
         shared = j["bracket"][-1]["shared"]
         ru.append(f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
-                  f"{j['aim'] or ''},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{len(E['lo']['u'])},{len(E['hi']['u'])},"
+                  f"{j['aim'] or ''},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{E['lo']['record'][:, 3].max():.4f},{E['hi']['record'][:, 3].max():.4f},{len(E['lo']['u'])},{len(E['hi']['u'])},"
                   f"{shared},{j['seconds']:.0f}")
         for i, b in enumerate(j["bracket"]):
             br.append(f"{name},{i + 1},{b['width']:.3e},{b['zeros_lo']},{b['zeros_hi']},{b['shared']},"
@@ -680,9 +680,14 @@ def check(kw):
     held = 0
     for r in chosen:
         name = r["run"]
-        if r["why_lo"] != "disperse" or r["why_hi"] not in ("collapse", "late"):
-            bar(False, f"{name}: no bracket between dispersal and a black hole ({r['why_lo'] or r['why_hi']})")
+        if not r["zeros_shared"]:
+            bar(False, f"{name}: no border ({r['why_lo']})")
             continue
+        quiet = r["why_lo"] == "disperse" and float(r["mu_max_lo"]) < PULSE
+        above = r["why_hi"] in ("collapse", "late") or (r["why_hi"] == "disperse" and float(r["mu_max_hi"]) > PULSE)
+        if not (quiet and above):
+            bar(False, f"{name}: no bracket between quiet dispersal and a black hole or a pulse")
+        print(f"      {name}: largest 2m/r {r['mu_max_lo']} below ({r['why_lo']}), {r['mu_max_hi']} above ({r['why_hi']})")
         n = int(r["zeros_shared"])
         stretch = []
         for end in ("lo", "hi"):
