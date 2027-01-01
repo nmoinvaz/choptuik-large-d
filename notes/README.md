@@ -15,6 +15,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
 | [CASCADE.md](CASCADE.md) | Perturbed solutions 2 and 3 in the cone frame: where they go, and whether solution 1 is on the threshold |
+| [CASCADE_DD.md](CASCADE_DD.md) | Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
 | [CENTER_FLIP.md](CENTER_FLIP.md) | The center's reversal by itself is a bounce; what holds the period (#1326) |
@@ -150,6 +151,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
 | [NEW_MATH.md](NEW_MATH.md) | Mathematics from our own equations and data: a running notebook (#1326, #361) |
 | [NONSPHERICAL_SECOND.md](NONSPHERICAL_SECOND.md) | which nonspherical perturbations grow on the second solution near four dimensions? (#1335) |
+| [NONSPHERICAL_THIRD.md](NONSPHERICAL_THIRD.md) | which nonspherical perturbations grow on the third solution near four dimensions? (#1335) |
 | [NO_ECHO_EVERY_D_FORMULA_review.md](NO_ECHO_EVERY_D_FORMULA_review.md) | Review of the echo-free formula at every D (#1326) |
 | [NO_ECHO_EVERY_REAL_D.md](NO_ECHO_EVERY_REAL_D.md) | Theorem B at every real D > 3: no exceptional dimension |
 | [NO_ECHO_EVERY_REAL_D_review.md](NO_ECHO_EVERY_REAL_D_review.md) | Review: Theorem B has no exceptional dimension |
