@@ -186,7 +186,20 @@ that condition too. The converse is the same line read backward. ∎
 **The weak count has no such protection.** Its rate 0 belongs to the constant field, and a second zero may join it at any single
 D. That happens (*numerical evidence*, `weak`, three cuts at the light cone each):
 
-WEAKTABLE
+| k | D | grids | growing weak modes | their rates | 2(k − 1) |
+|---|---|---|---|---|---|
+| 1 | 4 | 2 | 0 | | 0 |
+| 2 | 3.53 | 1 | 2 | 0.3333 ± 0.604i | 2 |
+| 2 | 4 | 2 | 2 | 0.4402, 0.3389 | 2 |
+| 2 | 6 | 1 | 2 | 0.4324 ± 0.749i | 2 |
+| 3 | 3.5 | 1 | 4 | 0.4157 ± 0.104i, 0.1308, 0.0596 | 4 |
+| 3 | 4 | 2 | 4 | 0.5278 ± 0.025i, 0.1564, 0.0691 | 4 |
+| 3 | 5 | 1 | 4 | 0.6932 ± 0.428i, 0.1414 ± 0.548i | 4 |
+| 4 | 4 | 3 | **5** | 0.5948 ± 0.370i, 0.2843 ± 0.049i, 0.0594 | 6 |
+| 4 | 4.4, 5 | 2 | not settled | a pair within 0.03 of 0 beside false numbers | 6 |
+
+At D = 4 the slowest pair weakens with k, as at D = ∞ but sooner: its two rates have the mean 0.39, 0.113 and 0.000 for k = 2, 3
+and 4. For solution 4 one is at +0.0594 and the other at −0.0592.
 
 The two exact weak modes, the constant and the field itself, come out at 0 within 10⁻⁴ and with the right signs in every row.
 

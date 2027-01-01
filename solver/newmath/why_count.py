@@ -482,7 +482,7 @@ def curves():
 # weak modes on a stored DSS solution
 
 
-WEAK = {(1, 4.0): 0, (2, 4.0): 2, (3, 4.0): 4, (4, 4.0): 5}  # counts that two grids gave alike
+WEAK = {(1, 4.0): 0, (2, 3.53): 2, (2, 4.0): 2, (2, 6.0): 2, (3, 3.5): 4, (3, 4.0): 4, (3, 5.0): 4, (4, 4.0): 5}  # alike in every run; other states are not settled
 FIELDS = ["solution", "D", "grid", "kept", "rank", "rate", "phase", "half_period", "joint"]
 
 
@@ -502,18 +502,23 @@ def table():
         if q["place"] == "at":
             N = full.get(q["index"])
             bad += N is not None and abs(float(N["growing"]) - 4 * int(q["index"]) - 3) > 1e-6
-            print(f"| {q['index']} | {q['strength']} | {q['frequency']} | {float(q['growing']):.0f} | {float(N['growing']) if N else float('nan'):.0f} |")
-    print("\n| DSS solution | D | grids | growing weak modes | rates |\n|---|---|---|---|---|")
-    w, seen = rows("weak"), {}
-    for q in w:
-        seen.setdefault((int(q["solution"]), float(q["D"])), {}).setdefault((q["grid"], q["kept"]), []).append((float(q["rate"]), float(q["phase"]) / float(q["half_period"])))
-    for (k, D), runs in sorted(seen.items()):
-        up = {g: [v for v in E if v[0] > 1e-3] for g, E in runs.items()}
-        first = list(up.values())[0]
-        same = all(len(v) == len(first) and max([abs(a[0] - b[0]) for a, b in zip(v, first)] + [0]) < 2e-3 for v in up.values())
-        bad += (k, D) in WEAK and not (same and len(first) == WEAK[k, D] + n)
-        text = " ".join(f"{r:.4f}" + (f"{p:+.3f}i" if 1e-3 < abs(p) < math.pi / float(w[0]["half_period"]) * 9 and abs(abs(p) * float(next(q["half_period"] for q in w if int(q["solution"]) == k and float(q["D"]) == D)) - math.pi) > 1e-3 else "") for r, p in first)
-        print(f"| {k} | {D:.5g} | {len(runs)} | {len(first) if same else 'not settled'} | {text if same else ''} |")
+            print(f"| {q['index']} | {q['strength']} | {q['frequency']} | {float(q['growing']):.0f} | {N and format(float(N['growing']), '.0f') or ''} |")
+    print("\n| DSS solution | D | grids | growing weak modes | their rates |\n|---|---|---|---|---|")
+    runs = {}
+    for q in rows("weak"):
+        h, r, p = (float(q[c]) for c in ("half_period", "rate", "phase"))
+        runs.setdefault((int(q["solution"]), float(q["D"])), {}).setdefault((q["grid"], q["kept"]), []).append((r, 0 if abs(abs(p) - math.pi) < 1e-3 else abs(p) / h))
+    for (k, D), v in sorted(runs.items()):
+        up = [[e for e in E if e[0] > 1e-3] for E in v.values()]
+        same = all(len(u) == len(up[0]) and max([abs(x[0] - y[0]) for x, y in zip(u, up[0])] + [0]) < 1e-3 for u in up)
+        want = WEAK.get((k, round(D, 2)))
+        bad += (len(up[0]) if same else None) != (want if want is None else want + n)
+        pairs = []
+        for r, i in up[0]:
+            t = f"{r:.4f}" + (f" \u00b1 {i:.3f}i" if i > 1e-3 else "")
+            if t not in pairs:
+                pairs.append(t)
+        print(f"| {k} | {D:.3g} | {', '.join(sorted({g for g, _ in v}))} | {len(up[0]) if same else 'not settled'} | {', '.join(pairs) if same else ''} |")
     return 0 if verdict(not bad, "counts of all tables") else 1
 
 
