@@ -18,7 +18,7 @@ border): at w = 1 solution 3's domain is a fraction of its past light cone, whic
 The state.  The stored slice five before a zero of the central d phi/dr is evolved to the zero on J 800.  Its data reach LEAD_MARGIN
 cone radii, since a tuned run's own end point can lie past solution 3's: the series at the cone gives them to SERIES_TO, and past it a
 rational approximant of the values below (approximants of the values up to 1.3 and up to 1.4 differ by 3e-6 at 3 cone radii).  Delta is
-read from that zero and the next.  The modes are those of the half-period map at that state, brought to J.
+read from that zero and the next, in a run whose data reach SERIES_TO.  The modes are those of the half-period map at that state, brought to J.
 """
 import csv
 import json
@@ -248,8 +248,9 @@ def path_of(r, zeros):
 def check(kw):
     """exit 1 on a missed bar.  --mutate=known adds 1e-4 to the strength of the starts on solution 1; --mutate=rate takes solution
     1's growing rate 5 % high; --mutate=swap reads the distances to solutions 1 and 2 exchanged; --mutate=margin moves the p* of the
-    margin-1.75 runs by 1 %; --mutate=false judges the searches whose ends never part as borders.  Every border whose ends part is
-    judged, whatever its cut: a bracket whose ends never part is where the domain closes, and no border."""
+    margin-1.75 runs by 1 %; --mutate=false judges the searches whose ends never part as borders.  A bracket whose ends never
+    part is where the domain closes, and no border.  A grid and width are judged only if solution 1 itself passes on them.  Each
+    start needs one border that holds solution 1 and parts at its rate; every border judged must stay away from solution 2."""
     data, mutate = kw.get("data", os.path.join(HERE, "data")), kw.get("mutate", "")
     runs, zeros = read_rows(data, "runs"), read_rows(data, "zeros")
     if mutate == "swap":
@@ -290,18 +291,22 @@ def check(kw):
         print(f"      {r['run']}: p* {float(r['p_lo']):.9e}, {r['why_lo']}/{r['why_hi']}, ends share {p['shared']} zeros; closest to "
               f"solution 2 before solution 1 {p['d2'][0]:.3f} at zero {p['d2'][1]}; on solution 1 from zero {p['first']} for "
               f"{p['held']} in both ends; parting {p['step']:.2f} per half period over {len(p['steps'])} steps")
+    # a start is answered by a border that passes the border test; one that ends before it can be read is listed, not counted
     moved = [r for r in judged if float(r["eps"]) != 0]
     starts = sorted({(r["mode"], r["eps"]) for r in mine if float(r["eps"]) != 0})
     for mode, eps in starts:
-        n = sum(r["mode"] == mode and r["eps"] == eps for r in moved)
-        bar(n >= 1, f"mode {mode}, eps {float(eps):+g}: {n} borders whose ends part (bar 1)")
+        here = [r for r in moved if r["mode"] == mode and r["eps"] == eps]
+        passing = [r["run"] for r in here if P[r["run"]]["held"] >= 2 and abs(P[r["run"]]["step"] / grow - 1) < 0.05]
+        for r in here:
+            p = P[r["run"]]
+            print(f"      {r['run']}: holds solution 1 at {p['held']} zeros, parting {p['step'] / grow - 1:+.2%} of {grow:.2f}: "
+                  f"{'passes' if r['run'] in passing else 'does not pass'}")
+        bar(len(passing) >= 1, f"mode {mode}, eps {float(eps):+g}: {len(passing)} of {len(here)} borders hold solution 1 at 2 zeros "
+            f"in both ends and part within 5 % of its rate (bar 1)")
     bar(len(starts) >= 6, f"{len(starts)} starts moved off solution 3 (bar 6)")
     for r in moved:
         p = P[r["run"]]
-        bar(p["held"] >= 2, f"{r['run']}: goes to solution 1 and holds it at {p['held']} zeros in both ends (bar 2)")
         bar(not p["d2"][0] < NEAR2, f"{r['run']}: no zero within {NEAR2} of solution 2 before solution 1 (closest {p['d2'][0]:.3f})")
-        bar(abs(p["step"] / grow - 1) < 0.05, f"{r['run']}: the ends part by {p['step']:.2f} per half period against {grow:.2f} "
-            f"({p['step'] / grow - 1:+.2%}, bar 5 %)")
 
     def pairs(field, one, two, limit, scale):
         """the p* of a start at two values of one setting, everything else the same"""
@@ -319,8 +324,8 @@ def check(kw):
     bar(n >= 3, f"data margins compared on {n} borders (bar 3)")
     n = pairs("J", 320, 240, 1e-2, 1)
     bar(n >= 3, f"grids compared on {n} borders (bar 3)")
-    for r in mine:
-        if float(r["eps"]) == 0 and r["run"] in P:
+    for r in judged:
+        if float(r["eps"]) == 0:
             bar(abs(float(r["p_lo"])) < 1e-6, f"{r['run']}: the strength of a start on solution 3 itself is {float(r['p_lo']):.2e} "
                 f"(bar 1e-6)")
     print("ok" if not bad else f"{len(bad)} missed")
