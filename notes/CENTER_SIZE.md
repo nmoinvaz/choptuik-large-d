@@ -5,8 +5,8 @@ $`s_k = (A_{k+1} - A_k)/(h_{k+1} - h_k)`$ the slope from one solution to the nex
 
 **Verdict.**
 
-1. **The slope falls with k,** from solution 2 on, at every D from 4 to 47 where it is solved, up to solution 11
-   (*numerical evidence*).
+1. **The slope falls with k,** from solution 2 on, at every one of the 38 D from 4 to 46 that has two slopes or more,
+   up to solution 11 (*numerical evidence*).
 2. **Its limit a(D) is not fixed by the data.** The four forms with a limit forecast the highest solved slope within
    0.014 up to D 16, and end 0.11 to 0.29 apart at D 6 to 20. So $`a(D) + b(D)/k`$ is not established, and neither a(D)
    nor b(D) is found.
