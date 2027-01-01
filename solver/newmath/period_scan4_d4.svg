@@ -2,15 +2,15 @@
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2a78d6"]{fill:#2a78d6}[stroke="#2a78d6"]{stroke:#2a78d6}[fill="#1baf7a"]{fill:#1baf7a}[stroke="#1baf7a"]{stroke:#1baf7a}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
 <rect width="1000" height="662" fill="#fcfcfb"/>
 <text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Misfit against period at D = 4</text>
-<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Least closing error of the flow at a held period. It is zero only at a solution. Lines: minimizers followed from each solution; dots: the six solutions.</text>
-<line x1="254.1" y1="102.0" x2="254.1" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="254.1" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
-<line x1="454.2" y1="102.0" x2="454.2" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="454.2" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
-<line x1="654.2" y1="102.0" x2="654.2" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="654.2" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
-<line x1="854.3" y1="102.0" x2="854.3" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="854.3" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Least closing error at a held period, zero only at a solution. Lines: minimizers followed from each solution (upper bounds). Dots: the six solutions, on the lower edge.</text>
+<line x1="248.3" y1="102.0" x2="248.3" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="248.3" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="441.4" y1="102.0" x2="441.4" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="441.4" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="634.4" y1="102.0" x2="634.4" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="634.4" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="827.5" y1="102.0" x2="827.5" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="827.5" y="577.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
 <line x1="90.0" y1="562.0" x2="970.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="566.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-06</text>
 <line x1="90.0" y1="538.9" x2="970.0" y2="538.9" stroke="#e7e6e2" stroke-width="1"/>
@@ -53,16 +53,32 @@
 <line x1="90.0" y1="102.0" x2="90.0" y2="562.0" stroke="#52514e" stroke-width="1"/>
 <text x="530.0" y="596.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">period</text>
 <text x="40.1" y="332.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 332.0)">misfit</text>
-<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="94.0,174.8 95.8,176.3 103.8,183.8 111.8,191.7 119.8,199.7 127.8,208.1 135.8,216.9 143.8,226.6 151.8,237.2 159.8,249.2 167.9,262.8 175.9,280.6 183.9,307.6"/>
-<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="199.9,315.8 207.9,299.7 215.9,291.0 223.9,286.9 231.9,286.1 239.9,286.0 247.9,287.4 255.9,288.8 263.9,291.1 271.9,293.7 279.9,296.0 287.9,298.7 295.9,302.6 303.9,306.9 308.9,309.7"/>
-<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="244.9,277.8 249.9,281.1 257.9,286.4 265.9,292.2 273.9,298.4 281.9,305.2 289.9,312.6 297.9,320.7 305.9,330.1 313.9,339.8 322.0,350.9 330.0,364.4 338.0,380.2 346.0,399.5 354.0,428.2"/>
-<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="370.0,442.0 378.0,426.9 386.0,421.5 394.0,419.5 402.0,419.5 410.0,421.9 418.0,424.8 426.0,427.1 434.0,429.7 442.0,430.8 450.0,435.3 458.0,440.9 466.0,446.0 466.6,446.5"/>
-<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="402.6,407.0 403.1,407.5 411.1,414.3 419.1,421.9 427.1,429.9 435.1,438.7 443.2,448.3 451.2,458.5 459.2,471.1 467.2,483.7 475.2,493.3 483.2,502.9 491.2,525.2 499.2,547.7"/>
-<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="515.2,507.4 523.2,500.3 531.2,505.5 539.2,515.8 547.2,504.7 555.2,471.1 563.2,476.4 571.2,463.8 579.2,462.6 587.2,469.6 595.2,441.6 603.2,439.4 611.2,496.8 613.0,499.6"/>
-<polyline fill="none" stroke="#eda100" stroke-width="2" points="558.7,429.6 566.7,464.9 574.7,444.8 582.7,445.6 590.7,438.2 598.7,425.8 606.7,418.0 614.7,507.1 622.7,533.6 630.7,525.6 638.7,502.9 646.7,549.2"/>
-<polyline fill="none" stroke="#eda100" stroke-width="2" points="662.7,526.0 670.7,451.8 678.7,427.4 686.7,456.8 694.7,454.6 702.7,460.7 710.7,457.0 718.7,454.1"/>
-<polyline fill="none" stroke="#e34948" stroke-width="2" points="934.0,329.2"/>
-<polyline fill="none" stroke="#e34948" stroke-width="2" points="966.0,360.1"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="422.5,432.9"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="422.5,143.5"/>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="93.9,174.8 95.6,176.3 103.3,183.8 111.1,191.7 118.8,199.7 126.5,208.1 134.2,216.9 142.0,226.6 149.7,237.2 157.4,249.2 165.1,262.8 172.8,280.6 180.6,307.6 188.3,562.0"/>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="188.3,562.0 196.0,315.8 203.7,299.7 211.5,291.0 219.2,286.9 226.9,286.1 234.6,286.0 242.3,287.4 250.1,288.8 257.8,291.1 265.5,293.7 273.2,296.0 281.0,298.7 288.7,302.6 296.4,306.9 301.2,309.7"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="239.5,277.8 244.3,281.1 252.0,286.4 259.8,292.2 267.5,298.4 275.2,305.2 282.9,312.6 290.6,320.7 298.4,330.1 306.1,339.8 313.8,350.9 321.5,364.4 329.3,380.2 337.0,399.5 344.7,428.2 352.4,562.0"/>
+<polyline fill="none" stroke="#2a78d6" stroke-width="2" points="352.4,562.0 360.1,442.0 367.9,426.9 375.6,421.5 383.3,419.5 391.0,419.5 398.8,421.9 406.5,424.8 414.2,427.1 421.9,429.7 429.6,430.8 437.4,435.3 445.1,440.9 452.8,446.0 453.4,446.5"/>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="391.6,407.0 392.1,407.5 399.9,414.3 407.6,421.9 415.3,429.9 423.0,438.7 430.8,448.3 438.5,458.5 446.2,471.1 453.9,483.7 461.6,493.3 469.4,502.9 477.1,525.2 484.8,547.7 492.5,562.0"/>
+<polyline fill="none" stroke="#1baf7a" stroke-width="2" points="492.5,562.0 500.3,507.4 508.0,500.3 515.7,505.5 523.4,515.8 531.1,504.7 538.9,471.1 546.6,476.4 554.3,463.8 562.0,462.6 569.8,469.6 577.5,441.6 585.2,439.4 592.9,496.8 594.6,499.6"/>
+<polyline fill="none" stroke="#eda100" stroke-width="2" points="532.8,475.5 534.5,457.8 542.2,429.6 549.9,464.9 557.7,444.8 565.4,445.6 573.1,438.2 580.8,425.8 588.5,418.0 596.3,507.1 604.0,533.6 611.7,525.6 619.4,502.9 627.2,549.2 634.9,562.0"/>
+<polyline fill="none" stroke="#eda100" stroke-width="2" points="634.9,562.0 642.6,526.0 650.3,451.8 658.0,427.4 665.8,456.8 673.5,454.6 681.2,460.7 688.9,457.0 696.7,454.1"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="696.2,321.6 715.1,340.9 746.0,418.5 776.9,562.0"/>
+<polyline fill="none" stroke="#eb6834" stroke-width="2" points="776.9,562.0 807.7,372.8 838.6,287.8"/>
+<polyline fill="none" stroke="#e34948" stroke-width="2" points="873.5,274.7 904.4,329.2 919.8,562.0"/>
+<polyline fill="none" stroke="#e34948" stroke-width="2" points="919.8,562.0 935.2,360.1 966.1,295.7"/>
+<circle cx="188.3" cy="562.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1.2"><title>solution 1: period 3.445452, misfit 4.1e-17</title></circle>
+<text x="188.3" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">1</text>
+<circle cx="352.4" cy="562.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.2"><title>solution 2: period 7.696308, misfit 8.5e-18</title></circle>
+<text x="352.4" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">2</text>
+<circle cx="492.5" cy="562.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.2"><title>solution 3: period 11.324972, misfit 3.6e-17</title></circle>
+<text x="492.5" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">3</text>
+<circle cx="634.9" cy="562.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.2"><title>solution 4: period 15.011518, misfit 4.4e-18</title></circle>
+<text x="634.9" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="776.9" cy="562.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.2"><title>solution 5: period 18.688300, misfit 2.1e-18</title></circle>
+<text x="776.9" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">5</text>
+<circle cx="919.8" cy="562.0" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1.2"><title>solution 6: period 22.390517, misfit 4.0e-16</title></circle>
+<text x="919.8" y="552.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">6</text>
 <text x="16.0" y="650.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/period_scan4_d4.csv</text>
 <text x="16.0" y="634.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="634.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence · coarse grid, local minimizers</text>

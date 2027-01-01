@@ -33,9 +33,9 @@ def main():
             branches.setdefault((r["kind"], r["label"], r["grid"]), []).append(r)
     svg = G.Svg(1000)
     y = G.caption(svg, 16, 26, f"Misfit against period at D = {dim}",
-                  "Least closing error of the flow at a held period. It is zero only at a solution. Lines: minimizers followed "
-                  "from each solution; dots: the six solutions.")
-    allmu = [float(r["mu"]) for r in rows if float(r["mu"]) > 0]
+                  "Least closing error at a held period, zero only at a solution. Lines: minimizers followed from each solution "
+                  "(upper bounds). Dots: the six solutions, on the lower edge.")
+    allmu = [float(r["mu"]) for r in rows if float(r["mu"]) > 0 and r["kind"] != "zero"]
     lo, hi = 10 ** (int(__import__("math").floor(__import__("math").log10(min(allmu))))), 10 ** (int(__import__("math").ceil(__import__("math").log10(max(allmu)))))
     ps = [float(r["period"]) for r in rows]
     top, height = y + 30, 460
@@ -45,10 +45,11 @@ def main():
     for (kind, label, grid), pts in sorted(branches.items()):
         k = int(label[1]) if label[0] == "s" and label[1].isdigit() else 0
         col = COLOR.get(k, G.SERIES[9])
+        pts = pts + [z for z in zeros if kind == "branch" and z["label"] == label[:2]]
         pts.sort(key=lambda r: float(r["period"]))
         svg.add(f'<polyline fill="none" stroke="{col}" stroke-width="2" points="' + " ".join(
-            f"{X(float(r['period'])):.1f},{Y(float(r['mu'])):.1f}" for r in pts if float(r["mu"]) > 0) + '"/>')
-        m = [float(r["mu"]) for r in pts]
+            f"{X(float(r['period'])):.1f},{Y(max(float(r['mu']), lo)):.1f}" for r in pts if float(r["mu"]) > 0) + '"/>')
+        m = [float(r["mu"]) for r in pts if r["kind"] != "zero"]
         print(f"| {label} {grid} | {len(pts)} | {float(pts[0]['period']):.3f} to {float(pts[-1]['period']):.3f} | {min(m):.2e} to {max(m):.2e} |")
     for r in zeros:
         k = int(r["label"][1])
