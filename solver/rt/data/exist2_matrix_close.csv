@@ -1,0 +1,19 @@
+entry,value,class
+eps,3.763e-25,residual (ball arithmetic) x group length x L (estimate): so an estimate
+residual,1.230e-26,"ball arithmetic (exist2_defect.csv, q plus W, largest window)"
+L,6.5690e+03,"estimate (float64, cone_ball.py)"
+rho,3.16e-06,estimate (float64)
+K2 = 2 L / rho,4.150e+09,estimate; the part from the change of T is not computed
+S float,5.1988e+05,estimate
+S + rounding margin,2.0795e+06,bound with a margin (first order)
+"4 S^2 K2 eps, S float",1.688e-03,estimate
+"4 S^2 K2 eps, S + margin",2.701e-02,estimate (K2 and L are estimates)
+2 S eps <= rho,True,estimate
+"Z1 composed, admissible parts",7.222e-04,"bound with a margin (rounding, composed, inverse residual, rows)"
+"Z1 composed, with cut and tail",7.222e-04,parts flagged estimate in z1.json are in it
+"Z1 absolute values first, admissible",1.259e-01,bound with a margin
+"Z1 absolute values first, with cut and tail",1.259e-01,estimate
+Z1 composed scaled by the node-count noise / D,1.091e-01,estimate: every group's bound taken 151 times larger (measured on group 275)
+"Z1 absolute values first, scaled the same way",1.903e+01,estimate
+multipliers match the float64 orbit's,True,consistency check
+S against its definition,True (9.2e-12),consistency check

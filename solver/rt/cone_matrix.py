@@ -10,11 +10,12 @@ rounding bound of the propagator (a bound with a margin, no directed rounding) o
     python3 cone_matrix.py gcheck --orbit DIR/orbit.npz --float ORBIT.npz [--nc 120]       the group code against Runge-Kutta, and the bound
     python3 cone_matrix.py chain  --gdir DIR --cdir DIR --G 280             the products P(c, 0) and P(G, b) of the groups' matrices
     python3 cone_matrix.py sweep  ... --cdir DIR --k1 400 --procs 10 --out DIR   the table of S, one file per column b (restartable)
-    python3 cone_matrix.py ssum   ... --out DIR                              S and its first-order rounding margin (S.json)
+    python3 cone_matrix.py ssum   ... --out DIR [--csv data/exist2_matrix_S.csv]   S and its first-order rounding margin (S.json)
     python3 cone_matrix.py z1     ... --ft ORBIT.npz --out DIR               the parts of Z1 (z1.json), with each part's class
     python3 cone_matrix.py mult   ... --out FILE.json                        the multipliers of the half-echo map against the float64 orbit's
     python3 cone_matrix.py scheck ... --out DIR                              S at sample groups from its definition, against the sweep
-    python3 cone_matrix.py close  ... --out DIR --mult FILE.json --ball LOG  the closing test, each entry's class (close.json)
+    python3 cone_matrix.py close  ... --out DIR --mult FILE.json --ball LOG [--csv data/exist2_matrix_close.csv]  the closing test, each entry's class (close.json)
+    python3 cone_matrix.py interp F8.npz F14.npz F20.npz --out FILE.json     one group's map against the number of nodes of B in the time
     python3 cone_matrix.py ztest   the composition bound of z1 on planted data (--mutate=first or swap must exit 1)
     python3 cone_matrix.py stest   the sweep and its margin on a small random case against the definition and 80-bit sums
     python3 cone_matrix.py cost   --out data/exist2_matrix_cost.csv [--gdir DIR] LOG...  the timing logs of cone_pilot.py and the groups as rows
@@ -468,7 +469,7 @@ def cmd_sweep(orbit, flt, gdir, cdir, G, nc, k1, procs, out):
             print(f"b {b}: {time.time() - t0:.0f} s", flush=True)
 
 
-def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir):
+def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir, csvout=None):
     tg = tangent_class()(orbit, flt, 0.22, nc)
     N = tg.b.N
     J, rs, km0 = weights(N)
@@ -491,6 +492,12 @@ def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir):
     print(json.dumps(r))
     with open(os.path.join(sdir, "S.json"), "w") as f:
         json.dump(r, f, indent=1)
+    if csvout:
+        with open(csvout, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["c", "S_float", "rounding_margin"])
+            for c in range(G):
+                w.writerow([c, f"{lam[c]:.9e}", f"{mar[c]:.6e}"])
     return r
 
 
@@ -715,7 +722,31 @@ def cmd_scheck(orbit, flt, gdir, cdir, G, nc, k1, sdir):
     print("PASS")
 
 
-def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out):
+def cmd_interp(files, out):
+    """One group's map made with different numbers of interpolation nodes of B in the time (`group --times 8, 14, 20`, files given
+    in that order): the largest difference of two maps in the weights of the norm, against the same norm of the group's rounding bound D.
+    The difference is the float64 evaluation noise of B, which no bound here covers (an estimate); `ratio` is the factor that the group bounds
+    would have to grow by to cover it, and `close` scales Z1 by it. Exit 1 when the bound covers the differences (ratio <= 1 must not happen
+    with real noise: `--mutate=same` compares a file with itself and must exit 1)."""
+    N = np.load(files[0])["U"].shape[0] // 2
+    J, rs, km = weights(N)
+    nrm = lambda M: float((np.abs(M) * rs[:, None] / rs[None, :]).sum(0).max())
+    Ms = [np.load(f) for f in files]
+    if MUT == "same":
+        Ms = [Ms[0]] * len(Ms)
+    d = [nrm(Ms[i]["U"] - Ms[j]["U"]) for i in range(len(Ms)) for j in range(i + 1, len(Ms))]
+    Dn = max(nrm(m["D"]) for m in Ms)
+    r = dict(files=[os.path.basename(os.path.dirname(f)) + "/" + os.path.basename(f) for f in files], differences=d, largest_difference=max(d),
+             norm_D=Dn, ratio=max(d) / Dn, norm_U=nrm(Ms[0]["U"]), cls="estimate: the noise is measured on one group")
+    print(json.dumps(r))
+    with open(out, "w") as f:
+        json.dump(r, f, indent=1)
+    if r["ratio"] <= 1:
+        fail("the node-count differences are inside the bound: the control for the noise did not see noise")
+    print("the differences are above the bound by the factor", f"{r['ratio']:.0f}", "(finding, not a pass)")
+
+
+def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, ijson=None):
     """4 S^2 K2 eps <= 1 and Z1 < 1 with every entry's class. eps is the largest residual of the orbit's windows (ball arithmetic,
     data/exist2_defect.csv) times the group's length times L; L and K2 = 2 L / rho come from cone_ball.py's log (float64: an estimate).
     Exit 1 when the test fails or a consistency check (multipliers, S against its definition) does not hold.
@@ -747,6 +778,10 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out):
     t_adm = 4 * S_adm ** 2 * K2 * eps
     ball_ok = 2 * S_adm * eps <= rho
     z_adm, z_est = Zj["Z1_admissible_composed"], Zj["Z1_with_estimates_composed"]
+    ratio = None
+    if ijson:
+        with open(ijson) as f:
+            ratio = json.load(f)["ratio"]
     z_adm_abs, z_est_abs = Zj["Z1_admissible_abs"], Zj["Z1_with_estimates_abs"]
     rows_out = [
         ("eps", f"{eps:.3e}", "residual (ball arithmetic) x group length x L (estimate): so an estimate"),
@@ -763,12 +798,15 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out):
         ("Z1 composed, with cut and tail", f"{z_est:.3e}", "parts flagged estimate in z1.json are in it"),
         ("Z1 absolute values first, admissible", f"{z_adm_abs:.3e}", "bound with a margin"),
         ("Z1 absolute values first, with cut and tail", f"{z_est_abs:.3e}", "estimate"),
+        *([("Z1 composed scaled by the node-count noise / D", f"{z_adm * ratio:.3e}",
+            f"estimate: every group's bound taken {ratio:.0f} times larger (measured on group 275)"),
+           ("Z1 absolute values first, scaled the same way", f"{z_adm_abs * ratio:.3e}", "estimate")] if ratio else []),
         ("multipliers match the float64 orbit's", str(Mj["ok"]), "consistency check"),
         ("S against its definition", str(Cj["ok"]) + f" ({Cj['largest_relative_difference']:.1e})", "consistency check"),
     ]
     for r in rows_out:
         print(f"{r[0]:<46}{r[1]:<14}{r[2]}")
-    passes = bool(t_adm <= 1 and t_est <= 1 and ball_ok and z_est < 1 and z_adm < 1 and Mj["ok"] and consistent)
+    passes = bool(t_adm <= 1 and t_est <= 1 and ball_ok and z_est < 1 and z_adm < 1 and (ratio is None or z_adm * ratio < 1) and Mj["ok"] and consistent)
     verdict = dict(eps=eps, L=L, rho=rho, K2=K2, S_float=S_est, S_plus_margin=S_adm, test_float=t_est, test_margin=t_adm,
                    factor_below_1=1 / t_adm if t_adm else None, Z1_admissible=z_adm, Z1_with_estimates=z_est,
                    admissible_entries_only=False, passes_with_estimates=passes,
@@ -776,6 +814,11 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out):
                    "time and the float64 evaluation of B are in no bound", rows=rows_out)
     with open(out, "w") as f:
         json.dump(verdict, f, indent=1)
+    if csvout and not MUT:
+        with open(csvout, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["entry", "value", "class"])
+            w.writerows(rows_out)
     if not passes:
         fail("the closing test does not hold")
     print("PASS (with estimates flagged above; it is not a proof)")
@@ -830,6 +873,8 @@ def main():
     ap.add_argument("--NS", type=int, default=4)
     ap.add_argument("--times", type=int, default=14)
     ap.add_argument("--ft", help="the float64 orbit of cone_orbit.py for the comparison flow (the same file as --float)")
+    ap.add_argument("--csv", help="ssum: data/exist2_matrix_S.csv; close: data/exist2_matrix_close.csv")
+    ap.add_argument("--interp", help="the output of `interp`, for `close`")
     ap.add_argument("--mult", help="the output of `mult`")
     ap.add_argument("--ball", help="the log of cone_ball.py for 280 groups")
     ap.add_argument("--defect", default=os.path.join(HERE, "data", "exist2_defect.csv"))
@@ -854,11 +899,13 @@ def main():
     elif a.cmd == "scheck":
         cmd_scheck(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
     elif a.cmd == "close":
-        cmd_close(a.out + "/S.json", a.out + "/z1.json", a.out + "/scheck.json", a.mult, a.ball, a.defect, a.G, a.T, a.out + "/close.json")
+        cmd_close(a.out + "/S.json", a.out + "/z1.json", a.out + "/scheck.json", a.mult, a.ball, a.defect, a.G, a.T, a.out + "/close.json", a.csv, a.interp)
     elif a.cmd == "z1":
         cmd_z1(a.orbit, a.flt, a.ft, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.out + "/z1.json")
     elif a.cmd == "ssum":
-        cmd_ssum(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
+        cmd_ssum(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out, a.csv)
+    elif a.cmd == "interp":
+        cmd_interp(a.files, a.out)
     elif a.cmd == "ztest":
         cmd_ztest()
     elif a.cmd == "stest":
