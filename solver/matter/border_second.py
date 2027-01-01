@@ -173,11 +173,13 @@ def start_fn(o, Xm, modes=(), eps=()):
     return f
 
 
-def run(start, q, schedule, N, cone_ref=None, margin=1.02, fit_max=1e-2, stop_after=None, adaptive=None, kick=None):
+def run(start, q, schedule, N, cone_ref=None, margin=1.02, fit_max=None, stop_after=None, adaptive=None, kick=None):
     """one run of the start (profile function at X in [0, 1]) times q.  With cone_ref (a Reference) the run fits the cone at each zero
     and appends the cut to schedule ((Xe, core, dt) per segment, the first being the start's); without it, the entries of schedule are
     used, the last one again when it runs out.  kick = (q0, k, a) scales the state at zero k by 1 + a in every run with q >= q0: a
-    planted jump of the map, for the control of test 2.  Returns a dict."""
+    planted jump of the map, for the control of test 2.  A cut is made only when the cone's fit misses by less than fit_max (option --fit_max,
+    1e-2); the data inside any ray are exact, but a cone that drifts inward needs the cuts to stay resolved.  Returns a dict."""
+    fit_max = arg("fit_max", 1e-2, float) if fit_max is None else fit_max
     fresh = cone_ref is not None
     cones = list(cone_ref) if isinstance(cone_ref, (list, tuple)) else [cone_ref]
     core = core_of(start) if fresh else schedule[0][1]
