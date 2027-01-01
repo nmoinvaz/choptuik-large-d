@@ -9,7 +9,7 @@ x = ln X, X = r / R) it is
 G, gb and g1 being the functions of flow_rings.py. K is its curvature (J'' = K J along a timelike geodesic; K = -1 at the center) and omega of a closed
 timelike curve is minus the integral of its proper acceleration, counted outward, over its proper time: zero on a light ring.
 
-    ring_turn.py selftest [--mutate=sign|curv]           the readers on Minkowski space (K = -1, a static observer has a = -1), and Gauss-Bonnet on a table
+    ring_turn.py selftest [--mutate=sign|null]           the readers on Minkowski space (K = -1, a static observer has a = -1), and Gauss-Bonnet on a table
     ring_turn.py omega TABLE.npz ... [--csv=FILE]        K = 0 curve, its omega, second-order term, the parts of omega along the half period
 
 Float64 only. Needs numpy, scipy and sympy."""
@@ -260,13 +260,11 @@ def normal_slope(M, s, x, dx, e=5e-3):
     return ns * Ks + nx * Kx
 
 
-def second_order(M, s, x, e=5e-3):
-    """omega of the closed timelike curve x(s), its estimate of the least omega of the constant-acceleration curves near it (the second-order
-    formula of F1390, with the first-order term K y kept, which is 0 on the curve K = 0), the proper length, alpha, N and the check"""
+def pieces(M, s, x, e=5e-3):
+    """per point of the closed timelike curve x(s): the integrands (per unit s) of omega, -alpha N, and of its second-order change,
+    (K y + K_y y^2 / 2) N with y the displacement v + lam of the constant-acceleration curve of least omega, and the proper time element N"""
     h, n = M.h, len(s)
     om, tl, alpha, N, chk, dx, ddx = on_curve(M, s, x)
-    if not tl:
-        return om, float("nan"), float("nan"), alpha, N, chk
     ky = normal_slope(M, s, x, dx, e)
     Kc = M.K(s, x)
     ds = N * h / n
@@ -282,25 +280,71 @@ def second_order(M, s, x, e=5e-3):
     first -= mean(first)
     v = back(first)
     v -= mean(v)
-    est = L * (mean(Kc * v) + mean(ky * v * v) / 2 - (mean(Kc) + mean(ky * v)) ** 2 / 2 / mean(ky))
-    return om, om + est, L, alpha, N, chk
+    lam = -(mean(Kc) + mean(ky * v)) / mean(ky)
+    y = v + lam
+    return dict(omega=om, alpha=alpha, N=N, first=-alpha * N, second=(Kc * y + ky * y * y / 2) * N, y=y, L=L, chk=chk)
+
+
+def second_order(M, s, x, e=5e-3):
+    """omega of the closed timelike curve x(s), its estimate of the least omega of the constant-acceleration curves near it (the second-order
+    formula of F1390, with the first-order term K y kept, which is 0 on the curve K = 0), the proper length, alpha, N and the check"""
+    om, tl, alpha, N, chk, dx, ddx = on_curve(M, s, x)
+    if not tl:
+        return om, float("nan"), float("nan"), alpha, N, chk
+    p = pieces(M, s, x, e)
+    return om, om + float(p["second"].sum()) * M.h / len(s), p["L"], alpha, N, chk
 
 
 def timelike_hull(M, s, x, margin=0.05, kmax=40):
     """the lowest closed curve on or above x(s) whose slope stays above the null slope by margin: it may not fall faster than light"""
+    from scipy.interpolate import RectBivariateSpline
     n, h = len(s), M.h
     ds = h / n
+    g = np.linspace(x.min() - 0.3, min(x.max() + 1.5, -0.1), 160)
+    j = M.jets(s, g, grid=True)
+    lim = 1 - j["b_00"] / (np.exp(g)[None, :] * j["g_0"]) + margin
+    ext = np.r_[s - h, s, s + h]
+    f = RectBivariateSpline(ext, g, np.tile(lim, (3, 1)), kx=3, ky=3)
     y = x.copy()
     for lap in range(3):
         for i in range(1, 2 * n + 1):
             a, b = (i - 1) % n, i % n
-            j = M.jets(s[a:a + 1], y[a:a + 1])
-            X = np.exp(y[a])
-            lim = 1 - j["b_00"][0] / (X * j["g_0"][0]) + margin
-            y[b] = max(x[b], y[a] + lim * ds)
-    f = np.fft.rfft(y)
-    f[kmax + 1:] = 0
-    return np.fft.irfft(f, n)
+            y[b] = max(x[b], y[a] + float(f(s[a], min(y[a], g[-1]))[0, 0]) * ds)
+    c = np.fft.rfft(y)
+    c[kmax + 1:] = 0
+    return np.fft.irfft(c, n)
+
+
+def rate(trk, h, every=4):
+    """the rate of the center's field F = sqrt(2) |p0| T / R against s, from a `flow_period track` file (columns s, p0 = phi_X at the center,
+    g1 on the cone, q^2), with T / R = integral over sigma >= 0 of 2 e^-sigma / g1(s + sigma), g1 periodic in s with period h"""
+    from scipy.integrate import quad
+    from scipy.interpolate import CubicSpline
+    a = np.loadtxt(trk)
+    s, p0, g1 = a[:, 0], a[:, 1], a[:, 2]
+    cs = CubicSpline(np.r_[s, h], np.r_[g1, g1[0]], bc_type="periodic")
+    S = s[::every]
+
+    def tr(x):
+        f = lambda sig: 2 * np.exp(-sig) / cs((x + sig) % h)
+        return sum(quad(f, k * h, (k + 1) * h, limit=200)[0] for k in range(int(40 / h) + 2))
+    T = np.array([tr(x) for x in S])
+    return S, np.sqrt(2) * np.abs(p0[::every]) * T, T
+
+
+def phases(S, F):
+    """s of the reversal (the least F), the first peak after it, the least after that, the second peak, then the reversal again
+    one half period later"""
+    n = len(S)
+    i0 = int(np.argmin(F))
+    G = np.roll(F, -i0)
+    Sg = np.roll(S, -i0)
+    half = np.arange(n)
+    m = int(0.5 * n)
+    i1 = int(np.argmax(G[:m]))
+    i2 = i1 + int(np.argmin(G[i1:int(0.9 * n)]))
+    i3 = i2 + int(np.argmax(G[i2:int(0.95 * n)]))
+    return [Sg[0]] + [Sg[i] for i in (i1, i2, i3)], [G[0]] + [G[i] for i in (i1, i2, i3)]
 
 
 def selftest():
@@ -319,11 +363,49 @@ def selftest():
     d = (w2 - w1) - sg * A
     print(f"planted: omega {w1:.10f} {w2:.10f}, diff {w2 - w1:.10f}, int K dA {A:.10f}, miss {d:.2e}, normality {max(c1, c2):.1e}")
     ok &= abs(d) < 1e-6 and max(c1, c2) < 1e-8
+    n = 2048
+    sx = (np.arange(n) + 0.5) * T.h / n
+    on = omega_null(T, sx, np.zeros(n) + x2, np.zeros(n))
+    on *= -1.0 if MUT == "null" else 1.0
+    print(f"null frame: omega {on:.10f} against timelike {w2:.10f}")
+    ok &= abs(on - w2) < 1e-8
     print("selftest:", "ok" if ok else "FAILED")
     return ok
+
+
+def omega_rows(paths, margins=(0.2, 0.3)):
+    """rows of omega and of the estimate for the K = 0 curve of each table, pushed up to be timelike by each margin"""
+    rows = []
+    for p in paths:
+        M = Table(p)
+        name = os.path.basename(p)
+        sol = int(name.split("_")[0][1:])
+        s, x = flat_curve(M)
+        if x is None:
+            print(name, "no K = 0 curve")
+            continue
+        base = second_order(M, s, x)
+        bad0 = int(np.sum(~np.isfinite(base[4])))
+        for mg in margins:
+            y = timelike_hull(M, s, x, margin=mg)
+            om, est, L, al, N, chk = second_order(M, s, y)
+            lo = second_order(M, s, y, e=2e-3)[1]
+            hi = second_order(M, s, y, e=1e-2)[1]
+            rows.append(dict(solution=sol, D=round(M.D, 6), h=M.h, margin=mg, bad_points=bad0, push=float(np.max(y - x)), omega=om, estimate=est,
+                             est_e2=lo, est_e10=hi, length=L, max_alpha=float(np.nanmax(np.abs(al)))))
+            print(name, {k: (round(v, 5) if isinstance(v, float) else v) for k, v in rows[-1].items()}, flush=True)
+    return rows
 
 
 if __name__ == "__main__":
     cmd = ARGS[0] if ARGS else "selftest"
     if cmd == "selftest":
         sys.exit(0 if selftest() else 1)
+    if cmd == "omega":
+        import csv
+        rows = omega_rows(ARGS[1:])
+        if "csv" in KW and rows:
+            with open(KW["csv"], "w", newline="") as f:
+                w = csv.DictWriter(f, list(rows[0]))
+                w.writeheader()
+                w.writerows(rows)
