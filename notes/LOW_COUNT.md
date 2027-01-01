@@ -89,11 +89,12 @@ D = 4 and 3.5 were the known cases: 2.674077670 and 3.101875684, as the shooting
 - **D = 3.02.** H1, H2 and H3 miss the stored period by −1.8×10⁻⁶, +1.5×10⁻⁶ and +1.1×10⁻⁷. Each gives one large rate,
   then one near κ/h, two rates 0 and decaying ones. H2 and H3 give the large rate as 7.735428 and 7.735431, 2.8×10⁻⁶
   apart. All ten listed rates of H2 and H3 agree within 4.5×10⁻⁵. Two grids within 1×10⁻⁴ would call that settled, with
-  one growing mode. Two stricter bars are not met. H3's period is 6% over 1×10⁻⁷, and the bar was not moved: the two
-  stored periods there, 2.2033044691 (`solutions_all_D.csv`, M 96) and 2.2033045298 (`delta_tilted_lowD.csv`, M 320),
-  differ by 6×10⁻⁸. Against the second, H3 would pass (4.5×10⁻⁸), and the cone test would still fail. The second rate
-  sits 1.2×10⁻³, 3.2×10⁻⁵ and 1.3×10⁻⁵ from κ/h on H1, H2 and H3, against a bar of 1×10⁻⁵. So `low_count.csv` counts
-  that rate as a mode on the D = 3.02 and 3.01 rows and gives `growing` as 2. H3's large rate is the shooting method's,
+  one growing mode. Two stricter bars are not met. H3's period is 6% over 1×10⁻⁷ against the value of
+  `solutions_all_D.csv`, 2.2033044691 (M 96), and the bar was not moved. That value changes by 5×10⁻¹⁹ from M 64 to M 96
+  (`solver/rt/data/rt_values.csv`). `delta_tilted_lowD.csv` holds 2.2033045298 (M 320), 6×10⁻⁸ higher and marked there
+  as not resolved. Against that one H3 would pass (4.5×10⁻⁸), and the cone test would still fail. The second rate sits
+  1.2×10⁻³, 3.2×10⁻⁵ and 1.3×10⁻⁵ from κ/h on H1, H2 and H3, against a bar of 1×10⁻⁵. So `low_count.csv` counts that
+  rate as a mode on the D = 3.02 and 3.01 rows and gives `growing` as 2. H3's large rate is the shooting method's,
   7.735431, within 6×10⁻⁷.
 - **D = 3.01.** Only H1 was run. It misses the stored period by 2×10⁻⁴, and its second rate, 0.756, is 0.037 from κ/h =
   0.720. Its large rate is 8.915, and 1/λ differs from γ by 3×10⁻⁵. Nothing is concluded.
