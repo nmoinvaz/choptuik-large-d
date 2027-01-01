@@ -907,6 +907,9 @@ fn main() {
                     }
                     let n = need(&s.sp, &g, &u, fine);
                     if n > g.j || n + 1 < g.j {
+                        if kw.contains_key("trace") {
+                            eprintln!("regrid at clock {clock:.6} piece {j}: grid {} to {n} (stored {})", g.j, s.g[j].j);
+                        }
                         let g2 = s.cache.get(&s.sp, s.dim, n);
                         u = g2.take(&g, &u);
                         g = g2;
@@ -953,6 +956,9 @@ fn main() {
                             break;
                         }
                         kk *= 2;
+                        if kw.contains_key("trace") {
+                            eprintln!("retry at clock {clock:.6} piece {j}: steps split {kk}");
+                        }
                         (u, clock, quiet, nstep, minf_all) = (u_s.clone(), clock_s, quiet_s, n_s, mf_s);
                         buf.clear();
                     }

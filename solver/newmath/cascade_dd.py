@@ -6,6 +6,12 @@ solver/newmath/flow_cascade/target/release/flow_cascade), CASCADE_DD_OUT the fol
 
   modes STATE OUT.npz --h=H [--nkeep=4]      eigen-decomposition of the half-period matrix STATE.mono that `flow_cascade modes` wrote: multipliers,
                                    right and left eigenvectors of the growing, extra and slowest decaying modes (real ones only)
+  visit REC [--after=T] [--h1=1.7227262011139106] [--amp=1.54629] [--tol=0.03]
+                                   the extrema of H at the center in a run's .rec after the clock T: exit 0 when two successive extrema
+                                   are about H1 apart and about AMP high, as solution 1's are (a visit to solution 1), else exit 3
+  check DIR [--mutate=swap]        the readout controls on the files of DIR: s1.rec (solution 1, undisturbed) must show a visit,
+                                   s2_lo.rec and s2_hi.rec (the ends of the last bracket of solution 2) must not; --mutate=swap
+                                   reads the files the other way round, so that it must exit 1
   tune STATE MODES.npz --vec=I,J,.. --x=X0,Y0,.. [--eps=K:A,..] [--theta=2e-2] [--it=12]
                                    Newton steps on the starting amplitudes along the modes I, J, ...: a run stops at the first half period
                                    where the distance to the solution exceeds theta; the left eigenvectors give each mode's amplitude there,
@@ -132,7 +138,7 @@ def collapse_class(r):
 
 
 def cmd_bisect(args):
-    """bisect STATE MODES.npz --vec=I,J,.. --base=X,B,E1,E2 --lo=A --hi=B [--rounds=40] [--procs=5] [--tag=T]
+    """bisect STATE MODES.npz --vec=I,J,.. --base=X,B,E1,E2 --lo=A --hi=B [--rounds=40] [--procs=5] [--tag=T] [--refine=K] [--smax=40]
     the first amplitude of --base is the one bisected, between --lo and --hi; each round runs --procs interior points and keeps the
     sub-interval where the class changes"""
     state, mz = args[0], args[1]
@@ -144,13 +150,14 @@ def cmd_bisect(args):
     procs = int(opt(args, "procs", "5"))
     tag = opt(args, "tag", "b")
     smax = opt(args, "smax", "40")
+    extra = tuple(f"refine={opt(args, 'refine')}" for _ in [0] if opt(args, "refine")) + tuple(f"mutate={opt(args, 'mutate')}" for _ in [0] if opt(args, "mutate"))
     os.makedirs(OUT, exist_ok=True)
     vec, _ = start_files(z, idx, tag)
     from concurrent.futures import ThreadPoolExecutor
 
     def probe(k, xv):
         coef = [xv] + base[1:]
-        return run_once(state, vec, None, coef, 0, smax, f"{tag}_{k}", ())
+        return run_once(state, vec, None, coef, 0, smax, f"{tag}_{k}", extra)
 
     with ThreadPoolExecutor(procs) as ex:
         xs = [lo, hi]
@@ -179,12 +186,57 @@ def cmd_bisect(args):
     return 0
 
 
+def extrema(path, after=0.0):
+    a = np.loadtxt(path, usecols=(0, 2, 3))
+    t, h, mf = a.T
+    k = [i for i in range(1, len(t) - 1) if t[i] >= after and (h[i] - h[i - 1]) * (h[i + 1] - h[i]) < 0]
+    return [(t[i], h[i], mf[i]) for i in k]
+
+
+def cmd_visit(args):
+    ex = extrema(args[0], float(opt(args, "after", "0")))
+    h1, amp, tol = float(opt(args, "h1", "1.7227262011139106")), float(opt(args, "amp", "1.54629")), float(opt(args, "tol", "0.03"))
+    prev = None
+    found = False
+    for t, h, mf in ex:
+        gap = "" if prev is None else f" gap {t - prev[0]:.4f}"
+        print(f"{t:9.4f} H0 {h:+.5f} min_f {mf:.4f}{gap}")
+        if prev is not None and abs(t - prev[0] - h1) < tol * h1 and abs(abs(h) - amp) < tol * amp and abs(abs(prev[1]) - amp) < tol * amp:
+            found = True
+        prev = (t, h)
+    print("visit" if found else "no visit")
+    return 0 if found else 3
+
+
+def cmd_check(args):
+    d = args[0]
+    files = dict(s1="s1.rec", lo="s2_lo.rec", hi="s2_hi.rec")
+    if opt(args, "mutate") == "swap":
+        files = dict(s1="s2_lo.rec", lo="s1.rec", hi="s1.rec")
+    want = dict(s1=0, lo=3, hi=3)
+    after = dict(s1="2", lo="17", hi="17")
+    bad = 0
+    for k, f in files.items():
+        import contextlib
+        import io
+
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_visit([os.path.join(d, f), f"--after={after[k]}"])
+        print(f"{k}: {f} visit exit {rc}, wanted {want[k]}")
+        bad += rc != want[k]
+    return 1 if bad else 0
+
+
 def main():
     c = sys.argv[1] if len(sys.argv) > 1 else ""
     if c == "modes":
         return cmd_modes(sys.argv[2:])
     if c == "bisect":
         return cmd_bisect(sys.argv[2:])
+    if c == "visit":
+        return cmd_visit(sys.argv[2:])
+    if c == "check":
+        return cmd_check(sys.argv[2:])
     if c == "tune":
         return cmd_tune(sys.argv[2:])
     print(__doc__)
