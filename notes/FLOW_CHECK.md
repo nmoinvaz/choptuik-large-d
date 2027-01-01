@@ -387,3 +387,27 @@ about 1 GB.
   1.1e15 and 3.2e19, about 6e3 a step). Double-double still carries the period: its rounding, about 1e-30, over a
   weakest singular value near 1e-17 is far below 1e-9. Whether the solve gets there in the time is the open part.
   Grid A will be 1e-8 to 1e-7 off and grid B within 1e-9.
+
+### A start carried from grid A to grid B
+
+Solution 5's moved starts do not settle on grid B. Its two ends on grid A are this solver's own: they carry nothing of
+`flow_period`'s answer. With `--from` such an end is the start of a solve on grid B. H is read from grid A's
+polynomials at grid B's points, h is grid A's, and grid B's layout, the directions of its rays and the phase condition
+are taken from that state. What is left of `flow_period`'s is the equation, the number of pieces and, through grid A's
+start, the first guess.
+
+Solution 5 then counts by this rule: both moved starts on grid A agree, and grid B, started from each of their ends,
+meets `flow_period`'s period within 1e-9. The two ends differ by about 1e-11, so on grid B these are nearly one start,
+not two sides; the two sides are grid A's.
+
+Three rules of the iteration were wrong and were found on the way:
+
+- a residual under 1e-18 ended a solve whose next step still moved h by 4e-9 (solution 4, 9e-9 off). The floor now also
+  asks that step to move h by less than 1e-11;
+- steps on a kept matrix shrank the trust radius to 1e-10, and the next fresh matrix could only creep;
+- a step on a kept matrix that shrank the next one by 2% was taken and moved h by 3e-6. It now has to halve it.
+
+**Settled.** On grid B solution 5 does not come to a floor: the state wanders along its weak directions and the period
+with it, by a few 1e-10. Such a run is counted as settled, not as converged, when its last five free steps lie within
+5e-10 and the next would move h by less than 5e-11. This rule was added after the runs were seen. The CSV names the
+status and the spread of every run.
