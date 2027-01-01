@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
-GRIDS = {"G1": [], "G2": ["n0=26", "nn=30", "nf=22", "k=60"], "G3": ["nf=28"], "H1": ["wf=0.2", "nf=20"], "H2": ["wf=0.2", "nf=24"]}
+GRIDS = {"G1": [], "G2": ["n0=26", "nn=30", "nf=22", "k=60"], "G3": ["nf=28"], "H1": ["wf=0.2", "nf=20"], "H2": ["wf=0.2", "nf=24"], "H3": ["wf=0.2", "nf=28"]}
 # toward D = 3 a sharp feature of H moves toward the center: domains of width 0.4 in ln X (G) no longer resolve it, width 0.2 (H) does
 PLAN = {"4": ("G1", "G2"), "3.5": ("G1", "G2"), "3.4": ("G1", "G2"), "3.3": ("G1", "G2"), "3.2": ("G3", "G2"), "3.1": ("G3", "H2"),
         "3.05": ("H1", "H2"), "3.02": ("H1", "H2"), "3.01": ("H1", "H2"), "3.003": ("H1", "H2"), "3.00125": ("H1", "H2")}
