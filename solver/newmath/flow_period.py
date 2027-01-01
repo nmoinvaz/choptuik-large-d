@@ -11,6 +11,7 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
   table DIR [--write]                          from the logs DIR/logs/*.log and the solutions DIR/sol/*.txt: flow_period.csv (the accepted
                                                periods, one row per solution and D), flow_period_solves.csv (one row per solve) and
                                                flow_period_newton.csv (the Newton steps of the solves at D = 6)
+  walk POINTS [--write]                        flow_period_walk6.csv: the walk of solution 6 down in D on the first grid alone, from its points.csv
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
   check [--mutate=period|error|moved|known|pole|bare|floor]  flow_period.csv against flow_period_solves.csv and against the known
                                                periods at D >= 6.25 (bare: no row may do without moved starts; floor: an error under 1e-12)
@@ -298,6 +299,7 @@ FIELDS = ["solution", "D", "start", "start_period", "n0", "nn", "nf", "jn", "wn"
 BEST = ["solution", "D", "period", "error", "solves", "grids", "pieces", "moved_starts", "stored", "stored_method", "stored_error", "new_minus_stored", "residual", "unused_equation", "pole", "strength", "K", "largest_q2"]
 NEWTON = ["run", "step", "period"]
 CONE = ["solution", "D", "kappa", "ray_factor", "rough_growth", "exponent"]
+WALK = ["solution", "D", "period", "grid", "pieces", "start_residual", "miss", "iterations"]
 # these rest on two grids without a start moved to each side, and their error is at least FLOOR
 TWO_GRIDS = {(4, float(d)) for d in "5.39 5.5 5.6 5.7 5.8 5.9 6 6.1 6.2 6.35 6.5 6.6 6.65 6.8 7 7.2 7.4 7.5 8".split()}
 FLOOR = "1e-12"
@@ -372,6 +374,20 @@ def table(folder):
                 w.writerows(r)
     for r in best:
         print(" ".join(f"{k}={r[k]}" for k in BEST))
+    return True
+
+
+def walk(path):
+    from decimal import Decimal
+    rows = [dict(zip(WALK, (6, r["D"], str(round(Decimal(r["period"]), 16)), "20/24/18", r["pieces"], r["start_residual"], r["miss"], r["iterations"]))) for r in csv.DictReader(open(path))]
+    rows.sort(key=lambda r: float(r["D"]))
+    if "write" in KW:
+        with open(os.path.join(HERE, "flow_period_walk6.csv"), "w", newline="") as o:
+            w = csv.DictWriter(o, WALK, lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+    for r in rows:
+        print(" ".join(f"{k}={v}" for k, v in r.items()))
     return True
 
 
@@ -525,4 +541,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "cone": lambda: cone(ARGS[1]), "check": check, "smooth": smooth, "plot": plot, "selftest": selftest}[ARGS[0]]())
+    sys.exit(not {"start": lambda: start(*ARGS[1:3]) or True, "center": lambda: centers(ARGS[1:]), "table": lambda: table(ARGS[1]), "walk": lambda: walk(ARGS[1]), "cone": lambda: cone(ARGS[1]), "check": check, "smooth": smooth, "plot": plot, "selftest": selftest}[ARGS[0]]())
