@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-85 discovery · 888 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+85 discovery · 889 result · 128 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -98,6 +98,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1411"></a>F1411 | 2027-01-01 | At D 4 a collapse that starts near solution 2 does not visit solution 1, with its strength and its aim both tuned. None of 148 runs shows solution 1's half period after solution 2, and the run goes to the homogeneous collapse. It is not excluded: in double precision the run stays near solution 2 for at most 2.4 half periods, since its two other growing modes are not tuned. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1410"></a>F1410 | 2027-01-01 | At D 4 the scaling law of the periods does not hold. Its step for large solution numbers, 16/(D - 2)^(3/2) = 5.66, is 54 % above the solved step 3.68 from solution 4 to 5, and for solution 5 its leading order gives 32.7, not 18.7. At D 6 the step is 5 % below the limit. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1409"></a>F1409 | 2027-01-01 | A second evolution program, written without looking at the first, takes the stored solutions 1 to 5 at D 4 to minus themselves after half a period. The miss falls 20 to 110 times for every 4 points more per domain. It counts 1, 3, 5, 7 and 9 growing spherical modes for them, all with real rates and with the field's symmetry. It uses the same form of the equations. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1408"></a>F1408 | 2027-01-01 | Solution 5 has nine growing spherical modes at D 4, all with real rates: 0.4177 0.6524 0.9391 1.2075 1.5311 1.8397 2.2355 2.6084 3.2879. Two grids on two solutions of the flow program agree to 1e-6, for the slowest to 7e-6. The half-turn rule, written down before the run, gives each within 0.7 %. So solutions 2 to 5 have 3, 5, 7 and 9 growing modes at D 4. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -991,6 +992,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1412"></a>F1412 | 2027-01-01 | The size of the wave that runs from one reversal of the field to the next gives no second equation for the period. It is fixed by smoothness on the light cone and is one number per D for solutions 2 to 4, at D 4 exp(-8.83) to exp(-9.02). Following that number gives the next half period to 3 %, as a constant mean rate does. | negative result | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1386"></a>F1386 | 2026-12-31 | That wave does not fix the period. With the center's rate free, every half period from 5.3 to 8.1 at D 4 closes within the 2 % bar, and a wrong mass is refused. It does not supply the push that ends the pairs of light rings either: the ratio to its part with m turns runs over factors of 30 to 240. What is left to fix the period is the reversal of the center itself. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1384"></a>F1384 | 2026-12-31 | The cone route to an existence proof of solution 1 does not close yet. With a candidate orbit whose residual is 1e-27, the closing number is 5.3e-5 at D 4 and 0.142 at D 3.46 (1 is allowed) with constants S and K2 measured in float64, and 1e9 and 2e11 with proved ones. The bound found for the linear flow grows by e^28 per window. Without it the light ring is certified only for the stored field. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1381"></a>F1381 | 2026-12-31 | The rule that calls a collapse a black hole when 2m/r passes a set value fails at large distortion. At D 3.4 runs whose 2m/r peaks at 0.95 to 0.99 still disperse, and the bisection finds the amplitude that touches the set value. So the threshold of distorted data below D 3.8 needs a slicing that can hold an apparent horizon. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |

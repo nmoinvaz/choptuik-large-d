@@ -5,8 +5,8 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-222 relations. 163 hold (17 proved, 4 certified, 15 checked symbolically, 6 conditional, 116 numerical evidence, 5
-conjecture). 37 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+223 relations. 163 hold (17 proved, 4 certified, 15 checked symbolically, 6 conditional, 116 numerical evidence, 5
+conjecture). 38 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 13 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
@@ -36,7 +36,7 @@ in this repository.
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 5 |
-| [Refuted](#refuted) | 37 |
+| [Refuted](#refuted) | 38 |
 | [Coincidences](#coincidences) | 9 |
 | [Asked, not yet answered](#asked-not-yet-answered) | 10 |
 | [Also open](#also-open) | 3 |
@@ -335,6 +335,7 @@ Tested, and not so.
 | <a id="r213"></a>R213 | fastest growing mode of a solution ↔ field in the core | The fastest mode does not live in the core. | *solution 4, D 5.* 14 % of its field lies within 1.6 core radii, from an unscripted run ([source](notes/GROWTH_LOW_D.md)) | refuted | [F1402](FINDINGS.md#f1402) |
 | <a id="r218"></a>R218 | poles of rational fits to the solved periods ↔ joining point of solution 2 | The poles do not mark the point. | *solution 2.* 0.49 away ([source](notes/COMPLEX_DIMENSION.md)) | refuted (asked) | [F1405](FINDINGS.md#f1405), P021 |
 | <a id="r219"></a>R219 | period of the complex partner of solution 2 ↔ real D | It is real at D 4.386 only, and the fields stay complex there. | *D 4 to 4.52.* one grid above D 4; the crossing lies between two solved points ([source](notes/COMPLEX_DIMENSION.md)) | refuted (asked) | [F1405](FINDINGS.md#f1405), P021 |
+| <a id="r223"></a>R223 | size of the wave from one reversal to the next ↔ period Δ | No second equation for the period. The size is fixed by smoothness on the light cone and is one number per D, whatever the solution. | *solutions 2 to 4, D 4; 3 and 4, D 3.5 and 5.* its logarithm differs by 0.19 at most at one D; its level curve gives the next half period to 3 %, as a constant mean rate does ([source](notes/REST_RETURN.md)) | refuted | [F1412](FINDINGS.md#f1412) |
 
 ## Coincidences
 
@@ -367,7 +368,7 @@ Questions the work set out from that have no answer, or none that is written up 
 | <a id="r165"></a>R165 | number of DSS solutions ↔ infinity | Is there a last solution? 62 are solved at D = ∞, up to number 125, with no sign of an end. That there are infinitely many is not proved for DSS solutions. | *D = ∞.* proved for CSS solutions and for a complex field with one rotating phase ([source](notes/LADDER_LAW.md)) | open | [F1313](FINDINGS.md#f1313) [F1135](FINDINGS.md#f1135), S010 |
 | <a id="r169"></a>R169 | wave that the center sends to the light cone ↔ the laws of periods, modes and CSS solutions | One function seems to stand behind them: the size and phase of the wave that is not smooth at the light cone, as a function of D, J and λ. It is known only at its ends. | *DSS and CSS solutions.* D = 3 and large D are known; in between it is computed case by case ([source](notes/CONNECTION_LAWS.md)) | open | [F1237](FINDINGS.md#f1237) |
 | <a id="r172"></a>R172 | solution that a tuned collapse finds ↔ number of growing modes | Why solution 1? It is the only DSS solution with one growing mode, so only it should be reached by tuning one number. A proof needs nine steps; four are in hand, for D from 772 up. | *every D.* the missing steps include what lies outside the light cone ([source](notes/THRESHOLD_THEOREM.md)) | condition, open | [F1182](FINDINGS.md#f1182) [F1143](FINDINGS.md#f1143) [F1188](FINDINGS.md#f1188), K005 |
-| <a id="r173"></a>R173 | collapse started next to solution 2 ↔ solution 1 | Does it go over to solution 1 at the threshold? One program saw two or three periods of solution 1 at D 12. Two others, tuned in one number with a fixed end point, ran onto the homogeneous collapse, at D 12 and D 4. | *D 4 and 12.* at D 12 the stay needs no tuned strength: bisecting the end point alone gives it for three decades of scale; two nearly equal runs part at the rate (D − 2)/(D − 1) of a shifted end point; aim and strength were not tuned together ([source](notes/CASCADE.md)) | open | [F1174](FINDINGS.md#f1174) [F1332](FINDINGS.md#f1332) [F1403](FINDINGS.md#f1403) [F1406](FINDINGS.md#f1406), K009 |
+| <a id="r173"></a>R173 | collapse started next to solution 2 ↔ solution 1 | Does it go over to solution 1 at the threshold? One program saw two or three periods of solution 1 at D 12. Two others, tuned in one number with a fixed end point, ran onto the homogeneous collapse, at D 12 and D 4. | *D 4 and 12.* at D 4 strength and aim tuned together: none of 148 runs visits solution 1, they end on the homogeneous collapse; the stay near solution 2 is at most 2.4 half periods in double precision, so a later visit is not excluded ([source](notes/CASCADE.md)) | open | [F1174](FINDINGS.md#f1174) [F1332](FINDINGS.md#f1332) [F1403](FINDINGS.md#f1403) [F1406](FINDINGS.md#f1406) [F1411](FINDINGS.md#f1411), K009 |
 
 ## Also open
 
