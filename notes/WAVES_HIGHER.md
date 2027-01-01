@@ -395,6 +395,7 @@ solutions that are not smooth at the light cone; this is not tested.
 - **Solution 4's ends have no second program on the decaying side** (section 10).
 - **Solution 4 at D 4** fails the sample checks up to `--Nq=6400 --Nt=3072`; no end needed it.
 - **The half time step and half inner edge on solution 4** were checked at l = 32, D 4.2 only.
+- **Solution 3 at l = 64** has one grid at the damping it needs.
 
 ## 10. Solution 4, and l = 8 and 64 on solution 3
 
@@ -442,7 +443,9 @@ the damping 100 runs had been seen. The leading rate, grid step 0.0075 at l = 16
 | 32 | 4.2 | −0.034 | −0.063 | −0.087 | −0.064 |
 
 At l = 16 the damping hardly matters from 1000 up. At l = 32 it still does: each step in damping takes about 0.025 off
-the rate at D 4.2, which moves that end by a few thousandths in D.
+the rate at D 4.2, which moves that end by a few thousandths in D. At that point half the time step gives −0.0626 +
+0.099i and half the inner edge −0.0652 + 0.077i, against −0.0633 + 0.079i: the rate holds to 0.002, and the frequency
+moves with the time step.
 
 Damping the region outside some x instead (`--xs=0.3`) moves the known case to +0.239 + 0.056i and is not used.
 
@@ -510,8 +513,8 @@ frequency than at D 4.34. The wave at D 4.34, followed from D 4.22 alone, would 
 of 1000 takes the wave itself down: at D 3.95 the grid of step 0.0059 gives +0.175 and that of 0.0075 gives −0.194. The
 runs at damping 1000 are in the table of rates and are not used for the end.
 
-**l = 64 stops growing at D 3.978** (damping 100, one grid, between D 3.97 and 4), 0.107 above the ring end; damping 1000
-on the same grid gives 3.971.
+**l = 64 stops growing at D 3.978** (damping 100, one grid, between D 3.97 and 4), 0.107 above the ring end; damping
+1000 on the same grid gives 3.971.
 
 **The limit in l** ([`waves_higher_limit4.csv`](../solver/newmath/waves_higher_limit4.csv)). The distances at l = 16, 32
 and 64 are 0.286, 0.175 and 0.107. By the rule of section 4, read through these three, D∞ = 3.881, 0.011 above the ring
