@@ -3,10 +3,12 @@
 raw records, into matter/sigma_ms/data/delta_eta.csv and a markdown table.
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw     (once, beside the checkout)
-    python3 matter/sigma_ms/tables.py ../choptuik-large-d-raw [--csv matter/sigma_ms/data/delta_eta.csv]
+    python3 matter/sigma_ms/tables.py ../choptuik-large-d-raw [--csv matter/sigma_ms/data/delta_eta.csv] [--planted F]
 
 Inputs: I639-mac/data/sm_records.jsonl (this kernel; the last converged record of each eta and M), and sigdss's
 refine records sigdss_refine_*_kc{23,39}_eta*.jsonl of I623-win, I630-win, I631-win and I633-win.
+
+--planted F also writes data/planted.csv, from planted.py's records F (its --out).
 
 Acceptance, written in the issue before the runs: (2) at eta = inf, Delta agrees with the l = 1 multiplet's and
 sigdss's k_c 39 value 0.4598611019 within sigdss's own truncation, its k_c 31 to 39 change 9.83e-8 (the l = 1 records,
@@ -41,6 +43,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("raw")
     ap.add_argument("--csv", default="")
+    ap.add_argument("--planted", default="")
     ap.add_argument("--Ms", default="32,48,64")
     a = ap.parse_args()
     Ms = [int(m) for m in a.Ms.split(",")]
@@ -126,13 +129,14 @@ def main():
                         qF = f"{r['qd']['F'][-1]:.2e}"
                     seed = r["seed"].get("sigdss") or r["seed"].get("src")
                     w.writerow([r["tag"], r["eta"], r["M"], seed, f"{r['F']:.2e}", mp.nstr(D, 32), mp.nstr(D - Dc, 6), qF, Dq, dq])
+    if a.planted:
         # the planted check's runs (planted.py), one row per run, beside the table
         pc = ["M", "mutate", "steps", "F_star", "dd_converged", "dd_newton_steps", "dd_err", "dd_dDelta", "dd_F_last",
               "dd_pass", "qd_converged", "qd_F_last", "qd_dDelta_dd", "qd_dDelta", "qd_pass"]
-        with open(os.path.join(os.path.dirname(a.csv), "planted.csv"), "w", newline="") as f:
+        with open(os.path.join(HERE, "data", "planted.csv"), "w", newline="") as f:
             w = csv.writer(f)
             w.writerow(pc)
-            for line in open(os.path.join(a.raw, "I639-mac", "planted", "planted_records.jsonl")):
+            for line in open(a.planted):
                 r = json.loads(line)
                 dd, qd = r["dd"], r["qd"]
                 w.writerow([r["M"], r["mutate"] or "none", r["steps"], f"{r['F_star']:.3e}", dd["converged"], dd["steps"],

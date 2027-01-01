@@ -489,8 +489,8 @@ odd harmonics up to M − 1. Products are not truncated.
 coefficients, with ψ = qx. Their sources are formed in mpmath from the closed forms σ² = (1 − cos 2βx)/(2κ²) and
 σγ = sin(2βx)/(2κ), β = κq, so they share no code with the recursions. The planted state solves the discrete system
 to max |F| = 6.8×10⁻³², which checks the centre series, the Taylor recursion and the horizon series term by term. From
-a 10⁻³ perturbation, Newton reaches |F| = 6.5×10⁻³² in 7 steps, with max |z − z*| = 3.2×10⁻³⁰ and
-Δ − Δ* = 1.6×10⁻³⁰. Each of four controls makes the check fail:
+a 10⁻³ perturbation, Newton reaches |F| = 9.9×10⁻³² in 7 steps, with max |z − z*| = 1.5×10⁻²⁹ and
+Δ − Δ* = 1.5×10⁻²⁹. Each of four controls makes the check fail:
 
 | control | what fails |
 |---|---|
@@ -499,9 +499,10 @@ a 10⁻³ perturbation, Newton reaches |F| = 6.5×10⁻³² in 7 steps, with max
 | one Jacobian column without its block derivative | linear convergence: \|F\| = 1.65×10⁻²⁸ after 10 steps |
 | the quad-double residual reading the state in double-double | the quad-double \|F\| stops at 5.8×10⁻³³ |
 
-The quad-double Newton on the planted problem reaches |F| = 1.2×10⁻⁵⁹, and its Δ is within 4.1×10⁻³⁰ of the
+The quad-double Newton on the planted problem reaches |F| = 1.3×10⁻⁵⁸, and its Δ is within 1.7×10⁻²⁹ of the
 double-double one. The planted truth itself is exact only to double-double rounding (cond J ≈ 8×10³ here). At M = 16
-the unmutated check passes as well: 7 Newton steps, max |z − z*| = 2.3×10⁻²⁹, Δ − Δ* = −1.1×10⁻²⁹.
+the unmutated check passes as well: 7 Newton steps, max |z − z*| = 2.0×10⁻²⁹, Δ − Δ* = −7.0×10⁻³⁰.
+These figures are `data/planted.csv`, on multidouble 10.11.0.
 
 **Results** (`sigma_ms/data/delta_eta.csv`, from `sigma_ms/tables.py`). Every run converged to max |F| ≤ 2.7×10⁻²⁹.
 The ψ-constraint is not imposed. It is 1.2×10⁻¹⁴ to 3.5×10⁻¹⁴ of max |p| at every point, against 1.5×10⁻⁴ to
@@ -555,7 +556,8 @@ The ψ-constraint is not imposed. It is 1.2×10⁻¹⁴ to 3.5×10⁻¹⁴ of ma
 
 **Commands** (from the repository root). Build first with `PY=<python3> SITE=<dir> matter/sigma_ms/build.sh` and run
 with `PYTHONPATH=<dir>`; the runs need the raw-data repository cloned beside the checkout
-(`git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`) and write into `OUT`:
+(`git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`, and the same for
+`choptuik-large-d-raw2`) and write into `OUT`:
 
 ```
 python3 matter/sigma_ms/planted.py --M 8 [--mutate gamma|sigma_h|dropcol|qd_state]
@@ -564,7 +566,7 @@ python3 matter/sigma_ms/fit_min.py --selftest
 python3 matter/sigma_ms/run_eta.py --eta inf --M 32 --sigdss ../choptuik-large-d-raw/I623-win/data/sigdss_sol_ref_i623_kc39_etainf_D4.0000_etainf.npy --kc_seed 39 --out OUT --tag etainf_M32
 python3 matter/sigma_ms/chain.py --M 32 --start OUT/sm_etainf_M32.npz --etas 20,14,10,8.5,7,6,5 --out OUT
 python3 matter/sigma_ms/chain.py --M 48 --resample_from 32 --etas inf,20,14,10,8.5,7,6,5 --out OUT --extra "--jac mixed --jac_final mixed"
-python3 matter/sigma_ms/tables.py ../choptuik-large-d-raw --csv matter/sigma_ms/data/delta_eta.csv
+python3 matter/sigma_ms/tables.py ../choptuik-large-d-raw --csv matter/sigma_ms/data/delta_eta.csv --planted ../choptuik-large-d-raw2/I1326-msup-mm5/planted/planted_records.jsonl
 python3 matter/sigma_ms/fit_min.py --records ../choptuik-large-d-raw/I639-mac/data/sm_records.jsonl --out matter/sigma_ms/data/fit_min.json
 python3 matter/sigma_ms/chain_table.py ../choptuik-large-d-raw
 python3 matter/sigma_ms/chain_table.py ../choptuik-large-d-raw --folder I917-mac --eta 1 --also I652-mac --Dmin 10 --D0 10.475 --ref I652-mac,I845-mac,I913-mac --sigdss solver/matter/data/sigdss_m1up.jsonl,solver/matter/data/sigdss_m1hi.jsonl
@@ -633,7 +635,7 @@ values of 10⁻⁸ to 10⁻¹⁰, with a start from which Newton's step is 2.7×
 | A, `newton_band` converges within 40 iterations, max \|z − z\*\| < 10⁻¹⁸ | 9 iterations, max \|F\| 6.2×10⁻⁴⁶, max \|z − z\*\| 2.2×10⁻³⁶ |
 | B, `newton_solve` stalls | stops at its first step: no decrease down to λ = 2⁻¹⁰, as starts A and B of #652 did |
 | C, the control with nothing deflated does not converge in 40 iterations | max \|F\| 2.6×10⁻⁴, band coordinates walked from 0.3 to 1.7 |
-| D, the kernel's planted problem (M = 8) through the deflated path | 7 iterations, 8 directions deflated, max \|z − z\*\| 1.2×10⁻²⁹, \|ΔΔ\| 1.2×10⁻²⁹ |
+| D, the kernel's planted problem (M = 8) through the deflated path | 7 iterations, 8 directions deflated, max \|z − z\*\| 1.4×10⁻²⁹, \|ΔΔ\| 1.4×10⁻²⁹ |
 
 Its four mutations each fail the test: `noband` fails A, `easy` (no band in the toy) fails B and C, `root` fails A,
 and `gamma` (the kernel's recursion mutated) fails D with max |z − z\*| = 6.2×10⁻¹². C's criterion was rewritten after

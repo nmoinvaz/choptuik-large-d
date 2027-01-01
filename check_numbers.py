@@ -4052,7 +4052,7 @@ def full_lam_gauge():
 @check
 def sigma_ms():
     """matter/SIGMA_DSS.md section 11: the sigma-model's Delta(eta) at D = 4 on the multishoot kernel (#639), from
-    matter/sigma_ms/data/delta_eta.csv (tables.py), fit_min.json (fit_min.py) and planted.csv (the planted check)"""
+    matter/sigma_ms/data/delta_eta.csv (tables.py), fit_min.json (fit_min.py), planted.csv (the planted check) and planted_band.json"""
     S = "matter/SIGMA_DSS.md"
     d = os.path.join(ROOT, "matter/sigma_ms/data")
     import csv as _csv
@@ -4086,25 +4086,29 @@ def sigma_ms():
             ("projected eta_min shift", rat["7"] * fit["result"]["resolution_eta"], -7e-7, 1e-7, tr),
             ("projected Delta_min shift", rat["7"] * fit["result"]["resolution_Delta"], 9e-12, 1e-12, tr)]
     n, g, sh, dc, qs = pl["none"], pl["gamma"], pl["sigma_h"], pl["dropcol"], pl["qd_state"]
-    tp = [(S, "to max |F| = 6.8×10⁻³²"), (S, "Newton reaches |F| = 6.5×10⁻³² in 7 steps, with max |z − z*| = 3.2×10⁻³⁰"),
-          (S, "Δ − Δ* = 1.6×10⁻³⁰. Each of four controls")]
+    tp = [(S, "to max |F| = 6.8×10⁻³²"), (S, "Newton reaches |F| = 9.9×10⁻³² in 7 steps, with max |z − z*| = 1.5×10⁻²⁹"),
+          (S, "Δ − Δ* = 1.5×10⁻²⁹. Each of four controls")]
     out += [("planted max |F(z*)|", float(n["F_star"]), 6.8e-32, 0.1e-32, tp),
-            ("planted Newton |F|", float(n["dd_F_last"]), 6.5e-32, 0.1e-32, tp),
+            ("planted Newton |F|", float(n["dd_F_last"]), 9.9e-32, 0.1e-32, tp),
             ("planted Newton steps", int(n["dd_newton_steps"]), 7, 1, tp),
-            ("planted max |z - z*|", float(n["dd_err"]), 3.2e-30, 0.1e-30, tp),
-            ("planted Delta - Delta*", float(n["dd_dDelta"]), 1.6e-30, 0.1e-30, tp),
+            ("planted max |z - z*|", float(n["dd_err"]), 1.5e-29, 0.1e-29, tp),
+            ("planted Delta - Delta*", float(n["dd_dDelta"]), 1.5e-29, 0.1e-29, tp),
             ("control gamma", float(g["dd_dDelta"]), -6.2e-12, 0.1e-12, [(S, "| Δ − Δ* = −6.2×10⁻¹² |")]),
             ("control sigma_h", float(sh["dd_dDelta"]), 1.3e-10, 0.1e-10, [(S, "| Δ − Δ* = 1.3×10⁻¹⁰ |")]),
             ("control dropcol", float(dc["dd_F_last"]), 1.65e-28, 0.01e-28, [(S, r"\|F\| = 1.65×10⁻²⁸ after 10 steps")]),
             ("control qd_state", float(qs["qd_F_last"]), 5.8e-33, 0.1e-33, [(S, r"\|F\| stops at 5.8×10⁻³³")]),
-            ("planted quad-double |F|", float(n["qd_F_last"]), 1.2e-59, 0.1e-59, [(S, "reaches |F| = 1.2×10⁻⁵⁹")]),
-            ("planted quad-double minus double-double", abs(float(n["qd_dDelta_dd"])), 4.1e-30, 0.1e-30,
-             [(S, "within 4.1×10⁻³⁰ of the")])]
+            ("planted quad-double |F|", float(n["qd_F_last"]), 1.3e-58, 0.1e-58, [(S, "reaches |F| = 1.3×10⁻⁵⁸")]),
+            ("planted quad-double minus double-double", abs(float(n["qd_dDelta_dd"])), 1.7e-29, 0.1e-29,
+             [(S, "within 1.7×10⁻²⁹ of the")])]
     p16 = [r for r in _csv.DictReader(open(os.path.join(d, "planted.csv"))) if r["M"] == "16" and r["mutate"] == "none"][0]
-    t16 = [(S, "7 Newton steps, max |z − z*| = 2.3×10⁻²⁹, Δ − Δ* = −1.1×10⁻²⁹")]
+    t16 = [(S, "7 Newton steps, max |z − z*| = 2.0×10⁻²⁹, Δ − Δ* = −7.0×10⁻³⁰")]
     out += [("planted M 16 steps", int(p16["dd_newton_steps"]), 7, 1, t16),
-            ("planted M 16 max |z - z*|", float(p16["dd_err"]), 2.3e-29, 0.1e-29, t16),
-            ("planted M 16 Delta - Delta*", float(p16["dd_dDelta"]), -1.1e-29, 0.1e-29, t16)]
+            ("planted M 16 max |z - z*|", float(p16["dd_err"]), 2.0e-29, 0.1e-29, t16),
+            ("planted M 16 Delta - Delta*", float(p16["dd_dDelta"]), -7.0e-30, 0.1e-30, t16)]
+    band = json.load(open(os.path.join(d, "planted_band.json")))["D"]
+    tb = [(S, r"max \|z − z\*\| 1.4×10⁻²⁹, \|ΔΔ\| 1.4×10⁻²⁹")]
+    out += [("planted band D max |z - z*|", band["err"], 1.4e-29, 0.1e-29, tb),
+            ("planted band D |Delta Delta|", abs(band["dDelta"]), 1.4e-29, 0.1e-29, tb)]
     f32, f48, res = fit["32"]["summary"], fit["48"]["summary"], fit["result"]
     tf = [(S, "| η_min | 6.97851 | 6.98019 | 6.9801938 to 6.9801973 |"),
           (S, "| Δ_min | 0.45980938351 | 0.45980936174 | within 8×10⁻¹² |"),

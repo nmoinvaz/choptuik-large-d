@@ -291,8 +291,10 @@ not in their main: `perf/survey-lu` of multidouble and `feat/locate-signal` of m
 Done on 2026-12-29, to multidouble 10.11.0, multishoot 15.0.0 and multisolver 0.12.0. It took two lines in
 `hp/src/python.rs`, which only a check with `--features python` compiles: a stop reason (`Stop::Slow`) and a field of
 `GcrOpts`. The risk named at the end of this section does not reach `hp`: multisolver 0.11 changed refused steps under
-the floor rule only, and no caller in `hp` turns that rule on (`floor_cut` 0). The rest of this section is the survey's
-text of 2026-12-26.
+the floor rule only, and no caller in `hp` turns that rule on (`floor_cut` 0). Since 2027-01-01 `matter/sigma_ms` is on
+multidouble 10.11.0, multishoot 16.0.0 and multisolver 0.12.0. Its double-double results agree to rounding, and its
+quad-double ones differ at about 10⁻⁴⁰ ([matter/SIGMA_DSS.md](../matter/SIGMA_DSS.md)). The rest of this section is
+the survey's text of 2026-12-26.
 
 From multidouble 10.5.1, multishoot 10.2.2 and multisolver 0.9.3 to 10.6.0, 14.0.0 and 0.11.0.
 

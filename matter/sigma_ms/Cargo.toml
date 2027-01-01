@@ -15,10 +15,11 @@ python = ["dep:pyo3", "dep:numpy"]
 pyo3 = { version = "0.30", features = ["extension-module"], optional = true }
 numpy = { version = "0.30", optional = true }
 rayon = "1.10"
-# the multiple-shooting engine and the arithmetic, at hp's versions (hp/Cargo.toml); `mutate` gives the engine's
-# controls (Control::DropColumn for the planted check's dropped-column control)
-multishoot = { version = "=1.2.2", features = ["mutate"] }
-multidouble = "=4.2.1"
+# the multiple-shooting engine, its solvers and the arithmetic, at hp's versions (hp/Cargo.toml); `mutate` gives
+# the engine's controls (Control::DropColumn for the planted check's dropped-column control)
+multishoot = { version = "=16.0.0", features = ["mutate"] }
+multidouble = "=10.11.0"
+multisolver = "=0.12.0"
 
 [profile.release]
 opt-level = 3

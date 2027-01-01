@@ -506,7 +506,7 @@ impl Solver {
         let n = f[0].len();
         let dz: Vec<Vec<f64>> = match (lu, f.len()) {
             (Stored::Qd(l), 4) => {
-                let mut b: Vec<QD> = (0..n).map(|i| -QD::new(f[0][i], f[1][i], f[2][i], f[3][i])).collect();
+                let mut b: Vec<QD> = (0..n).map(|i| -QD::new([f[0][i], f[1][i], f[2][i], f[3][i]])).collect();
                 <Quad as Precision<multidouble::simd::Native>>::lu_solve(l, &mut b);
                 (0..4).map(|q| b.iter().map(|v| v.x[q]).collect()).collect()
             }
@@ -514,7 +514,7 @@ impl Solver {
             (st, parts) => {
                 let mut b: Vec<DD> = (0..n)
                     .map(|i| {
-                        let v = if parts == 4 { QD::new(f[0][i], f[1][i], f[2][i], f[3][i]).to_dd() } else { DD::new(f[0][i], f[1][i]) };
+                        let v = if parts == 4 { QD::new([f[0][i], f[1][i], f[2][i], f[3][i]]).to_dd() } else { DD::new(f[0][i], f[1][i]) };
                         -v
                     })
                     .collect();
