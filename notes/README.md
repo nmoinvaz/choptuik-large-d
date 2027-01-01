@@ -281,7 +281,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [TURNOVER.md](TURNOVER.md) | Why each solution leaves the common curve near D = 3, and how steep a curve can get (#1326) |
 | [VECTOR_WAVES.md](VECTOR_WAVES.md) | Do gravity's own waves grow on solution 1 near D = 3.2 to 3.8? (#1335) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
-| [WAVES_HIGHER.md](WAVES_HIGHER.md) | where do test fields of large angular number stop growing on solutions 2 to 4? (#1335) |
+| [WAVES_HIGHER.md](WAVES_HIGHER.md) | where do test fields of large angular number stop growing on solutions 2 to 6? (#1335) |
 | [WHICH_SOLUTION.md](WHICH_SOLUTION.md) | Which echoing solution does a collapse end on when only its strength is tuned? |
 | [WHY_2K_MINUS_1.md](WHY_2K_MINUS_1.md) | Why solution k has 2k − 1 growing spherical modes (#1326) |
 | [WHY_2K_MINUS_1_review.md](WHY_2K_MINUS_1_review.md) | independent review of Propositions 1 to 3 (#1335) |
