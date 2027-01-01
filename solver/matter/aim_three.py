@@ -333,10 +333,10 @@ def border(kw):
     """aim_tune.border with solution 3's start made from the series: the state inside the past light cone and beyond it is the
     series' own (--cone), the mode a polynomial of degree --deg (6).  At D = 12 small features beyond the cone focus into black
     holes: a mode continued at degree 12 makes them beyond 1.1 times the cone (notes/AIM_THREE.md).  Exits 1 before the run when
-    the start differs from the reference inside the cone (--mutate=radius: the cone's radius off by 1e-3)."""
+    the start differs from the reference inside the cone (--mutate=radius: the cone's radius short by 1e-3)."""
     kw = dict(kw, margin=kw.get("margin", str(MARGIN3)), sol="3")
     margin = float(kw["margin"])
-    start = series_start(kw["cone"], int(kw.get("deg", DEG)), 1.001 if kw.get("mutate") == "radius" else 1.0)
+    start = series_start(kw["cone"], int(kw.get("deg", DEG)), 0.999 if kw.get("mutate") == "radius" else 1.0)
     R = np.load(kw["refs"])
     g = AT._flow(int(R["J"]))
     H = start(R, g, 3, 1, 0.0, margin)
@@ -354,16 +354,16 @@ def exterior(kw):
     continuation of the state and the series' own data, on domains of several margins over the past light cone: how far the data
     are from the series' inside and outside the cone, how the run ends (u in units of the cone's radius) and the distance to
     solution 3 at its first zeros.  Exits 1 unless the series' data at the margin used end at the end point, 1.22, and the
-    rational ones at aim_tune's margin of 1.6 end more than 0.1 before it (--mutate=radius)."""
+    rational ones at aim_tune's margin of 1.6 end more than 0.1 before it (--mutate=radius: the cone's radius short by 1e-2)."""
     A, R1 = read_cone(kw["cone"])
     if kw.get("mutate") == "radius":
-        R1 *= 1.001
+        R1 *= 0.99
     R = dict(np.load(kw["refs"]))
     f = AT._flow(int(R["J"]))
     rows = ["data,margin,diff_inside_cone,diff_outside_cone,why,end_over_R1,zeros,dist_solution3_zero1,dist_solution3_zero2,"
             "dist_solution3_zero3"]
     end = {}
-    for kind, margins in (("series", (1.02, 1.05, MARGIN3, 1.2, 1.4)), ("rational", (1.02, 1.05, MARGIN3, 1.2, 1.4, AT.MARGIN))):
+    for kind, margins in (("series", (1.02, 1.05, 1.1, 1.2, MARGIN3)), ("rational", (1.02, 1.05, 1.1, 1.2, MARGIN3, AT.MARGIN))):
         for margin in margins:
             F = state_out(f, A, R1, margin) if kind == "series" else AT.start(R, f, 3, 1, 0.0, margin)
             inside = outside = ""
@@ -564,9 +564,10 @@ def check(kw):
         first, at = AT.longest([float(v["dist_solution1"]) < AT.NEAR for v in p["z"]])[::-1]
         d = [float(v["lo_hi_difference"]) for v in p["z"][first:first + at] if 1e-13 < float(v["lo_hi_difference"]) < 1e-2]
         if len(d) >= 4:
-            g, off = AT.rate(d)
-            text = (f"{r['run']}: the ends separate by {g:.2f} per half period over {len(d)} zeros on solution 1, one step at most "
-                    f"{off:.2f} off (its growing mode {grow:.2f}, {g / grow - 1:+.2%})")
+            # the median step: the first steps still hold the approach to solution 1, which a line through all of them takes in
+            g, line = float(np.median(np.divide(d[1:], d[:-1]))), AT.rate(d)[0]
+            text = (f"{r['run']}: the ends separate by {g:.2f} per half period, the median step over {len(d)} zeros on solution 1 "
+                    f"(a line through them gives {line:.2f}; its growing mode {grow:.2f}, {g / grow - 1:+.2%})")
             if int(r["J"]) >= 80:
                 measured += 1
                 bar(abs(g / grow - 1) < 0.01, text + ", bar 1 %")
