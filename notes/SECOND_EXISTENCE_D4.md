@@ -2,6 +2,20 @@
 
 Written by Claude under Nathan Moinvaziri's direction.
 
+**Verdict.** A proof that solution 2 exists at D = 4 is within reach, by the method that Hernanz used for solution 1:
+validated flow on light rays, shooting, and a Newton-Kantorovich test.
+
+1. Every number that decides it was computed for both solutions and closes for solution 2 (*numerical evidence*). For
+   solution 1 the same programs give numbers compatible with the published proof.
+2. The cost is about 90 CPU hours in double precision and 4 GB, counted from a timed pilot. Seven hundred are enough if
+   every matrix product has to be done in two doubles.
+3. The reason is the clock. In the time in which the flow is regular on the past light cone, half an echo of solution 2
+   is only 23 % longer than that of solution 1, not 2.23 times.
+4. The method of Reiterer and Trubowitz would need seven times the unknowns and more than 10⁵ CPU hours.
+5. A first piece is *certified* by our programs, which nobody has reviewed yet: the stored orbit solves the equations up
+   to @@RES@@ on a complex neighborhood of the light ray, and all degrees above 400 together add at most @@T400@@ to the
+   linearized flow over half an echo. **No solution is certified by this.**
+
 ## 1. The four roads
 
 What is known. Solution 1 at D = 4 has two independent computer-assisted proofs: Reiterer and Trubowitz (RT,
