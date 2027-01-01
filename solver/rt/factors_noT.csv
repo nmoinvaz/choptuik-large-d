@@ -1,0 +1,17 @@
+groups,factor,status,multiplier_to_break
+140,S,"computed, float64 (exmat run), no enclosure",2.827
+140,eps,"computed, ball arithmetic residual times L: an estimate",7.99
+140,L,estimate: float64 cone_ball on E_eta_star,7.99
+140,rho (2L/rho term only),estimate,0.1252
+140,c_D,"computed, float64, closed-form tail",3.431
+140,b (c_conv b),"enclosed at the stored orbit (chain u2), conditional on the ray reading",1.536
+140,c_conv,"computed, closed form",1.536
+140,X2,"enclosed at the stored orbit, not over the ball",4.152e+07
+280,S,"computed, float64 (exmat run), no enclosure",24.32
+280,eps,"computed, ball arithmetic residual times L: an estimate",591.6
+280,L,estimate: float64 cone_ball on E_eta_star,591.6
+280,rho (2L/rho term only),estimate,0.00169
+280,c_D,"computed, float64, closed-form tail",9.999
+280,b (c_conv b),"enclosed at the stored orbit (chain u2), conditional on the ray reading",5.031
+280,c_conv,"computed, closed form",5.031
+280,X2,"enclosed at the stored orbit, not over the ball",1.071e+08
