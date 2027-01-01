@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """plot_aim_three.py [--check] [--mutate=drop]: data/aim_three.svg from aim_three.py table's CSV files (notes/AIM_THREE.md, #1331):
-one panel per start, the distance of every zero's state to solutions 1, 2 and 3 on the lower end of its border.  --check compares the
+one panel per start, the distance of every zero's state to solutions 1, 2 and 3 on the lower end of its border, and a last panel for
+the run with a second tuned number that passes solution 2 closest.  --check compares the
 stored picture with a new one and exits 1 when they differ (--mutate=drop leaves one point out).  Stdlib only."""
 import csv
 import os
@@ -46,6 +47,22 @@ def chosen(runs):
     return [best[k] for k in sorted(best)]
 
 
+def closest(runs, zeros):
+    """the float64 run with a second number (a small share of mode 2) that comes closest to solution 2 before it reaches solution 1"""
+    def pass_(run):
+        best = float("inf")
+        for r in zeros:
+            if r["run"] != run["run"] or r["end"] != "lo":
+                continue
+            if float(r["dist_solution1"]) < NEAR:
+                break
+            if r["dist_solution2"] != "nan":
+                best = min(best, float(r["dist_solution2"]))
+        return best
+    return min((r for r in runs if r["sol"] == "3" and r["dd"] == "0" and r["mode"] == "2" and r["J"] == "60" and float(r["margin"]) == 1.4
+                and not r["aim"] and r["zeros_shared"] and 0 < abs(float(r["eps"])) < 1e-3), key=pass_)
+
+
 def draw(drop=False):
     zeros, runs = read("zeros"), read("runs")
     colors = solution_colors.ramp([1, 2, 3, 4, 5])
@@ -53,13 +70,14 @@ def draw(drop=False):
     y = G.caption(svg, 60, 30, "Where a collapse goes that starts next to solution 3, D = 12",
                   "Distance of the state at each zero of dφ/du at the center to solutions 1, 2 and 3 (largest difference inside the "
                   f"past light cone over the solution's largest φ). Dashed: {NEAR:g}.")
-    picked = chosen(runs)
+    picked = chosen(runs) + [closest(runs, zeros)]
     nmax = max(int(r["zeros_shared"]) for r in picked)
     G.legend(svg, 870, y - 4, [(f"solution {k}", colors[k]) for k in (1, 2, 3)])
     y += 16
     count = 0
     for run in picked:
-        svg.text(90, y + 4, label(run), size=12, fill=G.INK)
+        title = label(run) + ("" if run["dd"] == "1" else ", float64: both numbers tuned to pass solution 2")
+        svg.text(90, y + 4, title, size=12, fill=G.INK)
         X, Y = G.axes(svg, 90, y + 14, 780, 140, (1, nmax), (FLOOR, TOP, "log"), "zero of dφ/du at the center", "distance, relative",
                       xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         path(svg, [(X(1), Y(NEAR)), (X(nmax), Y(NEAR))], "#7a7668", 1, "5 4")
@@ -76,8 +94,8 @@ def draw(drop=False):
                 G.marker(svg, G.SHAPES[i], X(n), Y(v), colors[k], f"{run['run']}, zero {n}: {v:.2e} from solution {k}")
                 count += 1
         y += 225
-    h = G.footnote(svg, ["solver/matter/aim_three.py and aim_tune.py: double-double, C .45, margin 1.4",
-                         "data/aim_three_*.csv; values off the axis are drawn at its ends"], "", [], y + 4, REPO)
+    h = G.footnote(svg, ["aim_three.py: double-double (last panel float64), C .45, margin 1.4",
+                         "data/aim_three_*.csv; values off the axis at its ends"], "", [], y + 4, REPO)
     return svg.finish(h), count
 
 

@@ -12,7 +12,7 @@ The collapse, the aim and the bisection are aim_tune.py's.  This file makes the 
                                       solutions 1 and 2; --sol=1 or 2 is the planted test of this route, against the stored state)
     aim_three.py table --refs=FILE,FILE --dir=DIR,... [--out=data]                  (CSV files from the DIRs' runs)
     aim_three.py exterior --cone=FILE --refs=REFS3 [--out=data] [--mutate=radius]   (aim_tune's start data against the series'; exit 1)
-    aim_three.py check [--data=data] [--mutate=swap|aim|rate|margin|known|second|border]                  (exit 1 on a missed bar)
+    aim_three.py check [--data=data] [--mutate=swap|aim|rate|margin|known|second|border|grow]                  (exit 1 on a missed bar)
 
     aim_three.py border --cone=FILE --refs=REFS3 --name=NAME --out=DIR --mode=M --eps=E --J=J [--margin=1.4] [--deg=6]
                                       (the runs: aim_tune.border with solution 3's start from the series; cone --zero --xe=1.4)
@@ -518,7 +518,8 @@ def check(kw):
     --mutate=swap reads solution 2's distance as solution 1's; --mutate=aim judges the runs with a held end point in the place of
     the tuned ones; --mutate=rate takes solution 1's growing rate 2 % high; --mutate=margin moves the p* of the margin-1.2 runs
     by 1 %; --mutate=known moves AIM_TUNE's p* by 1e-4; --mutate=second leaves
-    the second number's small values out; --mutate=border judges the runs whose ends never part as well."""
+    the second number's small values out; --mutate=border judges the runs whose ends never part as well;
+    --mutate=grow exchanges the differences of the fourth and fifth zero."""
     data = kw.get("data", os.path.join(HERE, "data"))
     mutate = kw.get("mutate", "")
     runs, zeros = read_rows(data, "runs"), read_rows(data, "zeros")
@@ -586,6 +587,17 @@ def check(kw):
             n += 1
             bar(off < limit, f"{r['run']}: p* at margins {MARGIN3} and 1.2 differ by {off:.1e} (bar {limit:.0e})")
     bar(n >= 5, f"margins compared on {n} starts (bar: 5)")
+    # every border that parts: its difference grows at each zero until it reaches the threshold
+    shrunk, parted = [], [k for k, v in B.items() if v["parted"] == "1"]
+    for k in parted:
+        d = [float(v["lo_hi_difference"]) for v in zeros if v["run"] == k and v["end"] == "lo" and v["lo_hi_difference"] != "nan"]
+        if mutate == "grow" and len(d) > 4:
+            d[3], d[4] = d[4], d[3]
+        stop = next((i for i, v in enumerate(d) if v >= PARTED), len(d))
+        if any(d[i] <= d[i - 1] for i in range(1, min(stop + 1, len(d))) if d[i - 1] > 1e-13):
+            shrunk.append(k)
+    bar(len(parted) >= 20 and not shrunk,
+        f"{len(parted)} borders whose ends part: the difference grows at every zero until it reaches {PARTED:g} in all but {len(shrunk)}")
     # every start, and the borders that are none
     mine = [r for r in runs if r["sol"] == "3"]
     starts = {(r["mode"] if float(r["eps"]) else "0", float(r["eps"])) for r in mine}

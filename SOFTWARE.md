@@ -451,7 +451,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_form/` | 5 | Is the top band of two solves of one D the solution's? (notes/LOW_D_FORM_S.md, section 4) |
 | `solver/lowd_law/` | 11 | Float64 (numpy QR) against double-double (la.lstsq) on the pipeline's own fits, which fit_audit.py cannot see inside: it instruments numpy.linalg.lstsq, … |
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
-| `solver/matter/` | 180 | aim_tune.py: strength and aim tuned together for a collapse started next to solution 2 at D = 12 (#1331; notes/AIM_TUNE.md). |
+| `solver/matter/` | 182 | aim_three.py: where a collapse goes that starts next to solution 3 at D = 12, strength and aim tuned together (#1331; notes/AIM_THREE.md). |
 | `solver/matter/axi_collapse/src/` | 9 | Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D = n + 2. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
 | `solver/newmath/` | 239 | aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade. |
