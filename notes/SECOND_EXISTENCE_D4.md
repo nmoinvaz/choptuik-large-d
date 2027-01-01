@@ -356,7 +356,8 @@ terms, all typed again from its text. No program of it was read or run. What our
 
 ## 7. Reproduce
 
-The states s1_D4_M48.rts and s2_D4_M96.rts are in the raw-data repository, folder I1326-quiet-mm5. From `solver/rt`:
+The states s1_D4_M48.rts and s2_D4_M96.rts are in the raw-data repository, folder I1326-quiet-mm5. Logs, orbits and the
+bounds of the coefficient functions: raw I1326-exist2 ea945b43. From `solver/rt`:
 
 ```
 python3 cone_rts.py s2_D4_M96.rts s2_n80_h3.npz --n 80 --h 0.003 --newton 4      # the orbit, from a stored solution
