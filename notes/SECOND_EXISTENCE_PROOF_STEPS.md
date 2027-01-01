@@ -13,18 +13,19 @@ of AGENTS.md. A step that fails is marked **fails**, with the reason.
 
 | step | statement | status | what is missing |
 |---|---|---|---|
-| 1 | a fixed point of the flow with its period is a smooth DSS spacetime with a regular center, past cone included | *proved* (by hand, identities *checked symbolically*), *conditional* on H1 (and the named H2 to H4, which are proved or automatic) | H1 is a computer item, small, not yet done |
+| 1 | a fixed point of the flow with its period is a smooth DSS spacetime with a regular center, past cone included | *proved* (by hand, identities *checked symbolically*), *conditional* on H1 (and the named H2 to H4, which are proved or automatic) | H1 holds on the stored orbit, c₁ ≥ 0.5648, ball arithmetic (3.7); for the fixed point it needs a Lipschitz constant of ĉ from step 6 |
 | 2 | the flow exists and is analytic, the periodic extension is smooth | *proved* (Picard in a scale of spaces) | none |
-| 5 | Lemma 3 (comparison flow) and B̄ = DN | Lemma 3 *proved*; B̄ = DN *checked symbolically* | the run of `cone_tail.py` is float64 with a proved margin, but one input (`Shells.bound`) is not interval arithmetic |
+| 5 | Lemma 3 (comparison flow) and B̄ = DN | Lemma 3 *proved*; B̄ = DN *checked symbolically* | the run of `cone_tail.py` is float64 with a proved margin; `Shells.bound` has a margin *proved* from library guarantees (section 9), and is not interval arithmetic |
 | 6 | bounds along true trajectories near the stored one | *conditional* (argument complete, its run is not rigorous) | rigorous run; L on E_η_m; L is 10⁴ times that of solution 1 at 35 groups |
 | 7 | matrix of the linearized flow, entrywise error bounds | **fails** as coded: one term of the composition bound is dropped (`cone_linear.py`) | recursion of section 6 (*checked* on planted data), time interpolation of B, float64 entries |
 | 8 | inverse of the shooting operator | *proved* for given Z₁, S, ε, K₂; these are *numerical evidence* | Z₁ above k₁ and S not supplied |
-| K₂ | change-of-T part of K₂ | formula *proved*; constants *numerical evidence*; **no rigorous number is available** | L on E_η_m, an enclosure of b, of x̄_tt |
-| rounding | directed rounding for `cone_tail.py` | *proved* margin 3.84×10⁻¹¹ against 10⁻⁹ for B̄; **not proved** for `Shells.bound` of `cone_defect.py` | interval version of `Shells.bound` |
+| K₂ | change-of-T part of K₂ | formula *proved*; b and x̄_tt enclosed (7.1, *conditional* on the ray reading of Lemma 2 and 3); L on E_η_m not; with the enclosed b the closing test **fails** (23 at 140 groups, 2.71 at 280) | a tighter b (≤ 4.8×10³ at 140 groups, ≤ 7.4×10⁴ at 280), L on E_η_m |
+| rounding | directed rounding for `cone_tail.py` | *proved* margin 3.84×10⁻¹¹ against 10⁻⁹ for B̄; *proved* for the float lines of `Shells.bound` of `cone_defect.py` given the library guarantees stated (section 9) | a ball-arithmetic version of `Shells.bound`, if the guarantees are not accepted |
 
 The long list is the same as the review's: no claim of existence is made. What is new is where each gap is, what closes
-it, and two findings: step 7's code drops a term, and the closing test survives the change-of-T part of K₂ at 140 groups
-by a factor of 1.66 only.
+it, and three findings: step 7's code drops a term; with an estimated b the closing test survives the change-of-T part
+of K₂ at 140 groups by a factor of 1.66 only; and with the enclosed b (7.1) it fails, by a factor of 23 at 140 groups
+and 2.71 at 280.
 
 Programs of this branch (each has a `--mutate=` control that exits 1):
 
@@ -35,6 +36,11 @@ Programs of this branch (each has a `--mutate=` control that exits 1):
 | `solver/rt/exgaps_round.py` | rounding: margin of `cone_tail.py` | up, cumsum, exact32, const, lowprec |
 | `solver/rt/exgaps_tpart.py` | K₂: change-of-T part | sign, nox, dist, bern |
 | `solver/rt/exgaps_compose.py` | step 7: composition bound on planted data; the gauge identity of Lemma 3 | first, swap, drift, gauge |
+| `solver/rt/exrig_h1.py` | 3.7: enclosure of c₁ = 1 + sĉ from below on the stored orbit | noone, shift, err, coarse |
+| `solver/rt/exrig_shells.py` | 9: margin of the float lines of `Shells.bound` on planted data | f32, nog, nolip |
+| `solver/rt/exrig_tpart.py` | 7.1: enclosures of b and x̄_tt, the K₂ table with them | coef, nocosh, notau |
+| `solver/rt/exrig_pivots.py`, `exrig_e5.py` | 3.4: the stages and the parity of the center series at all orders | e1, e2, e3; e3, e5, swap |
+| `solver/rt/exrig_interp.py` | 6.1: the interpolation lemma on planted data, and the float64 orbit | noexp, nodes |
 
 ## 2. Conventions
 
@@ -143,13 +149,48 @@ The formal series r = Σ r_k(t) δ^k, φ = Σ φ_k δ^k, c = Σ c_k δ^k of E1 t
   e^(2c₀)/8 for the pair, j = 0 to 3.
 
 It leaves φ₀(t), c₀(t) free, and gives φ₁ = c₁ = r₂ = c₃ = r₄ = 0 (parity), φ₂ = (c₀′φ₀′/3 + φ₀″/6), c₂ = c₀″/2 +
-φ₀′²/3, r₃ = (3c₀′² + 3c₀″ + φ₀′²) e^(c₀)/18, with no residual of E1 to E5. The pivots follow that pattern in j, so they
-do not vanish at any order and the parity holds to all orders (the pattern is read off four stages; its proof is the
-leading-coefficient computation of E1 and the 2 × 2 system, not written, and the program checks through δ³). The series
-converges, because the fields are analytic in δ near 0, so the parity r(u, v) = −r(v, u), φ(u, v) = φ(v, u), c(u, v) =
-c(v, u) holds for the functions. Smooth even functions of δ are smooth functions of δ² (Whitney), so φ, c are smooth
-functions of the spacetime near the center, and r = δ·(smooth of δ²). Elementary flatness is N = 1 at the center (M =
-O(s³)).
+φ₀′²/3, r₃ = (3c₀′² + 3c₀″ + φ₀′²) e^(c₀)/18, with no residual of E1 to E5.
+
+**The stages at every order** (`exrig_pivots.py`, `exrig_e5.py`). In (t, δ), ∂_u = (∂_t − ∂_δ)/2 and ∂_v = (∂_t +
+∂_δ)/2, so φ_uv = (φ_tt − φ_δδ)/4 and r_uφ_v + r_vφ_u = (r_tφ_t − r_δφ_δ)/2. Put r = Σ_(k≥1) r_k δ^k with r₁ = e^(c₀)
+(from E2 at order 0), φ = Σ φ_k δ^k, c = Σ c_k δ^k, the r_k, φ_k, c_k functions of t. At stage j ≥ 0:
+
+1. E1 at δ^j. The unknown φ_(j+1) enters through −r φ_δδ/4 and −r_δφ_δ/2 only, each with r = r₁δ + … and r_δ = r₁ + …,
+   so its coefficient is −r₁ j(j+1)/4 − r₁(j+1)/2 = −(j+1)(j+2) e^(c₀)/4, never zero, and φ_(j+1) is not differentiated
+   in t (φ_tt and φ_t come with r_k δ^k, k ≥ 1, so they see φ_m with m ≤ j−1). The rest has φ_m, m ≤ j, and r_k, k ≤ j+1
+   (from r_δφ_δ with φ₁), and no c.
+2. E2 = r r_uv + r_u r_v + e^(2c)/4 at δ^(j+1), and E3 = r_vv − 2c_v r_v + rφ_v² at δ^j. The unknowns c_(j+1) and
+   r_(j+2) enter linearly with the matrix
+
+   ```math
+   \begin{pmatrix} e^{2c_0}/2 & -e^{c_0}(j+2)(j+3)/4 \\ -e^{c_0}(j+1)/2 & (j+1)(j+2)/4 \end{pmatrix}
+   ```
+
+   (rows E2, E3; columns c_(j+1), r_(j+2)): c_(j+1) through e^(2c)/4 and through −c_δ r_δ/2, r_(j+2) through −(r r_δδ +
+   r_δ²)/4 (−(j+1)(j+2)/4 − (j+2)/2 times e^(c₀)) and through r_δδ/4. The determinant is −(j+1)(j+2)² e^(2c₀)/8 ≠ 0. The
+   rest has φ_m, m ≤ j, c_m, m ≤ j and r_k, k ≤ j+1, and neither new unknown is differentiated in t (r_tt and c_t come
+   with a factor δ^k, k ≥ 1 of the other factor).
+3. So stage j gives φ_(j+1), c_(j+1), r_(j+2) from the lower stages by algebra, with φ₀, c₀ free: the formal series
+   exists and is unique given (φ₀, c₀). `exrig_pivots.py` checks items 1 and 2 with generic functions r_k, φ_k, c_k for
+   j ≤ J: the coefficient, the 2 × 2 matrix and its determinant, the absence of every later unknown and of derivatives
+   of the new ones. The all-j statement is the order count above: each entry is a fixed polynomial in j, from ∂_δ^m δ^k.
+4. E5 and E4 are consequences. The identity (r E3)_u + 2 r_v E5 = 0 modulo E1 and E2 (A of `exrig_e5.py`, symbolic in
+   the jets) gives E5 from E1 to E3 wherever r_v ≠ 0 (r_v = e^(c₀)/2 at δ = 0). By (rK)_v = 0 of 3.3 (B1), rK is a
+   function of u alone; at δ = 0 it is 0 (r = 0 there and K is a series), so rK = 0 and E4 holds.
+5. Parity. The swap (r, φ, c)(u, v) → (−r, φ, c)(v, u) maps E1 to −E1, E2 to E2, E3 to −E4, E4 to −E3 and E5 to −E5 as
+   expressions (B1 to B5 of `exrig_e5.py`), so the swapped series solves the same system with the same r₁ = e^(c₀) and
+   the same φ₀, c₀ (it sends δ to −δ and r to −r, so r₁δ is unchanged). By the uniqueness of item 3 it is the series:
+   r is odd in δ, φ and c are even, at every order.
+
+**Status of the all-orders statement.** *Proved* (the order count, and the identities A and B of `exrig_e5.py`, *checked
+symbolically*); the table of the generic coefficients is *checked symbolically* for j ≤ 6. Runs:
+`exrig_pivots.py --J 2`, `--J 3`, `--J 4` (25 s) and `--J 6` (329 s) exit 0; `--J 7` was stopped after 17 minutes and is
+not claimed; mutations e1, e2, e3 exit 1; `exrig_e5.py` exit 0, its mutations e3, e5, swap exit 1.
+
+The series converges, because the fields are analytic in δ near 0, so the parity r(u, v) = −r(v, u), φ(u, v) = φ(v, u),
+c(u, v) = c(v, u) holds for the functions. Smooth even functions of δ are smooth functions of δ² (Whitney), so φ, c are
+smooth functions of the spacetime near the center, and r = δ·(smooth of δ²). Elementary flatness is N = 1 at the center
+(M = O(s³)).
 
 ### 3.5 Proof, part 5: the cone and the DSS
 
@@ -181,13 +222,55 @@ the larger ellipse E_η_a and x(0) = J⁻¹x(T), so x(0) is analytic on E_η_a, 
 every x(σ) to E_η_a.
 
 **What the computer must supply.** H1: that for the true fixed point the cone functions exist on E (Lemma 1(b) with x̄
-as the approximation and the tube of step 6) and c₁ > 0 on [0, 1]. The orbit's enclosure of ĉ gives c₁ ≥ 1 − s̄ ‖ĉ‖ −
-(defect terms), cheap; it is not printed by `cone_defect.py` now.
+as the approximation and the tube of step 6) and c₁ > 0 on [0, 1]. Section 3.7 gives c₁ > 0 for the stored orbit. The
+move to the true fixed point is the perturbation bound of 3.7 and depends on step 6.
 
 **Status.** *Proved* (by hand) from H1 to H4; the identities A1 to A4, B1, C1, C2, D1 to D11 are *checked symbolically*
 (`exgaps_step1.py`, exit 0, 8 s; `--mutate=mass` 7 failures, `flow` 2, `dict` 7, `ric` 2, `e5` 3, `e4` 3, all exit 1).
 Parity and the pivots are checked through δ³. The claim that this is a *smooth* spacetime across the center uses
 Whitney; it is standard, and not checked.
+
+### 3.7 H1 on the stored orbit: an enclosure of c₁ (item 1)
+
+**Statement.** Let x̄ be the stored orbit of solution 2 (`solver/rt/data/exist2_orbit.json`, 140 windows of the half
+echo, degree (K, N) in the window time u ∈ [0, 1] and in s) and ĉ its cone function, c₁ = 1 + sĉ. Then for every window,
+every u ∈ [0, 1] and every s ∈ [0, 1],
+
+```math
+c_1(u, s) \ge 0.5648 > 0,
+```
+
+and c₁ ≤ 5.37 (upper bound, for information). The least lower bound is 0.5648031 in window 96. The bound is for the
+stored orbit x̄ and not for the fixed point.
+
+**Proof.** `exrig_h1.py` takes each window through `cone_defect.check_window` (the run of `verify`, with its shells),
+which proves that the candidate polynomial ĉ_w (degree (K + 12, N + 120) in (u, s)) is within the error radius r of the
+cone function on the closed ellipse E ⊃ [0, 1] × (the times of the window). The error radius r is at most 4.4×10⁻³⁶ in
+the run (the largest of the 140 windows; it is tabulated per window). The polynomial 1 + sĉ_w is then evaluated in ball
+arithmetic (348 bits, that is P + 92 with P = 256) at a grid of 1000 points in s and 100 in u. Between grid points the
+polynomial moves by at most L_s Δs + L_u Δu, with L_s = Σ|c_kn| n²/h and L_u = Σ k|c_kn| (on −1 ≤ t ≤ 1, |T_n| ≤ 1 and
+the derivative of T_n at most n² in size: Markov). The lower bound of c₁ on the rectangle is the least grid value minus
+that move minus r, each rounded outward. The move is at most 1.9×10⁻². Nothing here is float64: the values, the sums of
+L_s, L_u, and the subtractions are balls or `cd.up`.
+
+The perturbation to the fixed point, not done. If x is the fixed point with ‖x − x̄‖ ≤ ρ in the tube, then c₁(x) ≥
+0.5648 − C_c ρ, with C_c a Lipschitz constant of x ↦ ĉ(x) over the tube. C_c is not supplied: it would come with the run
+of step 6. With ρ = 5.6×10⁻⁷ (`exist2_ball.csv`, float64) the margin 0.56 allows C_c up to 10⁶. So H1 for the true fixed
+point is *conditional* on step 6.
+
+**Run.** 4 processes (`--share r/4`), 35 windows each, 5.2×10³ s wall each (10:53 to 12:21 UTC on 2027-01-01, dh370).
+The lower bound falls from 0.979 (window 1) to 0.565 (least, window 96) and rises to 0.974 (window 140): see
+`I1326-exrig-dh370/h1_windows.csv` in the raw repository (per window: lower, upper, Lipschitz move, error radius).
+The largest error radius is 4.4×10⁻³⁶, the largest Lipschitz move 1.88×10⁻².
+
+**Controls (each exits 1 on window 1; `h1_mut_exit.txt`).** `noone` (c in place of 1 + c: it is 0 at s = 0) gives lower
+bound −0.0209; `shift` (1 taken from the polynomial: the same polynomial, so the same −0.0209); `err` (the error radius
+times 10⁵⁰) −1.6×10¹¹; `coarse` (a 3 × 2 grid: the Lipschitz move is 3.8) −2.65. So the check fires when the polynomial,
+the constant, the radius or the grid is wrong.
+
+**Status.** For the stored orbit: *certified* (the code that proves the bound on ĉ is `cone_defect.check_window`,
+trusted; the evaluation is in ball arithmetic). For the fixed point: *conditional* on the perturbation bound above. H1
+is no longer a gap of the stored orbit.
 
 ## 4. Step 5: Lemma 3 and the comparison flow
 
@@ -328,9 +411,9 @@ from the wrong side: 6 misses), `drift` (H without the local defect of the last 
 sympy identity of section 4. With 5% perturbations `first` missed once; the test uses 20%, where it misses 4 times.
 
 Also in `cone_linear.py`: (i) the time interpolation of B inside a window is estimated, not bounded (step 6 and the
-Taylor order 36 do not bound it); (ii) entries P are float64, with the rounding bound above and nothing for the errors
-of the Taylor recurrence beyond it; (iii) the bound `outside` is carried by the comparison flow, which is the looser
-majorant of EXISTENCE_CONE.md §6.3.
+Taylor order 36 do not bound it; 6.1 has the lemma and what it needs); (ii) entries P are float64, with the rounding
+bound above and nothing for the errors of the Taylor recurrence beyond it; (iii) the bound `outside` is carried by the
+comparison flow, which is the looser majorant of EXISTENCE_CONE.md §6.3.
 
 **What the computer must supply.** The matrices P(a+1, b), the local defects H(a, b) of each window (Taylor remainder,
 rounding with the absolute-value recurrence, the time interpolation of B as a bound, the outside part), and the
@@ -340,6 +423,57 @@ recursion of the proof to get Δ(G, b). No run of this is available here; the ce
 **Status.** The composition bound: *proved* and *checked* on planted data. Step 7 as coded: **fails** (one term dropped;
 the fix is named and cheap). The entries: *numerical evidence* (float64, a rounding bound that is first order, a time
 interpolation that is not bounded).
+
+### 6.1 The time interpolation of B inside a window (item 5)
+
+**Statement.** Let A(t) = L + B(t) on [0, τ], with L the transport part and B(t) = DN(x̄(t)), and let Ã be any other
+operator function with V, Ṽ the propagators of U′ = AU and U′ = ÃU. Let δ = sup‖A − Ã‖, and suppose ‖V(τ, s)‖ ≤
+e^(β(τ−s)) and ‖Ṽ(s, 0)‖ ≤ e^(βs) for 0 ≤ s ≤ τ. Then
+
+```math
+\lVert V(\tau) - \tilde V(\tau)\rVert \le \delta\,\tau\,e^{\beta\tau}.
+```
+
+If Ã is the piecewise linear interpolation of B at m + 1 equal nodes, then δ ≤ (τ/m)² M_B / 8 with M_B = sup‖B″‖ over
+the window (the error of linear interpolation of a C² function with values in a Banach space).
+
+**Proof.** V(τ) − Ṽ(τ) = ∫₀^τ V(τ, s)(A(s) − Ã(s))Ṽ(s, 0) ds (Duhamel: differentiate s ↦ V(τ, s)Ṽ(s, 0) and integrate).
+Take norms. The interpolation error is the classical one, applied to B componentwise in a norm. ∎
+
+**What this gives and what is missing.** The lemma turns the estimate of `cone_linear.py` into a bound once two numbers
+exist. (a) β, a bound of the growth of V and Ṽ over the window: in finite dimension β = sup max(‖A‖, ‖Ã‖), which is
+useless here (|L| + |B| gives βτ = 31 for a window of the 35-group orbit); for the real unbounded L it is the comparison
+flow of Lemma 3, β = b of item 3 (ln L/τ_g is not a bound, and b is not an enclosure until the run of 7.1 is accepted).
+(b) M_B, a bound of B″ = D²N(x̄)(x̄_t, x̄_t) + DN(x̄) x̄_tt over the window. x̄ is a polynomial of degree K in u, so B
+is analytic in t, but the profiles bound DN on real t only. M_B needs either a bound of D²N on E_η_m or profiles at
+complex times (a Cauchy estimate in t). Neither is computed. So the time interpolation is *conditional* on (a) and (b).
+
+`Tangent.window` does not interpolate: it takes Lawson-RK4 steps with B at t, t + dt/2 and t + dt from the exact flow.
+The lemma applies to the scheme only through a local-error bound for RK4, which needs derivatives of B to order 4 (the
+same missing item (b), four orders up). What the code does is checked by refinement, numerically (below).
+
+**Planted check (every run, 13 s).** `exrig_interp.py` takes U′ = A(t)U in 3 dimensions, A = L + B₀ + B₁ cos(9t), with
+the piecewise linear Ã at m = 1, 2, 4, 8, 16, propagators by DOP853 at relative tolerance 10⁻¹³, and checks ‖V − Ṽ‖₂ ≤ δ
+τ e^(ατ) (α the supremum of the norms). It passes at all five m (exit 0); the bound is 1.6×10³ to 2.5×10³ times the
+actual difference. The mutations exit 1: `noexp` (no exponential: 5 misses) and `nodes` (δ measured at the nodes only,
+where the interpolation error is zero: 5 misses).
+
+**The float64 orbit (numerical evidence, not a bound).** Group 4 of the 35-group orbit `s2_n100_h2.npz`, τ = 0.03727,
+n_c = 40. The largest column sum of B − B̃ over 8m + 1 times:
+
+| m | largest column sum of B − B̃ | column sum of B | column sum of L |
+|---|---|---|---|
+| 1 | 1.399 | 472.8 | 352 |
+| 2 | 0.3667 | 472.8 | 352 |
+| 4 | 0.0923 | 472.8 | 352 |
+
+It falls by 4 per doubling, as O(h²). The window matrix of `Tangent.window` at 2, 4, 8 and 16 steps differs (largest
+relative entry, degrees below 16) by 5.46×10⁻⁶ (2 against 4), 3.59×10⁻⁷ (4 against 8) and 2.30×10⁻⁸ (8 against 16): a
+factor of about 15 per doubling, the order 4 of RK4. The refinement error of the code's window matrix is estimated, not
+bounded, and a sampled supremum is not a bound.
+
+**Status.** The lemma: *proved*. The planted check: passes, with its controls failing. The orbit numbers: *numerical
+evidence*. A bound for the interpolation of B in a window: *conditional* on β and M_B, which are not supplied.
 
 ## 7. K₂ and the change-of-T part
 
@@ -371,13 +505,72 @@ sampled pairs; the closed-form majorant of the tails of the sums. Mutations sign
 (`I1326-exgaps-dh370/out-exgaps-tpart-*.log`; `bern` at `tpart2_bern.log`: the T_n-alone Bernstein check).
 
 **Why there is no rigorous number.** (i) L on E_η_m is not computed: `cone_ball` measures it on E_η*. (ii) b, the sup of
-DN on E_η_m, is estimated as ln L/τ_g (the growth rate per unit time of the majorant) and is not an enclosure. (iii)
-x̄_tt, a bound for the third term, is not computed. (iv) `cone_ball` is float64. (i) and (ii) are what the rigorous run
-of step 6 has to add to its output: the profile of the solution on E_η_m gives both L and b. So the bound is *available
-in principle* from the run of step 6 with the larger ellipse, and is not available now.
+DN on E_η_m, was estimated as ln L/τ_g (the growth rate per unit time of the majorant), which is not an enclosure: 7.1
+encloses it, and the enclosure is 187 times larger and fails the closing test. (iii) x̄_tt, for the third term, is
+enclosed along the stored orbit in 7.1 and does not matter (10⁻⁹ of K₂). (iv) `cone_ball` is float64. (i) and (iv) are
+what the rigorous run of step 6 has to add to its output: the profile of the solution on E_η_m gives L.
 
-**Status.** Formula *proved*; constants *numerical evidence*; a rigorous bound *not available*. The margin at 140 groups
-(×1.66) is thin: a 66% error in L or b decides it.
+**Status.** Formula *proved*; constants *numerical evidence*; b and x̄_tt enclosed in 7.1, L not. With the enclosed b
+the closing test fails (23 at 140 groups, 2.71 at 280), so the ×1.66 margin computed above with an estimated b does not
+stand.
+
+### 7.1 Enclosures of b and x̄_tt, and the table with them (item 3)
+
+**Statement.** (b) Let B̄(P) be the bound that `cone_tail.Bbar` gives for |DN(x̄(t)) v| on the sets xE (0 < x ≤ 1) when
+v is bounded by P(x) there, with the certified profiles of `cone_defect.py verify --profiles` of the 140 windows, 4
+parts each. With P ≡ 1, the value of B̄ at x = 1 is at most
+
+```math
+b_{\mathrm{enc}} = 2.121469\times 10^{5}
+```
+
+in every part (largest: part 531, window 133; smallest 3.459×10⁴). (x̄_tt) For every window and u ∈ [0, 1], ‖x̄_tt‖_(ℓ¹,
+η*) ≤ X₂ = 2.2918×10⁴ (q and W summed). Here ℓ¹_η* is the norm Σ cosh(nη*)|c_n| of the Chebyshev coefficients.
+
+**Proof.** (b) is the run of `cone_tail.Bbar` (upward rounding, proved margin of section 9) on the grid of
+`cone_tail.run` (1823 cells, profiles inflated by 10⁻⁶), the largest value over the 560 parts, at the last cell. It
+bounds sup|DN v| on ξE for every v of size at most 1 on ξE, for every ξ ≤ 1. The ellipse E_η_m (η_m = η* + the growth
+over a group, at most 0.2164) is inside E (η = 0.22) and convex with 0 inside, so the rays from 0 to its points stay in
+it, and the bound holds for the operator from sup on E_η_m to sup on E_η_m. This last step reads the derivation of Lemma
+2 and 3 as pointwise along rays, which is *conditional* on that reading and is not separately checked. (x̄_tt) On a
+window x̄ is a polynomial of degree K in u and N in s with integer coefficients F_kn/2^P (`cd.walk`), and u = (t −
+t₀)/τ_w with τ_w = T/(2^P N_w) in the units of the run. So x̄_tt = τ_w⁻² Σ k(k − 1) F_kn u^(k−2) T_n(s), |u| ≤ 1, |T_n|
+≤ cosh(nη*) on E_η*, and X₂ = τ_w⁻² Σ_n cosh(nη*) Σ_k k(k − 1)|F_kn|/2^P over q and W, with the largest over the
+windows, times 1 + 10⁻⁹ (a sum of non-negative terms). It is the value along the stored orbit, not over the tube. The
+residual of `verify` (at most 1.1×10⁻²² in the run of 3.7) separates x̄_tt from d/dt f(Φ_t(x̄)).
+
+**Controls.** (b) `--mutate=coef` (profiles times 10⁻³): b falls to 1.2×10⁻², below the float lower bound, exit 1. The
+float lower bound of the same operator norm is 577.06, from random polynomials v on the stored times of the 35-group
+float64 orbit (a lower bound, of a different orbit): so 577 ≤ sup norm and b_enc / 577 = 368. (x̄_tt) Second central
+differences of the window polynomials in u at 3000 random points of the boundary of E_η* give at least 1.1449×10⁴ (below
+X₂ = 2.2918×10⁴, as it must be: sup norm at a point against ℓ¹ norm). `--mutate=nocosh` (weight 1 in place of cosh(nη*))
+and `--mutate=notau` (1/τ_w in place of 1/τ_w²) put X₂ below that sample and exit 1 (values in the logs of the raw
+folder). A first control, k in place of k(k − 1), raised X₂ (the k = 1 row counts) and exited 0: it was not a control
+and was dropped.
+
+**The table with b_enc and X₂** (`exrig_tpart.py`, `tpart_plain2.log`, exit 0, about 50 min on one thread; the constants
+c_D, c_conv, L, ρ, S, ε are those of `exgaps_tpart.py` and `exist2_ball.csv`: float64, see the status):
+
+| groups | b | c_T | 2L/ρ | 2c_T L | X₂ | K₂ total | K₂ allowed | total / allowed | largest b allowed |
+|---|---|---|---|---|---|---|---|---|---|
+| 140 | 2.1215×10⁵ | 3.2553×10⁸ | 1.36×10¹¹ | 2.49×10¹³ | 2.29×10⁴ | 2.51×10¹³ | 1.09×10¹² | 23 | 4.845×10³ |
+| 280 | 2.1215×10⁵ | 6.6080×10⁸ | 4.16×10⁹ | 8.68×10¹² | 2.29×10⁴ | 8.69×10¹² | 3.20×10¹² | 2.71 | 7.385×10⁴ |
+
+("Largest b allowed" solves K₂ total = K₂ allowed for b.) X₂ is 10⁻⁹ of K₂: the third term does not matter.
+
+**The closing test fails with the enclosed b.** 4S²K₂ε is 23 at 140 groups and 2.71 at 280, with the stored S and ε of
+the note. The estimate b = ln L/τ_g = 1.13×10³ used in section 7 gave 0.60 at 140 groups, and is 187 times below b_enc.
+Both are consistent with the float lower bound of 577 (b_enc is an upper bound by an absolute-value majorant, the
+estimate is not a bound). The test would pass at 140 groups only for b ≤ 4.8×10³ and at 280 groups for b ≤ 7.4×10⁴: a
+tighter enclosure by a factor of 44 or 2.9. Two ways to get it, neither done: a bound of DN that keeps signs inside each
+block instead of the absolute-value majorant; or more groups than 280 (the T part is 2c_T L, and L fell from 3.83×10⁴ to
+6.57×10³ from 140 to 280 groups while b is the same; S and ε at the larger split are not known here).
+
+**Status.** b_enc and X₂: *certified* for the stored orbit given the profiles, with the reading of Lemma 2 and 3 above
+(*conditional*); the comparison with the float lower bound is *numerical evidence* that the enclosure is not below the
+truth. The table: *numerical evidence* (c_D, c_conv float64 with a closed-form tail; L, ρ from float64 `cone_ball`, S
+and ε from the note). The closing test **fails** at 140 and 280 groups with b_enc. The section 7 estimate of "×1.66"
+rests on a b that is not a bound.
 
 ## 8. Step 8: the inverse of the shooting operator
 
@@ -442,29 +635,81 @@ parts (A to E, docstring):
 - The profiles are multiplied by (1 + infl) with infl = 10⁻⁶: this absorbs the rounding of the profile inputs (statement
   2 of the note holds for coefficient functions up to 10⁻⁶ above those of x̄).
 
-**Open gap, plainly.** `Shells.bound` of `cone_defect.py`, which gives the profile bounds on the sets ξE, is float64,
-not interval arithmetic: it sums Chebyshev series in double at 1200 angles per shell with γ = 4(N + K + 8) 2⁻⁵³, takes
-the hull of cosh(e·n) with (1 + 10⁻¹²) and uses ρ as a Lipschitz margin, with sl = 1 + 10⁻⁹. This is not proved here;
-the margin 10⁻⁹ against the estimated error is about four orders over γ = 4(N + K + 8) 2⁻⁵³ = 2×10⁻¹³ at N + K = 450;
-the same `Tr` method could prove it. It was not done. So: `cone_tail.py` from the profiles is *certified up to the
-unproved float64 margin of `Shells.bound`*.
+**`Shells.bound` of `cone_defect.py`: a proved margin** (`exrig_shells.py`). The profile bounds on the sets ξE are
+computed in float64 by three lines (u = 2⁻⁵³, N the Chebyshev degree, K the degree in the part variable):
+`C = float(mid)`, `c = tensordot(C, u**arange)`, `V = hypot(c @ re.T, c @ im.T)`, and `err = (g · sumA + R) @ ab.T` with
+g = 4(N + K + 8) 2⁻⁵³, sumA the sum of |C|, R the sum of the ball radii and `sl` = 1 + 10⁻⁹. Let m_kn be the exact
+midpoints of the stored balls and p the part midpoint u₀. The exact value is f(u₀, s) = Σ_kn m_kn u₀^k T_n(t) (ball part
+aside), t = (s − s_c)/h on the boundary of ξE.
+
+*Statement.* At each angle point t_b, part i, function and shell, |V − |Σ m_kn u₀^k T_n(t_b)|| ≤ g/2 · Σ |m_kn| u₀^k
+× |T_n(t_b)|, where V is the float value before the slack. With `sl`, the radii R (which are upper bounds of the ball
+radii, so they cover the difference of the ball midpoints and m_kn, in exact arithmetic) and the Lipschitz terms,
+`bound` is then at least the exact supremum of |f| over the part and the shell.
+
+*Proof.* Every quantity is a finite sum of nonnegative terms or the modulus of a complex number, and the errors add in
+the standard way (Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., sections 3.1 and 3.5, 4.2, and the
+hypot bound).
+
+1. Converting the 200-bit midpoint to float64 gives C_kn = m_kn(1 + ε), |ε| ≤ u.
+2. The powers u₀^k of `u ** arange` (u₀ = (i + 1/2)/parts, a float): `numpy` calls the C library's `pow`, which is
+   within 1 ulp in glibc, so at most 2u relative error is allowed for every k ≤ K (u₀ itself is computed once, error u).
+3. The table T_n(t_b) stored as `re`, `im` carry at most 2u |T_n| absolute, measured 1.0×10⁻¹⁶ (check 2 below), the
+   recurrence of `Shells.__init__` being stable for |t| on the ellipse is not proved: the table is compared with
+   cos(n arccos t) in balls (check 2), not bounded by a theorem.
+4. The dot product over k (length K + 1) and then over n (length N + 1): by the standard bound |fl(Σ x_i y_i) −
+   Σ x_i y_i| ≤ γ_(n) Σ |x_i y_i|, γ_n = nu/(1 − nu). Composed, |c@re − Σ m u^k Re T_n| ≤ (γ_(N+K+2) + 3u + 2u)(1 + …)
+   Σ |m| u₀^k |Re T_n|, and the same for im.
+5. hypot(a, b) is within 1 ulp of the exact Euclidean norm (so ≤ u relative) and its input errors combine as √2 times
+   the larger: total ≤ (√2 γ_(N+K+6) + 3u)(1 + 3u) Σ |m| u₀^k |T_n| ≤ 2(N + K + 8) u Σ |m| u₀^k |T_n|, which is g/2.
+   (γ_(N+K+6) at N + K = 450 is below 5×10⁻¹⁴; the product 2(N+K+8)u is 1.0×10⁻¹³, g/2 is 1.2×10⁻¹³; the inequality √2 γ
+   + 3u ≤ 2(N+K+8)u holds because √2 γ_n ≤ 1.5 n u for n·u ≤ 10⁻¹³.)
+6. `g * sumA` in `err` is evaluated with `sumA` raised by `sl` = 1 + 10⁻⁹, and the nonnegative sums behind it (`A.sum`,
+   `@ ab.T`) carry a relative error of at most γ_(N+1) ≤ 5×10⁻¹⁴ < 10⁻⁹, so the float `err` is at least g times the
+   exact Σ |m| u₀^k ab_n, with ab_n the table's upper bound of |T_n| at the angle (it is at least |T_n| up to the table
+   error of item 3, which `sl` covers). That is twice the error of item 5.
+7. The radii R and r are used as upper bounds (`cd.up`), raised by `sl` the same way; the Lipschitz terms come from a
+   proof that was not changed: the hull ρ of |T_n| over a cell of the angle grid and the derivative bound D of the
+   Chebyshev series, each raised by `sl`.
+
+So the float64 value plus `err` at the angle points is at least the exact modulus there, and the margin is a factor 2 on
+the float error alone (g is twice the bound of item 5), with a further 10⁻⁹ relative from `sl`.
+
+*What is checked.* `exrig_shells.py` replicates the three float lines (`replica`), and on planted Enc with 100-bit
+midpoints and radii (kinds `decay` and `cancel`, the latter the Chebyshev series of a polynomial with real roots, so
+that the sum cancels by 10³ or more):
+
+| check | what | result |
+|---|---|---|
+| 1 | `replica` equals `Shells.bound` bit for bit | true |
+| 2 | stored T_n(t_b) against cos(n arccos t_b) in balls, relative, at N = 40 and N = 460 | 1.00×10⁻¹⁶ and 8.28×10⁻¹⁷, allowed 2.2×10⁻¹⁶ |
+| 3 | the float value against the exact modulus at every angle, part, function and shell, in units of g Σ \|m\| u₀^k \|T_n\| | largest ratio 1.622×10⁻², must be below 1/2 |
+| 4 | `bound` against the exact modulus at 1200 random boundary points | 0 of 4800 above the bound |
+
+Mutations (each exit 1): `f32` (float32 arrays: check 3), `nog` (g = 0: check 3), `nolip` (no Lipschitz term and 6
+angles: check 4). Plain run exit 0, 4 s; `--bign 460` exit 0.
+
+**Status.** *Proved* (a Higham-type margin, by hand) for the three float lines of `Shells.bound`; the constants are
+*numerical evidence* to the extent that the powers' 2 u and the table's 2 u are read from library guarantees and tests,
+not proved; the claim is not a rewrite in ball arithmetic. What stays *not proved*: the library `power` and the
+recurrence table are tested (check 2, largest error 5 times below 2u), not bounded by a theorem.
 
 **Status.** Margin *proved* for B̄ and the scalars, *proved* by hand for `edge`, *certified* (ball arithmetic) for
-`schedule`; **not proved** for `Shells.bound`.
+`schedule`; a margin argument, *proved* given the library guarantees stated, for `Shells.bound` (above).
 
 ## 10. What the gaps come to
 
 | gap | where | closes by | size |
 |---|---|---|---|
-| c₁ > 0 on [0, 1] along the orbit (H1) | step 1 | print from the orbit enclosure | minutes |
-| `Shells.bound` float64 | rounding | interval sums, or the `Tr` method | days |
+| c₁ > 0 on [0, 1] along the stored orbit (H1): done, 3.7 | step 1 | Lipschitz constant of ĉ over the tube, for the fixed point | from step 6 |
+| `Shells.bound` float64: margin proved from library guarantees (section 9) | rounding | interval sums, or the `Tr` method, to drop the guarantees | days |
 | `cone_ball` float64, L on E_η*, and the growth b | steps 6, K₂ | rigorous run on E_η_m | days; the cost of the run of step 6 |
 | step 7: Δ inside the entries of V, time interpolation of B, float64 entries | step 7 | recursion of section 6, a bound for the interpolation, interval P | the same cost as the matrix pass itself: 90 to 500 h |
 | Z₁ above k₁, S | step 8 | from step 7's matrices | as step 7 |
-| x̄_tt in K₂ | K₂ | one more profile | small |
+| b tighter than 2.1×10⁵ (7.1), L on E_η_m | K₂ | a sign-keeping bound of DN, or more groups; the run of step 6 for L | days |
 
-Where a step fails: **step 7**, as coded (it drops Δ); and the **K₂** total is not a rigorous number. Step 6's argument
-is complete, and its run is not rigorous. The remaining steps are proved.
+Where a step fails: **step 7**, as coded (it drops Δ); and the **K₂** closing test, which fails with the enclosed b
+(7.1). Step 6's argument is complete, and its run is not rigorous. The remaining steps are proved.
 
 ## 11. Reproduce
 
@@ -474,4 +719,14 @@ python3 solver/rt/exgaps_bbar.py                # exit 0; --mutate=sign|drop|ska
 python3 solver/rt/exgaps_compose.py             # exit 0; --mutate=first|swap|drift|gauge exit 1
 python3 solver/rt/exgaps_tpart.py               # exit 0, 93 s; --mutate=sign|nox|dist|bern exit 1
 python3 solver/rt/exgaps_round.py               # exit 0, python-flint needed; --mutate=up|cumsum|exact32|const|lowprec exit 1
+python3 solver/rt/exrig_pivots.py --J 4         # exit 0, 25 s (--J 6: 329 s); --mutate=e1|e2|e3 exit 1
+python3 solver/rt/exrig_e5.py                   # exit 0; --mutate=e3|e5|swap exit 1
+python3 solver/rt/exrig_shells.py               # exit 0, 4 s; --mutate=f32|nog|nolip exit 1
+python3 solver/rt/exrig_interp.py               # exit 0, 13 s (--orbit ORBIT.npz adds the float64 part); --mutate=noexp|nodes exit 1
+python3 solver/rt/exrig_h1.py --share R/4 --csv h1_R.csv   # R = 0..3, 87 min each; --first 0 --last 1 --mutate=noone|shift|err|coarse exit 1
+python3 solver/rt/exrig_tpart.py prof_a.npz,...,prof_e.npz --float s2_n100_h2.npz   # exit 0, 50 min; --every 28 --mutate=coef|nocosh|notau exit 1
 ```
+
+`prof_a.npz` to `prof_e.npz` and `s2_n100_h2.npz` are in the folder `I1326-exist2` of the raw-data repository
+(`git clone https://github.com/nmoinvaz/choptuik-large-d-raw2`), and the logs of this branch's runs in `I1326-exrig-dh370`. The
+commands run from the repository root with the venv of SETUP.md and python-flint.
