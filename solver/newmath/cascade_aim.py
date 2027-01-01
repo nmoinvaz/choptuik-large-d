@@ -11,17 +11,19 @@ solution's half period, whatever the frame's end point.  Set CASCADE_FLOW, FLOW_
                        periodic field of solution 1 to it: F1(-ln(T* - tau) - phi), T* and phi free.  It prints the rms of the run's field minus the fit,
                        in units of the rms of the run's own field, over the records from s = --from (default 1.5) to the end with core > 1e-3.
                        With --mutate=period the template has the half period scaled by 1.3 (the control: the fit must get worse).
-  clock OUT.npz.. [--csv=FILE] [--curve=FILE --curve_run=NAME:SIDE] [--h=3.8485]   the own clock, the tuned strength and the extrema of border files
-  svg [--check] [--mutate=shift]            cascade_aim.svg from cascade_aim_curve_s1.csv, cascade_aim_curve_s2.csv and cascade_aim_plane.csv;
-                                            --check exits 1 when the file is not what they give
+  clock OUT.npz.. [--csv=FILE] [--curve=FILE --curve_run=NAME:SIDE] [--h=3.8485] [--expect_hom] [--mutate=slope]
+                       the own clock, the tuned strength, the extrema and the stretch on the homogeneous collapse of border files;
+                       --expect_hom exits 1 when a run has no such stretch, and with --mutate=slope (slope 0.6 sought) it must
+  svg [--check] [--mutate=shift]            cascade_aim.svg from cascade_aim_curve_s1.csv, cascade_aim_curve_s2.csv, cascade_aim_plane.csv and
+                                            cascade_aim_x2.csv; --check exits 1 when the file is not what they give
   check --template=STATE1 --control=BORDER_S1.npz --sol2=BORDER_S2.npz [--mutate=period|none]
                        the controls of the fit: a planted field returns its T* and phi; the sol 1 run with a wrong aim fits; the
                        sol 2 run in its fixed frame does not.  Exits 1 when one fails; --mutate=period scales the template's half period
                        by 1.3 and must make it exit 1.
 
 CSVs written, each from the raw files named on the command line: `reread` writes --csv (cascade_aim_control.csv for the sol 1 runs,
-cascade_aim_s2.csv and cascade_aim_s3.csv for the sol 2 and 3 runs) and --curve (cascade_aim_curve_s1.csv); `clock` writes cascade_aim_plane.csv
-and cascade_aim_curve_s2.csv.
+cascade_aim_s2.csv and cascade_aim_s3.csv for the sol 2 and 3 runs, cascade_aim_x2_reread.csv for the runs with x2 = +-1e-4) and --curve
+(cascade_aim_curve_s1.csv); `clock` writes cascade_aim_plane.csv (x2 = 0), cascade_aim_x2.csv (x2 = -1e-4) and cascade_aim_curve_s2.csv.
 
 `reread` exits 0 when some run fits within 0.25 of its own rms, 1 otherwise.  `np.longdouble` is not used: float64 only.
 """
@@ -161,14 +163,41 @@ def cmd_reread(args):
     return 0 if ok else 1
 
 
+HOM_SLOPE, HOM_G, HOM_TOL_SLOPE, HOM_TOL_G = 0.40825, 0.75, 0.012, 0.02
+
+
+def homogeneous(r, slope0):
+    """longest stretch of s on which the field at the center has slope -+slope0 over a window of 1, least |grad r|^2 within HOM_TOL_G of
+    3/4 and the core beyond 0.5 (windows step by 0.5); returns (from, to, mean slope, mean g) or None"""
+    s = r[:, 0]
+    good = []
+    for a in np.arange(s[0], s[-1] - 1. + 1e-9, .5):
+        m = (s >= a) & (s <= a + 1.)
+        if m.sum() < 5:
+            continue
+        sl = np.polyfit(s[m], r[m, 3], 1)[0]
+        if abs(abs(sl) - slope0) < HOM_TOL_SLOPE and abs(r[m, 4].mean() - HOM_G) < HOM_TOL_G and r[m, 5].mean() > .5:
+            good.append((a, a + 1., sl, r[m, 4].mean()))
+    best, cur = [], []
+    for w in good:
+        cur = cur + [w] if cur and abs(w[0] - cur[-1][0] - .5) < 1e-9 else [w]
+        best = max(best, cur, key=len)
+    if not best:
+        return None
+    return best[0][0], best[-1][1], float(np.mean([w[2] for w in best])), float(np.mean([w[3] for w in best]))
+
+
 def cmd_clock(args):
     """for each border file (the tuned strength x1 of the fastest mode, at the shift b of the file name): the run's own clock.
     T* is the end time of the solution's cycle from the first two extrema of the field at the center, t0 + (t1 - t0)/(1 - exp(-h)) with
     h the half period (--h=, default 3.8485, solution 2's), x = -ln(T* - tau); dwell_own_clock is x at the end of the run minus x at its
     first extremum, in half periods h (blank when T* is not after the end of the run).  dwell_s is the same span in the frame's s.  With --curve=FILE --curve_run=NAME:SIDE the field
     against x of that run is written
-    and the tail slope is d(field at the center)/ds over the last 0.5 of s, the flat homogeneous collapse having 0.40825"""
+    and the tail slope is d(field at the center)/ds over the last 0.5 of s, the flat homogeneous collapse having 0.40825.  hom_from and
+    hom_to bound the longest stretch on the homogeneous collapse (homogeneous above); --mutate=slope looks for a slope of 0.6 instead
+    and finds none; --expect_hom makes the exit code 1 when some run has no such stretch"""
     hh = opt(args, "h", 3.8485, float)
+    slope0 = 0.6 if opt(args, "mutate") == "slope" else HOM_SLOPE
     rows = []
     for path in pos(args):
         z = np.load(path, allow_pickle=True)
@@ -191,17 +220,20 @@ def cmd_clock(args):
                         c.writerow(["s", "x", "H0", "core"])
                         for q in r[r[:, 2] < ts][::2]:
                             c.writerow(["%.4f" % q[0], "%.4f" % -math.log(ts - q[2]), "%.5f" % q[3], "%.5f" % q[5]])
+            hm = homogeneous(r, slope0)
+            hom = ("%.1f" % hm[0], "%.1f" % hm[1], "%.4f" % hm[2], "%.3f" % hm[3]) if hm else ("", "", "", "")
             rows.append((os.path.basename(path)[:-4], side, out, "%.17g" % float(z[side]), "%.2f" % r[-1, 0], len(ex),
-                         " ".join("%+.2f" % v for v in ex[:, 1]), dwell, dwell_s, "%.3f" % slope, "%.3f" % r[-1, 4]))
-    print("run side outcome x1 s_end extrema  dwell_own_clock dwell_s tail_slope g_end")
+                         " ".join("%+.2f" % v for v in ex[:, 1]), dwell, dwell_s, "%.3f" % slope, "%.3f" % r[-1, 4]) + hom)
+    print("run side outcome x1 s_end extrema  dwell_own_clock dwell_s tail_slope g_end hom_from hom_to hom_slope hom_g")
     for q in rows:
-        print("%-12s %-3s %-9s %-24s %6s %2d  %-36s %7s %7s %7s %6s" % q)
+        print("%-12s %-3s %-9s %-24s %6s %2d  %-36s %7s %7s %7s %6s %5s %5s %8s %6s" % q)
     if opt(args, "csv"):
         with open(opt(args, "csv"), "w", newline="") as fh:
             c = csv.writer(fh)
-            c.writerow(["run", "side", "outcome", "x1", "s_end", "n_extrema", "extrema", "dwell_own_clock_half_periods", "dwell_s_half_periods", "tail_slope", "g_end"])
+            c.writerow(["run", "side", "outcome", "x1", "s_end", "n_extrema", "extrema", "dwell_own_clock_half_periods", "dwell_s_half_periods", "tail_slope", "g_end",
+                        "hom_from", "hom_to", "hom_slope", "hom_g"])
             c.writerows(rows)
-    return 0
+    return 1 if "--expect_hom" in args and any(not q[-4] for q in rows) else 0
 
 
 def planted(x, H, h, scale):
@@ -257,7 +289,7 @@ def svg_text(mutate=None):
 
     svg = G.Svg(1000)
     y = G.caption(svg, 16, 26, "The field at the center against the run's own clock, and the strength that tunes it against the aim",
-                  "Top: solution 1 with its aim off by b = 0.01 (its fit) and solution 2 tuned on its threshold (b = -1e-4). Bottom: the tuned strength of solution 2 minus its value at b = 0.")
+                  "Top: solution 1 with its aim off by b = 0.01 (its fit) and solution 2 tuned on its threshold (b = -1e-4). Middle: the tuned strength of solution 2 minus its value at b = 0. Bottom: where the runs end with x2 = -1e-4.")
     sh = 1. if mutate == "shift" else 0.
     a, bb = read_rows("cascade_aim_curve_s1.csv"), read_rows("cascade_aim_curve_s2.csv")
     xs = [float(r["x"]) for r in a + bb]
@@ -283,6 +315,15 @@ def svg_text(mutate=None):
     for ab, d, b in pts:
         G.marker(svg, "circle" if b > 0 else "square", X(ab), Yp(d), G.SERIES[1] if b > 0 else G.SERIES[0], "b %g: %.4g" % (b, d))
     G.legend(svg, 940, y - 4, [("b > 0 (b < 0 lies beneath, equal to 5 digits)", G.SERIES[1]), ("1.77 b^2", G.SERIES[-1])])
+    y += 270
+    xr = read_rows("cascade_aim_x2.csv")
+    bs = [float(r["run"][5:]) for r in xr]
+    X, Yp = G.axes(svg, 100, y + 6, 840, 200, (-6.5e-3, 1.5e-3), (10, 32), "shift b of the end point, solution 2 with x2 = -1e-4 tuned in x1",
+                   "s at the end of the run", xfmt=lambda v: "%g" % v, yfmt=lambda v: "%g" % v)
+    for r, b in zip(xr, bs):
+        G.marker(svg, "circle" if r["side"] == "lo" else "square", X(b), Yp(float(r["s_end"])), G.SERIES[0] if r["side"] == "lo" else G.SERIES[1],
+                 "b %g, %s: s_end %s, homogeneous collapse from %s to %s" % (b, r["side"], r["s_end"], r["hom_from"] or "-", r["hom_to"] or "-"))
+    G.legend(svg, 940, y - 4, [("horizon side", G.SERIES[0]), ("dispersal side", G.SERIES[1])])
     h = G.footnote(svg, ["cascade_aim.py and cascade.py; the cascade_aim CSVs of solver/newmath"], None,
                    ["strength bisected to the bracket of 1.7e-16, the limit of float64; the top curve of solution 2 ends on the horizon"],
                    y + 265, "https://github.com/nmoinvaz/choptuik-large-d")
