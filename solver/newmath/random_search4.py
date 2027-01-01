@@ -15,8 +15,10 @@ solutions of the flow program, drawn from its seed alone. Run from the repositor
   python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         converged states again, h moved both ways,
                                                                                 on two finer grids
   python3 solver/newmath/random_search4.py known LIB OUT [--coarse] each known solution, its half period moved by 0.1 %
-  python3 solver/newmath/random_search4.py basin LIB OUT           starts from each known solution's own field, h and the
-                                                                                change off by set amounts
+  python3 solver/newmath/random_search4.py near OUT                 the walked D 12 solutions, h moved by 0.1 %
+  python3 solver/newmath/random_search4.py basin LIB OUT [--coarse] [--changes=0.01,0.05,0.15]
+                                                 starts from each known solution's own field, h and the change off by
+                                                 set amounts
   python3 solver/newmath/random_search4.py accept STATE [--sign=plus]          the acceptance test; exits 1 on rejection
   python3 solver/newmath/random_search4.py plant STATE OUT          STATE with H changed so that its residual is about 1e-6
   python3 solver/newmath/random_search4.py table OUT                from OUT: solver/newmath/random_search4.csv (the
@@ -494,7 +496,8 @@ def basin(lib_dir, out):
         with open(path, "w", encoding="utf-8", newline="") as f:
             csv.writer(f, lineterminator="\n").writerow(["solution", "h_factor", "change", "status", "h", "class", "res", "seconds"])
     done = {(int(r["solution"]), float(r["h_factor"]), float(r["change"])) for r in read_rows(path)}
-    jobs = [(n, f, e) for e in (0.01, 0.05, 0.15) for f in (1.0, 1.03, 1.1) for n in range(1, 7) if (n, f, e) not in done]
+    changes = [float(v) for v in KW.get("changes", "0.01,0.05,0.15").split(",")]
+    jobs = [(n, f, e) for e in changes for f in (1.0, 1.03, 1.1) for n in range(1, 7) if (n, f, e) not in done]
 
     def one(job):
         n, factor, eps = job
@@ -517,6 +520,31 @@ def basin(lib_dir, out):
     for n in range(1, 7):
         mine = [r for r in rows if int(r["solution"]) == n]
         print("solution %d: %d of %d starts reach it" % (n, sum(r["class"] == "known%d" % n for r in mine), len(mine)))
+
+
+def near(out):
+    """the walked solutions at D 12, h moved by 0.1 %, through each chain of the search and through Newton alone"""
+    folder = os.path.join(out, "near_12")
+    os.makedirs(folder, exist_ok=True)
+    chains = {"newton": [], "lm": LM, "coarse": COARSE}
+    jobs = [(n, c) for n in (1, 2, 3, 5) for c in chains]
+
+    def one(job):
+        n, chain = job
+        tag = os.path.join(folder, "s%d_%s" % (n, chain))
+        moved(os.path.join(out, "walk_12", "s%d_12.0.txt" % n), tag + ".start", 1.001)
+        _, text, _ = run_solver(["solve", tag + ".start", tag + ".txt", "it=40", "tmax=300"] + GRID + chains[chain], timeout=900)
+        r = result(text) or {"status": "time"}
+        return [n, chain, r["status"], r.get("h", ""), "%.7f" % KNOWN[12][n - 1], r.get("res", "")]
+
+    with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
+        rows = list(pool.map(one, jobs))
+    with open(os.path.join(folder, "near.csv"), "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["solution", "chain", "status", "h", "h_known", "res"])
+        w.writerows(rows)
+    for r in rows:
+        print("solution %d, %s: %s h %s (given %s), residual %s" % tuple(r))
 
 
 def moved(state, out, factor):
@@ -613,6 +641,10 @@ def table(out):
         for r in read_rows(path):
             checks.append(["basin" if "_fine" in path else "basin coarse", r["solution"], "minus", r["h_factor"], r["h"], r["status"], r["res"],
                            "change %s, %s" % (r["change"], r["class"])])
+    for path in sorted(glob.glob(os.path.join(out, "near_12", "near.csv"))):
+        for r in read_rows(path):
+            checks.append(["near D 12 " + r["chain"], r["solution"], "minus", "1.001", r["h"], r["status"], r["res"],
+                           "half the given period " + r["h_known"]])
     for path in sorted(glob.glob(os.path.join(out, "walk_*", "walk.csv"))):
         for r in read_rows(path):
             checks.append(["walk", r["solution"], "minus", "", r["h"], r["status"], "",
@@ -680,6 +712,8 @@ def main():
         library(ARGS[1], ARGS[2])
     elif cmd == "walk":
         sys.exit(1 if walk(ARGS[1], ARGS[2], ARGS[3]) else 0)
+    elif cmd == "near":
+        near(ARGS[1])
     elif cmd == "basin":
         basin(ARGS[1], ARGS[2])
     elif cmd == "run":
