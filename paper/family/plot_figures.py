@@ -211,20 +211,25 @@ def separate():
 
 
 def law():
+    import numpy as np
     keep = sys.argv; sys.argv = ["limit_next.py"]; sys.path.insert(0, str(IC)); import limit_next as LN; sys.argv = keep; S = solved(); walk = {}
     for r in rows(IN + "limit_walk_points.csv"): walk.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
     svg = sheet(COLUMN); x, y, w, h = 42, 8, 278, 262; lo, hi = 0.018, 1.2; X, Y = span(0.0078, hi, x, x + w, True), span(5.5, 33, y + h, y)
-    f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (0.025 * (1.1 / 0.025) ** (i / 120) for i in range(121))]; a0, b0 = min(F, key=lambda q: q[1])
-    frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); svg.line(X(a0), Y(5.5), X(a0), Y(b0), SOFT, 1); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4")
-    for k, end in ((3, 0.8), (5, 0.8), (11, 0.8), (20, 0.3), (50, 0.3)):
-        c = COL.get(k, SOFT if k == 20 else INK); L = LN.periods(k, [k / (lo * (end / lo) ** (j / 60)) + 2 for j in range(61)]); L = sorted((k / (d - 2), v * math.sqrt(d - 2)) for d, v in L.items()); line(svg, [(X(a), Y(b)) for a, b in L], c, 1.6)
-        p = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in sorted((S if k < 12 else walk)[k])]; dots(svg, [(X(a), Y(b)) for a, b in p if lo <= a <= end + 0.02], c, 3, 11); text(svg, X(lo) - 4, Y(L[0][1]) + 3, f"k = {k}", c, "end")
-    for i, s in enumerate(("computed", "calculated from D = ∞", "its limit for large k")):
-        yy = y + 14 + 16 * i; text(svg, x + 130, yy + 4, s)
-        if i: line(svg, [(x + 102, yy), (x + 124, yy)], INK, 1.5, "6 4" if i == 2 else "")
-        else: dot(svg, x + 113, yy, INK, 3)
-    ring(svg, X(a0), Y(b0), INK, 4, 1.5)
-    for i, (s, t) in enumerate((("higher k:", "higher k:"), ("shorter period", "longer period"))): text(svg, X(a0) - 8, Y(8) + 15 * i - 2, s, at="end"); text(svg, X(a0) + 8, Y(8) + 15 * i - 2, t)
+    f = LN.L.spline(LN.L.curve()); F = [(a, float(f(a))) for a in (0.025 * (1.1 / 0.025) ** (i / 120) for i in range(121))]
+    frame(svg, x, y, w, h, X, Y, "k/(D − 2)", "period Δ times √(D − 2)", (0.02, 0.05, 0.1, 0.2, 0.5, 1), (10, 20, 30), left=28); line(svg, [(X(a), Y(b)) for a, b in F if b <= 33], INK, 1.5, "6 4"); equal = [(*min(F, key=lambda q: q[1]), INK)]
+    for k, end in ((3, 0.8), (5, 0.8), (10, 0.8), (20, 0.3), (40, 0.3)):
+        c = COL.get(k, SOFT if k == 20 else INK); D = [k / (lo * (end / lo) ** (j / 60)) + 2 for j in range(61)]; L = LN.periods(k, D); line(svg, [(X(k / (d - 2)), Y(L[d] * math.sqrt(d - 2))) for d in sorted(L)], c, 1.6); first = max(L)
+        p = [(k / (d - 2), v * math.sqrt(d - 2)) for d, v in sorted((S if k < 12 else walk)[k])]; dots(svg, [(X(a), Y(b)) for a, b in p if lo <= a <= end + 0.02], c, 3, 11); text(svg, X(lo) - 4, Y(L[first] * math.sqrt(first - 2)) + 3, f"k = {k}", c, "end")
+        # the place where the next solution has the same period: between solved periods up to solution 11, between calculated ones above
+        one, two = (dict(S[k]), dict(S[k + 1])) if k < 11 else (L, LN.periods(k + 1, D)); n = np.exp(np.linspace(math.log(k / 0.3), math.log(k / 0.03), 2000)); u, v = (np.interp(np.log(n), [math.log(d - 2) for d in sorted(q) if d > 2], [math.log(q[d]) for d in sorted(q) if d > 2]) for q in (one, two))
+        i = int(np.argmax(u > v)); equal.append((k / float(n[i]), math.exp(float(u[i])) * math.sqrt(float(n[i])), c))
+    for a, b, c in equal: ring(svg, X(a), Y(b), c, 4.6, 1.7)
+    for i, s in enumerate(("computed", "calculated from D = ∞", "its limit for large k", "next solution: same period")):
+        yy = y + 12 + 15.5 * i; text(svg, x + 122, yy + 4, s)
+        if i in (1, 2): line(svg, [(x + 94, yy), (x + 116, yy)], INK, 1.5, "6 4" if i == 2 else "")
+        elif i: ring(svg, x + 105, yy, INK, 4.6, 1.7)
+        else: dot(svg, x + 105, yy, INK, 3)
+    for a, s, t in ((0.0084, "left of the circles,", "higher k: shorter period"), (0.137, "right of them,", "higher k: longer period")): text(svg, X(a), Y(8) - 2, s); text(svg, X(a), Y(8) + 13, t)
     save(svg, "law", y + h + 38)
 
 
@@ -233,7 +238,7 @@ def passages():
     frame(svg, x, y, w, h, X, Y, "strength of the field (its rate of rise)", "growth rate of a test field", (1, 1.5, 2, 2.5, 3), (-0.5, 0, 0.5, 1), left=34); svg.line(x, Y(0), x + w, Y(0), INK, 1.4); text(svg, x, 12, "Without an echo: growing modes of the test field")
     for q in rows(NEW + "why_count_lines.csv"):
         if 0.77 < float(q["r"]) < 3.23 and -0.59 < float(q["rate"]) < 1.34: svg.add(f'<circle cx="{X(float(q["r"])):.1f}" cy="{Y(float(q["rate"])):.1f}" r="1.5" fill="{PALE}"/>')
-    for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i + 1), at="middle", size=13)
+    for i, r in enumerate(r_): dot(svg, X(r), Y(0), INK, 5); text(svg, X(r) + 7, Y(0) + 17, str(i), at="middle", size=13)
     for i, (a, b) in enumerate(zip([0.75] + r_, r_ + [3.25])): text(svg, (X(a) + X(b)) / 2, y - 7, str(i), at="middle", size=13)
     M = {}; A = {int(r["solution"]): float(r["A"]) for r in rows(IN + "ladder_law_solutions.csv")}
     for r in rows(IN + "mode_field.csv"):
