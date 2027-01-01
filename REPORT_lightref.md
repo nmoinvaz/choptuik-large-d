@@ -191,9 +191,10 @@ lost).
 ## 5. Figures
 
 37. L168, **unclear** (a gap in the text next to Fig. 5). "On Choptuik's solution itself the best ray […] makes up to
-    $1.37$ turns". The reader cannot tell why this second count matters. Rays started in a collapse reach only 36% to
-    59% of it, $D=3.475$ to 4 (`notes/LIGHT_TURNS_COLLAPSE.md` L15-20). Better, before "On Choptuik's solution": "These
-    rays reach only about half of what the critical solution allows, so the bound comes from the solution itself."
+    $1.37$ turns". The reader cannot tell why this second count matters. Rays that start in the echoing part of a
+    collapse reach only 36% to 59% of it, $D=3.475$ to 4 (`notes/LIGHT_TURNS_COLLAPSE.md` L15-20). Better, before "On
+    Choptuik's solution": "These rays reach only about half of what the critical solution allows, so the bound comes
+    from the solution itself."
 38. Fig. 1, L51 and L87, **unclear**. The caption does not say what the blue and orange rays of the $D=3.5$ panel are,
     or what $\xi$ is next to $x$. L87 points to this figure for "every $D$ examined down to 3.04", and the figure starts
     at 3.3. Better: "At D = 3.5 rays start where the last stable (blue) and unstable (orange) rings were, and leave. The

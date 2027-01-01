@@ -7,7 +7,7 @@ The new figure data pass their stored checks. **Section III and the captions of 
 numbers.** Three things do not:
 
 - **One new sentence is false**: "Apart from the change of size nothing in them changes" (finding 14).
-- **Five false sentences of the first reading are still there** (the table in section 4).
+- **All six false sentences of the first reading are still there** (the table in section 4).
 - **Fig. 4 comes before its symbols**: it uses V, κ and "steadily collapsing" a section before they are explained.
 
 ```text
@@ -61,8 +61,8 @@ the macros of `values.tex`. A replacement with a new number also needs a source 
 9. L233, **unclear**. "with $\gamma$ the critical exponent". Not explained anywhere. Better: "with γ the critical
    exponent, which says how fast a collapse near the threshold leaves the critical solution".
 10. L235, **unclear**. "levels off, at about one turn or less" stands next to "up to $1.37$ turns at $D=4$" (L110). The
-    reader cannot tell why the two differ. Better, adding: "Rays started in a collapse reach only 36% to 59% of the
-    turns the critical solution allows, D = 3.475 to 4." (`notes/LIGHT_TURNS_COLLAPSE.md` L15-20)
+    reader cannot tell why the two differ. Better, adding: "Rays that start in the echoing part of a collapse reach only
+    36% to 59% of the turns the critical solution allows, D = 3.475 to 4." (`notes/LIGHT_TURNS_COLLAPSE.md` L15-20)
 11. L237, **unclear**. "Hod compared the two", "Such a light ring", "Gaussian", "shell", "outgoing null slices". Better:
     "Hod compared the threshold with the first appearance of a light ring. Both freeze the metric at one moment and look
     for a ring in the frozen metric." and "for initial data shaped as a bell at the center and as a hollow shell".
