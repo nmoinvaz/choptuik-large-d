@@ -29,7 +29,8 @@ The field at the center on the border, against ln of the time left T − u:
 ## Result
 
 A collapse started next to solution 2 goes over to solution 1 once the strength is tuned and the end point follows the
-run (*numerical evidence*). It does so for all four starts, and for a start on solution 2 itself.
+run (*numerical evidence*). It does so for all four starts, and also for a start on solution 2 itself and one 10⁻⁴ from
+it.
 
 | Question | Measured | Solution 1 |
 | :-- | :-- | :-- |
@@ -37,8 +38,8 @@ run (*numerical evidence*). It does so for all four starts, and for a start on s
 | largest 2m/r in a half echo | 0.0545 | 0.0545 |
 | largest (T − u) \|dφ/du\| at the center | 0.8122 | 0.8122 (homogeneous collapse 0.2132) |
 | difference of the profile, J = 60, 80, 100 | 10⁻², 4×10⁻⁴, 4×10⁻⁵ | 0 |
-| growth of the difference of the two ends, per half echo | 13.28 to 13.35 | 13.31 |
-| half echoes on it before the bracket runs out | 11 to 15 | |
+| growth of the difference of the two ends, per half echo, J ≥ 80 | 13.28 to 13.37 | 13.31 |
+| half echoes on it before the bracket runs out, J ≥ 80 | 11 to 15 | |
 
 The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/aim_tune.py check` from
 `solver/matter/data/aim_tune_*.csv`; the picture is `solver/matter/data/aim_tune.svg` (`plot_aim_tune.py`).
@@ -61,17 +62,22 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
 
 ## The borders
 
+The four starts of the task first, on three grids, then the two closer starts.
+
 | start | J | p* | zeros both ends share | half echoes on solution 1 | ends separate by, per half echo |
 | :-- | --: | --: | --: | --: | --: |
-| mode 2, eps 10⁻³ | 100 | −3.333541×10⁻⁴ | 17 | 12 | 13.28 |
 | mode 1, eps 10⁻² | 80 | −3.219945×10⁻² | 18 | 15 | 13.35 |
 | mode 1, eps 10⁻³ | 80 | −2.923257×10⁻³ | 18 | 14 | 13.28 |
 | mode 2, eps 10⁻² | 80 | −6.925467×10⁻³ | 17 | 11 | 13.32 |
 | mode 2, eps 10⁻³ | 80 | −3.333347×10⁻⁴ | 17 | 12 | 13.30 |
+| mode 2, eps 10⁻³ | 100 | −3.333541×10⁻⁴ | 17 | 12 | 13.28 |
 | mode 1, eps 10⁻² | 60 | −3.224124×10⁻² | 18 | 15 | 13.64 |
 | mode 1, eps 10⁻³ | 60 | −2.922806×10⁻³ | 17 | 14 | 13.62 |
 | mode 2, eps 10⁻² | 60 | −6.921070×10⁻³ | 16 | 10 | 13.72 |
 | mode 2, eps 10⁻³ | 60 | −3.334743×10⁻⁴ | 17 | 10 | 13.71 |
+| mode 2, eps 10⁻⁴ | 80 | −1.472925×10⁻⁵ | 16 | 11 | 13.37 |
+| mode 2, eps 10⁻⁴ | 60 | −1.471723×10⁻⁵ | 15 | 4 | 13.99 |
+| eps = 0 | 60 | −5.656550×10⁻⁶ | 17 | 14 | 13.61 |
 
 - **Both ends** of each bracket show the stay on solution 1, and they end at the same central time to 10⁻⁹.
 - **How the bracket shrinks.** For mode 2, eps 10⁻³ on J = 80 the ends share 5, 9, 12 and 17 zeros at widths 10⁻⁹,
@@ -83,13 +89,17 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
 ## The way from solution 2 to solution 1
 
 - **Stay near solution 2.** The profile is within 0.1 of solution 2 for 0 to 2 zeros: 0 for mode 1 at 10⁻², 1 for mode 1
-  at 10⁻³ and mode 2 at 10⁻², 2 for mode 2 at 10⁻³ and for eps = 0. Its fastest mode grows by 59 per half echo.
-- **A start on solution 2** (eps = 0, J = 60) needs p* = −5.6565×10⁻⁶ and then behaves like the others. The reference
-  state is exact only to a few 10⁻⁶, so p and that error are what leaves solution 2.
+  at 10⁻³ and mode 2 at 10⁻², 2 for mode 2 at 10⁻³ and closer. Its fastest mode grows by 59 per half echo.
+- **A start on solution 2** (eps = 0) needs p* = −5.6565×10⁻⁶ and then behaves like the others. The reference state is
+  exact only to a few 10⁻⁶, so p and that error are what leaves solution 2.
+- **A slow case.** From 10⁻⁴ along mode 2 the run is on neither solution for several half echoes. On J = 60 it is on
+  solution 1 only from zero 12 and for 4 half echoes, on J = 80 for 11. So J = 60 is too coarse for this one.
 - **Approach to solution 1.** On J = 80 the distance falls from about 0.1 to 10⁻⁴ by 0.32 to 0.36 per half echo. It is
   not one clean exponential, and the linearized map does not resolve solution 1's decaying modes, so the rate is not
   compared with a mode.
-- **Departure.** The two ends of each border separate by 13.3 per half echo, solution 1's one growing mode.
+- **Departure.** The two ends of each border separate by 13.3 per half echo, solution 1's one growing mode. J = 60 reads
+  that factor 2.2 to 5.1 % high, so the check's bar of 1 % is on J ≥ 80. The bar was first 5 % on every grid; the run at
+  10⁻⁴ on J = 60 missed it, and its J = 80 run showed the grid to be the cause.
 
 ## Controls
 
@@ -99,6 +109,7 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
 | solution 2's profile in the place of solution 1's | `check --mutate=swap` | 0 half echoes in every run, exit 1 |
 | end time held 2 % early | `check --mutate=aim` | no half echo on solution 1, no quiet dispersal, exit 1 |
 | horizon test with its sign turned | `check --mutate=horizon` | no border is found, exit 1 |
+| solution 1's growing rate taken 2 % high | `check --mutate=rate` | every J ≥ 80 run misses the bar, exit 1 |
 | graph with one point left out | `plot_aim_tune.py --mutate=drop` | exit 1 |
 
 With the end time held 2 % early, the same data, grid and tuning show no half echo of solution 1. The earlier programs
@@ -110,10 +121,10 @@ the aim as well.
 | Forecast | Found |
 | :-- | :-- |
 | 0 to 2 half echoes near solution 2 | 0 to 2 |
-| 7 to 9 half echoes near solution 1 | 11 to 15 on J = 80: too low |
+| 7 to 9 half echoes near solution 1 | 11 to 15 on J ≥ 80: too low |
 | zeros Δ/2 apart, largest 2m/r 0.0545 | as forecast |
 | distance falls by 0.48 per half echo | 0.32 to 0.36: wrong |
-| ends separate by 13.3 per half echo | 13.28 to 13.35 on J = 80 |
+| ends separate by 13.3 per half echo | 13.28 to 13.37 on J ≥ 80 |
 | held end time: the homogeneous collapse, no zeros | no solution 1, but not the homogeneous collapse either: the center keeps oscillating, with pulses of 2m/r above 0.5: wrong |
 
 ## Known case
