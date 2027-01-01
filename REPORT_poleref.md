@@ -29,9 +29,8 @@ Line numbers are those of `paper/reversal/main.tex` at 3dfe6d70b. A replacement 
 
 1. L110: "where $\theta$ is a time coordinate that decreases toward the singularity." **False.**
    Eq. (3) has $ds^2=r^2[(d\theta^2-d\chi^2)/(n-1)+d\Omega_n^2]$: $g_{\theta\theta}>0$ and $g_{\chi\chi}<0$, so θ is a
-   space coordinate and χ is time. The paper's own no-horizon statement (L249) agrees: $|\nabla r|^2>0$. The family of
-   Appendix A is an ordinary differential equation in χ, and c = 0 is a collapse, which needs χ to be time.
-   `notes/CENTER_FLIP.md` L99: "The exact reversal is symmetric in time (χ → −χ)".
+   space coordinate and χ is time. `notes/CENTER_FLIP.md` L99 uses it so: "The exact reversal is symmetric in time
+   (χ → −χ)".
    - Replace with: "where $\chi$ is a time coordinate that decreases toward the singularity along a ray that falls in,
      and $\theta$ is a space coordinate."
    - L110: "For large $\chi$ it becomes the static solution, and for large $-\chi$ the time reverse" → "Early on, at
@@ -124,9 +123,9 @@ Line numbers are those of `paper/reversal/main.tex` at 3dfe6d70b. A replacement 
    - L61: "which follows from the equations if the collapse becomes homogeneous there".
 
 10. L178: "This is known for general scalar fields near a spacelike singularity". The works cited treat a massless
-    scalar field, and what they give is a collapse that may expand differently in each direction, with exponents that
-    obey two conditions. The equal exponents of Eq. (8) are one case. `notes/LIT_REVIEW.md` row P11 (DHRW Eqs. 2.14,
-    2.17, 2.20: "the isotropic values are not written out"); `CENTER_POLE.md` L47-48.
+    scalar field, and what the notes record of them is a collapse that may expand differently in each direction, with
+    exponents that obey two conditions. The equal exponents of Eq. (8) are one case. `notes/LIT_REVIEW.md` row P11 (DHRW
+    Eqs. 2.14, 2.17, 2.20: "the isotropic values are not written out"); `CENTER_POLE.md` L47-48.
     - Replace with: "Near a spacelike singularity a massless scalar field is known to behave in this way, with an
       expansion that may differ from one direction to another~\cite{...}. At a regular center all directions are
       equivalent, which leaves Eq.~\eqref{eq:kasner}."
@@ -219,7 +218,7 @@ solution 6 and the value 1.5493 agree with their tables.
 
 23. L83: "There is a static solution in which the rate is $-1$ on every ingoing ray, because its field changes by a
     constant each time the scale does". A static solution whose field changes stops the reader.
-    - "There is a solution with a static metric in which the rate is $-1$ on every ingoing ray: its field grows at a
+    - "There is a solution with a static metric in which the rate is $-1$ on every ingoing ray: its field changes at a
       constant rate in time".
 
 24. L148: "the distance keeps falling". "Distance" later means δ, and the footnote uses it for a third thing.
