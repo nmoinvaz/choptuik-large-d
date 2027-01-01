@@ -1,0 +1,202 @@
+solution,D,M,Delta,error,table,mode,log,state,others,verdict
+2,3.0000889249,192,7.0622196721123567715537348,,rt_values.csv,,,,,no log
+2,3.00009409,192,7.0688971208776596727923796,,rt_values.csv,,,,,no log
+2,3.0001,192,7.0762018065095965930517071,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.0001024706,192,7.0791576156785791133748200,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00010655972,192,7.0839319115118454979320750,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00011284338,192,7.0910016481520608124739678,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00011930705,192,7.0979653771810109016641576,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00012595071,192,7.1048274132456145621149919,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00013277438,192,7.1115918321819433655162836,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.0001421526,192,7.1204658330751974905802153,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00015185082,192,7.1291816620091997979192408,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.0001644236,192,7.1398660510073321917732958,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00017484182,192,7.1482541445743737012862790,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00019106915,192,7.1605862998878809022090599,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00020514193,192,7.1706471204855221865595046,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00022568382,192,7.1844243731470015890616159,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.0002472057,192,7.1978667457150284398885870,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00027300215,192,7.2128502881432533219360742,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00030007859,192,7.2274599553745262930149411,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00034680781,192,7.2504749466055668197679303,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.0003733697,192,7.2625265553030487884404121,,rt_values.csv,plain,I1328-rt-logs/ninth.log,,,no prior
+2,3.00040091158,192,7.2743579288017174256208854,2.8e-11,rt_values.csv,plain,I1328-rt-logs/chk8.log,,,no prior
+2,3.00050278091,192,7.3134174388566908300566673,1.2e-12,rt_values.csv,plain,I1328-rt-logs/chk8.log,,,no prior
+2,3.00064631757,192,7.3594365112625508826851719,1.5e-13,rt_values.csv,plain,I1328-rt-logs/chk8.log,,,no prior
+2,3.00084232156,192,7.4113171003891038762176642,1.9e-15,rt_values.csv,plain,I1328-rt-logs/chk7.log,,,no prior
+2,3.001,192,7.4469088930475400374478452,7.9e-15,rt_values.csv,plain,I1328-rt-logs/chk6.log,,,no prior
+2,3.0015,192,7.5377948689845610272676289,1.8e-16,rt_values.csv,plain,I1328-rt-logs/chk5.log,,,no prior
+2,3.002,192,7.6085759158240147668336225,9.0e-17,rt_values.csv,plain,I1328-rt-logs/chk5.log,,,no prior
+2,3.0025,128,7.6673626653273663402601807,,rt_values.csv,plain,I1328-rt-logs/seventh.log,,,no prior
+2,3.003,192,7.7180288542594528550712259,1.0e-17,rt_values.csv,plain,I1328-rt-logs/chk4.log,,,no prior
+2,3.003125,192,7.7297047362076680407015358,1.3e-17,rt_values.csv,plain,I1328-rt-logs/chk3.log,,,no prior
+2,3.00375,128,7.7833539575201304600032895,,rt_values.csv,plain,I1328-rt-logs/sixth.log,,,no prior
+2,3.004375,128,7.8306424202932994238613682,,rt_values.csv,plain,I1328-rt-logs/sixth.log,,,no prior
+2,3.005,192,7.8730380202243330805797849,3.1e-17,rt_values.csv,plain,I1328-rt-logs/chk3.log,,,no prior
+2,3.005625,128,7.9115328921712931452663047,,rt_values.csv,plain,I1328-rt-logs/sixth.log,,,no prior
+2,3.00625,128,7.9468332748004794390432444,,rt_values.csv,plain,I1328-rt-logs/sixth.log,,,no prior
+2,3.0075,128,8.0098187079136748694312420,,rt_values.csv,plain,I1328-rt-logs/sixth.log,,,no prior
+2,3.01,192,8.1139273778799460077109724,4.5e-18,rt_values.csv,plain,I1328-rt-logs/chk2.log,,,no prior
+2,3.015,192,8.2696479266235148403427714,7.8e-20,rt_values.csv,plain,I1328-rt-logs/chk1.log,,,no prior
+2,3.02,128,8.3854977248965344876854839,,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.025,128,8.4776041316287149711299763,,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.03,128,8.5537304280647625338422734,,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.035,128,8.6182596378719697714454849,,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.04,128,8.6739302258459181596084664,,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.045,128,8.7225784577704964865278919,,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.05,128,8.7655017058422763096320760,6.9e-16,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.0575,128,8.8211748825953974509917111,5.9e-16,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.0675,128,8.8825381846095314904930234,3.9e-16,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.0775,128,8.9324701855501546986378729,2.3e-16,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.0975,128,9.0071085344679540086756729,7.0e-17,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.1175,128,9.0574333579589726340708356,1.9e-17,rt_values.csv,plain,I1328-rt-logs/fifth.log,,,no prior
+2,3.1375,96,9.0903863214100772096456766,,rt_values.csv,plain,I1328-rt-logs/fourth.log,,,no prior
+2,3.1575,96,9.1103101467696576940784043,,rt_values.csv,plain,I1328-rt-logs/fourth.log,,,no prior
+2,3.1775,96,9.1201239419617405056650674,,rt_values.csv,plain,I1328-rt-logs/fourth.log,,,no prior
+2,3.1975,96,9.1218938024981283580914461,,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.2175,96,9.1171398688438995857679088,,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.2375,96,9.1070147449516865209255976,,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.2575,96,9.0924135347267416034438114,,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.2775,96,9.0740450169033367014041986,,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.2975,96,9.0524795135321681977744049,,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.3175,96,9.0281821472118058012235809,,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.334375,64,9.0058411445083739737628355,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,3.3375,96,9.0015365913217910247551680,2.7e-14,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.34375,64,8.9927803040382547496576224,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,3.35625,96,8.9747086972807076866663268,6.9e-15,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.38125,96,8.9365448037644598643805650,1.0e-14,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.53125,96,8.6691634545647798749131092,9.2e-17,rt_values.csv,plain,I1328-rt-logs/third.log,,,no prior
+2,3.73125,96,8.2629991336049766928321303,5.4e-17,rt_values.csv,plain,I1328-rt-logs/v96.log,,,no prior
+2,3.93125,96,7.8409322783103668652234440,4.1e-18,rt_values.csv,plain,I1328-rt-logs/v96.log,,,no prior
+2,4,96,7.6963085225141584378769903,1.4e-18,rt_values.csv,plain,I1326-whole-d-dh170/at/D4.log,choptuik-large-d-raw2:I1326-quiet-mm5/s2_D4_M96.rts,"flow check, running preliminary +8.8e-11 +- 1.5e-09",no prior
+2,4.13125,96,7.4243174428849319376075620,1.6e-19,rt_values.csv,plain,I1328-rt-logs/v96.log,choptuik-large-d-raw2:I1326-whole-d-dh170/walk4/D4.1312500000000085.rts,,no prior
+2,4.33125,64,7.0268179083490893874344715,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,4.43125,64,6.8381712823131100684546614,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,4.53125,64,6.6572403392638196444804970,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,4.63125,64,6.4844231014415296156332875,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,4.73125,64,6.3198887469510951991309487,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,4.83125,64,6.1636203510649800532385064,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,4.93125,64,6.0154582967654619738923999,,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,5,96,5.9181659088194332976534013,1.2e-24,rt_values.csv,plain,I1326-whole-d-dh170/at/D5.log,choptuik-large-d-raw2:I1326-whole-d-dh170/at/s2_D5_M96.rts,,no prior
+2,5.03125,64,5.8751400916320463818312840,1.2e-17,rt_values.csv,plain,I1328-rt-logs/second.log,,"flow check, running preliminary +3.6e-09 +- 4.2e-08",no prior
+2,5.13125,64,5.7423342654863371683742584,7.3e-18,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,5.23125,64,5.6166676083155293899511078,4.5e-18,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,5.33125,64,5.4977460410886725035512431,3.0e-18,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,5.43125,64,5.3851699483741271147404505,2.1e-18,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,5.53125,64,5.2785449869230500019109975,2.0e-18,rt_values.csv,plain,I1328-rt-logs/second.log,,,no prior
+2,5.63125,48,5.1774893622151863906780603,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,5.73125,48,5.0816384421714212101354811,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,5.83125,48,4.9906474209048957554691103,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,5.93125,48,4.9041925919429296866717115,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6,96,4.8472282902526518283456327,3.6e-25,rt_values.csv,plain,I1326-whole-d-dh170/at/D6.log,choptuik-large-d-raw2:I1326-whole-d-dh170/at/s2_D6_M96.rts,,no prior
+2,6.03125,48,4.8219716562994017074658617,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.13125,48,4.7437033811598594651144300,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.23125,48,4.6691268390116064088487358,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.33125,48,4.5980003916114304580162884,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.43125,48,4.5301005343824166513488149,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.53125,48,4.4652206810169502965416446,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.63125,48,4.4031699421207314695916488,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.73125,48,4.3437719331562910993258531,,rt_values.csv,plain,I1328-rt-logs/s7b.log,,,no prior
+2,6.78125,48,4.3150162664115678874205326,1.1e-14,rt_values.csv,plain,I1328-rt-logs/s7b.log,choptuik-large-d-raw2:I1326-whole-d-dh170/s2near7/D6.78125.rts,Choptuik tilted solved -1.2e-14,no prior
+2,6.8515625,48,4.2755946251418093353089774,5.2e-15,rt_values.csv,plain,I1328-rt-logs/s7b.log,choptuik-large-d-raw2:I1326-whole-d-dh170/s2near7/D6.8515625.rts,Choptuik tilted solved +5.3e-15,no prior
+2,7,96,4.1960617965763051995447914,3.0e-24,rt_values.csv,plain,I1326-whole-d-dh170/at/D7.log,choptuik-large-d-raw2:I1326-whole-d-dh170/at/s2_D7_M96.rts,Gundlach preliminary +3.4e-11,no prior
+2,7.00390625,48,4.1940334528912348063817276,1.0e-14,rt_values.csv,plain,I1328-rt-logs/s7.log,choptuik-large-d-raw:I1328-modes-dh170/st/map_formA_D7.0039.rts,Gundlach preliminary -4.4e-15 +- 1.5e-14; Choptuik tilted solved +9.8e-15,no prior
+2,7.2109375,48,4.0909450077308105140906665,1.3e-15,rt_values.csv,plain,I1328-rt-logs/s7b.log,choptuik-large-d-raw2:I1326-whole-d-dh170/s2near7/D7.2109375.rts,Choptuik tilted solved +1.8e-15,no prior
+2,7.5,48,3.9601733615781975337159346,2.3e-16,rt_values.csv,plain,I1328-rt-logs/s7b.log,choptuik-large-d-raw2:I1326-whole-d-dh170/s2near7/D7.5.rts,Gundlach solved +0.0e+00,no prior
+2,8,64,3.7640916265690949017559783,3.4e-25,rt_values.csv,plain,I1328-rt-logs/x32.log,,Gundlach solved +0.0e+00,no prior
+3,3.0017,256,14.196078556044,6.1e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/nodes256/3.0017.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/nodes256/3.0017.rts,,not run
+3,3.0021,256,14.235033532995,9.4e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M256/3.0021.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M256/3.0021.rts,,not run
+3,3.0026,256,14.278081783822,4.1e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine256/3.0026.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine256/3.0026.rts,,not run
+3,3.0032,256,14.323548598529,2.7e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine256/3.0032.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine256/3.0032.rts,,not run
+3,3.004,256,14.376231681234,1.6e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine256/3.004.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine256/3.004.rts,,not run
+3,3.005,192,14.432334421360,1.1e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.005.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.005.rts,,not run
+3,3.0065,192,14.501366012029,1.1e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.0065.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.0065.rts,,not run
+3,3.008,192,14.557155325215,1.7e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.008.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.008.rts,,not run
+3,3.01,192,14.617134882939,1.2e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/nodes192/3.01.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/nodes192/3.01.rts,,not run
+3,3.012146,192,14.668710800055,1.6e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.012146.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.012146.rts,,not run
+3,3.0145,192,14.714690342925,4.8e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.0145.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.0145.rts,,not run
+3,3.02,192,14.794339607705,5.2e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.02.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.02.rts,,not run
+3,3.028,192,14.869464158380,1.7e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.028.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.028.rts,,not run
+3,3.037,192,14.921561810340,2.0e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.037.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.037.rts,,not run
+3,3.043256,192,14.944981575700,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.043256.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.043256.rts,,not run
+3,3.05,192,14.961870172914,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M192/3.05.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M192/3.05.rts,,not run
+3,3.067,192,14.977525006496,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.067.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.067.rts,,not run
+3,3.08,192,14.971505609678,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.08.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.08.rts,,not run
+3,3.1,192,14.942210418484,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.1.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.1.rts,,not run
+3,3.12,192,14.896079001253,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.12.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine192/3.12.rts,,not run
+3,3.14,128,14.838256514413,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M128/3.14.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M128/3.14.rts,,not run
+3,3.17,128,14.736388731533,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M128/3.17.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M128/3.17.rts,,not run
+3,3.2,128,14.622177878287,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M128/3.2.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M128/3.2.rts,,not run
+3,3.22,128,14.541318482893,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M128/3.22.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M128/3.22.rts,,not run
+3,3.26,128,14.372032146869,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M128/3.26.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M128/3.26.rts,,not run
+3,3.3,128,14.196369352062,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M128/3.3.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M128/3.3.rts,,not run
+3,3.324519,128,14.086888996307,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M128/3.324519.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M128/3.324519.rts,,not run
+3,3.35,128,13.972323627901,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.35.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.35.rts,,not run
+3,3.4,128,13.746743683044,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.4.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.4.rts,,not run
+3,3.45,96,13.522013863535,1.6e-08,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.45.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.45.rts,,not run
+3,3.5,128,13.299692816680,9.6e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.5.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.5.rts,,not run
+3,3.55,128,13.080819392682,9.7e-11,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.55.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine128/3.55.rts,,not run
+3,3.6,96,12.866087881731,1.1e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.6.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.6.rts,,not run
+3,3.65,96,12.655954032381,2.8e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.65.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.65.rts,,not run
+3,3.7,96,12.450702375732,1.3e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.7.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.7.rts,,not run
+3,3.75,96,12.250490922651,2.2e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.75.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.75.rts,,not run
+3,3.8,96,12.055382081853,2.6e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.8.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.8.rts,,not run
+3,3.85,96,11.865364846081,1.2e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.85.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.85.rts,,not run
+3,3.9,96,11.680371282232,1.2e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.9.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.9.rts,,not run
+3,3.95,96,11.500289214182,1.2e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/3.95.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/3.95.rts,,not run
+3,4,96,11.324972345442,1.2e-10,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/M96/4.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/M96/4.rts,,not run
+3,4.05,96,11.154248657280,2.6e-09,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.05.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.05.rts,,not run
+3,4.1,96,10.987927629966,2.8e-09,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.1.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.1.rts,,not run
+3,4.16,96,10.793868075700,2.6e-09,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.16.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.16.rts,,not run
+3,4.22,96,10.605494825910,2.6e-09,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.22.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.22.rts,,not run
+3,4.28,96,10.422445669025,2.6e-09,points_rt_third.csv,noise,I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.28.log,choptuik-large-d-raw:I1326-lowd-mm5/rt/rtwalk/s3/fine96/4.28.rts,,not run
+3,4.34,96,10.244368389652,2.6e-09,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/4.34.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/4.34.rts,,not run
+3,4.4,96,10.070929833256,2.6e-09,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/4.4.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/4.4.rts,,not run
+3,4.45,96,9.929718905963,5.8e-09,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/4.45.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/4.45.rts,,not run
+3,4.55,96,9.655693993166,2.6e-09,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/4.55.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/4.55.rts,,not run
+3,4.7,96,9.263764847161,1.5e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/4.7.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/4.7.rts,pieces solved +0.0e+00 +- 1.9e-08,not run
+3,4.85,96,8.892726600415,2.9e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/4.85.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/4.85.rts,,not run
+3,5.4,96,7.700741394978,2.9e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/5.4.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/5.4.rts,,not run
+3,5.6,96,7.332728739784,2.9e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/5.6.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/5.6.rts,,not run
+3,5.8,96,6.998172719684,2.9e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/5.8.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/5.8.rts,,not run
+3,6,96,6.694770372135,2.9e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/6.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/6.rts,,not run
+3,6.2,96,6.419715554812,2.9e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/6.2.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/6.2.rts,,not run
+3,6.4,96,6.170078726008,2.9e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/6.4.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/6.4.rts,,not run
+3,6.7,96,5.837187484337,1.4e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/6.7.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/6.7.rts,,not run
+3,7,96,5.546740588105,1.4e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/7.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/7.rts,,not run
+3,7.3,96,5.291657099998,1.5e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/7.3.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/7.3.rts,,not run
+3,7.6,96,5.066152359627,1.5e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/7.6.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/7.6.rts,series solved +8.3e-11 +- 6.7e-08,not run
+3,7.9,96,4.865535429568,5.6e-10,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/7.9.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/7.9.rts,series solved -5.6e-10 +- 1.9e-08,not run
+3,8.5,96,4.524449705324,2.1e-09,points_rt_third.csv,noise,I1326-third96-mm5/s3/fine96/8.5.log,choptuik-large-d-raw2:I1326-third96-mm5/s3/fine96/8.5.rts,series solved -2.2e-10 +- 1.6e-08,not run
+3,17.6407,64,2.6752024281344845747783746,5.780e-07,third_solution_low.csv,cut,I1326-third-dh610/rt_m64/D17.6407.log,choptuik-large-d-raw:I1326-third-dh610/rt_m64/D17.6407.rts,Gundlach solved +5.3e-07 +- 5.8e-07,no prior
+3,18.7657,64,2.5906307613414284853698520,5.780e-07,third_solution_low.csv,cut,I1326-third-dh610/rt_m64/D18.7657.log,choptuik-large-d-raw:I1326-third-dh610/rt_m64/D18.7657.rts,,no prior
+3,19.1407,64,2.5649351544282129046527320,5.780e-07,third_solution_low.csv,cut,I1326-third-dh610/rt_m64/D19.1407.log,choptuik-large-d-raw:I1326-third-dh610/rt_m64/D19.1407.rts,,no prior
+3,19.6407,64,2.5323887866942116360724005,1.726e-07,third_solution_low.csv,cut,I1326-third-dh610/rt_m64/D19.6407.log,choptuik-large-d-raw:I1326-third-dh610/rt_m64/D19.6407.rts,Gundlach solved +1.7e-07 +- 2.1e-07,no prior
+3,25.1407,64,2.2674259439624186342388181,2.5e-08,third_solution_low.csv,cut,I1326-third-dh610/rt_m64/D25.1407.log,choptuik-large-d-raw:I1326-third-dh610/rt_m64/D25.1407.rts,,no prior
+4,3.15,224,20.268843784699,9.3e-08,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M224/3.15.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M224/3.15.rts,,not run
+4,3.2,192,19.906982977102,6.8e-11,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M192/3.2.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M192/3.2.rts,,not run
+4,3.25,192,19.537056305915,7.2e-09,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/nodes192/3.25.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/nodes192/3.25.rts,,not run
+4,3.3,192,19.168891059937,2.7e-10,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M192/3.3.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M192/3.3.rts,,not run
+4,3.35,160,18.807442681075,8.0e-11,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M160/3.35.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M160/3.35.rts,,not run
+4,3.4,192,18.455268750360,8.5e-11,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M192/3.4.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M192/3.4.rts,,not run
+4,3.45,160,18.113619062153,8.3e-11,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M160/3.45.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M160/3.45.rts,,not run
+4,3.5,160,17.782983624937,3.1e-09,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M160/3.5.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M160/3.5.rts,,not run
+4,3.6,160,17.154602918957,8.7e-11,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/nodes160/3.6.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/nodes160/3.6.rts,,not run
+4,3.7,160,16.567638548537,9.6e-11,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M160/3.7.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M160/3.7.rts,,not run
+4,3.8,160,16.017825618732,9.1e-11,points_rt_fourth.csv,noise,I1326-s4low-win2/walk/M160/3.8.log,choptuik-large-d-raw2:I1326-s4low-win2/walk/M160/3.8.rts,,not run
+4,3.9,128,15.500544719397,3.4e-07,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128b/3.9.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128b/3.9.rts,,not run
+4,4.1,128,14.547147685966,7.8e-07,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128b/4.1.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128b/4.1.rts,,not run
+4,4.2,128,14.104606566946,2.4e-07,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128b/4.2.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128b/4.2.rts,,not run
+4,4.3,128,13.681786260352,2.4e-07,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128b/4.3.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128b/4.3.rts,,not run
+4,4.4,128,13.277126554206,4.6e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128b/4.4.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128b/4.4.rts,,not run
+4,4.5,128,12.889412937849,2.7e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128b/4.5.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128b/4.5.rts,,not run
+4,4.6,128,12.517596592331,3.4e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128b/4.6.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128b/4.6.rts,,not run
+4,4.7,128,12.160678045778,2.2e-07,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128/4.7.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128/4.7.rts,,not run
+4,4.8,128,11.817664242517,2.2e-07,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128/4.8.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128/4.8.rts,,not run
+4,4.9,128,11.487585864713,7.1e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/fine128/4.9.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/fine128/4.9.rts,,not run
+4,5.08,96,10.923286291790,4.0e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/M96/5.08.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/M96/5.08.rts,pieces solved -4.0e-08 +- 8.1e-07,not run
+4,5.28,96,10.337513621530,1.4e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/M96/5.28.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/M96/5.28.rts,pieces preliminary +1.4e-08,not run
+4,5.3,96,10.281216740213,5.5e-09,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/M96/5.3.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/M96/5.3.rts,,not run
+4,5.39,96,10.032947816365,1.1e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/M96/5.39.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/M96/5.39.rts,pieces preliminary +1.4e-09,not run
+4,5.5,96,9.740780942710,7.6e-10,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/M96/5.5.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/M96/5.5.rts,pieces solved -3.6e-10 +- 2.3e-08,not run
+4,6,96,8.570119159013,1.7e-08,points_rt_fourth.csv,noise,I1326-low4-mm5/s4walk/M96/6.log,choptuik-large-d-raw2:I1326-low4-mm5/s4walk/M96/6.rts,pieces solved +3.7e-09 +- 1.5e-07,not run

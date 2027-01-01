@@ -9,7 +9,8 @@
     python3 solver/newmath/prior_check.py control DIR --repos=REPO,REPO --exe=RTSHOOT [--mutate=same_prior]
     python3 solver/newmath/prior_check.py plot solver/newmath/prior_check_pilot.csv [--check] [--mutate=ratio]
 
-The committed table: table writes solver/newmath/prior_check_pilot.csv from the pilot's cases and the control's (CASES.csv may be a
+The committed tables: list writes solver/newmath/prior_check_points.csv, every point with its stored error, M, log, state file and other
+programs' values (verdict: not run, no prior or no log, since the test was stopped at the pilot). table writes solver/newmath/prior_check_pilot.csv from the pilot's cases and the control's (CASES.csv may be a
 comma-separated list), and solver/newmath/prior_check_noise12.csv from three cases at noise 1e-12 (--noise=1e-12 as the last flag) of
 solutions 4 and 5. plot draws solver/newmath/prior_check.svg from the first; --check exits 1
 if the file differs, as it must with --mutate=ratio.
