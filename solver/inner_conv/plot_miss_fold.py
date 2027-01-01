@@ -74,13 +74,13 @@ def outline():
 
 
 def tongue():
-    """the rows of solution 1 that go to the largest A, by phase"""
+    """the rows of solution 1 that go to the largest A, by phase, as far as the phase is a good coordinate"""
     R = [{k: float(v) for k, v in r.items()} for r in rows("miss_fold_tongues.csv")]
     R = [r for r in R if r["solution"] == 1 and r["m"] == 3 and r["J"] == 44 and r["M"] == 17]
     out = {}
     for r in R:
         out.setdefault(r["phase"], []).append(r)
-    return {p: sorted(q, key=lambda r: r["A"]) for p, q in out.items()}
+    return {p: [r for r in sorted(q, key=lambda r: r["A"]) if r["A"] < 1.46] for p, q in out.items()}
 
 
 def main():
@@ -124,7 +124,7 @@ def main():
     q = T[0.0] if 0.0 in T else next(iter(T.values()))
     yb = G.caption(svg, 16, y, "Two choices at the same ω and A", "Size of the third harmonic at the center, along the orange strip") + 14
     a1 = max(r["A"] for r in q)
-    px, py = G.axes(svg, x, yb, pw, 210, (0, 2.1), (0, 3), "amplitude A", "|a₃| at the center", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    px, py = G.axes(svg, x, yb, pw, 210, (0, 1.5), (0, 3), "amplitude A", "|a₃| at the center", lambda v: f"{v:g}", lambda v: f"{v:g}")
     path(svg, [(px(r["A"]), py(r["am"])) for r in q], ORANGE, 2.5)
     G0 = {}
     for r in rows("miss_fold_grid.csv"):
@@ -137,7 +137,7 @@ def main():
     x2 = x + pw + 110
     G.caption(svg, x2 - 50, y, "The misfit on the second branch", "Eight phases of the third harmonic. A solution needs 0")
     big = max(math.hypot(r["g_over_LA_re"], r["g_over_LA_im"]) for v in T.values() for r in v)
-    px, py = G.axes(svg, x2, yb, pw, 210, (0, 2.1), (0, 1.1), "amplitude A", "|g|/A, relative to small A", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    px, py = G.axes(svg, x2, yb, pw, 210, (0, 1.5), (0, 1.1), "amplitude A", "|g|/A, relative to small A", lambda v: f"{v:g}", lambda v: f"{v:g}")
     for v in T.values():
         path(svg, [(px(r["A"]), py(math.hypot(r["g_over_LA_re"], r["g_over_LA_im"]) / big)) for r in v], ORANGE, 1.8)
     open(f"{HERE}/data/miss_fold.svg", "w").write(svg.finish(yb + 260))

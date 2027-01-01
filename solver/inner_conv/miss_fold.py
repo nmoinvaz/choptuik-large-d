@@ -16,6 +16,8 @@ a connected piece of the solutions (omega, A, a_3, ...) of these held equations.
                                                      AMAX times the solution's own amplitude A_N, at held phases of a_m
     miss_fold.py second OUT.csv                      two choices at one point, omega 1.2631289 and A 0.4816, by both programs
     miss_fold.py fit FILE...                         omega on that branch as omega_N/m (1 - c A^2 + d A^m cos(phase - phase0) + ...)
+    miss_fold.py turns FILE... [--plant=1.0]         turns of g/A round the circle of phases at each A; 1 turn more is a zero below that A.
+                                                     --plant multiplies g by a factor with one zero at that A, which must show
     miss_fold.py powers                              a_nu of the first branch at small A goes like A^nu
     miss_fold.py synthetic                           a fold that was built in is found and gone round; a closed branch is not seen
     miss_fold.py check [--mutate=sign|conj|rows]     F against ladder/'s g, the derivatives against differences, the state in conv_v.py
@@ -92,20 +94,21 @@ def pairs(q):
     return np.stack([q.real, q.imag], 1).reshape((2 * len(q),) + q.shape[1:])
 
 
-def newton(X, directions, rows, M, J, a, limbs, tol=1e-10, it=9, most=1.0, fine=1e-5):
-    """F[rows] = 0 for x = (omega, A, Re a_3, ...), moved only along the columns of directions(x); X is the list of its parts"""
+def newton(X, directions, rows, M, J, a, limbs, tol=1e-10, it=9, most=1.0, fine=1e-5, g=0j):
+    """F[rows] = 0, or F_1 = g, for x = (omega, A, Re a_3, ...), moved only along the columns of directions(x); X is the list of its parts"""
     X = [np.array(p, float) for p in np.atleast_2d(X)]
     for i in range(it + 1):
         x = np.sum(X, 0)
         f, D = evaluate([np.insert(p, 2, 0) for p in X], M, J, a, limbs)
         D, c = np.delete(D, 2, 1), linear(x[0], M, J, a)
-        if i and step < tol and np.abs(f[rows]).max() < fine * (1 + abs(f[0] + 1j * f[1])):  # noqa: F821
+        rest = f - np.append([g.real, g.imag], np.zeros(M - 1))
+        if i and step < tol and np.abs(rest[rows]).max() < fine * (1 + abs(f[0] + 1j * f[1])):  # noqa: F821
             return dict(x=x, parts=np.array(X), f=f, D=D, c=c, g=f[0] + 1j * f[1], it=i)
         V = directions(x)
         n = np.linalg.norm(V[:2], axis=0) + np.linalg.norm(pairs((V[2::2] + 1j * V[3::2]) * c[1:, None]), axis=0)
         Q = (D @ (V / n))[rows]
         r = np.abs(Q).max(1)
-        d = V @ (np.linalg.solve(Q / r[:, None], -f[rows] / r) / n)
+        d = V @ (np.linalg.solve(Q / r[:, None], -rest[rows] / r) / n)
         step = np.abs(d).max()
         if not step < most:
             return None
@@ -281,7 +284,16 @@ def solution(n, M, J, a):
     r = next(r for r in csv.DictReader(open(f"{HERE}/data/ladder_law_solutions.csv")) if r["solution"] == str(n))
     w, A = float(r["omega"]), float(r["A"])
     s = walk(np.concatenate([[w, 0], np.zeros(M - 1)]), A, higher, M, J, a)[-1]
-    s = newton(s["parts"], lambda x: np.eye(len(x)), np.arange(M + 1), M, J, a, 5)
+    g, left, cut = s["g"], 1.0, 0.25
+    while left > 0:
+        to = max(0, left - cut)
+        n = newton(s["parts"], lambda x: np.eye(len(x)), np.arange(M + 1), M, J, a, 5, g=to * g)
+        if n is None:
+            cut /= 2
+            if cut < 1e-4:
+                sys.exit(f"solution {n} not reached with {M} harmonics")
+            continue
+        s, left = n, to
     return s, A
 
 
@@ -386,6 +398,23 @@ def fit(files):
         q = np.linalg.lstsq(U / size, (y / A**2)[k], rcond=None)[0] / size
         rest = ((T @ q - y) / A**2)[k]
         print(f"solution {n}, m {m}, M {M}, J {J}: c {-q[0]:.5f}, d {np.hypot(q[1], q[2]):.5f}, c A_n^2 {-q[0] * A1**2:.4f}, d A_n^m {np.hypot(q[1], q[2]) * A1**m:.4f}, phase0 {np.degrees(np.arctan2(q[2], q[1])):.0f} deg, largest rest {np.abs(rest).max():.1e} of A^2, condition number of the fit {np.linalg.cond(U / size):.0f};  |g/(L A)| {g[A < 0.1].max():.2e} at small A, {g.min():.2e} at least up to A {A.max() / A1:.2f} A_n")
+
+
+def turns(files):
+    plant = float(OPT.get("plant", 0))
+    for name in files:
+        P = {}
+        for r in csv.DictReader(open(name)):
+            P.setdefault(float(r["phase"]), []).append([float(r[k]) for k in ("A", "g_over_LA_re", "g_over_LA_im", "omega")])
+        P = {k: np.array(v).T for k, v in sorted(P.items())}
+        print(f"{os.path.basename(name)}, {len(P)} phases")
+        for A in np.arange(0.1, min(v[0][-1] for v in P.values()) + 1e-9, 0.1):
+            z = np.array([np.interp(A, v[0], v[1]) + 1j * np.interp(A, v[0], v[2]) for v in P.values()])
+            if plant:
+                z = z * (A * np.exp(1j * np.radians(list(P))) - plant * np.exp(1j))
+            t = np.angle(np.roll(z, -1) / z)
+            w = [np.interp(A, v[0], v[3]) for v in P.values()]
+            print(f"  A {A:.1f}: turns {t.sum() / 2 / np.pi:+.2f}, largest step {np.abs(t).max():.2f}, |g/(L A)| {np.abs(z).min():.1e} to {np.abs(z).max():.1e}, omega {min(w):.4f} to {max(w):.4f}")
 
 
 def powers():
@@ -570,6 +599,8 @@ if __name__ == "__main__":
         sys.exit(run_second(rest[0]))
     elif do == "fit":
         fit(rest)
+    elif do == "turns":
+        turns(rest)
     elif do in ("powers", "synthetic", "check"):
         n = globals()[do]()
         print("FAIL" if n else "ok")
