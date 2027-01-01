@@ -305,17 +305,18 @@ V_b. Let P(a+1, b) be stored matrices (degree ≤ n_c) with P(b, b) = I and H(a,
 with the part of V_a P(a, b) above degree n_c included in H by the comparison flow ("outside"). Then, entrywise,
 
 ```math
-|V(n,b) - P(n,b)| \le \Delta(n,b),\qquad \Delta(n,b) = \sum_{a=b}^{n-1} \bigl(|P(n,a+1)| + \Delta(n,a+1)\bigr) H(a,b),\quad \Delta(n,n) = 0 .
+\lvert V(n,b) - P(n,b)\rvert \le \Delta(n,b),\qquad \Delta(n,b) = \sum_{a=b}^{n-1} \bigl(|P(n,a+1)| + \Delta(n,a+1)\bigr) H(a,b),\quad \Delta(n,n) = 0 .
 ```
 
 **Proof.** V(n, b) − P(n, b) = Σ_(a=b)^(n−1) V(n, a+1) [V_a P(a, b) − P(a+1, b)]: the terms telescope from V(n, b) P(b,
-b) to V(n, n) P(n, b) and hold for any stored P with P(b, b) = I. Take absolute values: |V(n, a+1)| ≤ |P(n, a+1)| +
-|V(n, a+1) − P(n, a+1)| ≤ |P(n, a+1)| + Δ(n, a+1), where the last step is the claim itself for a later index, so the
-recursion is well founded, with Δ(n, n) = 0, and is evaluated for b = n−1, …, 0. ∎
+b) to V(n, n) P(n, b) and hold for any stored P with P(b, b) = I. Take absolute values, entry by entry. The entry V(n,
+a+1) is at most P(n, a+1) in size plus the error V(n, a+1) − P(n, a+1), and that error is at most Δ(n, a+1): this is the
+claim itself for a later index, so the recursion is well founded, with Δ(n, n) = 0, and is evaluated for b = n−1, …, 0.
+∎
 
 **The finding (step 7 fails as coded).** `cone_linear.py` bounds the rounding error with D = Σ_a |P(n, a+1)| E_a |P(a,
-0)|, E_a = 8γ |V_a| ratio |F|. It uses
-|P(n, a+1)| in place of |V(n, a+1)|. The telescoping is exact, so the code is the recursion without Δ inside the sum, a first-order
+0)|, E_a = 8γ |V_a| ratio |F|. It uses |P(n, a+1)|
+in place of |V(n, a+1)|. The telescoping is exact, so the code is the recursion without Δ inside the sum, a first-order
 bound. It is not a bound in general: the neglected term is a relative correction of size Δ/|P| in entries where the
 entries of P cancel. It is not small entrywise there. Its cost is one more matrix product per pair (a, b), the same as
 D; the recursion runs on the matrices P, not on a further flow.
@@ -458,7 +459,7 @@ unproved float64 margin of `Shells.bound`*.
 | c₁ > 0 on [0, 1] along the orbit (H1) | step 1 | print from the orbit enclosure | minutes |
 | `Shells.bound` float64 | rounding | interval sums, or the `Tr` method | days |
 | `cone_ball` float64, L on E_η*, and the growth b | steps 6, K₂ | rigorous run on E_η_m | days; the cost of the run of step 6 |
-| step 7: Δ inside |V|, time interpolation of B, float64 entries | step 7 | recursion of section 6, a bound for the interpolation, interval P | the same cost as the matrix pass itself: 90 to 500 h |
+| step 7: Δ inside the entries of V, time interpolation of B, float64 entries | step 7 | recursion of section 6, a bound for the interpolation, interval P | the same cost as the matrix pass itself: 90 to 500 h |
 | Z₁ above k₁, S | step 8 | from step 7's matrices | as step 7 |
 | x̄_tt in K₂ | K₂ | one more profile | small |
 
