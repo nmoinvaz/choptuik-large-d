@@ -44,7 +44,7 @@ from decimal import Decimal
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import delta_nodes  # noqa: E402
-from data_graphs import INK, INK_SOFT, SURFACE, Svg, axes, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
+from data_graphs import INK, INK_SOFT, SURFACE, Svg, axes, callout, caption, footnote, legend, marker  # noqa: E402
 from solution_colors import ramp  # noqa: E402
 
 REPO, TABLE = "https://github.com/nmoinvaz/choptuik-large-d", os.path.join(HERE, "data", "solutions_all_D.csv")
@@ -240,7 +240,7 @@ def main(argv):
     gap = [v - first(D) for n in NAMES for D, v in pts[n] if 44 <= D <= 82]
     xm, ym = axes(svg, x0, y, w, h, (44, 82), (math.floor(20 * min(gap)) / 20, math.ceil(20 * max(gap)) / 20), "dimension of spacetime D", "Δ less Δ of the first", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:+.2f}"); curves(xm, ym, lambda D, v: 44 <= D <= 82, lambda D, v: v - first(D), 9); y += h
     num = [(int(r["solution"]), r["D"]) for r in csv.DictReader(open(os.path.join(HERE, "data", "solutions_all_D.csv")))]; top = max(k for k, d in num if d != "inf"); last = max(k for k, _ in num)
-    h = footnote(svg, ["hp/data/solutions_all_D.csv"], host_specs(), ["no line is drawn where two points are more than a factor of 10 apart in D", f"3 to {top} stop where solving stopped, not where they end"] + [f"{top + 1} to {last} are solved at infinite D only" if last > top + 1 else f"{last} is solved at infinite D only"] * (last > top), y + 50, REPO); open(dest, "w").write(svg.finish(h))
+    h = footnote(svg, ["hp/data/solutions_all_D.csv"], None, ["no line is drawn where two points are more than a factor of 10 apart in D", f"3 to {top} stop where solving stopped, not where they end"] + [f"{top + 1} to {last} are solved at infinite D only" if last > top + 1 else f"{last} is solved at infinite D only"] * (last > top), y + 50, REPO); open(dest, "w").write(svg.finish(h))
     print("| solution | lowest D | highest D | points | limit |\n|---|---|---|---|---|"); [print(f"| {n} | {pts[n][0][0]:g} | {pts[n][-1][0]:g} | {len(pts[n])} | {lim.get(n, ('not known', ''))[0]} |") for n in NAMES if pts[n]]
     for n in NAMES[1:]:
         s = [(D, v - first(D)) for D, v in pts[n]]; c = [f"{a[0] + (b[0] - a[0]) * a[1] / (a[1] - b[1]):.2f}" for a, b in zip(s, s[1:]) if a[1] * b[1] < 0]; print(n, "crosses the first at D", ", ".join(c) or "none in the solved range")
