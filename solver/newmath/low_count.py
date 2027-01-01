@@ -69,9 +69,9 @@ def env(threads=1):
 
 
 def run_program(args, log, threads=1):
-    p = subprocess.run(["nice", "-n", "10", KW["bin"], *args], env=env(threads), capture_output=True, text=True)
-    open(log, "w").write(p.stdout + p.stderr)
-    return p.returncode, p.stdout
+    with open(log, "w") as f:
+        p = subprocess.run(["nice", "-n", "10", KW["bin"], *args], env=env(threads), stdout=f, stderr=subprocess.STDOUT)
+    return p.returncode, open(log).read()
 
 
 def period(path):
