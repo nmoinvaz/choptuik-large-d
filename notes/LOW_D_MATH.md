@@ -164,18 +164,19 @@ more than 1e-8, none by more than 1.85e-7, and those six have new values in the 
 The cone is not the only limit. With 10% more points in the other pieces 6 at D 10.5 moves by 4.1e-8 and 4 at D 6.6 by
 2.7e-8, though the cone moved them by 8e-9 and 2e-12.
 
-**How many points the cone's piece needs** for a ratio below 1, from the 268 solves of the second raw-data
-repository that record `cone_tail`, with p from `log_colloc.exponent`:
+**How many points the cone's piece needs** for a ratio below 1. The second raw-data repository holds 272 solves that
+record `cone_tail`. The table is from the 183 of them whose exponent p was measured (`log_colloc.exponent`):
 
 | exponent p | points at the cone |
 |---|---|
 | below 8 | 0.3 M |
 | 8 to 25 | 0.75 M |
-| above 25 | 0.8 M, and the ratio can still be a few; more points can raise it |
+| above 25 | 0.8 M, and the ratio can still be as large as 44; more points can raise it |
 
-All 22 solves with M points or more have a ratio below 1. Above p = 25 the weakest value falls fast with the points
+All 23 solves with M points or more have a ratio below 1. Above p = 25 the weakest value falls fast with the points
 (like points^-p), faster than the last coefficients: 11 at D 25, M 105, has a ratio of 5e-3 with 82 points and 3 with
-104.
+104. Where p was not measured the table does not hold: 15 of 50 solves with 0.75 M points or more have a ratio of 1 or
+more.
 
 A ratio above 1 does not make a period wrong. It says the equations may not fix it, and then it stays near the start: 6
 at D 8, M 161 with 60 points and a ratio of 6e4, started 1e-6 off, ends 1e-6 off. The same M with 84 points from the
