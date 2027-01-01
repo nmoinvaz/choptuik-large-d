@@ -15,7 +15,7 @@ import DSS.NKFinalReal
 conclusion `P` is replaced by `¬ P`, under the proof script of the true theorem. This file must NOT compile.
 From `lean/`:
 
-    lake env lean review/MustFail_leanreal_3.lean     -- exit 1, with 40 errors
+    lake env lean review/MustFail_leanreal_3.lean     -- exit 1, with 44 errors
 
 Made by `review/make_mustfail_leanreal.py` from the sources.
 -/
@@ -27,6 +27,7 @@ theorem wrong_floor1 : ¬ (1 ≤ floor omega1) := by decide +kernel
 theorem wrong_floor2 : ¬ (1 ≤ floor omega2) := by decide +kernel
 theorem wrong_floor3 : ¬ (1 ≤ floor omega3) := by decide +kernel
 theorem wrong_floor4 : ¬ (1 ≤ floor omega4) := by decide +kernel
+theorem wrong_floor5 : ¬ (1 ≤ floor omega5) := by decide +kernel
 theorem wrong_omega_gap12 : ¬ (-gap12 ≤ atRight omega1 - atLeft omega2 ∧ atRight omega1 - atLeft omega2 ≤ gap12) := by
   decide +kernel
 theorem wrong_control_gap12_not : ¬ (¬ (-(gap12 / 10) ≤ atRight omega1 - atLeft omega2 ∧ atRight omega1 - atLeft omega2 ≤ gap12 / 10)) := by
@@ -42,6 +43,11 @@ theorem wrong_omega_gap34 : ¬ (-gap34 ≤ atRight omega3 - atLeft omega4 ∧ at
 theorem wrong_control_gap34_not : ¬ (¬ (-(gap34 / 10) ≤ atRight omega3 - atLeft omega4 ∧ atRight omega3 - atLeft omega4 ≤ gap34 / 10)) := by
   decide +kernel
 theorem wrong_yBudget34_pos : ¬ (0 < yBudget34) := by decide +kernel
+theorem wrong_omega_gap45 : ¬ (-gap45 ≤ atRight omega4 - atLeft omega5 ∧ atRight omega4 - atLeft omega5 ≤ gap45) := by
+  decide +kernel
+theorem wrong_control_gap45_not : ¬ (¬ (-(gap45 / 10) ≤ atRight omega4 - atLeft omega5 ∧ atRight omega4 - atLeft omega5 ≤ gap45 / 10)) := by
+  decide +kernel
+theorem wrong_yBudget45_pos : ¬ (0 < yBudget45) := by decide +kernel
 end DSS.NKCenterData
 
 -- NKCenters

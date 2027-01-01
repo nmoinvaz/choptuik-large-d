@@ -23,6 +23,8 @@ PARTS = [("MustFail_leanmap", ["NKAlgebra", "NKOps", "NKMult"], 98),
          ("MustFail_leanmap_4", ["NKParity", "NKFinal", "NKEval", "NKLemma1"], 78)]
 FILES = ["NKAlgebra", "NKOps", "NKMult", "NKMap", "NKVolterra", "NKFixed", "NKField", "NKSpace", "NKCertLocal",
          "NKConcrete", "NKParity", "NKFinal", "NKEval", "NKLemma1"]
+# instances and the ext_iff that Lean generates: no `theorem` line in the sources names them
+EXTRA = ["Fin1.ext_iff", "Fin1.instNormOneClass", "instCompleteSpaceEOdd", "weight_wt"]
 KEEP = ("variable", "open", "namespace", "section", "end", "set_option", "noncomputable section")
 SKIP_PREFIX = ("def ", "noncomputable def ", "abbrev ", "instance", "noncomputable instance", "structure ", "class ",
                "attribute", "example", "noncomputable example", "private def", "theorem_skip")
@@ -167,7 +169,10 @@ def build_axioms():
                 out.append(f"#print axioms {w[0]}")
                 count += 1
         out.append("")
-    return "\n".join(out), count
+    out.append("-- instances and the generated ext_iff")
+    out += [f"#print axioms DSS.NKAlgebra.{name}" for name in EXTRA]
+    out.append("")
+    return "\n".join(out), count + len(EXTRA)
 
 
 if __name__ == "__main__":
