@@ -19,8 +19,11 @@ is then moved out stage by stage.
                                                 at each E and OUT/NAME_last.json at every size solved
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
   modes  NAME ... --T=.. --csv=FILE             the sizes of the growing modes along each run's last solve
+  precision NAME --d=D1,D2 --csv=FILE           the clock of leaving with the first number moved off by each D
+  spacing --csv=FILE --out=DIR [--mutate=mode]  checks the precision table against the fastest mode's rate
   table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
 """
+import csv
 import json
 import math
 import os
@@ -446,6 +449,48 @@ def cmd_curve(args):
     return 0
 
 
+def cmd_precision(args):
+    """the clock at which the last solved data leave the solution, with the first number as solved and moved off by each of --d"""
+    name = args[0]
+    case, d = load_case(opt(args, "raw"), opt(args, "out"), name)
+    p = [Decimal(v) for v in d["stages"][-1]["p"]]
+    smax, level = float(opt(args, "smax", "30")), float(opt(args, "level", "0.1"))
+    size = np.abs(case.st.u[0][: len(nodes(case.st.grid[0]))]).max()
+
+    def leave(item):
+        i, nudge = item
+        case.flow([p[0] + nudge, *p[1:]], smax, f"nudge{i}", ["refine=2"])
+        for ln in open(os.path.join(case.dir, f"nudge{i}.phase")):
+            c, _, _, dist, _ = ln.split()
+            if float(dist) / size > level:
+                return float(c)
+        return None
+
+    nudges = [Decimal(v) for v in opt(args, "d").split(",")]
+    with ThreadPoolExecutor(PROCS) as pool, open(opt(args, "csv"), "w") as f:
+        f.write("case,moved,level,clock\n")
+        for nudge, s in zip(nudges, pool.map(leave, enumerate(nudges))):
+            f.write(f"{name},{nudge},{level},{'' if s is None else f'{s:.6f}'}\n")
+            print(f"{name} first number moved by {nudge}: leaves at clock {'never' if s is None else f'{s:.4f}'}", flush=True)
+    return 0
+
+
+def cmd_spacing(args):
+    """each factor in what the first number is moved by should change the clock of leaving by its logarithm over the fastest mode's rate:
+    exit 1 where the table --csv is more than 0.01 from that"""
+    rows = [r for r in csv.DictReader(open(opt(args, "csv"))) if float(r["moved"])]
+    z = np.load(os.path.join(opt(args, "out"), "s2", "modes.npz"))
+    mode = 1 if opt(args, "mutate") == "mode" else 0
+    rate = math.log(abs(z["mult"][mode])) / SOLS[2]["h"]
+    worst = 0.0
+    for a, b in zip(rows, rows[1:]):
+        got, want = float(b["clock"]) - float(a["clock"]), math.log(float(a["moved"]) / float(b["moved"])) / rate
+        worst = max(worst, abs(got - want))
+        print(f"moved by {a['moved']} then {b['moved']}: later by {got:.4f}, expected {want:.4f}")
+    print(f"largest difference {worst:.4f}")
+    return 0 if worst < 0.01 else 1
+
+
 def mode_sizes(case, p, T, tag):
     """the clock at the stage T of the run with the numbers p and the size there of the part along each of the three growing modes, or None if it ends before"""
     J, modes = T % PIECES, SOLS[2]["phys"]
@@ -495,7 +540,7 @@ def cmd_table(args):
 
 
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, modes=cmd_modes, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, modes=cmd_modes, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2
