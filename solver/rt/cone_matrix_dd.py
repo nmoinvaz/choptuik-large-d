@@ -90,15 +90,16 @@ def sweep_b_dd(b, Us, Fd, Bd, Fh, Bh, A, idx, rs, J, km):
     else:
         comps_h, dB = A[:-1, :-1], km.copy()
     cvec = np.abs(comps_h) @ km
-    lam = np.zeros(G)
+    lam, lam2 = np.zeros(G), np.zeros(G)
     V, Y = np.zeros((G, n)), np.zeros((G, n))
     for c, K, Q in column_dd(b, Us, Fd, Bd, A, idx, rs, J, km):
         lam[c] = np.abs(K.h).sum(0) @ km
+        lam2[c] = cm.row_min(K.h, km)
         if Q is not None:
             aq = np.abs(Q.h)
             V[c] = rs @ aq
             Y[c] = aq[:, idx] @ w
-    return lam, V, Y, cvec, dB
+    return lam, V, Y, cvec, dB, lam2
 
 
 def open_chains(cdir, mode="r"):
@@ -173,9 +174,9 @@ def cmd_sweep(orbit, flt, gdir, cdir, G, nc, k1, procs, out, bs):
     todo = [b for b in (bs or range(G)) if not os.path.exists(os.path.join(out, f"s{b:03d}.npz"))]
     t0 = time.time()
     with mp.get_context("fork").Pool(procs) as pool:
-        for b, (lam, V, Y, cvec, dB), dt in pool.imap_unordered(_job, todo):
+        for b, (lam, V, Y, cvec, dB, lam2), dt in pool.imap_unordered(_job, todo):
             nm = os.path.join(out, f"s{b:03d}.npz")
-            np.savez(nm + ".tmp.npz", lam=lam, V=V, Y=Y, cvec=cvec, dB=dB)
+            np.savez(nm + ".tmp.npz", lam=lam, V=V, Y=Y, cvec=cvec, dB=dB, lam2=lam2)
             os.replace(nm + ".tmp.npz", nm)
             print(f"b {b}: {dt:.0f} s, {time.time() - t0:.0f} s since the start", flush=True)
 
@@ -195,14 +196,17 @@ def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir, against, gns):
         tabs.append((z["lam"], z["V"], z["Y"], z["cvec"], z["dB"]))
     lam, mar = cm.margin(Us, Fh, Bh, A, idx, rs, J, km, tabs, G, g=G_DD, ug=U_DD)
     lam_d, mar_d = cm.margin(Us, Fh, Bh, A, idx, rs, J, km, tabs, G, g=G_DEFAULT, ug=U_DD)
+    lam2 = sum(np.load(os.path.join(sdir, f"s{b:03d}.npz"))["lam2"] for b in range(G))
     if MUT == "halved":
-        lam, mar = lam / 2, mar / 2
+        lam, mar, lam2 = lam / 2, mar / 2, lam2 / 2
     noise = {}
     for gn in gns:
         lam_n, mar_n = cm.margin(Us, Fh, Bh, A, idx, rs, J, km, tabs, G, g=G_DD, ug=U_DD, gn=gn)
         noise[f"{gn:.3g}"] = float((lam_n + mar_n).max())
     r = dict(S_float=float(lam.max()), margin_at_worst_c=float(mar[lam.argmax()]), S_plus_margin=float((lam + mar).max()),
-             worst_c=int(lam.argmax()), smallest_over_c=float(lam.min()), groups=G, k1=k1, nc=nc, arithmetic="double-double chains and products",
+             worst_c=int(lam.argmax()), smallest_over_c=float(lam.min()), groups=G, k1=k1, nc=nc, eta_S=cm.ETA_S,
+             S_rows=float(lam2.max()), S_rows_plus_margin=float((lam2 + mar).max()), S_rows_plus_margin_default_mode=float((lam2 + mar_d).max()),
+             worst_c_rows=int(lam2.argmax()), arithmetic="double-double chains and products",
              classes=dict(S_float="estimate: sums of the leading parts of K in float64", S_plus_margin="first-order rounding bound (no directed "
                           "rounding, second-order terms left out); the propagators' own error is not in it (that is Z1's)"))
     r["S_plus_margin_default_mode"] = float((lam_d + mar_d).max())

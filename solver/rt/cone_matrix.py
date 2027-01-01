@@ -38,6 +38,7 @@ from fractions import Fraction
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cone_rows
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "proof"))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +48,9 @@ for _a in sys.argv[1:]:
     if _a.startswith("--mutate="):
         MUT = _a.split("=", 1)[1]
 MUTF = 1e-6 if MUT == "smallbound" else 1.0
+ETA_STAR = 0.215
+DELTA_280 = 6.637e-4
+ETA_S = ETA_STAR + DELTA_280
 
 
 def fail(msg):
@@ -224,10 +228,13 @@ def gam(p):
 
 
 def weights(N, eta_star=0.215, eta_a=0.22):
-    """J, rs (eta_a coordinates to eta_star, twice), and the column weights km of the norm, for N coefficients per component."""
+    """J, rs (eta_a coordinates to eta_star, twice), and the column weights km of the norm, for N coefficients per component. km is
+    for the data class of sup <= 1 on E_eta_s (ETA_S, the ellipse of the comparison flow's output for 280 groups): |a_j| <= km_j with
+    a_j = cosh(j eta_star) c_j, km_j = (1 + e^(-2 j eta_star)) e^(-j (eta_s - eta_star)), km_0 = 1."""
     m = np.arange(N)
     rs = np.exp(m * (eta_star - eta_a)) * (1 + np.exp(-2 * m * eta_star)) / (1 + np.exp(-2 * m * eta_a))
-    km = np.r_[1.0, 1 + np.exp(-2 * eta_star * np.arange(1, N))]
+    j = np.arange(1, N)
+    km = np.r_[1.0, (1 + np.exp(-2 * eta_star * j)) * np.exp(-(ETA_S - eta_star) * j)]
     return np.r_[-np.ones(N), np.ones(N)], np.r_[rs, rs], km
 
 
@@ -266,6 +273,12 @@ def bordered_inverse(U, vc, psi, k1, N, rs, J):
     return idx, np.linalg.inv(Mf), Mst
 
 
+def row_min(K, km):
+    """Sum over the rows of K of the smaller of the two bounds of |row . a| on the data class (cone_rows.rows)."""
+    inf, l2 = cone_rows.rows(K, km[:len(km) // 2])
+    return float(np.minimum(inf, l2).sum())
+
+
 def sweep_b(b, Us, F, B, A, idx, rs, J, km):
     """Column b of the table of the proof's S (cone_linear.py's): for each c, the sum over the columns of km times the column sums of
     |K(c, b)|, K(c, b) = P(c, 0) A J P(G, b) - [1 <= b <= c] P(c, b) on the degrees <= k1 (`idx`). Also what the rounding bound of
@@ -282,7 +295,7 @@ def sweep_b(b, Us, F, B, A, idx, rs, J, km):
     else:
         comps, dB = A[:-1, :-1], km.copy()
     cvec = np.abs(comps) @ km
-    lam = np.zeros(G)
+    lam, lam2 = np.zeros(G), np.zeros(G)
     V, Y = np.zeros((G, n)), np.zeros((G, n))
     P = np.eye(n)
     for c in range(G):
@@ -297,10 +310,11 @@ def sweep_b(b, Us, F, B, A, idx, rs, J, km):
             if Q is not None:
                 K = K - (0 if MUT == "dropsub" else 1) * sc(P[:, idx])
         lam[c] = np.abs(K).sum(0) @ km
+        lam2[c] = row_min(K, km) * (0.9 if MUT == "rows" else 1.0)
         if Q is not None:
             V[c] = rs @ np.abs(Q)
             Y[c] = np.abs(Q)[:, idx] @ w
-    return lam, V, Y, cvec, dB
+    return lam, V, Y, cvec, dB, lam2
 
 
 def margin(Us, F, B, A, idx, rs, J, km, tabs, G, g=None, ug=None, gn=0.0):
@@ -345,8 +359,9 @@ def margin(Us, F, B, A, idx, rs, J, km, tabs, G, g=None, ug=None, gn=0.0):
     return lam, 1.01 * mar
 
 
-def brute_S(Us, A, idx, rs, J, km):
-    """cone_linear.py's S by its definition, with every P(c, b) formed as a product of group matrices."""
+def brute_S(Us, A, idx, rs, J, km, rows=False):
+    """cone_linear.py's S by its definition, with every P(c, b) formed as a product of group matrices. With `rows` the sums of the
+    smaller row bounds instead (the sums of `row_min`)."""
     G, n = len(Us), Us[0].shape[0]
 
     def P(c, b):
@@ -361,7 +376,7 @@ def brute_S(Us, A, idx, rs, J, km):
                                                                   if b else A[:-1, :-1])
             if 1 <= b <= c:
                 K = K - rs[:, None] * P(c, b)[:, idx] / rs[None, idx]
-            lam[c] += np.abs(K).sum(0) @ km
+            lam[c] += row_min(K, km) if rows else np.abs(K).sum(0) @ km
     return lam
 
 
@@ -384,6 +399,13 @@ def cmd_stest(out):
     tabs = [sweep_b(b, Us, F, B, A, idx, rs, J, km) for b in range(G)]
     lam, mar = margin(Us, F, B, A, idx, rs, J, km, tabs, G)
     d = np.abs(lam - ref).max() / ref.max()
+    ref2 = brute_S(Us, A, idx, rs, J, km, rows=True)
+    lam2 = sum(t[5] for t in tabs)
+    d2 = np.abs(lam2 - ref2).max() / ref2.max()
+    print(f"row bounds against the definition: largest relative difference {d2:.2e}; sums of the smaller row bounds at most S: "
+          f"{bool(np.all(lam2 <= lam * (1 + 1e-12)))}")
+    if d2 > 1e-10 or not np.all(lam2 <= lam * (1 + 1e-12)):
+        fail("the row bounds and their definition differ")
     print(f"sweep against the definition: largest relative difference {d:.2e}")
     ld = np.longdouble
     Ul = [u.astype(ld) for u in Us]
@@ -617,9 +639,9 @@ def cmd_sweep(orbit, flt, gdir, cdir, G, nc, k1, procs, out):
     todo = [b for b in range(G) if not os.path.exists(os.path.join(out, f"s{b:03d}.npz"))]
     t0 = time.time()
     with mp.get_context("fork").Pool(procs) as pool:
-        for b, (lam, V, Y, cvec, dB) in pool.imap_unordered(_sweep_job, todo):
+        for b, (lam, V, Y, cvec, dB, lam2) in pool.imap_unordered(_sweep_job, todo):
             nm = os.path.join(out, f"s{b:03d}.npz")
-            np.savez(nm + ".tmp.npz", lam=lam, V=V, Y=Y, cvec=cvec, dB=dB)
+            np.savez(nm + ".tmp.npz", lam=lam, V=V, Y=Y, cvec=cvec, dB=dB, lam2=lam2)
             os.replace(nm + ".tmp.npz", nm)
             print(f"b {b}: {time.time() - t0:.0f} s", flush=True)
 
@@ -638,12 +660,17 @@ def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir, csvout=None):
         z = np.load(os.path.join(sdir, f"s{b:03d}.npz"))
         tabs.append((z["lam"], z["V"], z["Y"], z["cvec"], z["dB"]))
     lam, mar = margin(Us, F, B, A, idx, rs, J, km, tabs, G)
+    lam2 = sum(np.load(os.path.join(sdir, f"s{b:03d}.npz"))["lam2"] for b in range(G))
     if MUT == "halved":
-        lam, mar = lam / 2, mar / 2
+        lam, mar, lam2 = lam / 2, mar / 2, lam2 / 2
     r = dict(S_float=float(lam.max()), margin_at_worst_c=float(mar[lam.argmax()]), S_plus_margin=float((lam + mar).max()),
-             worst_c=int(lam.argmax()), smallest_over_c=float(lam.min()), groups=G, k1=k1, nc=nc,
+             worst_c=int(lam.argmax()), smallest_over_c=float(lam.min()), groups=G, k1=k1, nc=nc, eta_S=ETA_S,
+             S_rows=float(lam2.max()), S_rows_plus_margin=float((lam2 + mar).max()), worst_c_rows=int(lam2.argmax()),
              classes=dict(S_float="estimate: float64 sums", S_plus_margin="first-order rounding bound (no directed rounding, "
-                          "second-order terms left out); the propagators' own error is not in it (that is Z1's)"))
+                          "second-order terms left out); the propagators' own error is not in it (that is Z1's)",
+                          S_rows="the same sums with the smaller of the l-infinity and l2 bound of each row (cone_rows.py); the margin "
+                          "of S_plus_margin covers it (l2 of an error is at most its weighted l1)",
+                          eta_S="the data class of S: sup <= 1 on the ellipse E_eta_S"))
     print(json.dumps(r))
     with open(os.path.join(sdir, "S.json"), "w") as f:
         json.dump(r, f, indent=1)
@@ -989,6 +1016,11 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
     if MUT == "halved":
         S_est, S_adm = S_est / 2, S_adm / 2
     consistent = Cj["ok"] and abs(S_est / Sj["S_float"] - 1) < 1e-8
+    eta_S = 0.3 if MUT == "eta" else Sj.get("eta_S")
+    eta_m = ETA_STAR + DELTA_280 * 280 / G
+    eta_ok = eta_S is not None and eta_S <= eta_m + 1e-12 and eta_S <= 0.22
+    S_rows = Sj.get("S_rows_plus_margin")
+    t_rows = None if S_rows is None else 4 * S_rows ** 2 * K2 * eps
     t_est = 4 * S_est ** 2 * K2 * eps
     t_adm = 4 * S_adm ** 2 * K2 * eps
     tp = t_part(G, L, K2, tlog)
@@ -1031,6 +1063,10 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
             "after the propagation; the degrees above n_c are not in it"),
            ("4 S^2 K2 eps with them, T part, b enclosed", f"{t_ext:.3e}", "estimate")] if xjson else
           [("S leaves out", "the degrees above k1, the psi column, the T row, the defect Z", "not covered (`extra` measures them)")]),
+        ("eta_S, eta_m (G groups), eta of eps", f"{eta_S}, {eta_m:.7f}, 0.22", "S's data class must lie in the ellipse of L's output "
+         "(eta_S <= eta_m, K2 = 2 L / rho) and in that of eps (cone_defect.py: sup on E_0.22): " + str(eta_ok)),
+        *([("S with the smaller row bounds, + margin", f"{S_rows:.4e}", "estimate (l-infinity and l2 bound per row, cone_rows.py)"),
+           ("4 S^2 K2 eps, S of the row bounds + margin (K2 without the T part)", f"{t_rows:.3e}", "estimate")] if S_rows else []),
         ("S float", f"{S_est:.4e}", "estimate"),
         ("S + rounding margin", f"{S_adm:.4e}", "bound with a margin (first order)"),
         ("4 S^2 K2 eps, S float", f"{t_est:.3e}", "estimate"),
@@ -1053,6 +1089,7 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out, csvout=None, i
         (t_enc <= 1, f"4 S^2 K2 eps = {t_enc:.3g} > 1 with the T part, b enclosed, S + margin"),
         (t_ext is None or t_ext <= 1, "4 S^2 K2 eps = " + (f"{t_ext:.3g}" if t_ext else "") + " > 1 with the parts of the inverse that S leaves out"),
         (tp_ok, "K2 with the T part does not reproduce the note's table"),
+        (eta_ok, f"the data class of S (eta_S = {eta_S}) is not inside the ellipses of L ({eta_m:.7f}) and of eps (0.22)"),
         (ball_ok, "2 S eps > rho"), (z_est < 1 and z_adm < 1, "Z1 >= 1"),
         (ratio is None or z_adm * ratio < 1, "Z1 with the node-count noise >= 1"),
         (Mj["ok"], "the multipliers do not match the float64 orbit's"), (consistent, "S does not match its definition")) if not ok]
