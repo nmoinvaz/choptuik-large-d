@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """one_strength_exponent.py fit PSTAR RUN.npz... [--n=10 --J=80 --bar=.01 --x=ushift]: the size s at which a run of one_strength_jump.py leaves
 the uniform collapse (#1331; notes/WHICH_SOLUTION.md), against its distance |p - p*| to the threshold.
+The field's sign is free (phi -> -phi is a symmetry), so the departure is the smaller of the two against +F_unif and -F_unif.
 s_leave is the first s after the run's closest approach to the uniform collapse at which max_x |F(x) - F(0) - F_unif(x)| passes
 bar times the uniform field step F(1) - F(0).  The fit is log s_leave on log |p - p*| per side (p below or above p*), with the
 spread of the slope over the leave-one-out fits as its error.  PSTAR is a file holding p*.
@@ -42,7 +43,7 @@ def series(G, name, n, step):
         j = int(np.searchsorted(tr[:, 0], k))
         F = X["dFh"][i] + X["dFl"][i]
         s.append(tr[j, 3])
-        dev.append(np.abs((F - F[0]) - Fp).max())
+        dev.append(min(np.abs((F - F[0]) - Fp).max(), np.abs((F - F[0]) + Fp).max()))
     return np.array(s), np.array(dev)
 
 
