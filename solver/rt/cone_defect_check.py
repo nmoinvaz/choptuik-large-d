@@ -105,28 +105,23 @@ def main():
     a = ap.parse_args()
     with open(a.orbit) as f:
         st = json.load(f)
-    N, K, P, Nw = st["N"], st["K"], st["P"], st["Nw"]
+    P, Nw, T = st["P"], st["Nw"], int(st["T"], 16)
     ctx.prec, ctx.cap = 300, L
     sc = arb(1) / arb(fmpz(1 << P))
-    T = int(st["T"], 16)
-    nd = cd.Nodal(N, P)
-    vq, vW = (nd.to([int(v, 16) for v in st[k]]) for k in ("q", "W"))
-    g, want, worst = None, [int(v) for v in a.windows.split(",")], 0.0
-    for j in range(max(want)):
-        win = cd.Window(nd, vq, vW, T // Nw, K, g)
+    want, worst = [int(v) for v in a.windows.split(",")], 0.0
+    for j, _, K, _, Fq, FW in cd.walk(st, max(want)):
         if j + 1 in want:
-            rows = nd.back(win.F["q"] + win.F["W"])
-            val = lambda R, u: [sum((arb(fmpz(r[n])) * u ** i for i, r in enumerate(R)), arb(0)).mid() * sc for n in range(N + 1)]
+            n_ = range(len(Fq[0]))
+            val = lambda R, u: [sum((arb(fmpz(r[n])) * u ** i for i, r in enumerate(R)), arb(0)).mid() * sc for n in n_]
             der = lambda R, u: [sum((arb(fmpz(r[n])) * i * u ** (i - 1) for i, r in enumerate(R) if i), arb(0)).mid() * sc * Nw / (arb(fmpz(T)) * sc)
-                             for n in range(N + 1)]
+                             for n in n_]
             for u in (arb(1) / 2, arb(1)):
-                q, W, dq, dW = (f(R, u) for f in (val, der) for R in (rows[:K + 1], rows[K + 1:]))
+                q, W, dq, dW = (f(R, u) for f in (val, der) for R in (Fq, FW))
                 big = 0.0
                 for s0, nq, nw, lq, lw in ray(q, W, a.mutate):
                     big = max(big, abs(float((local(dq, s0)[0] - lq - nq).mid())), abs(float((local(dW, s0)[0] - lw - nw).mid())))
                 print(f"window {j + 1}, time {u.str(2)} of it: largest residual at ten points {big:.2e}", flush=True)
                 worst = max(worst, big)
-        vq, vW, g = win.end()
     if not worst < a.bar:
         print(f"FAIL: above {a.bar}")
         sys.exit(1)
