@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-95 discovery · 920 result · 137 negative · 140 correction · 8 retraction · 83 superseded
+95 discovery · 922 result · 137 negative · 140 correction · 8 retraction · 83 superseded
 
 ## Discovery
 
@@ -108,6 +108,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1468"></a>F1468 | 2027-01-01 | A second solver, which shares only the equation, the pieces' layout and the first guess with the flow program, finds the periods of solutions 1, 2 and 4 at D 4 within 3e-10, from starts moved to both sides on two grids. Solution 5 agrees between both starts on one grid, 2.8e-9 off, and does not count yet. Solutions 3 and 6 were not tried. | numerical evidence | solutions | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1467"></a>F1467 | 2027-01-01 | The certified bound b = 1.5356e4 in an existence proof of solution 2 at D 4 holds up in an independent review. The equation behind it was derived again by hand, and a second program in ball arithmetic puts all 560 parts at or above the exact value of the scheme. Still to be written: the term that carries b from the orbit to the ball around it. | numerical evidence | proof | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1465"></a>F1465 | 2027-01-01 | Solution 7 is solved at D 5, 6 and 7: periods 19.1368872216, 14.2918499709 and 11.0335412218 on two grids from starts moved to both sides, with 13 growing modes at D 5 and 6, as 2k - 1 says. The step from solution 6 at D 5, 2.657478, had been forecast as 2.658 before it was solved. The walk down stops at D 4.69; the cause is not found. One program. | numerical evidence | solutions | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1462"></a>F1462 | 2027-01-01 | The bound b on the linearized operator, which made the closing test of an existence proof of solution 2 at D 4 fail, falls from 2.12e5 to a certified 1.5356e4 when a cancellation is kept (an identity checked symbolically). The true value is about 580. With it the test passes at 280 groups, 4 S^2 K2 eps = 0.36, but for the float64 rounding margin of S (5.8 with it). Nothing is proved yet. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1461"></a>F1461 | 2027-01-01 | On solution 5 test waves of large l grow above four dimensions: at D 4.2 for l 8, 12 and 16 (0.627 0.536 0.441), and for l 16 at D 4.3 and 4.4. Their rates are 0.05 to 0.10 below those of its light rings at complex radius, which hold on solution 4 to 0.005. Where the growth ends on solutions 5 and 6 is not measured: near there the runs change with the grid. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
