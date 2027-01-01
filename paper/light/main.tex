@@ -34,7 +34,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-In four dimensions all nonspherical perturbations of Choptuik's solution, the critical solution of a collapsing massless scalar field, decay. We continue the equations to real dimension $D$ and find numerically that this changes just below four: the $\ell=2$ perturbation of the field and the metric grows below $D=\RoundTwo$. Below $D=\RingEnd$ the solution has two light rings, null geodesics that circle the center and shrink with the solution into its singularity. They merge at that $D$. The larger the angular number $\ell$ of a test field, up to 128, the closer the onset of its growth lies to the end of the rings. In collapses near the threshold of black-hole formation the light rays we followed make at most about one turn at $D=4$ and 5. At $D=3.4$ the number of turns grows toward the threshold as far as the grid resolves it. No integer dimension lies between three and four.
+In four dimensions all nonspherical perturbations of Choptuik's solution, the critical solution of a collapsing massless scalar field, decay. We continue the equations to real dimension $D$ and find numerically that this changes just below four: the $\ell=2$ perturbation of the field and the metric grows below $D=\RoundTwo$. Below $D=\RingEnd$ the solution has two light rings, null geodesics that circle the center and shrink with the solution into its singularity. They merge at that $D$. In the next three DSS solutions such rings end at $D=3.74$, $3.87$ and $3.93$. We trace the rings to the nearly steady collapse between two reversals of the field. The critical solution of a perfect fluid has none. The larger the angular number $\ell$ of a test field, up to 128, the closer the onset of its growth lies to the end of the rings. In collapses near the threshold of black-hole formation the light rays we followed make at most about one turn at $D=4$ and 5. At $D=3.4$ the number of turns grows toward the threshold as far as the grid resolves it. No integer dimension lies between three and four.
 \end{abstract}
 
 \maketitle
@@ -51,7 +51,8 @@ large ones grow~\cite{Baumgarte2018}. Gundlach, Baumgarte and Hilditch found dec
 Here the parameter is the dimension of spacetime. It enters the equations continuously, and we decrease it from four.
 \begin{itemize}
 \item \emph{Nonspherical instability.} The $\ell=2$ perturbation of the field and the metric grows below $D=\RoundTwo$ (Sec.~\ref{sec:round}). Four dimensions lies just above that value, so the decay there is slow.
-\item \emph{Light rings.} Below $D=\RingEnd$ there are null geodesics that circle the center and never leave. Two further DSS solutions have them too (Sec.~\ref{sec:rings}).
+\item \emph{Light rings.} Below $D=\RingEnd$ there are null geodesics that circle the center and never leave. Three further DSS solutions have them too (Sec.~\ref{sec:rings}).
+\item \emph{Their origin.} In a steadily collapsing scalar field light rings exist without end when the field at the center changes fast enough. The critical solutions of perfect fluids have none (Sec.~\ref{sec:origin}).
 \item \emph{A relation between the two.} The larger the $\ell$ of a test field, the closer the $D$ at which its growth sets in lies to the end of the rings (Sec.~\ref{sec:waves}).
 \item \emph{Near-critical collapse.} Below the end of the rings the largest number of turns of a light ray grows as a collapse approaches the threshold. At $D=4$ and 5 it does not (Sec.~\ref{sec:threshold}).
 \end{itemize}
@@ -121,7 +122,7 @@ $\ell$ & scalar type & vector type & test field \\ \hline
 \end{figure}
 
 \begin{table}[t]
-\caption{Where the pairs of rings end. Solution 1 is Choptuik's, and solutions 2 and 3 are the next members of the family of Ref.~\cite{family}. Their pairs are ordered by the $D$ at which they end. These values rest on solutions interpolated in $D$.}
+\caption{Where the pairs of rings of solutions 1 to 3 end. Solution 1 is Choptuik's, and solutions 2 and 3 are the next members of the family of Ref.~\cite{family}. Their pairs are ordered by the $D$ at which they end. These values rest on solutions interpolated in $D$.}
 \label{tab:rings}
 \begin{ruledtabular}
 \begin{tabular}{llll}
@@ -138,11 +139,35 @@ Both traces go to 2 there, and no ring exists above. This is the generic saddle-
 
 \emph{Trapping by the stable ring.} Of 4000 rays started inside the light cone, a few are still there after 60 half periods at each $D$ examined below the end: \CaughtLow{} at $D=3.4$ and \CaughtHigh{} at $3.2$. At $D=3.5$ and above none remains.
 
-\emph{Solutions 2 and 3} also have light rings, in several pairs that all end in the same way (Table~\ref{tab:rings}). Their further pairs have $m=1$ and, for solution 3, also $m=2$. Closer to three dimensions, below $D=3.05$, each of the two has one more pair, with $m=2$ and $m=3$. None of these pairs reaches four dimensions. For higher solutions this is open.
+\emph{Solutions 2 and 3} also have light rings, in several pairs that all end in the same way (Table~\ref{tab:rings}). Their further pairs have $m=1$ and, for solution 3, also $m=2$. Closer to three dimensions, below $D=3.05$, each of the two has one more pair, with $m=2$ and $m=3$.
+
+\emph{Solution 4} has a last pair that ends at $D=3.927$, with $2.60$ turns in half a period. So the last pairs of solutions 1 to 4 end closer and closer to four dimensions, in steps of $0.28$, $0.13$ and $0.06$, and each solution adds a little more than half a turn. None of the pairs reaches $D=4$. For higher solutions this is open.
 
 
 
 \emph{Above the end} a ray that starts at the position of the last ring remains near it for several half periods. Their number falls with $D-\RingEnd$, in agreement with the power $-\frac14$ expected close to such a merger. At $D=4$ and above we followed many random rays and found none that circles for long.
+
+\section{Origin of the rings}
+\label{sec:origin}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{origin.pdf}
+\caption{The function $V$, whose extrema are light rings, in two steadily collapsing solutions at $D=4$. Top: a scalar field whose value at the center changes at the rate $\kappa=2$. Further rings follow at larger $r$, too weak to be seen here. Dashed: the value far from the center. Bottom: the critical solution of a radiation fluid, with $t$ the proper time at the center. There $V$ falls to zero on the light cone.}
+\label{fig:origin}
+\end{figure}
+
+\emph{Steady collapse.} Between two reversals of its field a DSS solution is close to a continuously self-similar (CSS) one, which has no period. Let $T$ be the proper time left at the center, and let the field there change at the constant rate $\kappa=\sqrt2\,d\phi/d\ln T$, with $\phi$ normalized by $R_{ab}=2n\,\partial_a\phi\,\partial_b\phi$. At $D=4$ these are solutions of Christodoulou~\cite{Christodoulou1994}. Null geodesics do not change when the metric is multiplied by a function. In $ds^2/r^2$ the vector field $Z$ that generates the scaling is a Killing field, so light moves as in a stationary spacetime. The light rings are the extrema of $V=-Z^2/r^2$, with $Z^2$ the norm of $Z$ in $ds^2$: a minimum is a stable ring and a maximum an unstable one (Fig.~\ref{fig:origin}).
+
+Far from the center, and for $\kappa>1$, such a solution approaches a static one. There $V$ approaches a constant, and the difference behaves like $r^g$ with $(\kappa^2-1)g^2+n\kappa^2g+2n\kappa^2=0$. The roots $g$ are complex, and $V$ oscillates, when
+\begin{equation}
+ \kappa^2>\frac8{10-D},\qquad 3<D<10 .
+\label{eq:rate}
+\end{equation}
+Then the solution has infinitely many pairs of light rings, each pair weaker than the one before by the same factor. We derived the condition by hand and checked it with computer algebra. Null geodesics integrated at $D=3.2$ agree with the rings of $V$.
+
+\emph{Periodic solutions.} In solutions 1 to 4 the mean rate at the center is well above the bound of Eq.~\eqref{eq:rate} where their last pairs end. But each reversal interrupts the steady collapse. Averaged over half a period, all their light rings that we compared lie in the first oscillation of $V$ or slightly inside it, and none belongs to a later one. The last pair ends where the effect of a reversal exceeds that of the first oscillation. A longer period leaves more time between two reversals, which fits the order of the ends: the higher solutions have the longer periods.
+
+\emph{Perfect fluids.} The critical solution of a fluid with pressure $k\rho$ is CSS~\cite{EvansColeman1994,Gundlach2002}. We computed it for 89 values of $k$ between $0.01$ and $0.88$ at $D=4$. In all of them $V$ falls from the center to the light cone without an extremum (Fig.~\ref{fig:origin}), so there is no light ring. Light makes at most $1.21$ turns around the center before it leaves. Light rings are therefore not a general property of critical solutions.
 
 \section{Large \texorpdfstring{$\ell$}{l} and the end of the rings}
 \label{sec:waves}
@@ -180,7 +205,7 @@ The first term is the growth of Eq.~\eqref{eq:short}, and the bracket is a loss.
 \label{fig:turns}
 \end{figure}
 
-For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}. For a scalar field in four dimensions Hod compared the two, with the metric taken as static at one moment~\cite{Hod2024}. We test this for the scalar field in two ways: with the metric frozen at one moment, and with null geodesics of the evolving spacetime.
+For a radiation fluid it has been proposed that the threshold of black-hole formation corresponds to the first appearance of a light ring~\cite{IanniccariEtAl2024}. The critical solution of that fluid itself has none (Sec.~\ref{sec:origin}). For a scalar field in four dimensions Hod compared the two, with the metric taken as static at one moment~\cite{Hod2024}. We test this for the scalar field in two ways: with the metric frozen at one moment, and with null geodesics of the evolving spacetime.
 
 \emph{Instantaneous light rings.} The light rings of the metric frozen at one moment differ from those above. In Choptuik's solution at $D=4$ such a ring exists during about half of the time, although no null geodesic of the dynamical spacetime circles there. In a collapse its first appearance does not mark the threshold. In four dimensions it first appears when the amplitude $p$ of the initial field is $7.3\%$ below the threshold for a Gaussian and $0.5\%$ for a shell. At $D=5$ it appears only in collapses that form a black hole. These numbers refer to outgoing null slices and depend on the slicing.
 
@@ -208,6 +233,7 @@ checked by separate programs and separate agents, as follows. No expert has revi
 \item \emph{Growth rates.} The linear equations were derived with computer algebra and checked in flat space, on exact solutions and on published rates in four dimensions. The scalar type in Table~\ref{tab:ends} comes from a second program, which matches regular solutions from the center and from the light cone. It shares the equations and the background with the first, but not the method. The first gives the same three decimals at $\ell=2$, 3, 4, 6 and 8, and up to $D=4$ the rates of the two differ by at most $6.4\times10^{-5}$. The onsets at $\ell=5$ and 10 were predicted before they were computed, to within $0.0004$.
 \item \emph{Test field and vector type.} Rates were kept only where a finer grid, half the time step and half the inner edge moved them by $0.01$ at most. On solution 2 a second program confirms the onset at $\ell=8$. Those at larger $\ell$ rest on one program.
 \item \emph{Light rings.} A second program with its own equations and coordinates follows each ring for half a period and returns to its start within $1.6\times10^{-7}$ at $D=3.4$ and $3.3$.
+\item \emph{Origin of the rings.} In four steadily collapsing solutions the spacing and the strength of the first five or six pairs of rings agree with the exponent $g$. The same test finds the ring of a static black hole and none in the fluids. At $k=0.1$, $0.2$ and $1/3$ a second program gives the same fluid solution. Below $k=0.1$ it rests on one program.
 \item \emph{The merger of the rings.} For the numerical solutions, interpolated by a cubic in $D$, arithmetic with proved error bounds gives $D=3.462656$~\cite{repo}. This does not carry over to the exact solution, whose distance from them is not bounded.
 \item \emph{Collapses.} The threshold in four dimensions is the same on three grids to $7\times10^{-8}$. At $D=3.4$ it moves by $0.1\%$ with the grid. There the turns rise by $\TurnStepLow$ to $\TurnStepHigh$ for every factor of ten, and the ring predicts $\TurnStepRing$. Two grids agree to $0.2\%$ up to $\TurnsLast$ turns, each measured from its own threshold. For the shell at $D=4$ the largest count is $\TurnsShell$.
 \item \emph{Tables, figures and text.} Equation~\eqref{eq:short} and the properties of a ring were derived a second time. Scripts make the tables and figures from files in the repository~\cite{repo} and compare the decimal
@@ -225,6 +251,8 @@ numbers of the text with them (\file{paper/light}).
 \bibitem{Gundlach2002} C. Gundlach, Critical gravitational collapse of a perfect fluid: nonspherical perturbations, Phys.\ Rev.\ D \textbf{65}, 084021 (2002), arXiv:gr-qc/9906124.
 \bibitem{CelestinoBaumgarte2018} J. Celestino and T. W. Baumgarte, Critical collapse of ultra-relativistic fluids: damping or growth of aspherical deformations, Phys.\ Rev.\ D \textbf{98}, 024053 (2018), arXiv:1805.10442.
 \bibitem{EckerEtAl2026} C. Ecker, F. Ecker, D. Grumiller and T. Jechtl, Critical spacetime crystals in continuous dimensions, SciPost Phys.\ \textbf{20}, 176 (2026), arXiv:2602.10185.
+\bibitem{Christodoulou1994} D. Christodoulou, Examples of naked singularity formation in the gravitational collapse of a scalar field, Ann.\ of Math.\ \textbf{140}, 607 (1994).
+\bibitem{EvansColeman1994} C. R. Evans and J. S. Coleman, Critical phenomena and self-similarity in the gravitational collapse of radiation fluid, Phys.\ Rev.\ Lett.\ \textbf{72}, 1782 (1994), arXiv:gr-qc/9402041.
 \bibitem{lowd} N. Moinvaziri, Critical collapse of a scalar field close to three dimensions (in preparation).
 \bibitem{physics} N. Moinvaziri, Critical collapse from three to infinite dimensions (in preparation).
 \bibitem{Goncalves2026b} E. A. Gon\c{c}alves, A computer-assisted existence proof for the critical solution of scalar-field collapse in five dimensions, preprint (2026), \url{https://doi.org/10.5281/zenodo.25582424}.

@@ -4700,3 +4700,19 @@ available, so every source below that is not K6 or K9 was read as a search resul
 does not. That is an absence in the snippets and in Secs. I–III.A of one paper, not in the literature. The closest
 unread works are Brady 1995 Secs. III.B on, and Christodoulou 1994, whose full texts a session with a page fetch tool
 should read before any statement of priority is made.
+
+## Addendum (2027-01-01, issue #1335): light rings of continuously self-similar collapse
+
+For the section "Origin of the rings" of [paper/light](../paper/light/main.tex). Two extended web searches: light rings
+or photon spheres in self-similar collapse with a homothetic vector field, and infinitely many light rings of a
+self-similar scalar field. Nothing was found on light rings of the regular self-similar scalar solutions or of the
+critical fluid.
+
+| Source | Read | Has | Does not have |
+|---|---|---|---|
+| J. Solanki, V. Perlick, arXiv:2201.03274 | page (cited already) | the photon sphere of a Vaidya black hole from its homothetic vector field | a scalar field, a fluid |
+| *Dynamical photon spheres in charged black holes and naked singularities*, Eur. Phys. J. C (2024), [10.1140/epjc/s10052-024-12945-w](https://link.springer.com/article/10.1140/epjc/s10052-024-12945-w) | search result only | the same for Bonnor–Vaidya, naked singularities too | a scalar field, a fluid |
+| Brans–Dicke naked singularity, [arXiv:2505.23204](https://arxiv.org/pdf/2505.23204) | search result only | photon rings in growing number, each exponentially closer to the last: images of one photon sphere | more than one light ring |
+| C. R. Evans, J. S. Coleman, Phys. Rev. Lett. 72, 1782 (1994) | record (Crossref) | the critical solution of the radiation fluid is continuously self-similar | light rings |
+
+The paper makes no claim of novelty for that section.

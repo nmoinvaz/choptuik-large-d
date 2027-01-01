@@ -167,6 +167,7 @@ python3 solver/newmath/core_rings.py rates --raw2=../choptuik-large-d-raw2
 python3 solver/newmath/core_rings.py ends
 python3 solver/newmath/core_rings.py place --raw2=../choptuik-large-d-raw2 --bg=/tmp/hidden
 python3 solver/newmath/core_rings.py slopes
+python3 solver/newmath/core_rings.py curve
 ```
 
 **Not done.** R from the exact reversal. Rates that change within a half period, which the core of the mean rate leaves

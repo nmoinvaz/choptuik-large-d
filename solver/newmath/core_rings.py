@@ -14,6 +14,7 @@ Light sees ds^2 / r^2, where the scaling field xi is a Killing field. A light ri
     core_rings.py place  --bg=DIR --raw2=DIR           where the solutions' rings really lie, r/T_u over a half period -> core_rings_place.csv
     core_rings.py ends                                 the ripple of the mean core at the 12 known ends -> core_rings_ends.csv
     core_rings.py slopes [--mutate=slope]              omega of hidden_horizon_omega.csv against the slope of the mean core -> core_rings_slopes.csv
+    core_rings.py curve                                V along one core, kappa 2, D 4 -> core_rings_curve.csv (paper/light)
     core_rings.py plot [--check] [--mutate=drop]       core_rings.svg
 
 Every command exits 1 when a bar is missed, and each --mutate= must exit 1. Float64 only; no np.longdouble. Needs numpy, scipy, sympy (derive) and
@@ -88,6 +89,14 @@ def core(kappa, D, far=14.0, points=40001):
     V = 4 * np.abs(a * (1 - a)) * (1 if MUT == "factor" else 1 + y / (n - 1))
     slope = -(1 - a) * np.gradient(np.log(V), l)            # d sqrt(V) / d(distance) = -d ln V / d ln(v / u)
     return l, V, a, y, slope
+
+
+def cmd_curve():
+    l, V, *_ = core(2.0, 4)
+    at = make_interp_spline(l, V, k=3)
+    write("core_rings_curve.csv", [dict(D=4, kappa=2, x=float(f"{math.exp(t):.8g}"), V=float(f"{float(at(t)):.9g}"), far=far_value(2.0, 4)) for t in np.linspace(math.log(.2), math.log(40), 240)])
+    dips = ripples(2.0, 4)[0]
+    verdict(abs(float(at(math.log(4000))) / far_value(2.0, 4) - 1) < 1e-3, f"V runs out to {far_value(2.0, 4):g}; first dip at x = {math.exp(dips[0]):.4f}, first hump at {math.exp(dips[1]):.4f}")
 
 
 def far_value(kappa, D):

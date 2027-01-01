@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The four figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per type of perturbation, and one per solution (hp/solution_colors.py).
+"""The five figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per type of perturbation, and one per solution (hp/solution_colors.py).
   rates.svg   growth rate of the scalar type with l = 2 to 8 on Choptuik's solution against D      solver/newmath/scalar_waves_rates.csv
   rings.svg   the two light rings of Choptuik's solution as paths, and where they merge              light_movie_pair_one.csv, ring_end_rings.csv
+  origin.svg  the function V whose extrema are light rings, in steady collapse of a scalar field and of a fluid   core_rings_curve.csv, fluid_rings_curves.csv
   ends.svg    the D at which each type of perturbation starts to grow, against l                     scalar_waves_cross.csv, vector_waves_ends.csv, ring_map_growth.csv, ring_map_merger.csv
   turns.svg   turns of light rays in collapses just below the threshold                                ring_threshold_angles_*.csv
 
@@ -69,12 +70,24 @@ for kind, c, tx, ty in (("stable", STABLE, 3.315, 0.215), ("unstable", UNSTABLE,
 s.text(xm(3.466), ym(0.37) + 4, "merge", 11, INK)
 (out / "rings.svg").write_text(s.finish(Y2 + 92 + 40), encoding="utf-8")
 
+# V in steady collapse: a scalar field (kappa 2) and a radiation fluid, D = 4
+core = [(float(r["x"]), float(r["V"])) for r in rows(NEW + "core_rings_curve.csv")]; far = float(rows(NEW + "core_rings_curve.csv")[0]["far"])
+fluid = [(float(r["x"]), float(r["V"])) for r in rows(NEW + "fluid_rings_curves.csv") if abs(float(r["k"]) - 1 / 3) < 1e-5]
+s = G.Svg(360, surface="#ffffff"); G.nice_log_ticks = lambda lo, hi: [v for v in (0.1, 0.3, 1, 3, 10, 30) if lo <= v <= hi]
+xm, ym = G.axes(s, X, 24, W, 120, (0.25, 40, "log"), (0, 14), "r / T", "V", xfmt=tick, yfmt=tick); s.text(X, 16, "scalar field, κ = 2", 11, INK)
+line(s, [(xm(0.25), ym(far)), (xm(40), ym(far))], G.INK_SOFT, 1, ' stroke-dasharray="4 3"'); line(s, [(xm(a), ym(b)) for a, b in core if 0.25 <= a and b <= 14], TEST, 1.8)
+low = min((b, a) for a, b in core if a < 1); high = max((b, a) for a, b in core if low[1] < a < 3)
+for (b, a), c, t, up in ((low, STABLE, "stable ring", 16), (high, UNSTABLE, "unstable ring", -9)): dots(s, [(xm(a), ym(b))], c, 4); s.text(xm(a), ym(b) + up, t, 11, INK, anchor="middle")
+Y2 = 24 + 120 + 62; xm, ym = G.axes(s, X, Y2, W, 120, (0.25, 4.2, "log"), (0, 14), "r / (−t)", "V", xfmt=tick, yfmt=tick); s.text(X, Y2 - 8, "radiation fluid", 11, INK)
+line(s, [(xm(a), ym(b)) for a, b in fluid if 0.25 <= a and b <= 14], G.SERIES[1], 1.8); dots(s, [(xm(fluid[-1][0]), ym(0))], G.SERIES[1], 4); s.text(xm(fluid[-1][0]) + 6, ym(0) - 14, "light cone", 11, INK, anchor="middle")
+(out / "origin.svg").write_text(s.finish(Y2 + 120 + 42), encoding="utf-8")
+
 E = {"round": ends.round_type(), "spin": ends.rotation(), "test": ends.test_field()}; ring = ends.ring_end()
 G.nice_log_ticks = lambda lo, hi: [v for v in (0.01, 0.03, 0.1, 0.3, 2, 4, 8, 16, 32, 64, 128) if lo <= v <= hi]
 s = G.Svg(360, surface="#ffffff"); xm, ym = G.axes(s, X, 12, W, 196, (1.7, 160, "log"), (0.009, 0.75, "log"), "angular number ℓ", "D at onset of growth − 3.4627", xfmt=tick, yfmt=tick)
 for k, c, t, x, y in (("test", TEST, "test field", 45, 0.034), ("spin", SPIN, "vector type", 2.3, 0.0135), ("round", ROUND, "scalar type", 2.5, 0.42)):
     q = [(xm(a), ym(b - ring)) for a, b in sorted(E[k].items())]; line(s, q, c, 1.4); dots(s, q, c, 3); s.text(xm(x), ym(y), t, 11, c)
-q = [(xm(int(r["l"])), ym(float(r["D_end_ring"]) - ring)) for r in rows(NEW + "ring_map_growth.csv") if int(r["l"]) <= 128]; line(s, q, INK, 1.1, ' stroke-dasharray="5 3"'); s.text(xm(19), ym(0.052), "Eq. (4)", 11, INK)
+q = [(xm(int(r["l"])), ym(float(r["D_end_ring"]) - ring)) for r in rows(NEW + "ring_map_growth.csv") if int(r["l"]) <= 128]; line(s, q, INK, 1.1, ' stroke-dasharray="5 3"'); s.text(xm(19), ym(0.052), "Eq. (5)", 11, INK)
 (out / "ends.svg").write_text(s.finish(12 + 196 + 42), encoding="utf-8")
 
 A = lambda f: sorted((int(r["k"]), float(r["max_angle_over_pi"]) / 2) for r in rows(NEW + f"ring_threshold_angles_{f}.csv")); sup = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
