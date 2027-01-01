@@ -1,0 +1,284 @@
+"""aim_tune_d4.py: aim_tune.py at D = 4, from the solutions stored by the flow program (#1331; notes/AIM_TUNE_D4.md).
+
+    aim_tune_d4.py refs --in=SOL --out=DIR --J=80 [--sols=1,2]   (reference states)
+    aim_tune_d4.py border ...                                                  (as aim_tune.py border)
+
+SOL is the folder sol/ of the raw data I1326-flow-low-mm5.  A stored solution is H = d(r phi)/dr on an outgoing cone inside the
+past light cone, in X = r / R, on slices of half a period (solver/newmath/flow_period).  So phi(X) is the mean of H over [0, X],
+with the normalization of one_strength.py.  H is a Taylor series in ln X at the cone, which converges well past it: the start
+data are continued by the series itself.
+
+Everything else is aim_tune.py with the constants of D = 4.  Importing this module sets them."""
+import math
+import os
+import sys
+
+import numpy as np
+
+import aim_tune as A
+import one_strength as OS
+
+D = 4
+DELTA = {1: 3.4454524022278213, 2: 7.696308522514158}               # hp/data/solutions_all_D.csv, D 4
+RT_RATES = {1: (2.674078,), 2: (2.877418, 1.761371, 1.112950)}      # notes/CASCADE_DD.md
+FILES = {1: "s1_4_G3.txt", 2: "s2_4_G3.txt", 3: "s3_4_G3.txt"}
+NUMBERS = dict(N=D - 2, DELTA=DELTA, RT_RATES=RT_RATES,
+               PULSE=2.0,           # solution 1 itself reaches 0.5: a dispersal is a dispersal, whatever it passed
+               NEAR_Q=0.01,         # the gap ratios of solutions 1 and 2 are 0.1786 and 0.0213
+               CUT=0.55,          # unused by frame()
+               FIRST=0.01,          # solution 1's half period is under 0.1 long in this frame
+               MARGIN=1.5)          # the references reach 1.59 cone radii
+STEP = 2.0                                                          # the time step over the least node spacing times 4 (D = 12: 0.25)
+
+
+FRAME = 20.0            # the domain after a zero times the square root of |d(d phi/dr)/du| at the center there
+LIVE = 24.0             # the domain between zeros times scale()'s Q, at most
+
+
+def rate(f, F, ls):
+    """phi_r and d phi_r/du at the center, in units of the present domain's length"""
+    v = f.D0 @ f.high(f.rhs(F)[0])
+    return f.cen(F), v
+
+
+def frame(f, C, Fz, lsz, gap):
+    """s = FRAME / sqrt |d(d phi/dr)/du| at the center of the state at a zero.  The last gap is no measure at D = 4: it shrinks 5.6
+    times per half period in solution 1 and 47 times in solution 2.  Puts the past light cone near x = 0.31 in solution 1 and 0.83 in
+    solution 2."""
+    v = rate(f, Fz, lsz)[1]
+    return FRAME * np.exp(lsz) / np.sqrt(v if v.real > 0 else -v)
+
+
+def live(f, F, ls):
+    """between zeros s is at most LIVE / Q with Q = sqrt(|d phi_r/du| + 4 phi_r^2) at the center: a scale of the run's own, which
+    keeps the cone at x = 0.2 to 0.3 in solution 1, where cutting at zeros alone lets it fall 5.6 times"""
+    c, v = rate(f, F, ls)
+    return LIVE / np.sqrt((v if v.real > 0 else -v) + 4 * c * c)
+
+
+def setup():
+    """set D = 4 in aim_tune.py and in one_strength.py (also in a fresh worker process)"""
+    for k, v in NUMBERS.items():
+        setattr(A, k, v)
+    A.frame = frame
+    A.live = live
+    OS.N = D - 2
+    OS.Grid.__init__.__defaults__ = (D - 2,)
+    OS.mpf_grid.__defaults__ = (D - 2,)
+    A.Flow.__init__.__defaults__ = (80, STEP)
+    A.DDFlow.__init__.__defaults__ = (80, STEP, None)
+    for f in (A.evolve, A.border, A.refs):
+        f.__defaults__ = tuple(NUMBERS["CUT"] if v == 0.45 else v for v in (f.__defaults__ or ()))
+
+
+setup()
+
+
+class Stored:
+    """H on one slice of a stored solution: Chebyshev domains in X (innermost) and in ln X, and the series at the cone"""
+
+    def __init__(self, path, piece=0):
+        words = iter(open(path, encoding="utf-8").read().split()[2:])
+
+        def take(kind=float):
+            return kind(next(words))
+
+        def two():
+            return take() + take()
+        n, self.half, self.pieces = two(), two(), take(int)
+        assert abs(n - 2) < 1e-12, "a file of D = 4"
+        n0, nn, nf, jn = (take(int) for _ in range(4))
+        wn, wf, self.x1, self.xs, k = take(), take(), take(), take(), take(int)
+        for _ in range(piece + 1):
+            j, mm = take(int), take(int)
+            u = np.array([two() for _ in range(mm)])
+        edges = -self.x1 - np.cumsum([0] + [wn if i < jn else wf for i in range(j)])
+        self.series = u[-k - 1:]
+        f = np.r_[u[:-k - 1], np.polynomial.polynomial.polyval(-self.x1 / self.xs, self.series)]
+        self.core = (math.exp(edges[j]), f[:n0])
+        self.domains, at = [], n0 - 1
+        for i in range(j - 1, -1, -1):
+            m = nn if i < jn else nf
+            self.domains.append((edges[i + 1], edges[i], f[at:at + m]))
+            at += m - 1
+
+    @staticmethod
+    def _cheb(z, f):
+        m = len(f)
+        x = -np.cos(np.pi * np.arange(m) / (m - 1))
+        w = (-1.0) ** np.arange(m)
+        w[[0, -1]] *= 0.5
+        return OS.bary(x, w, z) @ f
+
+    def H(self, X):
+        out = np.empty(len(X))
+        b, f = self.core
+        m = X <= b
+        if m.any():
+            out[m] = self._cheb(X[m] / b * 2 - 1, f)
+        ln = np.log(np.maximum(X, 1e-300))
+        for a, b, f in self.domains:
+            m = (ln > a) & (ln <= b)
+            if m.any():
+                out[m] = self._cheb((ln[m] - a) / (b - a) * 2 - 1, f)
+        m = ln > -self.x1
+        if m.any():
+            out[m] = np.polynomial.polynomial.polyval(ln[m] / self.xs, self.series)
+        return out
+
+    def phi(self, X):
+        """the mean of H over [0, X], panel by panel between the domain edges"""
+        t, w = np.polynomial.legendre.leggauss(40)
+        cuts = [0.0, self.core[0]] + [math.exp(b) for _, b, _ in self.domains] + [1.0]
+        out = np.empty(len(X))
+        for i, y in enumerate(X):
+            if y == 0:
+                out[i] = self.H(np.zeros(1))[0]
+                continue
+            e = [c for c in cuts if c < y] + [y]
+            total = 0.0
+            for a, b in zip(e[:-1], e[1:]):
+                total += (b - a) / 2 * (w @ self.H((a + b) / 2 + (b - a) / 2 * t))
+            out[i] = total / y
+        return out
+
+
+FAR = 2.0            # the series at the cone is good to 1e-12 up to here
+WIDE = {1: 4.5, 2: 1.8, 3: 1.8}     # the domain of a reference guess in cone radii: past what frame() asks for
+
+
+def data(folder, sol, f, margin, piece=0):
+    """phi of one slice of solution sol on x in [0, 1] with the past light cone at x = 1 / margin, less its value at the center.  Past
+    X = FAR the series is replaced by a rational approximant of the values below (good to 3e-6 at X = 5)."""
+    from scipy.interpolate import AAA
+    s = Stored(os.path.join(folder, FILES[sol]), piece)
+    X = margin * f.x
+    F = np.empty_like(X)
+    F[X <= FAR] = s.phi(X[X <= FAR])
+    if (X > FAR).any():
+        t = np.linspace(0, FAR, 400)
+        F[X > FAR] = AAA(t, s.phi(t), rtol=1e-11)(X[X > FAR]).real
+    return F - F[0]
+
+
+def before_zero(folder, sol, lead=5):
+    """the slice `lead` slices ahead of a zero of the central d phi/dx (phi_x(0) = H'(0) / 2)"""
+    path = os.path.join(folder, FILES[sol])
+    pieces = Stored(path).pieces
+
+    def sign(j):
+        return np.sign(np.diff(Stored(path, j).H(np.array([0.0, 1e-4])))[0])
+    signs = [sign(j) for j in range(pieces)]
+    j = next(j for j in range(1, pieces) if signs[j] != signs[j - 1])
+    return (j - lead) % pieces
+
+
+def guess(folder, sol, f, C):
+    """a state at a zero in the frame of frame(), off by what the grid's error grows to in a fraction of a half period"""
+    F = data(folder, sol, f, WIDE[sol], before_zero(folder, sol))
+    zeros = A.evolve(f, F, C, stop_at=1, cutting=False)["zeros"]
+    for i, z in enumerate(zeros):
+        lam = frame(f, C, z["S"], 0.0, 0.0)
+        print(f"  zero {i + 1}: frame over domain {lam:.3f}", flush=True)
+        if lam <= 1:
+            S = f.cut(z["S"], lam)
+            return S - S[0]
+    raise SystemExit(f"solution {sol}: no zero of {len(zeros)} has a domain as long as the frame")
+
+
+def jacobian(J, C, S, ex, h=1e-30):
+    """d M / d S on the grid values past the center, by the complex step"""
+    unit = np.eye(J + 1)[:, 1:]
+    out = list(ex.map(A.half_map, [(J, C, S + 1j * h * unit[:, k]) for k in range(J)]))
+    return np.array([M.imag[1:] / h for M, _ in out]).T
+
+
+def solve(J, C, S, ex, steps=30):
+    """damped Newton's method for a fixed point of the half-period map, on every grid value: a step is halved until the map runs
+    and its residual falls"""
+    def apply(v):
+        try:
+            M, lam = A.half_map((J, C, v))
+        except RuntimeError:
+            return None
+        return M, lam, np.abs(M - v).max()
+    got = apply(S)
+    if got is None:
+        raise SystemExit("the guess does not reach a zero")
+    for it in range(steps):
+        M, lam, size = got
+        print(f"  Newton step {it}: |M(S) - S| {size:.2e}, Delta {-2 * np.log(lam):.10f}", flush=True)
+        if size < 1e-11:
+            break
+        jac = jacobian(J, C, S, ex)
+        d = np.linalg.solve(np.eye(J) - jac, (M - S)[1:])
+        for a in 0.5 ** np.arange(10):
+            T = S.copy()
+            T[1:] += a * d
+            new = apply(T)
+            if new is not None and new[2] < (1 - a / 4) * size:
+                break
+        else:
+            w = np.linalg.eigvals(jac)
+            print("  no step lowers the residual; factors nearest 1: " + " ".join(f"{e:.4g}" for e in w[np.argsort(np.abs(w - 1))][:4]))
+            break
+        if a < 1:
+            print(f"    step cut to {a:.3f}", flush=True)
+        S, got = T, new
+    return got[2], S, got[1]
+
+
+def refs(kw):
+    """the discrete solutions 1 and 2 at a zero and their linearized half-period maps"""
+    from concurrent.futures import ProcessPoolExecutor
+    J, C = int(kw.get("J", 80)), A.CUT
+    f = A._flow(J)
+    os.makedirs(kw["out"], exist_ok=True)
+    out = dict(J=J)
+    with ProcessPoolExecutor(int(kw.get("procs", 6)), initializer=setup) as ex:
+        for k in [int(v) for v in kw.get("sols", "1,2").split(",")]:
+            print(f"solution {k}:", flush=True)
+            size, S, lam = solve(J, C, guess(kw["in"], k, f, C), ex)
+            gap = A.evolve(f, S, C, stop_at=1, always=True)["zeros"][0]["gap"]
+            Ck = lam / gap
+            x = A.cone_x(f, S, C)
+            Dk = -2 * np.log(lam)
+            print(f"solution {k}: light cone at x {x:.5f}, domain over gap {Ck:.6f}, |M(S) - S| {size:.1e}, Delta {Dk:.10f} "
+                  f"(stored {DELTA[k]:.10f}, off {Dk - DELTA[k]:+.1e}), largest phi {np.abs(S).max():.5f}", flush=True)
+            r = A.evolve(f, S, C, stop_at=1, always=True, sample=1)
+            T = gap / (1 - np.exp(-Dk / 2))
+            out[f"amp{k}"] = max((T - row[0]) * abs(row[2]) for row in r["record"])
+            out[f"mu_max{k}"] = max(row[3] for row in r["record"])
+            print(f"  largest (T - u) |d phi/du| at the center {out[f'amp{k}']:.5f}, largest 2m/r {out[f'mu_max{k}']:.5f}", flush=True)
+            w, v = np.linalg.eig(jacobian(J, C, S, ex))
+            order = np.argsort(-np.abs(w))
+            w, v = w[order], v[:, order]
+            print("  map on the grid: largest factors " + " ".join(f"{e.real:.5g}" + (f"{e.imag:+.3g}i" if e.imag else "") for e in w[:5])
+                  + " | rates " + " ".join(f"{2 * np.log(abs(e)) / Dk:.5f}" for e in w[:5]), flush=True)
+            print("  stored rates " + " ".join(f"{r:.4f}" for r in RT_RATES[k]), flush=True)
+            full = np.vstack([np.zeros(J), v])
+            out[f"mu{k}"] = out[f"mu{k}_more"] = w
+            out[f"v{k}"] = np.array([(full[:, i] / full[np.abs(full[:, i]).argmax(), i]).real for i in range(3)])
+            out[f"vec{k}"] = A.basis(f, J)[1] @ full
+            out[f"S{k}"], out[f"C{k}"], out[f"x{k}"], out[f"D{k}"] = S, Ck, x, Dk
+    np.savez(os.path.join(kw["out"], f"refs_J{J}.npz"), **out)
+    return 0
+
+
+def main(argv):
+    kw, words = OS.args(argv)
+    words = [v for v in words if not v.startswith("--")]
+    kw.update({v[2:]: "1" for v in argv if v.startswith("--") and "=" not in v})
+    if words[:1] == ["refs"]:
+        unknown = set(kw) - {"in", "out", "J", "procs", "sols"}
+        if unknown:
+            raise SystemExit(f"unknown option: {sorted(unknown)}")
+        return refs(kw)
+    if words[:1] == ["border"]:
+        return A.main(argv)
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

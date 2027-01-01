@@ -78,6 +78,14 @@ DELTA = {1: 2.3891885536406158, 2: 2.902559228038}      # hp/data/solutions_all_
 RT_RATES = {1: (2.167,), 2: (2.81089499480221, 2.0489209410602074, 1.3643211435287659)}  # notes/WHICH_SOLUTION.md; rt_modes.csv
 
 
+def frame(f, C, Fz, lsz, gap):
+    """the length of the domain after a zero: C times the time since the last zero (aim_tune_d4.py has its own)"""
+    return C * gap
+
+
+live = None             # or live(f, F, ls): the factor to cut the domain by, asked every 20 steps between zeros (aim_tune_d4.py)
+
+
 class Flow:
     def __init__(s, J=80, c=0.25):
         G = OS.Grid(J)
@@ -284,14 +292,15 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                     continue
                 if peak < QUIET and np.abs(f.high(F) - f.high(F)[0]).max() < FLAT:
                     return done("disperse")
-                lam = C * (uz - u_zero) / np.exp(lsz)
+                dom = frame(f, C, Fz, lsz, uz - u_zero)
+                lam = dom / np.exp(lsz)
                 if cutting and aim is None and (lam.real < 1 or always):
                     Fz = f.cut(Fz, lam)
                     lsz = lsz + np.log(lam)
                     ls_cut = lsz
                 H = f.high(Fz)
                 sz = np.sign((f.D20 @ H).real)
-                zeros.append(dict(u=base + uz, ls=lsz, S=sz * (H - H[0]), gap=uz - u_zero, peak=peak))
+                zeros.append(dict(u=base + uz, ls=lsz, S=sz * (H - H[0]), gap=uz - u_zero, peak=peak, dom=dom))
                 base, u_zero, peak = base + uz, 0.0, 0.0
                 sign = -sign
                 n += 1
@@ -303,9 +312,9 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                 sign = np.sign(c1)
             F, ls, u = F1, ls1, u1
             n += 1
-            if aim is not None and n % 20 == 0:
-                lam = KAPPA * (aim - (base + u).real) / np.exp(ls.real)
-                if 0 < lam < 1:
+            if (aim is not None or (live is not None and cutting)) and n % 20 == 0:
+                lam = KAPPA * (aim - (base + u).real) / np.exp(ls.real) if aim is not None else live(f, F, ls)
+                if 0 < lam.real < 1:
                     F = f.cut(F, lam)
                     ls = ls + np.log(lam)
 
@@ -317,7 +326,7 @@ def half_map(args):
     if r["why"] != "zeros":
         raise RuntimeError(f"the map's run ended in {r['why']}")
     z = r["zeros"][0]
-    return z["S"], C * z["gap"]
+    return z["S"], z["dom"]
 
 
 def basis(f, modes=MODES):
