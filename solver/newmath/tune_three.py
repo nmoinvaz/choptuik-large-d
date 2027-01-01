@@ -18,6 +18,7 @@ is then moved out stage by stage.
   ramp   NAME --from=NAME2[,NAME3] --T=6 --to=E1,E2 [--step=D]
                                                 the solve at T carried from the sources' eps to larger ones; writes OUT/NAME_E.json
                                                 at each E and OUT/NAME_last.json at every size solved
+  --clock=motion reads the amplitudes where the difference has no part along the motion, not at the nearest point (the earlier runs did)
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
   rates  NAME --csv=FILE [--sets=..]            the three rates at which small changes of a tuned run's data grow;
                                                 (data/tune_three_rates.csv); --mutate=mode compares each with another mode's rate
@@ -59,6 +60,9 @@ SOLS = {1: dict(h=1.7227262011139106, aim=1, phys=[0], nkeep=4), 2: dict(h=3.848
 # name: (centre, width) of a Gaussian in X
 BUMPS = {f"g{c}_{w}": (f"0.{c}", f"0.{w}") for c in "012345678" for w in ("10", "15", "20", "25", "30", "50")}
 KNOBS = "strength,g4_15,g5_20"
+
+
+CLOCK = "nearest"  # the clock at which the amplitudes of solution 2 are read; --clock=motion for the other one
 
 
 def opt(args, name, default=None):
@@ -214,7 +218,7 @@ class Case:
         n, J = divmod(T, PIECES)
         self.runs += 1
         keys = [f"lvec={self.lvec(J, tag)}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000"]
-        if self.sol == 2:  # solution 1's left vector of the motion is almost normal to the motion, so its clock is the nearest point
+        if CLOCK == "motion" and self.sol == 2:  # the clock at which the difference has no part along the motion, which can be far from the nearest point
             nvec = os.path.join(self.dir, f"{tag}.nvec")
             np.ascontiguousarray(self.left[f"n{J}"]).tofile(nvec)
             keys.append(f"nvec={nvec}")
@@ -324,7 +328,7 @@ class Case:
                 return self.numbers(p), res
             above = [j for j in range(1, len(p)) if abs(a[j] * g[j]) > tol]
             if S is None or not set(above) <= set(act):
-                act = above
+                act = sorted(set(act) | set(above))  # dropping one lets two modes undo each other in turn
                 r = self.reduced(p, a, J, T, pool, tol0, act)
                 if r is None:
                     log(f"T {T}: no response on the surface of the fastest mode")
@@ -641,7 +645,9 @@ def cmd_leave(args):
             for T in range(1, 2000):
                 a = case.amplitudes(c, T, "leave")
                 if a is None:
-                    break
+                    if rows or T > PIECES:
+                        break
+                    continue  # the first clocks can be too early to have a nearest point
                 s, a = T * case.h / PIECES, (a * case.growth(T))[:3]
                 near = min(dist, key=lambda r: abs(r[0] - s))[1]
                 rows.append((T, s, *a, near))
@@ -823,6 +829,8 @@ def main():
     if not c:
         print(__doc__)
         return 2
+    global CLOCK
+    CLOCK = opt(sys.argv, "clock", CLOCK)
     return c(sys.argv[2:])
 
 
