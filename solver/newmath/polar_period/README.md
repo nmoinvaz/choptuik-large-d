@@ -23,7 +23,7 @@ The Python scripts need numpy, scipy, sympy and gmpy2.
 | `python3 start.py IN OUT --M M --S S --map=B` | makes a start from a flow_period solution file |
 | `./polar OPS START OUT [options]` | Newton's method for the states and the period; exits 1 unless it converges |
 | `python3 runs.py --exe ./polar --flow DIR --work DIR --solution N` | every run of one solution |
-| `python3 runs.py ... --solution N --drift [--mutate adjoint]` | how far each period moves per unit of residual |
+| `python3 runs.py ... --solution N --drift [--mutate adjoint]` | how far each period moves per unit of residual, and by its own residual |
 | `python3 resolution.py --flow DIR` | writes `polar_resolution.csv`, the radial degree the fields need |
 | `python3 table.py collect DIR...` | writes `polar_period.csv` from the runs' logs |
 | `python3 table.py check [--mutate grid]` | checks the table; `moved` and `other` are the other mutations |

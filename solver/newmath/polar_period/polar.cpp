@@ -844,6 +844,7 @@ int main(int argc, char **argv) {
         r[m - 1] = ph.hi;
         return true;
     };
+    vector<double> r;
     auto assemble = [&](const vector<Flow> &fl) {
         vector<const double *> M(S);
         vector<vector<double>> c(S, vector<double>(n));
@@ -855,16 +856,18 @@ int main(int argc, char **argv) {
         lin.factor(M, c, phase);
         if (getenv("POLAR_DRIFT") && mu == 0) {  // how far the period moves per unit of residual, and exit
             vector<double> g = lin.h_row(mutate == "adjoint"), f(m), x;
-            double one = 0, two = 0;
+            double one = 0, two = 0, here = 0;
             for (int i = 0; i < m - 1; i++) {  // the last entry is the phase condition
                 one += std::fabs(g[i]);
                 two += g[i] * g[i];
+                here -= g[i] * r[i];
                 f[i] = g[i] < 0 ? -1 : 1;
             }
             lin.solve(f, x);
             bool ok = std::fabs(x[m - 1] - one) < 1e-2 * one;
-            printf("drift: period moves %.3e per unit of residual at worst, %.3e for random signs; solve %.3e %s\n",
-                   2 * one, 2 * std::sqrt(two), 2 * x[m - 1], ok ? "agrees" : "DISAGREES");
+            printf("drift: period moves %.3e per unit of residual at worst, %.3e for random signs; this state's residual moves it "
+                   "by %.1e; solve %.3e %s\n",
+                   2 * one, 2 * std::sqrt(two), 2 * here, 2 * x[m - 1], ok ? "agrees" : "DISAGREES");
             std::exit(ok ? 0 : 1);
         }
         if (getenv("POLAR_LINEAR")) {  // is the linear solve accurate, and is the system near singular
@@ -927,7 +930,7 @@ int main(int argc, char **argv) {
         return x;
     };
 
-    vector<double> r, dx, rt, dxt;
+    vector<double> dx, rt, dxt;
     vector<Flow> fl, flt;
     if (const char *path = getenv("POLAR_RES")) {  // the residual of the start alone: y, U, v for every piece
         if (!residual(st, r, fl, false)) return 1;
