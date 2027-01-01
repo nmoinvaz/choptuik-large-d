@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-85 discovery · 885 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+85 discovery · 886 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -98,6 +98,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1408"></a>F1408 | 2027-01-01 | Solution 5 has nine growing spherical modes at D 4, all with real rates: 0.4177 0.6524 0.9391 1.2075 1.5311 1.8397 2.2355 2.6084 3.2879. Two grids on two solutions of the flow program agree to 1e-6, for the slowest to 7e-6. The half-turn rule, written down before the run, gives each within 0.7 %. So solutions 2 to 5 have 3, 5, 7 and 9 growing modes at D 4. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1407"></a>F1407 | 2027-01-01 | The critical collapse of a perfect fluid has no light ring at D 4, at any of 89 ratios of pressure to density from 0.01 to 0.88, radiation (1/3) among them. The ring function falls from the center to the light cone without a level point. Light turns at most 1.206 times around the center (ratio 0.49), 1.096 times for radiation. The same code finds the ring of a black hole. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1406"></a>F1406 | 2027-01-01 | At D 12 a collapse tuned in one strength keeps solution 1 for 16 half echoes when it starts near solution 1. Started near solution 2 it keeps solution 2 for 3 half echoes, shows none of solution 1, and stays on the homogeneous collapse. With the strength untuned and only the end point bisected it stays there for three decades of scale too, so the stay does not need a tuned strength. | numerical evidence | stability mode count | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1405"></a>F1405 | 2027-01-01 | At complex dimension echoing solution 2 joins another solution, at D = 3.9963 +- 1.0955i, in a square root point: two grids agree to 1e-7 in D. Once around it and back at D 4 the period is 12.0586 - 1.4724i with complex fields, so the other one is none of solutions 1, 3 and 4. Solution 1 led around the same point comes back as itself. Poles of fits to the solved periods miss the point by 0.49. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
