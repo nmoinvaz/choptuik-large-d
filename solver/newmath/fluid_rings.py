@@ -4,6 +4,10 @@
     fluid_rings.py profile [--k=1/3]                  V from the center to the similarity light cone; level points
     fluid_rings.py controls [--mutate=NAME]           flat space and the static black hole
     fluid_rings.py rays    [--k=1/3] [--mutate=NAME]  null rays in the computed metric; turns before light leaves
+    fluid_rings.py track   --dir=up|down [--outdir=D] follow the solution in k from 1/3 (secant predictor, narrow windows in y)
+    fluid_rings.py scan    --part=i/n [--indir=D --outdir=D]  rings and turns at every tracked k
+    fluid_rings.py merge   [--indir=D]                join the parts of the scan into fluid_rings_scan.csv
+    fluid_rings.py curves                             V against r at the k of the graph (plot_fluid_rings.py)
 
 Equations and notation: solver/matter/fluid_css.py (w, v, z, q; L = x d/dx; x = r / s, s the central proper time left).
 The ring function is V = -xi^2 / r^2 = q (1 - z^2) / z^2 with xi = t d_t + r d_r the scaling field.
@@ -11,6 +15,7 @@ Float64 only; no np.longdouble. Needs numpy, scipy, sympy.
 """
 import os
 import sys
+import glob
 import math
 import numpy as np
 import sympy as sp
@@ -600,11 +605,11 @@ def verdict(ok, text):
         BAD.append(text)
 
 
-def write(name, q):
+def write(name, q, path=None):
     if MUT:
         print(f"{len(q)} rows not written to {name} (mutated run)")
         return
-    with open(os.path.join(KW.get("outdir", HERE), name), "w", newline="") as fh:
+    with open(path or os.path.join(KW.get("outdir", HERE), name), "w", newline="") as fh:
         w = csv.DictWriter(fh, list(q[0]), lineterminator="\n")
         w.writeheader()
         w.writerows([{kk: f"{v:.10g}" if isinstance(v, float) else v for kk, v in r.items()} for r in q])
@@ -614,6 +619,9 @@ def write(name, q):
 def kval():
     s = KW.get("k", "1/3")
     return float(eval(compile(s, "k", "eval"), {"__builtins__": {}})) if "/" in s else float(s)
+
+
+CURVE_K = [0.05, 0.1, 0.2, 1 / 3, 0.5, 0.7, 0.88]
 
 
 def ygrid():
@@ -783,7 +791,7 @@ def cmd_track():
     up = chain(k0, y0, klist(0.34, 0.88, 0.01)) if KW.get("dir", "up") == "up" else []
     dn = chain(k0, y0, [k for k in klist(0.01, 0.33, 0.01)[::-1]]) if KW.get("dir") == "down" else []
     rows = sorted(up + dn, key=lambda r: r['k'])
-    write(f"fluid_rings_track_{KW.get('dir', 'up')}.csv", rows)
+    write("fluid_rings_track_up.csv" if KW.get("dir", "up") == "up" else "fluid_rings_track_down.csv", rows)
     for r in rows:
         ref = ec_row(round(r['k'], 4))
         if ref is not None:
@@ -795,6 +803,11 @@ def cmd_track():
 def read_csv(path):
     with open(path) as fh:
         return [{kk: float(v) for kk, v in r.items()} for r in csv.DictReader(fh)]
+
+
+def read_csv_text(path):
+    with open(path) as fh:
+        return [{kk: (float(v) if kk != 'kind' else v) for kk, v in r.items()} for r in csv.DictReader(fh)]
 
 
 def track_rows():
@@ -835,9 +848,44 @@ def cmd_scan():
         lv += L
         print(f"k = {row['k']:g}: {row['rings']} level point(s), max dV/dlnx {row['max_dVdlnx']:.4f}, max 2m/r {row['max_2m_r']:.4f}, "
               f"turns {row['turns_max']:.4f} at E = {row['E_at_turns_max']:.3f}, x_c {row['x_c']:.4f}", flush=True)
-    write(f"fluid_rings_scan_part{i}.csv", rows)
+    d = KW.get("outdir", HERE)
+    write("scan part", rows, os.path.join(d, f"fluid_rings_scan_part{i}.csv"))
     if lv:
-        write(f"fluid_rings_scan_levels_part{i}.csv", lv)
+        write("scan levels part", lv, os.path.join(d, f"fluid_rings_scan_levels_part{i}.csv"))
+
+
+def cmd_merge():
+    """Join the parts of a scan (--indir, files fluid_rings_scan_part<i>.csv) into the tracked tables."""
+    d = KW.get("indir", HERE)
+    parts = sorted(glob.glob(os.path.join(d, "fluid_rings_scan_part[0-9]*.csv")))
+    rows = sorted((r for p in parts for r in read_csv(p)), key=lambda r: r['k'])
+    verdict(len(rows) > 0 and len({r['k'] for r in rows}) == len(rows), f"{len(rows)} rows from {len(parts)} parts, one per k")
+    tr = track_rows()
+    verdict(len(rows) == len(tr), f"every tracked k is scanned: {len(rows)} of {len(tr)}")
+    write("fluid_rings_scan.csv", rows)
+    write("fluid_rings_track.csv", [dict(k=r['k'], y=r['y'], R0=r.get('R0', float('nan')), x_s=r.get('x_s', float('nan')),
+                                         defect=r.get('defect', float('nan'))) for r in tr])
+    lv = sorted((r for p in glob.glob(os.path.join(d, "fluid_rings_scan_levels_part[0-9]*.csv")) for r in read_csv_text(p)),
+                key=lambda r: r['k'])
+    if lv:
+        write("fluid_rings_levels_scan.csv", lv)
+    else:
+        print("no level point at any k")
+
+
+def cmd_curves():
+    """V against r/s along the solution for the k of the graph, read from the tracked solutions."""
+    tr = {round(r['k'], 6): r for r in track_rows()}
+    rows = []
+    for k in CURVE_K:
+        r = tr.get(round(k, 6))
+        if r is None:
+            verdict(False, f"k = {k:g} is not among the tracked solutions")
+            continue
+        P = profile(k, r['y'], mutate=FMUT)
+        for i in sub(P, 160):
+            rows.append(dict(k=k, x=P['x'][i], V=P['V'][i], dVdlnx=P['dVdl'][i], m2r=1 - 1 / P['q'][i]))
+    write("fluid_rings_curves.csv", rows)
 
 
 def pdict(x, V, dVdl, q):
