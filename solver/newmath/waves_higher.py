@@ -77,7 +77,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py rings4 R4/ring/w --work=R4/ring/interp --out=waves_higher_rings4.csv     (R4 = the raw folder I1335-waves4-surface; the states of solution 4 at D 3.8 to 4.6
         are the files fine128b/D.rts of I1326-low4-mm5/s4walk, copied as st/s4_D<D>.rts)
     waves_higher.py forecast4 waves_higher_rings4.csv --out=waves_higher_forecast4.csv
-    waves_higher.py echo R4/st/s4_*.rts --solution=4 --out=waves_higher_echo_s4.csv     (the stored states and those solved between them)
+    waves_higher.py echo R4/st/s4_*.rts --solution=4 --out=waves_higher_echo_s4.csv     (the stored states and R4/states/s4_*.rts, solved between them)
     waves_higher.py known R4/rw/s3_D4.1_l16_dxi0.0075.csv --value=0.1816,0.0501 "--case=solution 3, D 4.1, l 16" --out=waves_higher_known4.csv     (one line
         per case; the controls append theirs)
     waves_higher.py collect R4/rw/*.csv --bygrid --ranks=4 --out=waves_higher_rates4.csv     (solutions 3 and 4, most with --diss=1000)
@@ -92,7 +92,7 @@ The CSV files and the commands that write them, from this folder (R = a folder o
     waves_higher.py ends waves_higher_rates.csv --swap=waves_higher_rates_grids.csv --out=waves_higher_ends_diss100.csv --limit=waves_higher_limit_diss100.csv
         (solution 2 with its damping 100 runs in place of the damping 5 ones)
     waves_higher.py echo R/s2/*.rts R3/s2/*.rts --solution=2 --out=waves_higher_echo_s2.csv
-    waves_higher.py echo R/s3/*.rts R3/s3/*.rts --solution=3 --out=waves_higher_echo_s3.csv
+    waves_higher.py echo R/s3/*.rts R3/s3/*.rts R4/states/s3_*.rts --solution=3 --out=waves_higher_echo_s3.csv
     waves_higher.py own R/SAMPLE.npz ... --diss=0 --out=waves_higher_own.csv     (again with --diss=5, and one line each with --mutate=a1)
     waves_higher.py second R/SAMPLE.npz L --rates=waves_higher_rates.csv --out=waves_higher_second.csv     (one line per point; --mutate=speed appends the control's)
 
