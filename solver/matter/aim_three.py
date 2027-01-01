@@ -10,16 +10,21 @@ The collapse, the aim and the bisection are aim_tune.py's.  This file makes the 
     aim_three.py refs  --cone=FILE --refs12=FILE --out=FILE [--J=80] [--run=CONE] [--sol=3] [--procs=3] [--mutate=period]
                                       (the state of solution 3 at a zero (from cone --zero) and its half-echo map, stored beside
                                       solutions 1 and 2; --sol=1 or 2 is the planted test of this route, against the stored state)
-    aim_three.py table --refs=FILE,FILE --dir=DIR [--out=data] [--field=NAME,...]     (CSV files from DIR's runs)
+    aim_three.py table --refs=FILE,FILE --dir=DIR,... [--out=data]                  (CSV files from the DIRs' runs)
     aim_three.py exterior --cone=FILE --refs=REFS3 [--out=data] [--mutate=radius]   (aim_tune's start data against the series'; exit 1)
-    aim_three.py check [--data=data] [--mutate=swap|aim|rate|margin]                  (exit 1 on a missed bar)
+    aim_three.py check [--data=data] [--mutate=swap|aim|rate|margin|known|second|border]                  (exit 1 on a missed bar)
 
     aim_three.py border --cone=FILE --refs=REFS3 --name=NAME --out=DIR --mode=M --eps=E --J=J [--margin=1.4] [--deg=6]
                                       (the runs: aim_tune.border with solution 3's start from the series; cone --zero --xe=1.4)
 
 A --state file is the series solver's text (gzipped or not) or the
-npz of conv_v.py.  The stored CSV files come from, with RAW the folder I1331-aim3-surface of choptuik-large-d-raw2:
-    aim_three.py table --refs=RAW/refs/refs3_J80.npz,RAW/refs/refs3_J60.npz --dir=RAW/runs --field=s3_m1_e1e-3_J80
+npz of conv_v.py.  The stored CSV files in solver/matter/data come from,
+with RAW the folder I1331-aim3-surface of choptuik-large-d-raw2:
+    aim_three.py table --refs=RAW/refs/refs3_J80.npz,RAW/refs/refs3_J60.npz
+                       --dir=RAW/runs,RAW/runs_f64,RAW/runs_f64_m12,RAW/ctrl,RAW/ctrl12,RAW/q,RAW/q12,RAW/known
+        writes aim_three_runs.csv, aim_three_zeros.csv, aim_three_borders.csv and aim_three_refs.csv
+    aim_three.py exterior --cone=RAW/cone/s3_zero14.txt --refs=RAW/refs/refs3_J80.npz
+        writes aim_three_exterior.csv
 
 The cone.  With theta' = -w ln(T - t) and x = r/(T - t), the past light cone of the end point is x = 1, and series_to_grid.py gives
 p, m and the speed of light c of the series at any (theta', x).  The outgoing ray from the center has dx/dtau = x + c, and along it
@@ -386,9 +391,30 @@ def write_csv(path, rows):
     print(f"{os.path.basename(path)}: {len(rows) - 1} rows")
 
 
+PARTED = 1e-2   # a border's two ends have parted when their fields differ by this
+
+
+def parting(R, E):
+    """how the two ends of a border come apart: the difference of their fields at every zero both have, its factor per half period while
+    the lower end is on solution 1 and the difference is between the rounding and 0.1, and the largest difference of the field at the
+    center before the first of them ends.  Ends that stay one trajectory and are told apart only by how the run stops are no border
+    (notes/AIM_FLOW.md)."""
+    lo, hi = E["lo"], E["hi"]
+    d = [float(np.abs(x - y).max()) for x, y in zip(lo["S"], hi["S"])]
+    a, b = lo["record"], hi["record"]
+    u = a[:, 0][a[:, 0] <= b[-1, 0]]
+    rec = float(np.abs(a[: len(u), 1] - np.interp(u, b[:, 0], b[:, 1])).max())
+    on = [AT.aligned(R, 1, (lo["S"][i], lo["s"][i], lo["gap"][i]))[0] < AT.NEAR for i in range(len(d))]
+    ratios = [d[i] / d[i - 1] for i in range(1, len(d)) if on[i] and d[i - 1] > 1e-13 and d[i] < 0.1]
+    factor = float(np.exp(np.mean(np.log(ratios)))) if ratios else np.nan
+    off = max(abs(r / factor - 1) for r in ratios) if ratios else np.nan
+    return dict(zeros=len(d), first=d[0] if d else np.nan, last=d[-1] if d else np.nan, factor=factor, off=off,
+                fit=len(ratios), record=rec, parted=bool(max(d + [rec]) >= PARTED))
+
+
 def table(kw):
     """aim_three_runs.csv (one row per border), aim_three_zeros.csv (every zero of both ends, with its distance to solutions 1, 2
-    and 3), aim_three_field.csv (the field at the center, for --field) and aim_three_refs.csv (the three reference states) from the
+    and 3) and aim_three_refs.csv (the three reference states) from the
     border runs in the folders of --dir"""
     paths = kw["refs"].split(",")
     refs_ = dict(np.load(paths[0]))
@@ -397,7 +423,8 @@ def table(kw):
     zr = ["run,end,zero,u,T_minus_u,gap_ratio,peak,domain_over_gap,dist_solution1,dist_solution2,dist_solution3,amp_center,"
           "lo_hi_difference,change_from_last_zero"]
     ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,mu_max_lo,mu_max_hi,zeros_lo,zeros_hi,zeros_shared,seconds"]
-    fl = ["run,end,u,T_minus_u,phi_center,T_minus_u_dphidu,mu_max"]
+    bo = ["run,why_lo,why_hi,zeros_both,difference_first_zero,difference_last_zero,factor_on_solution1,largest_step_off,"
+          "steps_in_factor,difference_of_center_field,parted"]
     for root in kw["dir"].split(","):
         for name in sorted(os.listdir(root)):
             path = os.path.join(root, name, "border.json")
@@ -416,6 +443,9 @@ def table(kw):
             ru.append(f"{rid},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
                       f"{j['aim'] or ''},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{top[j['lo']]:.4f},{top[j['hi']]:.4f},"
                       f"{len(E['lo']['u'])},{len(E['hi']['u'])},{shared},{j['seconds']:.0f}")
+            g = parting(refs_, E)
+            bo.append(f"{rid},{E['lo']['why']},{E['hi']['why']},{g['zeros']},{g['first']:.3e},{g['last']:.3e},{g['factor']:.4g},"
+                      f"{g['off']:.3f},{g['fit']},{g['record']:.3e},{int(g['parted'])}")
             # the end point from the run itself, as in aim_tune.table
             n = max(shared - 1, 1)
             for t, e in E.items():
@@ -436,10 +466,6 @@ def table(kw):
                     ratio = f"{gap / e['gap'][i - 1]:.6f}" if i else ""
                     zr.append(f"{rid},{t},{i + 1},{e['u'][i]:.12f},{T - e['u'][i]:.6e},{ratio},{e['peak'][i]:.6f},{dom / gap:.4f},"
                               f"{d[0]:.6e},{d[1]:.6e},{d[2]:.6e},{amp:.5f},{diff:.3e},{change:.4e}")
-                if rid in kw.get("field", "").split(","):
-                    for row in rec[::max(len(rec) // 1500, 1)]:
-                        if T - row[0] > 0:
-                            fl.append(f"{rid},{t},{row[0]:.12f},{T - row[0]:.6e},{row[1]:.6f},{(T - row[0]) * row[2]:.6f},{row[3]:.6f}")
     rf = ["solution,J,Delta,domain_over_gap,amp_center,mode,factor_re,factor_im,rate,from_first_grid,dist_to_solution1,"
           "dist_to_solution2"]
     first = _states(refs_)
@@ -455,7 +481,7 @@ def table(kw):
             for i, e in enumerate(other[f"mu{k}_more" if k < 3 else f"mu{k}"][:4]):
                 rf.append(f"{k},{J},{float(other[f'D{k}']):.9f},{C:.6f},{float(other[f'amp{k}']):.5f},{i + 1},{e.real:.6f},{e.imag:.6f},"
                           f"{2 * np.log(abs(e)) / float(other[f'D{k}']):.6f},{off:.2e},{apart[0]},{apart[1]}")
-    for stem, rows in (("runs", ru), ("zeros", zr), ("field", fl), ("refs", rf)):
+    for stem, rows in (("runs", ru), ("zeros", zr), ("borders", bo), ("refs", rf)):
         write_csv(os.path.join(out, f"aim_three_{stem}.csv"), rows)
     return 0
 
@@ -491,7 +517,8 @@ def check(kw):
     """exit 1 on a missed bar.  Judged: the double-double runs from solution 3 at the margin of 1.4 with eps up to 1e-3.
     --mutate=swap reads solution 2's distance as solution 1's; --mutate=aim judges the runs with a held end point in the place of
     the tuned ones; --mutate=rate takes solution 1's growing rate 2 % high; --mutate=margin moves the p* of the margin-1.2 runs
-    by 1 %."""
+    by 1 %; --mutate=known moves AIM_TUNE's p* by 1e-4; --mutate=second leaves
+    the second number's small values out; --mutate=border judges the runs whose ends never part as well."""
     data = kw.get("data", os.path.join(HERE, "data"))
     mutate = kw.get("mutate", "")
     runs, zeros = read_rows(data, "runs"), read_rows(data, "zeros")
@@ -508,9 +535,24 @@ def check(kw):
         print(("pass  " if ok else "FAIL  ") + text)
         if not ok:
             bad.append(text)
-    P = paths(tuned, zeros)
-    bar(len(tuned) >= 5, f"{len(tuned)} runs (bar: 5)")
+    B = {v["run"]: v for v in read_rows(data, "borders")}
+    # solution 1's growing mode, per half period
     grow = float(np.exp(AT.RT_RATES[1][0] * (1.02 if mutate == "rate" else 1) * AT.DELTA[1] / 2))
+    for r in [r for r in tuned if B[r["run"]]["parted"] != "1"]:
+        print(f"      {r['run']}: no border shown: the ends differ by {float(B[r['run']]['difference_last_zero']):.1e} at their last zero "
+              f"and {float(B[r['run']]['difference_of_center_field']):.1e} at the center ({r['why_lo']} and {r['why_hi']}); not judged")
+    if mutate != "border":
+        tuned = [r for r in tuned if B[r["run"]]["parted"] == "1"]
+    P = paths(tuned, zeros)
+    bar(len(tuned) >= 5, f"{len(tuned)} double-double runs with a border (bar: 5)")
+    for r in tuned:
+        v = B[r["run"]]
+        f, off, n = float(v["factor_on_solution1"]), float(v["largest_step_off"]), int(v["steps_in_factor"])
+        room = 0.02 if r["J"] == "80" else 0.15
+        bar(v["parted"] == "1" and n >= 3 and abs(f / grow - 1) < room,
+            f"{r['run']}: the ends part from {float(v['difference_first_zero']):.1e} to {float(v['difference_last_zero']):.1e} over "
+            f"{v['zeros_both']} zeros, on solution 1 by {f:.2f} per half period over {n} steps (solution 1's mode {grow:.2f}, bar "
+            f"{room:.0%}), one step at most {off:.0%} off")
     measured = 0
     for r in tuned:
         p = P[r["run"]]
@@ -543,6 +585,29 @@ def check(kw):
             n += 1
             bar(off < limit, f"{r['run']}: p* at margins {MARGIN3} and 1.2 differ by {off:.1e} (bar {limit:.0e})")
     bar(n >= 5, f"margins compared on {n} starts (bar: 5)")
+    # every start, and the borders that are none
+    mine = [r for r in runs if r["sol"] == "3"]
+    starts = {(r["mode"] if float(r["eps"]) else "0", float(r["eps"])) for r in mine}
+    none = [r["run"] for r in mine if r["run"] not in B]
+    flat = [r["run"] for r in mine if r["run"] in B and B[r["run"]]["parted"] != "1"]
+    print(f"      {len(starts)} starts from solution 3 in {len(mine)} border searches: {len(mine) - len(none) - len(flat)} borders whose ends "
+          f"part, {len(flat)} whose ends do not ({' '.join(flat)}), {len(none)} searches with no change of side ({' '.join(none)})")
+    # a second tuned number: the share of mode 2, with p bisected at each (float64, J 60)
+    scan = [r for r in near if r["dd"] == "0" and float(r["margin"]) == MARGIN3 and not r["aim"] and r["mode"] == "2" and r["J"] == "60"
+            and not (mutate == "second" and abs(float(r["eps"])) < 1e-4)]
+    closest = sorted((float(r["eps"]), p["d2"][0], p["d2"][1]) for r, p in zip(scan, paths(scan, zeros).values()))
+    for eps, d, at in closest:
+        print(f"      eps {eps:+.2e} of mode 2: closest to solution 2 before solution 1 {d:.3f} at zero {at}")
+    best = min(closest, key=lambda v: v[1] if np.isfinite(v[1]) else 9, default=(0, 9, 0))
+    bar(best[1] < AT.NEAR, f"with a second tuned number the closest pass to solution 2 is {best[1]:.3f}, at eps {best[0]:+.2e} (bar: under {AT.NEAR})")
+    # the known case: AIM_TUNE's start from solution 2, its p* made again here
+    with open(os.path.join(data, "aim_tune_runs.csv"), encoding="utf-8") as h:
+        note = float(next(v for v in csv.DictReader(h) if v["run"] == "s2_m2_e1e-3_J80")["p_lo"]) * (1.0001 if mutate == "known" else 1)
+    for name, limit, what in (("s2_m2_e1e-3_J80", 2e-5, "from data rebuilt here"), ("s2_m2_e1e-3_storedF0_f64_m1.6", 1e-6, "from the stored data, float64")):
+        v = next((v for v in runs if v["run"] == name), None)
+        bar(v is not None and abs(float(v["p_lo"]) / note - 1) < limit,
+            f"known case {what}: p* {float(v['p_lo']) if v else np.nan:.9e}, AIM_TUNE's {note:.9e}, off {abs(float(v['p_lo']) / note - 1) if v else np.nan:.1e} "
+            f"(bar {limit:.0e})")
     print("ok" if not bad else f"{len(bad)} missed")
     return 1 if bad else 0
 
@@ -556,7 +621,7 @@ def main(argv):
     A = [v for v in A if not v.startswith('--')]
     kw.update({v[2:]: '1' for v in argv if v.startswith('--') and '=' not in v})
     known = {'state', 'out', 'D', 'like', 'steps', 'tau0', 'mutate', 'cone', 'stored', 'bar', 'refs12', 'J', 'zero', 'run', 'sol', 'procs', 'refs',
-             'dir', 'field', 'data', 'xe', 'name', 'mode', 'eps', 'dd', 'mid', 'width', 'step', 'cut', 'bh', 'tol', 'aim', 'margin', 'deg'}
+             'dir', 'data', 'xe', 'name', 'mode', 'eps', 'dd', 'mid', 'width', 'step', 'cut', 'bh', 'tol', 'aim', 'margin', 'deg'}
     if set(kw) - known:
         raise SystemExit(f'unknown option: {sorted(set(kw) - known)}')
     commands = {"cone": cone, "compare": compare, "refs": refs, "table": table, "border": border, "exterior": exterior, "check": check}
