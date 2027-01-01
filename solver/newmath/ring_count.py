@@ -16,6 +16,8 @@ whose trace is above 2; the other ring of the pair has rotation number between m
                                                       polynomial of order 1, 2, 3 through the last D that hold both rings, and the bracket with the next stored D
 
     ring_count.py ends --rings=ring_count_rings.csv --out=ring_count_ends.csv [--mutate=drop|reference]   the table of ends: fold, bracket, partner rotation, reference
+    ring_count.py table --rings=CSV --solution=K --Ds=D,D,..   the rings at those D with turns, trace and rotation number, as a markdown table
+    ring_count.py swings --bg=DIR [--out=CSV] [--mutate=order]   n of the averaged ring of solution 4 at each stored D
     ring_count.py svg [--check] [--mutate=shift]      ring_count.svg from ring_count_rings.csv and ring_count_ends.csv
 
 Every command exits 0, or prints a FAIL line and exits 1.  Float64 only.  Needs numpy, scipy.
@@ -615,9 +617,86 @@ def cmd_svg():
     finish()
 
 
+def cmd_table():
+    """markdown table of every ring at the given D with its turns and trace: table --rings=CSV --solution=K --Ds=D,D"""
+    rows = read_all(KW["rings"])
+    print("| D | pair | ring | turns | trace | rotation number | found by |")
+    print("|---|---|---|---|---|---|---|")
+    for D in [float(v) for v in KW["Ds"].split(",")]:
+        here = sorted((r for r in rows if r["solution"] == int(KW["solution"]) and abs(r["D"] - D) < 1e-9), key=lambda r: (-r["pair"], r["x"]))
+        if not here:
+            print(f"| {D:g} | none stored | | | | | |")
+        for r in here:
+            print(f"| {D:g} | {r['pair']} | {r['kind']} | {float(r['turns']):.5f} | {r['trace']:.6g} | {r['rotation']:.5g} | {r['found_by']} |")
+    finish()
+
+
+def lagrange(x, xs, ys):
+    """the polynomial through the points (xs, ys), exactly, at x"""
+    return sum(y * np.prod([(x - xs[j]) / (xs[i] - xs[j]) for j in range(len(xs)) if j != i]) for i, y in enumerate(ys))
+
+
+def predict_next(Ds, ns, ends, m, npts):
+    """the D at which a further pair m appears, from the n of the averaged ring at the known ends: n - m at the end of pair m is taken as the quadratic (three known
+    ends) or the straight line (two) in m through the n - m of the ends before it; n(D) is the polynomial through the npts stored D nearest the target side"""
+    dl = {j: lagrange(ends[j], *[list(v) for v in zip(*sorted(zip(Ds, ns), key=lambda t: abs(t[0] - ends[j]))[:4])]) - j for j in ends if j < m}
+    use = [m - 3, m - 2, m - 1] if npts == 3 else [m - 2, m - 1]
+    use = [j for j in use if j in dl]
+    target = m + lagrange(m, [float(j) for j in use], [dl[j] for j in use])
+    lo = sorted(zip(Ds, ns))[:npts + 1]
+    xs, ys = [t[0] for t in lo], [t[1] for t in lo]
+    a, b = xs[0] - 0.5, xs[-1]
+    for _ in range(80):
+        c = (a + b) / 2
+        if lagrange(c, xs, ys) > target:
+            a = c
+        else:
+            b = c
+    return target, (a + b) / 2
+
+
+
+def cmd_swings():
+    """n of the averaged ring (its swings per half echo, ring_resonance.py's Hamiltonian average) of solution 4 at each stored D: swings --bg=DIR [--out=CSV] (DIR holds the
+    state samples of ring_resonance.py sample); a pair m can only be born where n - m is the small number of ring_resonance.py further"""
+    import csv
+    sys.argv = [sys.argv[0], "curve", "--bg=" + KW["bg"]]
+    import ring_resonance as RR
+    sol = RR.Solution(4, KW["bg"])
+    out = []
+    for D in sorted(float(d) for d in sol.D):
+        mu, G = sol.at(D)
+        for fam in ("ham", "inv2"):
+            r = RR.center(RR.Ham(mu, G, fam))
+            out.append(dict(solution=4, D=f"{D:g}", average=fam, n=f"{r['omega']:.6f}" if r else "", x=f"{r['x']:.6f}" if r else ""))
+    print("D    n (ham)   n (inv2)")
+    for D in sorted({o["D"] for o in out}, key=float):
+        a = {o["average"]: o["n"] for o in out if o["D"] == D}
+        print(f"{D:>6} {a['ham']:>9} {a['inv2']:>9}")
+    check("n falls as D rises at every stored D (monotone)", all(float(a["n"]) > float(b["n"]) for a, b in zip([o for o in out if o["average"] == "ham"], [o for o in out if o["average"] == "ham"][1:])) if MUT != "order" else False)
+    Ds = sorted({float(o["D"]) for o in out})
+    ns = [float(next(o["n"] for o in out if float(o["D"]) == D and o["average"] == "ham")) for D in Ds]
+    ends = {int(r["pair"]): float(r["end_D"]) for r in csv.DictReader(open(os.path.join(HERE, "ring_count_ends.csv"))) if r["solution"] == "4" and r["end_D"]}
+    print("pair m  end D    n - m at the end (n by the cubic through the four nearest stored D)")
+    for j in sorted(ends):
+        near = sorted(zip(Ds, ns), key=lambda t: abs(t[0] - ends[j]))[:4]
+        print(f"{j:>6} {ends[j]:8.4f}  {lagrange(ends[j], [t[0] for t in near], [t[1] for t in near]) - j:.4f}")
+    print("pair m  from         target n - m  D of the birth")
+    for m, npts in ((3, 2), (3, 3), (4, 2), (4, 3)):
+        t, Dm = predict_next(Ds, ns, {j: ends[j] for j in ends if j < m}, m, npts + 1)
+        print(f"{m:>6}  {'2 ends' if npts == 2 else '3 ends'}  {t - m:12.4f}  {Dm:.4f}" + (f"   (known end {ends[m]:.4f})" if m in ends else "   (below the stored D: n(D) extrapolated)"))
+        out.append(dict(solution=4, D=f"{Dm:.4f}", average=f"birth_m{m}_{npts}ends", n=f"{t:.6f}", x=""))
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.DictWriter(h, ["solution", "D", "average", "n", "x"], lineterminator="\n")
+            w.writeheader()
+            w.writerows(out)
+    finish()
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
-    {"selftest": selftest, "rt": cmd_rt, "fold": cmd_fold, "flow": cmd_flow, "net": cmd_net, "merge": cmd_merge, "ends": cmd_ends, "svg": cmd_svg}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
+    {"selftest": selftest, "rt": cmd_rt, "fold": cmd_fold, "flow": cmd_flow, "net": cmd_net, "merge": cmd_merge, "ends": cmd_ends, "table": cmd_table, "swings": cmd_swings, "svg": cmd_svg}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
 
 
 if __name__ == "__main__":
