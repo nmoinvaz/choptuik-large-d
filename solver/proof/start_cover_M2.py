@@ -82,6 +82,8 @@ MUTATIONS = ("widen", "edge", "centre", "cauchy", "ray", "trunc")
 # outer half-widths that put the hull 9e-11 past the edge of x^ +- 1e-6, and 2e-10 inside it (edge, edge0), for the
 # stored centres: the largest offset p^ - x^ is 7.93e-10 in w/w_inf at M = 5 and 3.69e-10 in A at M = 3
 EDGE = {3: ("9.9972e-7", "9.9943e-7"), 5: ("9.993e-7", "9.99e-7")}
+# a version of fixed_point_M.py whose code is that of the recorded one: only the entries for M = 7 were added to ZEROS and R0_38
+SAME_CODE = {"24f385393086c3a8": "1f1945fa8089f4b1"}
 _centres = {}
 
 
@@ -253,7 +255,7 @@ def check(bx, rows="all", mutate=None, quiet=False, name=""):
     xh = [arb(v) for v in FPM.ZEROS[M]]
     with open(FPM.__file__, "rb") as fh:
         sha_now = hashlib.sha256(fh.read()).hexdigest()[:16]
-    sha_ok = ce["sha"] == sha_now
+    sha_ok = ce["sha"] == SAME_CODE.get(sha_now, sha_now)
     hw_ok = ce["hw_stored"] is None or mutate is not None or abs(ce["hw"] - ce["hw_stored"]) <= 1e-12 * ce["hw_stored"]
     ray_ok = bool(FPM.parse_arg(ce["arg"]).overlaps(arb(CM.path_for(M)[1]))) or mutate == "ray"
     say(f"start_cover_M2: {name} against the stored runs of lemma FP({M}), rows {rows}, mutation {mutate}  "
