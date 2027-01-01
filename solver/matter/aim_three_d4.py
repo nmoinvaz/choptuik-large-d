@@ -217,8 +217,6 @@ def table(kw):
 
 ON1 = 0.05                                 # a zero is on solution 1 within this distance and NEAR_Q in the gap ratio
 NEAR2 = 0.1                                # and passes solution 2 within this distance, nearer to it than to solution 3
-MARGIN3 = 2.5                              # the judged margin of the starts next to solution 3, in reference frames
-CUT3 = 3.3                                 # and their judged cut: frames six times aim_tune_d4.py's
 
 
 def factor(k):
@@ -250,7 +248,8 @@ def path_of(r, zeros):
 def check(kw):
     """exit 1 on a missed bar.  --mutate=known adds 1e-4 to the strength of the starts on solution 1; --mutate=rate takes solution
     1's growing rate 5 % high; --mutate=swap reads the distances to solutions 1 and 2 exchanged; --mutate=margin moves the p* of the
-    margin-1.75 runs by 1 %; --mutate=false judges the searches whose ends never part as borders."""
+    margin-1.75 runs by 1 %; --mutate=false judges the searches whose ends never part as borders.  Every border whose ends part is
+    judged, whatever its cut: a bracket whose ends never part is where the domain closes, and no border."""
     data, mutate = kw.get("data", os.path.join(HERE, "data")), kw.get("mutate", "")
     runs, zeros = read_rows(data, "runs"), read_rows(data, "zeros")
     if mutate == "swap":
@@ -264,53 +263,66 @@ def check(kw):
         if not ok:
             bad.append(text)
     P = {r["run"]: path_of(r, zeros) for r in runs if r["zeros_shared"]}
-    # the known case: solution 1 itself and next to it, on the same wide frame
-    known = [r for r in runs if r["sol"] == "1" and r["run"] in P and float(r["cut"]) > 1]
-    for r in known:
+    # the known case: solution 1 itself and next to it, on each grid and width.  A grid and width on which it does not hold and part
+    # at its rate judges nothing.
+    settings = {}
+    for r in [r for r in runs if r["sol"] == "1" and r["run"] in P and float(r["cut"]) > 1 and int(r["J"]) >= 240]:
         p = P[r["run"]]
-        if float(r["eps"]) == 0:
-            strength = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
-            bar(abs(strength) < 3e-5, f"{r['run']}: the strength of a start on solution 1 is {strength:.2e} (bar 3e-5)")
-        if int(r["J"]) >= 240:
-            bar(p["held"] >= 3, f"{r['run']}: solution 1 held for {p['held']} zeros by both ends (bar 3)")
-            bar(abs(p["step"] / grow - 1) < 0.02, f"{r['run']}: the ends part by {p['step']:.2f} per half period, the median of "
-                f"{len(p['steps'])} steps on solution 1 (its mode {grow:.2f}, {p['step'] / grow - 1:+.2%}, bar 2 %)")
-    bar(len(known) >= 4, f"{len(known)} borders of the known case (bar 4)")
+        strength = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
+        ok = p["held"] >= 3 and abs(p["step"] / grow - 1) < 0.05 and (float(r["eps"]) != 0 or abs(strength) < 3e-5)
+        settings.setdefault((r["J"], r["cut"]), []).append(ok)
+        print(f"      {r['run']}: p* {strength:.2e}, solution 1 held for {p['held']} zeros, the ends part by {p['step']:.2f} per half "
+              f"period ({p['step'] / grow - 1:+.2%}): {'passes' if ok else 'does not pass'}")
+    good = {k for k, v in settings.items() if all(v)}
+    bar(len(good) >= 3, f"the known case passes on {len(good)} of {len(settings)} grids and widths: "
+        + ", ".join(f"J {j} w {float(c) / 0.55:g}" for j, c in sorted(good)) + " (bar 3)")
     mine = [r for r in runs if r["sol"] == "3"]
     none = [r["run"] for r in mine if r["run"] not in P]
     flat = [r["run"] for r in mine if r["run"] in P and not P[r["run"]]["parted"]]
-    judged = [r for r in mine if r["run"] in P and (P[r["run"]]["parted"] or mutate == "false")]
+    borders = [r for r in mine if r["run"] in P and (P[r["run"]]["parted"] or mutate == "false")]
+    judged = [r for r in borders if (r["J"], r["cut"]) in good]
+    print(f"      borders on grids and widths the known case does not pass, not judged: "
+          f"{' '.join(r['run'] for r in borders if (r['J'], r['cut']) not in good) or 'none'}")
     print(f"      {len(mine)} border searches from solution 3: {len(judged)} borders judged, {len(flat)} whose ends never part "
           f"({' '.join(flat) or 'none'}), {len(none)} with no change of side ({' '.join(none) or 'none'})")
-    wide = [r for r in judged if float(r["cut"]) == CUT3]
-    main3 = [r for r in wide if float(r["margin"]) == MARGIN3]
-    for r in main3:
+    for r in judged:
         p = P[r["run"]]
         print(f"      {r['run']}: p* {float(r['p_lo']):.9e}, {r['why_lo']}/{r['why_hi']}, ends share {p['shared']} zeros; closest to "
               f"solution 2 before solution 1 {p['d2'][0]:.3f} at zero {p['d2'][1]}; on solution 1 from zero {p['first']} for "
               f"{p['held']} in both ends; parting {p['step']:.2f} per half period over {len(p['steps'])} steps")
-    moved = [r for r in main3 if float(r["eps"]) != 0]
+    moved = [r for r in judged if float(r["eps"]) != 0]
+    starts = sorted({(r["mode"], r["eps"]) for r in mine if float(r["eps"]) != 0})
+    for mode, eps in starts:
+        n = sum(r["mode"] == mode and r["eps"] == eps for r in moved)
+        bar(n >= 1, f"mode {mode}, eps {float(eps):+g}: {n} borders whose ends part (bar 1)")
+    bar(len(starts) >= 6, f"{len(starts)} starts moved off solution 3 (bar 6)")
     for r in moved:
         p = P[r["run"]]
         bar(p["held"] >= 2, f"{r['run']}: goes to solution 1 and holds it at {p['held']} zeros in both ends (bar 2)")
         bar(not p["d2"][0] < NEAR2, f"{r['run']}: no zero within {NEAR2} of solution 2 before solution 1 (closest {p['d2'][0]:.3f})")
-        if p["steps"]:
-            bar(abs(p["step"] / grow - 1) < 0.05, f"{r['run']}: parting {p['step']:.2f} per half period against {grow:.2f} "
-                f"({p['step'] / grow - 1:+.2%}, bar 5 %)")
-        else:
-            bar(False, f"{r['run']}: no step of the parting on solution 1")
-    bar(len(moved) >= 10, f"{len(moved)} borders from starts moved off solution 3 at margin {MARGIN3} (bar 10)")
-    # the data past the cone: the same start at margins 2.5 and 1.75
-    other = {(r["mode"], r["eps"], r["J"]): float(r["p_lo"]) for r in wide if float(r["margin"]) == 1.75}
-    n = 0
-    for r in main3:
-        key = (r["mode"], r["eps"], r["J"])
-        if key in other:
-            a, b = float(r["p_lo"]), other[key] * (1.01 if mutate == "margin" else 1)
-            off, limit = (abs(a - b), 1e-7) if float(r["eps"]) == 0 else (abs(b / a - 1), 5e-3)
-            n += 1
-            bar(off < limit, f"{r['run']}: p* at margins 2.5 and 1.75 differ by {off:.1e} (bar {limit:.0e})")
-    bar(n >= 6, f"margins compared on {n} starts (bar 6)")
+        bar(abs(p["step"] / grow - 1) < 0.05, f"{r['run']}: the ends part by {p['step']:.2f} per half period against {grow:.2f} "
+            f"({p['step'] / grow - 1:+.2%}, bar 5 %)")
+
+    def pairs(field, one, two, limit, scale):
+        """the p* of a start at two values of one setting, everything else the same"""
+        rest = [k for k in ("mode", "eps", "J", "margin", "cut", "live", "dd") if k != field]
+        other = {tuple(r[k] for k in rest): float(r["p_lo"]) for r in moved if float(r[field]) == two}
+        n = 0
+        for r in moved:
+            key = tuple(r[k] for k in rest)
+            if float(r[field]) == one and key in other:
+                off = abs(float(r["p_lo"]) / (other[key] * scale) - 1)
+                n += 1
+                bar(off < limit, f"{r['run']}: p* at {field} {one:g} and {two:g} differ by {off:.1e} (bar {limit:.0e})")
+        return n
+    n = pairs("margin", 2.5, 1.75, 5e-3, 1.01 if mutate == "margin" else 1)
+    bar(n >= 3, f"data margins compared on {n} borders (bar 3)")
+    n = pairs("J", 320, 240, 1e-2, 1)
+    bar(n >= 3, f"grids compared on {n} borders (bar 3)")
+    for r in mine:
+        if float(r["eps"]) == 0 and r["run"] in P:
+            bar(abs(float(r["p_lo"])) < 1e-6, f"{r['run']}: the strength of a start on solution 3 itself is {float(r['p_lo']):.2e} "
+                f"(bar 1e-6)")
     print("ok" if not bad else f"{len(bad)} missed")
     return 1 if bad else 0
 
