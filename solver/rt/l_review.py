@@ -1,27 +1,31 @@
 """A second enclosure of L for two groups of the existence proof of solution 2 at D = 4, in ball arithmetic, with none of the code of
 l_cert.py, cone_tail.py or cone_ball.py (notes/SECOND_EXISTENCE_L_review.md). The inputs are the stored profiles of the 23 coefficient
-functions (prof_a..e.npz of I1326-exist2), the float profile of 1/chi (ichi_float.npy of I1326-lcert-dh370) and, for `lower`, the orbit.
+functions (prof_a..e.npz of I1326-exist2), the float profile of 1/chi (ichi_float.npy of I1326-lcert-dh370) and, for `lower` and `chain`,
+the float orbit s2_n80_h3.npz of I1326-exist2.
 
-    l_review.py run   --exist2 DIR --ichi FILE --group 261 [--n 1500] [--per 80] [--out FILE.json] [--mutate=smallell|sign]
-    l_review.py lower --orbit FILE.npz --group 261 [--h 0.0005]
-    l_review.py chain --exist2 DIR --orbit FILE.npz --part 522 [--mutate=sign]
+    l_review.py run   --exist2 DIR --ichi FILE --group 261 [--n 2000] [--per 80] [--out FILE.json] [--mutate=smallell|sign|sign2]
+    l_review.py lower --orbit FILE.npz --group 261 [--starts 10] [--out FILE.json]
+    l_review.py chain --exist2 DIR --ichi FILE --orbit FILE.npz --group 261 [--mutate=sign|sign2]
 
-`run` carries a profile P(xi) = sup of |data| over xi E, xi in (0, 1], on nodes that move with the transport of the note (a node keeps its
-value and its position xi -> (xi - e) / (1 - e), e = (1 - exp(-h)) g1; the chord of the convex function xi -> gauge of the read point
-between its value e at 0 and its bound 1 at 1), starts from rho on every node, and advances it by the second order step of the note
-with the links of B-bar written from the tangent map of EXISTENCE_CONE section 5.1. A first flow with the orbit's coefficient profiles
-records the differences of the cone functions of each step's enclosure (rec, at the 40 shells). A second flow raises the coefficient
-profiles by 2 rec and requires its differences below 2 rec at every step, shell and function. L is the largest profile of the second flow
-over rho. Every check of the ellipse (the contracted ellipse of E_(eta + d eta) lies in E_eta, at 200 bits) failing, or a difference not
-below 2 rec, makes the exit code 1; the rounded values are upper balls of 80 bits.
+`run` carries a profile P(xi) = sup of |data| over xi E, on N uniform nodes that move with the transport (a node keeps its value and
+goes from x to (x - a) / (phi - a), a = (1 - e^-h) g1(eta*), phi the least number with the image of E_(eta_k+1) under w = 1 + e^-h (z - 1)
+inside phi E_(eta_k): one quadratic on the boundary, at 200 bits). By convexity of the gauge the read point of xi is at most a + (phi - a) xi.
+The step is the second order step of the note with the 14 links of B-bar written from the tangent map of EXISTENCE_CONE section 5.1 and
+Volterra integrals solved cell by cell with the upper end of the cell for the integrand and for the coefficient shell. A first flow with
+the orbit's coefficient profiles records the differences of the cone functions of each step's enclosure (rec, at the 40 shells). A second
+flow raises the coefficient profiles by 2 rec and requires its differences below 2 rec at every step, shell and function. L is the largest
+profile of the second flow over rho. A failed ellipse check, a negative Volterra source or a difference not below 2 rec exits 1. The
+1/chi profile is taken as given.
 
-`lower` is a true lower bound: the linearized flow of the group's start state as a matrix, and the largest |column m at a point of the
-boundary of E_eta_m| / cosh(m eta*) over the unit vectors (the extreme points of the l1 ball; sup over E_eta* of |T_m| is cosh(m eta*) too).
+`lower` is a lower bound (a floating point value, not an enclosure): the linearized flow of the group as a matrix on Chebyshev
+coefficients, and a p-norm ascent (p = 4 to 256, L-BFGS) over complex pairs of the ratio of the sup of the output on 1440 boundary points
+of E_eta_m to the sup of the input on E_eta*. It uses cone_core.py for the flow, so it shares the equations with the proof's code.
 
-`chain` compares B-bar with the true Jacobian of the flow of cone_core.py on random data profiles, at the states of a part.
+`chain` compares B-bar at the 200 shells with the true profile of DN v (DN of cone_core.py at the start state of the group, v a random pair
+of degree 6) and requires B-bar not below it.
 
-Mutations (each must exit 1): smallell (the flow reads the old profile where an ellipse that does not grow would put it, and the ellipse
-check still tests the growth of the note), sign (the sign of one coefficient of a link is turned; `chain` and `run`)."""
+Mutations (each must exit 1): smallell (the ellipse does not grow between the two ends of a step; the sampled inclusion check fires), sign
+(the sign of the g term of the link of dch), sign2 (the sign of the 2 chi dM term of the output for W)."""
 import argparse
 import json
 import os
@@ -135,7 +139,7 @@ class Grid:
         for f in (mul(c["bp"], dPsi), mul(c["q2P"], dbh), mul(c["bh"], add(q, sc(dPsi, 2))), mul(c["Z"], dcp), mul(c["cp"], dZ),
                   mul(c["ch"], add(y, mul(c["c1"], dZ))), mul(c["bPcZ"], dch)):
             nq = add(nq, f)
-        nw = add(add(sc(mul(c["Psi"], dZ), 2), sc(mul(c["Z"], dPsi), 2)), add(sc(mul(c["M"], dchi), 2), sc(mul(c["chi"], dM), 2)))
+        nw = add(add(sc(mul(c["Psi"], dZ), 2), sc(mul(c["Z"], dPsi), 2)), add(sc(mul(c["M"], dchi), 2), sc(mul(c["chi"], dM), -2 if MUT == "sign2" else 2)))
         r["nq"], r["nw"] = nq, nw
         return r
 
@@ -177,7 +181,7 @@ def raised(C, rec, ic, f=2):
     return {k: [up(v) for v in vs] for k, vs in out.items()}
 
 
-def image_in(e0, e1, lam, phi):
+def image_in(e0, e1, lam, phi, same=False):
     """True when the image 1 + lam (z - 1) of every point z of the filled ellipse E_e1 lies in phi E_e0 (dilation about 0), at 200 bits.
     The boundary z = SC + H (cosh e1 cos th + i sinh e1 sin th) has image coordinates affine in x = cos th and y^2 = 1 - x^2, so the
     inside test is one quadratic f(x) <= 0 on [-1, 1]; the image of a convex set is convex, so the boundary decides."""
@@ -188,27 +192,28 @@ def image_in(e0, e1, lam, phi):
         A1, B1 = H * arb(e1).cosh(), H * arb(e1).sinh()
         phi = arb(phi)
         d = 1 - lam + lam * SC - phi * SC
-        qa = lam * lam * (A1 * A1 / (A * A) - B1 * B1 / (B * B))
+        qa = arb(0) if same else lam * lam * (A1 * A1 / (A * A) - B1 * B1 / (B * B))
         qb = d * lam * A1 / (A * A)
         qc = d * d / (A * A) + lam * lam * B1 * B1 / (B * B) - phi * phi
         vals = [qa + 2 * qb + qc, qa - 2 * qb + qc]
-        if qa < 0 and abs(qb / qa) < 1:
-            vals.append(qc - qb * qb / qa)
-        elif not qa < 0 and not qa >= 0:
+        if qa < 0:
+            if not abs(qb / qa) >= 1:
+                vals.append(qc - qb * qb / qa)
+        elif not qa >= 0:
             return False
         return all(v < 0 for v in vals)
     finally:
         ctx.prec = p
 
 
-def least_phi(e0, e1, lam):
+def least_phi(e0, e1, lam, same=False):
     """The least phi (to 1e-15, rounded up) with image_in(e0, e1, lam, phi)."""
     lo, hi = arb(8) / 10, arb(12) / 10
-    if not image_in(e0, e1, lam, hi):
+    if not image_in(e0, e1, lam, hi, same):
         fail("the transported ellipse is not inside 1.2 times the ellipse")
     for _ in range(50):
         mid = (lo + hi) / 2
-        if image_in(e0, e1, lam, mid):
+        if image_in(e0, e1, lam, mid, same):
             hi = mid
         else:
             lo = mid
@@ -265,7 +270,7 @@ class Run:
         self.sbar = (SC + H * self.eta_m.cosh()).upper()
         self.lam = (-self.h).exp()
         self.delta = dm / self.nstep
-        self.phi = [least_phi(ETA_S + self.delta * k, ETA_S + self.delta * (k + (0 if MUT == "smallell" else 1)), self.lam)
+        self.phi = [least_phi(ETA_S + self.delta * k, ETA_S + self.delta * (k + (MUT != "smallell")), self.lam, MUT == "smallell")
                     for k in range(self.nstep)]
 
     def coeffs(self, part, rec=None):
@@ -419,28 +424,60 @@ def group_state(orbit, group, h):
 
 
 def cmd_lower(a):
+    from scipy.optimize import minimize
     C, x, T = group_state(a.orbit, a.group, a.h)
     xe, U = C.flow_tan(x, T / 280, a.h)
     u, V, Vi = cheb_setup(C)
     n1 = C.n1
     Uc = np.block([[Vi @ U[:n1, :n1] @ V, Vi @ U[:n1, n1:] @ V], [Vi @ U[n1:, :n1] @ V, Vi @ U[n1:, n1:] @ V]])
-    th = np.linspace(0, np.pi, 1441)
+    th = np.linspace(0, 2 * np.pi, 1441)[:-1]
     m = np.arange(n1)
     eta_s, eta_m = float(ETA_S), float(ETA_S + DM[280])
-    w = np.cosh(m * eta_s)
-    res = {}
-    for name, eta in (("E_eta*", eta_s), ("E_eta_m", eta_m)):
-        Tz = np.cosh(m[None, :] * (eta + 1j * th[:, None]))
-        best = 0.0
-        for c in (0, 1):
-            rows = slice(c * n1, (c + 1) * n1)
-            t = [np.abs(Tz @ Uc[rows, i * n1:(i + 1) * n1]) / w[None, :] for i in (0, 1)]
-            best = max(best, float((t[0].max(axis=1) + t[1].max(axis=1)).max()))
-        res[name] = best
-    print(f"group {a.group}: norm of the linearized flow of n = {C.n} from the pair l1(eta*) unit ball to sup on E_eta*: "
-          f"{res['E_eta*']:.6e}, on E_eta_m: {res['E_eta_m']:.6e}")
+    Tin = np.cosh(m[None, :] * (eta_s + 1j * th[:, None]))
+    Tout = np.cosh(m[None, :] * (eta_m + 1j * th[:, None]))
+    Z = np.zeros_like(Tin)
+    Bin = np.block([[Tin, Z], [Z, Tin]])
+    Bout = np.block([[Tout, Z], [Z, Tout]]) @ Uc
+    wt = np.r_[np.cosh(m * eta_s), np.cosh(m * eta_s)]
+    Bin, Bout = Bin / wt[None, :], Bout / wt[None, :]
+
+    def ratio(z):
+        return np.abs(Bout @ z).max() / np.abs(Bin @ z).max()
+
+    def obj(r, p):
+        z = r[:2 * n1] + 1j * r[2 * n1:]
+        out = []
+        for B, sgn in ((Bout, 1), (Bin, -1)):
+            y = B @ z
+            ay = np.abs(y)
+            mx = ay.max()
+            wv = (ay / mx) ** (p - 2)
+            S = np.sum((ay / mx) ** p)
+            f = np.log(mx) + np.log(S) / p
+            uu = wv * np.conj(y) / (mx ** 2 * S)
+            g = uu @ B
+            out.append((sgn * f, sgn * np.r_[g.real, -g.imag]))
+        return -(out[0][0] + out[1][0]), -(out[0][1] + out[1][1])
+
+    rng = np.random.default_rng(a.seed)
+    best, bz = 0.0, None
+    # the l1 unit vectors (single modes) and random starts
+    starts = [np.r_[np.eye(2 * n1)[k], np.zeros(2 * n1)] for k in range(0, 2 * n1, 7)]
+    starts += [rng.standard_normal(4 * n1) for _ in range(a.starts)]
+    sc_ = [ratio(r[:2 * n1] + 1j * r[2 * n1:]) for r in starts]
+    for k in np.argsort(sc_)[::-1][:a.starts]:
+        r = starts[k]
+        for p in (4, 16, 64, 256):
+            r = minimize(obj, r, args=(p,), jac=True, method="L-BFGS-B", options=dict(maxiter=400)).x
+        z = r[:2 * n1] + 1j * r[2 * n1:]
+        val = ratio(z)
+        if val > best:
+            best, bz = val, z
+    single = max(sc_)
+    print(f"group {a.group}: sup ratio |U v| on E_eta_m over |v| on E_eta* (pair max norm, n = {C.n} modes, 1440 boundary samples): "
+          f"best single mode {single:.4e}, best after the p-norm ascent {best:.6e}")
     if a.out:
-        json.dump(dict(group=a.group, h=a.h, n=C.n, **res), open(a.out, "w"))
+        json.dump(dict(group=a.group, h=a.h, n=C.n, single_mode=single, ascent=best, samples=len(th)), open(a.out, "w"))
 
 
 def cmd_chain(a):
@@ -498,6 +535,7 @@ def main():
     ap.add_argument("--per", type=int, default=80)
     ap.add_argument("--h", type=float, default=2.5e-4)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--starts", type=int, default=6)
     ap.add_argument("--floor", type=float, default=0.0)
     ap.add_argument("--out")
     ap.add_argument("--mutate")
