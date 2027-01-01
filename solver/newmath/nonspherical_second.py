@@ -373,8 +373,8 @@ def cmd_count():
     rate = lambda r: complex(float(r["re"]), float(r["im_folded"]))
     say("type, D, l: rows above 0 at the two block sizes (kept by the filter marked k), largest difference, largest move on the second grid or step; first row below 0")
     for (typ, D, l), by_B in sorted(groups.items()):
-        if len(by_B) != 2:
-            say("FAIL", typ, D, l, "needs two block sizes, has", sorted(by_B))
+        if len(by_B) != 2 or any(len({r["state"] for r in v}) > 1 for v in by_B.values()):
+            say("FAIL", typ, D, l, "needs one state at each of two block sizes, has", sorted({r["state"] for v in by_B.values() for r in v}))
             bad += 1
             continue
         (b0, small), (b1, large) = sorted(by_B.items())
