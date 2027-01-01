@@ -131,7 +131,7 @@ never get much nearer.
 ## Reproduce
 
 The tuned numbers are in the raw-data folder `I1331-tune3-mm5`. Copy its `run/` folder to a work folder W, build the
-program, and run from the repository's root:
+program, and run these in bash from the repository's root:
 
 ```
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
