@@ -4818,8 +4818,8 @@ x^((D−3)/(D−1)) (A + B ln x). For D > 3 the rest after the leading term goes
 | P9 | **D. Viswanath, S. Şahutoğlu**, SIAM Review 52, 294 (2010), arXiv:0901.4968 | pp. 1–3 | Lorenz system in complex time, leading term P/(t − t₀). Title: "complex singularities". p. 2: "of none these types" (pole, algebraic or logarithmic branch point) "but are given by psi series representations". p. 3: such singularities "were called pseudopoles by Hille" |
 | P10 | **M. Fasondini, J. R. King, J. A. C. Weideman**, Nonlinearity 37, 105005 (2024), arXiv:2308.03452 | pp. 5–10, 25 | p. 8: the log term means "the singularity is actually a branch point. However, the double-pole nature of the dominant term in (9) significantly precedes this". p. 25: "movable logarithmic branch point singularities (which have the behaviour of second-order poles to leading order, however)". p. 9: "leading-order simple pole nature of the singularity" |
 
-- **So:** call it a branch point, or a singularity, whose leading term is a simple pole. "Pole" alone is wrong for D > 3,
-  since the point is not isolated. "Pseudopole" is used for integer powers with logarithms, which is not this case.
+- **So:** call it a branch point, or a singularity, whose leading term is a simple pole. "Pole" alone is wrong
+  for D > 3, since the point is not isolated. "Pseudopole" is used for integer powers with logarithms, which is not this case.
 - **"Residue":** P10 uses it once for the coefficient of a 1/ζ term inside such an expansion (p. 8), which is not its
   leading term. No text read uses it for the leading term. It is safe if defined, as the coefficient of 1/(ln T − u₀):
   the rest vanishes at the point for D > 3, so that coefficient is the limit of the integral over a small circle.
