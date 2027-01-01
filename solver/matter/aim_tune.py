@@ -68,6 +68,7 @@ PULSE = 0.2             # a dispersal that passed this 2m/r belongs above the bo
 BH = 0.8                # 2m/r^(D-3) of a black hole: a passing pulse reaches 0.5 and disperses
 BROKE = 0.4             # a run that breaks down from above this has collapsed
 GONE = np.log(1e-3)     # the domain's fall since the last cut at which the run has dispersed
+LATE = 1                # the side of a run whose edge reaches the center while not quiet: 1 with collapse, -1 with dispersal
 NEAR = 0.1              # the distance under which a state is on a solution (solutions 1 and 2 are 0.6 apart)
 NEAR_Q = 0.035          # and the gap ratio's allowed distance from exp(-Delta/2)
 HELD = 3                # half echoes on solution 1 for a run to have reached it
@@ -317,6 +318,7 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                 if 0 < lam.real < 1:
                     F = f.cut(F, lam)
                     ls = ls + np.log(lam)
+                    ls_cut = ls_cut + np.log(lam)       # GONE is for the edge's own approach to the center
 
 
 def half_map(args):
@@ -490,7 +492,7 @@ def border(kw):
 
     def one(p):
         r = evolve(f, f.load(F0, p), C, bh=bh, aim=aim, turned=turned)
-        side = {"collapse": 1, "late": 1, "disperse": 1 if r["top"] > PULSE and aim is None else -1}.get(r["why"])
+        side = {"collapse": 1, "late": LATE, "disperse": 1 if r["top"] > PULSE and aim is None else -1}.get(r["why"])
         if side is None:
             print(f"{kw['name']}: no border: the run at p {p} ended in {r['why']}")
             failed = f"a run ended in {r['why']}"

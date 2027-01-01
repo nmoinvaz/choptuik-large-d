@@ -31,7 +31,9 @@ NUMBERS = dict(N=D - 2, DELTA=DELTA, RT_RATES=RT_RATES,
                NEAR_Q=0.01,         # the gap ratios of solutions 1 and 2 are 0.1786 and 0.0213
                CUT=0.55,          # unused by frame()
                FIRST=0.01,          # solution 1's half period is under 0.1 long in this frame
-               MARGIN=1.0)          # the references reach 1.59 cone radii
+               MARGIN=1.0,          # the references reach 1.59 cone radii
+               LATE=-1,             # only a horizon counts: a dispersing run may still be at 2m/r 0.01 when the edge arrives
+               SOON=0.002)          # solution 2's gap ratio is 0.021: aim_tune.py's 0.08 would drop every zero after its first
 STEP = 2.0                                                          # the time step over the least node spacing times 4 (D = 12: 0.25)
 
 
@@ -61,12 +63,23 @@ def live(f, F, ls):
 
 
 def start(R, f, sol, mode, eps, margin):
-    """aim_tune.py's start on the reference's own domain (margin 1), by the grid's polynomial: no rational continuation is needed, and
-    the past light cone is inside, at x = 0.31 in solution 1 and 0.89 in solution 2"""
-    if margin != 1:
-        raise SystemExit("aim_tune_d4.py starts on the reference's domain: --margin=1")
+    """aim_tune.py's start on margin times the reference's domain.  margin 1 is the reference's own, where the past light cone is at
+    x = 0.32 in solution 1 and 0.89 in solution 2.  Past it the state is the reference's wide one (the same state before frame() cut
+    it, good to 1 / keep domains), and the mode goes on from its value and slope at the edge, leveling off: it is only a perturbation.
+    A run that leaves solution 2 at once needs the room: its own end point is not solution 2's."""
     S, g = R[f"S{sol}"], A._flow(int(R["J"]))
-    F = OS.bary(g.x, g.bw, f.x) @ (S + (eps * np.abs(S).max() * R[f"v{sol}"][mode - 1] if eps else 0.0))
+    v = R[f"v{sol}"][mode - 1] if eps else None
+    if margin == 1:
+        F = OS.bary(g.x, g.bw, f.x) @ (S + (eps * np.abs(S).max() * v if eps else 0.0))
+    else:
+        inside = margin * float(R[f"keep{sol}"])
+        if not inside <= 1:
+            raise SystemExit(f"--margin={margin} passes the wide state of solution {sol}: at most {1 / float(R[f'keep{sol}']):.2f}")
+        F = OS.bary(g.x, g.bw, inside * f.x) @ R[f"wide{sol}"]
+        if eps:
+            y = margin * f.x
+            far = v[-1] + (g.D[-1] @ v) * -np.expm1(-4 * (y - 1)) / 4
+            F = F + eps * np.abs(S).max() * np.where(y <= 1, OS.bary(g.x, g.bw, np.minimum(y, 1.0)) @ v, far)
     return F - F[0]
 
 
@@ -201,7 +214,8 @@ def before_zero(folder, sol, lead=5):
 
 
 def guess(folder, sol, f, C):
-    """a state at a zero in the frame of frame(), off by what the grid's error grows to in a fraction of a half period"""
+    """a state at a zero in the frame of frame(), off by what the grid's error grows to in a fraction of a half period.  Also the same
+    state on all of the domain left at that zero, and the part of it that frame() keeps."""
     F = data(folder, sol, f, WIDE[sol], before_zero(folder, sol))
     zeros = A.evolve(f, F, C, stop_at=1, cutting=False)["zeros"]
     for i, z in enumerate(zeros):
@@ -209,7 +223,7 @@ def guess(folder, sol, f, C):
         print(f"  zero {i + 1}: frame over domain {lam:.3f}", flush=True)
         if lam <= 1:
             S = f.cut(z["S"], lam)
-            return S - S[0]
+            return S - S[0], z["S"] - z["S"][0], lam
     raise SystemExit(f"solution {sol}: no zero of {len(zeros)} has a domain as long as the frame")
 
 
@@ -265,7 +279,8 @@ def refs(kw):
     with ProcessPoolExecutor(int(kw.get("procs", 6)), initializer=setup) as ex:
         for k in [int(v) for v in kw.get("sols", "1,2").split(",")]:
             print(f"solution {k}:", flush=True)
-            size, S, lam = solve(J, C, guess(kw["in"], k, f, C), ex)
+            S, out[f"wide{k}"], out[f"keep{k}"] = guess(kw["in"], k, f, C)
+            size, S, lam = solve(J, C, S, ex)
             gap = A.evolve(f, S, C, stop_at=1, always=True)["zeros"][0]["gap"]
             Ck = lam / gap
             x = A.cone_x(f, S, C)
