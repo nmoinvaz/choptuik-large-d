@@ -98,6 +98,5 @@ $`1/\sqrt{D-1}`$. All accepted solutions have it to 1.3 %.
 
 - At D = 7.5 the two programs differ by 2.2×10⁻¹⁰, as much as the other one's harmonics leave out. A third grid with 24
   pieces moves the period here by 2×10⁻¹⁴. The independent solve with more harmonics would confirm it.
-- Predicted starts can fail for a reason that is not understood. A polynomial through five solutions from D = 6 to 7 has
-  a small residual at D = 6.35 and does not converge. One through the three nearest does.
+- A predicted start with a small residual can still fail, as at D = 6.35 from five solutions. Smaller steps in D work.
 - Whether the same direction limits the solver behind the stored periods was not tested.

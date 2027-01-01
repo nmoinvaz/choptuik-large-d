@@ -44,10 +44,10 @@ seconds per Newton step and 1 GB.
 | `it`, `tol`, `max`, `freeze` | 10, 1e-17, 0.3, 1e-4 | Newton: steps, goal, largest change per step, size below which grids and time steps stay fixed |
 | `mutate` | none | controls: `edge` (domain edges in double precision), `field` (the field's source 10⁻⁶ too large), `radius` (the spectral radius 4 times too small), `tangent` (for `lin`) |
 
-`predict` moves each solution's clock first, so that the reversal at the center falls on the same share of the half
-period. Take the two or three nearest D: a step of 0.06 to 0.1 in D works, and a polynomial through five solutions from
-D = 6 to 7 gave a start that did not converge. A start file must keep all digits of H, since rounding near the cone is
-a kink too.
+`predict` compares the solutions at the same clock from the center's reversal and at the same place between the core and
+the cone: ln X is shifted by the change of ln(T/R), T the proper time left at the center, and not at all on the cone.
+Steps of 0.1 in D then work down to D = 4.9 at least. A start file must keep all digits of H, since rounding near the
+cone is a kink too.
 
 `../flow_period.py selftest` solves a known period from a start that is 0.1 % off (75 seconds on 4 threads).
 

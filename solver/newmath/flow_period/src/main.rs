@@ -265,6 +265,51 @@ struct Lin {
     lu: DDLu,
     ps: usize,
 }
+struct Clock {
+    zero: f64,
+    t: Vec<(f64, f64)>,
+}
+impl Clock {
+    /// ln(T/R) at the clock s: T/R = int_0^inf exp(-x) 2/g(s + x) dx, the integrand repeating after h
+    fn scale(&self, s: f64, h: f64) -> f64 {
+        let n = self.t.len();
+        let w = |x: f64| {
+            let y = (s + x).rem_euclid(h) / h * n as f64;
+            let i = (y.floor() as usize).min(n - 1);
+            let (a, b) = (self.t[i].1, self.t[(i + 1) % n].1);
+            a + (b - a) * (y - i as f64)
+        };
+        let m = 4000;
+        let e = h / m as f64;
+        let sum: f64 = (0..=m).map(|i| w(i as f64 * e) * (-(i as f64) * e).exp() * if i == 0 || i == m { 0.5 } else { 1.0 }).sum();
+        (sum * e / (1.0 - (-h).exp())).ln()
+    }
+}
+/// a solution on the grid g with its core moved by d in ln X: x -> x + d m(x/c) from the cone (x = 0) inward, where m goes
+/// from 0 at the cone to 1 at x = c as z^3 (10 - 15 z + 6 z^2)
+fn moved(g: &Grid, old: &Grid, u: &[DD], d: f64, c: f64) -> Vec<DD> {
+    let (d, c) = (f(d), f(c));
+    let to = |x: DD| {
+        let z = x / c;
+        x + if z.hi >= 1.0 { d } else { d * z * z * z * (f(10.0) - f(15.0) * z + f(6.0) * z * z) }
+    };
+    let mut o: Vec<DD> = (0..g.m - 1).map(|i| if i == 0 { u[0] } else { old.eval(u, to(g.x[i].ln()).exp()) }).collect();
+    // the series: H(q(z)) with q the map above in units of xs
+    let (k, xs) = (g.sp.k, f(g.sp.xs));
+    let mut q = vec![DD::ZERO; k + 1];
+    let r = xs / c;
+    q[1] = DD::ONE;
+    for (i, a) in [(3, 10.0), (4, -15.0), (5, 6.0)] {
+        q[i] = d / xs * f(a) * r.powi(i as i32);
+    }
+    let mut s = vec![DD::ZERO; k + 1];
+    for b in u[old.m - 1..].iter().rev() {
+        s = flow::conv(&s, &q);
+        s[0] = s[0] + *b;
+    }
+    o.extend(s);
+    o
+}
 impl Sol {
     fn s(&self) -> usize {
         self.g.len()
@@ -461,15 +506,21 @@ impl Sol {
         }
         a / h + if up { 0.0 } else { 1.0 }
     }
-    /// the clock moved so that the reversal falls on the share x of h
-    fn align(&mut self, x: f64) {
-        let d = (self.reversal() - x).rem_euclid(2.0);
-        let (n, h) = (self.s(), self.h.to_f64());
-        if d.min(2.0 - d) * h < 1e-6 {
-            return;
-        }
-        let new: Vec<_> = (0..n).into_par_iter().map(|j| self.at((j as f64 / n as f64 + d) * h, 1e-13)).collect();
-        (self.g, self.u) = new.into_iter().unzip();
+    /// the reversal's clock and 2/g(cone) along the half period
+    fn clock(&self) -> Clock {
+        let (h, q) = (self.h.to_f64(), self.h.to_f64() / self.s() as f64);
+        let t: Vec<Vec<(f64, f64)>> = (0..self.s())
+            .into_par_iter()
+            .map(|j| {
+                let (mut y, mut o) = (self.u[j].clone(), Vec::new());
+                for i in 0..8 {
+                    o.push((j as f64 * q + i as f64 * q / 8.0, 2.0 / stage(&self.g[j], &y).g1.hi));
+                    y = evolve(&self.g[j], &y, q / 8.0, 1e-8).expect("evolve").0;
+                }
+                o
+            })
+            .collect();
+        Clock { zero: self.reversal() * h, t: t.concat() }
     }
     /// the same function on another grid and another number of pieces
     fn turn(&self, sp: Spec, dim: DD, h: DD, s: usize, fine: f64, rtol: f64) -> Sol {
@@ -628,10 +679,7 @@ fn main() {
         }
         "predict" => {
             // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
-            let mut s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
-            // each start brought its own origin of the clock
-            let x = s[0].reversal();
-            s[1..].iter_mut().for_each(|s| s.align(x));
+            let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
             let (x, at): (Vec<DD>, DD) = match (kw.get("d"), kw.get("p")) {
                 (Some(d), None) => (s.iter().map(|s| s.dim).collect(), DD::parse(d).unwrap() - f(2.0)),
                 (None, Some(p)) => (s.iter().map(|s| s.h).collect(), DD::parse(p).unwrap() / f(2.0)),
@@ -640,15 +688,36 @@ fn main() {
             let w: Vec<DD> = (0..x.len()).map(|i| (0..x.len()).filter(|j| *j != i).fold(DD::ONE, |c, j| c * (at - x[j]) / (x[i] - x[j]))).collect();
             let mut o = Sol::load(a[2..].iter().find(|v| !v.contains('=')).unwrap());
             let mix = |v: Vec<DD>| v.iter().zip(&w).fold(DD::ZERO, |s, (a, b)| s + *a * *b);
-            for j in 0..o.s() {
-                // on the deepest grid among the files: a coarser one cuts off the core of the others
-                let n = s.iter().map(|s| s.g[j].j).max().unwrap();
-                o.g[j] = o.cache.get(&o.sp, o.dim, n);
-                let us: Vec<Vec<DD>> = s.iter().map(|s| o.g[j].take(&s.g[j], &s.u[j])).collect();
-                o.u[j] = (0..o.g[j].mm).map(|i| mix(us.iter().map(|u| u[i]).collect())).collect();
-            }
             o.h = mix(s.iter().map(|s| s.h).collect());
             o.dim = mix(s.iter().map(|s| s.dim).collect());
+            o.cache = Cache::default();
+            o.g.clear();
+            o.u.clear();
+            let (ht, np) = (o.h.to_f64(), s[0].s());
+            let clocks: Vec<Clock> = s.iter().map(|s| s.clock()).collect();
+            let share = clocks[0].zero / s[0].h.to_f64();
+            for j in 0..np {
+                // the same clock from the reversal, and the same place between the core and the cone
+                let t = (j as f64 / np as f64 - share) * ht;
+                let k = (t / ht + 0.5).floor();
+                let t = t - k * ht;
+                let q: Vec<_> = (0..s.len())
+                    .into_par_iter()
+                    .map(|i| {
+                        let h = s[i].h.to_f64();
+                        let c = clocks[i].zero + t + (h - ht) * 0.5 * (2.0 * t / ht).powi(3);
+                        let (g, u) = s[i].at(c, 1e-13);
+                        (g, u, clocks[i].scale(c, h))
+                    })
+                    .collect();
+                let th = mix(q.iter().map(|q| f(q.2)).collect()).to_f64();
+                let n = q.iter().map(|q| q.0.j).max().unwrap() + 1;
+                let g = o.cache.get(&o.sp, o.dim, n);
+                let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
+                let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th)).collect();
+                o.u.push((0..g.mm).map(|i| mix(us.iter().map(|u| u[i]).collect()) * sign).collect());
+                o.g.push(g);
+            }
             println!("start at D {} period {}", (o.dim + f(2.0)).hi, (o.h * f(2.0)).to_sci(16));
             o.save(&a[1]);
         }
