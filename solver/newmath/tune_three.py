@@ -241,7 +241,7 @@ class Case:
             reach = reach * 3 if miss < 0.25 else max(reach / 3, 0.001) if miss > 0.75 else reach
             if abs(b[0] - a[0]) * g0 > 10 * tol:
                 slope = (b[0] - a[0]) / float(q[0] - p[0])
-                if 0.3 < slope / J[0][0] < 3:  # far from the solution the reading jumps, which would turn the search round
+                if 0.05 < slope / J[0][0] < 20:  # one bad reading must not turn the search round
                     J[0][0] = slope
             p, a = q, b
         return None
