@@ -5,7 +5,7 @@
     why_count.py css [--top=20] [--mutate=count]  CSS solutions, D = infinity: weak modes that grow, at and between the solutions; writes why_count_css.csv
     why_count.py lemma [--mutate=curve]           the algebra of the proof that every passage is upward
     why_count.py speed [--mutate=law]             how fast the rate of the passing mode moves with the strength; writes why_count_speed.csv
-    why_count.py lines [--mutate=tower|field]     the same rates against the drift rate r, extrapolated in the number of powers (a few
+    why_count.py lines [--mutate=tower|field|scan]     the same rates against the drift rate r, extrapolated in the number of powers (a few
                                                   minutes); writes why_count_lines.csv
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
     why_count.py toy [--top=10] [--mutate=count|field]   a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
@@ -268,7 +268,7 @@ def misses(b, r, x, at):
     """the misses over the rates x when the series is cut after each number of powers in `at`"""
     K = max(at)
     W = weights(len(b) - 1)
-    R, kk = np.zeros((K + 1, x.size)), np.zeros((K + 1, x.size))
+    R, kk = np.zeros((K + 1, x.size), x.dtype), np.zeros((K + 1, x.size), x.dtype)
     R[0] = x
     out = []
     for m in range(K):
@@ -308,7 +308,7 @@ def zeros(f, x):
     for _ in range(20):
         step = np.where(done | (f1 == f0), 0, -f1 * (x1 - x0) / np.where(f1 == f0, 1, f1 - f0))
         done |= (f1 != f0) & (np.abs(step) < 1e-7)  # a finished root would go on stepping on rounding noise
-        x0, f0, x1 = x1, f1, x1 + np.clip(step, -0.02, 0.02)
+        x0, f0, x1 = x1, f1, x1 + step / np.maximum(1, np.abs(step) / 0.02)
         if done.all():
             break
         f1 = f(x1)
@@ -354,19 +354,50 @@ def crossings(data):
     return out
 
 
+def solutions():
+    """r of the CSS solutions, as floats"""
+    with open(os.path.join(HERE, "no_echo_phase.csv"), newline="") as f:
+        return [float(q["r"]) for q in csv.DictReader(f)]
+
+
+def short(r, rates, S):
+    """the CSS solutions below r less the positive rates: the winding of the miss gives one zero in the right half plane for each"""
+    return sum(v < r - 1e-4 for v in S) - sum(v > 1e-6 for v in rates)
+
+
 def check_lines(data, errors):
     # at every drift rate r one weak field has the rate r - 1 exactly (section 3 of the note): u_t = c e^phi, u_s = e^phi D phi
     rates = {}
     for r, v in data:
         rates.setdefault(r, []).append(v)
     line = max(min(abs(v - (r - 1)) for v in V) for r, V in rates.items())
+    S = solutions()
+    missing = sorted({short(r, V, S) for r, V in rates.items()})
     c = crossings(data)
     at, slope = max(abs(q[2]) for q in c), [q[3] for q in c]
     print(f"rates against the drift rate: {len(data)} rows, largest error of a row {max(errors):.1e}")
     print(f"  {len(c)} CSS solutions inside, j = {c[0][0]} to {c[-1][0]}: the rate passes zero within {at:.1e} of the solution's drift rate,"
           f" with a slope off by {min(slope):+.1e} to {max(slope):+.1e} of it")
     print(f"  the exact rate r - 1: at {len(rates)} drift rates, off by at most {line:.1e}")
-    return len(c) >= 10 and at < 1e-4 and max(map(abs, slope)) < 1e-3 and line < 1e-5 and max(errors) < 1e-4
+    print(f"  CSS solutions below the drift rate less positive rates: {missing} (2 where a pair has left the real axis)")
+    return len(c) >= 10 and at < 1e-4 and max(map(abs, slope)) < 1e-3 and line < 1e-5 and set(missing) <= {0, 2} and max(errors) < 1e-4
+
+
+def pairs(b, r, starts):
+    """the zeros of miss/(x - r + 1) above the real axis reached from the starts, the same from up to 1000 and 2000 powers"""
+    found = np.array(starts, complex)
+    ok = np.ones(found.size, bool)
+    for N in (1000, 2000):
+        K = nodes(N)
+        with np.errstate(all="ignore"):
+            new, done = zeros(lambda y: limit(misses(b, r, y, K), K, y) / (y - (r - 1)), found)
+        ok &= done & ((N == 1000) | (np.abs(new - found) < 1e-4))
+        found = np.where(done, new, found)
+    out = []
+    for z in found[ok]:
+        if z.real > 0 and z.imag > 1e-5 and all(abs(z - v) > 1e-3 for v in out):
+            out.append(z)
+    return out
 
 
 def lines():
@@ -381,30 +412,62 @@ def lines():
     if not verdict(off < 1e-7, f"drift rate 1, where the miss is known at every rate: off by {off:.1e}"):
         bad.append("exact")
     grid = np.arange(-0.985, 7.5, 0.01)
-    out, data, errors, sample = [], [], [], {}
-    for r in np.arange(0.02, 4.7, 0.02):
+    S = solutions()
+    out, data, errors, sample, at_line, unpaired, left = [], [], [], {}, [], [], {}
+    for r in np.arange(0.02, 4.7001, 0.02):
         r = round(float(r), 2)
         b = inverse_speed(r, 4000)
+        # at every r one weak field has the rate r - 1 exactly. Another mode crosses it, and the two zeros hide from a scan of the miss,
+        # so the scan is of the miss over (x - r + 1)
+        line = r - 1 if MUT != "scan" else math.inf
+
+        def reduced(K):
+            return lambda y: limit(misses(b, r, y, K), K, y) / (y - line if MUT != "scan" else 1)
+
         K = nodes(1000)
-        v = limit(misses(b, r, grid, K), K, grid)
+        v = reduced(K)(grid)
         i = np.where(v[1:] * v[:-1] < 0)[0]
-        if not i.size:
-            continue
-        start = grid[i] - v[i] * (grid[i + 1] - grid[i]) / (v[i + 1] - v[i])
-        got = []
-        for N in (1000, 2000, 4000):
-            K = nodes(N)
-            start, ok = zeros(lambda y: limit(misses(b, r, y, K), K, y), start)
-            got.append(np.where(ok, start, np.inf))
-        for one, two, three in zip(*got):
-            e = abs(three - two)
-            out.append((f"{r:.2f}", f"{three:.6f}", f"{max(e, 5e-7):.0e}"))
-            data.append((r, round(float(three), 6)))
-            errors.append(max(e, 5e-7))
-        if r in (1.3, 3.0, 4.0, 4.68):
-            sample[r] = got[0][-1]  # the largest rate, from up to 1000 powers
+        found = np.empty((2, 0))
+        if i.size:
+            start = grid[i] - v[i] * (grid[i + 1] - grid[i]) / (v[i + 1] - v[i])
+            got = []
+            for N in (1000, 2000, 4000):
+                K = nodes(N)
+                start, ok = zeros(reduced(K), start)
+                got.append(np.where(ok, start, np.inf))
+            found = np.array(got[1:])
+            if r in (1.3, 3.0, 4.0, 4.68):
+                sample[r] = got[0][-1]  # the largest rate, from up to 1000 powers
+        here = [(float(three), max(abs(three - two), 5e-7)) for two, three in zip(*found)]
+        if MUT != "scan":
+            here.append((r - 1, 0.0))
+            K = nodes(2000)
+            y = np.array([r - 1 or 1e-12])
+            at_line.append(abs(limit(misses(b, r, y, K), K, y)[0]))
+        here.sort()
+        for rate, e in here:
+            out.append((f"{r:.2f}", f"{rate:.6f}", f"{e:.0e}"))
+            data.append((r, round(rate, 6)))
+            errors.append(e)
+        missing = short(r, [round(v, 6) for v, _ in here], S)
+        if missing:
+            starts = [complex(r * r / 4 + u, w) for u in (-0.9, -0.6, -0.4, -0.25, -0.15, -0.05, 0.05) for w in (0.02, 0.15)]
+            starts += [z + 0.02 for z in left.get("last", [])]
+            zs = pairs(b, r, starts)
+            left["last"] = zs
+            if 2 * len(zs) != missing:
+                unpaired.append(r)
+            left[r] = zs
         if round(r * 50) % 25 == 0:
-            print(f"  r {r:.2f}: {len(got[-1])} rates", flush=True)
+            print(f"  r {r:.2f}: {len(here)} real rates", flush=True)
+    for r, zs in left.items():
+        if r != "last":
+            print(f"  r {r:.2f}: complex pairs", " ".join(f"{z.real:.5f} +- {z.imag:.5f}i" for z in zs), flush=True)
+    if not verdict(not unpaired, "positive rates and complex pairs make up the number of CSS solutions below, at every drift rate" +
+                   (f"; not at {len(unpaired)}: {unpaired[:8]}" if unpaired else "")):
+        bad.append("count")
+    if MUT != "scan" and not verdict(max(at_line) < 1e-8, f"the miss at the exact rate r - 1 is zero, to {max(at_line):.1e}"):
+        bad.append("line")
     K = nodes(1000)
     gap = []
     for r, x in sample.items():
