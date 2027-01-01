@@ -594,6 +594,9 @@ impl Sol {
                     x2 = nrm(&d2).max(h2.hi.abs()) / size;
                     dh2 = h2.hi;
                 }
+                if std::env::var("FLOW_WHERE").is_ok() {
+                    println!("      step {lam:.4}: residual {n2:.3e} next step/step {x2:.4} dh {dh2:+.3e}");
+                }
                 if x2 < 1.0 - 0.5 * lam {
                     break;
                 }
