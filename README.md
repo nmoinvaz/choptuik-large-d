@@ -11,14 +11,13 @@ exponent γ are the same for all initial data and depend on D.
   computer-assisted).
 - **Δ tends to a finite limit**, Δ∞ = 1.643893745125357514 ± 8.7×10⁻¹⁹ (a rigorous enclosure).
 - **γ tends to 1/2**, from an exact growth rate at D = ∞ and the standard relation γ = 1/λ[^2].
-- **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up (numerical evidence).
-- **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷ (numerical
-  evidence).
+- **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up.
+- **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷.
 - **There are more DSS solutions.** Six are solved at D = 4, and at D = ∞ 62 are solved, up to number 125, and the
-  first eleven are followed to finite D (numerical evidence). The second exists for every real D ≥ 10,002 and at D = ∞
+  first eleven are followed to finite D. The second exists for every real D ≥ 10,002 and at D = ∞
   (certified, computer-assisted).
 - **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 it
-  has light rings (numerical evidence).
+  has light rings.
 - **There are smooth continuously self-similar (CSS) solutions**, infinitely many at every real D > 3 (computer-assisted
   proof).
 
@@ -56,9 +55,8 @@ Papers (PDF drafts, not reviewed outside this project):
 ## Results
 <a id="main-results"></a>
 
-Status words: *proved* (by hand), *checked symbolically* (sympy), *certified* (computer-assisted, the trusted code
-named), *conditional* (the hypothesis named), *conjecture* and *numerical evidence*. Each ± says what kind of error bar
-it is.
+Everything here is computed numerically, unless it is marked *proved* (by hand), *certified* (a computer-assisted
+proof), *checked symbolically* or *conjecture*. Each ± says what kind of error bar it is.
 
 | Result | Value | Status |
 |---|---|---|
@@ -68,18 +66,18 @@ it is.
 | [Limit of Δ](#the-limit-d--) | finite, enclosed to 18 decimals | certified |
 | [Limit of Δ, fitted](#the-limit-d--) | two fits of the points agree with it | conditional on Δ analytic in 1/D |
 | [Limit of γ](#the-critical-exponent) | 1/2 | certified for 1/λ; γ = 1/λ is the standard scaling argument[^2] |
-| [Δ(D)](#values) | solved from D = 3.0000056 to 10⁵ | numerical evidence |
-| [γ(D)](#the-critical-exponent) | solved from D = 3.00001 to 32,000 | numerical evidence |
-| [One formula](#the-formula) | a ratio of polynomials in 1/(D − 2), D ≥ 4 | numerical evidence (a fit) |
-| [Without a fit](#derived-from-d--) | Δ of solutions 1 to 7 and γ, from a series around D = ∞ | numerical evidence |
-| [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | numerical evidence; the limit is open |
-| [Light rings](#light-rings-below-d--3463) | two below D = 3.4627, none above | numerical evidence; certified for the stored solution |
-| [Nonspherical perturbations](#light-rings-below-d--3463) | one grows below D = 3.973; from D = 4 up all computed ones decay | numerical evidence |
-| [At the Cauchy horizon](#past-the-light-cone) | the field's slope stays finite for D ≥ 4, not below | numerical evidence |
-| [Further DSS solutions](#further-dss-solutions) | 61 more at D = ∞, up to number 125; ten of them at every D from 56 up | numerical evidence |
-| [Growing modes of solution n](#further-dss-solutions) | 2n − 1 at D = ∞, for n = 1 to 11 | certified for n = 1 and 2; else numerical evidence |
+| [Δ(D)](#values) | solved from D = 3.0000056 to 10⁵ | computed |
+| [γ(D)](#the-critical-exponent) | solved from D = 3.00001 to 32,000 | computed |
+| [One formula](#the-formula) | a ratio of polynomials in 1/(D − 2), D ≥ 4 | a fit |
+| [Without a fit](#derived-from-d--) | Δ of solutions 1 to 7 and γ, from a series around D = ∞ | computed |
+| [Toward D = 3](#below-d--4-and-the-limit-d--3) | Δ has a minimum near D = 3.0011 and rises below it | computed; the limit is open |
+| [Light rings](#light-rings-below-d--3463) | two below D = 3.4627, none above | computed; certified for the stored solution |
+| [Nonspherical perturbations](#light-rings-below-d--3463) | one grows below D = 3.973; from D = 4 up all computed ones decay | computed |
+| [At the Cauchy horizon](#past-the-light-cone) | the field's slope stays finite for D ≥ 4, not below | computed |
+| [Further DSS solutions](#further-dss-solutions) | 61 more at D = ∞, up to number 125; ten of them at every D from 56 up | computed |
+| [Growing modes of solution n](#further-dss-solutions) | 2n − 1 at D = ∞, for n = 1 to 11 | certified for n = 1 and 2; else computed |
 | [CSS solutions](#continuously-self-similar-solutions) | infinitely many at every real D > 3 | computer-assisted proof |
-| [Their drift rates](#continuously-self-similar-solutions) | one formula for every D | numerical evidence |
+| [Their drift rates](#continuously-self-similar-solutions) | one formula for every D | computed |
 | [Why Δ∞ has its value](SELECTION.md) | the selection rule | conjecture; certified for a model with one harmonic |
 
 ## What is proved, and how
@@ -128,7 +126,7 @@ and λ = 2 mode. One theorem can be read with nothing but Mathlib:
 
 ### Values
 
-Δ and γ at five dimensions (numerical evidence):
+Δ and γ at five dimensions:
 
 | D | Δ | γ |
 |---|---|---|
@@ -171,7 +169,7 @@ the points at lower D. Two files hold them:
 
 ### The formula
 
-One rational function of ε = 1/(D − 2) fits Δ and γ at every D ≥ 4 (numerical evidence; an empirical fit, not a law):
+One rational function of ε = 1/(D − 2) fits Δ and γ at every D ≥ 4 (an empirical fit, not a law):
 
 ```math
 \Delta(D) = \frac{a_0 + a_1 \varepsilon + a_2 \varepsilon^2 + \cdots + a_8 \varepsilon^8}{1 + b_1 \varepsilon + b_2 \varepsilon^2}
@@ -195,7 +193,7 @@ One rational function of ε = 1/(D − 2) fits Δ and γ at every D ≥ 4 (numer
   ratio of polynomials is the form of Padé's approximants[^28].
 
 A second fit, a Chebyshev series for Δ, was made on 1411 values from D = 3.031 to 5×10⁴. It also matches six solves down
-to D = 3.02 that it was not fitted on (numerical evidence; an empirical fit). Its 57 coefficients are in
+to D = 3.02 that it was not fitted on (an empirical fit). Its 57 coefficients are in
 [a file](hp/data/formula_cut_refit_ns-18.2_K56_allrows.json). With each of the 118 full solves from D = 74 to 215 left
 out in turn, it predicts that solve within 1.5×10⁻²³. Take those misses as its error: it failed its registered error-bar
 test.
@@ -207,7 +205,7 @@ cut plane onto a disc, as in series that Ciulli and Fischer and Frazer used in 1
 ### Derived from D = ∞
 
 The equations at D = ∞ also give Δ and γ at finite D, with no solve there and no fit. Both are power series in
-1/(D − 2), computed one term after the other and summed by Padé approximants (numerical evidence; that the sums converge
+1/(D − 2), computed one term after the other and summed by Padé approximants (that the sums converge
 is not proved).
 
 [![Echoing period of solutions 1 to 7: derived lines through solved points, and the difference between the two](solver/inner_conv/data/large_d_period_small.svg)](solver/inner_conv/data/large_d_period.svg)
@@ -238,7 +236,7 @@ assume that Δ is analytic in 1/D, and neither bar is a bound:
   spread of up to 12 fits times a factor of 2.7 calibrated on planted truths.
 
 The solves at D = 10⁴ and 2×10⁴, made after the second fit, differ from its prediction by +0.44 and −0.35 times their
-spread. Analyticity in 1/D is numerical evidence, not proven: fitted on D ≤ 45, the 1/D series predicts the points up to
+spread. Analyticity in 1/D is not proved: fitted on D ≤ 45, the 1/D series predicts the points up to
 D = 60.1 to 6×10⁻¹³ ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-analytic-in-1d)).
 
 ### The critical exponent
@@ -246,7 +244,7 @@ D = 60.1 to 6×10⁻¹³ ([notes/DINF_FITS.md](notes/DINF_FITS.md#is-the-period-
 
 γ is 1/λ, with λ the growth rate of the one growing mode[^2]. It is solved at 67 points, D = 8.25–61, good to about
 10⁻¹² for D = 16–58 (the change from 32 to 48 points in τ), at 35 points, D = 74–32,000, and at 104 from D = 3.00001
-to 8.2 (numerical evidence):
+to 8.2:
 
 | D | γ |
 |---|---|
@@ -265,7 +263,7 @@ to 8.2 (numerical evidence):
 | 32,000 | 0.499976316999391567 |
 
 At large D, λ = 2 + 3.0324521676/n − 34.381300/n² + … , with n = D − 2. The points from D = 250 up
-give γ∞ = 1/2 to about 3×10⁻²⁴, a spread over fit choices and not a bound (numerical evidence). That assumes λ is a
+give γ∞ = 1/2 to about 3×10⁻²⁴, a spread over fit choices and not a bound. That assumes λ is a
 series in 1/n.
 
 Why 1/2: at D = ∞ a shift of r² is an exact mode with λ = 2
@@ -273,13 +271,13 @@ Why 1/2: at D = ∞ a shift of r² is an exact mode with λ = 2
 grows there, apart from the shift of time (certified). [GAMMA.md](GAMMA.md) has the data, the fits and the argument.
 
 The single mode is certified for D ≥ 772. Below that it was counted at D = 3.003, 3.5, 3.8 and at six dimensions from 4
-to 61, at D = 61 at one resolution only (numerical evidence, [notes/MODE_COUNT.md](notes/MODE_COUNT.md),
+to 61, at D = 61 at one resolution only ([notes/MODE_COUNT.md](notes/MODE_COUNT.md),
 [notes/GROWING_MODES_LOW_D.md](notes/GROWING_MODES_LOW_D.md)). At other D it is assumed.
 
 ### Below D = 4 and the limit D → 3
 
 As D falls from 4, Δ rises to 3.4668 near D = 3.76. Δ has a minimum, 1.917, near D = 3.0011 and rises below it, to 2.966
-at the lowest solved point, D = 3.0000056 (numerical evidence). Whether Δ has a limit at D = 3 is open. No law we tried
+at the lowest solved point, D = 3.0000056. Whether Δ has a limit at D = 3 is open. No law we tried
 follows the points down to there ([notes/LOW_D_LIMIT.md](notes/LOW_D_LIMIT.md)).
 
 [![The first solution's echoing period at every D, then D = 3 to 4, then D = 3 to 3.1 stretched toward D = 3](solver/rt/rt_low_end_small.svg)](solver/rt/rt_low_end.svg)
@@ -306,7 +304,7 @@ The maximum agrees with the published one within its error:
 
 Below D = 3.4627 the solution has two light rings: null geodesics that circle the center, never leave, and shrink with
 the solution. As D rises the two rings approach each other and merge at D = 3.4627. Above that D, so at D = 4 too, there
-is none (numerical evidence, [notes/RING_END.md](notes/RING_END.md)). Below D = 3.0296 a second pair of rings exists. It
+is none ([notes/RING_END.md](notes/RING_END.md)). Below D = 3.0296 a second pair of rings exists. It
 ends where light oscillates about its ring exactly once in half a period
 ([notes/RING_RESONANCES.md](notes/RING_RESONANCES.md)).
 
@@ -316,7 +314,7 @@ One ray on each ring. At D = 3.30 the rings are apart, at 3.46 almost one, at 3.
 Below: the distance of the two rings from the center at every D solved.
 
 **Solutions 2 to 4 keep light rings up to a larger D.** Their last pairs merge at D = 3.7405, 3.8704 and 3.9272
-(numerical evidence, [notes/RING_MAP.md](notes/RING_MAP.md)). At D = 4 none of solutions 1 to 4 has a light ring.
+([notes/RING_MAP.md](notes/RING_MAP.md)). At D = 4 none of solutions 1 to 4 has a light ring.
 Whether the ends of higher solutions stay below D = 4 is open.
 
 [![The D at which each pair of light rings of solutions 1 to 4 merges](solver/newmath/ring_map_ends_small.svg)](solver/newmath/ring_map_ends.svg)
@@ -332,7 +330,7 @@ Whether the ends of higher solutions stay below D = 4 is open.
 
 In the logarithmic time τ every field of the solution repeats after τ advances by Δ, while space shrinks by e^Δ. From
 D ≈ 45 up the field at the center is close to a single harmonic, which holds 99.2–99.4% of the power. Near D = 3 it is a
-narrow pulse (numerical evidence, [table](LARGE_D.md#the-shape-of-the-echo)).
+narrow pulse ([table](LARGE_D.md#the-shape-of-the-echo)).
 
 [![The field at the center over one period at D = 3.044, 4, 8, 16.76, 45.05, 60.96 and 73.27, each scaled to its peak, with a pure first harmonic as the limit shape](hp/echo_shapes_small.svg)](hp/echo_shapes.svg)
 
@@ -344,8 +342,8 @@ The field at the center over one period, each curve divided by its peak. In phys
 ### Past the light cone
 
 The solutions above end at the past light cone of the singularity. From there we followed solutions 1 to 11 on to the
-future light cone, the Cauchy horizon, past which the equations no longer fix what happens (numerical evidence,
-[notes/CAUCHY_HORIZON.md](notes/CAUCHY_HORIZON.md)).
+future light cone, the Cauchy horizon, past which the equations no longer fix what happens
+([notes/CAUCHY_HORIZON.md](notes/CAUCHY_HORIZON.md)).
 
 [![The Cauchy horizon: how smooth the field is there against the dimension, and the size of the wave along it for solutions 1 to 11, against the dimension and against the echoing period](solver/cauchy/data/cauchy_horizon_small.svg)](solver/cauchy/data/cauchy_horizon.svg)
 
@@ -374,7 +372,7 @@ A filled dot was solved on two grids that agree, a hollow one on one grid so far
 <a id="more-than-one-solution"></a>
 
 The equations have more than one DSS solution. Solution 1 is Choptuik's. At D = ∞ 62 are solved, and the first
-eleven are followed to finite D (numerical evidence). Solution 2 is also certified,
+eleven are followed to finite D. Solution 2 is also certified,
 for every real D ≥ 10,002 and at D = ∞.
 
 **Six solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250, 15.0115, 18.6882 and 22.3917.
@@ -415,12 +413,12 @@ The order of the periods changes between D = 44 and 93. At D = ∞, solutions 1 
 **The step from one period to the next.** At one D neighboring periods differ by nearly the same step. Multiplied by (D
 − 2)^(3/2), the step first falls with the solution's number, to 14.44 at D = 20, and then rises. A calculated scaling
 law, less one curve fitted at D = 20, gives the steps from solution 4 on at D = 9 to 24 within 0.9%. Its limit is 16
-(numerical evidence, [notes/STEP_FIXED_D.md](notes/STEP_FIXED_D.md)).
+([notes/STEP_FIXED_D.md](notes/STEP_FIXED_D.md)).
 
 [![Step from one solution's period to the next against the solution's number at D = 11, 14, 20 and 28, with the scaling law less one fitted curve; below, the excess of the scaling law](solver/inner_conv/data/step_dip_small.svg)](solver/inner_conv/data/step_dip.svg)
 
 **Solution n has 2n − 1 growing modes at D = ∞.** They were counted for n = 1 to 11: 1, 3, 5, … 21 (certified for 1 and
-2, numerical evidence for the others, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the rate 2, and
+2, [notes/MODES_6_7.md](notes/MODES_6_7.md)). One of them grows at the rate 2, and
 each solution has one more oscillating pair than the last. Solutions 12 and 15 follow
 the rule too. Why, and whether it goes on, is not known. The counts are the same at finite
 D wherever they were made: from D = 18 up for solution 2, 24.5 for 3, 30.5 for 4 and 35.5 for 5
@@ -438,7 +436,7 @@ branch they examined has one growing mode more than the last[^31].
 On the past light cone the field's slope g = √2 dφ/d ln r changes sign twice in every period. In solutions 2 to 5 this
 reversal comes close to an exact solution, in which g changes at the rate (1 − g²)(√(D − 1) + g). At D = 4 that solution
 is in Christodoulou's paper of 1994[^32]. The largest miss there falls from 0.147 in solution 2 to 0.002 in solution 4.
-The formula is proved for the exact solution. That the DSS solutions tend to it is numerical evidence
+The formula is proved for the exact solution. That the DSS solutions tend to it is not proved
 ([notes/REVERSAL_FORMULA.md](notes/REVERSAL_FORMULA.md)).
 
 [![Rate of the reversal on the light cone against g at D = 3.5, 4, 5 and 6: solved solutions 2 to 5 as dots on the line of the exact solution](solver/newmath/reversal_speed_small.svg)](solver/newmath/reversal_speed.svg)
@@ -457,7 +455,7 @@ Numbered by the drift rate r, smallest first, number 1 has r² = (D − 2)/(D �
 
 [![Drift rate of the CSS solutions 1 to 8 by dimension: solved points on the lines of one formula](solver/newmath/no_echo_every_D_formula_small.svg)](solver/newmath/no_echo_every_D_formula.svg)
 
-The drift rates of numbers 1 to 8. From number 3 up one formula gives r in every dimension (numerical evidence). With
+The drift rates of numbers 1 to 8. From number 3 up one formula gives r in every dimension. With
 
 ```math
 \begin{aligned}
@@ -552,7 +550,6 @@ Questions that recent papers ask. Each answer holds in the range it names.
 | Is the Cauchy horizon as smooth at large D as at D = 4?[^23] | Smoother: the power is about [(D − 2)/2](#past-the-light-cone) |
 | Are there solutions whose field also increases in each period?[^5] | None found: none [splits off](notes/WINDING_MODES.md) solutions 1 to 10 in the cases tested |
 
-Apart from the certified rate these answers are numerical evidence.
 [notes/LIT_REVIEW.md](notes/LIT_REVIEW.md) (addendum of 27 December 2026) says who asks what, and where.
 
 ### Unanswered

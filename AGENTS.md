@@ -16,9 +16,10 @@ Rules for the Claude sessions that run computations here.
   that is out stands in this file, in the README, in a paper or in a graph that one of them shows.
 - **Solutions are numbered** by increasing amplitude at D = ∞. Solution 1 is Choptuik's, the critical solution. Solution
   k is the k-th discretely self-similar (DSS) solution. *Finite D* means an actual dimension, integer or not.
-- **Status words.** Use them consistently: *proved* (by hand), *checked symbolically* (sympy), *certified*
-  (computer-assisted, with the trusted code named), *conditional* (with the hypothesis named), *conjecture*, *numerical
-  evidence*.
+- **Status words.** Say once in a document that its results are computed, and then mark only what differs: *proved* (by
+  hand), *checked symbolically* (sympy), *certified* (computer-assisted, with the trusted code named), *conditional*
+  (with the hypothesis named), *conjecture*. Do not repeat "numerical evidence" in the text, in captions, on graphs or
+  in messages. It stays a value of the status column in findings.csv and relations.csv.
 
 ## How results are checked
 
