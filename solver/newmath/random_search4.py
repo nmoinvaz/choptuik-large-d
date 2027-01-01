@@ -42,6 +42,9 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+# a start's last digits, and so its hash, depend on the number of BLAS threads
+os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"] = "1"
+
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
