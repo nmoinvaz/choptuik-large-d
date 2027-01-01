@@ -1,0 +1,9 @@
+solution,forecast,quantity,l,D,value
+5,"rings alone, between D 4.9 and 5",growth ends at D,8,,4.9588
+5,"rings alone, between D 4.6 and 4.8",growth ends at D,12,,4.6607
+5,"rings alone, between D 4.5 and 4.55",growth ends at D,16,,4.5195
+5,"rings alone, between D 4.2 and 4.3",growth ends at D,32,,4.2919
+6,"rings alone, between D 5.2 and 5.25",growth ends at D,8,,5.2244
+6,"rings alone, between D 4.7 and 5",growth ends at D,12,,4.8419
+6,"rings alone, between D 4.65 and 4.7",growth ends at D,16,,4.6658
+6,"rings alone, between D 4.35 and 4.4",growth ends at D,32,,4.3742
