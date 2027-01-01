@@ -408,7 +408,8 @@ def table(flowdir, out, which, folder=None):
                                    "start": e["start"], "h_state": repr(rec["h_state"]), "h_start": repr(e["h_start"]),
                                    "h": repr(e["h"]) if "h" in e else "", "h_minus_state": f"{e['h'] - rec['h_state']:.2e}" if "h" in e else "",
                                    "residual": f"{e['residual']:.2e}" if "residual" in e else "", "gain": gain_of(e),
-                                   "steps": e.get("steps", ""), "status": e["status"], "seconds": round(e.get("seconds", 0))})
+                                   "steps": e.get("steps", ""),
+                                   "status": "diverged" if "infs or NaNs" in e.get("error", "") else e["status"], "seconds": round(e.get("seconds", 0))})
     for tag, k, D, source, doff in CONTROL if which == "controls" else []:
         rec = records.get((k, D, source, doff))
         if not rec:
