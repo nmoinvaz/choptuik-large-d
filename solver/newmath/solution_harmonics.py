@@ -18,6 +18,12 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; OUT = HERE / "solution_harmonics.csv"; GRID, DROP = 8192, 1e-11
+HEAD = """# Discretely self-similar solutions 1 to 6 of the spherically symmetric massless scalar field with gravity in four dimensions, D = 4.
+# Each function is the sum over its rows of cos_part cos(n x) + sin_part sin(n x), x = 2 pi u / period, u = -ln T. T is the proper time left at the center when an outgoing light ray leaves it.
+# u = 0 where the field at the center passes zero upward. Coefficients below 1e-11 are left out.
+# center: the field phi at the center. cone: phi where that ray meets the past light cone of the singularity. radius: the area radius there, divided by T.
+# phi is scaled so that G_ab = 4 (d_a phi d_b phi - g_ab (d phi)^2 / 2). With G_ab = 8 pi T_ab the field is phi / sqrt(2 pi).
+"""
 KW = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a); ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]; MUT = KW.get("mutate", "")
 
 
@@ -61,13 +67,13 @@ def table():
             x = w * (u[:: 7] - zero); total = sum(a * np.cos(j * x) + b * np.sin(j * x) for j, a, b in rows); tail = np.cumsum([math.hypot(a, b) for _, a, b in rows][::-1])[::-1]; need[name] = next((i for i, t in enumerate(tail) if t < 1e-8), len(rows))
             miss = float(abs(total - f[:: 7]).max()); xs = w * (at - zero); here = {"center": stored[:, 0], "cone": stored[:, 1]}.get(name); state = float(abs(sum(a * np.cos(j * xs) + b * np.sin(j * xs) for j, a, b in rows) - here).max()) if here is not None else 0.0; ok = miss < 1e-8 and wrong < 1e-8 and state < (1e-8 if name == "center" else 1e-5); bad += not ok
             print(f"{'ok  ' if ok else 'FAIL'} solution {k}, {name}: {len(rows)} harmonics to n = {last}, {need[name]} of them for 1e-8; sum against the function {miss:.1e}, against the stored pieces {state:.1e}, harmonics of the other kind {wrong:.1e}")
-    with open(OUT, "w", newline="") as q: w = csv.writer(q, lineterminator="\n"); w.writerow(["solution", "period", "function", "n", "cos_part", "sin_part"]); w.writerows(out)
+    with open(OUT, "w", newline="") as q: q.write(HEAD); w = csv.writer(q, lineterminator="\n"); w.writerow(["solution", "period", "function", "n", "cos_part", "sin_part"]); w.writerows(out)
     sys.exit(bool(bad))
 
 
 def check():
     R, per, bad = {}, {}, 0
-    for q in csv.DictReader(open(OUT, newline="")): k = int(q["solution"]); per[k] = float(q["period"]); R.setdefault((k, q["function"]), []).append((int(q["n"]), float(q["cos_part"]), float(q["sin_part"])))
+    for q in csv.DictReader(l for l in open(OUT, newline="") if l[0] != "#"): k = int(q["solution"]); per[k] = float(q["period"]); R.setdefault((k, q["function"]), []).append((int(q["n"]), float(q["cos_part"]), float(q["sin_part"])))
     if MUT == "drop": R[3, "center"].pop(4)
     if MUT == "phase": R[2, "center"] = [(n, a, -b) for n, a, b in R[2, "center"]]
     if MUT == "scale": R[6, "center"] = [(n, a, b * 1.00001) for n, a, b in R[6, "center"]]
