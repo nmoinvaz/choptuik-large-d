@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """plot_one_strength.py [--check] [--mutate=drop]: data/one_strength_peaks.svg, the peak of every half echo against its number,
 one line per tuned family (one_strength_table.py; #1331), with the levels of solutions 1 and 2.  --check compares the stored picture with a new
-one and exits 1 when they differ (--mutate=drop leaves one point out).  Stdlib only."""
+one, keeping the stored picture's machine line, and exits 1 when they differ (--mutate=drop leaves one point out).  Stdlib only."""
 import csv
+import html
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +26,17 @@ def load(drop=False):
     return fam
 
 
-def draw(drop=False):
+SOURCE = "one_strength.py J 80"
+
+
+def stored_machine(svg):
+    """the machine line of a stored picture: the first footnote line, unless that line is already the sources"""
+    m = re.search(r'<text x="16.0" [^>]*font-size="10"[^>]*>([^<]*)</text>', svg)
+    line = html.unescape(m[1]) if m else ""
+    return "" if line.startswith(SOURCE) else line
+
+
+def draw(drop=False, machine=None):
     fam = load(drop)
     keys = sorted(fam)
     lv1 = next(p for k, p in fam[next(k for k in keys if k[0].startswith("s1"))] if k == 1)
@@ -49,17 +61,18 @@ def draw(drop=False):
             n += 1
     G.legend(s, 890, y0 + 14, [(f"{k[0]} {k[1]}", G.SERIES[i]) for i, k in enumerate(keys)])
     G.callout(s, X(5), Y(dict(fam[k1]).get(5, .05)), "tuning stops helping", dx=40, dy=-40)
-    h = G.footnote(s, ["one_strength.py J 80, c .25, d .05: s1, s2 fix --dd=1 (past light cone edge); plain_pulse ray, float64 (light-ray edge, collapse at 1 - g > .7); data/one_strength_peaks.csv"],
-                   G.host_specs(), ["peaks above .5 are drawn at .5", "plain_pulse: bracket width 2.8e-11 is below the float64 noise (1e-8 in p)"], y0 + 400, REPO)
+    h = G.footnote(s, [SOURCE + ", c .25, d .05: s1, s2 fix --dd=1 (past light cone edge); plain_pulse ray, float64 (light-ray edge, collapse at 1 - g > .7); data/one_strength_peaks.csv"],
+                   G.host_specs() if machine is None else machine, ["peaks above .5 are drawn at .5", "plain_pulse: bracket width 2.8e-11 is below the float64 noise (1e-8 in p)"], y0 + 400, REPO)
     return s.finish(h), n, keys
 
 
 if __name__ == "__main__":
     out = os.path.join(DATA, "one_strength_peaks.svg")
-    text, n, keys = draw("--mutate=drop" in sys.argv)
+    check = "--check" in sys.argv or "--mutate=drop" in sys.argv
+    text, n, keys = draw("--mutate=drop" in sys.argv, stored_machine(open(out).read()) if check else None)
     for k in keys:
         print(k, [f"{p:g}" for _, p in load()[k]])
-    if "--check" in sys.argv or "--mutate=drop" in sys.argv:
+    if check:
         ok = open(out).read() == text
         print(("PASS" if ok else "FAIL") + f": {n} points, the stored picture is {'the same' if ok else 'another one'}")
         sys.exit(int(not ok))
