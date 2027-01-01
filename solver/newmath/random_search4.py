@@ -5,6 +5,8 @@ The solver is the crate solver/newmath/flow_random (cargo build --release there)
 solutions of the flow program, drawn from its seed alone. Run from the repository's root:
 
   python3 solver/newmath/random_search4.py library RAW LIB          the stored solutions of RAW sampled into LIB/library.npz
+  python3 solver/newmath/random_search4.py walk RAW LIB OUT [--to=12]   solutions 1 to 6 walked in D on the search grid; 1 if a
+                                                                                period moves by 1e-4 or more from the given one
   python3 solver/newmath/random_search4.py run LIB OUT --name=NAME --target=D --seeds=A:B [--sign=plus] [--exclude=3]
                                                  [--procs=8] [--until=YYYY-MM-DDTHH:MM] (UTC)
                                                                                 one line per start in OUT/NAME/results.csv
@@ -96,6 +98,44 @@ def header(path):
     with open(path, encoding="utf-8") as f:
         t = f.read().split(None, 8)
     return float(t[2]), float(t[4]), int(t[6])  # D - 2, h, pieces
+
+
+def walk(raw, lib, out):
+    """solutions 1 to 6 from their stored state of largest D up to --to (12), on the search grid"""
+    to = float(KW.get("to", 12))
+    folder = os.path.join(out, "walk_%g" % to)
+    os.makedirs(folder, exist_ok=True)
+
+    def one(n):
+        d, path = [(d, p) for m, d, p in ENTRIES if m == n][-1]
+        start = os.path.join(lib, "walk", "s%d_%s.txt" % (n, d)) if path == "{w}" else os.path.join(raw, path)
+        step, h, status = 0.5, float("nan"), "none"
+        while d < to - 1e-9 and step > 0.04:
+            d1 = min(to, round(d + step, 5))
+            state = os.path.join(folder, "s%d_%s.txt" % (n, d1))
+            _, text, _ = run_solver(["solve", start, state, "d=%s" % d1, "tmax=900"] + GRID)
+            r = result(text)
+            status = r.get("status", "crash")
+            print("walk s%d D %s: %s h %s, %s s" % (n, d1, status, r.get("h"), r.get("t")), flush=True)
+            if status == "converged":
+                d, start, h = d1, state, float(r["h"])
+                step = min(0.5, 2 * step)
+            else:
+                step /= 2
+        want = KNOWN[int(to)][n - 1] if to == int(to) and int(to) in KNOWN else float("nan")
+        return [n, d, "%.12f" % h, "%.7f" % want, "%.2e" % (2 * (h - want)), status]
+
+    with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
+        rows = list(pool.map(one, [int(v) for v in KW.get("only", "3,1,2,4,5,6").split(",")]))
+    with open(os.path.join(folder, "walk.csv"), "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["solution", "D", "h", "h_known", "period_error", "status"])
+        w.writerows(sorted(rows))
+    bad = sum(not (r[1] == to and abs(float(r[4])) < 1e-4) for r in rows)
+    for r in sorted(rows):
+        print("solution %s at D %s: h %s, period off by %s" % (r[0], r[1], r[2], r[4]))
+    print("%d of %d hold their period at D %g" % (len(rows) - bad, len(rows), to))
+    return bad
 
 
 def library(raw, lib):
@@ -506,6 +546,10 @@ def table(out):
         for r in read_rows(path):
             checks.append(["known", r["solution"], r["sign"], r["moved"], r["h"], r["status"], r["res"],
                            "period off by " + r["period_error"]])
+    for path in sorted(glob.glob(os.path.join(out, "walk_*", "walk.csv"))):
+        for r in read_rows(path):
+            checks.append(["walk", r["solution"], "minus", "", r["h"], r["status"], "",
+                           "D %s, period off by %s" % (r["D"], r["period_error"])])
     for path in sorted(glob.glob(os.path.join(out, "confirm", "confirm.csv"))):
         for r in read_rows(path):
             for g in FINER:
@@ -567,6 +611,8 @@ def main():
     cmd = ARGS[0]
     if cmd == "library":
         library(ARGS[1], ARGS[2])
+    elif cmd == "walk":
+        sys.exit(1 if walk(ARGS[1], ARGS[2], ARGS[3]) else 0)
     elif cmd == "run":
         run(ARGS[1], ARGS[2])
     elif cmd == "confirm":
