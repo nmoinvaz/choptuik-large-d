@@ -1,9 +1,12 @@
 # The sixth and seventh echoing solutions from the flow program (#1326)
 
-**Verdict.** In progress. The flow program in double-double decides the period of a solution; in float64 it does not.
-Solution 5 at D 7 and solution 4 at D 5 are met to 1×10⁻¹¹ from starts moved by ±0.1 % (section 2). Solution 6 at D 8
-and 7.4 is met to 1×10⁻¹² of the stored periods, and at D 8.25 it is 1.8×10⁻⁷ below the stored row, whose own error
-column is 4.6×10⁻⁷. Raw files: folder `I1326-flow67-dh610` of the second raw-data repository.
+**Verdict.** The flow program in double-double decides the period of solution 6 from D 7.4 to 8.25 and does not decide
+that of solution 7. Solution 6 agrees with the stored periods to 2.4×10⁻¹² at D 7.4 to 7.8, and D 7.6 and 8.25 pass the
+rule (two grids, starts moved by ±0.1 % come back to the same h; section 3); D 7.4 and 8 were solved from one start
+each. Solution 7 at D 9.3 stalls at a residual of 1×10⁻⁷ on the first grid and 4×10⁻⁶ on the fine one, with h undecided
+(section 4), and D 11.75 drifts, so its starts converted from the Python states are the limit. Solution 5 at D 7 and
+solution 4 at D 5 are met to 1×10⁻¹¹ (section 2). Each ± is the spread of the solves, never below 1×10⁻¹¹, the time
+step's error at cfl 5. Raw files: folder `I1326-flow67-dh610` of the second raw-data repository.
 
 ## 1. Why float64 does not decide the period
 
@@ -166,7 +169,8 @@ source):
 - Echoing period | periods of solution 6 at D 7.4 to 8.25 | flow program in double-double | They agree with the stored
   periods to 2.4×10⁻¹² at D 7.4 to 7.8 and to 1.8×10⁻⁷ at D 8.25, inside the stored errors | numerical evidence | — |
   solution 6, D 7.4 to 8.25 | error at least 1×10⁻¹¹ | | notes/SIXTH_SEVENTH_FLOW.md
-- Echoing period | half period h of solution 7 at D 9.3 | first grid of the flow program | The residual stops at 1×10⁻⁷
-  and the Newton step then asks dh = 0.31, so h is not decided | numerical evidence | — | solution 7, D 9.3, first grid
+- Echoing period | half period h of solution 7 at D 9.3 | flow program, first and fine grids | The residual stops at
+  1×10⁻⁷ (first grid) and 4×10⁻⁶ (fine grid) and the Newton step asks for a change of h that grows, so h is not decided
+  | numerical evidence | — | solution 7, D 9.3, first grid
   | one run | | notes/SIXTH_SEVENTH_FLOW.md
 
