@@ -18,4 +18,25 @@ inside the run at each reversal of the field at the center.
 | growth of the difference of the two ends of the bracket | 13.32 per half period (AIM_TUNE: 13.32 to 13.36) |
 | half periods near solution 2 | 1 to 2 (its fastest mode grows by 59 per half period at 1e-3) |
 
-Not forecast yet: the stage 1 planted shift and the D 4 run. Their forecasts are written and committed before their runs.
+Not forecast yet: the D 4 run. Its forecast is written and committed before its runs.
+
+### Stage 1: a planted wrong end point on solution 1 at D 12
+
+Written at 2027-01-01 11:50 UTC, before the stage 1 runs (`aim_flow.py stage1`). What was seen before, in development
+runs that are not results: the amplitude of the shift-like mode in the state is about 200 times the planted drift, a
+refit on that amplitude damps it by about 15 per two half periods at small size, and the fast mode of the base grid's
+map has two false partners (multipliers -154.9 and 12.04, on the first nodes) that the grids with n0 = 14 and 28 do not
+have, so the runs use n0 = 28.
+
+The run: solution 1 at D 12 on n0 = 28, drift 3e-4 in the cone while s < 0.6, the amplitude of the fast mode x1 bisected
+between a collapse and a dispersal, with and without the refit (drift set at each half period from the amplitude of the
+shift-like mode).
+
+| Question | Forecast |
+| :-- | :-- |
+| with the refit, end clock of the two ends of the last bracket | at least 20 (16 half periods of 1.1946) |
+| without the refit, same bisection | both ends end before s = 10 |
+| the refitted run against the unplanted one (H at the center against proper time, extrema) | equal to 1e-6 |
+| `mutate=gain` (refit with its sign turned) | ends before s = 10, like no refit |
+| `mutate=drift` (drift in the equation, not in the series) | the invariance fails: H at the center differs from the unplanted run by more than 1e-4 |
+

@@ -896,8 +896,10 @@ fn main() {
             });
             let (mut clock, mut quiet, mut minf_all, mut nstep, mut wraps) = (0.0f64, 0.0f64, f64::INFINITY, 0usize, 0usize);
             // the frame: drift e of the cone, planted for s < plant_s, then set at each reversal of the field at the center by
-            // e = gain (ln(R/g) - ln c), R the cone's radius and g the central proper time since the last reversal
-            let (lnc, gain, emax, refit_from) = (num("lnc", 0.0), num("gain", 0.0), num("emax", 0.08), int("refit_from", 1));
+            // e = gain (ln(R/g) - ln c), R the cone's radius and g the central proper time since the last reversal, or at each
+            // half period e = sgain times the amplitude of mode sidx in lvec (the shift-like one)
+            let (lnc, gain, emax, refit_from, kick) = (num("lnc", 0.0), num("gain", 0.0), num("emax", 0.08), int("refit_from", 1), num("kick", 0.0));
+            let (sgain, sidx, sfrom) = (num("sgain", 0.0), int("sidx", 1), int("sfrom", 1));
             let (plant_e, plant_s) = kw.get("plant").map_or((0.0, 0.0), |v| {
                 let (a, b) = v.split_once(':').expect("plant=E:S");
                 (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())
@@ -955,6 +957,10 @@ fn main() {
                                 let gn = t_n - tau_rev;
                                 let y = -s_n - gn.ln() - lnc;
                                 tau_rev = t_n;
+                                if kick != 0.0 && (nrev == refit_from || nrev == refit_from + 1) {
+                                    e = if nrev == refit_from { kick } else { 0.0 };
+                                    set_drift(e);
+                                }
                                 if gain != 0.0 && nrev >= refit_from && clock > plant_s {
                                     e = (gain * y).clamp(-emax, emax);
                                     if grid::mutate("gain") {
@@ -1037,6 +1043,13 @@ fn main() {
                     let (dp, ds) = (dv(0, m1), dv(m1, g.mm));
                     let nl = if nx == 0 && g.mm > 0 { lvec.len() / g.mm } else { 0 };
                     let ck: Vec<f64> = (0..nl).map(|k| (0..g.mm).fold(DD::ZERO, |a, i| a + f(lvec[k * g.mm + i]) * (u[i] - sg * r[i])).hi).collect();
+                    if sgain != 0.0 && nl > sidx && wraps >= sfrom && clock > plant_s {
+                        e = (sgain * ck[sidx]).clamp(-emax, emax);
+                        if grid::mutate("gain") {
+                            e = -e;
+                        }
+                        set_drift(e);
+                    }
                     if let Some([_, dev, _]) = out.as_mut() {
                         let cs = ck.iter().map(|c| format!("{c:e}")).collect::<Vec<_>>().join(" ");
                         let _ = writeln!(dev, "{clock:?} {nx} {dp:e} {ds:e} {:e} {cs}", (u[0] - sg * r[0]).hi);
