@@ -125,8 +125,8 @@ def draw(drop=False):
         mark(svg, i, lx, ly, G.INK_SOFT, text)
         svg.text(lx + 10, ly + 4, text, size=11, fill=G.INK)
         lx += 10 + G.text_width(text, 11) + 28
-    h = G.footnote(svg, ["solver/matter/aim_tune_d4.py: double-double field, starts on solution 2 plus ε of a growing mode",
-                         "solver/matter/data/aim_tune_d4_*.csv, on J 160 unless the legend says otherwise"], "", [], ly + 16, REPO)
+    h = G.footnote(svg, ["solver/matter/aim_tune_d4.py, double-double · solver/matter/data/aim_tune_d4_*.csv",
+                         "J = 160 unless the legend says otherwise"], "", [], ly + 16, REPO)
     return svg.finish(h), count
 
 

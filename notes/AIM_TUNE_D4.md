@@ -65,6 +65,54 @@ D = 12 keeps its limit of 0.08. At 0.002 there, 43 of the 50 run ends give the s
 seven, one differs after the zeros its two ends share. Six are held-end controls, which still show no stretch on
 solution 1.
 
+## The borders
+
+Bars: the two ends share 8 zeros; solution 1 for 3 half periods in a row (gap ratio within 0.01 of 0.1786, profile
+within 0.1); the ends' difference grows by 100.15 per half period, within 2 %.
+
+| start | grid | half periods on solution 1 | gap ratio | growth of the difference |
+| :-- | :-- | :-- | :-- | :-- |
+| mode 2, ε = −10⁻⁵ | 160 | 7 | 0.1787 | 99.85 |
+| mode 2, ε = −10⁻⁵ | 240 | 7 | 0.1786 | 100.17 |
+| mode 2, ε = −10⁻³ | 160 | 7 | 0.1785 | 100.14 |
+| mode 2, ε = −10⁻³ | 240 | 7 | 0.1786 | 100.16 |
+| mode 2, ε = −10⁻³, wider domain | 240 | 7 | 0.1786 | 100.13 |
+| mode 3, ε = −10⁻⁴ | 160 | 6 | 0.1785 | 101.23 |
+| mode 3, ε = −10⁻⁴ | 240 | 6 | 0.1789 | 100.54 |
+| mode 2, ε = +10⁻³, wider domain | 240 | 7 | 0.1786 | 100.09 |
+| on solution 1, ε = 0 | 160, 240 | 12 | 0.1786 | 100.04, 100.15 |
+| next to solution 1, ε = 10⁻³ | 160, 240 | 12 | 0.1786 | 100.08, 100.16 |
+
+Largest 2m/r on solution 1 is 0.533 in every row. The starts next to solution 2 stay near it for at most one zero.
+
+**No mode added.** Solution 2 times 1 + p (J = 160, p = −4.2 × 10⁻¹⁰) is the start that stays longest: its first four
+zeros have solution 2's gap ratio, 0.0213 to 0.0186. Then come 0.092, 0.200, 0.162, 0.158, 0.179 and 0.183, with the
+distance to solution 1 under 0.03 from the seventh zero on. The ratio still swings by 0.02, so only two half periods
+in a row meet the 0.01 bar, where its forecast asked for three. The ends separate by 102.3 per half period.
+
+**Missed.**
+
+- ε = +10⁻⁵ of mode 2, J = 240, wider domain. It reaches solution 1 at zeros 4 to 6, 10 and 13, but zeros 7 to 9 are
+  disturbed (gap ratios 0.01, 2.3 and 7.8), so only one half period in a row passes and the ends separate by 78. The
+  check exits 1 on these three bars.
+- ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
+  wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
+  place in the table.
+- ε = +10⁻⁴ of mode 3: not resolved (below).
+
+## Score of the forecast
+
+| forecast | result |
+| :-- | :-- |
+| gap ratio 0.1786 | met: 0.1785 to 0.1789 |
+| largest 2m/r 0.53 | met: 0.533 |
+| the ends separate by 100.2 per half period | met: 99.85 to 101.23 |
+| 12 zeros shared by both ends, 10 to 14 | met: 10 to 13 |
+| 0 or 1 zeros near solution 2 | met; 4 with no mode added |
+| 8 to 10 zeros on solution 1 | missed: 6 or 7 by the bar |
+
+Neither refutation fired. The forecast did not say which sign of ε it meant.
+
 ## The domain must reach past the end point
 
 The initial data end on an ingoing light ray. Where that ray reaches the center, the computation ends. A border is
@@ -124,7 +172,7 @@ This checks the field equations along the run. It does not tune a border of its 
 ## Not done
 
 - Mode 3 with ε = +10⁻⁴ is not resolved. Its border lies in a late band 10⁻⁴ wide in p, and the runs on both sides have
-  the same zeros, with gap ratios 0.021, 0.053 and 2.4. The stored data stop at 1.77 light cones, which may be too short.
+  the same zeros, with gap ratios 0.021, 0.053 and 2.4. The stored data stop at 1.77 light cones, perhaps too short.
 - A start next to solution 3 is not solved. The stored state fits no frame of this method, and the runs tried had the
   narrow domain, so they are not a test of solution 3.
 - What the runs past the border collapse or disperse to was not identified.
@@ -133,7 +181,7 @@ This checks the field equations along the run. It does not tune a border of its 
 ## Reproduce
 
 Runs, logs and reference states are in the folder `I1331-aim4-win2` of choptuik-large-d-raw2. Its README gives the
-commands. The stored CSV files come from, with RAW that folder:
+commands (commit 7afaf10). The stored CSV files come from, with RAW that folder:
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
     python3 solver/matter/aim_tune_d4.py table --dir=RAW/runs --refs=RAW/refs/refs_J240.npz,RAW/refs/refs_J160.npz --field=n_m2e3_J160

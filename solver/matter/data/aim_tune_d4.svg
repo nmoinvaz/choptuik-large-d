@@ -1,0 +1,342 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100" viewBox="0 0 900 1100" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2686bf"]{fill:#2686bf}[stroke="#2686bf"]{stroke:#2686bf}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec7627"]{fill:#d6671c}[stroke="#ec7627"]{stroke:#d6671c}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="900" height="1100" fill="#fcfcfb"/>
+<text x="60.0" y="30.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">A collapse started next to solution 2 at D = 4, its strength tuned to the border</text>
+<text x="60.0" y="46.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Time between two zeros of dφ/dr at the center over the time between the two before. Dashed: the ratio of solution 1 (0.1786) and of solution 2 (0.0213).</text>
+<line x1="302.7" y1="76.0" x2="302.7" y2="316.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="302.7" y="331.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="657.3" y1="76.0" x2="657.3" y2="316.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="657.3" y="331.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="90.0" y1="316.0" x2="870.0" y2="316.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="320.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="90.0" y1="268.0" x2="870.0" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="272.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.032</text>
+<line x1="90.0" y1="220.0" x2="870.0" y2="220.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="224.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="90.0" y1="172.0" x2="870.0" y2="172.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="176.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.32</text>
+<line x1="90.0" y1="124.0" x2="870.0" y2="124.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="128.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="76.0" x2="870.0" y2="76.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="80.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3.2</text>
+<line x1="90.0" y1="316.0" x2="870.0" y2="316.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="76.0" x2="90.0" y2="316.0" stroke="#52514e" stroke-width="1"/>
+<text x="480.0" y="350.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of the zero</text>
+<text x="40.1" y="196.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 196.0)">gap ratio</text>
+<path d="M90.0 195.8 L870.0 195.8" fill="none" stroke="#4a3aa7" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M90.0 284.4 L870.0 284.4" fill="none" stroke="#2686bf" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M90.0 284.4 L160.9 284.5 L231.8 290.2 L302.7 223.7 L373.6 191.1 L444.5 199.8 L515.5 201.0 L586.4 195.7 L657.3 194.9" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><circle cx="90.0" cy="284.4" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 2: gap ratio 0.0213</title></g>
+<g><circle cx="160.9" cy="284.5" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 3: gap ratio 0.0213</title></g>
+<g><circle cx="231.8" cy="290.2" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 4: gap ratio 0.0186</title></g>
+<g><circle cx="302.7" cy="223.7" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 5: gap ratio 0.0915</title></g>
+<g><circle cx="373.6" cy="191.1" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 6: gap ratio 0.2</title></g>
+<g><circle cx="444.5" cy="199.8" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 7: gap ratio 0.162</title></g>
+<g><circle cx="515.5" cy="201.0" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 8: gap ratio 0.158</title></g>
+<g><circle cx="586.4" cy="195.7" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 9: gap ratio 0.179</title></g>
+<g><circle cx="657.3" cy="194.9" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 10: gap ratio 0.182</title></g>
+<path d="M90.0 285.6 L160.9 267.6 L231.8 194.2 L302.7 195.8 L373.6 195.9 L444.5 195.7 L515.5 196.0 L586.4 196.0 L657.3 195.6" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><circle cx="90.0" cy="285.6" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 2: gap ratio 0.0207</title></g>
+<g><circle cx="160.9" cy="267.6" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 3: gap ratio 0.0319</title></g>
+<g><circle cx="231.8" cy="194.2" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 4: gap ratio 0.186</title></g>
+<g><circle cx="302.7" cy="195.8" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 5: gap ratio 0.179</title></g>
+<g><circle cx="373.6" cy="195.9" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 6: gap ratio 0.178</title></g>
+<g><circle cx="444.5" cy="195.7" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 7: gap ratio 0.179</title></g>
+<g><circle cx="515.5" cy="196.0" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 8: gap ratio 0.178</title></g>
+<g><circle cx="586.4" cy="196.0" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 9: gap ratio 0.178</title></g>
+<g><circle cx="657.3" cy="195.6" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 10: gap ratio 0.18</title></g>
+<path d="M90.0 288.9 L160.9 207.6 L231.8 193.2 L302.7 196.4 L373.6 195.6 L444.5 195.9 L515.5 195.8 L586.4 195.8 L657.3 195.8 L728.2 195.9" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><rect x="84.5" y="283.4" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 2: gap ratio 0.0192</title></g>
+<g><rect x="155.4" y="202.1" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 3: gap ratio 0.134</title></g>
+<g><rect x="226.3" y="187.7" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 4: gap ratio 0.19</title></g>
+<g><rect x="297.2" y="190.9" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 5: gap ratio 0.176</title></g>
+<g><rect x="368.1" y="190.1" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 6: gap ratio 0.18</title></g>
+<g><rect x="439.0" y="190.4" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 7: gap ratio 0.178</title></g>
+<g><rect x="510.0" y="190.3" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 8: gap ratio 0.179</title></g>
+<g><rect x="580.9" y="190.3" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 9: gap ratio 0.179</title></g>
+<g><rect x="651.8" y="190.3" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 10: gap ratio 0.179</title></g>
+<g><rect x="722.7" y="190.4" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 11: gap ratio 0.178</title></g>
+<path d="M90.0 283.1 L160.9 254.9 L231.8 207.2 L302.7 194.8 L373.6 195.9 L444.5 196.1 L515.5 196.3 L586.4 195.8 L657.3 195.3" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><polygon points="90.0,276.6 96.5,283.1 90.0,289.6 83.5,283.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 2: gap ratio 0.022</title></g>
+<g><polygon points="160.9,248.4 167.4,254.9 160.9,261.4 154.4,254.9" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 3: gap ratio 0.0433</title></g>
+<g><polygon points="231.8,200.7 238.3,207.2 231.8,213.7 225.3,207.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 4: gap ratio 0.136</title></g>
+<g><polygon points="302.7,188.3 309.2,194.8 302.7,201.3 296.2,194.8" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 5: gap ratio 0.183</title></g>
+<g><polygon points="373.6,189.4 380.1,195.9 373.6,202.4 367.1,195.9" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 6: gap ratio 0.178</title></g>
+<g><polygon points="444.5,189.6 451.0,196.1 444.5,202.6 438.0,196.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 7: gap ratio 0.178</title></g>
+<g><polygon points="515.5,189.8 522.0,196.3 515.5,202.8 509.0,196.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 8: gap ratio 0.177</title></g>
+<g><polygon points="586.4,189.3 592.9,195.8 586.4,202.3 579.9,195.8" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 9: gap ratio 0.179</title></g>
+<g><polygon points="657.3,188.8 663.8,195.3 657.3,201.8 650.8,195.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 10: gap ratio 0.181</title></g>
+<path d="M90.0 268.1 L160.9 164.9 L231.8 197.9 L302.7 195.3 L373.6 196.2 L444.5 316.0 L515.5 88.5 L586.4 76.0 L657.3 195.0 L728.2 180.2 L799.1 191.5 L870.0 195.4" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><polygon points="90.0,261.6 96.5,273.6 83.5,273.6" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 2: gap ratio 0.0315</title></g>
+<g><polygon points="160.9,158.4 167.4,170.4 154.4,170.4" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 3: gap ratio 0.374</title></g>
+<g><polygon points="231.8,191.4 238.3,203.4 225.3,203.4" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 4: gap ratio 0.17</title></g>
+<g><polygon points="302.7,188.8 309.2,200.8 296.2,200.8" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 5: gap ratio 0.181</title></g>
+<g><polygon points="373.6,189.7 380.1,201.7 367.1,201.7" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 6: gap ratio 0.177</title></g>
+<g><polygon points="444.5,309.5 451.0,321.5 438.0,321.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 7: gap ratio 0.00959</title></g>
+<g><polygon points="515.5,82.0 522.0,94.0 509.0,94.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 8: gap ratio 2.34</title></g>
+<g><polygon points="586.4,69.5 592.9,81.5 579.9,81.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 9: gap ratio 7.84</title></g>
+<g><polygon points="657.3,188.5 663.8,200.5 650.8,200.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 10: gap ratio 0.182</title></g>
+<g><polygon points="728.2,173.7 734.7,185.7 721.7,185.7" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 11: gap ratio 0.26</title></g>
+<g><polygon points="799.1,185.0 805.6,197.0 792.6,197.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 12: gap ratio 0.198</title></g>
+<g><polygon points="870.0,188.9 876.5,200.9 863.5,200.9" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 13: gap ratio 0.18</title></g>
+<path d="M90.0 173.4 L160.9 201.5 L231.8 195.5 L302.7 195.9 L373.6 195.8 L444.5 195.8 L515.5 195.8 L586.4 195.8 L657.3 195.8 L728.2 195.9" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><polygon points="87.8,166.9 92.2,166.9 92.2,171.2 96.5,171.2 96.5,175.6 92.2,175.6 92.2,179.9 87.8,179.9 87.8,175.6 83.5,175.6 83.5,171.2 87.8,171.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 2: gap ratio 0.306</title></g>
+<g><polygon points="158.7,195.0 163.1,195.0 163.1,199.3 167.4,199.3 167.4,203.7 163.1,203.7 163.1,208.0 158.7,208.0 158.7,203.7 154.4,203.7 154.4,199.3 158.7,199.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 3: gap ratio 0.156</title></g>
+<g><polygon points="229.6,189.0 234.0,189.0 234.0,193.3 238.3,193.3 238.3,197.7 234.0,197.7 234.0,202.0 229.6,202.0 229.6,197.7 225.3,197.7 225.3,193.3 229.6,193.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 4: gap ratio 0.18</title></g>
+<g><polygon points="300.5,189.4 304.9,189.4 304.9,193.7 309.2,193.7 309.2,198.1 304.9,198.1 304.9,202.4 300.5,202.4 300.5,198.1 296.2,198.1 296.2,193.7 300.5,193.7" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 5: gap ratio 0.178</title></g>
+<g><polygon points="371.4,189.3 375.8,189.3 375.8,193.6 380.1,193.6 380.1,198.0 375.8,198.0 375.8,202.3 371.4,202.3 371.4,198.0 367.1,198.0 367.1,193.6 371.4,193.6" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 6: gap ratio 0.179</title></g>
+<g><polygon points="442.3,189.3 446.7,189.3 446.7,193.6 451.0,193.6 451.0,198.0 446.7,198.0 446.7,202.3 442.3,202.3 442.3,198.0 438.0,198.0 438.0,193.6 442.3,193.6" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 7: gap ratio 0.179</title></g>
+<g><polygon points="513.3,189.3 517.7,189.3 517.7,193.6 522.0,193.6 522.0,198.0 517.7,198.0 517.7,202.3 513.3,202.3 513.3,198.0 509.0,198.0 509.0,193.6 513.3,193.6" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 8: gap ratio 0.179</title></g>
+<g><polygon points="584.2,189.3 588.6,189.3 588.6,193.6 592.9,193.6 592.9,198.0 588.6,198.0 588.6,202.3 584.2,202.3 584.2,198.0 579.9,198.0 579.9,193.6 584.2,193.6" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 9: gap ratio 0.179</title></g>
+<g><polygon points="655.1,189.3 659.5,189.3 659.5,193.6 663.8,193.6 663.8,198.0 659.5,198.0 659.5,202.3 655.1,202.3 655.1,198.0 650.8,198.0 650.8,193.6 655.1,193.6" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 10: gap ratio 0.179</title></g>
+<g><polygon points="726.0,189.4 730.4,189.4 730.4,193.7 734.7,193.7 734.7,198.1 730.4,198.1 730.4,202.4 726.0,202.4 726.0,198.1 721.7,198.1 721.7,193.7 726.0,193.7" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 11: gap ratio 0.178</title></g>
+<text x="870.0" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 2</text>
+<circle cx="796.2" cy="66" r="4.5" fill="#2686bf"/>
+<text x="780.2" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 1</text>
+<circle cx="706.4" cy="66" r="4.5" fill="#4a3aa7"/>
+<text x="60.0" y="376.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Distance of each zero's state to the two solutions</text>
+<text x="60.0" y="392.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Largest difference inside the past light cone over the solution's largest φ, same frame, nothing fitted.</text>
+<line x1="350.0" y1="422.0" x2="350.0" y2="662.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="350.0" y="677.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="675.0" y1="422.0" x2="675.0" y2="662.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="675.0" y="677.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="90.0" y1="662.0" x2="870.0" y2="662.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="666.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-04</text>
+<line x1="90.0" y1="602.0" x2="870.0" y2="602.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="606.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-03</text>
+<line x1="90.0" y1="542.0" x2="870.0" y2="542.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="546.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-02</text>
+<line x1="90.0" y1="482.0" x2="870.0" y2="482.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="486.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-01</text>
+<line x1="90.0" y1="422.0" x2="870.0" y2="422.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="426.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e+00</text>
+<line x1="90.0" y1="662.0" x2="870.0" y2="662.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="422.0" x2="90.0" y2="662.0" stroke="#52514e" stroke-width="1"/>
+<text x="480.0" y="696.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of the zero</text>
+<text x="40.1" y="542.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 542.0)">distance</text>
+<path d="M90.0 464.3 L155.0 464.3 L220.0 472.4 L285.0 502.8 L350.0 492.9 L415.0 493.5 L480.0 555.0 L545.0 518.2 L610.0 556.5 L675.0 529.0" fill="none" stroke="#4a3aa7" stroke-width="1"/>
+<g><circle cx="90.0" cy="464.3" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 1: distance from solution 1 0.197</title></g>
+<g><circle cx="155.0" cy="464.3" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 2: distance from solution 1 0.197</title></g>
+<g><circle cx="220.0" cy="472.4" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 3: distance from solution 1 0.144</title></g>
+<g><circle cx="285.0" cy="502.8" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 4: distance from solution 1 0.0451</title></g>
+<g><circle cx="350.0" cy="492.9" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 5: distance from solution 1 0.0657</title></g>
+<g><circle cx="415.0" cy="493.5" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 6: distance from solution 1 0.0644</title></g>
+<g><circle cx="480.0" cy="555.0" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 7: distance from solution 1 0.00608</title></g>
+<g><circle cx="545.0" cy="518.2" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 8: distance from solution 1 0.0249</title></g>
+<g><circle cx="610.0" cy="556.5" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 9: distance from solution 1 0.00574</title></g>
+<g><circle cx="675.0" cy="529.0" r="5" fill="#fcfcfb" stroke="#4a3aa7" stroke-width="2"/><title>no mode added, zero 10: distance from solution 1 0.0165</title></g>
+<path d="M90.0 620.9 L155.0 607.8 L220.0 474.9 L285.0 444.2 L350.0 448.8 L415.0 445.5 L480.0 447.9 L545.0 447.5 L610.0 447.3 L675.0 447.1" fill="none" stroke="#2686bf" stroke-width="1"/>
+<g><circle cx="90.0" cy="620.9" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 1: distance from solution 2 0.000485</title></g>
+<g><circle cx="155.0" cy="607.8" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 2: distance from solution 2 0.0008</title></g>
+<g><circle cx="220.0" cy="474.9" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 3: distance from solution 2 0.131</title></g>
+<g><circle cx="285.0" cy="444.2" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 4: distance from solution 2 0.427</title></g>
+<g><circle cx="350.0" cy="448.8" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 5: distance from solution 2 0.357</title></g>
+<g><circle cx="415.0" cy="445.5" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 6: distance from solution 2 0.406</title></g>
+<g><circle cx="480.0" cy="447.9" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 7: distance from solution 2 0.37</title></g>
+<g><circle cx="545.0" cy="447.5" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 8: distance from solution 2 0.376</title></g>
+<g><circle cx="610.0" cy="447.3" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 9: distance from solution 2 0.379</title></g>
+<g><circle cx="675.0" cy="447.1" r="5" fill="#fcfcfb" stroke="#2686bf" stroke-width="2"/><title>no mode added, zero 10: distance from solution 2 0.381</title></g>
+<path d="M90.0 464.5 L155.0 503.3 L220.0 619.0 L285.0 616.6 L350.0 596.4 L415.0 572.5 L480.0 582.8 L545.0 590.1 L610.0 558.4 L675.0 606.2" fill="none" stroke="#4a3aa7" stroke-width="1"/>
+<g><circle cx="90.0" cy="464.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 1: distance from solution 1 0.196</title></g>
+<g><circle cx="155.0" cy="503.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 2: distance from solution 1 0.0441</title></g>
+<g><circle cx="220.0" cy="619.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 3: distance from solution 1 0.00052</title></g>
+<g><circle cx="285.0" cy="616.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 4: distance from solution 1 0.000571</title></g>
+<g><circle cx="350.0" cy="596.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 5: distance from solution 1 0.00124</title></g>
+<g><circle cx="415.0" cy="572.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 6: distance from solution 1 0.0031</title></g>
+<g><circle cx="480.0" cy="582.8" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 7: distance from solution 1 0.00209</title></g>
+<g><circle cx="545.0" cy="590.1" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 8: distance from solution 1 0.00158</title></g>
+<g><circle cx="610.0" cy="558.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 9: distance from solution 1 0.00532</title></g>
+<g><circle cx="675.0" cy="606.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 10: distance from solution 1 0.00085</title></g>
+<path d="M90.0 545.9 L155.0 445.3 L220.0 447.4 L285.0 447.5 L350.0 447.4 L415.0 447.5 L480.0 447.4 L545.0 447.5 L610.0 447.5 L675.0 447.4" fill="none" stroke="#2686bf" stroke-width="1"/>
+<g><circle cx="90.0" cy="545.9" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 1: distance from solution 2 0.00861</title></g>
+<g><circle cx="155.0" cy="445.3" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 2: distance from solution 2 0.409</title></g>
+<g><circle cx="220.0" cy="447.4" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 3: distance from solution 2 0.378</title></g>
+<g><circle cx="285.0" cy="447.5" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 4: distance from solution 2 0.376</title></g>
+<g><circle cx="350.0" cy="447.4" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 5: distance from solution 2 0.377</title></g>
+<g><circle cx="415.0" cy="447.5" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 6: distance from solution 2 0.377</title></g>
+<g><circle cx="480.0" cy="447.4" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 7: distance from solution 2 0.377</title></g>
+<g><circle cx="545.0" cy="447.5" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 8: distance from solution 2 0.376</title></g>
+<g><circle cx="610.0" cy="447.5" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 9: distance from solution 2 0.376</title></g>
+<g><circle cx="675.0" cy="447.4" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 10: distance from solution 2 0.377</title></g>
+<path d="M90.0 496.2 L155.0 508.5 L220.0 552.0 L285.0 594.1 L350.0 601.7 L415.0 593.9 L480.0 620.7 L545.0 612.3 L610.0 595.5 L675.0 593.6 L740.0 582.5" fill="none" stroke="#4a3aa7" stroke-width="1"/>
+<g><rect x="84.5" y="490.7" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 1: distance from solution 1 0.0581</title></g>
+<g><rect x="149.5" y="503.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 2: distance from solution 1 0.0362</title></g>
+<g><rect x="214.5" y="546.5" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 3: distance from solution 1 0.00681</title></g>
+<g><rect x="279.5" y="588.6" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 4: distance from solution 1 0.00136</title></g>
+<g><rect x="344.5" y="596.2" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 5: distance from solution 1 0.00101</title></g>
+<g><rect x="409.5" y="588.4" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 6: distance from solution 1 0.00137</title></g>
+<g><rect x="474.5" y="615.2" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 7: distance from solution 1 0.000488</title></g>
+<g><rect x="539.5" y="606.8" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 8: distance from solution 1 0.000673</title></g>
+<g><rect x="604.5" y="590.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 9: distance from solution 1 0.00129</title></g>
+<g><rect x="669.5" y="588.1" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 10: distance from solution 1 0.00138</title></g>
+<g><rect x="734.5" y="577.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 11: distance from solution 1 0.00211</title></g>
+<path d="M90.0 457.1 L155.0 444.7 L220.0 448.0 L285.0 447.3 L350.0 447.5 L415.0 447.4 L480.0 447.4 L545.0 447.4 L610.0 447.4 L675.0 447.5 L740.0 447.5" fill="none" stroke="#2686bf" stroke-width="1"/>
+<g><rect x="84.5" y="451.6" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 1: distance from solution 2 0.26</title></g>
+<g><rect x="149.5" y="439.2" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 2: distance from solution 2 0.418</title></g>
+<g><rect x="214.5" y="442.5" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 3: distance from solution 2 0.368</title></g>
+<g><rect x="279.5" y="441.8" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 4: distance from solution 2 0.378</title></g>
+<g><rect x="344.5" y="442.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 5: distance from solution 2 0.377</title></g>
+<g><rect x="409.5" y="441.9" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 6: distance from solution 2 0.377</title></g>
+<g><rect x="474.5" y="441.9" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 7: distance from solution 2 0.377</title></g>
+<g><rect x="539.5" y="441.9" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 8: distance from solution 2 0.377</title></g>
+<g><rect x="604.5" y="441.9" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 9: distance from solution 2 0.377</title></g>
+<g><rect x="669.5" y="442.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 10: distance from solution 2 0.377</title></g>
+<g><rect x="734.5" y="442.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 11: distance from solution 2 0.376</title></g>
+<path d="M90.0 464.3 L155.0 472.9 L220.0 531.9 L285.0 577.9 L350.0 542.0 L415.0 591.7 L480.0 563.4 L545.0 554.6 L610.0 572.0 L675.0 566.5" fill="none" stroke="#4a3aa7" stroke-width="1"/>
+<g><polygon points="90.0,457.8 96.5,464.3 90.0,470.8 83.5,464.3" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 1: distance from solution 1 0.197</title></g>
+<g><polygon points="155.0,466.4 161.5,472.9 155.0,479.4 148.5,472.9" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 2: distance from solution 1 0.142</title></g>
+<g><polygon points="220.0,525.4 226.5,531.9 220.0,538.4 213.5,531.9" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 3: distance from solution 1 0.0147</title></g>
+<g><polygon points="285.0,571.4 291.5,577.9 285.0,584.4 278.5,577.9" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 4: distance from solution 1 0.00252</title></g>
+<g><polygon points="350.0,535.5 356.5,542.0 350.0,548.5 343.5,542.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 5: distance from solution 1 0.00998</title></g>
+<g><polygon points="415.0,585.2 421.5,591.7 415.0,598.2 408.5,591.7" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 6: distance from solution 1 0.00148</title></g>
+<g><polygon points="480.0,556.9 486.5,563.4 480.0,569.9 473.5,563.4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 7: distance from solution 1 0.0044</title></g>
+<g><polygon points="545.0,548.1 551.5,554.6 545.0,561.1 538.5,554.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 8: distance from solution 1 0.00616</title></g>
+<g><polygon points="610.0,565.5 616.5,572.0 610.0,578.5 603.5,572.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 9: distance from solution 1 0.00317</title></g>
+<g><polygon points="675.0,560.0 681.5,566.5 675.0,573.0 668.5,566.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 10: distance from solution 1 0.00391</title></g>
+<path d="M90.0 554.6 L155.0 464.7 L220.0 446.3 L285.0 447.6 L350.0 447.4 L415.0 447.6 L480.0 447.4 L545.0 447.5 L610.0 447.4 L675.0 447.4" fill="none" stroke="#2686bf" stroke-width="1"/>
+<g><polygon points="90.0,548.1 96.5,554.6 90.0,561.1 83.5,554.6" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 1: distance from solution 2 0.00616</title></g>
+<g><polygon points="155.0,458.2 161.5,464.7 155.0,471.2 148.5,464.7" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 2: distance from solution 2 0.195</title></g>
+<g><polygon points="220.0,439.8 226.5,446.3 220.0,452.8 213.5,446.3" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 3: distance from solution 2 0.393</title></g>
+<g><polygon points="285.0,441.1 291.5,447.6 285.0,454.1 278.5,447.6" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 4: distance from solution 2 0.374</title></g>
+<g><polygon points="350.0,440.9 356.5,447.4 350.0,453.9 343.5,447.4" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 5: distance from solution 2 0.377</title></g>
+<g><polygon points="415.0,441.1 421.5,447.6 415.0,454.1 408.5,447.6" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 6: distance from solution 2 0.375</title></g>
+<g><polygon points="480.0,440.9 486.5,447.4 480.0,453.9 473.5,447.4" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 7: distance from solution 2 0.377</title></g>
+<g><polygon points="545.0,441.0 551.5,447.5 545.0,454.0 538.5,447.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 8: distance from solution 2 0.376</title></g>
+<g><polygon points="610.0,440.9 616.5,447.4 610.0,453.9 603.5,447.4" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 9: distance from solution 2 0.377</title></g>
+<g><polygon points="675.0,440.9 681.5,447.4 675.0,453.9 668.5,447.4" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 10: distance from solution 2 0.378</title></g>
+<path d="M90.0 464.6 L220.0 512.1 L285.0 581.8 L350.0 471.3 L415.0 481.6 L480.0 422.0 L545.0 493.0 L610.0 504.8 L675.0 475.9 L740.0 521.2 L805.0 552.3 L870.0 576.4" fill="none" stroke="#4a3aa7" stroke-width="1"/>
+<g><polygon points="90.0,458.1 96.5,470.1 83.5,470.1" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 1: distance from solution 1 0.195</title></g>
+<g><polygon points="220.0,505.6 226.5,517.6 213.5,517.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 3: distance from solution 1 0.0315</title></g>
+<g><polygon points="285.0,575.3 291.5,587.3 278.5,587.3" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 4: distance from solution 1 0.00217</title></g>
+<g><polygon points="350.0,464.8 356.5,476.8 343.5,476.8" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 5: distance from solution 1 0.151</title></g>
+<g><polygon points="415.0,475.1 421.5,487.1 408.5,487.1" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 6: distance from solution 1 0.102</title></g>
+<g><polygon points="480.0,415.5 486.5,427.5 473.5,427.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 7: distance from solution 1 1.94</title></g>
+<g><polygon points="545.0,486.5 551.5,498.5 538.5,498.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 8: distance from solution 1 0.0656</title></g>
+<g><polygon points="610.0,498.3 616.5,510.3 603.5,510.3" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 9: distance from solution 1 0.0418</title></g>
+<g><polygon points="675.0,469.4 681.5,481.4 668.5,481.4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 10: distance from solution 1 0.126</title></g>
+<g><polygon points="740.0,514.7 746.5,526.7 733.5,526.7" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 11: distance from solution 1 0.0222</title></g>
+<g><polygon points="805.0,545.8 811.5,557.8 798.5,557.8" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 12: distance from solution 1 0.00673</title></g>
+<g><polygon points="870.0,569.9 876.5,581.9 863.5,581.9" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 13: distance from solution 1 0.00268</title></g>
+<path d="M90.0 558.3 L220.0 447.3 L285.0 447.4 L350.0 447.8 L415.0 446.3 L480.0 422.0 L545.0 449.4 L610.0 446.5 L675.0 445.8 L740.0 448.4 L805.0 447.6 L870.0 447.4" fill="none" stroke="#2686bf" stroke-width="1"/>
+<g><polygon points="90.0,551.8 96.5,563.8 83.5,563.8" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 1: distance from solution 2 0.00535</title></g>
+<g><polygon points="220.0,440.8 226.5,452.8 213.5,452.8" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 3: distance from solution 2 0.379</title></g>
+<g><polygon points="285.0,440.9 291.5,452.9 278.5,452.9" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 4: distance from solution 2 0.378</title></g>
+<g><polygon points="350.0,441.3 356.5,453.3 343.5,453.3" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 5: distance from solution 2 0.371</title></g>
+<g><polygon points="415.0,439.8 421.5,451.8 408.5,451.8" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 6: distance from solution 2 0.393</title></g>
+<g><polygon points="480.0,415.5 486.5,427.5 473.5,427.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 7: distance from solution 2 1.56</title></g>
+<g><polygon points="545.0,442.9 551.5,454.9 538.5,454.9" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 8: distance from solution 2 0.35</title></g>
+<g><polygon points="610.0,440.0 616.5,452.0 603.5,452.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 9: distance from solution 2 0.391</title></g>
+<g><polygon points="675.0,439.3 681.5,451.3 668.5,451.3" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 10: distance from solution 2 0.401</title></g>
+<g><polygon points="740.0,441.9 746.5,453.9 733.5,453.9" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 11: distance from solution 2 0.362</title></g>
+<g><polygon points="805.0,441.1 811.5,453.1 798.5,453.1" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 12: distance from solution 2 0.374</title></g>
+<g><polygon points="870.0,440.9 876.5,452.9 863.5,452.9" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 13: distance from solution 2 0.378</title></g>
+<path d="M90.0 440.1 L350.0 655.2 L415.0 614.6 L480.0 631.0 L545.0 591.6 L610.0 621.4 L675.0 603.3 L740.0 601.5" fill="none" stroke="#4a3aa7" stroke-width="1"/>
+<g><polygon points="87.8,433.6 92.2,433.6 92.2,437.9 96.5,437.9 96.5,442.3 92.2,442.3 92.2,446.6 87.8,446.6 87.8,442.3 83.5,442.3 83.5,437.9 87.8,437.9" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 1: distance from solution 1 0.5</title></g>
+<g><polygon points="347.8,648.7 352.2,648.7 352.2,653.0 356.5,653.0 356.5,657.4 352.2,657.4 352.2,661.7 347.8,661.7 347.8,657.4 343.5,657.4 343.5,653.0 347.8,653.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 5: distance from solution 1 0.00013</title></g>
+<g><polygon points="412.8,608.1 417.2,608.1 417.2,612.4 421.5,612.4 421.5,616.8 417.2,616.8 417.2,621.1 412.8,621.1 412.8,616.8 408.5,616.8 408.5,612.4 412.8,612.4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 6: distance from solution 1 0.000616</title></g>
+<g><polygon points="477.8,624.5 482.2,624.5 482.2,628.8 486.5,628.8 486.5,633.2 482.2,633.2 482.2,637.5 477.8,637.5 477.8,633.2 473.5,633.2 473.5,628.8 477.8,628.8" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 7: distance from solution 1 0.000329</title></g>
+<g><polygon points="542.8,585.1 547.2,585.1 547.2,589.4 551.5,589.4 551.5,593.8 547.2,593.8 547.2,598.1 542.8,598.1 542.8,593.8 538.5,593.8 538.5,589.4 542.8,589.4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 8: distance from solution 1 0.00149</title></g>
+<g><polygon points="607.8,614.9 612.2,614.9 612.2,619.2 616.5,619.2 616.5,623.6 612.2,623.6 612.2,627.9 607.8,627.9 607.8,623.6 603.5,623.6 603.5,619.2 607.8,619.2" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 9: distance from solution 1 0.000475</title></g>
+<g><polygon points="672.8,596.8 677.2,596.8 677.2,601.1 681.5,601.1 681.5,605.5 677.2,605.5 677.2,609.8 672.8,609.8 672.8,605.5 668.5,605.5 668.5,601.1 672.8,601.1" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 10: distance from solution 1 0.000953</title></g>
+<g><polygon points="737.8,595.0 742.2,595.0 742.2,599.3 746.5,599.3 746.5,603.7 742.2,603.7 742.2,608.0 737.8,608.0 737.8,603.7 733.5,603.7 733.5,599.3 737.8,599.3" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 11: distance from solution 1 0.00102</title></g>
+<path d="M90.0 450.1 L350.0 447.4 L415.0 447.4 L480.0 447.4 L545.0 447.4 L610.0 447.4 L675.0 447.4 L740.0 447.4" fill="none" stroke="#2686bf" stroke-width="1"/>
+<g><polygon points="87.8,443.6 92.2,443.6 92.2,447.9 96.5,447.9 96.5,452.3 92.2,452.3 92.2,456.6 87.8,456.6 87.8,452.3 83.5,452.3 83.5,447.9 87.8,447.9" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 1: distance from solution 2 0.34</title></g>
+<g><polygon points="347.8,440.9 352.2,440.9 352.2,445.2 356.5,445.2 356.5,449.6 352.2,449.6 352.2,453.9 347.8,453.9 347.8,449.6 343.5,449.6 343.5,445.2 347.8,445.2" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 5: distance from solution 2 0.377</title></g>
+<g><polygon points="412.8,440.9 417.2,440.9 417.2,445.2 421.5,445.2 421.5,449.6 417.2,449.6 417.2,453.9 412.8,453.9 412.8,449.6 408.5,449.6 408.5,445.2 412.8,445.2" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 6: distance from solution 2 0.377</title></g>
+<g><polygon points="477.8,440.9 482.2,440.9 482.2,445.2 486.5,445.2 486.5,449.6 482.2,449.6 482.2,453.9 477.8,453.9 477.8,449.6 473.5,449.6 473.5,445.2 477.8,445.2" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 7: distance from solution 2 0.377</title></g>
+<g><polygon points="542.8,440.9 547.2,440.9 547.2,445.2 551.5,445.2 551.5,449.6 547.2,449.6 547.2,453.9 542.8,453.9 542.8,449.6 538.5,449.6 538.5,445.2 542.8,445.2" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 8: distance from solution 2 0.377</title></g>
+<g><polygon points="607.8,440.9 612.2,440.9 612.2,445.2 616.5,445.2 616.5,449.6 612.2,449.6 612.2,453.9 607.8,453.9 607.8,449.6 603.5,449.6 603.5,445.2 607.8,445.2" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 9: distance from solution 2 0.377</title></g>
+<g><polygon points="672.8,440.9 677.2,440.9 677.2,445.2 681.5,445.2 681.5,449.6 677.2,449.6 677.2,453.9 672.8,453.9 672.8,449.6 668.5,449.6 668.5,445.2 672.8,445.2" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 10: distance from solution 2 0.377</title></g>
+<g><polygon points="737.8,440.9 742.2,440.9 742.2,445.2 746.5,445.2 746.5,449.6 742.2,449.6 742.2,453.9 737.8,453.9 737.8,449.6 733.5,449.6 733.5,445.2 737.8,445.2" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 11: distance from solution 2 0.377</title></g>
+<text x="60.0" y="722.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Difference between the two ends of each border</text>
+<text x="60.0" y="738.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Largest difference of the two states at the same zero. Dashed: growth by 100.2 per half period, solution 1's one growing mode.</text>
+<line x1="350.0" y1="768.0" x2="350.0" y2="988.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="350.0" y="1003.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="675.0" y1="768.0" x2="675.0" y2="988.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="675.0" y="1003.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="90.0" y1="988.0" x2="870.0" y2="988.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="992.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<line x1="90.0" y1="933.0" x2="870.0" y2="933.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="937.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
+<line x1="90.0" y1="878.0" x2="870.0" y2="878.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="882.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="823.0" x2="870.0" y2="823.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="827.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-05</text>
+<line x1="90.0" y1="768.0" x2="870.0" y2="768.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="772.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e+00</text>
+<line x1="90.0" y1="988.0" x2="870.0" y2="988.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="768.0" x2="90.0" y2="988.0" stroke="#52514e" stroke-width="1"/>
+<text x="480.0" y="1022.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">number of the zero</text>
+<text x="40.1" y="878.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 878.0)">difference of the ends</text>
+<path d="M220.0 926.9 L285.0 922.4 L350.0 900.9 L415.0 879.7 L480.0 857.0 L545.0 834.9 L610.0 813.1 L675.0 791.3" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><circle cx="220.0" cy="926.9" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 3: the ends differ by 3.55e-15</title></g>
+<g><circle cx="285.0" cy="922.4" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 4: the ends differ by 9.1e-15</title></g>
+<g><circle cx="350.0" cy="900.9" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 5: the ends differ by 8.3e-13</title></g>
+<g><circle cx="415.0" cy="879.7" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 6: the ends differ by 6.97e-11</title></g>
+<g><circle cx="480.0" cy="857.0" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 7: the ends differ by 8.16e-09</title></g>
+<g><circle cx="545.0" cy="834.9" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 8: the ends differ by 8.35e-07</title></g>
+<g><circle cx="610.0" cy="813.1" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 9: the ends differ by 7.88e-05</title></g>
+<g><circle cx="675.0" cy="791.3" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added, zero 10: the ends differ by 0.00757</title></g>
+<path d="M220.0 936.9 L285.0 927.4 L350.0 916.7 L415.0 894.8 L480.0 872.8 L545.0 850.7 L610.0 828.7 L675.0 806.8" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><circle cx="220.0" cy="936.9" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 3: the ends differ by 4.44e-16</title></g>
+<g><circle cx="285.0" cy="927.4" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 4: the ends differ by 3.22e-15</title></g>
+<g><circle cx="350.0" cy="916.7" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 5: the ends differ by 3.02e-14</title></g>
+<g><circle cx="415.0" cy="894.8" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 6: the ends differ by 3e-12</title></g>
+<g><circle cx="480.0" cy="872.8" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 7: the ends differ by 2.98e-10</title></g>
+<g><circle cx="545.0" cy="850.7" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 8: the ends differ by 3.02e-08</title></g>
+<g><circle cx="610.0" cy="828.7" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 9: the ends differ by 3.03e-06</title></g>
+<g><circle cx="675.0" cy="806.8" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5, zero 10: the ends differ by 0.0003</title></g>
+<path d="M285.0 931.6 L350.0 930.3 L415.0 916.1 L480.0 894.0 L545.0 872.0 L610.0 850.0 L675.0 828.0 L740.0 805.9" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><rect x="279.5" y="926.1" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 4: the ends differ by 1.33e-15</title></g>
+<g><rect x="344.5" y="924.8" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 5: the ends differ by 1.78e-15</title></g>
+<g><rect x="409.5" y="910.6" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 6: the ends differ by 3.46e-14</title></g>
+<g><rect x="474.5" y="888.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 7: the ends differ by 3.53e-12</title></g>
+<g><rect x="539.5" y="866.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 8: the ends differ by 3.54e-10</title></g>
+<g><rect x="604.5" y="844.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 9: the ends differ by 3.54e-08</title></g>
+<g><rect x="669.5" y="822.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 10: the ends differ by 3.54e-06</title></g>
+<g><rect x="734.5" y="800.4" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3, zero 11: the ends differ by 0.000356</title></g>
+<path d="M155.0 930.9 L220.0 933.6 L285.0 926.9 L350.0 906.1 L415.0 884.1 L480.0 862.1 L545.0 840.0 L610.0 818.1 L675.0 796.1" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><polygon points="155.0,924.4 161.5,930.9 155.0,937.4 148.5,930.9" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 2: the ends differ by 1.55e-15</title></g>
+<g><polygon points="220.0,927.1 226.5,933.6 220.0,940.1 213.5,933.6" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 3: the ends differ by 8.88e-16</title></g>
+<g><polygon points="285.0,920.4 291.5,926.9 285.0,933.4 278.5,926.9" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 4: the ends differ by 3.55e-15</title></g>
+<g><polygon points="350.0,899.6 356.5,906.1 350.0,912.6 343.5,906.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 5: the ends differ by 2.76e-13</title></g>
+<g><polygon points="415.0,877.6 421.5,884.1 415.0,890.6 408.5,884.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 6: the ends differ by 2.76e-11</title></g>
+<g><polygon points="480.0,855.6 486.5,862.1 480.0,868.6 473.5,862.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 7: the ends differ by 2.8e-09</title></g>
+<g><polygon points="545.0,833.5 551.5,840.0 545.0,846.5 538.5,840.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 8: the ends differ by 2.87e-07</title></g>
+<g><polygon points="610.0,811.6 616.5,818.1 610.0,824.6 603.5,818.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 9: the ends differ by 2.82e-05</title></g>
+<g><polygon points="675.0,789.6 681.5,796.1 675.0,802.6 668.5,796.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4, zero 10: the ends differ by 0.0028</title></g>
+<path d="M285.0 928.7 L350.0 921.9 L415.0 901.3 L480.0 900.9 L545.0 897.8 L610.0 878.5 L675.0 859.0 L740.0 836.8 L805.0 814.7 L870.0 792.6" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><polygon points="285.0,922.2 291.5,934.2 278.5,934.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 4: the ends differ by 2.44e-15</title></g>
+<g><polygon points="350.0,915.4 356.5,927.4 343.5,927.4" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 5: the ends differ by 1.02e-14</title></g>
+<g><polygon points="415.0,894.8 421.5,906.8 408.5,906.8" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 6: the ends differ by 7.69e-13</title></g>
+<g><polygon points="480.0,894.4 486.5,906.4 473.5,906.4" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 7: the ends differ by 8.22e-13</title></g>
+<g><polygon points="545.0,891.3 551.5,903.3 538.5,903.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 8: the ends differ by 1.6e-12</title></g>
+<g><polygon points="610.0,872.0 616.5,884.0 603.5,884.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 9: the ends differ by 8.95e-11</title></g>
+<g><polygon points="675.0,852.5 681.5,864.5 668.5,864.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 10: the ends differ by 5.34e-09</title></g>
+<g><polygon points="740.0,830.3 746.5,842.3 733.5,842.3" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 11: the ends differ by 5.57e-07</title></g>
+<g><polygon points="805.0,808.2 811.5,820.2 798.5,820.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 12: the ends differ by 5.72e-05</title></g>
+<g><polygon points="870.0,786.1 876.5,798.1 863.5,798.1" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240, zero 13: the ends differ by 0.00581</title></g>
+<path d="M350.0 933.6 L415.0 921.1 L480.0 899.4 L545.0 877.4 L610.0 855.4 L675.0 833.4 L740.0 811.4" fill="none" stroke="#52514e" stroke-width="1"/>
+<g><polygon points="347.8,927.1 352.2,927.1 352.2,931.4 356.5,931.4 356.5,935.8 352.2,935.8 352.2,940.1 347.8,940.1 347.8,935.8 343.5,935.8 343.5,931.4 347.8,931.4" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 5: the ends differ by 8.88e-16</title></g>
+<g><polygon points="412.8,914.6 417.2,914.6 417.2,918.9 421.5,918.9 421.5,923.3 417.2,923.3 417.2,927.6 412.8,927.6 412.8,923.3 408.5,923.3 408.5,918.9 412.8,918.9" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 6: the ends differ by 1.2e-14</title></g>
+<g><polygon points="477.8,892.9 482.2,892.9 482.2,897.2 486.5,897.2 486.5,901.6 482.2,901.6 482.2,905.9 477.8,905.9 477.8,901.6 473.5,901.6 473.5,897.2 477.8,897.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 7: the ends differ by 1.13e-12</title></g>
+<g><polygon points="542.8,870.9 547.2,870.9 547.2,875.2 551.5,875.2 551.5,879.6 547.2,879.6 547.2,883.9 542.8,883.9 542.8,879.6 538.5,879.6 538.5,875.2 542.8,875.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 8: the ends differ by 1.13e-10</title></g>
+<g><polygon points="607.8,848.9 612.2,848.9 612.2,853.2 616.5,853.2 616.5,857.6 612.2,857.6 612.2,861.9 607.8,861.9 607.8,857.6 603.5,857.6 603.5,853.2 607.8,853.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 9: the ends differ by 1.13e-08</title></g>
+<g><polygon points="672.8,826.9 677.2,826.9 677.2,831.2 681.5,831.2 681.5,835.6 677.2,835.6 677.2,839.9 672.8,839.9 672.8,835.6 668.5,835.6 668.5,831.2 672.8,831.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 10: the ends differ by 1.13e-06</title></g>
+<g><polygon points="737.8,804.9 742.2,804.9 742.2,809.2 746.5,809.2 746.5,813.6 742.2,813.6 742.2,817.9 737.8,817.9 737.8,813.6 733.5,813.6 733.5,809.2 737.8,809.2" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240, zero 11: the ends differ by 0.000113</title></g>
+<path d="M415.0 857.7 L680.0 768.0" fill="none" stroke="#7a7668" stroke-width="1.5" stroke-dasharray="5 4"/>
+<g><circle cx="100.0" cy="1038.0" r="5" fill="#fcfcfb" stroke="#52514e" stroke-width="2"/><title>no mode added</title></g>
+<text x="110.0" y="1042.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">no mode added</text>
+<g><circle cx="220.9" cy="1038.0" r="5.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-5</title></g>
+<text x="230.9" y="1042.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">mode 2, ε −1e-5</text>
+<g><rect x="349.1" y="1032.5" width="11.0" height="11.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε −1e-3</title></g>
+<text x="364.6" y="1042.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">mode 2, ε −1e-3</text>
+<g><polygon points="488.3,1031.5 494.8,1038.0 488.3,1044.5 481.8,1038.0" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 3, ε −1e-4</title></g>
+<text x="498.3" y="1042.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">mode 3, ε −1e-4</text>
+<g><polygon points="622.0,1031.5 628.5,1043.5 615.5,1043.5" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-5, J 240</title></g>
+<text x="632.0" y="1042.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">mode 2, ε +1e-5, J 240</text>
+<g><polygon points="97.8,1049.5 102.2,1049.5 102.2,1053.8 106.5,1053.8 106.5,1058.2 102.2,1058.2 102.2,1062.5 97.8,1062.5 97.8,1058.2 93.5,1058.2 93.5,1053.8 97.8,1053.8" fill="#52514e" stroke="#fcfcfb" stroke-width="2"/><title>mode 2, ε +1e-3, J 240</title></g>
+<text x="110.0" y="1060.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">mode 2, ε +1e-3, J 240</text>
+<text x="16.0" y="1088.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/matter/aim_tune_d4.py, double-double · solver/matter/data/aim_tune_d4_*.csv  ·  J = 160 unless the legend says otherwise</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="1088" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
