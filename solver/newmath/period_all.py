@@ -25,7 +25,7 @@ B needs nothing else.  The terms j <= J run over i <= I - stair j.  Weights 1/ma
     period_all.py plant                 a planted table (a known formula and the rows' own errors) must be recovered
     period_all.py check [--mutate=NAME] refit, compare with the stored coefficients, left-out tests, planted table.  NAME: move (one solution's
                                         periods moved by 0.05%), labels (the labels of two solutions exchanged), coef (one stored coefficient changed),
-                                        plant (a term the family cannot hold planted)
+                                        plant (a term the family cannot hold planted), source (one table row moved by 1e-8)
 
 Error bars here are the worst miss over left-out solutions (not a fit error and not an enclosure) and the tables' own errors.  Needs only float64 and
 python-flint-free numpy: no 80-bit longdouble."""
@@ -678,16 +678,23 @@ def cmd_check():
     bad += cmd_plant()
     src = {}
     for r in rd("hp/data/solutions_all_D.csv"):
-        if r["best"] == "1" and r["grade"] == "solved" and r["D"] not in ("inf", ""):
-            src.setdefault(int(r["solution"]), []).append((num(r["D"]), num(r["Delta"])))
+        if r["grade"] == "solved" and r["D"] not in ("inf", ""):
+            src.setdefault(int(r["solution"]), []).append((num(r["D"]), num(r["Delta"]), r["best"] == "1"))
     t = [r for r in rd("solver/inner_conv/data/limit_miss_table.csv") if r["suspect"] != "1" and r["source"].endswith("solutions_all_D.csv")]
 
-    def source_value(r):
-        d = num(r["D"])
-        near = min(src.get(int(r["solution"]), [(1e9, 0.0)]), key=lambda p: abs(p[0] / d - 1))
-        return near[1] if abs(near[0] / d - 1) < 1e-5 else float("nan")
-    n = sum(not abs(source_value(r) / num(r["Delta_solved"]) - 1) <= 1e-9 for r in t)
-    say(n == 0, f"{len(t)} table rows from solutions_all_D.csv equal their source: {n} differ")
+    n, old = 0, []
+    for i, r in enumerate(t):
+        d, value = num(r["D"]), num(r["Delta_solved"]) * (1 + 1e-8 if MUT == "source" and i == 0 else 1)
+        at = [(delta, best) for Dv, delta, best in src.get(int(r["solution"]), []) if abs(Dv / d - 1) < 1e-5]
+        same = [best for delta, best in at if abs(delta / value - 1) <= 1e-9]
+        if not same:
+            n += 1
+        elif not any(same):
+            old.append((abs(next(delta for delta, best in at if best) / value - 1), int(r["solution"]), d))
+    say(n == 0, f"{len(t)} table rows from solutions_all_D.csv equal a solved row of it: {n} differ")
+    gap = max(old, default=(0.0,))[0]
+    say(gap <= 1e-5, f"rows holding a value that is no longer its best: {len(old)}, at most {gap:.1e} from the best (bar 1e-5)"
+        + "".join(f"; solution {k} D {d:g}" for _, k, d in old))
     fc = rd("solver/newmath/period_all_forecast.csv")
     worst = 0.0
     for r in fc[:int(OPT.get("rows", 99))]:
