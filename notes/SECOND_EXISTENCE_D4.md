@@ -8,14 +8,18 @@ validated flow on light rays, shooting, and a Newton-Kantorovich test.
 1. The numbers that decide it were computed for both solutions, and they close for solution 2 (*numerical evidence*).
    For solution 1 the same programs give numbers compatible with the published proof. One part of a constant is left
    (section 6).
-2. The cost is about 90 CPU hours in double precision and 4 GB, counted from a timed pilot. It is about 700 if every
-   matrix product has to be done in two doubles.
+2. The cost is about 90 CPU hours in double precision and 4 GB, counted from a timed pilot. The review puts it at 90 to
+   500, since 140 shooting groups may not be enough and 280 pass by little. It is about 700 if every matrix product has
+   to be done in two doubles.
 3. The reason is the clock. In the time in which the flow is regular on the past light cone, half an echo of solution 2
    is only 23 % longer than that of solution 1, not 2.23 times.
 4. The method of Reiterer and Trubowitz would need seven times the unknowns and more than 10⁵ CPU hours.
-5. A first piece is *certified* by our programs, which nobody has reviewed yet. The stored orbit solves the equations up
-   to 10⁻²⁶ on a complex neighborhood of the light ray. Data of degree above 400 and norm 1 are below 5.4×10⁻⁶ after
-   half an echo of the linearized flow. **No solution is certified by this.**
+5. A first piece is *certified* by our programs. An independent review
+   ([SECOND_EXISTENCE_D4_review.md](SECOND_EXISTENCE_D4_review.md)) lets both statements stand, the second with two
+   reservations: its rounding rests on a margin of 10⁻⁹ per operation, and that its comparison flow bounds the
+   linearized one is tested at one state. The stored orbit solves the equations up to 10⁻²⁶ on a complex neighborhood of
+   the light ray. Data of degree above 400 and norm 1 are below 5.4×10⁻⁶ after half an echo of the linearized flow. **No
+   solution is certified by this.**
 
 ## 1. The four roads
 
@@ -87,7 +91,7 @@ is believed for solution 2.
 | the same, data at the edge, degree 300 (solution 2: 400) | 10 | 9.4 to 10.0 | 32.0 to 36.1 |
 | left out above k₁ | 1.5×10⁻⁹ at 300 | 1.7×10⁻¹⁰ to 5.1×10⁻¹⁰ | 2.8×10⁻⁸ to 3.1×10⁻⁶ at 400 |
 | k₁ / n_c | 300 / 400 | 300 / 400 | 400 / 500 or 550 |
-| Z₁, must be below 1 | ≤ 3.1×10⁻² | 1.1×10⁻⁷ | 3×10⁻⁴ |
+| Z₁, must be below 1 | ≤ 3.1×10⁻² | 1.1×10⁻⁷ | 3×10⁻⁴ with the float estimate of the tail, 5×10⁻³ with the certified one |
 | rounding of double precision alone in Z₁, multiplied in first or not | | 4×10⁻⁸ or 4×10⁻⁷ | 2.7×10⁻⁴ or 4.9×10⁻² |
 
 What the rows are:
@@ -150,7 +154,7 @@ CPU hours before the larger inverse is counted. This road is a no.
 | ln of the growth, general data | 70 to 90 | 54.2, better |
 | the same, data at the edge | 25 to 35 | 32.0 at degree 400 |
 | k₁ / n_c | 500 to 700 / 800 to 900 | 400 / 500 to 550, better |
-| cost of the flow road | 100 to 300 h, ten times more if double precision fails | about 90 h, eight times more if it fails |
+| cost of the flow road | 100 to 300 h, ten times more if double precision fails | 90 to 500 h, eight times more if it fails |
 | series road | above 10⁵ h | 10⁵ to 4×10⁵ h |
 
 ## 3. Verdict: go, by the flow on light rays
