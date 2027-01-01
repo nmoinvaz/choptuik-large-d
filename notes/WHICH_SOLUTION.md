@@ -18,7 +18,7 @@ is the rate of a wrong end point, so p may be tuning the aim and p* need not be 
 the test says nothing on solution 1 as the gate. The end point test of section 12.9 at fixed p = 0 (not tuned):
 bisecting the end point alone gives a fade/collapse boundary whose critical runs stay on the uniform collapse for about
 three decades of s, with leaving-size slopes .99 (fade end) and 1.33 (collapse end) over one decade of distance, so it
-neither pins 1.10 nor separates it from 1. The test as t5 wrote it (one run well on the collapsing side, p* + 1e-6,
+neither pins 1.10 nor separates it from 1. The test as first planned (one run well on the collapsing side, p* + 1e-6,
 bisecting the end point from there) cannot be run: no end point gives a fade there. Solution 1's data: end point
 boundary seen, not bisected. Status: *numerical evidence* and a *conjecture* on the aim, on one edge law (section 2) at
 D = 12 (n = 10), double-double, J 80.
@@ -615,7 +615,7 @@ at that J from a bracket of unknown width, about 13 halvings to reach relative w
 
 ### 12.9 The uniform collapse has no growing spherical mode (by hand, checked in part)
 
-Reading by t5 (derivation by hand, checked here in part). The flat homogeneous collapse of a massless field is
+A reading by hand, checked here in part. The flat homogeneous collapse of a massless field is
 a ~ T^(1/(n+1)), with conformal time η = ∫ dT/a ~ T^(n/(n+1)). Its field and curvature perturbations obey
 ψ_ηη + ψ_η/η = Δψ in n + 1 space dimensions, for every n. The self-similar solutions are
 η^(−l) ₂F₁(l/2, l/2; (n+1)/2; (r/η)²), and they are smooth at the cone r = η only for l = 0, −2, −4, ...: none grows. A
@@ -649,7 +649,7 @@ edge runs in on a null ray never crosses the center again and was never classifi
   boundary is the template's jump, not a threshold (at p = 1e-4 the same side change sits at ±1e-9 of ushift 0). Not
   used. Section 8's positive shifts (+1e-6, +1e-5, +1e-4) ran before `--ext` and took the same jump in the template and
   in the initial size; their rows are not re-run here. The negative rows do not reach the jump.
-- **t5's test as written cannot be run.** At p = 1e-6 and 1e-7, on the collapsing side, shifts from −1e-3 to +3e-2
+- **The test as first planned cannot be run.** At p = 1e-6 and 1e-7, on the collapsing side, shifts from −1e-3 to +3e-2
   all collapse with 4 peaks (`r65/e_p1e-6_*`, `g_p1e-7_*`), and a shift below about −2e-3 ends "past u*" after 3 peaks
   (side 0), before any fade. The end point alone does not reach a fade from a collapse that far from p*.
 - **What the end point does tune:** at p = 0 (fade side, not tuned) ushift 0 and −1e-3 and +1e-5 fade after 4 peaks and
@@ -694,7 +694,7 @@ centre) both slopes are within .25 of 1.10 and the two sides differ by .35, so t
 or separate it from 1; d ≥ 1e-6 saturates (s_leave 1.9e-5 at 1e-4, 1.3e-5 at 1e-5), which lowers the four-decade
 slopes. The bracket was not narrowed past 3.8e-9, so no longer stay was tried.
 
-**What this says about t5's reading.** Supported: a run held at fixed p, with nothing tuned in p, stays on the uniform
+**What this says about the reading.** Supported: a run held at fixed p, with nothing tuned in p, stays on the uniform
 collapse for decades of s when only the end point is bisected, its leaving size falls as a power of the distance with
 slope near 1, and the fade side does not form a horizon. So the stay does not need p to be tuned: it is reached by
 tuning the end point alone. Not supported as written: the test at p = 1e-6 or 1e-4 on the collapsing side (p* + 1e-6),
