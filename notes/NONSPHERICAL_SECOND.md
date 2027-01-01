@@ -294,7 +294,7 @@ It shares the sampler's code for the metric and the evolution code, so it checks
 **A second discretization** (`nonspherical_second.py spectrum`: Chebyshev nodes in x and all eigenvalues of the half-echo
 map) confirms only part of the vector and test rows. It was chosen to give a count and does not give one.
 
-| grids (points, δ = 0.04 and 0.04 or 0.1) | cases with a mode above 0 that it finds within 0.01 | cases with none |
+| grids (points, δ = 0.04 and 0.04 or 0.1) | cases with modes above 0 where it finds the same ones within 0.01 | cases with none |
 |---|---|---|
 | 100, 120 | 6 of 12: test l = 2, 4, 5, 6; vector l = 6, 7 | 4 of 4 agree |
 | 200, 240 | 0 of 12 | 4 of 4 agree |
