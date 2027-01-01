@@ -17,8 +17,8 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
                                                when one from D 6.25 to 6.8 is off by more than 1e-8 (stored: one stored period put in)
   plot [--check]                               flow_period.svg from the tables and flow_period_walk.csv: periods below D = 6 of an earlier run of
                                                solver/rt that kept its start, never in the tables
-  selftest [--mutate=edge|field|radius|stored] solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
-                                               within 1e-9, and unless the pole and the unused field equation pass (2 minutes on 8 threads)
+  selftest [--mutate=edge|field|radius|tangent|stored] solves solution 5 at D = 7 from a period 0.1 % too high; exits 1 unless it is 8.27828618524
+                                               within 1e-9, and unless the pole, the unused field equation, and the step bound and derivatives of multicheck pass (3 minutes on 2 threads)
 """
 import csv
 import glob
@@ -509,6 +509,9 @@ def selftest():
             print(q.stdout.strip().split("\n")[-1])
         ok &= float(q.stdout.split()[-1]) < 1e-9
         ok &= centers([out])
+        q = subprocess.run([BIN, "multicheck", os.path.join(HERE, "flow_period", "start_s5_D7.txt"), *([f"mutate={mut}"] if mut in ("radius", "tangent") else [])], capture_output=True, text=True)
+        ok &= q.returncode == 0
+        print(q.stdout.strip().split("\n")[-1], "(multicheck)")
     print("PASS" if ok else "FAIL")
     return ok
 

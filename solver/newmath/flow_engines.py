@@ -2,9 +2,9 @@
 """flow_period's own Newton loop against multishoot's closed orbits (engine=multi), on the accepted periods of
 flow_period.csv (notes/FLOW_PERIOD.md, #1326). Run from the repository's root as `python3 solver/newmath/flow_engines.py CMD`.
 
-  run SRC OUT [--jobs=3] [--threads=2] [--cfl=2.5] [--move=1e-3] [--only=6.25,7] [--engines=own,multi] [--tol=1e-17] [--from=DIR]
+  run SRC OUT [--jobs=3] [--threads=2] [--cfl=2.5] [--move=1e-3] [--only=6.25,7] [--engines=multi] [--tol=1e-17] [--from=DIR]
                         each accepted row's finest-grid state SRC/<solution_file>, with its half period moved by the share
-                        --move, solved by both engines at --cfl: logs in OUT/logs, solutions in OUT/sol. A job is one row, so
+                        --move, solved at --cfl (the own loop is only on the branch wip/i1326-flowms: its rows and logs are in flow_engines.csv, and table and check read those): logs in OUT/logs, solutions in OUT/sol. A job is one row, so
                         --jobs rows run together with --threads rayon threads each. --from=DIR starts each engine from its
                         solution DIR/sol/<engine>_<file> instead, unmoved.
   table OUT... [--write]   (python3 solver/newmath/flow_engines.py table OUT_r2 OUT_r4 --write writes flow_engines.csv)
@@ -55,7 +55,7 @@ def rows(have=None):
 
 def job(src, out, r, name):
     half = float(open(os.path.join(src, name)).read().split()[4])
-    engines = KW.get("engines", "own,multi").split(",")
+    engines = KW.get("engines", "multi").split(",")
     env = dict(os.environ, RAYON_NUM_THREADS=KW.get("threads", "2"), OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     for engine in engines:
         log = os.path.join(out, "logs", f"{engine}_{name[:-4]}.log")

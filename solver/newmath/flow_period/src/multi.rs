@@ -43,6 +43,21 @@ impl Pieces for P {
     }
 }
 
+fn step_opts(rtol: f64, stable: f64) -> StepOpts {
+    StepOpts { rtol, atol: rtol / 100.0, stable, bound: 1e3, ..StepOpts::default() }
+}
+
+/// adaptive steps over a time t at the bound of the cfl key: the end and the lengths of the steps as shares of t
+pub fn evolve(g: &Arc<Grid>, u: &[DD], t: f64, rtol: f64) -> (Vec<DD>, Vec<f64>) {
+    let p = Stepper::new(&F(g.clone()), step_opts(rtol, *crate::CFL.get().unwrap())).evolve(u, f(t)).expect("evolve");
+    (p.end, p.steps.ends().windows(2).map(|w| w[1] - w[0]).collect())
+}
+
+/// one step of the time t
+pub fn advance(g: &Arc<Grid>, y: &[DD], t: DD) -> Vec<DD> {
+    Stepper::new(&F(g.clone()), step_opts(1e-14, f64::INFINITY)).replay(y, t, &Steps::uniform(1))
+}
+
 pub struct Opts {
     pub rtol: f64,
     pub stable: f64,
@@ -58,7 +73,7 @@ fn once(s: &mut Sol, o: &Opts) -> bool {
     let t = std::time::Instant::now();
     let p = P { maps: s.maps(), g: s.g.iter().map(|g| F(g.clone())).collect() };
     let start = Orbit { starts: s.u.clone(), time: s.h };
-    let mut opts = OrbitOpts { steps: StepOpts { rtol: o.rtol, atol: o.rtol / 100.0, stable: o.stable, bound: 1e3, ..StepOpts::default() }, hold: o.hold, ..OrbitOpts::default() };
+    let mut opts = OrbitOpts { steps: step_opts(o.rtol, o.stable), hold: o.hold, ..OrbitOpts::default() };
     opts.newton.tol_dz = o.tol;
     opts.newton.max_iter = o.it;
     match ClosedOrbit::solve(&p, &start, &opts) {
@@ -95,14 +110,40 @@ pub fn solve(s: &mut Sol, o: &Opts) -> bool {
     false
 }
 
+/// eight fixed vectors, the start of the power iteration
+fn seeds(n: usize) -> Vec<DV> {
+    (0..n).map(|i| DV::load(&std::array::from_fn::<f64, 8, _>(|l| (((i * 31 + l * 17) * 7919 + 13) % 101) as f64 / 101.0 - 0.5), &[0.0; 8])).collect()
+}
+
+/// the spectral radius of the linearization at a stage, by power iteration over `it` rounds
+fn radius(g: &Grid, st: &Stage, it: usize) -> f64 {
+    let (s0, mut z) = (seeds(g.mm), seeds(g.mm));
+    let norm = |v: &[DV]| (0..8).map(|l| v.iter().map(|v| v.lane(l).hi.powi(2)).sum::<f64>().sqrt()).collect::<Vec<_>>();
+    let mut r = 0.0;
+    for q in 0..it {
+        let mut o = vec![DV::zero(); g.mm];
+        tangent(g, st, &z, 1, &mut o);
+        let (a, b) = (norm(&z), norm(&o));
+        if q >= it / 2 {
+            r = (0..8).map(|l| b[l] / a[l]).fold(r, f64::max);
+        }
+        let c: Vec<f64> = b.iter().map(|v| if *v > 1e-200 { 1.0 / v } else { 0.0 }).collect();
+        let (c, zero) = (DV { hi: multidouble::native::V8::load(&c), lo: multidouble::native::V8::zero() }, c.contains(&0.0));
+        z = o.iter().map(|v| *v * c).collect();
+        if zero {
+            z.iter_mut().zip(&s0).for_each(|(z, s)| *z = *z + *s);
+        }
+    }
+    r
+}
+
 /// the module's stability bound and its exact step derivatives, checked on the first piece of a state against the own
-/// loop's power iteration and against differences of its steps
+/// power iteration and against differences of its steps
 pub fn check(s: &Sol, stable: f64, rtol: f64) -> bool {
     let (g, y, t) = (&s.g[0], &s.u[0], s.h / f(s.s() as f64));
     let fl = F(g.clone());
-    let quarter = if grid::mutate("radius") { 4.0 } else { 1.0 };
-    let true_radius = |y: &[DD]| quarter * crate::radius(g, &stage(g, y), &mut crate::seeds(g.mm), 40);
-    // the longest step of a path, as a multiple of the bound at the own loop's radius at its end
+    let true_radius = |y: &[DD]| radius(g, &stage(g, y), 40);
+    // the longest step of a path, as a multiple of the bound at the radius at its end
     let worst = |e: &[f64], opts: StepOpts| {
         (1..e.len())
             .map(|k| {
@@ -116,9 +157,7 @@ pub fn check(s: &Sol, stable: f64, rtol: f64) -> bool {
     let path = stepper.evolve(y, t).unwrap();
     let steps = path.steps.clone();
     let along = worst(path.steps.ends(), real);
-    let own = crate::evolve(g, y, t.hi, rtol).map(|(_, dt)| dt.iter().fold(vec![0.0], |mut e, d| { e.push((e[e.len() - 1] + d).min(1.0)); e })).unwrap();
-    let own_along = worst(&own, real);
-    println!("  stable {stable}, rtol {rtol:e}: {} steps, {} refused, longest over the bound by {along:.3}; own loop {} steps, {own_along:.3}", steps.count(), path.refused, own.len() - 1);
+    println!("  stable {stable}, rtol {rtol:e}: {} steps, {} refused, longest over the bound by {along:.3}", steps.count(), path.refused);
     // a first step of half the time with the error test off: only the bound can refuse it
     let tight = stable / 10.0;
     let off = |stable| StepOpts { rtol: 1e3, atol: 1e3, stable, first: 0.5, bound: 1e3, ..StepOpts::default() };
