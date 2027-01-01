@@ -147,7 +147,7 @@ class Case:
         self.cols = [0, *range(1, 1 + nk), 4]
         self.vec = os.path.join(self.dir, "vec")
         np.concatenate([cols[i] for i in self.cols]).tofile(self.vec)
-        self.runs = 0
+        self.runs, self.slope = 0, None
         d = np.array([cols[i][: len(u)] for i in self.cols])
         d[1] = u
         A = z["l"][self.rows] @ d.T
@@ -232,12 +232,14 @@ class Case:
     def reduced(self, p, a, J, T, pool, tol):
         """the slower modes' response to the slower numbers with the fastest mode held at zero, and how the first number has to move
         with them, or None.  Measured on that surface and not taken from J, whose terms cancel there to one part in a thousand"""
-        d = min(1e-4 / self.growth(T)[min(1, len(p) - 1)], 1e-6)
+        d = min(1e-5 / self.growth(T)[min(1, len(p) - 1)], 1e-6)
+        # how the first number moves with the others on the surface, from the last stage if there was one
+        slope = self.slope if self.slope is not None else -J[0][1:] / J[0][0]
 
         def one(j):
             q = list(p)
             q[j] += Decimal(d)
-            q[0] -= Decimal(float(d * J[0][j] / J[0][0]))
+            q[0] += Decimal(float(d * slope[j - 1]))
             z = self.fastest(q, J.copy(), T, tol, f"red{j}")
             if z is None:
                 return None
@@ -247,7 +249,8 @@ class Case:
         cols = list(pool.map(one, range(1, len(p))))
         if any(c is None for c in cols):
             return None
-        return np.array([c for c, _ in cols]).T, np.array([v for _, v in cols])
+        self.slope = np.array([v for _, v in cols])
+        return np.array([c for c, _ in cols]).T, self.slope
 
     def solve(self, p, T, pool, tol, log):
         """Newton at the stage T on the slower modes, with the fastest one brought to zero at every point by the first number:
