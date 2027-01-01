@@ -9,7 +9,7 @@
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
     family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --cap=1e-6 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
-                      --resume --mutate=source]        solve for a period at D = 4, from each moved start in turn
+                      --from=END.state.npz --resume --mutate=source]    solve for a period at D = 4, from each moved start in turn
     family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52] [--mutate=inward]    growth rates of one linearized piece under the two couplings
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2); a start that took another start's factorization does not
 
@@ -17,6 +17,8 @@ SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and
 (Christodoulou 1986) in X = r/R, s = -ln R, R the past light cone, from each stored piece to the next, and from the last one to minus the first. It exits 1 unless
 the miss falls by 3 at every step of N and ends below 1e-4. `modes` carries perturbations round the half period. A name after a rate: - changes sign after half a
 period, as the field does, + does not. The three numbers that are no modes are the rate 0 twice and the rate at which rays leave the cone. Exit 1 on any failure.
+
+With --from the starting state is the end of an earlier solve of the same file, read on that solve's grid (its .json beside it) and carried to this one.
 
 `solve` is Newton on the pieces and the half period h (period 2 h), started from SOLUTION.txt with h moved by --move (relative) and h times --bump times its largest
 value added to the field at X = 0.3. The first domain is --first times the stored field's smallest length and each next one --ratio times wider. Two domains
@@ -332,6 +334,29 @@ class Saved:
         X = np.r_[0, np.geomspace(1e-7, 1, 3000)]
         core = [1 / np.abs(np.gradient(o(j, X), X)).max() for j in range(o.S)]
         return [Grid(first * min(core[j], core[(j + 1) % o.S]), ratio, N, last, Nc or N + 4) for j in range(o.S)]
+
+
+class Carried(Saved):
+    """the end of a solve as the starting state on another grid: its h, and H from its own polynomials. Of the stored file it takes the number of pieces"""
+
+    def __init__(o, path, state):
+        o.rec = json.loads(Path(state.removesuffix(".state.npz") + ".json").read_text())
+        assert o.rec["file"] == Path(path).name and o.rec["status"] in ("converged", "floor"), "the state is no end of a solve of this file"
+        old = Saved(path)
+        o.S, o.H, outward = old.S, [], 0
+        o.g = old.grids(o.rec["N"], o.rec["ratio"], o.rec["last"], o.rec["Nc"], o.rec["first"])
+        with np.load(state) as z:
+            o.h = float(z["h"][0] + z["h"][1])
+            for j, g in enumerate(o.g):
+                # the free points are those of the solve that saved it, which took its directions from the stored state
+                gm = g.B @ np.exp(2 * g.C @ (g.X * (g.DB @ old(j, g.X))**2))
+                up = (g.X - gm / gm[-1])[g.inn] > 0
+                outward += int(up.sum())
+                o.H.append(Domains(g, up).lift(z[f"u{j}"].sum(axis=1)))
+        assert outward == o.rec["outward"] and [len(h) for h in o.H] == o.rec["points"], "the grid of the state is not rebuilt"
+
+    def __call__(o, j, X):
+        return o.g[j].at(o.H[j], X)
 
 
 def close(path):
@@ -790,7 +815,8 @@ def newton_run(P, u, h, rec, tau, save):
 
 def solve(path):
     from concurrent.futures import ThreadPoolExecutor
-    o = Saved(path)
+    start = KW.get("from")
+    o = Carried(path, start) if start else Saved(path)
     N = int(KW.get("N", 32))
     Nc = int(KW.get("Nc", 32))
     ratio, last, first, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("first", 0.5)), float(KW.get("cfl", 4))
@@ -805,7 +831,8 @@ def solve(path):
         print(f"{Path(path).stem} N {N}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(d.t for d in P.dom)}..{max(d.t for d in P.dom)} steps {min(P.steps)}..{max(P.steps)}, "
               f"rays outward at {P.outward} interfaces ({time.time() - t0:.0f} s to set up)", flush=True)
         for move in (float(v) for v in KW.get("move", "0").split(",")):
-            tag = f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "") + KW.get("tag", "")
+            tag = (f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_from{o.rec['N']}c{o.rec['Nc']}m{o.rec['move']:g}" if start else "")
+                   + (f"_{MUT}" if MUT else "") + KW.get("tag", ""))
             u = [v.copy() for v in P.start]
             if bump:
                 for j, d in enumerate(P.dom):
@@ -815,6 +842,9 @@ def solve(path):
             rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "outward": P.outward, "N": N,
                    "Nc": Nc, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
                    "cap": float(KW.get("cap", 1e-6)), "history": [], "status": "running"}
+            if start:
+                state_of = Path(start)
+                rec.update(guess=f"{state_of.parent.name}/{state_of.name.removesuffix('.state.npz')}", from_move=o.rec["move"])
             if "resume" in KW and state.exists():
                 rec = json.loads(record.read_text())
                 with np.load(state) as z:
@@ -843,14 +873,15 @@ def solve(path):
 
 
 def table(*runs):
-    """family_referee_solve.csv from the records of solve; a solution counts if both moved starts on two grids meet its period"""
+    """family_referee_solve.csv from the records of solve. A solution counts if its period is met on two grids from both moved starts, or on one grid from both
+    moved starts and on a finer one from their two ends"""
     recs = [{**json.loads(f.read_text()), "run": f"{f.parent.name}/{f.stem}"} for d in runs for f in sorted(Path(d).glob("*.json"))]
     rows = []
     for r in recs:
         k = int(r["file"][1])
         target = TARGET[k] + (2e-9 if MUT == "target" else 0)
         control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbor" if r.get("asked", k) != k else ""
-        rows.append({"run": r["run"], "solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
+        rows.append({"run": r["run"], "solution": k, "asked": r.get("asked", k), "start": r["file"], "guess": r.get("guess", "stored"), "from_move": r.get("from_move", ""), "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
                      "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": "stopped" if r["status"] == "running" else r["status"], "shared_factors": int(r.get("shared_factors", False)), "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
                      "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
@@ -863,14 +894,35 @@ def table(*runs):
             w.writerows(rows)
         print(f"{path.name}: {len(rows)} runs")
     good = True
+    counted = [r for r in rows if not r["control"] and r["status"] in ("converged", "floor") and not r["shared_factors"]]
     for k in sorted({r["solution"] for r in rows}):
-        grids = {}
-        for r in rows:
-            if r["solution"] == k and not r["control"] and r["status"] in ("converged", "floor") and r["h_moved"] and not r["shared_factors"]:
-                grids.setdefault((r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
-        both = [g for g, m in grids.items() if len(m) == 2 and max(m.values()) < 1e-9]
-        print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + ("" if len(both) >= 2 else ": does not count"))
-        good &= len(both) >= 2
+        # grid: {side of the start: run}; a side is the sign of the move, its own or that of the run its guess ended
+        direct, carried = {}, {}
+        for r in counted:
+            if r["solution"] == k:
+                grid = (r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"])
+                if r["guess"] == "stored" and r["h_moved"]:
+                    direct.setdefault(grid, {})[r["h_moved"] > 0] = r
+                elif r["guess"] != "stored" and not r["h_moved"]:
+                    carried.setdefault(grid, {})[r["from_move"] > 0] = r
+
+        def met(m):
+            return len(m) == 2 and max(abs(float(r["miss"])) for r in m.values()) < 1e-9
+
+        def agree(m):
+            return len(m) == 2 and abs(float(m[True]["period"]) - float(m[False]["period"])) < 1e-9
+        both = [g for g, m in direct.items() if met(m)]
+        on = []
+        for grid, m in carried.items():
+            sources = {side: next((q for q in counted if q["run"] == r["guess"] and q["guess"] == "stored"), None) for side, r in m.items()}
+            if met(m) and agree(m) and all(sources.values()) and agree(sources):
+                of = sources[True]
+                if (of["N"], of["Nc"]) != grid[:2]:
+                    on.append(f"grid ({grid[0]}, {grid[1]}) meets it from both ends of grid ({of['N']}, {of['Nc']})'s moved starts")
+        counts = len(both) >= 2 or bool(on)
+        print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + "".join(f"; {v}" for v in on)
+              + ("" if counts else ": does not count"))
+        good &= counts
     return good
 
 
