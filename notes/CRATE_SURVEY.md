@@ -5,6 +5,8 @@ A survey of 2026-12-26. The crates are multidouble 10.6.0, multishoot 14.0.0 and
 [multisolver](https://github.com/nmoinvaz/multisolver)). `hp` pins 10.5.1, 10.2.2 and 0.9.3, and the shooting solver of
 Reiterer and Trubowitz's equations (`solver/rt/shoot`, "rtshoot") pins 10.5.1, 14.0.0 and 0.11.0. Nothing in the crates
 was changed. Since 2026-12-29 `hp` is on multidouble 10.11.0, multishoot 15.0.0 and multisolver 0.12.0 (section 7).
+Since 2027-01-01 `hp`, `hp/modecount_cx`, `matter/sigma_ms` and rtshoot are on multishoot 16.0.0. rtshoot stays on
+multidouble 10.5.1 and the other three are on 10.11.0. `hp`, `matter/sigma_ms` and rtshoot use multisolver 0.12.0.
 
 The C++ files named here are those of 645e0ec79.
 
