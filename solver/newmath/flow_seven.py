@@ -7,7 +7,7 @@ The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and t
   known STATE FOLDER --bin=PROGRAM [--mutate=known]  the known case: STATE is solution 6 at D 7, solved as `moved` solves; exits 1 unless
                                                      both periods are within 1e-10 of flow_period.csv
   walk FOLDER --bin=PROGRAM [--to=4] [--grid=G1|W]   solves on a walk grid at falling D, each start extrapolated from
-                                                     --states=4 earlier states at least --gap=0.04 apart in D
+                                                     --states=4 states of that grid at least --gap=0.04 apart in D
   moved FOLDER D... --bin=PROGRAM [--dh=0.001]       at each D, from the walk's state: grid G2 with the start's half period up by dh,
                                                      and grid G3 (more points and pieces) with it down by dh
   table FOLDER [--write]                             flow_seven_solves.csv (every solve) and flow_seven.csv (each D that has two
@@ -127,8 +127,8 @@ def walk(folder):
     step, most = float(KW.get("step", "0.05")), float(KW.get("max-step", "0.4"))
     sol, logs = os.path.join(folder, "sol"), os.path.join(folder, "logs")
     grid = KW.get("grid", "G1")
-    done = walked_states(sol)
-    assert done, "no solved state in DIR/sol"
+    done = [(d, p) for d, p in walked_states(sol) if p.endswith(f"_{grid}.txt")]  # the other grid's error would be extrapolated too
+    assert done, f"no solved state on grid {grid} in DIR/sol"
     while done[0][0] > to + 1e-9:
         last = done[0][0]
         D = round(max([last - step, to, *(s for s in STOPS if s < last - 1e-9)]), 4)
