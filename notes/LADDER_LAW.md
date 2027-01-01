@@ -1421,6 +1421,21 @@ cd solver/inner_conv
 python3 ladder_climb.py floor ../../../choptuik-large-d-raw2/I1326-k500-mm5/floor/floor{75,100}.log
 ```
 
+## The limit of the step from the computed solutions alone
+
+*Numerical evidence* (`step_limit.py`), without using 1.895. The solution's number is fitted as
+n = ω²/step + p ω ln ω + q ω + r ln ω + s + …: 15 fits (three sets of powers, starting at solutions 5 to 30).
+
+| list | step, median of the 15 fits | known limit |
+|---|---|---|
+| the 62 computed solutions | 1.970 (fits from 1.925 to 2.378) | 1.895 by the derivation |
+| 6 planted lists of the fitted form | within 0.03% | 1.80, 1.95, 2.05 |
+| 2 planted lists solving the derivation's two conditions with slow terms | 2.020, 1.969 | 1.895 |
+
+The median of the computed list is 0.075 above 1.895. A planted list with limit 1.895 misses it by as much as 0.124, so
+these fits do not tell the two apart. No single fit can be quoted: on those planted lists they run from −2.2 to 7.2, and
+their means are 2.248 and 1.737. The median was taken as the result after these numbers had been seen.
+
 ## Scripts, data and controls
 
 The tables here were made with `ladder_newton.cpp` of 645e0ec79, built with `-DFL=4`, `-DFL=5` for solutions from 68 on
@@ -1481,6 +1496,7 @@ only when the integer words overflow. The solutions from 68 on need 5 or 6, so `
 | ladder_inf_forecast.csv | `plot_ladder_inf.py forecast` |
 | ladder_inf_center.csv | `plot_ladder_inf.py center FILES` |
 | ladder_inf_beyond.csv | `plot_ladder_inf.py beyond`: a forecast of the period to solution 100,000, ω² = 1.89506 n + b √n + c with b and c fitted to solutions 50 to 100, stored before any solution above 100 was solved |
+| step_limit_planted.csv | `step_limit.py planted` |
 | ladder_law.svg, ladder_inf.svg | `plot_ladder_law.py, plot_ladder_inf.py` |
 
 The files of forecasts stay as they were committed. `--write` on an existing one prints the largest difference instead,
@@ -1493,6 +1509,7 @@ Each check was seen to pass and, with its fault, to fail (2026-12-25, 21:32 to 2
 
 | check | exit | with the fault | exit |
 |---|---|---|---|
+| `step_limit.py --check` (1 Jan) | 0 | `--mutate=power`, `noise`, `list` | 1 each |
 | `ladder_law.py check` | 0 | `--mutate=action`, `--mutate=shape`, `--mutate=index` | 1, 1, 1 |
 | `ladder_law_resonance.py check` | 0 | `--mutate=ratio`, `cubic`, `size` | 1 each |
 | `ladder_law_tail.py check` (again 26 Dec, 09:33 UTC) | 0 | `--mutate=gamma`, `path`, `action`, `partner`, `power`, `turn`, `sign` | 1 each |
