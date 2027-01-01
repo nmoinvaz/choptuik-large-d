@@ -31,8 +31,8 @@ A run that shares fewer zeros, or a known case that fails, decides nothing.
 ## Result
 
 Numerical evidence. A collapse started next to solution 2 at D = 4 goes over to solution 1 once its strength is tuned
-and the scale is refit at every central zero. This holds for one sign of the perturbation. With the other sign, no
-strength gives a run with zeros past the second.
+and the scale is refit at every central zero. It does so with either sign of the added mode, and with no mode added,
+provided the computed domain reaches past the run's end point.
 
 ## Method
 
@@ -55,7 +55,8 @@ is read from the stored data and is not iterated. At J = 240 they give:
 | solution 2 | 7.6963078 | 7.6963085 | 2.87745, 1.76141, 1.11300 | 2.8774, 1.7614, 1.1130 |
 
 A start is solution 2's state plus ε times one of its growing modes, ε relative to the largest φ. The strength 1 + p
-multiplies it. Mode 2 grows by 878 per half period and mode 3 by 72.
+multiplies it. Mode 2 grows by 878 per half period and mode 3 by 72. The runs named n_ have ε < 0, those named p_ have
+ε > 0, and n_e0 has no mode added. `--cut=1.1` makes the domain at every cut twice as wide as the table above says.
 
 Two rules apply only to the controls, which hold the end time fixed. Such a run ends at T − u = 10⁻¹¹ T, and one
 whose field blows up before that counts as a collapse.
@@ -64,12 +65,36 @@ D = 12 keeps its limit of 0.08. At 0.002 there, 43 of the 50 run ends give the s
 seven, one differs after the zeros its two ends share. Six are held-end controls, which still show no stretch on
 solution 1.
 
-## The other sign
+## The domain must reach past the end point
 
-With +ε the border p still exists, but its runs have two to four zeros and none near solution 1. The edge reaches the
-center with 2m/r between 0.01 and 0.8, and a strength 10⁻⁹ higher forms a horizon. Wider domains give the same. So a
-start next to solution 2 has one side on which the border is solution 1 and one on which this code finds no echoing
-border. What the second side collapses to was not identified.
+The initial data end on an ingoing light ray. Where that ray reaches the center, the computation ends. A border is
+clean when a run a little above it forms a horizon, and one a little below disperses, before then.
+
+A first round missed this and reported that +ε has no echoing border. It was wrong. Those runs stopped with 2m/r
+between 0.01 and 0.8, a state this code calls late, and the bisection split late runs from horizons. That is not a
+border between collapse and dispersal: as the strength rises, the last 2m/r climbs smoothly from 0.0007 to 0.8
+(0.017, 0.20, 0.42, 0.61, 0.76 on the way). The horizon only forms where the domain ends.
+
+With +ε the run's end point is later than solution 2's, and the data inside solution 2's light cone do not reach it.
+Two changes are needed, and either one alone leaves the false split: data to 1.75 light cones (`--margin=1.75`), and
+cuts twice as wide (`--cut=1.1`).
+
+Wider cuts cost resolution. On J = 160 the starts that stay on solution 2 for longer come out as noise there; J = 240
+and 320 agree with each other. The start with −ε, run both ways on J = 240, gives the same gap ratios.
+
+So a border whose lower end is late and whose upper end is a horizon says only that the domain is too small.
+
+## D = 12 with the other sign
+
+The D = 12 tables of [AIM_TUNE.md](AIM_TUNE.md) hold starts with +ε only. With ε = −10⁻³, on J = 60, solution 2 also
+goes to solution 1:
+
+| mode | initial data to | on solution 1 | gap ratio (solution 1: 0.303) |
+| :-- | :-- | :-- | :-- |
+| 2 | 1.6 light cones, as before | zeros 4 to 18 | 0.298 to 0.303 |
+| 1 | 2.2 light cones | zeros 12 to 17 | 0.295 to 0.305 |
+
+Mode 1 on the usual data ends in the same false split as above, after eight zeros.
 
 ## Controls
 
@@ -95,3 +120,25 @@ of the run n_m2e3_J160. At its finest grid the time to the next zero agrees to 1
 1.2 × 10⁻⁴, and both improve with resolution. With the source term raised by 0.1 % all ten steps fail.
 
 This checks the field equations along the run. It does not tune a border of its own.
+
+## Not done
+
+- Mode 3 with ε = +10⁻⁴ is not resolved. Its border lies in a late band 10⁻⁴ wide in p, and the runs on both sides have
+  the same zeros, with gap ratios 0.021, 0.053 and 2.4. The stored data stop at 1.77 light cones, which may be too short.
+- A start next to solution 3 is not solved. The stored state fits no frame of this method, and the runs tried had the
+  narrow domain, so they are not a test of solution 3.
+- What the runs past the border collapse or disperse to was not identified.
+- The second program checks one run's field equations along the way. No second program tuned a border.
+
+## Reproduce
+
+Runs, logs and reference states are in the folder `I1331-aim4-win2` of choptuik-large-d-raw2. Its README gives the
+commands. The stored CSV files come from, with RAW that folder:
+
+    git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
+    python3 solver/matter/aim_tune_d4.py table --dir=RAW/runs --refs=RAW/refs/refs_J240.npz,RAW/refs/refs_J160.npz --field=n_m2e3_J160
+    python3 solver/matter/aim_tune_d4.py check
+    python3 solver/matter/plot_aim_tune_d4.py --check
+    python3 solver/matter/aim_tune_d4_referee.py RAW/runs/n_m2e3_J160/lo.npz --from=1 --to=10 --out=solver/matter/data/aim_tune_d4_referee.csv
+
+The runs need numpy and scipy 1.18, and multidouble and gmpy2 for `--dd`. No script needs an 80-bit long double.
