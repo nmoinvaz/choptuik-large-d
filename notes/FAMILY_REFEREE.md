@@ -294,6 +294,19 @@ The largest miss of a piece falls too, for solution 6 from 2.1×10⁻³ at N = 1
 from 2.5×10⁻³ to 1.6×10⁻⁶. With the source 10⁻⁴ too large or the half period 10⁻³ too long the median of solution 6
 stays at 6.4×10⁻⁵ and 4.6×10⁻⁵ on every grid. Its state is that of raw I1326-flow6-mm5.
 
+**The strongest gravity at D = 4.** The largest 2m/r inside the past light cone, over a whole period, and the radius at
+which it lies, in units of the cone's (`solver/newmath/largest_gravity.py`, `largest_gravity.csv`). A horizon has
+2m/r = 1.
+
+| solution | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| largest 2m/r | 0.53283 | 0.54953 | 0.54830 | 0.54756 | 0.54708 | 0.54677 |
+| radius / cone | 0.42 | 0.23 | 0.076 | 0.023 | 0.0071 | 0.0022 |
+
+From solution 2 on the strength hardly changes, and its place moves inward. Two grids agree to 1×10⁻⁶ for solutions 1
+and
+2. The others rest on one grid.
+
 **Growth rates at D = 4.** Every growing mode changes sign after half a period, as the field does. The rates that are no
 modes (0 twice, and the rate at which light rays leave the cone: 0.61, 0.34, 0.23, 0.18 and 0.14 for solutions 1 to 5)
 are left out.
