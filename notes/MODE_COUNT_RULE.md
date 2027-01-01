@@ -297,6 +297,7 @@ s to the next.
 
 | k | rates with growth above 0 at s = 0 | at s = 1 | the low pair at s = 0 | it crosses growth 0 near s | largest move of a chain pair |
 |---|---|---|---|---|---|
+| 1 | 7 | 4 | 0.12 ± 2.08i | 0.45 | none |
 | 2 | 9 | 6 | 0.36 ± 1.95i | 0.75 | 0.117 |
 | 3 | 11 | 8 | 0.52 ± 1.91i | 0.85 | 0.133 |
 | 4 | 13 | 10 | 0.63 ± 1.89i | 0.95 | 0.137 |
@@ -309,7 +310,8 @@ spherical modes, as counted before.
 
 The other changes, at growth below 2:
 
-* The front pair of the averaged equation, near 1.7 to 1.8 ± 0.04i, meets the real axis and ends on 2 and 1.
+* The front pair of the averaged equation, near 1.7 to 1.8 ± 0.04i (1.66 ± 0.07i for solution 1), meets the real axis
+  and ends on 2 and 1.
 * The low pair leaves. Its growth at s = 0 rises with k, and it crosses later for larger k. At solution 6 it is 0.03 at
   s = 0.95 and −0.20 at s = 0.97, where the two truncations differ by 0.009 and 0.024. That run was let to differ by
   0.15, more than the table's 0.02. At solution 8 the pair does not converge at J = 100, the most its stored state
@@ -327,7 +329,7 @@ member dropped at s = 0.5 is noticed (`modes --mutate=drop`, exit 1).
 * The profile next to the branch point and the far piece, on which the positions rest (section 6).
 * The two-turning-point factor has no error bound.
 * The rule says nothing about the rates that are not in the chain: the front pair and the low pair of section 9.
-* Step 2 was run for solutions 2 to 6, in float64. Solution 8 is not resolved.
+* Step 2 was run for solutions 1 to 6, in float64. Solution 8 is not resolved.
 
 Prior work is in [LIT_REVIEW.md](LIT_REVIEW.md), the last addendum of #1326.
 
@@ -335,10 +337,12 @@ Prior work is in [LIT_REVIEW.md](LIT_REVIEW.md), the last addendum of #1326.
 
 From the repository root:
 
-The family files of section 9 are in `I1326-moderule-win2` of the raw-data repository choptuik-large-d-raw2.
+The family files of section 9 are in `I1326-moderule-win2` of the raw-data repository choptuik-large-d-raw2, that of
+solution 1 in `I1326-moderule1-mac`.
 
 ```sh
 python3 solver/newmath/mode_rule.py modes family_2.csv family_3.csv family_4.csv family_5.csv family_6.csv --out=solver/newmath/mode_rule_family.csv
+python3 solver/newmath/mode_rule.py modes family_1.csv --out=solver/newmath/mode_rule_family_1.csv
 python3 solver/newmath/mode_rule.py check
 python3 solver/newmath/mode_rule.py predict --solutions=6,10,20,50 --out=solver/newmath/mode_rule_predict.csv
 python3 solver/newmath/mode_rule.py score --pred=solver/newmath/mode_rule_predict.csv --out=solver/newmath/mode_rule_score.csv
