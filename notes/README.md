@@ -5,6 +5,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 
 | note | title |
 |---|---|
+| [AIM_TUNE.md](AIM_TUNE.md) | strength and aim tuned together, starting near solution 2 at D = 12 (#1331) |
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |
 | [AXI_COLLAPSE.md](AXI_COLLAPSE.md) | Collapse without spherical symmetry: an axisymmetric program on null cones (#1335) |
 | [AXI_LOWD.md](AXI_LOWD.md) | Almost round collapse below D = 3.8: D = 3.6, 3.5 and 3.4 (#1335) |
