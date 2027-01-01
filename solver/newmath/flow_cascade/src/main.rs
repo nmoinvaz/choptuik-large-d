@@ -59,6 +59,10 @@ fn add(u: &[DD], ks: &[&Vec<DD>], c: &[DD], dt: DD) -> Vec<DD> {
         })
         .collect()
 }
+static BIGMAX: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0x408F400000000000);
+fn bigmax() -> f64 {
+    f64::from_bits(BIGMAX.load(std::sync::atomic::Ordering::Relaxed))
+}
 fn big(u: &[DD]) -> f64 {
     u.iter().fold(0.0, |a, v| if v.hi.is_finite() { a.max(v.hi.abs()) } else { f64::INFINITY })
 }
@@ -131,7 +135,7 @@ fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> 
             dt = (t - s) / 2.0;
         }
         let (yn, mut ks, _) = step(g, &y, Some(k0.clone()), f(dt), false);
-        if !big(&yn).is_finite() || big(&yn) > 1e3 {
+        if !big(&yn).is_finite() || big(&yn) > bigmax() {
             dt *= 0.2;
             if dt < 1e-9 {
                 return None;
@@ -182,7 +186,7 @@ fn fixed(g: &Grid, u: &[DD], t: DD, fr: &[f64]) -> Option<Vec<DD>> {
     let mut y = u.to_vec();
     for dt in cut(t, fr) {
         y = step(g, &y, None, dt, false).0;
-        if !(big(&y) < 1e3) {
+        if !(big(&y) < bigmax()) {
             return None;
         }
     }
@@ -898,20 +902,22 @@ fn main() {
             // the frame: drift e of the cone, planted for s < plant_s, then set at each reversal of the field at the center by
             // e = gain (ln(R/g) - ln c), R the cone's radius and g the central proper time since the last reversal, or at each
             // half period e = sgain times the amplitude of mode sidx in lvec (the shift-like one)
+            let qmax = num("qmax", 0.3);
+            BIGMAX.store(num("bigmax", 1e3).to_bits(), std::sync::atomic::Ordering::Relaxed);
             let (lnc, gain, emax, refit_from, kick) = (num("lnc", 0.0), num("gain", 0.0), num("emax", 0.08), int("refit_from", 1), num("kick", 0.0));
             let (sgain, sidx, sfrom) = (num("sgain", 0.0), int("sidx", 1), int("sfrom", 1));
-            // phase-free refit on y at each reversal: the shift amplitude is y minus the fast mode's share, which two
-            // successive y fix (multipliers ymu, ymf; yb is the response of y to e); it starts once the extrema of H(0)
-            // have been within ytol of yext twice running
-            let yfast = kw.contains_key("yfast");
-            let (ygain, ymu, yb, ymf, yext, ytol) = (num("ygain", 0.0), num("ymu", 2.3185), num("yb", -1.794), num("ymf", 13.3169), num("yext", 0.0), num("ytol", 0.02));
+            // phase-free refit on y at each reversal, from the second on: y is the shift amplitude of the orbit the extrema
+            // of H(0) sit on (within ytol of yext, or of yext2 with the constant ylnc2 of the second orbit) twice running,
+            // and e = -ymu y / yb takes it out; with the extrema on neither, e is 0
+            let (ygain, ymu, yb, yext, ytol) = (num("ygain", 0.0), num("ymu", 2.3185), num("yb", -1.794), num("yext", 0.0), num("ytol", 0.02));
+            let (yext2, ylnc2, ymu2, yb2) = (num("yext2", 0.0), num("ylnc2", 0.0), num("ymu2", 2.2065), num("yb2", -2.0747));
             let (plant_e, plant_s) = kw.get("plant").map_or((0.0, 0.0), |v| {
                 let (a, b) = v.split_once(':').expect("plant=E:S");
                 (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap())
             });
             let mut e = if plant_s > 0.0 { plant_e } else { 0.0 };
             set_drift(e);
-            let mut ys = (f64::NAN, 0.0f64, 0usize, false);
+            let mut ys = (f64::NAN, 0.0f64, 0usize, 0usize);
             let (mut tau, mut tau_rev, mut rho_prev, mut p_prev, mut clock_prev, mut nrev) = (0.0f64, 0.0f64, f64::NAN, f64::NAN, 0.0f64, 0usize);
             let mut rev = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.rev")).unwrap()));
             let mut tauf = kw.get("out").map(|p| std::io::BufWriter::new(std::fs::File::create(format!("{p}.tau")).unwrap()));
@@ -943,7 +949,7 @@ fn main() {
                         let mut fail = false;
                         for dt in cut(t, &fine_fr) {
                             u = step(&g, &u, None, dt, false).0;
-                            if !(big(&u) < 1e3) {
+                            if !(big(&u) < bigmax()) {
                                 fail = true;
                                 break;
                             }
@@ -975,24 +981,18 @@ fn main() {
                                     set_drift(e);
                                 }
                                 if ygain != 0.0 && clock > plant_s {
-                                    let (y_prev, e_prev, mut hits, mut armed) = ys;
-                                    if !armed {
-                                        hits = if (u[0].hi.abs() - yext).abs() <= ytol * yext { hits + 1 } else { 0 };
-                                        armed = hits >= 2;
+                                    let (mut h1, mut h2) = (ys.2, ys.3);
+                                    let hit = |x: f64| x > 0.0 && (u[0].hi.abs() - x).abs() <= ytol * x;
+                                    h1 = if hit(yext) { h1 + 1 } else { 0 };
+                                    h2 = if hit(yext2) { h2 + 1 } else { 0 };
+                                    // orbit 2 is tried first when both hit; with neither, the drift is taken off
+                                    let (on, a, mu, b) = if nrev < 2 { (false, 0.0, 1.0, 1.0) } else if h2 >= 2 { (true, y + lnc - ylnc2, ymu2, yb2) } else { (h1 >= 2, y, ymu, yb) };
+                                    e = if on { (-ygain * mu * a / b).clamp(-emax, emax) } else { 0.0 };
+                                    if grid::mutate("gain") {
+                                        e = -e;
                                     }
-                                    if armed {
-                                        let a = if y_prev.is_nan() || !yfast {
-                                            y
-                                        } else {
-                                            y - ymf * (y - ymu * y_prev - yb * e_prev) / (ymf - ymu)
-                                        };
-                                        e = (-ygain * ymu * a / yb).clamp(-emax, emax);
-                                        if grid::mutate("gain") {
-                                            e = -e;
-                                        }
-                                        set_drift(e);
-                                    }
-                                    ys = (if armed { y } else { f64::NAN }, e, hits, armed);
+                                    set_drift(e);
+                                    ys = (y, e, h1, h2);
                                 }
                                 let _ = writeln!(revbuf, "{nrev} {s_n:?} {t_n:?} {gn:?} {y:e} {e:e}");
                             }
@@ -1009,7 +1009,7 @@ fn main() {
                             let horizon = if grid::mutate("sign") { minf > thr } else { minf < thr };
                             if horizon {
                                 stop = Some("horizon");
-                            } else if quiet > 0.3 {
+                            } else if quiet > qmax {
                                 stop = Some("dispersal");
                             }
                             if stop.is_some() || clock >= smax {
