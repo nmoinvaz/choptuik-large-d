@@ -3,14 +3,14 @@
 
 The rates are the output of `flow_period rates STATE count=26` (multipliers of the closed orbit, multishoot babe110), one
 file sK_D_GRID.out per state and grid, with the state sK_D_GRID.txt beside it or in STATES. The grids differ in the points
-next to the center (innermost domain: G1 20, G2 and G4 26, G3 28, G5 32; G4 and G5 keep the outer grid of G1; G6, G7, G8
-change only nn, nf or k of G1), so a rate that sits on the first nodes moves when the grid changes.
+next to the center (innermost domain: G1 20, G2 and G4 26, G3 28, G5 32; G4 and G5 keep the outer grid of G1; G6, G7, G8, G9
+change only nn (G6 30, G9 26), nf or k of G1), so a rate that sits on the first nodes moves when the grid changes.
 
   midcount_count.py table DIR... [--states=DIR] [--write]
       midcount_rates.csv: every settled line above the cone's rate of every output, and whether every other grid has the
       same line. Prints the lines kept and the lines of one grid only. The command that writes the file is
       `FLOW_BIN=... python3 solver/newmath/midcount_count.py table DIR... --write`.
-  midcount_count.py check [--mutate=drop|shift|cone|phase]
+  midcount_count.py check [--mutate=drop|shift|cone|phase|solved]
       exits 1 unless every state has three grids, a settled real line at the cone's rate kappa / h within 1e-3 (`track` of
       the state; FLOW_BIN names the program), and 2k - 1 lines above it that every grid has within 1e-3 in rate and phase.
       A line one grid lacks is a false mode of the grid and is printed, not counted.
@@ -31,8 +31,8 @@ MUT = KW.get("mutate")
 ITER = re.compile(r"\s+it (\d+) residual (\S+)")
 FLOOR = 1e-22
 LINE = re.compile(r"\s+rate (\S+) phase (\S+) residual (\S+) change (\S+)")
-NAME = re.compile(r"s(\d+)_([0-9.]+)_(G\d)\.out$")
-N0 = {"G1": 20, "G2": 26, "G3": 28, "G4": 26, "G5": 32, "G6": 20, "G7": 20, "G8": 20}
+NAME = re.compile(r"s(\d+)_([0-9.]+)_(G\d+)\.out$")
+N0 = {"G1": 20, "G2": 26, "G3": 28, "G4": 26, "G5": 32, "G6": 20, "G7": 20, "G8": 20, "G9": 20}
 SETTLED = 1e-10
 TOL = 1e-3
 FIELDS = ["solution", "D", "grid", "n0", "kind", "rate", "phase", "im", "residual", "change", "agreed", "cone", "h"]
@@ -117,8 +117,8 @@ def collect(dirs):
 def solved(log):
     """the solve printed SOLVED, or stopped at the floor of the arithmetic (a residual under 1e-22)"""
     lines = open(log).read().split("\n")
-    res = [float(m[1]) for m in map(ITER.match, lines) if m]
-    return any(r.startswith("SOLVED") for r in lines) or bool(res) and min(res) < FLOOR
+    res = [float(m[2]) for m in map(ITER.match, lines) if m]
+    return MUT != "solved" and (any(r.startswith("SOLVED") for r in lines) or bool(res) and min(res) < FLOOR)
 
 
 def split(G):
@@ -160,9 +160,29 @@ def table():
     return True
 
 
-def check():
-    by = collect(ARGS[1:])
+def selftest_solved():
+    """solved() accepts a SOLVED log and a floor log, and refuses a log whose residual grows"""
+    import tempfile
+    logs = {
+        "converged": ("  it 0 residual 1.0e-3 (x)\n  it 1 residual 2.0e-9 (x)\nSOLVED D 19 period 1\n", True),
+        "floor": ("  it 0 residual 1.0e-3 (x)\n  it 5 residual 5.0e-26 (x)\nNOT SOLVED D 19 period 1\n", True),
+        "growing": ("  it 0 residual 6.8e-11 (x)\n  it 1 residual 4.1e-5 (x)\nNOT SOLVED D 19 period 1\n", False),
+    }
     ok = True
+    with tempfile.TemporaryDirectory() as d:
+        for name, (text, want) in logs.items():
+            path = os.path.join(d, name + ".solve")
+            with open(path, "w") as f:
+                f.write(text)
+            if solved(path) != want:
+                print(f"FAIL solved() on the {name} log: wanted {want}")
+                ok = False
+    return ok
+
+
+def check():
+    ok = selftest_solved()
+    by = collect(ARGS[1:])
     for (k, D), G in sorted(by.items(), key=lambda x: (x[0][0], float(x[0][1]))):
         if len(G) < 3:
             print(f"FAIL s{k} D {D}: {len(G)} grids, fewer than 3")
