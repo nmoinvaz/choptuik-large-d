@@ -1,4 +1,4 @@
-# The slowest decaying mode of solution 1 is real with a sign change, −0.895 at D = 4 and about −0.976 at D = 12 (#1331)
+# The slowest decaying mode of solution 1 is real with a sign change, −0.895 at D = 4 and −0.96 to −0.98 at D = 12 (#1331)
 
 Status words are those of the README: *numerical evidence* throughout. Nothing here is proved or certified.
 
@@ -11,24 +11,28 @@ modes shrinks per half echo by exp(λ₁ h) of its slowest mode once the others 
 
 | D | slowest decaying rate | how it was found | multiplier per half echo exp(λ₁h) |
 | :-- | :-- | :-- | :-- |
-| 4 | −0.8947 | settled on 4 sources; rt program −0.89469 | −0.214 (h = 1.7227) |
+| 4 | −0.8947 | settled on 3 sources; rt program −0.89469 | −0.214 (h = 1.7227) |
 | 5 | −0.9371 | settled | −0.221 |
 | 8 | −0.9715 | settled, 4 sources | −0.268 |
 | 9.5 | −0.9756 | settled at 5e-3 on 4 sources | −0.287 |
-| 12 | −0.974 to −0.978 | carried from D ≤ 9.5, not measured | −0.311 to −0.312 (h = 1.19456) |
+| 12 | −0.9786 to −0.9772 | carried from D 5 to 9.5 | −0.311 |
+| 12 | −0.961 ± 0.035 | mean and sd over 11 grids, not settled | −0.317 |
 
 - The slowest decaying rate of solution 1 is real, with a negative multiplier (phase π): the deviation changes sign
   every half echo. It moves from −0.8947 at D = 4 to −0.9756 at D = 9.5 and flattens (table in
   `solver/newmath/decay1/data/decay1_settled_bar5e-3.csv`). No complex pair with real part above −1.2 settles at any D.
-- **At D = 12 the slowest decaying rate is not measured.** Six grids give real rates from −0.941 to −1.022 and the
-  seventh has a complex pair at −1.09 ± 2.44i in that place. The class of functions on which −0.976 is defined has P =
-  7.5 derivatives at the cone, more than the grids resolve (settling stops at about 5.4 to 6). The value above is an
-  extrapolation in 1/D from D 5 to 9.5, over six fit choices (degree 2 and 3, first point 5, 6, 7): −0.9783 to −0.9743.
-  That range is a spread over fit choices, not an error bar.
+- **At D = 12 the slowest decaying rate does not settle.** The slowest real rate with a negative multiplier of each grid
+  has mean −0.961, median −0.960 and sd 0.035 over 11 grids (−1.0225 to −0.9151); a twelfth grid has a complex pair at
+  −1.09 ± 2.44i in that place. The sd over grids grows with D: 0.0013 at D 9, 0.0041 at 10, 0.017 at 11, 0.035 at 12
+  (`data/decay1_spread.csv`); the mean stays between −0.9740 and −0.9779 from D 9 to 11. The class of functions on which
+  a rate near −0.976 is defined has P = 7.5 derivatives at the cone, more than the grids resolve (settling stops at
+  about 5.4 to 6). More pieces did not help: 40, 48, 64, 96, 128 pieces give −0.9414, −0.9313, −0.9224, −0.9151,
+  −0.9361. The sd is a spread over grids, not an error bar. The extrapolation in 1/D from D 5 to 9.5, over six fit
+  choices (degree 2 and 3, first point 5, 6, 7), gives −0.9786 to −0.9772: also a spread over fit choices.
 - The approach in the tuned runs at D = 12 (`solver/matter/data/aim_tune_zeros.csv`, runs with J 80) is 0.318 (range
-  over fit windows 0.288 to 0.378) and 0.376 (0.323 to 0.489) per half echo. The settled rate gives 0.3116 (−0.976;
-  0.311 to 0.312 over the extrapolation range). The task forecast of −0.80 to −0.95 (0.32 to 0.38) is missed at its slow
-  end by the settled rate: −0.976 is faster. The two fitted runs straddle it.
+  over fit windows 0.288 to 0.378) and 0.376 (0.323 to 0.489) per half echo. The extrapolated rate gives 0.3107 to
+  0.3113, the mean over grids 0.317. The task forecast of −0.80 to −0.95 (0.32 to 0.38) is met by the direct grids (five
+  of 11 lie above −0.95) and missed at its slow end by the extrapolation. The two fitted runs straddle both.
 - At D = 4 the tuned collapse from a Gaussian shell shows four extrema of φ at the center that follow the solution, then
   grid noise. One ratio of successive deviations of the gap ratios is resolved, 0.094 (dx from 3e-4 to 2e-5), not 0.214.
   Nothing else is resolved, so the D = 4 collapse does not show a clean exponential.
@@ -45,9 +49,10 @@ the settling edge at about 5.
 
 A rate settles at a D when every source (a state file times a quadrature grid of `growth_low_d.py rates`) gives a real
 rate within BAR of it, relative above 1, and at least three sources agree (two grids agree by chance at deep rates, D 8:
-−5.49 and −7.14). Grids: a, b, e, g at every D, h, i, j at D 9 to 12. Grids c (12 pieces) and d (10 pieces) are too
-coarse from about D 8.5 (at D = 9 c gives −1.0588 and d a pair −1.1168 ± 2.355i, a, b, e, g agree at −0.9738 to
-−0.9748), so the tables leave them out (`--skip=_c,_d`). That choice was made after seeing the grids disagree.
+−5.49 and −7.14). Grids: a, b, e, g at every D; h, i, j at D 9 to 12; o, p at D 9, 11, 12; k, l, n at D 10.5 and 12 (m
+failed: more coefficients than points). Grids c (12 pieces) and d (10 pieces) are too coarse from about D 8.5 (at D = 9
+c gives −1.0588 and d a pair −1.1168 ± 2.355i, a, b, e, g agree at −0.9738 to −0.9748), so the tables leave them out
+(`--skip=_c,_d`). That choice was made after seeing the grids disagree.
 
 | D | p | λ₁ (bar 2e-3) | λ₁ (bar 5e-3) | λ₂ (settled) |
 | :-- | :-- | :-- | :-- | :-- |
@@ -57,7 +62,7 @@ coarse from about D 8.5 (at D = 9 c gives −1.0588 and d a pair −1.1168 ± 2.
 | 7 | 4.41 | −0.9660 | −0.9660 | none |
 | 8 | 5.07 | −0.9715 | −0.9715 | none |
 | 8.5 | 5.39 | −0.9734 | −0.9734 | none |
-| 9 | 5.71 | none | −0.9748 | none |
+| 9 | 5.71 | none (spread 4.4e-3, 9 sources) | −0.9745 | none |
 | 9.5 | 6.01 | none | −0.9756 | none |
 | 10 to 12 | 6.3 to 7.5 | none | none | none |
 

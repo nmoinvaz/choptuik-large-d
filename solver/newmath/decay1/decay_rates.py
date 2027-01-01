@@ -5,6 +5,8 @@
     decay_rates.py settle ALL.csv OUT.csv [--skip=_c,_d --bar=2e-3]   (real rates that every source of a D gives within the bar; cone class p of each;
                                                               --skip leaves out the sources whose stem ends in a suffix)
     decay_rates.py extrap SETTLED.csv         (the slowest settled decaying rate carried to D 12: polynomials in 1/D)
+    decay_rates.py spread ALL.csv D [--skip=_c,_d]   (the slowest decaying rate of each source at D, their median, mean and sd)
+    decay_rates.py spreadtable ALL.csv OUT.csv [--skip=_c,_d]   (the same for every D, one row each)
     decay_rates.py extrap_check [--mutate=truth]   (a planted polynomial through the same fit; --mutate=truth adds a wiggle the fit cannot follow; exit 1)
     decay_rates.py check ALL.csv [--rt=FILE] [--mutate=shift|sign|drop|bar]   (known cases at D 4; exit 1 on a miss)
 
@@ -26,6 +28,7 @@ The tables data/decay1_settled_bar2e-3.csv and data/decay1_settled_bar5e-3.csv a
 `decay_rates.py settle ALL.csv data/decay1_settled_bar2e-3.csv --skip=_c,_d` and the same with `--bar=5e-3` and
 data/decay1_settled_bar5e-3.csv; ALL.csv is `decay_rates.py collect ALL.csv` of the rates CSVs of raw I1331-decay1-dh370 (grids a, b,
 e, g at every D, h, i, j at D 9 to 12, c and d left out for D 8 and up: too coarse there, see notes/DECAY_SOLUTION1.md).
+data/decay1_spread.csv is `decay_rates.py spreadtable ALL.csv data/decay1_spread.csv --skip=_c,_d`.
 data/aim_fit_s1.csv is written by aim_fit.py (its docstring gives the command).
 --mutate=shift adds 1e-2 to every rate of one source, sign turns every phase of one source, drop removes all but one source, and
 bar sets BAR to 1e-12: each must exit 1."""
@@ -37,6 +40,7 @@ import sys
 BAR = 2e-3
 MIN_SOURCES = 3
 ZERO = 1e-3
+SPIKE = -0.5
 KNOWN_GROW = 2.674078
 KNOWN_CONE = 0.613855
 KNOWN_RT = -0.8946910705
@@ -127,6 +131,49 @@ def settle(all_csv, out, skip=(), bar=BAR):
     for D in sorted({r["D"] for r in rows}):
         dec = [r for r in rows if r["D"] == D and r["rate"] < -ZERO]
         print(f"D {D:g}: settled decaying", ", ".join(f"{r['rate']:.4f}{'-' if r['kind'] == 'real-' else ''}(p {r['p']:.2f})" for r in dec))
+
+
+def per_source(all_csv, D, skip=()):
+    """(source, rate, kind) of the slowest decaying entry of each source at D that is real with a negative multiplier (the class
+    of every settled slowest rate), or a pair when that comes first.  Entries above SPIKE are single-grid spikes that never settle
+    (0.0868-, 0.0556-, -0.1321-, -0.2173-, -0.2036 at D 10 to 12); the cut is a choice made after seeing them."""
+    by = read(all_csv, skip)
+    out = []
+    for (d, src), rows in sorted(by.items()):
+        if d != D:
+            continue
+        dec = [r for r in rows if kind(r) in ("real-", "pair") and r["rate"] < SPIKE]
+        if dec:
+            r = max(dec, key=lambda q: q["rate"])
+            out.append((src, r["rate"], kind(r)))
+    return out
+
+
+def print_spread(all_csv, D, skip=()):
+    rows = per_source(all_csv, D, skip)
+    for src, v, k in rows:
+        print(f"  {src}: {v:.4f} {k}")
+    v = sorted(x[1] for x in rows if x[2] != "pair")
+    if len(v) >= 2:
+        mean = sum(v) / len(v)
+        sd = math.sqrt(sum((x - mean) ** 2 for x in v) / (len(v) - 1))
+        print(f"D {D:g}: {len(v)} real slowest decaying rates ({len(rows) - len(v)} sources with a pair first): min {v[0]:.4f}, "
+              f"median {v[len(v) // 2]:.4f}, mean {mean:.4f}, max {v[-1]:.4f}, sd {sd:.4f} (spread over grids, not an error bar)")
+
+
+def spread_table(all_csv, out, skip=()):
+    by = read(all_csv, skip)
+    with open(out, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["D", "sources", "real", "min", "median", "mean", "max", "sd"])
+        for D in sorted({d for d, _ in by}):
+            rows = per_source(all_csv, D, skip)
+            v = sorted(x[1] for x in rows if x[2] != "pair")
+            if len(v) < 2:
+                continue
+            mean = sum(v) / len(v)
+            sd = math.sqrt(sum((x - mean) ** 2 for x in v) / (len(v) - 1))
+            w.writerow([f"{D:g}", len(rows), len(v), f"{v[0]:.4f}", f"{v[len(v) // 2]:.4f}", f"{mean:.4f}", f"{v[-1]:.4f}", f"{sd:.4f}"])
 
 
 def slowest(settled_csv):
@@ -237,6 +284,10 @@ def main(argv):
         pts, vals = extrap(args[1])
         print("slowest settled decaying rates:", ", ".join(f"{d:g}: {v:.4f}" for d, v in pts))
         print(f"at D 12: {min(vals):.4f} to {max(vals):.4f} over {len(vals)} fit choices (spread, not an error bar)")
+    elif len(args) == 3 and args[0] == "spread":
+        print_spread(args[1], float(args[2]), skip)
+    elif len(args) == 3 and args[0] == "spreadtable":
+        spread_table(args[1], args[2], skip)
     elif args == ["extrap_check"]:
         return extrap_check(mut)
     elif len(args) == 2 and args[0] == "check":
