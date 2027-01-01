@@ -263,7 +263,7 @@ def derived():
     fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
     for r in rows(IN + "large_d_period_test.csv"):
         if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
-    svg = sheet(COLUMN); mark = []; x, y, w, h = 52, 8, 268, 180; X0, Y = span(1.02, 19, x, x + w, True), span(1.9, 13, y + h, y, True); X = lambda d: X0(d - 2); frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
+    svg = sheet(COLUMN); mark = []; x, y, w, h = 52, 8, 268, 148; X0, Y = span(1.02, 19, x, x + w, True), span(1.9, 13, y + h, y, True); X = lambda d: X0(d - 2); frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
     for k in who:
         P = LP.Period(k, series); p = []; low = min(test[k])[0]
         for i in range(160):
