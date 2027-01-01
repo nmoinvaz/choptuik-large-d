@@ -5,8 +5,8 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-241 relations. 179 hold (17 proved, 4 certified, 17 checked symbolically, 6 conditional, 129 numerical evidence, 6
-conjecture). 41 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+241 relations. 180 hold (17 proved, 4 certified, 17 checked symbolically, 6 conditional, 130 numerical evidence, 6
+conjecture). 40 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
@@ -28,7 +28,7 @@ in this repository.
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 9 |
 | [Structure of the problem](#structure-of-the-problem) | 11 |
-| [Near-critical collapse](#near-critical-collapse) | 9 |
+| [Near-critical collapse](#near-critical-collapse) | 10 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
 | [Computation](#computation) | 5 |
@@ -36,7 +36,7 @@ in this repository.
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 7 |
-| [Refuted](#refuted) | 41 |
+| [Refuted](#refuted) | 40 |
 | [Coincidences](#coincidences) | 9 |
 | [Asked, not yet answered](#asked-not-yet-answered) | 9 |
 | [Also open](#also-open) | 3 |
@@ -250,12 +250,13 @@ in this repository.
 | id | between | relation | where and how well | status | findings, graphs |
 |---|---|---|---|---|---|
 | <a id="r171"></a>R171 | collapse tuned to the threshold ↔ solution 1 | A collapse whose strength is tuned to the threshold runs onto solution 1 and repeats with its period. | *data near solution 1 at D 12 and 20; any data at D 4 in the literature.* D 12: five periods within 0.1 %; D 20: period to 0.002 %, γ to 1 % ([source](notes/WHICH_SOLUTION.md)) | law, numerical evidence (asked) | [F1174](FINDINGS.md#f1174) [F1144](FINDINGS.md#f1144) [F1332](FINDINGS.md#f1332) |
-| <a id="r173"></a>R173 | collapse started next to solution 2 ↔ solution 1 | At D = 12 it goes over to solution 1 when its strength is tuned and the end point of the frame is refitted inside the run. At D = 4 this is open: runs with the end point held or aimed from outside ended on the homogeneous collapse. | *D 12, starts up to 1e-2 from solution 2.* 11 to 15 half periods on solution 1, period within 0.03 %, growth on leaving within 0.4 %; one program. With the end point held 2 % early nothing of solution 1 shows ([source](notes/AIM_TUNE.md)) | law, numerical evidence (asked) | [F1174](FINDINGS.md#f1174) [F1332](FINDINGS.md#f1332) [F1403](FINDINGS.md#f1403) [F1406](FINDINGS.md#f1406) [F1411](FINDINGS.md#f1411) [F1435](FINDINGS.md#f1435), K009 K016 |
+| <a id="r173"></a>R173 | collapse started next to solution 2 ↔ solution 1 | It goes over to solution 1 when its strength alone is tuned and the end point follows the run, at D = 12 and at D = 4. Runs with the end point held, or aimed from outside, missed it. | *D 4 and 12, starts up to 1e-2 from solution 2.* D 12: 11 to 15 half periods on solution 1; D 4: 6 or 7, gap ratio 0.1785 to 0.1789 (0.1786), separation 99.9 to 101.2 (100.15). At D 4 four of seven starts pass, two more reach it, one is not resolved. One program ([source](notes/AIM_TUNE_D4.md)) | law, numerical evidence (asked) | [F1174](FINDINGS.md#f1174) [F1332](FINDINGS.md#f1332) [F1403](FINDINGS.md#f1403) [F1406](FINDINGS.md#f1406) [F1435](FINDINGS.md#f1435) [F1450](FINDINGS.md#f1450), K009 K016 |
 | <a id="r174"></a>R174 | homogeneous collapse ↔ end of every collapsing center | The center of a collapsing run stays on the homogeneous collapse once the end point is aimed at it. Runs leave it at the rate (D − 2)/(D − 1), that of a wrong aim, and no spherical mode of it grows. | *D 4 and 12.* rate 0.909 at D 12 (10/11) and 0.666 at D 4 (2/3); no growing mode by hand, checked for the scalar equation only; leaving size against distance has the slopes 0.99 and 1.33 over one decade (1.10 expected) ([source](notes/WHICH_SOLUTION.md)) | law, numerical evidence | [F1403](FINDINGS.md#f1403) [F1406](FINDINGS.md#f1406), K009 |
 | <a id="r175"></a>R175 | mass of the collapsing field ↔ the echo | The echo does not need a certain mass. The equations of a massless field have no length, so only the compactness 2m/r counts: 0.21 to 0.33 on the light cone of solution 1 at D 4, where 1 is a black hole. | *massless scalar field.* follows from the scaling symmetry of the equations ([source](notes/REVERSAL_SWITCH.md)) | proved (asked) | [F1371](FINDINGS.md#f1371), K002 K004 |
 | <a id="r216"></a>R216 | collapse near solutions 2 and 3, tuned in one number with a fixed end point ↔ homogeneous collapse | The run settles on the homogeneous collapse. Its only growing spherical mode is the shifted end point, at the rate (D − 2)/(D − 1). | *D 4; near solution 2 also D 12.* slope of the field 0.409 (1/√6 = 0.408), least \|∇r\|² 0.750 (3/4), rate 0.666 (2/3) and 0.909 (10/11) at D 12 ([source](notes/CASCADE.md)) | equality, numerical evidence (asked) | [F1403](FINDINGS.md#f1403), K009 |
 | <a id="r220"></a>R220 | strength of the initial data ↔ aim of the end point | Both cross the same border between collapse and dispersal: 2e-9 in the strength at the first aim, 8.708e-4 in the end point at strength zero. | *data near solution 2, D 12.* end point bisected to 1.9e-9; at the strength 1e-6 no shift of the end point disperses the run ([source](notes/WHICH_SOLUTION.md)) | condition, numerical evidence | [F1406](FINDINGS.md#f1406) |
 | <a id="r222"></a>R222 | number of growing modes of a solution ↔ parameters to tune in the initial data to reach it | They are equal for generic data only. With special data one parameter is enough: Liebling reached a CSS solution with three growing modes. | *linear growth near the solution.* the amplitude of each growing mode must vanish; the special case is from print, gr-qc/9805043 ([source](notes/FAMILY_REFEREE.md)) | condition, conditional | [F1409](FINDINGS.md#f1409) |
+| <a id="r233"></a>R233 | end point of a tuned collapse that starts next to solution 2 ↔ Choptuik's solution | The run passes solution 1 only if its end point follows it. Held 0.1 % early or late at D 4, or 2 % early at D 12, nothing of solution 1 shows, also not with 32 digits. | *D 4 and 12.* the same start gives 7 half periods on solution 1 with the end refitted and 0 with it held wrong ([source](notes/AIM_TUNE_D4.md)) | condition, numerical evidence | [F1435](FINDINGS.md#f1435) [F1450](FINDINGS.md#f1450) |
 | <a id="r235"></a>R235 | strongest gravity inside the light cone ↔ solution number k | From solution 2 on the largest 2m/r is nearly the same, 0.550 falling slowly to 0.547, while its place moves inward by a factor near 3 a solution. | *solutions 1 to 6, D 4.* solution 1: 0.533; two grids agree to 1e-6 for solutions 1 and 2, the others rest on one ([source](solver/newmath/largest_gravity.csv)) | order, numerical evidence | [F1438](FINDINGS.md#f1438) |
 | <a id="r239"></a>R239 | approach of a tuned collapse to solution 1 ↔ slowest decaying mode of solution 1 | A tuned collapse comes closer to solution 1 in each half period by the factor of its slowest decaying mode, which changes sign every half period. | *D 12.* two tuned runs give 0.318 and 0.376, the mode 0.311 by extrapolation from D 5 to 9.5; at D 4 the rate is −0.8947, the factor 0.214, and a collapse resolves no clean exponential ([source](notes/DECAY_SOLUTION1.md)) | equality, numerical evidence | [F1443](FINDINGS.md#f1443) [F1435](FINDINGS.md#f1435) |
 
@@ -356,7 +357,6 @@ Tested, and not so.
 | <a id="r223"></a>R223 | size of the wave from one reversal to the next ↔ period Δ | No second equation for the period. The size is fixed by smoothness on the light cone and is one number per D, whatever the solution. | *solutions 2 to 4, D 4; 3 and 4, D 3.5 and 5.* its logarithm differs by 0.19 at most at one D; its level curve gives the next half period to 3 %, as a constant mean rate does ([source](notes/REST_RETURN.md)) | refuted | [F1412](FINDINGS.md#f1412) |
 | <a id="r227"></a>R227 | largest value A of the field at the center ↔ half the period Δ/2 | The slope of A against Δ/2 from one solution to the next falls with the solution number, and its limit is not fixed by the data. So it gives no second equation for the period. | *solutions 2 to 11, D 4 to 46.* forms that forecast the highest slope within 0.014 end 0.11 to 0.29 apart at D 6 to 20 ([source](notes/CENTER_SIZE.md)) | refuted | [F1418](FINDINGS.md#f1418), P022 |
 | <a id="r231"></a>R231 | growing scalar-type modes per ℓ ↔ number k of the solution | The forecast of 2(k − 1) per ℓ fails on solution 3: two are found at ℓ = 3 and two at ℓ = 4, as on solution 2. | *solution 3 at D 4.1, solution 2 at D 4.13.* found by search with 14 and 28 vectors, no winding count ([source](notes/NONSPHERICAL_THIRD.md)) | refuted | [F1428](FINDINGS.md#f1428), N010 |
-| <a id="r233"></a>R233 | collapse that starts on solution 2 ↔ Choptuik's solution | Tuned in one number at D 4 it does not pass near solution 1, also not with 32 digits. | *D 4, the window the arithmetic allows.* control: a push of 1e-24 on solution 1 stays 12.3 half periods ([source](notes/CASCADE_DD.md)) | refuted | [F1430](FINDINGS.md#f1430) |
 
 ## Coincidences
 
