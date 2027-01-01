@@ -11,9 +11,9 @@ On solution 3 two programs give the same ends: 4.157 at l = 16 and 4.045 at l = 
 3.870. The distance falls by about the same factor as on solution 2. Two points are too few for a limit.
 
 Solution 4 took no part in any of this. The forecast from its light rings alone, written first, was 4.353 and 4.185 for
-l = 16 and 32. Growth ends at 4.347 to 4.364 and at 4.183 to 4.190, over the grids and dampings run. The forecast that moves solution 3's
-distances over said 4.213 and 4.102 and missed. These ends rest on `ring_waves.py` with ten times the damping used
-above; the second program does not confirm them (section 10).
+l = 16 and 32. Growth ends at 4.347 to 4.364 and at 4.183 to 4.190, over the grids and dampings run. The forecast that
+moves solution 3's distances over said 4.213 and 4.102 and missed. These ends rest on `ring_waves.py` with ten times the
+damping used above; the second program does not confirm them (section 10).
 
 Nothing here puts growth far above a ring end. The reading "light that stays feeds the field" passes on solutions 2 and
 4 and is not contradicted on solution 3.
@@ -467,8 +467,8 @@ too few for a limit.
 
 - **A passed at both l.** 4.353 against 4.348, and 4.185 against 4.183: misses of −0.005 and −0.001 on the coarsest
   grid, smaller than the spread over grids.
-- **B missed at both.** 4.213 and 4.102 are off by +0.13 and +0.08. Solution 3's distances do not carry over, as solution
-  1's did not carry over to solution 2.
+- **B missed at both.** 4.213 and 4.102 are off by +0.13 and +0.08. Solution 3's distances do not carry over, as
+  solution 1's did not carry over to solution 2.
 - The rates themselves follow the ring formula to 0.03 or better from D 4.2 to 4.4 (table above), and miss it by 0.03 at
   D 4.1 and l = 32.
 
@@ -479,8 +479,9 @@ too few for a limit.
 - **l = 16, D 4.2, the growing side.** At degree 192 and 3200 steps with κ = 8 it gives +0.355464 + 0.201478i, within
   1.5×10⁻³ of `ring_waves.py`. It does not pass its own agreement rule: degree 256 gives +0.352759 + 0.130582i and 6400
   steps +0.356205 + 0.186086i. The growth rate holds to 0.003, the frequency does not.
-- **l = 16, D 4.3 to 4.5.** It does not find the wave. At D 4.3 it leads with +0.210 where `ring_waves.py` has +0.11 to +0.16 over the grids. At
-  D 4.4 and 4.5 its leading values are +0.097 and +0.136 at degree 192, and at D 4.4 degree 256 moves to +0.250.
+- **l = 16, D 4.3 to 4.5.** It does not find the wave. At D 4.3 it leads with +0.210 where `ring_waves.py` has +0.11 to
+  +0.16 over the grids. At D 4.4 and 4.5 its leading values are +0.097 and +0.136 at degree 192, and at D 4.4 degree 256
+  moves to +0.250.
 - **l = 32.** At degree 192 it leads with −0.36 at D 4.1 and −0.37 at D 4.2, and at degree 320 with +0.110 at D 4.2.
 
 So no decaying side of solution 4's ends is confirmed by a second program. The second program's difficulty grows with D
