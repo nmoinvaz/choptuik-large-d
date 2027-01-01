@@ -18,6 +18,8 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
         ln|tau| of the apart columns and of the tangent readings taken to S/S0 = 0, and the single tail solves corrected
     arms_apart.py reach STATE --Js=90,120,...
         S/S0 at each top power J for the state's shape
+    arms_apart.py kfit [--slope=0.9055] [--lo=8 --hi=1000]
+        ln|K| at S/S0 = 0 against ell, ln omega and omega, a line over the solutions lo..hi
     arms_apart.py law N
         the readings of one solution at several J against powers of S/S0, and S/S0 against J
 arms_apart.py N STATE --digits=1e-20 [--exe=FILE]
@@ -308,6 +310,29 @@ def zero(slope):
         print(f"{n:>5} {len(t):4d} {cr + sr * a:14.3f} {cz + sz * a:16.3f} {sr:10.2f} {sz:10.2f}")
 
 
+def kfit(slope, lo, hi):
+    """ln|K| = ln|tau| - size condition, both at S/S0 = 0, for the smallest J of each solution: as a line in ell = ln(2 omega /
+    artanh k), in ln omega and in omega over the solutions lo..hi (the others are predicted by the line)"""
+    arms = {}
+    for r in rows_of("ladder_arms_apart.csv"):
+        arms.setdefault(int(r["solution"]), []).append(r)
+    rs = [min(arms[n], key=lambda r: int(r["J"])) for n in sorted(arms)]
+    n = np.array([int(r["solution"]) for r in rs])
+    ln0 = np.array([float(r["ln_factor"]) - slope * float(r["S_over_S0"]) ** 0.5 for r in rs])
+    lK = ln0 - np.array([float(r["size_condition"]) for r in rs])
+    X = {"ell": [float(r["l"]) for r in rs], "ln omega": np.log([float(r["omega"]) for r in rs]), "omega": [float(r["omega"]) for r in rs]}
+    print("solution  ell  omega  ln|tau|_0  ln|K|_0")
+    for i, r in enumerate(rs):
+        print(f"{n[i]:>5} {float(r['l']):7.4f} {float(r['omega']):8.4f} {ln0[i]:8.3f} {lK[i]:8.3f}")
+    use = (n >= lo) & (n <= hi)
+    for lab, x in X.items():
+        x = np.asarray(x)
+        s, c, e = line(x[use], lK[use])
+        miss = lK - (c + s * x)
+        print(f"ln|K|_0 against {lab:9s} over {lo}..{hi}: slope {s:7.4f} intercept {c:8.4f} rms {e:.4f}; misses of the others "
+              + " ".join(f"{m}:{d:+.3f}" for m, d, u in zip(n, miss, use) if not u))
+
+
 def lawfit(n):
     """the rows of one solution at several J: ln|tau| against sqrt(S/S0) and five other powers, 1/J, each as a line, for the
     mean of the two readings and for l and n alone; and S/S0 against J"""
@@ -342,6 +367,8 @@ def main():
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
     if a[:1] == ["zero"]:
         return zero(float(OPT.get("slope", 0.911)))
+    if a[:1] == ["kfit"]:
+        return kfit(float(OPT.get("slope", 0.9055)), int(OPT.get("lo", 8)), int(OPT.get("hi", 1000)))
     if a[:1] == ["law"]:
         return lawfit(int(a[1]))
     if a == ["check"]:
