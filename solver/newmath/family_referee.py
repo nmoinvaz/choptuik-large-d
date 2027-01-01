@@ -8,7 +8,8 @@
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
-    family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=24 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --grow=1e3 --move=0 --bump=0 --solution=K --mutate=source]    solve for a period at D = 4
+    family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=24 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --grow=1e3 --move=0,... --bump=0 --solution=K
+                      --resume --mutate=source]        solve for a period at D = 4, from each moved start in turn
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2)
 
 SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and I1326-flow-low-mm5/sol). `close` evolves h = d_r(r phi) on outgoing cones
@@ -661,105 +662,152 @@ def weak(J, lu, tau, k=16):
         k *= 2
 
 
+def peak_gb():
+    """the largest memory this process has held"""
+    if sys.platform != "win32":
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**30 if sys.platform == "darwin" else 2**20)
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in ("peak", "now", "a", "b", "c", "d", "e", "f")]
+    c = Counters()
+    c.cb = ctypes.sizeof(c)
+    me = ctypes.windll.kernel32.GetCurrentProcess
+    me.restype = wintypes.HANDLE
+    ctypes.windll.psapi.GetProcessMemoryInfo(wintypes.HANDLE(me()), ctypes.byref(c), c.cb)
+    return c.peak / 2**30
+
+
+class Factors:
+    """the Jacobian with the columns of its weak directions from the double-double linearization, factored, and the drift"""
+
+    def __init__(s, P, u, h, ends, tau, k):
+        from scipy.linalg import lu_factor, lu_solve
+        J = P.jacobian(u, h, ends)
+        s.V, sv = weak(J, lu_factor(J), tau, k)
+        s.smallest = [float(v) for v in sv[:8]]
+        if s.V.shape[1]:
+            Q, s.R = np.linalg.qr(P.along(u, h, ends, s.V))
+            J += (Q - J @ s.V) @ s.V.T
+        s.lu = lu_factor(J, overwrite_a=True)
+        # the drift: the most h moves per unit of residual, the row of the inverse Jacobian for h
+        row = np.zeros(P.n)
+        row[-1] = 1
+        if s.V.shape[1]:
+            c = s.V.T @ row
+            row = row - s.V @ c + s.V @ np.linalg.solve(s.R.T, c)
+        s.drift = float(abs(lu_solve(s.lu, row, trans=1)).sum())
+
+    def newton(s, E):
+        from scipy.linalg import lu_solve
+        y = lu_solve(s.lu, -E)
+        if not s.V.shape[1]:
+            return y
+        c = s.V.T @ y
+        return y - s.V @ c + s.V @ np.linalg.solve(s.R, c)
+
+
+def newton_run(P, u, h, rec, F, tau, save):
+    """damped Newton from u, h; F is a factorization to begin with, or None. Fills rec and returns the last factorization"""
+    t0 = time.time() - rec.get("seconds", 0)
+    E, ends = P.residual(u, h)
+    fresh = F is None
+    for it in range(len(rec["history"]), int(KW.get("its", 40))):
+        t1 = time.time()
+        norm = abs(E).max()
+        if fresh:
+            F = Factors(P, u, h, ends, tau, 16 if F is None else max(16, F.V.shape[1] + 2))
+        step = F.newton(E)
+        size, lam = np.linalg.norm(step), 1.0
+        while True:
+            trial = [dd_add(u[j], dd(lam * step[P.at[j]:P.at[j + 1]])) for j in range(P.S)]
+            ht = dd_add(h, np.array([lam * step[-1], 0.0]))
+            Et, endt = P.residual(trial, ht)
+            new = abs(Et).max()
+            # the natural test: the next step with the same matrix has to be shorter
+            ratio_ = np.linalg.norm(F.newton(Et)) / size if np.isfinite(new) else np.inf
+            good = ratio_ < 1 - lam / 4 or new < 1e-19
+            if good or lam < 1 / 32 or not fresh:
+                break
+            lam /= 2
+        if not good and not fresh:
+            fresh = True
+            continue
+        u, h, E, ends = trial, ht, Et, endt
+        left = float(F.newton(E)[-1])
+        entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "lam": lam, "dh": float(lam * step[-1]), "contraction": float(ratio_),
+                 "h": [float(h[0]), float(h[1])], "weak": int(F.V.shape[1]), "jacobian": bool(fresh), "drift": F.drift, "seconds": round(time.time() - t1, 1)}
+        rec["history"].append(entry)
+        print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {lam:g} of {entry['step']:.1e} next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
+              f"drift {F.drift:.1e} weak {F.V.shape[1]} smallest {F.smallest[0]:.1e}{' J' if fresh else ''} {entry['seconds']:.0f} s", flush=True)
+        done = lam == 1 and ratio_ < 0.3 and abs(left) < 1e-11 and F.drift * new < 1e-10
+        stuck = lam == 1 and new < 1e-18 and ratio_ > 0.5
+        fresh = not (lam == 1 and ratio_ < 0.3)
+        rec.update(period=repr(float(2 * h[0])), period_low=float(2 * h[1]), residual=float(new), left_dh=left, drift=F.drift, smallest=F.smallest,
+                   seconds=round(time.time() - t0), peak_gb=round(peak_gb(), 2), status="converged" if done else "floor" if stuck else "running")
+        save(u, h)
+        if done or stuck or not np.isfinite(new) or lam < 1 / 32 and ratio_ > 1:
+            break
+    if rec["status"] == "running":
+        rec["status"] = "failed"
+    return F
+
+
 def solve(path):
     from concurrent.futures import ThreadPoolExecutor
-    from scipy.linalg import lu_factor, lu_solve
     o = Saved(path)
     N = int(KW.get("N", 32))
     Nc = int(KW.get("Nc", 24))
     ratio, last, first, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("first", 0.5)), float(KW.get("cfl", 4))
-    move, bump, tau = float(KW.get("move", 0)), float(KW.get("bump", 0)), float(KW.get("tau", 1e-7))
+    bump, tau = float(KW.get("bump", 0)), float(KW.get("tau", 1e-7))
     source = 1.0001 if MUT == "source" else 1.0
     t0 = time.time()
     out = Path(KW["out"])
     out.mkdir(parents=True, exist_ok=True)
-    tag = KW.get("tag", "") or f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "")
+    good = True
     with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
         P = Shooting(o, N, Nc, ratio, last, first, cfl, source, pool)
         P.exact = P.growth(np.array([o.h, 0.0]), float(KW.get("grow", 1e3)))
-        u = [v.copy() for v in P.start]
-        if bump:
-            for j, d in enumerate(P.dom):
-                shape = np.exp(-((d.fx[d.free] - .3) / .08)**2)
-                u[j][:, 0] += bump * abs(u[j][:, 0]).max() * shape
-        h = np.array([o.h, 0.0])
-        h = dd_add(h, np.array([o.h * move, 0.0]))
-        rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "exact_pieces": int(sum(P.exact)), "N": N, "Nc": Nc, "ratio": ratio,
-               "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h), "history": [], "status": "running"}
-        print(f"{tag}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(rec['points'])}..{max(rec['points'])} steps {min(P.steps)}..{max(P.steps)} Jacobian in double-double on {sum(P.exact)} pieces ({time.time() - t0:.0f} s to set up)", flush=True)
-        E, ends = P.residual(u, h)
-        J = V = None
-        fresh, k = True, 16
-        for it in range(int(KW.get("its", 30))):
-            t1 = time.time()
-            norm = abs(E).max()
-            if fresh:
-                J = P.jacobian(u, h, ends)
-                V, sv = weak(J, lu_factor(J), tau, k)
-                k = max(16, V.shape[1] + 2)
-                rec["smallest"] = [float(v) for v in sv[:8]]
-                # J on the complement of the weak directions, and J V computed in double-double on them
-                if V.shape[1]:
-                    Q, R = np.linalg.qr(P.along(u, h, ends, V))
-                    lu = lu_factor(J + (Q - J @ V) @ V.T)
-                else:
-                    lu = lu_factor(J)
+        print(f"{Path(path).stem} N {N}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(d.t for d in P.dom)}..{max(d.t for d in P.dom)} steps {min(P.steps)}..{max(P.steps)}, "
+              f"Jacobian in double-double on {sum(P.exact)} pieces ({time.time() - t0:.0f} s to set up)", flush=True)
+        F = None
+        for move in (float(v) for v in KW.get("move", "0").split(",")):
+            tag = f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "") + KW.get("tag", "")
+            u = [v.copy() for v in P.start]
+            if bump:
+                for j, d in enumerate(P.dom):
+                    u[j][:, 0] += bump * abs(u[j][:, 0]).max() * np.exp(-((d.fx[d.free] - .3) / .08)**2)
+            h = dd_add(np.array([o.h, 0.0]), np.array([o.h * move, 0.0]))
+            record, state = out / f"{tag}.json", out / f"{tag}.state.npz"
+            rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "exact_pieces": int(sum(P.exact)), "N": N,
+                   "Nc": Nc, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
+                   "shared_factors": F is not None, "history": [], "status": "running"}
+            if "resume" in KW and state.exists():
+                rec = json.loads(record.read_text())
+                with np.load(state) as z:
+                    u, h = [z[f"u{j}"] for j in range(P.S)], z["h"]
+                rec["status"] = "running"
+                print(f"{tag}: resumed after {len(rec['history'])} steps", flush=True)
+            else:
+                print(f"{tag}:", flush=True)
 
-            def newton(E):
-                y = lu_solve(lu, -E)
-                if not V.shape[1]:
-                    return y
-                c = V.T @ y
-                return y - V @ c + V @ np.linalg.solve(R, c)
-            if fresh:
-                # the drift: the most h moves per unit of residual, the row of the inverse Jacobian for h
-                row = np.zeros(P.n)
-                row[-1] = 1
-                if V.shape[1]:
-                    c = V.T @ row
-                    row = row - V @ c + V @ np.linalg.solve(R.T, c)
-                rec["drift"] = float(abs(lu_solve(lu, row, trans=1)).sum())
-            step = newton(E)
-            size, lam = np.linalg.norm(step), 1.0
-            while True:
-                trial = [dd_add(u[j], dd(lam * step[P.at[j]:P.at[j + 1]])) for j in range(P.S)]
-                ht = dd_add(h, np.array([lam * step[-1], 0.0]))
-                Et, endt = P.residual(trial, ht)
-                new = abs(Et).max()
-                # the natural test: the next step with the same matrix has to be shorter
-                ratio_ = np.linalg.norm(newton(Et)) / size if np.isfinite(new) else np.inf
-                if ratio_ < 1 - lam / 4 or new < 1e-19 or lam < 1 / 32:
-                    break
-                lam /= 2
-            u, h, E, ends = trial, ht, Et, endt
-            entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "lam": lam, "dh": float(lam * step[-1]), "contraction": float(ratio_),
-                     "h": [float(h[0]), float(h[1])], "weak": int(V.shape[1]), "jacobian": bool(fresh), "seconds": round(time.time() - t1, 1)}
-            rec["history"].append(entry)
-            print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {lam:g} of {entry['step']:.1e} next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
-                  f"weak {V.shape[1]} smallest {rec['smallest'][0]:.1e}{' J' if fresh else ''} {entry['seconds']:.0f} s", flush=True)
-            left = float(newton(Et)[-1])
-            done = lam == 1 and ratio_ < 1e-1 and abs(left) < 1e-11 and rec["drift"] * new < 1e-10
-            stuck = lam == 1 and new < 1e-18 and ratio_ > 0.5
-            fresh = not (lam == 1 and ratio_ < 0.1)
-            rec.update(period=repr(float(2 * h[0])), period_low=float(2 * h[1]), residual=float(new), last_dh=float(lam * step[-1]), left_dh=left, seconds=round(time.time() - t0))
-            rec["status"] = "converged" if done else "floor" if stuck else "running"
-            (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
-            if done or stuck or not np.isfinite(new) or lam < 1 / 32 and ratio_ > 1:
-                break
-        (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
-        print(f"  drift {rec['drift']:.1e} in h per unit of residual; times the last residual {rec['residual']:.1e}: {rec['drift'] * rec['residual']:.1e}; "
-              f"the next step would move h by {rec['left_dh']:.1e}", flush=True)
-    if rec["status"] == "running":
-        rec["status"] = "failed"
-        (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
-    period = float(rec.get("period", "nan"))
-    near = min(TARGET, key=lambda k: abs(TARGET[k] - period))
-    want = int(KW.get("solution", near))
-    rec["asked"] = int(KW.get("solution", int(Path(path).name[1])))
-    (out / f"{tag}.json").write_text(json.dumps(rec, indent=1))
-    good = rec["status"] != "failed" and abs(period - TARGET[want]) < 1e-9
-    print(f"{rec['status']}: period {period:.13f}; nearest stored solution {near} ({TARGET[near]:.13f}), {period - TARGET[near]:+.2e}"
-          + ("" if near == want else f"; asked for solution {want}: this is not it") + f"  ({rec['seconds']} s)")
+            def save(u, h):
+                np.savez(state, h=h, **{f"u{j}": v for j, v in enumerate(u)})
+                record.write_text(json.dumps(rec, indent=1))
+            F = newton_run(P, u, h, rec, F, tau, save)
+            period = float(rec.get("period", "nan"))
+            near = min(TARGET, key=lambda k: abs(TARGET[k] - period))
+            want = int(KW.get("solution", near))
+            rec["asked"] = int(KW.get("solution", int(Path(path).name[1])))
+            record.write_text(json.dumps(rec, indent=1))
+            this = rec["status"] != "failed" and abs(period - TARGET[want]) < 1e-9
+            print(f"  drift {rec['drift']:.1e} in h per unit of residual; times the last residual {rec['residual']:.1e}: {rec['drift'] * rec['residual']:.1e}; "
+                  f"the next step would move h by {rec['left_dh']:.1e}; {rec['peak_gb']} GB at most")
+            print(f"{rec['status']}: period {period:.13f}; nearest stored solution {near} ({TARGET[near]:.13f}), {period - TARGET[near]:+.2e}"
+                  + ("" if near == want else f"; asked for solution {want}: this is not it") + f"  ({rec['seconds']} s)", flush=True)
+            good &= this
     return good
 
 
@@ -774,7 +822,7 @@ def table(*runs):
         rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
                      "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "dd_pieces": r["exact_pieces"], "iterations": len(r["history"]),
                      "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
-                     "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"]})
+                     "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
     rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
     path = Path(__file__).with_name("family_referee_solve.csv")
     if not MUT:
