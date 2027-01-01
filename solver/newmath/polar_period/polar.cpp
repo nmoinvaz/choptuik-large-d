@@ -5,9 +5,9 @@
 // Time: Radau IIA collocation. Period: multiple shooting over S pieces of the half period h, Newton for all pieces and h
 // at once (double-double states and residuals, double Jacobian).
 //
-//   polar OPS START OUT [--steps n] [--threads 5] [--move s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef]
+//   polar OPS START OUT [--steps n] [--threads 5] [--move s] [--scale s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef]
 //
-// --move s starts from the period times (1 + s). --mutate changes one coefficient of the equations by 1e-4.
+// --move s starts from the period times (1 + s), --scale s from the fields times (1 + s). --mutate changes one coefficient of the equations by 1e-4.
 // Build: c++ -O3 -std=c++20 -ffp-contract=off polar.cpp -framework Accelerate -o polar   (macOS)
 #define ACCELERATE_NEW_LAPACK
 #include <Accelerate/Accelerate.h>
@@ -492,6 +492,129 @@ static void parallel_for(int n, int threads, const std::function<void(int)> &job
     for (auto &t : pool) t.join();
 }
 
+// ---------------------------------------------------------------- the linear system of one Newton step
+//   M_k d_k - d_{k+1} + c_k dh = f_k (k < S - 1),  M_{S-1} d_{S-1} + d_0 + c_{S-1} dh = f_{S-1},  p . d_0 = f_ph
+// d_1, ..., d_{S-1} are eliminated in turn by a QR of the two block rows that hold them; no transfer matrices are
+// multiplied together, so the growth over the half period does not enter.
+struct Cyclic {
+    int n = 0, S = 0;
+    vector<vector<double>> qr, tau, T, U, u;  // per eliminated block
+    vector<double> last;                      // the system left for (d_0, dh)
+    vector<__LAPACK_int> piv;
+
+    static void apply(const vector<double> &qr, const vector<double> &tau, double *C, int m, int n, int cols) {
+        __LAPACK_int mm = m, nn = n, nc = cols, info = 0, lwork = -1;
+        char side = 'L', tr = 'T';
+        double ask;
+        dormqr_(&side, &tr, &mm, &nc, &nn, const_cast<double *>(qr.data()), &mm, tau.data(), C, &mm, &ask, &lwork, &info);
+        lwork = __LAPACK_int(ask);
+        vector<double> work(lwork);
+        dormqr_(&side, &tr, &mm, &nc, &nn, const_cast<double *>(qr.data()), &mm, tau.data(), C, &mm, work.data(), &lwork, &info);
+    }
+
+    void factor(const vector<const double *> &M, const vector<vector<double>> &c, const vector<double> &phase) {
+        const int m = 2 * n;
+        qr.assign(S, {});
+        tau.assign(S, {});
+        T.assign(S, {});
+        U.assign(S, {});
+        u.assign(S, {});
+        vector<double> Aa(size_t(n) * n, 0.0), G(M[0], M[0] + size_t(n) * n), g = c[0];
+        for (int i = 0; i < n; i++) Aa[i + size_t(i) * n] = -1;
+        for (int k = 1; k < S; k++) {
+            bool end = k == S - 1;
+            qr[k].assign(size_t(m) * n, 0.0);
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++) {
+                    qr[k][i + size_t(j) * m] = Aa[i + size_t(j) * n];
+                    qr[k][n + i + size_t(j) * m] = M[k][i + size_t(j) * n];
+                }
+            tau[k].resize(n);
+            __LAPACK_int mm = m, nn = n, info = 0, lwork = 64 * n;
+            vector<double> work(lwork);
+            dgeqrf_(&mm, &nn, qr[k].data(), &mm, tau[k].data(), work.data(), &lwork, &info);
+            // columns: d_{k+1} (n, absent at the end), d_0 (n), dh (1)
+            int nx = end ? 0 : n, cols = nx + n + 1;
+            vector<double> C(size_t(m) * cols, 0.0);
+            for (int i = 0; i < nx; i++) C[n + i + size_t(i) * m] = -1;
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++) C[i + size_t(nx + j) * m] = G[i + size_t(j) * n];
+            if (end)
+                for (int i = 0; i < n; i++) C[n + i + size_t(i) * m] += 1;
+            for (int i = 0; i < n; i++) {
+                C[i + size_t(cols - 1) * m] = g[i];
+                C[n + i + size_t(cols - 1) * m] = c[k][i];
+            }
+            apply(qr[k], tau[k], C.data(), m, n, cols);
+            T[k].assign(size_t(n) * nx, 0.0);
+            U[k].assign(size_t(n) * n, 0.0);
+            u[k].assign(n, 0.0);
+            vector<double> G2(size_t(n) * n);
+            for (int j = 0; j < nx; j++)
+                for (int i = 0; i < n; i++) {
+                    T[k][i + size_t(j) * n] = C[i + size_t(j) * m];
+                    Aa[i + size_t(j) * n] = C[n + i + size_t(j) * m];
+                }
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++) {
+                    U[k][i + size_t(j) * n] = C[i + size_t(nx + j) * m];
+                    G2[i + size_t(j) * n] = C[n + i + size_t(nx + j) * m];
+                }
+            for (int i = 0; i < n; i++) {
+                u[k][i] = C[i + size_t(cols - 1) * m];
+                g[i] = C[n + i + size_t(cols - 1) * m];
+            }
+            G = G2;
+        }
+        int N1 = n + 1;
+        last.assign(size_t(N1) * N1, 0.0);
+        for (int j = 0; j < n; j++) {
+            for (int i = 0; i < n; i++) last[i + size_t(j) * N1] = G[i + size_t(j) * n];
+            last[n + size_t(j) * N1] = phase[j];
+        }
+        for (int i = 0; i < n; i++) last[i + size_t(n) * N1] = g[i];
+        __LAPACK_int nn = N1, info = 0;
+        piv.resize(N1);
+        dgetrf_(&nn, &nn, last.data(), &nn, piv.data(), &info);
+        if (info) printf("reduced system info %d\n", int(info));
+    }
+
+    // f has S blocks of n and the phase entry; x gets d_0 ... d_{S-1}, dh
+    void solve(const vector<double> &f, vector<double> &x) const {
+        const int m = 2 * n;
+        vector<double> act(f.begin(), f.begin() + n);
+        vector<vector<double>> z(S);
+        for (int k = 1; k < S; k++) {
+            vector<double> C(m);
+            std::copy(act.begin(), act.end(), C.begin());
+            std::copy(f.begin() + size_t(k) * n, f.begin() + size_t(k + 1) * n, C.begin() + n);
+            apply(qr[k], tau[k], C.data(), m, n, 1);
+            z[k].assign(C.begin(), C.begin() + n);
+            act.assign(C.begin() + n, C.end());
+        }
+        int N1 = n + 1;
+        vector<double> y(act);
+        y.push_back(f[size_t(S) * n]);
+        __LAPACK_int nn = N1, one = 1, info = 0;
+        char tr = 'N';
+        dgetrs_(&tr, &nn, &one, last.data(), &nn, piv.data(), y.data(), &nn, &info);
+        x.assign(size_t(S) * n + 1, 0.0);
+        std::copy(y.begin(), y.begin() + n, x.begin());
+        double dh = y[n];
+        x[size_t(S) * n] = dh;
+        for (int k = S - 1; k >= 1; k--) {
+            vector<double> r = z[k];
+            cblas_dgemv(CblasColMajor, CblasNoTrans, n, n, -1.0, U[k].data(), n, x.data(), 1, 1.0, r.data(), 1);
+            if (k < S - 1)
+                cblas_dgemv(CblasColMajor, CblasNoTrans, n, n, -1.0, T[k].data(), n, &x[size_t(k + 1) * n], 1, 1.0,
+                            r.data(), 1);
+            for (int i = 0; i < n; i++) r[i] -= u[k][i] * dh;
+            cblas_dtrsv(CblasColMajor, CblasUpper, CblasNoTrans, CblasNonUnit, n, qr[k].data(), m, r.data(), 1);
+            std::copy(r.begin(), r.end(), x.begin() + size_t(k) * n);
+        }
+    }
+};
+
 // ---------------------------------------------------------------- diagnostics
 // max over the pieces' starts of the momentum equation, which is not solved, and of the last Chebyshev coefficients
 static void diagnose(const Ops &o, const State &st, double &mom, double &tail, double &gmax, double &a2cone) {
@@ -528,17 +651,18 @@ static void diagnose(const Ops &o, const State &st, double &mom, double &tail, d
 // ---------------------------------------------------------------- Newton for all pieces and the period
 int main(int argc, char **argv) {
     if (argc < 4) {
-        fprintf(stderr, "polar OPS START OUT [--steps n] [--threads n] [--move s] [--maxit n] [--tol x] [--mutate c]\n");
+        fprintf(stderr, "polar OPS START OUT [--steps n] [--threads n] [--move s] [--scale s] [--maxit n] [--tol x] [--mutate c]\n");
         return 2;
     }
     int steps = 16, threads = 5, maxit = 30;
-    double move = 0, tol = 1e-22;
+    double move = 0, scale = 0, tol = 1e-22;
     std::string mutate = "none";
     for (int i = 4; i + 1 < argc; i += 2) {
         std::string k = argv[i];
         if (k == "--steps") steps = atoi(argv[i + 1]);
         else if (k == "--threads") threads = atoi(argv[i + 1]);
         else if (k == "--move") move = atof(argv[i + 1]);
+        else if (k == "--scale") scale = atof(argv[i + 1]);
         else if (k == "--maxit") maxit = atoi(argv[i + 1]);
         else if (k == "--tol") tol = atof(argv[i + 1]);
         else if (k == "--mutate") mutate = argv[i + 1];
@@ -557,11 +681,17 @@ int main(int argc, char **argv) {
     State st = load_state(argv[2]);
     regrid(st, o);
     st.h = st.h * (dd{1, 0} + dd{move, 0});
+    for (auto &p : st.w)
+        for (auto &x : p) x = x * (dd{1, 0} + dd{scale, 0});
+    if (st.S < 2) {
+        fprintf(stderr, "S must be at least 2\n");
+        return 2;
+    }
     const int S = st.S, N = o.N, n = 2 * N, m = S * n + 1;
     auto t0 = std::chrono::steady_clock::now();
     auto secs = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
-    printf("M %d S %d steps %d stages %d threads %d mutate %s move %g unknowns %d\n", N - 1, S, steps, o.s, threads,
-           mutate.c_str(), move, m);
+    printf("M %d S %d map %g steps %d stages %d threads %d mutate %s move %g scale %g unknowns %d\n", N - 1, S, o.B,
+           steps, o.s, threads, mutate.c_str(), move, scale, m);
 
     // phase condition: the first state stays orthogonal, around its start, to its own time derivative
     vector<dd> ref = st.w[0];
@@ -574,8 +704,9 @@ int main(int argc, char **argv) {
         for (int k = 0; k < n; k++) phase[k] = f[k].hi / std::sqrt(norm);
     }
 
-    vector<double> lu;
-    vector<__LAPACK_int> piv;
+    Cyclic lin;
+    lin.n = n;
+    lin.S = S;
     auto residual = [&](const State &x, vector<double> &r, vector<Flow> &fl, bool tangent) {
         dd dt = x.h / dd{double(S) * steps, 0};
         fl.assign(S, Flow{});
@@ -594,29 +725,20 @@ int main(int argc, char **argv) {
         return true;
     };
     auto assemble = [&](const vector<Flow> &fl) {
-        lu.assign(size_t(m) * m, 0.0);
+        vector<const double *> M(S);
+        vector<vector<double>> c(S, vector<double>(n));
         for (int k = 0; k < S; k++) {
-            size_t row = size_t(k) * n, col = size_t(k) * n;
-            for (int q = 0; q < n; q++)
-                for (int p = 0; p < n; p++) lu[(row + p) + (col + q) * m] += fl[k].M[p + size_t(q) * n];
-            int next = (k + 1) % S;
-            for (int p = 0; p < n; p++) lu[(row + p) + (size_t(next) * n + p) * m] += k + 1 < S ? -1.0 : 1.0;
+            M[k] = fl[k].M.data();
             vector<dd> f(n);
             rhs(o, fl[k].end.data(), f.data());
-            for (int p = 0; p < n; p++) lu[(row + p) + size_t(m - 1) * m] = f[p].hi / S;
+            for (int p = 0; p < n; p++) c[k][p] = f[p].hi / S;
         }
-        for (int q = 0; q < n; q++) lu[(m - 1) + size_t(q) * m] = phase[q];
-        __LAPACK_int mm = m, info = 0;
-        piv.resize(m);
-        dgetrf_(&mm, &mm, lu.data(), &mm, piv.data(), &info);
-        if (info) printf("global LU info %d\n", int(info));
+        lin.factor(M, c, phase);
     };
     auto solve = [&](const vector<double> &r, vector<double> &dx) {
-        dx.assign(m, 0.0);
-        for (int i = 0; i < m; i++) dx[i] = -r[i];
-        __LAPACK_int mm = m, one = 1, info = 0;
-        char tr = 'N';
-        dgetrs_(&tr, &mm, &one, lu.data(), &mm, piv.data(), dx.data(), &mm, &info);
+        vector<double> f(r);
+        for (double &v : f) v = -v;
+        lin.solve(f, dx);
     };
     auto norm = [](const vector<double> &v) {
         double a = 0;
