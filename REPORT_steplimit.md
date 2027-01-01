@@ -7,7 +7,7 @@ the computed solutions agree with 1.895 within what these fits can resolve. *Num
 ```
 step of omega^2, median of 15 fits.   |  the limit by the derivation, 1.895
 o median   = its range when omega moves by its last change
-                               .80      1.85      1.90      1.95      2.00      2.05
+                               1.80      1.85      1.90      1.95      2.00      2.05
 planted, hard list 1                               |                        o
 computed solutions                                 |      ========o========
 planted, hard list 2                               |              o
