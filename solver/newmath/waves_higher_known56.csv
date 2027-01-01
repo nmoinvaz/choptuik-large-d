@@ -1,0 +1,2 @@
+case,run,l,re,im_folded,re_known,im_known,difference,passes,mutate
+"solution 4, D 4.2, l 16, flow state",s4_4.2_nq3600_l16_dxi0.0075_diss1000,16,0.354099,0.200886,0.354067,0.200865,3.83e-05,yes,
