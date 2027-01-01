@@ -22,6 +22,7 @@ B needs nothing else.  The terms j <= J run over i <= I - stair j.  Weights 1/ma
     period_all.py est [--out=FILE]      the error estimate by region: period_all_est.csv (from folds, range and limit)
     period_all.py shortest              the fewest numbers that reach each bar on all 18 folds, from the two scan tables
     period_all.py table                 the coefficients of A and B01 as markdown tables
+    period_all.py older                 refit with the best value where the miss table holds an older one, and how far that moves the fit (no file written)
     period_all.py plant                 a planted table (a known formula and the rows' own errors) must be recovered
     period_all.py check [--mutate=NAME] refit, compare with the stored coefficients, left-out tests, planted table.  NAME: move (one solution's
                                         periods moved by 0.05%), labels (the labels of two solutions exchanged), coef (one stored coefficient changed),
@@ -652,6 +653,44 @@ def second_value(coefs, name, k, x, lawv):
     return lawv * math.exp(-y) if st[0] == "A" else 2 * math.pi / math.sqrt(STEP) / math.sqrt(k) * math.exp(y)
 
 
+def table_sources(mutate=False):
+    """the miss table's rows taken from solutions_all_D.csv, how many equal no solved row of it, and those equal only to one that is no longer the best"""
+    src = {}
+    for r in rd("hp/data/solutions_all_D.csv"):
+        if r["grade"] == "solved" and r["D"] not in ("inf", ""):
+            src.setdefault(int(r["solution"]), []).append((num(r["D"]), r, r["best"] == "1"))
+    t = [r for r in rd("solver/inner_conv/data/limit_miss_table.csv") if r["suspect"] != "1" and r["source"].endswith("solutions_all_D.csv")]
+    n, old = 0, []
+    for i, r in enumerate(t):
+        d, value = num(r["D"]), num(r["Delta_solved"]) * (1 + 1e-8 if mutate and i == 0 else 1)
+        at = [(q, best) for Dv, q, best in src.get(int(r["solution"]), []) if abs(Dv / d - 1) < 1e-5]
+        same = [best for q, best in at if abs(num(q["Delta"]) / value - 1) <= 1e-9]
+        if not same:
+            n += 1
+        elif not any(same):
+            q = next(q for q, best in at if best)
+            old.append(dict(gap=abs(num(q["Delta"]) / value - 1), k=int(r["solution"]), D=d, value=r["Delta_solved"], best=q["Delta"], error=num(q["error"])))
+    return t, n, old
+
+
+def cmd_older():
+    """refit with the best value in place of each older one, and print how far the coefficients, the fitted periods and the left-out misses move"""
+    old = table_sources()[2]
+    D0, D1 = Data(), Data()
+    for o in old:
+        m = (D1.k == o["k"]) & (D1.D == o["D"])
+        D1.d = np.where(m, float(o["best"]), D1.d); D1.err = np.where(m, o["error"] / float(o["best"]), D1.err)
+        print(f"solution {o['k']} D {o['D']:g}: the table holds {o['value']}, the best solved value is {float(o['best']):.10f} ({float(o['best']) / float(o['value']) - 1:+.2e})")
+    allm = np.ones(len(D0.k), bool)
+    for name, st in STRUCT.items():
+        c0, c1 = fit(D0, st, allm), fit(D1, st, allm)
+        first = [next((g for g in range(1, 18) if f"{float(a):.{g}g}" != f"{float(b):.{g}g}"), 18) for a, b in zip(c0, c1)]
+        y0, y1 = (basis(D0.k, D0.x, terms(st), st[1], cof(st)) @ c for c in (c0, c1))
+        left = [max(fold_worst(D, st, fold_list(which)).values()) for which in ("scan", "confirm") for D in (D0, D1)]
+        print(f"{name}: {len(c0)} coefficients move from digit {min(first)} to digit {max(first)} on, by at most {np.abs(c1 / c0 - 1).max():.2%}; "
+              f"fitted periods by at most {np.abs(np.expm1(y1 - y0)).max():.1e}; worst left-out miss {left[0]:.5f}% -> {left[1]:.5f}% (scan), {left[2]:.5f}% -> {left[3]:.5f}% (confirm)")
+
+
 def cmd_check():
     bad = 0
 
@@ -676,25 +715,11 @@ def cmd_check():
         c_ = fold_worst(D, st, fold_list("confirm"))
         say(max(c_.values()) <= CONF[name], f"{name}: worst on the confirmation folds {max(c_.values()):.5f}% ({max(c_, key=c_.get)}), bar {CONF[name]}%")
     bad += cmd_plant()
-    src = {}
-    for r in rd("hp/data/solutions_all_D.csv"):
-        if r["grade"] == "solved" and r["D"] not in ("inf", ""):
-            src.setdefault(int(r["solution"]), []).append((num(r["D"]), num(r["Delta"]), r["best"] == "1"))
-    t = [r for r in rd("solver/inner_conv/data/limit_miss_table.csv") if r["suspect"] != "1" and r["source"].endswith("solutions_all_D.csv")]
-
-    n, old = 0, []
-    for i, r in enumerate(t):
-        d, value = num(r["D"]), num(r["Delta_solved"]) * (1 + 1e-8 if MUT == "source" and i == 0 else 1)
-        at = [(delta, best) for Dv, delta, best in src.get(int(r["solution"]), []) if abs(Dv / d - 1) < 1e-5]
-        same = [best for delta, best in at if abs(delta / value - 1) <= 1e-9]
-        if not same:
-            n += 1
-        elif not any(same):
-            old.append((abs(next(delta for delta, best in at if best) / value - 1), int(r["solution"]), d))
+    t, n, old = table_sources(MUT == "source")
     say(n == 0, f"{len(t)} table rows from solutions_all_D.csv equal a solved row of it: {n} differ")
-    gap = max(old, default=(0.0,))[0]
+    gap = max((o["gap"] for o in old), default=0.0)
     say(gap <= 1e-5, f"rows holding a value that is no longer its best: {len(old)}, at most {gap:.1e} from the best (bar 1e-5)"
-        + "".join(f"; solution {k} D {d:g}" for _, k, d in old))
+        + "".join(f"; solution {o['k']} D {o['D']:g}, value {o['value']}" for o in old))
     fc = rd("solver/newmath/period_all_forecast.csv")
     worst = 0.0
     for r in fc[:int(OPT.get("rows", 99))]:
@@ -773,6 +798,8 @@ def main():
         cmd_shortest()
     elif cmd == ["table"]:
         cmd_table()
+    elif cmd == ["older"]:
+        cmd_older()
     elif cmd == ["check"]:
         sys.exit(1 if cmd_check() else 0)
     elif len(ARGS) == 2:

@@ -83,6 +83,9 @@ an error below 0.004%.
 
 - The 4 rows the table marks suspect miss by 0.45 to 1.9% under A. Leave-one-row-out (`period_all_suspects.csv`) flags
   no row under A and two under B 31, by 0.009% (solution 15, D 53.97) and 0.006% (solution 20, D 102): no row is bad.
+- The fit uses Δ = 2.7020757885 for solution 4 at D 20, an older solved value; the best one is 2.7020787793 (1.1×10⁻⁶
+  higher). A refit with it would move coefficients from their second digit on (by at most 3%), no fitted period by
+  more than 7×10⁻⁸ and no left-out miss by more than 10⁻⁴ of a percent (`period_all.py older`).
 - Planted tables (stored formula plus the rows' own errors) are recovered within 1.3 sigmas by all three forms; a
   planted term of 10⁻³ outside the family fails at 1600 to 2600 sigmas.
 
