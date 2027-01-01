@@ -4052,7 +4052,8 @@ def full_lam_gauge():
 @check
 def sigma_ms():
     """matter/SIGMA_DSS.md section 11: the sigma-model's Delta(eta) at D = 4 on the multishoot kernel (#639), from
-    matter/sigma_ms/data/delta_eta.csv (tables.py), fit_min.json (fit_min.py), planted.csv (the planted check) and planted_band.json"""
+    matter/sigma_ms/data/delta_eta.csv (tables.py), fit_min.json (fit_min.py), planted.csv (the planted check), planted_band.json and
+    qd_floor.csv (qd_floor.py)"""
     S = "matter/SIGMA_DSS.md"
     d = os.path.join(ROOT, "matter/sigma_ms/data")
     import csv as _csv
@@ -4109,6 +4110,16 @@ def sigma_ms():
     tb = [(S, r"max \|z − z\*\| 1.4×10⁻²⁹, \|ΔΔ\| 1.4×10⁻²⁹")]
     out += [("planted band D max |z - z*|", band["err"], 1.4e-29, 0.1e-29, tb),
             ("planted band D |Delta Delta|", abs(band["dDelta"]), 1.4e-29, 0.1e-29, tb)]
+    qf = {(r["kernel"], r["state"]): r for r in _csv.DictReader(open(os.path.join(d, "qd_floor.csv")))}
+    old, new = "4.2.1", "10.11.0"
+    for lab, kernel, col, vals in [
+            ("residual on multidouble 4.2.1, all rows", old, "F", (1.1e-58, 2.3e-41)),
+            ("residual on multidouble 10.11.0, all rows", new, "F", (2.3e-41, 1.0e-58)),
+            ("centre series' block, constants exact", new, "F_centre_exact", (6.1e-35, 6.1e-35)),
+            ("centre series' block, D in double-double, the rest exact", new, "F_centre_D_dd", (1.8e-36, 1.8e-36))]:
+        tq = [(S, f"| {lab} | {sci(vals[0], 1)} | {sci(vals[1], 1)} |")]
+        out += [(f"{lab}, state of {st}", float(qf[kernel, st][col]), v, 10 ** (math.floor(math.log10(v)) - 1), tq)
+                for st, v in zip((old, new), vals)]
     f32, f48, res = fit["32"]["summary"], fit["48"]["summary"], fit["result"]
     tf = [(S, "| η_min | 6.97851 | 6.98019 | 6.9801938 to 6.9801973 |"),
           (S, "| Δ_min | 0.45980938351 | 0.45980936174 | within 8×10⁻¹² |"),

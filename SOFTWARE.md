@@ -398,7 +398,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `hp/trackb2/` | 45 | B2's real problem (no manufactured source) solved by plain Newton from a stored full solve resampled to M 8 (stored_start.py), #1154 step 0 … |
 | `lean/review/` | 76 | Reads the output of `lean MustFail_*.lean` and reports each `wrong_` theorem without an error, and errors that are not from a wrong statement (unknown … |
 | `lean/tools/` | 5 | Write a Krawczyk instance as a Lean file of exact rationals for DSS/Krawczyk.lean (#1077). |
-| `matter/sigma_ms/` | 13 | A chain of run_eta.py runs in eps = 1/eta at one M: each coupling seeded by the secant through the two previous states (the first two from a given state and … |
+| `matter/sigma_ms/` | 14 | A chain of run_eta.py runs in eps = 1/eta at one M: each coupling seeded by the secant through the two previous states (the first two from a given state and … |
 | `matter/sigma_ms/python/sigmams/` | 1 | The sigma-model DSS kernel on multishoot (matter/sigma_ms): Solver and isa. |
 | `matter/sigma_ms/review_922/` | 4 | Review of smdriver.newton_band (#922): the reviewer's mutations of the function, run through the author's planted test. |
 | `matter/sigma_ms/src/` | 5 | The self-gravitating hedgehog sigma-model's DSS (echoing) critical solution on the multishoot engine. |

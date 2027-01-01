@@ -529,8 +529,33 @@ The ψ-constraint is not imposed. It is 1.2×10⁻¹⁴ to 3.5×10⁻¹⁴ of ma
   less than sigdss's k_c = 23 → 39 change. The two solvers converge to the same Δ(η).
 - **Two starts.** η = 7 at M = 32 started from sigdss's k_c = 39 state (raw `I639-mac/checks/`) and from the ε chain
   gives the same Δ to 6.2×10⁻³² (`sigma_ms/data/checks.csv`).
-- **Quad double.** At η = 7 and M = 32, quad-double Newton (the quad-double residual, the f64 Jacobian) reaches
-  |F| = 1.1×10⁻⁵⁸ in three steps and moves Δ by 1.2×10⁻³¹. Double-double rounding does not limit Δ at these M.
+- **Quad double.** At η = 7 and M = 32, quad-double Newton (the quad-double residual, the f64 Jacobian) converges in
+  three steps and moves Δ by 1.2×10⁻³¹, so the residual's double-double evaluation does not limit Δ at these M. The
+  kernel's constants stay double-double in this run. Each stored state therefore solves the rounded equations of its
+  own build, and the exact equations only to 6×10⁻³⁵. The limit is the double-double D matrix of the centre series.
+  The effect of that rounding on Δ has not been measured.
+
+  | max \|F\| | state solved on 4.2.1 | state solved on 10.11.0 |
+  |---|---|---|
+  | residual on multidouble 4.2.1, all rows | 1.1×10⁻⁵⁸ | 2.3×10⁻⁴¹ |
+  | residual on multidouble 10.11.0, all rows | 2.3×10⁻⁴¹ | 1.0×10⁻⁵⁸ |
+  | centre series' block, constants exact | 6.1×10⁻³⁵ | 6.1×10⁻³⁵ |
+  | centre series' block, D in double-double, the rest exact | 1.8×10⁻³⁶ | 1.8×10⁻³⁶ |
+
+  The two builds differ in the double-double division that gives the centre series' 1/det, which multidouble 9.0.0
+  changed. The program that judges both divisions against exact arithmetic, with its `--mutate` control, is
+  `I1326-msup-mm5/division/judge.py` in the raw-data repository
+  [choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2).
+  [`qd_floor.py`](sigma_ms/qd_floor.py) gives the table (`sigma_ms/data/qd_floor.csv`). From the repository root, with
+  that repository cloned beside the checkout and `PYTHONPATH` on a build of the kernel:
+
+  ```
+  R=../choptuik-large-d-raw2/I1326-msup-mm5
+  python3 matter/sigma_ms/qd_floor.py 10.11.0 4.2.1=$R/sm_old_eta/eta7_qd/sm_eta7_M32_qd.npz 10.11.0=$R/sm_new/eta7_qd/sm_eta7_M32_qd.npz [--mutate]
+  ```
+
+  The 4.2.1 rows come from the same command with `4.2.1` as the first argument and `PYTHONPATH` on a kernel built at
+  2ef2876bc, before the move to multishoot 16.0.0.
 - **The minimum.** The equations are entire functions of κ² = nε, so where the Jacobian is regular Δ is analytic
   in ε = 1/η (implicit function theorem), at ε = 0 too. So `sigma_ms/fit_min.py` fits polynomials in ε of degree 4–7
   through the eight couplings (the degree-6 one is quoted) and takes their minimum on 5 ≤ η ≤ 10. The fit was first
