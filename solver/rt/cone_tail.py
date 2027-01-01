@@ -180,7 +180,7 @@ def run(prof, xi, T, ms, eta_star=0.215, per=10, cells=40, infl=1e-6, mutate=Non
         B.at(j // per)
         b0 = B(nx(P))                                                         # B-bar T P, T P read on the old cells
         R = P + h * b0
-        Q = R * (1 + 1e-3)
+        Q = R * (1.0 if mutate == "trial" else 1 + 1e-3)
         for it in range(60):
             bQ = B(nx(Q))
             need = (P + h * bQ) * UP
