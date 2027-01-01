@@ -411,6 +411,15 @@ def changes(x, v):
     return x[i] - v[i] * (x[i + 1] - x[i]) / (v[i + 1] - v[i])
 
 
+def narrowed(f, x, v):
+    """the zeros of f in the steps of x where v = f(x) changes sign, to a 20th of a step: a secant started farther off may run into a neighbor"""
+    i = np.where(v[1:] * v[:-1] < 0)[0]
+    if not i.size:
+        return np.empty(0)
+    fine = x[i, None] + np.linspace(0, 1, 21) * (x[i + 1] - x[i])[:, None]
+    return np.concatenate([changes(a, b) for a, b in zip(fine, f(fine.ravel()).reshape(fine.shape))])
+
+
 def lines():
     """rates at every drift rate in steps of 0.02, as the limit in the number of powers from up to 2000 and up to 4000 of them"""
     from scipy.special import gamma
@@ -424,7 +433,7 @@ def lines():
         bad.append("exact")
     grid = np.arange(-0.985, 7.5, 0.01)
     S = solutions()
-    out, data, errors, sample, at_line, unpaired, left = [], [], [], {}, [], [], {}
+    out, data, errors, sample, at_line, unpaired, merged, left = [], [], [], {}, [], [], [], {}
     for r in np.arange(0.02, 4.7001, 0.02):
         r = round(float(r), 2)
         b = inverse_speed(r, 4000)
@@ -437,7 +446,7 @@ def lines():
 
         K = nodes(1000)
         v = reduced(K)(grid)
-        start = changes(grid, v)
+        start = changes(grid, v) if MUT == "scan" else narrowed(reduced(K), grid, v)
         if MUT != "scan":
             # a pair closer than the grid leaves no sign change, only a dip of |v|: look there again, 50 times finer
             a, m, c = v[:-2], v[1:-1], v[2:]
@@ -458,6 +467,8 @@ def lines():
         for two, three in zip(*found):
             if all(abs(three - v) > 1e-6 for v, _ in here):
                 here.append((float(three), max(abs(three - two), 5e-7)))
+            else:
+                merged.append(r)
         if MUT != "scan":
             here.append((r - 1, 0.0))
             K = nodes(2000)
@@ -486,6 +497,8 @@ def lines():
     if not verdict(not unpaired, "positive rates and complex pairs make up the number of CSS solutions below, at every drift rate" +
                    (f"; not at {len(unpaired)}: {unpaired[:8]}" if unpaired else "")):
         bad.append("count")
+    if not verdict(not merged, "every sign change ends in its own rate" + (f"; not at {merged[:8]}" if merged else "")):
+        bad.append("merged")
     if MUT != "scan" and not verdict(max(at_line) < 1e-5, f"the miss at the exact rate r - 1 is at most {max(at_line):.1e} of the miss 0.37 above it"):
         bad.append("line")
     K = nodes(1000)
