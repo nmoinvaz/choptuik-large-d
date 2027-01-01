@@ -546,6 +546,8 @@ def border(kw):
         log.append(ends(rl, rh, lo, hi))
         if len(log) % 5 == 0:
             e = log[-1]
+            # a stopped run resumes with --mid=lo --width=hi-lo
+            json.dump(dict(lo=str(lo), hi=str(hi)), open(os.path.join(out, "progress.json"), "w"))
             print(f"{kw['name']}: width {hi - lo:.1e} zeros {e['zeros_lo']} {e['zeros_hi']} shared {e['shared']} "
                   f"[{time.time() - t0:.0f} s]", flush=True)
     for tag, p in (("lo", lo), ("hi", hi)):
