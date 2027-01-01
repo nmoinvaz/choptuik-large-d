@@ -437,6 +437,7 @@ the damping 100 runs had been seen. The leading rate, grid step 0.0075 at l = 16
 | 16 | 4.35 | | +0.014 | | +0.008 |
 | 16 | 4.4 | +0.079 | −0.128 | −0.127 | −0.119 |
 | 32 | 4.1 | +0.304 | +0.297 | | +0.330 |
+| 32 | 4.18 | | +0.013 | | |
 | 32 | 4.2 | −0.034 | −0.063 | −0.087 | −0.064 |
 
 At l = 16 the damping hardly matters from 1000 up. At l = 32 it still does: each step in damping takes about 0.025 off
@@ -455,7 +456,7 @@ is over the grids, not an error bound.
 | 16 | 0.006 | 1000 | 4.364 | 4.3 and 4.4 |
 | 16 | 0.0075 | 3000 | 4.347 | 4.3 and 4.4 |
 | 32 | 0.0089 | 1000 | 4.183 | 4.18 and 4.2 |
-| 32 | 0.006 | 1000 | 4.183 | 4.1 and 4.2 |
+| 32 | 0.006 | 1000 | 4.184 | 4.18 and 4.2 |
 | 32 | 0.0089 | 100 | 4.190 | 4.1 and 4.2 |
 
 **l = 16 stops growing near D 4.35**, 0.42 above the ring end, and **l = 32 near D 4.18**, 0.26 above it. The distance
