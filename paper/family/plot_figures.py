@@ -130,9 +130,12 @@ def echo():
             stops = "".join(f'<stop offset="{p[0]:.3f}" stop-color="{shade((p[1] + q[1]) / 2)}"/>' for p, q in zip(a, b)); over = U(t1) + (0.5 if i < len(part) - 2 else 0)
             svg.add(f'<linearGradient id="{name}{i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{V(0):.1f}" y2="{V((c0 + c1) / 2):.1f}">{stops}</linearGradient><polygon fill="url(#{name}{i})" points="{U(t0):.1f},{V(0):.1f} {over:.1f},{V(0):.1f} {over:.1f},{V(c1):.1f} {U(t0):.1f},{V(c0):.1f}"/>')
         line(svg, [(U(t), V(c)) for t, c, _ in part] + [(U(0), V(0))], INK, 1.8)
-    shades(X, Y, 0, "a"); frame(svg, x, y, w, h, X, Y, "time T left", "radius r", (1, 0.5, 0), (0, 1), grid=False, left=26)
-    big = math.exp(-2 * fall); bx, by, bw, bh = X(0.43), y, X(-0.03) - X(0.43), 82; U, V = span(1 / big, -0.03 / big, bx, bx + bw), span(0, 1.55 / big, by + bh, by); shades(U, V, 2, "b"); box(svg, bx, by, bw, bh)
-    box(svg, X(1 / big), Y(1.5 / big), X(-0.013) - X(1 / big), Y(0) - Y(1.5 / big)); svg.line(X(1 / big), Y(1.5 / big), bx, by + bh, PALE, 0.8); svg.line(X(-0.013), Y(1.5 / big), bx + bw, by + bh, PALE, 0.8); dot(svg, X(0), Y(0), INK, 4); text(svg, bx + bw - 5, by + 15, "enlarged 31 times", at="end")
+    shades(X, Y, 0, "a"); frame(svg, x, y, w, h, X, Y, "time T left at the center", "radius r", (1, 0.5, 0), (0, 1), grid=False, left=26)
+    # the small box holds what the inset shows: times 1/big to -0.03/big, radii 0 to 1.95/big
+    big = math.exp(-2 * fall); bx, by, bw, bh = X(0.43), y, X(-0.03) - X(0.43), 88; U, V = span(1 / big, -0.03 / big, bx, bx + bw), span(0, 1.95 / big, by + bh, by); shades(U, V, 2, "b"); box(svg, bx, by, bw, bh); a, b, c = X(1 / big), X(-0.03 / big), Y(1.95 / big)
+    box(svg, a, c, b - a, Y(0) - c); svg.line(a, c, bx, by + bh, PALE, 0.8); svg.line(b, c, bx + bw, by + bh, PALE, 0.8); dot(svg, X(0), Y(0), INK, 3.2, 0)
+    for i, t in enumerate(("the same picture,", "31 times smaller")): text(svg, bx + bw - 5, by + 14 + 15 * i, t, at="end")
+    t, c, _ = at(0.12); svg.line(X(t), Y(0), X(t), Y(c) + 8, INK, 1); svg.add(f'<polygon fill="{INK}" points="{X(t):.1f},{Y(c) + 2:.1f} {X(t) - 3.2:.1f},{Y(c) + 9:.1f} {X(t) + 3.2:.1f},{Y(c) + 9:.1f}"/>'); text(svg, X(t) - 5, Y(0.72), "light ray", at="middle", turn=-90)
     text(svg, X(0.985), Y(0) - 6, "center"); text(svg, X(0.985), Y(1.44), "past light cone"); text(svg, x + w + 5, y + h + 32, "singularity", at="end"); text(svg, X(0.6), Y(0.16), "ϕ > 0", "#ffffff", "middle"); text(svg, X(0.25), Y(0.14), "ϕ < 0", INK, "middle")
     F, period = fields(); d = period[1]; y2, h2 = y + h + 46, 92; X, Y = span(0, 3 * d, x, x + w), span(-3.1, 1.9, y2 + h2, y2); wave = [(t + m * d, v) for m in range(3) for t, v in F[1]]
     frame(svg, x, y2, w, h2, X, Y, "time −ln T at the center", "field ϕ", (0, 2, 4, 6, 8, 10), (-1, 0, 1), left=26)
@@ -257,13 +260,15 @@ def derived():
     fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
     for r in rows(IN + "large_d_period_test.csv"):
         if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
-    svg = sheet(COLUMN); x, y, w, h = 52, 8, 268, 180; X0, Y = span(1.02, 19, x, x + w, True), span(1.9, 13, y + h, y, True); X = lambda d: X0(d - 2); frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
+    svg = sheet(COLUMN); mark = []; x, y, w, h = 52, 8, 268, 180; X0, Y = span(1.02, 19, x, x + w, True), span(1.9, 13, y + h, y, True); X = lambda d: X0(d - 2); frame(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))
     for k in who:
         P = LP.Period(k, series); p = []
         for i in range(160):
             d = 2 + 1.05 * (19 / 1.05) ** (i / 159); v, off = P(d)
             if float(off) < 0.01 and 1.9 <= float(v) <= 13: p.append((X(d), Y(float(v))))
-        line(svg, p, COL[k], 1.7); dots(svg, [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13], COL[k], 2.8, 10); k == 6 or text(svg, p[0][0] - (8 if k > 1 else -2), p[0][1] + (4 if k > 1 else 16), str(k), COL[k], "middle", 13)
+        line(svg, p, COL[k], 1.7); dots(svg, [(X(d), Y(v)) for d, v, _ in sorted(test[k]) if d <= 21 and v <= 13], COL[k], 2.8, 10); d = (6.2, 6, 7.3, 7.7, 6.7, 9.6, 8.1)[k - 1]; v = Y(float(P(d)[0])); mark.append((X(d), v, k))
+    for u, v, k in mark: ring(svg, u, v, "#ffffff", 7.2, 0); text(svg, u, v + 4.5, str(k), COL[k], "middle", 13)
+    line(svg, [(X(10.2), Y(11.3)), (X(11.8), Y(11.3))], INK, 1.7); text(svg, X(12.3), Y(11.3) + 4, "from D = ∞"); dot(svg, X(11), Y(11.3) + 17, INK, 2.8); text(svg, X(12.3), Y(11.3) + 21, "computed")
     save(svg, "derived", y + h + 40)
 
 
