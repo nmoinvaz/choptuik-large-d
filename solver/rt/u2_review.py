@@ -19,7 +19,7 @@ balls    the chain with sg = +1 on the certified profiles in ball arithmetic (py
 round    the recorded floats against the balls: each is at least the exact value of the same scheme, above it by 1e-9
          up to the rounding of the run; numpy's powers on the grid against exact values.
 
-Mutations (each must exit 1): sign (the source of u with its sign turned), low (the profile PboX times 0.99).
+Mutations (each must exit 1): sign (the source of u with its sign turned), low[:NAME] (the profile NAME, default PboX, times 0.99).
 """
 import argparse
 import csv
@@ -187,7 +187,10 @@ def load_cert(exist2):
         if int(d["first"]) != at or tuple(d["names"]) != NAMES:
             fail("the files of profiles do not follow each other or their names differ")
         at = int(d["last"])
-    return np.concatenate([d["prof"] for d in ds]), np.array(ds[0]["xi"]), float(ds[0]["T"]) * (1 + 1e-15)
+    prof = np.concatenate([d["prof"] for d in ds])
+    if MUT and MUT.startswith("low"):
+        prof[:, NAMES.index(MUT.partition(":")[2] or "PboX")] *= 0.99
+    return prof, np.array(ds[0]["xi"]), float(ds[0]["T"]) * (1 + 1e-15)
 
 
 def grid(T, nparts):
@@ -205,21 +208,27 @@ def grid(T, nparts):
 
 
 class Cells:
-    """A partition 0 < x_0 < ... < x_n = 1 (floats dl = 1 - x, exactly), its exact weights and powers, in balls."""
+    """A partition 0 < x_0 < ... < x_n = 1 (balls, exact), its exact weights and powers, and for each cell the smallest set
+    xi E, xi = k / 40, with xi >= its right end."""
 
-    def __init__(self, dl, sbar, xi):
+    def __init__(self, x, sbar, xi):
         from flint import arb
-        self.n = len(dl)
-        x = [arb(1) - arb(float(v)) for v in dl]
+        if not np.allclose(xi, np.arange(1, 41) / 40, rtol=0, atol=1e-15):
+            fail("the sets are not k / 40")
+        self.n = len(x)
         x0 = [arb(0)] + x[:-1]
         d = [a - b for a, b in zip(x, x0)]
         self.pw = [x, [a * a for a in x], [a * a * a for a in x]]
         self.w = [d, [di * (a + b) / 2 for di, a, b in zip(d, x, x0)], [di * (a * a + a * b + b * b) / 3 for di, a, b in zip(d, x, x0)]]
         self.sbar = arb(sbar)
-        xv = 1.0 - dl
-        self.idx = [int(np.searchsorted(xi, v * (1 - 1e-13), side="left")) for v in xv]
-        self.idx = [min(i, len(xi) - 1) for i in self.idx]
-        self.xi = xi
+        self.idx = []
+        for v in x:
+            k = min(max(int(np.ceil(float(v.upper()) * 40)), 1), 40)
+            while k < 40 and not arb(k) / 40 >= v:
+                k += 1
+            while k > 1 and arb(k - 1) / 40 >= v:
+                k -= 1
+            self.idx.append(k - 1)
         self.maxab = 0.0
         self.mono = True
 
@@ -264,8 +273,7 @@ def profile_cells(prof_part, cells, low=None):
         row = prof_part[j]
         if np.any(np.diff(row) < 0):
             fail(f"profile {nm} decreases in xi")
-        fac = 0.99 if (MUT == "low" and nm == "PboX") else 1.0
-        out[nm] = BV([arb(float(row[i]) * fac) * up for i in cells.idx])
+        out[nm] = BV([arb(float(row[i])) * up for i in cells.idx])
     return out
 
 
@@ -282,15 +290,48 @@ def run_part(prof_part, cells):
     return {k: v.a[-1].upper() for k, v in r.items()}, r
 
 
-def cmd_balls(a):
-    from flint import arb, ctx
+def partition(dl, how):
+    """Exact right ends: the partition of the run (base), each cell in four (fine), every second cell (coarse)."""
+    from flint import arb
+    x = [arb(1) - arb(float(v)) for v in dl]
+    if how == "base":
+        return x
+    if how == "coarse":
+        return x[1::2] + x[-1:] if len(x) % 2 else x[1::2]
+    x0 = [arb(0)] + x[:-1]
+    return [a + (b - a) * k / 4 for a, b in zip(x0, x) for k in (1, 2, 3, 4)]
+
+
+_W = {}
+
+
+def _init(exist2, exb, mut=None):
+    global MUT
+    from flint import ctx
+    MUT = mut
     ctx.prec = 200
-    prof, xi, T = load_cert(a.exist2)
+    prof, xi, T = load_cert(exist2)
+    dl, sbar = grid(T, prof.shape[0])
+    _W.update(prof=prof, xi=xi, dl=dl, sbar=sbar)
+
+
+def _values(args):
+    part, how = args
+    cells = Cells(partition(_W["dl"], how), _W["sbar"], _W["xi"])
+    val, _ = run_part(_W["prof"][part], cells)
+    return part, how, {k: float(v.upper()) for k, v in val.items()}, {k: repr(v.upper()) for k, v in val.items()}, cells.maxab, cells.mono
+
+
+def cmd_balls(a):
+    import multiprocessing as mp
+    from flint import arb, ctx
+    _init(a.exist2, a.exb, MUT)
+    prof, xi, dl, sbar = _W["prof"], _W["xi"], _W["dl"], _W["sbar"]
     npart = prof.shape[0]
-    dl, sbar = grid(T, npart)
+    parts = list(range(npart)) if a.parts == ["all"] else a.parts
     rows = list(csv.DictReader(open(os.path.join(a.exb, "bbar_split_u2.csv"))))
     fl = np.load(os.path.join(a.exb, "bbar_split_u2_prof.npz"))["fl"]
-    print(f"{npart} parts, {len(dl)} cells, sbar {sbar:.15g}")
+    print(f"{npart} parts, {len(dl)} cells, sbar {sbar:.15g}", flush=True)
     bad = []
     worst = np.min(prof / np.maximum(fl, 1e-300))
     print(f"certified profile against the float orbit's, smallest ratio over parts, names and sets: {worst:.6f}")
@@ -302,42 +343,161 @@ def cmd_balls(a):
             true.append((float(r["t_over_T"]), r["link"], float(r["lower"])))
     tmax = max(t[2] for t in true if t[1] == "nq")
     print(f"true norm of N_q, largest lower bound over the recorded windows: {tmax:.2f}")
+    jobs = [(p, "base") for p in parts]
+    if a.sandwich:
+        jobs += [(p, h) for p in a.sandwich for h in ("fine", "coarse")]
+    if a.procs > 1:
+        with mp.get_context("spawn").Pool(a.procs, _init, (a.exist2, a.exb, MUT)) as pool:
+            res = pool.map(_values, jobs, chunksize=1)
+    else:
+        res = [_values(j) for j in jobs]
+    base = {p: v for p, h, v, r, ab, mo in res if h == "base"}
     out = []
-    for part in a.parts:
-        cells = Cells(dl, sbar, xi)
-        val, _ = run_part(prof[part], cells)
+    gaps = []
+    for part, how, val, rep, ab, mono in res:
+        if how != "base":
+            lo_hi = base[part]["nq"], base[part]["nw"]
+            b_ = max(val["nq"], val["nw"])
+            b0 = max(lo_hi)
+            print(f"part {part:3d}: {how:6s} partition b {b_:.6e} (base {b0:.6e}, {b_ / b0 - 1:+.3e})")
+            ok = b_ <= b0 * (1 + 1e-12) if how == "fine" else b_ >= b0 * (1 - 1e-12)
+            if not ok or not b_ > tmax:
+                bad.append(f"part {part}: the {how} partition gives {b_:.6e} against {b0:.6e}")
+            continue
         rec = rows[part]
         lk = {}
         for k in LINKS:
-            E, cv = val[k], float(rec["cert_" + k])
-            gap = float(((arb(cv) - E) / E).mid())
-            lk[k] = (E, cv, gap)
-            if not (arb(cv) - E) > 0:
-                bad.append(f"part {part} link {k}: recorded {cv:.10g} is below the exact value {float(E.mid()):.10g}")
+            cv = float(rec["cert_" + k])
+            up = float(val[k])
+            gap = cv / up - 1
+            lk[k] = (up, cv, gap)
+            gaps.append(gap)
+            if not cv > up:
+                bad.append(f"part {part} link {k}: recorded {cv:.10g} is not above the exact value {up:.10g}")
             if not abs(gap - 1e-9) < 5e-11:
                 bad.append(f"part {part} link {k}: recorded / exact - 1 = {gap:.3e}, expected 1e-9 up to the rounding of the run")
         b = max(val["nq"], val["nw"])
         bfile = max(float(rec["cert_nq"]), float(rec["cert_nw"]))
-        win = part // 4
-        tw = [t[2] for t in true if t[1] == "nq" and abs(t[0] - (win + 0.5) / 140) < 1e-3]
-        print(f"part {part:3d}: b exact {float(b.upper()):.6e}, recorded {bfile:.6e}, largest gap {max(v[2] for v in lk.values()):.3e}, "
-              f"smallest gap {min(v[2] for v in lk.values()):.3e}, true N_q at the window {max(tw) if tw else float('nan'):.1f}, "
-              f"ab {cells.maxab:.3f}, monotone {cells.mono}")
-        if not cells.mono:
+        tw = [t[2] for t in true if t[1] == "nq" and abs(t[0] - (part // 4 + 0.5) / 140) < 1e-3]
+        if len(parts) <= 12:
+            print(f"part {part:3d}: b exact {b:.6e}, recorded {bfile:.6e}, gap of links {min(v[2] for v in lk.values()):.3e} to "
+                  f"{max(v[2] for v in lk.values()):.3e}, true N_q at the window {max(tw) if tw else float('nan'):.1f}, "
+                  f"ab {ab:.3f}, monotone {mono}")
+        if not mono:
             bad.append(f"part {part}: a link is not monotone in x")
         if not b > tmax:
             bad.append(f"part {part}: b is below the true norm")
         out.append((part, lk, b, bfile))
+    bs = [o[2] for o in out]
+    g = np.array(gaps)
+    print(f"{len(out)} parts x {len(LINKS)} links: recorded / exact - 1 from {g.min():.4e} to {g.max():.4e}; "
+          f"largest exact b {max(bs):.6e} (part {out[int(np.argmax(bs))][0]}), recorded {max(o[3] for o in out):.6e}")
     if a.csv:
         with open(a.csv, "w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
             w.writerow(["part", "link", "exact_upper", "recorded", "recorded_over_exact_minus_1"])
             for part, lk, b, bf in out:
                 for k, (E, cv, gap) in lk.items():
-                    w.writerow([part, k, repr(float(E.upper())), repr(cv), f"{gap:.6e}"])
+                    w.writerow([part, k, repr(E), repr(cv), f"{gap:.6e}"])
+    if bad:
+        fail("; ".join(bad[:8]) + (f" (and {len(bad) - 8} more)" if len(bad) > 8 else ""))
+    print("PASS balls")
+
+
+def ulps(approx, exact):
+    """|approx - exact| / exact in units of u = 2^-53, the largest over the arrays (exact a list of balls)."""
+    from flint import arb
+    return max(float(((arb(float(a)) - e) / e).abs_upper()) for a, e in zip(approx, exact)) / 2.0 ** -53
+
+
+def cmd_round(a):
+    import re
+    from flint import ctx
+    ctx.prec = 200
+    U = 2.0 ** -53
+    bad = []
+    rng = np.random.default_rng(5)
+    v = rng.random(5000) + 0.5
+    cs = np.cumsum(v)
+    s, ref = 0.0, []
+    for x in v:
+        s += float(x)
+        ref.append(s)
+    cp = np.cumprod(1 + v * 1e-3)
+    s, refp = 1.0, []
+    for x in 1 + v * 1e-3:
+        s *= float(x)
+        refp.append(s)
+    seq = np.array_equal(cs, np.array(ref)) and np.array_equal(cp, np.array(refp))
+    print(f"np.cumsum and np.cumprod on 5000 terms equal a left-to-right loop bit for bit: {seq}")
+    if not seq:
+        bad.append("cumsum or cumprod is not sequential")
+    prof, xi, T = load_cert(a.exist2)
+    dl, sbar = grid(T, prof.shape[0])
+    x = 1 - dl
+    d = np.empty_like(dl)
+    d[1:] = dl[:-1] - dl[1:]
+    d[0] = x[0]
+    x0 = np.r_[0.0, x[:-1]]
+    xe = partition(dl, "base")
+    xe0 = [__import__("flint").arb(0)] + xe[:-1]
+    dex = [p - q for p, q in zip(xe, xe0)]
+    w = [d, d * (x + x0) / 2, d * (x * x + x * x0 + x0 * x0) / 3]
+    wex = [dex, [di * (p + q) / 2 for di, p, q in zip(dex, xe, xe0)], [di * (p * p + p * q + q * q) / 3 for di, p, q in zip(dex, xe, xe0)]]
+    pw = [x, x * x, x ** 3]
+    pex = [xe, [p * p for p in xe], [p * p * p for p in xe]]
+    we = [ulps(wk, ek) for wk, ek in zip(w, wex)]
+    pe = [ulps(pk, ek) for pk, ek in zip(pw, pex)]
+    print(f"{len(dl)} cells of the run: weights k = 0, 1, 2 differ from exact by {we[0]:.1f}u {we[1]:.1f}u {we[2]:.1f}u (assumed 2u 5u 12u); "
+          f"powers x, x^2, x^3 by {pe[0]:.1f}u {pe[1]:.1f}u {pe[2]:.1f}u (assumed 2u 4u 6u)")
+    for got, lim, nm in list(zip(we, (2, 5, 12), ("w0", "w1", "w2"))) + list(zip(pe, (2, 4, 6), ("x", "x^2", "x^3"))):
+        if MUT == "pow" and nm == "x^3":
+            got = got + 50
+        if not got <= lim:
+            bad.append(f"{nm} error {got:.1f}u above the assumed {lim}u")
+    r = rng.random(200000) * 0.999 + 1e-4
+    from flint import arb
+    e2 = ulps(r * r, [arb(float(z)) ** 2 for z in r[:20000]]) if False else max(float(((arb(float(z * z)) - arb(float(z)) ** 2) / arb(float(z)) ** 2).abs_upper()) for z in r[:50000]) / U
+    e3 = max(float(((arb(float(z ** 3)) - arb(float(z)) ** 3) / arb(float(z)) ** 3).abs_upper()) for z in r[:50000]) / U
+    print(f"x*x and x**3 on 50000 random x in (0, 1): relative error at most {e2:.2f}u and {e3:.2f}u (a correctly rounded square is 1u; "
+          "x**3 is not a single operation)")
+    if not (e2 <= 1.0 and e3 <= 2.0):
+        bad.append("numpy's x*x or x**3 is less accurate than assumed")
+    cfg = __import__("numpy").__config__.CONFIG
+    print("numpy", np.__version__, "SIMD baseline", cfg["SIMD Extensions"]["baseline"], "found", cfg["SIMD Extensions"]["found"],
+          "not found", cfg["SIMD Extensions"]["not found"])
+    flags = set(re.findall(r"avx512\w*", open("/proc/cpuinfo").read())) if os.path.exists("/proc/cpuinfo") else None
+    print("CPU avx512 flags:", sorted(flags) if flags is not None else "not readable here")
+    here = os.path.dirname(os.path.abspath(__file__))
+    for fn in ("cone_tail.py", "exb_split.py", "exgaps_round.py", "exb_round.py"):
+        txt = open(os.path.join(here, fn)).read()
+        hits = sorted(set(re.findall(r"multidouble|hpkernel|dd_op|dd_add|double.double|fma|mul_add|longdouble|float128", txt, flags=re.I)))
+        print(f"{fn}: tokens of a double-double or fused product: {hits if hits else 'none'}")
     if bad:
         fail("; ".join(bad))
-    print("PASS balls")
+    print("PASS round")
+
+
+def cmd_sens(a):
+    """exgaps_round.py (the tracked-error argument of section 9) with this file's chain in place of cone_tail.terms and the assumed
+    errors of the cell weights and powers times --factor."""
+    import cone_tail as ct
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "exgaps_round.py")
+
+    def terms_mine(c, q, W, A, V, I, sg):
+        r = chain(c, q, W, A, V, I, sg)
+        return r["nq"], r["nw"]
+
+    ct.terms = terms_mine
+    src = open(path).read()
+    f = a.factor
+    for old in ("W_ERR = [2 * U, 5 * U, 12 * U]", "P_ERR = [2 * U, 4 * U, 6 * U]"):
+        if old not in src:
+            fail("exgaps_round.py no longer has the assumed errors in the form this command patches")
+    src = src.replace("W_ERR = [2 * U, 5 * U, 12 * U]", f"W_ERR = [{f} * 2 * U, {f} * 5 * U, {f} * 12 * U]")
+    src = src.replace("P_ERR = [2 * U, 4 * U, 6 * U]", f"P_ERR = [{f} * 2 * U, {f} * 4 * U, {f} * 6 * U]")
+    sys.argv = [path] + (["--mutate=" + a.mutate] if a.mutate else [])
+    exec(compile(src, path, "exec"), {"__name__": "__main__", "__file__": path})
 
 
 def main():
@@ -347,7 +507,10 @@ def main():
     ap.add_argument("orbit", nargs="?")
     ap.add_argument("--exist2")
     ap.add_argument("--exb")
-    ap.add_argument("--parts", type=lambda s: [int(v) for v in s.split(",")], default=list(PARTS))
+    ap.add_argument("--parts", type=lambda s: ["all"] if s == "all" else [int(v) for v in s.split(",")], default=list(PARTS))
+    ap.add_argument("--sandwich", type=lambda s: [int(v) for v in s.split(",")], default=[])
+    ap.add_argument("--procs", type=int, default=1)
+    ap.add_argument("--factor", type=int, default=1)
     ap.add_argument("--csv")
     ap.add_argument("--mutate")
     a = ap.parse_args()
@@ -358,6 +521,12 @@ def main():
         cmd_dn(a.orbit)
     elif a.cmd == "balls":
         cmd_balls(a)
+    elif a.cmd == "sens":
+        cmd_sens(a)
+    elif a.cmd == "round":
+        cmd_round(a)
+    else:
+        fail("unknown command")
 
 
 if __name__ == "__main__":
