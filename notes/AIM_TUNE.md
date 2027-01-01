@@ -2,9 +2,9 @@
 
 ## Forecast
 
-Written at 2027-01-01 04:35 UTC, before any run on a border between collapse and dispersal. What had been run: the stored tuned run
-of solution 1 (notes/WHICH_SOLUTION.md 11), and the reference states of solutions 1 and 2 with their linearized
-half-echo maps, which give the periods and the growth factors used here.
+Written at 2027-01-01 04:35 UTC, before any run on a border between collapse and dispersal. What had been run: the
+stored tuned run of solution 1 (notes/WHICH_SOLUTION.md 11), and the reference states of solutions 1 and 2 with their
+linearized half-echo maps, which give the periods and the growth factors used here.
 
 Data: solution 2's state at a zero of the central d phi/du, plus eps times one of its growing directions, times 1 + p.
 p is the one tuned strength. The frame is cut to the run's own length at every zero, so no end time is chosen.
@@ -36,7 +36,7 @@ run (*numerical evidence*). It does so for all four starts, and for a start on s
 | gap ratio of successive zeros | 0.3027 | 0.3028 |
 | largest 2m/r in a half echo | 0.0545 | 0.0545 |
 | largest (T − u) \|dφ/du\| at the center | 0.8122 | 0.8122 (homogeneous collapse 0.2132) |
-| difference of the profile, J = 80 | 4.4×10⁻⁴ to 4.5×10⁻⁴ | 0 |
+| difference of the profile, J = 60, 80, 100 | 10⁻², 4×10⁻⁴, 4×10⁻⁵ | 0 |
 | growth of the difference of the two ends, per half echo | 13.28 to 13.35 | 13.31 |
 | half echoes on it before the bracket runs out | 11 to 15 | |
 
@@ -45,11 +45,11 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
 
 ## Method
 
-- **Field.** one_strength.py's grid: φ on an outgoing null cone against x = r/s, whose outer end is an ingoing light ray.
-  A run is the exact domain of dependence of its data.
-- **End point.** At every zero of dφ/du at the center the domain is cut to s = C g, with g the central time since the last
-  zero. Cutting a domain of dependence changes nothing inside it. So the frame is refitted to the run's own end point at
-  every half echo, no end time is chosen, and the only tuned number is p.
+- **Field.** one_strength.py's grid: φ on an outgoing null cone against x = r/s, whose outer end is an ingoing light
+  ray. A run is the exact domain of dependence of its data.
+- **End point.** At every zero of dφ/du at the center the domain is cut to s = C g, with g the central time since the
+  last zero. Cutting a domain of dependence changes nothing inside it. So the frame is refitted to the run's own end
+  point at every half echo, no end time is chosen, and the only tuned number is p.
 - **Data.** Solution 2's state at a zero, plus eps times its first or second growing mode, times 1 + p. The states come
   from the stored tuned data runs. They are continued past the past light cone by rational approximation (AAA:
   Nakatsukasa, Sète and Trefethen, SIAM J. Sci. Comput. 40, A1494, 2018), because a spectral grid sends any kink there
@@ -63,6 +63,7 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
 
 | start | J | p* | zeros both ends share | half echoes on solution 1 | ends separate by, per half echo |
 | :-- | --: | --: | --: | --: | --: |
+| mode 2, eps 10⁻³ | 100 | −3.333541×10⁻⁴ | 17 | 12 | 13.28 |
 | mode 1, eps 10⁻² | 80 | −3.219945×10⁻² | 18 | 15 | 13.35 |
 | mode 1, eps 10⁻³ | 80 | −2.923257×10⁻³ | 18 | 14 | 13.28 |
 | mode 2, eps 10⁻² | 80 | −6.925467×10⁻³ | 17 | 11 | 13.32 |
@@ -75,9 +76,9 @@ The medians are over zeros 9 to 16. The numbers are printed by `solver/matter/ai
 - **Both ends** of each bracket show the stay on solution 1, and they end at the same central time to 10⁻⁹.
 - **How the bracket shrinks.** For mode 2, eps 10⁻³ on J = 80 the ends share 5, 9, 12 and 17 zeros at widths 10⁻⁹,
   10⁻¹³, 10⁻¹⁷ and 10⁻²². That is about one zero for each factor 13 in width.
-- **Resolution.** On J = 80 the states settle 4.5×10⁻⁴ from solution 1, on J = 60 between 4×10⁻³ and 1.6×10⁻². The two
-  reference grids agree to 4×10⁻⁷, so the offset belongs to the run's grid. p* differs between J = 60 and 80 by 0.015 %
-  to 0.13 %.
+- **Resolution.** The distance to solution 1 over zeros 9 to 16 is 4×10⁻³ to 1.6×10⁻² on J = 60, 4.5×10⁻⁴ on J = 80 and
+  4.1×10⁻⁵ on J = 100. The two reference grids agree to 4×10⁻⁷, so the offset belongs to the run's grid. p* differs
+  between J = 60 and 80 by 0.015 % to 0.13 %, and between J = 80 and 100 (mode 2, eps 10⁻³) by 0.006 %.
 
 ## The way from solution 2 to solution 1
 
@@ -117,8 +118,8 @@ the aim as well.
 
 ## Known case
 
-The stored tuned run of solution 1 (notes/WHICH_SOLUTION.md section 11) was made again first. Its cone file is not in the
-raw data, so it was rebuilt. The lower end holds 16 half echoes within 2 % of the peak 0.05450, with echo 2.3892, at
+The stored tuned run of solution 1 (notes/WHICH_SOLUTION.md section 11) was made again first. Its cone file is not in
+the raw data, so it was rebuilt. The lower end holds 16 half echoes within 2 % of the peak 0.05450, with echo 2.3892, at
 p = −1.7168×10⁻¹¹ and width 5.2×10⁻²¹.
 
 ## Not done

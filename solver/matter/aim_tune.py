@@ -721,11 +721,13 @@ def check(kw):
         held += min(stretch) >= HELD
         if min(stretch) >= HELD:
             summary(name, zeros, n)
-        d = [float(v["lo_hi_difference"]) for v in zeros if v["run"] == name and v["end"] == "lo" and v["lo_hi_difference"] != "nan"]
-        d = [v for v in d if 1e-13 < v < 1e-2]
+        z = [v for v in zeros if v["run"] == name and v["end"] == "lo"][:n]
+        # solution 1's growing mode is measured on the zeros that are on solution 1
+        first, at = longest([float(v["dist_solution1"]) < NEAR for v in z])[::-1]
+        d = [float(v["lo_hi_difference"]) for v in z[first:first + at] if 1e-13 < float(v["lo_hi_difference"]) < 1e-2]
         if len(d) >= 4:
             g, off = rate(d)
-            bar(abs(g / grow1 - 1) < 0.05, f"{name}: the ends separate by {g:.2f} per half echo over {len(d)} zeros, one step at most "
+            bar(abs(g / grow1 - 1) < 0.05, f"{name}: the ends separate by {g:.2f} per half echo over {len(d)} zeros on it, one step at most "
                                            f"{off:.2f} off (solution 1's growing mode {grow1:.2f}, bar 5 %)")
     rows = read(data, "bracket")
     for r in chosen:
