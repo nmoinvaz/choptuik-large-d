@@ -33,10 +33,12 @@ operation) is needed in the residual, the time steps and the grid.
 ## 2. Known cases
 
 Program: `solver/newmath/flow_period` on the branch `wip/i1326-flow5` in double-double, cfl 5. The periods below are in
-`solver/newmath/flow67_periods.csv`, which `flow67_periods.py table` makes from the logs in the raw folder
-(`python3 solver/newmath/flow67_periods.py check <raw folder>` exits 0 when they agree). A row is *accepted* when two
-grids agree and starts with h moved by at least 1×10⁻³ of the period on both sides come back to it. The error is the
-spread of the solves, and never below 1×10⁻¹¹, which is what the time step (cfl 5) sets.
+`solver/newmath/flow67_periods.csv`, which `flow67_periods.py table` makes from the logs in folder
+`I1326-flow67-dh610` of choptuik-large-d-raw2, commit 45307c86 (cloned beside the checkout with
+`git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2`;
+`python3 solver/newmath/flow67_periods.py check ../choptuik-large-d-raw2/I1326-flow67-dh610` exits 0 when they agree).
+A row is *accepted* when two grids agree and starts with h moved by at least 1×10⁻³ of the period on both sides come
+back to it. The error is the spread of the solves, and never below 1×10⁻¹¹, which is what the time step (cfl 5) sets.
 
 | solution | D | period | error | grids | starts moved | accepted | stored | new − stored |
 |---|---|---|---|---|---|---|---|---|
@@ -61,11 +63,11 @@ program did not make.
 | 7.6 | 8.53225808511250 | 1.0e-11 | 2 | +9e-03 -9e-03 | yes | 8.532258085112 (1.9e-10) | +5.1e-13 |
 | 7.8 | 8.21789336108232 | 1.0e-11 | 2 | +8e-03 | no | 8.217893361082 (2.7e-09) | +3.2e-13 |
 | 8 | 7.92795535629315 | 1.0e-11 | 2 | no | no | 7.927955356294 (6.2e-09) | -8.4e-13 |
-| 8.25 | 7.59597908381849 | 1.0e-11 | 2 | +8e-03 -8e-03 | yes | 7.595979264851 (4.6e-07) | -1.8e-7 |
+| 8.25 | 7.59597908381849 | 1.0e-11 | 2 | +8e-03 -8e-03 | yes | 7.595979080303 (1.1e-07) | +3.5e-9 |
 
 Each error is the spread of the solves of that D, or 1×10⁻¹¹ when the spread is smaller. The last column compares with
-the stored period, whose own error is in the stored table. D 8.25 is 1.8×10⁻⁷ below its stored row, inside that row's
-error of 4.6×10⁻⁷. D 8 and D 7.4 were solved once: they are not accepted by the rule, and agree with the stored periods
+the stored period, whose own error is in the stored table. D 8.25 is 3.5×10⁻⁹ above its stored row, inside that row's
+error of 1.1×10⁻⁷. D 8 and D 7.4 were solved once: they are not accepted by the rule, and agree with the stored periods
 to 5×10⁻¹³ and −1×10⁻¹², which is inside their stored errors (6×10⁻⁹ and 2.8×10⁻¹¹).
 
 ### What made D 7.6 go wrong
@@ -169,7 +171,7 @@ source):
   bounds |
   | notes/SIXTH_SEVENTH_FLOW.md
 - Echoing period | periods of solution 6 at D 7.4 to 8.25 | flow program in double-double | They agree with the stored
-  periods to 2.4×10⁻¹² at D 7.4 to 7.8 and to 1.8×10⁻⁷ at D 8.25, inside the stored errors | numerical evidence | — |
+  periods to 2.4×10⁻¹² at D 7.4 to 7.8 and to 3.5×10⁻⁹ at D 8.25, inside the stored errors | numerical evidence | — |
   solution 6, D 7.4 to 8.25 | error at least 1×10⁻¹¹ | | notes/SIXTH_SEVENTH_FLOW.md
 - Echoing period | half period h of solution 7 at D 9.3 | flow program, first and fine grids | The residual stops at
   1×10⁻⁷ (first grid) and 4×10⁻⁶ (fine grid) and the Newton step asks for a change of h that grows, so h is not decided
