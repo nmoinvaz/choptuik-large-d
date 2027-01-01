@@ -4,6 +4,7 @@
     python3 solver/newmath/growth_low_d.py forecast LISTING DIR
     python3 solver/newmath/growth_low_d.py rates STATE K [--grid=a|b|c|d|e] [--shift=1e-3] [--real=long --kinks=2] [--out=FILE.csv]
     python3 solver/newmath/growth_low_d.py collect FILE.csv ...
+    python3 solver/newmath/growth_low_d.py slope BASE.csv SHIFT SHIFTED.csv [SHIFT SHIFTED.csv ...] [--herr=1e-12] [--mutate=rate]
     python3 solver/newmath/growth_low_d.py table [--mutate=grid]
     python3 solver/newmath/growth_low_d.py rule [--mutate=mass|turn|boost]
     python3 solver/newmath/growth_low_d.py core [--mutate=mass]
@@ -976,6 +977,29 @@ def collect(*files):
         w.writerows(rows)
     print(f"{len(rows)} rows")
     return 0
+
+
+def slope(base, *pairs):
+    """how each growing rate moves with the half period h: the slope of the rate against h from runs with --shift, and the
+    rate's error that the error of h (--herr) leaves, slope times herr"""
+    herr = float(KW.get("herr", 1e-12))
+
+    def top(name):
+        rows = [r for r in read(name) if abs(float(r["phase"])) < 1e-6]
+        k = int(rows[0]["solution"])
+        return sorted((float(r["rate"]) for r in rows), reverse=True)[:2 * k - 1]
+
+    first = top(base)
+    worst, ok = 0.0, True
+    for shift, name in zip(pairs[::2], pairs[1::2]):
+        other = top(name)
+        if MUT == "rate":
+            other[-1] += 1.0
+        d = [(b - a) / float(shift) for a, b in zip(first, other)]
+        print(f"shift {float(shift):.0e}: slope of each rate against h " + " ".join(f"{v:+.2f}" for v in d))
+        worst = max(worst, max(abs(v) for v in d))
+    err = worst * herr
+    return 0 if verdict(err < 1e-9, f"the largest slope {worst:.2f} times the error of h {herr:.0e} leaves an error of {err:.1e} in a rate (bar 1e-9)") else 1
 
 
 def modes():
