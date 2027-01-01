@@ -303,6 +303,7 @@ def main():
     ap.add_argument("--q", type=int, nargs="*", default=[0])
     ap.add_argument("--kind", default="branch")
     ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--maxit", type=int, default=6)
     ap.add_argument("--grids", nargs="*", default=["F1", "F2"])
     ap.add_argument("--only", type=int, nargs="*", help="sweep: these solutions only")
     ap.add_argument("--csv-in", nargs="*", default=[])
@@ -321,6 +322,8 @@ def main():
         return verify(a)
     if a.cmd == "collect":
         return collect(a)
+    if a.cmd == "blend":
+        return blend(a)
     srv = Server(a.state, a.keys, a.out)
     h = Lin_h(srv)
     base = dict(dim=a.dim, label=a.label, grid=a.grid, kind=a.kind)
@@ -447,6 +450,30 @@ def collect(a):
         wr.writeheader()
         wr.writerows(rows)
     print(f"{len(rows)} rows to {a.state}")
+
+
+def blend(a):
+    """blend STATE --other STATE2 --h H --w W... --q Q...: starts that mix the fields of two solutions, (1 - W) u_j + W u'_(j+Q)
+    with the sign of the half period's return past the last piece, then minimized at the half period H. Q shifts the clock of
+    the second field by Q pieces of the half period. One row per (W, Q), kind blend, label <label>w<W>q<Q>."""
+    for w in a.w:
+        for q in a.q:
+            srv = Server(a.state, a.keys, a.out)
+            t = time.time()
+            try:
+                h0 = Lin_h(srv)
+                srv.cmd(f"blend {a.other} {w} {q}")
+                h = a.h if a.h is not None else h0
+                mu, rounds, st = minimize(srv, h, [], maxit=a.maxit, rtol=2e-2, verbose=a.verbose)
+                path = os.path.join(a.out, f"{a.label}w{w:g}q{q}_{h:.4f}.txt")
+                srv.cmd(f"save {path}")
+                base = dict(dim=a.dim, label=f"{a.label}w{w:g}q{q}", grid=a.grid, kind="blend", pieces=Lin(srv.dir).S)
+                append(a.csv or os.path.join(a.out, "blend.csv"), row(dict(
+                    h=f"{h:.6f}", period=f"{2 * h:.6f}", mu=f"{mu:.6e}", rounds=rounds, status=st,
+                    seconds=f"{time.time() - t:.0f}", state=path), **base))
+                print(f"{base['label']} h {h:.4f} mu {mu:.4e} {st} {time.time() - t:.0f} s", flush=True)
+            finally:
+                srv.close()
 
 
 def selftest(a):
