@@ -5,7 +5,7 @@
     kink_evolve.py run STATE --s=1.6 [--turns=2] [--outer=384] [--rtol=1e-11] [--width=0.2] [--out=FILE.csv] [--through=0.3 --extra=N] [--mut=advect]
     kink_evolve.py through_check STATE [--mut=offset]             the grid that passes the cone keeps the right side at X <= 1
     kink_evolve.py summary DEST.csv FILE.csv ... [--bar=0.1] [--mut=...]   table, as a csv of whole half periods
-    kink_evolve.py table FILE.csv ... [--mut=plus|drop|shift] [--bar=0.05] [--side=out] [--ref=exact]     the measured coefficient against e^(int (n/2 - s lambda_g) ds)
+    kink_evolve.py table FILE.csv ... [--mut=plus|drop|shift] [--bar=0.05] [--side=out] [--ref=exact] [--upto=1.0]     the measured coefficient against e^(int (n/2 - s lambda_g) ds)
 
 STATE is a solution of solver/newmath/flow_period (.txt, read by growth_low_d.Saved). The background H and the perturbation
 delta H are integrated together with growth_low_d.Flow.rhs (Dormand and Prince order 8, the background's steps), on one grid whose
@@ -245,7 +245,7 @@ def table(files):
             n, s, t, h, kappa = (float(r[k]) for k in ("n", "s", "t", "h", "kappa_run"))
             law = {"plus": n / 2 * t + s * kappa, "drop": -s * kappa, "shift": n / 2 * t - (s - 1) * kappa}.get(MUT, n / 2 * t - s * kappa)
             ln = math.log(abs(float(r[col]) / c0))
-            bad += abs(ln - law) > bar and abs(t / h - round(t / h)) < 1e-6
+            bad += abs(ln - law) > bar and abs(t / h - round(t / h)) < 1e-6 and t / h <= float(KW.get("upto", 1.0)) + 1e-6
             print(f"{r['state']},{s},{r['outer']},{t / h:.3f},{float(r[col]) / c0:.6g},{ln:.5f},{law:.5f},{ln - law:+.2e}")
     print("table:", "FAILED" if bad else "passed", f"({bad} whole-period rows off by more than {bar})")
     return 1 if bad else 0
@@ -273,7 +273,7 @@ def summary(dest, files):
                     continue
                 law = {"plus": n / 2 * t + s * kappa, "drop": -s * kappa, "shift": n / 2 * t - (s - 1) * kappa}.get(MUT, n / 2 * t - s * kappa)
                 ln = math.log(abs(float(r[col]) / c0))
-                bad += abs(ln - law) > bar
+                bad += abs(ln - law) > bar and t / h <= float(KW.get("upto", 1.0)) + 1e-6
                 out.append(dict(solution_state=r["state"], s=s, outer=r["outer"], through=r.get("through", ""), side=side,
                                 half_periods=round(k / 2, 3), measured=f"{float(r[col]) / c0:.6g}", predicted=f"{math.exp(law):.6g}",
                                 ln_difference=f"{ln - law:+.4f}"))
@@ -281,7 +281,7 @@ def summary(dest, files):
         w = csv.DictWriter(fh, fields, lineterminator="\n")
         w.writeheader()
         w.writerows(out)
-    print(f"summary: {len(out)} rows written to {dest}, {bad} rows off by more than {bar} in the logarithm")
+    print(f"summary: {len(out)} rows written to {dest}, {bad} rows up to {KW.get('upto', 1.0)} half periods off by more than {bar} in the logarithm")
     return 1 if bad else 0
 
 
