@@ -6,9 +6,12 @@
 //! (`Norm`), so it does not change with the grid.
 //!
 //!   jac DIR          choose the time steps, write the residual, the piece matrices and the norms into DIR
-//!   try FILE LAM     the residual at u + LAM * (the f64 step in FILE, piece after piece), on the held time steps
+//!   try FILE LAM [R] the residual at u + LAM * (the f64 step in FILE, piece after piece), on the held time steps; R gets
+//!                    its hi parts as f64
 //!   accept           keep the last try
 //!   h VALUE          set the half period
+//!   blend PATH W Q   u_j = (1 - W) u_j + W u'_(j+Q), u' the pieces of the state in PATH (same grid spec and piece count),
+//!                    with the sign of the half period's return when j + Q wraps past the last piece
 //!   regrid           choose the grids again from the state
 //!   eval             the residual at the state, with new time steps
 //!   save PATH, quit
@@ -169,6 +172,9 @@ impl State {
                 match res {
                     Some(r) => {
                         let (rn, big, mu) = self.measure(&u, &r);
+                        if let Some(out) = w.get(3) {
+                            std::fs::write(out, bytes(r.iter().flatten().map(|v| v.hi))).map_err(|e| e.to_string())?;
+                        }
                         self.trial = Some(u);
                         Ok(format!("rn2 {rn:.6e} rmax {big:.3e} mu {mu:.6e}"))
                     }
@@ -182,6 +188,22 @@ impl State {
             "h" => {
                 self.s.h = DD::parse(w[1]).map_err(|_| "h")?;
                 Ok(format!("h {:e}", self.s.h.hi))
+            }
+            "blend" => {
+                let o = Sol::load(w[1]);
+                let (wt, q): (f64, usize) = (w[2].parse().map_err(|_| "W")?, w[3].parse().map_err(|_| "Q")?);
+                let n = self.s.s();
+                if o.s() != n || o.sp != self.s.sp {
+                    return Err("the other state has another piece count or grid spec".into());
+                }
+                for j in 0..n {
+                    let (t, sg) = ((j + q) % n, if (j + q) / n % 2 == 1 { -1.0 } else { 1.0 });
+                    let v = self.s.g[j].take(&o.g[t], &o.u[t]);
+                    for (a, b) in self.s.u[j].iter_mut().zip(&v) {
+                        *a = *a * f(1.0 - wt) + *b * f(wt * sg);
+                    }
+                }
+                Ok("blended".into())
             }
             "regrid" => {
                 let ch = self.s.regrid(self.fine);

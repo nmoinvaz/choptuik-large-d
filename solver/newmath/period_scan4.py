@@ -153,83 +153,234 @@ def mu_of(rn, un, S, h):
     return S * np.sqrt(rn) / (h * np.sqrt(un))
 
 
-def minimize(srv, h, maxit=30, rtol=1e-4, lam=1e-3, verbose=False, stop_mu=1e-15):
-    """Levenberg-Marquardt at the held half period h. Returns (mu, iterations, status)."""
+def chord(lin, r, un, ro, Q, S):
+    """the same matrices with a new residual r (as the program formed it) and the new squared norm of u"""
+    new = Lin.__new__(Lin)
+    new.__dict__.update(lin.__dict__)
+    new.g = [Q[(j + 1) % S] @ r[ro[j]:ro[j + 1]] for j in range(S)]
+    new.rn = sum(np.sum(g ** 2) for g in new.g)
+    new.un = un
+    new.b = np.zeros(lin.N)
+    for j in range(S):
+        k = (j + 1) % S
+        new.b[lin.off[j]:lin.off[j + 1]] -= lin.B[j].T @ new.g[j]
+        new.b[lin.off[k]:lin.off[k + 1]] -= lin.C[j].T @ new.g[j]
+    return new
+
+
+def minimize(srv, h, hist=None, maxit=6, inner=6, rtol=1e-3, lam=1e-3, verbose=False, stop_mu=1e-15):
+    """Levenberg-Marquardt at the held half period h, the piece matrices renewed once per outer round and the residual
+    followed at each inner step. Returns (mu, rounds, status)."""
     srv.cmd(f"h {h!r}")
     srv.cmd("regrid")
     dirn = srv.dir
     a = parse(srv.cmd(f"jac {dirn}"))
     lin = Lin(dirn)
+    S = lin.S
+    if hist and len(hist) >= 2 and all(len(u) == lin.N for _, u in hist[-2:]):
+        (h0, u0), (h1, u1) = hist[-2:]
+        pred = u1 + (u1 - u0) * (h - h1) / (h1 - h0)
+        (pred - lin.u).astype("<f8").tofile(f"{dirn}/step.bin")
+        t = srv.cmd(f"try {dirn}/step.bin 1.0")
+        if t != "fail" and parse(t)["rn2"] < lin.rn:
+            srv.cmd("accept")
+            a = parse(srv.cmd(f"jac {dirn}"))
+            lin = Lin(dirn)
+    ro = np.concatenate([[0], np.cumsum([lin.mm[(j + 1) % S] for j in range(S)])])
     mu = a["mu"]
-    it = 0
     status = "maxit"
-    stall = 0
-    while it < maxit:
-        it += 1
+    for rnd in range(1, maxit + 1):
         if mu < stop_mu:
             status = "floor"
             break
-        ok = False
-        for _ in range(12):
-            x = lin.step(lam)
-            x.astype("<f8").tofile(f"{dirn}/step.bin")
-            pred = lin.rn - lin.predicted(x)
-            t = srv.cmd(f"try {dirn}/step.bin 1.0")
-            if t == "fail":
-                lam *= 10
-                continue
-            tr = parse(t)
-            act = lin.rn - tr["rn2"]
-            if act > 0 and act > 0.1 * pred:
-                srv.cmd("accept")
-                lam = max(lam / 5, 1e-12)
-                ok = True
+        start = lin.rn
+        cur = lin
+        lin.normal()
+        for k in range(inner):
+            ok = False
+            for _ in range(8):
+                x = cur.step(lam)
+                x.astype("<f8").tofile(f"{dirn}/step.bin")
+                pred = cur.rn - cur.predicted(x)
+                t = srv.cmd(f"try {dirn}/step.bin 1.0 {dirn}/rtry.bin")
+                if t == "fail":
+                    lam *= 10
+                    continue
+                tr = parse(t)
+                act = cur.rn - tr["rn2"]
+                if act > 0 and act > 0.1 * pred:
+                    srv.cmd("accept")
+                    lam = max(lam / 5, 1e-12)
+                    ok = True
+                    break
+                lam *= 4
+            if not ok:
                 break
-            lam *= 4
-        if not ok:
-            status = "noprogress"
-            break
+            un = cur.un
+            cur = chord(cur, np.fromfile(f"{dirn}/rtry.bin"), un, ro, lin.Q, S)
+            if act < 1e-2 * cur.rn:
+                break
         a = parse(srv.cmd(f"jac {dirn}"))
-        new = Lin(dirn)
-        drop = (lin.rn - new.rn) / max(lin.rn, 1e-300)
-        lin = new
+        lin = Lin(dirn)
         mu = a["mu"]
+        drop = (start - lin.rn) / max(start, 1e-300)
         if verbose:
-            print(f"    it {it} mu {mu:.6e} drop {drop:.2e} lam {lam:.1e}", flush=True)
+            print(f"    round {rnd} mu {mu:.6e} drop {drop:.2e} lam {lam:.1e}", flush=True)
         if drop < rtol:
-            stall += 1
-            if stall >= 2:
-                status = "flat"
-                break
-        else:
-            stall = 0
-    return mu, it, status
+            status = "flat"
+            break
+    if hist is not None:
+        hist.append((h, lin.u.copy()))
+        del hist[:-2]
+    return mu, rnd, status
+
+
+FIELDS = ["dim", "label", "grid", "pieces", "kind", "h", "period", "mu", "rn2", "rounds", "status", "seconds", "state"]
+
+
+def set_u(srv, target):
+    """move the server's state to `target` (the unknowns as float64), whatever the residual there"""
+    srv.cmd("jac " + srv.dir)
+    cur = Lin(srv.dir)
+    if len(target) != cur.N:
+        raise ValueError("the target has another layout")
+    (target - cur.u).astype("<f8").tofile(f"{srv.dir}/step.bin")
+    if srv.cmd(f"try {srv.dir}/step.bin 1.0") == "fail":
+        raise RuntimeError("the target cannot be evolved")
+    srv.cmd("accept")
+
+
+def row(w, **kw):
+    return {k: kw.get(k, "") for k in FIELDS} | w
+
+
+def append(path, r):
+    new = not os.path.exists(path)
+    with open(path, "a", newline="") as fh:
+        wr = csv.DictWriter(fh, FIELDS)
+        if new:
+            wr.writeheader()
+        wr.writerow(r)
+
+
+def follow(srv, h, hend, dh, base, csvp, statedir, plabel=1.0, verbose=False, hist=None, maxit=4, rtol=2e-2):
+    """Minimizers at h, h + dh, ... up to hend. One CSV row and one saved state per h.
+    plabel multiplies the period written to the CSV (1 except in the control with a wrong label)."""
+    os.makedirs(statedir, exist_ok=True)
+    hist = hist if hist is not None else []
+    sgn = 1 if hend > h else -1
+    k = 0
+    while (hend - h) * sgn > 1e-9:
+        h = h + sgn * min(dh, abs(hend - h))
+        k += 1
+        t = time.time()
+        mu, rounds, st = minimize(srv, h, hist, maxit=maxit, rtol=rtol, verbose=verbose)
+        path = os.path.join(statedir, f"{base['label']}_{base['grid']}_{h:.4f}.txt")
+        srv.cmd(f"save {path}")
+        lin_rn = parse(srv.cmd("eval"))["rn2"]
+        append(csvp, row(dict(h=f"{h:.6f}", period=f"{2 * h * plabel:.6f}", mu=f"{mu:.6e}", rn2=f"{lin_rn:.4e}",
+                              rounds=rounds, status=st, seconds=f"{time.time() - t:.0f}", state=path), **base))
+        print(f"{base['label']} h {h:.4f} mu {mu:.4e} {st} {time.time() - t:.0f} s", flush=True)
+    return hist
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["branch", "selftest"])
+    ap.add_argument("cmd", choices=["branch", "run", "zero", "blend", "sweep", "verify", "selftest"])
     ap.add_argument("state", nargs="?")
     ap.add_argument("--to", type=float)
-    ap.add_argument("--dh", type=float, default=0.02)
+    ap.add_argument("--dh", type=float, default=0.1)
     ap.add_argument("--out", default=".")
     ap.add_argument("--keys", nargs="*", default=[])
+    ap.add_argument("--label", default="x")
+    ap.add_argument("--grid", default="c20")
+    ap.add_argument("--dim", default="4")
+    ap.add_argument("--csv")
+    ap.add_argument("--h", type=float, help="start the run at this half period (default: the state's)")
+    ap.add_argument("--plabel", type=float, default=1.0)
+    ap.add_argument("--other", help="blend: the other state")
+    ap.add_argument("--w", type=float, nargs="*", default=[0.5])
+    ap.add_argument("--q", type=int, nargs="*", default=[0])
+    ap.add_argument("--kind", default="branch")
+    ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--floor", type=float, default=1e-10, help="verify: mu below this is a zero")
+    ap.add_argument("--ptol", type=float, default=2e-3, help="verify: the zero's period may differ from the solution's by this")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args()
-    if a.cmd == "branch":
-        srv = Server(a.state, a.keys, a.out)
-        m = parse(srv.cmd("eval"))
-        h0 = float(srv.cmd("h 0").split()[-1]) if False else None
-        Lh = Lin_h(srv)
-        print(f"start h {Lh:.10f} mu {m['mu']:.3e}")
-        h = Lh
-        sgn = 1 if a.to > h else -1
-        while (a.to - h) * sgn > 1e-12:
-            h += sgn * min(a.dh, abs(a.to - h))
-            t = time.time()
-            mu, it, st = minimize(srv, h, verbose=a.verbose)
-            print(f"h {h:.6f} period {2 * h:.6f} mu {mu:.6e} it {it} {st} {time.time() - t:.0f} s", flush=True)
-        srv.close()
+    os.makedirs(a.out, exist_ok=True)
+    if a.cmd == "sweep":
+        return sweep(a)
+    if a.cmd == "verify":
+        return verify(a)
+    srv = Server(a.state, a.keys, a.out)
+    h = Lin_h(srv)
+    base = dict(dim=a.dim, label=a.label, grid=a.grid, kind=a.kind)
+    if a.cmd in ("branch", "run"):
+        csvp = a.csv or os.path.join(a.out, "branch.csv")
+        hist = [(h, Lin(srv.dir).u.copy())]
+        if a.h is not None and abs(a.h - h) > 1e-12:
+            mu, rounds, st = minimize(srv, a.h, hist, maxit=4, rtol=2e-2)
+            h = a.h
+        base["pieces"] = Lin(srv.dir).S
+        if a.cmd == "run" or True:
+            follow(srv, h, a.to, a.dh, base, csvp, os.path.join(a.out, "states"), a.plabel, a.verbose, hist)
+    if a.cmd == "zero":
+        t = time.time()
+        mu, rounds, st = minimize(srv, h, [], maxit=6, rtol=1e-2, verbose=a.verbose)
+        base["pieces"] = Lin(srv.dir).S
+        append(a.csv or os.path.join(a.out, "zero.csv"), row(dict(
+            h=f"{h:.9f}", period=f"{2 * h * a.plabel:.9f}", mu=f"{mu:.6e}", rounds=rounds, status=st,
+            seconds=f"{time.time() - t:.0f}", state=a.state), **base))
+        print(f"{a.label} {a.grid} h {h:.9f} mu {mu:.4e} {st}")
+    srv.close()
+
+
+# the known solutions: half periods of the stored states and the ends of the branches run from them (about 0.4 past the
+# middle between two neighbors)
+SOLUTIONS_D4 = {k: v / 2 for k, v in enumerate([3.445452402227821, 7.6963085225142, 11.324972345442, 15.011519051875,
+                                                    18.68816642790, 22.3917254830072], 1)}
+SOLUTIONS_D12 = {k: v / 2 for k, v in enumerate([2.389189, 2.902559, 3.396246, 3.881117, 4.361442, 4.839179], 1)}
+
+
+def sweep(a):
+    """Every branch of one dimension as a job of its own, a.jobs at a time; a.state is the folder of the states
+    s<k>_<grid>.txt."""
+    import concurrent.futures as cf
+    sol = SOLUTIONS_D4 if a.dim == "4" else SOLUTIONS_D12
+    ks = sorted(sol)
+    jobs = []
+    for i, k in enumerate(ks):
+        lo = 0.5 if i == 0 else sol[k] - 0.5 * (sol[k] - sol[ks[i - 1]]) - 0.4
+        hi = 12.0 if i == len(ks) - 1 else sol[k] + 0.5 * (sol[ks[i + 1]] - sol[k]) + 0.4
+        if a.dim != "4":
+            lo = max(lo, 0.5) if i else 0.8
+            hi = min(hi, 3.0) if i < len(ks) - 1 else 2.95
+        for d, end in (("down", lo), ("up", hi)):
+            jobs.append([sys.executable, os.path.abspath(__file__), "run", f"{a.state}/s{k}_{a.grid}.txt", "--to", f"{end}",
+                         "--dh", f"{a.dh}", "--label", f"s{k}{d}", "--grid", a.grid, "--dim", a.dim,
+                         "--out", f"{a.out}/s{k}{d}", "--csv", f"{a.out}/s{k}{d}/branch.csv", "--kind", "branch"] + (
+                ["--keys", *a.keys] if a.keys else []))
+    env = dict(os.environ, RAYON_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+
+    def go(j):
+        with open(j[j.index("--out") + 1] + ".log", "w") as lg:
+            return subprocess.run(["nice", "-n", "10"] + j, stdout=lg, stderr=subprocess.STDOUT, env=env).returncode
+
+    with cf.ThreadPoolExecutor(a.jobs) as ex:
+        print(list(ex.map(go, jobs)))
+
+
+def verify(a):
+    """Exit 0 when every row of the zero CSV `a.state` is a zero (mu below a.floor) at the period of its solution."""
+    known = SOLUTIONS_D4 if a.dim == "4" else SOLUTIONS_D12
+    bad = 0
+    for r in csv.DictReader(open(a.state)):
+        k = int(r["label"].lstrip("s"))
+        p, mu = float(r["period"]), float(r["mu"])
+        ok = mu < a.floor and abs(p - 2 * known[k]) < a.ptol
+        bad += not ok
+        print(f"{r['label']} {r['grid']} period {p:.6f} known {2 * known[k]:.6f} mu {mu:.3e} {'ok' if ok else 'FAILS'}")
+    return 1 if bad else 0
 
 
 def Lin_h(srv):
@@ -238,4 +389,4 @@ def Lin_h(srv):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main() or 0)
