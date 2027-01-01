@@ -3,7 +3,9 @@
 
     aim_tune.py refs   --in=DIR --out=DIR [--J=80]      (reference states of solutions 1 and 2, their maps and growing modes)
     aim_tune.py border --refs=FILE --name=NAME --out=DIR [--sol=2] [--mode=3] [--eps=1e-3] [--J=80] [--cut=0.356] [--margin=1.25]
-                       [--bh=0.5] [--tol=1e-15] [--aim=T] [--mutate=horizon]     (bisection in p between collapse and dispersal)
+                       [--bh=0.5] [--tol=1e-15] [--aim=T] [--dd] [--mid=P] [--width=W] [--mutate=horizon]   (bisection in p)
+
+    aim_tune.py table  --refs=FILE --dir=DIR [--out=data] [--field=NAME,...]     (the CSV files from DIR's border runs)
 
 DIR of --in holds s1_c_2.txt and s2_c_2.txt of raw I1331-cutpick-dh370/in/cone (rows r phi S h, first line # R1 value).
 The field and the flow are one_strength.py's grid: phi(x) on an outgoing null cone, x = r/s, and the edge r = s is an ingoing
@@ -90,6 +92,97 @@ class Flow:
         """phi on the inner part x <= lam of the domain"""
         return OS.bary(s.x, s.bw, lam * s.x) @ F
 
+    def cen(s, F):
+        """d phi/dx at the center"""
+        return s.D0 @ F
+
+    def high(s, F):
+        """phi as one array of doubles (or complex doubles)"""
+        return F
+
+    def load(s, F0, p):
+        """(1 + p) F0"""
+        return (1 + float(p)) * F0
+
+
+class DDFlow(Flow):
+    """the field in double-double, a (2, J + 1) array of the two parts, by multidouble and one_strength.py's operators (gmpy2).
+    u and ln s stay doubles: they set only where the domain is cut, which changes nothing inside it."""
+
+    def __init__(s, J=80, c=0.25, cache=None):
+        super().__init__(J, c)
+        import multidouble
+        s.md = multidouble
+        s.g = OS.ddgrid(J, cache)
+
+    def _F(s, F):
+        """d/dtau of phi, w at the edge and 2m/r^(D-3)"""
+        md, g = s.md, s.g
+        xh, xl = md.dd_matvec(g["Dh"], g["Dl"], F[0], F[1])
+        qh, ql = md.mul(xh, xl, xh, xl)
+        ah, al = md.dd_matvec(g["A1h"], g["A1l"], qh, ql)
+        yh, yl = md.mul(g["x2h"], g["x2l"], ah, al)
+        eh, el = OS.ddexp(yh, yl)
+        wh, wl = md.dd_matvec(g[f"A{N - 2}h"], g[f"A{N - 2}l"], eh, el)
+        wh, wl = md.dd_scale(wh, wl, (N - 1) / 2)
+        fh, fl = md.mul(wh, wl, xh, xl)
+        ph, pl = md.dd_matvec(g[f"A{N // 2 - 1}h"], g[f"A{N // 2 - 1}l"], fh, fl)
+        ph, pl = md.dd_scale(ph, pl, N / 2)
+        th, tl = md.mul(g["xh"], g["xl"], np.full_like(wh, wh[-1]), np.full_like(wh, wl[-1]))
+        vh, vl = md.sub(wh, wl, th, tl)
+        vh, vl = md.mul(vh, vl, xh, xl)
+        kh, kl = md.add(ph, pl, vh, vl)
+        return np.array([kh, kl]), wh[-1], 1 - 2 * wh / eh
+
+    def rhs(s, F):
+        k, b, mu = s._F(F)
+        return k, b, mu
+
+    def _axpy(s, a, k, F):
+        return np.array(s.md.dd_axpy(a, k[0], k[1], F[0], F[1]))
+
+    def step(s, F, ls, u, h):
+        k1, b1, mu = s._F(F)
+        k2, b2, _ = s._F(s._axpy(h / 2, k1, F))
+        k3, b3, _ = s._F(s._axpy(h / 2, k2, F))
+        k4, b4, _ = s._F(s._axpy(h, k3, F))
+        md = s.md
+        ah, al = md.add(k1[0], k1[1], k4[0], k4[1])
+        bh, bl = md.add(k2[0], k2[1], k3[0], k3[1])
+        total = md.add(ah, al, 2 * bh, 2 * bl)
+        s1, s2, s3, s4 = np.exp(ls), np.exp(ls - h / 2 * b1), np.exp(ls - h / 2 * b2), np.exp(ls - h * b3)
+        return (s._axpy(h / 6, total, F), ls - h / 6 * (b1 + 2 * b2 + 2 * b3 + b4),
+                u + h / 6 * (s1 + 2 * s2 + 2 * s3 + s4), mu)
+
+    def cut(s, F, lam):
+        md, g, n = s.md, s.g, s.J + 1
+        z = np.zeros(n)
+        th, tl = md.mul(np.full(n, float(lam)), z, g["xh"], g["xl"])
+        dh, dl = md.sub(np.repeat(th, n), np.repeat(tl, n), np.tile(g["xh"], n), np.tile(g["xl"], n))
+        hit = dh == 0
+        dh[hit] = 1.0
+        qh, ql = md.div(np.tile(g["w"], n), np.zeros(n * n), dh, dl)
+        qh, ql, hit = qh.reshape(n, n), ql.reshape(n, n), hit.reshape(n, n)
+        for i in np.nonzero(hit.any(axis=1))[0]:
+            qh[i], ql[i] = hit[i], 0.0
+        top = md.dd_matvec(qh, ql, F[0], F[1])
+        bot = md.dd_matvec(qh, ql, np.ones(n), z)
+        return np.array(md.div(top[0], top[1], bot[0], bot[1]))
+
+    def cen(s, F):
+        return s.md.dd_dot(s.g["Dh"][0], s.g["Dl"][0], F[0], F[1])[0]
+
+    def high(s, F):
+        return F[0]
+
+    def load(s, F0, p):
+        from gmpy2 import mpfr
+        ph = float(p)
+        pl = float(p - mpfr(ph))
+        z = np.zeros_like(F0)
+        F = s.md.dd_axpy(ph, F0, z, F0, z)
+        return np.array(s.md.dd_axpy(pl, F0, z, F[0], F[1]))
+
 
 _FLOWS = {}
 
@@ -106,7 +199,7 @@ def root(f, F, ls, u, h, c0, c1):
     for _ in range(12):
         t = b - cb * (b - a) / (cb - ca)
         t = min(max(t, 0.0), 1.0)
-        ct = (f.D0 @ f.step(F, ls, u, t * h)[0]).real
+        ct = f.cen(f.step(F, ls, u, t * h)[0]).real
         a, ca, b, cb = b, cb, t, ct
         if abs(b - a) < 1e-13 or cb == ca:
             break
@@ -123,7 +216,7 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
     ls = u = 0.0
     ls_cut = 0.0
     k = f.rhs(F)[0]
-    u_zero = -(f.D0 @ F) / (f.D0 @ k)                  # the data's own zero, one Newton step from u = 0
+    u_zero = -f.cen(F) / (f.D0 @ f.high(k))            # the data's own zero, one Newton step from u = 0
     if not abs(u_zero) < 0.05:
         u_zero = 0.0
     sign = 0.0
@@ -137,7 +230,7 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
             F1, ls1, u1, mu = f.step(F, ls, u, h)
             m = mu.real.max()
             peak = max(peak, m)
-            if not np.isfinite(F1[0]):
+            if not np.isfinite(f.high(F1)[0]):
                 return done("nan")
             if (-m if turned else m) > bh:
                 return done("collapse")
@@ -146,10 +239,10 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
             if n > 600_000:
                 return done("steps")
             if sample and n % sample == 0:
-                record.append((u.real, F[0].real, (f.D0 @ F).real * np.exp(-ls.real), m, np.exp(ls.real)))
-            c1 = (f.D0 @ F1).real
+                record.append((u.real, f.high(F)[0].real, f.cen(F).real * np.exp(-ls.real), m, np.exp(ls.real)))
+            c1 = f.cen(F1).real
             if sign and c1 * sign < 0:
-                th = root(f, F, ls, u, h, (f.D0 @ F).real, c1)
+                th = root(f, F, ls, u, h, f.cen(F).real, c1)
                 Fz, lsz, uz, _ = f.step(F, ls, u, th * h)
                 if np.iscomplexobj(F):                      # the zero's own derivative
                     th = th - (f.D0 @ Fz) / (h * (f.D0 @ f.rhs(Fz)[0]))
@@ -167,8 +260,9 @@ def evolve(f, F, C=CUT, stop_at=None, bh=BH, cutting=True, always=False, aim=Non
                     Fz = f.cut(Fz, lam)
                     lsz = lsz + np.log(lam)
                     ls_cut = lsz
-                sz = np.sign((f.D20 @ Fz).real)
-                zeros.append(dict(u=uz, ls=lsz, S=sz * (Fz - Fz[0]), gap=uz - u_zero, peak=peak))
+                H = f.high(Fz)
+                sz = np.sign((f.D20 @ H).real)
+                zeros.append(dict(u=uz, ls=lsz, S=sz * (H - H[0]), gap=uz - u_zero, peak=peak))
                 u_zero, peak = uz, 0.0
                 sign = -sign
                 n += 1
@@ -269,6 +363,11 @@ def refs(kw):
             D = -2 * np.log(lam)
             print(f"solution {k}: zero {zi}, C {C:.6f}, light cone at x {x:.5f}, max |M(S) - S| {np.abs(M - S).max():.1e}, "
                   f"Delta {D:.7f} (stored {DELTA[k]:.7f}, off {D - DELTA[k]:+.1e}), largest phi {np.abs(S).max():.5f}", flush=True)
+            r = evolve(f, S, C, stop_at=1, always=True, sample=1)
+            q = np.exp(-D / 2)
+            T = q / (1 - q) / C
+            out[f"amp{k}"] = max((T - row[0]) * abs(row[2]) for row in r["record"])
+            print(f"  largest (T - u) |d phi/du| at the center {out[f'amp{k}']:.5f}", flush=True)
             for modes in (MODES, MODES + 4):
                 A = jacobian(J, C, S, ex, modes)
                 w, v = np.linalg.eig(A)
@@ -283,7 +382,7 @@ def refs(kw):
                     out[f"mu{k}"] = w
                     out[f"v{k}"] = np.array([V[:, i] / V[np.abs(V[:, i]).argmax(), i] for i in range(3)])
                 else:
-                    out[f"mu{k}_more"] = w
+                    out[f"mu{k}_more"], out[f"vec{k}"] = w, v
             print("  stored rates " + " ".join(f"{r:.4f}" for r in RT_RATES[k]), flush=True)
             out[f"S{k}"], out[f"C{k}"], out[f"x{k}"], out[f"D{k}"] = S, C, x, D
     np.savez(os.path.join(kw["out"], f"refs_J{J}.npz"), **out)
@@ -322,7 +421,7 @@ def ends(rl, rh, lo, hi):
         if not np.abs(a["S"] - b["S"]).max() < 0.01:
             break
         shared += 1
-    return dict(width=hi - lo, lo=lo, hi=hi, zeros_lo=len(zl), zeros_hi=len(zh), shared=shared,
+    return dict(width=float(hi - lo), lo=str(lo), hi=str(hi), zeros_lo=len(zl), zeros_hi=len(zh), shared=shared,
                 end_lo=rl["end"], end_hi=rh["end"], last_shared=float(zl[shared - 1]["u"]) if shared else 0.0)
 
 
@@ -330,41 +429,49 @@ def border(kw):
     """bisection in p between collapse and dispersal; the zeros of the two ends are kept"""
     R = np.load(kw["refs"])
     J = int(kw.get("J", R["J"]))
-    f = _flow(J)
+    dd = "dd" in kw
+    if dd:
+        import gmpy2
+        from gmpy2 import mpfr as number
+        gmpy2.get_context().precision = OS.PREC
+        f = DDFlow(J, cache=os.path.join(kw["out"], "cache"))
+    else:
+        number, f = float, _flow(J)
     sol, mode, eps = int(kw.get("sol", 2)), int(kw.get("mode", 3)), float(kw.get("eps", 1e-3))
-    margin, C, bh, tol = float(kw.get("margin", 1.25)), float(kw.get("cut", CUT)), float(kw.get("bh", BH)), float(kw.get("tol", 1e-15))
+    margin, C, bh, tol = float(kw.get("margin", 1.25)), float(kw.get("cut", CUT)), float(kw.get("bh", BH)), float(kw.get("tol", 1e-24 if dd else 1e-15))
     aim = float(kw["aim"]) if "aim" in kw else None
     turned = kw.get("mutate") == "horizon"
     F0 = start(R, f, sol, mode, eps, margin)
     out = os.path.join(kw["out"], kw["name"])
     os.makedirs(out, exist_ok=True)
     meta = dict(name=kw["name"], sol=sol, mode=mode, eps=eps, J=J, margin=margin, cut=C, bh=bh, aim=aim, mutate=kw.get("mutate", ""),
-                mu_start=float(f.rhs(F0)[2].max()))
+                mu_start=float(_flow(J).rhs(F0)[2].max()),
+                dd=dd)
     t0 = time.time()
     steps = []
 
     def one(p):
-        r = evolve(f, (1 + p) * F0, C, bh=bh, aim=aim, turned=turned)
+        r = evolve(f, f.load(F0, p), C, bh=bh, aim=aim, turned=turned)
         side = {"collapse": 1, "disperse": -1}.get(r["why"])
         if side is None:
             raise RuntimeError(f"p {p!r}: the run ended in {r['why']}")
-        steps.append(dict(p=float(p), why=r["why"], zeros=len(r["zeros"]), end=r["end"]))
+        steps.append(dict(p=str(p), why=r["why"], zeros=len(r["zeros"]), end=r["end"]))
         return side, r
 
-    w = float(kw.get("p0", 0.05))
+    mid, w = number(kw.get("mid", "0")), float(kw.get("width", 0.05))
     while True:
-        (sl, rl), (sh, rh) = one(-w), one(w)
+        (sl, rl), (sh, rh) = one(mid - w), one(mid + w)
         if sl == -1 and sh == 1:
             break
         if w >= 0.4:
             print(f"{kw['name']}: no change of side between p = -{w} and {w}: {rl['why']}, {rh['why']}")
             json.dump(dict(meta, steps=steps, failed="no change of side"), open(os.path.join(out, "border.json"), "w"))
             return 1
-        w *= 2
-    lo, hi = -w, w
+        w *= 10 if w < 0.01 else 2
+    lo, hi = mid - w, mid + w
     log = []
     while hi - lo > tol:
-        p = 0.5 * (lo + hi)
+        p = (lo + hi) / 2
         if p in (lo, hi):
             break
         side, r = one(p)
@@ -378,23 +485,119 @@ def border(kw):
             print(f"{kw['name']}: width {hi - lo:.1e} zeros {e['zeros_lo']} {e['zeros_hi']} shared {e['shared']} "
                   f"[{time.time() - t0:.0f} s]", flush=True)
     for tag, p in (("lo", lo), ("hi", hi)):
-        r = evolve(f, (1 + p) * F0, C, bh=bh, aim=aim, turned=turned, sample=10)
+        r = evolve(f, f.load(F0, p), C, bh=bh, aim=aim, turned=turned, sample=10)
         z = r["zeros"]
-        np.savez_compressed(os.path.join(out, f"{tag}.npz"), p=p, why=r["why"], end=r["end"], record=np.array(r["record"]),
+        np.savez_compressed(os.path.join(out, f"{tag}.npz"), p=float(p), p_text=str(p), why=r["why"], end=r["end"], record=np.array(r["record"]),
                             u=np.array([q["u"] for q in z]), s=np.exp([q["ls"] for q in z]), gap=np.array([q["gap"] for q in z]),
                             peak=np.array([q["peak"] for q in z]), S=np.array([q["S"] for q in z]), F0=F0)
-        print(f"{kw['name']} {tag}: p {p:.17g} {r['why']} at u {r['end']:.9f}, {len(z)} zeros")
-    json.dump(dict(meta, steps=steps, bracket=log, lo=lo, hi=hi, seconds=time.time() - t0),
+        print(f"{kw['name']} {tag}: p {p} {r['why']} at u {r['end']:.9f}, {len(z)} zeros")
+    json.dump(dict(meta, steps=steps, bracket=log, lo=str(lo), hi=str(hi), seconds=time.time() - t0),
               open(os.path.join(out, "border.json"), "w"))
+    return 0
+
+
+def aligned(refs, k, z):
+    """a zero's state in the frame of solution k (domain C_k g, as the reference), its distance inside the light cone relative to
+    the reference's largest phi, and the coefficients on the modes of the reference's map.  z is (S, s, gap)."""
+    S, dom, gap = z
+    g, Sk, C, xr = _flow(len(S) - 1), refs[f"S{k}"], float(refs[f"C{k}"]), float(refs[f"x{k}"])
+    gr = _flow(len(Sk) - 1)
+    m = C * gap / dom
+    if not m <= 1.0000001:
+        return np.nan, None
+    A = OS.bary(g.x, g.bw, m * gr.x) @ S
+    d = A - Sk
+    vec = refs[f"vec{k}"]
+    coef = np.linalg.solve(vec, basis(gr, len(vec))[1] @ d)
+    return np.abs(d[gr.x <= xr]).max() / np.abs(Sk).max(), coef
+
+
+def load_end(out, name, tag):
+    z = np.load(os.path.join(out, name, f"{tag}.npz"))
+    return {k: z[k] for k in z.files}
+
+
+def table(kw):
+    """the CSV files from the border runs of --dir"""
+    refs_ = dict(np.load(kw["refs"]))
+    root_, out = kw["dir"], kw.get("out", os.path.join(HERE, "data"))
+    os.makedirs(out, exist_ok=True)
+    q1, q2 = (np.exp(-DELTA[k] / 2) for k in (1, 2))
+    zr = ["run,end,zero,u,T_minus_u,gap_ratio,peak,domain_over_gap,dist_solution1,dist_solution2,"
+          "growing_coef_solution1,decaying_coef_solution1,amp_center,lo_hi_difference"]
+    br = ["run,step,width,zeros_lo,zeros_hi,zeros_shared,end_lo,end_hi"]
+    ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,zeros_lo,zeros_hi,zeros_shared,seconds"]
+    fl = ["run,end,u,T_minus_u,phi_center,T_minus_u_dphidu,mu_max"]
+    for name in sorted(os.listdir(root_)):
+        path = os.path.join(root_, name, "border.json")
+        if not os.path.exists(path):
+            continue
+        j = json.load(open(path, encoding="utf-8"))
+        if "failed" in j:
+            ru.append(f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
+                      f"{j['aim'] or ''},,,{j['failed']},,,,,")
+            continue
+        E = {t: load_end(root_, name, t) for t in ("lo", "hi")}
+        shared = j["bracket"][-1]["shared"]
+        ru.append(f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},"
+                  f"{j['aim'] or ''},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{len(E['lo']['u'])},{len(E['hi']['u'])},"
+                  f"{shared},{j['seconds']:.0f}")
+        for i, b in enumerate(j["bracket"]):
+            br.append(f"{name},{i + 1},{b['width']:.3e},{b['zeros_lo']},{b['zeros_hi']},{b['shared']},"
+                      f"{b['end_lo']:.12f},{b['end_hi']:.12f}")
+        # the end point from the run itself: the last zero on which both ends agree, and the gap ratio there
+        n = max(shared - 1, 1)
+        T = {}
+        for t, e in E.items():
+            ratio = min(max(e["gap"][n] / e["gap"][n - 1], 0.15), 0.45) if len(e["u"]) > n else q1
+            T[t] = e["u"][n] + e["gap"][n] * ratio / (1 - ratio) if len(e["u"]) > n else float(e["end"])
+        for t, e in E.items():
+            other = E["hi" if t == "lo" else "lo"]
+            rec = e["record"]
+            for i in range(len(e["u"])):
+                dom, gap = e["s"][i], e["gap"][i]
+                d1, c1 = aligned(refs_, 1, (e["S"][i], dom, gap))
+                d2, _ = aligned(refs_, 2, (e["S"][i], dom, gap))
+                lo_u = e["u"][i - 1] if i else 0.0
+                seg = rec[(rec[:, 0] >= lo_u) & (rec[:, 0] <= e["u"][i])]
+                amp = (np.abs(seg[:, 2]) * np.maximum(T[t] - seg[:, 0], 0)).max() if len(seg) else np.nan
+                diff = np.abs(e["S"][i] - other["S"][i]).max() if i < len(other["u"]) else np.nan
+                grow = c1[0].real if c1 is not None else np.nan
+                decay = np.linalg.norm(c1[1:3]) if c1 is not None else np.nan
+                ratio = f"{gap / e['gap'][i - 1]:.6f}" if i else ""
+                zr.append(f"{name},{t},{i + 1},{e['u'][i]:.12f},{T[t] - e['u'][i]:.6e},{ratio},{e['peak'][i]:.6f},"
+                          f"{dom / gap:.4f},{d1:.6e},{d2:.6e},{grow:.6e},{decay:.6e},{amp:.5f},{diff:.3e}")
+            if name in kw.get("field", "").split(","):
+                for row in rec[::max(len(rec) // 1500, 1)]:
+                    left = T[t] - row[0]
+                    if left > 0:
+                        fl.append(f"{name},{t},{row[0]:.12f},{left:.6e},{row[1]:.6f},{left * row[2]:.6f},{row[3]:.6f}")
+    rf = ["solution,J,Delta,Delta_stored,light_cone_x,domain_over_gap,amp_center,mode,factor_re,factor_im,rate"]
+    for k in (1, 2):
+        w = refs_[f"mu{k}_more"]
+        for i, e in enumerate(w[:4]):
+            rf.append(f"{k},{int(refs_['J'])},{float(refs_[f'D{k}']):.9f},{DELTA[k]:.9f},{float(refs_[f'x{k}']):.6f},"
+                      f"{float(refs_[f'C{k}']):.6f},{float(refs_[f'amp{k}']):.5f},{i + 1},{e.real:.6f},{e.imag:.6f},"
+                      f"{2 * np.log(abs(e)) / float(refs_[f'D{k}']):.6f}")
+    for stem, rows in (("runs", ru), ("zeros", zr), ("bracket", br), ("field", fl), ("refs", rf)):
+        with open(os.path.join(out, f"aim_tune_{stem}.csv"), "w", encoding="utf-8", newline="\n") as h:
+            h.write("\n".join(rows) + "\n")
+        print(f"aim_tune_{stem}.csv: {len(rows) - 1} rows")
     return 0
 
 
 def main(argv):
     kw, A = OS.args(argv)
-    if not A or A[0] not in ("refs", "border"):
+    A = [v for v in A if not v.startswith('--')]
+    kw.update({v[2:]: '1' for v in argv if v.startswith('--') and '=' not in v})
+    known = {'in', 'out', 'J', 'procs', 'refs', 'name', 'sol', 'mode', 'eps', 'cut', 'margin', 'bh', 'tol', 'aim', 'dd', 'mid', 'width',
+             'mutate', 'dir', 'field', 'data', 'check'}
+    if set(kw) - known:
+        raise SystemExit(f'unknown option: {sorted(set(kw) - known)}')
+    if not A or A[0] not in ("refs", "border", "table"):
         print(__doc__)
         return 2
-    return {"refs": refs, "border": border}[A[0]](kw)
+    return {"refs": refs, "border": border, "table": table}[A[0]](kw)
 
 
 if __name__ == "__main__":
