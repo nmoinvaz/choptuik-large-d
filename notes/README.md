@@ -19,6 +19,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
 | [CENTER_FLIP.md](CENTER_FLIP.md) | The center's reversal by itself is a bounce; what holds the period (#1326) |
 | [CENTER_POLE.md](CENTER_POLE.md) | The pole of the field at the center beside each reversal (#1326) |
+| [CENTER_POLE_SIXTH.md](CENTER_POLE_SIXTH.md) | Solution 6 at the center, and the reversals against the exact one (#1326) |
 | [CENTER_SHIFT.md](CENTER_SHIFT.md) | Is a miss a phase that one region adds? The period law and the growing-rate chain (#1326) |
 | [CENTER_SIZE.md](CENTER_SIZE.md) | The size of the field at the center against the period (#1326) |
 | [CHAIN_BEND.md](CHAIN_BEND.md) | The bend of the growing-rate chain at D = ∞ (#1326) |
