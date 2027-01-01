@@ -383,9 +383,15 @@ def find_root(k, ys, which=0, za=0.05, f=None, mutate=None, eps0=0.05):
     return None
 
 
-def profile(k, y, which=0, za=0.05, eps0=0.05, f=None, mutate=None, n=2500, xmin=1e-3):
+def za_of(k):
+    """z where the sonic solution meets the centre series; the series needs a smaller z once R0 passes about 100."""
+    return 0.05 if k >= 0.11 else 0.02
+
+
+def profile(k, y, which=0, za=None, eps0=0.05, f=None, mutate=None, n=2500, xmin=1e-3):
     """The solution from the center to the similarity light cone (z = 1). Arrays in increasing x."""
     f = f or fns(mutate)
+    za = za_of(k) if za is None else za
     r = defect(k, y * math.sqrt(k), which, za, f, eps0=eps0, mutate=mutate)
     a, xs, R0, xa = r['a'], r['xs'], r['R0'], r['xa']
     u0 = eval_series(a, -eps0)
@@ -758,14 +764,17 @@ def track_root(k, yp, schedule=((3e-6, 61), (3e-5, 121), (3e-4, 121), (6e-4, 75)
     the centre narrows with k (about 1e-4 wide at k = 0.85, under 1e-5 at k = 0.88) and the predictor is good to 1e-6 or better."""
     f = fns(FMUT)
     for half, n in schedule:
-        r = find_root(k, np.linspace(yp - half, yp + half, n), f=f, eps0=0.02, mutate=FMUT)
+        r = find_root(k, np.linspace(yp - half, yp + half, n), za=za_of(k), f=f, eps0=0.02, mutate=FMUT)
         if r:
             return r
     return None
 
 
 def predict(kk, yy, k):
-    """y at k from the last solutions: the quadratic through the last three, the secant through two, else a slope of 0.62."""
+    """y at k from the last solutions: below k = 0.15 a degree 7 polynomial in sqrt(k) through the last ten, else the quadratic
+    through the last three, the secant through two, else a slope of 0.62."""
+    if k < 0.15 and len(yy) >= 10:
+        return float(np.polyval(np.polyfit(np.sqrt(kk[-10:]), yy[-10:], 7), math.sqrt(k)))
     if len(yy) >= 3:
         (k1, k2, k3), (y1, y2, y3) = kk[-3:], yy[-3:]
         return (y1 * (k - k2) * (k - k3) / ((k1 - k2) * (k1 - k3)) + y2 * (k - k1) * (k - k3) / ((k2 - k1) * (k2 - k3))
