@@ -8,9 +8,9 @@
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
-    family_referee.py solve SOLUTION.txt --out=DIR [--points=chebyshev|legendre --N=32 --Nc=24 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --grow=1e3 --move=0,... --bump=0 --solution=K
+    family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
                       --resume --mutate=source]        solve for a period at D = 4, from each moved start in turn
-    family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52 --points=chebyshev] [--mutate=transport]    the spurious growth rates of one linearized piece
+    family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52] [--mutate=inward]    growth rates of one linearized piece under the two couplings
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2)
 
 SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and I1326-flow-low-mm5/sol). `close` evolves h = d_r(r phi) on outgoing cones
@@ -19,9 +19,9 @@ the miss falls by 3 at every step of N and ends below 1e-4. `modes` carries pert
 period, as the field does, + does not. The three numbers that are no modes are the rate 0 twice and the rate at which rays leave the cone. Exit 1 on any failure.
 
 `solve` is Newton on the pieces and the half period h (period 2 h), started from SOLUTION.txt with h moved by --move (relative) and h times --bump times its largest
-value added to the field at X = 0.3. The first domain is --first times the stored field's smallest length and each next one --ratio times wider. On pieces with many
-domains rough perturbations grow (a spurious growth that rises with --N) and a float64 Jacobian is wrong by more than its weakest singular values, so the pieces in
-which they grow more than --grow times take their Jacobian in double-double. It takes from flow_period the equation and that starting state; grid, evolution, linearization and arithmetic are its own.
+value added to the field at X = 0.3. The first domain is --first times the stored field's smallest length and each next one --ratio times wider. Two domains
+share a point, and it takes the value of the side the rays come from: on strongly redshifted pieces they move outward, v = X - gm/gm(1) > 0, in part of the cone
+region, and taking the outer domain's value there (`close`, `modes`) feeds a domain from downwind. It takes from flow_period the equation and that starting state; grid, evolution, linearization and arithmetic are its own.
 Kernel: cargo build --release --manifest-path solver/newmath/family_referee_kernel/Cargo.toml. It exits 1 unless the period found is within 1e-9 of solution K's
 (K from the file name, or --solution). The residual is in double-double; directions with a singular value below 1e-7 take their column from the linearization in
 double-double: the float64 Jacobian is off by about 1e-9 on them. The drift is the most h moves per unit of residual.
@@ -432,30 +432,17 @@ def split(values):
     return out
 
 
-def unit(n, kind="chebyshev", cache={}):
-    """nodes, barycentric weights, d/dx, the integral from the first node and (1 + (x + 1) d/dx)^-1 on n points of [-1, 1], in mpmath: Chebyshev's
-    points or Legendre-Gauss-Lobatto's"""
+def unit(n, cache={}):
+    """nodes, d/dx, the integral from the first node and (1 + (x + 1) d/dx)^-1 on n Chebyshev points of [-1, 1], in mpmath"""
     import mpmath as mp
-    if (n, kind) not in cache:
+    if n not in cache:
         x = [-mp.cos(mp.pi * i / (n - 1)) for i in range(n)]
-        if kind == "legendre":
-            for i in range(1, n - 1):
-                t = x[i]
-                for _ in range(60):
-                    a, b = mp.mpf(1), t
-                    for k in range(2, n):
-                        a, b = b, ((2 * k - 1) * t * b - (k - 1) * a) / k
-                    step = (t * b - a) / (n * b)
-                    t -= step
-                    if abs(step) < mp.mpf(10)**(5 - mp.mp.dps):
-                        break
-                x[i] = t
-        lam = [1 / mp.fprod(x[i] - x[j] for j in range(n) if j != i) for i in range(n)]
+        c = [(2 if i in (0, n - 1) else 1) * (-1)**i for i in range(n)]
         D = mp.matrix(n, n)
         for i in range(n):
             for j in range(n):
                 if i != j:
-                    D[i, j] = lam[j] / lam[i] / (x[i] - x[j])
+                    D[i, j] = mp.mpf(c[i]) / c[j] / (x[i] - x[j])
             D[i, i] = -sum(D[i, j] for j in range(n) if j != i)
         A = D.copy()
         for j in range(n):
@@ -467,25 +454,25 @@ def unit(n, kind="chebyshev", cache={}):
         for i in range(n):
             for j in range(n):
                 E[i, j] += (x[i] + 1) * D[i, j]
-        cache[n, kind] = x, lam, D, C, E**-1
-    return cache[n, kind]
+        cache[n] = x, D, C, E**-1
+    return cache[n]
 
 
 class Domains:
     """The operators of a Grid in double-double, and its points without the doubled ones"""
 
-    def __init__(s, g, kind="chebyshev", up=None):
+    def __init__(s, g, up=None):
         import mpmath as mp
         mp.mp.dps = 40
-        s.g, s.kind, s.n, s.t = g, kind, np.array(g.n, np.uint32), g.T
+        s.g, s.n, s.t = g, np.array(g.n, np.uint32), g.T
         X, der, integ = [], [], []
         for d, n in enumerate(g.n):
-            x, _, D, C, E = unit(n, kind)
+            x, D, C, E = unit(n)
             a, w = mp.mpf(g.ed[d]), mp.mpf(g.ed[d + 1]) - mp.mpf(g.ed[d])
             X += [a + w * (v + 1) / 2 for v in x]
             der += [D[i, j] * 2 / w for i in range(n) for j in range(n)]
             integ += [C[i, j] * w / 2 for i in range(n) for j in range(n)]
-        E = unit(g.n[0], kind)[4]
+        E = unit(g.n[0])[3]
         s.mp = X
         s.x, s.der, s.int = split(X), split(der), split(integ)
         s.rx = split([1 / v if v else mp.mpf(0) for v in X])
@@ -516,12 +503,12 @@ class Domains:
             d = min(max(np.searchsorted(s.g.ed, float(z), side="right") - 1, 0), len(s.g.n) - 1)
             n, lo = s.g.n[d], s.g.lo[d]
             a, b = mp.mpf(s.g.ed[d]), mp.mpf(s.g.ed[d + 1])
-            t, (x, lam) = (z - a) / (b - a) * 2 - 1, unit(n, s.kind)[:2]
+            t, x = (z - a) / (b - a) * 2 - 1, unit(n)[0]
             hit = [k for k in range(n) if abs(t - x[k]) < mp.mpf(10)**-30]
             if hit:
                 out[r, lo + hit[0], 0] = 1
                 continue
-            c = [lam[k] / (t - x[k]) for k in range(n)]
+            c = [(-1)**k * (mp.mpf(1) / 2 if k in (0, n - 1) else 1) / (t - x[k]) for k in range(n)]
             tot = sum(c)
             out[r, lo:lo + n] = split([v / tot for v in c])
         return out
@@ -553,7 +540,7 @@ def dd_div(a, n):
 
 
 class Shooting:
-    def __init__(s, o, N, Nc, ratio, last, first, cfl, source, pool, kind="chebyshev"):
+    def __init__(s, o, N, Nc, ratio, last, first, cfl, source, pool):
         grids = o.grids(N, ratio, last, Nc, first)
         s.o, s.S, s.pool = o, o.S, pool
         # which way rays cross each interface, from the stored state; the evolution takes it from the state it is at
@@ -562,7 +549,7 @@ class Shooting:
             gm = g.B @ np.exp(2 * g.C @ (g.X * (g.DB @ o(j, g.X))**2))
             up.append((g.X - gm / gm[-1])[g.inn] > 0)
         s.outward = int(sum(v.sum() for v in up))
-        s.dom = [Domains(g, kind, v) for g, v in zip(grids, up)]
+        s.dom = [Domains(g, v) for g, v in zip(grids, up)]
         s.into = [s.dom[j].interp(s.dom[(j + 1) % s.S]) for j in range(s.S)]
         s.blocks = []
         for d, M in zip(s.dom, s.into):
@@ -586,19 +573,10 @@ class Shooting:
         tan = rate(d, d.lift(s.ref)[None])[0, d.free]
         s.tan = tan / np.linalg.norm(tan)
 
-    def growth(s, h, limit):
-        """the pieces in which a rough perturbation grows more than limit: a float64 Jacobian is not good enough there"""
-        def one(j):
-            d = s.dom[j]
-            V = np.linalg.qr(np.random.default_rng(j).standard_normal((s.size[j], 4)))[0]
-            end = evolve(d, np.vstack([d.lift(s.start[j][:, 0]), d.lift(V).T]), dd_div(h, s.S), s.steps[j], s.source)
-            return np.linalg.norm(end[1:][:, d.free], axis=1).max()
-        return [not g <= limit for g in s.each(one)]
-
     def each(s, f, tasks=None):
         """f over the pieces (or the tasks, which start with their piece) in the pool, the costliest first"""
         tasks = list(range(s.S)) if tasks is None else tasks
-        cost = lambda t: s.steps[t] * s.dom[t].t**2 if isinstance(t, int) else s.steps[t[0]] * s.dom[t[0]].t**2 * (t[2] - t[1] + 1) * (8 if s.exact[t[0]] else 1)
+        cost = lambda t: s.steps[t] * s.dom[t].t**2 if isinstance(t, int) else s.steps[t[0]] * s.dom[t[0]].t**2 * (t[2] - t[1] + 1)
         order = sorted(range(len(tasks)), key=lambda i: -cost(tasks[i]))
         out = dict(zip(order, s.pool.map(f, [tasks[i] for i in order])))
         return [out[i] for i in range(len(tasks))]
@@ -631,11 +609,7 @@ class Shooting:
             d, k = s.dom[j], (j + 1) % s.S
             one = np.zeros((s.size[j], c1 - c0))
             one[c0:c1] = np.eye(c1 - c0)
-            if s.exact[j]:
-                U = np.vstack([s.field(j, u[j])[None], dd(d.lift(one).T)])
-                end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source)[..., 0]
-            else:
-                end = evolve(d, np.vstack([d.lift(u[j][:, 0]), d.lift(one).T]), dd_div(h, s.S), s.steps[j], s.source)
+            end = evolve(d, np.vstack([d.lift(u[j][:, 0]), d.lift(one).T]), dd_div(h, s.S), s.steps[j], s.source)
             M = s.into[j][..., 0]
             r = slice(s.row[j], s.row[j + 1])
             J[r, s.at[j] + c0:s.at[j] + c1] = M @ end[1:].T
@@ -782,30 +756,29 @@ def solve(path):
     from concurrent.futures import ThreadPoolExecutor
     o = Saved(path)
     N = int(KW.get("N", 32))
-    Nc = int(KW.get("Nc", 24))
+    Nc = int(KW.get("Nc", 32))
     ratio, last, first, cfl = float(KW.get("ratio", 2)), float(KW.get("last", 0.5)), float(KW.get("first", 0.5)), float(KW.get("cfl", 4))
-    bump, tau, points = float(KW.get("bump", 0)), float(KW.get("tau", 1e-7)), KW.get("points", "chebyshev")
+    bump, tau = float(KW.get("bump", 0)), float(KW.get("tau", 1e-7))
     source = 1.0001 if MUT == "source" else 1.0
     t0 = time.time()
     out = Path(KW["out"])
     out.mkdir(parents=True, exist_ok=True)
     good = True
     with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
-        P = Shooting(o, N, Nc, ratio, last, first, cfl, source, pool, points)
-        P.exact = P.growth(np.array([o.h, 0.0]), float(KW.get("grow", 1e3)))
+        P = Shooting(o, N, Nc, ratio, last, first, cfl, source, pool)
         print(f"{Path(path).stem} N {N}: S {P.S} h {o.h:.13f} unknowns {P.n} points {min(d.t for d in P.dom)}..{max(d.t for d in P.dom)} steps {min(P.steps)}..{max(P.steps)}, "
-              f"Jacobian in double-double on {sum(P.exact)} pieces, rays outward at {P.outward} interfaces ({time.time() - t0:.0f} s to set up)", flush=True)
+              f"rays outward at {P.outward} interfaces ({time.time() - t0:.0f} s to set up)", flush=True)
         F = None
         for move in (float(v) for v in KW.get("move", "0").split(",")):
-            tag = f"{Path(path).stem}_N{N}c{Nc}{points[0]}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "") + KW.get("tag", "")
+            tag = f"{Path(path).stem}_N{N}c{Nc}_m{move:g}_b{bump:g}" + (f"_{MUT}" if MUT else "") + KW.get("tag", "")
             u = [v.copy() for v in P.start]
             if bump:
                 for j, d in enumerate(P.dom):
                     u[j][:, 0] += bump * abs(u[j][:, 0]).max() * np.exp(-((d.fx[d.free] - .3) / .08)**2)
             h = dd_add(np.array([o.h, 0.0]), np.array([o.h * move, 0.0]))
             record, state = out / f"{tag}.json", out / f"{tag}.state.npz"
-            rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "outward": P.outward, "exact_pieces": int(sum(P.exact)), "N": N,
-                   "Nc": Nc, "points_kind": points, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
+            rec = {"file": Path(path).name, "S": P.S, "unknowns": P.n, "points": [d.t for d in P.dom], "steps": P.steps, "outward": P.outward, "N": N,
+                   "Nc": Nc, "ratio": ratio, "last": last, "first": first, "cfl": cfl, "move": move, "bump": bump, "mutate": MUT, "h_file": repr(o.h),
                    "shared_factors": F is not None, "history": [], "status": "running"}
             if "resume" in KW and state.exists():
                 rec = json.loads(record.read_text())
@@ -842,8 +815,8 @@ def table(*runs):
         k = int(r["file"][1])
         target = TARGET[k] + (2e-9 if MUT == "target" else 0)
         control = "source" if r["mutate"] == "source" else "H moved" if r["bump"] else "neighbour" if r.get("asked", k) != k else ""
-        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "points": r["points_kind"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
-                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "dd_pieces": r["exact_pieces"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
+        rows.append({"solution": k, "asked": r.get("asked", k), "start": r["file"], "N": r["N"], "Nc": r["Nc"], "ratio": r["ratio"], "first": r["first"], "last": r["last"], "cfl": r["cfl"],
+                     "h_moved": r["move"], "H_moved": r["bump"], "control": control, "status": r["status"], "unknowns": r["unknowns"], "outward_interfaces": r["outward"], "iterations": len(r["history"]),
                      "period": r["period"], "miss": f"{float(r['period']) - target:+.2e}", "residual": f"{r['residual']:.1e}", "drift": f"{r['drift']:.1e}",
                      "smallest_singular_value": f"{r['smallest'][0]:.1e}", "weak": r["history"][-1]["weak"], "seconds": r["seconds"], "peak_gb": r["peak_gb"]})
     rows.sort(key=lambda r: (r["solution"], r["control"], r["N"], r["last"], r["Nc"], r["cfl"], r["h_moved"], r["H_moved"]))
@@ -859,7 +832,7 @@ def table(*runs):
         grids = {}
         for r in rows:
             if r["solution"] == k and not r["control"] and r["status"] != "failed" and r["h_moved"]:
-                grids.setdefault((r["points"], r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
+                grids.setdefault((r["N"], r["Nc"], r["ratio"], r["first"], r["last"], r["cfl"]), {})[r["h_moved"] > 0] = abs(float(r["miss"]))
         both = [g for g, m in grids.items() if len(m) == 2 and max(m.values()) < 1e-9]
         print(f"solution {k}: {len(both)} grids meet the period within 1e-9 from both moved starts" + ("" if len(both) >= 2 else ": does not count"))
         good &= len(both) >= 2
@@ -867,33 +840,27 @@ def table(*runs):
 
 
 def spectrum(path):
-    """the largest growth rate of the linearized right-hand side on one stored piece, at each N: the coupling it holds is about 1, so a rate that rises with N is spurious.
-    With --mutate=transport the transport term alone, whose rates cannot rise"""
-    o, j, points = Saved(path), int(KW.get("piece", 9)), KW.get("points", "chebyshev")
-    top = []
+    """the largest growth rate of the right-hand side linearized at one stored piece, at each N, with each shared point taken from the outer domain (as `close` does) and
+    from upwind (as `solve` does): it passes if the first rises with N and the second stays. --mutate=inward takes the outer domain in both"""
+    o, j = Saved(path), int(KW.get("piece", 9))
+    top = {"outer": [], "upwind": []}
     for N in (int(v) for v in KW.get("N", "28,40,52").split(",")):
-        g = o.grids(N, 2.0, 0.5, 24)[j]
-        d = Domains(g, points)
-        H = d.lift(o(j, d.fx[d.free]))
-        if MUT == "transport":
-            D, C, at = np.zeros((d.t, d.t)), np.zeros((d.t, d.t)), 0
-            for i, (lo, n) in enumerate(zip(g.lo, g.n)):
-                D[lo:lo + n, lo:lo + n] = d.der[at:at + n * n, 0].reshape(n, n)
-                C[lo:lo + n, lo:lo + n] = d.int[at:at + n * n, 0].reshape(n, n)
-                if i:
-                    C[lo:lo + n] += C[lo - 1]
-                at += n * n
-            mean = C * d.rx[:, 0][:, None]
-            mean[:g.n[0]] = 0
-            mean[:g.n[0], :g.n[0]] = d.first[:, 0].reshape(g.n[0], g.n[0])
-            gm = mean @ np.exp(2 * C @ (d.fx * (D @ (mean @ H))**2))
-            A = (-(d.fx - gm / gm[-1])[:, None] * D @ d.lift(np.eye(len(d.free))))[d.free]
-        else:
-            A = rate(d, np.vstack([H, d.lift(np.eye(len(d.free))).T]))[1:][:, d.free].T
-        ev = np.linalg.eigvals(A).real
-        top.append(float(ev.max()))
-        print(f"{Path(path).stem} piece {j} {points} N {N}: unknowns {len(d.free)}, largest rate {ev.max():.2f}, rates above 3: {(ev > 3).sum()}", flush=True)
-    return all(b > 1.2 * a > 0 for a, b in zip(top, top[1:]))
+        g = o.grids(N, 2.0, 0.5, 32)[j]
+        H = o(j, g.X)
+        gm = g.B @ np.exp(2 * g.C @ (g.X * (g.DB @ H)**2))
+        v = g.X - gm / gm[-1]
+        for name in top:
+            d = Domains(g, None if name == "outer" or MUT == "inward" else v[g.inn] > 0)
+            U = np.vstack([d.lift(H[d.free]), d.lift(np.eye(len(d.free))).T])
+            if name == "outer" or MUT == "inward":
+                A = g.rhs(U.T)[:, 1:][d.free]
+            else:
+                A = rate(d, U)[1:][:, d.free].T
+            ev = np.linalg.eigvals(A).real
+            top[name].append(float(ev.max()))
+            print(f"{Path(path).stem} piece {j} N {N}, shared points from {name}: unknowns {len(d.free)}, rays outward up to {v.max():.4f}, largest rate {ev.max():.2f}, "
+                  f"rates above 3: {(ev > 3).sum()}", flush=True)
+    return all(b > 1.2 * a > 0 for a, b in zip(top["outer"], top["outer"][1:])) and max(top["upwind"]) < 1.05 * min(top["upwind"])
 
 
 def kerneltest():
