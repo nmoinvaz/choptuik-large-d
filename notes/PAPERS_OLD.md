@@ -56,7 +56,7 @@ one-harmonic model and a few side results. The reasons are in section 3.
 | Δ → 0 is excluded as a power law | Answers a published conjecture (C6). Its authors gave it up in L13. | superseded by the theorem of paper/math | drop |
 | Nine closed forms excluded | No row. A negative search. | in neither paper; [CLOSED_FORMS.md](CLOSED_FORMS.md) | note |
 | γ → 1/2 numerically | The value was expected by others (C5, C6). | paper/physics, Eq. (lambda), to D = 32,000 | print |
-| The large-D picture, and the selection rule in words | As in section 1. | paper/math, "What selects the period" | print there only |
+| The large-D picture, and the selection rule in words | As in section 1. | paper/math, "Selection of the period" | print there only |
 | First 1/n coefficient of the growth rate, with M harmonics | No row for the method. | the fitted 3.0324521676 is in paper/physics; [FIRST_ORDER.md](FIRST_ORDER.md) has 3.023 at M = 5 | note |
 | Axion–dilaton and complex scalar: γ to D = 80, ω∞ from a zero of the multiplier | No row in LIT_REVIEW.md with a verdict: K7 is the closest work, read in part. [LITERATURE.md](../matter/LITERATURE.md) found no large-D study of these models. | in neither paper; [CSS.md](../matter/CSS.md) | note; see section 3 |
 | σ-model: a fold at D = 8.5444 | No row on it. | in neither paper; [SIGMA.md](../matter/SIGMA.md) | note |

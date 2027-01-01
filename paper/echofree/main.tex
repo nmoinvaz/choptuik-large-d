@@ -57,7 +57,7 @@ A scalar field with gravity can collapse to a singularity in a continuously self
 
 \section{Introduction and results}
 
-\subsection{The question}
+\subsection{Smoothness at the light cone}
 In $D=n+2$ dimensions consider the Einstein equations with a massless scalar field,
 \begin{equation}\label{eq:einstein}
   \mathrm{Ric}=\dd\phi\otimes\dd\phi ,
@@ -71,7 +71,7 @@ For each rate $k$ exactly one such solution is regular at the center $x=0$. It i
 \begin{equation}\label{eq:exponent}
   \text{(analytic)}+C\,(\text{distance})^{N},\qquad N=\frac{n}{2(1-k^2)} ,
 \end{equation}
-for the function $\psi$ of Sec.~\ref{sec:equation}, and this is not smooth when $C\ne0$ and $N$ is not an integer. The question is which rates $k$ give $C=0$. At an integer $N$ the second term is $(\text{distance})^N$ times a logarithm, and such an $N$ requires a separate treatment: the flat cosmology below has one in every odd dimension.
+for the function $\psi$ of Sec.~\ref{sec:equation}, and this is not smooth when $C\ne0$ and $N$ is not an integer. We determine for which rates $k$ one has $C=0$. At an integer $N$ the second term is $(\text{distance})^N$ times a logarithm, and such an $N$ requires a separate treatment: the flat cosmology below has one in every odd dimension.
 
 Two such rates are known in $D=4$. One belongs to a solution in closed form, a flat homogeneous cosmology, at $k^2=\frac13$~\cite{Chr94}. The other was
 found numerically at $k^2=0.577$ ($0.576132$ in Sec.~\ref{sec:members}) by Brady, Choptuik, Gundlach and Neilsen~\cite{BCGN}, who wrote that they ``expect to
@@ -324,7 +324,7 @@ a change of the variables $s$ and $u$ by real polynomials in $s$, $u$ and $\frac
 $\theta\approx b\,(1-\frac{k^2}2)/(k\sqrt n)$, with the computed number $b=2A=0.9103$ (\repo{paper_review_factor.py}). The rest is
 numerically $O(1/(nk^2))$.
 
-\section{The rule to every order}\label{sec:expansion}
+\section{Expansion to every order}\label{sec:expansion}
 
 Theorem~\ref{thm:large} leaves a correction $\theta$. As long as $k$ stays away from $1$ it can be expanded. In this section and in Appendix~\ref{app:expansion} the letters $r$ and $q$ stand for
 \[
@@ -530,7 +530,7 @@ by induction all $a_j>0$ for $j<N$, and $R_\ell>0$ at $N=\ell$ for every integer
 Proposition~\ref{prop:between}.
 \end{proof}
 
-\section{The sign for large \texorpdfstring{$\ell$}{l} is enough}\label{app:late}
+\section{Reduction to the sign for large \texorpdfstring{$\ell$}{l}}\label{app:late}
 
 Put $\varepsilon=1/N$, $q=1/n$ and $t_1=1+a_1$, $t_i=a_i$ for $i\ge2$. Divided by $2N$, Eq.~\eqref{eq:recursion} is
 \begin{multline}\label{eq:eps}
@@ -593,7 +593,7 @@ Eq.~\eqref{eq:limitrest} we need $q\,|\rest_j/a_{j-1}|\le3$. With $T=\sum t_iw^i
 \item \emph{$J<j<2J$.} The indices add up to $j+1$, so at most one of them exceeds $J$. Let $v_i=|t_i|$ for $i\le J$ and
  $v_i=l_iv_{i-1}$ beyond. Then the bound is the same expression in $\sum v_iw^i$, divided by $v_{j-1}$. The program
  computes all of these.
-\item \emph{$j\ge2J$, the terms that were there before.} Let $\mu_i$ be the largest nondecreasing sequence below $r_i$
+\item \emph{$j\ge2J$, the earlier terms.} Let $\mu_i$ be the largest nondecreasing sequence below $r_i$
  (for $i\le J$) and $l_i$ (beyond). It is positive for $i\ge\frac23J$, which holds every largest index. Bound $|\rest_j|$ by
  $\frac{j+1}3\sum|t_pt_st_m|$. Keep the two smaller indices of a product and raise $m$ and $j$ by one. Its bound
  changes by the factor $\frac{j+2}{j+1}\,\frac{\mu_{m+1}}{\mu_j}$. This is below 1, since
@@ -663,7 +663,7 @@ paths on boundary lines are real, hence:
 If $x\le-2M$ and $|y|\le|x|$, then $|e|\le C/d$ with $d=\min(|\omega|,\frac{\pi N}2)$, since the first half of the path has
 $|s|\ge\frac13|\omega|$ and the rest has the weight $\e^{-|x|/2}$.
 
-\step{Step 3: what smooth means}Let $X=\pi L+4M$ and $\omega_t=-X+\iu\pi L$, a point of the top line. \emph{The solution is analytic at the cone exactly if
+\step{Step 3: the smoothness condition}Let $X=\pi L+4M$ and $\omega_t=-X+\iu\pi L$, a point of the top line. \emph{The solution is analytic at the cone exactly if
 $f_c(\omega_t)$ is real.} Indeed $\Omega_c$ contains the part $x\le-X$ of the strip, a half disc around $\zeta=-\kappa$, and
 $f_c\to0$ there because $p\to0$. If $f_c(\omega_t)$ is real, then $f_c$ is real on the top line for $x\le-X$, as Eq.~\eqref{eq:h} is
 real there. It is real on the bottom line too. So reflection makes it single-valued around $\zeta=-\kappa$, and a bounded
@@ -712,7 +712,7 @@ with $\theta$ continuous, and as small as we like if first $M$ and then $\lambda
 exactly if $L=m+\frac34+\theta$ with an integer $m$. For fixed $n$, as $k\to1$, $L$ grows to $\infty$ continuously, so every large
 $m$ occurs.
 
-\step{Step 7: only one for each $m$}Fix $n$, $M$ and a real $L$, and let $L'$ be complex with $|L'-L|\le1$, $\kappa'=2L'/n$. Where $x\ge-X$ in the strip of $L$,
+\step{Step 7: uniqueness for each $m$}Fix $n$, $M$ and a real $L$, and let $L'$ be complex with $|L'-L|\le1$, $\kappa'=2L'/n$. Where $x\ge-X$ in the strip of $L$,
 $|\zeta+\kappa|\ge\kappa/C$ with $C=\e^{\pi+2}$. Take $M$ large against this $C$. Then at the same $\zeta$ the quotients
 $(\zeta+\kappa')/(\zeta+\kappa)$, $\dd\omega'/\dd\omega$ and $a_i'/a_i$ are $1+O(1/L)$, and Steps 2, 4 and 5 work along the images of
 the old paths. At the fixed point $\zeta_t=\zeta(\omega_t)$ they give
@@ -830,7 +830,7 @@ powers $r^{-i}$ with $i\ge1$ odd:
   W(2\zeta vf_v-1-f)=v^2f,\\ \zeta=1+\varepsilon v,\qquad c=1+q\varepsilon v .
   \end{gathered}
 \end{equation}
-\emph{It does not change under $(v,\varepsilon)\mapsto(-v,-\varepsilon)$.} Solved for the derivative it is $f_v=\Psi(v,f,\varepsilon)$, and $\Psi$ changes its sign. Here
+\emph{Symmetry.} The equation does not change under $(v,\varepsilon)\mapsto(-v,-\varepsilon)$. Solved for the derivative it is $f_v=\Psi(v,f,\varepsilon)$, and $\Psi$ changes its sign. Here
 $\omega_v=\frac v{2\zeta c}$, so $\omega=\frac{v^2}4+O(|\varepsilon||v|^3)$, and
 $\Psi_f/\omega_v=1+O(|f|+|v|^{-2})$.
 
@@ -977,7 +977,7 @@ The proof has three steps.
 \emph{1. Along the ray.} Taylor steps of order 10 with a proved remainder, in ball arithmetic, follow both solutions and the
 phase from the tip to $|s|=4.5$. In each of 128 pieces of $0\le\varepsilon\le0.0317$ the bound is at most $0.2685$.
 
-\emph{2. No singular point in between.} Item 1 starts from the values at the tip, which come from integrating
+\emph{2. Absence of singular points.} Item 1 starts from the values at the tip, which come from integrating
 Eq.~\eqref{eq:short} along the real axis from $s=3.4$. The contraction defines the solution further out. The two are one function
 if the sector $0\le\arg s\le\frac\pi4$ holds no singular point. Let $G$ be the set $\frac14s^4=x+\iu y$ with $-36\le x\le24$,
 $0\le y\le22$. (These $x$ and $y$ belong to $\frac14s^4$, not to $\omega$.) On its three outer edges, and on the axis and the ray
