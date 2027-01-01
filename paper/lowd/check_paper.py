@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 The table and many numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. What it does not see: a coefficient in a formula, words, an exchange of two macros. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
-Mutations, each must fail: digit (a number of the text changed), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference), cone (W on the light cone a tenth lower), eqs (a coefficient of the appendix scaled by 1.001), speed (the speed of light at the center at D = 4 scaled by 1.1)"""
+Mutations, each must fail: digit (a number of the text changed), pole (the 0.134 of the pole's distance a tenth too large), extra (an uncovered number), values (a macro changed), rise (the lowest points shuffled), gamma (the exponent's minimum removed), cite (an unused reference), cone (W on the light cone a tenth lower), eqs (a coefficient of the appendix scaled by 1.001), speed (the speed of light at the center at D = 4 scaled by 1.1)"""
 import csv
 import math
 import re
@@ -105,6 +105,13 @@ gap = eqs(); say(gap < 1e-11, f"the appendix's equations and the solver's checke
 flat = src.replace(" ", "").replace("\n", "").replace("\\\\&\\quad", ""); say(all(q in flat for q in ("(n-1)\\bigl(S-2\\omega_2^\\mp(\\omega_2^\\pm+\\omega_1)\\bigr)-2(n+1)\\omega_1\\omega_2^\\pm", "\\mu\\bigl[(n-1)\\omega_1+s\\bigr]+\\tfrac{\\xi}{4}\\bigl[(n-1)(S-2\\omega_1s)-2(n+1)\\omega_2^+\\omega_2^-\\bigr]", "-\\tfrac{\\mu}{2}n(n-1)\\omega_1", "\\tfracn2\\bigl[\\mu(\\omega_4^++\\omega_4^-)-\\xi(\\omega_4^+\\omega_2^-+\\omega_4^-\\omega_2^+)\\bigr]")), "the appendix prints the forms tested")
 has("the peak of W", "Inside the cone the maximum of $W$ grows as well", ok="| W | 3.586 | 0.4 |" in W and "9.8 at 0.5 (eps 0.00247)" in note("notes/LOW_D_LAYER.md")); has("the spot", "This maximum grows toward $D=3$", ok="Its height rises 4.2 → 11.8" in note("notes/LOW_D_LAYER.md") and abs(0.0332 ** 2 - 1.1e-3) < 5e-5 and abs(0.00247 ** 2 - 6.1e-6) < 5e-8)
 has("grids", "below $3.0101$", "$1.3\\times10^{-12}$", ok="at all 162 D below 3.0101: Delta moves by at most 1.3e-12" in note("FINDINGS.md")); has("constraint", "From 192 to 256 points it falls by factors of 160 to 6500", "the factors are 42 and 25", ok="falls 160 to 6500 times between them, except at Δ 2.7173 (42 times) and 2.9658 (25 times)" in end); has("Ecker, Ecker and Grumiller's range of D", "from $D=4$ up to 200", ok="with a linear predictor from 4 to 200" in note("notes/RT_FORMULATION.md").replace("\n", " ")); has("points in time", "64 to 256 points", "32-digit", "16-digit"); sl_ = [(a[1] - b[1]) / (b[0] - a[0]) for a, b in zip(L, L[1:])]; has(f"slope at the lowest D {min(sl_[:3]):.1e} to {max(sl_):.1e}", "by $10^6$ to $10^7$ per unit", ok=1e6 < min(sl_[:3]) and 5e6 < max(sl_) < 1e7)
+PO = sorted((float(q["D"]), float(q["delta"])) for q in rows("solver/newmath/center_pole.csv") if q["solution"] == "1" and q["delta"]); fac = 0.134 * (1.1 if mut == "pole" else 1); mid = [v / math.sqrt(d - 3) / fac - 1 for d, v in PO if 3.0002 <= d <= 3.01]
+has("the pole at the center", "Between $D=3.01$ and $3.0002$ it is $0.134\\sqrt{D-3}$ within $2\\%$", "$4.9\\times10^{-4}$ against $3.2\\times10^{-4}$", "Dashed: $0.134\\sqrt{D-3}$", ok=len(mid) > 20 and max(map(abs, mid)) < 0.02 and f"{PO[0][1]:.1e}" == "4.9e-04" and f"{fac * math.sqrt(PO[0][0] - 3):.1e}" == "3.2e-04")
+CW = {}
+for q in rows("solver/newmath/cone_waves.csv"):
+    if q["solution"] == "1": CW.setdefault(float(q["D"]), []).append(float(q["rate"]))
+tops = {d: sum(v[i - 1] < v[i] >= v[(i + 1) % len(v)] and v[i] > 0.1 for i in range(1, len(v))) for d, v in CW.items()}
+has("one maximum or two", "has one maximum in each half period", "Below $D=3.20$ it has two", ok=tops[4.0] == 1 and all(n == 2 for d, n in tops.items() if d < 3.2) and len(tops) == 4 and "above D 3.20 and two below" in note("relations.csv"))
 has("published values", "\\Delta=3.445452402(3)", "\\gamma\\simeq0.374")
 FREE = {"of them below $3.02$, the lowest published value": "the published table, checked above", "^{0.15}": "the published law, checked above", "$D=4$": "a dimension", "$i=2,3,4$": "an index"}
 for t in FREE: left = left.replace(t, " @ ")

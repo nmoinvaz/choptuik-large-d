@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The four figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per solution, hp/solution_colors.py.
+"""The five figures of the paper, as SVG at column width (360 px print at 3.4 in). Colors: one per solution, hp/solution_colors.py.
   whole.svg   echo period and critical exponent of Choptuik's solution against D - 3 up to D = 4, with published values    hp/data/solutions_all_D.csv, gamma_all.csv, solver/rt/data/rt_modes.csv, hp/data/published_table3_eegj.csv, published_lowD_table.csv, solutions_by_method.csv
   turn.svg    the period around its minimum, and at the lowest dimensions                                                  solutions_all_D.csv, solver/rt/rt_low_end.csv
   three.svg   the periods of solutions 1 to 3 against D - 3                                                                solutions_all_D.csv
+  shape.svg   the field's rate along the light cone over half a period at four D, and the distance of the pole at the center from real time   solver/newmath/cone_waves.csv, center_pole.csv
   toward.svg  W on the light cone and the largest central derivative, against D - 3                                         solver/rt/data/rt_d3_profile.csv
 
     python3 plot_figures.py [OUTDIR] [--check]     --check draws into a temporary folder and compares"""
@@ -80,6 +81,20 @@ for k in (3, 2, 1):
 for k, x, dy in ((1, 2e-4, -10), (2, 2e-4, -12), (3, 8e-3, -12)): v = min(sol[k], key=lambda t: abs(math.log(t[0] - 3) - math.log(x))); svg.text(xm(x), ym(v[1]) + dy, {1: "Choptuik's solution", 2: "second solution", 3: "third solution"}[k], 11, COL[k], anchor="middle" if k < 3 else "end")
 svg.line(xm(1), 12, xm(1), 222, G.INK_SOFT, 0.8); svg.text(xm(1) + 4, 214, "D = 4", 11, G.INK_SOFT)
 (out / "three.svg").write_text(svg.finish(12 + 210 + 42), encoding="utf-8")
+# the field itself at four dimensions, and how close its pole comes to real time
+wave = {}
+for r in rows("solver/newmath/cone_waves.csv"):
+    if r["solution"] == "1": wave.setdefault(float(r["D"]), (float(r["half_period"]), []))[1].append((float(r["s"]), float(r["rate"])))
+SHADE = {4.0: G.SERIES[0], 3.05: G.SERIES[2], 3.00125: G.SERIES[3], 3.0000065: G.SERIES[1]}; svg = G.Svg(360, surface="#ffffff"); X, W = 54, 294
+xm, ym = G.axes(svg, X, 12, W, 150, (0, 1), (-0.05, 1.12), "part of half a period", "dϕ/d ln r on the light cone", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+for D, c, t, at, y in ((4.0, SHADE[4.0], "D = 4", 0.5, 0.86), (3.05, SHADE[3.05], "3.05", 0.5, 0.545), (3.00125, SHADE[3.00125], "3.00125", 0.5, 0.24), (3.0000065, SHADE[3.0000065], "3.0000065", 0.46, 0.05)):
+    h, p = wave[min(wave, key=lambda d: abs(d - D))]; line(svg, [(xm(a / h), ym(v * math.sqrt(2))) for a, v in p + [(h, 0.0)]], c, 1.8)  # the paper's field is sqrt2 times the table's
+    svg.text(xm(at), ym(y), t, 11, c, anchor="middle")
+near = sorted((float(r["D"]) - 3, float(r["delta"])) for r in rows("solver/newmath/center_pole.csv") if r["solution"] == "1" and r["delta"] and float(r["D"]) <= 4)
+xm, ym = G.axes(svg, X, 222, W, 130, (4e-6, 1.3, "log"), (1.5e-4, 0.4, "log"), "D − 3", "pole's distance from real time", xfmt=p10, yfmt=p10)
+line(svg, [(xm(d), ym(0.134 * math.sqrt(d))) for d in (2e-4, 0.01)], INK, 1.1, ' stroke-dasharray="5 3"'); dots(svg, [(xm(d), ym(v)) for d, v in near], COL[1]); svg.text(xm(2.2e-3), ym(1.7e-3), "0.134 √(D − 3)", 11, INK)
+(out / "shape.svg").write_text(svg.finish(222 + 130 + 42), encoding="utf-8")
+
 prof = {}
 for r in sorted(rows("solver/rt/data/rt_d3_profile.csv"), key=lambda r: int(r["M"])): prof[float(r["eps"]) ** 2] = r
 prof = sorted(prof.items()); span = (5e-6, 5e-3, "log"); svg = G.Svg(360, surface="#ffffff")
