@@ -10,10 +10,11 @@ solutions of the flow program, drawn from its seed alone. Run from the repositor
   python3 solver/newmath/random_search4.py run LIB OUT --name=NAME --target=D --seeds=A:B [--sign=plus] [--exclude=3]
                                                  [--procs=8] [--until=YYYY-MM-DDTHH:MM] (UTC)
                                                                                 one line per start in OUT/NAME/results.csv;
-                                                 a NAME ending in -amp scales each stored field by h over its own h
+                                                 -amp in NAME scales each stored field by h over its own h;
+                                                 -fine in NAME drops Levenberg-Marquardt's coarser grid
   python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         converged states again, h moved both ways,
                                                                                 on two finer grids
-  python3 solver/newmath/random_search4.py known LIB OUT            each known solution, its half period moved by 0.1 %
+  python3 solver/newmath/random_search4.py known LIB OUT [--coarse] each known solution, its half period moved by 0.1 %
   python3 solver/newmath/random_search4.py basin LIB OUT           starts from each known solution's own field, h and the
                                                                                 change off by set amounts
   python3 solver/newmath/random_search4.py accept STATE [--sign=plus]          the acceptance test; exits 1 on rejection
@@ -80,8 +81,10 @@ ENTRIES = (
     + [(7, d, "I1326-flow7-mm5/sol/s7_%s_G1.txt" % d) for d in (6, 7, 8.0496)]
 )
 SAMPLES = 384
-# Levenberg-Marquardt ahead of Newton, on a coarser grid first
-LM = ["lm=200", "lmn0=10", "lmnn=12", "lmnf=10", "lmk=20"]
+# Levenberg-Marquardt ahead of Newton on the search grid. COARSE first runs it on a coarser grid, which fails at D 12: the
+# series at the cone is larger than the field there, and 20 of its terms lose part of it
+LM = ["lm=200"]
+COARSE = LM + ["lmn0=10", "lmnn=12", "lmnf=10", "lmk=20"]
 DEGREES = 3  # the change of a start: polynomials in X of degree 0 to 2. Degrees 3 and 4 collapse half of the starts at once
 
 
@@ -343,7 +346,8 @@ def run(lib_dir, out):
     os.makedirs(os.path.join(folder, "sol"), exist_ok=True)
     os.makedirs(os.path.join(folder, "start"), exist_ok=True)
     table = os.path.join(folder, "results.csv")
-    amp = name.endswith("-amp")
+    amp = "amp" in name.split("-")
+    stages = LM if "fine" in name.split("-") else COARSE
     done = set()
     if os.path.exists(table):
         with open(table, encoding="utf-8") as f:
@@ -368,7 +372,7 @@ def run(lib_dir, out):
         try:
             limit = float(KW.get("tmax", 300))
             args = ["solve", start, sol, "sign=" + sign, "it=" + KW.get("it", "40"), "tmax=%g" % limit]
-            code, text, err = run_solver(args + GRID + LM, timeout=3 * limit)
+            code, text, err = run_solver(args + GRID + stages, timeout=3 * limit)
             r = result(text)
             if not r:
                 r = {"status": "crash"}
@@ -439,7 +443,8 @@ def known(lib_dir, out):
     """each known solution at D 4 from its library entry, h moved by 0.1 % both ways; with --sign=plus over twice the time"""
     lib = Library(lib_dir)
     sign = KW.get("sign", "minus")
-    folder = os.path.join(out, "known_" + sign)
+    folder = os.path.join(out, "known_" + sign + ("" if "coarse" in KW else "_fine"))
+    stages = COARSE if "coarse" in KW else LM
     os.makedirs(folder, exist_ok=True)
     jobs = [(n, f) for n in range(1, 7) for f in (1.001, 0.999)]
 
@@ -448,7 +453,7 @@ def known(lib_dir, out):
         hk = KNOWN[4][n - 1] * (2 if sign == "plus" else 1)
         tag = os.path.join(folder, "s%d_%s" % (n, factor))
         make_start(lib, n, 4, sign, (), tag + ".start", h_fix=hk, members_fix=[(n, 4)], eps_fix=1e-9, moved=factor)
-        code, text, err = run_solver(["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=1800"] + LM + GRID + ["hmax=30"])
+        code, text, err = run_solver(["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=1800"] + stages + GRID + ["hmax=30"])
         with open(tag + ".log", "w", encoding="utf-8") as f:
             f.write(text + err)
         r = result(text)
@@ -472,7 +477,8 @@ def known(lib_dir, out):
 def basin(lib_dir, out):
     """how far from each known solution a start may lie: its own field at D 4, h and the smooth change off by set amounts"""
     lib = Library(lib_dir)
-    folder = os.path.join(out, "basin")
+    folder = os.path.join(out, "basin" if "coarse" in KW else "basin_fine")
+    stages = COARSE if "coarse" in KW else LM
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "basin.csv")
     if not os.path.exists(path):
@@ -487,7 +493,7 @@ def basin(lib_dir, out):
         seed = 100 * n + int(round(100 * factor))
         make_start(lib, seed, 4, "minus", (), tag + ".start", h_fix=KNOWN[4][n - 1] * factor, members_fix=[(n, 4)], eps_fix=eps)
         try:
-            _, text, _ = run_solver(["solve", tag + ".start", tag + ".txt", "it=40", "tmax=300"] + GRID + LM, timeout=900)
+            _, text, _ = run_solver(["solve", tag + ".start", tag + ".txt", "it=40", "tmax=%s" % KW.get("tmax", "300")] + GRID + stages, timeout=3000)
         except subprocess.TimeoutExpired:
             text = ""
         r = result(text) or {"status": "time"}
@@ -592,11 +598,11 @@ def table(out):
     checks = [["check", "solution", "sign", "moved", "h", "status", "res", "detail"]]
     for path in sorted(glob.glob(os.path.join(out, "known_*", "known.csv"))):
         for r in read_rows(path):
-            checks.append(["known", r["solution"], r["sign"], r["moved"], r["h"], r["status"], r["res"],
+            checks.append(["known" if "_fine" in path else "known coarse", r["solution"], r["sign"], r["moved"], r["h"], r["status"], r["res"],
                            "period off by " + r["period_error"]])
-    for path in sorted(glob.glob(os.path.join(out, "basin", "basin.csv"))):
+    for path in sorted(glob.glob(os.path.join(out, "basin*", "basin.csv"))):
         for r in read_rows(path):
-            checks.append(["basin", r["solution"], "minus", r["h_factor"], r["h"], r["status"], r["res"],
+            checks.append(["basin" if "_fine" in path else "basin coarse", r["solution"], "minus", r["h_factor"], r["h"], r["status"], r["res"],
                            "change %s, %s" % (r["change"], r["class"])])
     for path in sorted(glob.glob(os.path.join(out, "walk_*", "walk.csv"))):
         for r in read_rows(path):
@@ -638,7 +644,7 @@ def check():
             bad.append("%s seed %s: the start differs from its seed's" % (r["run"], r["seed"]))
         elif lib is not None and i % int(KW.get("every", 97)) == 0:
             t = int(target) if target == int(target) else target
-            if make_start(lib, seed, t, r["sign"], exclude, tmp, amp=r["run"].endswith("-amp"))["hash"] != r["hash"]:
+            if make_start(lib, seed, t, r["sign"], exclude, tmp, amp="amp" in r["run"].split("-"))["hash"] != r["hash"]:
                 bad.append("%s seed %s: the hash differs" % (r["run"], r["seed"]))
     stored = read_rows(COUNTS)
     fresh = counts(rows)
