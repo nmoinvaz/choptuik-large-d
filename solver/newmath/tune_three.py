@@ -220,11 +220,15 @@ class Case:
         g0 = self.growth(T)[0]
         a = self.amplitudes(p, T, tag)
         reach = 0.005  # the longest step in the stage amplitude: it grows while the secant's prediction holds
+        best, since = np.inf, 0
         for _ in range(40):
             if a is None or abs(a[0] * g0) > 1:
                 return None
             if abs(a[0] * g0) < tol:
                 return p, a
+            best, since = (abs(a[0] * g0), 0) if abs(a[0] * g0) < 0.7 * best else (best, since + 1)
+            if since > 8:  # the reading jumps over zero
+                return None
             u = np.clip(a[0] * g0, -reach, reach)
             dp = -u / g0 / J[0][0]
             q = [p[0] + Decimal(float(dp)), *p[1:]]
@@ -235,7 +239,9 @@ class Case:
             miss = abs((b[0] - a[0]) * g0 + u) / abs(u)
             reach = reach * 3 if miss < 0.25 else max(reach / 3, 0.001) if miss > 0.75 else reach
             if abs(b[0] - a[0]) * g0 > 10 * tol:
-                J[0][0] = (b[0] - a[0]) / float(q[0] - p[0])
+                slope = (b[0] - a[0]) / float(q[0] - p[0])
+                if 0.3 < slope / J[0][0] < 3:  # far from the solution the reading jumps, which would turn the search round
+                    J[0][0] = slope
             p, a = q, b
         return None
 
