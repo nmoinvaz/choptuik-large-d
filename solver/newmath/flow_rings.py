@@ -308,7 +308,9 @@ FIELDS = ["table", "D", "h", "s0", "X", "P", "turns", "trace", "det", "residual"
 def out_rows(M, name, s0, found):
     rows = [[name, f"{M.D:g}", f"{M.h:.12g}", f"{s0:g}", f"{r['X']:.10g}", f"{r['P']:.10g}", f"{r['turns']:.10g}", f"{r['trace']:.10g}",
              f"{abs(r['det'] - 1):.1e}", f"{r['residual']:.1e}", f"{r['xmin']:.8g}", f"{r['xmax']:.8g}"] for r in found]
-    if "csv" in KW and rows:
+    if "csv" in KW and not rows:
+        rows = [[name, f"{M.D:g}", f"{M.h:.12g}", f"{s0:g}"] + [""] * 8]
+    if "csv" in KW:
         new = "append" not in KW and not WROTE or not os.path.exists(KW["csv"])
         WROTE.append(1)
         with open(KW["csv"], "w" if new else "a", newline="") as h:
@@ -316,7 +318,7 @@ def out_rows(M, name, s0, found):
             if new:
                 w.writerow(FIELDS)
             w.writerows(rows)
-    return rows
+    return rows if found else []
 
 
 def cmd_ring():
