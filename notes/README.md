@@ -37,6 +37,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CRAWL.md](CRAWL.md) | The crawl at the chain's front: where the residual jumps along the Newton step (#700) |
 | [DD_PARTS.md](DD_PARTS.md) | Stored parts read as the doubles they name (#1165) |
 | [DECAY_SOLUTION1.md](DECAY_SOLUTION1.md) | The slowest decaying mode of solution 1 is real with a sign change, −0.895 at D = 4 and −0.96 to −0.98 at D = 12 (#1331) |
+| [DELAY_FORMULA.md](DELAY_FORMULA.md) | The delay of the strongest gravity in the core: three leads, none closes it (#1326) |
 | [DERIVED_PERIOD.md](DERIVED_PERIOD.md) | The echo period as a function of D, derived at infinite D |
 | [DERIVED_RATES.md](DERIVED_RATES.md) | The growth rates as functions of D, derived at infinite D |
 | [DINF_ANALYTIC.md](DINF_ANALYTIC.md) | can the infinite-dimension echo period be derived without numerics? |

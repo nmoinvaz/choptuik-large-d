@@ -281,6 +281,11 @@ def score():
         good = [d for d in sel if not d["Fmax_at_window_edge"]]
         print(f"{D:<5} {len(sel)}   {rel([d['lag'] for d in sel])}   {rel([d['C_peak'] for d in sel])}   {rel([d['F_max'] for d in good])}   "
               f"{rel([d['t_Fmax'] - d['arrival'] for d in good])}            {rel([d['h'] for d in sel])}")
+    print("\nthe lag as a shell radius: r_shell(peak)/r_core = exp(-lag e^w), e^w = (s+1)/(s-1), the far-inside shell r ~ R^(1+e^w)")
+    for D in Ds:
+        sq = math.sqrt(D - 1)
+        ew, lm = (sq + 1) / (sq - 1), lags(D)[0]
+        print(f"{D:<5} e^w {ew:.4f}  lag e^w {lm * ew:.3f}  ratio {math.exp(-lm * ew):.4f} = 1/{math.exp(lm * ew):.0f}")
     print("\nlead 4, constants of the exact reversal against the mean lag (miss = constant - lag):")
     print("D     lag     w       1/n     ln2/n   clock at d=w   2 x clock   ln s")
     for D in Ds:
