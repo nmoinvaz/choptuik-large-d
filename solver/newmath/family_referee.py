@@ -11,7 +11,7 @@
     family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --cap=1e-6 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
                       --from=END.state.npz --resume --mutate=source --block=N]    solve for a period at D = 4, from each moved start in turn
     family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52] [--mutate=inward]    growth rates of one linearized piece under the two couplings
-    family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2); a start that took another start's factorization does not
+    family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2, I1326-secondfive-win2); a start that took another start's factorization does not
 
 SOLUTION.txt is a file of solver/newmath/flow_period (raw I1326-flow-mm5/sol and I1326-flow-low-mm5/sol). `close` evolves h = d_r(r phi) on outgoing cones
 (Christodoulou 1986) in X = r/R, s = -ln R, R the past light cone, from each stored piece to the next, and from the last one to minus the first. It exits 1 unless

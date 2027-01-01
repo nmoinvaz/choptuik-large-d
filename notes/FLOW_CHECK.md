@@ -411,3 +411,52 @@ Three rules of the iteration were wrong and were found on the way:
 with it, by a few 1e-10. Such a run is counted as settled, not as converged, when its last five free steps lie within
 5e-10 and the next would move h by less than 5e-11. This rule was added after the runs were seen. The CSV names the
 status and the spread of every run.
+
+### Periods
+
+| solution | flow_period's Δ | miss on grid A | miss on grid B | grid B started from | counts |
+|---|---|---|---|---|---|
+| 1 | 3.445452402228 | +3.0e-10 | -8.0e-12 | the moved stored state | yes |
+| 2 | 7.696308522514 | -1.3e-10 | +6.1e-12 | the moved stored state | yes |
+| 3 | 11.324972345440 | +3.6e-10 | -3.4e-12 | the moved stored state | yes |
+| 4 | 15.011519051880 | -2.6e-10 | +2.0e-11 | the moved stored state | yes |
+| 5 | 18.688166427901 | -2.8e-9 | +7.3e-11, +1.3e-10 | grid A's upper and lower ends | yes, by the rule above |
+
+Solutions 1 to 5 have no hole. Solution 5's two values on grid B are 5e-11 apart. The lower one is at its floor, the
+upper one is settled, its last five free steps within 1.6e-10. Grid A's two moved starts agree with each other and
+miss `flow_period` by 2.8e-9, which is that grid's own error.
+
+The grid B value that section 9 gives from the stored start, 18.6881664279382, was not settled by the rule above: its
+next step would still have moved the period by 1.6e-10.
+
+### Controls of the carried start
+
+Solution 4 by the same route ends at 15.0115190519002 and 15.0115190519001 from grid A's two ends, the value of its
+direct solves on grid B. With the source term times 1.0001 the route ends 2.1e-3 low and exits 1.
+
+### Solution 6
+
+Solution 6 does not count. Neither moved start on grid A comes within 4e-5 of `flow_period`'s 22.3917254830072, so
+there is nothing to carry to grid B.
+
+| moved start | steps | miss after the first step | miss at the end | how it ended |
+|---|---|---|---|---|
+| h up | 8 | +6.6e-5 | +4.4e-5 | failed: no trust radius shrinks the next step |
+| h down | 6 | -6.6e-5 | -5.4e-5 | stopped: the radius down to 1e-5, next step over this one 0.999 |
+
+Between 29 and 42 directions are weak along the way and the drift is between 1e13 and 1e19. A block of 64 for finding
+them gives the same failure as the smaller one, so a missed direction is not its cause. Both runs lost time to a
+resumed solve that used a smaller block than an unbroken one and missed a direction; `--resume` now starts from the
+last count.
+
+### Run it
+
+The records of these runs are in the folder `I1326-secondfive-win2` of choptuik-large-d-raw2; the grid A ends of
+solutions 4 and 5 are in `I1326-secondsix-win2`. The table reads both. `END` is the name of a finished grid A run.
+
+```
+python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=0.001
+python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=-0.001
+python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --N=36 --Nc=40 --from=DIR/END.state.npz [--mutate=source]
+python3 solver/newmath/family_referee.py table SECONDSIX/runs SECONDSIX/runs_alone SECONDFIVE/runs5 [--mutate=target]
+```
