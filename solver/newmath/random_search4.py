@@ -446,30 +446,36 @@ def known(lib_dir, out):
     folder = os.path.join(out, "known_" + sign + ("" if "coarse" in KW else "_fine"))
     stages = COARSE if "coarse" in KW else LM
     os.makedirs(folder, exist_ok=True)
-    jobs = [(n, f) for n in range(1, 7) for f in (1.001, 0.999)]
+    path = os.path.join(folder, "known.csv")
+    if not os.path.exists(path):
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerow(
+                ["solution", "sign", "moved", "h_known", "h", "period_error", "status", "res", "sub", "half", "seconds"])
+    done = {(int(r["solution"]), float(r["moved"])) for r in read_rows(path)}
+    only = [int(v) for v in KW.get("only", "1,2,3,4,5,6").split(",")]
+    jobs = [(n, f) for n in only for f in (1.001, 0.999) if (n, f) not in done]
 
     def one(job):
         n, factor = job
         hk = KNOWN[4][n - 1] * (2 if sign == "plus" else 1)
         tag = os.path.join(folder, "s%d_%s" % (n, factor))
         make_start(lib, n, 4, sign, (), tag + ".start", h_fix=hk, members_fix=[(n, 4)], eps_fix=1e-9, moved=factor)
-        code, text, err = run_solver(["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=1800"] + stages + GRID + ["hmax=30"])
+        args = ["solve", tag + ".start", tag + ".txt", "sign=" + sign, "it=30", "tmax=%s" % KW.get("tmax", "1800")]
+        code, text, err = run_solver(args + stages + GRID + ["hmax=30"])
         with open(tag + ".log", "w", encoding="utf-8") as f:
             f.write(text + err)
         r = result(text)
-        return n, factor, hk, r
+        gap = 2 * (float(r.get("h", "nan")) - hk)
+        with open(path, "a", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerow([n, sign, factor, "%.12f" % hk, r.get("h"), "%.2e" % gap,
+                                                          r.get("status"), r.get("res"), r.get("sub"), r.get("half"), r.get("t")])
+        print("solution %d x %s: %s h %s, period off by %.2e, sub %s half %s, %s s"
+              % (n, factor, r.get("status"), r.get("h"), gap, r.get("sub"), r.get("half"), r.get("t")), flush=True)
 
     with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
-        rows = list(pool.map(one, jobs))
-    with open(os.path.join(folder, "known.csv"), "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["solution", "sign", "moved", "h_known", "h", "period_error", "status", "res", "sub", "half", "seconds"])
-        bad = 0
-        for n, factor, hk, r in rows:
-            err = 2 * (float(r.get("h", "nan")) - hk)
-            bad += not (r.get("status") == "converged" and abs(err) < 2e-4)
-            w.writerow([n, sign, factor, "%.12f" % hk, r.get("h"), "%.2e" % err, r.get("status"), r.get("res"), r.get("sub"), r.get("half"), r.get("t")])
-            print("solution %d x %s: %s h %s, period off by %.2e, sub %s half %s, %s s" % (n, factor, r.get("status"), r.get("h"), err, r.get("sub"), r.get("half"), r.get("t")))
+        list(pool.map(one, jobs))
+    rows = read_rows(path)
+    bad = sum(not (r["status"] == "converged" and abs(float(r["period_error"])) < 2e-4) for r in rows)
     print("%d of %d starts return" % (len(rows) - bad, len(rows)))
     return bad
 
