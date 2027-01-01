@@ -10,7 +10,7 @@ and null4d.py of the folder --solver names. This script only turns the data file
     inside:        surfaces x = X(l, tau), dX/dtau = X - l gbar/2 (l = 1 is the cone), on which dh/dx = 2 (h_tau - (g - gbar) w/(2 x))/((1 - l) gbar)
 
     restart_harmonics.py data K --solver=DIR                 the data alone: march the center values outward and compare with the radius and the field on the cone
-    restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=192] [--l0=1e-5] [--shift=0.999] [--residual=auto|f64|dd] [--cuts=1e-2,..] [--ddcuts=1e-9,..] [--state=OUT.npz] [--start=IN.npz] [--csv]
+    restart_harmonics.py solve K --solver=DIR --N=64 [--seg=8] [--steps=1.15] [--ymax=1.25] [--order=12] [--M=192] [--l0=1e-5] [--shift=0.999] [--residual=auto|f64|dd] [--cuts=1e-2,..] [--ddcuts=1e-9,..] [--refine=24] [--procs=6] [--state=OUT.npz] [--start=IN.npz] [--csv]
                                                              Newton's method; --shift moves the period of the start only; --csv writes the row to restart_periods.csv
     restart_harmonics.py compare K --solver=DIR --start=STATE.npz [--csv]
                                                              a solved state against the file's center and radius; --csv writes restart_functions.csv
@@ -23,6 +23,8 @@ Newton's steps are damped by the natural monotonicity test [1]: a factor a is ta
 weak_directions), times 1e-14, is above 1e-6. --l0 is the first surface of the march that builds the start.
 --cuts and --ddcuts put stages before the full Newton steps, in float64 and in double-double, that leave out the directions with singular values below
 each entry. A result in such a stage is not a solution: the directions left out keep the start's values, the file's period among them.
+--refine=k takes the part of the Jacobian along its k weakest singular directions from central differences of the double-double residual, in --procs
+processes. Solution 4 needs it: there the float64 Jacobian is wrong by more than its smallest singular values.
 [1] P. Deuflhard, Newton Methods for Nonlinear Problems, Springer 2004, ch. 3.
 data exits 1 when march and cone disagree; compare exits 1 when a function differs by more than --tol (1e-6); solve exits 1 when Newton does not converge or the period differs from the file's by more than --tol (1e-7)."""
 import csv
@@ -179,6 +181,7 @@ def newton(s, z, K, t0, grid=None, low=None, cuts=(0.0,)):
             if J is None:
                 J = s.F(x[0], jac=True)[1]
                 if J is None: return x[0], x[1], np.linalg.norm(R), True
+                if grid is not None and not cut and "refine" in KW: J = refined(grid, s, x, K, J, t0); SHARP[:] = [J]
                 inv = None; fresh = True
             if inv is None: inv, left = inverse(J, cut)
             dz = -inv(R); size = np.linalg.norm(dz); a = 1.0
@@ -201,6 +204,20 @@ def newton(s, z, K, t0, grid=None, low=None, cuts=(0.0,)):
             fresh = False
             if a < 1 or nxt > 0.2 * size: J = None
     return x[0], x[1], np.linalg.norm(R), stalled
+
+
+SHARP = []
+
+
+def refined(grid, s, x, K, J, t0):
+    """J with its part along the --refine weakest singular directions taken from the double-double residual"""
+    import multiprocessing, cone4d, restart_dd
+    k = int(KW["refine"]); _, sg, Vt = np.linalg.svd(J); V = Vt[-k:].T
+    os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"] = "1"  # for the processes started here
+    with multiprocessing.get_context("spawn").Pool(int(KW.get("procs", 6)), restart_dd.start, (s.N, float(os.environ["YMAX"]), cone4d.BETA, K, s.nst)) as pool:
+        J, off = restart_dd.refine(J, x, V, pool)
+    print(f"  the float64 Jacobian along its {k} weakest directions (singular values up to {sg[-k]:.1e}) was off by up to {off:.1e} {time.time() - t0:.0f}s", flush=True)
+    return J
 
 
 def per_residual(J):
@@ -239,7 +256,7 @@ def solve(k):
               f"{weak:.2e} with multisolver.weak_directions; times 1e-14 that is {per * 1e-14:.1e}")
         if how == "auto": how = "dd" if per * 1e-14 > 1e-6 else "f64"; print(f"the residual is taken in {'double-double' if how == 'dd' else 'float64'}")
     if how == "dd":
-        z, zl, res, stalled = newton(s, z, K, t0, double_double(s, z, K, t0), cuts=cuts["ddcuts"] + [0.0]); per = per_residual(s.F(z, jac=True)[1])[0]
+        z, zl, res, stalled = newton(s, z, K, t0, double_double(s, z, K, t0), cuts=cuts["ddcuts"] + [0.0]); per = per_residual(SHARP[0] if SHARP else s.F(z, jac=True)[1])[0]
         if f64_period: print(f"double-double ends at period {2 * z[-1]:.12f}, {2 * z[-1] - f64_period:+.1e} from float64")
     la, mu = s.rates(z); info = s.info(z); D = 2 * z[-1]; diff = D - period
     rates = [f"{a:.5f}" + ("c" if abs(b.imag) > 1e-6 * abs(b) else "") for a, b in zip(la[:7], mu[:7])]

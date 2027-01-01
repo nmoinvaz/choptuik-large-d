@@ -147,3 +147,23 @@ def residual(grid, z, K, nst):
     R = np.vstack([Rh[0], Rl[0]]).T.ravel()
     phase = dot((grid.V[0][:1], grid.V[1][:1]), (u[0][:n, :1], u[1][:n, :1]))
     return np.append(R, phase[0][0, 0])
+
+
+def start(N, Y, beta, K, nst):
+    """for a process that evaluates residuals"""
+    global _SHARED
+    _SHARED = Grid(N, Y, beta), K, nst
+
+
+def shifted(args):
+    z, v = args
+    g, K, nst = _SHARED
+    return residual(g, add(z, (v, 0 * v)), K, nst)
+
+
+def refine(J, z, V, pool, eps=1e-10):
+    """J with J V replaced by central differences of the residual, V orthonormal columns; also the largest change of a column"""
+    R = pool.map(shifted, [(z, s * eps * v) for v in V.T for s in (1, -1)])
+    new = np.array([(R[i] - R[i + 1]) / (2 * eps) for i in range(0, len(R), 2)]).T
+    change = new - J @ V
+    return J + change @ V.T, np.linalg.norm(change, axis=0).max()
