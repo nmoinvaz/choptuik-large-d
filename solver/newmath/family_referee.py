@@ -514,13 +514,14 @@ class Domains:
         return out
 
 
-def evolve(dom, U, time, steps, source=(1.0, 0.0)):
-    """U: columns by points, f64 (c, t) or double-double (c, t, 2); returns its value a time later"""
+def evolve(dom, U, time, steps, source=(1.0, 0.0), clock=0):
+    """U: columns by points, f64 (c, t) or double-double (c, t, 2); returns its value a time later. Column clock, given zero, returns the derivative of
+    the steps taken with respect to the time"""
     import ctypes
     U = np.array(U, order="C")
     f = kernel().referee_evolve_dd if U.ndim == 3 else kernel().referee_evolve_f64
     t, src = np.array(time, float), np.array(source, float)
-    f(*dom.head(), ptr(U), ctypes.c_size_t(len(U)), ptr(t), ctypes.c_size_t(steps), ptr(src))
+    f(*dom.head(), ptr(U), ctypes.c_size_t(len(U)), ptr(t), ctypes.c_size_t(steps), ptr(src), ctypes.c_size_t(clock))
     return U
 
 
@@ -601,7 +602,7 @@ class Shooting:
         E = np.concatenate([e[:, 0] for _, e in out] + [[phase]])
         return E, [end for end, _ in out]
 
-    def jacobian(s, u, h, ends):
+    def jacobian(s, u, h):
         J = np.zeros((s.n, s.n), order="F")
 
         def columns(task):
@@ -609,31 +610,32 @@ class Shooting:
             d, k = s.dom[j], (j + 1) % s.S
             one = np.zeros((s.size[j], c1 - c0))
             one[c0:c1] = np.eye(c1 - c0)
-            end = evolve(d, np.vstack([d.lift(u[j][:, 0]), d.lift(one).T]), dd_div(h, s.S), s.steps[j], s.source)
+            U = np.vstack([d.lift(u[j][:, 0]), d.lift(one).T] + [np.zeros(d.t)] * (c0 == 0))
+            end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source, len(U) - 1 if c0 == 0 else 0)
             M = s.into[j][..., 0]
             r = slice(s.row[j], s.row[j + 1])
-            J[r, s.at[j] + c0:s.at[j] + c1] = M @ end[1:].T
+            J[r, s.at[j] + c0:s.at[j] + c1] = M @ end[1:1 + c1 - c0].T
             if c0 == 0:
                 J[r, s.at[k]:s.at[k + 1]] -= s.sign[j] * np.eye(s.size[k])
-                J[r, -1] = M @ rate(d, ends[j][:, 0][None], s.source)[0] / s.S
+                J[r, -1] = M @ end[-1] / s.S
         s.each(columns, [(j, c, min(c + 48, s.size[j])) for j in range(s.S) for c in range(0, s.size[j], 48)])
         J[-1, :s.at[1]] = s.tan
         return J
 
-    def along(s, u, h, ends, V):
+    def along(s, u, h, V):
         """J V in double-double, for the columns of V"""
         k = V.shape[1]
         Z = np.zeros((s.n, k, 2))
 
         def piece(j):
             d, nxt = s.dom[j], (j + 1) % s.S
-            U = np.empty((k + 1, d.t, 2))
+            U = np.zeros((k + 2, d.t, 2))
             U[0] = s.field(j, u[j])
-            U[1:] = dd(d.lift(V[s.at[j]:s.at[j + 1]]).T)
-            end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source)
-            dt = dd_interp(s.into[j], s.blocks[j], rate(d, ends[j][None], s.source)[0])
+            U[1:k + 1] = dd(d.lift(V[s.at[j]:s.at[j + 1]]).T)
+            end = evolve(d, U, dd_div(h, s.S), s.steps[j], s.source, k + 1)
+            dt = dd_interp(s.into[j], s.blocks[j], end[-1])
             r = slice(s.row[j], s.row[j + 1])
-            col = dd_interp(s.into[j], s.blocks[j], end[1:].transpose(1, 0, 2))
+            col = dd_interp(s.into[j], s.blocks[j], end[1:k + 1].transpose(1, 0, 2))
             col = dd_add(col, -s.sign[j] * dd(V[s.at[nxt]:s.at[nxt + 1]]))
             p, e = two_prod(dt[:, 0, None], V[-1] / s.S)
             Z[r] = dd_add(col, np.stack([p, e + dt[:, 1, None] * V[-1] / s.S], -1))
@@ -680,13 +682,13 @@ def peak_gb():
 class Factors:
     """the Jacobian with the columns of its weak directions from the double-double linearization, factored, and the drift"""
 
-    def __init__(s, P, u, h, ends, tau, k):
+    def __init__(s, P, u, h, tau, k):
         from scipy.linalg import lu_factor, lu_solve
-        J = P.jacobian(u, h, ends)
+        J = P.jacobian(u, h)
         s.V, sv = weak(J, lu_factor(J), tau, k)
         s.smallest = [float(v) for v in sv[:8]]
         if s.V.shape[1]:
-            Q, s.R = np.linalg.qr(P.along(u, h, ends, s.V))
+            Q, s.R = np.linalg.qr(P.along(u, h, s.V))
             J += (Q - J @ s.V) @ s.V.T
         s.lu = lu_factor(J, overwrite_a=True)
         # the drift: the most h moves per unit of residual, the row of the inverse Jacobian for h
@@ -729,7 +731,7 @@ def newton_run(P, u, h, rec, F, tau, save):
         t1 = time.time()
         norm = abs(E).max()
         if fresh:
-            F = Factors(P, u, h, ends, tau, 16 if F is None else max(16, F.V.shape[1] + 2))
+            F = Factors(P, u, h, tau, 16 if F is None else max(16, F.V.shape[1] + 2))
         while True:
             step, held = F.newton(E, cap)
             size = np.linalg.norm(step)
@@ -936,9 +938,18 @@ def kerneltest():
     strong = abs(dd_add(moved[0], -both[0])[:, 0] / e - both[1][:, 0]).max()
     print(f"strong field: rays outward at {up.sum()} of {len(up)} interfaces")
     good &= bool(up.any())
+    # the derivative with respect to the time of the steps themselves, which differs from the rate at the end by their error
+    d2 = Domains(g, up=up)
+    few = 150
+    got = evolve(d2, np.stack([dd(H), 0 * dd(H)]), (t, 0.0), few, src, 1)
+    later = evolve(d2, np.stack([dd(H)]), (t, 1e-15), few, src)
+    now = evolve(d2, np.stack([dd(H)]), (t, 0.0), few, src)
+    clocked = abs(dd_add(later[0], -now[0])[:, 0] / 1e-15 - got[1][:, 0]).max()
+    rates = abs(rate(d2, now, src)[0][:, 0] - got[1][:, 0]).max()
+    print(f"the rate at the end differs from the steps' derivative by {rates:.1e}")
     for name, x, limit in (("f64 kernel against numpy", abs(plain[0] - U[:, 0]).max(), 1e-11), ("double-double against f64", abs(exact[0][:, 0] - plain[0]).max(), 1e-11),
                            ("f64 tangent against double-double", abs(plain[1] - exact[1][:, 0]).max(), 1e-10), ("tangent against a difference of double-double runs", abs(quotient - exact[1][:, 0]).max(), 1e-10),
-                           ("seven tangents in lanes against one at a time", lanes, 1e-14), ("tangent against a difference, rays both ways", strong, 1e-9)):
+                           ("seven tangents in lanes against one at a time", lanes, 1e-14), ("tangent against a difference, rays both ways", strong, 1e-9), ("time derivative against a difference", clocked, 1e-9)):
         print(f"{name}: {x:.1e} (at most {limit:.0e})")
         good &= x < limit
     return good

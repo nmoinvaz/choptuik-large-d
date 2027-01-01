@@ -499,13 +499,24 @@ impl<S: Field> Grid<S> {
         self.join(&w.up, out);
     }
 
-    /// RK4 of the field u and of the perturbations in c (t values each group)
-    fn evolve<V: Num<One = S>>(&self, u: &mut [S], c: &mut [V], h: S, steps: usize, source: S) {
+    /// RK4 of the field u and of the perturbations in c (t values each group). The perturbation in column `clock` (from 1; 0 for none)
+    /// starts at zero and receives the derivative of these steps with respect to the time they cover.
+    fn evolve<V: Num<One = S>>(&self, u: &mut [S], c: &mut [V], h: S, steps: usize, source: S, clock: usize) {
         let t = self.t;
         let (mut w, mut z) = (Base::new(t), Work::new(t));
         let half = h * S::of(dd(0.5));
         let weight = [h * S::of(dd(6.0).recip()), h * S::of(dd(3.0).recip()), h * S::of(dd(3.0).recip()), h * S::of(dd(6.0).recip())];
         let reach = [half, half, h];
+        // d(step)/d(time) is 1/steps; the stages move by 1/2, 1/2, 1 of it and the sum weighs 1/6, 1/3, 1/3, 1/6
+        let each = S::of(dd(steps as f64).recip());
+        let (b, d) = (S::of(dd(6.0).recip()), S::of(dd(3.0).recip()));
+        let (lean, take) = ([S::of(dd(0.5)) * each, S::of(dd(0.5)) * each, each], [b * each, d * each, d * each, b * each]);
+        let lane = |x: S| {
+            let mut v = V::splat(S::ZERO);
+            v.set((clock.max(1) - 1) % V::WIDTH, x);
+            v
+        };
+        let at = (clock.max(1) - 1) / V::WIDTH * t;
         let (mut y, mut k, mut sum) = (u.to_vec(), u.to_vec(), u.to_vec());
         let (mut yc, mut kc, mut sumc) = (c.to_vec(), c.to_vec(), c.to_vec());
         for _ in 0..steps {
@@ -524,12 +535,22 @@ impl<S: Field> Grid<S> {
                 for i in 0..c.len() {
                     sumc[i] = sumc[i] + V::splat(weight[stage]) * kc[i];
                 }
+                if clock > 0 {
+                    for i in 0..t {
+                        sumc[at + i] = sumc[at + i] + lane(take[stage] * k[i]);
+                    }
+                }
                 if stage < 3 {
                     for i in 0..t {
                         y[i] = u[i] + reach[stage] * k[i];
                     }
                     for i in 0..c.len() {
                         yc[i] = c[i] + V::splat(reach[stage]) * kc[i];
+                    }
+                    if clock > 0 {
+                        for i in 0..t {
+                            yc[at + i] = yc[at + i] + lane(lean[stage] * k[i]);
+                        }
                     }
                 }
             }
@@ -643,13 +664,13 @@ macro_rules! export {
         #[no_mangle]
         pub unsafe extern "C" fn $evolve(
             k: usize, n: *const u32, x: *const Dd, rx: *const Dd, der: *const Dd, int: *const Dd, first: *const Dd,
-            u: *mut $one, c: usize, time: *const Dd, steps: usize, source: *const Dd,
+            u: *mut $one, c: usize, time: *const Dd, steps: usize, source: *const Dd, clock: usize,
         ) {
             let g: Grid<$one> = grid(k, n, x, rx, der, int, first);
             let mut field = std::slice::from_raw_parts(u, g.t).to_vec();
             let mut lanes: Vec<$lanes> = pack(u, c, g.t);
             let h = <$one as Field>::of(*time * dd(steps as f64).recip());
-            g.evolve(&mut field, &mut lanes, h, steps, <$one as Field>::of(*source));
+            g.evolve(&mut field, &mut lanes, h, steps, <$one as Field>::of(*source), clock);
             unpack(&field, &lanes, u, c);
         }
 

@@ -269,3 +269,39 @@ were reordered, and their records carry over from one to the next.
 
 **Forecast**, written 2027-01-01 10:25 UTC before the first solve. The periods Δ at D = 4 are met within 1e-9:
 18.6881664279010 for solution 5 and 22.3917254830072 for solution 6.
+
+### The second solver
+
+`solver/newmath/family_referee.py solve` is Newton's method on the stored pieces and the half period h = Δ/2. The
+unknowns are ∂_r(rφ) on each piece and h. The equations carry one piece onto the next, and the last onto minus the
+first, with one condition that fixes the phase.
+
+It shares two things with `flow_period`: the equation (Christodoulou's, on outgoing cones) and the starting state.
+The starting state gives the values, the number of pieces and the smallest length of each, which sets the width of
+the domain at the center. The rest is its own:
+
+- grid: Chebyshev domains in X = r/R, [0, a] with a half that length, each next one twice as wide up to e^(−1/2), and
+  a last one of degree 32 that ends on the light cone;
+- evolution: fourth-order Runge-Kutta in s = −ln R with fixed steps, its linearization carried beside it;
+- arithmetic: its own double-double in a Rust kernel (`family_referee_kernel`), with no outside crate. The residual is
+  in double-double. The Jacobian is float64, except for the columns of the directions with a singular value below
+  1e-7, which come from the double-double linearization;
+- Newton: the Jacobian is kept while the next step is less than 0.3 of the last one. While the step along the weak
+  directions is long, Tikhonov's damping holds that part alone, which leaves the root where it is.
+
+The drift printed with every period is the most h moves per unit of residual: the sum of the sizes of the entries in
+the row of the inverse Jacobian that gives h.
+
+### The shared point between two domains
+
+Two neighboring domains share a point. The evolution programs of `close` and `modes` give it the outer domain's value,
+which takes all rays to move inward. They do not: v = X − ḡ/ḡ(1) turns positive in part of the outer region on the
+strongly redshifted pieces (pieces 7 to 17 of solution 4). There the outer value is the one downwind.
+
+The linearized right-hand side then has growth rates that rise with the degree of the domains, 8, 16 and 27 at
+N = 28, 40 and 52 on piece 9 of solution 4. With the value taken from upwind the largest rate is 2.67 at all three
+(`spectrum`; `--mutate=inward` fails). With the outer value, solution 4's period did not settle: it scattered between
+1e-7 and 1e-5 from the stored one as N changed.
+
+`close` asks only how far one piece misses the next, and it falls with N as FAMILY_REFEREE.md records. That note's
+`modes` counts use the outer value and were not rerun here.
