@@ -6,6 +6,7 @@
     why_count.py lines                            the same rates against the drift rate r; writes why_count_lines.csv
     why_count.py finite [--mutate=count]          CSS solutions at D 22 and 12; writes why_count_finite.csv
     why_count.py toy [--mutate=count|field]       a field with a frequency and no echo, D = infinity; writes why_count_toy.csv
+    why_count.py full [--mutate=count|metric]     all spherical modes of that model, metric included; writes why_count_full.csv
     why_count.py curves                           where each weak mode of that model is marginal; writes why_count_curves.csv
     why_count.py weak STATE.rts K [--grid=a|b|c] [--keeps=18,14] [--mutate=ray] [--out=FILE.csv]   weak modes on a stored DSS solution (1 to 3 minutes)
     why_count.py collect FILE.csv ...             writes why_count_weak.csv
@@ -87,7 +88,7 @@ def weak(b, nu, K):
     nu = acb(nu)
     X, R, kk = [acb(1)], [nu], []
     for m in range(K):
-        kk.append((1 + nu * (0 if MUT == "field" else 1) + 2 * m) * dot(b[:m + 1], R))
+        kk.append((1 + nu + (0.01 if MUT == "field" else 0) + 2 * m) * dot(b[:m + 1], R))
         X.append(dot(b[:m + 1], kk) / (m + 1))
         R.append((nu + 2 * (m + 1)) * X[-1])
     return X[K]
@@ -313,6 +314,69 @@ def toy():
     return 0 if verdict(not bad, "solution m has 2m growing weak modes, two more after it, and all orientations are alike") else 1
 
 
+def both_parts(B, w, lam, K, part):
+    """coefficients K of the two parts of the field, (-t)^(-i w - lam) P and (-t)^(i w - lam) Q, for a perturbation that starts in one of them; g is that of ln c, 0 at the center"""
+    from flint import acb
+    b, k, Dk, kc, Dkc = B
+    lam, iw = acb(lam), acb(0, w)
+    P, Q, g = [acb(part == 0)], [acb(part == 1)], [acb(0)]
+    RP, RQ, KP, KQ, SP, SQ = [], [], [], [], [], []
+    for m in range(K):
+        u = m + 1
+        RP.append((lam + iw + 2 * m) * P[m])
+        RQ.append((lam - iw + 2 * m) * Q[m])
+        KP.append(dot(b[:u], RP) - dot(g, k[:u]))
+        KQ.append(dot(b[:u], RQ) - dot(g, kc[:u]))
+        SP.append((lam + iw + 1 + 2 * m) * KP[m])
+        SQ.append((lam - iw + 1 + 2 * m) * KQ[m])
+        P.append((dot(b[:u], SP) - dot(g, Dk[:u])) / u)
+        Q.append((dot(b[:u], SQ) - dot(g, Dkc[:u])) / u)
+        g.append((dot(kc[:u], KP) + dot(k[:u], KQ)) / u * (0.9 if MUT == "metric" else 1))
+    return P[K], Q[K]
+
+
+def full_miss(a, w, K):
+    """the 2 x 2 determinant of the misses of both parts, over that of empty space, as a function of the rate"""
+    from flint import acb
+    b, X = background(a, acb(0, w), K)
+    k = [dot(b[:m + 1], [(acb(0, w) + 2 * i) * X[i] for i in range(m + 1)]) for m in range(K)]
+    Dk = [dot(b[:m + 1], [(1 + acb(0, w) + 2 * i) * k[i] for i in range(m + 1)]) for m in range(K)]
+    B = b, k, Dk, [v.conjugate() for v in k], [v.conjugate() for v in Dk]
+
+    def f(lam):
+        (p0, q0), (p1, q1) = (both_parts(B, w, lam, K, part) for part in (0, 1))
+        d = p0 * q1 - p1 * q0
+        for nu in (acb(lam) + acb(0, w), acb(lam) - acb(0, w)):
+            d = d / scale(K, (a * w) ** 2 / 2, nu) * ((nu + 2) / 2).gamma() * ((nu + 3) / 2).gamma()
+        return d
+    return f
+
+
+def full():
+    flint(420)
+    K, bad, out = 100, 0, []
+    for m, g in enumerate(GUESS[:int(KW.get("top", 5))]):
+        a, w, _ = toy_solution(*g, K)
+        f = full_miss(a, w, K)
+        flat = [float(abs(f(x)) / abs(f(x + 0.5))) for x in (0, 1, 2)]
+        x1, y = float(a * w) ** 2 / 4 + 6, 3 * float(w) + 6
+        N = turns(f, [0.05 - 1j * y, x1 - 1j * y, x1 + 1j * y, 0.05 + 1j * y], 40) - 1
+        bad += abs(N - 4 * m - 3 - (MUT == "count")) > 1e-6 or max(flat) > 1e-9
+        pair = ""
+        if m == 0:  # matter/COMPLEX_CRITICAL.md: 0.5364 to 0.5365 and 1.9935 i w, extrapolated from D 4 to 80
+            z = 0.5365 + 7.932j
+            for _ in range(12):
+                v, h = complex(f(z)), 1e-8
+                z -= v / ((complex(f(z + h)) - v) / h)
+            pair = f"{z.real:.7f} {z.imag / float(w):.6f}"
+            bad += abs(z.real - 0.53645) > 1e-4 or abs(z.imag / float(w) - 1.9935) > 1e-4
+            print("   the pair:", pair.split()[0], "+-", pair.split()[1], "i w")
+        out.append((m, f"{float(a):.9f}", f"{float(w):.9f}", *(f"{v:.0e}" for v in flat), f"{N:.6f}", pair))
+        print(f"solution {m}: growing spherical modes {N:.4f} without the shift of t; the miss at the exact rates 0, 1, 2 is {max(flat):.0e} of that half a unit on", flush=True)
+    write("full", ["index", "strength", "frequency", "miss_at_0", "miss_at_1", "miss_at_2", "growing", "pair_rate_and_ratio"], out)
+    return 0 if verdict(not bad, "solution m has 4m + 3 growing spherical modes; the rates 0, 1, 2 are exact") else 1
+
+
 def curves():
     flint(300)
     from flint import acb
@@ -348,7 +412,39 @@ def curves():
 # weak modes on a stored DSS solution
 
 
+WEAK = {(1, 4.0): 0, (2, 4.0): 2, (3, 4.0): 4, (4, 4.0): 5}  # counts that two grids gave alike
 FIELDS = ["solution", "D", "grid", "kept", "rank", "rate", "phase", "half_period", "joint"]
+
+
+def table():
+    bad, n = 0, MUT == "count"
+    c = rows("css")
+    bad += any(abs(float(q["growing"]) - int(q["index"]) - (q["place"] == "after") - n) > 1e-6 for q in c)
+    print(f"CSS, D = infinity: solutions 0 to {max(int(q['index']) for q in c)}, {len(c)} counts")
+    print("  rate at 0 per unit of r, over r:", " ".join(f"{float(q['speed']) / float(q['r']):.4f}" for q in c if q["speed"])[:130])
+    c = rows("finite")
+    bad += any(abs(float(q["growing"]) - int(q["index"]) - (q["place"] == "after") - n) > 1e-6 for q in c)
+    print("CSS, finite D:", ", ".join(f"D {D} {sum(q['D'] == D for q in c)} counts" for D in sorted({q["D"] for q in c})))
+    print("\n| complex field, solution | strength | frequency | weak modes | growing spherical modes |\n|---|---|---|---|---|")
+    full = {q["index"]: q for q in rows("full")}
+    for q in rows("toy"):
+        bad += abs(float(q["growing"]) - 2 * int(q["index"]) - n) > 1e-6
+        if q["place"] == "at":
+            N = full.get(q["index"])
+            bad += N is not None and abs(float(N["growing"]) - 4 * int(q["index"]) - 3) > 1e-6
+            print(f"| {q['index']} | {q['strength']} | {q['frequency']} | {float(q['growing']):.0f} | {float(N['growing']) if N else float('nan'):.0f} |")
+    print("\n| DSS solution | D | grids | growing weak modes | rates |\n|---|---|---|---|---|")
+    w, seen = rows("weak"), {}
+    for q in w:
+        seen.setdefault((int(q["solution"]), float(q["D"])), {}).setdefault((q["grid"], q["kept"]), []).append((float(q["rate"]), float(q["phase"]) / float(q["half_period"])))
+    for (k, D), runs in sorted(seen.items()):
+        up = {g: [v for v in E if v[0] > 1e-3] for g, E in runs.items()}
+        first = list(up.values())[0]
+        same = all(len(v) == len(first) and max([abs(a[0] - b[0]) for a, b in zip(v, first)] + [0]) < 2e-3 for v in up.values())
+        bad += (k, D) in WEAK and not (same and len(first) == WEAK[k, D] + n)
+        text = " ".join(f"{r:.4f}" + (f"{p:+.3f}i" if 1e-3 < abs(p) < math.pi / float(w[0]["half_period"]) * 9 and abs(abs(p) * float(next(q["half_period"] for q in w if int(q["solution"]) == k and float(q["D"]) == D)) - math.pi) > 1e-3 else "") for r, p in first)
+        print(f"| {k} | {D:.5g} | {len(runs)} | {len(first) if same else 'not settled'} | {text if same else ''} |")
+    return 0 if verdict(not bad, "counts of all tables") else 1
 
 
 def weak_state(file, k):
