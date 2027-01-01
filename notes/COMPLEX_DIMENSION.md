@@ -88,6 +88,7 @@ the other side of such a point ends on another solution. What is shown is the pa
 | 4 + 1i, solution 2 | ±0.1 % | 2×10⁻⁸ |
 | 4 + 0.5i, the other | ±0.1 % | 3×10⁻⁹ |
 | 4, the other | +0.1 % | 2×10⁻⁶ after 9 steps, still falling |
+| 4, the other | −0.1 % | 2.5×10⁻⁴ after 9 steps, the last step 8×10⁻³: not settled |
 | 4, the other | +0.01 % | 2×10⁻⁹ |
 
 **A walk beside the point keeps solution 2.** From D = 4 over 4 + 0.4i and 3.73125 + 0.4i down to the real D = 3.73125
