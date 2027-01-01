@@ -14,12 +14,14 @@ are float64 sums of the leading parts (`margin` keeps its 2500 u term for them).
         the entries of K(c, b) of a small random case against exact rational arithmetic (`--mutate=dropsub` and `f64`, the
         products rounded to float64 after each step, must exit 1)
 
-Every dd_matmul is the fast one. multidouble's documentation gives its error "to about" (min(m, 64) / 8 + 13 + m^3 2^-71 / 3) 2^-106
+Every dd_matmul is the fast one unless `--mode default` is given (chain, sweep). multidouble's documentation gives its error "to about" (min(m, 64) / 8 + 13 + m^3 2^-71 / 3) 2^-106
 of sum |a||b|, and that constant is false as a bound (normalized pairs of length 64 err by 30.9 2^-106). `G_DD` = 128 2^-106 is an
-unproved placeholder for it (the crate's hand estimate of the worst case is about 87), not a proved bound. `G_DEFAULT` = 2^-104
-is the error of the default mode (each entry the exact sum rounded once to double-double, to leading order; 2^-174.7 of sum |a||b|
-before the rounding), which `ssum --mode default` uses to give the margin that a sweep in that mode would have; this sweep ran in the fast
-mode. A certificate needs a sweep in the default mode or a proved constant. The margin is a first-order bound with no directed rounding.
+constant above the proved 88 2^-106 of the fast mode (theorem fastDot_53 of multidouble's branch proof/fast-dot: proved, in a branch not
+released yet; it needs |lo| <= 2^-53 |hi| in every pair, which `normcheck` checks). `G_DEFAULT` = 2^-106 + 2^-143 is the proved bound of
+the default mode, |computed - exact| <= 2^-106 |sum| + 2^-143 sum |x y| (multidouble 10.12.0, dd_matmul_bound, not released yet), taken with
+|sum| <= sum |x y|, times the 1 + 2^-41 of the float64 |Ahi||Bhi| (inner size up to 2000); the sweep then runs in blocks of at most
+127 columns of B, where the ordered sums and the Lean theorem exactRow_53 apply: `ssum` gives the margin that a sweep in that mode would have, next to the fast one. The margin is a first-order bound
+with no directed rounding.
 """
 import argparse
 import json
@@ -32,17 +34,18 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import multidouble as md
 import cone_matrix as cm
-from cone_dd import D
+from cone_dd import D, dd_mm
 
 MUT = cm.MUT
 G_DD = 128 * 2.0 ** -106
-G_DEFAULT = 2.0 ** -104
+G_DEFAULT = (2.0 ** -106 + 2.0 ** -143) * (1 + 2.0 ** -41)
+FAST = True
 U_DD = 2.0 ** -100
 
 
 def mm(a, b):
-    """dd_matmul of two D arrays (fast)."""
-    r = D(*md.dd_matmul(a.h, a.l, b.h, b.l, True))
+    """dd_matmul of two D arrays (fast unless --mode default)."""
+    r = D(*dd_mm(a.h, a.l, b.h, b.l, FAST))
     return D(r.h) if MUT == "f64" else r
 
 
@@ -289,6 +292,7 @@ def main():
     ap.add_argument("--G", type=int, default=280)
     ap.add_argument("--nc", type=int, default=550)
     ap.add_argument("--k1", type=int, default=400)
+    ap.add_argument("--mode", choices=["fast", "default"], default="fast", help="chain, sweep: the mode of dd_matmul")
     ap.add_argument("--procs", type=int, default=12)
     ap.add_argument("--gdir")
     ap.add_argument("--cdir")
@@ -297,6 +301,8 @@ def main():
     ap.add_argument("--gn", default="", help="ssum: relative entrywise errors of the group maps (the noise of B) to add, as g1,g2,...")
     ap.add_argument("--bs", help="sweep: the columns to make, as b1,b2,...")
     a = ap.parse_args()
+    global FAST
+    FAST = a.mode == "fast"
     if a.cmd == "chain":
         cmd_chain(a.gdir, a.cdir, a.G)
     elif a.cmd == "normcheck":

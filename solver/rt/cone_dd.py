@@ -26,6 +26,16 @@ import multidouble as md
 import cone_matrix as cm
 
 MUT = cm.MUT
+FAST = os.environ.get("DD_MODE", "fast") != "default"
+BLOCK = 127
+
+
+def dd_mm(ah, al, bh, bl, fast):
+    """dd_matmul; the default mode in blocks of at most 127 columns of B (the ordered sums that the proved bound covers)."""
+    if fast or bh.shape[1] <= BLOCK:
+        return md.dd_matmul(ah, al, bh, bl, fast)
+    parts = [md.dd_matmul(ah, al, bh[:, j:j + BLOCK], bl[:, j:j + BLOCK], fast) for j in range(0, bh.shape[1], BLOCK)]
+    return np.hstack([p[0] for p in parts]), np.hstack([p[1] for p in parts])
 
 
 class D:
@@ -86,8 +96,8 @@ class D:
     def __matmul__(self, o):
         o = o if isinstance(o, D) else D(np.asarray(o, dtype=float))
         if o.h.ndim == 1:
-            return D(*md.dd_matvec(self.h, self.l, o.h, o.l, True))
-        return D(*md.dd_matmul(self.h, self.l, o.h, o.l, True))
+            return D(*md.dd_matvec(self.h, self.l, o.h, o.l, FAST))
+        return D(*dd_mm(self.h, self.l, o.h, o.l, FAST))
 
     def __rmatmul__(self, o):
         return D(np.asarray(o, dtype=float)) @ self
