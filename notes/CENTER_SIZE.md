@@ -144,7 +144,8 @@ slope between the low solutions, whatever the limit is.
 ## 8. Reproduce
 
 From the repository's root. `RAW` and `RAW2` are clones of choptuik-large-d-raw and -raw2 that hold the commits
-c88f06e8e and 0ac7889e, and `BIN` is the program built in `solver/newmath/flow_period`.
+c88f06e8e and 0ac7889e, and `BIN` is `flow_period/target/release/flow_period`, built as in
+[flow_period/README.md](../solver/newmath/flow_period/README.md).
 
 ```sh
 python3 solver/newmath/center_size.py read --raw=RAW --raw2=RAW2 --bin=BIN
