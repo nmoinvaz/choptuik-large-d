@@ -8,7 +8,7 @@ run blocks of .github/workflows. Forms without such an argument (check_x.py alon
     python3 check_commands.py collect                          write data/check_commands.csv, nothing is run
     python3 check_commands.py run --trees=A,B --logs=DIR       run what is not left out, then write the table
     python3 check_commands.py record --trees=A,B --logs=DIR    write DIR's results into the table's own list
-    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath|noinput]
+    python3 check_commands.py selftest [--mutate=noinline|nocd|nodoc|swap|keeppath|noinput|cut|prose|redirect]
 
 A command that reads a raw-data folder is run when the text that names the command also names the folder and a commit; the
 column `input` says which, and the clones have to be beside the worktree. Without a commit the command is left out.
@@ -169,7 +169,7 @@ def is_placeholder(a):
     return re.fullmatch(r"[A-Z][A-Z0-9_]*(\.\w+)?(:[A-Z]+)?", v) is not None or re.match(r"(RAW|SCRATCH|DIR)/", v) is not None
 
 
-def commands(line, strict):
+def commands(line, strict, mutate=""):
     """(env, interpreter flags, script, args, comment, cd) for each command in one line of code or usage text.
     strict=False: the line is prose, so the arguments stop where they no longer look like arguments."""
     out, cd = [], None
@@ -180,6 +180,8 @@ def commands(line, strict):
     if m:
         line, comment = line[:m.start()], m.group(2)
     if not strict:
+        if mutate != "cut":
+            line = re.sub(r"(?<![\w-])(check|selftest)\s{2,}(?=--\w)", r"\1 ", line)  # "check  --orbit F" is one command
         parts = re.split(r"(?<=\S)\s{2,}", line, maxsplit=1)
         if len(parts) > 1 and re.search(r"\.(py|sh)\b", parts[0]):
             line, comment = parts[0], parts[1] + " " + comment
@@ -197,7 +199,8 @@ def commands(line, strict):
         flags = [t for t in w[:k] if t in ("-B", "-I", "-O")]
         args = []
         for j, t in enumerate(w[k + 1:], k + 1):
-            if t.startswith((">", "2>", "<")) or t in ("&", "|", "->", "→", "=>") or (
+            placeholder = mutate != "redirect" and t.startswith("<") and t != "<" and any(">" in x for x in w[j:])
+            if (t.startswith((">", "2>", "<")) and not placeholder) or t in ("&", "|", "->", "→", "=>") or (
                     t == "exit" and j + 1 < len(w) and w[j + 1][:1].isdigit()):
                 break
             if not strict:
@@ -223,7 +226,7 @@ class Collector:
         self.found = []
 
     def add(self, note, source, line, strict, cd="", context="", need_mode=False):
-        for env, flags, tok, args, comment, own_cd in commands(line, strict):
+        for env, flags, tok, args, comment, own_cd in commands(line, strict, self.mutate):
             where = own_cd if own_cd is not None else cd
             if self.mutate == "nocd":
                 where = ""
@@ -288,6 +291,7 @@ class Collector:
         except (SyntaxError, ValueError):
             return
         own = os.path.basename(f)
+        first, prose = len(self.found), []
         for line in doc.split("\n"):
             if not HINT.search(line):
                 continue
@@ -306,7 +310,16 @@ class Collector:
                 continue
             for flag in re.findall(r"(?<![\w-])(--check|--selftest)(?![\w=-])", s):
                 if self.repo.has_mode(f, flag) and not re.search(r"\.py\b", s):
+                    before = len(self.found)
                     self.add(f, "docstring", f"{own} {flag}", True, "", doc)
+                    prose += self.found[before:]
+        if self.mutate == "prose":
+            return
+        # a flag named in a sentence is no command where the docstring writes it with a value, as in "--selftest ORBIT.npz"
+        valued = {a for c in self.found[first:] if c["script"] == f for a, b in zip(c["args"], c["args"][1:]) if b[:1] not in "-["}
+        for c in prose:
+            if c["args"][-1] in valued:
+                self.found.remove(c)
 
     def workflow(self, f):
         lines = self.repo.text(f).split("\n")
@@ -681,6 +694,10 @@ PLANTED = {
     "notes/R.md": "Folder `I1-x-m` of choptuik-large-d-raw2, commit 0123abcd.\n\n`solver/read.py check ../choptuik-large-d-raw2/I1-x-m/a.npz`\n\n"
                   "`solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz`, whose commit nothing names.\n",
     "solver/read.py": "MODES = ['check']\n",
+    "solver/two.py": '''"""T.\n\n    two.py check  --fast    quick\n    two.py [--check]     --check draws\n"""\nMODES = ['check']\nFLAGS = ['--check']\n''',
+    "solver/both.py": '''"""B.\n\n    python3 both.py --selftest STATE.npz    controls\n\nFor --selftest a link is dropped.\n"""\nFLAGS = ['--selftest']\n''',
+    "solver/more.py": '''"""M.\n\n    python3 more.py --selftest --deep    controls\n\nFor --selftest a link is dropped.\n"""\nFLAGS = ['--selftest']\n''',
+    "notes/P.md": "`solver/tool.py check <the folder>` compares.\n",
     "solver/fig.py": '"""Draws a picture.\n\nWith --check it compares the file with the table.\n"""\n'
                      "FLAGS = ['--check']\n",
     ".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - name: x\n        working-directory: solver\n"
@@ -690,6 +707,9 @@ EXPECTED = {("python3 solver/tool.py check", "."), ("python3 tool.py selftest --
             ("python3 tool.py selftest --mutate=b", "solver"), ("python3 tool.py check --deep", "solver"),
             ("python3 solver/tool.py selftest", "."), ("python3 fig.py --check", "solver"),
             ("python3 tool.py selftest --mutate=c", "other"),
+            ("python3 two.py check --fast", "solver"), ("python3 two.py --check", "solver"), ("python3 both.py --selftest STATE.npz", "solver"),
+            ("python3 more.py --selftest --deep", "solver"), ("python3 more.py --selftest", "solver"),
+            ("python3 solver/tool.py check '<the' 'folder>'", "."),
             ("python3 solver/read.py check ../choptuik-large-d-raw2/I1-x-m/a.npz", "."),
             ("python3 solver/read.py check ../choptuik-large-d-raw2/I2-y-m/a.npz", ".")}
 
@@ -748,7 +768,7 @@ def main():
     p.add_argument("--python", default=sys.executable)
     p.add_argument("--first-core", type=int, default=max(0, (os.cpu_count() or 2) - 2))
     p.add_argument("--out", default=os.path.join(ROOT, TABLE))
-    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath", "noinput"])
+    p.add_argument("--mutate", default="", choices=["", "noinline", "nocd", "nodoc", "swap", "keeppath", "noinput", "cut", "prose", "redirect"])
     opt = p.parse_args()
     if opt.mode == "selftest":
         return selftest(opt.python, opt.mutate)
