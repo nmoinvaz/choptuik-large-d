@@ -51,7 +51,7 @@ STOPS = (7.0, 6.0, 5.0, 4.5, 4.0)  # each walk solves these D exactly
 def solve(bin, source, out, log, *keys, cpu=3600):
     """one solve under a CPU time limit; the period, or None when it did not converge"""
     with open(log, "w") as f:
-        subprocess.run([bin, "solve", source, out, "tol=1e-13", *keys], stdout=f, stderr=subprocess.STDOUT,
+        subprocess.run([bin, "solve", source, out, f"tol={KW.get('tol', '1e-11')}", *keys], stdout=f, stderr=subprocess.STDOUT,
                        preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu)))
     end = re.search(r"^SOLVED D \S+ period (\S+) ", open(log).read(), re.M)
     return float(end[1]) if end else None
@@ -80,7 +80,7 @@ def walk(folder):
         guess = re.search(r"^start at D \S+ period (\S+)", said.stdout, re.M)
         want = stored_period(D) if len(done) < 3 else float(guess[1]) if guess else 0.0
         keys = [f"h={want / 2:.12f}"] if len(done) < 3 else []
-        P = solve(bin, start, trial, log, f"d={D:g}", *keys, f"it={KW.get('it', '30')}", *GRIDS["G1"].split()) if guess else None
+        P = solve(bin, start, trial, log, f"d={D:g}", *keys, f"it={KW.get('it', '30' if len(done) < 3 else '12')}", *GRIDS["G1"].split()) if guess else None
         if P is not None and abs(P - want) < 0.02:
             iterations = len(re.findall(r"^  it \d", open(log).read(), re.M))
             print(f"D {D:g} period {P:.12f} start off by {P - want:+.1e} iterations {iterations} step {last - D:g}", flush=True)
