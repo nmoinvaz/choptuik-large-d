@@ -105,9 +105,8 @@ Solutions 5 and 6 are solved by the flow program (flow_period), and their backgr
     flow_polar.py rings F/win/*.npz --csv=waves_higher_rings56.csv
     waves_higher.py forecast56 waves_higher_rings56.csv --out=waves_higher_forecast56.csv
     waves_higher.py ringrates56 waves_higher_rings56.csv --out=waves_higher_ringrates56.csv
-    waves_higher.py collect F/rw/s[56]*.csv F/diag/s5*.csv --bygrid --off-cone --out=waves_higher_lead56.csv     (`rates` with --cfl=0.2 --nochecks --xmin=0.0002
-        --iters=12 at l = 16 and 8; diag/ holds the runs with --diss=10000 and with --xs=0.8)
-    waves_higher.py known F/diag/s4_D4.2_l16_dxi0.01_diss10000.csv --value=0.354099,0.200886 "--case=solution 4, D 4.2, l 16, damping 10000 and step 0.01" --out=waves_higher_known56.csv
+    waves_higher.py collect F/rw/s[56]*.csv F/diag/s*.csv --bygrid --off-cone --max-res=1e-4 --out=waves_higher_lead56.csv     (`rates` with --cfl=0.2 --nochecks --xmin=0.0002
+        --iters=12; diag/ holds the runs with --diss=10000 and with --xs=0.8, and solution 4 at D 4.2 with --diss=10000)
     waves_higher.py rates SAMPLE.npz L --csv=CSV [ring_waves.py's options]      `ring_waves.py rates` at the same bits in about half the time (fast_ring)
     waves_higher.py same SAMPLE.npz L [--mutate=cache]      one half echo both ways, bit for bit
     waves_higher.py known F/rw/s4_4.2_nq3600_l16_dxi0.0075_diss1000.csv --value=0.354067,0.200865 "--case=solution 4, D 4.2, l 16, flow state" --out=waves_higher_known56.csv
@@ -835,18 +834,21 @@ X_CONE = 0.5      # a mode whose |W| is largest beyond this x sits at the light 
 def cmd_collect():
     """ranks 1 and 2 of ring_waves.py's runs, one row per (solution, D, l, rank); a later file replaces an earlier one.  D and the solution are read from the file's
     name, sK_D<D>..._lL.csv, since ring_waves.py writes D to four digits.  A run with --xs=X (W and Pi damped beyond x = X) is a grid of its own, in an `xs` column.  --ranks=N keeps N ranks and adds where each mode sits.  --off-cone leaves out the modes
-    whose |W| peaks at x > 0.5 and numbers the rest again from 1 (rank_all keeps ring_waves.py's number)"""
+    whose |W| peaks at x > 0.5 and numbers the rest again from 1 (rank_all keeps ring_waves.py's number).
+    --max-res=R leaves out the values whose residual is above R, which had not converged, and numbers the rest the same way"""
     got = {}
     off, ranks = "off-cone" in KW, int(KW.get("ranks", 2))
-    cols = RATE_COLS + (["diss"] if "bygrid" in KW else []) + (["x_peak_absW"] if off or "ranks" in KW else []) + (["rank_all"] if off else [])
+    cut, maxres = off or "max-res" in KW, float(KW.get("max-res", "inf"))
+    cols = RATE_COLS + (["diss"] if "bygrid" in KW else []) + (["x_peak_absW"] if off or "ranks" in KW else []) + (["rank_all"] if cut else [])
     if "bygrid" in KW and any(r.get("xs") for path in ARGS[1:] for r in csv.DictReader(open(path))):
         cols.append("xs")
     for path in ARGS[1:]:
         name = os.path.basename(path)
         sol, D = int(name[1]), round(float(name.split("_D")[1].split("_")[0].removesuffix(".csv")), 8)
         rows = [r for r in csv.DictReader(open(path)) if not r["mutate"]]
-        if off:
-            rows = [dict(r, rank=str(i + 1), rank_all=r["rank"]) for i, r in enumerate(r for r in rows if float(r["x_peak_absW"]) <= X_CONE)]
+        if cut:
+            kept = (r for r in rows if float(r["residual"]) <= maxres and (not off or float(r["x_peak_absW"]) <= X_CONE))
+            rows = [dict(r, rank=str(i + 1), rank_all=r["rank"]) for i, r in enumerate(kept)]
         for r in rows:
             if int(r["rank"]) > ranks:
                 continue
