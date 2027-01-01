@@ -1,7 +1,8 @@
 # Ancillary files of the family paper
 
 **Verdict.** `paper/family/anc/` is ready and passes in an empty folder with a fresh venv (numpy 2.6.0).
-No identity ties all three functions together, so the checks are the sign change, dr_c/dT ≥ 1/2, and the paper's Δ and 1/a.
+No identity ties all three functions together. The checks are the sign change, dr_c/dT ≥ 1/2,
+and the paper's Δ and 1/a.
 
 What `example.py` can catch (● the check depends on that column; nothing tests the values of `center`):
 
@@ -39,7 +40,7 @@ moved while I worked: the CSV gained `#` header lines and its data rows are unch
 - `8ee5b56a1` paper: add the ancillary files of the family paper
 - `abe1f5594` paper: tighten the wording of the ancillary files
 - `eb6678966` paper: state the light rays' rate as an average over ln r
-- three last commits, which touch only this file at the branch root (drop them)
+- every commit after `eb6678966` touches only this file, at the branch root (drop them)
 
 ## Commands
 
