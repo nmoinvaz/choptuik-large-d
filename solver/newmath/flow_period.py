@@ -13,7 +13,7 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
                                                flow_period_newton.csv (the Newton steps of the solves at D = 6)
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
   check [--mutate=period|error|moved|known|pole]  flow_period.csv against flow_period_solves.csv and against the known periods at D >= 6.25
-  smooth [--mutate=stored]                     each period of solution 5 against the polynomial in ln(D - 2) through its other periods; exits 1
+  smooth [--mutate=stored]                     each period of solution 5 against the polynomial in ln(D - 2) through the 14 nearest others; exits 1
                                                when one from D 6.25 to 6.8 is off by more than 1e-8 (stored: one stored period put in)
   plot [--check]                               flow_period.svg from the tables and flow_period_walk.csv: periods below D = 6 of an earlier run of
                                                solver/rt that kept its start, never in the tables
@@ -425,7 +425,8 @@ def smooth():
     T = {D: mp.mpf(r["stored"] if KW.get("mutate") == "stored" and r["D"] == "6.5" else r["period"]) for D, r in R.items()}
 
     def through_others(D):
-        x = {d: mp.log(d - 2) for d in T if d != D}
+        # the 14 nearest: through all of them the errors of the far ones grow to 1e-8 near D 6.8
+        x = {d: mp.log(d - 2) for d in sorted((d for d in T if d != D), key=lambda d: abs(mp.log((d - 2) / (D - 2))))[:14]}
         return mp.fsum(T[d] * mp.fprod((mp.log(D - 2) - b) / (a - b) for e, b in x.items() if e != d) for d, a in x.items())
     for D, r in sorted(R.items()):
         line = through_others(D)
