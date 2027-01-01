@@ -3,11 +3,13 @@
 The collapse, the aim and the bisection are aim_tune.py's.  This file makes the data of solution 3 and reads the distance to solutions
 1, 2 and 3.
 
-    aim_three.py cone  --state=FILE --out=FILE [--D=12] [--like=FILE] [--steps=2000] [--mutate=omega]
-                                      (phi(r) of a series solution on an outgoing null cone, out to its end point's past light cone)
+    aim_three.py cone  --state=FILE --out=FILE [--D=12] [--like=FILE] [--steps=2000] [--zero] [--mutate=omega]
+                                      (phi(r) of a series solution on an outgoing null cone, out to its end point's past light cone;
+                                      --zero: the cone that starts at a zero of d phi/du at the center)
     aim_three.py compare --cone=FILE --stored=FILE [--bar=1e-7]                   (exit 1 when the two cones differ by more)
-    aim_three.py refs  --cone=FILE --refs12=FILE --out=FILE [--J=80] [--zero=0] [--newton=6] [--procs=3] [--mutate=period]
-                                      (the state of solution 3 at a zero and its half-echo map, stored beside solutions 1 and 2)
+    aim_three.py refs  --cone=FILE --refs12=FILE --out=FILE [--J=80] [--run=CONE] [--sol=3] [--procs=3] [--mutate=period]
+                                      (the state of solution 3 at a zero (from cone --zero) and its half-echo map, stored beside
+                                      solutions 1 and 2; --sol=1 or 2 is the planted test of this route, against the stored state)
     aim_three.py table --refs=FILE,FILE --dir=DIR [--out=data] [--field=NAME,...]     (CSV files from DIR's runs)
     aim_three.py check [--data=data] [--mutate=swap|aim|rate|known|period]            (exit 1 on a missed bar)
 
@@ -37,8 +39,6 @@ import aim_tune as AT                   # noqa: E402
 
 DELTA3 = 3.396245950236                 # hp/data/points_series_low.csv, solution 3 at D 12
 AT.DELTA[3] = DELTA3
-SOLS = (1, 2, 3)
-GROWING = 5                             # solution n has 2n - 1 growing modes
 
 
 def series_npz(state, D, out):
@@ -127,6 +127,18 @@ def cone_of(s, steps, xe=1.01, tau0=0.0):
     return r, y[:, 1], R1, x1, s.at(y[steps, 0], x1)[1]
 
 
+def central_zero(s, delta):
+    """the first tau in [0, delta) at which d phi/du at the center, that is p/x at x = 0, changes sign"""
+    ts = np.linspace(0, delta, 65)
+    v = [s.at(t, 0.0)[0] for t in ts]
+    a, b, va = next((a, b, va) for a, b, va, vb in zip(ts, ts[1:], v, v[1:]) if va * vb < 0)
+    for _ in range(52):
+        m = (a + b) / 2
+        vm = s.at(m, 0.0)[0]
+        a, b, va = (m, b, vm) if vm * va > 0 else (a, m, va)
+    return float(a)
+
+
 def cone(kw):
     D, out = float(kw.get("D", 12)), kw["out"]
     state = kw["state"]
@@ -138,16 +150,33 @@ def cone(kw):
     s = Series(npz, kw.get("like"), 1.0001 if kw.get("mutate") == "omega" else 1.0)
     z = np.load(npz)
     steps = int(kw.get("steps", 2000))
-    tau0 = float(kw["tau0"]) if "tau0" in kw else 53 * (2 * np.pi / s.f.w) / 256
-    r, phi, R1, x1, c1 = cone_of(s, steps, tau0=tau0)
     delta = float(2 * np.pi / s.f.w)
+    tau0 = float(kw["tau0"]) if "tau0" in kw else 53 * delta / 256
+    more = ""
+    if "zero" in kw:
+        tau0 = central_zero(s, delta)
+        # the central proper time left at the cone's start, in the units of r
+        more = f"# T {1 / float(s.X(s.back(np.array([s.f.w * tau0 + s.shift])))[0])!r}\n"
+    r, phi, R1, x1, c1 = cone_of(s, steps, tau0=tau0)
     with open(out, "w", encoding="utf-8", newline="\n") as h:
-        h.write(f"# R1 {R1!r}\n# state {os.path.basename(state)} D {D:g} M {int(z['M'])} J {int(z['J'])} Delta {delta!r} tau0 {tau0!r}\n")
+        h.write(f"# R1 {R1!r}\n{more}# Delta {delta!r}\n# state {os.path.basename(state)} D {D:g} M {int(z['M'])} J {int(z['J'])} tau0 {tau0!r}\n")
         for a, b in zip(r, phi):
             h.write(f"{a:.17e} {b:.17e}\n")
     print(f"cone: R1 {R1!r}, Delta {delta!r}, x at R1 {x1:.14f}, c there {c1:.12f}, largest |phi| {np.abs(phi).max():.6f}, "
           f"cone's Newton step {s.cone_step:.1e}, lapse tail {s.f.tail:.1e}")
     return 0 if abs(x1 - 1) < 1e-8 else 1
+
+
+def read_head(path):
+    """the numbers of a cone file's header lines"""
+    out = {}
+    for line in open(path, encoding="utf-8"):
+        t = line.split()
+        if line.startswith("#") and len(t) == 3:
+            out[t[1]] = float(t[2])
+        elif not line.startswith("#"):
+            return out
+    return out
 
 
 def read_cone(path):
@@ -187,14 +216,88 @@ def compare(kw):
     return 0 if ok else 1
 
 
+def refs(kw):
+    """--sol's (3) state at a zero of d phi/du at the center, and its half-echo map.  The state comes straight from the series:
+    it is the cone that starts at a zero (cone --zero), out to the past light cone, and C = R1 / (the last half echo's length).
+    It is not evolved, unlike aim_tune.refs' states of solutions 1 and 2, because the run's own error at a zero (1e-6) is 200
+    times larger half an echo later.  --run=CONE compares it with the state a run from an ordinary cone has at its second zero."""
+    from concurrent.futures import ProcessPoolExecutor
+    J, sol = int(kw.get("J", 80)), int(kw.get("sol", 3))
+    f = AT._flow(J)
+    out = dict(np.load(kw["refs12"]))
+    if int(out["J"]) != J:
+        raise SystemExit(f"{kw['refs12']} is on J = {int(out['J'])}, not {J}")
+    os.makedirs(os.path.dirname(os.path.abspath(kw["out"])), exist_ok=True)
+    head = read_head(kw["cone"])
+    if "T" not in head:
+        raise SystemExit(f"{kw['cone']} does not start at a zero: make it with cone --zero")
+    H = AT.data(kw["cone"], f)
+    H = H - H[0]
+    S = np.sign(f.D20 @ H) * H
+    q = np.exp(-head["Delta"] / 2)
+    C = float(head["R1"] * q / (head["T"] * (1 - q)))
+    target = AT.DELTA[sol] * (1.001 if kw.get("mutate") == "period" else 1)
+    planted = None
+    if sol < 3:
+        # the state aim_tune.refs stored, on its wider domain, against this one: a check of this route on a known state
+        A = AT.OS.bary(f.x, f.bw, C / float(out[f"C{sol}"]) * f.x) @ out[f"S{sol}"]
+        planted = float(np.abs(A - S).max() / np.abs(S).max())
+    M, lam = AT.half_map((J, C, S))
+    D = float(-2 * np.log(lam))
+    off = float(np.abs(M - S).max())
+    x = AT.cone_x(f, S, C)
+    r = AT.evolve(f, S, C, stop_at=1, always=True, sample=1)
+    out[f"amp{sol}"] = max((q / (1 - q) / C - row[0]) * abs(row[2]) for row in r["record"])
+    ok = abs(D - target) < 1e-6 and off < 1e-6 and abs(x - 1) < 1e-6
+    print(f"{'pass' if ok else 'FAIL'}  solution {sol}, J {J}: C {C:.6f}, light cone at x {x:.7f} (bar 1 +- 1e-6), max |M(S) - S| {off:.1e} "
+          f"(bar 1e-6), Delta {D:.9f} against {target:.9f} stored ({D - target:+.1e}, bar 1e-6), largest phi {np.abs(S).max():.5f}, "
+          f"largest (T - u) |d phi/du| at the center {out[f'amp{sol}']:.5f}", flush=True)
+    if planted is not None:
+        print(f"{'pass' if planted < 1e-4 else 'FAIL'}  differs from the stored state of solution {sol} by {planted:.1e} of the largest "
+              f"phi (bar 1e-4)")
+        ok = ok and planted < 1e-4
+    if "run" in kw:
+        z = AT.evolve(f, AT.data(kw["run"], f), stop_at=2, cutting=False)["zeros"][1]
+        A = AT.OS.bary(f.x, f.bw, C * z["gap"] / np.exp(z["ls"]) * f.x) @ z["S"]
+        d = float(np.abs(A - S).max() / np.abs(S).max())
+        print(f"{'pass' if d < 1e-4 else 'FAIL'}  the state of a run at its second zero differs by {d:.1e} of the largest phi (bar 1e-4)")
+        ok = ok and d < 1e-4
+    with ProcessPoolExecutor(int(kw.get("procs", 3))) as ex:
+        for modes in (AT.MODES, AT.MODES + 4, AT.MODES + 10):
+            A = AT.jacobian(J, C, S, ex, modes)
+            w, v = np.linalg.eig(A)
+            order = np.argsort(-np.abs(w))
+            w, v = w[order], v[:, order]
+            print(f"  map on {modes} smooth functions: largest factors "
+                  + " ".join(f"{e.real:.4g}" + (f"{e.imag:+.4g}i" if e.imag else "") for e in w[:8])
+                  + " | rates " + " ".join(f"{2 * np.log(abs(e)) / AT.DELTA[sol]:.4f}" for e in w[:6]), flush=True)
+            if modes == AT.MODES:
+                V = AT.basis(f, modes)[0] @ v[:, :2 * sol - 1]
+                out[f"mu{sol}"] = w
+                out[f"v{sol}"] = np.array([V[:, i].real / V[np.abs(V[:, i].real).argmax(), i].real for i in range(2 * sol - 1)])
+                # how nearly the first two are eigenvectors of the map on the whole grid
+                for i in range(min(2 * sol - 1, 2)):
+                    e = w[i]
+                    u = V[:, i] / np.abs(V[:, i]).max()
+                    Mu = sum(k * AT.half_map((J, C, S + 1e-30j * g))[0].imag / 1e-30 for k, g in ((1, u.real), (1j, u.imag)))
+                    print(f"    mode {i + 1}: factor {e.real:.5g}{e.imag:+.3g}i, |DM v - factor v| / |factor v| on the grid "
+                          f"{np.abs(Mu - e * u).max() / np.abs(e * u).max():.1e}", flush=True)
+            elif modes == AT.MODES + 4:
+                out[f"mu{sol}_more"], out[f"vec{sol}"] = w, v
+    out[f"S{sol}"], out[f"C{sol}"], out[f"x{sol}"], out[f"D{sol}"] = S, C, x, D
+    np.savez(kw["out"], **out)
+    return 0 if ok else 1
+
+
 def main(argv):
     kw, A = AT.OS.args(argv)
     A = [v for v in A if not v.startswith('--')]
-    known = {'state', 'out', 'D', 'like', 'steps', 'tau0', 'mutate', 'cone', 'stored', 'bar', 'refs12', 'J', 'zero', 'newton', 'procs', 'refs',
+    kw.update({v[2:]: '1' for v in argv if v.startswith('--') and '=' not in v})
+    known = {'state', 'out', 'D', 'like', 'steps', 'tau0', 'mutate', 'cone', 'stored', 'bar', 'refs12', 'J', 'zero', 'run', 'sol', 'procs', 'refs',
              'dir', 'field', 'data'}
     if set(kw) - known:
         raise SystemExit(f'unknown option: {sorted(set(kw) - known)}')
-    commands = {"cone": cone, "compare": compare}
+    commands = {"cone": cone, "compare": compare, "refs": refs}
     if not A or A[0] not in commands:
         print(__doc__)
         return 2
