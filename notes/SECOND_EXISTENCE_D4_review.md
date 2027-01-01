@@ -363,3 +363,49 @@ Arithmetic is right. What I cannot confirm and what could break it, by weight:
 **Verdict:** the estimate is a sound count of what the note describes, at the lower end. I would quote it as "about 90 CPU hours if
 S is as computed, up to 500 if S is as large as the published one, 5× to 8× more in double-double", and say that the triples
 are not derived.
+
+## 7. Things to fix, in order of weight
+
+1. **Step 1 (flow and field equations) is not proved, and it is where a wrong equation would hide.** The forward direction is
+   checked here (section 1; `exrev_eqs.py`, `exrev_flow.py`). The backward direction needs the constraint propagation (E4 and the
+   evolution of R) and the center regularity in the Koenigs gauge, where W(σ, 0) ≠ 0 (section 4.1). State what the function space
+   contains at s = 0 and prove that the flow keeps it.
+2. **The T-part of K₂ is not computed.** My estimate (section 5) is 10⁴ L and is still two orders below 2L/ρ, but it is an estimate
+   with a derivative loss of 3.3/δ and a group enlargement of 0.0014. It needs the structure of `cone_ball`'s L, which I did not map.
+3. **S is 25 times smaller than the published one, and the conclusion depends on it.** With the published S, 140 groups fail by 75 and
+   280 groups pass by 1.2 (note's table). Lower the orbit's ε (cheap) before the 280-group run, so that the margin is not 1.2, and
+   quote the cost as 90 to 500 hours (section 6).
+4. **Statement 2 and the table disagree about the tail part of Z₁** (5×10⁻³ against 3×10⁻⁴), and Z₁ uses the float majorant χ of
+   `cone_majorant`, not the certified bound of `cone_tail`. Use the certified one, or say in the statement that it is a float.
+5. **The 23 profile functions equal DN by one numerical test (2×10⁻¹³ at one state).** Write the identification once by hand, term by
+   term (which A_k, which coefficient function), or test at several random states and at a state on the orbit's other windows, with
+   the test able to see a term with the right value and the wrong structure (a permutation of two terms that agree at the test state).
+6. **Directed rounding** in `cone_tail.py` and `Shells.bound` (10⁻⁹ margin now, section 3.2), or a sentence saying that the bound is a
+   float margin argument.
+7. **Lemma 1(b): analyticity on a neighborhood of E.** One sentence (section 4).
+8. **Lemma 3: the convergence of iterates.** One paragraph (section 4).
+9. **Propagator error.** The pilot's 16-substep run has a relative error 1.4×10⁻⁹ as a measured number; the proof needs a bound
+   (section 6, item 4).
+10. **Sharpness of the tail bound is untested.** Float64 cannot do it (section 3.3). A run in 106-bit or 160-bit arithmetic at
+    n − k about 30 would. Not needed for the proof, useful to know how much room there is before the cost of higher degrees.
+
+## 8. My programs
+
+All float64 unless noted, all in `solver/rt/`, each with a control (`--mutate=NAME`, must exit 1). Output: `/home/nathan/Source/out-existrev/r1`
+and the raw folder `I1326-existrev` of `choptuik-large-d-raw2`.
+
+| program | what it does | controls | exit codes of the controls |
+|---|---|---|---|
+| `exrev_eqs.py` | sympy check of the double-null equations E1 to E6 and the ray ODEs | `sign`, `mass` | 1, 1 |
+| `exrev_flow.py` | my ray-ODE N by Chebyshev collocation against `cone_core.N` on the stored orbit | `aeq`, `mass`, `nq`, `wp` | 1, 1, 1, 1 |
+| `exrev_dump.py` | writes the window polynomial rows of the orbit (through the note's `cd.walk`) as JSON | none (a data dump) | |
+| `exrev_defect.py` | the defect of the orbit at sample points of E_0.22, python-flint, 700 bits | `coef`, `sign`, `window`, `mass` | 1, 1, 1, 1 |
+| `exrev_eta.py` | the ellipse schedule of Lemma 2 (0.091165 to 0.22 over T) | `T` | 1 |
+| `exrev_lemma1.py` | planted-truth test of Lemma 1(b) on a real segment | `amp`, `small` | 1, 1 |
+| `exrev_tail.py` | unit data of degree k through the linearized flow, own Lawson-RK4, float64 | `sign`, `semi` | 1, 1 (unmutated, k 401, n 460, dt 0.0051: 0) |
+| `exrev_tloss.py` | norm of f → ∂_s((1 − s)f) between two ellipse weights | `sign` | 1 |
+
+What the programs share with the note: the stored orbit (`data/exist2_orbit.json`), the window polynomials (through `cd.walk`, in
+`exrev_dump.py` and so in `exrev_defect.py`) and `cone_core.py` (in `exrev_tail.py` for N and DN x v only; `exrev_flow.py`
+compares that N with mine). `exrev_eqs.py`, `exrev_eta.py`, `exrev_lemma1.py` and `exrev_tloss.py` read no `cone_*.py`, except
+that `exrev_lemma1.py` reads the orbit file.
