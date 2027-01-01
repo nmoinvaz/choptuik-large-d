@@ -29,7 +29,7 @@ FILES = {1: "s1_4_G3.txt", 2: "s2_4_G3.txt", 3: "s3_4_G3.txt"}
 NUMBERS = dict(N=D - 2, DELTA=DELTA, RT_RATES=RT_RATES,
                PULSE=2.0,           # solution 1 itself reaches 0.5: a dispersal is a dispersal, whatever it passed
                NEAR_Q=0.01,         # the gap ratios of solutions 1 and 2 are 0.1786 and 0.0213
-               CUT=0.55,          # unused by frame()
+               CUT=0.55,          # at D = 4 --cut=C makes the domain at every cut C / 0.55 times as wide
                FIRST=0.01,          # solution 1's half period is under 0.1 long in this frame
                MARGIN=1.0,          # the references reach 1.59 cone radii
                LATE=-1,             # only a horizon counts: a dispersing run may still be at 2m/r 0.01 when the edge arrives
@@ -389,6 +389,9 @@ def main(argv):
             raise SystemExit(f"unknown option: {sorted(unknown)}")
         return refs(kw)
     if words[:1] == ["border"]:
+        global FRAME, LIVE
+        wider = float(kw.get("cut", NUMBERS["CUT"])) / NUMBERS["CUT"]
+        FRAME, LIVE = wider * FRAME, wider * LIVE
         return A.main(argv)
     if words[:1] == ["table"]:
         return table(kw)
