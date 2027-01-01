@@ -7,6 +7,7 @@ state of solution 3 in a frame wide enough for its past light cone.
                         [--mutate=period|rates]
                         (the state of solution 3 at a zero, its half-period map and growing modes, stored beside solutions 1 and 2 of
                         --refs12; exit 1 unless the period and the growth rates are the flow program's; --sol=1 is the planted test)
+    aim_three_d4.py table --refs=FILE --dir=DIR,... [--out=data]        (CSV files from the border runs)
     aim_three_d4.py border --refs=FILE --name=NAME --out=DIR --sol=S --mode=M --eps=E --J=J --cut=C [...]   (as aim_tune_d4.py border)
 
 SOL is the folder I1326-flow-low-mm5/sol of the raw data.  --w widens the domain the method cuts to by that factor (--cut = 0.55 W in
@@ -17,6 +18,7 @@ The state.  The stored slice five before a zero of the central d phi/dr, on LEAD
 half-period map within smooth functions.
 """
 import csv
+import json
 import os
 import sys
 
@@ -34,6 +36,7 @@ D4.DELTA[3] = 11.324972345442           # solver/newmath/flow_period.csv, soluti
 D4.FILES[3] = "s3_4_G3.txt"
 LEAD_MARGIN = 1.4                       # the slice's data in cone radii
 WIDE_STATE = 1.35                       # the stored state beyond the frame, for data past it
+FD_STEP = {1: 1e-7, 2: 1e-9, 3: 1e-10}   # of the central differences
 RATES_CSV = os.path.join(HERE, "..", "newmath", "growth_flow.csv")
 
 
@@ -66,7 +69,16 @@ def guess(folder, sol, f):
     return F - F[0]
 
 
-def solve(J, C, S, ex, modes, steps=25):
+def jacobian(J, C, S, ex, modes, h):
+    """P DM B by central differences.  The map's own noise is about 1e-9, so h is chosen for h times the fastest factor (1e2 for
+    solution 1, 4e7 for solution 3) to lie between 1e-5 and 4e-3.  The complex step of aim_tune.py is exact and costs 20 times more."""
+    B, P = A.basis(A._flow(J), modes)
+    jobs = [(J, C, S + sign * h * B[:, k]) for k in range(modes) for sign in (1, -1)]
+    out = [M for M, _ in ex.map(A.half_map, jobs)]
+    return P @ np.array([(a - b) / (2 * h) for a, b in zip(out[::2], out[1::2])]).T
+
+
+def solve(J, C, S, ex, modes, h, steps=25):
     """damped Newton's method for the fixed point of the half-period map within `modes` smooth functions: a step is halved until the
     map runs and its residual falls, and the derivative is kept while full steps contract.  Returns the largest |M(S) - S| on the
     grid, S, the scale ratio and the derivative on the functions."""
@@ -86,10 +98,10 @@ def solve(J, C, S, ex, modes, steps=25):
         M, lam, size = got
         print(f"  step {it}: |M(S) - S| on the functions {size:.2e}, on the grid {np.abs(M - S).max():.2e}, "
               f"Delta {-2 * np.log(lam):.10f}", flush=True)
-        if size < 1e-9:
+        if size < 3e-8:
             break
         if jac is None:
-            jac = A.jacobian(J, C, S, ex, modes)
+            jac = jacobian(J, C, S, ex, modes, h)
         d = B @ np.linalg.solve(np.eye(modes) - jac, P @ (M - S))
         for a in 0.5 ** np.arange(14):
             new = apply(S + a * d)
@@ -103,7 +115,7 @@ def solve(J, C, S, ex, modes, steps=25):
         if a < 1 or new[2] > 0.1 * size:
             jac = None
         S, got = S + a * d, new
-    return np.abs(got[0] - S).max(), S, got[1], A.jacobian(J, C, S, ex, modes)
+    return np.abs(got[0] - S).max(), S, got[1], jacobian(J, C, S, ex, modes, h)
 
 
 def refs(kw):
@@ -114,7 +126,7 @@ def refs(kw):
     C = A.CUT
     f = A._flow(J)
     with ProcessPoolExecutor(int(kw.get("procs", 5)), initializer=widen, initargs=(w,)) as ex:
-        size, S, lam, jac = solve(J, C, guess(kw["in"], sol, f), ex, modes)
+        size, S, lam, jac = solve(J, C, guess(kw["in"], sol, f), ex, modes, FD_STEP[sol])
     period = D4.DELTA[sol] * (1.001 if kw.get("mutate") == "period" else 1)
     D = -2 * np.log(lam)
     z = A.evolve(f, S, C, stop_at=1, always=True)["zeros"][0]
@@ -162,14 +174,90 @@ def refs(kw):
     return 0 if ok else 1
 
 
+def distance(R, k, S):
+    """a zero's state against solution k, inside the past light cone, relative to the largest phi of solution k: the state is read at the
+    domain that frame() would cut for it at solution k's width.  nan when the run's domain does not reach the cone."""
+    D4.FRAME = 20.0 * float(R[f"w{k}"]) if f"w{k}" in R else 20.0
+    g, Sk, xr = A._flow(len(S) - 1), R[f"S{k}"], float(R[f"x{k}"])
+    gr = A._flow(len(Sk) - 1)
+    m = D4.frame(g, 0.0, S, 0.0, 0.0)
+    inside = gr.x <= xr
+    if not m * xr <= 1:
+        return np.nan
+    return float(np.abs(D4.OS.bary(g.x, g.bw, m * gr.x[inside]) @ S - Sk[inside]).max() / np.abs(Sk).max())
+
+
+def read_rows(data, stem):
+    with open(os.path.join(data, f"aim_three_d4_{stem}.csv"), encoding="utf-8") as h:
+        return list(csv.DictReader(h))
+
+
+def write_csv(path, rows):
+    with open(path, "w", encoding="utf-8", newline="\n") as h:
+        h.write("\n".join(rows) + "\n")
+    print(f"{os.path.basename(path)}: {len(rows) - 1} rows")
+
+
+def table(kw):
+    """aim_three_d4_runs.csv (one row per border), aim_three_d4_zeros.csv (every zero of both ends, with its distance to solutions 1, 2
+    and 3) and aim_three_d4_refs.csv (the modes of the three reference states) from the border runs in the folders of --dir"""
+    D4.setup()
+    R = dict(np.load(kw["refs"]))
+    out = kw.get("out", os.path.join(HERE, "data"))
+    os.makedirs(out, exist_ok=True)
+    zr = ["run,end,zero,u,gap_ratio,peak,dist_solution1,dist_solution2,dist_solution3,lo_hi_difference,change_from_last_zero"]
+    ru = ["run,sol,mode,eps,J,dd,cut,margin,aim,p_lo,p_hi,why_lo,why_hi,mu_max_lo,mu_max_hi,zeros_lo,zeros_hi,zeros_shared,"
+          "difference_of_center_field,seconds"]
+    for root in kw["dir"].split(","):
+        for name in sorted(os.listdir(root)):
+            path = os.path.join(root, name, "border.json")
+            if not os.path.exists(path):
+                continue
+            with open(path, encoding="utf-8") as h:
+                j = json.load(h)
+            head = f"{name},{j['sol']},{j['mode']},{j['eps']},{j['J']},{int(j.get('dd', False))},{j['cut']},{j['margin']},{j['aim'] or ''}"
+            if "failed" in j:
+                ru.append(f"{head},,,{j['failed']},,,,,,,,")
+                continue
+            E = {t: A.load_end(root, name, t) for t in ("lo", "hi")}
+            shared = j["bracket"][-1]["shared"]
+            top = {v["p"]: v["top"] for v in j["steps"]}
+            a, b = E["lo"]["record"], E["hi"]["record"]
+            u = a[:, 0][a[:, 0] <= b[-1, 0]]
+            center = np.abs(a[: len(u), 1] - np.interp(u, b[:, 0], b[:, 1])).max()
+            ru.append(f"{head},{j['lo']},{j['hi']},{E['lo']['why']},{E['hi']['why']},{top[j['lo']]:.4f},{top[j['hi']]:.4f},"
+                      f"{len(E['lo']['u'])},{len(E['hi']['u'])},{shared},{center:.3e},{j['seconds']:.0f}")
+            for t, e in E.items():
+                other = E["hi" if t == "lo" else "lo"]
+                for i in range(len(e["u"])):
+                    d = [distance(R, k, e["S"][i]) for k in (1, 2, 3)]
+                    diff = np.abs(e["S"][i] - other["S"][i]).max() if i < len(other["u"]) else np.nan
+                    change = np.abs(e["S"][i] - e["S"][i - 1]).max() if i else np.nan
+                    ratio = f"{e['gap'][i] / e['gap'][i - 1]:.6f}" if i else ""
+                    zr.append(f"{name},{t},{i + 1},{e['u'][i]:.12f},{ratio},{e['peak'][i]:.6f},{d[0]:.6e},{d[1]:.6e},{d[2]:.6e},"
+                              f"{diff:.3e},{change:.4e}")
+    rf = ["solution,J,width,Delta,mode,factor_re,factor_im,rate,flow_rate"]
+    for k in (1, 2, 3):
+        D = float(R[f"D{k}"])
+        want = flow_rates(k) if k > 1 else list(D4.RT_RATES[1])
+        for i, e in enumerate(R[f"mu{k}"][:len(want)]):
+            rf.append(f"{k},{int(R['J'])},{float(R[f'w{k}']) if f'w{k}' in R else 1.0:g},{D:.9f},{i + 1},{e.real:.6e},{e.imag:.6e},"
+                      f"{2 * np.log(abs(e)) / D:.6f},{want[i]:.6f}")
+    for stem, rows in (("runs", ru), ("zeros", zr), ("refs", rf)):
+        write_csv(os.path.join(out, f"aim_three_d4_{stem}.csv"), rows)
+    return 0
+
+
 def main(argv):
     kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in argv if a.startswith("--"))
     words = [a for a in argv if not a.startswith("--")]
-    known = {"in", "refs12", "out", "w", "J", "sol", "procs", "modes", "mutate"}
+    known = {"in", "refs12", "out", "w", "J", "sol", "procs", "modes", "mutate", "refs", "dir"}
     if words[:1] == ["refs"]:
         if set(kw) - known:
             raise SystemExit(f"unknown option: {sorted(set(kw) - known)}")
         return refs(kw)
+    if words[:1] == ["table"]:
+        return table(kw)
     if words[:1] == ["border"]:
         return D4.main(argv)
     print(__doc__)
