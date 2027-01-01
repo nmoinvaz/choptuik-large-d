@@ -6,6 +6,7 @@
     python3 solver/newmath/prior_check.py pilot TREE ... --repos=REPO,REPO --out=CASES.csv
     python3 solver/newmath/prior_check.py run CASES.csv DIR --repos=REPO,REPO --exe=RTSHOOT [--priors=1e-3,1e-5] [--jobs=2 --threads=3 --memory=8 --cap=5400]
     python3 solver/newmath/prior_check.py table CASES.csv DIR ... --out=RESULT.csv
+    python3 solver/newmath/prior_check.py control DIR --repos=REPO,REPO --exe=RTSHOOT [--mutate=same_prior]
 
 TREE is a folder holding raw folders of the two raw-data repositories (I1328-rt-logs, I1326-third-dh610, I1326-lowd-mm5, I1326-third96-mm5,
 I1326-low4-mm5, I1326-fourth-checks-mm5, I1326-s4low-win2), as `git archive` writes them. list finds for each point of hp/data/solutions_all_D.csv with
@@ -22,6 +23,10 @@ logs that are already complete. --memory bounds the sum of the concurrent runs' 
 
 table reads the first error each log printed and the period it goes with (the printed one plus the move printed beside it). A case is flagged, verdict
 prior, if the error grows more than 10 times for a prior 100 times larger: near 100 it is the prior's width, near 1 the rows fix the period.
+
+control runs the test on two planted systems made from one stored state of solution 2 at M = 48, through the same program: one with the equations' and
+the constraint's weights switched off, so that only the prior holds the period, and one with the constraint taken as certain. It exits 0 if the first is
+flagged and the second is not. --mutate=same_prior compares two runs at the same prior, and must exit 1.
 """
 import csv
 import glob
@@ -310,6 +315,32 @@ def table(cases, dirs, out):
     return 0
 
 
+CONTROL = (6.8515625, 48)
+PLANTS = (("unfixed", dict(noise="1e30", tau_c="1e30"), "prior"), ("fixed", dict(tau_c="1e-30"), "equations"))
+
+
+def control(out, repos, exe, mutate, jobs, threads, memory, cap):
+    if mutate not in (None, "same_prior"): sys.exit(__doc__)
+    D, M, Delta, name, repo = next((h[2], h[3], h[4], h[1], h[0]) for h in states(repos) if abs(h[2] - CONTROL[0]) < 1e-9 and h[3] == CONTROL[1])
+    rows = []
+    for plant, change, _ in PLANTS:
+        flags = dict(w[2:].split("=", 1) for w in flags_of([], M).split())
+        flags.update(change)
+        rows.append(dict(case="plant_" + plant, solution="2", D=D, M=M, Delta=f"{Delta:.13f}", error="", state=f"{repo}:{name}",
+                         flags=" ".join(f"--{k}={v}" for k, v in flags.items())))
+    os.makedirs(out, exist_ok=True)
+    cases = os.path.join(out, "control_cases.csv")
+    write_rows(cases, rows)
+    priors = ("1e-5", "1e-5") if mutate else ("1e-5", "1e-3")
+    run(cases, out, repos, exe, list(dict.fromkeys(priors)), jobs, threads, memory, cap)
+    bad = 0
+    for (plant, _, want), r in zip(PLANTS, judge(rows, [out], priors)):
+        ok = r["verdict"] == want
+        bad += not ok
+        print(f"planted {plant}: errors {r['error_' + priors[0]]} and {r['error_' + priors[1]]}, ratio {r['ratio']}, verdict {r['verdict']}, want {want}: {'ok' if ok else 'FAILED'}")
+    return 1 if bad else 0
+
+
 def main():
     args = [v for v in sys.argv[1:] if not v.startswith("--")]
     kw = dict((v[2:].split("=", 1) + [""])[:2] for v in sys.argv[1:] if v.startswith("--"))
@@ -317,9 +348,10 @@ def main():
     repos = kw.get("repos", "").split(",")
     if args[:1] == ["pilot"] and len(args) > 1 and "out" in kw: return pilot(args[1:], repos, kw["out"])
     if args[:1] == ["table"] and len(args) > 2 and "out" in kw: return table(args[1], args[2:], kw["out"])
+    limits = (int(kw.get("jobs", 2)), int(kw.get("threads", 3)), float(kw.get("memory", 8)), float(kw.get("cap", 5400)))
+    if args[:1] == ["control"] and len(args) == 2 and "exe" in kw: return control(args[1], repos, kw["exe"], kw.get("mutate"), *limits)
     if args[:1] == ["run"] and len(args) == 3 and "exe" in kw:
-        return run(args[1], args[2], repos, kw["exe"], kw.get("priors", "1e-3,1e-5").split(","), int(kw.get("jobs", 2)), int(kw.get("threads", 3)),
-                   float(kw.get("memory", 8)), float(kw.get("cap", 5400)))
+        return run(args[1], args[2], repos, kw["exe"], kw.get("priors", "1e-3,1e-5").split(","), *limits)
     sys.exit(__doc__)
 
 
