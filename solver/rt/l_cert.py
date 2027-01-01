@@ -16,7 +16,7 @@ ellipse E_eta_m of the end of the group, whose growth from eta* the ellipse sche
 
 Mutations (each must exit 1): prof99[:NAME] (the profile NAME, default PboX, times 0.99; `inputs`), smallell (the output ellipse
 is E_eta*, not E_eta_m; `run`), volsign (one Volterra link with the sign of its coefficient turned), once (r2 compared with rec,
-not 2 rec), ic0 (1/chi taken as 0 in the raised profiles).
+not 2 rec). --ics X sets the factor on the float profile of 1/chi (1.1 by default): a sensitivity, not a control.
 """
 import argparse
 import csv
@@ -33,10 +33,11 @@ from cone_defect import ETA, H, PROFILE, SC, up
 from cone_tail import UP, Bbar, rate_below, schedule
 
 MUT = None
+ICS = 1.1
 ETA_STAR = 0.215
 INFL = 1e-6
-SOL = {140: dict(m=4, rho=5.623e-7, S=2.6e5, eps=3.4e-24, dm=1.327e-3, cD=5.114e6, cconv=1.510e3),
-       280: dict(m=2, rho=3.162e-6, S=5.199e5, eps=3.763e-25, dm=6.637e-4, cD=2.0754e7, cconv=3.0170e3)}
+SOL = {140: dict(m=4, rho=1e-7, S=2.6e5, eps=3.4e-24, dm=1.327e-3, cD=5.114e6, cconv=1.510e3),
+       280: dict(m=2, rho=1e-7, S=5.199e5, eps=3.763e-25, dm=6.637e-4, cD=2.0754e7, cconv=3.0170e3)}
 B_U2, X2 = 1.5356e4, 2.2918e4
 LINKS = ["dPsi", "dch", "dchi", "db", "y", "dZ", "dF", "dM", "dchih", "dbh", "dbp", "dcp", "nq", "nw"]
 
@@ -109,7 +110,7 @@ def raise_c(c, d, ic, f=2.0):
     a, b, e = f * d["Psi"], f * d["beta"], f * d["chi"]
     if not (ic * e < 0.5).all():
         raise Fail("the inflation of 1/chi: 2 rec dchi sup|1/chi| is not below 1/2")
-    di = np.zeros_like(ic) if MUT == "ic0" else 2 * ic * ic * e
+    di = 2 * ic * ic * e
     P, bn, i2 = c["Psi"], c["beta"], ic + di
     out["PboX"] = c["PboX"] + a * (bn + b) * i2 + P * b * i2 + P * bn * di
     out["P2oX"] = c["P2oX"] + (2 * P * a + a * a) * i2 + P * P * di
@@ -130,6 +131,16 @@ def load_cert(exist2):
     return prof, np.array(ds[0]["xi"]), float(ds[0]["T"]) * (1 + 1e-15)
 
 
+def digest(exist2):
+    import hashlib
+    return hashlib.sha256(b"".join(open(os.path.join(exist2, f"prof_{k}.npz"), "rb").read() for k in "abcde")).hexdigest()[:16]
+
+
+def digest_file(path):
+    import hashlib
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()[:16]
+
+
 def sbar_up():
     return float(up(arb(SC.numerator) / SC.denominator + arb(H.numerator) / H.denominator * (arb(ETA.numerator) / ETA.denominator).cosh())) * (1 + 1e-14)
 
@@ -144,16 +155,16 @@ def grid_for(h, eta, cells=40, top=1e-7):
 
 
 def ellipse(dm, tau):
-    """Checks in balls that an ellipse growing linearly from eta* to eta* + dm in time tau grows no faster than the transport allows.
-    The output ellipse of the claim is E_(eta* + dm)."""
-    if MUT == "smallell":
-        dm = 0.0
+    """Checks that the output of the group is claimed on the ellipse E_(eta* + dm) of the closing test, and in balls that an
+    ellipse growing linearly from eta* to eta* + dm in time tau grows no faster than the transport allows."""
+    claimed = ETA_STAR + (0.0 if MUT == "smallell" else dm)
+    if claimed < ETA_STAR + dm:
+        raise Fail(f"the output is on the ellipse of eta {claimed:.6f}, the closing test needs {ETA_STAR + dm:.6f}")
     ctx.prec = 80
-    e1 = ETA_STAR + dm
     need = arb(dm) / arb(tau) * (1 + arb(1e-12))
-    if not need < rate_below(ETA_STAR, e1):
-        raise Fail(f"the ellipse grows too fast between eta {ETA_STAR:.6f} and {e1:.6f}")
-    return e1
+    if not need < rate_below(ETA_STAR, claimed):
+        raise Fail(f"the ellipse grows too fast between eta {ETA_STAR:.6f} and {claimed:.6f}")
+    return claimed
 
 
 def flow(B, parts, per, h, dl0, fac, rho, icp, recs):
@@ -203,23 +214,23 @@ def flow(B, parts, per, h, dl0, fac, rho, icp, recs):
 _W = {}
 
 
-def _init(exist2, ichi, mut, per):
-    global MUT
-    MUT = mut
+def _init(exist2, ichi, mut, per, ics):
+    global MUT, ICS
+    MUT, ICS = mut, ics
     prof, xi, T = load_cert(exist2)
     prof = prof * (1 + INFL)
-    _W.update(prof=prof, xi=xi, T=T, icp=np.load(ichi) * 1.1 * (1 + INFL), per=per)
+    _W.update(prof=prof, xi=xi, T=T, icp=np.load(ichi) * ICS * (1 + INFL), per=per)
     _W["B"] = Links(prof, xi, sbar_up())
 
 
 def _group(args):
-    g, groups = args
-    s = SOL[groups]
+    g, groups, rho = args
+    s = dict(SOL[groups], rho=rho)
     prof, T, per, B, icp = _W["prof"], _W["T"], _W["per"], _W["B"], _W["icp"]
     n, m = prof.shape[0], s["m"]
     tau = T / groups
     t0 = time.time()
-    row = dict(group=g, groups=groups, per=per, rho=s["rho"])
+    row = dict(group=g, groups=groups, per=per, rho=rho)
     try:
         em = ellipse(s["dm"], tau)
         h = T / n / per * (1 + 1e-14)
@@ -247,15 +258,16 @@ def cmd_run(a):
     if os.path.exists(a.out):
         done = {json.loads(l)["group"] for l in open(a.out) if l.strip()}
     todo = [g for g in todo if g not in done]
-    init = (a.exist2, a.ichi, MUT, a.per)
+    print(f"profile files sha256 {digest(a.exist2)}, ichi file sha256 {digest_file(a.ichi)}, rho {a.rho or SOL[groups]['rho']:g}, per {a.per}")
+    init = (a.exist2, a.ichi, MUT, a.per, ICS)
     rows = []
     with open(a.out, "a") as f:
         if a.procs > 1 and len(todo) > 1:
             pool = mp.get_context("spawn").Pool(a.procs, _init, init)
-            it = pool.imap_unordered(_group, [(g, groups) for g in todo], chunksize=1)
+            it = pool.imap_unordered(_group, [(g, groups, a.rho or SOL[groups]["rho"]) for g in todo], chunksize=1)
         else:
             _init(*init)
-            it = (_group((g, groups)) for g in todo)
+            it = (_group((g, groups, a.rho or SOL[groups]["rho"])) for g in todo)
         for r in it:
             f.write(json.dumps(r) + "\n")
             f.flush()
@@ -280,6 +292,13 @@ def cmd_table(a):
     if len(rows) != a.groups or not all(r["ok"] for r in rows.values()):
         fail(f"{len(rows)} of {a.groups} groups, {sum(not r['ok'] for r in rows.values())} not closing")
     L = np.array([rows[g]["L"] for g in range(a.groups)])
+    rhos = {r["rho"] for r in rows.values()}
+    if len(rhos) != 1:
+        fail("the groups were run at different rho")
+    s["rho"] = rhos.pop()
+    if not 2 * s["S"] * s["eps"] <= s["rho"]:
+        fail(f"rho {s['rho']:g} is below the radius 2 S eps = {2 * s['S'] * s['eps']:.3g} of the ball")
+    print(f"rho {s['rho']:g}, radius of the ball 2 S eps {2 * s['S'] * s['eps']:.3g}")
     print("group,L,ratio")
     for g in range(a.groups):
         print(f"{g},{L[g]:.6e},{rows[g]['ratio']:.4f}")
@@ -304,6 +323,7 @@ def cmd_inputs(a):
     prof, xi, T = load_cert(a.exist2)
     prof = prof * (1 + INFL)
     n = prof.shape[0]
+    print(f"profile files sha256 {digest(a.exist2)}")
     fl = np.load(os.path.join(a.exb, "bbar_split_prof.npz"))["fl"]
     worst = float(np.min(prof / (1 + INFL) / np.maximum(fl, 1e-300)))
     print(f"certified profile over the float orbit's, smallest ratio over parts, names and sets: {worst:.6f}")
@@ -343,7 +363,7 @@ def cmd_inputs(a):
 
 
 def main():
-    global MUT
+    global MUT, ICS
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
     ap.add_argument("file", nargs="?")
@@ -357,10 +377,13 @@ def main():
     ap.add_argument("--per", type=int, default=10)
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--S", type=float)
+    ap.add_argument("--rho", type=float)
+    ap.add_argument("--ics", type=float, default=1.1)
     ap.add_argument("--parts", type=lambda s: ["all"] if s == "all" else [int(v) for v in s.split(",")], default=[0, 250, 506, 559])
     ap.add_argument("--mutate")
     a = ap.parse_args()
     MUT = a.mutate
+    ICS = a.ics
     a.orbit = a.file
     if a.cmd == "run":
         cmd_run(a)
