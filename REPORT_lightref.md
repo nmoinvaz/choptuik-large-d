@@ -2,9 +2,10 @@
 
 ## Verdict
 
-The quoted numbers agree with the notes, but one fit is quoted without its range. The words go too far in several places. **Six sentences are
-false** as written (findings 20 to 25), and nine claim more than the work shows (26 to 34). The largest is the link:
-the paper says it learns what causes both changes, but nothing explains why ℓ = 2 starts to grow at D = 3.973.
+The quoted numbers agree with the notes, but one fit is quoted without its range. The words go too far in several
+places. **Six sentences are false** as written (findings 20 to 25), and nine claim more than the work shows (26 to 34).
+The largest is the link: the paper says it learns what causes both changes, but nothing explains why ℓ = 2 starts to
+grow at D = 3.973.
 
 ```text
  1  student reading          findings  1-19   unclear or taste
@@ -125,9 +126,9 @@ the macros of `values.tex`. A replacement with a new number also needs a source 
     $\ell=24$. The scalar type was not computed at large $\ell$ (`notes/RING_WAVES.md` L200-209). Better: "A ring holds
     short waves of a weak test field, and these grow while the solution shrinks."
 28. L37, **too strong**. "So in four dimensions Choptuik's solution withstands small nonspherical perturbations, but
-    only narrowly." "So" does not follow from rings or from the $\ell=2$ onset. For $\ell\ge5$ the decay is Martín-García
-    and Gundlach's result (L131). Better: "In four dimensions all of them are found to decay, as was known, and the
-    ℓ = 2 one does so only narrowly."
+    only narrowly." "So" does not follow from rings or from the $\ell=2$ onset. For $\ell\ge5$ the decay is
+    Martín-García and Gundlach's result (L131). Better: "In four dimensions all of them are found to decay, as was
+    known, and the ℓ = 2 one does so only narrowly."
 29. L37, L87, L260, **too strong**. "In four dimensions it has none.", "above it there is no ring", "no real ray circles
     forever". These are searches: "a grid, not a proof" (`notes/LIGHT_RAYS.md` L109-112), and above the merger the
     pair was followed at complex $x$ (`notes/RING_MAP.md` L13). Better: "In four dimensions we find none.", "above it
@@ -140,8 +141,8 @@ the macros of `values.tex`. A replacement with a new number also needs a source 
     only the rays followed were counted. The old abstract said both. Better: "At D = 3.4 light makes more turns the
     closer a collapse is to the threshold, as far as the grid resolves it. At D = 4 and 5 the rays we followed make at
     most about one turn."
-32. L151, **too strong**. "So long waves can grow where there is no ring, and short ones only close to the rings. This is
-    what we find." The leak is a formal large-$\ell$ expansion, and its size is not derived for the solved waves
+32. L151, **too strong**. "So long waves can grow where there is no ring, and short ones only close to the rings. This
+    is what we find." The leak is a formal large-$\ell$ expansion, and its size is not derived for the solved waves
     (`notes/RING_WAVES.md` L232-237). It does not give the scalar onset at $\ell=2$ (R059). Better: "This fits what we
     find for the test field. It does not give the onsets of the scalar type at small ℓ."
 33. L192, **too strong**. "each reversal interrupts the steady collapse, and only the strongest rings survive that" and
@@ -149,8 +150,8 @@ the macros of `values.tex`. A replacement with a new number also needs a source 
     with one measured input, and the effect of a reversal is not derived (`notes/CORE_RINGS.md` L132). Better: "Each
     reversal interrupts the steady collapse. In our numerics only rings of the first oscillation of V survive, and the
     last pair ends about where a measure of the reversal's effect exceeds the strength of that oscillation."
-34. L138, **too strong**. "they approach one curve". The scalar type stops at $\ell=10$. Better: "The vector type and the
-    test field approach one curve, and the scalar type, computed to ℓ = 10, comes close to it."
+34. L138, **too strong**. "they approach one curve". The scalar type stops at $\ell=10$. Better: "The vector type and
+    the test field approach one curve, and the scalar type, computed to ℓ = 10, comes close to it."
 
 Nothing wrong in: the ring ends 3.4627, 3.74, 3.87, 3.93 and the turns 0.98 to 2.60; the counts 10 and 44 of 4000
 rays; the table of onsets and its caption; "for larger $\ell$" at L127 read as the scalar type; "two programs with
@@ -193,9 +194,9 @@ lost).
     $1.37$ turns". The reader cannot tell why this second count matters. Rays started in a collapse reach only 36% to
     59% of it, $D=3.475$ to 4 (`notes/LIGHT_TURNS_COLLAPSE.md` L15-20). Better, before "On Choptuik's solution": "These
     rays reach only about half of what the critical solution allows, so the bound comes from the solution itself."
-38. Fig. 1, L51 and L87, **unclear**. The caption does not say what the blue and orange rays of the $D=3.5$ panel are, or
-    what $\xi$ is next to $x$. L87 points to this figure for "every $D$ examined down to 3.04", and the figure starts at
-    3.3. Better: "At D = 3.5 rays start where the last stable (blue) and unstable (orange) rings were, and leave. The
+38. Fig. 1, L51 and L87, **unclear**. The caption does not say what the blue and orange rays of the $D=3.5$ panel are,
+    or what $\xi$ is next to $x$. L87 points to this figure for "every $D$ examined down to 3.04", and the figure starts
+    at 3.3. Better: "At D = 3.5 rays start where the last stable (blue) and unstable (orange) rings were, and leave. The
     radius is ξ, a radial coordinate that equals 1 on the light cone, as x does." At L87 put "(Fig. 1 shows 3.3 to
     3.46)".
 39. Fig. 2, L95, **unclear**. "On the way down in $D$ the last pairs, $m=0$, come first." "Last … first" stops the
