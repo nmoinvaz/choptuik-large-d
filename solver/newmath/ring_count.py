@@ -6,7 +6,7 @@ half echo, counted as in ring_resonance.py (clockwise, whole turns kept).  A pai
 whose trace is above 2; the other ring of the pair has rotation number between m and m + 1/2 when it is born.  The pair m = 0 has the most unstable ray.
 
     ring_count.py selftest [--mutate=wrap|sense]      the rotation number of a chain of 2 x 2 maps with a known winding, for the trace above 2, below -2 and between
-    ring_count.py rotation TABLE.npz X,P [--seg=48]    a flow ring of a table: turns, trace and rotation number (tangent flow in ln X, ln P)
+    ring_count.py rt ROWS.csv --solution=K --bg=DIR [--out=CSV]   the rotation number of every ring of a ring_map.py table (DIR holds the state samples)
 
 Every command exits 0, or prints a FAIL line and exits 1.  Float64 only.  Needs numpy, scipy.
 """
@@ -153,7 +153,7 @@ def flow_net(M, n, xlo, pmax, reach=5.0, s0=0.0):
     F = (np.log(e) - l0).reshape(2, n, n)
     hx, hp = lx[1] - lx[0], lp[1] - lp[0]
     ok = np.isfinite(F).all(0)
-    found = []
+    found, starts = [], []
     for i in range(1, n - 1):
         for j in range(1, n - 1):
             if not ok[i - 1:i + 2, j - 1:j + 2].all():
@@ -164,10 +164,17 @@ def flow_net(M, n, xlo, pmax, reach=5.0, s0=0.0):
                 continue
             dl = -np.linalg.solve(J, F[:, i, j])
             if abs(dl[0]) < reach * hx and abs(dl[1]) < reach * hp:
-                z = (math.exp(lx[i] + dl[0]), math.exp(lp[j] + dl[1]))
-                r = flow_solve(M, flow_nodes(M, z, 16, nsteps=640), nsteps=640)
-                if r and r["residual"] < 1e-9 and abs(r["det"] - 1) < 1e-3 and not any(same_ring(r, f) for f in found):
-                    found.append(r)
+                starts.append((lx[i] + dl[0], lp[j] + dl[1]))
+    print(f"{len(starts)} starts", flush=True)
+    tried = []
+    for a, b in starts:
+        if any(abs(a - c) < 0.02 and abs(b - d) < 0.02 for c, d in tried):
+            continue
+        tried.append((a, b))
+        r = flow_solve(M, flow_nodes(M, (math.exp(a), math.exp(b)), 16, nsteps=640), nsteps=640)
+        if r and r["residual"] < 1e-9 and abs(r["det"] - 1) < 1e-3 and not any(same_ring(r, f) for f in found):
+            found.append(r)
+            print(f"  found X {r['X']:.6g} P {r['P']:.6g} trace {r['trace']:.6g} rotation {r['rotation']} after {len(tried)} tries", flush=True)
     return found
 
 
@@ -239,9 +246,64 @@ def selftest():
     finish()
 
 
+COLS = ["solution", "D", "x", "y", "turns", "trace", "rotation", "kind", "pair", "found_by"]
+
+
+def kind_of(tr):
+    return "stable" if abs(tr) < 2 else ("ray" if tr > 2 else "negative")
+
+
+def rt_rows():
+    """the rings of ROWS.csv (ring_map.py's columns) with the rotation number of each, from the map of the state sample at its own D"""
+    import csv
+    import ring_resonance as RR
+    k = int(KW["solution"])
+    sol = RR.Solution(k, KW["bg"])
+    out = []
+    for r in csv.DictReader(open(ARGS[1])):
+        if r["solution"] != str(k):
+            continue
+        D = float(r["D"])
+        q = RR.ring_rotation(sol, D, (float(r["x"]), float(r["y"])), 1.0)
+        tr = float(r["trace"])
+        bad = abs(q["tr"] - tr) > 1e-3 * max(1.0, abs(tr))
+        out.append(dict(solution=k, D=f"{D:.6f}", x=r["x"], y=r["y"], turns=r["turns"], trace=r["trace"], rotation=q["rot"], kind=kind_of(tr), pair="", found_by=r["found_by"] + (" TRACE-MISMATCH" if bad else "")))
+    return out
+
+
+def label_pairs(rows):
+    """the pair of each ring: the floor of its rotation number (the ray has m, the other ring m + 1/2 or its stable value between m and m + 1)"""
+    for r in rows:
+        r["pair"] = int(math.floor(float(r["rotation"]) + 1e-9))
+    return rows
+
+
+def index_sum(rows):
+    """sum over the rings of sign(2 - trace); zero when no ring is missing (no ring exists above the last end)"""
+    return sum(1 if float(r["trace"]) < 2 else -1 for r in rows)
+
+
+def cmd_rt():
+    import csv
+    rows = label_pairs(rt_rows())
+    rows.sort(key=lambda r: (float(r["D"]), -int(r["pair"]), float(r["x"])))
+    Ds = sorted({r["D"] for r in rows}, key=float)
+    for D in Ds:
+        here = [r for r in rows if r["D"] == D]
+        print(f"D {float(D):g}: {len(here)} rings, index sum {index_sum(here)}, pairs " + " ".join(f"{m}:{sum(1 for r in here if r['pair'] == m)}" for m in sorted({r['pair'] for r in here}, reverse=True)))
+    bad = [r for r in rows if "MISMATCH" in r["found_by"]]
+    check("trace of the map at the state sample matches the RT trace to 1e-3", not bad, f"{len(bad)} rings differ")
+    if "out" in KW:
+        with open(KW["out"], "w", newline="") as h:
+            w = csv.DictWriter(h, COLS, lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+    finish()
+
+
 def main():
     cmd = ARGS[0] if ARGS else ""
-    {"selftest": selftest}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
+    {"selftest": selftest, "rt": cmd_rt}.get(cmd, lambda: print(__doc__) or sys.exit(2))()
 
 
 if __name__ == "__main__":
