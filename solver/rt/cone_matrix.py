@@ -8,10 +8,20 @@ rounding bound of the propagator (a bound with a margin, no directed rounding) o
     python3 cone_matrix.py check  --orbit DIR/orbit.npz --float ORBIT.npz    the windows against the float64 orbit, and their joints
     python3 cone_matrix.py group  --orbit DIR/orbit.npz --float ORBIT.npz --c C --out DIR   one group's propagator and its bound
     python3 cone_matrix.py gcheck --orbit DIR/orbit.npz --float ORBIT.npz [--nc 120]       the group code against Runge-Kutta, and the bound
-    python3 cone_matrix.py cost   --out data/exist2_matrix_cost.csv LOG...  the timing logs of cone_pilot.py as rows
+    python3 cone_matrix.py chain  --gdir DIR --cdir DIR --G 280             the products P(c, 0) and P(G, b) of the groups' matrices
+    python3 cone_matrix.py sweep  ... --cdir DIR --k1 400 --procs 10 --out DIR   the table of S, one file per column b (restartable)
+    python3 cone_matrix.py ssum   ... --out DIR                              S and its first-order rounding margin (S.json)
+    python3 cone_matrix.py z1     ... --ft ORBIT.npz --out DIR               the parts of Z1 (z1.json), with each part's class
+    python3 cone_matrix.py mult   ... --out FILE.json                        the multipliers of the half-echo map against the float64 orbit's
+    python3 cone_matrix.py scheck ... --out DIR                              S at sample groups from its definition, against the sweep
+    python3 cone_matrix.py close  ... --out DIR --mult FILE.json --ball LOG  the closing test, each entry's class (close.json)
+    python3 cone_matrix.py stest   the sweep and its margin on a small random case against the definition and 80-bit sums
+    python3 cone_matrix.py cost   --out data/exist2_matrix_cost.csv [--gdir DIR] LOG...  the timing logs of cone_pilot.py and the groups as rows
 
 `orbit` needs python-flint (arb integers) and takes about 10 minutes on one process. `check` exits 1 when a test fails;
---mutate=shift evaluates the windows at the wrong time and must make it exit 1.
+--mutate=shift evaluates the windows at the wrong time and must make it exit 1. The other controls: stest --mutate=dropsub or nomargin,
+mult --mutate=dropgroup, scheck and close --mutate=halved, close --mutate=orbit (each must exit 1).
+`stest` sums in np.longdouble (80 bits): it needs an x86 machine and stops with a message on an ARM Mac.
 """
 import argparse
 import csv
@@ -341,6 +351,8 @@ def brute_S(Us, A, idx, rs, J, km):
 def cmd_stest(out):
     """The sweep against the definition at N = 16 coefficients per component and G = 7 groups, and the rounding margin against the same
     sums in extended precision. The controls: a dropped subtraction of P(c, b) in the sweep (`--mutate=dropsub`) and a margin cut by 1e6 (`--mutate=nomargin`)."""
+    if np.finfo(np.longdouble).nmant < 63:
+        fail("stest needs an 80-bit np.longdouble (x86); this machine's is narrower")
     rng = np.random.default_rng(3)
     N, G, k1 = 16, 7, 11
     J, rs, km0 = weights(N)
@@ -702,6 +714,40 @@ def cmd_close(sjson, zjson, schk, mjson, ball, defect, G, T, out):
     print("PASS (with estimates flagged above; it is not a proof)")
 
 
+def cmd_cost(logs, gdir, out):
+    """data/exist2_matrix_cost.csv: the timing lines of cone_pilot.py's logs (one substep at full size) and, when `gdir` holds group
+    files, the measured seconds of each group (`group`'s json), with the sums in CPU hours. Exit 1 when a log has no timing line."""
+    rows = []
+    pat = re.compile(r"one substep: order (\d+), (\d+) matrix products, ([0-9.]+) s of CPU .*?relative error bound of its columns "
+                     r"([0-9.e+-]+); peak memory ([0-9.]+) GB")
+    for lf in logs:
+        txt = open(lf).read()
+        m = pat.search(txt)
+        if not m:
+            fail("no timing line in " + lf)
+        hh = re.search(r"all 280 windows of 4 substeps: ([0-9.]+) CPU hours", txt)
+        nc = re.search(r"nc(\d+)", os.path.basename(lf))
+        rows.append(dict(kind="substep", source=os.path.basename(lf), nc=int(nc.group(1)) if nc else "", seconds=float(m.group(3)),
+                         order=int(m.group(1)), products=int(m.group(2)), error_bound=m.group(4), peak_gb=float(m.group(5)),
+                         cpu_hours_280_windows_4_substeps=hh.group(1) if hh else ""))
+    if gdir and os.path.isdir(gdir):
+        tot = 0.0
+        for fn in sorted(os.listdir(gdir)):
+            if fn.endswith(".json"):
+                with open(os.path.join(gdir, fn)) as f:
+                    j = json.load(f)
+                tot += j["seconds"]
+                rows.append(dict(kind="group", source=fn, nc=j["nc"], seconds=j["seconds"], order=j["KT"], products="",
+                                 error_bound=f"{j['maxD']:.3e}", peak_gb="", cpu_hours_280_windows_4_substeps=""))
+        rows.append(dict(kind="groups_total", source=gdir and os.path.basename(gdir), nc="", seconds=tot, order="", products="",
+                         error_bound="", peak_gb="", cpu_hours_280_windows_4_substeps=round(tot / 3600, 1)))
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{len(rows)} rows to {out}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
@@ -748,6 +794,8 @@ def main():
         cmd_ssum(a.orbit, a.flt, a.gdir, a.cdir, a.G, a.nc, a.k1, a.out)
     elif a.cmd == "stest":
         cmd_stest(a.out)
+    elif a.cmd == "cost":
+        cmd_cost(a.files, a.gdir, a.out)
     elif a.cmd == "check":
         cmd_check(a.orbit, a.flt)
     else:
