@@ -76,7 +76,7 @@ def walk(folder):
         start, out = os.path.join(folder, "start.txt"), os.path.join(sol, f"s7_{D:g}_G1.txt")
         log = os.path.join(logs, f"s7_{D:g}_G1_walk.log")
         trial = os.path.join(folder, "trial.txt")  # the program saves unfinished states, so a state is named solved only at the end
-        said = subprocess.run([bin, "predict", start, *[p for _, p in done[:4]], f"d={D:g}", "cmin=-2"], capture_output=True, text=True)
+        said = subprocess.run([bin, "predict", start, *[p for _, p in done[:int(KW.get("states", "6"))]], f"d={D:g}", "cmin=-2"], capture_output=True, text=True)
         guess = re.search(r"^start at D \S+ period (\S+)", said.stdout, re.M)
         want = stored_period(D) if len(done) < 3 else float(guess[1]) if guess else 0.0
         keys = [f"h={want / 2:.12f}"] if len(done) < 3 else []
@@ -95,5 +95,16 @@ def walk(folder):
                 sys.exit(f"stopped at D {last:g}")
 
 
+def moved(folder, *Ds):
+    bin, dh = os.path.expanduser(KW["bin"]), float(KW.get("dh", "0.001"))
+    for D in Ds:
+        source = os.path.join(folder, "sol", f"s7_{float(D):g}_G1.txt")
+        for grid, start, sign in (("G2", "up", 1), ("G3", "down", -1)):
+            name = f"s7_{float(D):g}_{grid}_{start}"
+            P = solve(bin, source, os.path.join(folder, "sol", name + ".txt"), os.path.join(folder, "logs", name + ".log"), f"dh={sign * dh}", "it=30",
+                      *GRIDS[grid].split(), cpu=20000)
+            print(name, "not solved" if P is None else f"period {P:.12f}", flush=True)
+
+
 if __name__ == "__main__":
-    {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1])}[ARGS[0]]()
+    {"build": lambda: build(ARGS[1]), "start": lambda: start(*ARGS[1:5]), "walk": lambda: walk(ARGS[1]), "moved": lambda: moved(*ARGS[1:])}[ARGS[0]]()
