@@ -4823,3 +4823,18 @@ x^((D−3)/(D−1)) (A + B ln x). For D > 3 the rest after the leading term goes
 - **"Residue":** P10 uses it once for the coefficient of a 1/ζ term inside such an expansion (p. 8), which is not its
   leading term. No text read uses it for the leading term. It is safe if defined, as the coefficient of 1/(ln T − u₀):
   the rest vanishes at the point for D > 3, so that coefficient is the limit of the integral over a small circle.
+
+### The homogeneous collapse beside the leading term
+
+The leading term F → ∓1/√(D − 1) · 1/(ln T − u₀) is that of the isotropic Kasner solution with a massless scalar: in D
+spacetime dimensions and with R_μν = ∂_μφ ∂_νφ, a ∝ t^(1/(D − 1)) and φ = q ln t with q² = (D − 2)/(D − 1). The field of
+this repository is φ/√(2(D − 2)), which gives √2 dφ/d ln t = ±1/√(D − 1). The algebra is checked symbolically for
+D = 4 to 9.
+
+| Row | Work | Read | Has | Lacks |
+|---|---|---|---|---|
+| P11 | **T. Damour, M. Henneaux, A. D. Rendall, M. Weaver**, Ann. Henri Poincaré 3, 1049 (2002), [gr-qc/0202069](https://arxiv.org/abs/gr-qc/0202069) | Secs. 1, 2.2, 2.3, 4 | eq. (2.14), φ = A ln t + B, with Σp_a = 1 (2.17) and Σp_a² + A² = 1 (2.20), "the famous Kasner conditions when the dilaton is present" (PDF p.14); Sec. 4 takes them to any D ≥ 3 | the isotropic values are not written out (they follow); no self-similar solution, no complex time |
+| P12 | **T. Damour, M. Henneaux, H. Nicolai**, Class. Quantum Grav. 20, R145 (2003), [hep-th/0212256](https://arxiv.org/abs/hep-th/0212256) | Sec. 3.2 | the D-dimensional diagonal Kasner solution with a dilaton: eqs. (3.24), (3.25), (3.27), (3.28); a review | the same |
+| P13 | **V. A. Belinskii, I. M. Khalatnikov**, Sov. Phys. JETP 36, 591 (1973) | **not read**: the journal's archive did not answer; record on INSPIRE | by P11's reference [14], the D = 4 source for the scalar field | |
+
+**To cite.** P11 for the exponent and the field's coefficient in D dimensions, with P13 as the D = 4 origin.
