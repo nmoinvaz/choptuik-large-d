@@ -37,9 +37,8 @@ def dot(A, B):
 
 
 def exp(x):
-    ln2 = dd([LN2], ())
     k = np.rint(x[0] / math.log(2))
-    r = add(x, neg(mul((k, 0 * k), ln2)))
+    r = add(x, neg(mul((k, 0 * k), LN2)))
     r = (r[0] / 64, r[1] / 64)
     top = 1 if "exp" in BROKEN else 11
     s = INVFACT[top]
@@ -52,9 +51,9 @@ def exp(x):
     return np.ldexp(y[0], k.astype(int)), np.ldexp(y[1], k.astype(int))
 
 
-mp.mp.dps = 40
-LN2 = mp.log(2)
-INVFACT = {i: dd([1 / mp.factorial(i)], ()) for i in range(1, 12)}
+with mp.workdps(40):
+    LN2 = dd([mp.log(2)], ())
+    INVFACT = {i: dd([1 / mp.factorial(i)], ()) for i in range(1, 12)}
 
 
 class Grid:
