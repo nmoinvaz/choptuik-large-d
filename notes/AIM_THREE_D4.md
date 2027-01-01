@@ -17,5 +17,7 @@ stored slices of solutions 1, 2 and 3 to their next zero, to see where their pas
 | the state and map of solution 3 give the flow program's five rates within 1 % | 60 % | the frame has to be about 4.5 times wider than for solution 1 |
 | the known case (solution 1, same frame) parts at 100.15 within 2 % | 80 % | the wider frame coarsens the grid near the center |
 
-The frame. At a zero the program of AIM_TUNE_D4.md cuts to a domain 0.38 of the radius of solution 3's past light cone,
-which would throw away most of the data that fix its end point. The runs here cut 4.5 times wider.
+The frame. At a zero the program of AIM_TUNE_D4.md cuts to a domain of 0.34 of the radius of solution 3's past light cone
+(traced as the ingoing ray from the cone of a stored slice, J 480). A domain that ends inside the cone closes long before
+the next zero, a factor 290 later. The runs here cut 3 times wider, to 1.02 cone radii (9.5 for solution 1, 3.4 for
+solution 2). The forecast above said 4.5, from a J 100 probe that was too coarse.
