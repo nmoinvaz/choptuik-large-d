@@ -1,5 +1,5 @@
 //! dH/ds of the flow and its linearization.
-use crate::grid::{dot, f, mutate, Grid};
+use crate::grid::{dot, f, field_eps, mutate, Grid};
 use multidouble::dd::{DdAcc, DD};
 use multidouble::native::{DDotAcc, DV};
 
@@ -118,7 +118,7 @@ pub fn stage(g: &Grid, u: &[DD]) -> Stage {
     let half = f(0.5);
     let mut a: Vec<DD> = conv(&g.em, &gbs).iter().map(|v| *v * half).collect();
     a[0] = DD::ZERO;
-    let wrong = if mutate("field") { f(1.0 + 1e-6) } else { DD::ONE };
+    let wrong = if mutate("field") { f(1.0 + field_eps()) } else { DD::ONE };
     let bs: Vec<DD> = (0..=k).map(|i| (n1 * gs[i] - n2 * gbs[i]) * wrong / dim).collect();
     let ew = conv(&g.em, &w);
     let hx0: Vec<DD> = (0..=k).map(|i| if i < k { b[i + 1] * f((i + 1) as f64) / f(g.sp.xs) } else { DD::ZERO }).collect();

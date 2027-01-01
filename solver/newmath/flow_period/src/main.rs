@@ -12,6 +12,7 @@
 //! too large by 1e-6), mutate=radius (the spectral radius 4 times too small), and for lin mutate=tangent.
 mod flow;
 mod grid;
+mod misfit;
 mod multi;
 mod tableau;
 use flow::{stage, tangent, Stage};
@@ -691,6 +692,15 @@ fn main() {
             };
             println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
             std::process::exit(!ok as i32);
+        }
+        "ls" => {
+            // the closing error at a held half period, served on stdin and stdout (misfit.rs)
+            let s = Sol::load(&a[1]);
+            let dim = kw.get("d").map_or(s.dim, |d| DD::parse(d).unwrap() - f(2.0));
+            let h = kw.get("h").map_or(s.h, |v| DD::parse(v).unwrap());
+            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
+            let p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
+            misfit::serve(p, rtol, fine);
         }
         "predict" => {
             // the polynomial in D through solved states (or, with d=, the line through two at a period p=)

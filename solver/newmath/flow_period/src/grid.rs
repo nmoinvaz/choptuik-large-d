@@ -10,6 +10,10 @@ pub static MUTATE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 pub fn mutate(name: &str) -> bool {
     MUTATE.get().is_some_and(|m| m == name)
 }
+/// size of the planted change of the source under mutate=field: 1e-6, or FLOW_FIELD_EPS from the environment
+pub fn field_eps() -> f64 {
+    std::env::var("FLOW_FIELD_EPS").ok().and_then(|v| v.parse().ok()).unwrap_or(1e-6)
+}
 pub fn f(x: f64) -> DD {
     DD::from_f64(x)
 }
