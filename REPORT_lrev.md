@@ -96,7 +96,10 @@ lcert branch has 18), `proof_status_lint.py` 0, `check_links.py` 0, `make_doc_in
 
 ## 7. Proposed findings row
 
-`lrev (L of solution 2 at D 4, #1326): an independent ball-arithmetic program gives L 7.901e3 (group 261, N 8000) and 3.650e2 (group 135, N 4000) against 7.970e3 and 3.659e2; continuum values agree within 0.12%; no gap found. Numerical evidence: rounding (worst case 4.9e-12 vs 1e-9), ellipse room 12%. L is 3e3 times a lower bound. S, 1/chi, other groups not recomputed.`
+lrev (L of solution 2 at D 4, #1326): an independent ball-arithmetic program gives L 7.901e3 (group 261, N 8000) and
+3.650e2 (group 135, N 4000) against 7.970e3 and 3.659e2; continuum values agree within 0.12%; no gap found. Numerical
+evidence: rounding (worst case 4.9e-12 vs 1e-9), ellipse room 12%. L is 3e3 times a lower bound. S, 1/chi, other groups
+not recomputed.
 
 ## 8. Proposed issue comment
 
