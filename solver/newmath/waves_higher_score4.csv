@@ -1,0 +1,5 @@
+solution,forecast,quantity,l,D,value,got,miss,passes
+4,"rings alone, between two rings of the table",growth ends at D,16,,4.3532,4.3525,-0.0007,yes
+4,"rings alone, between two rings of the table",growth ends at D,32,,4.1848,4.1824,-0.0024,yes
+4,shift of solution 3,growth ends at D,16,,4.2132,4.3525,+0.1393,no
+4,shift of solution 3,growth ends at D,32,,4.1016,4.1824,+0.0808,no
