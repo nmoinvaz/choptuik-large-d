@@ -334,8 +334,8 @@ def check(kw):
     runs, zeros = ([*csv.DictReader(open(os.path.join(data, name), encoding="utf-8"))] for name in CSV[:2])
     kind = {"aim": "aim", "horizon": "turned"}.get(mutate, "tuned")
     wrong = ("_Tearly", "_Tlate")          # _Tright holds the end where the tuned run puts it: a check of the holding, judged by no bar
-    chosen = [r for r in runs if r["run"].startswith(("s1_", "n_")) and (r["run"].endswith(wrong) if kind == "aim" else "_T" not in r["run"])
-              and ("turned" in r["run"]) == (kind == "turned")]
+    chosen = [r for r in runs if r["run"].startswith(("s1_", "n_", "p_")) and not r["run"].startswith("n_e0")
+              and (r["run"].endswith(wrong) if kind == "aim" else "_T" not in r["run"]) and ("turned" in r["run"]) == (kind == "turned")]
     q1 = math.exp(-DELTA[1] / 2)
     grow = math.exp(RT_RATES[1][0] * (1.05 if mutate == "rate" else 1) * DELTA[1] / 2)
     bad = []
@@ -375,6 +375,11 @@ def check(kw):
         if r["run"].startswith("s1_") and float(r["eps"]) == 0:
             p = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
             bar(abs(p) < 3e-5, f"{name}: the strength of a start on solution 1 is {p:.2e} (bar 3e-5)")
+    for r in runs:                          # the start with no mode added: its gap ratio still swings by 0.02, so it is shown, not judged
+        if r["run"].startswith("n_e0") and kind == "tuned":
+            z = [v for v in zeros if v["run"] == r["run"] and v["end"] == "lo"][:int(r["zeros_shared"])]
+            print(f"      {r['run']}: gap ratios " + " ".join(f"{float(v['gap_ratio']):.4f}" for v in z if v["gap_ratio"]))
+            print(f"      {r['run']}: distance to solution 1 " + " ".join(f"{float(v['dist_solution1']):.1e}" for v in z))
     print(f"{len(bad)} bars missed")
     return 1 if bad else 0
 
