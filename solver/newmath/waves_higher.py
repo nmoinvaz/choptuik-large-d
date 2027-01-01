@@ -104,6 +104,10 @@ Solutions 5 and 6 are solved by the flow program (flow_period), and their backgr
         of F/win: its ring's trace changes by a factor of 1.8 between 18 and 14 radial terms, and `rings` fails on it
     flow_polar.py rings F/win/*.npz --csv=waves_higher_rings56.csv
     waves_higher.py forecast56 waves_higher_rings56.csv --out=waves_higher_forecast56.csv
+    waves_higher.py ringrates56 waves_higher_rings56.csv --out=waves_higher_ringrates56.csv
+    waves_higher.py collect F/rw/s[56]*.csv F/diag/s5*.csv --bygrid --off-cone --out=waves_higher_lead56.csv     (`rates` with --cfl=0.2 --nochecks --xmin=0.0002
+        --iters=12 at l = 16 and 8; diag/ holds the runs with --diss=10000 and with --xs=0.8)
+    waves_higher.py known F/diag/s4_D4.2_l16_dxi0.01_diss10000.csv --value=0.354099,0.200886 "--case=solution 4, D 4.2, l 16, damping 10000 and step 0.01" --out=waves_higher_known56.csv
     waves_higher.py rates SAMPLE.npz L --csv=CSV [ring_waves.py's options]      `ring_waves.py rates` at the same bits in about half the time (fast_ring)
     waves_higher.py same SAMPLE.npz L [--mutate=cache]      one half echo both ways, bit for bit
     waves_higher.py known F/rw/s4_4.2_nq3600_l16_dxi0.0075_diss1000.csv --value=0.354067,0.200865 "--case=solution 4, D 4.2, l 16, flow state" --out=waves_higher_known56.csv
@@ -760,6 +764,16 @@ def cmd_forecast56():
     return 0
 
 
+def cmd_ringrates56():
+    """the ring formula's rate on solutions 5 and 6 at each D of waves_higher_rings56.csv, beside the runs: ringrates56 RINGS56.csv --out=CSV"""
+    rows = [r for r in csv.DictReader(open(ARGS[1])) if r["rank"] == "0" and r["solution"] in ("5", "6")]
+    out = [[r["solution"], l, r["D"], "%+.4f" % ring_rate(float(r["D"]), l, float(r["half_echo"]), float(r["turns_im"]), complex(float(r["trace_re"]), float(r["trace_im"])))]
+           for l in (8, 16, 32) for r in rows]
+    write_table(KW["out"], ["solution", "l", "D", "re"], out)
+    say("%d rates" % len(out))
+    return 0 if out else 1
+
+
 def cmd_ringrates4():
     """the ring formula's rate on solution 4 at each D of waves_higher_rings4.csv from 4.1 to 4.5, beside the runs: ringrates4 RINGS4.csv --out=CSV"""
     out = [[4, l, "%.8g" % D, "%+.4f" % ring_rate(D, l, half_echo_of(4, D), float(r["turns_im"]), complex(float(r["trace_re"]), float(r["trace_im"])))]
@@ -1371,17 +1385,17 @@ def cmd_agree():
     return 1 if bad else 0
 
 
-XMIN_MAIN = {4: 0.0002, 5: 0.0002, 6: 0.0002}      # the inner edge of the runs, 0.001 where not named: solution 4's rays reach x = 0.001 at D 4 (waves_higher_rings4.csv)
+XMIN_MAIN = {4: 0.0002}      # the inner edge of the runs, 0.001 where not named: solution 4's rays reach x = 0.001 at D 4 (waves_higher_rings4.csv)
 
 
 def cmd_onsets():
     """where the leading rate changes sign on each grid of ring_waves.py and, from `agree` rows, for the second program: onsets AGREE.csv RINGS.csv ... --out=CSV
     RINGS are rate tables (waves_higher_rates.csv's columns, or ring_waves.py's); a row's grid is its dxi (and its damping where that is not 5), and its `dre_grid` adds the grid 0.75 as fine.  The zero is linear between the two
     D that bracket it, and the spread is the distance to the zero of a parabola through a third D, as in `ends`.  An `agree` row that failed still counts when its real part,
-    which alone sets the zero, is the same to 1e-3 at both degrees and both steps; the `passes` column then says so.  With --rates-only every file is a rate table"""
+    which alone sets the zero, is the same to 1e-3 at both degrees and both steps; the `passes` column then says so."""
     short = set()                                                           # keys of the second program that hold a row `agree` failed
     values = {}                                                             # (solution, l, program, grid) -> {D: re}
-    for path in ARGS[1 if "rates-only" in KW else 2:]:
+    for path in ARGS[2:]:
         for r in csv.DictReader(open(path)):
             sol = int(r.get("solution") or os.path.basename(path)[1])
             xmin = XMIN_MAIN.get(sol, 0.001)
@@ -1393,7 +1407,7 @@ def cmd_onsets():
             values.setdefault((sol, l, "ring_waves", grid), {})[D] = float(r["re"])
             if r["dre_grid"]:
                 values.setdefault((sol, l, "ring_waves", "dxi %.4f" % (0.75 * float(r["dxi"]))), {})[D] = float(r["re"]) + float(r["dre_grid"])
-    for r in [] if "rates-only" in KW else csv.DictReader(open(ARGS[1])):
+    for r in csv.DictReader(open(ARGS[1])):
         if r["mutate"] or r["passes"] != "yes" and max(abs(float(r[k]) - float(r["re"])) for k in ("re_finer", "re_half_step")) > 1e-3:
             continue
         key = (int(r["solution"]), int(r["l"]), "wave_second")
@@ -1412,7 +1426,7 @@ def cmd_onsets():
             continue
         end, spread = zero_between(D, v, down[-1])
         i = down[-1]
-        out.append(list(key) + ["%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[key[0]]) if key[0] in RING_END else "", "" if key[2] != "wave_second" else "real part only" if key in short else "yes"])
+        out.append(list(key) + ["%.4f" % end, "%.4f" % spread, "%.8g" % D[i], "%.8g" % D[i + 1], "%+.5f" % v[i], "%+.5f" % v[i + 1], "%+.4f" % (end - RING_END[key[0]]), "" if key[2] != "wave_second" else "real part only" if key in short else "yes"])
         say("solution %d l %d %s, %s: growth ends at D %.4f +- %.4f (spread of the interpolation), between %.4g and %.4g" % (key + (end, spread, D[i], D[i + 1])))
     write_table(KW["out"], ["solution", "l", "program", "grid", "D_end", "spread", "D_lo", "D_hi", "re_lo", "re_hi", "minus_ring_end", "passes"], out)
     return 0 if out else 1
@@ -1432,7 +1446,7 @@ def cmd_ends4():
     for (sol, l), v in sorted(got.items()):
         v.sort(reverse=True)
         ends = [d for _, d in v]
-        out.append([sol, l, "%.4f" % ends[0], "%.4f" % v[0][0], len(v), "%.4f" % min(ends), "%.4f" % max(ends), "%+.4f" % (ends[0] - RING_END[sol]) if sol in RING_END else "", "two or more grids" if len(v) > 1 else "one grid", END_DAMPING.get((sol, l), 1000)])
+        out.append([sol, l, "%.4f" % ends[0], "%.4f" % v[0][0], len(v), "%.4f" % min(ends), "%.4f" % max(ends), "%+.4f" % (ends[0] - RING_END[sol]), "two or more grids" if len(v) > 1 else "one grid", END_DAMPING.get((sol, l), 1000)])
     write_table(KW["out"], ["solution", "l", "D_end", "dxi", "grids", "lo", "hi", "minus_ring_end", "bracket", "damping"], out)
     for r in out:
         say(*r)
@@ -1526,4 +1540,4 @@ def cmd_residual():
 if __name__ == "__main__":
     if not ARGS:
         sys.exit(__doc__)
-    sys.exit({"sample": cmd_sample, "rates": cmd_rates, "same": cmd_same, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "forecast56": cmd_forecast56, "ringrates4": cmd_ringrates4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "ends4": cmd_ends4, "limit4": cmd_limit4, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
+    sys.exit({"sample": cmd_sample, "rates": cmd_rates, "same": cmd_same, "shift": cmd_shift, "compare": cmd_compare, "road": cmd_road, "forecast": cmd_forecast, "forecast64": cmd_forecast64, "known": cmd_known, "rings4": cmd_rings4, "forecast4": cmd_forecast4, "forecast56": cmd_forecast56, "ringrates56": cmd_ringrates56, "ringrates4": cmd_ringrates4, "resolve": cmd_resolve, "agree": cmd_agree, "gather": cmd_gather, "onsets": cmd_onsets, "ends4": cmd_ends4, "limit4": cmd_limit4, "spectrum": cmd_spectrum, "residual": cmd_residual, "part": cmd_part, "join": cmd_join, "echo": cmd_echo, "collect": cmd_collect, "ends": cmd_ends, "score": cmd_score, "second": cmd_second, "own": cmd_own}.get(ARGS[0], lambda: sys.exit(__doc__))())
