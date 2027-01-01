@@ -2,8 +2,10 @@
 
 The flow is d_sigma x = d_s((1 - s) x) + N(x), x = (q, W) (cone_core.py; Hernanz's Eqs. (11), (12) and (15)). On each of
 Nw windows of length T / Nw the stored function x_bar is a polynomial of degree K in the time u in [0, 1] of the window and of
-degree N in s. Everything follows from its value x_0 at sigma = 0 and T by integer arithmetic (numbers scaled by 2^P), so
-the file holds only those, and every machine gets the same polynomials.
+degree N in s. It is made from its value x_0 at sigma = 0 and T by integer arithmetic (numbers scaled by 2^P), so the
+file holds only those. (The cone functions at the start of each window come from an iteration that stops at 2^24 units, so two
+machines agree to about P - 30 bits.) `verify` takes the polynomials as they come out: how they were made does not
+enter its bounds.
 
     python3 cone_defect.py polish ORBIT.npz|OLD.json MAP.npz OUT.json [--stages N:K:passes:P,...] [--Nw 140]
         x_0 and T by Newton steps on J x(T) = x(0): the closing error in integers, the inverse from cone_linear.py's map (--save)
@@ -291,6 +293,29 @@ def orbit(q, W, T, N, K, P, Nw, log=None):
     return nd.back([q, W])
 
 
+def walk(st, last):
+    """The windows of a stored orbit: (index, Nodal, order K, Window, rows of q, rows of W), the rows as integer coefficients, each
+    window's first row the exact value of the one before at its end. `plan` changes the degree and the order on the way."""
+    N, K, P, w = st["N"], st["K"], st["P"], int(st["T"], 16) // st["Nw"]
+    plan = {j: (n, k) for j, n, k in st.get("plan", [])}
+    q, W = ([int(v, 16) for v in st[k]] for k in ("q", "W"))
+    nd, g = Nodal(N, P), None
+    vq, vW = nd.to(q), nd.to(W)
+    for j in range(last):
+        if j in plan:
+            old, (N, K) = nd, plan[j]
+            nd, pad = Nodal(N, P), lambda f: f + [0] * (N + 1 - len(f))
+            q, W = pad(q), pad(W)
+            vq, vW, g = nd.to(q), nd.to(W), [nd.to(pad(f)) for f in old.back(g)]
+        win = Window(nd, vq, vW, w, K, g)
+        rows = nd.back(win.F["q"] + win.F["W"])
+        Fq, FW = rows[:K + 1], rows[K + 1:]
+        Fq[0], FW[0] = q, W
+        yield j, nd, K, win, Fq, FW
+        vq, vW, g = win.end()
+        q, W = ([sum(c) for c in zip(*F)] for F in (Fq, FW))
+
+
 def polish(a):
     m = np.load(a.map)
     M, vc, psi = m["M"], m["vc"], m["psi"]
@@ -365,7 +390,7 @@ def up(x):
 class Space:
     """Functions of (u, s), u in [0, 1], s in E: a polynomial of degree (K, N) with ball coefficients, and a bound of the rest."""
 
-    def __init__(self, N, K, mirror=False):
+    def __init__(self, N, K):
         self.N, self.K = N, K
         eta = arb(ETA.numerator) / arb(ETA.denominator)
         self.w = [up((eta * n).cosh()) for n in range(2 * N + 3)]
@@ -662,41 +687,34 @@ def check_window(S, cand, w, shells=False, mut=None):
 def verify(a):
     with open(a.out) as f:
         st = json.load(f)
-    N, K, P, Nw = st["N"], st["K"], st["P"], st["Nw"]
+    P, Nw, T = st["P"], st["Nw"], int(st["T"], 16)
     dN, dK, dP = (int(v) for v in a.extra.split(":"))                          # the cone functions of x_bar need more degrees than x_bar
-    T = int(st["T"], 16)
-    q, W = ([int(v, 16) for v in st[k]] for k in ("q", "W"))
+    parts = [(0, st["N"], st["K"])] + [tuple(v) for v in st.get("plan", [])]
+    N, K = [(n, k) for j, n, k in parts if j <= a.first][-1]
+    if any(a.first < j < a.last for j, _, _ in parts):
+        sys.exit("the degree changes between --first and --last: one run for each part")
     ctx.prec = P + dP + 32
     sc, sc2 = arb(fmpz(1)) / arb(fmpz(1 << P)), arb(fmpz(1)) / arb(fmpz(1 << (P + dP)))
     bar = arb(a.bar)
     S = Space(N + dN, K + dK)
-    w = T // Nw
     w_ball = (arb(fmpz(T)) / Nw) * sc                                        # the window's true length, T / Nw
     if MUT == "time":
         w_ball = (arb(fmpz(T)) * sc + arb(10) ** -15) / Nw
-    worst, jump = [arb(0), arb(0)], arb(0)
-    nd, nd2 = Nodal(N, P), Nodal(N + dN, P + dP)
+    worst, nd2 = [arb(0), arb(0)], Nodal(N + dN, P + dP)
     ser = lambda F: [[arb(fmpz(v)) * sc2 for v in row] for row in F]
     wide = lambda F: [[v << dP for v in row] + [0] * dN for row in F]
-    g, t0 = None, time.time()
+    t0 = time.time()
     if a.profiles:
         xi = np.arange(1, 41) * 0.025
         Sh, prof = Shells(S, xi), []
         print(f"  tables for the sets xi E: {time.time() - t0:.0f} s", flush=True)
-    q0, W0 = q, W
     jn = lambda f, h_: up(sum((abs(arb(fmpz(u - v)) * sc * S.w[n]) for n, (u, v) in enumerate(zip(f, h_))), arb(0)))
     info, table = None, []
     th = (-(arb(SC.numerator) * H.denominator) / (SC.denominator * H.numerator)).acos()
-    at0 = [(th * n).cos() for n in range(N + 1)]                                # T_n at the center s = 0
+    at0 = [(th * n).cos() for n in range(max(n for _, n, _ in parts) + 1)]                                # T_n at the center s = 0
     area = arb(0)
-    vq, vW = nd.to(q), nd.to(W)
-    for j in range(a.last):                                                   # the closing error needs every window, so --last Nw
-        check = a.first <= j < a.last
-        win = Window(nd, vq, vW, w, K, g)
-        rows = nd.back(win.F["q"] + win.F["W"])                               # x_bar: these integers, its first row the last window's end
-        Fq, FW = rows[:K + 1], rows[K + 1:]
-        Fq[0], FW[0] = q, W
-        if check:
+    for j, _, _, _, Fq, FW in walk(st, a.last):                               # the closing error needs every window, so --last Nw
+        if a.first <= j:
             keys = ("ch", "chi", "ichi", "beta", "Z", "M", "a", "ia")
             xq, xW = wide(Fq), wide(FW)
             cf = Window.of(nd2, [nd2.to(r) for r in xq], [nd2.to(r) for r in xW], K + dK)
@@ -725,8 +743,8 @@ def verify(a):
                 sys.exit(1)
         for m, row in enumerate(FW):
             area += w_ball * sum((arb(fmpz(v)) * t for v, t in zip(row, at0)), arb(0)) * sc / (m + 1)
-        vq, vW, g = win.end()
-        q, W = ([sum(c) for c in zip(*F)] for F in (Fq, FW))                   # the next window starts at the value at u = 1: no jump
+    q0, W0 = ([int(v, 16) for v in st[k]] + [0] * (len(Fq[0]) - st["N"] - 1) for k in ("q", "W"))
+    q, W = ([sum(c) for c in zip(*F)] for F in (Fq, FW))
     close = max(jn([-v for v in q], q0), jn(W, W0)) if a.last == Nw else arb(0)
     print(f"windows {a.first + 1} to {a.last} of {Nw}: residual on E at most q {worst[0].str(3, radius=False)}, W {worst[1].str(3, radius=False)}")
     print(f"closing error |J x(T) - x(0)| on E at most {close.str(3, radius=False)}" if a.last == Nw else "closing error: not taken (--last)",
