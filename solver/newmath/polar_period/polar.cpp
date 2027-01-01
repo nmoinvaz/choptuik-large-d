@@ -1,0 +1,707 @@
+// Discretely self-similar solutions of the spherical Einstein-scalar equations at D = 4, in polar slices from the center
+// to the light cone. The equations and their symbolic check are in eqs_check.py, the operator matrices come from ops.py.
+//
+// Fields U, v on the Chebyshev-Lobatto points of y = z^2, state (U, v), state(tau + h) = -state(tau).
+// Time: Radau IIA collocation. Period: multiple shooting over S pieces of the half period h, Newton for all pieces and h
+// at once (double-double states and residuals, double Jacobian).
+//
+//   polar OPS START OUT [--steps n] [--threads 5] [--move s] [--maxit 30] [--tol 1e-22] [--mutate ucoef|vcoef]
+//
+// --move s starts from the period times (1 + s). --mutate changes one coefficient of the equations by 1e-4.
+// Build: c++ -O3 -std=c++20 -ffp-contract=off polar.cpp -framework Accelerate -o polar   (macOS)
+#define ACCELERATE_NEW_LAPACK
+#include <Accelerate/Accelerate.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <string>
+#include <thread>
+#include <vector>
+
+using std::vector;
+using cplx = std::complex<double>;
+
+// ---------------------------------------------------------------- double-double
+struct dd {
+    double hi = 0, lo = 0;
+};
+static inline dd quick(double a, double b) {
+    double s = a + b;
+    return {s, b - (s - a)};
+}
+static inline void two_sum(double a, double b, double &s, double &e) {
+    s = a + b;
+    double bb = s - a;
+    e = (a - (s - bb)) + (b - bb);
+}
+static inline dd operator+(dd a, dd b) {
+    double s, e, t, f;
+    two_sum(a.hi, b.hi, s, e);
+    two_sum(a.lo, b.lo, t, f);
+    dd r = quick(s, e + t);
+    return quick(r.hi, r.lo + f);
+}
+static inline dd operator-(dd a) { return {-a.hi, -a.lo}; }
+static inline dd operator-(dd a, dd b) { return a + (-b); }
+static inline dd operator*(dd a, dd b) {
+    double p = a.hi * b.hi;
+    double e = std::fma(a.hi, b.hi, -p) + a.hi * b.lo + a.lo * b.hi;
+    return quick(p, e);
+}
+static inline dd operator/(dd a, dd b) {
+    double q1 = a.hi / b.hi;
+    dd r = a - b * dd{q1, 0};
+    double q2 = r.hi / b.hi;
+    r = r - b * dd{q2, 0};
+    double q3 = r.hi / b.hi;
+    return quick(q1, q2) + dd{q3, 0};
+}
+static dd dd_exp(dd x) {
+    const dd ln2{0.6931471805599453, 2.3190468138462996e-17};
+    double k = std::nearbyint(x.hi / ln2.hi);
+    dd r = x - ln2 * dd{k, 0};
+    r = {r.hi / 256, r.lo / 256};
+    dd s{0, 0}, t = r;  // expm1(r)
+    for (int n = 1; n <= 11; n++) {
+        s = s + t;
+        t = t * r / dd{double(n + 1), 0};
+    }
+    for (int i = 0; i < 8; i++) s = dd{2 * s.hi, 2 * s.lo} + s * s;
+    s = s + dd{1, 0};
+    return {std::ldexp(s.hi, int(k)), std::ldexp(s.lo, int(k))};
+}
+
+// y = M x for a row-major dd matrix
+static void matvec(const vector<dd> &M, const dd *x, dd *y, int n) {
+    for (int i = 0; i < n; i++) {
+        const dd *row = &M[size_t(i) * n];
+        double s = 0, c = 0;
+        for (int j = 0; j < n; j++) {
+            double p = row[j].hi * x[j].hi;
+            double pe = std::fma(row[j].hi, x[j].hi, -p) + row[j].hi * x[j].lo + row[j].lo * x[j].hi;
+            double t, e;
+            two_sum(s, p, t, e);
+            s = t;
+            c += e + pe;
+        }
+        y[i] = quick(s, c);
+    }
+}
+
+// ---------------------------------------------------------------- operators
+struct Ops {
+    int N = 0, s = 0;
+    double B = 0;  // the map of ops.py: q = (1 + B) y / (B + y), none if 0
+    vector<dd> y, D, I, K, e1, A;
+    vector<double> dD, dI, dK, de1, dy;
+    vector<cplx> lam, T, Ti;
+    double cu = 1, cv = 1;  // coefficients that --mutate changes
+};
+
+static double read_num(FILE *f) {
+    double x;
+    if (fscanf(f, "%lf", &x) != 1) {
+        fprintf(stderr, "short file\n");
+        exit(3);
+    }
+    return x;
+}
+static dd read_dd(FILE *f) {
+    double h = read_num(f), l = read_num(f);
+    return {h, l};
+}
+static Ops load_ops(const char *path) {
+    FILE *f = fopen(path, "r");
+    char tag[8];
+    int ver;
+    Ops o;
+    if (!f || fscanf(f, "%7s %d %d %d %lf", tag, &ver, &o.N, &o.s, &o.B) != 5 || strcmp(tag, "ops") || ver != 2) {
+        fprintf(stderr, "bad ops file %s\n", path);
+        exit(3);
+    }
+    int N = o.N, s = o.s;
+    auto get = [&](vector<dd> &v, int n) {
+        v.resize(n);
+        for (auto &x : v) x = read_dd(f);
+    };
+    get(o.y, N);
+    get(o.D, N * N);
+    get(o.I, N * N);
+    get(o.K, N * N);
+    get(o.e1, N);
+    get(o.A, s * s);
+    auto getc = [&](vector<cplx> &v, int n) {
+        v.resize(n);
+        for (auto &x : v) {
+            double re = read_num(f), im = read_num(f);
+            x = {re, im};
+        }
+    };
+    getc(o.lam, s);
+    getc(o.T, s * s);
+    getc(o.Ti, s * s);
+    fclose(f);
+    auto hi = [](const vector<dd> &v) {
+        vector<double> r(v.size());
+        for (size_t i = 0; i < v.size(); i++) r[i] = v[i].hi;
+        return r;
+    };
+    o.dD = hi(o.D);
+    o.dI = hi(o.I);
+    o.dK = hi(o.K);
+    o.de1 = hi(o.e1);
+    o.dy = hi(o.y);
+    return o;
+}
+
+// ---------------------------------------------------------------- right-hand side
+struct Metric {
+    vector<dd> q, sig, e, P, b;
+    dd P1;
+};
+
+static void metric(const Ops &o, const dd *w, Metric &m) {
+    int N = o.N;
+    const dd *U = w, *v = w + N;
+    m.q.resize(N);
+    m.sig.resize(N);
+    m.e.resize(N);
+    m.P.resize(N);
+    m.b.resize(N);
+    for (int j = 0; j < N; j++) {
+        dd q = U[j] * U[j] + o.y[j] * (v[j] * v[j]);
+        m.q[j] = {q.hi / 2, q.lo / 2};
+    }
+    matvec(o.I, m.q.data(), m.sig.data(), N);
+    for (int j = 0; j < N; j++) m.e[j] = dd_exp(m.sig[j]);
+    matvec(o.K, m.e.data(), m.P.data(), N);
+    dd P1{0, 0};
+    for (int j = 0; j < N; j++) P1 = P1 + o.e1[j] * m.P[j];
+    m.P1 = P1;
+    for (int j = 0; j < N; j++) m.b[j] = m.P[j] / P1;
+}
+
+static void rhs(const Ops &o, const dd *w, dd *f) {
+    int N = o.N;
+    const dd *U = w, *v = w + N;
+    Metric m;
+    metric(o, w, m);
+    vector<dd> bv(N), bU(N), Dbv(N), DbU(N), DU(N), Dv(N);
+    for (int j = 0; j < N; j++) {
+        bv[j] = m.b[j] * v[j];
+        bU[j] = m.b[j] * U[j];
+    }
+    matvec(o.D, bv.data(), Dbv.data(), N);
+    matvec(o.D, bU.data(), DbU.data(), N);
+    matvec(o.D, U, DU.data(), N);
+    matvec(o.D, v, Dv.data(), N);
+    const dd two{2, 0}, three{3, 0}, cu{o.cu, 0}, cv{o.cv, 0};
+    for (int j = 0; j < N; j++) {
+        f[j] = three * bv[j] + two * (o.y[j] * (Dbv[j] - DU[j])) - cu * U[j];
+        f[N + j] = two * (DbU[j] - cv * v[j] - o.y[j] * Dv[j]);
+    }
+}
+
+static void gemm(int m, int n, int k, const double *A, const double *B, double *C) {  // column-major C = A B
+    cblas_dgemm(CblasColMajor, CblasNoTrans, CblasNoTrans, m, n, k, 1.0, A, m, B, k, 0.0, C, m);
+}
+
+// J[i + j*2N] = d f_i / d w_j
+static void jacobian(const Ops &o, const dd *w, double *J) {
+    int N = o.N, n = 2 * N;
+    Metric m;
+    metric(o, w, m);
+    // delta b = (K - b e1^T K) diag(e) I delta q / P1
+    vector<double> L(size_t(N) * N), R(size_t(N) * N), Mb(size_t(N) * N), e1K(N, 0.0);
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < N; j++) e1K[j] += o.de1[i] * o.dK[size_t(i) * N + j];
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < N; j++) {
+            L[i + size_t(j) * N] = (o.dK[size_t(i) * N + j] - m.b[i].hi * e1K[j]) * m.e[j].hi / m.P1.hi;
+            R[i + size_t(j) * N] = o.dI[size_t(i) * N + j];
+        }
+    gemm(N, N, N, L.data(), R.data(), Mb.data());
+    vector<double> Abv(size_t(N) * n), AbU(size_t(N) * n), Dl(size_t(N) * N), Dm(size_t(N) * N), top(size_t(N) * n),
+        bot(size_t(N) * n);
+    for (int j = 0; j < N; j++) {
+        double dqU = w[j].hi, dqv = o.dy[j] * w[N + j].hi;
+        for (int i = 0; i < N; i++) {
+            double Bu = Mb[i + size_t(j) * N] * dqU, Bv = Mb[i + size_t(j) * N] * dqv;
+            Abv[i + size_t(j) * N] = w[N + i].hi * Bu;
+            Abv[i + size_t(j + N) * N] = w[N + i].hi * Bv;
+            AbU[i + size_t(j) * N] = w[i].hi * Bu;
+            AbU[i + size_t(j + N) * N] = w[i].hi * Bv;
+        }
+        Abv[j + size_t(j + N) * N] += m.b[j].hi;
+        AbU[j + size_t(j) * N] += m.b[j].hi;
+    }
+    for (int i = 0; i < N; i++)
+        for (int j = 0; j < N; j++) {
+            Dl[i + size_t(j) * N] = 2 * o.dy[i] * o.dD[size_t(i) * N + j] + (i == j ? 3.0 : 0.0);
+            Dm[i + size_t(j) * N] = 2 * o.dD[size_t(i) * N + j];
+        }
+    gemm(N, n, N, Dl.data(), Abv.data(), top.data());
+    gemm(N, n, N, Dm.data(), AbU.data(), bot.data());
+    for (int j = 0; j < n; j++)
+        for (int i = 0; i < N; i++) {
+            J[i + size_t(j) * n] = top[i + size_t(j) * N];
+            J[N + i + size_t(j) * n] = bot[i + size_t(j) * N];
+        }
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
+            double yD = 2 * o.dy[i] * o.dD[size_t(i) * N + j];
+            J[i + size_t(j) * n] -= yD;
+            J[N + i + size_t(N + j) * n] -= yD;
+        }
+        J[i + size_t(i) * n] -= o.cu;
+        J[N + i + size_t(N + i) * n] -= 2 * o.cv;
+    }
+}
+
+// ---------------------------------------------------------------- one piece
+struct Flow {
+    vector<dd> end;
+    vector<double> M;  // column-major d end / d start
+    bool ok = true;
+};
+
+static Flow integrate(const Ops &o, const vector<dd> &w0, dd dt, int steps, bool tangent) {
+    const int s = o.s, n = 2 * o.N;
+    Flow out;
+    vector<dd> y = w0, Z(size_t(s) * n), F(size_t(s) * n), yy(n), R(size_t(s) * n);
+    vector<double> V;
+    if (tangent) {
+        V.assign(size_t(n) * n, 0.0);
+        for (int i = 0; i < n; i++) V[i + size_t(i) * n] = 1;
+    }
+    // stage abscissae and the predictor from the previous step
+    vector<double> c(s, 0.0);
+    for (int i = 0; i < s; i++)
+        for (int j = 0; j < s; j++) c[i] += o.A[i * s + j].hi;
+    vector<double> pred(size_t(s) * s);
+    for (int j = 0; j < s; j++) {
+        double t = 1 + c[j];
+        for (int i = 0; i < s; i++) {
+            double l = t / c[i];
+            for (int k = 0; k < s; k++)
+                if (k != i) l *= (t - c[k]) / (c[i] - c[k]);
+            pred[j * s + i] = l;
+        }
+    }
+    vector<int> uniq, pair(s, -1);
+    for (int i = 0; i < s; i++)
+        if (o.lam[i].imag() >= 0) uniq.push_back(i);
+    vector<vector<cplx>> lu(s);
+    vector<vector<__LAPACK_int>> piv(s);
+    vector<double> J(size_t(n) * n);
+    bool fresh = false, have_prev = false;
+    __LAPACK_int ln = n, info = 0, one = 1;
+    auto factor = [&]() {
+        jacobian(o, y.data(), J.data());
+        for (int i : uniq) {
+            lu[i].assign(size_t(n) * n, 0.0);
+            for (size_t k = 0; k < J.size(); k++) lu[i][k] = -J[k];
+            for (int d = 0; d < n; d++) lu[i][d + size_t(d) * n] += o.lam[i] / dt.hi;
+            piv[i].resize(n);
+            zgetrf_(&ln, &ln, reinterpret_cast<__LAPACK_double_complex *>(lu[i].data()), &ln, piv[i].data(), &info);
+        }
+        fresh = true;
+    };
+    int age = 0;
+    for (int step = 0; step < steps; step++) {
+        double scale = 0;
+        for (auto &x : y) scale = std::max(scale, std::fabs(x.hi));
+        if (have_prev) {
+            vector<double> P(size_t(s) * n);
+            for (int j = 0; j < s; j++)
+                for (int k = 0; k < n; k++) {
+                    double v = -Z[size_t(s - 1) * n + k].hi;
+                    for (int i = 0; i < s; i++) v += pred[j * s + i] * Z[size_t(i) * n + k].hi;
+                    P[size_t(j) * n + k] = v;
+                }
+            for (size_t k = 0; k < P.size(); k++) Z[k] = {P[k], 0};
+        } else {
+            std::fill(Z.begin(), Z.end(), dd{});
+        }
+        if (lu[uniq[0]].empty() || age >= 4) {
+            factor();
+            age = 0;
+        }
+        age++;
+        double prev = 1e300;
+        bool done = false;
+        for (int it = 0; it < 80 && !done; it++) {
+            for (int i = 0; i < s; i++) {
+                for (int k = 0; k < n; k++) yy[k] = y[k] + Z[size_t(i) * n + k];
+                rhs(o, yy.data(), &F[size_t(i) * n]);
+            }
+            for (int i = 0; i < s; i++)
+                for (int k = 0; k < n; k++) {
+                    dd acc{};
+                    for (int j = 0; j < s; j++) acc = acc + o.A[i * s + j] * F[size_t(j) * n + k];
+                    R[size_t(i) * n + k] = dt * acc - Z[size_t(i) * n + k];
+                }
+            vector<vector<cplx>> W(s);
+            for (int i : uniq) {
+                W[i].assign(n, 0.0);
+                for (int j = 0; j < s; j++)
+                    for (int k = 0; k < n; k++) W[i][k] += o.Ti[i * s + j] * R[size_t(j) * n + k].hi;
+                for (int k = 0; k < n; k++) W[i][k] *= o.lam[i] / dt.hi;
+                char tr = 'N';
+                zgetrs_(&tr, &ln, &one, reinterpret_cast<__LAPACK_double_complex *>(lu[i].data()), &ln, piv[i].data(),
+                        reinterpret_cast<__LAPACK_double_complex *>(W[i].data()), &ln, &info);
+            }
+            double delta = 0;
+            for (int i = 0; i < s; i++)
+                for (int k = 0; k < n; k++) {
+                    double d = 0;
+                    for (int j : uniq) d += (o.lam[j].imag() > 0 ? 2.0 : 1.0) * (o.T[i * s + j] * W[j][k]).real();
+                    Z[size_t(i) * n + k] = Z[size_t(i) * n + k] + dd{d, 0};
+                    delta = std::max(delta, std::fabs(d));
+                }
+            if (!std::isfinite(delta) || delta > 1e6) break;
+            if (delta < 1e-25 * (1 + scale) || (delta < 1e-21 * (1 + scale) && delta > 0.5 * prev)) done = true;
+            else if (delta > 0.25 * prev && it > 1) {
+                if (!fresh) {
+                    factor();
+                    age = 1;
+                }
+            }
+            prev = delta;
+        }
+        if (!done) {
+            out.ok = false;
+            return out;
+        }
+        fresh = false;
+        if (tangent) {
+            __LAPACK_int m = s * n;
+            vector<double> S(size_t(m) * m, 0.0), B(size_t(m) * n, 0.0), Jj(size_t(n) * n), JV(size_t(n) * n);
+            for (int j = 0; j < s; j++) {
+                for (int k = 0; k < n; k++) yy[k] = y[k] + Z[size_t(j) * n + k];
+                jacobian(o, yy.data(), Jj.data());
+                gemm(n, n, n, Jj.data(), V.data(), JV.data());
+                for (int i = 0; i < s; i++) {
+                    double a = dt.hi * o.A[i * s + j].hi;
+                    for (int q = 0; q < n; q++)
+                        for (int p = 0; p < n; p++) {
+                            S[(i * n + p) + size_t(j * n + q) * m] -= a * Jj[p + size_t(q) * n];
+                            B[(i * n + p) + size_t(q) * m] += a * JV[p + size_t(q) * n];
+                        }
+                }
+            }
+            for (int d = 0; d < m; d++) S[d + size_t(d) * m] += 1;
+            vector<__LAPACK_int> p(m);
+            char tr = 'N';
+            __LAPACK_int mm = m;
+            dgetrf_(&mm, &mm, S.data(), &mm, p.data(), &info);
+            dgetrs_(&tr, &mm, &ln, S.data(), &mm, p.data(), B.data(), &mm, &info);
+            for (int q = 0; q < n; q++)
+                for (int k = 0; k < n; k++) V[k + size_t(q) * n] += B[((s - 1) * n + k) + size_t(q) * m];
+        }
+        for (int k = 0; k < n; k++) y[k] = y[k] + Z[size_t(s - 1) * n + k];
+        have_prev = true;
+    }
+    out.end = y;
+    out.M = std::move(V);
+    return out;
+}
+
+// ---------------------------------------------------------------- states
+struct State {
+    int M = 0, S = 0;
+    double B = 0;
+    dd h;
+    vector<vector<dd>> w;  // S pieces of 2 (M + 1)
+};
+
+static State load_state(const char *path) {
+    FILE *f = fopen(path, "r");
+    char tag[8];
+    int ver;
+    State st;
+    if (!f || fscanf(f, "%7s %d %d %d %lf", tag, &ver, &st.M, &st.S, &st.B) != 5 || strcmp(tag, "polar") || ver != 2) {
+        fprintf(stderr, "bad state file %s\n", path);
+        exit(3);
+    }
+    st.h = read_dd(f);
+    st.w.assign(st.S, vector<dd>(2 * (st.M + 1)));
+    for (auto &p : st.w)
+        for (auto &x : p) x = read_dd(f);
+    fclose(f);
+    return st;
+}
+static void save_state(const std::string &path, const State &st) {
+    std::string tmp = path + ".tmp";
+    FILE *f = fopen(tmp.c_str(), "w");
+    fprintf(f, "polar 2\n%d %d %.17g\n%.17g %.17g\n", st.M, st.S, st.B, st.h.hi, st.h.lo);
+    for (auto &p : st.w)
+        for (auto &x : p) fprintf(f, "%.17g %.17g\n", x.hi, x.lo);
+    fclose(f);
+    rename(tmp.c_str(), path.c_str());
+}
+
+// carry a state to another M or map by barycentric interpolation (a starting guess, so double)
+static void regrid(State &st, const Ops &o) {
+    int M0 = st.M, M1 = o.N - 1;
+    if (M0 == M1 && st.B == o.B) return;
+    vector<double> q0(M0 + 1), wt(M0 + 1);
+    for (int j = 0; j <= M0; j++) {
+        double t = std::sin(M_PI * j / (2.0 * M0));
+        q0[j] = t * t;
+        wt[j] = (j % 2 ? -1.0 : 1.0) * ((j == 0 || j == M0) ? 0.5 : 1.0);
+    }
+    for (auto &p : st.w) {
+        vector<dd> r(2 * (M1 + 1));
+        for (int i = 0; i <= M1; i++) {
+            double y = o.dy[i], q = st.B > 0 ? (1 + st.B) * y / (st.B + y) : y, den = 0, a = 0, b = 0;
+            int hit = -1;
+            for (int j = 0; j <= M0; j++) {
+                if (std::fabs(q - q0[j]) < 1e-14) {
+                    hit = j;
+                    break;
+                }
+                double c = wt[j] / (q - q0[j]);
+                den += c;
+                a += c * p[j].hi;
+                b += c * p[M0 + 1 + j].hi;
+            }
+            r[i] = {hit >= 0 ? p[hit].hi : a / den, 0};
+            r[M1 + 1 + i] = {hit >= 0 ? p[M0 + 1 + hit].hi : b / den, 0};
+        }
+        p = r;
+    }
+    st.M = M1;
+    st.B = o.B;
+}
+
+static void parallel_for(int n, int threads, const std::function<void(int)> &job) {
+    std::atomic<int> next{0};
+    vector<std::thread> pool;
+    for (int t = 0; t < std::min(threads, n); t++)
+        pool.emplace_back([&] {
+            for (int k; (k = next++) < n;) job(k);
+        });
+    for (auto &t : pool) t.join();
+}
+
+// ---------------------------------------------------------------- diagnostics
+// max over the pieces' starts of the momentum equation, which is not solved, and of the last Chebyshev coefficients
+static void diagnose(const Ops &o, const State &st, double &mom, double &tail, double &gmax, double &a2cone) {
+    int N = o.N, M = N - 1;
+    mom = tail = gmax = a2cone = 0;
+    for (auto &w : st.w) {
+        vector<dd> f(2 * N), st_(N), sigt(N), ePs(N), Kes(N), DP(N);
+        rhs(o, w.data(), f.data());
+        Metric m;
+        metric(o, w.data(), m);
+        for (int j = 0; j < N; j++) st_[j] = w[j] * f[j] + o.y[j] * (w[N + j] * f[N + j]);
+        matvec(o.I, st_.data(), sigt.data(), N);
+        for (int j = 0; j < N; j++) ePs[j] = m.e[j] * sigt[j];
+        matvec(o.K, ePs.data(), Kes.data(), N);
+        matvec(o.D, m.P.data(), DP.data(), N);
+        for (int j = 0; j < N; j++) {
+            dd lt = sigt[j] - Kes[j] / m.P[j];
+            dd ly = m.q[j] - DP[j] / m.P[j];
+            dd r = dd{0.5, 0} * lt + o.y[j] * ly - o.y[j] * m.b[j] * w[N + j] * w[j];
+            mom = std::max(mom, std::fabs(r.hi));
+            gmax = std::max(gmax, std::fabs(std::log(m.e[j].hi / m.P[j].hi)));
+        }
+        a2cone = std::max(a2cone, (m.e[M] / m.P[M]).hi);
+        for (int q = 0; q < 2; q++)
+            for (int k = M - 5; k <= M; k++) {
+                double c = 0;
+                for (int j = 0; j <= M; j++)
+                    c += w[q * N + j].hi * std::cos(M_PI * k * j / double(M)) * ((j == 0 || j == M) ? 0.5 : 1.0);
+                tail = std::max(tail, std::fabs(c) * 2 / M);
+            }
+    }
+}
+
+// ---------------------------------------------------------------- Newton for all pieces and the period
+int main(int argc, char **argv) {
+    if (argc < 4) {
+        fprintf(stderr, "polar OPS START OUT [--steps n] [--threads n] [--move s] [--maxit n] [--tol x] [--mutate c]\n");
+        return 2;
+    }
+    int steps = 16, threads = 5, maxit = 30;
+    double move = 0, tol = 1e-22;
+    std::string mutate = "none";
+    for (int i = 4; i + 1 < argc; i += 2) {
+        std::string k = argv[i];
+        if (k == "--steps") steps = atoi(argv[i + 1]);
+        else if (k == "--threads") threads = atoi(argv[i + 1]);
+        else if (k == "--move") move = atof(argv[i + 1]);
+        else if (k == "--maxit") maxit = atoi(argv[i + 1]);
+        else if (k == "--tol") tol = atof(argv[i + 1]);
+        else if (k == "--mutate") mutate = argv[i + 1];
+        else {
+            fprintf(stderr, "unknown option %s\n", k.c_str());
+            return 2;
+        }
+    }
+    Ops o = load_ops(argv[1]);
+    if (mutate == "ucoef") o.cu = 1.0001;
+    else if (mutate == "vcoef") o.cv = 1.0001;
+    else if (mutate != "none") {
+        fprintf(stderr, "unknown mutation %s\n", mutate.c_str());
+        return 2;
+    }
+    State st = load_state(argv[2]);
+    regrid(st, o);
+    st.h = st.h * (dd{1, 0} + dd{move, 0});
+    const int S = st.S, N = o.N, n = 2 * N, m = S * n + 1;
+    auto t0 = std::chrono::steady_clock::now();
+    auto secs = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
+    printf("M %d S %d steps %d stages %d threads %d mutate %s move %g unknowns %d\n", N - 1, S, steps, o.s, threads,
+           mutate.c_str(), move, m);
+
+    // phase condition: the first state stays orthogonal, around its start, to its own time derivative
+    vector<dd> ref = st.w[0];
+    vector<double> phase(n);
+    {
+        vector<dd> f(n);
+        rhs(o, ref.data(), f.data());
+        double norm = 0;
+        for (int k = 0; k < n; k++) norm += f[k].hi * f[k].hi;
+        for (int k = 0; k < n; k++) phase[k] = f[k].hi / std::sqrt(norm);
+    }
+
+    vector<double> lu;
+    vector<__LAPACK_int> piv;
+    auto residual = [&](const State &x, vector<double> &r, vector<Flow> &fl, bool tangent) {
+        dd dt = x.h / dd{double(S) * steps, 0};
+        fl.assign(S, Flow{});
+        parallel_for(S, threads, [&](int k) { fl[k] = integrate(o, x.w[k], dt, steps, tangent); });
+        r.assign(m, 0.0);
+        for (int k = 0; k < S; k++) {
+            if (!fl[k].ok) return false;
+            for (int i = 0; i < n; i++) {
+                dd d = k + 1 < S ? fl[k].end[i] - x.w[k + 1][i] : fl[k].end[i] + x.w[0][i];
+                r[size_t(k) * n + i] = d.hi;
+            }
+        }
+        dd ph{};
+        for (int i = 0; i < n; i++) ph = ph + (x.w[0][i] - ref[i]) * dd{phase[i], 0};
+        r[m - 1] = ph.hi;
+        return true;
+    };
+    auto assemble = [&](const vector<Flow> &fl) {
+        lu.assign(size_t(m) * m, 0.0);
+        for (int k = 0; k < S; k++) {
+            size_t row = size_t(k) * n, col = size_t(k) * n;
+            for (int q = 0; q < n; q++)
+                for (int p = 0; p < n; p++) lu[(row + p) + (col + q) * m] += fl[k].M[p + size_t(q) * n];
+            int next = (k + 1) % S;
+            for (int p = 0; p < n; p++) lu[(row + p) + (size_t(next) * n + p) * m] += k + 1 < S ? -1.0 : 1.0;
+            vector<dd> f(n);
+            rhs(o, fl[k].end.data(), f.data());
+            for (int p = 0; p < n; p++) lu[(row + p) + size_t(m - 1) * m] = f[p].hi / S;
+        }
+        for (int q = 0; q < n; q++) lu[(m - 1) + size_t(q) * m] = phase[q];
+        __LAPACK_int mm = m, info = 0;
+        piv.resize(m);
+        dgetrf_(&mm, &mm, lu.data(), &mm, piv.data(), &info);
+        if (info) printf("global LU info %d\n", int(info));
+    };
+    auto solve = [&](const vector<double> &r, vector<double> &dx) {
+        dx.assign(m, 0.0);
+        for (int i = 0; i < m; i++) dx[i] = -r[i];
+        __LAPACK_int mm = m, one = 1, info = 0;
+        char tr = 'N';
+        dgetrs_(&tr, &mm, &one, lu.data(), &mm, piv.data(), dx.data(), &mm, &info);
+    };
+    auto norm = [](const vector<double> &v) {
+        double a = 0;
+        for (double x : v) a = std::max(a, std::fabs(x));
+        return a;
+    };
+    auto moved = [&](const vector<double> &dx, double lam) {
+        State x = st;
+        for (int k = 0; k < S; k++)
+            for (int i = 0; i < n; i++) x.w[k][i] = x.w[k][i] + dd{lam * dx[size_t(k) * n + i], 0};
+        x.h = x.h + dd{lam * dx[m - 1], 0};
+        return x;
+    };
+
+    vector<double> r, dx, rt, dxt;
+    vector<Flow> fl, flt;
+    if (!residual(st, r, fl, true)) {
+        printf("the start cannot be integrated\n");
+        return 1;
+    }
+    if (getenv("POLAR_PIECES")) {  // where the start's residual sits
+        for (int k = 0; k < S; k++) {
+            int at = 0;
+            for (int i = 1; i < n; i++)
+                if (std::fabs(r[size_t(k) * n + i]) > std::fabs(r[size_t(k) * n + at])) at = i;
+            double g = 0;
+            for (double v : fl[k].M) g = std::max(g, std::fabs(v));
+            printf("piece %d: |res| %.3e in %c at node %d (y %.4f), largest transfer entry %.2e\n", k,
+                   std::fabs(r[size_t(k) * n + at]), at < N ? 'U' : 'v', at % N, o.dy[at % N], g);
+        }
+    }
+    assemble(fl);
+    bool fresh = true, converged = false;
+    solve(r, dx);
+    printf("start: max|res| %.3e max|step| %.3e period %.20g  (%.0f s)\n", norm(r), norm(dx), 2 * st.h.hi, secs());
+    fflush(stdout);
+    for (int it = 1; it <= maxit; it++) {
+        double lam = 1, size = norm(dx);
+        State x;
+        bool ok = false;
+        for (; lam > 1e-3; lam /= 2) {
+            x = moved(dx, lam);
+            if (residual(x, rt, flt, false)) {
+                solve(rt, dxt);
+                if (norm(dxt) < (1 - lam / 4) * size || norm(dxt) < tol) {
+                    ok = true;
+                    break;
+                }
+            }
+            if (!fresh) break;
+        }
+        if (!ok) {
+            if (fresh) {
+                printf("no descent; floor max|step| %.3e\n", size);
+                break;
+            }
+        } else {
+            st = x;
+            r = rt;
+            save_state(argv[3], st);
+        }
+        double rate = ok ? norm(dxt) / size : 1;
+        dd P = st.h + st.h;
+        printf("it %d lambda %g %s: max|res| %.3e max|step| %.3e next %.3e period %.17g %+.3e  (%.0f s)\n", it,
+               ok ? lam : 0, fresh ? "new J" : "chord", norm(r), size, ok ? norm(dxt) : size, P.hi, P.lo, secs());
+        fflush(stdout);
+        if (ok && norm(dxt) < tol) {
+            converged = true;
+            break;
+        }
+        if (ok && (lam == 1 && rate < 0.05)) {
+            dx = dxt;
+            fresh = false;
+        } else {
+            if (!residual(st, r, fl, true)) break;
+            assemble(fl);
+            solve(r, dx);
+            fresh = true;
+        }
+    }
+    double mom, tail, gmax, a2cone;
+    diagnose(o, st, mom, tail, gmax, a2cone);
+    save_state(argv[3], st);
+    dd P = st.h + st.h;
+    printf("%s period %.17g %+.6e max|res| %.3e momentum %.3e tail %.3e max|ln a^2| %.3f a^2(cone) %.3f seconds %.0f\n",
+           converged ? "converged" : "NOT converged", P.hi, P.lo, norm(r), mom, tail, gmax, a2cone, secs());
+    return converged ? 0 : 1;
+}

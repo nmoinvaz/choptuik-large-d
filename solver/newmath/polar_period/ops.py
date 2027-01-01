@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
-"""The matrices of polar.cpp, in 60 digits, written as double-double.
+"""The matrices of polar.cpp, in 66 digits, written as double-double.
 
-The fields are polynomials of degree M in y = z^2 on [0, Z^2], held at the Chebyshev-Lobatto points, which include the
-center y = 0 and y = Z^2. With Z = 1 the domain ends on the light cone, where nothing enters, so no boundary condition
-is set anywhere and only functions smooth at the cone exist.
+The fields are polynomials of degree M in a variable q on [0, 1], held at the Chebyshev-Lobatto points, which include
+both ends. y = z^2 is q itself, or with --map B the analytic map
+
+    y = B q / (1 + B - q),    q = (1 + B) y / (B + y),
+
+which packs points toward the center; its pole is outside [0, 1], so smooth in q is smooth in y. q = 0 is the center
+and q = 1 the light cone, where nothing enters: no boundary condition is set anywhere and only functions smooth at the
+cone exist. Everything follows from the derivative matrix:
 
     D   d/dy
-    I   int_0^y p dy
-    K   (1/z) int_0^z p(x^2) dx = int_0^1 p(y t^2) dt
+    I   F = int_0^y p dy,        collocated as  dF/dy = p,  F(0) = 0
+    K   G = (1/z) int_0^z p dx,  collocated as  G + 2 y dG/dy = p
     e1  the value at y = 1
     and the Radau IIA tableau with the eigenvectors of its inverse.
 
---enrich P replaces the highest polynomial by (1 - y)^P, which is not smooth on the cone (a control: Z = 1 only).
+--enrich P replaces the highest polynomial by (1 - q)^P, which is not smooth on the cone (a control).
 
-    python3 ops.py --M 96 --stages 5 [--Z 1] [--enrich 1.5] OUT
+    python3 ops.py --M 96 --stages 5 [--map 0.1] [--enrich 1.5] OUT
 """
 import argparse
 
 import numpy as np
-from gmpy2 import mpfr, get_context, const_pi, sin, cos, sqrt
+from gmpy2 import mpfr, get_context, const_pi, sin, cos
 
 get_context().precision = 220
 ONE, TWO = mpfr(1), mpfr(2)
@@ -29,151 +34,74 @@ def dd(x):
     return "%.17g %.17g" % (hi, float(x - mpfr(hi)))
 
 
-def gauss01(n):
-    """Gauss-Legendre points and weights on [0, 1]"""
-    x, w = [], []
-    pi = const_pi()
-    for k in range(1, n + 1):
-        r = cos(pi * (4 * k - 1) / (4 * n + 2))
-        for _ in range(100):
-            p0, p1 = ONE, r
-            for j in range(2, n + 1):
-                p0, p1 = p1, ((2 * j - 1) * r * p1 - (j - 1) * p0) / j
-            dp = n * (r * p1 - p0) / (r * r - 1)
-            step = p1 / dp
-            r -= step
-            if abs(step) < mpfr("1e-55"):
-                break
-        x.append((1 - r) / 2)
-        w.append(1 / ((1 - r * r) * dp * dp))
-    return x, w
-
-
-def lobatto(M, top):
-    pi = const_pi()
-    return [top * sin(pi * j / (2 * M)) ** 2 for j in range(M + 1)]
-
-
-def bary_weights(M):
-    return [(-1) ** j * (mpfr("0.5") if j in (0, M) else ONE) for j in range(M + 1)]
-
-
-def lagrange(y, w, s):
-    """values of all Lagrange polynomials at s"""
-    for k, yk in enumerate(y):
-        if abs(s - yk) < mpfr("1e-50"):
-            return [ONE if i == k else mpfr(0) for i in range(len(y))]
-    c = [wk / (s - yk) for wk, yk in zip(w, y)]
-    t = sum(c)
-    return [ci / t for ci in c]
-
-
-def matrices(M, Z):
-    top = Z * Z
-    y = lobatto(M, top)
-    w = bary_weights(M)
-    N = M + 1
-    D = [[mpfr(0)] * N for _ in range(N)]
-    for i in range(N):
-        for j in range(N):
-            if i != j:
-                D[i][j] = w[j] / w[i] / (y[i] - y[j])
-        D[i][i] = -sum(D[i][j] for j in range(N) if j != i)
-    tq, wq = gauss01(M // 2 + 2)
-    sq, vq = gauss01(M + 2)
-    Im, K = [], []
-    for j in range(N):
-        row = [mpfr(0)] * N
-        for t, om in zip(tq, wq):
-            for k, l in enumerate(lagrange(y, w, y[j] * t)):
-                row[k] += om * l
-        Im.append([y[j] * v for v in row])
-        row = [mpfr(0)] * N
-        for t, om in zip(sq, vq):
-            for k, l in enumerate(lagrange(y, w, y[j] * t * t)):
-                row[k] += om * l
-        K.append(row)
-    e1 = lagrange(y, w, ONE)
-    return y, D, Im, K, e1
-
-
-def solve(A, B):
-    """X with X A = B, all mpfr (Gauss with partial pivoting on the transposes)"""
-    n = len(A)
-    M = [[A[j][i] for j in range(n)] + [B[r][i] for r in range(len(B))] for i in range(n)]
-    m = len(B)
+def solve_left(A, B):
+    """X with A X = B (Gauss with partial pivoting); B is a list of rows"""
+    n, m = len(A), len(B[0])
+    T = [list(A[i]) + list(B[i]) for i in range(n)]
     for c in range(n):
-        p = max(range(c, n), key=lambda r: abs(M[r][c]))
-        M[c], M[p] = M[p], M[c]
+        p = max(range(c, n), key=lambda r: abs(T[r][c]))
+        T[c], T[p] = T[p], T[c]
         for r in range(c + 1, n):
-            f = M[r][c] / M[c][c]
+            f = T[r][c] / T[c][c]
             if f:
+                row, top = T[r], T[c]
                 for k in range(c, n + m):
-                    M[r][k] -= f * M[c][k]
-    X = [[mpfr(0)] * n for _ in range(m)]
-    for r in range(m):
-        for i in range(n - 1, -1, -1):
-            s = M[i][n + r] - sum(M[i][k] * X[r][k] for k in range(i + 1, n))
-            X[r][i] = s / M[i][i]
+                    row[k] -= f * top[k]
+    X = [None] * n
+    for i in range(n - 1, -1, -1):
+        X[i] = [(T[i][n + r] - sum(T[i][k] * X[k][r] for k in range(i + 1, n))) / T[i][i] for r in range(m)]
     return X
 
 
-def enriched(M, p):
-    """the same operators on the span of T_0 ... T_{M-1} in 2y - 1 and (1 - y)^p"""
-    y = lobatto(M, ONE)
-    N = M + 1
-    p = mpfr(str(p))
-    V, VD, VI, VK, V1 = [], [], [], [], []
-    sq, vq = gauss01(M + 2)
-    tq, wq = gauss01(M // 2 + 2)
+def solve(A, B):
+    """X with X A = B"""
+    return [list(r) for r in zip(*solve_left([list(r) for r in zip(*A)], [list(r) for r in zip(*B)]))]
 
-    def cheb(s):
+
+def derivative(M, enrich):
+    """nodes q and d/dq"""
+    pi = const_pi()
+    q = [sin(pi * j / (2 * M)) ** 2 for j in range(M + 1)]
+    N = M + 1
+    if enrich is None:
+        w = [(-1) ** j * (mpfr("0.5") if j in (0, M) else ONE) for j in range(N)]
+        D = [[mpfr(0)] * N for _ in range(N)]
+        for i in range(N):
+            for j in range(N):
+                if i != j:
+                    D[i][j] = w[j] / w[i] / (q[i] - q[j])
+            D[i][i] = -sum(D[i][j] for j in range(N) if j != i)
+        return q, D
+    p = mpfr(str(enrich))
+    V, VD = [], []
+    for s in q:
         x = 2 * s - 1
         T, dT = [ONE, x], [mpfr(0), TWO]
         for k in range(2, M):
             T.append(2 * x * T[-1] - T[-2])
             dT.append(4 * T[-2] + 2 * x * dT[-1] - dT[-2])
-        return T[:M], dT[:M]
+        V.append(T[:M] + [(1 - s) ** p if s < 1 else mpfr(0)])
+        VD.append(dT[:M] + [-p * (1 - s) ** (p - 1) if s < 1 else mpfr(0)])
+    return q, solve(V, VD)
 
-    def extra(s):
-        return (1 - s) ** p if s < 1 else mpfr(0)
 
-    # int_0^1 (1 - y t^2)^p dt = sum_k (-p)_k (1/2)_k / (3/2)_k y^k / k!, at y = 1 by Gauss's formula
-    from gmpy2 import gamma
-
-    def kextra(s):
-        if s == 1:
-            return gamma(mpfr("1.5")) * gamma(1 + p) / gamma(mpfr("1.5") + p)
-        if s > mpfr("0.9"):
-            # integrate in t with points crowded at t = 1
-            tot = mpfr(0)
-            for a, om in zip(sq, vq):
-                t = 1 - (1 - a) ** 4
-                tot += om * 4 * (1 - a) ** 3 * (1 - s * t * t) ** p
-            return tot
-        term, tot, k = ONE, ONE, 0
-        while abs(term) > mpfr("1e-45"):
-            term *= (-p + k) * (mpfr("0.5") + k) / (mpfr("1.5") + k) * s / (k + 1)
-            tot += term
-            k += 1
-        return tot
-
-    for yj in y:
-        T, dT = cheb(yj)
-        V.append(T + [extra(yj)])
-        VD.append(dT + [-p * (1 - yj) ** (p - 1) if yj < 1 else mpfr(0)])
-        row = [mpfr(0)] * M
-        for t, om in zip(tq, wq):
-            for k, v in enumerate(cheb(yj * t)[0]):
-                row[k] += om * v
-        VI.append([yj * v for v in row] + [(1 - (1 - yj) ** (p + 1)) / (p + 1)])
-        row = [mpfr(0)] * M
-        for t, om in zip(sq, vq):
-            for k, v in enumerate(cheb(yj * t * t)[0]):
-                row[k] += om * v
-        VK.append(row + [kextra(yj)])
-    e1 = [ONE if j == N - 1 else mpfr(0) for j in range(N)]
-    return y, solve(V, VD), solve(V, VI), solve(V, VK), e1
+def matrices(M, B, enrich):
+    q, Dq = derivative(M, enrich)
+    N = M + 1
+    if B:
+        y = [B * s / (1 + B - s) for s in q]
+        dq = [(1 + B - s) ** 2 / (B * (1 + B)) for s in q]  # dq/dy
+    else:
+        y, dq = q, [ONE] * N
+    y[M] = ONE
+    D = [[dq[i] * Dq[i][j] for j in range(N)] for i in range(N)]
+    unit = lambda i: [ONE if j == i else mpfr(0) for j in range(N)]
+    A = [unit(0)] + D[1:]
+    rhs = [[mpfr(0)] * N] + [unit(i) for i in range(1, N)]
+    I = solve_left(A, rhs)
+    A = [[2 * y[i] * D[i][j] + (1 if i == j else 0) for j in range(N)] for i in range(N)]
+    K = solve_left(A, [unit(i) for i in range(N)])
+    return y, D, I, K, unit(M)
 
 
 def radau(s):
@@ -213,21 +141,16 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--M", type=int, required=True)
     ap.add_argument("--stages", type=int, default=5)
-    ap.add_argument("--Z", type=str, default="1")
+    ap.add_argument("--map", type=str, default="0", help="B of the map; 0 for none")
     ap.add_argument("--enrich", type=str, default=None)
     a = ap.parse_args()
-    Z = mpfr(a.Z)
-    if a.enrich:
-        assert Z == 1
-        y, D, I, K, e1 = enriched(a.M, a.enrich)
-    else:
-        y, D, I, K, e1 = matrices(a.M, Z)
+    y, D, I, K, e1 = matrices(a.M, mpfr(a.map), a.enrich)
     c, A = radau(a.stages)
     Ad = np.array([[float(v) for v in r] for r in A])
     lam, T = np.linalg.eig(np.linalg.inv(Ad))
     Ti = np.linalg.inv(T)
     with open(a.out, "w") as f:
-        f.write("ops 1\n%d %d\n" % (a.M + 1, a.stages))
+        f.write("ops 2\n%d %d %.17g\n" % (a.M + 1, a.stages, float(a.map)))
         for row in [y, *D, *I, *K, e1, *A]:
             f.write("\n".join(dd(v) for v in row) + "\n")
         for v in list(lam) + list(T.ravel()) + list(Ti.ravel()):

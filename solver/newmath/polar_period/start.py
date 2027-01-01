@@ -9,7 +9,7 @@ Bondi form: ds^2 = -g G du^2 - 2 g du dr + r^2 dOmega^2, G = (1/r) int_0^r g dr,
 field of polar.cpp. Polar slices are du/dr = -1/G, and on them a phi_t/alpha = phi_u/G, phi_r|_t = phi_r - phi_u/G.
 The slice through the cone point of clock s0 is the polar time tau = s0 of polar.cpp (the cone is r = -t).
 
-    python3 start.py IN OUT --M 120 --S 24 [--h H]
+    python3 start.py IN OUT --M 120 --S 24 [--h H] [--map B]
 
 --h replaces the half period written into OUT; the fields are unchanged. The half period of IN is never printed.
 """
@@ -155,6 +155,7 @@ def main():
     ap.add_argument("--M", type=int, default=120)
     ap.add_argument("--S", type=int, default=24)
     ap.add_argument("--h", type=float, default=None)
+    ap.add_argument("--map", type=float, default=0.0)
     a = ap.parse_args()
     h, S0, spec, pieces = read(a.inp)
     g = Grid()
@@ -211,26 +212,33 @@ def main():
 
     M = a.M
     y = (1 - np.cos(np.pi * np.arange(M + 1) / M)) / 2
+    if a.map:
+        y = a.map * y / (1 + a.map - y)
     z = np.sqrt(y)
-    zc = np.maximum(z, 1e-5)        # v = phi_r e^-tau / z is even in z, so z = 1e-5 stands for the center
+    # v = e^-tau phi_r / z loses all its digits at the center: below z = 0.02 it is a cubic in y fitted on [0.02, 0.08]
+    near = z < 0.02
+    zfit = np.linspace(0.02, 0.08, 9)
+    zc = np.concatenate([z, zfit])
     out = []
     for k in range(a.S):
         s0 = k * h / a.S
-        order = np.argsort(-zc)
+        order = np.argsort(-zc, kind="stable")
         sol = solve_ivp(slope, (1.0, zc.min()), [0.0], t_eval=zc[order], args=(s0,), rtol=1e-11, atol=1e-13)
-        sg = np.empty(M + 1)
+        sg = np.empty(len(zc))
         sg[order] = sol.y[0]
-        U, v = np.empty(M + 1), np.empty(M + 1)
-        for j in range(M + 1):
+        U, v = np.empty(len(zc)), np.empty(len(zc))
+        for j in range(len(zc)):
             X = zc[j] * np.exp(sg[j])
             G, pu, pr = at_s(s0 + sg[j], X)
             scale = np.sqrt(kap) * np.exp(sg[j])
             U[j] = scale * pu
-            v[j] = scale * pr / zc[j]
+            v[j] = scale * pr / zc[j] if zc[j] > 0 else 0.0
+        v[:M + 1][near] = np.polyval(np.polyfit(zfit**2, v[M + 1:], 3), y[near])
+        U, v = U[:M + 1], v[:M + 1]
         out.append((U, v))
-        print("slice %2d: center at s - s0 = %.4f, max X %.5f" % (k, sg[0], (zc * np.exp(sg)).max()))
+        print("slice %2d: center at s - s0 = %.4f, U(0) %.3f v(0) %.3f" % (k, sg[0], U[0], v[0]))
     with open(a.out, "w") as f:
-        f.write("polar 1\n%d %d\n%.17g 0\n" % (M, a.S, a.h if a.h is not None else h / 1.0))
+        f.write("polar 2\n%d %d %.17g\n%.17g 0\n" % (M, a.S, a.map, a.h if a.h is not None else h))
         for U, v in out:
             for x in np.concatenate([U, v]):
                 f.write("%.17g 0\n" % x)
