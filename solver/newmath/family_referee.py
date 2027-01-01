@@ -8,7 +8,7 @@
     family_referee.py close SOLUTION.txt [--N=12,16,20] [--mutate=source|period]    a stored solution at D = 4 put into the field equations
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
-    family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
+    family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --cap=1e-2 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
                       --resume --mutate=source]        solve for a period at D = 4, from each moved start in turn
     family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52] [--mutate=inward]    growth rates of one linearized piece under the two couplings
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2)
@@ -697,55 +697,71 @@ class Factors:
             row = row - s.V @ c + s.V @ np.linalg.solve(s.R.T, c)
         s.drift = float(abs(lu_solve(s.lu, row, trans=1)).sum())
 
-    def newton(s, E):
+    def newton(s, E, cap=np.inf):
+        """the step, and whether its part along the weak directions was held to cap in the fields: Tikhonov's damping of that part only, which leaves the root alone"""
         from scipy.linalg import lu_solve
         y = lu_solve(s.lu, -E)
         if not s.V.shape[1]:
-            return y
+            return y, False
         c = s.V.T @ y
-        return y - s.V @ c + s.V @ np.linalg.solve(s.R, c)
+        U, sv, Wt = np.linalg.svd(s.R)
+        d = U.T @ c
+
+        def along(mu):
+            return s.V @ (Wt.T @ (sv * d / (sv**2 + mu**2)))
+        w = along(0.0)
+        held = abs(w).max() > cap
+        if held:
+            lo, hi = sv[-1] * 1e-3, sv[0] * 1e6
+            for _ in range(60):
+                mid = math.sqrt(lo * hi)
+                lo, hi = (mid, hi) if abs(along(mid)).max() > cap else (lo, mid)
+            w = along(hi)
+        return y - s.V @ c + w, held
 
 
 def newton_run(P, u, h, rec, F, tau, save):
-    """damped Newton from u, h; F is a factorization to begin with, or None. Fills rec and returns the last factorization"""
+    """Newton from u, h with its weak part held while it is long; F is a factorization to begin with, or None. Fills rec and returns the last factorization"""
     t0 = time.time() - rec.get("seconds", 0)
     E, ends = P.residual(u, h)
-    fresh = F is None
-    for it in range(len(rec["history"]), int(KW.get("its", 40))):
+    fresh, cap = F is None, float(KW.get("cap", 1e-2))
+    for it in range(len(rec["history"]), int(KW.get("its", 60))):
         t1 = time.time()
         norm = abs(E).max()
         if fresh:
             F = Factors(P, u, h, ends, tau, 16 if F is None else max(16, F.V.shape[1] + 2))
-        step = F.newton(E)
-        size, lam = np.linalg.norm(step), 1.0
         while True:
-            trial = [dd_add(u[j], dd(lam * step[P.at[j]:P.at[j + 1]])) for j in range(P.S)]
-            ht = dd_add(h, np.array([lam * step[-1], 0.0]))
+            step, held = F.newton(E, cap)
+            size = np.linalg.norm(step)
+            trial = [dd_add(u[j], dd(step[P.at[j]:P.at[j + 1]])) for j in range(P.S)]
+            ht = dd_add(h, np.array([step[-1], 0.0]))
             Et, endt = P.residual(trial, ht)
             new = abs(Et).max()
             # the natural test: the next step with the same matrix has to be shorter
-            ratio_ = np.linalg.norm(F.newton(Et)) / size if np.isfinite(new) else np.inf
-            good = ratio_ < 1 - lam / 4 or new < 1e-19
-            if good or lam < 1 / 32 or not fresh:
+            ratio_ = np.linalg.norm(F.newton(Et, cap)[0]) / size if np.isfinite(new) else np.inf
+            good = ratio_ < 0.9 or new < 1e-19
+            if good or not fresh or cap < 1e-9:
                 break
-            lam /= 2
+            cap = min(cap, abs(step).max()) / 4
         if not good and not fresh:
             fresh = True
             continue
         u, h, E, ends = trial, ht, Et, endt
-        left = float(F.newton(E)[-1])
-        entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "lam": lam, "dh": float(lam * step[-1]), "contraction": float(ratio_),
+        left = float(F.newton(E)[0][-1])
+        if good and ratio_ < 0.5:
+            cap *= 4
+        entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "held": bool(held), "cap": float(cap), "dh": float(step[-1]), "contraction": float(ratio_),
                  "h": [float(h[0]), float(h[1])], "weak": int(F.V.shape[1]), "jacobian": bool(fresh), "drift": F.drift, "seconds": round(time.time() - t1, 1)}
         rec["history"].append(entry)
-        print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {lam:g} of {entry['step']:.1e} next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
+        print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {entry['step']:.1e}{' held' if held else ''} next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
               f"drift {F.drift:.1e} weak {F.V.shape[1]} smallest {F.smallest[0]:.1e}{' J' if fresh else ''} {entry['seconds']:.0f} s", flush=True)
-        done = lam == 1 and ratio_ < 0.3 and abs(left) < 1e-11 and F.drift * new < 1e-10
-        stuck = lam == 1 and new < 1e-18 and ratio_ > 0.5
-        fresh = not (lam == 1 and ratio_ < 0.3)
+        done = not held and ratio_ < 0.3 and abs(left) < 1e-11 and F.drift * new < 1e-10
+        stuck = not held and new < 1e-18 and ratio_ > 0.5
+        fresh = not ratio_ < 0.3
         rec.update(period=repr(float(2 * h[0])), period_low=float(2 * h[1]), residual=float(new), left_dh=left, drift=F.drift, smallest=F.smallest,
                    seconds=round(time.time() - t0), peak_gb=round(peak_gb(), 2), status="converged" if done else "floor" if stuck else "running")
         save(u, h)
-        if done or stuck or not np.isfinite(new) or lam < 1 / 32 and ratio_ > 1:
+        if done or stuck or not np.isfinite(new) or not good:
             break
     if rec["status"] == "running":
         rec["status"] = "failed"
