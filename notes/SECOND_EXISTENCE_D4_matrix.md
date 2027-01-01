@@ -98,18 +98,28 @@ recursion of Δ rounds up by 1 + 4γ only.
 
 ## 5. What is not covered
 
-- **Noise of B.** On group 275, the maps made with 8, 14 and 20 time nodes differ by 1.9, 1.9 and 1.5×10⁻⁷ in the norm
-  (`interp.json`), 151 times the group's bound (1.29×10⁻⁹): the difference does not fall with more nodes, so it is not
-  an interpolation defect and is taken to be the float64 evaluation of DN on the coefficient functions, amplified by the
-  weights (a reading of one group, not separated further). If every group's bound were that much larger, Z1 (composed)
-  would be 0.109 and Z1 (absolute values first) 19. Both are *estimates* (one group, scaling linear), and S and the
-  inverse A carry the same noise untested. `cone_matrix.py interp` makes the numbers (`--mutate=same` exits 1).
+- **Noise of B.** On group 275 of the first run (float64 DN, cut 1e-13 of the coefficients), the maps made with 8, 14
+  and 20 time nodes differ by 1.9, 1.9 and 1.5×10⁻⁷ in the norm, 151 times the group's bound (1.29×10⁻⁹). **The cause is
+  the cut, not rounding.** DN in double-double (`cone_dd.py`, `group --dd`) with the cut 1e-13 gives the same 144 times
+  the bound; with the cut at 1e-30 the three maps differ by 3.2, 3.7 and 1.3×10⁻¹⁰, 0.29 times the bound. So the
+  coefficients between the float64 noise floor and 1e-13 flipped in and out of the cut from one node count to the next,
+  and the weights (up to e^{0.22·80}) magnified each flip. Group 100 (norm 3.3) is already below its bound in float64
+  (0.44 times), so the 151 is specific to group 275. The test is `interp --expect below` on the dd files and
+  `--expect above` on the float64 ones (exit 1 when the other holds), a planted `--mutate=same` exits 1 (*numerical
+  evidence*, two groups). The cut at 1e-13 also moves the map by 1.37×10⁻⁶ from the map at 1e-30 (group 275): that is in
+  no bound, and it is why the chain was made again (section 7). Float64 B against double-double B at the same x differ
+  by 3×10⁻⁵ (cut 1e-13): the rounding of the 81-dimensional solves of the cone functions; the constants and x are
+  float64 taken as exact. B at the cut 1e-30 is smooth in the time to 2 to 3×10⁻⁷, a floor that does not fall with more
+  nodes and whose cause is not separated (x's float64 collocation noise, amplified, is the candidate).
 - The float64 coefficients of the orbit and of DN need certified arithmetic. The interpolation of B in the time is
   estimated, not bounded.
 - L is measured on E_η*, not on E_η_m. The third term of the T part (X₂, 10⁻⁹ of K₂ in the note's table) is left out.
   The test fails with the enclosed b by a factor of 3.5 (S float) or 57 (S plus the margin); it passes with S float only
   for b below b = 5.5×10⁴ (this S and ε), and with S plus the margin for no b, since c_D alone puts K₂ at 2.8×10¹¹ (1.8
   at the margin). A tighter S margin and a tighter b are both needed.
+- S is the table of degrees ≤ k₁ only. What the closing test needs beyond it is section 8: the degrees above k₁, the ψ
+  column, the T row and a factor 1/(1 − 𝒵). They are measured inside the n_c coefficients (0.33% of S at the worst
+  block); the degrees above n_c and the defect 𝒵 there are *not covered*.
 - S is formed from the stored maps P, not from the exact maps V; the difference is bounded by Δ(c, b) for every c and b,
   which is not done.
 - The approximate inverse A is float64; the bound of its residual is in Z1, its size is not certified.
@@ -129,7 +139,104 @@ recursion of Δ rounds up by 1 + 4γ only.
 | `ztest` (Δ on planted data) | 0 | `--mutate=first`, `swap` | 1, 1 |
 | `mult` (multipliers) | 0 | `--mutate=dropgroup` | 1 |
 | `scheck` (S at four groups from the definition, at most 9×10⁻¹² apart) | 0 | `--mutate=halved` | 1 |
-| `interp` | 0 (finding: 151) | `--mutate=same` | 1 |
+| `interp` | 0 (finding: 151, float64 DN, `--expect above`) and 0 (0.29, dd cut 1e-30, `--expect below`) | `--mutate=same`; the dd files of cut 1e-13 under `--expect below` | 1; 1 |
+| `nodes` (maps with 8 nodes against 14 in a relative bar of 1e-8) | 0 (groups 8, 9, 83, 252: at most 3.0×10⁻¹⁰) | `--mutate=scale` (1 + 10⁻⁶ on one map), 2 nodes under `--expect above` | 1; 0 (1.0×10⁻⁵ and 1.5×10⁻⁵ miss the bar, as they should) |
 | `close` (exits 1: the test fails with b enclosed; the output lists each reason) | 1, reason: the test only | a group left out (`mult_dropgroup.json`), `--mutate=orbit` (the float orbit's 5.5×10⁻⁷ for ε), `--mutate=halved`, `--mutate=nottpart` (drops 2c_T L) | 1 each, each adds its own reason: multipliers; 2Sε > ρ; S against its definition; K₂ against the note's table |
 
 `stest` needs an 80-bit `np.longdouble` (x86) and stops with a message on an ARM Mac.
+
+## 7. The matrices of the second run, and S in double-double
+
+**Which matrices.** Sections 3 and 4 hold for the first run: DN in float64, the cut 1e-13, 14 time nodes. The second run
+makes every group again with DN in double-double (`cone_dd.py`), the cut 1e-30 and 8 time nodes (groups 0 to 11 have 14:
+they were made first, and the two node counts agree, below). Its chains (`cone_matrix_dd.py chain`), its Z1 and its S
+are new; a number of section 3 is replaced only where this section gives the new one. The first run's S (5.199×10⁵)
+holds for the first run's matrices only: the cut moves a group map by 1.4×10⁻⁶ (group 275), which no bound of section 3
+contains.
+
+**Nodes.** The maps of groups 8, 9, 83 and 252 (83 has the steepest kernel: the largest weighted norm of the first run's
+maps, 3.37; 252 gives the largest part of the worst row of the first run's S, c = 253) made with 8 and with 14 time
+nodes differ by at most 3.0×10⁻¹⁰ of their norm (`cone_matrix.py nodes`, bar 1×10⁻⁸; the norms change by at most
+4×10⁻¹¹). Group 252 at 2, 3, 4, 8, 14 and 20 nodes, against the 20-node map: 4 nodes differ by 5.1×10⁻⁹ (9.7×10⁻⁹ in the
+norm, 7.6 times the group's rounding bound D, so the node count is what sets it), 8, 14 nodes by 5.4×10⁻¹¹ and 1.3×10⁻¹⁰
+(0.08 and 0.20 times D). Below about 10⁻¹⁰ the difference does not fall with more nodes and is under D, which is
+consistent with the float64 rounding of the group recurrences that D bounds, and was not separated further. The cut is
+not what sets either number: the cut 1e-24 gives the map of the cut 1e-30 bit for bit at 4 and at 8 nodes, and the cut
+1e-16 moves the 4-node map by 3.2×10⁻⁹ (so the cut acts, the control for the zero). Two nodes miss the bar by 10⁴
+(1.0×10⁻⁵, 1.5×10⁻⁵ on groups 8 and 83); 3 and 4 nodes pass it. *Numerical evidence* from four groups: **S rests on 8
+nodes and on this comparison, a computed number, not an enclosure. The quadrature error of B in the time is an estimate
+until it has a bound: an open step of the proof** (it joins the others of section 5).
+
+**Rounding of S's sums.** The chains and the sweep's products run in double-double (`md.dd_matmul` with `fast=True`):
+the operands of the group maps, A, J and the weights are float64 taken as exact. The documented error constant of the
+fast mode (21 2⁻¹⁰⁶ for 64 terms) is false as a bound (30.9 2⁻¹⁰⁶ was seen). `cone_matrix_dd.py` uses 128 2⁻¹⁰⁶ of Σ|x_i
+y_i| per entry. The proved bound is 88 2⁻¹⁰⁶ for up to 2²⁴ terms (theorem `fastDot_53`, in the Lean proof of the branch
+proof/fast-dot of multidouble: **proved, in a branch not released yet**), for pairs with |lo| ≤ 2⁻⁵³ |hi| and no
+underflow, so 128 is covered. The conditions, each checked: (1) the chains are normalized pairs
+(`cone_matrix_dd.py normcheck`: largest |lo|/|hi| is exactly 2⁻⁵³, the edge of the condition; `--mutate=unnorm` exits
+1); (2) the matrix |A||B| that multiplies the constant is formed from the leading parts in float64, and its own rounding
+is the 2500 u term that `margin` keeps. The default mode (each entry the exact sum rounded once) would give 2⁻¹⁰⁴; a run
+in it costs about 100 CPU hours and was not made.
+
+## 8. The inverse on the whole space: an inequality of ours
+
+The bound of the note's step 8 quotes Hernanz's (45) to (47), `‖𝒮‖ ≤ max_c (Λ^lo_c + Λ^hi_c)/(1 − ε^hi)`. His text is
+not in this repository and was not read here, so this section does not use his form. It states an inequality of our own,
+proves it, and says which of its terms the code supplies. It differs in form from the quoted one in two ways: the high
+part is the same table taken over the input degrees above k₁ (a sum of columns, not a majorant), and the factor is 1/(1
+− 𝒵), with 𝒵 the defect of the approximate inverse *after* the propagation by P(c, 0), not a quantity of the high part
+alone.
+
+**Setting.** 𝓛 is the derivative of the shooting map on X^G × ℝ: (𝓛x)_c = U(c, c−1) x_{c−1} − x_c, (𝓛x)_0 = J U(G, G−1)
+x_{G−1} − x_0 + vT, and ψ x_0 for the phase row. P(c, b) is the product of the group maps U from b to c, Q_0 = I and Q_b
+= J P(G, b) for b ≥ 1. ℳ is the bordered cycle operator [[J P(G, 0) − I, v], [ψ, 0]], A an approximate inverse of it:
+A_K, the inverse of ℳ on the degrees ≤ K and the border, and −I on every degree above K. 𝓐 is the operator the table
+forms: (𝓐r)_c = P(c, 0) A_x(Σ_b Q_b r_b, r_ψ) − Σ_{1≤b≤c} P(c, b) r_b, and its T component A_T(Σ_b Q_b r_b, r_ψ). The
+right sides r_b are bounded on E_η*, so their coefficient j is at most km_j, in the coordinates of the norm.
+
+**Inequality.** Let 𝒵 = max(max_c ‖P(c, 0)(I − Aℳ)_x‖, ‖(I − Aℳ)_T‖), the norms of an operator on the pair (x_0, T)
+being its largest column sum over x_0 plus the column of T. If ℳ is invertible and 𝒵 < 1, then 𝓛 is invertible and
+
+```math
+\|\mathcal S\| \le \frac{\max\big(\max_c (\Lambda^{lo}_c + \Lambda^{hi}_c + \Psi_c),\ \Lambda_T\big)}{1 - \mathcal Z},
+```
+
+with Λ^lo_c (Λ^hi_c) = Σ_b of the norm of the block (c, b) of 𝓐 on the right sides of degree ≤ K (> K), Ψ_c the norm of
+its ψ column, and Λ_T = |A_TT| + Σ_b of the norm of the T row of 𝓐 on the block b.
+
+**Proof.** (1) Eliminating x_1, …, x_{G−1} from 𝓛x = r gives x_c = P(c, 0) x_0 − Σ_{1≤b≤c} P(c, b) r_b and Σ_b Q_b r_b =
+ℳ(x_0, T) (with the ψ row), so for r = 𝓛x, (𝓐𝓛x)_c = x_c − P(c, 0)(I − Aℳ)_x (x_0, T) and the T component is T − (I −
+Aℳ)_T (x_0, T). (2) So I − 𝓐𝓛 has norm at most 𝒵 on X^G × ℝ, 𝒮 = (𝓐𝓛)⁻¹𝓐 and ‖𝒮‖ ≤ ‖𝓐‖/(1 − 𝒵) by the Neumann series.
+(3) ‖𝓐‖ is at most the largest row, and a row's norm is at most the sum of the norms of its blocks, split by the input
+degree and the ψ column (triangle inequality). The invertibility of ℳ is the one the note's step 8 takes from Z₁ < 1.
+*Proved* by hand given those hypotheses; the lines are checked by `xtest` on a small case, where the sums equal the
+inverse of the whole shooting matrix to 2×10⁻¹⁴, and `--mutate=nopsi` and `--mutate=noT` exit 1.
+
+**What the code supplies (K = k₁ = 400, n_c = 550 coefficients; first-run matrices, float64, four blocks, `extra`).**
+
+| term | value | note |
+|---|---|---|
+| Λ^lo_c, the sweep's S | 5.199×10⁵ at c = 253 | the table of `ssum`; 1.558×10⁵ at c = 0 |
+| Λ^hi_c, degrees 400 to 550 | 1.710×10³ at c = 253; 1.72 to 1.73×10³ elsewhere | 0.33% of S at 253, 1.1% at c = 0 |
+| Ψ_c | 3.3 to 7.0 | 1.4×10⁻⁵ of S |
+| Λ_T | 6.62×10² | the same for every c |
+| 𝒵 inside n_c | 5.6×10⁻⁴ at c = 279, 2.4×10⁻⁴ at 253, 8.7×10⁻⁹ at 0 | float64 rounding of A times the chain's gain; the columns above k₁ give 4.5×10⁻⁹ at most |
+| 4S²K₂ε with them | 56.7, against 56.5 | b enclosed, S plus margin |
+
+The table over all inputs with the inverse of the whole n_c matrix (`all`) equals the `ext` table (A_400 with −I above)
+to 10⁻¹⁰, so the −I on the degrees 400 to 550 costs nothing. 𝒵 is dominated by the rounding of the float64 A, which a
+refined A (double-double) removes; it grows with c because P(c, 0) does, so the largest block is not the worst one for 𝒵
+(c = 279 against 253).
+
+**What covers the degrees above n_c: nothing yet.** Three quantities are left:
+
+1. The inputs above n_c in Λ^hi: Σ_{j>n_c} km_j ‖𝓐_{cb} e_j‖ needs a bound of the columns of P(c, b) and of P(c, 0) Q_b
+   above n_c.
+2. The columns above n_c of I − Aℳ times P(c, 0) in 𝒵: the tail of Z₁ (2.55×10⁻⁵, float64 comparison flow, an estimate)
+   covers the cycle map's columns, but not their product with P(c, 0), whose columns above n_c are not computed; with
+   the chain's gain 3.6×10⁵ the crude product is 9, so it needs a tail bound made through the chain.
+3. The rows above n_c of ℳ (`outside`, 4.5×10⁻¹⁰, float64 comparison flow) times P(c, 0).
+
+Each needs the comparison flow (`cone_tail.py`, Statement 2) run along the groups, not around the cycle. Until it is,
+the closing test with these parts is a number of the degrees inside n_c, *numerical evidence*, and the proof of the
+inequality above is conditional on 1 to 3.
