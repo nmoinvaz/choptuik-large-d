@@ -13,6 +13,8 @@ solutions of the flow program, drawn from its seed alone. Run from the repositor
   python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         converged states again, h moved both ways,
                                                                                 on two finer grids
   python3 solver/newmath/random_search4.py known LIB OUT            each known solution, its half period moved by 0.1 %
+  python3 solver/newmath/random_search4.py basin LIB OUT           starts from each known solution's own field, h and the
+                                                                                change off by set amounts
   python3 solver/newmath/random_search4.py accept STATE [--sign=plus]          the acceptance test; exits 1 on rejection
   python3 solver/newmath/random_search4.py plant STATE OUT          STATE with H changed so that its residual is about 1e-6
   python3 solver/newmath/random_search4.py table OUT                from OUT: solver/newmath/random_search4.csv (the
@@ -109,7 +111,8 @@ def walk(raw, lib, out):
     def one(n):
         d, path = [(d, p) for m, d, p in ENTRIES if m == n][-1]
         start = os.path.join(lib, "walk", "s%d_%s.txt" % (n, d)) if path == "{w}" else os.path.join(raw, path)
-        step, h, status = 0.5, float("nan"), "none"
+        largest = float(KW.get("step", 0.5))
+        step, h, status = largest, header(start)[1], "none"
         while d < to - 1e-9 and step > 0.04:
             d1 = min(to, round(d + step, 5))
             state = os.path.join(folder, "s%d_%s.txt" % (n, d1))
@@ -117,9 +120,12 @@ def walk(raw, lib, out):
             r = result(text)
             status = r.get("status", "crash")
             print("walk s%d D %s: %s h %s, %s s" % (n, d1, status, r.get("h"), r.get("t")), flush=True)
+            # a change of h faster than this is a jump to another solution's branch
+            if status == "converged" and abs(float(r["h"]) / h - 1) > 0.2 * (d1 - d) + 1e-3:
+                status = "jumped"
             if status == "converged":
                 d, start, h = d1, state, float(r["h"])
-                step = min(0.5, 2 * step)
+                step = min(largest, 2 * step)
             else:
                 step /= 2
         want = KNOWN[int(to)][n - 1] if to == int(to) and int(to) in KNOWN else float("nan")
@@ -127,7 +133,12 @@ def walk(raw, lib, out):
 
     with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
         rows = list(pool.map(one, [int(v) for v in KW.get("only", "3,1,2,4,5,6").split(",")]))
-    with open(os.path.join(folder, "walk.csv"), "w", encoding="utf-8", newline="") as f:
+    table_path = os.path.join(folder, "walk.csv")
+    if os.path.exists(table_path):
+        done = {r[0] for r in rows}
+        rows += [[int(r["solution"]), float(r["D"]), r["h"], r["h_known"], r["period_error"], r["status"]]
+                 for r in read_rows(table_path) if int(r["solution"]) not in done]
+    with open(table_path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["solution", "D", "h", "h_known", "period_error", "status"])
         w.writerows(sorted(rows))
@@ -456,6 +467,41 @@ def known(lib_dir, out):
     return bad
 
 
+def basin(lib_dir, out):
+    """how far from each known solution a start may lie: its own field at D 4, h and the smooth change off by set amounts"""
+    lib = Library(lib_dir)
+    folder = os.path.join(out, "basin")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "basin.csv")
+    if not os.path.exists(path):
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerow(["solution", "h_factor", "change", "status", "h", "class", "res", "seconds"])
+    done = {(int(r["solution"]), float(r["h_factor"]), float(r["change"])) for r in read_rows(path)}
+    jobs = [(n, f, e) for e in (0.01, 0.05, 0.15) for f in (1.0, 1.03, 1.1) for n in range(1, 7) if (n, f, e) not in done]
+
+    def one(job):
+        n, factor, eps = job
+        tag = os.path.join(folder, "s%d_%g_%g" % (n, factor, eps))
+        seed = 100 * n + int(round(100 * factor))
+        make_start(lib, seed, 4, "minus", (), tag + ".start", h_fix=KNOWN[4][n - 1] * factor, members_fix=[(n, 4)], eps_fix=eps)
+        try:
+            _, text, _ = run_solver(["solve", tag + ".start", tag + ".txt", "it=40", "tmax=300"] + GRID + LM, timeout=900)
+        except subprocess.TimeoutExpired:
+            text = ""
+        r = result(text) or {"status": "time"}
+        print("solution %d h x %g change %g: %s h %s, %s s" % (n, factor, eps, r["status"], r.get("h"), r.get("t")), flush=True)
+        with open(path, "a", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerow(
+                [n, factor, eps, r["status"], r.get("h", ""), classify(r, 4, "minus"), r.get("res", ""), r.get("t", "")])
+
+    with ThreadPoolExecutor(int(KW.get("procs", 8))) as pool:
+        list(pool.map(one, jobs))
+    rows = read_rows(path)
+    for n in range(1, 7):
+        mine = [r for r in rows if int(r["solution"]) == n]
+        print("solution %d: %d of %d starts reach it" % (n, sum(r["class"] == "known%d" % n for r in mine), len(mine)))
+
+
 def moved(state, out, factor):
     """the same state with the half period times factor"""
     with open(state, encoding="utf-8") as f:
@@ -546,6 +592,10 @@ def table(out):
         for r in read_rows(path):
             checks.append(["known", r["solution"], r["sign"], r["moved"], r["h"], r["status"], r["res"],
                            "period off by " + r["period_error"]])
+    for path in sorted(glob.glob(os.path.join(out, "basin", "basin.csv"))):
+        for r in read_rows(path):
+            checks.append(["basin", r["solution"], "minus", r["h_factor"], r["h"], r["status"], r["res"],
+                           "change %s, %s" % (r["change"], r["class"])])
     for path in sorted(glob.glob(os.path.join(out, "walk_*", "walk.csv"))):
         for r in read_rows(path):
             checks.append(["walk", r["solution"], "minus", "", r["h"], r["status"], "",
@@ -613,6 +663,8 @@ def main():
         library(ARGS[1], ARGS[2])
     elif cmd == "walk":
         sys.exit(1 if walk(ARGS[1], ARGS[2], ARGS[3]) else 0)
+    elif cmd == "basin":
+        basin(ARGS[1], ARGS[2])
     elif cmd == "run":
         run(ARGS[1], ARGS[2])
     elif cmd == "confirm":
