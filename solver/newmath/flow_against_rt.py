@@ -17,7 +17,8 @@ a second run takes up the solves already made.
 
 compare writes one row per stored point. The pass criterion is |flow - stored| <= stored error + grid error. The grid error is |G2 - G1| where
 both grids were solved, and else the larger of that number at the two nearest such dimensions of the same walk, an estimate. With
---mutate=moved one stored period is moved by 1e-6, and the command exits 1 when the row is marked, as it must.
+--mutate=moved the period of one point that passes with a grid error under 1e-7 is moved by 1e-6, and the command exits 1 when the row is
+marked, as it must.
 
 controls: a period moved by 1e-6 against a grid error of 1e-12 and a stated error of 1e-10, and solution 5's old shooting value at D 6 from
 solver/newmath/flow_period.csv, must both be marked; exits 1 otherwise (--mutate=loose adds 1e-3 to the grid error).
@@ -26,6 +27,10 @@ plot draws flow_against_rt.svg next to the table; --check exits 1 unless the fil
 difference in memory, so the check must fail).
 
 The third grid's difference is a column of its own and does not enter the verdict.
+
+    python3 solver/newmath/flow_against_rt.py second DIR SOLUTION:D ... --bin=FLOW_PERIOD
+
+second solves the second grid at dimensions a walk was ended before reaching it there, and adds the solves to DIR/solves.csv.
 
     python3 solver/newmath/flow_against_rt.py why DIR --bin=FLOW_PERIOD --out=solver/newmath/flow_against_rt_grid.csv [--solution=2 --d=3.1575]
 
@@ -367,7 +372,7 @@ def compare(directory, out, mutate, offsets=None):
     for solution in ("2", "3"):
         rows = stored(solution)
         if mutate and marked is None:
-            i = next(i for i, r in enumerate(rows) if (solution, Decimal(r["D"]), "G1") in solves)
+            i = next(i for i, r in enumerate(judge(rows, solves, solution)) if r["verdict"].startswith("inside") and Decimal(str(r["grid_error"])) < Decimal("1e-7"))
             rows[i] = dict(rows[i], Delta=str(Decimal(rows[i]["Delta"]) + Decimal("1e-6")))
             marked = (solution, rows[i]["D"])
         table += list(judge(rows, solves, solution))
@@ -512,6 +517,15 @@ def why(directory, binary, out, solution="2", d="3.1575"):
             print(changed, shift or "not solved")
 
 
+def second(directory, binary, points):
+    """the second grid at dimensions a walk left on the first, each point written as SOLUTION:D"""
+    for point in points:
+        solution, d = point.split(":")
+        walk = Walk(solution, "down" if Decimal(d) < 4 else "up", binary, directory, Gate(os.path.join(directory, "second-jobs"), 1), None)
+        ok, period, _ = walk.solve(Decimal(d), "G2", os.path.join(directory, "sol", f"s{solution}_{d}_G1.txt"), [])
+        print(point, period if ok else "not solved")
+
+
 def main():
     kw = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -523,6 +537,8 @@ def main():
         return offset(args[1], args[2], kw["bin"], kw["out"], kw.get("one", "5.13125"), kw.get("mutate"))
     if args[:1] == ["why"] and len(args) == 2 and {"bin", "out"} <= set(kw):
         return why(args[1], kw["bin"], kw["out"], kw.get("solution", "2"), kw.get("d", "3.1575"))
+    if args[:1] == ["second"] and len(args) > 2 and "bin" in kw:
+        return second(args[1], kw["bin"], args[2:])
     if args[:1] == ["plot"] and len(args) == 2:
         return plot(args[1], "check" in kw, kw.get("mutate"))
     if args == ["controls"]:
