@@ -8,7 +8,7 @@ center (G1 20, G2 26, G3 28 in the innermost domain), so a rate that sits on the
   midcount_count.py table DIR... [--states=DIR] [--write]   midcount_rates.csv: every settled line above the cone's rate of every
                         output, with whether each other grid has the same line; prints the counts per solution and D
   midcount_count.py check [--mutate=drop|shift|cone|phase]   exits 1 unless, at every state with two grids, the lines above the
-                        cone agree within 1e-3 in rate and phase, the cone's rate is within 5 % of 2 artanh(1/sqrt(D-1)) / h,
+                        cone agree within 1e-3 in rate and phase, some settled real line is at the cone's rate kappa / h within 1e-3 (`track` of the state; FLOW_BIN names the program),
                         and the count of lines is 2k - 1. A line one grid lacks is printed as a candidate false mode.
 The rates come out per unit of -ln R, the clock of solver/rt/data/rt_modes.csv, and for solution 1 equal 1/gamma.
 """
@@ -17,6 +17,7 @@ import glob
 import math
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,22 +31,33 @@ SETTLED = 1e-10
 TOL = 1e-3
 FIELDS = ["solution", "D", "grid", "n0", "kind", "rate", "phase", "residual", "change", "agreed", "cone"]
 CSV = os.path.join(HERE, "midcount_rates.csv")
+BIN = os.path.expanduser(os.environ.get("FLOW_BIN", os.path.join(HERE, "flow_period", "target", "release", "flow_period")))
 
 
-def half_period(state):
+def head(state):
     with open(state) as f:
         f.readline()
         f.readline()
         return float(f.readline().split()[0])
 
 
-def read(out, D, h):
-    """(cone, lines) of one output: lines are (rate, phase, residual, change) above the cone, settled and not"""
+def cone_rate(state):
+    """kappa / h, kappa = int (1 - q^2) ds over the half period on the cone (flow_period.py cone)"""
+    out = subprocess.run([BIN, "track", state], capture_output=True, text=True, check=True).stdout
+    t = [list(map(float, r.split())) for r in out.split("\n") if r.strip()]
+    h = head(state)
+    s, q = [r[0] for r in t] + [h], [r[3] for r in t] + [t[0][3]]
+    kappa = sum(((1 - q[i + 1]) + (1 - q[i])) * (s[i + 1] - s[i]) / 2 for i in range(len(t)))
+    return kappa / h * (1.1 if MUT == "cone" else 1)
+
+
+def read(out, state):
+    """(cone, lines) of one output: the line at the cone's rate and the settled lines above it"""
     L = [tuple(map(float, m.groups())) for m in map(LINE.match, open(out)) if m]
-    w = 2 * math.atanh(1 / math.sqrt(D - 1)) * (1.1 if MUT == "cone" else 1)
-    real = [v for v in L if abs(v[1]) < 1e-6 and v[0] > 1e-7]
-    cone = min(real, key=lambda v: abs(v[0] * h / w - 1), default=None)
-    if cone is None or abs(cone[0] * h / w - 1) > 5e-2:
+    kr = cone_rate(state)
+    real = [v for v in L if abs(v[1]) < 1e-6 and v[0] > 0.05 and max(v[2], v[3]) < SETTLED]
+    cone = min(real, key=lambda v: abs(v[0] / kr - 1), default=None)
+    if cone is None or abs(cone[0] / kr - 1) > 1e-3:
         return None, []
     return cone, [v for v in L if v[0] > cone[0] * (1 + 1e-9)]
 
@@ -82,7 +94,7 @@ def collect(dirs):
         if st is None:
             print(f"no state for {p}", file=sys.stderr)
             continue
-        cone, lines = read(p, float(D), half_period(st))
+        cone, lines = read(p, st)
         lines = [v for v in lines if max(v[2], v[3]) < SETTLED]
         if MUT == "drop" and g == "G2" and lines:
             lines = lines[1:]
