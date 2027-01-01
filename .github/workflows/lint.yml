@@ -36,6 +36,11 @@ jobs:
           set +e; python proof_status_lint.py --selftest; rc=$?; set -e
           test $rc -eq 1
 
+      - name: Relations
+        run: |
+          python relations.py check
+          python relations.py selftest
+
       # The words of TERMS.md that stay out of the README, the papers and their graphs.
       - name: Terms
         run: |

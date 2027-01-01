@@ -164,7 +164,7 @@ def markdown(R):
            wrap("**Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing period, ω = 2π/Δ, "
                 "half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D − 1). On the past light cone "
                 "g = √2 dφ/d ln r, and x is the mean of g² over a period. At the center F = √2 dφ/d ln T. λ is the rate of a mode per unit of "
-                "−ln T, ℓ its angular number. Codes such as L022 are those of the project's graphs."), ""]
+                "−ln T, ℓ its angular number. Codes such as L022 name graphs of the project that are not in this repository."), ""]
     topics = list(dict.fromkeys(r["topic"] for r in R))
     out += ["| part | relations that hold |", "|---|---|"]
     anchor = lambda t: re.sub(r"[^\w -]", "", t.lower()).replace(" ", "-")
