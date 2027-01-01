@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade.
 
-  aim_flow.py stage1 STATE OUT [--plant=1e-4,3e-4] [--procs=3] [--mutate=drift|gain|yext]
+  aim_flow.py calibrate STATE OUT [--kick=1e-5] [--smax=20]
+  aim_flow.py stage1 STATE OUT [--plant=1e-4,3e-4] [--procs=3] [--minvisit=20] [--const=FILE] [--mutate=drift|gain|yext]
   aim_flow.py stage2 STATE MODES OUT --idx=2 --eps=1e-4 [--tag=T] [--lo=-1e-2 --hi=1e-2 --rounds=45] [--mutate=yext]
 
 Every run is made with `qmax=1e9 bigmax=1e30`: no end of a run is decided by a quiet clock or by the size of a series entry.
@@ -45,6 +46,17 @@ LNC1 = "-0.631444231"
 LNC2 = "-0.82525364"
 FLAT = ("qmax=1e9", "bigmax=1e30")
 REFIT = ("ygain=1", f"yext={H1}", f"yext2={H2}", f"ylnc2={LNC2}")
+
+
+def preset(args):
+    """the constants of the refit of the two orbits, from `calibrate` (D 12) or from a file of key=value lines (--const=FILE)"""
+    global H1, H2, LNC1, LNC2, REFIT
+    f = cd.opt(args, "const")
+    if not f:
+        return
+    kv = dict(l.split("=", 1) for l in open(f).read().split() if "=" in l)
+    H1, H2, LNC1, LNC2 = float(kv["yext"]), float(kv["yext2"]), kv["lnc"], kv["ylnc2"]
+    REFIT = ("ygain=1", f"yext={H1}", f"yext2={H2}", f"ylnc2={LNC2}") + tuple(f"{k}={kv[k]}" for k in ("ymu", "yb", "ymu2", "yb2") if k in kv)
 
 
 def extrema(path):
@@ -91,7 +103,35 @@ def plain_run(state, vec, coef, smax, tag, extra):
     return r
 
 
+def cmd_calibrate(args):
+    """constants of the refit of one orbit: lnc and yext from the run undisturbed, ymu and yb from a kick of the drift"""
+    state, out = args[0], args[1]
+    kick = cd.opt(args, "kick", "1e-5")
+    smax = cd.opt(args, "smax", "20")
+    os.makedirs(out, exist_ok=True)
+    cd.OUT = out
+    n = int(open(state).read().split("\n")[4].split()[1])
+    np.zeros((1, n)).tofile(f"{out}/none.vec")
+    vec = f"{out}/none.vec"
+    cd.run_once(state, vec, None, [0], 0, float(smax), "cal_ref", FLAT + ("lnc=0",))
+    cd.run_once(state, vec, None, [0], 0, float(smax), "cal_kick", FLAT + ("lnc=0", f"kick={kick}", "refit_from=2"))
+    yr, yk = rev_y(f"{out}/cal_ref.rev"), rev_y(f"{out}/cal_kick.rev")
+    ex = extrema(f"{out}/cal_ref.tau")
+    lnc = float(np.median(yr[2:5]))
+    m = min(len(yk), len(yr))
+    d = yk[:m] - yr[:m]
+    b, mu = d[2] / float(kick), d[3] / d[2]
+    yext = float(np.median(np.abs(ex[2:8, 1])))
+    print(f"lnc={lnc:.10f} yext={yext:.6f} ymu={mu:.5f} yb={b:.5f}")
+    print("  y of the undisturbed run at reversals 2..5:", " ".join(f"{v:.3e}" for v in yr[1:5]))
+    print("  y of the kicked run minus it, reversals 2..5:", " ".join(f"{v:.3e}" for v in d[1:5]))
+    with open(f"{out}/calibrate.txt", "w") as f:
+        f.write(f"lnc={lnc:.10f}\nyext={yext:.6f}\nymu={mu:.5f}\nyb={b:.5f}\n")
+    return 0
+
+
 def cmd_stage1(args):
+    preset(args)
     state, out = args[0], args[1]
     plants = [s for s in cd.opt(args, "plant", "1e-4,3e-4").split(",")]
     procs = int(cd.opt(args, "procs", "3"))
@@ -104,6 +144,7 @@ def cmd_stage1(args):
     mut = (f"mutate={mutate}",) if mutate in ("drift", "gain") else ()
     look = 0.30 if mutate == "yext" else H1
     e_inv = plants[-1]
+    minvisit = int(cd.opt(args, "minvisit", "20"))
     jobs = {"unplanted": ()}
     for e in plants:
         jobs[f"refit_{e}"] = (f"plant={e}:0.6",) + REFIT + (mut if e == e_inv else ())
@@ -141,7 +182,7 @@ def cmd_stage1(args):
         "drift left out fails (max|dtau| > 1e-3)": m[f"drift_left_out_{e_inv}"][1] > 1e-3,
         "frame kept with the refit (dy < 1e-4)": rf[2] < 1e-4,
         "frame lost without it (dy > 1e-3)": nr[2] > 1e-3,
-        "detector finds 20 extrema on the unplanted run": visit(ref, look) >= 20,
+        f"detector finds {minvisit} extrema on the unplanted run": visit(ref, look) >= minvisit,
     }
     bad = 0
     for k, v in checks.items():
@@ -151,6 +192,7 @@ def cmd_stage1(args):
 
 
 def cmd_stage2(args):
+    preset(args)
     state, mz, out = args[0], args[1], args[2]
     idx, eps = int(cd.opt(args, "idx", "2")), cd.opt(args, "eps", "1e-4")
     tag = cd.opt(args, "tag", "s2")
@@ -204,6 +246,8 @@ def cmd_stage2(args):
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "calibrate":
+        return cmd_calibrate(sys.argv[2:])
     if cmd == "stage1":
         return cmd_stage1(sys.argv[2:])
     if cmd == "stage2":
