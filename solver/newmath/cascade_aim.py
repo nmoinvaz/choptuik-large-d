@@ -14,6 +14,9 @@ solution's half period, whatever the frame's end point.  Set CASCADE_FLOW, FLOW_
   clock OUT.npz.. [--csv=FILE] [--curve=FILE --curve_run=NAME:SIDE] [--h=3.8485] [--expect_hom] [--mutate=slope]
                        the own clock, the tuned strength, the extrema and the stretch on the homogeneous collapse of border files;
                        --expect_hom exits 1 when a run has no such stretch, and with --mutate=slope (slope 0.6 sought) it must
+  search STATE OUTDIR --lo=X2 --hi=X2 [--rounds=10 --per=6 --b=0 --idx=3 --smax=32 --csv=FILE --mutate=slope]
+                       bisects the strength x2 of the second growing mode between the classes N (a stretch on the homogeneous collapse) and
+                       P (none), x1 tuned at each x2; exits 1 when the ends do not differ, and --mutate=slope must make it
   svg [--check] [--mutate=shift]            cascade_aim.svg from cascade_aim_curve_s1.csv, cascade_aim_curve_s2.csv, cascade_aim_plane.csv and
                                             cascade_aim_x2.csv; --check exits 1 when the file is not what they give
   check --template=STATE1 --control=BORDER_S1.npz --sol2=BORDER_S2.npz [--mutate=period|none]
@@ -23,7 +26,7 @@ solution's half period, whatever the frame's end point.  Set CASCADE_FLOW, FLOW_
 
 CSVs written, each from the raw files named on the command line: `reread` writes --csv (cascade_aim_control.csv for the sol 1 runs,
 cascade_aim_s2.csv and cascade_aim_s3.csv for the sol 2 and 3 runs, cascade_aim_x2_reread.csv for the runs with x2 = +-1e-4) and --curve
-(cascade_aim_curve_s1.csv); `clock` writes cascade_aim_plane.csv (x2 = 0), cascade_aim_x2.csv (x2 = -1e-4) and cascade_aim_curve_s2.csv.
+(cascade_aim_curve_s1.csv); `clock` writes cascade_aim_plane.csv (x2 = 0), cascade_aim_x2.csv (x2 = -1e-4), cascade_aim_x2plus.csv (x2 = +1e-4) and cascade_aim_curve_s2.csv; `search` writes cascade_aim_x2search.csv.
 
 `reread` exits 0 when some run fits within 0.25 of its own rms, 1 otherwise.  `np.longdouble` is not used: float64 only.
 """
@@ -234,6 +237,62 @@ def cmd_clock(args):
                         "hom_from", "hom_to", "hom_slope", "hom_g"])
             c.writerows(rows)
     return 1 if "--expect_hom" in args and any(not q[-4] for q in rows) else 0
+
+
+def cmd_search(args):
+    """search STATE OUTDIR --lo=X2 --hi=X2 [--b=0 --idx=3 --rounds=10 --per=6 --smax=32 --csv=FILE --mutate=slope]: bisect the strength x2 of the second growing
+    mode between two ends of different class, with the strength x1 of the first tuned (cascade.py border --amp, bisected to float64) at every x2.  The class of a
+    x2 is N when the horizon side of its run has a stretch on the homogeneous collapse and P when it has none.  Each round runs --per values of x2 at once
+    (subprocesses of cascade.py border; set NIT as for it), keeps the first change of class and writes a row for every run.  Exits 1 when the two ends do
+    not differ in class, and with --mutate=slope (slope 0.6 sought, so every run is P) it must"""
+    import subprocess
+    state, outdir = pos(args)[:2]
+    lo, hi = opt(args, "lo", None, float), opt(args, "hi", None, float)
+    rounds, per = opt(args, "rounds", 10, int), opt(args, "per", 6, int)
+    b, idx, smax = opt(args, "b", "0"), opt(args, "idx", "3"), opt(args, "smax", "32")
+    slope0 = 0.6 if opt(args, "mutate") == "slope" else HOM_SLOPE
+    here = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(outdir, exist_ok=True)
+    rows = []
+
+    def batch(tag, xs):
+        procs = []
+        for k, x2 in enumerate(xs):
+            name = os.path.join(outdir, "x2s_%s_%d.npz" % (tag, k))
+            cmd = [sys.executable, os.path.join(here, "cascade.py"), "border", state, "-3e-3", "3e-3", name, "--amp", "--x2=%.17g" % x2,
+                   "--b=" + b, "--idx=" + idx, "--smax=" + smax]
+            procs.append((subprocess.Popen(cmd, stdout=open(name[:-4] + ".log", "w"), stderr=subprocess.STDOUT), name, x2))
+        cls = []
+        for pr, name, x2 in procs:
+            pr.wait()
+            z = np.load(name, allow_pickle=True)
+            out, r = str(z["outlo"]), z["reclo"]
+            zc, ex = events(r)
+            ex = ex[ex[:, 3] > 1e-3]
+            hm = homogeneous(r, slope0)
+            cls.append("N" if hm else "P")
+            rows.append((tag, "%.17g" % x2, "%.17g" % float(z["lo"]), out, "%.2f" % r[-1, 0], len(ex), " ".join("%+.2f" % v for v in ex[:, 1]),
+                         "%.1f" % hm[0] if hm else "", "%.1f" % hm[1] if hm else "", cls[-1], os.path.basename(name)))
+            print(" ".join(str(v) for v in rows[-1][:10]), flush=True)
+        return cls
+
+    c0 = batch("end", [lo, hi])
+    if c0 != ["N", "P"]:
+        print("the ends are not N and P:", c0)
+        return 1
+    for rd in range(rounds):
+        xs = [lo + (hi - lo) * (k + 1) / (per + 1) for k in range(per)]
+        cs = ["N"] + batch("r%d" % rd, xs) + ["P"]
+        ps = [lo] + xs + [hi]
+        i = next(j for j in range(len(cs) - 1) if cs[j] == "N" and cs[j + 1] == "P")
+        lo, hi = ps[i], ps[i + 1]
+        print("round %d: bracket [%.17g, %.17g] width %.3g  classes %s" % (rd, lo, hi, hi - lo, "".join(cs)), flush=True)
+    if opt(args, "csv"):
+        with open(opt(args, "csv"), "w", newline="") as fh:
+            c = csv.writer(fh)
+            c.writerow(["round", "x2", "x1", "outcome", "s_end", "n_extrema", "extrema", "hom_from", "hom_to", "class", "file"])
+            c.writerows(rows)
+    return 0
 
 
 def planted(x, H, h, scale):

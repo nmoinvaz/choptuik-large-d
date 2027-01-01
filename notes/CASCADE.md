@@ -157,13 +157,102 @@ the end point as a second tuned number, as the limits below say.
 
 `cascade_drift.py check` exits 0, and with `--mutate=slope`, `aim` and `dimension` it exits 1.
 
+### 3.8 Re-reading the runs in their own end point
+
+![Field at the center against the run's own clock; strength that tunes solution 2 against the aim; where the runs with x2 = −10⁻⁴ end](../solver/newmath/cascade_aim.svg)
+
+**Result.** With the aim and the strength both tuned, solution 2 is followed by no visit near solution 1, at double
+precision and in the range of b below (*numerical evidence*). The test of section 3.7 (the end point as a second tuned
+number) is done; it does not show a cascade and does not rule one out, since the dwell near solution 2 cannot be made
+longer than 2.4 half periods in float64 (the precision argument below).
+
+**Reading.** `cascade_aim.py reread` takes the field at the center against −ln(T* − τ), with τ the center's proper time
+and T* fitted to the run, not read from the frame's s. A run that passes a DSS solution oscillates there with that
+solution's half period, whatever the frame's end point. The fit is the periodic field of solution 1 over one half period
+(1.7227), T* and a phase free. The rms of the run minus the fit, in units of the run's own rms, must be below 0.25 over
+at least two half periods. The span condition is there because a single swing fits with T* and the phase free.
+
+**Control.** Solution 1 with a wrong aim (b = 10⁻²), strength tuned, fits with rms 0.009 over 5.9 half periods, four
+half periods of 1.723 (extrema +1.55, −1.55 ×3, +1.61), and T* = 0.382654 (τ at the end 0.382650). At b = 0 and b =
+3×10⁻² the fit is 0.011 over 5.5 and 0.003 over 6.0. The frame's s already shows those half periods, so the reading
+confirms the control and does not add any; T* differs between b = 0 and b = 10⁻² by 1.1×10⁻³ (0.29 % of τ). Dispersal
+sides fit worse (0.18 to 0.58). Table: `cascade_aim_control.csv`. `cascade_aim.py check` exits 0 (a planted field
+returns T* = 0.310000 within 10⁻³, rms 0.004; solution 1 with b = 10⁻² fits; solution 2 in its fixed frame does not,
+0.48 over 1.6 half periods), and with `--mutate=period` (template half period scaled by 1.3) it exits 1.
+
+**Reading without a second bisection (horizon side near the threshold).** Runs started near solution 2 at angle
+distances 0.1 to 10⁻⁹ from its threshold end at s 4.1 to 5.4 with at most three extrema of solution 2's own kind (−2.90,
++2.55 to +2.86, −0.5 to −0.9). No extremum after them lies within 3 % of half period 1.7227, and the template fit is
+0.36 to 0.49 over at most 1.6 half periods (no fit). Solution 3 (angle distance 10⁻⁴ to 10⁻⁹): one extremum, −4.16, fit
+0.49 to 0.72, no fit. Tables: `cascade_aim_s2.csv`, `cascade_aim_s3.csv`.
+
+**Two numbers: strength x1 along the fastest mode and the shift b of the end point.** For each of 13 values of b from
+−3×10⁻³ to 3×10⁻³, x1 is bisected on the amplitude of mode 1 to the float64 limit (bracket 1.7×10⁻¹⁶); the end point
+moves by b times the shift mode (index 3 of the map). Table: `cascade_aim_plane.csv`.
+
+| Quantity | Result | What the ± or range is |
+|---|---|---|
+| x1 on the threshold minus its value at b = 0 | 1.77 b², both signs of b (10⁻⁵ to 3×10⁻³) | 1.77 ± 0.03, the range of the twelve ratios is 1.75 to 1.80 |
+| end of the run, s | 6.7 to 10.9; at \|b\| ≤ 10⁻³ 8.1 to 10.9 | range over b and both sides; neighbours in b scatter by ±1.3 |
+| longest dwell near solution 2 | 2.4 half periods (3.85 each), b = −10⁻⁵ | one run |
+| extrema after solution 2's last | none at any b | — |
+| half period 1.7227 | at no b | — |
+
+There is no maximum of the end clock at any b beyond the scatter, so the time on the homogeneous collapse does not grow
+toward a particular b. The fixed-frame records end within 1 in s of leaving solution 2, so they contain no stretch with
+slope 0.408. The fit of solution 1's cycle over the last 1.4 to 2.5 half periods gives 0.44 to 0.77 (no fit).
+
+**Precision limit.** The bisection of x1 ends at 1.7×10⁻¹⁶ in x1. That leak grows as e^{2.877 s}, so it reaches 10⁻⁴ at
+s about 10, where mode 2's content from the plain solve (about 10⁻¹¹, grows as e^{1.761 s}) is of the same size. To
+leave solution 2 along mode 2 alone, x1 would have to be tuned to ε₂^{1.63} ≈ 10⁻¹⁸ relative to mode 2's content, beyond
+float64. The dwell cannot be made longer than about 2.5 half periods here; a visit near solution 1 after a longer dwell
+is not excluded.
+
+**Second number x2 put in on purpose, b = 0 and 13 values of b.** With x2 = ±10⁻⁴ of mode 2 added to the start and x1
+bisected at each b:
+
+| x2 | outcome | Table |
+|---|---|---|
+| +10⁻⁴ | leaves solution 2 after 1.5 half periods at s = 5.78 for every b, ends on a central horizon (slope −6, core at X ≈ 0) | `cascade_aim_x2plus.csv` |
+| −10⁻⁴ | two extrema (−2.90, +2.85), then a stretch on the homogeneous collapse from s 10.5 to 15 or more, then horizon or dispersal at s 18.6 to 30.7 | `cascade_aim_x2.csv` |
+
+On the stretch, the slope of H(0) is 0.4087 to 0.4121 (homogeneous collapse: 0.40825), min |∇r|² is 0.742 to 0.757
+(0.75) and the core is at X 0.6245 (0.6189 lies between grid points). The stretch lasts 4.0 to 16.5 in s, at least 5 in
+17 of the 22 runs that have one. Of 24 runs of b from −6×10⁻³ to 10⁻³, 22 have it; at b = −6×10⁻³ the run makes a third
+extremum of solution 2's kind (−2.60) and ends with slope +0.40, the other sign. The longest stretch is at b = −7×10⁻⁴
+(10.5 to 27.0, horizon side, end at s 30.7); the dispersal side there ends at 23.8, so the end at a given b scatters by
+up to 7, and b cannot be placed better than a factor of a few. No extremum follows solution 2's second one in any of
+them, and H(0) falls monotonically through the stretch: no half period 1.7227 before the homogeneous collapse at any b.
+The fit of solution 1's cycle is 0.58 to 0.78 (no fit). Table: `cascade_aim_x2_reread.csv`.
+
+`cascade_aim.py clock --expect_hom` on the runs with x2 = −10⁻⁴ exits 1 (the run at b = −6×10⁻³ has no stretch of
+slope 0.408; the stretch is found in the other 22), with `--mutate=slope` (slope 0.6 sought) it exits 1 on a run that
+has one.
+
+**Modes left at each stage (solution 2).** The rates are those of section 2. A tuned number removes one growing mode.
+
+| Stage | Tuned | Growing modes left (rate) | What to expect | Seen |
+|---|---|---|---|---|
+| 0 | none | 1 (2.877), 2 (1.761), 3 (1.113), shift (0.339) | leaves along mode 1: horizon or dispersal, two arcs | sections 3.2 and 3.4 |
+| 1 | x1 | 2, 3, shift | stays on the threshold of solution 2, leaves along mode 2; the state after it is the one with the fewest growing modes on the threshold | x2 < 0: the homogeneous collapse; x2 > 0: a central horizon |
+| 2 | x1, x2 | 3, shift | leaves along mode 3 (1.113); a state that has one growing mode and is on the border of the homogeneous collapse and the central horizon | section 3.9 |
+| 3 | x1, x2, x3 | shift | one more number, the aim, gives solution 2 itself; the shift is a gauge direction of the frame | not run: needs x1, x2, x3 each below the float64 floor |
+
+The homogeneous collapse has no growing physical mode and one growing shift mode (section 3.7), so at stage 1 it is the
+natural end of an orbit in a fixed frame. Solution 1 has one physical mode (2.674) and the shift (0.614): it sits at
+codimension 2 and the homogeneous collapse at codimension 1 (the shift only). The four-number family (x1, x2, x3, b)
+near solution 2 meets the codimension-2 set of solution 1's stable manifold in a 2-number family if a connection exists,
+so two numbers (not four) would be tuned to pass it. Solution 3 has five physical modes and the shift: stage k leaves 5
+− k physical modes and the shift.
+
 ## 4. Limits
 
 - The cone frame belongs to the end point of the unperturbed solution. A perturbation moves the true end point, and
   the orbit leaves the frame: after the core falls below 10⁻³ the evolution is not reliable, and a late horizon or
   dispersal at s > 15 belongs to the drifting state, not to a DSS solution.
-- Growth of the rate-0.339 mode (the shift) is not a tuned direction here; a three-number tuning (x1, x2, b) is the
-  next step and was not run.
+- The shift b and the strengths x1 and x2 are tuned only to the float64 floor (bracket 1.7×10⁻¹⁶ in x1). The dwell near
+  solution 2 is at most 2.4 half periods, so a visit near solution 1 after a longer dwell is not excluded (section 3.8).
+  x3 and the three-number stage are not run.
 - I could not test the eigenvector of the shift mode on synthetic data with a known answer: solution 1 + b v_shift gave
   a horizon for both signs of b, so v_shift contains the growing mode at about 10⁻³ of its size. That command is
   removed.
@@ -183,6 +272,19 @@ choptuik-large-d-raw2 (its `states/` holds the plain-solve states of section 1),
     python3 solver/newmath/cascade.py border $RAW/states/dsf_1_4.npz -1e-3 1e-3 border_s1.npz --amp
     python3 solver/newmath/cascade.py readout border_s1.npz
     python3 solver/newmath/cascade.py svg --check
+
+Section 3.8 runs from `solver/newmath` with the same variables set. `$R3` is the folder `I1331-cascade2-dh370` of the same
+repository (its `states/` holds the states `dsf_1_4.npz`, `dsf_2_4.npz` and `dsf_3_4.npz` of the plain solves):
+
+    python3 cascade_aim.py reread $R3/border_s1_b0.npz $R3/border_s1_b1e-2.npz $R3/border_s1_b3e-2.npz --template=$R3/states/dsf_1_4.npz
+    python3 cascade_aim.py check --template=$R3/states/dsf_1_4.npz --control=$R3/border_s1_b1e-2.npz --sol2=$R3/border_s2_e1e-4.npz
+    python3 cascade_aim.py clock $R3/plane_b*.npz --csv=cascade_aim_plane.csv
+    python3 cascade_aim.py clock $R3/x2m_b*.npz --csv=cascade_aim_x2.csv
+    python3 cascade_aim.py svg --check
+
+The plane runs are `cascade.py border $R3/states/dsf_2_4.npz -3e-3 3e-3 plane_bB.npz --amp --b=B --idx=3 --smax=24` with
+`NIT=45` for B from −3×10⁻³ to 3×10⁻³, and the runs of x2 = −10⁻⁴ add `--x2=-1e-4 --smax=32`. Each takes 3 to 6 minutes
+on one core and 150 MB.
 
 The border runs take 3 to 40 minutes each on one core. The raw output of every run (npz records, logs) is in the
 same folder.
