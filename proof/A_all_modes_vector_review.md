@@ -79,8 +79,8 @@ shifted by 2iω.
 vector mode, Re λ_v > 1 − l            (finite norm, class step A.5-1)
   └─ A.3 converse ────────────────► tensor mode, Re λ_t = Re λ_v − 1 > −l
         (no exception: exceptional λ_v have Re = 1 − l)
-      └─ ψ = r^ℓ χ: rate of the test field Re λ_ψ = Re λ_t + l > 0
-          └─ shift theorem (A_all_modes_shift.md): spherical mode, Re λ_sph = Re λ_ψ + 2 > 2
+      └─ ψ = r^ℓ χ: the test field χ has the rate s = λ_t + l, Re s > 0
+          └─ shift theorem (A_all_modes_shift.md): spherical mode, Re λ_sph = Re s + 2 > 2
               (exceptions: λ_sph ≡ 1, 1 + iω, 2 + iω mod 2iω; none has Re > 2)
               └─ Theorem 4: the spherical modes with Re λ > −0.1 are at 0, 1, 2 only → contradiction
 ```
@@ -105,10 +105,10 @@ So the chain needs Theorem 4 only at Re λ_sph > 2. The bound is the same for th
    shift note's G1; review2 G9 lists the same step as not shown. It is not shown in either note.)
 2. **Exceptions.** Add the table of A.4, or its two lines: the kernel and the exceptional vector rates sit on
    Re λ = −l and Re λ = 1 − l, and the shift theorem's exceptions 1, 1 + iω, 2 + iω have Re ≤ 2.
-3. **"1 − l occurs."** The odd class holds the image of the tensor mode made of the background field (test rate λ_t = 0,
-   odd harmonics), and the even class holds its iω copy (in the CSV: −1 ± iω at l = 2, −2 ± iω at l = 3, −3 ± iω at
-   l = 4 for the even class; −1, −2, −3 for the odd class). The rate is exactly 1 − l in the odd class. This is
-   *numerical evidence* for every l in the table and *proved* for the image of the tensor mode by the map of A.3.
+3. **"1 − l occurs."** The odd class holds the image of the tensor mode made of the background field (s = 0, so λ_sph =
+   2, odd harmonics), and the even class holds its iω copy (in the CSV: −1 ± iω at l = 2, −2 ± iω at l = 3, −3 ± iω at l
+   = 4 for the even class; −1, −2, −3 for the odd class). The rate is exactly 1 − l in the odd class. This is *numerical
+   evidence* for every l in the table and *proved* for the image of the tensor mode by the map of A.3.
 
 ### A.6 Program of my own (*numerical evidence*, float64 only)
 
@@ -152,13 +152,14 @@ operator). The statement is for the limit equation at D = ∞ with fixed l. The 
 
 ## B. Tensor Proposition in the paper
 
-The Proposition: "Let D = ∞ and ℓ ≥ 2. Every tensor mode of finite norm on the solution of Theorem branch has
-Re λ ≤ −ℓ, and λ = −ℓ occurs." What is proved is the chain of A.4 with the tensor pair in the first line: test rate
-λ_ψ = λ_t + ℓ, spherical rate λ_ψ + 2, Theorem 4. Its conclusion is the paper's. Four edits:
+The Proposition: "Let D = ∞ and ℓ ≥ 2. Every tensor mode of finite norm on the solution of Theorem branch has Re λ ≤ −ℓ,
+and λ = −ℓ occurs." What is proved is the chain of A.4 with the tensor pair in the first line: the rate s = λ_t + ℓ of
+the test field χ, spherical rate s + 2, Theorem 4 (this is R054: tensor rate = spherical rate − (2 + ℓ)). Its conclusion
+is the paper's. Four edits:
 
-1. **Which function has finite norm.** The tensor perturbation is h_ij = r²ψT_ij with ψ = r^ℓχ, and the rate of ψ is
-   λ_χ − ℓ. The finite norm is that of χ (a series in u). ψ has u^{ℓ/2}, not a series in u, for odd ℓ. Write "χ of
-   finite norm" and define the rate of ψ.
+1. **Which function has finite norm.** The tensor perturbation is h_ij = r²ψT_ij with ψ = r^ℓχ, and the rate λ of the
+   tensor mode (that of ψ) is s − ℓ, with s the rate of χ. The finite norm is that of χ (a series in u). ψ has u^{ℓ/2},
+   not a series in u, for odd ℓ. Write "χ of finite norm" and define the rate of ψ.
 2. **"λ = −ℓ occurs"** is χ = 1, Q = 0, ψ = r^ℓ, a polynomial tensor mode, smooth at the center (the kernel of A.3). It
    is of finite norm in χ, not in ψ for odd ℓ.
 3. **Class step.** The image of a finite-norm test mode must again lie in the class of Theorem 4. The shift note gives
