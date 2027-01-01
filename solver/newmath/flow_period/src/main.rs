@@ -3,6 +3,7 @@
 //!
 //!   flow_period solve IN OUT [key=value ...]    keys: pieces n0 nn nf jn wn wf x1 xs k rtol it fine d h dh freeze tol
 //!   flow_period track IN                        the rate of the field at the center along half a period
+//!   flow_period metric IN OUT                   G and gb at the points at each step, as binary f64 records
 //!   flow_period grid key=value ...              the points of a grid (for starts written by other programs)
 //!   flow_period constraint IN                   the residual of the field equation that the flow does not use
 //!   flow_period lin IN                          the linearization against differences
@@ -739,6 +740,37 @@ fn main() {
                     let q2 = (s.dim - DD::ONE) * (st.gs1 / st.g1 - DD::ONE);
                     println!("{t:e} {:e} {:e} {:e}", st.p[0].hi, st.g1.hi, q2.hi);
                     y = step(&s.g[j], &y, None, f(w * q), false).0;
+                    t += w * q;
+                }
+            }
+        }
+        "metric" => {
+            // the metric functions G, gb at the points and their series on the cone, at each step of each piece, as f64 records:
+            // piece header [-1, j, m, k, n0, ndom, (lo, n)..., x...], step [s, g1, p..., G..., gb..., gs..., gbs...]
+            use std::io::Write;
+            let s = Sol::load(&a[1]);
+            let q = s.h.to_f64() / s.s() as f64;
+            let mut out = std::io::BufWriter::new(std::fs::File::create(&a[2]).unwrap());
+            let mut put = |v: &[f64]| v.iter().for_each(|x| out.write_all(&x.to_le_bytes()).unwrap());
+            println!("D {} h {} S {}", (s.dim + f(2.0)).to_sci(16), s.h.to_sci(16), s.s());
+            for j in 0..s.s() {
+                let g = &s.g[j];
+                let mut head = vec![-1.0, j as f64, g.m as f64, g.sp.k as f64, g.core.n as f64, g.doms.len() as f64];
+                for d in &g.doms {
+                    head.extend([d.lo as f64, d.log.n as f64]);
+                }
+                head.extend(g.x[..g.m].iter().map(|v| v.hi));
+                put(&head);
+                let (mut y, mut t) = (s.u[j].clone(), j as f64 * q);
+                let (_, fr) = evolve(g, &y, q, num("rtol", 1e-12)).unwrap();
+                for w in fr {
+                    let st = stage(g, &y);
+                    let mut rec = vec![t, st.g1.hi];
+                    for v in st.metric() {
+                        rec.extend(v.iter().map(|x| x.hi));
+                    }
+                    put(&rec);
+                    y = step(g, &y, None, f(w * q), false).0;
                     t += w * q;
                 }
             }
