@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-84 discovery · 874 result · 127 negative · 140 correction · 8 retraction · 79 superseded
+84 discovery · 876 result · 127 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -97,6 +97,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1397"></a>F1397 | 2027-01-01 | The shooting solver in Reiterer and Trubowitz's form prints as its error the width of the prior: with a prior 100 times wider the printed error grows 100 times and the period stays. From two starts with other fields it says SOLVED for solution 5 at D 6 at 10.465991947 and 10.466075163, both wrong. No single line of its output shows this. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1396"></a>F1396 | 2027-01-01 | The scaling law of the periods misses at D 9 to 34 by up to 8 % because of its phase. The phase that gives the solved periods is a sum of two logarithms, -1.161 + 0.305 ln(D - 2) - 0.492 ln k. Fitted at D 14 and 20 only, it gives solutions 4 to 11 at D 9, 11, 16, 24 and 34 within 0.20 %. It is fitted, not derived. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1395"></a>F1395 | 2027-01-01 | Solution 5 has the period 10.4660938121 at D 6, +-7e-10 over three grids and starts on both sides. Flowing one function along light rays and closing it after half a period gives 12 periods from D 6 to 7.5 with errors of 3.6e-11 to 7e-10. The stored values were off by up to 1.02e-4 and too sure of themselves at 9 of 11 D. Solution 4 is confirmed at D 4 and 5 to 1.4e-11. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1394"></a>F1394 | 2027-01-01 | At one D the step between the periods of echoing solutions k and k + 1, times (D - 2)^1.5, falls with k and then rises: it is least, 14.441, at k = 9 at D 20. The law of high solutions, whose limit is 16, less 11.5 (k + 1/2)^-1.15 fitted at D 20 gives the steps from k = 4 at D 9 to 24 within 0.9 %. So 15.02, 14.71 and 14.43 (F1224) are no limits, and the steps head for 16. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1393"></a>F1393 | 2027-01-01 | The last pair of light rings of solution 4 ends at D 3.9272 +- 4e-4 (change over sets of states), and 3.9275 by a second program. The ends for solutions 1 to 4 are 3.4627, 3.7405, 3.8704 and 3.9272, where light makes 0.98, 1.51, 2.03 and 2.60 turns in half a period. Six simple rules miss the fourth end by 0.009 or more, so whether the ends stay below D 4 is open. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
