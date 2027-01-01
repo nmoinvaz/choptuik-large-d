@@ -2,11 +2,11 @@
 """flow_shell.py: the reversal as a shell that runs inward, at other D, read from the metric of a flow solution (notes/REVERSAL_FORMULA.md
 section 5; flip_shell.py is the same test at D = 4 on stored states; #1326).
 
-    flow_shell.py row TABLE.npz --k=SOLUTION --grid=G2 [--dc=0.02]    TABLE.npz from `flow_rings.py table SOL.txt TABLE.npz`.  Prints one line S (the state) and the lines R (the rays):
+    flow_shell.py row TABLE.npz --k=SOLUTION --grid=G2 [--dc=0.02] [--frac=0.2]    TABLE.npz from `flow_rings.py table SOL.txt TABLE.npz`.  Prints one line S (the state) and the lines R (the rays):
                                                              on each outgoing ray (a step s of the flow, clock = s - s0 since the least C = 2m/r^(D-3) = 1 - gb/G on the cone X = 1)
                                                              the place X = r/R of the least C, for the local minima below 1/n^2 + 0.2 (1/n - 1/n^2), n = D - 2 (0.3 at D = 4, flip_shell.py's cut) and X above 0.3 times the place
                                                              of the largest C of the state; the clock runs to the time of that largest C.  The claim is the rays at 1.5 of those core sizes and more
-    flow_shell.py table ROWS.txt ...                         flow_shell.csv (the rays) and flow_shell_states.csv (one line per state, with the distances from the exact shell, the
+    flow_shell.py table ROWS.txt ... [--out=DIR]                       flow_shell.csv (the rays) and flow_shell_states.csv (one line per state, with the distances from the exact shell, the
                                                              power far inside and the delay)
     flow_shell.py --check [--mutate=speed|clock|data|planted|n]   the power (s+1)/(s-1) of the exact shell, the reader on a planted shell, solution 5 at D = 4 against flip_shell.csv,
                                                              the delays and distances of the D = 4 states; exit 1 on a miss
@@ -51,7 +51,7 @@ MUT = KW.get("mutate", "")
 
 
 def cut(n):
-    return 1 / n**2 + 0.2 * (1 / n - 1 / n**2)
+    return 1 / n**2 + float(KW.get("frac", 0.2)) * (1 / n - 1 / n**2)
 
 
 def cfun(M):
@@ -176,7 +176,8 @@ def table():
     order = sorted(S, key=lambda k: (int(k[0]), float(k[1]), k[2]))
     f4 = lambda v: "" if v != v else f"{v:.4f}"
     f5 = lambda v: "" if v != v else f"{v:.5f}"
-    with open(RAYS, "w", newline="") as fr_, open(STATES, "w", newline="") as fs_:
+    out = Path(KW.get("out", HERE))
+    with open(out / RAYS.name, "w", newline="") as fr_, open(out / STATES.name, "w", newline="") as fs_:
         wr, ws = csv.writer(fr_, lineterminator="\n"), csv.writer(fs_, lineterminator="\n")
         wr.writerow(RCOLS)
         ws.writerow(SCOLS)
