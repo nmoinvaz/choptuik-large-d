@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-89 discovery · 901 result · 132 negative · 140 correction · 8 retraction · 79 superseded
+89 discovery · 903 result · 132 negative · 140 correction · 8 retraction · 79 superseded
 
 ## Discovery
 
@@ -102,6 +102,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1434"></a>F1434 | 2027-01-01 | Solution 6 at D 4 passes the check that solutions 1 to 5 passed before. A separately written evolution program carries the stored solution over half a period to minus itself: the largest miss of a piece falls from 2.1e-3 to 7.4e-7 and the median from 1.3e-6 to 1.0e-11 as the grid grows from 12 to 24 points a domain. With a wrong source or a wrong half period it stalls near 5e-5. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1433"></a>F1433 | 2027-01-01 | A second program, the flow of one function inside the past light cone, gives the stored periods of solutions 1 to 4 at D 3.3 to 7.9 within their errors at 76 of 78 states. The others are off by 2.4e-10 (solution 3, D 3.7) and 7e-9 (solution 4, D 5.28). For solution 5 at D 6.125 to 6.79 it differs by 1.9e-9 to 8.2e-6: the errors stored then were too small. 14 of 119 states are not decided. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1432"></a>F1432 | 2027-01-01 | At a reversal of the exact solution 2m/r^(D-3) on a light ray falls from 1/(D - 2) to 1/(D - 2)^2, at D 4 from 1/2 to 1/4, with \|g\| = 1/sqrt(D - 1) at the lowest point. Solutions 5 and 6 meet it within 7e-4 at D 4 and 5, solution 6 within 1.3e-5 at D 4; at D 6 and 7 they are off by 0.2 to 1 %. What is steady between two reversals is the rate of the field and this gravity. The field moves on. | checked symbolically | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1431"></a>F1431 | 2027-01-01 | An independent review of the first certified piece for solution 2 at D 4: the bound of the defect stands at 43 sampled points of 5 of the 140 windows, by other equations in 700-bit ball arithmetic. The bound of the tail stands, but rests on a margin for rounding and on a term identity tested at one state. Left: four steps of the proof, and 90 to 500 hours of computing. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1429"></a>F1429 | 2027-01-01 | On solution 4 a test field stops growing at D 4.347 to 4.364 for l = 16 and 4.183 to 4.190 for l = 32. The forecast from its complex light rings alone, written before any run, was 4.353 and 4.185. So waves grow there above four dimensions, where the solution has no light ring. For solution 3 the ends up to l = 64 extrapolate to 3.881, its rings end at 3.870. | numerical evidence | low D | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
