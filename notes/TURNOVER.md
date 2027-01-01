@@ -118,7 +118,8 @@ reaches these at x = 3.05, 2.63 and 2.29. The solved solutions at those D have x
 to 13 and the solved steps are 14 to 15.3. So the measured steps are not the law's k → ∞ step; they cannot be used to
 say whether a solution's s passes 3/2. If one read them as a limit anyway, s of the step itself would be 3/2 − d ln C /
 d ln n = 1.56 (C = step × n^1.5, from 15.02 to 14.43), above 3/2. That reading contradicts the law and is not supported,
-since the same note finds the steps still rising with k at D 24 to 60.
+since the same note finds the steps still rising with k at D 24 to 60. Section 1.2 there settles it: the three values
+are the bottom of a dip, and the steps head for 16.
 
 ## 3. What makes a solution peel off (`turnover.py tests`; rules in `turnover_rules.md`, committed before the run)
 

@@ -4,12 +4,12 @@
 changed in one point. Status: *numerical evidence*, one *checked symbolically* (the ODE against the exact Friedmann
 solution).
 
-- **The limit** is fixed to 1% only at D 10 to 18. There $`s\,n^{1.5}`$ ($`n=D-2`$) falls from 15.14 to 14.57 as D
-  rises. At D 6.5 to 9 there are too few steps, and at D 24 to 60 the steps still rise with k, so the limit is refused.
-  The largest k/n reached is 1.1, at D 6.5.
+- **The steps head for 16, the limit of the scaling law** (*numerical evidence*, section 1.2). The factor $`s\,n^{1.5}`$
+  ($`n=D-2`$) first falls with the solution's number k, then rises. The values 15.14 to 14.57 that the extrapolation of
+  section 1 accepts at D 10 to 18 are the bottom of this dip and no limits ([TURNOVER.md](TURNOVER.md) section 2 had
+  doubted them). At D 6.5 to 9 there are too few steps.
 - **The step turns.** At D 20 it falls until solutions 9 and 10, then rises (section 1.1). At D 19 and below it still
-  falls at the last solution solved, and from D 21 on it rises. So the values at D 10 to 18 may be those of a flat
-  stretch before a later rise, not limits for k → ∞.
+  falls at the last solution solved, and from D 21 on it rises.
 - **The limit orbit** does not exist within k = 3 to 7. The arriving side tends to a curve (differences fall, slowly).
   The leaving side does not: its differences stay or grow.
 - **What the plateau is.** Not a static ball. The field is a *drifting* self-similar one: $`\partial_\tau\phi|_x`$ is
@@ -73,6 +73,37 @@ that of the d_min differences:
 | 25 | 8 to 11 | +0.880 | +0.812 | 0.819 | 0.741 |
 
 It is within 8% at D 10 and 25, 41% off at D 19, and has the wrong sign at D 8.5. The plain powers do no better.
+
+### 1.2 The dip and the limit 16 (`step_dip.py`)
+
+![The step times (D − 2)^(3/2) against the solution's number: solved, and the scaling law less one fitted curve; below, the scaling law's step less the solved one](../solver/inner_conv/data/step_dip.svg)
+
+The scaling law of [EVEN_SPACING.md](EVEN_SPACING.md) section 7 with its next order (`limit_next.py`) uses no period at
+a finite D. Its own steps dip and come back: at D 20 to 14.99 near solution 19, at D 11 to 15.68 near 15, at D 28 to
+14.53 near
+17. They reach 16 only when k/n is large.
+
+- **The extrapolation of section 1 fails on a known answer.** Called on the law's steps 2 to 11 at D 30, it accepts
+  14.374 ± 0.012. The law's limit is 16.
+- **The gap.** The law's step is larger than the solved one. At D 20 the excess is 11.51 (k + ½)^(−1.149), fitted to
+  solutions 3 to 11. With these two numbers the law gives the steps at other D without a further fit:
+
+| D | largest miss from solution 4 on (%) |
+|---|---|
+| 9 to 24 | 0.88 |
+| 28 | 1.2 |
+| 34 | 2.8 |
+| 50 | 15 |
+
+- **What follows.** At D 9 to 28 the excess depends on the solution's number alone and dies out, so the solved steps
+  tend to 16 as well. This rests on solutions up to 11, and the law is *formal*. Why the excess is free of D is open.
+- **A forecast that can fail** (`data/step_dip_forecast.csv`): at D 20 solution 12 has Δ = 4.2178, solution 13 4.4074
+  and solution 16 4.9773. The factor there rises from 14.45 to 14.53.
+- **Crossings.** The law puts the D at which solutions k and k + 1 have the same period too high, by 18% for k = 2 and
+  by 3.8% for k = 10 (`data/step_dip_crossings.csv`). There (k + ½)/n has climbed from 0.053 to 0.116. By the law it is
+  0.173 at k = 49, on its way to 0.24. So the solved crossings do not contradict the limit curve.
+
+`step_dip.py check` exits 0, and with each of `--mutate=turn|limit|gap|corner` it exits 1.
 
 ## 2. The limit orbit (`drift_core.py orbit`)
 

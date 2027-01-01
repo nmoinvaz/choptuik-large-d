@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="818" viewBox="0 0 900 818" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="900" height="818" fill="#fcfcfb"/>
+<text x="24.0" y="30.0" font-size="17" fill="#52514e" text-anchor="start" font-weight="bold">The step from one solution's period to the next heads for 16</text>
+<text x="24.0" y="52.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">Dots: solved. Lines: the scaling law, less one curve that is fitted at D = 20 only. Dashed: forecast, not solved.</text>
+<line x1="84.0" y1="84.0" x2="84.0" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="399.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="229.2" y1="84.0" x2="229.2" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="229.2" y="399.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="339.1" y1="84.0" x2="339.1" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="339.1" y="399.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="448.9" y1="84.0" x2="448.9" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="448.9" y="399.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="594.1" y1="84.0" x2="594.1" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.1" y="399.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="704.0" y1="84.0" x2="704.0" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="704.0" y="399.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="84.0" y1="384.0" x2="704.0" y2="384.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="388.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">13.0</text>
+<line x1="84.0" y1="290.2" x2="704.0" y2="290.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="294.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">14.0</text>
+<line x1="84.0" y1="196.5" x2="704.0" y2="196.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="200.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">15.0</text>
+<line x1="84.0" y1="102.7" x2="704.0" y2="102.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="106.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">16.0</text>
+<line x1="84.0" y1="384.0" x2="704.0" y2="384.0" stroke="#52514e" stroke-width="1"/>
+<line x1="84.0" y1="84.0" x2="84.0" y2="384.0" stroke="#52514e" stroke-width="1"/>
+<text x="394.0" y="418.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution's number k</text>
+<text x="40.5" y="234.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.5 234.0)">step from k to k + 1, times (D − 2)^(3/2)</text>
+<line x1="84.0" y1="102.7" x2="704.0" y2="102.7" stroke="#0b0b0b" stroke-width="1.6"/>
+<text x="716.0" y="106.7" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">16: limit of the scaling law</text>
+<path d="M172.7,176.6 L212.5,184.7 L244.3,190.0 L270.8,193.4" fill="none" stroke="#eb6834" stroke-width="2"><title>D 11, law less the fitted curve</title></path>
+<path d="M270.8,193.4 L293.5,195.1 L313.3,195.5 L330.9,194.9 L346.8,193.4 L361.2,191.3 L374.4,188.7 L386.6,185.7 L398.0,182.5 L408.5,179.1 L418.4,175.5 L427.8,171.9 L436.6,168.2 L444.9,164.6 L452.8,161.0 L467.6,154.1 L481.1,147.6 L499.4,139.1 L515.8,131.7 L539.9,122.9 L560.7,116.7 L577.4,113.3 L592.6,111.0 L609.3,109.5 L629.5,108.2 L647.5,107.5 L663.6,107.0 L682.8,106.6 L700.0,106.3" fill="none" stroke="#eb6834" stroke-width="2" stroke-dasharray="6 5"><title>D 11, forecast</title></path>
+<circle cx="119.4" cy="142.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, from solution 2 to 3: 15.5726</title></circle>
+<circle cx="172.7" cy="164.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, from solution 3 to 4: 15.339</title></circle>
+<circle cx="212.5" cy="175.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, from solution 4 to 5: 15.2232</title></circle>
+<circle cx="244.3" cy="181.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, from solution 5 to 6: 15.1591</title></circle>
+<circle cx="270.8" cy="184.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, from solution 6 to 7: 15.1236</title></circle>
+<path d="M172.7,181.2 L212.5,195.2 L244.3,202.7 L270.8,207.3 L293.5,210.1" fill="none" stroke="#eda100" stroke-width="2"><title>D 14, law less the fitted curve</title></path>
+<path d="M293.5,210.1 L313.3,211.7 L330.9,212.4 L346.8,212.3 L361.2,211.5 L374.4,210.3 L386.6,208.6 L398.0,206.5 L408.5,204.2 L418.4,201.7 L427.8,199.0 L436.6,196.1 L444.9,193.1 L452.8,190.1 L467.6,183.7 L481.1,177.4 L499.4,168.0 L515.8,159.1 L539.9,145.9 L560.7,134.7 L577.4,127.1 L592.6,120.9 L609.3,115.9 L629.5,111.2 L647.5,108.7 L663.6,107.3 L682.8,106.4 L700.0,105.9" fill="none" stroke="#eda100" stroke-width="2" stroke-dasharray="6 5"><title>D 14, forecast</title></path>
+<circle cx="119.4" cy="140.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, from solution 2 to 3: 15.6029</title></circle>
+<circle cx="172.7" cy="170.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, from solution 3 to 4: 15.2731</title></circle>
+<circle cx="212.5" cy="187.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, from solution 4 to 5: 15.0982</title></circle>
+<circle cx="244.3" cy="196.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, from solution 5 to 6: 14.9965</title></circle>
+<circle cx="270.8" cy="202.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, from solution 6 to 7: 14.9344</title></circle>
+<circle cx="293.5" cy="206.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, from solution 7 to 8: 14.897</title></circle>
+<path d="M172.7,223.0 L212.5,240.1 L244.3,246.1 L270.8,248.3 L293.5,248.9 L313.3,248.8 L330.9,248.3 L346.8,247.6" fill="none" stroke="#1baf7a" stroke-width="2"><title>D 20, law less the fitted curve</title></path>
+<path d="M346.8,247.6 L361.2,246.6 L374.4,245.4 L386.6,244.1 L398.0,242.6 L408.5,241.0 L418.4,239.3 L427.8,237.4 L436.6,235.4 L444.9,233.4 L452.8,231.3 L467.6,226.7 L481.1,222.0 L499.4,214.5 L515.8,207.0 L539.9,194.0 L560.7,181.5 L577.4,170.8 L592.6,160.8 L609.3,150.0 L629.5,137.2 L647.5,127.6 L663.6,120.1 L682.8,113.8 L700.0,109.6" fill="none" stroke="#1baf7a" stroke-width="2" stroke-dasharray="6 5"><title>D 20, forecast</title></path>
+<circle cx="119.4" cy="206.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 2 to 3: 14.8934</title></circle>
+<circle cx="172.7" cy="228.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 3 to 4: 14.6588</title></circle>
+<circle cx="212.5" cy="238.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 4 to 5: 14.5504</title></circle>
+<circle cx="244.3" cy="243.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 5 to 6: 14.494</title></circle>
+<circle cx="270.8" cy="246.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 6 to 7: 14.4638</title></circle>
+<circle cx="293.5" cy="248.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 7 to 8: 14.4482</title></circle>
+<circle cx="313.3" cy="248.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 8 to 9: 14.4415</title></circle>
+<circle cx="330.9" cy="248.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 9 to 10: 14.4412</title></circle>
+<circle cx="346.8" cy="248.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, from solution 10 to 11: 14.4455</title></circle>
+<path d="M172.7,363.1 L212.5,360.6 L244.3,350.1 L270.8,339.1 L293.5,329.3 L313.3,320.8 L330.9,313.7 L346.8,307.6" fill="none" stroke="#2a78d6" stroke-width="2"><title>D 28, law less the fitted curve</title></path>
+<path d="M346.8,307.6 L361.2,302.3 L374.4,297.7 L386.6,293.6 L398.0,290.0 L408.5,286.7 L418.4,283.6 L427.8,280.7 L436.6,278.0 L444.9,275.4 L452.8,273.0 L467.6,268.2 L481.1,263.7 L499.4,257.0 L515.8,250.5 L539.9,239.7 L560.7,229.2 L577.4,219.6 L592.6,210.3 L609.3,199.2 L629.5,184.7 L647.5,171.4 L663.6,159.2 L682.8,145.5 L700.0,134.0" fill="none" stroke="#2a78d6" stroke-width="2" stroke-dasharray="6 5"><title>D 28, forecast</title></path>
+<circle cx="212.5" cy="375.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, from solution 4 to 5: 13.0885</title></circle>
+<circle cx="244.3" cy="357.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, from solution 5 to 6: 13.2834</title></circle>
+<circle cx="270.8" cy="343.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, from solution 6 to 7: 13.4361</title></circle>
+<circle cx="293.5" cy="332.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, from solution 7 to 8: 13.5516</title></circle>
+<circle cx="313.3" cy="323.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, from solution 8 to 9: 13.6447</title></circle>
+<circle cx="330.9" cy="316.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, from solution 9 to 10: 13.7208</title></circle>
+<circle cx="346.8" cy="310.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, from solution 10 to 11: 13.7842</title></circle>
+<line x1="716.0" y1="204.0" x2="740.0" y2="204.0" stroke="#eb6834" stroke-width="2"/>
+<circle cx="728.0" cy="204.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D = 11</title></circle>
+<text x="748.0" y="208.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">D = 11</text>
+<line x1="716.0" y1="228.0" x2="740.0" y2="228.0" stroke="#eda100" stroke-width="2"/>
+<circle cx="728.0" cy="228.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D = 14</title></circle>
+<text x="748.0" y="232.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">D = 14</text>
+<line x1="716.0" y1="252.0" x2="740.0" y2="252.0" stroke="#1baf7a" stroke-width="2"/>
+<circle cx="728.0" cy="252.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D = 20</title></circle>
+<text x="748.0" y="256.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">D = 20 (fitted)</text>
+<line x1="716.0" y1="276.0" x2="740.0" y2="276.0" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="728.0" cy="276.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D = 28</title></circle>
+<text x="748.0" y="280.0" font-size="12.5" fill="#52514e" text-anchor="start" font-weight="normal">D = 28</text>
+<text x="24.0" y="460.0" font-size="15" fill="#52514e" text-anchor="start" font-weight="bold">The scaling law's excess is nearly the same at D 11 to 28 and dies out</text>
+<line x1="84.0" y1="488.0" x2="84.0" y2="718.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="733.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="229.2" y1="488.0" x2="229.2" y2="718.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="229.2" y="733.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="339.1" y1="488.0" x2="339.1" y2="718.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="339.1" y="733.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="448.9" y1="488.0" x2="448.9" y2="718.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="448.9" y="733.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="594.1" y1="488.0" x2="594.1" y2="718.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.1" y="733.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="704.0" y1="488.0" x2="704.0" y2="718.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="704.0" y="733.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="84.0" y1="718.0" x2="704.0" y2="718.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="722.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="84.0" y1="684.7" x2="704.0" y2="684.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="688.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="84.0" y1="651.4" x2="704.0" y2="651.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="655.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="84.0" y1="607.4" x2="704.0" y2="607.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="611.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="84.0" y1="574.1" x2="704.0" y2="574.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="578.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="84.0" y1="540.8" x2="704.0" y2="540.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="544.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="84.0" y1="496.8" x2="704.0" y2="496.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="78.0" y="500.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="84.0" y1="718.0" x2="704.0" y2="718.0" stroke="#52514e" stroke-width="1"/>
+<line x1="84.0" y1="488.0" x2="84.0" y2="718.0" stroke="#52514e" stroke-width="1"/>
+<text x="394.0" y="752.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution's number k</text>
+<text x="40.5" y="603.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.5 603.0)">scaling law less solved step</text>
+<circle cx="116.5" cy="509.7" r="4.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, k 2: 3.8188</title></circle>
+<circle cx="169.8" cy="528.1" r="4.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, k 3: 2.6018</title></circle>
+<circle cx="209.6" cy="542.0" r="4.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, k 4: 1.9478</title></circle>
+<circle cx="241.4" cy="553.5" r="4.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, k 5: 1.5338</title></circle>
+<circle cx="267.9" cy="563.4" r="4.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"><title>D 11, k 6: 1.2497</title></circle>
+<circle cx="118.4" cy="507.9" r="4.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, k 2: 3.9619</title></circle>
+<circle cx="171.7" cy="527.8" r="4.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, k 3: 2.6187</title></circle>
+<circle cx="211.6" cy="541.7" r="4.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, k 4: 1.9601</title></circle>
+<circle cx="243.4" cy="552.7" r="4.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, k 5: 1.5612</title></circle>
+<circle cx="269.8" cy="561.8" r="4.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, k 6: 1.2910</title></circle>
+<circle cx="292.5" cy="569.7" r="4.5" fill="#eda100" stroke="#fcfcfb" stroke-width="1.5"><title>D 14, k 7: 1.0948</title></circle>
+<circle cx="120.3" cy="502.4" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 2: 4.4447</title></circle>
+<circle cx="173.6" cy="524.8" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 3: 2.7876</title></circle>
+<circle cx="213.5" cy="540.1" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 4: 2.0289</title></circle>
+<circle cx="245.3" cy="551.5" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 5: 1.6001</title></circle>
+<circle cx="271.7" cy="560.6" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 6: 1.3237</title></circle>
+<circle cx="294.4" cy="568.2" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 7: 1.1295</title></circle>
+<circle cx="314.3" cy="574.8" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 8: 0.9850</title></circle>
+<circle cx="331.9" cy="580.6" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 9: 0.8725</title></circle>
+<circle cx="347.8" cy="585.9" r="4.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"><title>D 20, k 10: 0.7823</title></circle>
+<circle cx="122.2" cy="495.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 2: 5.1436</title></circle>
+<circle cx="175.5" cy="519.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 3: 3.1212</title></circle>
+<circle cx="215.3" cy="536.1" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 4: 2.2061</title></circle>
+<circle cx="247.2" cy="548.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 5: 1.7018</title></circle>
+<circle cx="273.6" cy="558.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 6: 1.3829</title></circle>
+<circle cx="296.3" cy="566.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 7: 1.1693</title></circle>
+<circle cx="316.1" cy="573.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 8: 1.0139</title></circle>
+<circle cx="333.8" cy="579.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 9: 0.8960</title></circle>
+<circle cx="349.6" cy="584.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"><title>D 28, k 10: 0.8036</title></circle>
+<path d="M172.7,525.8 L346.8,586.5" fill="none" stroke="#0b0b0b" stroke-width="2"><title>fit at D 20</title></path>
+<path d="M346.8,586.5 L702.4,710.3" fill="none" stroke="#0b0b0b" stroke-width="2" stroke-dasharray="6 5"><title>fit at D 20, continued</title></path>
+<text x="716.0" y="588.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">line: 11.5 / (k + ½)^1.15</text>
+<text x="716.0" y="606.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">fitted at D = 20</text>
+<text x="16.0" y="806.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">step_dip.csv, step_dip_gap.csv (step_dip.py)</text>
+<text x="16.0" y="790.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="790.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical results; the scaling law is formal; the fitted curve is off by up to 1.2 % at D = 28 and 2.8 % at D = 34</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="806" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

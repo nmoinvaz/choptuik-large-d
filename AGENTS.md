@@ -50,6 +50,10 @@ Rules for the Claude sessions that run computations here.
 - **Every number that is quoted comes from a file in this repository and a script that writes it.** After changing one
   in the README, a paper or a proof note, run `python3 check_numbers.py --selftest`. A headline number with a
   machine-readable source gets a check there.
+- **Relations:** `relations.csv` lists what is tied to what, with the state of each tie, refuted ones too
+  ([RELATIONS.md](RELATIONS.md) is made from it). Search it before you test an idea. When a result ties two things, or
+  confirms, sharpens or refutes a listed tie, name the rows it changes and the new rows in your report, in the table's
+  columns and without an id. They are entered at the merge, with the finding.
 - **Raw output goes to
   [choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2),** one folder per task and machine: records,
   states, checkpoints and logs. It never stays on one machine's disk only, and it is never committed here
