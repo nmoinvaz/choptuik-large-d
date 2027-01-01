@@ -169,11 +169,11 @@ solution 2, not before them.
 
 ## Reproduce
 
-Runs, logs and reference states are in the folder `I1331-aim12-win2` of choptuik-large-d-raw2 (commit 859a349). Its
+Runs, logs and reference states are in the folder `I1331-aim12-win2` of choptuik-large-d-raw2 (commit 75e5d44). Its
 README gives the commands. The stored CSV files come from, with RAW that folder:
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
-    python3 solver/matter/aim_tune.py table --refs=RAW/refs/refs_J80.npz,RAW/refs/refs_J60.npz --dir=RAW/runs --field=s2_m2_e1e-3_J80
+    python3 solver/matter/aim_tune.py table --refs=RAW/refs/refs_J80.npz,RAW/refs/refs_J60.npz --dir=RAW/runs2 --field=s2_m2_e1e-3_J80
     python3 solver/matter/aim_tune.py check
     python3 solver/matter/plot_aim_tune.py --check
 
