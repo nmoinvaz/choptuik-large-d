@@ -5,7 +5,7 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-243 relations. 182 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 130 numerical evidence, 7
+244 relations. 183 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 131 numerical evidence, 7
 conjecture). 40 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
 12 are open. *Asked* marks the 114 rows that answer, or leave open, a question the work set out from.
 
@@ -31,7 +31,7 @@ in this repository.
 | [Near-critical collapse](#near-critical-collapse) | 10 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
-| [Computation](#computation) | 5 |
+| [Computation](#computation) | 6 |
 
 | list | rows |
 |---|---|
@@ -297,6 +297,7 @@ in this repository.
 | <a id="r196"></a>R196 | number of points in time ↔ solution number k | Each higher solution needs a finer grid than the one before. At D 46 the step from 32 to 48 points moves the period by 1e-12, 3e-8, 3e-6 and 1e-3 for solutions 3 to 6. | *solutions 3 to 6, D 46.* measured ([source](notes/ECHO_LADDER.md)) | law, numerical evidence | [F1012](FINDINGS.md#f1012) |
 | <a id="r214"></a>R214 | false growth rates of the linearized flow ↔ rounding in the multiplied-out matrix | The false rates are rounding. They vanish when the product of the pieces is never formed. More points made them larger. | *solution 4, D 4.* at D 6 two more kinds appear, at the light cone and at the joints of the inner grid ([source](notes/GROWTH_LOW_D.md)) | equality, numerical evidence | [F1401](FINDINGS.md#f1401) |
 | <a id="r236"></a>R236 | periods of solutions 2 and 3 by the shooting solver ↔ periods by the flow program | They agree within the stored error plus the flow's grid difference at 98 of 99 dimensions compared. The exception is solution 3 at D = 3.7, by 4.8e-10. | *solution 2 from D 3.0975 to 8, solution 3 from 3.17 to 8.5.* the allowance is at most 1e-7 above D 3.3 and up to 1e-4 below; 75 of 174 stored periods were not compared ([source](notes/FLOW_AGAINST_RT.md)) | equality, numerical evidence | [F1439](FINDINGS.md#f1439) |
+| <a id="r244"></a>R244 | periods from a program in polar slices ↔ periods from the flow program on light rays | They agree for solutions 1 and 2 at D = 4. The programs share no code, no time coordinate and no unknown. So solution 2 in four dimensions rests on three programs. | *solutions 1 and 2, D = 4; solution 3 is not established by the polar program.* 2e-16 and 7e-14 on the finest of four grids; the flow program's own errors are 6e-14 and 2e-12 ([source](notes/POLAR_PERIOD.md)) | equality, numerical evidence | [F1455](FINDINGS.md#f1455) |
 
 ## Relations that disagree with each other
 

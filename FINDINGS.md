@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-92 discovery · 916 result · 133 negative · 140 correction · 8 retraction · 82 superseded
+92 discovery · 917 result · 133 negative · 140 correction · 8 retraction · 82 superseded
 
 ## Discovery
 
@@ -105,6 +105,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1455"></a>F1455 | 2027-01-01 | A third program, in polar slices and with its own unknowns and time stepping, confirms solutions 1 and 2 at D 4: the periods 3.445452402227821 and 7.696308522514229 on the finest of four grids, 2e-16 and 7e-14 from the flow program. Its first start came from that program's fields, and it finds the period again from starts 0.1 % off. Solution 3 is not reached. | numerical evidence | echoing period | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1454"></a>F1454 | 2027-01-01 | The field at the center, the field on the light cone and the cone's radius of solutions 1 to 6 at D 4 are stored as Fourier coefficients, so that another program can start from them (solution_harmonics.csv). Coefficients above 1e-11 reach harmonic 53 for solution 1 and 431 for solution 6. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1453"></a>F1453 | 2027-01-01 | The leading complex rates of the flow program at D 4 are those of kinks cut off by the grid: on one grid solutions 5 and 6 give the same exponent s, 6.528 and 6.531, on a finer grid 7.141 and 7.141. On the finer grid the pair of solution 5 no longer grows (-0.0064 after 0.0799), that of solution 6 does (0.1601 after 0.2318). They are not counted as modes. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1451"></a>F1451 | 2027-01-01 | A kink at the light cone of a DSS solution at D 4 obeys the same law as one at the sonic point of a collapsing isothermal gas: the rate 1 - a s. Ori and Piran (1988) have it as (N + 1)V' - N for the N-th derivative of the gas velocity, and sound leaves the sonic point at a = 1 - V', with s = N + 1. So the kink instability of this work is theirs, with light in place of sound. | checked symbolically | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
