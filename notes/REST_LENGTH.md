@@ -408,6 +408,24 @@ effect of short rests and one real constant is left for long ones, calculated ov
 them, and the angle falls from +0.046 to +0.024 of a turn and lies between 0.01 and 0.06 on the way. Needed is here 1 −
 c/c_t, since there is no free fit for this pair. It fails if the size leaves 0.52 to 0.64 or the angle −0.01 to 0.08.
 
+**Outcome, 07:47 UTC** (`wave`, `rest_held_wave.csv`).
+
+![The core's wave, calculated from the field at the center, against the wave that is needed, in size and in angle](../solver/newmath/rest_held_wave.svg)
+
+- **Between 3 and 4 the forecast held:** calculated over needed is 0.577 to 0.610 at +0.027 to +0.043 of a turn on 13
+  fields, while the needed angle runs through the whole turn.
+- **What is missing is one real constant, about 0.6 at D 4,** and an angle that dies out as the rests get longer: +0.114
+  of a turn at solution 2, +0.046 at 3, +0.027 at 4, and +0.02 at 5 and 6 (from section 2). The committed rule calls the
+  fields between 2 and 3 *undecided*, since the angle changes by 0.070 over them and 0.03 was allowed. That a constant
+  is left for long rests is the reading of both pairs together, and was forecast for the second.
+- **So the center's field gives the core's wave off the solutions too,** up to this constant: over needed sizes from
+  0.41 to 1.36.
+- **Controls.** With the mass 2 the numbers between 3 and 4 run from 0.53 to 5.4 at any angle. With h 3 % too long they
+  are 0.90 to 0.98, so a small error in h or in the place of the path looks like a constant of this kind. The path
+  itself is checked: at solution 2 it gives the C of `sum`, 0.988 at −0.144.
+- **Not shown:** where the constant comes from. The solved field in place of the steady tail gives 0.67 to 0.83 at the
+  solutions (section 1), so part of it is the steady tail and part is not.
+
 ## 8. Reproduce
 
 The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-states`. From the repository's root:
@@ -429,13 +447,15 @@ Section 7 is `solver/newmath/rest_held.py`:
 
 ```sh
 S=solver/newmath/rest_held.py
-for c in line core plant beyond "plot --check" fit tails; do python3 $S $c; done
+for c in line core plant beyond wave "plot --check" "plotwave --check" fit tails; do python3 $S $c; done
 python3 $S start ../core-states 2 K2.pkl
 python3 $S walk K2.pkl ROWS.jsonl END.pkl 3.9,4.155,0.07 5.662486,5.889468,0.17
 python3 $S pairs END.pkl --points=28
+python3 $S again K2.pkl OUTDIR line23 line23b
+python3 $S paths OUTDIR
 ```
 
-`line`, `core`, `plant`, `beyond` and `plot --check` exit 0. `fit` and `tails` exit 1, each for the bar that is told
-above. Planted faults that exit 1: `core --mutate=mass` and `turn`. `fit --mutate=one` and `tails --mutate=mass` or
-`sign` show their effect in the numbers, since the two commands exit 1 already. A walk goes on from END.pkl. `enter`
-puts the rows into `rest_held.csv`.
+`line`, `core`, `plant`, `beyond`, `wave`, `plot --check` and `plotwave --check` exit 0. `fit` and `tails` exit 1, each
+for the bar that is told above. Planted faults that exit 1: `core --mutate=mass` and `turn`. `fit --mutate=one` and
+`tails --mutate=mass` or `sign` show their effect in the numbers, since the two commands exit 1 already. A walk goes on
+from END.pkl. `enter` puts the rows into `rest_held.csv`.

@@ -25,6 +25,7 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
   wave   [--mutate=mass|period]                          the calculated wave against the one that the free fit needs, on all those fields
   plant                                                  the same fit on a made-up sum that is no such polynomial
   plot   [--check]                                       rest_held.svg
+  plotwave [--check]                                     rest_held_wave.svg
 
 --points=N changes the grid, --push=P1,P2 the pushes. walk: --second=P1,P2 reads every field from a second pair too, --keep=DIR keeps every state,
 --pieces=S doubles the pieces of a start that has S/2. Keep them near 0.3 in the clock: with 0.6 Newton's method fails at these steps. Float64, D 4. One field takes about a minute on one core."""
@@ -693,8 +694,9 @@ def factor(F, mass=1.5):
     return rl.between(4.0, complex(mp.log(g / (math.sqrt(n) * F * m) + (math.sqrt(n) / 2 + g / math.sqrt(n)) / m)) - w0 / 2)
 
 
-def wave():
+def wave(told=True):
     import csv
+    show = print if told else (lambda *a, **k: None)
     R = fields()
     h, A, c, ct = (np.array([r[x] for r in R]) for x in ("h", "A", "c", "ct"))
     a, b, _ = two_parts(h, A, c, (1, 2))
@@ -710,24 +712,57 @@ def wave():
     near = np.argsort(np.hypot(x - 3.848, y - 4.103))
     size, turn = np.log(np.abs(Q)), np.angle(Q * np.exp(-1j * np.angle(Q[near[0]]))) / 2 / math.pi + np.angle(Q[near[0]]) / 2 / math.pi
     for i in np.lexsort((x, y - 0.985 * x)):
-        print(f"h {x[i]:.3f} A {y[i]:.3f}: needed {rl.show(need[i])}; calculated {rl.show(K[i])}; calculated over needed {math.exp(size[i]):.3f} at {turn[i]:+.3f}")
+        show(f"h {x[i]:.3f} A {y[i]:.3f}: needed {rl.show(need[i])}; calculated {rl.show(K[i])}; calculated over needed {math.exp(size[i]):.3f} at {turn[i]:+.3f}")
     B, out = np.stack([np.ones(len(x)), x - x.mean(), (y - 0.985 * x) - (y - 0.985 * x).mean()], 1), []
     for name, v, unit in (("ln size", size, 0.2), ("turns", turn, 0.08)):
         f = np.linalg.lstsq(B, v, rcond=None)[0]
         flat, tilted, change = float(np.std(v)), float(np.std(v - B @ f)), float(np.ptp(B @ f))
         out.append((flat, tilted, change, unit))
-        print(f"{name}: mean {v.mean():+.3f}, rms about it {flat:.3f}, about a plane {tilted:.3f}; the plane has {f[1]:+.3f} per unit of h along the line of the solutions, {f[2]:+.3f} per unit of A across it, and changes by {change:.3f}")
+        show(f"{name}: mean {v.mean():+.3f}, rms about it {flat:.3f}, about a plane {tilted:.3f}; the plane has {f[1]:+.3f} per unit of h along the line of the solutions, {f[2]:+.3f} per unit of A across it, and changes by {change:.3f}")
     (s0, _, cs, _), (t0, _, ct_, _) = out
     one = s0 < 0.08 and t0 < 0.025 and cs < 0.1 and ct_ < 0.03
     term = any(tilted < flat / 2 and change > unit for flat, tilted, change, unit in out)
+    points = [(r['h'], n_, k_) for r, n_, k_ in zip(W, need, K)]
     if W34:
         H = {(round(r["h"], 5), round(r["A"], 5)): 1 - r["c"] / r["ct"] for r in fields("line34", pair="3-4")}
         q = [(r, complex(r[tag + "_re"], r[tag + "_im"]) * factor(r["F"]) / H[round(r["h"], 5), round(r["A"], 5)]) for r in W34 if (round(r["h"], 5), round(r["A"], 5)) in H]
+        points += [(r['h'], complex(r[tag + '_re'], r[tag + '_im']) * factor(r['F']) / v, complex(r[tag + '_re'], r[tag + '_im']) * factor(r['F'])) for r, v in q]
         for r, v in q:
-            print(f"3-4 h {r['h']:.3f} A {r['A']:.3f}: calculated over needed {rl.show(v)}")
+            show(f"3-4 h {r['h']:.3f} A {r['A']:.3f}: calculated over needed {rl.show(v)}")
         sizes, turns = [abs(v) for _, v in q], [np.angle(v) / 2 / math.pi for _, v in q]
-        rl.verdict(0.52 < min(sizes) and max(sizes) < 0.64 and -0.01 < min(turns) and max(turns) < 0.08, f"between 3 and 4, {len(q)} fields: {min(sizes):.3f} to {max(sizes):.3f} at {min(turns):+.3f} to {max(turns):+.3f} of a turn (bars 0.52 to 0.64, -0.01 to +0.08)")
-    print(f"{len(W)} fields between 2 and 3. Decision by the rule of the note: " + ("one constant is missing" if one else "a term is missing" if term else "undecided"))
+        (rl.verdict if told else (lambda *a: True))(0.52 < min(sizes) and max(sizes) < 0.64 and -0.01 < min(turns) and max(turns) < 0.08, f"between 3 and 4, {len(q)} fields: {min(sizes):.3f} to {max(sizes):.3f} at {min(turns):+.3f} to {max(turns):+.3f} of a turn (bars 0.52 to 0.64, -0.01 to +0.08)")
+    show(f"{len(W)} fields between 2 and 3. Decision by the rule of the note: " + ("one constant is missing" if one else "a term is missing" if term else "undecided"))
+    return 0 if told else points
+
+
+def plotwave():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    svg, Q = G.Svg(760), wave(False)
+    top = G.caption(svg, 16, 26, "The core's wave, calculated from the field at the center, against the wave that is needed",
+                    "Four dimensions. Each dot is a field that is no solution: blue between solutions 2 and 3, orange between 3 and 4.") + 30
+    side, tall = 300, 300
+    for x0, lo, hi, ticks, xname, yname, slope, text in ((64, 0, 1.45, (0, 0.5, 1), "size needed (the tails are 1)", "size calculated", 0.6, "0.6 times the needed"),
+                                                         (436, -0.5, 0.5, (-0.5, -0.25, 0, 0.25, 0.5), "angle needed, in turns", "angle calculated", 1, "the same angle")):
+        X, Y = (lambda v, x0=x0, lo=lo, hi=hi: x0 + side * (v - lo) / (hi - lo)), (lambda v, lo=lo, hi=hi: top + tall * (hi - v) / (hi - lo))
+        for v in ticks:
+            svg.line(X(v), top, X(v), top + tall, G.GRID, 1)
+            svg.line(x0, Y(v), x0 + side, Y(v), G.GRID, 1)
+            svg.text(X(v), top + tall + 20, f"{v:g}", size=13, anchor="middle")
+            svg.text(x0 - 8, Y(v) + 4, f"{v:g}", size=13, anchor="end")
+        svg.text(x0 + side / 2, top + tall + 44, xname, size=14, fill=G.INK, anchor="middle")
+        svg.text(x0 - 30, top - 12, yname, size=14, fill=G.INK)
+        svg.line(X(lo), Y(slope * lo), X(hi), Y(slope * hi), G.INK_SOFT, 2)
+        svg.text(x0 + side - 6, Y(slope * hi) - 12 if slope < 1 else top + tall - 60, "line: " + text, size=13, anchor="end")
+        for h, n_, k_ in Q:
+            u, v = (abs(n_), abs(k_)) if slope < 1 else (np.angle(n_) / 2 / math.pi, np.angle(n_) / 2 / math.pi + np.angle(k_ / n_) / 2 / math.pi)
+            if v <= hi:
+                svg.add(f'<circle cx="{X(u):.1f}" cy="{Y(v):.1f}" r="5" fill="{G.SERIES[0] if h < 5.67 else G.SERIES[1]}" stroke="{G.SURFACE}" stroke-width="1"/>')
+    low = G.footnote(svg, ["rest_held_wave.csv, rest_held.csv; notes/REST_LENGTH.md section 7"], None, ["angles that leave the frame at the top are not drawn. Why 0.6 and not 1 is not known"], top + tall + 64)
+    out, path = svg.finish(low), os.path.join(HERE, "rest_held_wave.svg")
+    if "check" in KW:
+        return 0 if rl.verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the tables") else 1
+    open(path, "w", encoding="utf-8").write(out)
     return 0
 
 
@@ -773,4 +808,4 @@ def plot():
 
 
 if __name__ == "__main__":
-    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant, "beyond": beyond, "core": core, "plot": plot, "again": again, "paths": paths, "wave": wave}[ARGS[0]]())
+    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant, "beyond": beyond, "core": core, "plot": plot, "again": again, "paths": paths, "wave": wave, "plotwave": plotwave}[ARGS[0]]())
