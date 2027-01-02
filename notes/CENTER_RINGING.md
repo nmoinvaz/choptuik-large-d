@@ -111,6 +111,12 @@ Solution 2 at D 8.5 is read from a state on a grid of n0 = 26 (raw3 `I1326-rpi5-
 table keeps the state on n0 = 14, F_least 1.3691, as an unused row; put in its place, 2 and 3 cross three times.
 `check --mutate=middle|coarse|log` must exit 1 (each does).
 
+## The angle a rest would turn (`center_least.py angle`)
+
+Forecast, before any solution 8 near D 9: b h/w₀ there is 0.984 ± 0.006 (b h = 0.727), where b h is the slope of η per
+share from 0.15 to 0.6 and w₀ = 2 arcoth √(D − 1). Steps in k of solutions 4 to 7 give 0.982, and 0.927 at D 11.6, where
+solution 8 has 0.932; the ± is a guess at that miss.
+
 ## Differences from the numbers quoted before
 
 | Where | Quoted | Here | Cause |
