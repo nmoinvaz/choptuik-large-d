@@ -197,6 +197,11 @@ the singular branch that Ecker and others describe at the light cone (arXiv:2602
 programs use power series there. Second: may there be solutions outside the family? [FLOW_PERIOD.md](FLOW_PERIOD.md),
 section 4, says that nobody looked.
 
+**Correction, 2027-01-02.** "It is not" and the proposed "excludes" say too much: a truncated power series can contain a
+small part of a singular solution (arXiv:2602.10185, App. B). The tests against it are starts with another period, which
+return, and more powers at the cone: with 50, 60 and 64 of them the periods of solutions 1 to 5 change by less than
+10⁻⁹, and that of solution 6 by 2.2×10⁻⁸ at most, where the grid changed too.
+
 ```diff
 - Solution 5 comes from one of them, on three grids.
 + Solution 5 comes from one of them, on three grids. Both programs expand the solution in powers at the light cone. This excludes the singular solutions that the equations allow there~\cite{EckerEtAl2026}. We did not search at $D=4$ for solutions outside this family.
