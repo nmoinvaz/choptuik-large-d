@@ -145,5 +145,6 @@ J = 3400 converged.
 
 **The collocation solver.**  `log_chain.py --exact` converges at D = 30 and 25, within 1.4×10⁻⁸ and 1.3×10⁻⁷ of the
 series (`hp/data/points_log_s12.csv`).  At D = 25.5, 24.75, 24, 20.5 and 20, from predicted starts or series states, it
-did not converge: the steps did not fall, or grew.  Why is not known.  With a loose `--tol` it stops at the first small
-step, far from a solution: at D = 25 two such values differed by 2.6×10⁻⁵.
+did not converge: the steps did not fall, or grew.  Why is not known, and the value at D = 20 therefore rests on the
+series alone.  With a loose `--tol` it stops at the first small step, far from a solution: at D = 25 two such values
+differed by 2.6×10⁻⁵.
