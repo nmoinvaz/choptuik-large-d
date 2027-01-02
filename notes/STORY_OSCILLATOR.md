@@ -45,3 +45,15 @@ the next reversal per unit amp at D 4, sign as in the three values, each within 
   at every place. This decides.
 - The mean of the shifts of a pulse and its opposite is always later, by at least 0.7 times the square of the
   first-order shift.
+
+**Blind forecast for further places,** written after the pulses at 0.1, 0.5 and 0.9 were compared (half way: 12 of 12
+within a factor 2; 0.1 in solution 2: wrong sign) and before `rest_kick_places.csv` was opened. Known from the text of
+that note: x₀ = 0.2 at φ₀ = 0.05 gives 9.6 times less per amp·x₀ than 0.1 at 0.25, or 9.6 times more. Solution 2, sign
+plus, within a factor 2 of
+
+| φ₀ | 0.15 | 0.25 | 0.35 | 0.45 |
+|---|---|---|---|---|
+| x₀ = 0.2 | 860 | 316 | 108 | 34 |
+| x₀ = 0.3 | 400 | 160 | 60 | 21 |
+
+0.3 is expected to hold, 0.2 with a chance of one half, since the core is near.
