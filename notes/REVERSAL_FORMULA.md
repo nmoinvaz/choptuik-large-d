@@ -239,16 +239,16 @@ over their mean.
 
 | D | solution 2 | 3 | 4 | 5 | 6 | spread, 3 on |
 |---|---|---|---|---|---|---|
-| 3.5 |  |  | 1.048 | 1.049 |  | 0.04 %, two only |
+| 3.5 |  | 1.046 | 1.048 | 1.049 |  | 0.22 % |
 | 4 | 1.127 | 1.096 | 1.096 | 1.096 | 1.096 | 0.06 % |
 | 4.5 |  | 1.139 | 1.125 | 1.124 | 1.124 | 1.3 % |
 | 5 |  | 1.198 | 1.164 | 1.155 | 1.154 | 3.8 % |
 | 5.5 |  |  | 1.226 | 1.203 |  | 1.9 %, two only |
 | 6 |  | 1.444 | 1.342 | 1.285 | 1.262 | 13.7 % |
 
-- **At D = 4 it is one number**, 1.096 for solutions 3 to 6.
+- **At D = 3.5 and 4 it is one number** to 1 %: 1.049 at D = 3.5 (solutions 3 to 5) and 1.096 at D = 4 (3 to 6).
 - **At other D the solutions with small cores agree, and those with larger cores sit higher.** With a core below 0.1
-  of the cone's radius a solution is within 0.1 % of the highest-numbered one at its D. From 0.17 to 0.18 it is off by
+  of the cone's radius a solution is within 0.2 % of the highest-numbered one at its D. From 0.17 to 0.18 it is off by
   0.8 to 1.3 %, and from 0.23 to 0.62 by 1.8 to 14 %. For solution 3 at D = 6, 1.6 core radii is 0.99 of the cone's
   radius, so its shell has hardly left the cone. At D = 5.5 and 6 no solution read has a core below 0.1, so the late
   value there is not reached.

@@ -39,7 +39,7 @@ WIDE_MISS = [(5, 4)]  # the (D, solution) that break that forecast
 CSV = HERE / "center_timing.csv"
 COLS = ["solution", "D", "grid", "h", "X_core", "s0", "center", "shell", "time", "time_linear", "shell_exact", "time_exact", "time_tau"]
 TASK = {2: 1.126, 3: 1.097, 4: 1.095, 5: 1.097, 6: 1.097}  # D = 4, as the task states them
-HELD = [4]  # the D at which solutions 3 on are within 1 %
+HELD = [3.5, 4]  # the D at which solutions 3 on are within 1 %
 GUESS = ("sqrt3 s/(s+1), s = sqrt(D-1)", lambda D: math.sqrt(3 * (D - 1)) / (math.sqrt(D - 1) + 1))  # made from D = 4 and 5
 GUESS_HOLDS = [4.5]  # the D of 3.5, 4.5, 5.5, 6 where the highest solution is within 1 % of it
 
