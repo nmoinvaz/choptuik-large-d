@@ -249,11 +249,10 @@ def ask():
     return True
 
 
-def rivals():
+def rivals(only=()):
     """{(D, solution): (h of a constant rate, its F, solved h)}: from period_from_ends.csv, and for D 3.15 to 3.35 and the two later solutions 5 (raw2 4c263bbd) from the closed form, whose roots
     are numbered from solution 1 up"""
     import story_oscillator as so
-    only = [float(v) for v in OPT["D"].split(",")] if "D" in OPT else []
     later = {(D, k): v for D, q in so.halves().items() if 3.15 <= D < 3.4 for k, v in q.items() if k > 2} | {(3.4, 5): 23.2257302131 / 2, (3.45, 5): 22.7724090404 / 2}
     R = {D: constant(D, hi=20.0) for D in {D for D, _ in later} if D in only or not only}
     return {(D, k): (*R[D][k - 1], v) for (D, k), v in later.items() if D in R} | {(float(r["D"]), int(r["solution"])): (float(r["h"]), float(r["number"]), float(r["solved_h"])) for r in csv.DictReader(open(pe.CSV)) if r["kind"] == "none"}
@@ -274,7 +273,7 @@ def summary(rows):
 def solve():
     """every stored solution from number 3 on; the start is the constant rate's h and F"""
     only, rows, off = [float(v) for v in OPT["D"].split(",")] if "D" in OPT else None, [], []
-    for (D, k), (h0, F, solved) in sorted(rivals().items()):
+    for (D, k), (h0, F, solved) in sorted(rivals(only or ()).items()):
         if only and D not in only:
             continue
         line, step = Line(D), pe.step_of(D - 2)
@@ -400,11 +399,14 @@ def check():
         for q in (0, 1):
             got = sums(line, u, (q,), late=0.3)[0][0] / cmath.exp(al * h + be + 2j * math.pi * q / w0 * move)
             ok &= verdict(abs(got - 1) < 0.1, f"D {D:g}, constant rate, power {q}: the sum over the closed form {pe.show(got)} (bar 10 %)")
-        b = 0.105
-        u = np.array([9.2, b, 9.2 * line.s / 2 + 0.6, line.s * (F + 0.1) * 4.6 + 0.3])
-        goal = sums(line, u)[0]
-        v = root(line, line.begin(9.5, 0.6, F), goal=goal)
-        ok &= verdict(v is not None and abs(v - u).max() < 1e-3, f"D {D:g}: planted h, b, T, X come back from a start 3 % off in h and 38 % in b" + ("" if v is None else f", within {abs(v - u).max():.0e}"))
+        h0, F0, _ = rivals([D])[D, 5]
+        u, v, first = near(line, h0, F0, pe.step_of(D - 2) / 2)[0], None, line.begin(0.98 * h0, SLOPES[0], F0)
+        if u is None:
+            ok &= verdict(False, f"D {D:g}: no root to plant beside")
+            continue
+        u = u + np.array([-0.06, -0.012, 0.2, -0.1])
+        v = root(line, first, goal=sums(line, u)[0])
+        ok &= verdict(v is not None and abs(v - u).max() < 1e-3, f"D {D:g}: planted h, b, T, X off a solution come back from the constant rate's start, {100 * (first[0] / u[0] - 1):+.1f} % off in h and {100 * (first[1] / u[1] - 1):+.0f} % in b" + ("" if v is None else f", within {abs(v - u).max():.0e}"))
     return ok
 
 
