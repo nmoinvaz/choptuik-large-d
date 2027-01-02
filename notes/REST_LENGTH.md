@@ -60,3 +60,17 @@ $`|v|^{N + i\pi/w_0}`$: $`c = \mu_1 p_1^{-\lambda} + \mu_2 p_2^{-\lambda}`$, $`\
 - Forecast: along the straight line from solution 3 to solution 4 the largest |c| lies near the middle and is about twice
   either part. The circle's center, read at three h, falls like one exponential of h within 30 %.
 - Refuted if c(A) runs about 0 (one wave only, then no zero by balance), or if no circle fits within 20 % of its radius.
+
+**B3, written 03:49 UTC before it is computed.** Near a solution $`c = P\,(d\ln P_1 - d\ln P_2)`$. Let the phase between the two
+parts be that of the known relation, $`\beta = 2\pi\,\mathrm{turns}(h, A)`$, whose derivatives are in closed form. Then the one
+complex number $`c_h/c_A`$ at one solution gives the two derivatives of the sizes' ratio, $`\alpha_h`$ and $`\alpha_A`$, and the
+next solution follows from that solution alone: $`\alpha\cdot\Delta = 0`$, $`\beta\cdot\Delta = 2\pi`$. No number is fitted.
+
+- Forecast, if the pair is right: f = -2 $`\alpha_h/\alpha_A`$ is 1.97, 1.95, 1.93 at solutions 2, 3, 4 at D 4 within 10 %, and the
+  step of h within 10 %.
+- Refuted if f misses by more than 20 % at two of the three, or if f depends on which pair of pushes is used.
+- Control: the derivative of the phase with the wrong mass must move f by more than the bar.
+
+**A2 again, written 03:49 UTC.** At ln(r/R) = -0.6 a unit push moves h by 43 and 723 in solutions 2 and 3. Near the cone a change of
+H grows by $`-e^{nh/2 - w}`$ per half period and its scale shrinks by $`e^{-w}`$. Forecast for solution 4: between 9000 and 13000
+(the factor 15 to 17 again).
