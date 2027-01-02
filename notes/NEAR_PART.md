@@ -1,6 +1,6 @@
 # The near part K(ω, ℓ) at D = ∞ (#1326)
 
-## Expectation, written 2027-01-02 03:45 UTC, before any number of this note was computed
+## Expectation, written 2027-01-02 03:24 UTC, before any number of this note was computed
 
 *Seen before this was written:* the table of `lowk` (its tip 2c576a0c2), its own statement of the trend with ℓ, and the
 hint that ln|K| at ω 4.5356 levels off at large ℓ. So this is no blind forecast of that trend. What was not seen: the
