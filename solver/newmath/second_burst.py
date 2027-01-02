@@ -7,8 +7,8 @@
     second_burst.py check [--mutate=NAME]         planted, and the law table against a new computation from second_burst.csv
     second_burst.py plot [--check]                second_burst.svg
 
-RAWDIR holds the .rts states of I1326-rtlow-macm3, I1326-rtlow192-dh610, I1326-split-mm5, I1328-rt-low-grids (its states*.tar.xz
-unpacked) of choptuik-large-d-raw2 and I1326-lowd-mm5/rt/rtwalk of choptuik-large-d-raw.
+RAWDIR holds the .rts states of I1326-rtlow-macm3, I1326-rtlow192-dh610, I1326-split-mm5, I1326-s4low-win2/walk,
+I1328-rt-low-grids (its states*.tar.xz unpacked) of choptuik-large-d-raw2 and I1326-lowd-mm5/rt/rtwalk of choptuik-large-d-raw.
 
 At the center f = sqrt2 dphi/dln T, T the proper time left there, against tau = -ln T (quiet_interval.center_rt). The reversal is
 the zero of f with the largest |f| beside it; the second burst is the largest other maximum of |f|. b is the median of |f| over
@@ -33,7 +33,7 @@ R2 = math.sqrt(2)
 BAR = 0.05
 NEAR = 3.0101                                   # the fits use D up to here
 SHOWN = ((1, 3.028), (2, 3.002), (3, 3.01), (3, 3.0017))
-BY_NAME = (("I1326-rtlow-macm3/e", 2), ("I1326-rtlow-macm3/n", 2), ("I1326-rtlow-macm3/f", 2), ("I1326-rtlow192-dh610/s2_", 2), ("rtwalk/s3/", 3), ("rtwalk/s4", 4))
+BY_NAME = (("I1326-rtlow-macm3/e", 2), ("I1326-rtlow-macm3/n", 2), ("I1326-rtlow-macm3/f", 2), ("I1326-rtlow192-dh610/s2_", 2), ("rtwalk/s3/", 3), ("rtwalk/s4", 4), ("I1326-s4low-win2/walk", 4))
 SKIP = ("start", "pre", "control", "ctl", "chk", "probe", "kick", "refused")
 
 
@@ -61,7 +61,7 @@ def states(dirs):
     for d in dirs:
         for path in sorted(glob.glob(os.path.join(d, "**", "*.rts"), recursive=True)):
             rel = os.path.relpath(path, d)
-            if any(part.lower().startswith(SKIP) for part in rel.split(os.sep)):
+            if "unfinished" in rel or any(part.lower().startswith(SKIP) for part in rel.split(os.sep)):
                 continue
             try:
                 st = rt_limit.load_state(path)
