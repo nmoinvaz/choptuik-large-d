@@ -7,6 +7,9 @@ Run from the repository's root as
   python3 solver/newmath/flow_eight9.py held DIR STATE [STATE ...] --bin=BIN --to=H
       [--step=0.02 --max-step=0.1 --min-step=0.002 --states=3 --threads=5]
   python3 solver/newmath/flow_eight9.py close OUT STATE --bin=BIN [--threads=5]
+  python3 solver/newmath/flow_eight9.py down DIR STATE [STATE ...] --bin=BIN --k=K --to=D
+      [--stops=D,D --step=0.1 --max-step=0.4 --min-step=0.005 --states=3 --threads=5
+      --grid="KEY=V ..." --off=0]
 BIN is flow_period or the program that flow_build.py builds. held and close need the latter.
 --solve adds keys of `solve` (drop=10 full=1e-5 need the program of flow_build.py).
 walk  follows one solution in D from solved states: each start is the polynomial in D through the last states. DIR gets a
@@ -15,7 +18,12 @@ held  walks the half period h at one D from solved states. h and the value at th
       the closing equation take up what is left: sizes mu1 and mu2, both zero at a solution. The start of each step is the
       polynomial in h through the last states (`build`). DIR gets a state and a log per h and a row h,mu1,mu2,center in
       held.csv.
-close solves a state with h free again, and prints the period and the number of Newton steps."""
+close solves a state with h free again, and prints the period and the number of Newton steps.
+down  follows solution K in D, one state being enough to start. At each D it forecasts h from the stored periods of the
+      solutions below K, solves with h held (as held does) and then with h free. Only the second is a solution. DIR gets
+      a row D,forecast,h,mu1,mu2,held_steps,free_steps in down.csv. --stops are solved exactly. --off adds to every forecast, as a control."""
+import csv
+import math
 import os
 import subprocess
 import sys
@@ -127,6 +135,81 @@ def held(out, states):
     print("reached", to)
 
 
+def stored_h(k, D):
+    """half period of solution k at D: the cubic through the four stored D nearest to it"""
+    with open(os.path.join(os.path.dirname(__file__), "..", "..", "hp", "data", "solutions_all_D.csv")) as f:
+        rows = [(float(r["D"]), float(r["Delta"]) / 2) for r in csv.DictReader(f)
+                if r["solution"] == str(k) and r["best"] == "1" and r["D"] != "inf"]
+    near = sorted(rows, key=lambda v: abs(v[0] - D))[:4]
+    return sum(v * math.prod((D - b) / (a - b) for b, _ in near if b != a) for a, v in near)
+
+
+def step_rule(k, D):
+    """forecast of h of solution k from the three below: the steps between them keep changing by the same amount"""
+    a, b, c = (stored_h(j, D) for j in (k - 3, k - 2, k - 1))
+    return 3 * c - 3 * b + a
+
+
+def forecast(k, D, done):
+    """the rule, with its miss at the last solved states carried on as a line in D"""
+    miss = [(d, head(s)[1] - step_rule(k, d)) for d, s in done[-2:]]
+    off = miss[-1][1]
+    if len(miss) == 2:
+        off += (D - miss[1][0]) * (miss[1][1] - miss[0][1]) / (miss[1][0] - miss[0][0])
+    return step_rule(k, D) + off
+
+
+def pushed(name):
+    """mu1, mu2 and the number of Newton steps of a held solve"""
+    with open(name + ".log") as f:
+        rows = f.read().split("\n")
+    last = [x.split() for x in rows if x.strip().startswith("pushed:")]
+    return (last[-1][6], last[-1][7]) if last else ("", ""), sum(x.startswith("  it ") for x in rows)
+
+
+def down(out, states):
+    binary, to, k = os.path.abspath(KW["bin"]), float(KW["to"]), int(KW["k"])
+    step, top, low = (float(KW.get(v, d)) for v, d in (("step", 0.1), ("max-step", 0.4), ("min-step", 0.005)))
+    keep, grid, off = int(KW.get("states", 3)), KW.get("grid", "").split(), float(KW.get("off", 0))
+    os.makedirs(out, exist_ok=True)
+    done = [(head(s)[0], s) for s in states]
+    sign = 1 if to > done[-1][0] else -1
+    done.sort(key=lambda v: sign * v[0])
+    stops = sorted((float(v) for v in KW.get("stops", "").split(",") if v), key=lambda v: sign * v)
+    while sign * (to - done[-1][0]) > 1e-9:
+        stop = next((v for v in [*stops, to] if sign * (v - done[-1][0]) > 1e-9))
+        D = done[-1][0] + sign * step
+        if sign * (D - stop) > -0.3 * step:
+            D = stop
+        name = os.path.join(out, f"D{D:.4f}")
+        guess = forecast(k, D, done) + off
+        p = run([binary, "predict", name + ".start", *[s for _, s in done[-keep:]], f"d={D!r}", "cmin=-2"])
+        ok = p.returncode == 0
+        if ok:
+            solve(binary, name + ".start", name + ".held", [f"d={D!r}", f"h={guess!r}", *HELD, *grid])
+            ok = os.path.exists(name + ".held.txt") and solve(binary, name + ".held.txt", name, SOLVE + ["drop=10", "full=1e-5", *grid])
+        if not ok:
+            mu, its = pushed(name + ".held") if p.returncode == 0 else (("", ""), 0)
+            print(f"D {D:.4f} forecast {guess:.6f} not solved (held: {its} steps, mu {mu[0]})", flush=True)
+            step /= 2
+            if step < low:
+                sys.exit("step under --min-step")
+            continue
+        if abs(head(name + ".txt")[0] - D) > 1e-9:
+            sys.exit(f"{name}.txt is not at D {D}")
+        mu, its = pushed(name + ".held")
+        with open(name + ".log") as f:
+            free = sum(x.startswith("  it ") for x in f.read().split("\n"))
+        h = head(name + ".txt")[1]
+        with open(os.path.join(out, "down.csv"), "a") as f:
+            f.write(f"{D:.4f},{guess:.9f},{h:.12f},{mu[0]},{mu[1]},{its},{free}\n")
+        print(f"D {D:.4f} h {h:.9f} forecast {guess - h:+.1e} mu {mu[0]} steps {its}+{free}", flush=True)
+        done.append((D, name + ".txt"))
+        if its <= 5:
+            step = min(step * 1.5, top)
+    print("reached", to)
+
+
 def close(out, state):
     binary = os.path.abspath(KW["bin"])
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -142,11 +225,11 @@ def close(out, state):
 
 if __name__ == "__main__":
     mode = ARGS[0] if ARGS else ""
-    if "bin" not in KW or mode not in ("walk", "held", "close") or len(ARGS) < {"walk": 4, "held": 3, "close": 3}[mode]:
+    if "bin" not in KW or mode not in ("walk", "held", "close", "down") or len(ARGS) < {"walk": 4, "held": 3, "close": 3, "down": 3}[mode]:
         sys.exit(__doc__)
     if mode == "close":
         close(ARGS[1], ARGS[2])
-    elif "to" not in KW:
+    elif "to" not in KW or (mode == "down" and "k" not in KW):
         sys.exit(__doc__)
     else:
-        {"walk": walk, "held": held}[mode](ARGS[1], ARGS[2:])
+        {"walk": walk, "held": held, "down": down}[mode](ARGS[1], ARGS[2:])
