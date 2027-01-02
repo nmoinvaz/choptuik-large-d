@@ -106,3 +106,14 @@ The differences, 3 to 8 %, come from two choices. I use the part of the tail tha
 one. I put the factor on the complex wave, they multiply each piece of the integral by it. Neither is more right at this
 order. Shared: the plane, the right side `target`, the curves z = 0.6 and 1, the end at 0.7, and the factor, which is
 mine in both.
+
+## 6. Fields that are not solutions: outcome
+
+All 28 different fields at D 4 whose states were on disk, in the order of h. Three are solutions 2, 3 and 4 themselves.
+Measured is 1 − c/c_t, calculated is `gain_of` of story_oscillator.py on the center's course of that very field,
+unchanged. Size and turns; the last two columns are quotients.
+
+
+**It does not stay near 1.** The calculated value runs from 0.18 to 1.46 in size and through the whole turn. But the
+forecast of section 4, 10 % and 0.05 of a turn at every field, is **missed**: 7 of 25 fields that are no solutions meet
+it. All five between solutions 3 and 4 do.
