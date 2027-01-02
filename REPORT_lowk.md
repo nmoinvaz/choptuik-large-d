@@ -21,8 +21,11 @@ ln|K| read at omega 9.996 (J 600, 33 harmonics); the number under each point is 
 - The first two arch by 0.25 over S/S0 0.52 to 0.72 and differ by 0.08 to 0.22 at the same S. The fit spread of 0.005
   does not cover that. So they cannot test an ℓ term of 0.05.
 - The walk is not at fault: ℓ 6.5 walked from ℓ 6.35 gives 13.7214 again.
-- The highest harmonics are 10⁻⁵ to 10⁻⁹ of the first at ℓ 6.35, 6.42 and 6.5 alike. A direct test with 41 harmonics
-  at ℓ 6.5 was still running at this report; its result is appended to `readings.txt` on raw2.
+- **Too few harmonics is not ruled out.** In the J = 600 states that were read, the last two of 17 columns are
+  2 × 10⁻⁵ of the largest at j = 10 (ℓ 6.5) and 4 to 5 × 10⁻⁶ (ℓ 6.35, 6.42). The J = 332 walk states are not
+  resolved (5 × 10⁻² at ℓ 6.5), and there 33 and 41 harmonics differ by up to 17 times in |Y_j0|. The J = 480
+  comparison was still running at this report. It appends to `readings.txt` on raw2 and pushes itself.
+- No reading at 9.996 or 11.438 is checked with 41 harmonics.
 - J = 800 at 11.438 stalls with 5 fraction words (step near 10⁻²) and converges with 6.
 
 ## The exp(−2ℓ) test
