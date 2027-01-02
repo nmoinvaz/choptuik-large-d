@@ -15,6 +15,13 @@ J + 1 at S/S₀.
 *Status:* all numbers below are *numerical evidence*. Nothing is certified or proved. The error bars are named where
 they are given.
 
+
+**Correction, 2027-01-02.** Above solution 20 both the sizes and the angles of this table are off, by up to about 0.2 in
+ln and 0.04 turns at 75 and 100. The late formula and A(S) were taken at one real S, while the jump carries S^(−iω). A
+corrected reading is under way. The difference ln|𝒦| − ln|τ| at a solution, which places the solutions, does not move by
+more than 0.01 at solutions 28, 50, 75 and 100, since the fault enters both parts alike. So the statements below on each
+part by itself, 𝒦 as a function of ω among them, are not to be used above solution 20.
+
 ## The reading
 
 Let l, n be the size and phase conditions of `ladder_law_tail.conditions` (size, and phase/2). Then
