@@ -13,6 +13,9 @@ I_0 = T_0 of notes/REST_LENGTH.md section 1: the core's wave has to cancel what 
   ends                              h when the two ends are changed by 1, 3 and 10 %
   roots [--kind=none|one]           all h from 3 to 14 that the condition allows at D 4, and whether their gain is the same on other curves and at other stops
   formula [--D=3.5,4] [--mutate=sign]  the condition of `none` in closed form, linear in h, and the step of h for long rests. sign: one exponent reversed
+  derive [--mutate=three]           the identities behind it, by sympy, and the flux of a plane wave, by mpmath. three: F = 2.9/s
+  step [--mutate=turn]              the closed step of h against every solved step of hp/data/solutions_all_D.csv. turn: 4 w0/n at every D
+  ask [--D=5.3,5.5]                 what `none` gives at a D, without a look at solved values
   plot [--check]                    period_from_ends.svg from period_from_ends.csv
 
 Float64, mpmath for the Gamma function. One process, some minutes for none, one, ends and roots each."""
@@ -506,6 +509,61 @@ def formula():
     return verdict(max(far) < 0.1, f"every solved h within 10 %, the largest miss {100 * max(far):.1f} %")
 
 
+def step_of(n):
+    """step of h from one solution to the next for a constant rate and long rests: 2 pi/|Im alpha| where Re alpha = 0 (notes/PERIOD_FROM_ENDS.md section 2)"""
+    w0 = 2 * math.atanh(1 / math.sqrt(n + 1))
+    if n >= 64 / 17 or MUT == "turn":
+        return 4 * w0 / n
+    return 2 * math.pi / (math.sqrt(n * (64 - 17 * n)) / 4 + n / 2 / w0 * math.acos(-math.sqrt(n * (n + 1)) / (8 - n)))
+
+
+def step():
+    import story_oscillator as so
+    H = so.halves()
+    R = [(D, k, 100 * (step_of(D - 2) / (H[D][k + 1] - H[D][k]) - 1)) for D in sorted(H) for k in sorted(H[D]) if k + 1 in H[D]]
+    for lo, hi in ((3.0, 3.4), (3.4, 3.8), (3.8, 4.3), (4.3, 4.8), (4.8, 5.3), (5.3, 5.9), (5.9, 7.5), (7.5, 12.01), (12.01, 21), (21, 101)):
+        for name, q in (("from solution 3 on", [v for D, k, v in R if lo <= D < hi and k > 2]), ("from 2 to 3", [v for D, k, v in R if lo <= D < hi and k == 2]), ("from 1 to 2", [v for D, k, v in R if lo <= D < hi and k == 1])):
+            if q:
+                print(f"D {lo:g} to {hi:g}, steps {name}: {len(q)}, formula less solved {min(q):+.1f} to {max(q):+.1f} %")
+    a, b = [v for D, k, v in R if 3.2 <= D <= 12 and k > 2], [v for D, k, v in R if 4.3 <= D <= 5.3 and k > 2]
+    rms = math.sqrt(np.mean(np.square(b)))
+    ok = verdict(max(map(abs, a)) < 5, f"D 3.2 to 12, {len(a)} steps from solution 3 on: the largest miss {max(map(abs, a)):.1f} % (bar 5 %)")
+    return verdict(rms < 0.6, f"D 4.3 to 5.3, {len(b)} steps: rms {rms:.2f} % (bar 0.6 %)") and ok
+
+
+def derive():
+    """the steps of section 2 that are identities: sympy, and the flux of a plane wave by mpmath"""
+    import mpmath as mp
+    import sympy as sp
+    n, F, t = sp.symbols("n F t", positive=True)
+    R = sp.sqrt(n * (8 - n) * (F**2 - 1) - n**2)                                     # real where the tail oscillates
+    re, im = -n * F**2 / 2 / (F**2 - 1), F * R / 2 / (F**2 - 1)
+    zero = lambda e: sp.simplify(sp.expand(e)) == 0  # noqa: E731
+    three = (sp.Rational(29, 10) if MUT == "three" else 3) / sp.sqrt(n + 1)
+    m2 = 2 - n / 4
+    at = lambda e: sp.simplify(e.subs(F, three))  # noqa: E731
+    ok = verdict(zero((F**2 - 1) * (re**2 - im**2) + n * F**2 * re + 2 * n * F**2) and zero(2 * (F**2 - 1) * re * im + n * F**2 * im), "g solves (F^2 - 1) g^2 + n F^2 g + 2 n F^2 = 0")
+    ok &= verdict(zero((n / 2 + re) * F / re - 1 / F), "tanh(Re q) = 1/F, from the real parts as from the imaginary ones")
+    ok &= verdict(zero(re**2 * (F**2 - 1) / (n * F**4) - n / 4 / (F**2 - 1)), "cos(Im q) = -sqrt(n)/(2 m sqrt(F^2 - 1))")
+    size = re * sp.sqrt(n + 1) / 2 * (F - 1 / F) + n - n / 4
+    ok &= verdict(zero(size - n / 4 * (3 - sp.sqrt(n + 1) * F)), "Re alpha = n (3 - s F)/4 + n (artanh(1/F) - artanh(s/3))/(2 w0)")
+    ok &= verdict(zero(at(size)) and zero(at((8 - n) * (F**2 - 1) - n) * (n + 1) - (64 - 17 * n)), "it vanishes at F = 3/s, where n (8 - n)(F^2 - 1) - n^2 = n (64 - 17 n)/(n + 1)")
+    ok &= verdict(zero(at((im * sp.sqrt(n + 1) / 2 * (F - 1 / F))**2) - n * (64 - 17 * n) / 16) and zero(at(n / 4 / m2 / (F**2 - 1)) - n * (n + 1) / (8 - n)**2), "Im alpha = sqrt(n (64 - 17 n))/4 + n arccos(-sqrt(n (n + 1))/(8 - n))/(2 w0)")
+    mp.mp.dps, far = 20, 0
+    for lam, q, eta in ((-1.5, 0.3, -1), (-0.7 + 2j, 0.4 - 0.6j, -1.2), (-2.2 - 1j, 0.2 + 0.5j, -1.5)):
+        wave = lambda r: (lam - r * mp.cosh(eta - q)) * mp.exp(lam * eta + r * mp.sinh(eta - q)) * mp.besselj(-lam, r) / r  # noqa: B023, E731
+        far = max(far, abs(mp.quad(wave, [0, 1, 4, 10, 30, 80]) / (-2 * mp.exp(lam * q)) - 1))
+    return verdict(far < 1e-8, f"flux of exp(m rho sinh(eta - q)) against e^(lam eta) J_(-lam)(m rho) from rho 0 to infinity = -2 e^(lam q), within {float(far):.0e}") and ok
+
+
+def ask():
+    """h and F of `none` at D where nothing may be solved, from a search over h from 2.4 to 10.5"""
+    for D in [float(v) for v in OPT.get("D", "5.3,5.5").split(",")]:
+        found, _ = every(Constant(), D, np.arange(2.4, 10.51, 0.25), np.linspace(1.3, 2.6, 14))
+        print(f"D {D:g}: step {step_of(D - 2):.4f}; roots h (F) " + "  ".join(f"{h:.4f} ({f:.3f})" for h, f in found), flush=True)
+    return True
+
+
 def plot():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
     import data_graphs as G
@@ -551,5 +609,5 @@ def plot():
 
 
 if __name__ == "__main__":
-    todo = {"check": check, "none": none, "one": one, "two": two, "ends": ends, "roots": roots, "formula": formula, "plot": plot}.get(ARGS[0] if len(ARGS) == 1 else "")
+    todo = {"check": check, "none": none, "one": one, "two": two, "ends": ends, "roots": roots, "formula": formula, "step": step, "derive": derive, "ask": ask, "plot": plot}.get(ARGS[0] if len(ARGS) == 1 else "")
     sys.exit(__doc__ if not todo else 0 if todo() else 1)
