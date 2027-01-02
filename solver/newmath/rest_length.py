@@ -593,7 +593,46 @@ def planted():
     return 0 if verdict(worst < 0.03, f"planted misfits come back within {100 * worst:.1f} % (bar 3 %)") else 1
 
 
+def plot():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    import solution_colors as colors
+    ramp = colors.ramp(range(1, 12))
+    ramp = ramp if isinstance(ramp, dict) else dict(zip(range(1, 12), ramp))
+    hue = {k: v if isinstance(v, str) else v[0] for k, v in ramp.items()}
+    C = {int(r["solution"]): float(r["value"].split()[0]) for r in csv.DictReader(open(CSV)) if r["table"] == "sum"}
+    H = {k: center(k)["h"] for k in C}
+    svg = G.Svg(760)
+    top = G.caption(svg, 16, 26, "The wave that the center sends out cancels the tails of all later reversals",
+                    "Four dimensions, solutions 2 to 6. Up: the size of each. Both must be equal for a field that is smooth on the light cone.") + 34
+    x0, w, tall = 92, 430, 330
+    X, Y = lambda h: x0 + w * (h - 3) / 9, lambda v: top + tall * (0 - math.log10(v)) / 4.2
+    for e, name in ((0, "1"), (-1, "1/10"), (-2, "1/100"), (-3, "1/1,000"), (-4, "1/10,000")):
+        svg.line(x0, Y(10**e), x0 + w, Y(10**e), G.GRID, 1)
+        svg.text(x0 - 8, Y(10**e) + 4, name, size=13, anchor="end")
+    for h in range(4, 13, 2):
+        svg.text(X(h), top + tall + 20, str(h), size=13, anchor="middle")
+    svg.line(x0, top + tall, x0 + w, top + tall, G.INK_SOFT, 1)
+    svg.text(x0 + w / 2, top + tall + 44, "half period, the length of a rest", size=14, fill=G.INK, anchor="middle")
+    line = " ".join(f"{X(h):.1f},{Y(abs(target(4.0, h))):.1f}" for h in np.linspace(3.1, 12, 60))
+    svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="2.5" points="{line}"/>')
+    for k in sorted(C):
+        x, y = X(H[k]), Y(C[k] * abs(target(4.0, H[k])))
+        svg.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="{hue[k]}" stroke="{G.SURFACE}" stroke-width="1.5"/>')
+        svg.text(x + 13, y - 8, str(k), size=17, fill=hue[k])
+    for i, (v, c) in enumerate((("line: the tails of all later", G.INK), ("reversals, in closed form", G.INK_SOFT), ("", G.INK), ("dots: the center's wave,", G.INK), ("from its own field, one", G.INK_SOFT),
+                                ("color for each solution", G.INK_SOFT), ("", G.INK), ("dots over line: 0.99 to 0.95", G.INK), ("while both fall 1,600 times", G.INK_SOFT))):
+        svg.text(x0 + w + 20, top + 30 + 22 * i, v, size=14, fill=c)
+    low = G.footnote(svg, ["rest_length.csv, table sum; notes/REST_LENGTH.md section 2"], None, ["sizes only. The directions differ by a quarter of a turn that is not derived"], top + tall + 74)
+    out = svg.finish(low)
+    path = os.path.join(HERE, "rest_length.svg")
+    if "check" in KW:
+        return 0 if verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table") else 1
+    open(path, "w", encoding="utf-8").write(out)
+    return 0
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     sys.exit({"index": index, "power": power, "pair": pair, "sum": sum_rule, "periods": periods, "solved": solved_field, "steps": steps, "table": table, "modes": modes,
-              "respond": respond, "next": next_one, "planted": planted}[args[0]](*args[1:]))
+              "respond": respond, "next": next_one, "planted": planted, "plot": plot}[args[0]](*args[1:]))

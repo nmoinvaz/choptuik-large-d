@@ -26,6 +26,8 @@ numbers are computed.
 send the wave that decides, but about 0.3 of the way through the rest, when it is steady, and not at its reversal. The size of
 the core is no cause: the growing part is its power 2.28 at D 4 because $`8(s-1)/((s+1)(f-1))`$ is 2.25 there (section 5).
 
+![Sizes of both sides of the relation at D 4 against half the period, solutions 2 to 6](../solver/newmath/rest_length.svg)
+
 ## 1. Derivation
 
 The plane, its origin O and the perturbation $`\Psi = r^{n/2}\,\delta y`$ are those of REST_WAVE.md section 1. In a rest
@@ -184,12 +186,12 @@ The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-
 
 ```sh
 S=solver/newmath/rest_length.py
-for c in steps sum planted power table periods modes next index pair; do python3 $S $c; done
+for c in steps sum planted power "plot --check" table periods modes next index pair; do python3 $S $c; done
 python3 $S solved ../core-states
 python3 $S respond ../core-states
 ```
 
-`steps`, `sum`, `planted`, `power` and `respond` exit 0. The others exit 1: each misses a bar that is told above. Planted faults that
+`steps`, `sum`, `planted`, `power`, `plot --check` and `respond` exit 0. The others exit 1: each misses a bar that is told above. Planted faults that
 exit 1: `steps --mutate=tail`, `sum` and `flux`, `sum --mutate=mass` and `period`, `power --mutate=boost`. `sum --mutate=rate`
 exits 0, see section 2. `next`, `index` and `pair` exit 1 already without a fault, so `next --mutate=mass` and `index --mutate=index` show their
 effect in the numbers only. The numbers are in `rest_length.csv`.
