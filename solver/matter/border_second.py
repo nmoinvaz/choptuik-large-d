@@ -510,7 +510,26 @@ def checkdd_cmd(prefix):
         print(f"mutate={mutate}: the check must fail, and it {'fails' if ok is False else 'passes'}")
     if ok is not None:
         print("smooth growth of the difference (test 2):", "PASS" if ok else "FAIL")
+    if arg("case"):
+        write_case(arg("case"), float((q["lo"] + q["hi"]) / 2 - 1), float(q["hi"] - q["lo"]), d, ratios, sides, ok)
     return 0 if ok in (True, None) else 1
+
+
+CSV_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "border_second.csv")
+CSV_HEAD = ["case", "p_star", "bracket_width", "zero", "max_abs_H_hi_minus_H_lo", "ratio_to_previous", "zeros_disp_side", "zeros_hole_side", "test2"]
+
+
+def write_case(case, pstar, width, d, ratios, sides, ok):
+    """the rows of one case of border_second.csv: the difference of the two sides per zero; another run of the same case replaces its rows"""
+    import csv
+    old = [r for r in csv.reader(open(CSV_OUT))][1:] if os.path.exists(CSV_OUT) else []
+    old = [r for r in old if r[0] != case]
+    new = [[case, f"{pstar:.12e}", f"{width:.3e}", k + 1, f"{x:.6e}", f"{ratios[k - 1]:.5f}" if k else "", sides["lo"]["zeros"], sides["hi"]["zeros"],
+            {True: "PASS", False: "FAIL", None: ""}[ok]] for k, x in enumerate(d)]
+    with open(CSV_OUT, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_HEAD)
+        w.writerows(old + new)
 
 
 def border_cmd(outdir, sol, modes_npz=None):
