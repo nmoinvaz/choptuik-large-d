@@ -29,6 +29,8 @@
 \def\fnum@table{\textbf{\tablename~\thetable}}
 \makeatother
 
+\AtBeginDocument{\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}\setlength{\floatsep}{10pt plus 2pt minus 2pt}}
+\AtBeginDocument{\def\bibsection{\par\addvspace{14pt plus 4pt}\centerline{\rule{120pt}{0.5pt}}\nobreak\vskip 8pt\relax}}
 \begin{document}
 
 \title{Field reversals and singularities at complex time in discretely self-similar collapse}
@@ -178,23 +180,21 @@ over half a period, which holds one reversal and one rest. During a rest $1-g^2$
 \caption{The solutions $k=1$ to $6$ against the exact reversal. Area: $W$ less the exact value $w$, in percent of $w$. Rate: the largest difference from the exact one within a quarter of a period of the reversal, in units of $10^{-3}$. A dash: no value read. Last row: the real part of the power $p$ of Eq.~\eqref{eq:power} at $D=4$.}
 \label{tab:area}
 \begin{ruledtabular}
-\begin{tabular}{ccccccc}
-$D$ & $k=1$ & 2 & 3 & 4 & 5 & 6\\
+\begin{tabular}{@{}c@{\hspace{-4pt}}ccccccc}
+ & $D$ & $k=1$ & 2 & 3 & 4 & 5 & 6\\
 \colrule
-\multicolumn{7}{c}{area}\\
-4 & $-19.70$ & $-0.948$ & $-0.111$ & $0.0198$ & $0.0026$ & $-0.0005$\\
-4.5 & -- & -- & $-0.16$ & $-0.036$ & $0.001$ & $0.003$\\
-5 & $-9.69$ & $-0.70$ & $-0.08$ & $-0.056$ & $-0.030$ & $-0.010$\\
-6 & $-2.00$ & $1.73$ & $1.20$ & $0.65$ & $0.33$ & $0.17$\\
-7 & -- & $5.32$ & $3.68$ & $2.44$ & $1.62$ & $1.08$\\
+ & 4 & $-19.70$ & $-0.948$ & $-0.111$ & $0.0198$ & $0.0026$ & $-0.0005$\\
+ & 4.5 & -- & -- & $-0.16$ & $-0.036$ & $0.001$ & $0.003$\\
+\smash{\rotatebox[origin=c]{90}{area}} & 5 & $-9.69$ & $-0.70$ & $-0.08$ & $-0.056$ & $-0.030$ & $-0.010$\\
+ & 6 & $-2.00$ & $1.73$ & $1.20$ & $0.65$ & $0.33$ & $0.17$\\
+ & 7 & -- & $5.32$ & $3.68$ & $2.44$ & $1.62$ & $1.08$\\
 \colrule
-\multicolumn{7}{c}{rate}\\
-4 & 152 & 45 & 10 & 2.3 & 0.7 & 0.2\\
-5 & 145 & 36 & 11 & 3.1 & -- & --\\
-6 & 156 & 43 & 13 & 5.9 & 2.6 & --\\
-7 & -- & 55 & 22 & 13 & 8.1 & --\\
+ & 4 & 152 & 45 & 10 & 2.3 & 0.7 & 0.2\\
+\smash{\raisebox{-6pt}{\rotatebox[origin=c]{90}{rate}}} & 5 & 145 & 36 & 11 & 3.1 & -- & --\\
+ & 6 & 156 & 43 & 13 & 5.9 & 2.6 & --\\
+ & 7 & -- & 55 & 22 & 13 & 8.1 & --\\
 \colrule
-$p$ & 1.63 & 2.95 & 4.30 & 5.70 & 7.10 & 8.50\\
+ & $p$ & 1.63 & 2.95 & 4.30 & 5.70 & 7.10 & 8.50\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -337,7 +337,7 @@ A third program uses a grid that reaches $10$ to $14\%$ past the cone. Where its
 Equation~\eqref{eq:metric} is one member of a family. For a function $y(\chi)$,
 \begin{align}
  ds^2&=r^2\Bigl[\frac{d\theta^2-d\chi^2}{(n-1)\,y^2}+d\Omega_n^2\Bigr],\quad r^n=y^ny'\,e^{s\theta},\nonumber\\
- \phi&=-\frac{\theta+s\ln y'}{\sqrt2\,n},\quad y'^2=\frac{y^2}{n+1}-\frac1{n-1}-\frac c{y^{n-1}}
+ \phi&=-\frac{\theta+s\ln y'}{\sqrt2\,n},\;\; y'^2=\frac{y^2}{n+1}\!-\!\frac1{n-1}\!-\!\frac c{y^{n-1}}
 \label{eq:family}
 \end{align}
 solves the field equations for every $n$ and every constant $c$, as is checked symbolically. These are the self-similar solutions whose field shifts under a change of scale by as much as that of the static solution. In four dimensions the family is contained in the systems of Refs.~\cite{Christodoulou1994,Brady1995}, and in any dimension in that of Ref.~\cite{Zhao}.
