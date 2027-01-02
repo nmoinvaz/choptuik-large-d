@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The figures of the paper, as SVG, with the helpers, the sizes and the solution colors of paper/family/plot_figures.py.  The exact reversal is black.
+  periods.svg   the periods of solutions 1 to 6 against D, and the reversals and rests of one period at D = 4     hp/data/solutions_all_D.csv, flow_period.csv, flow_period_walk6.csv, cone_waves.csv
   rest.svg      the field of solution 4 on the past light cone at D = 4, and its rate; shaded: |g| > 0.9          solver/newmath/cone_waves.csv
   same.svg      the rate of solutions 1 to 6 at D = 4, one reversal of each over half a period; shaded: rests   cone_waves.csv
-  exact.svg     the exact reversal: spacetime, extra direction and field at one place, rate along a ray           by formula
   path.svg      the minimum of 2m/r outside the core, solutions 3 to 6 at D = 4, and the exact path             flip_shell.csv
   plane.svg     the rate at the center beside a reversal, for real and for complex time                           reversal_plane_curve.csv, reversal_plane.csv
   residue.svg   the residue against D                                                                             center_pole.csv, center_pole_sixth.csv
@@ -56,6 +56,23 @@ def crossings(p, v):
     return [a + (v - b) / (d - b) * (c - a) for (a, b), (c, d) in zip(p, p[1:]) if (b - v) * (d - v) < 0 or b == v]
 
 
+def periods():
+    """left: the echoing periods against D from 3.2 on; right, on the same scale: one period of each solution at D = 4, made of reversals (|g| < 0.9) and rests"""
+    d = {}
+    for r in csv.DictReader(open(ROOT / "hp/data/solutions_all_D.csv", encoding="utf-8")):
+        if r["grade"] == "solved" and r["best"] == "1" and r["D"] != "inf" and int(r["solution"]) <= 6: d.setdefault(int(r["solution"]), {})[float(r["D"])] = float(r["Delta"])
+    for r in rows("flow_period.csv") + rows("flow_period_walk6.csv"):
+        if int(r["solution"]) <= 6: d[int(r["solution"])].setdefault(float(r["D"]), float(r["period"]))
+    svg = P.sheet(P.PAGE); x, y, w, h = 44, 22, 236, 228; X, Y = P.span(3.2, 10, x, x + w), P.span(0, 24, y + h, y); P.light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (4, 6, 8, 10), (0, 4, 8, 12, 16, 20, 24)); svg.line(X(4), y, X(4), y + h, INK, 1.3); P.text(svg, X(4), y - 7, "D = 4", INK, "middle"); left, wide, step = 318, 53, 59; took = []
+    for k in range(1, 7):
+        c = P.COL[k]; p = [(X(a), Y(b)) for a, b in sorted(d[k].items()) if 3.2 <= a <= 10]; P.line(svg, p, c, 1.2 if k == 6 else 1.8); P.dots(svg, p, c, 2.6, 13); total = 2 * WAVE[k][0][2]; bar = left + step * (k - 1); P.line(svg, [(X(4), Y(total)), (bar, Y(total))], c, 1, "1.5 3.5")
+        g, _ = rate(k, 0, total / 2); turn = crossings([(t, abs(v)) for t, v in g], REST); out = total / 2 - (turn[-1] - turn[0]) if turn else None; took += [out] if turn else []; foot = 0      # the rest lies between the first and the last |g| = 0.9
+        for long, word in ((total, "no rest"),) if out is None else ((out, "reversal"), (total / 2 - out, "rest")) * 2:
+            fill, ink, edge = {"reversal": (c, "#ffffff", 0), "rest": (SHADE, INK, 0), "no rest": ("#ffffff", c, 1.4)}[word]; svg.add(f'<rect x="{bar + edge / 2:.1f}" y="{Y(foot + long) + 0.6 + edge / 2:.2f}" width="{wide - edge:.1f}" height="{Y(foot) - Y(foot + long) - 1.2 - edge:.2f}" rx="2.5" fill="{fill}"' + (f' stroke="{c}" stroke-width="{edge}"' if edge else "") + "/>"); P.text(svg, bar + wide / 2, Y(foot + long / 2) + 4, word, ink, "middle"); foot += long
+        P.text(svg, bar + wide / 2, Y(total) - 6, f"{total:.2f}", c, "middle"); P.text(svg, bar + wide / 2, y + h + 17, str(k), c, "middle", 14); svg.add(f'<circle cx="{X(4):.1f}" cy="{Y(total):.1f}" r="7.5" fill="{c}" stroke="#ffffff" stroke-width="1"/>'); P.text(svg, X(4), Y(total) + 4, str(k), "#ffffff", "middle", 11.5)
+    svg.line(left - 6, y + h, left + 6 * step, y + h, P.PALE); P.text(svg, left + 3 * step - 3, y + h + 34, "solution", INK, "middle"); [P.text(svg, left, Y(v) + 14 * i, t, c) for v, c, lines in ((20.8, INK, ("one period at D = 4,", "time upward")), (17.1, INK, ("each reversal of 2 to 6", f"takes {min(took):.2f} to {max(took):.2f}")), (13.45, P.COL[1], ("solution 1 turns back", "before it rests"))) for i, t in enumerate(lines)]; return svg, y + h + 40
+
+
 def rest():
     """solution 4 on the light cone; shaded where |g| > 0.9"""
     lo, hi = -2.6, 17.2; p, h = rate(4, lo, hi); f, F = 0.0, [(p[0][0], 0.0)]
@@ -80,32 +97,6 @@ def same():
     for k in (6, 5, 4, 3, 2, 1):
         half = WAVE[k][0][2] / 2; p, _ = rate(k, -half, half); p = [(X(a), Y(b)) for a, b in p]; P.line(svg, p, P.COL[k], 2.4); [P.dot(svg, *e, P.COL[k], 3.4) for e in (p[0], p[-1])]; P.text(svg, p[-1][0], p[-1][1] + (-9 if k > 2 else 19), str(k), P.COL[k], "middle", 14); P.text(svg, p[0][0] - 5 * (k == 1), p[0][1] - 10, str(k), P.COL[k], "middle", 14)
     P.line(svg, [(X(a), Y(b)) for a, b in q if -2.2 <= a <= 2.2], INK, 1.3, "5 3"); P.text(svg, X(-3.6), Y(0.1), "rest", INK, "middle"); P.text(svg, X(3.3), Y(0.1), "rest", INK, "middle"); P.arrow(svg, X(lo), X(hi), Y(1.02)); P.text(svg, (X(lo) + X(hi)) / 2 - 4, Y(1.02) + 17, f"{hi - lo:.2f}", INK, "middle"); return svg, y + h + 40
-
-
-def reversal():
-    """the exact reversal at D = 4: n = 2, s = sqrt 3, upward the time t = -chi"""
-    n, s, half = 2, SQ3, math.atanh(1 / SQ3); svg = P.sheet(P.PAGE); y, h, T = 34, 196, 3.0; Y = P.span(-T, T, y + h, y); u = h / (2 * T); g = lambda t: math.tanh(t - half); ln = math.log; ch = math.cosh
-    mix = lambda v: "#" + "".join(f"{round(b + abs(v) * (a - b)):02x}" for a, b in zip((0xf0, 0xcd, 0xb4) if v < 0 else (0xb9, 0xd3, 0xee), (0xff, 0xff, 0xff)))
-    x, w = 44, 176; R = w / u / 2; X = P.span(-R, R, x, x + w); N_ = 98
-    for i in range(N_): t = -T + (i + 0.5) * 2 * T / N_; svg.add(f'<rect x="{x}" y="{Y(t + T / N_):.2f}" width="{w}" height="{h / N_ + 0.5:.2f}" fill="{mix(g(t))}"/>')
-    for j in range(-12, 13):
-        q = [(X(c), Y(t)) for t in (-T + i * T / 60 for i in range(121)) for c in ((j * 0.9 - ln(ch(t))) / s,) if -R <= c <= R]
-        if not q: continue
-        under = [(c > x + w - 92 and v < y + 21) or (c < x + 96 and v > y + h - 22) for c, v in q]; cuts = [0] + [i for i in range(1, len(q)) if under[i] != under[i - 1]] + [len(q)]      # no line behind the two words
-        for i, k in zip(cuts, cuts[1:]):
-            if not under[i] and k - i > 1: P.line(svg, q[i:k], "#8d8a82", 0.8)
-    P.light(svg, x, y, w, h, X, Y, "place θ (outward →)", "time −χ", (-2, 0, 2), (), left=30); [P.text(svg, x - 7, Y(v) + 4, P.plain(v), SOFT, "end", 11.5) for v in (-2, 0, 2)]
-    a, b = (X(R - 0.1), Y(-R + 0.1)), (X(-R + 0.1), Y(R - 0.1)); P.line(svg, [a, (b[0] + 5, b[1] + 5)], INK, 2); svg.add(f'<polygon fill="{INK}" points="{b[0]:.1f},{b[1]:.1f} {b[0] + 10:.1f},{b[1] + 3.5:.1f} {b[0] + 3.5:.1f},{b[1] + 10:.1f}"/>')
-    P.text(svg, x + w - 6, y + 15, "at rest, g = 1", INK, "end"); P.text(svg, x + 6, y + h - 8, "at rest, g = −1"); P.text(svg, x, 12, "the spacetime"); P.text(svg, x, 27, "black: light falling in")
-    P.text(svg, 340, 12, "at one place θ,", INK, "middle"); P.text(svg, 340, 27, "time upward as on the left", INK, "middle"); P.line(svg, [(262, Y(0)), (428, Y(0))], SOFT, 1, "2 3")
-    x, w = 262, 82; X = P.span(-10.2, 10.2, x, x + w); side = [(t, ch(t)) for t in (-T + i * T / 60 for i in range(121))]; svg.add(f'<polygon fill="{SHADE}" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round" points="' + " ".join(f"{X(v):.1f},{Y(t):.1f}" for t, v in side) + " " + " ".join(f"{X(-v):.1f},{Y(t):.1f}" for t, v in reversed(side)) + '"/>')
-    P.text(svg, x + w / 2, y + h + 17, "length of the", INK, "middle"); P.text(svg, x + w / 2, y + h + 32, "extra direction", INK, "middle"); [P.text(svg, x - 9, Y(v) + 4, P.plain(v), SOFT, "end", 11.5) for v in (-2, 0, 2)]
-    x, w = 364, 64; X = P.span(-2.15, 0.25, x, x + w); P.line(svg, [(X(-s / n * ln(v)), Y(t)) for t, v in side], INK, 2); svg.line(x, y + h, x + w, y + h, P.PALE); P.text(svg, x + w / 2, y + h + 34, "field √2 φ", INK, "middle")
-    for v in (-2, -1, 0): svg.line(X(v), y + h, X(v), y + h + 4, P.PALE); P.text(svg, X(v), y + h + 17, P.plain(v), SOFT, "middle", 11.5)
-    tau = lambda t: (t * s - ln(ch(t))) / n; x, w, hh = 480, 184, 72; C = [-7 + i / 100 for i in range(1701)]; marks = [half + math.atanh(v) for v in (-REST, 0, REST)]
-    for y, name, f, word in ((34, "time −χ", lambda t: t, "symmetric"), (34 + hh + 52, "time τ = −ln r", lambda t: tau(t) - tau(half), "slow, then fast")):
-        c = f(half); X, Yg = P.span(c - 3, c + 3, x, x + w), P.span(-1.2, 1.2, y + hh, y); P.light(svg, x, y, w, hh, X, Yg, name, "rate g", (-2, 0, 2), (-1, 0, 1)); P.line(svg, [(X(f(t)), Yg(g(t))) for t in C if -3 <= f(t) - c <= 3], INK, 2); [P.dot(svg, X(f(t)), Yg(g(t)), INK, 3.6, 1) for t in marks]; P.text(svg, x + w, y + hh - 16, word, INK, "end")
-    P.text(svg, x, 12, "along the black ray"); return svg, 34 + 196 + 40
 
 
 def exact_path(n):
@@ -199,7 +190,7 @@ def growth():
 
 
 if __name__ == "__main__":
-    CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]; out = Path(tempfile.mkdtemp()) if CHECK else Path(args[0]) if args else HERE; DRAW = dict(rest=rest, same=same, exact=reversal, path=path, plane=plane, residue=residue, growth=growth)
+    CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]; out = Path(tempfile.mkdtemp()) if CHECK else Path(args[0]) if args else HERE; DRAW = dict(periods=periods, rest=rest, same=same, path=path, plane=plane, residue=residue, growth=growth)
     for name, draw in DRAW.items(): svg, high = draw(); (out / f"{name}.svg").write_text(re.sub(r"<style>.*?</style>\n?", "", svg.finish(high), flags=re.S), encoding="utf-8")      # without the rules for a dark browser, which know only some of the colors
     if CHECK:
         bad = [n for n in DRAW if not (HERE / f"{n}.svg").exists() or not P.same((out / f"{n}.svg").read_text(encoding="utf-8"), (HERE / f"{n}.svg").read_text(encoding="utf-8"))]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
