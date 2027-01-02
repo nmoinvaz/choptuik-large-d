@@ -357,50 +357,50 @@ free,4,5,,"from the fall, delta 0.2, M 3",number 7,0.0796825
 free,4,5,,"from the fall, delta 0.2, M 3",number 8,0.58682654
 free,4,5,,"from the fall, delta 0.2, M 3",number 9,-0.0091780353
 free,4,5,,"from the fall, delta 0.2, M 3",number 10,0.23021067
-inner,4,4,,"from the constant rate, delta 0.2, M 3",h,7.7164
-inner,4,4,,"from the constant rate, delta 0.2, M 3",v,1.04
-inner,4,4,,"from the constant rate, delta 0.2, M 3",slope,34.943
-inner,4,4,,"from the constant rate, delta 0.2, M 3",L,5.9113
-inner,4,4,,"from the constant rate, delta 0.2, M 3",A,7.7298
-inner,4,4,,"from the constant rate, delta 0.2, M 3",peak,3.1187
-inner,4,4,,"from the constant rate, delta 0.2, M 3",least,1.7406
-inner,4,4,,"from the constant rate, delta 0.2, M 3",when,4.0669
-inner,4,4,,"from the constant rate, delta 0.2, M 3",last,3.6276
-inner,4,4,,"from the constant rate, delta 0.2, M 3",slope of arcoth F,0.01461
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F -2.5,1.9396
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F -2,1.9055
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F -1.5,1.8699
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F -1,2.0194
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F -0.75,2.2665
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F -0.5,2.7575
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F -0.25,3.5635
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F +0.25,3.0353
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F +0.5,2.3358
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F +1,1.8222
-inner,4,4,,"from the constant rate, delta 0.2, M 3",F +2,1.8686
-inner,4,4,,"from the constant rate, delta 0.2, M 3",left,0.20471
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 0,0.9
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 1,0.21
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 2,0.12
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 3,0.081
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 4,0.074
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 5,0.034
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 6,0.028
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 7,0.014
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 8,0.0064
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 9,0.0042
-inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 10,0.0029
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 0,7.7164182
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 1,1.0399848
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 2,0.18540925
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 3,0.8769756
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 4,-0.86207964
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 5,-0.12652993
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 6,1.5252269
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 7,-0.057603591
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 8,0.20677475
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 9,-0.057050991
-inner,4,4,,"from the constant rate, delta 0.2, M 3",number 10,-0.0091239046
+inner,4,4,,"from the constant rate, delta 0.2, M 3",h,7.6894
+inner,4,4,,"from the constant rate, delta 0.2, M 3",v,1.0988
+inner,4,4,,"from the constant rate, delta 0.2, M 3",slope,19.103
+inner,4,4,,"from the constant rate, delta 0.2, M 3",L,4.3707
+inner,4,4,,"from the constant rate, delta 0.2, M 3",A,7.6327
+inner,4,4,,"from the constant rate, delta 0.2, M 3",peak,2.5015
+inner,4,4,,"from the constant rate, delta 0.2, M 3",least,1.3332
+inner,4,4,,"from the constant rate, delta 0.2, M 3",when,1.9851
+inner,4,4,,"from the constant rate, delta 0.2, M 3",last,2.5826
+inner,4,4,,"from the constant rate, delta 0.2, M 3",slope of arcoth F,-0.042243
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F -2.5,1.5912
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F -2,1.3334
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F -1.5,1.5585
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F -1,2.0221
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F -0.75,2.2259
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F -0.5,2.432
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F -0.25,2.5562
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F +0.25,2.2978
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F +0.5,2.0525
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F +1,2.2235
+inner,4,4,,"from the constant rate, delta 0.2, M 3",F +2,2.2787
+inner,4,4,,"from the constant rate, delta 0.2, M 3",left,0.05976
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 0,0.64
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 1,0.47
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 2,0.3
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 3,0.18
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 4,0.066
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 5,0.028
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 6,0.019
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 7,0.012
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 8,0.011
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 9,0.0072
+inner,4,4,,"from the constant rate, delta 0.2, M 3",singular value 10,0.0024
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 0,7.6894001
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 1,1.0987837
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 2,0.24493198
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 3,-4.5507424
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 4,1.6399821
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 5,0.15108535
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 6,1.6538486
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 7,-0.14121348
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 8,0.1483497
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 9,-0.29820311
+inner,4,4,,"from the constant rate, delta 0.2, M 3",number 10,0.17510826
 measure,4,4,5,solved,q 0,0.02283
 measure,4,4,5,solved,q 1,0.00570
 measure,4,4,5,solved,q 2,0.00347
