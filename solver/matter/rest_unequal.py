@@ -99,11 +99,11 @@ def read(path):
         return list(csv.DictReader(h))
 
 
-def half(f, F, pulse=None, rays=(), keep=True):
+def half(f, F, pulse=None, rays=(), keep=True, until=None):
     """from a state at a reversal (u = 0, edge s = 1) to the next reversal.  pulse = (u0, values) is added to phi at u = u0.  rays are
     places x that fly toward the center, from the pulse's time if there is one and from the start if not.  Returns the state, ln s and u
     at the reversal, d2 phi/du2 there, the record (u, d phi/du at the center), the central times at which the rays arrive (nan if they
-    have not) and the places of those still on their way."""
+    have not) and the places of those still on their way.  With `until` the run stops at that central time, short of the reversal."""
     st = (F, 0.0, 0.0)
     rec, n, sign = [], 0, 0.0
     x = np.array(rays, float)
@@ -148,6 +148,8 @@ def half(f, F, pulse=None, rays=(), keep=True):
         st = new
         if keep:
             rec.append((st[2], c * np.exp(-st[1])))
+        if until is not None and st[2].real > until:
+            return st[0], st[1], st[2], None, np.array(rec), arrive, x
     t = K.secant(lambda t: f.cen(K.part(f, st, t)[0]).real, f.cen(st[0]).real, f.cen(new[0]).real)
     at = K.part(f, st, t)
     t = t - f.cen(at[0]) / (f.dt * (f.D0 @ f.rhs(at[0])[0]))       # the reversal's own derivative
@@ -227,6 +229,7 @@ class Base:
         self.S, self.Jm, self.q, self.u2 = z["S"], z["Jm"], float(z["q"]), float(z["u2"])
         self.res, self.stored = float(z["res"]), float(z["stored"])
         self.f = flow(self.J, self.step)
+        self.short = self.sol != 2          # only solution 2's run from a stored slice holds up to reversal 3
         self.h = -np.log(self.q)
         self.end = self.u2 / (1 - self.q)
         M = np.eye(self.J) - self.q * self.Jm
@@ -306,7 +309,7 @@ def run(base_, pulse=None, x0=None, start=None):
     """one case: rest 1 and rest 2 with a pulse at the central time pulse = (u0, values) or a change `start` of the state at reversal 1.
     Returns the parts that measure() reads."""
     f, S = base_.f, base_.S
-    rays = [min(max(x0 + d, 0.0), 0.999) for d in (0.0, -2 * SIGMA, 2 * SIGMA)] if x0 is not None else []
+    rays = [min(max(x0 + d, 0.0), 0.999) for d in (0.0, -3 * SIGMA, 3 * SIGMA)] if x0 is not None else []
     first = pulse is not None and pulse[0] < base_.u2
     S1 = S.astype(complex) if start is None else S + start
     F2, ls2, u2, uu, r1, ar, left = half(f, S1, pulse if first else None, rays if first else ())
@@ -317,20 +320,24 @@ def run(base_, pulse=None, x0=None, start=None):
         later, flying = ((pulse[0] - u2.real) / s2.real, pulse[1]), rays
     elif first:
         flying = left                     # x = r over the edge, which is one ray through both rests
-    F3, ls3, u3, uu3, r2, ar2, _ = half(f, S + 1j * S2.imag, later, flying)
+    # a run that does not hold up to reversal 3 stops shortly after the last point of the course of reversal 2
+    until = (AFTER[-1] + 1) * float(plus(uu).real * np.sqrt(2)) ** -0.5 / s2.real if base_.short else None
+    F3, ls3, u3, uu3, r2, ar2, _ = half(f, S + 1j * S2.imag, later, flying, until=until)
     rec2 = np.stack((u2 + s2 * r2[:, 0], r2[:, 1] / s2), axis=1)
     if first and len(rays):
         ar = np.where(np.isnan(ar), u2.real + s2.real * ar2, ar)
     elif later:
         ar = u2.real + s2.real * ar2
-    return dict(u2=u2, u3=u2 + s2 * u3, s2=s2, s3=s2 * np.exp(ls3), uu=uu, uu3=uu3 / s2 ** 2, r1=r1, r2=rec2, S2=S2, S3=canonical(F3),
-                arrive=ar, jump=None if pulse is None else pulse[0])
+    out = dict(u2=u2, s2=s2, uu=uu, r1=r1, r2=rec2, S2=S2, arrive=ar, jump=None if pulse is None else pulse[0])
+    if not base_.short:
+        out.update(u3=u2 + s2 * u3, s3=s2 * np.exp(ls3), uu3=uu3 / s2 ** 2, S3=canonical(F3))
+    return out
 
 
 def shape(c):
     """l of reversals 2 and 3 and ln r(x) of reversal 2, for a case"""
-    l2, l3 = (np.sqrt(2) * plus(c["uu"])) ** -0.5, (np.sqrt(2) * plus(c["uu3"])) ** -0.5
-    out = dict(lnl2=np.log(l2), lnl3=np.log(l3))
+    l2 = (np.sqrt(2) * plus(c["uu"])) ** -0.5
+    out = dict(lnl2=np.log(l2), lnl3=np.log((np.sqrt(2) * plus(c["uu3"])) ** -0.5) if "uu3" in c else np.nan + 0j)
     for x in XS:
         rec = c["r1"] if x < 0 else c["r2"]
         out[x] = np.log(l2 * np.sqrt(2) * plus(value_at(rec, c["u2"] + x * l2, c["jump"])))
@@ -342,16 +349,18 @@ def measure(base_, c, scale=1.0):
     end, q = base_.end, base_.q
     d = lambda z: float(np.imag(z) / scale)
     # the end time's move, read at reversal 3, and at reversal 2 as a check for a pulse before it
-    dend = base_.end_shift(d(c["u3"]), d(c["s3"]), q * q, c["S3"].imag / scale)
     check = base_.end_shift(d(c["u2"]), d(c["s2"]), q, c["S2"].imag / scale)
+    dend = base_.end_shift(d(c["u3"]), d(c["s3"]), q * q, c["S3"].imag / scale) if "u3" in c else check
     got = shape(c)
-    g1, g2 = c["u2"], c["u3"] - c["u2"]
-    out = dict(dend=dend, dend_check=check, dlnl2=d(got["lnl2"]), dlnl3=d(got["lnl3"]), dlng1=d(np.log(g1)),
-               dlng2=d(np.log(g2) - got["lnl2"]))
+    g1 = c["u2"]
+    out = dict(dend=dend, dend_check=check if "u3" in c else np.nan, dlnl2=d(got["lnl2"]), dlng1=d(np.log(g1)))
+    if "u3" in c:
+        out.update(dlnl3=d(got["lnl3"]), dlng2=d(np.log(c["u3"] - c["u2"]) - got["lnl2"]))
     out.update({tag(x): d(got[x]) for x in XS})
     for choice, e in (("shift", end + 1j * scale * dend), ("fixed", end + 0j)):
         out[f"dbefore_{choice}"] = d(np.log(e / (e - c["u2"])))
-        out[f"dafter_{choice}"] = d(np.log((e - c["u2"]) / (e - c["u3"])))
+        if "u3" in c:
+            out[f"dafter_{choice}"] = d(np.log((e - c["u2"]) / (e - c["u3"])))
     return out
 
 
@@ -362,9 +371,10 @@ def plain(base_, c):
     ta, pa = first_peak(c["r2"][:, 0].real, c["r2"][:, 1].real, end)
     l2 = float(np.exp(got["lnl2"].real))
     out = {"first peak": float(pa), "peak at phi": base_.phase(ta), "l2": l2, "T over l": float((end - c["u2"].real) / l2),
-           "ln l2 over l3": float(got["lnl2"].real - got["lnl3"].real),
-           "rest before": float(np.log(end / (end - c["u2"].real))),
-           "rest after": float(np.log((end - c["u2"].real) / (end - c["u3"].real)))}
+           "rest before": float(np.log(end / (end - c["u2"].real)))}
+    if "u3" in c:
+        out["ln l2 over l3"] = float(got["lnl2"].real - got["lnl3"].real)
+        out["rest after"] = float(np.log((end - c["u2"].real) / (end - c["u3"].real)))
     out.update({f"r({x})": float(np.exp(got[x].real)) for x in XS})
     return out
 
@@ -509,8 +519,8 @@ def free(folder, sol, J, step, out):
                 zeros.append(K.part(f, st, t)[2])
             st, c = new, cn
     stored = B.Stored(os.path.join(folder, B.FILES[sol])).half
-    if len(zeros) < 3:
-        raise SystemExit(f"only {len(zeros)} reversals: take a finer grid")
+    if len(zeros) < 3 or not np.all(np.isfinite(zeros)):
+        raise SystemExit(f"the run does not hold for three reversals: {np.isfinite(zeros).sum()}")
     ratio = float(np.log((zeros[1] - zeros[0]) / (zeros[2] - zeros[1])))
     r = dict(sol=sol, J=J, step=f"{step:g}", kind="free", name="ln of the ratio of two gaps", value=f"{ratio:.10f}", stored=f"{stored:.10f}")
     os.makedirs(out, exist_ok=True)
@@ -576,6 +586,8 @@ def summary(rows):
         what["-ln l2 per rest before, times"] = lambda r: -float(r["dlnl2"]) / float(r["dlng1"])
         for name, part in sets.items():
             for label, f in what.items():
+                if "l3" in label and not part[0]["dlnl3"]:
+                    continue
                 v = np.array([f(r) for r in part])
                 out.append(dict(sol=sol, J=J, step=step, kind="summary", name=f"{name}: {label}", value=f"{np.median(v):.8e}",
                                 low=f"{v.min():.8e}", high=f"{v.max():.8e}", n=len(v)))
@@ -628,13 +640,13 @@ def check(data, mutate=""):
     judge("the end time's move read at reversal 2 and at reversal 3 is one",
           [(abs(float(r["dend_check"]) * (1.01 if mutate == "agree" else 1) - float(r["dend"]))
             / (abs(float(r["dend"])) + 1e-3 * abs(float(r["dlnl2"]))), key(r) + (r["name"],))
-           for r in rows if r["kind"] == "pulse"], 1e-3)
+           for r in rows if r["kind"] == "pulse" and r["dend_check"] not in ("", "nan")], 1e-3)
     finite_ = []
     for r in rows:
         if r["kind"] == "finite":
             twin = next(v for v in rows if v["kind"] == "derivative" and key(v) == key(r) and v["name"] == r["name"])
-            for n in FINITE:
-                size = max(abs(float(twin[v])) for v in FINITE if (v in LATER) == (n in LATER))
+            for n in (n for n in FINITE if twin[n]):
+                size = max(abs(float(twin[v])) for v in FINITE if twin[v] and (v in LATER) == (n in LATER))
                 finite_.append((abs(float(r[n]) * (1.1 if mutate == "finite" else 1) - float(twin[n])) / size,
                                 key(r)[:2] + (r["name"], n)))
     judge("real pulses of both signs give the derivative (over the largest of that reversal's)", finite_, 0.02)
@@ -648,7 +660,7 @@ def check(data, mutate=""):
         for r in rows:
             if r["kind"] in ("pulse", "mode") and r["sol"] == sol and int(r["J"]) == js[-1] and r["name"] in lo:
                 o = lo[r["name"]]
-                for names in groups:
+                for names in (g for g in groups if r[g[0]]):
                     size = np.linalg.norm([float(r[n]) for n in names])
                     d = np.linalg.norm([float(r[n]) * (1.1 if mutate == "grid" else 1) - float(o[n]) for n in names])
                     grids.append((d / size, (sol, r["name"], names[0])))
