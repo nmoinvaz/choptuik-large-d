@@ -34,7 +34,7 @@ class Weight:
     """phi = v^(-lam) G(ln U, R), R = U v, U = T - X, v = -X - T: smooth in v, G = 1 at the cone, factor -e^d for each rest, in the potential of all reversals. ln U runs beside the real
     axis, moved by i off, so that a reversal's line is passed at the imaginary distance `beside` at R = top"""
 
-    def __init__(q, n, h, top, beside=0.8, N=None, m2=None, on=1.0, order=44, part=0.5, rtol=1e-11, lam=None, cut=33):
+    def __init__(q, n, h, top, beside=0.6, N=None, m2=None, on=1.0, order=60, part=0.6, rtol=1e-13, lam=None, cut=33):
         import mpmath as mp
         from scipy.integrate import solve_ivp
         q.n, q.h, q.d, q.a, q.on, q.top = n, h, n * h / 2, math.atanh(1 / math.sqrt(n + 1)), on, top
@@ -46,9 +46,9 @@ class Weight:
         q.z, q.ik = q.x + 1j * q.off, 2j * np.pi * j / q.w0
         keep = np.abs(q.ik) * q.off < cut                                       # beyond this the modes are rounding
         r = 4 * q.d * min(q.d * math.sin(q.off), 0.75)                          # inside the nearest pole of the potentials in R
-        q.R0, K = part * r, 128
+        q.R0, K = part * r, 384
         M = np.array([q.mass(q.z, w) for w in 0.8 * r * np.exp(2j * np.pi * np.arange(K) / K)])
-        M = np.fft.fft(M, axis=0) / K / (0.8 * r)**np.arange(K)[:, None]
+        M = (np.fft.fft(M, axis=0) / K)[:order] / (0.8 * r)**np.arange(order)[:, None]
         C, c = [np.where(np.arange(N) == 0, 1 + 0j, 0)], [np.ones(N, complex)]
         for p in range(1, order + 1):
             C.append(-0.25 * keep * np.fft.fft(sum(M[p - 1 - i] * c[i] for i in range(p))) / N / (q.ik + p) / (p - q.lam))
@@ -121,13 +121,22 @@ class Curve:
             a = np.fft.rfft(f)[:-1] * np.where(q.m > 0, 2, 1) / F.N
             rows.append(np.where(np.abs(a) > floor * np.abs(a).max(), a, 0))
         last = max(np.flatnonzero(r)[-1] for r in rows) + 1
-        q.m, q.f = q.m[:last], np.array(rows)[:, :last]
+        q.w, q.f = math.pi / q.h * q.m[:last], np.array(rows)[:, :last]
+        q.pole = -math.log(floor) / q.w[-1]                                     # how far from the real axis the field's own singular points are, where a ray to or from the center's reversal passes
 
-    def read(q, s):
-        """sqrt2 phi, ln r, y and their k-derivatives at complex s"""
-        w = math.pi / q.h * q.m
-        up, down = np.exp(1j * np.outer(s, w)), np.exp(-1j * np.outer(s, w))
-        sig, sigk, l, lk, y, yk = (up @ q.f.T + down @ np.conj(q.f.T)).T / 2
+    def far(q, x):
+        """the distance from the nearest singular point of the field"""
+        off = np.abs((x - q.c.t0 + np.outer((q.k / 2, -q.k / 2), np.ones_like(x)) + q.h / 2) % q.h - q.h / 2).min(0)
+        return np.sqrt(off**2 + q.pole**2)
+
+    def read(q, s, nodes=22):
+        """sqrt2 phi, ln r, y and their k-derivatives at complex s, by a polynomial through the real axis"""
+        s = np.atleast_1d(s).astype(complex)
+        wide = 0.8 * q.far(s.real)
+        x = s.real[:, None] + wide[:, None] * np.cos(np.pi * (np.arange(nodes) + 0.5) / nodes)
+        row = np.array([bary(a, b) for a, b in zip(x, s)])
+        E = np.exp(1j * x[:, :, None] * q.w)
+        sig, sigk, l, lk, y, yk = (np.einsum("ij,ijk->ik", row, (E * 1.0) @ q.f.T) + np.conj(np.einsum("ij,ijk->ik", np.conj(row), E @ q.f.T))).T / 2
         return sig, sigk, l - s, lk, y, yk
 
     def small(q, s, before=None):
@@ -157,20 +166,42 @@ class Curve:
             return lev[0] - lev[1]
         return brentq(more, 0.1, 0.95)
 
-    def path(q, off, start, count=600, most=0.12):
-        """s and ds on a path beside the real axis, above every place where the reversal's line is crossed, over half a period from the share `start` of the rest: no higher than `most`, since the
-        field has its own singular points, and no higher than where ln U has the imaginary part 0.8 off"""
+    def path(q, start, count=600, pass_at=0.8):
+        """s and ds over half a period from the share `start` of the rest, on a path above the real axis. It passes the reversal's line at the imaginary distance pass_at in chi, or as far as
+        the field's own singular points allow"""
         x = q.c.t0 + (start + np.arange(count) / count) * q.h
+        sig, sigk, l, *_ = q.read(x)
+        lev = (-q.c.sq * sig - l).real
+        i = np.argmin(lev)
+        rate = (np.sqrt(2 * (lev[i - 20] - lev[i])) + np.sqrt(2 * (lev[i + 20] - lev[i]))) / (40 * q.h / count)
+        low, free = 0.4 * q.pole, 0.4 * q.far(x)
+        y = low + (pass_at / rate - low) * np.exp(-((x - x[i]) * rate / 2.2)**4)
+        y = (y**-4 + free**-4)**-0.25
         w = 2j * np.pi * np.fft.fftfreq(count, q.h / count)
-        slope = lambda f: np.fft.ifft(w * np.fft.fft(f) * (np.abs(w) < 60 / q.h * 2 * np.pi)).real  # noqa: E731
-        o = q.small(x + 1j * most)
-        rate = np.abs(np.gradient(np.log(o["U"]), x))
-        rate = np.exp(np.fft.ifft(np.fft.fft(np.log(rate)) * (np.abs(w) < 12 / q.h * 2 * np.pi)).real)
-        y = most * (1 + (rate * most / 0.8 / off)**4)**-0.25
-        return x + 1j * y, (1 + 1j * slope(y)) * q.h / count
+        return x + 1j * y, (1 + 1j * np.fft.ifft(w * np.fft.fft(y)).real) * q.h / count
 
     def flux(q, W, s, before=None):
         """what the sum gains per unit of s"""
         o = q.small(s, before)
         p, pU, pv = W.at(o["U"], o["v"])
+        o["p"] = p
         return 2 * (p * o["Pk"] - o["P"] * (pU / o["U"] * o["Uk"] + pv / o["v"] * o["vk"])), o
+
+    def running(q, W, count=600):
+        """the sum over one half period from the middle of the rest, and as a function of the share of the rest at which the ray left the center, read on the real axis"""
+        from scipy.interpolate import CubicSpline
+        s, ds = q.path(q.middle(), count)
+        J, o = q.flux(W, s)
+        u, X = np.arange(count + 1), np.append(s.real, s[0].real + q.h)
+        y, C = CubicSpline(X, np.append(s.imag, s[0].imag), bc_type="periodic"), CubicSpline(u, np.append(J * ds, J[0] * ds[0])).antiderivative()
+        g, w = np.polynomial.legendre.leggauss(6)
+
+        def at(share):
+            """from the curve's own beginning"""
+            x = q.c.t0 + share * q.h + q.k / 2
+            turn = math.floor((x - X[0]) / q.h)
+            x -= turn * q.h
+            leg = x + 0.5j * y(x) * (1 - g)
+            chi = q.small(np.array([x + 1j * y(x)]))["chi"][0].real
+            return C((x - X[0]) / q.h * count) + turn * C(count) - 0.5j * y(x) * np.sum(w * q.flux(W, leg, chi < 0)[0]), chi
+        return C(count), at, o, J, s
