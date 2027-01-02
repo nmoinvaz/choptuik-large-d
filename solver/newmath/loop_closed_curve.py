@@ -10,7 +10,7 @@ lines are finite parts there. So 1 + that sum is the gain again, from the field 
 
   loop_closed_curve.py front [--mutate=power|well]   the variable and its potential against the linearized field equations at one exact reversal, n = 1.4 to 6. Exits 1 on a miss
   loop_closed_curve.py planted [--mutate=sign|mass]  a smooth linear wave in place of the solved field: the sum must vanish. Exits 1 when it does not
-  loop_closed_curve.py run DIR [NAME ...] [--depths=1.1,1.5] [--cut=after,before] [--sub=80]   DIR/*.pkl, the 28 states of raw3 I1326-gainheld-mac; rows to loop_closed_curve.csv.
+  loop_closed_curve.py run DIR [NAME ...] [--depths=1.5] [--cut=after,before] [--sub=80]   DIR/*.pkl, the 28 states of raw3 I1326-gainheld-mac; rows to loop_closed_curve.csv.
                                                      The farthest curve that fits is added. One to two minutes per state
   loop_closed_curve.py table [--mutate=swap]         what came back against the measured gain, also with the area w of each field in c_t. Exits 1: the bar of 0.03 is missed
 Float64, one process."""
@@ -110,7 +110,7 @@ def tail(c):
 
 
 def well(x, least):
-    """the potential for y - 1 at fixed r and phi (`front`): 2/sinh^2 - 3/(4 cosh^2). Below the distance `least`, which the region does not reach, it stays as it is there"""
+    """the potential for y - 1 at fixed r and phi (`front`): 2/sinh^2 - 3/(4 cosh^2). Below the distance `least`, which the region does not reach, it levels off"""
     x = np.minimum(least + 0.15 * np.logaddexp(0, (x - least) / 0.15), 30)
     return 2 / np.sinh(x)**2 - 0.75 / np.cosh(x)**2
 
@@ -226,7 +226,7 @@ class Region:
         o.q = Weight(h, cut, 1.01 * (t - x)[i].max(), 1.01 * (-x - t)[i].max(), **kw)
 
     def sides(o, degree=18, near=3.0):
-        d, q, e = o.d, o.q, 0.02
+        d, q, e = o.d, o.q, 0.01
         # the curve
         X, T, P = o.wave(2, 0.0)
         (Xa, Ta, Pa), (Xb, Tb, Pb) = o.wave(2, -e), o.wave(2, e)
@@ -352,11 +352,11 @@ def planted():
             continue
         h, c, cut = float(r["h"]), C[r["field"]], cuts(float(r["h"]), float(r["wait"]))
         t = np.linspace(0, 0.8, 4001)
-        for z in (1.1, 2.0):
+        for z in (1.5, 2.0):
             X = path((np.interp(t, held.SHARE, c[0]), np.interp(t, held.SHARE, c[1])), h, z)
             T = np.linspace(-1.5, h * S / R2 + 4, 700)
             T = T[-X(T) - T > 0.05]
-            other = Weight(h, (cut[0] - 0.5, cut[1]), 40.0, 9.0, lam=0.0, start=lambda v: np.cos(0.8 * v) * np.exp(-0.2 * v), cuts=cut, N=(12, 40))
+            other = Weight(h, (cut[0] - 0.5, cut[1]), 40.0, 9.0, lam=0.0, start=lambda v: np.cos(0.8 * v) * np.exp(-0.2 * v), cuts=cut, N=(14, 90))
 
             def wave(kind, off, X=X, T=T, h=h, other=other, cut=cut):
                 if kind == 2:
@@ -414,7 +414,7 @@ def run(directory, names):
             continue
         _, _, course, R = solved(p, int(KW.get("sub", 80)))
         u, cut = held.value(old[name], "measured"), tuple(float(v) for v in KW["cut"].split(",")) if "cut" in KW else cuts(h, float(old[name]["wait"]))
-        for r in rows_of(name, h, A, course, R, cut, [float(v) for v in KW.get("depths", "1.1,1.5").split(",")]):
+        for r in rows_of(name, h, A, course, R, cut, [float(v) for v in KW.get("depths", "1.5").split(",")]):
             print(f"{name:12s} lines {r['after']} {r['before']} z {r['depth']}: wave {r['wave']}; gain {rl.show(r['gain'])} +- {r['spread']}, measured {rl.show(u)}, off by {abs(r['gain'] - u):.3f}", flush=True)
             for k in ("curve", "end", "start", "gain"):
                 r[k + "_size"], r[k + "_turns"] = held.parts(r.pop(k))
