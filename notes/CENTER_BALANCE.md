@@ -77,8 +77,8 @@ were set after these numbers were seen).
 | 4, 4 | 6×10⁻⁸ | 3×10⁻⁶ | 1×10⁻⁴ | 2×10⁻³ | 70 % | 1.3 %, F down | 89 % |
 | 4, 5 | 2×10⁻⁹ | 2×10⁻⁷ | 1×10⁻⁵ | 4×10⁻⁴ | 74 % | 1.1 % | 91 % |
 | 4, 6 | 4×10⁻¹¹ | 1×10⁻⁸ | 1×10⁻⁶ | 8×10⁻⁵ | 76 % | 1.2 % | 92 % |
-| 5, 5 | 2×10⁻⁷ | 6×10⁻⁶ | 1×10⁻⁴ | 3×10⁻³ | 69 % | 1.6 % | 86 % |
-| 5, 7 | 3×10⁻¹⁰ | 3×10⁻⁸ | 2×10⁻⁶ | 1×10⁻⁴ | 75 % | 1.3 % | 89 % |
+| 5, 5 | 2×10⁻⁷ | 6×10⁻⁶ | 1×10⁻⁴ | 4×10⁻³ | 69 % | 1.7 % | 86 % |
+| 5, 7 | 3×10⁻¹⁰ | 3×10⁻⁸ | 2×10⁻⁶ | 1×10⁻⁴ | 75 % | 1.4 % | 89 % |
 
 The last reversal is gone as fast: its tail at r = T is 1.5×10⁻⁵, 3×10⁻⁷ and 6×10⁻⁹ at 15 % of the time in solutions 4
 to 6 at D 4. From there to 75 % no reversal acts on the center.
@@ -89,7 +89,7 @@ arcoth F = its boost angle. The difference, at 30, 40, 50 and 60 % (`boost`):
 | | solution 4 | 5 | 6 | 7 |
 |---|---|---|---|---|
 | D 4 | +0.025, +0.008, +0.002, −0.006 | +0.003, −0.021, −0.022, −0.011 | −0.021, −0.041, −0.038, −0.020 | |
-| D 5 | +0.104, +0.075, +0.048, +0.008 | +0.078, +0.046, +0.032, +0.017 | +0.055, +0.026, +0.016, +0.013 | +0.041, +0.010, −0.003, −0.003 |
+| D 5 | +0.102, +0.072, +0.045, +0.005 | +0.076, +0.043, +0.028, +0.013 | +0.052, +0.023, +0.013, +0.008 | +0.039, +0.008, −0.006, −0.006 |
 
 It is good in the middle of a rest. No balance here gives it, and at D 4 the difference grows with the
 solution's number.
@@ -102,7 +102,7 @@ solution's number.
 | 2. nq₁ − J₁ = dq₀/dF within 10⁻⁴ | held |
 | 3. static outside: F′ changes sign between ln(r/T) = 0.5 and 3 | held at F = 2 and at D 5; at D 4, F = 1.6 it changes sign below 0.5 |
 | 4. next reversal below 1 % half way, and it turns F up again | first part held, **second failed:** it pushes the other way |
-| 5. constant distance misses by more than 0.05 in each of solutions 4 to 7 at D 5 | **failed** for solution 7, at most 0.041 |
+| 5. constant distance misses by more than 0.05 in each of solutions 4 to 7 at D 5 | **failed** for solution 7, at most 0.039 |
 
 ## 6. Next step, credits, commands
 
