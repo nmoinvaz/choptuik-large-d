@@ -2,7 +2,7 @@
 
 ## Forecasts
 
-Written 2027-01-02 07:12 UTC, before any number below is computed. Known before: STORY.md, REST_LENGTH.md, its review,
+Written 2027-01-02 07:06 UTC, before any number below is computed. Known before: STORY.md, REST_LENGTH.md, its review,
 REST_WAVE.md, CENTER_FLIP.md, REST_PARTS.md, and estimates by hand from their tables. Notation as in REST_LENGTH.md.
 K is the factor by which a smooth wave that repeats with the solution is weaker on the light cone than at the core,
 along one light ray: $`|(2/m)^\lambda/\Gamma(1-\lambda)|\,/\,|\rho^\lambda J_{-\lambda}(m\rho)|`$ times the spreading
