@@ -22,78 +22,78 @@
 <text x="448.0" y="436.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
 <text x="40.9" y="237.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.9 237.0)">size of C</text>
 <rect x="78.0" y="321.9" width="740.0" height="28.3" fill="#e7e6e2" opacity="0.6"/>
-<polyline points="121.5,377.5 208.6,360.9 295.6,349.4 339.2,347.4 382.7,342.5 556.8,338.8 643.9,340.7 774.5,342.1" fill="none" stroke="#2a78d6" stroke-width="2"/>
-<g><circle cx="121.5" cy="377.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 3.5: 0.502</title></g>
-<g><circle cx="208.6" cy="360.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 3.7: 0.537</title></g>
-<g><circle cx="295.6" cy="349.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 3.9: 0.561</title></g>
-<g><circle cx="339.2" cy="347.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4: 0.566</title></g>
-<g><circle cx="382.7" cy="342.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4.1: 0.576</title></g>
-<g><circle cx="556.8" cy="338.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4.5: 0.584</title></g>
-<g><circle cx="643.9" cy="340.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4.7: 0.580</title></g>
-<g><circle cx="774.5" cy="342.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 5: 0.577</title></g>
-<polyline points="121.5,301.4 208.6,279.4 295.6,266.8 339.2,265.0 382.7,257.9 556.8,243.6 643.9,238.6 774.5,238.6" fill="none" stroke="#2a78d6" stroke-width="2" stroke-dasharray="5 4"/>
-<g><circle cx="121.5" cy="301.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 3.5: 0.663</title></g>
-<g><circle cx="208.6" cy="279.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 3.7: 0.710</title></g>
-<g><circle cx="295.6" cy="266.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 3.9: 0.737</title></g>
-<g><circle cx="339.2" cy="265.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4: 0.741</title></g>
-<g><circle cx="382.7" cy="257.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4.1: 0.756</title></g>
-<g><circle cx="556.8" cy="243.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4.5: 0.786</title></g>
-<g><circle cx="643.9" cy="238.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4.7: 0.797</title></g>
-<g><circle cx="774.5" cy="238.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 5: 0.797</title></g>
-<polyline points="121.5,346.0 208.6,337.0 295.6,332.9 339.2,334.9 382.7,331.3 469.8,332.3 556.8,337.7 643.9,347.7 774.5,360.8" fill="none" stroke="#eb6834" stroke-width="2"/>
-<g><rect x="116.0" y="340.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 3.5: 0.569</title></g>
-<g><rect x="203.1" y="331.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 3.7: 0.588</title></g>
-<g><rect x="290.1" y="327.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 3.9: 0.597</title></g>
-<g><rect x="333.7" y="329.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4: 0.592</title></g>
-<g><rect x="377.2" y="325.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.1: 0.600</title></g>
-<g><rect x="464.3" y="326.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.3: 0.598</title></g>
-<g><rect x="551.3" y="332.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.5: 0.586</title></g>
-<g><rect x="638.4" y="342.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.7: 0.565</title></g>
-<g><rect x="769.0" y="355.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 5: 0.537</title></g>
-<polyline points="121.5,233.9 208.6,225.7 295.6,224.8 339.2,230.1 382.7,226.1 469.8,229.0 556.8,234.9 643.9,243.0 774.5,247.8" fill="none" stroke="#eb6834" stroke-width="2" stroke-dasharray="5 4"/>
-<g><rect x="116.0" y="228.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 3.5: 0.806</title></g>
-<g><rect x="203.1" y="220.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 3.7: 0.824</title></g>
-<g><rect x="290.1" y="219.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 3.9: 0.826</title></g>
-<g><rect x="333.7" y="224.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4: 0.815</title></g>
-<g><rect x="377.2" y="220.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.1: 0.823</title></g>
-<g><rect x="464.3" y="223.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.3: 0.817</title></g>
-<g><rect x="551.3" y="229.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.5: 0.804</title></g>
-<g><rect x="638.4" y="237.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.7: 0.787</title></g>
-<g><rect x="769.0" y="242.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 5: 0.777</title></g>
-<polyline points="121.5,360.8 208.6,344.5 295.6,329.7 339.2,323.0 382.7,316.5 469.8,305.3 556.8,296.2 643.9,289.5" fill="none" stroke="#1baf7a" stroke-width="2"/>
-<g><polygon points="121.5,354.3 128.0,360.8 121.5,367.3 115.0,360.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 3.5: 0.537</title></g>
-<g><polygon points="208.6,338.0 215.1,344.5 208.6,351.0 202.1,344.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 3.7: 0.572</title></g>
-<g><polygon points="295.6,323.2 302.1,329.7 295.6,336.2 289.1,329.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 3.9: 0.603</title></g>
-<g><polygon points="339.2,316.5 345.7,323.0 339.2,329.5 332.7,323.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4: 0.618</title></g>
-<g><polygon points="382.7,310.0 389.2,316.5 382.7,323.0 376.2,316.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.1: 0.631</title></g>
-<g><polygon points="469.8,298.8 476.3,305.3 469.8,311.8 463.3,305.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.3: 0.655</title></g>
-<g><polygon points="556.8,289.7 563.3,296.2 556.8,302.7 550.3,296.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.5: 0.674</title></g>
-<g><polygon points="643.9,283.0 650.4,289.5 643.9,296.0 637.4,289.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.7: 0.689</title></g>
-<polyline points="121.5,238.6 208.6,222.6 295.6,208.9 339.2,203.6 382.7,197.9 469.8,185.1 556.8,169.9 643.9,153.2" fill="none" stroke="#1baf7a" stroke-width="2" stroke-dasharray="5 4"/>
-<g><polygon points="121.5,232.1 128.0,238.6 121.5,245.1 115.0,238.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 3.5: 0.797</title></g>
-<g><polygon points="208.6,216.1 215.1,222.6 208.6,229.1 202.1,222.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 3.7: 0.831</title></g>
-<g><polygon points="295.6,202.4 302.1,208.9 295.6,215.4 289.1,208.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 3.9: 0.860</title></g>
-<g><polygon points="339.2,197.1 345.7,203.6 339.2,210.1 332.7,203.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4: 0.871</title></g>
-<g><polygon points="382.7,191.4 389.2,197.9 382.7,204.4 376.2,197.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.1: 0.883</title></g>
-<g><polygon points="469.8,178.6 476.3,185.1 469.8,191.6 463.3,185.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.3: 0.910</title></g>
-<g><polygon points="556.8,163.4 563.3,169.9 556.8,176.4 550.3,169.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.5: 0.942</title></g>
-<g><polygon points="643.9,146.7 650.4,153.2 643.9,159.7 637.4,153.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.7: 0.978</title></g>
-<polyline points="273.9,330.5 295.6,325.8 339.2,316.7 382.7,307.4 469.8,289.8 556.8,273.5 643.9,257.0" fill="none" stroke="#eda100" stroke-width="2"/>
-<g><polygon points="273.9,324.0 280.4,336.0 267.4,336.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 3.85: 0.602</title></g>
-<g><polygon points="295.6,319.3 302.1,331.3 289.1,331.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 3.9: 0.612</title></g>
-<g><polygon points="339.2,310.2 345.7,322.2 332.7,322.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4: 0.631</title></g>
-<g><polygon points="382.7,300.9 389.2,312.9 376.2,312.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.1: 0.651</title></g>
-<g><polygon points="469.8,283.3 476.3,295.3 463.3,295.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.3: 0.688</title></g>
-<g><polygon points="556.8,267.0 563.3,279.0 550.3,279.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.5: 0.723</title></g>
-<g><polygon points="643.9,250.5 650.4,262.5 637.4,262.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.7: 0.758</title></g>
-<polyline points="273.9,194.9 295.6,190.3 339.2,182.2 382.7,174.5 469.8,158.4 556.8,138.6 643.9,109.5" fill="none" stroke="#eda100" stroke-width="2" stroke-dasharray="5 4"/>
-<g><polygon points="273.9,188.4 280.4,200.4 267.4,200.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 3.85: 0.889</title></g>
-<g><polygon points="295.6,183.8 302.1,195.8 289.1,195.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 3.9: 0.899</title></g>
-<g><polygon points="339.2,175.7 345.7,187.7 332.7,187.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4: 0.916</title></g>
-<g><polygon points="382.7,168.0 389.2,180.0 376.2,180.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.1: 0.933</title></g>
-<g><polygon points="469.8,151.9 476.3,163.9 463.3,163.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.3: 0.967</title></g>
-<g><polygon points="556.8,132.1 563.3,144.1 550.3,144.1" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.5: 1.009</title></g>
-<g><polygon points="643.9,103.0 650.4,115.0 637.4,115.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.7: 1.071</title></g>
+<polyline points="121.5,351.8 208.6,342.8 295.6,335.9 339.2,333.5 382.7,331.6 556.8,329.1 643.9,330.5 774.5,330.6" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<g><circle cx="121.5" cy="351.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 3.5: 0.557</title></g>
+<g><circle cx="208.6" cy="342.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 3.7: 0.576</title></g>
+<g><circle cx="295.6" cy="335.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 3.9: 0.590</title></g>
+<g><circle cx="339.2" cy="333.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4: 0.595</title></g>
+<g><circle cx="382.7" cy="331.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4.1: 0.599</title></g>
+<g><circle cx="556.8" cy="329.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4.5: 0.605</title></g>
+<g><circle cx="643.9" cy="330.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 4.7: 0.602</title></g>
+<g><circle cx="774.5" cy="330.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, mean factor, D 5: 0.602</title></g>
+<polyline points="121.5,259.0 208.6,250.9 295.6,246.5 339.2,244.5 382.7,242.1 556.8,230.2 643.9,225.0 774.5,224.9" fill="none" stroke="#2a78d6" stroke-width="2" stroke-dasharray="5 4"/>
+<g><circle cx="121.5" cy="259.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 3.5: 0.753</title></g>
+<g><circle cx="208.6" cy="250.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 3.7: 0.771</title></g>
+<g><circle cx="295.6" cy="246.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 3.9: 0.780</title></g>
+<g><circle cx="339.2" cy="244.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4: 0.784</title></g>
+<g><circle cx="382.7" cy="242.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4.1: 0.789</title></g>
+<g><circle cx="556.8" cy="230.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4.5: 0.814</title></g>
+<g><circle cx="643.9" cy="225.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 4.7: 0.825</title></g>
+<g><circle cx="774.5" cy="224.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, factor inside the integral, D 5: 0.826</title></g>
+<polyline points="121.5,357.9 208.6,347.5 295.6,339.2 339.2,335.7 382.7,332.7 469.8,329.0 556.8,330.1 643.9,336.1 774.5,343.3" fill="none" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="116.0" y="352.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 3.5: 0.544</title></g>
+<g><rect x="203.1" y="342.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 3.7: 0.566</title></g>
+<g><rect x="290.1" y="333.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 3.9: 0.583</title></g>
+<g><rect x="333.7" y="330.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4: 0.591</title></g>
+<g><rect x="377.2" y="327.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.1: 0.597</title></g>
+<g><rect x="464.3" y="323.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.3: 0.605</title></g>
+<g><rect x="551.3" y="324.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.5: 0.603</title></g>
+<g><rect x="638.4" y="330.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 4.7: 0.590</title></g>
+<g><rect x="769.0" y="337.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, mean factor, D 5: 0.575</title></g>
+<polyline points="121.5,255.5 208.6,243.4 295.6,234.9 339.2,231.3 382.7,228.3 469.8,224.0 556.8,223.5 643.9,225.9 774.5,222.8" fill="none" stroke="#eb6834" stroke-width="2" stroke-dasharray="5 4"/>
+<g><rect x="116.0" y="250.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 3.5: 0.761</title></g>
+<g><rect x="203.1" y="237.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 3.7: 0.787</title></g>
+<g><rect x="290.1" y="229.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 3.9: 0.804</title></g>
+<g><rect x="333.7" y="225.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4: 0.812</title></g>
+<g><rect x="377.2" y="222.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.1: 0.819</title></g>
+<g><rect x="464.3" y="218.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.3: 0.827</title></g>
+<g><rect x="551.3" y="218.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.5: 0.829</title></g>
+<g><rect x="638.4" y="220.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 4.7: 0.824</title></g>
+<g><rect x="769.0" y="217.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, factor inside the integral, D 5: 0.830</title></g>
+<polyline points="121.5,363.9 208.6,350.4 295.6,339.4 339.2,335.1 382.7,331.4 469.8,326.5 556.8,325.0 643.9,327.1" fill="none" stroke="#1baf7a" stroke-width="2"/>
+<g><polygon points="121.5,357.4 128.0,363.9 121.5,370.4 115.0,363.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 3.5: 0.531</title></g>
+<g><polygon points="208.6,343.9 215.1,350.4 208.6,356.9 202.1,350.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 3.7: 0.560</title></g>
+<g><polygon points="295.6,332.9 302.1,339.4 295.6,345.9 289.1,339.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 3.9: 0.583</title></g>
+<g><polygon points="339.2,328.6 345.7,335.1 339.2,341.6 332.7,335.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4: 0.592</title></g>
+<g><polygon points="382.7,324.9 389.2,331.4 382.7,337.9 376.2,331.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.1: 0.600</title></g>
+<g><polygon points="469.8,320.0 476.3,326.5 469.8,333.0 463.3,326.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.3: 0.610</title></g>
+<g><polygon points="556.8,318.5 563.3,325.0 556.8,331.5 550.3,325.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.5: 0.613</title></g>
+<g><polygon points="643.9,320.6 650.4,327.1 643.9,333.6 637.4,327.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, mean factor, D 4.7: 0.609</title></g>
+<polyline points="121.5,244.6 208.6,233.0 295.6,225.0 339.2,223.2 382.7,221.5 469.8,217.8 556.8,213.8 643.9,210.5" fill="none" stroke="#1baf7a" stroke-width="2" stroke-dasharray="5 4"/>
+<g><polygon points="121.5,238.1 128.0,244.6 121.5,251.1 115.0,244.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 3.5: 0.784</title></g>
+<g><polygon points="208.6,226.5 215.1,233.0 208.6,239.5 202.1,233.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 3.7: 0.809</title></g>
+<g><polygon points="295.6,218.5 302.1,225.0 295.6,231.5 289.1,225.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 3.9: 0.826</title></g>
+<g><polygon points="339.2,216.7 345.7,223.2 339.2,229.7 332.7,223.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4: 0.829</title></g>
+<g><polygon points="382.7,215.0 389.2,221.5 382.7,228.0 376.2,221.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.1: 0.833</title></g>
+<g><polygon points="469.8,211.3 476.3,217.8 469.8,224.3 463.3,217.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.3: 0.841</title></g>
+<g><polygon points="556.8,207.3 563.3,213.8 556.8,220.3 550.3,213.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.5: 0.849</title></g>
+<g><polygon points="643.9,204.0 650.4,210.5 643.9,217.0 637.4,210.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, factor inside the integral, D 4.7: 0.856</title></g>
+<polyline points="273.9,343.1 295.6,340.0 339.2,334.4 382.7,329.4 469.8,321.7 556.8,317.7 643.9,316.8" fill="none" stroke="#eda100" stroke-width="2"/>
+<g><polygon points="273.9,336.6 280.4,348.6 267.4,348.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 3.85: 0.575</title></g>
+<g><polygon points="295.6,333.5 302.1,345.5 289.1,345.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 3.9: 0.582</title></g>
+<g><polygon points="339.2,327.9 345.7,339.9 332.7,339.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4: 0.593</title></g>
+<g><polygon points="382.7,322.9 389.2,334.9 376.2,334.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.1: 0.604</title></g>
+<g><polygon points="469.8,315.2 476.3,327.2 463.3,327.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.3: 0.620</title></g>
+<g><polygon points="556.8,311.2 563.3,323.2 550.3,323.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.5: 0.629</title></g>
+<g><polygon points="643.9,310.3 650.4,322.3 637.4,322.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, mean factor, D 4.7: 0.631</title></g>
+<polyline points="273.9,217.1 295.6,214.9 339.2,211.9 382.7,210.3 469.8,208.2 556.8,205.8 643.9,200.4" fill="none" stroke="#eda100" stroke-width="2" stroke-dasharray="5 4"/>
+<g><polygon points="273.9,210.6 280.4,222.6 267.4,222.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 3.85: 0.842</title></g>
+<g><polygon points="295.6,208.4 302.1,220.4 289.1,220.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 3.9: 0.847</title></g>
+<g><polygon points="339.2,205.4 345.7,217.4 332.7,217.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4: 0.853</title></g>
+<g><polygon points="382.7,203.8 389.2,215.8 376.2,215.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.1: 0.857</title></g>
+<g><polygon points="469.8,201.7 476.3,213.7 463.3,213.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.3: 0.861</title></g>
+<g><polygon points="556.8,199.3 563.3,211.3 550.3,211.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.5: 0.866</title></g>
+<g><polygon points="643.9,193.9 650.4,205.9 637.4,205.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 6, factor inside the integral, D 4.7: 0.878</title></g>
 <text x="818.0" y="86.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 6</text>
 <circle cx="744.2" cy="82" r="4.5" fill="#eda100"/>
 <text x="728.2" y="86.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 5</text>
