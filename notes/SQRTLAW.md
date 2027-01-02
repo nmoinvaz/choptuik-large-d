@@ -2,27 +2,27 @@
 
 ```
 solution 8: a reading of ln|τ| less a correction, against S/S₀      * less the derived A(S)    o less 0.9055 √(S/S₀)
-   S/S₀    0.11    0.23    0.27    0.35    0.55    1.00
+   S/S₀    0.11    0.15    0.23    0.27    0.35    0.55    1.00
   -3.74
-  -3.75                                     *       *
-  -3.76                             *
-  -3.77     *       *       *
+  -3.75                                             *       *
+  -3.76                                     *
+  -3.77     *       *       *       *
      :
   -3.96     o
-  -3.97
+  -3.97             o
   -3.98
-  -3.99             o       o       o       o       o
+  -3.99                     o       o       o       o       o
 ```
 
-A flat row is a correction that works. The point at 0.11 was forecast for both before it was read.
+A flat row is a correction that works. The points at 0.11 and 0.15 were forecast for both before they were read.
 
 ## Verdict
 
 1. **No term in n^(-1/2) comes out of the derivation.** The correction it gives is the disturbance's next order on the
    center, A(S), a series in S, so in 1/n. With nothing fitted, it takes the readings to one number within 0.021 at
    solution 8 and 0.016 at solution 16 (*numerical evidence*).
-2. **The readings do not yet choose.** Down to S/S₀ = 0.22, and in the test on solution 16, the square root is tighter.
-   Only the one blind reading below that favors A(S), and its two halves differ by 0.09.
+2. **A(S) is ahead at solution 8, not settled.** Two blind readings below S/S₀ = 0.22 meet A(S) to 0.003 and miss the
+   square root by 0.011 and 0.026. Down to 0.22, and in the test on solution 16, the square root is tighter.
 3. **If A(S) is right,** the far part's value at S → 0, and 𝒦 with it, are 0.22 to 0.26 higher in ln.
 4. **The power of ω in 𝒦 is not derived.** A count gives ω¹. The mode factor near −S₀ does not confirm it.
 5. **The pure number is not derived.**
@@ -44,17 +44,22 @@ Readings are the mean of the l and n readings of the far part (`data/sqrtlaw_mod
 
 | solution | readings | S/S₀ | max − min, less A | max − min, less 0.9055 √(S/S₀) | mean, less A | mean, less √ |
 |---|---|---|---|---|---|---|
-| 8 | 6 | 0.11 to 1.00 | 0.021 | 0.032 | −3.76 | −3.98 |
+| 8 | 7 | 0.11 to 1.00 | 0.021 | 0.032 | −3.76 | −3.98 |
 | 16 | 3 | 0.34 to 1.28 | 0.016 | 0.009 | −4.12 | −4.36 |
 
 - On the five readings the square root was fitted to (solution 8, 0.23 to 1.00) it is tighter: 0.006 against 0.019.
   A drifts by 0.02 there, which the terms in 1/ω that are left out could give.
 - **The test on solution 16.** From J 215 to 290 the reading less A moves by 0.009, and less the square root by 0.004.
   The forecast allowed 0.005, so A misses it.
-- **The blind reading** (solution 8, J 400, S/S₀ 0.110): −3.658. Forecast −3.656 from A and −3.685 from the square root.
-  That reading is the mean of two that differ by 0.09, so one point does not settle it.
-- The change of A over the change of √(S/S₀) is 0.88, 0.87, 0.83, 0.80 and 0.70 from S/S₀ = 1 down to 0.11. This is
-  the fitted 0.9055, and it falls toward 0 as S → 0.
+- **The blind readings** (solution 8), each forecast from the reading at S/S₀ = 0.225:
+
+  | J | S/S₀ | read | from A | from √ | l and n readings differ by |
+  |---|---|---|---|---|---|
+  | 300 | 0.153 | −3.619 | −3.617 | −3.631 | 0.016 |
+  | 400 | 0.110 | −3.658 | −3.656 | −3.685 | 0.092 |
+
+- The change of A over the change of √(S/S₀) is 0.88, 0.87, 0.83, 0.80, 0.74 and 0.66 from S/S₀ = 1 down to 0.11.
+  This is the fitted 0.9055, and it falls toward 0 as S → 0.
 - A at the same S/S₀ agrees between solutions 8 and 16 to 0.001, so the coefficient hardly depends on the solution.
   Beyond 16 there is no state here, and that was not computed.
 - **What could still give a true square root:** a part of the disturbance that is not analytic at S = 0, such as a
