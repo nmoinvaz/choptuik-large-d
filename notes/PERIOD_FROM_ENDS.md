@@ -30,3 +30,28 @@ h off by +0.61 % at D 4 and +0.04 % at D 5; over other curves and stops +0.54 to
 3. **The rival** is the equal step, h₆ = 2h₅ − h₄. I expect it to win at D 5 and to be near the corrected value at D 4. The method counts as a better forecast only
    if it is closer than the equal step in more than half of all cases that can be run.
 4. Control: mass 2 in place of 2 − n/4 must be off by more than 1 %.
+
+*Outcome, 10:04 UTC:* +0.20 % (solution 6, D 4), +0.20 % (6, D 5), +0.18 % (7, D 5). Point 1 held. Point 2: −0.32 % at D 4, **missed**, and
++0.20 % at D 5, held. The equal step wins all three (−0.12, −0.06, −0.09 %).
+
+## 4. One solution as the only input: forecast, committed before its runs
+
+**Input:** F as a function of τ from a reversal to τ = 1.0 and over the last 0.5 before the next one, and v, all from ONE solution, unchanged for every
+h. Nothing is carried on, so L and a are not used. The middle is the cubic.
+
+- *Form A:* $`I_0 = T_0`$ alone, unknown h and m₁ (m₂ = 0). Two real equations, two unknowns.
+- *Form B:* both conditions, unknown h, m₁, m₂, least squares.
+
+**Training with solution 3 as input** (D 4; D 5), h off in percent. Form A: solution 3 itself +1.2; +0.1, 4: +0.4; 0.0, 5: +2.9; +0.1. Form B: +1.9; +0.7, +1.3; +1.3,
++0.6; +0.7. So $`I_1`$ makes h worse, and form A is the one that is forecast.
+
+**Form A:** at D 4 h of 6 and 4 from 5, and of 5 and 6 from 4, all within 1 %. At D 5 h of 4, 6 and 7 from 5, all within 0.5 %. Form B is worse in most cases.
+
+**Rival:** constant h/k: at D 4 +0.15 % (5 to 6), −0.41 % (5 to 4), +0.41 % (4 to 5), +0.56 % (4 to 6), at D 5 −1.02, +0.63, +1.10 %. Form A beats it in all three at
+D 5 and in at most two of four at D 4.
+
+**Controls that must be off by more than 1 %** (solution 6 from 5, D 4, form A): mass 2, the two ends exchanged. Input 5 % too long in τ: I expect more than 0.5 % only, since the
+ends hardly know their own period. Leaving $`I_1`$ out is form A itself. It does not fail in training, so $`I_1`$ is not what fixes h.
+
+**Roots, D 4, input solution 5, form A,** h from 4 to 14 in steps of 0.25 with m₁ = −0.3, 0 and 0.3: one root within 2 % of each of solutions 3, 4, 5 and 6, one near 13.05,
+where the equal step puts solution 7, and none between that has F above 1.2 throughout the middle.

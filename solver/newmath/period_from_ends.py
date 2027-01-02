@@ -15,6 +15,7 @@ sys.argv = argv
 # ln T of the center on the plane at a reversal, + s A - h/2
 PLACE = {(4.0, 3): 1.12991, (4.0, 4): 1.18247, (4.0, 5): 1.19986, (5.0, 3): 0.51767, (5.0, 4): 0.54876, (5.0, 5): 0.56542, (6.0, 3): 0.22659, (6.0, 4): 0.25726, (6.0, 5): 0.27642, (7.0, 3): 0.05418, (7.0, 5): 0.10692}
 DEPTHS = (0.6, 1.0)
+MASS = None                                                  # 2.0 for the control
 
 
 def index(n, h, q):
@@ -41,6 +42,7 @@ def wave(D, F, F1, z):
 def flux(D, h, X, T, P, PX, q):
     """steps of the flux of the complex wave P along the curve, and of its conjugate, against phi_q"""
     n, _, w0, m2 = rl.pc.patch(D)
+    m2 = MASS or m2
     lam, rho2 = index(n, h, q), X * X - T * T
     e, d = entire(-m2 / 4 * rho2, lam)
     p = np.exp(-lam * np.log(math.sqrt(m2) / 2 * (-X - T)))
@@ -69,7 +71,7 @@ def entire(w, lam, N=70):
 def cap(D, h, L, f, F, F1, z, q, j, N=64):
     """what the part of the wave between the curve and the light cone at the point j of the course still adds: the finite part, by a loop around the cone"""
     n, s, _, m2 = rl.pc.patch(D)
-    rn, lam = math.sqrt(n), index(n, h, q)
+    m2, rn, lam = MASS or m2, math.sqrt(n), index(n, h, q)
     T = rn * f + h * rn / 2 * s
     u, w = np.polynomial.legendre.leggauss(N)
     th, w = math.pi * (u + 1), math.pi * w
@@ -237,3 +239,70 @@ def solve(D, a, target, S, stop=(0.65, 0.7), numbers=2):
             g, c = left(u)
             return dict(h=u[0], A=c[4], m=u[1:], miss=abs(g).max(), step=step, course=c, pair=P)
     return None
+
+
+class One:
+    """both ends, the place and, with `middle`, the stretched middle from one solution: F(tau) after the reversal and F(h - tau) before the next one are its own, nothing is carried"""
+
+    def __init__(self, D, b, S, first=1.0, last=0.6, middle=False, swap=False, long=1.0):
+        self.D, self.b, self.t1, self.t2, self.middle, self.swap, self.long = D, S[D, b], first, last, middle, swap, long
+        self.h0 = self.b.h * long
+        x = np.linspace(0, self.b.h, 8001)
+        f = self.b(x)
+        self.size = float(np.sum((f[1:] + f[:-1]) / 2 * np.diff(x))) / 2
+        self.v = PLACE[D, b]
+
+    def rate(self, t):
+        return np.abs(self.b(np.asarray(t) / self.long))
+
+    def place(self, h):
+        return self.v
+
+    def course(self, h, m, N=1601):
+        from scipy.interpolate import CubicHermiteSpline, CubicSpline
+        t, e, h0, g = np.linspace(0, h, N), 1e-4, self.h0, lambda v: np.arctanh(1 / v)
+        t1, t2 = self.t1, h - self.t2
+        a, z = (lambda q: self.rate(q)), (lambda q: self.rate(h0 - h + q))
+        if self.swap:
+            a, z = (lambda q: self.rate(h0 - q)), (lambda q: self.rate(h - q))
+        i, j = t <= t1, t >= t2
+        F = np.where(i, a(np.minimum(t, t1)), z(np.maximum(t, t2)))
+        k = ~i & ~j
+
+        def join(a, z, t1, t2):
+            p, q = a(np.array([t1 - e, t1 + e])), z(np.array([t2 - e, t2 + e]))
+            return CubicHermiteSpline([t1, t2], [g(p).mean(), g(q).mean()], [np.diff(g(p))[0] / 2 / e, np.diff(g(q))[0] / 2 / e])
+        y = join(a, z, t1, t2)(t[k])
+        if self.middle:                                     # what the solution's own middle has beyond its cubic, at equal share of the middle
+            s1, s2 = self.t1, h0 - self.t2
+            s = s1 + (t[k] - t1) / (t2 - t1) * (s2 - s1)
+            y = y + g(self.rate(s)) - join(self.rate, self.rate, s1, s2)(s)
+        if len(m):
+            y = y + np.asarray(m) @ cc.bumps(t[k], 1.0, t1, t2, len(m))[0]
+        F[k] = 1 / np.tanh(np.maximum(y, 0.05))
+        I = np.r_[0, np.cumsum((F[1:] + F[:-1]) / 2 * np.diff(t))]
+        return t, I, F, CubicSpline(t, F)(t, 1), I[-1] / 2
+
+
+def equations(P, D, u, stop=(0.65, 0.7)):
+    c = P.course(u[0], u[1:])
+    q = conditions(D, u[0], c[4], P.place(u[0]), *c[:4], stop)
+    k = len(q) // 2
+    return sum(q[:k]) / k, sum(q[k:]) / k, c
+
+
+def root(P, D, h, m=(0.0, 0.0), both=True, stop=(0.65, 0.7)):
+    """least squares for h and the numbers of the middle from the start h, m; I_0 alone if not both"""
+    from scipy.optimize import least_squares
+
+    def left(u):
+        try:
+            a, b, _ = equations(P, D, u, stop)
+        except (ValueError, FloatingPointError, IndexError):
+            return np.full(4 if both else 2, 9.0)
+        e = np.log(a), b
+        out = np.array([e[0].real, e[0].imag, e[1].real, e[1].imag])[:4 if both else 2]
+        return np.where(np.isfinite(out), out, 9.0)
+    r = least_squares(left, np.r_[h, m], x_scale=np.r_[0.3, np.full(len(m), 0.1)], diff_step=1e-5, xtol=1e-9, ftol=1e-12, gtol=1e-12, max_nfev=60)
+    a, b, c = equations(P, D, r.x, stop)
+    return dict(h=r.x[0], m=r.x[1:], A=c[4], miss=abs(r.fun).max(), gain=a, second=b, course=c, ok=r.status > 0)
