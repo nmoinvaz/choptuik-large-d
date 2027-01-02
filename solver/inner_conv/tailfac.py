@@ -25,7 +25,7 @@ is S.  No number of any solution enters.  One solve gives a reading at each powe
         the fit.  Beside it ln tau with the near part K e^size taken off, that part's share, and ln R = ln tau - ln F0:
         data/tailfac.csv.  best = 1 marks the row that stands for its omega and shape, err_ln_far its error (`judge`)
     series [--md=DIR]
-        ln tau = alpha^2 rho + alpha^4 rho_2 + alpha^6 rho_3 from the shapes up to 0.25, with rho also left free as the
+        ln tau = alpha^2 rho + alpha^4 rho_2 + alpha^6 rho_3 from the shapes up to 0.25 (0.08 at omega 28), with rho also left free as the
         check: data/tailfac_series.csv
     check [--md=DIR] [--mutate=alpha|near]
         the series fit on a made-up series, and the near part's angle at three solutions
@@ -35,7 +35,7 @@ is S.  No number of any solution enters.  One solve gives a reading at each powe
         what the tangent reading at a solution leaves out when it holds both parts: data/tailfac_tangent.csv
     nearfit OMEGA A2 [--from-shape=0.8,0.86,0.88] [--mutate=none]
         K and the far part at A2 from the held readings near it, with no number taken at a solution:
-        data/tailfac_nearfit_wOMEGA.csv; exit 1 past the bar.  --mutate=none leaves the near part out
+        its rows of data/tailfac_nearfit.csv; exit 1 past the bar.  --mutate=none leaves the near part out
     balance [--n=10,15,24,33,45,60] [--tau=table|one] [--drop=OMEGA] [--mutate=label]
         the periods from the balance ln tau - ln K = size, cond/2 = n - 5/4 + arg tau / 2 pi (K a quarter turn back),
         with ln|K| = 1.5 ln omega + 2.10 - 9.98/omega or 2 ln omega + 0.19 - 23.3/omega^2, tau from data/tailfac.csv and no
@@ -101,7 +101,7 @@ def mode_of(path):
         warnings.simplefilter("ignore", RuntimeWarning)
         a, w, Y, c = sqrtlaw.series(o.name)
         os.remove(o.name)
-        k = law.brentq(lambda k: law.power(k) - (Y[0] ** 2).mean() / 4 / w**2, 1e-4, 0.99)
+        k = law.brentq(lambda k: law.power(k) - (Y[0] ** 2).mean() / 4 / w**2, 1e-4, 1 - 1e-9)
         C0, S0 = sqrtlaw.closed(k)
         flip = lambda f: f[(-np.arange(sqrtlaw.N)) % sqrtlaw.N]
         exact = lambda S: flip((2 * S / w**2 / (2 * S / w**2 + a)) ** np.arange(len(c)) @ c)
@@ -396,7 +396,7 @@ def series(out, mutate):
 
     failed = False
     for omega, (x, t) in values().items():
-        use = x <= 0.26
+        use = x <= (0.26 if omega < 26 else 0.08)  # at 28 the third order takes over past 0.08
         if use.sum() < 4:
             continue
         x, t = x[use] * (1.05 if mutate == "alpha" else 1), t[use]
@@ -720,9 +720,12 @@ if __name__ == "__main__":
                 print(*rows[-1])
         bad = max(float(r[-1]) for r in rows) > NEARFIT_BAR
         if not OPT.get("mutate"):
-            with open(f"{HERE}/data/tailfac_nearfit_w{omega}.csv", "w", newline="") as f:
-                head = "omega alpha2_from degree shapes ln_K K_turns alpha2_at re_ln_far im_ln_far largest_misfit".split()
-                csv.writer(f, lineterminator="\n").writerows([head] + rows)
+            path = f"{HERE}/data/tailfac_nearfit.csv"
+            head = "omega alpha2_from degree shapes ln_K K_turns alpha2_at re_ln_far im_ln_far largest_misfit".split()
+            kept = [r for r in csv.reader(open(path)) if r[:1] != [str(omega)]][1:] if os.path.exists(path) else []
+            with open(path, "w", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows([head] + sorted(kept + [list(map(str, r)) for r in rows],
+                                                                              key=lambda r: float(r[0])))
         sys.exit(int(bad))
     elif v[:1] == ["balance"]:
         rows = balance([int(x) for x in OPT.get("n", "10,15,24,33,45,60").split(",")], OPT.get("tau", "table"),
