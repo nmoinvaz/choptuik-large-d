@@ -26,6 +26,20 @@ and w = ln(2 + √3) = 1.317.
    starts about 15 times smaller in each next solution at D = 4. What sets its size is known up to one constant and the
    shape of the field at the center.
 
+![The six solutions at D = 4. Left: one period of each as a ring, its two reversals in color and its rests pale; the ring of solution 1 has no rest, since its reversals meet. Right: the period of each solution against D from 4 to 10](../paper/reversal/periods.svg)
+
+The figure is that of the paper on reversals. Each ring is one period at D = 4, and equal lengths are equal times.
+
+**Why solution 1 has no rest.** Its two reversals meet: at D = 4 its whole period, 3.45, is shorter than the 3.95 that
+two exact reversals take, so 0.50 is missing. The next reversal begins before the rate has reached its value in a rest,
+and g
+stays at 0.82 or below. Solution 2 has 3.75 left, and that is its two rests (R277, [F037](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F037-squeezed-hard-gets-intense.svg)).
+
+This is the reason from D = 3 to about 5.3 only. Above that there is room, 0.14 at D = 6 and 0.47 at D = 10, and
+solution 1 still has no rest: its largest rate falls, to 0.77 at D = 10. So its reversal there is another one than
+Kol's. Close to D = 3, where 2.6 to 3.4 are missing, the rate rises again and passes that of a rest, up to 1.16 at D =
+3.000006.
+
 ## One number for each solution
 
 p = nΔ/(4w) stands in four places. At D = 4, p = Δ/(2w) is 1.31, 2.92, 4.30, 5.70, 7.10 and 8.50 for solutions 1 to 6
@@ -108,6 +122,11 @@ Places are parts of the time from one reversal to the next.
   period of solution 3 is largest at D = 3.067, where the two balance. In solution 2 both shrink.
 - **The dent comes with light from the center** ([F035](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F035-dent-is-light-from-center.svg), R275). There the field has a second burst late in the rest: 10.9,
   14.9 and 20.2 times the rate of a rest. Why it bursts twice is open. Solution 1 also splits in two near D = 3.
+- **Solution 2 has the second burst too, and there it makes the field reverse three times** ([F036](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F036-burst-makes-three-flips.svg)). Its light arrives
+  during a reversal, where the cone feels a push most. The spike follows the light by 0.006 of half a period at D =
+  3.002 and by 0.002 at 3.00009. From D = 3.0006 down the rate on the cone then has three zeros in half a period in
+  place of one. The burst grows from 5.9 at D = 3.005 to 12.4 at 3.00009, about half as fast, as a power of D − 3, as in
+  solution 3.
 
 ## Infinite dimension
 
@@ -142,5 +161,6 @@ Places are parts of the time from one reversal to the next.
    is at fields that are not solutions, as at D = ∞.
 3. Whether the limit of high solutions is exactly Kol's solution with one reversal.
 4. Why the center bursts twice near D = 3.
-5. A formula for the near part at D = ∞.
-6. Solutions 3 to 6 at D = 4 on a grid that reaches past the light cone.
+5. What the reversal of solution 1 is above D ≈ 5.3, where it has room for a rest and takes none.
+6. A formula for the near part at D = ∞.
+7. Solutions 3 to 6 at D = 4 on a grid that reaches past the light cone.
