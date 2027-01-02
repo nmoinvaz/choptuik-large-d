@@ -4,10 +4,18 @@
 Run from the repository's root as
   python3 solver/newmath/flow_eight9.py walk DIR STATE STATE [STATE ...] --bin=BIN --to=D
       [--step=0.1 --min-step=0.005 --states=4 --threads=5 --solve="KEY=V ..."]
-BIN is flow_period or the program that flow_build.py builds.
+  python3 solver/newmath/flow_eight9.py held DIR STATE [STATE ...] --bin=BIN --to=H
+      [--step=0.02 --max-step=0.1 --min-step=0.002 --states=3 --threads=5]
+  python3 solver/newmath/flow_eight9.py close OUT STATE --bin=BIN [--threads=5]
+BIN is flow_period or the program that flow_build.py builds. held and close need the latter.
 --solve adds keys of `solve` (drop=10 full=1e-5 need the program of flow_build.py).
 walk  follows one solution in D from solved states: each start is the polynomial in D through the last states. DIR gets a
-      state and a log per D and a row per D in walk.csv. Exits 1 when the step falls under --min-step."""
+      state and a log per D and a row per D in walk.csv. Exits 1 when the step falls under --min-step.
+held  walks the half period h at one D from solved states. h and the value at the center are held, and two shapes added to
+      the closing equation take up what is left: sizes mu1 and mu2, both zero at a solution. The start of each step is the
+      polynomial in h through the last states (`build`). DIR gets a state and a log per h and a row h,mu1,mu2,center in
+      held.csv.
+close solves a state with h free again, and prints the period and the number of Newton steps."""
 import os
 import subprocess
 import sys
@@ -15,6 +23,8 @@ import sys
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 SOLVE = ["it=20", "tol=1e-10"]
+HELD = ["push=x20,x38", "it=12", "tol=1e-9", "drop=10", "full=1e-3"]
+BUILD = ["back=1.2", "fore=0", "core=0", "deeper=0"]
 
 
 def head(path):
@@ -67,7 +77,76 @@ def walk(out, states):
     print("reached", to)
 
 
+def weights(hs, h):
+    """of the polynomial through hs, taken at h"""
+    out = []
+    for i, a in enumerate(hs):
+        w = 1.0
+        for j, b in enumerate(hs):
+            if i != j:
+                w *= (h - b) / (a - b)
+        out.append(w)
+    return out
+
+
+def held(out, states):
+    binary, to = os.path.abspath(KW["bin"]), float(KW["to"])
+    step, top, low = (float(KW.get(k, d)) for k, d in (("step", 0.02), ("max-step", 0.1), ("min-step", 0.002)))
+    keep = int(KW.get("states", 3))
+    os.makedirs(out, exist_ok=True)
+    done = [(head(s)[1], s) for s in states]
+    sign = 1 if to > done[-1][0] else -1
+    done.sort(key=lambda v: sign * v[0])
+    while sign * (to - done[-1][0]) > 1e-9:
+        h = done[-1][0] + sign * step
+        if sign * (h - to) > -0.3 * step:
+            h = to
+        name = os.path.join(out, f"h{h:.5f}")
+        start = name + ".start"
+        near = done[-keep:]
+        w = weights([a for a, _ in near], h)
+        b = run([binary, "build", start, *[s for _, s in near], "w=" + ",".join(f"{v:.12f}" for v in w),
+                 f"h={h!r}", *BUILD])
+        if b.returncode == 0 and solve(binary, start, name, HELD):
+            with open(name + ".log") as f:
+                rows = f.read().split("\n")
+            last = [x.split() for x in rows if x.strip().startswith("pushed:")][-1]
+            center, mu1, mu2 = last[4], last[6], last[7]
+            its = sum(x.startswith("  it ") for x in rows)
+            done.append((h, name + ".txt"))
+            with open(os.path.join(out, "held.csv"), "a") as f:
+                f.write(f"{h:.12f},{mu1},{mu2},{center}\n")
+            print(f"h {h:.5f} mu {mu1} {mu2} center {center} its {its}", flush=True)
+            if its <= 5:
+                step = min(step * 1.5, top)
+        else:
+            print(f"h {h:.5f} not solved", flush=True)
+            step /= 2
+            if step < low:
+                sys.exit("step under --min-step")
+    print("reached", to)
+
+
+def close(out, state):
+    binary = os.path.abspath(KW["bin"])
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    ok = solve(binary, state, out, SOLVE + ["drop=10", "full=1e-5"])
+    with open(out + ".log") as f:
+        rows = f.read().split("\n")
+    for x in rows:
+        if x.startswith(("SOLVED", "NOT SOLVED")):
+            print(x)
+    print("Newton steps", sum(x.startswith("  it ") for x in rows))
+    sys.exit(0 if ok else 1)
+
+
 if __name__ == "__main__":
-    if len(ARGS) < 4 or ARGS[0] != "walk" or "bin" not in KW or "to" not in KW:
+    mode = ARGS[0] if ARGS else ""
+    if "bin" not in KW or mode not in ("walk", "held", "close") or len(ARGS) < {"walk": 4, "held": 3, "close": 3}[mode]:
         sys.exit(__doc__)
-    walk(ARGS[1], ARGS[2:])
+    if mode == "close":
+        close(ARGS[1], ARGS[2])
+    elif "to" not in KW:
+        sys.exit(__doc__)
+    else:
+        {"walk": walk, "held": held}[mode](ARGS[1], ARGS[2:])
