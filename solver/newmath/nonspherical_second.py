@@ -29,9 +29,9 @@ The time-domain route, for solution 2, where c - x changes sign and round_edges 
         every stored rate must be matched by a kept row (full_kept: scalar_waves.py's M_t and M_r bar, and E_tr and G_tt at most 1e-2); exit 1 on a miss
     nonspherical_second.py collect OUT.csv TYPE:STATE:CSV ...         rates csvs (TYPE scalar, vector or test) into one table
     nonspherical_second.py verdict COLLECT.csv --out=CSV              the growing rows of a collect table, per (type, D, l)
-    nonspherical_second.py count COLLECT.csv [--bar=1e-3] [--mutate=drop]
-        for the states D<D>_B<vectors>...: the rows with Re > 0 at the two block sizes must be the same and the first row below 0 resolved;
-        exit 1 otherwise.  --mutate=drop leaves the leading row out of the larger block and must fail
+    nonspherical_second.py count COLLECT.csv [--bar=1e-3] [--mutate=drop|longer]
+        for the states D<D>_B<vectors>...: the rows with Re > 0 at the two block sizes must be the same and the first row below 0 resolved (read from
+        D<D>_R<vectors>... where there is one); exit 1 otherwise.  --mutate=drop leaves the leading row out of the larger block and must fail
     nonspherical_second.py spectrum BG.npz L RATES.csv --type=vector|test --grids=N:delta,N:delta [--csv=OUT] [--mutate=notwist|drop]
         every eigenvalue with Re > 0 of the half-echo map on Chebyshev nodes (vector_waves.monodromy) that the two grids share, against the rows of RATES.csv;
         appends to OUT; exit 1 unless they match.  Both mutations must fail where the unchanged run passes
@@ -72,7 +72,7 @@ nonspherical_second_verdict.csv, nonspherical_second_ladder.csv, and nonspherica
       scalar:D3.93125_x0.0016:$R/s39/sc_l3_x0016.csv scalar:D3.93125_x0.0008:$R/s39/sc_l3_x0008.csv scalar:D3.93125_x0.0004:$R/s39/sc_l3_x0004.csv \
       scalar:D4.00000_x0.0016:$R4/s2_l2_B14.csv scalar:D4.00000_B14_x0.0012:$R4/s2_l2_B14_x12.csv scalar:D4.00000_B28_x0.0012:$R4/s2_l2_B28_x12.csv \
       scalar:D4.00000_B14_x0.0016:$R4/s2_l{3,4}_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l{3,4}_B28.csv \
-      scalar:D4.00000_B14_x0.004:$R4/s2_l6_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l6_B28_x16_it14.csv \
+      scalar:D4.00000_B14_x0.004:$R4/s2_l6_B14.csv scalar:D4.00000_B28_x0.0016:$R4/s2_l6_B28_x16.csv scalar:D4.00000_R28_x0.0016:$R4/s2_l6_B28_long.csv \
       scalar:D4.00000_x0.004_dxi0.014:$R4/s2_l6_dxi014.csv scalar:D4.00000_x0.004_dxi0.01:$R4/s2_l6_dxi010.csv \
       scalar:D4.00000_B14_x0.004:$R4/s2_l{8,9,10}_B14.csv scalar:D4.00000_B28_x0.004:$R4/s2_l{8,9,10}_B28.csv \
       vector:D4.00000_B14_x0.0025:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B14.csv vector:D4.00000_B28_x0.0025:$R4/vector_l{2,3,4,5,6,7,8,10,12}_B28.csv \
@@ -380,10 +380,14 @@ def cmd_verdict():
 def cmd_count():
     """the count at one D from a collect table, for the states D<D>_B<vectors>...: for each (type, D, l) the rows with Re > 0 at the two block sizes must be the same rates
     (within --bar, 1e-3, each with a residual below 1e-4 and moved by no more than the bar on the second grid and time step), and the first row below 0 at the larger block
-    must be resolved (residual below 1e-4).  Exit 1 otherwise.  A complex pair is one row.  --mutate=drop leaves the leading row out of the larger block and must fail"""
+    must be resolved (residual below 1e-4).  A state D<D>_R<vectors>... is the larger block run for more iterations: its rows with Re > 0 must be that block's, and its first
+    row below 0 is then the one to be resolved.  Exit 1 otherwise.  A complex pair is one row. 
+    --mutate=drop leaves the leading row out of the larger block, --mutate=longer out of the longer run, and each must fail"""
     bar = float(KW.get("bar", 1e-3))
-    groups = {}
+    groups, longer = {}, {}
     for r in csv.DictReader(open(ARGS[1])):
+        if "_R" in r["state"]:
+            longer.setdefault((r["type"], float(r["D"]), int(r["l"])), []).append(r)
         if "_B" in r["state"]:
             B = int(r["state"].split("_B")[1].split("_")[0])
             groups.setdefault((r["type"], float(r["D"]), int(r["l"])), {}).setdefault(B, []).append(r)
@@ -404,8 +408,14 @@ def cmd_count():
         diff = max((abs(rate(a) - rate(b)) for a, b in zip(*above)), default=0.0)
         move = max((float(r["dre_max"] or "inf") for v in above for r in v), default=0.0)
         res = max((float(r["residual"]) for v in above for r in v), default=0.0)
+        again = True
+        if (typ, D, l) in longer:
+            rows = longer[(typ, D, l)]
+            up = sorted((r for r in rows if float(r["re"]) > 0), key=lambda r: -float(r["re"]))[1 if MUT == "longer" else 0:]
+            again = len(up) == len(above[1]) and all(abs(rate(a) - rate(b)) <= bar for a, b in zip(up, above[1]))
+            below = sorted((r for r in rows if float(r["re"]) <= 0), key=lambda r: -float(r["re"]))
         resolved = bool(below) and float(below[0]["residual"]) < 1e-4
-        ok = same and diff <= bar and move <= bar and res < 1e-4 and resolved
+        ok = same and diff <= bar and move <= bar and res < 1e-4 and again and resolved
         bad += not ok
         say("%s  %s %g l %d: B%d %d, B%d %d: %s  diff %.1e move %.1e; next %s" % (
             "ok  " if ok else "FAIL", typ, D, l, b0, len(above[0]), b1, len(above[1]),
