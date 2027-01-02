@@ -1,5 +1,5 @@
 --- a/src/main.rs	2027-01-02 02:28:24
-+++ b/src/main.rs	2027-01-02 04:29:55
++++ b/src/main.rs	2027-01-02 05:23:48
 @@ -50,6 +50,11 @@
      hold: bool,
      /// the control blind=P: the power, and the size of the free part (1 - X^2)^P in the closing error
@@ -231,7 +231,7 @@
                  println!("       same matrix: residual {:.2e} period {} next {now:.1e}", nrm(&r), (self.h * f(2.0)).to_sci(20));
                  let good = now < 0.05 * left;
                  (left, x2) = (now, now / size);
-@@ -804,10 +864,14 @@
+@@ -804,10 +864,25 @@
              if self.hold {
                  println!("       held: residual largest {:.6e} mu {:.6e} free part {:.3e}", self.last.0, self.last.1, self.alpha.hi);
              }
@@ -240,6 +240,17 @@
 +                println!("       pushed: h {} centre {:.15e} mu {} residual {:.2e}", self.h.to_sci(20), self.u[0][0].hi, mu.join(" "), nrm(&r));
 +            }
              if left < tol && lam == 1.0 {
++                if self.push.len() == 2 {
++                    // the two pushes' change with h and with the held value, from the last matrix
++                    let amp = self.amp;
++                    self.amp = self.u[0][0];
++                    let dh = self.correct(&l, &l.gh).1;
++                    self.amp = self.u[0][0] + DD::ONE;
++                    let none: Vec<Vec<DD>> = r.iter().map(|v| vec![DD::ZERO; v.len()]).collect();
++                    let da = self.correct(&l, &none).1;
++                    self.amp = amp;
++                    println!("       tangent: dmu/dh {:+.12e} {:+.12e} dmu/dA {:+.12e} {:+.12e}", dh[0].hi, dh[1].hi, da[0].hi, da[1].hi);
++                }
                  return true;
              }
 -            if x2 >= 1.0 {
@@ -247,7 +258,7 @@
                  return false;
              }
              if x2 * size < freeze {
-@@ -854,14 +918,21 @@
+@@ -854,14 +929,21 @@
              p.hold = int("hold", 0) == 1;
              p.blind = kw.get("blind").map(|v| v.parse().unwrap());
              assert!(p.blind.is_none() || p.hold, "blind= needs hold=1");
@@ -271,7 +282,7 @@
              };
              if kw.get("engine") != Some(&"multi") {
                  println!("last residual largest {:.6e} mu {:.6e}", p.last.0, p.last.1);
-@@ -878,6 +949,106 @@
+@@ -878,6 +960,106 @@
              let p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
              misfit::serve(p, rtol, fine);
          }
@@ -378,7 +389,7 @@
          "predict" => {
              // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
              let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
-@@ -995,7 +1166,8 @@
+@@ -995,7 +1177,8 @@
              }
          }
          "drift" => {
@@ -388,7 +399,7 @@
              let (maps, rtol) = (s.maps(), num("rtol", 1e-14));
              let mut fr = Vec::new();
              let e = s.ends(&mut fr, false, rtol).expect("the state cannot be evolved");
-@@ -1029,7 +1201,7 @@
+@@ -1029,7 +1212,7 @@
              println!("period per unit residual in piece k (2-norm, max-norm): {}", per.iter().enumerate().map(|(k, p)| format!("{k}:{:.1e},{:.1e}", p.0, p.1)).collect::<Vec<_>>().join(" "));
              // the least mu with h held, per unit of h: the smallest closing error, over all pieces, that moves h by one
              println!("held, first order: mu per unit h {:.6e}", sp as f64 / (s.h.hi * (dual.hi * size).sqrt()));

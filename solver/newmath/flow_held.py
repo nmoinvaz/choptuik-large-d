@@ -49,7 +49,7 @@ def walk(out, states):
     table = os.path.join(out, "walk.csv")
     if not os.path.exists(table):
         with open(table, "w") as f:
-            f.write("h,mu1,mu2,center,residual,iterations,start_residual,seconds\n")
+            f.write("h,mu1,mu2,center,residual,iterations,start_residual,seconds,dmu1_dh,dmu2_dh,dmu1_dA,dmu2_dA\n")
     while solved[-1][0] < to - 1e-9:
         h = min(solved[-1][0] + step, to)
         last = solved[-keep:]
@@ -82,9 +82,11 @@ def walk(out, states):
             continue
         p = pushed[-1]
         center, mu1, mu2, res = p[4], p[6], p[7], p[9]
+        t = [x.split() for x in s.stdout.split("\n") if x.strip().startswith("tangent:")]
+        t = [t[-1][i] for i in (2, 3, 5, 6)] if t else [""] * 4
         with open(table, "a") as f:
-            f.write(f"{h:.15f},{mu1},{mu2},{center},{res},{its},{first:.3e},{sec:.0f}\n")
-        print(f"h {h:.5f} mu {mu1} {mu2} its {its} start {first:.2e} {sec:.0f} s", flush=True)
+            f.write(f"{h:.15f},{mu1},{mu2},{center},{res},{its},{first:.3e},{sec:.0f},{','.join(t)}\n")
+        print(f"h {h:.5f} mu {mu1} {mu2} tangent {' '.join(t)} its {its} start {first:.2e} {sec:.0f} s", flush=True)
         solved.append((h, name + ".txt"))
         if its <= 3:
             step = min(step * (1.6 if first < gate / 5 else 1.25), top)
