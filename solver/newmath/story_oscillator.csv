@@ -191,6 +191,117 @@ pulse,4,3,x0.9_phi0.45_rem0,20.91
 pulse,4,3,x0.9_phi0.45_rem0.5,19.62
 pulse,4,3,x0.9_phi0.55_rem0,8.456
 pulse,4,3,x0.9_phi0.55_rem0.5,7.352
+gain,4,2,steady,0.9879 -0.1437
+gain,4,2,factor,0.7918 +0.0766
+gain,4,2,change,1.0471 +0.0475
+gain,4,3,steady,0.9725 -0.2170
+gain,4,3,factor,0.7915 +0.0198
+gain,4,3,change,1.0277 +0.0132
+gain,4,4,steady,0.9582 -0.2392
+gain,4,4,factor,0.8166 +0.0007
+gain,4,4,change,1.0356 -0.0001
+gain,4,5,steady,0.9547 -0.2442
+gain,4,5,factor,0.8328 -0.0034
+gain,4,5,change,1.0248 -0.0021
+gain,4,6,steady,0.9519 -0.2448
+gain,4,6,factor,0.8556 -0.0048
+gain,4,6,change,1.0295 -0.0023
+gain,4.5,4,steady,1.1840 -0.2238
+gain,4.5,4,factor,0.7800 +0.0174
+gain,4.5,4,change,1.0535 +0.0038
+gain,4.5,5,steady,1.1807 -0.2465
+gain,4.5,5,factor,0.7902 -0.0001
+gain,4.5,5,change,1.0310 -0.0089
+gain,4.5,6,steady,1.1997 -0.2550
+gain,4.5,6,factor,0.8085 -0.0058
+gain,4.5,6,change,1.0200 -0.0117
+gain,5,4,steady,1.5088 -0.1433
+gain,5,4,factor,0.7813 +0.0667
+gain,5,4,change,1.1158 +0.0226
+gain,5,5,steady,1.5634 -0.1807
+gain,5,5,factor,0.8156 +0.0423
+gain,5,5,change,1.1229 +0.0072
+gain,5,6,steady,1.6202 -0.2072
+gain,5,6,factor,0.8458 +0.0244
+gain,5,6,change,1.1195 -0.0040
+gain,5,7,steady,1.6852 -0.2235
+gain,5,7,factor,0.8696 +0.0138
+gain,5,7,change,1.1115 -0.0096
+reading,4,3,depth_0.4,1.0245 +0.0253
+reading,4,3,depth_0.6,0.9586 +0.0177
+reading,4,3,depth_0.8,0.9899 +0.0050
+reading,4,3,depth_1.0,1.0976 +0.0093
+reading,4,3,depth_1.3,1.1933 +0.0454
+reading,4,4,depth_0.4,1.0666 +0.0140
+reading,4,4,depth_0.6,0.9915 +0.0073
+reading,4,4,depth_0.8,0.9995 -0.0066
+reading,4,4,depth_1.0,1.0817 -0.0069
+reading,4,4,depth_1.3,1.1611 +0.0171
+reading,4,5,depth_0.4,1.0790 +0.0133
+reading,4,5,depth_0.6,0.9933 +0.0065
+reading,4,5,depth_0.8,0.9902 -0.0084
+reading,4,5,depth_1.0,1.0592 -0.0102
+reading,4,5,depth_1.3,1.1165 +0.0097
+reading,4,6,depth_0.4,1.1019 +0.0144
+reading,4,6,depth_0.6,1.0036 +0.0075
+reading,4,6,depth_0.8,0.9942 -0.0087
+reading,4,6,depth_1.0,1.0591 -0.0116
+reading,4,6,depth_1.3,1.1047 +0.0065
+reading,4,3,end_0.5,0.9908 -0.0277
+reading,4,3,end_0.6,1.0367 -0.0040
+reading,4,3,end_0.7,1.0277 +0.0132
+reading,4,3,end_0.8,0.9783 +0.0237
+reading,4,4,end_0.5,0.9944 -0.0362
+reading,4,4,end_0.6,1.0366 -0.0143
+reading,4,4,end_0.7,1.0356 -0.0001
+reading,4,4,end_0.8,1.0091 +0.0079
+reading,4,5,end_0.5,0.9978 -0.0391
+reading,4,5,end_0.6,1.0313 -0.0157
+reading,4,5,end_0.7,1.0248 -0.0021
+reading,4,5,end_0.8,1.0038 +0.0045
+reading,4,6,end_0.5,1.0240 -0.0404
+reading,4,6,end_0.6,1.0442 -0.0154
+reading,4,6,end_0.7,1.0295 -0.0023
+reading,4,6,end_0.8,1.0099 +0.0033
+period,4,3,course_of_3_h_A_off_percent,+0.20 +0.36
+period,4,4,course_of_3_h_A_off_percent,-0.88 -1.69
+period,4,5,course_of_3_h_A_off_percent,-1.20 -2.53
+period,4,6,course_of_3_h_A_off_percent,-1.41 -3.04
+period,4,4,course_of_4_h_A_off_percent,-0.20 -0.01
+period,4,5,course_of_4_h_A_off_percent,-0.79 -1.06
+period,4,6,course_of_4_h_A_off_percent,-1.18 -1.69
+period,4,5,course_of_5_h_A_off_percent,-0.15 -0.04
+period,4,6,course_of_5_h_A_off_percent,-0.71 -0.77
+period,4,6,course_of_6_h_A_off_percent,-0.15 -0.04
+zeros,4,,far0.0_order1,2.0351 2.3178 3.8486 4.1036 5.6621 5.8893 7.4755 7.6751
+zeros,4,,far0.0_order2,3.8483 4.1034 5.6625 5.8894
+zeros,4,,far0.4_order1,2.1262 2.3492 3.8721 4.1085 5.6180 5.8678 7.3638 7.6270
+zeros,4,,far0.4_order2,3.8858 4.1061 5.6716 5.8994
+zeros,4,,far0.6_order1,2.1551 2.4140 3.8950 4.1364 5.6349 5.8587 7.3748 7.5811
+zeros,4,,far0.6_order2,3.9321 4.1415 5.6659 5.9136
+count,4,2,growing,4
+count,4,2,growing,4
+count,4,3,growing,6
+count,4,3,growing,6
+count,4,3,growing,6
+count,4,4,growing,8
+count,4,4,growing,8
+count,4,4,growing,8
+count,4,4,growing,8
+count,4,2,end,-0.014
+count,4,2,miss,-0.133
+count,3.5,3,end,-0.446
+count,4,3,end,-0.014
+count,4,3,miss,-0.116
+count,5,3,end,0.232
+count,3.5,4,end,-0.583
+count,4,4,end,-0.104
+count,4,4,miss,-0.106
+count,5,4,end,0.129
+count,4,5,end,-0.091
+count,4,5,miss,-0.102
+count,4.5,5,end,0.087
+count,5,5,end,0.157
 score,4,2,x0.1_phi0.05,7625 1.941e+04
 score,4,2,x0.1_phi0.15,2578 -5757
 score,4,2,x0.1_phi0.25,814.3 -952.1

@@ -192,25 +192,25 @@ def tools(D):
     return TOOLS[D]
 
 
-def rest_of(D, k):
-    """the center during a rest: shares x up to 0.7, field over A, rate times h over A, and the origin of ln(time left). D 4 from solution_harmonics.csv, else from the tabulated rate"""
+def rest_of(D, k, last=0.7):
+    """the center during a rest: shares x up to `last`, field over A, rate times h over A, and the origin of ln(time left). D 4 from solution_harmonics.csv, else from the tabulated rate"""
     from scipy.interpolate import CubicSpline
     rl, *_ = tools(D)
     if D == 4:
-        c, x = rl.center(k), np.linspace(0.04, 0.7, 160)
+        c, x = rl.center(k), np.linspace(0.04, last, 160)
         share = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1])
         return dict(D=D, h=c["h"], A=c["A"], x=x, g=np.interp(x, share, c["f"]) / c["A"], G=np.interp(x, share, c["F"]) * c["h"] / c["A"], v=c["L"][0] + S4 * c["A"] - c["h"] / 2)
     pick = lambda name: [r for r in csv.DictReader(open(os.path.join(HERE, name))) if float(r["D"]) == D and r["solution"] == str(k)]  # noqa: E731
     share, F = np.array([(float(r["share"]), float(r["rate"])) for r in pick("rest_shape.csv")]).T
     low = pick("rest_least.csv")[0]
-    h, x, line = float(low["half_period"]), np.linspace(0.05, 0.7, 160), CubicSpline(share, F)
+    h, x, line = float(low["half_period"]), np.linspace(0.05, last, 160), CubicSpline(share, F)
     A, whole, edge = h * float(low["mean_rate"]) / 2, line.antiderivative(), rl.EDGE
     e = [h * 0.05 * F[i] * math.exp(np.interp(D, sorted(edge), [math.log(edge[q][i]) for q in sorted(edge)])) for i in (0, -1)]
     first = (2 * A - h * (whole(0.95) - whole(0.05))) / sum(e) * e[0] - A
     return dict(D=D, h=h, A=A, x=x, g=(first + h * (whole(x) - whole(0.05))) / A, G=line(x) * h / A, v=rl.OFFSET[D, k])
 
 
-def gain_of(c, h=None, A=None, change=1, factor=True):
+def gain_of(c, h=None, A=None, change=1, factor=True, depths=(0.6, 1.0)):
     """L: the core's wave over what cancels the tails of the later reversals, the relation of notes/REST_LENGTH.md section 1 with the constant left out"""
     rl, tail, E2, passed = tools(c["D"])
     h, A, n, s = h or c["h"], A or c["A"], c["D"] - 2, math.sqrt(c["D"] - 1)
@@ -218,7 +218,7 @@ def gain_of(c, h=None, A=None, change=1, factor=True):
     change, factor = -change if MUT == "sign" else change, factor and MUT != "factor"
     F, f, lT, rn, out = A * c["G"] / h, A * c["g"], c["v"] - s * A + h / 2 - h * c["x"], math.sqrt(n), []
     faster = change * np.gradient(F, c["x"]) / h
-    for z in (0.6, 1.0):
+    for z in depths:
         X, T = rn * (lT + z), rn * f + h * rn / 2 * s
         i = (X < 0) & (X * X > 1.02 * T * T + 1)
         Q, v = np.clip(F[i], 1.2, 7.9), faster[i]
@@ -241,6 +241,12 @@ def gain():
         ok &= good
         print(f"D {D:g}, solution {k}: steady {size_turn(gain_of(c, change=0, factor=False))}, with the factor {size_turn(gain_of(c, change=0))}, with the change of the rate {size_turn(L)}" + ("" if good else "   over the bar"), flush=True)
     return verdict(ok, "size within 0.1 of 1 and 0.05 of a turn at D 4 and 4.5, 0.2 and 0.1 at D 5")
+
+
+def reading_rows():
+    """L at D 4 on other curves and with other ends of the integral"""
+    out = [(k, f"depth_{z}", gain_of(rest_of(4.0, k), depths=(z,))) for k in (3, 4, 5, 6) for z in (0.4, 0.6, 0.8, 1.0, 1.3)]
+    return out + [(k, f"end_{e}", gain_of(rest_of(4.0, k, e))) for k in (3, 4, 5, 6) for e in (0.5, 0.6, 0.7, 0.8)]
 
 
 def period_rows():
@@ -287,23 +293,27 @@ def zeros():
 
 def count_rows():
     gl, = near("growth_low_d")
-    grow = defaultdict(set)
+    grow, cone = defaultdict(set), {}
     for r in csv.DictReader(open(os.path.join(HERE, "growth_low_d.csv"))):
         if r["D"] == "4" and r["solution"] in "234" and float(r["rate"]) > 0.1 and abs(float(r["phase"])) < 1e-3:
             grow[int(r["solution"]), r["grid"]].add(r["rank"])
+        if r["D"] == "4":
+            cone[r["solution"]] = float(r["cone_rate"])
     out = [("growing", 4.0, k, len(v)) for (k, _), v in sorted(grow.items())]
     for r in csv.DictReader(open(os.path.join(HERE, "growth_low_d_path.csv"))):
         D = float(f"{float(r['D']):.4g}")
         if D in (3.5, 4.0, 4.5, 5.0):
             w = gl.Wall(D, float(r["period"]), float(r["rho0"]))
             out.append(("end", D, int(r["solution"]), (w.at0 + math.pi / 3) / math.pi - float(w.shift(w.top)) - 2 * int(r["solution"])))
+            if D == 4:
+                out.append(("miss", D, int(r["solution"]), w.turns(cone[r["solution"]]) - float(w.shift(cone[r["solution"]]))))
     return out
 
 
 def count():
     R = count_rows()
     for name, D, k, v in R:
-        print(f"D {D:g}, solution {k}: " + (f"{v} growing numbers on one grid" if name == "growing" else f"the calculated phase ends {v:+.3f} of a half turn from {2 * k}"))
+        print(f"D {D:g}, solution {k}: " + (f"{v} growing numbers on one grid" if name == "growing" else f"the calculated phase ends {v:+.3f} of a half turn from {2 * k}" if name == "end" else f"it misses the rate of the light cone by {v:+.3f} of a half turn"))
     return verdict(all(v == 2 * k for name, _, k, v in R if name == "growing") and all(v < 0 for name, D, _, v in R if name == "end" and D <= 4), "2k growing numbers at D 4, and the phase has room for 2k up to there")
 
 
@@ -481,9 +491,10 @@ def write():
     for D, k in STATES:
         c = rest_of(D, k)
         rows += [("gain", f"{D:g}", k, n, f"{abs(v):.4f} {np.angle(v) / 2 / math.pi:+.4f}") for n, v in (("steady", gain_of(c, change=0, factor=False)), ("factor", gain_of(c, change=0)), ("change", gain_of(c)))]
+    rows += [("reading", 4, k, n, f"{abs(v):.4f} {np.angle(v) / 2 / math.pi:+.4f}") for k, n, v in reading_rows()]
     rows += [("period", 4, k, f"course_of_{j}_h_A_off_percent", f"{a:+.2f} {b:+.2f}") for j, k, a, b in period_rows()]
     rows += [("zeros", 4, "", f"far{far}_order{order}", " ".join(f"{h:.4f} {A:.4f}" for h, A in q)) for far, _, order, _, q in zero_rows()[0]]
-    rows += [("count", f"{D:g}", k, name, f"{v:.3f}" if name == "end" else v) for name, D, k, v in count_rows()]
+    rows += [("count", f"{D:g}", k, name, v if name == "growing" else f"{v:.3f}") for name, D, k, v in count_rows()]
     if os.path.exists(os.path.join(KICK, "rest_kick.csv")):
         rows += [("score", 4, k, f"x{x0}_phi{p:.2f}", f"{a:.4g} {b:.4g}") for k, x0, p, a, b in score_rows()]
         rows += [("carry", 4, k, f"x0.5_phi{p:.2f}_over_measured", f"{carried(solved_h(k), p, 0.5) / measured()[k, 0.5][p]:.3f}") for k in (2, 3) for p in TIMES[1:]]
@@ -499,7 +510,7 @@ def plot():
     R = [r for r in csv.DictReader(open(OUT)) if r["table"] == "gain" and r["D"] in ("4", "4.5")]
     svg, side, span, x0 = G.Svg(760), 430, 2.5, 60
     top = G.caption(svg, 16, 26, "The gain of the loop, calculated from the center alone, closes at 1",
-                    "Four and four and a half dimensions. A solution needs the gain 1 with no turn, the black ring. Each dot is a solution, 2 to 6.") + 16
+                    "Four and four and a half dimensions. A solution needs the gain 1 with no turn, the thick ring. Each dot is a solution. Solution 2 stands above the others.") + 16
     X, Y = lambda z: x0 + side * (z.real + 1.05) / span, lambda z: top + side * (1.25 - z.imag) / span
     for v in (-1, 0, 1):
         svg.line(X(v), top, X(v), top + side, G.GRID, 1)
@@ -517,7 +528,7 @@ def plot():
     svg.text(x0 + side / 2, top + side + 42, "gain, real part", size=13, anchor="middle")
     svg.text(x0 - 8, top - 8, "imaginary part", size=13)
     for i, (v, c) in enumerate((("orange: the center taken as", G.SERIES[1]), ("steady at each moment", G.SERIES[1]), ("", G.INK), ("blue: its wave also passes", G.SERIES[0]), ("the later reversals", G.SERIES[0]), ("", G.INK),
-                                ("green: and the center's rate", G.SERIES[2]), ("changes during the rest", G.SERIES[2]), ("", G.INK), ("black ring: what a", G.INK), ("solution needs", G.INK), ("", G.INK), ("dashed: size 1", G.INK_SOFT))):
+                                ("green: and the center's rate", G.SERIES[2]), ("changes during the rest", G.SERIES[2]), ("", G.INK), ("thick ring: what a", G.INK), ("solution needs", G.INK), ("", G.INK), ("dashed: size 1", G.INK_SOFT))):
         svg.text(x0 + side + 24, top + 24 + 22 * i, v, size=14, fill=c)
     low = G.footnote(svg, ["story_oscillator.csv; notes/STORY_OSCILLATOR.md"], None, ["no fitted number; the course of the center's rate is taken from the solved solutions"], top + side + 68)
     out, path = svg.finish(low), os.path.join(HERE, "story_oscillator.svg")

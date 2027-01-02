@@ -1,111 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="532" viewBox="0 0 900 532" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="630" viewBox="0 0 760 630" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="900" height="532" fill="#fcfcfb"/>
-<text x="16.0" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How far a small pulse moves the next reversal: a wave that scatters on the static field gives it, one growth rate does not</text>
-<text x="16.0" y="40.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Four dimensions. Pulse half way between center and light cone. Dots: measured. Lines: calculated, nothing fitted.</text>
-<line x1="78.0" y1="104.0" x2="78.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="78.0" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
-<line x1="191.3" y1="104.0" x2="191.3" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="191.3" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
-<line x1="304.7" y1="104.0" x2="304.7" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="304.7" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
-<line x1="418.0" y1="104.0" x2="418.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="418.0" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
-<line x1="78.0" y1="404.0" x2="418.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="408.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
-<line x1="78.0" y1="383.0" x2="418.0" y2="383.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="387.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
-<line x1="78.0" y1="355.2" x2="418.0" y2="355.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="359.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
-<line x1="78.0" y1="334.2" x2="418.0" y2="334.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="338.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
-<line x1="78.0" y1="313.3" x2="418.0" y2="313.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="317.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
-<line x1="78.0" y1="285.5" x2="418.0" y2="285.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="289.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
-<line x1="78.0" y1="264.5" x2="418.0" y2="264.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="268.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
-<line x1="78.0" y1="243.5" x2="418.0" y2="243.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="247.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
-<line x1="78.0" y1="215.7" x2="418.0" y2="215.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="219.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
-<line x1="78.0" y1="194.7" x2="418.0" y2="194.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="198.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
-<line x1="78.0" y1="173.8" x2="418.0" y2="173.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="177.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
-<line x1="78.0" y1="146.0" x2="418.0" y2="146.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="150.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
-<line x1="78.0" y1="125.0" x2="418.0" y2="125.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="129.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
-<line x1="78.0" y1="104.0" x2="418.0" y2="104.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="72.0" y="108.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
-<line x1="78.0" y1="404.0" x2="418.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
-<line x1="78.0" y1="104.0" x2="78.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
-<text x="248.0" y="438.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">when the pulse is put in, as a part of the rest</text>
-<text x="28.1" y="254.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.1 254.0)">shift of the next reversal per unit pulse</text>
-<text x="78.0" y="92.0" font-size="13" fill="#2a78d6" text-anchor="start" font-weight="normal">solution 2</text>
-<polyline fill="none" stroke="#52514e" stroke-width="1.5" stroke-dasharray="2 4" points="106.3,240.2 120.5,244.5 134.7,248.8 148.8,253.0 163.0,257.3 177.2,261.6 191.3,265.8 205.5,270.1 219.7,274.4 233.8,278.6 248.0,282.9 262.2,287.2 276.3,291.4 290.5,295.7 304.7,300.0 318.8,304.2 333.0,308.5 347.2,312.8 361.3,317.0 375.5,321.3 389.7,325.6"><title>rate 1.46, the part that ends a rest</title></polyline>
-<polyline fill="none" stroke="#52514e" stroke-width="1.5" stroke-dasharray="7 4" points="106.3,207.3 120.5,215.7 134.7,224.1 148.8,232.5 163.0,240.8 177.2,249.2 191.3,257.6 205.5,266.0 219.7,274.4 233.8,282.8 248.0,291.2 262.2,299.5 276.3,307.9 290.5,316.3 304.7,324.7 318.8,333.1 333.0,341.5 347.2,349.9 361.3,358.2 375.5,366.6 389.7,375.0"><title>rate of the fastest growing mode</title></polyline>
-<polyline fill="none" stroke="#2a78d6" stroke-width="2.5" points="106.3,232.3 113.4,235.2 120.5,238.0 127.6,240.9 134.7,243.8 141.8,246.7 148.8,249.6 155.9,252.5 163.0,255.5 170.1,258.4 177.2,261.4 184.2,264.4 191.3,267.4 198.4,270.4 205.5,273.5 212.6,276.6 219.7,279.6 226.8,282.7 233.8,285.9 240.9,289.0 248.0,292.2 255.1,295.4 262.2,298.6 269.2,301.9 276.3,305.1 283.4,308.5 290.5,311.8 297.6,315.2 304.7,318.6 311.8,322.0 318.8,325.5 325.9,329.0 333.0,332.6 340.1,336.2 347.2,339.8 354.2,343.5 361.3,347.3 368.4,351.1 375.5,355.0 382.6,358.9 389.7,362.9"/>
-<circle cx="106.3" cy="215.3" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="163.0" cy="248.9" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="219.7" cy="274.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="276.3" cy="299.0" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="333.0" cy="324.3" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="389.7" cy="351.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>
-<line x1="508.0" y1="104.0" x2="508.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="508.0" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.0</text>
-<line x1="621.3" y1="104.0" x2="621.3" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="621.3" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
-<line x1="734.7" y1="104.0" x2="734.7" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="734.7" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
-<line x1="848.0" y1="104.0" x2="848.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="848.0" y="419.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
-<line x1="508.0" y1="404.0" x2="848.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="408.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
-<line x1="508.0" y1="383.0" x2="848.0" y2="383.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="387.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
-<line x1="508.0" y1="355.2" x2="848.0" y2="355.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="359.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
-<line x1="508.0" y1="334.2" x2="848.0" y2="334.2" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="338.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
-<line x1="508.0" y1="313.3" x2="848.0" y2="313.3" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="317.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
-<line x1="508.0" y1="285.5" x2="848.0" y2="285.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="289.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
-<line x1="508.0" y1="264.5" x2="848.0" y2="264.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="268.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
-<line x1="508.0" y1="243.5" x2="848.0" y2="243.5" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="247.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
-<line x1="508.0" y1="215.7" x2="848.0" y2="215.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="219.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
-<line x1="508.0" y1="194.7" x2="848.0" y2="194.7" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="198.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
-<line x1="508.0" y1="173.8" x2="848.0" y2="173.8" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="177.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
-<line x1="508.0" y1="146.0" x2="848.0" y2="146.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="150.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
-<line x1="508.0" y1="125.0" x2="848.0" y2="125.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="129.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
-<line x1="508.0" y1="104.0" x2="848.0" y2="104.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="502.0" y="108.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
-<line x1="508.0" y1="404.0" x2="848.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
-<line x1="508.0" y1="104.0" x2="508.0" y2="404.0" stroke="#52514e" stroke-width="1"/>
-<text x="678.0" y="438.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">when the pulse is put in, as a part of the rest</text>
-<text x="458.1" y="254.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 458.1 254.0)">shift of the next reversal per unit pulse</text>
-<text x="508.0" y="92.0" font-size="13" fill="#eb6834" text-anchor="start" font-weight="normal">solution 3</text>
-<polyline fill="none" stroke="#52514e" stroke-width="1.5" stroke-dasharray="2 4" points="536.3,143.0 550.5,149.3 564.7,155.6 578.8,161.8 593.0,168.1 607.2,174.4 621.3,180.7 635.5,187.0 649.7,193.2 663.8,199.5 678.0,205.8 692.2,212.1 706.3,218.4 720.5,224.6 734.7,230.9 748.8,237.2 763.0,243.5 777.2,249.7 791.3,256.0 805.5,262.3 819.7,268.6"><title>rate 1.46, the part that ends a rest</title></polyline>
-<polyline fill="none" stroke="#52514e" stroke-width="1.5" stroke-dasharray="7 4" points="564.7,113.7 578.8,126.9 593.0,140.2 607.2,153.5 621.3,166.7 635.5,180.0 649.7,193.2 663.8,206.5 678.0,219.8 692.2,233.0 706.3,246.3 720.5,259.5 734.7,272.8 748.8,286.1 763.0,299.3 777.2,312.6 791.3,325.9 805.5,339.1 819.7,352.4"><title>rate of the fastest growing mode</title></polyline>
-<polyline fill="none" stroke="#eb6834" stroke-width="2.5" points="536.3,136.9 543.4,140.6 550.5,144.4 557.6,148.1 564.7,151.9 571.8,155.7 578.8,159.5 585.9,163.3 593.0,167.1 600.1,171.0 607.2,174.8 614.2,178.7 621.3,182.6 628.4,186.5 635.5,190.4 642.6,194.4 649.7,198.3 656.8,202.3 663.8,206.3 670.9,210.4 678.0,214.4 685.1,218.5 692.2,222.6 699.2,226.7 706.3,230.9 713.4,235.1 720.5,239.3 727.6,243.5 734.7,247.8 741.8,252.1 748.8,256.4 755.9,260.8 763.0,265.2 770.1,269.6 777.2,274.1 784.2,278.6 791.3,283.2 798.4,287.8 805.5,292.5 812.6,297.2 819.7,302.0"/>
-<circle cx="536.3" cy="122.4" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="593.0" cy="162.5" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="649.7" cy="193.2" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="706.3" cy="224.8" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="763.0" cy="258.1" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
-<circle cx="819.7" cy="293.8" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
-<text x="78.0" y="462.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">Gray lines go through the dot at 0.25 and have one growth rate.</text>
-<text x="78.0" y="480.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">Dotted: 1.46, that of the part that ends a rest. Dashed: that of the solution's fastest growing mode.</text>
-<text x="16.0" y="520.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">story_oscillator.csv, rest_kick.csv; notes/STORY_OSCILLATOR.md</text>
-<text x="16.0" y="504.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="504.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the calculated size depends on where it is read, by up to a factor 2</text>
+<rect width="760" height="630" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The gain of the loop, calculated from the center alone, closes at 1</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Four and four and a half dimensions. A solution needs the gain 1 with no turn, the thick ring. Each dot is a solution. Solution 2 stands above the others.</text>
+<line x1="68.6" y1="88.0" x2="68.6" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<line x1="60.0" y1="475.0" x2="490.0" y2="475.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="68.6" y="538.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">-1</text>
+<text x="50.0" y="479.0" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">-1</text>
+<line x1="240.6" y1="88.0" x2="240.6" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<line x1="60.0" y1="303.0" x2="490.0" y2="303.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="240.6" y="538.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">0</text>
+<text x="50.0" y="307.0" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">0</text>
+<line x1="412.6" y1="88.0" x2="412.6" y2="518.0" stroke="#e7e6e2" stroke-width="1"/>
+<line x1="60.0" y1="131.0" x2="490.0" y2="131.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="412.6" y="538.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">1</text>
+<text x="50.0" y="135.0" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">1</text>
+<circle cx="240.6" cy="303.0" r="172.0" fill="none" stroke="#52514e" stroke-width="1.5" stroke-dasharray="4 5"/>
+<circle cx="345.8" cy="436.4" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 2: 0.988 at -0.144 of a turn</title></circle>
+<circle cx="275.0" cy="466.7" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 3: 0.973 at -0.217 of a turn</title></circle>
+<circle cx="251.8" cy="467.4" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 4: 0.958 at -0.239 of a turn</title></circle>
+<circle cx="246.6" cy="467.1" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 5: 0.955 at -0.244 of a turn</title></circle>
+<circle cx="245.9" cy="466.6" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 6: 0.952 at -0.245 of a turn</title></circle>
+<circle cx="274.0" cy="503.9" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 1.184 at -0.224 of a turn</title></circle>
+<circle cx="245.1" cy="506.0" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 1.181 at -0.246 of a turn</title></circle>
+<circle cx="234.1" cy="509.2" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 1.200 at -0.255 of a turn</title></circle>
+<circle cx="361.3" cy="240.0" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 2: 0.792 at +0.077 of a turn</title></circle>
+<circle cx="375.7" cy="286.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 3: 0.791 at +0.020 of a turn</title></circle>
+<circle cx="381.1" cy="302.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 4: 0.817 at +0.001 of a turn</title></circle>
+<circle cx="383.8" cy="306.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 5: 0.833 at -0.003 of a turn</title></circle>
+<circle cx="387.7" cy="307.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 6: 0.856 at -0.005 of a turn</title></circle>
+<circle cx="374.0" cy="288.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 0.780 at +0.017 of a turn</title></circle>
+<circle cx="376.5" cy="303.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 0.790 at -0.000 of a turn</title></circle>
+<circle cx="379.6" cy="308.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 0.808 at -0.006 of a turn</title></circle>
+<circle cx="412.7" cy="250.0" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 2: 1.047 at +0.048 of a turn</title></circle>
+<circle cx="416.8" cy="288.4" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 3: 1.028 at +0.013 of a turn</title></circle>
+<circle cx="418.7" cy="303.1" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 4: 1.036 at -0.000 of a turn</title></circle>
+<circle cx="416.9" cy="305.3" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 5: 1.025 at -0.002 of a turn</title></circle>
+<circle cx="417.7" cy="305.6" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 6: 1.030 at -0.002 of a turn</title></circle>
+<circle cx="421.8" cy="298.7" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 1.054 at +0.004 of a turn</title></circle>
+<circle cx="417.7" cy="312.9" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 1.031 at -0.009 of a turn</title></circle>
+<circle cx="415.6" cy="315.9" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 1.020 at -0.012 of a turn</title></circle>
+<circle cx="412.6" cy="303.0" r="15" fill="none" stroke="#0b0b0b" stroke-width="2.5"/>
+<text x="275.0" y="560.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">gain, real part</text>
+<text x="52.0" y="80.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">imaginary part</text>
+<text x="514.0" y="112.0" font-size="14" fill="#eb6834" text-anchor="start" font-weight="normal">orange: the center taken as</text>
+<text x="514.0" y="134.0" font-size="14" fill="#eb6834" text-anchor="start" font-weight="normal">steady at each moment</text>
+<text x="514.0" y="156.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal"></text>
+<text x="514.0" y="178.0" font-size="14" fill="#2a78d6" text-anchor="start" font-weight="normal">blue: its wave also passes</text>
+<text x="514.0" y="200.0" font-size="14" fill="#2a78d6" text-anchor="start" font-weight="normal">the later reversals</text>
+<text x="514.0" y="222.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal"></text>
+<text x="514.0" y="244.0" font-size="14" fill="#1baf7a" text-anchor="start" font-weight="normal">green: and the center's rate</text>
+<text x="514.0" y="266.0" font-size="14" fill="#1baf7a" text-anchor="start" font-weight="normal">changes during the rest</text>
+<text x="514.0" y="288.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal"></text>
+<text x="514.0" y="310.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">thick ring: what a</text>
+<text x="514.0" y="332.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution needs</text>
+<text x="514.0" y="354.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal"></text>
+<text x="514.0" y="376.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="normal">dashed: size 1</text>
+<text x="16.0" y="618.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">story_oscillator.csv; notes/STORY_OSCILLATOR.md</text>
+<text x="16.0" y="602.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="602.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">no fitted number; the course of the center's rate is taken from the solved solutions</text>
 </svg>
