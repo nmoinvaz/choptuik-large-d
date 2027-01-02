@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Every discretely self-similar solution found so far in one graph, over all dimensions: the echo period, and its difference from the first solution's (#1326).
 
-    python3 plot_all_solutions.py table [--mutate=shift|drop|tail|flow]    data/solutions_all_D.csv and data/solutions_by_method.csv
+    python3 plot_all_solutions.py table [--mutate=shift|drop|tail|flow|unnamed]    data/solutions_all_D.csv and data/solutions_by_method.csv
     python3 plot_all_solutions.py [--out=data/solutions_all_D.svg]
 
 It reads delta_all, delta_tilted_lowD, stretched_walk, second_solution, second_solution_low, third_solution and third_solution_limit, ladder_solutions.csv (D 45 to 140),
 ladder_high_D.csv, third_solution_low.csv, fourth_solution_low.csv and fifth_solution_low.csv (D 49 down) and points_*.csv (one table per walk of solutions 3 to 8), all in data/, solver/rt/data/rt_values.csv and rt_large_D.csv, the values of Reiterer and Trubowitz's equations (#1328), and in solver/inner_conv/data/ conv_weak2.csv and the walks
-conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv, and the rows of kind low of solver/inner_conv/data/nodes_*.csv (solves below a solution's lowest node). A solution is its number, 1 to 11, in all three tables.
+conv_walk_sol6_M17_J130.csv and conv_walk_sol7_M17_J130.csv, and the rows of kind low of solver/inner_conv/data/nodes_*.csv (solves below a solution's lowest node). A solution is its number, 1 to 12, in all three tables.
 One row per solution, D and method: the row with the most released harmonics at the largest M. method: Choptuik (the Hamiltonian constraint integrated in x), Choptuik tilted (the same
 on lines tilted against x), Gundlach (the momentum constraint solved in tau), RT (Reiterer and Trubowitz's equations), fit (for the first solution a fit of the differences of Gundlach's direct solves; for the others
 the polynomial of delta_nodes.py, at a D where no solve of theirs counts as solved),
@@ -21,7 +21,8 @@ data/solutions_newest.csv gives the rows that no other table has yet, and they w
 data/solutions_by_method.csv has every solution and D of that list and every published D, with one column each for RT, Choptuik (tilted or not) and Gundlach. other holds a value from
 none of the three: fit, series, inner, or interpolated between our solved points (compare_published.py) where only a paper has the D. published is the most accurate published value
 there (published_delta.csv, published_delta_enclosures.csv and published_lowD_table.csv state the sources and uncertainties). note names each value that is not solved in the sense below.
-Solutions 12 and up are solved at infinite D only and stay in solver/inner_conv/data/ladder_law_solutions.csv.
+Solutions 13 and up are solved at infinite D only and stay in solver/inner_conv/data/ladder_law_solutions.csv.
+A file that holds a solution with no name in NAMES makes table stop and name it (--mutate=unnamed drops the last name).
 table exits 1 when two solved values differ by more than 1e-12 and than ten times either's error, or when a solved point is missing; --mutate=shift moves one of each pair by 1e-9 and
 --mutate=drop leaves one point out, --mutate=flow moves a flow row by 1e-4, and each must exit 1 (they write nothing). A tilted row's error is its change from the next lower M or, on the stretched grid, the change to M 384
 estimated for it, where the source gives one; without that estimate the row is preliminary. An RT row with a constraint above 1e-4 is preliminary. Where RT has the same D
@@ -49,11 +50,16 @@ from solution_colors import ramp  # noqa: E402
 
 REPO, TABLE = "https://github.com/nmoinvaz/choptuik-large-d", os.path.join(HERE, "data", "solutions_all_D.csv")
 BAR = Decimal("1e-12")
-NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh"]; INF = 1e9
-SHAPE = ["circle", "square", "diamond", "triangle", "cross", "triangle-down", "circle", "square", "diamond", "triangle", "cross"]; COLOR = list(ramp(range(11)).values())
+NAMES = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"]; INF = 1e9
+SHAPE = ["circle", "square", "diamond", "triangle", "cross", "triangle-down", "circle", "square", "diamond", "triangle", "cross", "triangle-down"]; COLOR = list(ramp(range(len(NAMES))).values())
 
 
 def read(name): return list(csv.DictReader(open(name, newline="")))
+
+
+def name(number, source):
+    if not 1 <= int(number) <= len(NAMES): sys.exit(f"{source}: solution {number} has no name in NAMES, which ends at {len(NAMES)} FAIL")
+    return NAMES[int(number) - 1]
 
 
 OFF = {(3, 16.5157), *((4, D) for D in (54, 58, 63, 68, 82, 92, 105, 120)),
@@ -79,6 +85,7 @@ def table(*flags):
         k = (NAMES.index(sol), float(D), method)
         if k not in out or rank > out[k][0]: out[k] = (rank, digits(delta), err, method, M, secs, "not resolved" if sol == "seventh" and method == "Gundlach" else grade, src)
     d = os.path.join(HERE, "data")
+    if mutate == "unnamed": NAMES.pop()
     for r in read(f"{d}/delta_all.csv"): put("first", r["D"], r["Delta"], (1,), "delta_all.csv", {"direct": "Gundlach", "ladder_fit": "fit"}.get(r["kind"], "Choptuik"), r["M"], err=r["err"], secs=r["seconds"])
     for r in read(f"{d}/delta_replaced.csv"):
         if r["kind"] == "chain_fit": put("first", r["D"], r["Delta"], (0,), "delta_replaced.csv", "Choptuik", r["M"], "solved" if float(r["err"]) < 1e-10 else "digits lost", r["err"], r["seconds"])
@@ -97,9 +104,9 @@ def table(*flags):
     lim = [r for r in read(f"{d}/third_solution_limit.csv") if r["kind"] == "limit_Delta" and r["used"] == "7"]
     for r in lim: put({"known": "first"}.get(r["solution"], r["solution"]), INF, r["value"], (9,), "third_solution_limit.csv", "inner", grade="solved" if r["error"] else "estimate", err=r["error"])
     for r in read(f"{d}/solutions_newest.csv"):
-        put(NAMES[int(r["solution"]) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"], r["error"])
+        put(name(r["solution"], "solutions_newest.csv"), INF if r["D"] == "inf" else r["D"], r["Delta"], (10,), r["source"], r["method"], r["M"], r["grade"], r["error"])
     for r in read(rt):
-        put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 or int(r["solution"]) > 2 else "solved", r["grid_change"] or r["difference"], r["seconds"])      # solutions 3 and up count from points_rt_*.csv, by rt_low.py's rules
+        put(name(r["solution"], "rt_values.csv"), r["D"], r["Delta"], (1, int(r["M"])), "solver/rt/data/rt_values.csv", "RT", r["M"], "preliminary" if float(r["constraint"]) > 1e-4 or int(r["solution"]) > 2 else "solved", r["grid_change"] or r["difference"], r["seconds"])      # solutions 3 and up count from points_rt_*.csv, by rt_low.py's rules
     low = sorted((D, m) for i, D, m in out if i == 0 and m == "Choptuik tilted" and (0, D, "RT") in out)
     for D, m in low:
         v, w = out[0, D, m], out[0, D, "RT"]; off = abs(Decimal(v[1]) - Decimal(w[1]))
@@ -112,16 +119,16 @@ def table(*flags):
         rows = [r for r in read(f"{d}/{f}") if r.get("grade") != "follows its seed"]
         for r in rows:
             if r["form"] == "series":
-                put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (2, int(r["M"])), f, "series", r["M"], "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"], r["seconds"]); continue
+                put(name(r["solution"], f), r["D"], r["Delta"], (2, int(r["M"])), f, "series", r["M"], "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"], r["seconds"]); continue
             rt_row = r["form"] == "RT"; err = r["error"]; wide = f.startswith("points_") and int(r["solution"]) < 5 and float(r["D"]) >= 45
             fine = int(r["M"]) >= (64 if rt_row else 32 if wide else 48)
-            put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 and r.get("grade") != "tied tail" else "preliminary", err, r["seconds"])
+            put(name(r["solution"], f), r["D"], r["Delta"], (3, int(r["M"]), num(r.get("kf") or r["form"])), f, "RT" if rt_row else "Gundlach", r["M"], "solved" if fine and err and float(err) < 1e-6 and r.get("grade") != "tied tail" else "preliminary", err, r["seconds"])
     for f in sorted(glob.glob(f"{d}/points_log_*.csv")):
         for r in read(f):
             n = int(r["solution"]); done = r["error"] and float(r["error"]) < 1e-6 and (n < 8 or r["returns"])
-            put(NAMES[n - 1], r["D"], r["Delta"], (2, int(r["M"])), os.path.basename(f), "pieces", r["M"], "solved" if done else "preliminary", r["error"], r["seconds"])
+            put(name(n, os.path.basename(f)), r["D"], r["Delta"], (2, int(r["M"])), os.path.basename(f), "pieces", r["M"], "solved" if done else "preliminary", r["error"], r["seconds"])
     for r in read(os.path.join(HERE, "..", "solver", "newmath", "flow_period.csv")):
-        put(NAMES[int(r["solution"]) - 1], r["D"], r["period"], (1,), "solver/newmath/flow_period.csv", "flow", "", "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"])
+        put(name(r["solution"], "flow_period.csv"), r["D"], r["period"], (1,), "solver/newmath/flow_period.csv", "flow", "", "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"])
     if mutate == "flow": k = next(k for k in sorted(out) if k[2] == "flow" and (*k[:2], "pieces") in out); out[k] = (out[k][0], str(Decimal(out[k][1]) + Decimal("1e-4")), *out[k][2:])  # noqa: E702
     for (i, D, m), v in [(k, v) for k, v in out.items() if k[2] == "flow" and v[6] == "solved" and (*k[:2], "RT") in out]:
         w = out[i, D, "RT"]; off = abs(Decimal(v[1]) - Decimal(w[1]))
@@ -129,17 +136,17 @@ def table(*flags):
     conv = os.path.join(HERE, "..", "solver", "inner_conv", "data")
     for n in (6, 7):
         for r in read(f"{conv}/conv_walk_sol{n}_M17_J130.csv"): put(NAMES[n - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (1, int(r["M"])), f"solver/inner_conv/data/conv_walk_sol{n}_M17_J130.csv", "series", r["M"], "preliminary", secs=r["seconds"])
-    for r in read(f"{conv}/conv_weak2.csv"): put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (1, int(r["M"])), "solver/inner_conv/data/conv_weak2.csv", "series", r["M"], "preliminary", r["err"])
+    for r in read(f"{conv}/conv_weak2.csv"): put(name(r["solution"], "conv_weak2.csv"), r["D"], r["Delta"], (1, int(r["M"])), "solver/inner_conv/data/conv_weak2.csv", "series", r["M"], "preliminary", r["err"])
     for r in (r for r in read(f"{conv}/ladder_law_solutions.csv") if int(r["solution"]) <= len(NAMES)):
         err = f"1e-{r['decimals_that_stand']}"; put(NAMES[int(r["solution"]) - 1], INF, r["Delta"], (3, int(r["M"])), "solver/inner_conv/data/ladder_law_solutions.csv", "series", r["M"], "solved" if r["verdict"] == "good" else "preliminary", err)
     for f in sorted(glob.glob(f"{conv}/nodes_*.csv")):
         for r in (r for r in read(f) if r.get("kind") == "low"):
             steps = [float(r[c]) for c in ("M_step", "J_step") if r[c]]
-            put(NAMES[int(r["solution"]) - 1], r["D"], r["Delta"], (2, int(r["M"])), f"solver/inner_conv/data/{os.path.basename(f)}", "series", r["M"], "solved" if len(steps) == 2 and max(steps) < 1e-6 else "preliminary", f"{max(steps):.1e}" if len(steps) == 2 else "", r["seconds"])
+            put(name(r["solution"], os.path.basename(f)), r["D"], r["Delta"], (2, int(r["M"])), f"solver/inner_conv/data/{os.path.basename(f)}", "series", r["M"], "solved" if len(steps) == 2 and max(steps) < 1e-6 else "preliminary", f"{max(steps):.1e}" if len(steps) == 2 else "", r["seconds"])
     curves = delta_nodes.rows()
     for n, kinds in curves.items():
         for r in [v for rows in kinds.values() for v in rows]:
-            put(NAMES[int(n) - 1], INF if r["D"] == "inf" else r["D"], r["Delta"], (2, int(r["M"])), "all_D_nodes.csv", "series", r["M"], "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"], r["seconds"])
+            put(name(n, "all_D_nodes.csv"), INF if r["D"] == "inf" else r["D"], r["Delta"], (2, int(r["M"])), "all_D_nodes.csv", "series", r["M"], "solved" if float(r["error"]) < 1e-6 else "preliminary", r["error"], r["seconds"])
     if mutate == "tail": k = (3, 74.0, "Gundlach"); out[k] = (out[k][0], str(Decimal(out[k][1]) + Decimal("5e-5")), *out[k][2:])  # noqa: E702
     missed = set()
     for (i, D, m), v in list(out.items()):
