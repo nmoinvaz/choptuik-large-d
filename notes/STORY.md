@@ -102,8 +102,9 @@ rest (R271).
      solutions 2 and 3 the misfit on the light cone is the sum of the two, and the center's part makes one turn from one
      solution to the next ([P029](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P029-one-full-turn-between-solutions.svg)). [REST_LENGTH.md](REST_LENGTH.md), review:
      [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md).
-- **The loop is not closed by the calculation.** The center's wave passes the later reversals and loses there. With that loss taken at each moment, its size over the tails at D = 4 is 0.74, 0.82, 0.87 and 0.92 for solutions 3 to 6, where 1 is due, and its phase is within 0.016 of a turn (R280, [P032](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P032-strength-of-the-closed-loop.svg)). But 1 is no limit: solution 6 passes it at D = 4.5. So a part that depends on D and on the solution is missing. [REST_GAIN.md](REST_GAIN.md).
-- **Not closed:** both relations need the shape of the field at the center. So no formula gives the periods at D = 4.
+- **The loop closes.** From the light cone to the center and back is a loop, and a solution sits where the wave comes back with the gain 1 and no turn. Calculated from the center's rate, with the loss at the later reversals and the change of that rate during a rest, the gain at D = 4 is 1.03 to 1.04 for solutions 3 to 6, within 0.013 of a turn, and nothing is fitted ([P033](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P033-the-loop-closes-at-one.svg), [STORY_OSCILLATOR.md](STORY_OSCILLATOR.md)). At D = 4.5 it is 1.02 to 1.05, at D = 5 1.11. The derivation is formal and comes from one program. Without the change of the rate a part is missing (R280).
+- **Not closed is the period:** the course of the center's rate during a rest is taken from the solved solutions. An
+  equation for it is what is missing, so no formula gives the periods at D = 4.
 
 ## Gravity, mass and growth
 
@@ -133,7 +134,7 @@ Places are parts of the time from one reversal to the next.
 - **The reversals follow the exact one almost down to D = 3, and the rests shrink** below D ≈ 3.1 ([F033](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F033-wait-gets-a-dent.svg), R274). So the
   period of solution 3 is largest at D = 3.067, where the two balance. In solution 2 both shrink.
 - **The dent comes with light from the center** ([F035](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F035-dent-is-light-from-center.svg), R275). There the field has a second burst late in the rest: 10.9,
-  14.9 and 20.2 times the rate of a rest. Gravity makes this burst: in the inner half of the light cone it turns the wave that runs out from the center back to it (R281, [F040](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F040-gravity-turns-the-wave-back.svg)). Light from the light cone never gets there (R283). Only solutions 2 and 3 have a second burst.
+  14.9 and 20.2 times the rate of a rest. The clock at the center makes it: the rate there is the wave times the clock, and the clock climbs again while the wave does not grow (R281, [F043](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F043-clock-makes-the-second-burst.svg)). Light from the light cone never gets there (R283). Only solutions 2 and 3 have a second burst.
 - **Solution 2 has the second burst too, and there it makes the field reverse three times** ([F036](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F036-burst-makes-three-flips.svg)). Its light arrives
   during a reversal, where the cone feels a push most. The spike follows the light by 0.006 of half a period at D =
   3.002 and by 0.002 at 3.00009. From D = 3.0006 down the rate on the cone then has three zeros in half a period in
@@ -165,6 +166,7 @@ Places are parts of the time from one reversal to the next.
 | one filter makes the square waves of all solutions | the shares differ from solution to solution (R079) |
 | the reversal of solution 1 at high D is another member of Kol's family | the best member misses by 12 % at D = 10 and 27 % at D = 20 (R279) |
 | the second burst at the center near D = 3 is light from the light cone | that light never reaches the center (R283) |
+| the solutions are periodic orbits near a saddle-focus, as in Chua's circuit | the step fits near D = 4 only (R288) |
 | a wall sets the length of a rest, as in a nuclear decay | it fits at D = 4 and misses by factors of 1.5 to 2.8 at D 3.5, 5, 6 and 7 (R286) |
 | each rest adds growing modes | solutions 2 and 3 keep all their modes at D 12 to 16, where no rest is left ([STORY_GRAVITY.md](STORY_GRAVITY.md)) |
 | the loss of mass drives the growth of an error | from D = 3 to 10 the one rises and the other falls (R285) |
@@ -175,10 +177,9 @@ Places are parts of the time from one reversal to the next.
 ## Open
 
 1. What closes the period at D = 4: the course of the field at the center during a rest.
-2. The constant of the second relation. Its value depends on the way of reading. With the loss at the later reversals
-   0.66 to 1.07 is left where 1 is due.
+2. An equation for the course of the center's rate during a rest. With it the loop would give the periods.
 3. Whether the limit of high solutions is exactly Kol's solution with one reversal.
-4. Why only solutions 2 and 3 have a second burst at the center near D = 3.
+4. Why the clock at the center climbs again near D = 3. Solution 4 should show it from D = 3.12 to 3.15 down.
 5. What the reversal of solution 1 is above D ≈ 5, where it turns back far below the crossing of two exact ones.
 6. Where the rests of the higher solutions end: at D 15 to 39 for solutions 3 to 10 ([F039](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F039-where-each-wait-ends.svg)), and not at one value of k/(D − 2).
 7. A formula for the near part at D = ∞.
