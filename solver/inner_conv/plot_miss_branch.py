@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""plot_miss_branch.py [--check] [--mutate=drop]: data/miss_branch.svg from the tables of miss_branch.py.
+"""plot_miss_branch.py [--check] [--mutate=drop]: data/miss_branch.svg from the tables of miss_branch.py, and
+data/miss_share.svg from data/miss_share.csv of miss_share.py.
 
---check compares the stored picture with a new one, exit 1 when they differ (--mutate=drop leaves one point of the map out).
+--check compares the stored pictures with new ones, exit 1 when one differs (--mutate=drop leaves one point of each out).
 Standard library only; no extended precision."""
 
 import csv
@@ -15,6 +16,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 import data_graphs as G  # noqa: E402
 
 OUT = f"{HERE}/data/miss_branch.svg"
+OUT_SHARE = f"{HERE}/data/miss_share.svg"
 PLACES = (("3.0", "0.0"), ("1.5", "1.2"), ("4.5", "-1.2"))
 SOURCES = ["Infinite D: miss_branch.py; miss_branch.csv, miss_branch_planted.csv"]
 
@@ -105,17 +107,61 @@ def figure(drop):
     return svg.finish(k)
 
 
+def share_rows():
+    """solution -> (omega, share at the last order of the larger M, lowest and highest read, formula, settled)"""
+    rows = table("miss_share.csv")
+    out = {}
+    for k in sorted({int(r["solution"]) for r in rows}):
+        by = {}
+        for r in rows:
+            if int(r["solution"]) == k:
+                by.setdefault(int(r["M"]), []).append(r)
+        top = by[max(by)]
+        last = [float(v[-1]["share"]) for v in by.values()]
+        here = [float(r["share"]) for r in top]
+        spread = max(here) - min(here)
+        settled = len(by) > 1 and spread < 0.03 and max(last) - min(last) < 0.03
+        out[k] = (float(top[0]["omega"]), here[-1], min(here + last), max(here + last), float(top[0]["formula"]), settled)
+    return out
+
+
+def share_figure(drop):
+    rows = share_rows()
+    if drop:
+        rows.pop(next(iter(rows)))
+    svg, x, w = G.Svg(860), 70, 760
+    y = G.caption(svg, 16, 26, "Backward wave over turning wave in the misfit, at each solution",
+                  "Blue: read at the solution, with the range over orders and harmonics (filled: range below 0.03; open: not settled). Orange: from the field at the center.") + 22
+    h = 340
+    last = max(rows) + 1
+    xm, ym = G.axes(svg, x, y, w, h, (0, last), (0, 1), "solution number", "backward wave over turning wave", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    for a, b in zip(list(rows), list(rows)[1:]):
+        svg.line(xm(a), ym(rows[a][4]), xm(b), ym(rows[b][4]), G.SERIES[1], 2)
+    for k, (omega, share, lo, hi, formula, settled) in rows.items():
+        G.marker(svg, G.SHAPES[1], xm(k), ym(formula), G.SERIES[1], f"solution {k}: from the center {formula:.3f}")
+        svg.line(xm(k), ym(min(hi, 1)), xm(k), ym(max(lo, 0)), G.SERIES[0], 2)
+        tip = f"solution {k}, omega {omega:.3f}: read {share:.3f}, from {lo:.3f} to {hi:.3f}"
+        svg.add(f'<circle cx="{xm(k):.1f}" cy="{ym(min(share, 1)):.1f}" r="5.5" fill="{G.SERIES[0] if settled else G.SURFACE}" stroke="{G.SERIES[0]}" stroke-width="2"><title>{tip}</title></circle>')
+    body = y + h + 56
+    k = G.footnote(svg, ["Infinite D: miss_share.py; miss_share.csv"], None, [], body, "https://github.com/nmoinvaz/choptuik-large-d")
+    for n, (omega, share, lo, hi, formula, settled) in rows.items():
+        print(f"solution {n:>2}: read {share:.3f} ({lo:.3f} to {hi:.3f}), from the center {formula:.3f}, {'settled' if settled else 'not settled'}")
+    return svg.finish(k)
+
+
 def main():
     mutate = "--mutate=drop" in sys.argv
-    new = figure(mutate)
-    if "--check" in sys.argv or mutate:
-        with open(OUT) as f:
-            same = f.read() == new
-        print("the stored picture matches" if same else "FAIL: the stored picture differs")
-        return int(not same)
-    with open(OUT, "w") as f:
-        f.write(new)
-    return 0
+    wrong = 0
+    for out, new in ((OUT, figure(mutate)), (OUT_SHARE, share_figure(mutate))):
+        if "--check" in sys.argv or mutate:
+            with open(out) as f:
+                same = f.read() == new
+            print(f"{os.path.basename(out)}: " + ("the stored picture matches" if same else "FAIL: the stored picture differs"))
+            wrong += not same
+        else:
+            with open(out, "w") as f:
+                f.write(new)
+    return int(bool(wrong))
 
 
 if __name__ == "__main__":
