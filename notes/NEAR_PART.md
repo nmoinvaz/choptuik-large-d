@@ -76,7 +76,7 @@ equations (Kummer's function); it is an angle of about S/ω. The center's own pa
 *Scatter* is 1.48 times the median distance from the median over up to 16 powers of one solve. It is no bound.
 
 **My expectations of 03:24 UTC, scored.** The wave was to fall below 0.02: it did. The drift was to fall below 0.05 per
-unit of ln S: it did. The rise with ℓ was to stay: it did, 0.10 to 0.13 from ℓ 5.3 to 5.9 at ω 3 to 4.54. The readings
+unit of ln S: it did. The rise with ℓ was to stay: it did, 0.10 to 0.14 from ℓ 5.3 to 5.9 at ω 3 to 4.54. The readings
 in l and in n of a tangent were to meet within 0.05: they do, within 0.022. The first of these expectations was called
 for a complex saddle. Doing the integral along real S is the same thing and simpler.
 
@@ -99,10 +99,11 @@ solves, which share no solve with the tangents.
 | 75 | 13.591 | −3.174 | −0.395 | | | 5.472 | −0.260 |
 | 100 | 15.415 | −2.431 | −0.433 | | | 5.770 | −0.260 |
 
-- The readings in l and in n agree within 0.022 in ln and 0.002 turns. Two J differ by up to 0.03 in ln.
+- The readings in l and in n agree within 0.022 in ln and 0.002 turns. Two J with five powers or more each differ by up
+  to 0.03 in ln.
 - Against the older table of [the tangents](../solver/inner_conv/data/ladder_law_parts_at_solutions.csv)' successor on
   `wip/i1326-arms`, ln abs(τ) and ln abs(K) are lower by 0.04 to 0.07. The angles are lower by 0.02 turns at 20 and by
-  0.05 from 50 on.
+  0.04 to 0.05 from 50 on.
 - ln abs(K) − ln abs(τ) is minus the size condition at every solution, whatever the reading. So this difference tests
   nothing.
 
@@ -132,11 +133,10 @@ program is 0.02, set after this result and before any other.
 - **Controls** (`controls`): K without the shape misses by up to 0.12 of a step, τ held at one shape by up to 0.12, and
   numbers moved by a half by 0.49 to 0.51.
 
-**The miss runs smoothly from −0.003 to +0.010 and is zero near 18. This is the choice of terms.** Each of the five
-fits has its own smooth miss, and they cross zero at different numbers: one at 15, one at 19, and two nowhere. At 33 the
-single fits run from −0.007 to +0.017. Most of it is in the size (0.02 to 0.05 in ln at 33), and only five rows
-lie above ω 9. The order in S cannot do it, since it enters K and τ alike. More rows near ω 10 to 12 should reduce
-it.
+**The miss runs smoothly from −0.003 to +0.010 and is zero near 18. This is the choice of terms.** Each of the five fits
+has its own smooth miss. Two cross zero near 12, one near 18, and two nowhere. At 33 the single fits run from −0.007 to
++0.016. Most of it is in the size (0.02 to 0.05 in ln at 33), and only four rows lie above ω 9. The order in S cannot do
+it, since it enters K and τ alike. More rows near ω 10 to 12 should reduce it.
 
 ## Is there a formula?
 
@@ -147,12 +147,12 @@ it.
 +\omega^2\!\int_{-S_0+S_0Y/\omega}^{0}\frac{C^2-C_0^2}{4S^2}dS+\ln q(Y,\ell).
 ```
 
-Λ is the amplitude's change on the closed form. It falls like (Y/ω)^0.7 to (Y/ω)^0.8 and hardly depends on k (0.005 for
-k from 0.018 to 0.12). q is the inner region's strength, a function of ℓ alone once Y is fixed. So the derivation allows
-a power of ω times a function of ℓ, times a slow function of k.
+Λ is the amplitude's change on the closed form. It falls like (Y/ω)^0.7 to (Y/ω)^0.8 and hardly depends on k (at most
+0.01 for k from 0.018 to 0.12). q is the inner region's strength, a function of ℓ alone once Y is fixed. So the
+derivation allows a power of ω times a function of ℓ, times a slow function of k.
 
 - **The power.** From ω 7.96 to 15.4 at ℓ 6.8 ln abs(K) grows by 1.62, like ω^2.5. The derived terms give ω^1.8 to
-  ω^1.9. The rest, ω^0.6, should not be there if q depended on ℓ alone. It does not fade between ω 4.5 and 15.4.
+  ω^1.9. The rest, ω^0.6, should not be there if q depended on ℓ alone. It hardly fades between ω 4.5 and 15.4.
 - **Tried and excluded as its cause:** the term of order ω from the true center's asymmetry. It is at most 0.013.
 - **My expectation failed in its reason.** I expected the derived terms to make the slope in ℓ fall with ω. The slope
   does fall, from +0.2 per unit of ℓ at ω 3 to −0.05 at 7.96. But the derived terms give almost the same slope at every
@@ -171,9 +171,10 @@ solutions, which they have not seen:
 
 - **The plainest that holds** is the third for the size, good to 0.02 up to ω 10 and not beyond, and the fourth for the
   angle. They are descriptions. The derivation gives neither.
-- **A limit of the size at large ℓ is not shown.** At ω 4.54 ln abs(K) rises ever more slowly, and a line in k fits it
-  as well as an exponential in ℓ. At ω 7.96 it falls from 4.191 at ℓ 6.0 to 4.149 at 6.8. The derived factor √B goes to
-  zero with k, which speaks against a limit, if q does not grow as fast.
+- **A limit of the size at large ℓ is not shown.** At ω 4.54 ln abs(K) rises ever more slowly. Over seven shapes it is
+  2.83 − 4.84k with an rms of 0.005. An exponential in ℓ with a free rate is no better and finds the rate 1.02, which is
+  k itself. At ω 7.96 it falls from 4.191 at ℓ 6.0 to 4.149 at 6.8. The derived factor √B goes to zero with k, which
+  speaks against a limit, if q does not grow as fast.
 
 ## A third part
 
@@ -183,8 +184,9 @@ such a part:** its phase against τ hardly changes with the shape, so a smooth �
 third of τ is found. So for ω from 5 to 10 and shapes up to those of the solutions a part from S₁ is at most about 15%
 of τ, if its amplitude goes like K. That is 10⁻⁵ of K.
 
-This does not decide between the limits 1.895 and 1.932. Against τ that part grows like e^(0.0066ω²), so an amplitude of
-10⁻⁵ K would lead only from ω of about 40 on.
+This does not decide between the limits 1.895 and 1.932. With the fitted amplitude such a part would be a tenth of τ at
+solution 20 and a quarter at 50 to 100, and by its exponent it must lead in the end. Held solves near the shapes of
+solutions above 50 could see it there.
 
 ## Appendix C of the family paper
 
