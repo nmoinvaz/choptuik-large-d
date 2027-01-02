@@ -535,8 +535,9 @@ def plot():
     import data_graphs as G
     R = [r for r in csv.DictReader(open(OUT)) if r["table"] == "gain" and r["D"] in ("4", "4.5")]
     svg, side, span, x0 = G.Svg(760), 430, 2.5, 60
-    top = G.caption(svg, 16, 26, "The gain of the loop, calculated from the center alone, closes at 1",
-                    "Four and four and a half dimensions. A solution needs the gain 1 with no turn, the thick ring. Each dot is a solution. Solution 2 stands above the others.") + 16
+    span_of = {D: "{:.2f} to {:.2f}".format(*(f(float(r["value"].split()[0]) for r in R if r["D"] == D and r["name"] == "change") for f in (min, max))) for D in ("4", "4.5")}
+    top = G.caption(svg, 16, 26, "The gain of the loop closes at 1 at D = 4 and is too large at D = 4.5",
+                    f"Calculated from the center alone. A solution needs gain 1 and no turn, the thick ring. Size: {span_of['4']} at D = 4, {span_of['4.5']} at D = 4.5.") + 16
     X, Y = lambda z: x0 + side * (z.real + 1.05) / span, lambda z: top + side * (1.25 - z.imag) / span
     for v in (-1, 0, 1):
         svg.line(X(v), top, X(v), top + side, G.GRID, 1)
