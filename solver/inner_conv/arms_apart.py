@@ -18,6 +18,8 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
         ln|tau| of the apart columns and of the tangent readings taken to S/S0 = 0, and the single tail solves corrected
     arms_apart.py reach STATE --Js=90,120,...
         S/S0 at each top power J for the state's shape
+    arms_apart.py agree N STATE1 STATE2 [--log1=FILE --log2=FILE] [--tol_ln=0.03 --tol_turns=0.01]
+        two states of one solution (two M or two J at one S/S0) read and compared; exit 1 when they differ by more
     arms_apart.py kfit [--slope=0.9055] [--lo=8 --hi=1000]
         ln|K| at S/S0 = 0 against ell, ln omega and omega, a line over the solutions lo..hi
     arms_apart.py law N
@@ -26,7 +28,7 @@ arms_apart.py N STATE --digits=1e-20 [--exe=FILE]
         the same tangent at a state with every number moved by up to that much: the digits the tangent loses
     arms_apart.py N STATE --mutate=backward|power|swing ...
         each must end differently: the backward part for the source, a wrong power in the tail's growth, the swing left in
-    arms_apart.py check
+    arms_apart.py check --state=FILE
         a planted source and tail through the same reading, and each mutation of it; exit 1 when a control does not fail
 
 The slow terms: K and tau depend on l and n through ell = ln(2 omega / artanh k) only slowly, ln K about --slope times ell.
@@ -221,7 +223,7 @@ def write(r):
 def planted():
     """the reduction from the tangent's rows to tau on a planted source and tail: rows made from a known tau by the inverse
     of `unmixed` under the unmutated equations, then read as asked by --mutate; returns the error in ln|tau| and in turns"""
-    M, J, a, w, Y0 = read_state(os.path.join(HERE, "data", "ladder_arms_planted_state.txt"))
+    M, J, a, w, Y0 = read_state(OPT["state"])
     k, _ = shape(Y0, w)
     held = tail.OPT.pop("mutate", None)
     js = np.array([J])
@@ -255,7 +257,7 @@ def digits(n, state, eps, threads=1):
     out = lines[:2] + [mp.nstr(mp.mpf(v) * (1 + mp.mpf(eps) * float(rng.uniform(-1, 1))), 85, min_fixed=1, max_fixed=0) for v in lines[2:] if v]
     path = tempfile.mktemp(suffix=".txt", dir=OPT.get("tmp", tempfile.gettempdir()))
     open(path, "w").write("\n".join(out) + "\n")
-    r0 = reading(n, state, None, threads)
+    r0 = reading(n, state, OPT.get("log"), threads)
     r1 = reading(n, path, None, threads)
     os.replace(path, path + ".done")
     d = abs(r1["ln_factor"] - r0["ln_factor"])
@@ -367,6 +369,15 @@ def main():
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
     if a[:1] == ["zero"]:
         return zero(float(OPT.get("slope", 0.911)))
+    if a[:1] == ["agree"]:
+        r = [reading(int(a[1]), st, OPT.get(f"log{i}"), int(OPT.get("threads", 1)), floor=float(OPT.get("floor", 5))) for i, st in ((1, a[2]), (2, a[3]))]
+        d = abs(r[0]["ln_factor"] - r[1]["ln_factor"])
+        t = abs(turn(r[0]["turns_of_factor"] - r[1]["turns_of_factor"]))
+        ok = d <= float(OPT.get("tol_ln", 0.03)) and t <= float(OPT.get("tol_turns", 0.01))
+        print(f"M {r[0]['M']} J {r[0]['J']} ln {r[0]['ln_factor']:.4f} turns {r[0]['turns_of_factor']:.4f}  |  M {r[1]['M']} J {r[1]['J']} "
+              f"ln {r[1]['ln_factor']:.4f} turns {r[1]['turns_of_factor']:.4f}: differ by {d:.4f} in ln, {t:.4f} in turns: "
+              f"{'agree' if ok else 'DISAGREE'}")
+        sys.exit(int(not ok))
     if a[:1] == ["kfit"]:
         return kfit(float(OPT.get("slope", 0.9055)), int(OPT.get("lo", 8)), int(OPT.get("hi", 1000)))
     if a[:1] == ["law"]:
