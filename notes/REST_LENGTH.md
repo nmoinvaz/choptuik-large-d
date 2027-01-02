@@ -74,3 +74,25 @@ next solution follows from that solution alone: $`\alpha\cdot\Delta = 0`$, $`\be
 **A2 again, written 03:49 UTC.** At ln(r/R) = -0.6 a unit push moves h by 43 and 723 in solutions 2 and 3. Near the cone a change of
 H grows by $`-e^{nh/2 - w}`$ per half period and its scale shrinks by $`e^{-w}`$. Forecast for solution 4: between 9000 and 13000
 (the factor 15 to 17 again).
+
+## Outcomes of B3, and B4 written before it is computed (03:59 UTC)
+
+- **The exponent was wrong in B2 and B3.** A push of sharpness p acts like $`p^{\lambda-1}`$, not $`p^{-\lambda}`$. With a free
+  exponent the responses at solution 2 (D 4) give 2.957 + 2.41 i, where $`N + i\pi/w`$ of the solution is 2.950 + 2.408 i.
+- **B3 failed as written:** f = 1.57 and 1.61 at solutions 2 and 3, against 1.97 and 1.95. One pair of pushes that is not sharp
+  enough gave 1.949 by accident.
+- **What was missing, found with the responses of solutions 2 and 3 in view.** The field turns over at the core at the rapidity
+  $`\eta_P = \mathrm{artanh}(d/\sqrt{b^2+d^2})`$. In the wave of index $`\lambda = \mu + i\nu`$, $`\nu = \pi/w_0`$, this takes
+  $`\nu\eta_P`$ off the phase.
+- **The tails have a size in closed form** (by hand, formal). With $`\tanh\vartheta = s/3`$, $`m^2 = 2 - n/4`$ and $`\Theta`$ the product of
+  $`1/|\mathcal T|`$ over the reversals in between, and a the exact tail of the next reversal where the push is put,
+  $`|c| = a\,(mn\,e^{\vartheta}/(s-1))^N\,/(\sqrt2 n^2)`$ up to where on the cone the push stands. Measured over formula: 0.76 at
+  solution 2 and 0.97 at solution 3.
+
+**B4, for solution 4 at D 4 and solutions 3 and 4 at D 3.5, 5 and 6, whose responses nobody has seen:**
+
+1. the size of the misfit's part is that of the tails within 30 %, no number fitted;
+2. $`c_h/c_A`$ is that of the closed form within 10 % of its size;
+3. from the measured $`c_h/c_A`$ and the phase in closed form the next solution has h within 5 % of the step and f within 10 %.
+
+Controls: the mass 2 in place of 2 - n/4 and $`\tanh\vartheta = 1/s`$ must miss bar 1 at D other than 4.
