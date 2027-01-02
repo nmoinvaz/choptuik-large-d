@@ -458,12 +458,12 @@ def plot(check_only):
     import data_graphs as G
     beat, found = read()
     svg = G.Svg(900)
-    svg.text(20, 26, "The beat of the center after a reversal against the decaying modes of a steady core", size=16, fill=G.INK, weight="bold")
+    svg.text(20, 26, "The beat of the center after a reversal is no decaying mode of a steady core", size=16, fill=G.INK, weight="bold")
     svg.text(20, 46, "mode: a disturbance e^(λτ), regular at the center, with no wave coming in; core taken at the F midway between the first two turns")
     colors = (G.SERIES[0], G.SERIES[1], G.SERIES[-1])
     panels = (("how fast it oscillates", "frequency (radians per unit of τ)", (0, 12)), ("how fast it dies", "swing over the swing before", (1e-4, 1, "log")))
     for i, (title, unit, span) in enumerate(panels):
-        x, y, w, h = 70 + i * 450, 90, 360, 300
+        x, y, w, h = 70 + i * 450, 112, 360, 300
         sx, sy = G.axes(svg, x, y, w, h, (3.6, 5.6), span, "dimension D", unit, xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         svg.text(x, y - 12, title, size=13, fill=G.INK, weight="bold")
         for D, (omega, ratio) in sorted(beat.items()):
@@ -475,8 +475,8 @@ def plot(check_only):
                 v = z.imag if i == 0 else math.exp(z.real * math.pi / z.imag)
                 if span[0] <= v <= span[1]:
                     G.marker(svg, "circle" if j == 0 else "diamond", sx(D) + 6 * (j + 1), sy(v), colors[1 if j == 0 else 2], f"mode, D {D:g}: {z.real:.3f} {z.imag:+.3f}i")
-    G.legend(svg, 880, 70, [("measured beat", colors[0]), ("least damped complex mode", colors[1]), ("next two modes", colors[2])])
-    height = G.footnote(svg, ["center_modes.py write and plot, float64", "D 5.4 has no stored solution: its beat is the quoted one, with no swing ratio"], "", [], 430)
+    G.legend(svg, 880, 72, [("measured beat", colors[0]), ("least damped complex mode (circle)", colors[1]), ("next two modes (diamond)", colors[2])])
+    height = G.footnote(svg, ["center_modes.py write and plot, float64", "D 5.4 has no stored solution: its beat is the quoted one, with no swing ratio"], "", [], 452)
     text = svg.finish(height)
     if check_only:
         same = os.path.exists(SVG) and open(SVG).read() == text
