@@ -12,8 +12,8 @@ $`C = 2m/r^{n-1}`$, which is 1 at a horizon. The reversal and the rests are thos
    The field lies along it and is $`\sqrt{D-1}`$ times the anisotropy field.
 2. **At low D an echoing solution is close to a magnet whose field switches sides every half period** (*numerical
    evidence*). Nothing is fitted. Solution 1 reaches 0.817 of a full turn at D = 4, the magnet 0.865. For solutions 3
-   and up the largest rate is a weak test: it is nearly always within 0.005 of 1. Its distance from 1 is 1.2 to 3.2
-   times the magnet's.
+   and up the largest rate is a weak test: from D 3.2 to 6 it is within 0.005 of 1 at 60 of 62
+   states, and its distance from 1 is 1.2 to 3.2 times the magnet's.
 3. **Solution 1 leaves the magnet at both ends.** It is 0.14 below the magnet at D 8.25 and 0.57 at D 60. Below D 3.06
    it is above the magnet, by 0.06 at D 3.06, 0.38 at D 3.0006 and 0.46 near D 3.000006. A forecast that it would hold
    at higher D missed.
@@ -35,7 +35,8 @@ This is *checked symbolically* (`exact`). Bazaliy[^bazaliy] has it for the angle
 the reversal, $`dg/d\tau = (1-g^2)(s+g)`$, with g = m_z, h = s and τ = αt.
 
 - The same law stands inside black holes with a scalar field and in cosmology ([LIT_REVIEW.md](LIT_REVIEW.md), addendum
-  of 2027-01-02). Any cubic with three zeros takes this form, so it shows no relation between these systems.
+  of 2027-01-02). Any cubic with three real zeros takes this form between two neighboring ones, so it shows no relation
+  between these systems.
 - Above h = 1 the magnet switches by itself. Here s exceeds 1 at every D above 2, so a rest is an unstable balance. The
   deviation 1 + g grows at the rate 2(s − 1).
 - A magnet turns back only when its field is reversed. The solution's next reversal is the mirror image of the last, as
