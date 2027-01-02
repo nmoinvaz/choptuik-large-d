@@ -275,6 +275,9 @@ def score():
         far.append((k, 100 * (u[1] / b - 1), line.rate(u[1], z) - np.interp(x, t, F), gap.max(), gap[late].max()))
         print(f"D {D:g}, solution {k}: h {off[-1][1]:+.2f} %, slope {u[1]:.4f}, solved {b:.4f}, {far[-1][1]:+.0f} %; rate at the field's zero {line.rate(u[1], z):.3f}, solved {np.interp(x, t, F):.3f}; "
               f"largest gap to the solved rate from 1.0 after the reversal to the stop {gap.max():.3f}, from 0.2 of the rest on {gap[late].max():.3f}; solved mean {2 * np.trapezoid(F[t <= x], t[t <= x]) / solved:.3f}, least {F[(t > 1) & (t < 0.9 * solved)].min():.3f}")
+    rows = {(D, k): (u[0], solved) for D, k, _, u, _, _, solved in stored()}
+    steps = [(D, k, rows[D, k + 1][0] - h, rows[D, k + 1][1] - v) for (D, k), (h, v) in sorted(rows.items()) if (D, k + 1) in rows]
+    print("steps of h less the solved ones in %, and those of the closed formula for a constant rate: " + "; ".join(f"D {D:g}, {k} to {k + 1} {100 * (a / b - 1):+.1f} {100 * (pe.step_of(D - 2) / b - 1):+.1f}" for D, k, a, b in steps))
     print("all D")
     summary(off)
     print("D up to 4.9")
