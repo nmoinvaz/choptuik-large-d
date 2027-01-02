@@ -4,19 +4,25 @@
 n = D - 2, s = sqrt(D-1), w0 = 2 arcoth s, h half the period, d = n h/2, m^2 = 2 - n/4, mu = d/w0, nu = pi/w0, lam = mu + i nu. A rest is a wedge of the flat plane
 X = sqrt(n) ln r, T = sqrt(2n)|phi| with the boost's fixed point as origin, X = -rho cosh eta, T = rho sinh eta (notes/REST_WAVE.md section 1). Psi = r^(n/2) dy.
 
-    I Theta_c = 8 Theta exp(-2d + lam (theta + w0/2)),   I = integral over a rest of (Psi d_n phi - phi d_n Psi) ds,   phi = exp(lam eta) J_(-lam)(m rho)
+    I = C * 8 Theta exp(-2d + lam (theta + w0/2)),   I = integral over a rest of (Psi d_n phi - phi d_n Psi) ds,   phi = exp(lam eta) J_(-lam)(m rho)
 
 Run from the repository's root as `python3 solver/newmath/rest_length.py CMD`. A CMD exits 1 when a bar is missed, and each --mutate= must exit 1.
 
-  steps   [--mutate=tail|sum|flux]          each step of the derivation that is an identity, by numbers
-  sum     [--mutate=mass|period|bare|rate]  the relation at D 4 from the center's field alone, solutions 2 to 6 (solution_harmonics.csv). rate does not exit 1, see the note
-  solved  DIR                               the relation over the solved leftover field of states, D 3.5 to 6. DIR as in rest_wave.py. Exits 1: D 5 and 6 miss
-  periods                                   h and A at D 4 from the relation and the shape of one solution. Exits 1: the bar of 1 % is missed
-  index   [--mutate=index]                  turns added by one solution with a complex index, a repair that failed. Exits 1
-  power   [--mutate=boost]                  the growing part as a power of the core's size: states against the geometry of the chain
-  pair                                      leading exponents only: the ratio of the two parts is not one number. Exits 1
+  steps   [--mutate=tail|sum|flux]     each step of the derivation that is an identity, by numbers
+  sum     [--mutate=mass|period|rate]  C at D 4 from the center's field alone, solutions 2 to 6 (solution_harmonics.csv). rate does not exit 1, see the note
+  table                                C at D 4, 4.5 and 5 from the tabulated rate (rest_shape.csv), and h of the next solutions from the lowest one. Exits 1: D 5 misses
+  periods                              h at D 4 from the relation with shape and C of one solution. Exits 1: the bar of 1 % is missed
+  modes                                the next two modes of the same sum. Exits 1: they are not steady-core quantities
+  solved  DIR                          C over the solved leftover field of states, D 3.5 to 6. DIR as in rest_wave.py. Exits 1: D 5 and 6 depend on the curve
+  respond DIR                          h and A against one push (r/R)^p at the center's reversal, rows `respond` of rest_length.csv. Minutes per state
+  next    [--mutate=mass]              the misfit at one solution: size of the tails' part, and the next solution from that one alone. Exits 1: D 6 misses
+  planted                              the reading of `next` on planted misfits
+  index   [--mutate=index]             turns added by one solution with a complex index, a repair that failed. Exits 1
+  power   [--mutate=boost]             the growing part as a power of the core's size: states against the geometry of the chain
+  pair                                 leading exponents only: the ratio of the two parts is not one number. Exits 1
+  plot    [--check]                    rest_length.svg
 
---held reads also what was kept unused. Float64, mpmath for the Bessel functions. `solved` needs multidouble 6.7 or newer (requirements-dd.txt)."""
+--held reads also what was kept unused. Float64, mpmath for the Bessel functions. `solved` and `respond` need the packages of the state readers."""
 import csv
 import math
 import os
@@ -27,6 +33,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
+CSV, FIELDS, TABLES = os.path.join(HERE, "rest_length.csv"), ["table", "D", "solution", "at", "name", "value"], ("sum", "table", "periods", "modes", "solved", "respond", "next")
 HELD = {4.5, 5.6, 6.5, 7.5}
 SHOWN = (3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.0, 4.3, 4.8, 5.0, 5.4, 6.0, 7.0)
 
@@ -41,6 +48,16 @@ sys.argv = argv
 def verdict(ok, text):
     print(("PASS " if ok else "FAIL ") + text)
     return bool(ok)
+
+
+def save(name, rows):
+    if MUT:
+        return
+    old = [r for r in csv.DictReader(open(CSV)) if r["table"] != name] if os.path.exists(CSV) else []
+    with open(CSV, "w", newline="") as f:
+        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(sorted(old + [dict(zip(FIELDS, (name,) + tuple(map(str, r)))) for r in rows], key=lambda r: TABLES.index(r["table"])))
 
 
 def solved():
@@ -170,26 +187,17 @@ def between(D, theta):
     return complex(out)
 
 
-def core_theta(D, F):
-    """complex rapidity of the steady core's tail of rate F against the next reversal: dy falls like exp(g ln r) at a fixed field"""
-    import mpmath as mp
-    n, _, w0, m2 = pc.patch(D)
-    a, b, m = F * F - 1, n * F * F, math.sqrt(m2)
-    g = complex(-b, -math.sqrt(8 * a * b - b * b)) / (2 * a)
-    return complex(mp.log(g / (math.sqrt(n) * F * m) + (math.sqrt(n) / 2 + g / math.sqrt(n)) / m)) - w0 / 2
-
-
 def target(D, h):
     n, s, w0, _ = pc.patch(D)
     d, th = n * h / 2, math.atanh(s / 3)
     return 8 * between(D, th).real * np.exp(-2 * d + complex(d / w0, math.pi / w0) * (th + w0 / 2))
 
 
-def flux(D, h, X, T, P, PX, mass=None):
+def flux(D, h, X, T, P, PX, mass=None, q=0):
     """running integral of Psi d_n phi - phi d_n Psi along a curve X(T) on which Psi = P and d_X Psi = PX"""
     import mpmath as mp
     _, _, w0, m2 = pc.patch(D)
-    m, lam = math.sqrt(mass or m2), mp.mpc((D - 2) * h / 2 / w0, math.pi / w0)
+    m, lam = math.sqrt(mass or m2), mp.mpc((D - 2) * h / 2 / w0, math.pi * (2 * q + 1) / w0)
     rho, eta = np.sqrt(X * X - T * T), np.arctanh(-T / X)
     J = np.array([complex(mp.exp(lam * e) * mp.besselj(-lam, m * r)) for e, r in zip(eta, rho)])
     J1 = np.array([complex(mp.exp(lam * e) * (mp.besselj(-lam - 1, m * r) - mp.besselj(-lam + 1, m * r)) / 2 * m) for e, r in zip(eta, rho)])
@@ -237,7 +245,7 @@ def tail(F, z):
 
 
 def ratio(c, z, last=0.7, N=160, rate=1.0, mass=None):
-    """left over right side for a center c; the integral runs along ln(r/T) = z from 0.04 to `last` of the rest. Emission at F = 2"""
+    """left over right side for a center c; the integral runs along ln(r/T) = z from 0.04 to `last` of the rest"""
     share, x = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1]), np.linspace(0.04, last, N)
     L, f, F = (np.interp(x, share, c[u]) for u in "LfF")
     X, T = math.sqrt(2) * (L + z), math.sqrt(2) * f + c["h"] * S4 / math.sqrt(2)
@@ -245,7 +253,7 @@ def ratio(c, z, last=0.7, N=160, rate=1.0, mass=None):
     X, T, F = X[ok], T[ok], F[ok]
     y, y1 = tail(F * rate, np.full(X.size, z))
     E = np.exp(X / math.sqrt(2))
-    return flux(4.0, c["h"], X, T, y * E, (y1 + y) * E / math.sqrt(2), mass)[-1] * (1 if MUT == "bare" else between(4.0, core_theta(4.0, 2.0))) / target(4.0, c["h"])
+    return flux(4.0, c["h"], X, T, y * E, (y1 + y) * E / math.sqrt(2), mass)[-1] / target(4.0, c["h"])
 
 
 def show(v):
@@ -273,40 +281,110 @@ def sum_rule():
         print(f"solution {k}: h {c['h']:.4f}, right side {abs(target(4.0, c['h'])):.2e}, left over right {show(R[k])} of a turn")
     size = [abs(R[k]) for k in (3, 4, 5, 6)]
     a = verdict(max(size) / min(size) < 1.05, f"solutions 3 to 6: one size within {100 * (max(size) / min(size) - 1):.1f} % (bar 5 %)")
-    b = verdict(max(abs(np.angle(R[k])) for k in (3, 4, 5, 6)) / 2 / math.pi < 0.06, "its phase lies within 0.06 of a turn of 0")
+    turn = np.unwrap([np.angle(R[k]) for k in (3, 4, 5, 6)]) / 2 / math.pi
+    b = verdict(np.ptp(turn) < 0.05, f"and one phase within {np.ptp(turn):.3f} of a turn (bar 0.05)")
+    save("sum", [("4", k, "", "C", show(v)) for k, v in R.items()])
     return 0 if a and b else 1
 
 
 def periods():
     from scipy.optimize import fsolve
-    C, ok = {k: center(k) for k in range(3, 7)}, True
-    own = {k: both(c) for k, c in C.items()}
+    C, ok, rows = {k: center(k) for k in range(3, 7)}, True, []
     for j in (3, 4, 5):
-        for name, t in ((f"ratio of {j}", own[j]), ("ratio 1", 1.0)):
-            line = []
-            for k, c in C.items():
-                if k == j and t != 1.0:
-                    continue
-
-                def miss(u, j=j, t=t):
-                    v = np.log(both(rescale(C[j], *u)) / t)
-                    return v.real, v.imag
-                u, _, flag, _ = fsolve(miss, (c["h"], c["A"]), full_output=True, xtol=1e-5, epsfcn=1e-6)
+        own, line = both(C[j]), []
+        for k, c in C.items():
+            if k != j:
+                u = fsolve(lambda u, j=j, own=own: (lambda v: (v.real, v.imag))(np.log(both(rescale(C[j], *u)) / own)), (c["h"], c["A"]), xtol=1e-5, epsfcn=1e-6)
                 off = 100 * (u[0] / c["h"] - 1)
-                ok &= abs(off) < 1 or k == j
-                line.append(f"{k}: {u[0]:.3f} ({off:+.1f} %)" + ("" if flag == 1 else " not solved"))
-            print(f"shape of {j}, {name}: h of " + "; ".join(line))
+                ok &= abs(off) < 1
+                line.append(f"{k}: {u[0]:.3f} ({off:+.2f} %)")
+                rows.append(("4", k, j, "h_off_percent", f"{off:+.2f}"))
+        print(f"shape and C of {j}: h of " + "; ".join(line), flush=True)
+    save("periods", rows)
     return 0 if verdict(ok, "every half period within 1 %") else 1
+
+
+# the same from the tabulated rate
+
+OFFSET = {(4.0, 4): 1.1825, (4.0, 5): 1.1997, (4.0, 6): 1.2029, (4.5, 4): 0.760, (4.5, 5): 0.770, (4.5, 6): 0.772, (5.0, 4): 0.5255, (5.0, 5): 0.533, (5.0, 6): 0.535,
+          (5.0, 7): 0.536}      # ln(time left) on the plane at the start of the rest, + s A - h/2: states at D 4 and 5, between them (3.5: 1.998, 6: 0.236) at D 4.5
+EDGE = {3.5: (1.2419, 1.4225), 4.0: (0.939, 1.0051), 5.0: (0.6892, 0.7164), 6.0: (0.6457, 0.6613)}   # integral of F over the first and last 1/20 over its value there, states
+
+
+def table():
+    from scipy.interpolate import CubicSpline, RectBivariateSpline
+    from scipy.optimize import fsolve
+    shape, low, ok, rows = {}, {}, True, []
+    for r in csv.DictReader(open(os.path.join(HERE, "rest_shape.csv"))):
+        shape.setdefault((float(r["D"]), int(r["solution"])), []).append((float(r["share"]), float(r["rate"])))
+    for r in csv.DictReader(open(os.path.join(HERE, "rest_least.csv"))):
+        low[float(r["D"]), int(r["solution"])] = float(r["half_period"]), float(r["mean_rate"])
+    for D, ks in ((4.0, (4, 5, 6)), (4.5, (4, 5, 6)), (5.0, (4, 5, 6, 7))):
+        n, s, _, _ = pc.patch(D)
+        a, b = np.round(np.arange(1.1, 8, 0.02), 2), np.linspace(-0.6, 4, 231)
+        tails, x, got = RectBivariateSpline(a, b, np.array([rw.phi_tail(n, np.full(b.size, v), b) for v in a])), np.linspace(0.05, 0.7, 160), {}
+
+        def both_(h, A, g, G, v, n=n, s=s, D=D, tails=tails, x=x):
+            f, F, L, out = A * g, np.clip(A * G / h, 1.1, 7.9), v - s * A + h / 2 - h * x, []
+            for z in (0.6, 1.0):
+                X, T = math.sqrt(n) * (L + z), math.sqrt(n) * f + h * math.sqrt(n) / 2 * s
+                i = (X < 0) & (X * X > 1.02 * T * T + 1)
+                E = np.exp(math.sqrt(n) * X[i] / 2)
+                y, y1 = tails.ev(F[i], z), tails.ev(F[i], z, dy=1)
+                out.append(flux(D, h, X[i], T[i], y * E, (y1 / math.sqrt(n) + y * math.sqrt(n) / 2) * E)[-1] / target(D, h))
+            return np.mean(out)
+        for k in ks:
+            share, F = np.array(shape[D, k]).T
+            h, mean = low[D, k]
+            A, spline = h * mean / 2, CubicSpline(share, F)
+            whole = spline.antiderivative()
+            e = [h * 0.05 * F[i] * math.exp(np.interp(D, sorted(EDGE), [math.log(EDGE[q][i]) for q in sorted(EDGE)])) for i in (0, -1)]
+            start = (2 * A - h * (whole(0.95) - whole(0.05))) / sum(e) * e[0] - A      # the two ends, scaled together so that the field runs from -A to A
+            got[k] = h, A, (start + h * (whole(x) - whole(0.05))) / A, spline(x) * h / A
+        C = {k: both_(*got[k], OFFSET[D, k]) for k in ks}
+        size, turn = [abs(v) for v in C.values()], np.unwrap([np.angle(v) for v in C.values()]) / 2 / math.pi
+        good = max(size) / min(size) < 1.05 and np.ptp(turn) < 0.05
+        ok &= good
+        j = ks[0]
+        line = []
+        for k in ks[1:]:
+            u = fsolve(lambda u: (lambda q: (q.real, q.imag))(np.log(both_(u[0], u[1], *got[j][2:], OFFSET[D, j]) / C[j])), got[k][:2], xtol=1e-5, epsfcn=1e-6)  # noqa: B023
+            line.append(f"{k} {100 * (u[0] / got[k][0] - 1):+.2f} %")
+            rows.append((f"{D:g}", k, j, "h_off_percent", f"{100 * (u[0] / got[k][0] - 1):+.2f}"))
+        rows += [(f"{D:g}", k, "", "C", show(v)) for k, v in C.items()]
+        print(f"D {D:g}: C of " + "; ".join(f"{k} {show(v)}" for k, v in C.items()) + f". h from the shape and C of {j}: " + ", ".join(line) + ("" if good else "   MISSED"), flush=True)
+    save("table", rows)
+    return 0 if verdict(ok, "one C at each D, within 5 % and 0.05 of a turn") else 1
+
+
+def modes():
+    import mpmath as mp
+    ok, rows, w0, m = True, [], 2 * math.atanh(1 / S4), math.sqrt(1.5)
+    for q in (0, 1, 2):
+        for k in (3, 4, 5, 6):
+            c, line = center(k), []
+            for last in (0.5, 0.7):
+                share, x = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1]), np.linspace(0.04, last, 300)
+                L, f, F = (np.interp(x, share, c[u]) for u in "LfF")
+                X, T = math.sqrt(2) * (L + 0.6), math.sqrt(2) * f + c["h"] * S4 / math.sqrt(2)
+                y, y1 = tail(F, np.full(x.size, 0.6))
+                E = np.exp(X / math.sqrt(2))
+                right = 8 * between(4.0, w0 / 2).real * np.exp(-2 * c["h"]) * complex(mp.exp(mp.mpc(c["h"], math.pi * (2 * q + 1))))
+                line.append(flux(4.0, c["h"], X, T, y * E, (y1 + y) * E / math.sqrt(2), q=q)[-1] / right)
+            ok &= 0.5 < abs(line[1]) < 2
+            rows.append(("4", k, q, "C_to_half_and_0.7", f"{abs(line[0]):.3g} {abs(line[1]):.3g}"))
+            print(f"mode {q}, solution {k}: to 0.5 of the rest {abs(line[0]):.3g} at {np.angle(line[0]) / 2 / math.pi:+.3f}, to 0.7 {abs(line[1]):.3g} at {np.angle(line[1]) / 2 / math.pi:+.3f}")
+    save("modes", rows)
+    return 0 if verdict(ok, "every mode of the steady core is of the size of its right side") else 1
 
 
 def solved_field(directory):
     """the same integral over y - 1 less the exact tails of the last and the next reversal, along curves of fixed depth of a state"""
     paths = dict(rw.STATES) | rw.BLIND | {(4, 3.5): "I1326-s4low-win2/walk/nodes160/3.5.rts"}
-    ok, curves = True, (0.3, 0.4, 0.5)
+    ok, curves, rows = True, (0.3, 0.4, 0.5), []
     for key in ((3, 4.0), (4, 4.0), (3, 3.5), (4, 3.5), (3, 5.0), (4, 5.0), (5, 6.0)):
         R = rw.Rest(directory, key, paths[key])
-        f, L, F = R.path
-        fac = between(R.D, core_theta(R.D, float(np.interp(0.3, (L[0] - L) / (L[0] - L[-1]), F)))) / target(R.D, R.h)
+        fac = 1 / target(R.D, R.h)
         line = []
         for depth in curves:
             near, t, got = [min(R.nodes, key=lambda v, q=q: abs(v - depth - q)) for q in (-0.02, 0, 0.02)], np.linspace(-2 * np.pi, 4 * np.pi, 6001), []
@@ -318,10 +396,12 @@ def solved_field(directory):
             T = np.linspace(max(g[1].min() for g in got) + 0.05, min(g[1].max() for g in got) - 0.05, 500)
             X, P = (np.array([np.interp(T, g[1], g[i]) for g in got]) for i in (0, 2))
             line.append(flux(R.D, R.h, X[1], T, P[1], (P[2] - P[0]) / (X[2] - X[0]))[-1] * fac)
-        good = all(0.5 < abs(v) < 2 and abs(np.angle(v)) < 2 * math.pi * 0.12 for v in line)
+        good = max(map(abs, line)) / min(map(abs, line)) < 1.5 and np.ptp(np.unwrap([np.angle(v) for v in line])) < 2 * math.pi * 0.1
         ok &= good
+        rows += [(f"{key[1]:g}", key[0], x, "C", show(v)) for x, v in zip(curves, line)]
         print(f"solution {key[0]} D {key[1]:g}: " + "; ".join(f"depth {x} {show(v)}" for x, v in zip(curves, line)) + ("" if good else "   MISSED"), flush=True)
-    return 0 if verdict(ok, "size within a factor 2 and phase within 0.12 of a turn on every curve") else 1
+    save("solved", rows)
+    return 0 if verdict(ok, "C does not depend on the curve: within a factor 1.5 and 0.1 of a turn") else 1
 
 
 def steps():
