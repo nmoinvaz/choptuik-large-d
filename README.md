@@ -38,6 +38,9 @@ Papers (PDF drafts, not reviewed outside this project):
 - [*A family of discretely self-similar solutions of the collapsing scalar field*](paper/family/dss_family.pdf): six
   solutions in four dimensions and 62 in the limit of infinite dimension, their growing modes, and why their periods are
   separate.
+- [*Field reversals and singularities at complex time in discretely self-similar
+  collapse*](paper/reversal/dss_reversal.pdf): how the field reverses in six solutions, and that almost only the rests
+  between two reversals grow from one solution to the next.
 - [*Critical collapse of a scalar field close to three dimensions*](paper/lowd/dss_lowd.pdf): the echoing period and the
   critical exponent from D = 4 down to 3.0000056.
 - [*Light rings and nonspherical instability in critical collapse below four dimensions*](paper/light/dss_light.pdf):

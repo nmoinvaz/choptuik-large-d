@@ -1,0 +1,3 @@
+# Areas W of half a period on the past light cone that no table of solver/newmath holds. W = int (1 - (D - 2)C)/(1 - C) dtau with C = 2m/r^(D - 3) on the cone, which equals int (1 - g^2) dtau.
+solution,D,area,grids,source
+5,5,1.098285420,G2 G3,choptuik-large-d-raw2 I1326-flow-low-mm5: s5_5_G2 and s5_5_G3; both grids give the same digits
