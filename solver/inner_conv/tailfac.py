@@ -886,11 +886,16 @@ if __name__ == "__main__":
                                                                               key=lambda r: (float(r[0]), float(r[6]))))
         sys.exit(int(bad))
     elif v[:1] == ["balance"]:
-        rows = balance([int(x) for x in OPT.get("n", "10,15,24,33,45,60").split(",")], OPT.get("tau", "table"),
-                       float(OPT["drop"]) if "drop" in OPT else None, OPT.get("mutate", ""))
-        if "n" not in OPT and OPT.get("tau", "table") == "table" and "drop" not in OPT and "mutate" not in OPT:
+        ns = [int(x) for x in OPT.get("n", "10,15,24,33,45,60").split(",")]
+        if not {"n", "tau", "drop", "mutate"} & set(OPT):
+            # the table's values, the limit without the factor, and the table without its top omega at high shapes
+            out = []
+            for tau, drop in (("table", None), ("one", None), ("table", 9.996)):
+                out += [[tau, "" if drop is None else drop] + r for r in balance(ns, tau, drop, "")]
             with open(f"{HERE}/data/tailfac_balance.csv", "w", newline="") as f:
-                csv.writer(f, lineterminator="\n").writerows(
-                    ["K solution solved omega alpha2 Delta Delta_stored percent".split()] + rows)
+                head = "tau omega_left_out K solution solved omega alpha2 Delta Delta_stored percent".split()
+                csv.writer(f, lineterminator="\n").writerows([head] + out)
+        else:
+            balance(ns, OPT.get("tau", "table"), float(OPT["drop"]) if "drop" in OPT else None, OPT.get("mutate", ""))
     else:
         sys.exit(__doc__)
