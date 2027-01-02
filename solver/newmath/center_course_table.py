@@ -12,8 +12,13 @@ Run from the repository's root as `python3 solver/newmath/center_course_table.py
   table --raw=DIR --raw2=DIR --raw3=DIR --bin=flow_period
             writes center_course_table.csv: one row per (solution, D, program). rate_NNN and field_NNN are F and f at share 0.NNN,
             after_NNN and before_NNN are F at time N.NN after the reversal and before the next one (empty beyond h).
+            F_least and share_least are the least |F| between the first and the last peak of |F| in a half period and
+            its share (center_rate.py's least rate), empty where |F| has one peak only
             line_slope, line_start and line_miss are the straight line in artanh(1/F) from share 0.15 to 0.60; miss_* are
             the largest misses, carried back to F, of lines in artanh(1/F), 1/F, ln(F - 1), F^2 and 1/F^2 there
+            A flow state is looked for in every .txt whose name carries a solved D, and taken only when a log of its
+            folder, or of a folder with "flow" in its name, shows it solved to RESID (a point with no log line and no other
+            state has up to 3 states measured by `flow_period drift` instead)
             DIR is a clone of choptuik-large-d-raw, -raw2, -raw3; states are read with git at the commits in REPOS, and
             missing blobs are fetched in one request
   cover     the solved points without a stored state, and those with weak states only
@@ -26,16 +31,17 @@ Run from the repository's root as `python3 solver/newmath/center_course_table.py
   ends      near the reversals: agreement at the same time from the reversal against agreement at the same share
   plot [--check]
             center_course_table.svg; --check exits 1 when the file differs from what the table gives
-  check [--mutate=share|swap|field|unsolved]
-            the rows against rest_shape.csv, two programs at one point, A against center_size.csv, and no flow state
-            left unsolved by its own solve. share: compare 0.025 later; swap: two solutions trade places in one program;
-            field: f of one state 1e-3 too large; unsolved: one unsolved state among them
+  check --raw=DIR --raw2=DIR --raw3=DIR --bin=flow_period [--mutate=share|swap|field|unsolved|least]
+            the rows against rest_shape.csv and rest_least.csv, two programs at one point, A against center_size.csv, and a logged solve
+            for every flow state. share: compare 0.025 later; swap: two solutions trade places in one program;
+            field: f of one state 1e-3 too large; unsolved: one unsolved state among them; least: F_least 2e-3 too large in the used rows
 
 The commands after table use sound states only (center_size.weak); the CSV holds the weak ones too.
 
 Needs numpy, scipy. At most three flow_period runs at a time.
 """
 import csv
+import gzip
 import math
 import os
 import subprocess
@@ -71,10 +77,11 @@ QUANTITIES = {"artanh(1/F)": (lambda F: np.arctanh(1 / F), lambda y: 1 / np.tanh
               "1/F^2": (lambda F: 1 / F**2, lambda y: 1 / np.sqrt(y), 0)}
 MISS = ["miss_artanh", "miss_inv", "miss_log", "miss_sq", "miss_invsq"]
 FITS = ["line_slope", "line_start", "line_miss"] + MISS
+LEAST = ["F_least", "share_least"]
 HEAD = ["solution", "D", "program", "used", "half_period", "A", "zeros", "off", "tail", "miss", "state"]
 PROGRAMS = ("flow", "series", "log", "rt")  # the order of preference at one point
 LOW_D = ("3.2", "3.22", "3.25", "3.26", "3.2975")  # solved points below the range of center_size.csv
-RESID = 1e-10  # a flow solve has converged when some step of it left a residual below this
+RESID = 1e-10  # a flow state is taken when a log shows a residual below this
 SOLUTIONS, RANGE = range(2, 12), (3.2, 20.0)
 
 
@@ -95,6 +102,17 @@ def straight(rate):
         if name == "artanh(1/F)":
             head = [float(p[0]), float(p[1]), float(np.abs(np.polyval(p, x) - y(F)).max())]
     return head + miss
+
+
+def least(F):
+    """the least |F| between the first and the last peak of |F|, and its share, from F over a half period on an even
+    grid; empty with fewer than two peaks"""
+    G = np.abs(F)
+    top = np.nonzero((G[1:-1] > G[:-2]) & (G[1:-1] >= G[2:]))[0] + 1
+    if len(top) < 2:
+        return ["", ""]
+    low = top[0] + int(np.argmin(G[top[0]:top[-1] + 1]))
+    return [float(G[low]), low / len(F)]
 
 
 # a state as the odd harmonics of F over the time tau = -ln T: F = Re sum b_j e^(i (2j+1) pi tau/h)
@@ -127,7 +145,8 @@ class Course:
         at = t0 + x * s.h
         after = [sign * s.rate(t0 + t) if t < s.h else "" for t in TIMES]
         before = [sign * s.rate(t0 + s.h - t) if t < s.h else "" for t in TIMES]
-        return dict(half_period=s.h, A=abs(float(s.field(t0))), zeros=zeros,
+        F_least, share_least = least(sign * s.rate(t0 + s.h * np.arange(4000) / 4000))
+        return dict(half_period=s.h, A=abs(float(s.field(t0))), zeros=zeros, F_least=F_least, share_least=share_least,
                     values=list(sign * s.rate(at)) + list(sign * s.field(at)) + after + before)
 
     def tail(s):
@@ -164,6 +183,12 @@ def read_log(data, path):
 def read_flow(data, path):
     D, h, u, F, _ = cs.flow_module().center(cs_temp(data, path))
     return D, sampled(h, F)  # u falls along the grid, so tau = -u rises
+
+
+def flow_grid(data, path):
+    """(n0, nn, nf) from the grid line of a flow state"""
+    text = gzip.decompress(data) if path.endswith(".gz") else data
+    return tuple(int(v) for v in text[:400].decode().split("\n")[3].split()[:3])
 
 
 def read_rt(data, path):
@@ -230,7 +255,7 @@ def fetch(repo, oids):
 def named_d(path):
     """the numbers of a state's file name that can be its D: any with a point, and whole ones standing alone"""
     import re
-    base = re.sub(r"\.rts(\.gz)?$", "", path.split("/")[-1])
+    base = re.sub(r"\.(rts|txt)(\.gz)?$", "", path.split("/")[-1])
     return {round(float(v), 5) for v in re.findall(r"\d+\.\d+|(?<![^_D])\d+(?![^_])", base)}
 
 
@@ -267,16 +292,25 @@ def candidates(tree):
                 out.add(("flow", repo, path))
             elif rts and (named_d(path) & wanted or base.replace(".gz", "")[:-4].split("_")[-1] in LOW_D):
                 out.add(("rt", repo, path))
+            elif base.endswith((".txt", ".txt.gz")) and not base.startswith("bad") and named_d(path) & wanted:
+                out.add(("flow", repo, path))  # period_of drops the files that are no state
     return sorted(out)
 
 
-def solve_record(tree):
-    """(D or None, period, residual) of every step of the flow solves in the logs; a SOLVED line counts as residual 0"""
+def solve_record(states):
+    """(D or None, period, residual) of every step of the flow solves logged beside the "repo:path" states or in a
+    folder named for the flow solver; a SOLVED line counts as residual 0"""
     import re
+    folders = {}
+    for state in states:
+        repo, path = state.split(":", 1)
+        folders.setdefault(repo, set()).add(path.split("/")[0])
     out = []
-    for repo in ("raw2", "raw3"):
-        logs = [p for p in tree[repo] if p.endswith(".log") and "flow" in p.split("/")[0]]
-        fetch(repo, [tree[repo][p] for p in logs])
+    for repo in REPOS:
+        tree = objects(repo)
+        tops = folders.get(repo, set()) | {p.split("/")[0] for p in tree if "flow" in p.split("/")[0]}
+        logs = [p for p in tree if p.endswith(".log") and p.split("/")[0] in tops]
+        fetch(repo, [tree[p] for p in logs])
         for path in logs:
             text = cs.blob(repo, path).decode(errors="replace")
             out += [(float(D), float(T), 0.0) for D, T in re.findall(r"^SOLVED D (\S+) period (\S+)", text, re.M)]
@@ -285,19 +319,28 @@ def solve_record(tree):
     return out
 
 
-def unsolved(record, D, period):
-    """the best residual when the logs hold this state's solve and it never converged, else None"""
+def best_residual(record, D, period):
+    """the lowest residual the logs hold for this state's solve, inf when they hold none"""
     got = [res for d, T, res in record if abs(T / period - 1) < 3e-11 and (d is None or abs(d - D) < 1e-9)]
-    return min(got) if got and min(got) >= RESID else None
+    return min(got, default=math.inf)
+
+
+def measured_residual(data, path):
+    """the closing residual of a flow state as flow_period's command `drift` measures it"""
+    import re
+    got = subprocess.run([os.path.abspath(KW["bin"]), "drift", cs_temp(data, path)], capture_output=True, text=True,
+                         env=dict(os.environ, RAYON_NUM_THREADS="1"), check=True, timeout=3600)
+    return float(re.search(r" residual (\S+)", got.stdout).group(1))
 
 
 def period_of(program, repo, path):
     """(D, Delta, Course, bytes) of a candidate file, or None when it is no state. A flow state is tracked only if chosen."""
     data = cs.blob(repo, path)
     if program == "flow":
-        if not data.startswith(b"flow 1"):
+        text = gzip.decompress(data) if path.endswith(".gz") else data
+        if not text.startswith(b"flow 1"):
             return None
-        head = data[:400].decode().split("\n")
+        head = text[:400].decode().split("\n")
         return float(head[1].split()[0]) + 2, 2 * float(head[2].split()[0]), None, data
     if program == "rt":
         D, course = read_rt(data, path)
@@ -316,8 +359,8 @@ def table():
     for repo in REPOS:
         fetch(repo, [tree[repo][p] for _, r, p in files if r == repo])
     rows = cs.table()
-    record = solve_record(tree)
-    found, skipped = {}, {}
+    record = solve_record(f"{repo}:{path}" for program, repo, path in files if program == "flow")
+    found, skipped, unlogged = {}, {}, {}
     for program, repo, path in files:
         try:
             got = period_of(program, repo, path)
@@ -329,10 +372,6 @@ def table():
         D, Delta, course, data = got
         if not RANGE[0] - 1e-6 <= D <= RANGE[1] + 1e-6:
             continue
-        res = unsolved(record, D, Delta) if program == "flow" else None
-        if res is not None:
-            print(f"unsolved, left out: D {D:g}, residual {res:.1e}, {repo}:{path}")
-            continue
         near = [(abs(Delta / v - 1), k, Dk) for (k, Dk), v in rows.items() if abs(Dk - D) < 2e-6 * D]
         named = re.search(r"/(?:sol|walk)/s(\d+)_\d+(?:\.\d+)?(?:_G\d\w*)?\.txt$", path)
         if near and min(near)[0] <= 2e-4:
@@ -341,8 +380,25 @@ def table():
             off, k, Dk = 0.0, int(named.group(1)), round(D, 9)
         else:
             continue
-        if k in SOLUTIONS:
-            found.setdefault((k, Dk, program), []).append((off, repo, path, course, data))
+        if k not in SOLUTIONS:
+            continue
+        entry = off, repo, path, course, data
+        if program == "flow" and (res := best_residual(record, D, Delta)) >= RESID:
+            print(f"not shown solved by a log: solution {k} D {D:g}, residual {res:.1e}, {repo}:{path}")
+            if res == math.inf:
+                unlogged.setdefault((k, Dk), []).append(entry)
+        else:
+            found.setdefault((k, Dk, program), []).append(entry)
+    have = {key[:2] for key in found}
+    for (k, D), got in sorted(unlogged.items()):  # no log line and no other state: measure the residual itself
+        if (k, D) in have:
+            continue
+        for entry in sorted(got, key=lambda f: (f[0], f[2]))[:3]:
+            res = measured_residual(entry[4], entry[2])
+            print(f"measured: solution {k} D {D:g}, residual {res:.1e}, {entry[1]}:{entry[2]}")
+            if res < RESID:
+                found[k, D, "flow"] = [entry]
+                break
     for key, paths in sorted(skipped.items()):
         print(f"skipped {len(paths)} {key}, e.g. {paths[0]}")
 
@@ -350,8 +406,8 @@ def table():
         (k, D, program), got = item
         best = min(f[0] for f in got)
         got = [f for f in got if f[0] <= max(3e-6, 2 * best)]
-        if program == "flow":  # a finer grid carries a larger G in the name
-            got.sort(key=lambda f: (f[0], -int((re.findall(r"_G(\d)", f[2]) or ["0"])[-1]), f[2]))
+        if program == "flow":  # the finest grid, n0 first: it decides the rate most
+            got.sort(key=lambda f: (f[0] > cs.OFF, [-n for n in flow_grid(f[4], f[2])], f[0], f[2]))
         elif program == "rt":
             got.sort(key=lambda f: (f[0] > cs.OFF, -len(f[3].b), f[0], f[2]))
         else:
@@ -388,11 +444,12 @@ def write(out):
     form = {"D": ".12g", "half_period": ".12g", "A": ".12g", "off": ".1e", "tail": ".1e", "miss": ".1e"}
     with open(CSV, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(HEAD + FITS + NAMES)
+        w.writerow(HEAD + LEAST + FITS + NAMES)
         for r in out:
             values = ["" if isinstance(v, str) else f"{v:.7g}" for v in r["values"]]
             fits = straight([float(v) for v in values[:len(SHARES)]])  # from the rounded rates, which check reads
             w.writerow([format(r[c], form[c]) if c in form and r[c] != "" else r[c] for c in HEAD]
+                       + ["" if r[c] == "" else f"{r[c]:.6g}" for c in LEAST]
                        + ["" if v == "" else f"{v:.6g}" for v in fits] + values)
 
 
@@ -407,7 +464,7 @@ def load():
                    half_period=float(r["half_period"]), A=float(r["A"]))
         values = np.array([float(r[c]) if r[c] else math.nan for c in NAMES])
         got.update(rate=values[:37], field=values[37:74], after=values[74:114], before=values[114:])
-        got.update({c: float(r[c]) if r[c] else math.nan for c in FITS})
+        got.update({c: float(r[c]) if r[c] else math.nan for c in LEAST + FITS})
         out.append(got)
     return out
 
@@ -718,11 +775,12 @@ def plot():
 
 # two programs: the largest difference of F at the 37 shares, as a share of F, between two states neither of which is weak
 BAR_PROGRAMS, BAR_REST, BAR_SIZE = 1e-3, 1e-3, 1e-6
+BAR_LEAST, BAR_PLACE = 1e-3, 0.005  # F_least relative, its share absolute (a flat bottom)
 GRID_REST = 1 / 8192  # rest_shape.py takes the reversal at a point of its grid, this far apart in the share
 
 
 def check():
-    assert MUT in (None, "share", "swap", "field", "unsolved"), MUT
+    assert MUT in (None, "share", "swap", "field", "unsolved", "least"), MUT
     got = load()
     if MUT == "swap":
         # the first D where two solutions each have a sound rt state and a sound state of another program
@@ -744,6 +802,9 @@ def check():
         print(("ok   " if ok else "FAIL ") + text)
 
     used = {(r["solution"], r["D"]): r for r in got if r["used"]}
+    if MUT == "least":
+        for r in used.values():
+            r["F_least"] *= 1.002
     old = {}
     for r in csv.DictReader(open(os.path.join(HERE, "rest_shape.csv"))):
         old.setdefault((int(r["solution"]), float(r["D"])), []).append((float(r["share"]), float(r["rate"]), float(r["half_period"])))
@@ -765,6 +826,18 @@ def check():
     verdict(count >= 10 and worst < BAR_REST, f"rest_shape.csv at {count} points, 19 shares: largest difference {raw:.1e}, and "
             f"{worst:.1e} at {where} with its reversal moved by at most one step of its grid (bar {BAR_REST:g})")
 
+    worst, where, count = 0, None, 0
+    for r in csv.DictReader(open(os.path.join(HERE, "rest_least.csv"))):
+        mine = used.get((int(r["solution"]), float(r["D"])))
+        if not mine or abs(mine["half_period"] / float(r["half_period"]) - 1) > 1e-5:
+            continue
+        count += 1
+        d = max(abs(mine["F_least"] / float(r["least_rate"]) - 1) / BAR_LEAST, abs(mine["share_least"] - float(r["share"])) / BAR_PLACE)
+        if not d <= worst:
+            worst, where = d, (mine["solution"], mine["D"])
+    verdict(count >= 10 and worst < 1, f"F_least and its share against rest_least.csv at {count} points: the worst, at {where}, "
+            f"is {worst:.2g} of the bar ({BAR_LEAST:g} in F, {BAR_PLACE:g} in share)")
+
     by = {}
     for r in got:
         by.setdefault((r["solution"], r["D"]), []).append(r)
@@ -784,6 +857,12 @@ def check():
                 f"{len(sound)}, largest {max(sound, default=(math.nan,))[0]:.1e}, over {BAR_PROGRAMS:g} at {len(over)}"
                 + "".join(f"\n       solution {k} D {D:g}: {d:.1e}" for d, (k, D) in sorted(over, reverse=True)[:8]))
 
+    apart = [(abs(a["F_least"] / b["F_least"] - 1), key) for key, group in by.items() for i, a in enumerate(group)
+             for b in group[i + 1:] if not (cs.weak(a) or cs.weak(b)) and a["F_least"] + b["F_least"] > 0]
+    worst, where = max(apart)
+    verdict(len(apart) >= 100 and worst < BAR_LEAST, f"F_least between two programs at one point: {len(apart)} pairs, "
+            f"neither weak, largest {worst:.1e} at {where} (bar {BAR_LEAST:g})")
+
     size = {(int(r["solution"]), float(r["D"]), r["kind"]): r for r in csv.DictReader(open(os.path.join(HERE, "center_size.csv")))
             if r["D"] != "inf"}
     now, then = {repo: objects(repo) for repo in REPOS}, {repo: objects(repo, CS_AT.get(repo)) for repo in CS_AT}
@@ -800,14 +879,21 @@ def check():
     for d, (k, D, program) in sorted(replaced, reverse=True):
         print(f"     state file rewritten since center_size.csv: solution {k} D {D:g} ({program}), A differs by {d:.1e}")
 
-    tree = {repo: objects(repo) for repo in ("raw2", "raw3")}
-    record = solve_record(tree)
     flows = [(r["D"], 2 * r["half_period"], r["state"]) for r in got if r["program"] == "flow"]
-    if MUT == "unsolved":
+    if MUT == "unsolved":  # one with an unsolved log, one with no log
         flows.append((5.75, 13.2763019339693155743, "raw2:I1326-flow6-mm5/walk/s6_5.75.txt"))
-    bad = [(state, res) for D, T, state in flows if (res := unsolved(record, D, T)) is not None]
-    verdict(len(record) > 1000 and not bad,
-            f"{len(flows)} flow states against {len(record)} logged solve steps: {len(bad)} never reached {RESID:g}")
+        flows.append((8.25, 3.6779415457767391546, "raw2:I1326-rand4-win2/search/walk_12/s2_8.25.txt"))
+    record = solve_record(state for _, _, state in flows)
+    bad, measured = [], 0
+    for D, T, state in flows:
+        res = best_residual(record, D, T)
+        if res == math.inf:
+            repo, path = state.split(":", 1)
+            res, measured = measured_residual(cs.blob(repo, path), path), measured + 1
+        if res >= RESID:
+            bad.append((state, res))
+    verdict(len(record) > 1000 and not bad, f"{len(flows)} flow states against {len(record)} logged solve steps, "
+            f"{measured} with no log measured here: {len(bad)} not shown to reach {RESID:g}")
     for state, res in bad:
         print(f"     {state}: best residual {res:.1e}")
     print("PASS" if not fails else "FAIL")
