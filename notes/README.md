@@ -276,6 +276,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SOLUTION_SHEETS.md](SOLUTION_SHEETS.md) | Are the echoing solutions sheets of one function of complex D? (#1326, #1236) |
 | [SOLVER_HP.md](SOLVER_HP.md) | The double-double solver: how it works, benchmarks, spacing, a sample of points, error indicators |
 | [SOLVER_SURVEY.md](SOLVER_SURVEY.md) | Survey: the double-double solver (`hp/`) against existing tools, and whether to split it out |
+| [SQRTLAW.md](SQRTLAW.md) | The square root in the late terms, and the power of ω in the source (#1326) |
 | [STATIC_BALL.md](STATIC_BALL.md) | The static ball as the core of the plateau (#1326) |
 | [STEP_FIXED_D.md](STEP_FIXED_D.md) | The step between echoing solutions at a fixed D (#1326) |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |

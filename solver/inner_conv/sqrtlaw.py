@@ -28,9 +28,11 @@ V = [a for a in ARGS if not a.startswith("--")]
 sys.argv = sys.argv[:1]
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
 
 import numpy as np  # noqa: E402
 
+import la  # noqa: E402
 import ladder_law as law  # noqa: E402
 
 MODE, POWER, TURN = (f"{HERE}/data/{n}" for n in ("sqrtlaw_mode.csv", "sqrtlaw_power.csv", "sqrtlaw_turn.csv"))
@@ -200,6 +202,12 @@ def power():
     for name, i in (("ln_rest", 5), ("ln_rest_mode", 8)):
         v = [float(r[i]) for r in out if r[i]]
         print(f"{name}: mean {np.mean(v):.4f} sd {np.std(v):.4f} over {len(v)} solutions")
+    ws, y = (np.array([float(r[i]) for r in out if r[5]]) for i in (1, 2))
+    for lead, power_ in ((1.5, 1), (2.0, 2)):
+        x = np.array([np.ones_like(ws), ws**-power_]).T
+        c = np.array(la.lstsq(x, y - lead * np.log(ws))[0])
+        rms = np.sqrt(np.mean((x @ c - y + lead * np.log(ws))**2))
+        print(f"omega alone: ln_K = {lead} ln omega + {c[0]:.4f} + ({c[1]:.3f})/omega^{power_}, rms {rms:.4f}")
     shift = [float(r[7]) - float(r[2]) for r in out]
     print(f"ln_K_mode - ln_K: {min(shift):.4f} to {max(shift):.4f}")
     for n in (90, 100):
