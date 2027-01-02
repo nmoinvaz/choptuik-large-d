@@ -4650,6 +4650,7 @@ their abstracts).
 
 | Channel | Query | Result |
 |---|---|---|
+| INSPIRE, 2027-01-02 | papers that cite Kol, hep-th/0502033 (record 676109) | 31, all abstracts read, no full text. None names a scalar field that reverses between two static or self-similar solutions, the double cone continued in time, or a DSS solution that stays near a static one. Closest: Clark and Pimentel (2504.10590), Asnin, Kol and Smolkin (hep-th/0607129), Kalisch et al. (1706.02323), all in this file. Papers that do not cite Kol are not covered |
 | WebSearch | exact solution, cosh, √3, massless scalar collapse, Hayward, Clément, Fabbri | R1; 2 + 1 dimensional papers |
 | WebSearch | Husain, Martinez, Núñez | R4 |
 | WebSearch | Clément, Fabbri, higher dimensions, self-similar scalar | 2 + 1 dimensional papers |

@@ -100,8 +100,9 @@ further solution:
 - **At D 6 and 7 the step closes in on 8w₀/n,** which has no fitted number. From solution 2 to 3 up to 6 to 7 the solved
   steps are 4.0, 2.6, 1.5, 0.8 and 0.4 % below it at D 6, and 2.6, 1.8, 1.2, 0.8 and 0.5 % at D 7.
 - **Elsewhere it is no description of the solved solutions.** At D 4 and 5 the field at the center grows too fast for
-  it, and the steps are 31 to 30 % and 10.5 to 9.2 % below. Above D 8 the rests are too short: the steps first move away
-  from it, from 1.2 to 3.0 % at D 10 and from 2.1 to 6.4 % at D 16, and stand at 8.9 % at D 20 (solutions 7 to 11).
+  it, and the steps are 31 to 30 % and 10.5 to 9.2 % below. At D 8.5 they stay 2 % below. From D 10 on, where the rests
+  are short, they first move away from it: from 1.2 to 3.0 % at D 10 and from 2.1 to 6.4 % at D 16. At D 20 they stand
+  at 8.9 % (solutions 7 to 11).
 - **Forecast for solution 8,** not solved yet, if the misses keep shrinking this way: the period is 16.2125 to 16.2133
   at D 6 and 12.4158 to 12.4164 at D 7.
 - **The step at D 4 is not one oscillation of the static solution,** 2π/√(2n − n²/4) = 3.628. That value matches only
