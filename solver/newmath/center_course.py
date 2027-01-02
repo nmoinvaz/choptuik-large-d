@@ -404,9 +404,10 @@ def shape():
 def plot():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
     import data_graphs as G
+    from scipy.interpolate import CubicHermiteSpline
     svg, core = G.Svg(800), Core(2.0, z1=3.2)
     top = G.caption(svg, 16, 26, "The core alone gives no equation for the rate F of the center during a rest",
-                    "Four dimensions. Left: the factor in front of F'^2 depends on where it is read. Right: a condition on the light cone that knows the shape.") + 36
+                    "Four dimensions. Left: the factor in front of F'^2 depends on where it is read. Right: the condition I = 0 on the light cone finds the shape.") + 36
     side, tall = 320, 300
 
     def frame(x0, x, y, xt, yt, xname, yname):
@@ -424,9 +425,10 @@ def plot():
     def draw(X, Y, x, v, color, width=2.5, dash=""):
         pts = " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip(x, v))
         svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"{dash} points="{pts}"/>')
-    X, Y = frame(56, (0, 3), (-3, 4), (0, 1, 2, 3), (-2, -1, 0, 1, 2, 3), "place where the incoming wave is read, ln(r/T)", "factor / what a straight line needs")
+    X, Y = frame(56, (0, 3), (-3, 4), (0, 1, 2, 3), (-2, -1, 0, 1, 2, 3), "place where the incoming wave is read, ln(r/T)", "factor of F'^2 over 2F/(F^2 - 1)")
     draw(X, Y, (0, 3), (1, 1), G.INK_SOFT, 2, ' stroke-dasharray="5 5"')
-    svg.text(X(0.06), Y(1) - 10, "needed for artanh(1/F) straight in time", size=13)
+    svg.text(X(0.34), Y(1) - 26, "dashed: what makes", size=13)
+    svg.text(X(0.34), Y(1) - 10, "artanh(1/F) straight", size=13)
     Z = np.linspace(0, 3, 601)
     for j, (F, color) in enumerate(((1.6, G.SERIES[0]), (2.0, G.SERIES[1]), (2.5, G.SERIES[2]))):
         w = np.array([core.at(F, z)[0] for z in Z])
@@ -439,18 +441,18 @@ def plot():
                 run = []
         if run:
             draw(X, Y, *zip(*run), color)
-        svg.text(X(0.1), top + tall - 48 + 18 * j, f"F = {F:g}", size=14, fill=color, weight="bold")
+        svg.text(X(0.6), top + 30 + 20 * j, f"F = {F:g}", size=14, fill=color, weight="bold")
     X, Y = frame(446, (0, 0.7), (1, 4.5), (0, 0.2, 0.4, 0.6), (1, 2, 3, 4), "share of the rest", "rate F of the center, solution 5")
     R = [r for r in csv.DictReader(open(COURSES)) if r["D"] == "4" and r["solution"] == "5"]
-    a = [r for r in R if r["z"] == "0.6"]
-    x = [float(r["share"]) for r in a]
-    draw(X, Y, x, [float(r["cubic"]) for r in a], G.INK_SOFT, 2, ' stroke-dasharray="5 5"')
-    draw(X, Y, x, [float(r["solved"]) for r in a], G.INK, 3)
+    x = np.linspace(0.05, 0.7, 261)
+    h, _, old = given(4.0, 5, x)
+    draw(X, Y, x, CubicHermiteSpline(x[[0, -1]], old[0][[0, -1]], old[1][[0, -1]] * h)(x, 1) / h, G.INK_SOFT, 2, ' stroke-dasharray="5 5"')
+    draw(X, Y, x, old[1], G.INK, 3)
     for z, color in (("0.6", G.SERIES[1]), ("1.0", G.SERIES[0])):
         for r in R:
             if r["z"] == z:
                 svg.add(f'<circle cx="{X(float(r["share"])):.1f}" cy="{Y(float(r["from_I1"])):.1f}" r="5" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"/>')
-    for j, (v, color) in enumerate((("black: the solution", G.INK), ("dashed: a cubic with its two ends", G.INK_SOFT), ("dots: the cubic, moved until the", G.INK), ("condition holds, read at 0.6 (orange)", G.SERIES[1]), ("and at 1 (blue)", G.SERIES[0]))):
+    for j, (v, color) in enumerate((("solid: the solution", G.INK), ("dashed: a cubic with the same ends", G.INK_SOFT), ("dots: the cubic, changed until I = 0", G.INK), ("on ln(r/T) = 0.6", G.SERIES[1]), ("on ln(r/T) = 1", G.SERIES[0]))):
         svg.text(X(0.7) - 4, top + 22 + 20 * j, v, size=14, fill=color, anchor="end")
     low = G.footnote(svg, ["center_course.py, center_course.csv; notes/CENTER_COURSE.md"], None, ["the field's size, the period and the course outside 0.05 to 0.7 are given on the right"], top + tall + 64)
     text = svg.finish(low)
