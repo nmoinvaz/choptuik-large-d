@@ -9,8 +9,8 @@ at D 3.5, 4.5 at D 3.45).
 
 Solution 4 is solved at D 3.45 and 3.4 on two grids (G1 n0 20, G2 n0 26), and its periods are within 2.2e-11 and 5.4e-11
 of the stored RT values on G2. Solution 5 is solved at D 3.4 on three grids (G1, G2, n0 32: agreement 2e-13 between G2
-and n0 32). Solution 5 at D 3.45 is solved to about 8e-9 only: over n0 20, 32, 32 (nn 36) and 40 the periods lie within
-7.8e-9 (relative 3.4e-10) and do not fall in order; the n0 26 grid is off by 6.6e-7 (numerical evidence; the spread over
+and n0 32). Solution 5 at D 3.45 is solved to about 8e-8 only: over n0 20, 32, 32 (nn 36) and 40 the periods lie within
+7.8e-8 (relative 3.4e-9) and do not fall in order; the n0 26 grid is off by 6.6e-7 (numerical evidence; the spread over
 grids, not a bound; no acceptance by the table rule). The walk of solution 4 went on to 3.35 and 3.3 on G1. It stops at
 3.275: the start residual there is 1.0 at step 0.025, and Newton took one damped step (1.03 to 0.99, 0.03 of 5.25) in 13
 minutes before I stopped it.
@@ -85,8 +85,8 @@ from the first grid's state.
 
 The G1 periods of solution 4 move away from the stored values as D falls (6e-10, 3e-9, 2e-8, 1.5e-7): G1 is a start
 grid, not an accepted one. Solution 5 at D 3.45 (G5 included) spreads 6.8e-7 over G1 to G4 (n0 26 lowest); G3 and G4
-agree to 8.6e-9, and G5 (n0 40) is 7.8e-9 above G4 and 2.8e-10 above G1, so the period does not converge in order in n0
-at the 1e-8 level (3804 s on 2 threads). Solve times (2 threads for G1, 1 thread for G2 to G4): solution 4, 837 to 1465
+agree to 8.6e-9, and G5 (n0 40) is 7.8e-8 above G4 and 2.8e-10 above G1, so the period does not converge in order in n0
+at the 1e-7 level (3804 s on 2 threads). Solve times (2 threads for G1, 1 thread for G2 to G4): solution 4, 837 to 1465
 s on G1 and 1412 to 1633 s on G2; solution 5, 1431 and 3165 s on G1, 1979 and 4628 s on G2.
 
 ## Commands and exit codes (from the worktree root)
@@ -109,7 +109,7 @@ period 6.2e-10), F17 (n0 26 is the odd grid), F18. Refuted: F6 (0.31 against 1 t
 in the half period), F15 part 2 (solution 5 at 3.45 moved 6.8e-7, not 3e-9), F16 (n0 32 did not agree with G2; it moved
 back toward G1), and the G2-against-G1 forecast for solution 5 at 3.4 (moved 2.6e-9, not 1e-6). Partly held: F12 (two
 states worse, three and four alike, but the residual 1.0 did not fall with the shorter step). Untested in the form
-written: F2 (flow-converged against mapped RT at 1e-8; they differ by order 1, phase). F19 refuted: G5 moved +7.8e-9
+written: F2 (flow-converged against mapped RT at 1e-8; they differ by order 1, phase). F19 refuted: G5 moved +7.8e-8
 from G4, not under 5e-9.
 
 ## Rows for flow_period.csv, and the table rule (06:10 UTC)
@@ -126,11 +126,44 @@ the grids support (the spread over grids, not a bound):
 | 4 | 3.45 | 18.1136190621308611 (n0 26) | 6.2e-10 (n0 20 to 26) | 2 | missing | 7.1e-18 | -2.2e-11 from the stored RT value |
 | 4 | 3.4 | 18.4552687503060735 (n0 26) | 2.8e-9 (n0 20 to 26) | 2 | missing | 2.2e-16 | -5.4e-11 from the stored RT value |
 | 5 | 3.4 | 23.2257302131307186 (n0 32) | 2.6e-9 over three grids (n0 26 and 32 agree to 2.2e-13) | 3 | missing | 2.5e-26 | n0 26 ends at 1.3e-13, not under 1e-13 |
-| 5 | 3.45 | 22.7724089624389896 (n0 32, nn 36) | 7.8e-9 over n0 20, 32 (two) and 40 | 5 | missing | 7.3e-21 | n0 26 is the odd grid, 6.8e-7 below |
+| 5 | 3.45 | 22.7724089624389896 (n0 32, nn 36) | 7.8e-8 over n0 20, 32 (two) and 40 | 5 | missing | 7.3e-21 | n0 26 is the odd grid, 6.8e-7 below |
 
-Solution 5 at 3.45 is not settled at the 1e-8 level (its periods do not order in n0). Solution 5 at 3.4 is settled to
+Solution 5 at 3.45 is not settled at the 1e-7 level (its periods do not order in n0). Solution 5 at 3.4 is settled to
 2e-13 on the two finest grids. Pole strength, the unused equation and K are not computed for these states (the table
 computes them on acceptance).
+
+## Moved starts of solution 5 (done 07:51 UTC; accepted by the table, 12:01 UTC)
+Four solves, h moved by +0.02 and -0.02 (period +0.04 and -0.04), each from the converged state of the unmoved grid, 3
+Newton steps each:
+
+| D | grid | start | period | seconds (2 threads) |
+|---|---|---|---|---|
+| 3.4 | G1 | +0.04 | 23.2257302104897016350 | 1644 |
+| 3.4 | G1 | -0.04 | 23.2257302104897016200 | 1600 |
+| 3.45 | n0 32 nn 30 nf 22 k 60 | +0.04 | 22.7724090403922411271 | 4724 |
+| 3.45 | n0 32 nn 30 nf 22 k 60 | -0.04 | 22.7724090403922411258 | 4720 |
+
+`flow_period.py table` over this folder (accepted_rows.txt, exit 0) accepts both D with moved starts +4e-02 and -4e-02.
+Errors are the table's spread over its logs, not a bound:
+
+| solution | D | period of the row | error | solves | grids | residual | pole strength | K |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 3.4 | 23.2257302131305013 | 2.6e-9 | 5 | 3 | 4.1e-20 | 0.9550 | 1.0688 |
+| 5 | 3.45 | 22.7724089624389896 | 6.8e-7 (7.8e-8 over n0 32 and up: accepted_rows_n0ge32.txt) | 7 | 5 | 7.3e-21 | 1.0544 | 1.0951 |
+
+Discrepancies, reported and not fixed:
+- Correction: the spread of solution 5 at D 3.45 over G1, G3, G4, G5 is 7.8e-8, not 7.8e-9 (G5 - G4 = +7.8e-8, G5 - G3 =
+  +6.9e-8, G3 - G4 = +8.6e-9, G5 - G1 = +2.8e-10). The 9e-9 in t5's message came from my earlier text. The report above
+  is corrected.
+- The two moved solves on the G3 grid end 6.9e-8 above the unmoved G3 solve (22.7724089710406), on the same grid. They
+  agree with G5 to 1.2e-11 and with G1 to 3e-10. So at D 3.45 the end depends on the start at 7e-8 on one grid: G3 and
+  G4 (unmoved) are the low ones, not the n0 ordering. The cluster G1, G3 moved, G5 is 22.7724090404 to 3e-10 (numerical
+  evidence; the spread over starts and grids). The table's row period is G4's (the first of the finest nn and nf), so it
+  is 7.8e-8 below that cluster.
+- Pole strength is 0.9550 at D 3.4 and 1.0544 at D 3.45, outside 1 +- 0.03; the table prints it and does not refuse on
+  it. Its rule in this report's earlier text (1 +- 0.03) would refuse both.
+- No csv is written: the table was run without `write`, and this branch lacks the `--keep` of wip/i1326-five_max
+  (e7d33e938).
 
 ## Not done
 - Solution 4 on n0 32 at D 3.45 and 3.4 (the stored RT values stand in as the independent check; G2 is within 5.4e-11).
