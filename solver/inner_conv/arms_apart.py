@@ -18,7 +18,9 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
         the angles of tau and K of data/ladder_arms_zero.csv per unit omega between neighbouring solutions
     arms_apart.py shift
         the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
-    arms_apart.py zero [--slope=0.9055] [--write]
+    arms_apart.py amode --mode=CSV
+        data/ladder_arms_a.csv: the mode factor A of each reading, from the CSV of sqrtlaw.py mode
+    arms_apart.py zero [--slope=0.9055] [--law=A] [--write]
         ln|tau| of the apart columns and of the tangent readings taken to S/S0 = 0, and the single tail solves corrected
     arms_apart.py reach STATE --Js=90,120,...
         S/S0 at each top power J for the state's shape
@@ -282,6 +284,30 @@ def rows_of(path):
     return list(csv.DictReader(open(f"{HERE}/data/{path}")))
 
 
+def amode(src):
+    """data/ladder_arms_a.csv from the mode factor A(S) that sqrtlaw.py mode writes for each reading: the readings of
+    ladder_arms_apart.csv less `left` give A, which takes a reading to S/S0 = 0 (A(0) = 0)"""
+    have = {(int(r["solution"]), int(r["J"])): r for r in csv.DictReader(open(src))}
+    out = []
+    for r in rows_of("ladder_arms_apart.csv"):
+        m = have.get((int(r["solution"]), int(r["J"])))
+        if m:
+            out.append([r["solution"], r["J"], r["S_over_S0"], m["S_over_S0"], f"{float(m['ln_factor']) - float(m['left']):.5f}"])
+    with open(f"{HERE}/data/ladder_arms_a.csv", "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(["solution", "J", "S_over_S0", "S_over_S0_mode", "A"])
+        w.writerows(out)
+    print(f"{len(out)} rows into data/ladder_arms_a.csv")
+
+
+def to_zero(r, slope):
+    """the reading's ln|tau| at S/S0 = 0: less the mode factor A of ladder_arms_a.csv with --law=A, else less slope sqrt(S/S0)"""
+    if OPT.get("law") == "A":
+        a = {(int(q["solution"]), int(q["J"])): float(q["A"]) for q in rows_of("ladder_arms_a.csv")}
+        return float(r["ln_factor"]) - a[int(r["solution"]), int(r["J"])]
+    return float(r["ln_factor"]) - slope * float(r["S_over_S0"]) ** 0.5
+
+
 def zero(slope):
     """ln|tau| taken to S/S0 = 0 with ln|tau| = c + slope sqrt(S/S0): the apart columns of ladder_law_parts_at_solutions.csv
     at the middle of their S/S0 range, and the tangent's readings of ladder_arms_apart.csv at the smallest J of each solution"""
@@ -300,11 +326,13 @@ def zero(slope):
         r = min(arms[n], key=lambda r: int(r["J"]))
         x, xt = mid(n), float(r["S_over_S0"])
         ap, ta = (apart.get(n, {}).get(c) for c in ("ln_factor_apart", "turns_of_factor_apart"))
+        if OPT.get("law") == "A":
+            ap = None
         a0 = float(ap) - slope * x**0.5 if ap else float("nan")
-        t0 = float(r["ln_factor"]) - slope * xt**0.5
+        t0 = to_zero(r, slope)
         f = lambda v: f"{v:.6f}"
-        ak = apart.get(n, {}).get("ln_K_apart")
-        table.append(dict(zip(ZHEAD, [n, r["omega"], r["l"], r["alpha2"], r["J"], r["S_over_S0"], slope, r["ln_factor"], f(t0),
+        ak = None if OPT.get("law") == "A" else apart.get(n, {}).get("ln_K_apart")
+        table.append(dict(zip(ZHEAD, [n, r["omega"], r["l"], r["alpha2"], r["J"], r["S_over_S0"], OPT.get("law") or slope, r["ln_factor"], f(t0),
                                      f(t0 - float(r["size_condition"])), r["turns_of_factor"], r["turns_of_K"], r["spread_ln"],
                                      f(a0) if ap else "", f(float(ak) - slope * x**0.5) if ak else "", ta or "",
                                      apart.get(n, {}).get("turns_of_K_apart", "")])))
@@ -316,6 +344,8 @@ def zero(slope):
             o = csv.DictWriter(fh, ZHEAD, lineterminator="\n")
             o.writeheader()
             o.writerows(table)
+    if OPT.get("law") == "A":
+        return
     print("\nsingle tail solves of ladder_law_parts.csv, each taken to zero at the middle of its own S/S0 range;"
           " the line in alpha^2 is taken to the solution's alpha^2")
     print("solution rows  at_solution_raw  at_solution_zero  slope_raw  slope_zero  (per unit alpha^2)")
@@ -368,7 +398,7 @@ def kfit(slope, lo, hi):
         arms.setdefault(int(r["solution"]), []).append(r)
     rs = [min(arms[n], key=lambda r: int(r["J"])) for n in sorted(arms)]
     n = np.array([int(r["solution"]) for r in rs])
-    ln0 = np.array([float(r["ln_factor"]) - slope * float(r["S_over_S0"]) ** 0.5 for r in rs])
+    ln0 = np.array([to_zero(r, slope) for r in rs])
     lK = ln0 - np.array([float(r["size_condition"]) for r in rs])
     X = {"ell": [float(r["l"]) for r in rs], "ln omega": np.log([float(r["omega"]) for r in rs]), "omega": [float(r["omega"]) for r in rs]}
     print("solution  ell  omega  ln|tau|_0  ln|K|_0")
@@ -422,6 +452,8 @@ def main():
     a = [x for x in ARGS if not x.startswith("--")]
     if a[:1] == ["reach"]:
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
+    if a[:1] == ["amode"]:
+        return amode(OPT["mode"])
     if a[:1] == ["zero"]:
         return zero(float(OPT.get("slope", 0.9055)))
     if a[:1] == ["agree"]:
