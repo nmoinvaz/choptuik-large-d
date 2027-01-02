@@ -27,6 +27,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CASCADE_DD.md](CASCADE_DD.md) | Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
+| [CENTER_ARRIVAL.md](CENTER_ARRIVAL.md) | How the rate at the center arrives at the next reversal (#1326) |
 | [CENTER_BALANCE.md](CENTER_BALANCE.md) | Exact balances of the core and the course of the center's rate (#1326) |
 | [CENTER_COURSE.md](CENTER_COURSE.md) | The core gives no equation of its own for the rate of the center during a rest (#1326) |
 | [CENTER_COURSE_DATA.md](CENTER_COURSE_DATA.md) | The course of the field at the center during a rest: the data (#1326) |
