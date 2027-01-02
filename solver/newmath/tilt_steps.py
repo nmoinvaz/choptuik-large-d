@@ -16,7 +16,7 @@ roots of period_tilt.csv, where I_0 = T_0 holds: a step misses by (E' - E)/(S' d
                                           reads the center, 2 w/(R h) before the exponent's place (period_tilt.place). rate: that rate doubled. noshift: the exponent's own place
   write [--check]                         tilt_steps.csv, a row for each step
 
-Float64, one process, about half a minute for each command."""
+Float64, one process, about a minute for each command; ends takes some minutes more, for the core's table at D 5."""
 import cmath
 import csv
 import functools
@@ -165,14 +165,15 @@ def ends():
         E = np.array([v for a in q for v in a[:2]])
         d = np.array([wrap(a[1] - a[0]) for a in q])
         print(f"D {lo} to {hi}: {len(q)} steps; E {E.min():+.3f} to {E.max():+.3f} rad; E' - E mean {d.mean():+.3f}, {d.min():+.3f} to {d.max():+.3f} rad")
-    both = [s for s in sorted(R) if s in S and s[0] < 4.95 and math.isfinite(S[s])]
-    a, b = np.array([S[s] for s in both]), np.array([R[s][2] for s in both])
     every = np.array([m for s, m in S.items() if s[0] < 4.95])
     print(f"D 3.2 to 4.95, b h of the solved rests: mean miss {every.mean():+.2f} % on {len(every)} steps")
-    print(f"  on the {len(both)} of them that period_tilt.csv has: mean miss {a.mean():+.2f} %, mean that E gives {b.mean():+.2f} %, miss less that of E: mean {(a - b).mean():+.2f}, rms {rms(a - b):.2f} %; correlation {np.corrcoef(a, b)[0, 1]:+.2f}")
-    v = np.array([abs(wrap(R[s][1] - R[s][0])) for s in R if s[0] < 4.95])
-    small = verdict(np.median(v) < 0.06 and abs(b.mean()) < 0.5, f"D up to 4.9: E changes by {np.median(v):.3f} rad a step in the median ({100 * np.median(v) / 2 / math.pi:.1f} % of a turn), at most {v.max():.3f}")
-    return planted and small
+    for lo, hi in ((3.2, 4.15), (4.15, 4.95)):
+        both = [s for s in sorted(R) if s in S and lo <= s[0] < hi and math.isfinite(S[s])]
+        a, b = np.array([S[s] for s in both]), np.array([R[s][2] for s in both])
+        print(f"D {lo} to {hi}, the {len(both)} that period_tilt.csv has: miss {a.mean():+.2f} % in the mean; E alone gives {b.mean():+.2f} %, {b.min():+.2f} to {b.max():+.2f}")
+    d = np.array([wrap(a[1] - a[0]) for s, a in R.items() if s[0] < 4.15])
+    sign = verdict(bool(np.all(d < 0)) and every.mean() > 0, f"D up to 4.15: E falls at each of {len(d)} steps, by {-d.max():.3f} to {-d.min():.3f} rad, which alone makes the step short; the mean miss to explain is long")
+    return planted and sign
 
 
 def calculated_rows():
