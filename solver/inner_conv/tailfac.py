@@ -27,6 +27,8 @@ is S.  No number of any solution enters.  One solve gives a reading at each powe
     series [--md=DIR]
         ln tau = alpha^2 rho + alpha^4 rho_2 + alpha^6 rho_3 from the shapes up to 0.25 (0.08 at omega 28), with rho also left free as the
         check: data/tailfac_series.csv
+    form [--md=DIR] [--mutate=conj]  the forms of rho_2(omega), fitted up to omega 20, the larger omega predicted ->
+        data/tailfac_form.csv; exit 1 if the power law at the theory's speed misses a blind value
     check [--md=DIR] [--mutate=alpha|near]
         the series fit on a made-up series, and the near part's angle at three solutions
     ahead OMEGA A2 [--md=DIR]
@@ -676,6 +678,60 @@ def chain(out, w, J, M, alpha2s, size, threads):
         print(f"alpha2 {alpha2}: {read}  ({time.time() - start:.0f} s)", flush=True)
 
 
+SPEED = 0.5525  # turn of rho_2 in radians per unit of omega, ln(a^3 / b^2) of five waves in resonance
+FIT_TO = 20.0
+FORM_BAR = 0.3
+
+
+def form(mutate=""):
+    """rho_2(omega) of data/tailfac_series.csv as C omega^p e^(i s omega), with s free (four numbers) and with s = SPEED
+    (three), against the complex quadratic c0 + c1 omega + c2 omega^2 in its two lowest orders (four).  Fits use
+    omega <= FIT_TO; every larger omega is predicted blind.  True if the power law misses a blind value by FORM_BAR of
+    its size"""
+    R = list(csv.DictReader(open(f"{HERE}/data/tailfac_series.csv")))
+    w = np.array([float(r["omega"]) for r in R])
+    y = np.array([complex(float(r["re_rho2"]), float(r["im_rho2"])) for r in R])
+    err = np.array([float(r["spread2"]) for r in R]) / np.abs(y)
+    if mutate == "conj":
+        y = np.where(w > FIT_TO, y.conj(), y)
+    angle = [np.angle(y[0])]
+    for i in range(1, len(w)):
+        ahead = angle[-1] + SPEED * (w[i] - w[i - 1])
+        angle.append(ahead + np.angle(y[i] / np.exp(1j * ahead)))
+    t = np.log(np.abs(y)) + 1j * np.array(angle)
+    use, one, zero = w <= FIT_TO, np.ones_like(w), np.zeros_like(w)
+    out = []
+
+    def power_law(free):
+        # real unknowns ln C, arg C, p and s
+        A = np.vstack([np.array([one, zero, np.log(w)] + [zero] * free).T, np.array([zero, one, zero] + [w] * free).T])
+        b = np.concatenate([t.real, t.imag - (0 if free else SPEED * w)])
+        x = solve_rows(A[np.tile(use, 2)], b[np.tile(use, 2)]).real
+        m = A @ x + np.concatenate([zero, zero if free else SPEED * w])
+        return np.exp(m[: len(w)] + 1j * m[len(w) :]), [np.exp(x[0]), x[1], x[2], x[3] if free else SPEED]
+
+    def quadratic():
+        A = np.array([one, w]).T
+        x = solve_rows(A[use], y.real[use]) + 1j * solve_rows(A[use], y.imag[use])
+        return A @ x, [x[0].real, x[0].imag, x[1].real, x[1].imag]
+
+    worst = {}
+    for name, (model, x) in (("power_speed_free", power_law(1)), ("power_speed_theory", power_law(0)),
+                             ("linear", quadratic())):
+        miss = np.abs(model - y) / np.abs(y)
+        worst[name] = miss[~use].max()
+        for i in range(len(w)):
+            out.append([name, w[i], "fit" if use[i] else "blind", f"{miss[i]:.4f}", f"{err[i]:.4f}",
+                        f"{model[i].real:.3f}", f"{model[i].imag:.3f}"] + [f"{q:.5f}" for q in x])
+        print(f"{name:18s} numbers {' '.join(f'{q:.4f}' for q in x)}  largest miss fit {miss[use].max():.3f} "
+              f"blind {miss[~use].max():.3f}")
+    if not mutate:
+        head = "form omega used miss spread2_over_size re_model im_model x0 x1 x2 x3".split()
+        with open(f"{HERE}/data/tailfac_form.csv", "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([head] + [r + [""] * (len(head) - len(r)) for r in out])
+    return not worst["power_speed_theory"] <= FORM_BAR
+
+
 if __name__ == "__main__":
     v = [x for x in ARGS if not x.startswith("--")]
     if v[:1] == ["chain"]:
@@ -689,6 +745,10 @@ if __name__ == "__main__":
     elif v[:1] == ["check"]:
         bad = planted(OPT.get("mutate", "")), near_check(OPT.get("mutate", ""))
         sys.exit(int(any(bad)))
+    elif v[:1] == ["form"]:
+        bad = form(OPT.get("mutate", ""))
+        print("FAIL" if bad else "PASS")
+        sys.exit(int(bad))
     elif v[:1] == ["series"]:
         rows = []
         failed = series(rows, OPT.get("mutate", ""))
@@ -719,13 +779,13 @@ if __name__ == "__main__":
                              f"{far(at).imag:.4f}", f"{worst:.4f}"])
                 print(*rows[-1])
         bad = max(float(r[-1]) for r in rows) > NEARFIT_BAR
-        if not OPT.get("mutate"):
+        if not OPT.get("mutate") and not bad:
             path = f"{HERE}/data/tailfac_nearfit.csv"
             head = "omega alpha2_from degree shapes ln_K K_turns alpha2_at re_ln_far im_ln_far largest_misfit".split()
-            kept = [r for r in csv.reader(open(path)) if r[:1] != [str(omega)]][1:] if os.path.exists(path) else []
+            kept = [r for r in list(csv.reader(open(path)))[1:] if (r[0], r[6]) != (str(omega), str(at))] if os.path.exists(path) else []
             with open(path, "w", newline="") as f:
                 csv.writer(f, lineterminator="\n").writerows([head] + sorted(kept + [list(map(str, r)) for r in rows],
-                                                                              key=lambda r: float(r[0])))
+                                                                              key=lambda r: (float(r[0]), float(r[6]))))
         sys.exit(int(bad))
     elif v[:1] == ["balance"]:
         rows = balance([int(x) for x in OPT.get("n", "10,15,24,33,45,60").split(",")], OPT.get("tau", "table"),
