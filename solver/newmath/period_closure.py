@@ -16,7 +16,7 @@ Run from the repository's root as `python3 solver/newmath/period_closure.py CMD`
   forecast                           solution 5 at D 5 and 4, not solved yet: its size at the center from its period
   limit                              large D: the known law's rate at the center tends to f = coth f; what one solution adds above D 8
   spacing DIR [--mutate=mass]        the perturbation in the static region: are its zeros half a turn apart? Exits 1: at D 3.5 they miss the bar
-  offset  DIR                        its phase against the wave that is regular at the light cone. Exits 1: that wave is not what is seen
+  offset  DIR                        its phase against the wave that is regular at the light cone: is it the same for each solution, within 0.03 of a turn?
   corner                             a second condition that was tried. Exits 1: it fails
   plot    [--check]                  period_closure.svg from period_closure.csv
 
