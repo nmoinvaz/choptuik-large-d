@@ -84,9 +84,10 @@ rest (R271).
 - **Two relations between the period and the center** (D = 4):
   1. A phase of this wave grows by one full turn from each solution to the next (R098). Computed on solutions 2 to 6,
      within 0.02 of a turn at D = 4.
-  2. The wave of the center has to cancel the sum of the growing tails of all later reversals. *Derived* up to one
-     complex constant, in review (branch wip/i1326-rest-length). It gives the next rest from the solved field of
-     solution 3.
+  2. The growing tails of all later reversals add up to a part that is not smooth on the light cone, and the wave of the
+     center has to cancel it (R276). The tails' part is *derived* in closed form, twice. The center's wave is known up
+     to one complex constant for each D. [REST_LENGTH.md](REST_LENGTH.md), review:
+     [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md).
 - **Not closed:** both relations need the shape of the field at the center. So no formula gives the periods at D = 4.
 
 ## Close to three dimensions
@@ -131,13 +132,14 @@ Places are parts of the time from one reversal to the next.
 | turns of light around a ring count the solutions | the steps are neither equal nor a simple fraction (R270) |
 | the largest field at the center gives a second equation for the period | its slope has no limit in the data (R227) |
 | one filter makes the square waves of all solutions | the shares differ from solution to solution (R079) |
-| the strength of the center's reversal sets the rest | the wave that decides leaves the center during the first half of the rest, when it is steady (in review) |
+| the strength of the center's reversal sets the rest | the wave that decides leaves the center during the first half of the rest, when it is steady ([REST_LENGTH.md](REST_LENGTH.md)) |
 | the dent near D = 3 is light of the center's own reversal | that arrives at 0.29, the dent is at 0.74 to 0.82 |
 
 ## Open
 
 1. What closes the period at D = 4: the shape of the field at the center during a rest.
-2. The constant of the second relation, close to 0.95 at a quarter of a turn.
+2. The constant of the second relation. Its value depends on the way of reading (0.9 to 1.3 in size), so the next test
+   is at fields that are not solutions, as at D = ∞.
 3. Whether the limit of high solutions is exactly Kol's solution with one reversal.
 4. Why the center bursts twice near D = 3.
 5. A formula for the near part at D = ∞.
