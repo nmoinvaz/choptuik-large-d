@@ -309,6 +309,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SQRTLAW.md](SQRTLAW.md) | The square root in the late terms, and the power of ω in the source (#1326) |
 | [STATIC_BALL.md](STATIC_BALL.md) | The static ball as the core of the plateau (#1326) |
 | [STEP_FIXED_D.md](STEP_FIXED_D.md) | The step between echoing solutions at a fixed D (#1326) |
+| [STEP_SECOND_PROGRAM.md](STEP_SECOND_PROGRAM.md) | A second program for the passage factors and the flux constant (#1326) |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
 | [STORY.md](STORY.md) | The story of the higher solutions: reversals, rests and what sets the period (#1326, #1331) |
