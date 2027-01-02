@@ -10,6 +10,7 @@ solved value (b) and held off it (c), and reads mu, the closing error in the int
   held.py csv OUT --csv=solver/newmath/held.csv          one row per solve, read from the logs
   held.py table solver/newmath/held.csv                  mu of (a), (b), (c) and the control, per solution and grid
   held.py verify solver/newmath/held.csv [--mutate=held|blind]   exit 1 if a bar fails
+  held.py plot solver/newmath/held.csv [--check]         solver/newmath/held.svg from the rows; --check: exit 1 if it differs
 
 STATES holds s<solution>_<grid>.txt, the stored states at D = 4 of the raw-data folders I1326-flow-mm5,
 I1326-flow-low-mm5 and I1326-flow6-mm5; the folder I1326-held-mm5 has them under states/. FLOW_PERIOD_BIN names the
@@ -40,15 +41,16 @@ FIELDS = "solution,grid,variant,k,x1,run,shift,period,residual_largest,mu,free_p
 
 
 def jobs(states):
-    """(name, wanted runs) of every series of solves, first grids first."""
-    out = []
-    for first, variant in ((0, ""), (1, "")):
-        for s, g in GRIDS.items():
-            out.append((s, g[first], variant, ("a", "b", "c+", "c-", "c5", "blind")))
-    for s in (3, 6):
-        for v in VARIANTS:
-            out.append((s, "G2", v, ("a", "c+", "c5")))
-    return [j for j in out if os.path.exists(os.path.join(states, f"s{j[0]}_{j[1]}.txt"))]
+    """Every solve as (solution, grid, variant, run), in the order they start: what the answer needs first."""
+    every = []
+    for grid, runs in ((0, ("a", "c+")), (0, ("c5",)), (0, ("b", "blind")), (0, ("c-",)), (1, ("a", "c+")), (None, ("a", "c+")),
+                       (1, ("c5",)), (None, ("c5",)), (1, ("b", "c-", "blind"))):
+        if grid is None:
+            series = [(s, "G2", v) for s in (3, 6) for v in VARIANTS]
+        else:
+            series = [(s, g[grid], "") for s, g in GRIDS.items()]
+        every += [(s, g, v, r) for s, g, v in series for r in runs]
+    return [j for j in every if os.path.exists(os.path.join(states, f"s{j[0]}_{j[1]}.txt"))]
 
 
 def stem(s, grid, variant, run):
@@ -69,9 +71,10 @@ def command(states, out, s, grid, variant, run):
     start = os.path.join(out, stem(s, grid, variant, "a") + ".txt")
     h = float(open(start).read().split("\n")[2].split()[0])
     if run == "b":
-        return [start, new, "hold=1", f"tol={floor}", "it=3"]
-    c = [start, new, "hold=1", f"dh={h * SHIFTS.get(run, SHIFTS['c+'])!r}", "tol=1e-13", "it=6"]
-    return c + ([f"blind={POWER[s]}"] if run == "blind" else [])
+        return [start, new, "hold=1", f"tol={floor}", "it=1"]
+    c = [start, new, "hold=1", f"dh={h * SHIFTS.get(run, SHIFTS['c+'])!r}"]
+    # the control has to reach the level of (a); a residual that stays is settled long before
+    return c + ([f"blind={POWER[s]}", "tol=1e-23", "it=6"] if run == "blind" else ["tol=1e-13", "it=6"])
 
 
 def limit():
@@ -91,18 +94,17 @@ def solve(states, out, job):
 def run(states, out, workers, minutes):
     os.makedirs(out, exist_ok=True)
     stop = time.time() + 60 * minutes
-    waiting = [(i, (s, g, v, r), (s, g, v, "a")) for i, (s, g, v, runs) in enumerate(jobs(states)) for r in runs]
-    ready = {j for _, j, _ in waiting if finished(os.path.join(out, stem(*j) + ".log"))}
-    waiting = [w for w in waiting if w[1] not in ready]
+    waiting = jobs(states)
+    ready = {j for j in waiting if finished(os.path.join(out, stem(*j) + ".log"))}
+    waiting = [j for j in waiting if j not in ready]
     with ThreadPoolExecutor(workers) as pool:
         busy = set()
         while waiting or busy:
-            for w in sorted(waiting):
+            for job in list(waiting):
                 if len(busy) >= workers or time.time() > stop:
                     break
-                _, job, needs = w
-                if job[3] == "a" or needs in ready:
-                    waiting.remove(w)
+                if job[3] == "a" or (*job[:3], "a") in ready:
+                    waiting.remove(job)
                     busy.add(pool.submit(solve, states, out, job))
             if not busy:
                 break
@@ -178,6 +180,58 @@ def table(path):
               f" {e(mu.get('blind'))} {e(free)} {e(slope)} {e(allowed)} {STATED[s]:8.1e}  {bad}")
 
 
+def svg_text(path):
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+    import data_graphs as G
+    import solution_colors
+    colors = {**solution_colors.ramp([1, 2, 3, 4, 5]), 6: G.SERIES[4]}
+    columns = (("a", "h free"), ("b", "h held at it"), ("c5", "held +0.001 %"), ("c+", "held +0.1 %"), ("c-", "held −0.1 %"),
+               ("blind", "+0.1 %, free column"))
+    found = {(s, g): runs for s, g, v, runs, *_ in series(path) if not v}
+    svg = G.Svg(900)
+    y = G.caption(svg, 16, 26, "D = 4: the closing error that stays when the half period h is held",
+                  "One line per solution, its color; full line and circle: first grid, dashed and square: second grid. "
+                  "Low is a solved flow.")
+    top, h = y + 30, 400
+    yv = G.Axis(1e-28, 1e-2, top + h, top, log=True)
+    for e in range(-28, -1, 4):
+        svg.line(80, yv(10.0 ** e), 760, yv(10.0 ** e), G.GRID)
+        svg.text(74, yv(10.0 ** e) + 4, f"1e{e}", size=11, anchor="end", tabular=True)
+    svg.line(80, top, 80, top + h, G.INK_SOFT)
+    svg.line(80, top + h, 760, top + h, G.INK_SOFT)
+    at = {run: 130 + 116 * i for i, (run, _) in enumerate(columns)}
+    for run, label in columns:
+        svg.text(at[run], top + h + 16, label, size=11, anchor="middle")
+    svg.text(420, top + h + 36, "the solve", size=12, fill=G.INK, anchor="middle")
+    svg.add(f'<text x="24" y="{top + h / 2:.1f}" font-size="12" fill="{G.INK}" text-anchor="middle" '
+            f'transform="rotate(-90 24 {top + h / 2:.1f})">closing error per unit of H (μ)</text>')
+    G.better_hint(svg, 80, top, 680, h, "right", label="smaller", reverse=True)
+    for (s, g), runs in sorted(found.items()):
+        first = g == GRIDS[s][0]
+        dx = (s - 3.5) * 7
+        pts = [(at[r] + dx, yv(max(float(runs[r]["mu"]), 1e-28)), r) for r, _ in columns if r in runs]
+        dash = "" if first else ' stroke-dasharray="5 4"'
+        svg.add(f'<polyline fill="none" stroke="{colors[s]}" stroke-width="1.4"{dash} points="'
+                + " ".join(f"{a:.1f},{b:.1f}" for a, b, _ in pts) + '"/>')
+        for a, b, r in pts:
+            G.marker(svg, "circle" if first else "square", a, b, colors[s], f"solution {s}, grid {g}, {r}: mu {runs[r]['mu']}")
+    G.legend(svg, 890, top + 40, [(f"solution {s}", colors[s]) for s in sorted(colors)])
+    hh = G.footnote(svg, ["held.py; held.csv of solver/newmath; flow_period in double-double"], None, [], top + h + 40,
+                    "https://github.com/nmoinvaz/choptuik-large-d")
+    return svg.finish(hh)
+
+
+def plot(path, check):
+    text = svg_text(path)
+    svg = os.path.join(HERE, "held.svg")
+    if check:
+        same = os.path.exists(svg) and open(svg, encoding="utf-8").read() == text
+        print("held.svg", "is current" if same else "DIFFERS")
+        sys.exit(0 if same else 1)
+    open(svg, "w", encoding="utf-8").write(text)
+    print(svg)
+
+
 def verify(path, mutate):
     bad = [f"solution {s} {g} {v}: {k}" for s, g, v, *_, bars in series(path, mutate) for k, ok in bars.items() if not ok]
     have = {(s, g) for s, g, v, *_ in series(path, mutate) if not v}
@@ -188,12 +242,13 @@ def verify(path, mutate):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("run", "csv", "table", "verify"))
+    ap.add_argument("command", choices=("run", "csv", "table", "verify", "plot"))
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--minutes", type=float, default=120)
     ap.add_argument("--csv", default=os.path.join(HERE, "held.csv"))
     ap.add_argument("--mutate", default="", choices=("", "held", "blind"))
+    ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     if a.command == "run":
         run(a.paths[0], a.paths[1], a.workers, a.minutes)
@@ -201,5 +256,7 @@ if __name__ == "__main__":
         to_csv(a.paths[0], a.csv)
     elif a.command == "table":
         table(a.paths[0])
+    elif a.command == "plot":
+        plot(a.paths[0], a.check)
     else:
         verify(a.paths[0], a.mutate)
