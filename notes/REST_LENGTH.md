@@ -96,3 +96,18 @@ H grows by $`-e^{nh/2 - w}`$ per half period and its scale shrinks by $`e^{-w}`$
 3. from the measured $`c_h/c_A`$ and the phase in closed form the next solution has h within 5 % of the step and f within 10 %.
 
 Controls: the mass 2 in place of 2 - n/4 and $`\tanh\vartheta = 1/s`$ must miss bar 1 at D other than 4.
+
+**B5, written 04:02 UTC before it is computed.** Seen: with the emission at the core's reversal the size of the core's part falls
+short by a further 0.17 per unit of h at every D from 3.8 to 5. Seen: along the solved path of the center (D 4) the exponent of
+its part is largest at 0.3 to 0.35 of the rest, by 0.47, 0.85, 1.33, 1.78 and 2.24 over the start in solutions 2 to 6. There
+the core is steady and its tail follows from its rate F(T). So, for $`\varphi = e^{\lambda\eta}J_{-\lambda}(m\rho)`$ and the core's steady tail
+$`\Psi`$ along the center's path,
+
+$`I = \int_{rest}(\Psi\,\partial_n\varphi - \varphi\,\partial_n\Psi)\,ds = 8\,\Theta\,e^{-2d}\,e^{\lambda(\vartheta + w_0/2)}`$,
+
+at D 4 the real number $`-8\,\Theta\,e^{-d}`$. Size and phase are two relations between F(T) and h, with no constant left.
+
+- Forecast at D 4: the size within 30 % and the phase within 0.05 of a turn for solutions 4, 5 and 6, and the miss falls with
+  the solution. Worse for 2 and 3, whose rests are too short.
+- Fails if the size is off by more than a factor 2 at solution 6, or if the phase misses by more than 0.1 of a turn.
+- Controls: the path of one solution with the h of its neighbor, a mass of 2, the rate 10 % too large.
