@@ -206,7 +206,7 @@ def tails_part(r, mass=None):
 def start():
     directory, k, out = ARGS[1], int(ARGS[2]), ARGS[3]
     o = cf.solution(directory, (k, 4.0), pieces=max(8, 6 * k - 6))
-    q = Held(o, 14 if k == 2 else 20, N=int(KW.get("points", 20)), rtol=1e-10)
+    q = Held(o, {2: 14, 3: 20}.get(k, 26), N=int(KW.get("points", 20)), rtol=1e-10)
     q.begin()
     print(q.solve(), q.h, q.A, q.mu)
     q.keep(out)
@@ -722,7 +722,7 @@ def wave(told=True):
     (s0, _, cs, _), (t0, _, ct_, _) = out
     one = s0 < 0.08 and t0 < 0.025 and cs < 0.1 and ct_ < 0.03
     term = any(tilted < flat / 2 and change > unit for flat, tilted, change, unit in out)
-    points = [(r['h'], n_, k_) for r, n_, k_ in zip(W, need, K)]
+    points, held = [(r['h'], n_, k_) for r, n_, k_ in zip(W, need, K)], True
     if W34:
         H = {(round(r["h"], 5), round(r["A"], 5)): 1 - r["c"] / r["ct"] for r in fields("line34", pair="3-4")}
         q = [(r, complex(r[tag + "_re"], r[tag + "_im"]) * factor(r["F"]) / H[round(r["h"], 5), round(r["A"], 5)]) for r in W34 if (round(r["h"], 5), round(r["A"], 5)) in H]
@@ -730,9 +730,9 @@ def wave(told=True):
         for r, v in q:
             show(f"3-4 h {r['h']:.3f} A {r['A']:.3f}: calculated over needed {rl.show(v)}")
         sizes, turns = [abs(v) for _, v in q], [np.angle(v) / 2 / math.pi for _, v in q]
-        (rl.verdict if told else (lambda *a: True))(0.52 < min(sizes) and max(sizes) < 0.64 and -0.01 < min(turns) and max(turns) < 0.08, f"between 3 and 4, {len(q)} fields: {min(sizes):.3f} to {max(sizes):.3f} at {min(turns):+.3f} to {max(turns):+.3f} of a turn (bars 0.52 to 0.64, -0.01 to +0.08)")
+        held = (rl.verdict if told else (lambda *a: True))(0.52 < min(sizes) and max(sizes) < 0.64 and -0.01 < min(turns) and max(turns) < 0.08, f"between 3 and 4, {len(q)} fields: {min(sizes):.3f} to {max(sizes):.3f} at {min(turns):+.3f} to {max(turns):+.3f} of a turn (bars 0.52 to 0.64, -0.01 to +0.08)")
     show(f"{len(W)} fields between 2 and 3. Decision by the rule of the note: " + ("one constant is missing" if one else "a term is missing" if term else "undecided"))
-    return 0 if told else points
+    return points if not told else 0 if held else 1
 
 
 def plotwave():
