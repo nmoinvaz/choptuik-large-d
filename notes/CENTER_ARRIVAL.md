@@ -6,8 +6,8 @@ solutions (`center_course_table.csv`, the harmonics tables). Status: numerical e
 
 ![Six panels: F at D 4 by solution; the climb alone; D 4 to 8 after one time scale; the climb's local rate; predicted and measured time and value of the least rate](../solver/newmath/center_arrival.svg)
 
-**1. One curve at one D: from solution 4 on**, within 5 % (F up to t = 1.5, the climb alone to t = 1). Largest spread
-of F at one D, D 3.5 to 10, percent of the median, while every solution compared still climbs:
+**1. One curve at one D: from solution 4 on**, within 5 % (F up to t = 1.5; the climb alone to t = 1, with the base line
+only). Largest spread of F at one D, D 3.5 to 10, percent of the median, while every solution compared still climbs:
 
 | from solution | t = 0.3 | 0.6 | 1 | 1.5 | 2 |
 |---|---|---|---|---|---|
@@ -41,11 +41,11 @@ ln(climb) within 0.1 over 1.9 units or more (solutions from 4, any window), with
 never over more than 1.6. The rate is none of 2(s − 1), n/2 or the growth rate at the least rate, and it does not follow
 the solution.
 
-**4. It begins where its slope meets the fall's**, at no fixed time, share or size. Over solutions from 3 up to D 7 the
-least rate's time before the reversal spreads by 15 to 43 % and its share of the half period by 13 to 53 %, and the
-climb there by 112 % or more at its worst D in every window (its share spreads 12 % at most at D 8 to 16). What works is
-its own fall plus the climb of the longest rest at that D (a flatter fall shows it further back). From solution 4 at
-D 3.4 to 5 the predicted time of the least rate is off by at most 0.04 and F by 0.01 (0.04 and 0.05 over the four
+**4. It starts at no fixed time, share or size**: the one climb meets each rest's own fall. Over solutions from 3 up to
+D 7 the least rate's time before the reversal spreads by 15 to 43 % and its share of the half period by 13 to 53 %, and
+the climb there by 112 % or more at its worst D in every window (its share spreads 12 % at most at D 8 to 16). What
+works is its own fall plus the climb of the longest rest at that D (a flatter fall shows it further back). From solution
+4 at D 3.4 to 5 the predicted time of the least rate is off by at most 0.04 and F by 0.01 (0.04 and 0.05 over the four
 windows; 0.07 and 0.05 with solution 3); at D 6, 7 by 0.05 and 0.08. The longest rest's own time is off by 0.43, its
 share by 0.58.
 
