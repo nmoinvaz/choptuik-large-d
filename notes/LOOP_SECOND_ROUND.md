@@ -144,6 +144,36 @@ seen in the numbers and is **not derived**. It is not r^(−n/2).
 - **Two areas.** The closed form c_t takes the area w of a reversal from the solved field, the calculation takes w₀.
   In c_t that makes 5 % at h = 3.85, 2.5 % at 4.5 and 0.9 % at solution 3 (*by hand*, not in the program).
 
+## 7. The solved field along a closed curve: forecast, 2027-01-02 09:10 UTC
+
+Written before the first field was read. Known then: the texts of another session, that on ln(r/T) = 0.5 to 0.9 the
+wave is not small (rms of y − 1 is 0.14 at D 4), that an open end drops 0.1 to 0.2 of the gain, and sections 5 and 6.
+
+**What a closed curve says.** The region lies in one rest. Its sides are the curve ln(r/T) = z and two lines out to the
+light cone, at the distance 1.5 from the last and from the next reversal. I take these two lines and not lines of fixed
+field, since a line of fixed field from the start or the end of a rest crosses a reversal before it gets to the cone,
+and the field there is no small wave. W is the solved r^(n/2)(y − 1) less the exact tails of both reversals. If W is a
+linear wave between the curve and the cone, then
+
+```
+(curve + line at the end − line at the start) / closed form of the tails = S − c/c_t .
+```
+
+The ray on which a held field is pushed runs through this region, so c comes back. At a solution the left side is S
+alone. S is the one term of second order that is known, the potential of each reversal on the tail of the other. So
+**1 + left side − S is a second measurement of the gain 1 − c/c_t. It uses the field and not the push,** and no model of
+the core. Nothing is fitted.
+
+**Checked first** (`loop_closed_curve.py planted`): for plane waves without reversals and for a smooth wave that obeys
+the equation with the reversals in it, the left side vanishes within 3×10⁻³ of its largest side.
+
+**Forecast.**
+
+1. *Far out* (the curve ends at most 1.1 before the cone) it returns the measured gain within 0.03 at 24 or more of the
+   28 fields. At h = 3.85 up to 0.05, since c_t takes the area w and the weight w₀.
+2. *At z = 0.7* it does not: misses of 0.05 to 0.2, smaller for longer rests. At z = 1.5 something between.
+3. The three depths differ by the second order of W between them. If far out fails too, linear theory is not complete.
+
 ## NEXT
 
 1. **The decisive test needs no model of the core.** Take y from the 28 states (raw3, folder I1326-gainheld-mac) along a

@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""The solved field of the held states against the weight of loop_second_round.py along a closed curve, D 4 (notes/LOOP_SECOND_ROUND.md section 7, #1326).
+
+The region lies in one rest: between the two lines at the distance `cut` from the last and from the next reversal, from a curve ln(r/T) = z out to the light cone. With
+W = r^(n/2) (y - 1 - the tails of the two reversals) and the weight phi the flux round it, in units of the tails' closed form, is
+    curve + line before the next reversal - line after the last one = (second order of the two tails) - c/c_t
+when the wave between curve and cone is linear: the ray on which a held field is pushed runs through the region, and c is the misfit that the push makes up for. At a
+solution c = 0. The cone itself adds nothing: the integrals along the two lines are finite parts there.
+
+  loop_closed_curve.py run DIR [NAME ...] [--depths=0.7,1.5,2.5] [--cut=1.5] [--sub=24]   DIR/*.pkl, the states of rest_gain_held.csv; rows to loop_closed_curve.csv
+  loop_closed_curve.py planted [--mutate=mass|sign]   exact linear waves in place of the solved field: the flux must vanish. Exits 1 when it does not
+Float64, one process. One state takes about a minute."""
+import csv
+import glob
+import math
+import os
+import pickle
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
+argv, sys.argv = sys.argv, sys.argv[:1]
+sys.path.insert(0, HERE)
+import loop_second_round as loop  # noqa: E402
+import rest_gain_held as held  # noqa: E402
+import rest_held as rh  # noqa: E402
+import rest_length as rl  # noqa: E402
+sys.argv = argv
+CSV, S = os.path.join(HERE, "loop_closed_curve.csv"), rl.S4
+A0 = math.atanh(1 / S)
+CA, SA, R2 = math.cosh(A0), math.sinh(A0), math.sqrt(2)
+
+
+def rays(q, sub):
+    """every outgoing ray of a half period as (s, ln r, f = sqrt2 |phi| with the sign of this rest, y - 1), and the center's course and origin of the plane as in rest_gain_held"""
+    from scipy.interpolate import CubicSpline
+    up, h, out, edge, Gb = -np.sign(q.H[0][0]), q.h, [], [], []
+    for j, fl in enumerate(q.f):
+        H, g = q.H[j], fl.g
+        x = np.r_[np.linspace(math.log(g.X1) - 2.5, 0, 900)]
+        M = g.matrix(np.exp(x))
+        for i in range(sub):
+            if i:
+                H = fl.evolve(H, h / q.S / sub, 1e-10)[0]
+            s = (j + i / sub) * h / q.S
+            _, G, gb = g.terms(H)
+            f = up * R2 * (g.P @ H)
+            out.append((s, x - s, M @ f, M @ (G / gb - 2)))
+            edge.append(f[-1])
+            Gb.append((gb[-1], f[0]))
+    s, k, Gb = np.array([r[0] for r in out]), np.arange(-2, 4), np.array(Gb).T
+
+    def periodic(v, sign):
+        return CubicSpline(np.concatenate([s + j * h for j in k]), np.concatenate([sign ** abs(j) * np.array(v) for j in k]))
+    e, gb, mid = periodic(edge, -1), periodic(Gb[0], 1), periodic(Gb[1], -1)
+    z, t, y = np.linspace(-h / 2, h / 2, 10001), np.linspace(0, h, 6001), np.linspace(0, 2 * h, 24001)
+    a = z[np.argmax(e(z, 1))]
+    fixed = -a + e(a) + h * S / 2
+    w = CubicSpline(y, 2 * np.exp(-y) / gb(y)).antiderivative()
+    return out, mid(t), np.log(w(h) / (1 - math.exp(-h)) - w(t)) - fixed, fixed
+
+
+def solved(path, sub):
+    """points of the rest as functions: for a path g(X, T) = 0 its crossings with all rays, as X, T, y - 1"""
+    rh.Held.P = tuple(map(float, pickle.load(open(path, "rb"))["P"]))
+    q = rh.load(path)
+    lines, f0, L0, fixed = rays(q, sub)
+    h, d, R = q.h, q.h, []
+    for k in (-1, 0):                                                              # the rest before the push belongs to the half period before it
+        for s, lnr, f, y in lines:
+            X, T = R2 * (lnr - k * h - fixed), R2 * f * (-1)**k + d * S / R2
+            c0, c1 = T * CA - X * SA - d, d - T * CA - X * SA
+            i = np.arange(X.size)
+            a = np.argmin(np.where(i < X.size, c0, 9)) if c0.min() < 1.2 else 0
+            b = a + np.argmin(c1[a:]) if c1[a:].min() < 1.2 else X.size - 1
+            if b - a > 12:
+                R.append((X[a:b + 1], T[a:b + 1], y[a:b + 1]))
+    return h, q.A, (f0, L0), R
+
+
+def cross(R, g):
+    """where the rays cross g = 0, by a polynomial through eight points"""
+    out = []
+    for X, T, y in R:
+        v = g(X, T)
+        i = np.flatnonzero(v[:-1] * v[1:] <= 0)
+        for k in i[:1]:
+            m = slice(max(0, k - 3), k + 5)
+            if len(v[m]) == 8 and np.all(np.diff(v[m]) * np.sign(v[k + 1] - v[k]) > 0):
+                u = v[m] / abs(v[m]).max()
+                out.append(np.linalg.solve(np.vander(u, 8), np.c_[X[m], T[m], y[m]])[-1])
+    return np.array(out).T
+
+
+def tails(X, T, d):
+    return loop.rw.tail_y(T * CA - X * SA - d, 2) + loop.rw.tail_y(d - T * CA - X * SA, 2)
+
+
+def tail(c):
+    u = 1 / np.cosh(c)**2
+    return -2 * u / (2 + u)
+
+
+class Region:
+    def __init__(o, h, wave, curve, cut, **kw):
+        """wave(kind, offset): X, T and W / r^(n/2) on the curve (kind 2) or on a line (0 after the last reversal, 1 before the next), moved by offset across it"""
+        o.h, o.d, o.cut, o.wave, o.curve = h, h, cut, wave, curve
+        o.q = loop.Dual(2.0, h, 1.01 * max((x * x - t * t).max() for x, t in curve), **kw)
+
+    def sides(o, degree=14):
+        d, cut, q, e = o.d, o.cut, o.q, 0.02
+        # the curve
+        X, T, P = o.wave(2, 0.0)
+        (Xa, Ta, Pa), (Xb, Tb, Pb) = o.wave(2, -e), o.wave(2, e)
+        lo, hi = max(T.min(), Ta.min(), Tb.min()), min(T.max(), Ta.max(), Tb.max())
+        from scipy.interpolate import CubicSpline
+
+        def along(x, t, p):
+            i = np.argsort(t)
+            return CubicSpline(t[i], np.c_[x, p][i])
+        C, Ca, Cb = along(X, T, P), along(Xa, Ta, Pa), along(Xb, Tb, Pb)
+        from scipy.optimize import brentq
+        ta = brentq(lambda t: t * CA - C(t)[0] * SA - d - cut, lo, hi)
+        tb = brentq(lambda t: d - t * CA - C(t)[0] * SA - cut, lo, hi)
+        g, w = np.polynomial.legendre.leggauss(300)
+        t = (ta + tb) / 2 + (tb - ta) / 2 * g
+        x, dx, xa, xb = C(t), C(t, 1), Ca(t), Cb(t)
+        E = np.exp(x[:, 0] / R2)
+        P, PX = x[:, 1] * E, ((xb[:, 1] - xa[:, 1]) / (xb[:, 0] - xa[:, 0]) + x[:, 1] / R2) * E
+        PT = (dx[:, 1] + x[:, 1] * dx[:, 0] / R2) * E - PX * dx[:, 0]
+        phi, fX, fT = q.at(x[:, 0], t)
+        total = -(tb - ta) / 2 * np.sum(w * (P * fX - phi * PX + (P * fT - phi * PT) * dx[:, 0]))
+        # the two lines, from the curve to the cone; v = -X - T is the distance from the cone
+        ends = []
+        for kind, tc, sign in ((1, tb, 1), (0, ta, -1)):
+            vc = -C(tc)[0] - tc
+            fits = []
+            for off in (-e, 0.0, e):
+                X, T, P = o.wave(kind, off)
+                v = -X - T
+                i = (v > -0.05) & (v < vc + 0.6)
+                fits.append(np.polynomial.Chebyshev.fit(v[i], P[i], min(degree, max(4, i.sum() // 3)), domain=[0, vc]))
+            # at fixed place along the line, v changes across it: line 1: v = e^-a (tau' ...), see `place`
+            slope = -1 if kind else 1
+
+            def smooth(v, fits=fits, kind=kind, slope=slope):
+                tau = (d - cut) if kind else (d + cut)                             # T cosh a +- X sinh a on the line
+                X, T = place(kind, tau, v)
+                E = np.exp(X / R2)
+                G, H, Gz = q.parts(T - X, v)
+                phi, dv, dU = v * G, H, v * (Gz + H + q.lam * G) / (T - X)          # times v^(-1-lam) norm
+                fX, fT = -dU - dv, dU - dv
+                f_tau = fT * CA + slope * fX * SA
+                P = fits[1](v)
+                # change of P across the line at fixed place xi: along it v moves by -e^(slope a) per unit of tau
+                shift = math.exp(slope * A0)
+                across = (fits[2](v) - fits[0](v)) / (2 * e) - shift * fits[1].deriv()(v)
+                P_tau = E * (across + slope * SA / R2 * P)
+                return P * E * f_tau - phi * P_tau
+            U0 = place(kind, (d - cut) if kind else (d + cut), np.array([0.0]))
+            v1 = min(vc / 2, q.R0 / ((U0[1] - U0[0])[0] + 1) * 0.95)
+            # - int (P phi_tau - phi P_tau) dxi from the curve to the cone; dxi = -dv e^(-+a)... the line's own length
+            ends.append(sign * loop.finite(q, smooth, v1, out=vc) * q.norm * length(kind))
+        unit = loop.target(2.0, o.h)
+        o.ta, o.tb, o.C = ta, tb, C
+        return total / unit, ends[0] / unit, ends[1] / unit
+
+    def second(o, K=10):
+        """the one term of second order that is known: each reversal's potential on the tail of the other, over the region, by lines from the curve to the cone"""
+        d, q, out = o.d, o.q, 0
+        U = (place(0, d + o.cut, np.array([0.0])), place(1, d - o.cut, np.array([0.0])))
+        U = [(t - x)[0] for x, t in U]
+        for s, w in zip(*np.polynomial.legendre.leggauss(K)):
+            s, w = (1 + s) / 2, w / 2
+            t, u = o.ta + s * (o.tb - o.ta), U[0] + s * (U[1] - U[0])
+            x, slope = o.C(t)[0], o.C(t, 1)[0]
+            vp = -x - t
+
+            def smooth(v):
+                r = v / vp
+                X, T = (r - 1) * u / 2 + r * x, (1 - r) * u / 2 + r * t
+                Xs, Ts = (r - 1) * (U[1] - U[0]) / 2 + r * slope * (o.tb - o.ta), (1 - r) * (U[1] - U[0]) / 2 + r * (o.tb - o.ta)
+                area = np.abs(Xs * (t - u / 2) - Ts * (x + u / 2)) / vp
+                c0, c1 = T * CA - X * SA - d, d - T * CA - X * SA
+                both = (loop.well(c0) * tail(c1) + loop.well(c1) * tail(c0)) / 2 * q.on
+                return v * q.parts(T - X, v)[0] * both * np.exp(X / R2) * area
+            out += w * loop.finite(q, smooth, min(vp / 2, q.R0 / (u + 2) * 0.95), out=vp)
+        return out * q.norm / loop.target(2.0, o.h)
+
+
+def place(kind, tau, v):
+    """X, T on the line T cosh a +- X sinh a = tau (+ for kind 1) at the distance v from the cone"""
+    s = 1 if kind else -1                                                          # X = -T - v
+    T = (tau + s * v * SA) / (CA - s * SA)
+    return -T - v, T
+
+
+def length(kind):
+    """-d xi / d v along the line with the sign of a path from the curve to the cone, xi = X cosh a +- T sinh a"""
+    X, T = place(kind, 1.0, np.array([0.0, 1.0]))
+    xi = X * CA + (1 if kind else -1) * T * SA
+    return xi[1] - xi[0]                                                           # - int_{v_c}^0 F (d xi/dv) dv = (d xi/dv) int_0^{v_c} F dv
+
+
+def path(course, h, z):
+    """the curve ln(r/T) = z: X against the field coordinate T"""
+    from scipy.interpolate import CubicSpline
+    f, L = course
+    i = np.unique(np.linspace(0.02 * len(f), 0.98 * len(f), 300).astype(int))
+    line = CubicSpline(f[i], L[i])
+    return lambda T: R2 * (line(np.clip((T - h * S / R2) / R2, f[i[0]], f[i[-1]])) + z)
+
+
+def planted():
+    """plane waves without reversals, and a wave that is smooth at the cone with them"""
+    C, ok = loop.courses(), True
+    for r in held.rows():
+        if r["field"] not in ("solution 2", "4.505_4.811"):
+            continue
+        h, c = float(r["h"]), C[r["field"]]
+        for z in (0.7, 1.5):
+            X = path((np.interp(np.linspace(0, 0.8, 4001), held.SHARE, c[0]), np.interp(np.linspace(0, 0.8, 4001), held.SHARE, c[1])), h, z)
+            T = np.linspace(-1.5, h * S / R2 + 3.5, 500)
+            T = T[(-X(T) - T > 0.3)]
+            for name, kw in (("plane wave", {"on": 0.0}), ("wave with the reversals", {})):
+                other = loop.Dual(2.0, h, 160.0, lam=0.0) if not kw else None
+                # a wave of the growth 3/2 and one that oscillates
+                psi = (lambda X, T: np.real(np.exp((0.3 + 0.9j) * T + np.sqrt((0.3 + 0.9j)**2 - 1.5 + 0j) * X))) if other is None else (lambda X, T: np.real(other.at(X, T)[0]))
+
+                def wave(kind, off, X=X, T=T, psi=psi, h=h, z=z):
+                    if kind == 2:
+                        x = X(T) + R2 * off
+                        return x, T, psi(x, T) * np.exp(-x / R2)
+                    v = np.linspace(-0.05, 14, 500)
+                    x, t = place(kind, (h - 1.5 if kind else h + 1.5) + off, v)
+                    return x, t, psi(x, t) * np.exp(-x / R2)
+                if KW.get("mutate") == "mass":
+                    kw = dict(kw, m2=2.0)
+                g = Region(h, wave, [(X(T), T)], 1.5, **kw)
+                if KW.get("mutate") == "sign":
+                    g.q.on = -1.0
+                    g = Region(h, wave, [(X(T), T)], 1.5, on=-1.0)
+                v = g.sides()
+                off = abs(sum(v)) / max(map(abs, v))
+                ok &= off < 3e-3
+                print(f"{r['field']}, z {z}, {name}: curve {rl.show(v[0])}, lines {rl.show(v[1])} and {rl.show(v[2])}, sum over the largest {off:.1e}", flush=True)
+    return 0 if rl.verdict(ok, "the flux round the curve vanishes within 3e-3 of its largest side") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(planted() if ARGS == ["planted"] else __doc__)
