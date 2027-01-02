@@ -1,8 +1,8 @@
-# The further program of Sec. VII: the echoing period, and the area W of half a period less the exact value w, in percent of w. Read from the logs in choptuik-large-d-raw2.
-solution,D,period,area_off_percent,source
-1,4,3.445452398,-19.700959,raw I1326-pole-outside 33b24cc9 x1c.log
-2,4,7.696318186,-0.948054,raw I1326-pole-outside 33b24cc9 x2e.log
-2,4.5,6.713293,-1.0819,raw I1326-pole-outside 33b24cc9 d2.log
-2,5,5.918113,-0.6981,raw I1326-pole-outside 33b24cc9 d2.log
-2,6,4.847084,1.7286,raw I1326-pole-outside 33b24cc9 d2.log
-2,7,4.195791,5.3242,raw I1326-pole-outside 33b24cc9 d2.log
+# The further program of Sec. VII: the echoing period, and the area W of half a period less the exact value w, in percent of w; grid_edge: where its grid ends, in units of the radius of the cone, where the log has it. Read from the logs in choptuik-large-d-raw2.
+solution,D,period,area_off_percent,grid_edge,source
+1,4,3.445452398,-19.700959,1.100,raw I1326-pole-outside 33b24cc9 x1c.log
+2,4,7.696318186,-0.948054,1.150,raw I1326-pole-outside 33b24cc9 x2e.log
+2,4.5,6.713293,-1.0819,,raw I1326-pole-outside 33b24cc9 d2.log
+2,5,5.918113,-0.6981,,raw I1326-pole-outside 33b24cc9 d2.log
+2,6,4.847084,1.7286,,raw I1326-pole-outside 33b24cc9 d2.log
+2,7,4.195791,5.3242,,raw I1326-pole-outside 33b24cc9 d2.log

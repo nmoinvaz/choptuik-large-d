@@ -1,0 +1,10 @@
+# Periods from a grid in ln r that reaches past the light cone (solver/inner_conv/log_colloc.py), where its test at the cone passes: cone_ratio, the last coefficients at the cone over the smallest singular value, is below 1.
+# edge: where the grid ends, in units of the radius of the cone. other_period: that of solver/newmath/flow_period where flow_period.csv has none.  Solution 3 is in hp/data/points_log_s3.csv.
+solution,D,period,edge,cone_ratio,other_period,source
+4,6.6,7.481069794263,1.0954,8e-38,,raw I1326-conecheck-macm3 0ac7889e r2/table/table.csv
+4,7,6.908310122851,1.1402,2e-34,,raw I1326-conecheck-macm3 0ac7889e r2/table/table.csv
+4,7.5,6.321292761628,1.1402,3e-38,,raw I1326-conecheck-macm3 0ac7889e r2/table/table.csv
+4,8,5.843296296889,1.1402,4e-41,,raw I1326-conecheck-macm3 0ac7889e r2/table/table.csv
+5,7,8.2782861852458,1.0954,1.4e-04,,raw I1326-s5exact-win2 b96880e2 s5_y7_own.log
+5,7.5,7.5087868349211,1.0954,3.4e-05,,raw I1326-s5exact-win2 b96880e2 s5_z.log
+6,8,7.927955356294,1.0954,2e-01,7.92795535629316,hp/data/points_log_s6_s11.csv; the other period: raw I1326-flow67-dh610 d38419e8 forecast.md
