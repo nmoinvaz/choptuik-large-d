@@ -1,0 +1,5 @@
+table,D,solution,name,value
+solved,4,3,"largest miss of y - 1 over its rms, z 0.6",4.5e-01
+solved,4,3,"largest miss of y - 1 over its rms, z 1",5.0e-01
+solved,4,3,"largest miss of y - 1 over its rms, z 1.5",4.0e-07
+solved,4,3,v from the state,1.1303

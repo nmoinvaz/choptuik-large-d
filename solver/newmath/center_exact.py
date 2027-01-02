@@ -226,13 +226,11 @@ class Center:
     def rest(self):
         from scipy.optimize import brentq
         F, h, self.up = self.field, self.h, 1.0
-        rate = np.abs(F.sig[1][-1] / F.l[1][-1])
-        i = np.argmax(rate)
-        g, step = rate[[i - 1, i, (i + 1) % F.N]], F.P / F.N
-        q = 0.5 * (g[0] - g[2]) / (g[0] - 2 * g[1] + g[2]) * step
-        up = -np.sign(F.sig[1][-1][i] / F.l[1][-1][i])
-        self.fixed = F.l[0][-1][i] + q * F.l[1][-1][i] + up * (F.sig[0][-1][i] + q * F.sig[1][-1][i]) + h * self.sq / 2
-        self.up, self.cone_rate = up, g[1]
+        g, last = F.sig[1][-1] / F.l[1][-1], slice(None, F.N // 2)   # of half a period of the last layer
+        up = -np.sign(g[np.argmax(np.abs(g[last]))])
+        i = flat(np.abs(g[last]))
+        self.fixed = np.median((F.l[0][-1] + up * F.sig[0][-1])[i]) + h * self.sq / 2
+        self.up, self.cone_rate = up, np.median(np.abs(g[i]))
         t = np.linspace(-far_turns(h, F.k[-1]), 6 * h, 40001)
         r = self.at(t, 1)
         ends = [brentq(lambda u: float(self.at([u], 1)[0]), t[j], t[j + 1], xtol=1e-13) for j in np.where(np.diff(np.sign(r)) != 0)[0]]
@@ -268,6 +266,19 @@ def slices(F, t):
         slope = sk / ss
         out.append((lg - s + t, y - 1, (yk - ys * slope) / (lk - ls * slope)))
     return [np.array(v).T for v in zip(*out)]
+
+
+def flat(rate):
+    """the places on the light cone where the field is at rest, up to 1e-3 of its largest rate; there ln r + sigma is constant"""
+    top = np.sort(rate)[-max(3, len(rate) // 50)]
+    i = np.argmin(np.abs(rate - top))
+    good = rate > top - 1e-3
+    a = b = i
+    while a > 0 and good[a - 1]:
+        a -= 1
+    while b < len(rate) - 1 and good[b + 1]:
+        b += 1
+    return np.arange(a, b + 1)
 
 
 def far_turns(h, far):
@@ -397,12 +408,15 @@ class Reading:
             out += np.array([pre * E, -a - b, b - a])
         return out
 
-    def C(self, a, b, z, n=80):
-        u, w = np.polynomial.legendre.leggauss(n)
-        x, w = (a + b) / 2 + (b - a) / 2 * u, (b - a) / 2 * w
+    def made(self, x, z):
+        """what the sum gains per share of the rest"""
         X, T = self.place(x, z)
         (P, PX, PT), (J, JX, JT) = self.psi(x, z), self.test(-X - T, np.log(-X - T), T - X)
-        return -np.sum(((P * JX - J * PX) * self.rn * self.f(x, 1) + (P * JT - J * PT) * self.rn * self.L(x, 1)) * w) / self.to
+        return -((P * JX - J * PX) * self.rn * self.f(x, 1) + (P * JT - J * PT) * self.rn * self.L(x, 1)) / self.to
+
+    def C(self, a, b, z, n=80):
+        u, w = np.polynomial.legendre.leggauss(n)
+        return np.sum(self.made((a + b) / 2 + (b - a) / 2 * u, z) * w) * (b - a) / 2
 
     def K(self, x, z, N=400):
         X, T = self.place(x, z)
@@ -497,14 +511,15 @@ def read_field(base):
     up, r2 = -float(np.sign(phi(first))), math.sqrt(2)
     u = first + np.linspace(0, h, 8001)
     f, T, F = up * r2 * phi(u % (2 * h)), left(u % (2 * h)) * np.exp(-u), up * r2 * P((u + h) % (2 * h) - h) * left(u % (2 * h))
-    t, best = np.linspace(-3 * h, 4 * h, 160001), None
-    g = np.gradient(up * r2 * cone(t), t)
-    for i in np.where((g[1:-1] > g[:-2]) & (g[1:-1] >= g[2:]) & (g[1:-1] > 0.95))[0] + 1:
-        a = t[i] + 0.5 * (g[i - 1] - g[i + 1]) / (g[i - 1] - 2 * g[i] + g[i + 1]) * (t[1] - t[0])
-        fixed = -a + up * r2 * float(cone(a)) + h * sq / 2
-        off = abs(math.log(T[0]) - fixed + sq * f[-1] - h / 2)
-        if best is None or off < best[0] - 0.5 or (off < best[0] + 0.5 and g[i] > best[1]):
-            best = off, g[i], fixed
+    t = np.linspace(-3 * h, 4 * h, 56001)
+    g, best = np.gradient(up * r2 * cone(t), t), None
+    for a in range(0, 56000, 8000):                                  # one half period after the other; the rest next to the plane's origin counts
+        if g[a:a + 8000].max() > 0.5:
+            i = a + flat(g[a:a + 8000])
+            fixed = np.median(-t[i] + up * r2 * cone(t[i])) + h * sq / 2
+            off = abs(math.log(T[0]) - fixed + sq * f[-1] - h / 2)
+            if best is None or off < best[0]:
+                best = off, 0, fixed
     L = np.log(T) - best[2]
     share, at = (L[0] - L) / h, lambda v: CubicSpline((L[0] - L) / h, v)(SHARE)
     share[-1] = 1
@@ -557,12 +572,12 @@ def solved(directory):
                         at = back(sig[ok])
                         z = np.log(ray[ok]) - r[0] - j * h - move + at
                         for z0 in zs:
-                            i = np.where((z[:-1] < z0) & (z[1:] >= z0))[0]
+                            i = np.where((z[:-1] < z0) & (z[1:] >= z0) & (np.diff(at) > 0))[0][:1]
                             if len(i) and 3 < i[0] < len(z) - 5 and np.all(np.diff(z[i[0] - 3:i[0] + 5]) > 0):
                                 e = slice(i[0] - 3, i[0] + 5)
                                 fit = np.polyfit(z[e] - z0, np.c_[y[ok][e], at[e]], 5)[-1]
                                 S.append((z0, (fit[1] - c.t0) / h, fit[0]))
-        S = np.array([v for v in S if 0.15 < v[1] < 0.7 and v[2] > -0.5])
+        S = np.array([v for v in S if 0.15 < v[1] < 0.7])
         off = []
         for z0 in zs:
             v = S[S[:, 0] == z0]
@@ -578,7 +593,7 @@ def solved(directory):
 def save(table, rows):
     old = [r for r in csv.reader(open(OUT)) if r and r[0] not in (table, "table")] if os.path.exists(OUT) else []
     with open(OUT, "w", newline="") as f:
-        csv.writer(f, lineterminator="\n").writerows([("table", "D", "solution", "name", "value")] + sorted(old + [[str(v) if not isinstance(v, float) else f"{v:g}" for v in r] for r in rows], key=lambda r: ("solved", "place", "gain", "side").index(r[0])))
+        csv.writer(f, lineterminator="\n").writerows([("table", "D", "solution", "name", "value")] + sorted(old + [[str(v) if not isinstance(v, float) else f"{v:g}" for v in r] for r in rows], key=lambda r: ("solved", "place", "gain", "made", "side").index(r[0])))
 
 
 def course(directory):
@@ -633,7 +648,7 @@ def pushes():
     return dict(sorted(out.items()))
 
 
-CENTERS = {}
+CENTERS, MADE = {}, np.round(np.arange(0.06, 0.821, 0.04), 2)
 
 
 def record(D, k):
@@ -651,7 +666,8 @@ def gains():
         yield ("place", D, k, "v", f"{c['v']:.4f}"), ("gain", D, k, "factor of the later reversals fitted within", f"{r.miss:.0e}"), *(("gain", D, k, name, v) for name, v in q.items()), \
             *(("gain", D, k, f"now, cut {e:g}", as_now(c, e)) for e in (0.55, 0.65, 0.75, 0.8)), *(("gain", D, k, f"closed, cut {e:g}", r.closed(cut=e)) for e in x), \
             *(("gain", D, k, f"closed, start {e:g}", r.closed(start=e)) for e in (0.03, 0.08)), ("gain", D, k, "K at the cut", r.K(0.55, 1.0)), ("gain", D, k, "closed without K", r.C(0.05, 0.55, 1.0)), \
-            ("gain", D, k, "exact less first-order wave, z 1.5, 0.2 to 0.6", exact_less(D, k, c))
+            ("gain", D, k, "exact less first-order wave, z 1.5, 0.2 to 0.6", exact_less(D, k, c)), \
+            *(("made", D, k, f"{e:.2f}", v) for e, v in zip(MADE, r.made(MADE, 1.0)) if k == 5)
 
 
 def exact_less(D, k, c, z=1.5):
@@ -696,6 +712,7 @@ def table():
     S = side_rows()
     save("place", text([r for r in rows if r[0] == "place"]))
     save("gain", text([r for r in rows if r[0] == "gain"]))
+    save("made", text([r for r in rows if r[0] == "made"]))
     save("side", text(S))
     for r in text(S):
         print(*r)
@@ -725,6 +742,55 @@ def check():
     return 0 if ok else 1
 
 
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    R = stored()
+    now, closed, right = ([(D, k, abs(v)) for (D, k, n), v in sorted(R.items()) if n == name] for name in ("now", "closed", "closed, push X^50: right side"))
+    made = {D: [(float(n), abs(v)) for (d, k, n), v in sorted(R.items()) if d == D and k == 5 and n.replace(".", "").isdigit()] for D in (4.0, 5.0)}
+    svg = G.Svg(880)
+    top = G.caption(svg, 16, 26, "The miss of the loop at higher dimension was in how its center side was read",
+                    "Left: size of the gain for solutions 3 to 7. Orange: as read so far, the sum stops at 70 % of the rest. Blue: with both open ends closed. Green: the other side, the tails of the later "
+                    "reversals, measured by a known push and divided by its formula. A perfect loop and a perfect formula lie on the thick line.") + 26
+    x0, wide, high, lo, hi = 62, 440, 330, 0.6, 1.3
+    X, Y = lambda D: x0 + wide * (D - 3.4) / 1.7, lambda v: top + high * (hi - v) / (hi - lo)
+    for v in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3):
+        svg.line(x0, Y(v), x0 + wide, Y(v), G.INK if v == 1 else G.GRID, 3 if v == 1 else 1)
+        svg.text(x0 - 10, Y(v) + 4, f"{v:g}", size=13, anchor="end")
+    for D in (3.5, 4, 4.5, 5):
+        svg.text(X(D), top + high + 20, f"{D:g}", size=13, anchor="middle")
+    svg.text(x0 + wide / 2, top + high + 42, "dimension D", size=13, anchor="middle")
+    svg.text(x0 - 40, top - 10, "size", size=13)
+    for rows, color, move in ((now, G.SERIES[1], 0), (closed, G.SERIES[0], 0), (right, G.SERIES[2], 9)):
+        for D, k, v in rows:
+            svg.add(f'<circle cx="{X(D) + move:.1f}" cy="{Y(v):.1f}" r="6" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"><title>D {D:g}, solution {k}: {v:.3f}</title></circle>')
+    svg.text(X(3.44), Y(1.22), "orange: read so far", size=14, fill=G.SERIES[1])
+    svg.text(X(3.44), Y(1.17), "green: the other side over its formula", size=14, fill=G.SERIES[2])
+    svg.text(X(4.12), Y(0.70), "blue: both ends closed", size=14, fill=G.SERIES[0])
+    x1, wide = x0 + 440 + 70, 290
+    peak = max(v for row in made.values() for _, v in row) * 1.08
+    X, Y = lambda e: x1 + wide * e / 0.9, lambda v: top + high * (1 - v / peak)
+    for v in range(int(peak) + 1):
+        svg.line(x1, Y(v), x1 + wide, Y(v), G.GRID, 1)
+        svg.text(x1 - 8, Y(v) + 4, str(v), size=13, anchor="end")
+    for e in (0, 0.2, 0.4, 0.6, 0.8):
+        svg.text(X(e), top + high + 20, f"{100 * e:.0f} %", size=13, anchor="middle")
+    svg.line(X(0.7), top, X(0.7), top + high, G.INK_SOFT, 1.5)
+    svg.text(X(0.7) - 6, top + 14, "stopped here", size=13, anchor="end", fill=G.INK_SOFT)
+    svg.text(x1 + wide / 2, top + high + 42, "part of the rest that has passed", size=13, anchor="middle")
+    svg.text(x1 - 20, top - 10, "what the sum gains per unit of the rest, solution 5", size=13)
+    for (D, row), color in zip(made.items(), (G.SERIES[6], G.SERIES[7])):
+        svg.add(f'<polyline points="{" ".join(f"{X(e):.1f},{Y(v):.1f}" for e, v in row)}" fill="none" stroke="{color}" stroke-width="3"/>')
+    svg.text(X(0.05), Y(0.3), "violet: D 4, nearly done by the end", size=13, fill=G.SERIES[6])
+    svg.text(X(0.05), Y(0.3) - 20, "red: D 5, rises again", size=13, fill=G.SERIES[7])
+    low = G.footnote(svg, ["center_exact.csv; notes/CENTER_EXACT.md"], None, ["the center's rate is taken from the solved solutions; nothing is fitted to the gain"], top + high + 68)
+    out = svg.finish(low)
+    if "check" in KW:
+        return 0 if verdict(open(SVG, encoding="utf-8").read() == out, "the picture is that of the table") else 1
+    open(SVG, "w", encoding="utf-8").write(out)
+    return 0
+
+
 if __name__ == "__main__":
-    named, with_dir = {"steady": steady, "check": check, "table": table}, {"solved": solved, "course": course, "push": push}
+    named, with_dir = {"steady": steady, "check": check, "table": table, "plot": plot}, {"solved": solved, "course": course, "push": push}
     sys.exit(with_dir[ARGS[0]](ARGS[1]) if len(ARGS) == 2 and ARGS[0] in with_dir else named[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in named else __doc__)
