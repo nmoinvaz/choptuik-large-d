@@ -102,6 +102,7 @@ fn radius(g: &Grid, st: &Stage, z: &mut Vec<DV>, it: usize) -> f64 {
 }
 /// largest step x spectral radius: the explicit method's stability
 static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+static STILL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
 /// adaptive steps over a time t: the end and the steps as fractions of t
 fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> {
@@ -602,7 +603,7 @@ impl Sol {
                 if std::env::var("FLOW_WHERE").is_ok() {
                     println!("      step {lam:.4}: residual {n2:.3e} next step/step {x2:.4} dh {dh2:+.3e}");
                 }
-                if x2 < 1.0 - 0.5 * lam {
+                if x2 < 1.0 - 0.5 * lam || (*STILL.get().unwrap() && lam == 1.0 && x2 * size < tol) {
                     break;
                 }
                 lam /= 2.0;
@@ -659,6 +660,7 @@ fn main() {
     let num = |k: &str, d: f64| kw.get(k).map_or(d, |v| v.parse().unwrap());
     let int = |k: &str, d: usize| kw.get(k).map_or(d, |v| v.parse().unwrap());
     CFL.set(num("cfl", 5.0)).unwrap();
+    STILL.set(num("still", 0.0) > 0.0).unwrap();
     grid::MUTATE.set(kw.get("mutate").unwrap_or(&"").to_string()).unwrap();
     let spec = |s: Spec| Spec {
         n0: int("n0", s.n0),
