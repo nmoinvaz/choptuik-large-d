@@ -42,3 +42,21 @@ a coefficient in closed form. The core's wave must cancel it. Equal exponents gi
   at D 4 are 1 within 0.005 (0.017 short with the real index), and within 0.01 at D 4.5 to 7.
 - **C3** (asked by the coordinator). The phase of the core's own steady tail at mid-rest drifts from solution to solution
   by as much as c does, 0.33 to 0.28 at D 4. Fails if the drift is below a third of that or has the other sign.
+
+## Outcomes so far, and a direct test of B (03:42 UTC)
+
+- **C1 failed.** At h = 7.506 the field held by a push from solution 3 has the size √2 × 4.73 and the phase 3.889, not 3.317.
+  The relation is no identity that holds for every h. It does single out the solutions.
+- **C2 failed.** With the complex index solutions 5 and 6 at D 4 add 0.9875 and 0.9867 of a turn (bar 0.005).
+- **C3 failed.** The core's own phase falls at mid-rest, so it would make c rise, and c falls. At 0.3 of the rest the whole
+  phase grows by 1.005, 1.005 and 1.011 per solution.
+
+**B2, written before it is computed.** Hold h and the size A at the center, and let two pushes $`(r/R)^{p_1}`$ and
+$`(r/R)^{p_2}`$ of H at the center's reversal close the half period. They stand for the one complex coefficient of
+$`|v|^{N + i\pi/w_0}`$: $`c = \mu_1 p_1^{-\lambda} + \mu_2 p_2^{-\lambda}`$, $`\lambda = N + i\pi/w_0`$. A solution is a zero of c.
+
+- If c is a sum of two waves, one of them from the chain of later reversals, that one depends on h alone. Then c(A) at a fixed
+  h runs on a circle about a point other than 0, and the circle passes through 0 at a solved h only.
+- Forecast: along the straight line from solution 3 to solution 4 the largest |c| lies near the middle and is about twice
+  either part. The circle's center, read at three h, falls like one exponential of h within 30 %.
+- Refuted if c(A) runs about 0 (one wave only, then no zero by balance), or if no circle fits within 20 % of its radius.
