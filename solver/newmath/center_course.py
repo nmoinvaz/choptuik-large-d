@@ -12,8 +12,8 @@ Run from the repository's root as `python3 solver/newmath/center_course.py CMD`.
   parts                        sizes of W1 F', W2 F'' and W3 F'^2 along the courses of solutions 3 to 6, D 4
   line      [--mutate=rate]    which k makes F'' = k F F'^2/(F^2 - 1) fit best, every solution of rest_shape.csv, and the same with -W3/W2 of the core in its place. rate: F 10 % too large
   powers    [--mutate=n|period]  the set I_q = T_q for q = 0, 1, 2 at solutions 3 to 6, D 4. n: the plane, the mass and the tail of n = 3 on the same course. period: h 5 % too long
-  shape     [--mutate=period|mass|steady|index] [--q=1] [--D=4|4.5|5] [--start=cubic|solved] [--lo=0.05] [--hi=0.7] [--end=0.7] [--k=5,6] [--points=120] [--write]
-                               the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. end: where the sum stops. index: a power
+  shape     [--mutate=period|mass|steady|index] [--q=1] [--D=4|4.5|5] [--start=cubic|solved] [--lo=0.05] [--hi=0.7] [--end=0.8] [--k=5,6] [--points=120] [--write]
+                               the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. end: where the sum stops, not below hi. D 4 passes, D 4.5 and 5 miss. index: a power
                                between two that a solution allows. Two processes
 
   plot      [--check]          center_course.svg from center_course.csv, which `shape --write` fills
@@ -381,7 +381,7 @@ def shape():
     val = lambda name, other: next((a.split("=")[1] for a in OPTIONS if a.startswith(f"--{name}=")), other)  # noqa: E731
     qs, lo, hi, D = tuple(int(v) + 0.5 * (MUT == "index") for v in val("q", "1").split(",")), float(val("lo", "0.05")), float(val("hi", "0.7")), float(val("D", "4"))
     ks = [int(v) for v in val("k", {4.0: "3,4,5,6", 4.5: "4,5,6", 5.0: "4,5,6,7"}[D]).split(",")]
-    jobs, ok = [(D, k, z, qs, val("start", "cubic"), lo, hi, float(val("end", hi)), int(val("points", "120"))) for k in ks for z in (0.6, 1.0)], True
+    jobs, ok = [(D, k, z, qs, val("start", "cubic"), lo, hi, float(val("end", "0.8")), int(val("points", "120"))) for k in ks for z in (0.6, 1.0)], True
     out = []
     with ProcessPoolExecutor(2) as pool:
         for r in pool.map(solve, jobs):
