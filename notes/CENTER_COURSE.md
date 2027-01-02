@@ -99,8 +99,15 @@ two ends, and solve $`I_1 = 0`$ with the same two shapes, and $`I_1 = I_2 = 0`$ 
 shapes F comes within 0.06 (rms) of the solved one for solutions 5 and 6 and is at least three times closer than the cubic. If the cubic
 is as close by itself, the test of 08:32 says nothing. With four shapes I expect it to be closer again for solution 6.
 
-*Outcome of the third, 08:36 UTC: missed.* The cubic alone is within 0.031 (solution 5) and 0.043 (6). $`I_1 = 0`$ gives 0.026 to
+*Outcome of the third, 08:35 UTC: missed.* The cubic alone is within 0.031 (solution 5) and 0.043 (6). $`I_1 = 0`$ gives 0.026 to
 0.032 and 0.021 to 0.022. So the ends did most of the work, and the numbers of 08:32 say little. **Fourth forecast, before its run:** the
 same from 0.05 to 0.7, where the cubic has to cover the steep start. If $`I_1 = 0`$ knows the shape, F stays within 0.05 (rms) for
 solutions 4 to 6 while the cubic is off by more than 0.1. If F is then off by about as much as the cubic, $`I_1 = 0`$ is no useful equation.
 Two shapes may be too few for the steep start; four shapes with $`I_1 = I_2 = 0`$ are run beside it and count as the same test.
+
+*Outcome of the fourth, 08:41 UTC: missed, but not empty.* See section 5.
+
+**Fifth forecast, before its run (the question which function of F would be straight by my $`c_1`$).** Take $`c_1 = -W_3/W_2`$ at
+ln(r/T) = 0.6 and at 1, and leave the wave and $`W_1F'`$ out. Then $`\int\exp(-\int c_1)\,dF`$ would be straight in time. The numbers
+already seen are like k = 1.2 to 1.8 at 0.6. I expect it to fit D 4 worse than artanh(1/F) in solutions 4 to 6, and not to fit D 5
+better in all of solutions 4 to 7.
