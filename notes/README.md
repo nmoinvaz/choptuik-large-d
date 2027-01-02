@@ -312,6 +312,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [STORY_REVIEW.md](STORY_REVIEW.md) | Referee's report on the story of reversals and rests, link by link (#1326) |
 | [STORY_WALL.md](STORY_WALL.md) | The center, the wall and the end of a rest: how far the picture of a decay goes (#1326) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
+| [TAILFAC.md](TAILFAC.md) | The far part's factor from held solves, away from the solutions (#1326) |
 | [TAIL_RESONANCES.md](TAIL_RESONANCES.md) | The tail's own factor is a known function times a sum of resonances (#1326) |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
 | [TEN_ALL_D.md](TEN_ALL_D.md) | Solutions 10 and 11 at every D from 56 up: a polynomial in 1/(D - 2) each (#1326) |
