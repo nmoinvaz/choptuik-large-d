@@ -34,7 +34,7 @@ class Weight:
     """phi = v^(-lam) G(ln U, R), R = U v, U = T - X, v = -X - T: smooth in v, G = 1 at the cone, factor -e^d for each rest, in the potential of all reversals. ln U runs beside the real
     axis, moved by i off, so that a reversal's line is passed at the imaginary distance `beside` at R = top"""
 
-    def __init__(q, n, h, top, beside=0.6, N=None, m2=None, on=1.0, order=60, part=0.6, rtol=1e-13, lam=None, cut=33):
+    def __init__(q, n, h, top, beside=0.45, N=None, m2=None, on=1.0, order=60, part=0.6, rtol=1e-13, lam=None, cut=33):
         import mpmath as mp
         from scipy.integrate import solve_ivp
         q.n, q.h, q.d, q.a, q.on, q.top = n, h, n * h / 2, math.atanh(1 / math.sqrt(n + 1)), on, top
@@ -83,17 +83,15 @@ class Weight:
         u = q.sol(math.log(R)) * q.unit * R**q.size
         return u[:q.N], u[q.N:]
 
-    def at(q, U, v, nodes=9, across=15):
-        """phi, U d phi/dU, v d phi/dv at complex points: polynomials in ln R through real R and in ln U through the shifted line, no wider than the next reversal's line is away"""
+    def at(q, U, v, nodes=9, across=21, wide=1.6):
+        """phi, U d phi/dU, v d phi/dv at complex points: polynomials in ln R through real R and in ln U through the shifted line"""
         U, v = np.asarray(U, complex), np.asarray(v, complex)
         lU, lR = np.log(U), np.log(U * v)
         out = np.zeros((3, U.size), complex)
         cheb = lambda m: np.cos(np.pi * (np.arange(m) + 0.5) / m)               # noqa: E731
         for i in range(U.size):
             y = lR[i].real + max(0.02, 1.5 * abs(lR[i].imag)) * cheb(nodes)
-            line = math.log(q.d + math.sqrt(q.d**2 + abs(U[i] * v[i]))) - q.a
-            far = abs((lU[i].real - line + q.w0 / 2) % q.w0 - q.w0 / 2)
-            j = np.rint((lU[i].real - q.x0 + min(0.3, max(0.6 * far, 1.5 * q.off)) * cheb(across)) / q.w0 * q.N).astype(int)
+            j = np.rint((lU[i].real - q.x0 + max(wide / math.sqrt(q.d**2 + abs(U[i] * v[i])), 1.5 * q.off) * cheb(across)) / q.w0 * q.N).astype(int)   # +- wide in chi
             x = q.x0 + j * q.w0 / q.N + 1j * q.off
             for c, t in zip(bary(y, lR[i]), y):
                 G, H = (np.fft.ifft(f) * q.N for f in q.modes(math.exp(t)))
