@@ -7,7 +7,8 @@
         with `flow_rings.py table --w0=-10` and the name *w10.txt where the core is inside ln X = -7.5)
     center_timing.py check [RAW] [--mutate=before|after|cores|exact|plant]
         a planted track and shell read back to 1e-6; with RAW, the CSV against a new reading; the D = 4 times of the task within 0.002;
-        two grids of a solution within 0.001; per D, solutions 3 on within 1 % (at least three); the guess against the other D;
+        two grids of a solution within 0.001; the D at which solutions 3 on are within 1 % (at least three); the core size
+        above which a solution is more than 1 % off; the guess against the other D;
         the center paired with the cone's reversal before or after must move by half a period and break the 1 %.  Exit 1 on a miss.
         RAW is the folder I1326-timing-rpi5 of choptuik-large-d-raw3.
 

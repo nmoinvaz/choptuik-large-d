@@ -231,6 +231,39 @@ at D = 3.5 to 4, 1.22 to 1.24 at D = 5 to 5.5 and 1.25 at D = 6. At one D the so
 
 ![The shell of the reversal at other dimensions](../solver/newmath/flow_shell.svg)
 
+**On to the center** (`solver/newmath/center_timing.py`, [center_timing.csv](../solver/newmath/center_timing.csv)).
+Take the clock ℓ at the reversal at the center, where dφ/dX there passes zero, less the clock at which the measured
+shell is at 1.6 core radii, the core radius being the place of the largest 2m/r in the core. Is this time one number
+for the solutions from the third on, as it is at D = 4? The spread below is the largest of those less the smallest,
+over their mean.
+
+| D | solution 2 | 3 | 4 | 5 | 6 | spread, 3 on |
+|---|---|---|---|---|---|---|
+| 3.5 |  |  | 1.048 | 1.049 |  | 0.04 %, two only |
+| 4 | 1.127 | 1.096 | 1.096 | 1.096 | 1.096 | 0.06 % |
+| 4.5 |  | 1.139 | 1.125 | 1.124 | 1.124 | 1.3 % |
+| 5 |  | 1.198 | 1.164 | 1.155 | 1.154 | 3.8 % |
+| 5.5 |  |  | 1.226 | 1.203 |  | 1.9 %, two only |
+| 6 |  | 1.444 | 1.342 | 1.285 | 1.262 | 13.7 % |
+
+- **At D = 4 it is one number**, 1.096 for solutions 3 to 6.
+- **At other D the late solutions agree and the earlier ones sit higher, the more the larger their core.** With a core
+  below 0.1 of the cone's radius a solution is within 0.1 % of the highest-numbered one at its D. From 0.17 to
+  0.18 it is off by 0.8 to 1.3 %, and from 0.23 to 0.62 by 1.8 to 14 %. For solution 3 at D = 6, 1.6 core
+  radii is 0.99 of the cone's radius, so its shell has hardly left the cone. At D = 5.5 and 6 no solution read has a
+  core below 0.1, so the late value there is not reached.
+- **It rises with D**: 1.05 at D = 3.5, 1.10 at D = 4, 1.12 at D = 4.5, 1.15 at D = 5. The forecast, written before a center time at any other D
+  was read, was one time at each D from the third solution on, falling with D like 3/(s + 1). The time rises, and at
+  D = 4.5 to 6 the solutions differ by more than 1 %.
+- **The guess √3 s/(s + 1)**, made from D = 4 and 5 alone, does not stand. At D = 3.5, where the late solutions agree,
+  it is 1.1 % too high. At D = 4.5 it is within 0.4 %. At D = 5.5 and 6 the highest solution read lies
+  2.2 and 5.5 % above it, but the times there still fall with the solution number, so they test nothing.
+
+The two solutions read on two grids agree to the five decimals of the table. Reading the rays with straight lines
+instead of cubics moves a time by 1×10⁻⁴ at most. Both are spreads between choices of method, not error bounds.
+Pairing the center with the cone's reversal before it moves each time by half a period, and the solutions then differ
+by 17 to 58 %. *Numerical evidence.*
+
 ## 6. The center
 
 The exact solution has no regular center, and the one member that has is the uniform collapse, where
@@ -341,6 +374,14 @@ write section 8's tables and figure. They exit 0, and 1 with `--mutate=sqrt_n` o
 
 `center`, `limit`, `rates` and `collapse` exit 1: each tests a bar or a guess that the data do not meet. The others
 exit 0. Each check has a planted fault, `--mutate=`, listed in the script.
+
+The center's times of section 5 need scipy too. The first command exits 0, and 1 with `--mutate=before`, `after`,
+`cores`, `exact` or `plant`.
+
+```sh
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw3 ../choptuik-large-d-raw3
+python3 solver/newmath/center_timing.py check ../choptuik-large-d-raw3/I1326-timing-rpi5
+```
 
 [^brady]: P. R. Brady, *Scalar field collapse: self-similarity and criticality*, Phys. Rev. D 51, 4168 (1995),
     gr-qc/9409035.
