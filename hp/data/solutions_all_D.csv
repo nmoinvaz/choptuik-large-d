@@ -4435,7 +4435,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 9,682.33,1.101700624836,7.9e-13,series,57,605,solved,1,all_D_nodes.csv
 9,2668.2,1.053881019648,2.7e-13,series,57,610,solved,1,all_D_nodes.csv
 9,inf,1.0374245029912857064249068,1e-7,series,41,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
-10,18,4.254071569961,1.9e-09,pieces,153,4838.2,solved,1,points_log_s6_s11.csv
+10,18,4.254071569961,2.6e-08,pieces,153,4838.2,solved,1,points_log_s6_s11.csv
 10,18.5,4.139491096199,1.8e-09,pieces,145,1774.2,solved,1,points_log_s6_s11.csv
 10,19,4.032631729679,5.8e-11,pieces,137,1594.1,solved,1,points_log_s6_s11.csv
 10,19.5,3.932750687553,1.1e-10,pieces,129,1342.2,solved,1,points_log_s6_s11.csv

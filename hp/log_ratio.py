@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The test at the light cone, row by row, for the periods of the log-radius collocation (hp/data/points_log_*.csv).
 
-    log_ratio.py write RAW2DIR RATIODIR [--ref=origin/main]   hp/data/points_log_ratio.csv
+    log_ratio.py write RAW2DIR RATIODIR [--ref=origin/main]   hp/data/log_ratio.csv
     log_ratio.py check [--mutate=ratio]                       the table against itself and points_log_*.csv; --mutate=ratio must exit 1
 
 The ratio is the last coefficients at the cone over the weakest singular value of the last factors (solver/inner_conv/log_colloc.py, `ratio`); above 1 the
@@ -16,7 +16,7 @@ from decimal import Decimal
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 data = f"{root}/hp/data"
-TABLE = f"{data}/points_log_ratio.csv"
+TABLE = f"{data}/log_ratio.csv"
 COLUMNS = ("solution,D,M,N,period,period_error,cone_tail,weakest,ratio,passes,from,ratio_N,folder,file,commit,"
            "second,second_period,second_difference,second_source,again_M,again_N,again_cone,again_ratio,again_period,again_difference,again_source").split(",")
 
