@@ -41,3 +41,18 @@ of the center's course up to z/(F − 1) = 2.8 later in τ, which is 0.4 of the 
 
 **Tests.** A constant F returns `phi_tail` within 10⁻³ and a slow drift returns Y1 within 1 %. The solved field at D 4 and 5
 comes back within 10⁻³ of its size. A source of the wrong strength (n/2 by 1 %) fails all three.
+
+## Second forecast (2027-01-02 09:04 UTC, before the closed expression is calculated)
+
+Known by now: the integration returns the solved field, and on z = 0.6 and 1 between 0.2 and 0.7 of the rest the exact wave and the steady tail with
+its drift term give the same number within 2 %. The wave is not linear there. On curves up to z = 1.8 the open sum with the exact wave was seen, 0.95 to
+1.17 at D 4 and 0.9 to 4 at D 5. An independent reader found that the sum is open at both ends, and gets 0.86 to 0.93 for solution 4 with the steady tail.
+
+**The closed expression.** Test function and far wave obey one linear equation. So the sum C from share a to b and the flux K at fixed field, from the
+curve to the light cone as a finite part, are tied: C(a, b) + K(b) = K(a). The gain is K(a), whatever b and z are. What is left to choose is the start a.
+The factor goes inside the integral of the test function, so that this function stays a solution. The exact wave is read where it is small.
+
+- C(a, b) + K(b) = K(a) holds within 2 % for planted waves, and within 5 % for the exact wave from z = 1.2 to 2. A reading at z = 0.6 misses by more.
+- The gain, with the start 2.5 off the last reversal's line: 0.97 ± 0.05 at D 4 (solutions 3 to 6), 0.93 ± 0.07 at D 3.5, 1.00 ± 0.06 at D 4.5 and
+  1.00 ± 0.12 at D 5. Within 0.04 of a turn. The reader forecasts 0.85 to 0.95 everywhere.
+- Moving the start from 2 to 3 changes it by 0.03 to 0.08, and this is then the error that no reading can remove.

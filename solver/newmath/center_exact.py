@@ -293,7 +293,7 @@ def passed(D, q):
         j = np.where(big, 2e5, k)
         f = np.where(big, 1 + 3.25 / k, np.exp(2 * loggamma(0.5 + j) - loggamma(1 + j) - loggamma(j)) * (j + 1.5) / (j - 1.5))
         out = out * f
-        if big.all() and np.abs(k).min() > 1e9:
+        if np.abs(k).min() > 1e7:
             break
     return out
 
@@ -304,7 +304,7 @@ def test_function(D, h, X, T, inside=True, lift=0.0):
     w0, m, d = 2 * math.atanh(1 / math.sqrt(D - 1)), math.sqrt(2 - (D - 2) / 4), (D - 2) * h / 2
     lam, out = complex(d / w0, math.pi / w0), []
     rho, eta = np.sqrt(X * X - T * T), np.arctanh(-T / X)
-    t = np.linspace(-9, 7, 1601)
+    t = np.linspace(-9, 6, 751)
     for r, e in zip(rho, eta):
         sad, total = np.arccos(-lam / (m * r)), np.zeros(3, complex)
         for side in (-1, 1):
