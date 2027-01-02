@@ -22,7 +22,7 @@ This is the test field's 1/(4 cosh²χ) after a Darboux step with u = cosh^(1/2)
 
 M is the rate of a wave against the proper distance from the line, T(M) the amplitude of e^(Mχ) after the line over the
 one before, for the solution with one exponential before it. `passage` integrates along Im χ = ±0.8, and above |M| = 40
-sums ln T = Σ c_k M^(−k) from the Riccati equation. **By hand** (`closed`): with z = (1 + tanh χ)/2 and ψ = e^(Mχ) F(z)
+sums ln T = Σ c_k M^(−k) from the Riccati equation. In closed form (`closed`), with z = (1 + tanh χ)/2 and ψ = e^(Mχ) F(z)
 the test field gives F = ₂F₁(½, ½; M + 1; z), and the Darboux step ψ' − (u'/u)ψ multiplies e^(Mχ) by M ± 3/2, so
 
 ```math
@@ -48,7 +48,7 @@ rapidity q + w₀/2, and a reversal's own tail has q = θ₀ + w₀/2.
 ## 3. The flux of one plane wave
 
 With Ψ = e^(mρ sinh(η − q)), φ = e^(λη) J_(−λ)(mρ) and I = ∫₀^∞ (φ ∂_η Ψ − Ψ ∂_η φ) dρ/ρ, finite part at the cone,
-`flux` finds I = 2e^(λq) within 4×10⁻⁵⁰ for 10 random complex q and one reversal's tail at each D. **By hand:** both
+`flux` finds I = 2e^(λq) within 4×10⁻⁵⁰ for 10 random complex q and one reversal's tail at each D. Both
 fields solve the wave equation and no term is left at either end, so I does not depend on η; taken at η = q it is e^(λq)
 times the integral of q = 0, which q → ∞ gives as 2 from the term x^(−λ) of the Bessel function. **It stops** at one
 plane wave on the whole ray (the continuation in q where no real ray converges): that the flux through one rest of a sum
