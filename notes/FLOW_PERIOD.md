@@ -220,9 +220,10 @@ h off, to first order. A residual μ₀ then allows an error of 2μ₀/(μ per u
 | 5 | 2.7×10⁻²⁴ | not completed; 10⁻⁹ off: 4.0×10⁻²² | not completed | not run | 4.3×10⁻¹⁴ | 1.3×10⁻¹⁰ | 7.6×10⁻¹⁰ |
 | 6 | 5.1×10⁻²¹ | not completed | not completed | not run | 3.9×10⁻¹⁷ | 3×10⁻⁴ | 1.9×10⁻¹² |
 
-These are the first grid, and for solution 5 the second ([held.csv](../solver/newmath/held.csv) has both grids). At a
-shift of 0.001 % the held solves agree with the first-order value to 0.2 %. The second grid gives the same μ per unit h
-to 0.3 % for solutions 1 to 3, 1.7 times more for solution 4 and 14 times less for solution 6.
+These are the first grid, and for solution 5 the second ([held.csv](../solver/newmath/held.csv) has both grids, but not
+the second grid of solution 3, whose free solve was stopped after two steps; its μ per unit h is in the raw folder). At
+a shift of 0.001 % the held solves agree with the first-order value to 0.2 %. The second grid gives the same μ per unit
+h to 0.3 % for solutions 1 to 3, 1.7 times more for solution 4 and 14 times less for solution 6.
 
 **Solutions 1 to 4 are held at 0.1 %**, solution 4 at +0.1 % only.
 
