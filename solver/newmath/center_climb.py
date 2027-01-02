@@ -13,8 +13,10 @@ Run from the repository's root as `python3 solver/newmath/center_climb.py CMD`. 
   climb [--share=0.1]              only the climb and the reversal free, the rest of the course from solution 6 at D 4, started from a climb that is stretched both ways; rows `climb`
   planted [D,k] [--mutate=mass]    a course made up here, integrated outward, searched from a start 10 % off; rows `planted`. mass: the search with mass 2. Five minutes, like each search
   free D,k ... [--from=constant]   everything free, from the calculated fall of PERIOD_TILT.md and a crude reversal (rows `fall`); rows `free`.
-                                   --from=constant: from the constant rate of PERIOD_FROM_ENDS.md. --delta, --M: the first distance of the poles and the number of harmonics
-  valley D,k                       the same search next to the solved course; rows `valley`"""
+                                   --from=constant: from the constant rate of PERIOD_FROM_ENDS.md. --delta, --M: the first distance of the poles and the number of harmonics.
+                                   --stage=inner|outer: only the first part, on the curves 4 to 6 with four powers (rows `inner`), or only what follows
+  valley D,k                       the same search next to the solved course; rows `valley`
+  plot [--check]                   center_climb.svg from the table"""
 import csv
 import math
 import os
@@ -491,10 +493,14 @@ def free():
     M, delta, flat = int(KW.get("M", 3)), float(KW.get("delta", 0.2)), KW.get("from") == "constant"
     source = "constant rate" if flat else "fall"
     for D, k in [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])]:
-        p = start(D, k, M, delta, flat)
-        print(f"D {D:g}, solution {k}: from the {source}, {len(p)} numbers, delta {delta:g}", flush=True)
-        out = search(D, search(D, p, FIRST, steps=7)["p"], CURVE)
-        against(D, k, record("free", D, k, f"from the {source}, delta {delta:g}, M {M}", out))
+        case = f"from the {source}, delta {delta:g}, M {M}"
+        print(f"D {D:g}, solution {k}: {case}, {5 + 2 * M} numbers", flush=True)
+        if KW.get("stage") != "outer":
+            out = search(D, start(D, k, M, delta, flat), FIRST, POWERS[:4], steps=7)
+            record("inner", D, k, case, out)
+        if KW.get("stage") != "inner":
+            out = search(D, stored("inner", D, k, case)[0].p, CURVE)
+            against(D, k, record("free", D, k, case, out))
     return 0
 
 
@@ -564,6 +570,90 @@ def climb():
     return 0 if ok else 1
 
 
+def stored(part, D, k, begins):
+    """the course of a stored case, and its marks"""
+    N = {r["name"]: float(r["value"]) for r in rows() if (r["part"], r["D"], r["solution"]) == (part, f"{D:g}", str(k)) and r["case"].startswith(begins)}
+    c = Course(D, [N[f"number {i}"] for i in range(sum(a.startswith("number") for a in N))], field=False)
+    return c, N
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    svg, D, k, all_ = G.Svg(1000), 4.0, 4, rows()
+    GRAY, BLUE, ORANGE, GREEN = "#7a7668", G.SERIES[0], G.SERIES[1], G.SERIES[2]
+    svg.text(16, 28, "A field that is smooth on the past light cone fixes the fall of the center's rate and its climb, but not how sharp the reversal is", size=15, fill=G.INK, weight="bold")
+    svg.text(16, 48, "Everything from the dimension alone, D = 4, solution 4. No solved course goes into the searches; the gray curve is there to compare.", size=12)
+    # the course
+    m, real = solved(D, k)
+    o = [("the solved solution", GRAY, 5, lambda x: real(x), m["L"])]
+    for part, begins, name, color in (("free", "from the fall, delta 0.2, M 3", "found from a calculated fall", BLUE), ("free", "from the constant", "found from a constant rate", ORANGE)):
+        c, N = stored(part, D, k, begins)
+        o.append((name, color, 2.2, lambda x, c=c: c.at(c.t0 + x, 1), N["L"]))
+    X, Y = G.axes(svg, 70, 100, 520, 330, (0, 8), (0, 5), "time after a reversal, −ln(time left)", "rate of the field at the center, F", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    svg.text(70, 86, "The course of the center from one reversal to the next", size=13, fill=G.INK, weight="bold")
+    for i, (name, color, wide, F, L) in enumerate(o):
+        x = np.linspace(0, m["h"], 1201)
+        y = np.abs(F(x))
+        svg.add(f'<polyline points="{" ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip(x, y))}" fill="none" stroke="{color}" stroke-width="{wide}" opacity="{0.55 if i == 0 else 1}"/>')
+        svg.line(250, 122 + 20 * i, 278, 122 + 20 * i, color, wide)
+        svg.text(286, 126 + 20 * i, f"{name}, L = {L:.2f}", size=12, fill=G.INK)
+    c = start(D, k, 3, 0.2, True)
+    x = np.linspace(0, c[0], 1201)
+    y = np.abs(rate(D, c, x))
+    svg.add(f'<polyline points="{" ".join(f"{X(a):.1f},{Y(min(b, 5)):.1f}" for a, b in zip(x, y))}" fill="none" stroke="{ORANGE}" stroke-width="1.3" stroke-dasharray="4 4"/>')
+    svg.line(250, 182, 278, 182, ORANGE, 1.3)
+    svg.text(286, 186, "dashed: where the orange one began", size=12, fill=G.INK)
+    # the measure
+    svg.text(680, 86, "The wave that must be absent outside", size=13, fill=G.INK, weight="bold")
+    X, Y = G.axes(svg, 680, 100, 290, 330, (4.8, 7.2), (0.003, 1, "log"), "curve b − a, farther out to the right", "share of it in the flux", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    V = {(r["case"], float(r["curve"])): float(r["value"]) for r in all_ if (r["part"], r["D"], r["solution"], r["name"]) == ("measure", "4", "4", "all")}
+    for case, color, name, dy in (("reversal's speed +10 %", G.SERIES[7], "reversal 10 % too fast", -8), ("stretched +5 %", G.SERIES[3], "climb 5 % longer", -10), ("shifted +0.1", G.SERIES[6], "climb 0.1 later", 16), ("solved", GRAY, "solved course", 16)):
+        pts = [(X(a), Y(V[case, a])) for a in (5.0, 6.0, 7.0)]
+        svg.add(f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in pts)}" fill="none" stroke="{color}" stroke-width="2"/>')
+        for a, b in pts:
+            svg.add(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="5" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"/>')
+        svg.text(pts[0][0] + 6, pts[0][1] + dy, name, size=12, fill=G.INK)
+    # the misses
+    top = 520
+    svg.text(70, top, "How far the found courses are from the solved ones", size=13, fill=G.INK, weight="bold")
+    names = ("h", "half period"), ("least", "least rate"), ("F -2", "rate 2 before"), ("F -1", "rate 1 before"), ("F -0.5", "rate 0.5 before"), ("L", "L")
+    cases = []
+    for r in all_:
+        q = r["part"], r["D"], r["solution"], r["case"]
+        if r["part"] == "free" and q not in cases:
+            cases.append(q)
+    colors = {"4": BLUE, "4.5": GREEN, "5": G.SERIES[3], "3.5": G.SERIES[6]}
+    lo, hi = -32, 16
+    X = G.Axis(lo, hi, 200, 970)
+    for v in range(-30, 20, 5):
+        svg.line(X(v), top + 16, X(v), top + 16 + 30 * len(names), G.GRID if v else G.INK_SOFT)
+        svg.text(X(v), top + 32 + 30 * len(names), f"{v:+d} %" if v else "0", size=11, anchor="middle")
+    for i, (a, name) in enumerate(names):
+        y = top + 34 + 30 * i
+        svg.text(188, y + 4, name, size=12, fill=G.INK, anchor="end")
+        for j, q in enumerate(cases):
+            N = {r["name"]: float(r["value"]) for r in all_ if (r["part"], r["D"], r["solution"], r["case"]) == q}
+            if N["left"] > GOOD:
+                continue
+            v = 100 * (N[a] / solved(float(q[1]), int(q[2]))[0][a] - 1)
+            svg.add(f'<circle cx="{X(max(lo, min(hi, v))):.1f}" cy="{y + 2 * ((j % 5) - 2):.1f}" r="5" fill="{colors.get(q[1], GRAY)}" fill-opacity="0.8" stroke="{G.SURFACE}" stroke-width="1"><title>D {q[1]}, solution {q[2]}, {G.esc(q[3])}: {v:+.1f} %</title></circle>')
+    used = [d for d in ("3.5", "4", "4.5", "5") if any(q[1] == d for q in cases)]
+    for j, d in enumerate(used):
+        svg.add(f'<circle cx="{720 + 62 * j}" cy="{top - 4}" r="5" fill="{colors[d]}"/>')
+        svg.text(728 + 62 * j, top, f"D {d}", size=12, fill=G.INK)
+    end = G.footnote(svg, ["center_climb.csv, solution_harmonics.csv, center_data_harmonics.csv; notes/CENTER_CLIMB.md"], None, ["L: time left at the reversal over the length of the reversal. Each dot is one search that leaves less than " + f"{100 * GOOD:g} %"], top + 50 + 30 * len(names))
+    out = svg.finish(end)
+    path = OUT.replace(".csv", ".svg")
+    if "check" in KW:
+        return 0 if ce.verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table") else 1
+    open(path, "w", encoding="utf-8").write(out)
+    return 0
+
+
+GOOD = 0.005                                                                     # a search that leaves more has not arrived
+
+
 if __name__ == "__main__":
-    named = {"measure": measure, "check": check, "climb": climb, "planted": planted, "free": free, "valley": valley}
+    named = {"measure": measure, "check": check, "climb": climb, "planted": planted, "free": free, "valley": valley, "plot": plot}
     sys.exit(named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)

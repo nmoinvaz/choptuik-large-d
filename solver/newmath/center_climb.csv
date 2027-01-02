@@ -270,6 +270,49 @@ free,4,4,,"from the fall, delta 0.2, M 3",number 7,-0.039143013
 free,4,4,,"from the fall, delta 0.2, M 3",number 8,0.51130002
 free,4,4,,"from the fall, delta 0.2, M 3",number 9,-0.017426264
 free,4,4,,"from the fall, delta 0.2, M 3",number 10,0.25881972
+free,4,5,,"from the fall, delta 0.2, M 3",h,9.3298
+free,4,5,,"from the fall, delta 0.2, M 3",v,1.5642
+free,4,5,,"from the fall, delta 0.2, M 3",slope,29.019
+free,4,5,,"from the fall, delta 0.2, M 3",L,5.387
+free,4,5,,"from the fall, delta 0.2, M 3",A,9.8278
+free,4,5,,"from the fall, delta 0.2, M 3",peak,4.0425
+free,4,5,,"from the fall, delta 0.2, M 3",least,1.4817
+free,4,5,,"from the fall, delta 0.2, M 3",when,2.9431
+free,4,5,,"from the fall, delta 0.2, M 3",last,2.4221
+free,4,5,,"from the fall, delta 0.2, M 3",F -2.5,1.5226
+free,4,5,,"from the fall, delta 0.2, M 3",F -2,1.6336
+free,4,5,,"from the fall, delta 0.2, M 3",F -1.5,1.7243
+free,4,5,,"from the fall, delta 0.2, M 3",F -1,1.7456
+free,4,5,,"from the fall, delta 0.2, M 3",F -0.75,1.7845
+free,4,5,,"from the fall, delta 0.2, M 3",F -0.5,1.9608
+free,4,5,,"from the fall, delta 0.2, M 3",F -0.25,2.3822
+free,4,5,,"from the fall, delta 0.2, M 3",F +0.25,4.0425
+free,4,5,,"from the fall, delta 0.2, M 3",F +0.5,3.5648
+free,4,5,,"from the fall, delta 0.2, M 3",F +1,3.1317
+free,4,5,,"from the fall, delta 0.2, M 3",F +2,2.7371
+free,4,5,,"from the fall, delta 0.2, M 3",left,0.21986
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 0,5.2
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 1,2.5
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 2,2.3
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 3,1.8
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 4,1.2
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 5,0.97
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 6,0.5
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 7,0.31
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 8,0.22
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 9,0.15
+free,4,5,,"from the fall, delta 0.2, M 3",singular value 10,0.1
+free,4,5,,"from the fall, delta 0.2, M 3",number 0,9.3297501
+free,4,5,,"from the fall, delta 0.2, M 3",number 1,1.5641573
+free,4,5,,"from the fall, delta 0.2, M 3",number 2,0.19954215
+free,4,5,,"from the fall, delta 0.2, M 3",number 3,-0.34291425
+free,4,5,,"from the fall, delta 0.2, M 3",number 4,-0.26437345
+free,4,5,,"from the fall, delta 0.2, M 3",number 5,0.71142324
+free,4,5,,"from the fall, delta 0.2, M 3",number 6,1.7434441
+free,4,5,,"from the fall, delta 0.2, M 3",number 7,0.0796825
+free,4,5,,"from the fall, delta 0.2, M 3",number 8,0.58682654
+free,4,5,,"from the fall, delta 0.2, M 3",number 9,-0.0091780353
+free,4,5,,"from the fall, delta 0.2, M 3",number 10,0.23021067
 measure,4,4,5,solved,q 0,0.02283
 measure,4,4,5,solved,q 1,0.00570
 measure,4,4,5,solved,q 2,0.00347
