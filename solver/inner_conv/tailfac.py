@@ -31,7 +31,7 @@ is S.  No number of any solution enters.  One solve gives a reading at each powe
         the family
     form [--md=DIR] [--mutate=conj]  the forms of rho_2(omega), fitted up to omega 20, the larger omega predicted ->
         data/tailfac_form.csv; exit 1 if the power law at the theory's speed misses a blind value
-    check [--md=DIR] [--mutate=alpha|near|family|agree]
+    check [--md=DIR] [--mutate=alpha|near|family|agree|onej]
         the series fit on a made-up series, and the near part's angle at three solutions
     ahead OMEGA A2 [--md=DIR]
         ln tau at a shape above the table's, carried there from its shapes from 0.8 on: data/tailfac_ahead.csv
@@ -395,21 +395,27 @@ AGREE = 0.1  # how near in ln two runs must be for a value above alpha^2 HIGH[0]
 
 
 def agree_check(mutate):
-    """True unless two runs 1.1 apart at a high shape give no value and two 0.02 apart give one"""
-    def row(J, far):
-        return dict(omega=10, alpha2=0.9, J=J, M=21, periods=1.5, near_share=0, near_turn_effect=0, spread=0.001,
+    """True unless two runs 1.1 apart at a high shape give no value, nor two of one J, and two 0.02 apart of two J
+    give one"""
+    def row(J, far, M=21):
+        return dict(omega=10, alpha2=0.9, J=J, M=M, periods=1.5, near_share=0, near_turn_effect=0, spread=0.001,
                     re_ln_far=far, im_ln_far=-1.4)
 
     apart = judge([row(340, -3.0), row(360, -1.9)], 10 if mutate == "agree" else AGREE)
     near = judge([row(340, -3.86), row(360, -3.84)])
+    one = judge([row(340, -3.86), row(340, -3.84, 29)], other_J=mutate != "onej")
     refused, taken = not any(r["best"] for r in apart), any(r["best"] for r in near)
-    print(f"agree: runs apart refused {refused}, runs near taken {taken}: {'PASS' if refused and taken else 'FAIL'}")
-    return not (refused and taken)
+    alone = not any(r["best"] for r in one)
+    ok = refused and taken and alone
+    print(f"agree: runs apart refused {refused}, one J refused {alone}, runs near taken {taken}: "
+          f"{'PASS' if ok else 'FAIL'}")
+    return not ok
 
 
-def judge(rows, agree=AGREE):
+def judge(rows, agree=AGREE, other_J=True):
     """marks the row that stands for each omega and shape (`best`, of the most harmonics and then powers among the
-    allowed; above HIGH[0] only if another allowed run is within `agree` of it) and gives each row an error in ln of the far part: the largest of its spread, what the other angle of K
+    allowed; above HIGH[0] only if an allowed run of another J is within `agree` of it: runs of one J share the
+    window, and so its error) and gives each row an error in ln of the far part: the largest of its spread, what the other angle of K
     moves it, a tenth of the near part's share (the size of K), and, for the best row, its distance from the other
     allowed runs at other J, M or scale.  None of these is a bound"""
     G = {}
@@ -421,7 +427,8 @@ def judge(rows, agree=AGREE):
         good = [r for r in group if allowed(r)]
         top = max(good, key=lambda r: (int(r["M"]), int(r["J"]))) if good else None
         if top and float(top["alpha2"]) > HIGH[0]:
-            if not any(abs(turn(far(q) - far(top))) <= agree for q in good if q is not top):
+            if not any(abs(turn(far(q) - far(top))) <= agree for q in good
+                       if q is not top and (int(q["J"]) != int(top["J"]) or not other_J)):
                 top = None
         for r in group:
             err = max(float(r["spread"]), float(r["near_turn_effect"]), 0.1 * float(r["near_share"]))

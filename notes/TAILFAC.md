@@ -24,7 +24,7 @@ All of this is *numerical evidence*. The errors quoted are spreads between runs 
 - Next to a solution the reading is τ plus 𝒦 e^(size), the near part. For the table, 𝒦 is taken as ln|𝒦| =
   1.5 ln ω + 2.32 − 9.47/ω at −1/4 turn, and a row whose near part is more than 0.3 of the reading does not stand.
 - Above α² = 0.875 only M ≥ 21 is used: at ω = 7.963 and α² = 0.885, M = 13 is off by 0.12 in ln. A value there also
-  needs two runs within 0.1 of each other in ln.
+  needs two J within 0.1 of each other in ln.
 - At large ω and α² the solve can converge to another root, whose reading is wrong by up to several units in ln. The
   center tells them apart: at ω ≤ 9.996, |Y₀₁/Y₀₀| depends on the shape and hardly on ω (0.092 at α² = 0.8, 0.113 at
   0.87). `tailfac.py family` leaves out a state more than 3% off the ω = 7.963 curve, or whose phase of Y₀₁/Y₀₀³ is more
@@ -75,8 +75,8 @@ At ω = 7.963:
 | arg τ (radians) | 0.091 | 0.063 | −0.093 | −0.262 | −0.427 | −0.601 | −0.694 | −0.750 |
 
 With the factor F0 of the shape divided out, `re_ln_R` in the table moves little at large shapes: at ω = 9.996 it
-stays between −1.42 and −1.44 from α² = 0.8 to 0.9, at ω = 11.44 between −1.08 and −1.11 from 0.8 to 0.87, and
-at ω = 12 between −0.94 and −1.00 from 0.8 to 0.85. At ω = 5.841 and 7.963 it still moves by several hundredths, and
+stays between −1.42 and −1.44 from α² = 0.8 to 0.9, at ω = 11.44 between −1.10 and −1.11 from 0.8 to 0.87, and
+at ω = 12 between −0.94 and −1.00 from 0.8 to 0.86. At ω = 5.841 and 7.963 it still moves by several hundredths, and
 the angle keeps turning at 7.963.
 
 ## Periods from the balance
@@ -88,13 +88,14 @@ solved for. 𝒦 is ln|𝒦| = 1.5 ln ω + 2.10 − 9.98/ω at −1/4 turn, fitt
 
 | solution | 10 | 15 | 24 | 33 | 45 | 60 |
 |---|---|---|---|---|---|---|
-| period over stored, with the table | +0.25% | +0.23% | +0.14% | +0.09% | +0.07% | +0.05% |
+| period over stored, with the table | +0.25% | +0.22% | +0.13% | +0.08% | +0.08% | −0.07% |
 | with τ = 1 | +6.30% | +4.21% | +2.53% | +1.72% | +1.13% | +0.71% |
-| table without ω = 9.996 | +0.25% | +0.22% | +0.19% | +0.12% | +0.08% | +0.03% |
+| table without ω = 9.996 | +0.25% | +0.22% | +0.16% | +0.15% | +0.10% | −0.07% |
 
 - The other form of 𝒦, ln|𝒦| = 2 ln ω + 0.19 − 23.3/ω², moves no period by more than 0.02%.
 - Solutions 45 and 60 have α² = 0.926 and 0.929, above the last shape of every ω. Both are carried past the table in
-  shape, and solution 60, at ω = 12.3, in ω as well.
+  shape, and solution 60, at ω = 12.3, in ω as well. As top shapes came in they moved between +0.03% and +0.12%, and
+  between −0.09% and +0.05%: read them to 0.1%.
 - `--mutate=label`, which takes the neighboring solution's phase, moves the periods by 0.7% to 2.8%.
 
 ## 𝒦 without a solution, and the tangent reading
@@ -120,7 +121,8 @@ cancel. The fitted far part there, beside `notes/ARMS_APART.md`:
 ## Limits
 
 - At ω ≥ 11.4 a long step in α² or ω lands on another root. Short predicted steps with M = 21 reach α² = 0.88 at
-  ω = 11.44.
+  ω = 11.44. At 0.88 only one J has been read, over 1.26 periods, with an angle 0.2 radians off its neighbors', and no
+  value is given.
 - At ω = 12 and α² = 0.83, M = 21 has no root on the curve: |Y₀₁/Y₀₀| is 0.092 or 0.107 depending on the start, each
   at two J. M = 29 gives 0.099, as ω = 9.996 and 11.44 do, so M = 21 is too few there. At α² = 0.8, M = 21 and 29 give
   the same root (ln τ differs by 0.0002).
@@ -140,7 +142,7 @@ From `solver/inner_conv`, with multidouble's package in `--md=DIR` where this Py
     python tailfac.py series [--mutate=alpha]
     python tailfac.py form [--mutate=conj]
     python tailfac.py family STATES.csv ...
-    python tailfac.py check [--mutate=alpha|near|family|agree]
+    python tailfac.py check [--mutate=alpha|near|family|agree|onej]
     python tailfac.py balance [--mutate=label]
     python tailfac.py nearfit 7.962646 0.9079 [--mutate=none]
     python tailfac.py nearfit 5.8409 0.8705 --from-shape=0.8,0.82,0.84
