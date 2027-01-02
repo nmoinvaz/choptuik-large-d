@@ -55,7 +55,7 @@ def known():
 
 
 def states(dirs):
-    """{(solution, D): (state, path)} for D up to 3.5, at the largest number of harmonics"""
+    """{(solution, D): {M: (state, path)}} for D up to 3.5"""
     Q, rt_limit = modules()
     table, best = known(), {}
     for d in dirs:
@@ -77,8 +77,7 @@ def states(dirs):
                     continue
                 k = min(near)[1]
             key = (k, round(D, 11))
-            if key not in best or best[key][0]["M"] < st["M"]:
-                best[key] = (st, path)
+            best.setdefault(key, {})[st["M"]] = (st, path)
     return Q, best
 
 
@@ -150,7 +149,8 @@ def measure(dirs):
     rows, lines = [], []
     n = Q.NQ
     s = 2 * np.pi * np.arange(n) / n
-    for (k, D), (st, path) in sorted(S.items()):
+    for (k, D), by_M in sorted(S.items()):
+        st = by_M[max(by_M)][0]
         try:
             c = Q.center_rt(st)
         except AssertionError:
@@ -168,13 +168,23 @@ def measure(dirs):
             C = [float(1 - Q.trig(B[x], np.array([s[m["i2"]]]), 2 * np.pi)[0]) for x in nodes]
             r.update(H2=m["H2"], W2=m["W2"], A2=m["A2"], HW2=m["H2"] * m["W2"], part2=m["part2"], lead2=1 - m["part2"], dtau2=m["dtau2"], tau_lead2=h - m["dtau2"],
                      delay=mu * dt, x0=math.tanh(mu * dt / 2), core=max(C), core_inner=C[0], static=1 / (D - 2))
+        for M in sorted(by_M, reverse=True)[1:]:
+            try:
+                c2 = Q.center_rt(by_M[M][0])
+            except AssertionError:
+                continue
+            m2 = measure_one(-c2.u, R2 * c2.V, c2.Delta / 2)
+            r.update(other_M=M, H1_diff=abs(m2["H1"] / m["H1"] - 1))
+            if "H2" in m and "H2" in m2:
+                r.update(H2_diff=abs(m2["H2"] / m["H2"] - 1))
+            break
         rows.append(r)
         if any(k == kk and abs(D - d) < 1e-9 for kk, d in SHOWN):
             T = np.concatenate([tau, tau + h])
             F = np.concatenate([f, -f])
             x = np.unique(np.concatenate([np.linspace(0, 1, 301), (T[(T > m["t0"]) & (T < m["t0"] + h)][::8] - m["t0"]) / h]))
             lines += [dict(solution=k, D=f"{D:.12g}", part=f"{p:.5f}", rate=f"{abs(np.interp(m['t0'] + p * h, T, F)):.4f}") for p in x]
-    names = ("solution D M Delta zeros rest_rate H1 H1_before W1 A1 lag1 H2 W2 A2 HW2 part2 lead2 dtau2 tau_lead2 delay x0 core core_inner static").split()
+    names = ("solution D M Delta zeros rest_rate H1 H1_before W1 A1 lag1 H2 W2 A2 HW2 part2 lead2 dtau2 tau_lead2 delay x0 core core_inner static other_M H1_diff H2_diff").split()
     write(STATES, [{x: (f"{r[x]:.6g}" if isinstance(r.get(x), float) else r.get(x, "")) for x in names} for r in rows])
     write(LINES, lines)
     print(f"{len(rows)} states, {sum('H2' in r for r in rows)} with a second burst")
@@ -211,7 +221,17 @@ def law_rows():
         x = np.array([r["D"] - 3 for r in q])
         add(k, "first_states", len(q))
         add(k, "first_D_lowest", x.min() + 3)
-        add(k, "first_q_height", power(x, np.array([r["H1"] for r in q]))[0])
+        h1 = np.array([r["H1"] for r in q])
+        o = np.argsort(x)
+        m = max(3, len(q) // 3)
+        add(k, "first_q_height", power(x, h1)[0])
+        add(k, "first_q_low_end", power(x[o[:m]], h1[o[:m]])[0])
+        add(k, "first_q_high_end", power(x[o[-m:]], h1[o[-m:]])[0])
+        for name in ("H1_diff", "H2_diff"):
+            v = np.array([r[name] for r in q if name in r])
+            if len(v):
+                add(k, name + "_states", len(v))
+                add(k, name + "_most", v.max())
         for name in ("H1", "W1", "A1"):
             v = np.array([r[name] for r in q if name in r])
             add(k, name + "_least", v.min())
@@ -250,10 +270,14 @@ def law_rows():
         for name in ("HW2", "A2"):
             v = np.array([r[name] for r in q])
             add(k, name + "_spread", v.max() / v.min() - 1)
+        for name in ("dtau2", "delay"):
+            add(k, name + "_lowest_over_highest_D", q[0][name] / q[-1][name] - 1)
         add(k, "delay_most_over_ln2", max(r["delay"] for r in q) / math.log(2))
         ratio = np.array([(1 - r["core"]) / (1 - r["static"]) for r in q])
         add(k, "core_deficit_over_static_least", ratio.min())
         add(k, "core_deficit_over_static_most", ratio.max())
+    x0 = np.array([r["x0"] for q in data.values() for r in q])
+    add(0, "x0_spread_all_solutions", x0.max() / x0.min() - 1)
     ks = sorted(fits)
     for k in ks:
         for other in ks:
@@ -285,8 +309,8 @@ def planted():
     want = dict(H1=H1, H2=H2, W2=W, A2=A, dtau2=c2)
     worst = {k: abs(m.get(k, math.inf) / v - 1) for k, v in want.items()}
     print("planted: " + ", ".join(f"{k} off by {v:.1e}" for k, v in worst.items()))
-    bad = [k for k, v in worst.items() if not v < 2e-3]
-    print("planted: " + (f"FAIL {bad}" if bad else "every quantity back within 2e-3"))
+    bad = [k for k, v in worst.items() if not v < 1e-3]
+    print("planted: " + (f"FAIL {bad}" if bad else "every quantity back within 1e-3"))
     return 1 if bad else 0
 
 
