@@ -20,6 +20,9 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
         the angles of tau and K of data/ladder_arms_zero.csv per unit omega between neighbouring solutions
     arms_apart.py shift
         the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
+    arms_apart.py wcompare
+        the readings with the omega terms against those with --slope times d ell (data/ladder_arms_slope_terms.csv, made by
+        the same command without --wterms and with --csv=ladder_arms_slope_terms.csv)
     arms_apart.py again N [--mutate=noA]
         the readings of solution N at two or more J or M, less their mode factor A, agree within 0.03 in ln and 0.01 turns;
         exit 1 when not
@@ -74,7 +77,7 @@ from mpmath import mp  # noqa: E402
 import ladder_law as law  # noqa: E402
 import ladder_law_tail as tail  # noqa: E402
 
-CSV = f"{HERE}/data/ladder_arms_apart.csv"
+CSV = f"{HERE}/data/{OPT.get('csv', 'ladder_arms_apart.csv')}"
 HEAD = (
     "solution omega l alpha2 M J S_over_S0 S_over_S0_last powers size_condition ln_factor turns_of_factor ln_K turns_of_K "
     "power_std_ln power_std_turns spread_ln spread_turns backward_over_forward ln_factor_l turns_l ln_factor_n turns_n "
@@ -378,6 +381,32 @@ def flat():
     return int(bool(bad))
 
 
+def wcompare():
+    """the readings at the J of the zero table with the omega terms (ladder_arms_apart.csv) and with the fixed slope times
+    d ell (ladder_arms_apart_slope.csv), each less A: ln|tau| at S/S0 = 0, the l-n spread, the turns; then what the fit of
+    K over 8..75 in omega alone forecasts for 100, against the reading"""
+    A = {(int(q["solution"]), int(q["J"])): float(q["A"]) for q in rows_of("ladder_arms_a.csv")}
+    z = rows_of("ladder_arms_zero.csv")
+    both = [{(int(r["solution"]), int(r["J"])): r for r in rows_of(f)} for f in ("ladder_arms_slope_terms.csv", "ladder_arms_apart.csv")]
+    print("solution  J  ln|tau|_0 slope-term  omega-terms  change   spread slope  omega   turns slope  omega")
+    lK = [[], []]
+    for q in z:
+        n, J, w = int(q["solution"]), int(q["J"]), float(q["omega"])
+        r = [b[n, J] for b in both]
+        v = [float(x["ln_factor"]) - A[n, J] for x in r]
+        print(f"{n:>5} {J:>5} {v[0]:14.4f} {v[1]:12.4f} {v[1] - v[0]:+8.4f} {float(r[0]['spread_ln']):10.3f} {float(r[1]['spread_ln']):7.3f} "
+              f"{float(r[0]['turns_of_factor']):11.4f} {float(r[1]['turns_of_factor']):7.4f}")
+        for i in (0, 1):
+            lK[i].append((w, v[i] - float(r[i]["size_condition"])))
+    for i, name in ((0, "slope term"), (1, "omega terms")):
+        w = np.array([a for a, b in lK[i]])
+        y = np.array([b for a, b in lK[i]])
+        m = w < 15
+        for p, e in ((1.5, 1), (2, 2)):
+            b, c, _ = line(w[m] ** -e, y[m] - p * np.log(w[m]))
+            print(f"{name}: fit of ln|K| = {p} ln w + c + d/w^{e} over 8..75 misses 100 by {y[-1] - (p * np.log(w[-1]) + c + b * w[-1] ** -e):+.4f}")
+
+
 def again(n):
     """the stored readings of solution n (two or more J or M) less their mode factor A: one number within 0.03 in ln and 0.01
     in turns, exit 1 when not; --mutate=noA leaves A out and must exit 1 where the J differ"""
@@ -549,6 +578,8 @@ def main():
     a = [x for x in ARGS if not x.startswith("--")]
     if a[:1] == ["reach"]:
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
+    if a[:1] == ["wcompare"]:
+        return wcompare()
     if a[:1] == ["again"]:
         sys.exit(again(int(a[1])))
     if a[:1] == ["flat"]:
