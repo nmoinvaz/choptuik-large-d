@@ -32,7 +32,7 @@ y = (n − 1)(G − 1), L = ln r. With L and σ as coordinates, for every n (*ch
 - **Scaling gives nothing.** The Lagrangian is zero on a solution, and what is left of the current cancels term by term.
   In four-dimensional vacuum the scaling and the coordinate changes are all symmetries there are, and no law comes from
   them (Torre and Anderson, abstract). That no further law exists *with* the scalar field is not proved here.
-- **Tested** on the static solution, on Kol's reversal and on the homogeneous collapse, n = 1.5, 2, 3 and 5: misses below
+- **Tested** on the static solution, on Kol's reversal and on the homogeneous collapse, n = 1.5, 2, 3, 5: misses below
   10⁻¹². With one sign turned they are 10 and more.
 
 ## 2. Why they leave F free
@@ -61,7 +61,7 @@ The scalar charge inside z is Tⁿq. Its balance is
 - **Slow drift,** q = q₀(F) + F′q₁ and J = J₀ + F′J₁: the order F′ reads **nq₁ − J₁ = dq₀/dF.** An identity in F, within
   3×10⁻⁹. So the flux answers to the drift by just what the charge needs. F′ itself drops out.
 - **With the static solution put outside the edge** the balance does give a number. At D 4, F = 2 it is −0.5, +3.3,
-  −19, −2.4, +1.0 and +5.1 for r/T = 1, 1.8, 2.7, 4.1, 7.4 and 20. It depends on the edge and is no law. The solved F′ at
+  −19, −2.4, +1.0 and +5.1 for r/T = 1, 1.8, 2.7, 4.1, 7.4 and 20. It depends on the edge, so it is no law. Solved, F′ at
   F = 2 is −0.29 to −0.46 in solutions 4 to 6.
 - **Read the other way** the core is a gauge: F′ = (w₊ − W(F))/W₁(F), w₊ the incoming wave at the edge, W its value at a
   steady core. At r = 1.8T and D 4, W₁ is −0.087, −0.052, −0.027 and −0.013 for F = 1.3, 1.6, 2 and 2.5, where w₊ is
@@ -71,7 +71,8 @@ The scalar charge inside z is Tⁿq. Its balance is
 
 The tail of the next reversal is −4e^(−2χ) in y, a wave r²e^(2sσ) (REST_LENGTH.md, section 1). On a core of rate F it
 grows like e^(λτ), λ = 2sF − 2. The core's answer to such a wave is calculated, δF = −4e^(−2χ₀)/a(F), χ₀ at r = T, with
-a(F) = 1.3 to 4.8 for F = 1.35 to 2 at D 4. The place of the core is read from the solved courses (`push`).
+a(F) = 1.3 to 4.8 for F = 1.35 to 2 at D 4. The place of the core is read from the solved courses (`push`, whose bars
+were set after these numbers were seen).
 
 | D, solution | part of F′ at 30 % | 40 % | 50 % | 60 % | F least at | push there, over F′ half way | push as large as F′ half way at |
 |---|---|---|---|---|---|---|---|
@@ -92,8 +93,7 @@ arcoth F = its boost angle. The difference, at 30, 40, 50 and 60 % (`boost`):
 | D 4 | +0.025, +0.008, +0.002, −0.006 | +0.003, −0.021, −0.022, −0.011 | −0.021, −0.041, −0.038, −0.020 | |
 | D 5 | +0.104, +0.075, +0.048, +0.008 | +0.078, +0.046, +0.032, +0.017 | +0.055, +0.026, +0.016, +0.013 | +0.041, +0.010, −0.003, −0.003 |
 
-It is good in the middle of a rest. At D 4 the difference grows with the solution's number, so it is not shown to be the
-limit. No balance here gives it.
+It is good in the middle of a rest. No balance here gives it, and at D 4 the difference grows with the solution's number.
 
 ## 5. Forecasts and outcomes
 

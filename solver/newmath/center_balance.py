@@ -8,11 +8,11 @@
   swing   cores whose rate swings up and down, D 4 and 5: every law as a balance of the core, the charge inside against the flux through its edge
   charge  the scalar charge q(F) of a steady core, dq/dF, and the balance to first order in the drift: F' drops out. The same with the static solution put outside the edge
   push    the growing tail of the next exact reversal on the core: its push on F against the drift of F, and where F turns up again
-  boost   the center's path against one of constant distance from the fixed point of the half period's boost
+  boost   the center's path against one of constant distance from the fixed point of the half period's boost. Exits 1: the bar of 0.03 is missed
   write   all numbers to center_balance.csv
   plot    center_balance.svg from the table
 
-Each command exits 1 when a bar is missed, and with --mutate=sign, which turns one sign of a law (laws, swing, charge), of a field equation (free) or of the push.
+Each command exits 1 when a bar is missed. So do the first five with --mutate=sign, which turns one sign of a law (laws, free, swing, charge) or of the push.
 Coordinates of the laws: L = ln r and s = sqrt2 |phi|. P, Q = r sqrt(G) times the derivative of s along the unit vectors orthogonal to and along grad r, G = 1/|grad r|^2,
 y = (n-1)(G-1), n = D - 2. Of a core: z = ln(r/T), T the time left at the center when it has the same field, tau = -ln T, F = ds/dtau. Float64."""
 import csv
@@ -63,11 +63,11 @@ def laws():
         "Kol's reversal": ((sp.log(sp.cosh(v)) + s * u) / n, (u + s * sp.log(sp.cosh(v))) / n, n - 1),
         "homogeneous collapse": (sp.log(-v) / n + sp.log(u), -sp.log(-v) * s / n, u**2)}
     for name, (l, f, w) in exact.items():
-        dot = lambda a, b, w=w: w * (sp.diff(a, u) * sp.diff(b, u) - sp.diff(a, v) * sp.diff(b, v))  # noqa: E731
+        dot = lambda a, b, w=w: w * (sp.diff(a, u) * sp.diff(b, u) - sp.diff(a, v) * sp.diff(b, v))
         g = 1 / dot(l, l)
         p, q = g * w * (sp.diff(l, u) * sp.diff(f, v) - sp.diff(l, v) * sp.diff(f, u)), g * dot(l, f)
         J = sp.Matrix([[sp.diff(l, u), sp.diff(l, v)], [sp.diff(f, u), sp.diff(f, v)]]).inv()
-        dL, dx = (lambda a, i=i, J=J: sp.diff(a, u) * J[0, i] + sp.diff(a, v) * J[1, i] for i in (0, 1))  # noqa: E731
+        dL, dx = (lambda a, i=i, J=J: sp.diff(a, u) * J[0, i] + sp.diff(a, v) * J[1, i] for i in (0, 1))
         yy, e, r = (n - 1) * (g - 1), sp.log(g), sp.exp(n * l)
         rest = {"Q": dL(q) - p * dx(p) + q * dx(q) + (yy + n - 1) * q, "P": dL(p) - p * dx(q) + q * dx(p) + (yy - 1) * p,
                 "mass along r": dL(e) - p**2 + q**2 + yy, "mass in time": dx(e) - 2 * q,
@@ -84,7 +84,7 @@ def scaling(sp, n):
     """metric e^(2w) (dx^2 - dt^2) + e^(2L) (sphere): the action less a total derivative of B has first derivatives only; its Noether current for w, L -> w + c, L + c is n B"""
     X = sp.symbols("t x")
     w, l, f = (sp.Function(v)(*X) for v in "wLf")
-    dot, box = lambda a, b: sp.diff(a, X[1]) * sp.diff(b, X[1]) - sp.diff(a, X[0]) * sp.diff(b, X[0]), lambda a: sp.diff(a, X[1], 2) - sp.diff(a, X[0], 2)  # noqa: E731
+    dot, box = lambda a, b: sp.diff(a, X[1]) * sp.diff(b, X[1]) - sp.diff(a, X[0]) * sp.diff(b, X[0]), lambda a: sp.diff(a, X[1], 2) - sp.diff(a, X[0], 2)
     r, up = sp.exp(l), (-1, 1)
     first = r**n * (2 * n * dot(w, l) + n * (n - 1) * dot(l, l) - n * dot(f, f)) + n * (n - 1) * r ** (n - 2) * sp.exp(2 * w)
     full = r**n * (-2 * box(w) - 2 * n * box(r) / r - n * (n - 1) * dot(l, l) - n * dot(f, f)) + n * (n - 1) * r ** (n - 2) * sp.exp(2 * w)
@@ -98,10 +98,10 @@ def free():
     import sympy as sp
     n, last = sp.symbols("n", positive=True), 6
     F = sp.symbols("F0:8")
-    rate = lambda a: sp.expand(sum(sp.diff(a, F[i]) * F[i + 1] for i in range(7)))  # noqa: E731
+    rate = lambda a: sp.expand(sum(sp.diff(a, F[i]) * F[i + 1] for i in range(7)))
     P, Q, E = {1: F[0]}, {}, {}
-    mul = lambda a, b, j: sum(a[i] * b[j - i] for i in a if j - i in b)  # noqa: E731
-    move = lambda a: {j: j * c + rate(c) for j, c in a.items()}  # noqa: E731
+    mul = lambda a, b, j: sum(a[i] * b[j - i] for i in a if j - i in b)
+    move = lambda a: {j: j * c + rate(c) for j, c in a.items()}
 
     def y_at(j):   # (n-1)(e^E - 1) from the known coefficients of E
         out, term = 0, {0: sp.Integer(1)}
@@ -159,7 +159,7 @@ def swing_core(n, middle, width, speed, z1=1.6, N=48, z0=-6.0, step=0.004):
     t = 2 * np.pi * np.arange(N) / N / w
     K = 1j * w * np.fft.fftfreq(N, 1 / N)
     K[np.abs(K) > w * N / 3] = 0
-    dt = lambda a: np.fft.ifft(K * np.fft.fft(a)).real  # noqa: E731
+    dt = lambda a: np.fft.ifft(K * np.fft.fft(a)).real
     F = 1 / np.tanh(middle + width * np.sin(w * t))
     e = math.exp(z0)
 
@@ -179,7 +179,7 @@ def swing_rows():
     for D in (4, 5):
         n = D - 2
         for times in (1, 3):
-            t, F, dt, rhs, Z, V = swing_core(n, 0.6, 0.25, 0.0975 * times)
+            _, F, dt, rhs, Z, V = swing_core(n, 0.6, 0.25, 0.0975 * times)
             for z, v in zip(Z, V):
                 if min(abs(z - a) for a in (-1, 0, 0.6, 1, 1.6)) > 1e-9:
                     continue
@@ -283,7 +283,7 @@ def course(D, k):
     if D == 4:
         c = rl.center(k)
         return c["h"], (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1]), c["f"], c["L"], c["F"]
-    read = lambda name: [r for r in csv.DictReader(open(os.path.join(HERE, name))) if float(r["D"]) == D and r["solution"] == str(k)]  # noqa: E731
+    read = lambda name: [r for r in csv.DictReader(open(os.path.join(HERE, name))) if float(r["D"]) == D and r["solution"] == str(k)]
     share, F = np.array([(float(r["share"]), float(r["rate"])) for r in read("rest_shape.csv")]).T
     h, mean = (float(read("rest_least.csv")[0][v]) for v in ("half_period", "mean_rate"))
     A, spline, x = h * mean / 2, CubicSpline(share, F), np.linspace(0.05, 0.95, 901)
@@ -392,7 +392,7 @@ def plot():
     import data_graphs as G
     import solution_colors
     svg, w, h, top = G.Svg(1120), 430, 380, 112
-    line = lambda X, Y, a, b, c, dash="": svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="2.4"{dash} points="' + " ".join(f"{X(u):.1f},{Y(v):.1f}" for u, v in zip(a, b)) + '"/>')  # noqa: E731
+    line = lambda X, Y, a, b, c, dash="": svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="2.4"{dash} points="' + " ".join(f"{X(u):.1f},{Y(v):.1f}" for u, v in zip(a, b)) + '"/>')
 
     def head(x, title, *text):
         svg.text(x, 24, title, size=15, fill=G.INK)
