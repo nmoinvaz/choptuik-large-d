@@ -264,6 +264,71 @@ def table(paths):
         csv.writer(f, lineterminator="\n").writerows([head.split()] + out)
 
 
+def fit_powers(x, y, terms, weight):
+    """the complex coefficients of x^0 .. x^(terms-1) nearest y, each row weighted, by la.lstsq"""
+    sys.path.append(os.path.join(HERE, "..", "proof"))
+    if "md" in OPT:
+        sys.path.append(OPT["md"])  # where multidouble is installed, if not in this Python
+    import la
+
+    A = np.array([x**p for p in range(terms)]).T * weight[:, None]
+    return np.array([complex(a, b) for a, b in zip(la.lstsq(A, y.real * weight, cov=False).x,
+                                                   la.lstsq(A, y.imag * weight, cov=False).x)])
+
+
+def expand(x, t, rho):
+    """ln tau = alpha^2 rho + alpha^4 rho_2 + alpha^6 rho_3 + ... from readings t at the shapes x = alpha^2.  Returns
+    the slope fitted with rho left free, then rho_2, rho_3 with rho held, each with its spread: the largest distance
+    over 3 and 4 terms and over the shapes up to 0.15 and all of them"""
+    got, free = [], []
+    for top in (0.151, 0.26):
+        use = x <= top
+        for terms in (3, 4):
+            if use.sum() < terms + 1:
+                continue
+            # the reading's error is near even in ln tau, so rho_2 = (ln tau / x - rho) / x carries it over x^2
+            got.append(fit_powers(x[use], (t[use] / x[use] - rho) / x[use], terms, x[use] ** 2))
+            free.append(fit_powers(x[use], t[use] / x[use], terms + 1, x[use])[0])
+    best = got[-1]
+    return free[-1], best[:2], np.array([max(abs(g[n] - best[n]) for g in got) for n in (0, 1)])
+
+
+SERIES_BAR = 0.15  # how far the freely fitted slope may stand from rho, which is found apart from these solves
+
+
+def series(out, mutate):
+    import ladder_law_resonance as res
+
+    failed = False
+    for omega, (x, t) in values().items():
+        use = x <= 0.26
+        if use.sum() < 4:
+            continue
+        x, t = x[use] * (1.05 if mutate == "alpha" else 1), t[use]
+        rho, scatter = res.rho(omega)
+        free, (r2, r3), spread = expand(x, t, rho)
+        failed |= abs(free - rho) > SERIES_BAR
+        out.append([omega, len(x), f"{x[-1]:.3f}", f"{rho.real:.4f}", f"{rho.imag:.4f}", f"{scatter:.4f}",
+                    f"{free.real:.4f}", f"{free.imag:.4f}", f"{abs(free - rho):.4f}", f"{r2.real:.3f}", f"{r2.imag:.3f}",
+                    f"{spread[0]:.3f}", f"{abs(r2):.3f}", f"{np.angle(r2):.4f}", f"{r3.real:.2f}", f"{r3.imag:.2f}",
+                    f"{spread[1]:.2f}"])
+        print(*out[-1])
+    return failed
+
+
+def planted(mutate):
+    """the fit of `expand` on a made-up series with the sizes of the real one and its reading error"""
+    x = np.array([0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.25])
+    rho, r2, r3, r4, r5 = -4.5 + 1.45j, -3 - 5j, 8 + 12j, -20 - 15j, 30 + 10j
+    rng = np.random.default_rng(1)
+    t = rho * x + r2 * x**2 + r3 * x**3 + r4 * x**4 + r5 * x**5 + 2e-2 * x * (rng.normal(size=7) + 1j * rng.normal(size=7)) / 20
+    free, (got2, got3), spread = expand(x * (1.05 if mutate == "alpha" else 1), t, rho)
+    ok = abs(free - rho) < SERIES_BAR and abs(got2 - r2) < 0.5 and abs(got3 - r3) < 6
+    print(f"planted: rho_2 {got2:.3f} for {r2}, spread {spread[0]:.3f}; rho_3 {got3:.2f} for {r3}; "
+          f"free rho off by {abs(free - rho):.4f}: {'PASS' if ok else 'FAIL'}")
+    return not ok
+
+
 K_FORMS = {"1.5 ln": lambda w: 1.5 * np.log(w) + 2.10 - 9.98 / w, "2 ln": lambda w: 2 * np.log(w) + 0.19 - 23.3 / w**2}
 
 
@@ -400,6 +465,17 @@ if __name__ == "__main__":
         again(v[1])
     elif v[:1] == ["table"]:
         table(v[1:])
+    elif v[:1] == ["check"]:
+        sys.exit(int(planted(OPT.get("mutate", ""))))
+    elif v[:1] == ["series"]:
+        rows = []
+        failed = series(rows, OPT.get("mutate", ""))
+        if not OPT.get("mutate"):
+            head = ("omega points alpha2_to re_rho im_rho rho_scatter re_free_rho im_free_rho free_miss re_rho2 im_rho2 "
+                    "spread2 abs_rho2 arg_rho2 re_rho3 im_rho3 spread3")
+            with open(f"{HERE}/data/tailfac_series.csv", "w", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows([head.split()] + rows)
+        sys.exit(int(failed))
     elif v[:1] == ["balance"]:
         rows = balance([int(x) for x in OPT.get("n", "10,15,24,33,45,60").split(",")], OPT.get("tau", "table"),
                        float(OPT["drop"]) if "drop" in OPT else None, OPT.get("mutate", ""))
