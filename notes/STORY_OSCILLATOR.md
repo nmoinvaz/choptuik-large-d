@@ -57,3 +57,15 @@ plus, within a factor 2 of
 | x₀ = 0.3 | 400 | 160 | 60 | 21 |
 
 0.3 is expected to hold, 0.2 with a chance of one half, since the core is near.
+
+**Forecasts for the loop,** 07:25 UTC, before the numbers. Known: section 7 of REST_LENGTH.md, REST_GAIN.md, sections 4 and
+5 of GROWTH_LOW_D.md, the gravity note.
+
+5. *Zeros.* Two free exponentials fitted to the fields farther than 0.4 from solutions 2 and 3, with no closed form, have
+   L = 1 at both within 10 % of a step and at 4 within 25 %. Linear exponents give one point per turn by construction. So
+   "the only ones" can be tested only with quadratic exponents, and only inside the fields: none besides 2 and 3.
+6. *Count.* The return map has 2k growing multipliers at D 4, the modes and the rate λ_g of the light cone. λ_g is the
+   exact root with index μ − 1, a shift of the light cone. So the loop's count is 2k, and one of them is a choice of the
+   ray. The calculated phase of the core misses the lag at λ_g by less than 0.2 of a half turn.
+7. *Gain.* The factor taken at each moment and the solved field in place of the steady one both raise the size. Their
+   product is within 15 % of 1 at D 3.5 to 4.1 for solutions 3 and 4. By hand it is 1.0 to 1.1 for solution 4 at D 4.
