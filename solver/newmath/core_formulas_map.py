@@ -16,11 +16,11 @@ import data_graphs as G  # noqa: E402
 PICTURE = os.path.join(HERE, "core_formulas.svg")
 OPT = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 EXACT, HAND, SEEN, GAP = "#1baf7a", "#2a78d6", "#eda100", "#e34948"
-PLAIN = (("REVERSAL", "FLIP"), ("Reversal", "Flip"), ("reversal", "flip"), ("THE REST", "THE WAIT"), ("Rest", "Wait"), ("a rest", "a wait"), ("each rest", "each wait"), ("rests", "waits"), ("half a period", "half an echo"), ("half periods", "half echoes"))
+PLAIN = (("REVERSAL", "FLIP"), ("Reversal", "Flip"), ("reversal", "flip"), ("THE REST", "THE WAIT"), ("Rest", "Wait"), ("a rest", "a wait"), ("each rest", "each wait"), ("rests", "waits"), ("half a period", "half an echo"), ("half periods", "half echoes"), ("half periods", "half echoes"))
 
 # name, column, columns wide, row, color, number and title, formula, sentence (one or two lines)
 BOXES = [
-    ("one", 0, 2, 0, EXACT, "1  One equation for the whole collapse", "E(ln r, σ),  E = −ln |∇r|²,  σ = √2 φ", ("Round gravity with a field is one function: how strong gravity is at each size r and field φ.", "On every light ray  dE/d ln r = g² − y.")),
+    ("one", 0, 2, 0, EXACT, "1  One equation for the whole collapse (Navarro 1998)", "E(ln r, σ),  E = −ln |∇r|²,  σ = √2 φ", ("Round gravity with a field is one function: how strong gravity is at each size r and field φ.", "On every light ray  dE/d ln r = g² − y.")),
     ("echo", 2, 1, 0, EXACT, "2  It repeats", "E(ln r − h, −σ) = E(ln r, σ)", ("After half a period h all is back:", "smaller, and with the field reversed.")),
     ("speed", 0, 3, 1, EXACT, "3  One shape that moves, at different speeds c", "E = E(ln r + c σ)", ("Reversal and center obey the same ordinary equation. Only the speed differs:  c = √(D − 1) in a reversal,  c = 1/F at a center whose field runs at the steady rate F.",)),
     ("flip", 0, 1, 2, EXACT, "4  Reversal, exact (Kol 2005)", "|∇r|² = (1 − 1/n)(1 + r²e^{2sσ}/n)", ("On the light cone its area is w = 2 arcoth s.", "n = D − 2 and s = √(D − 1).")),
@@ -31,16 +31,16 @@ BOXES = [
     ("grow", 2, 1, 3, HAND, "9  Growth of a small change at the center", "n/2 + ½√(n(10 − D)(F² − 1))", ("The faster the field runs, the faster", "a small change grows.")),
     ("pass", 0, 1, 4, EXACT, "10  Passing a reversal", "𝒯(κ) = Γ(κ)Γ(κ+1)/Γ(κ+½)² · (κ−³⁄₂)/(κ+³⁄₂)", ("The part of a wave that gets through.",)),
     ("power", 1, 1, 4, EXACT, "11  Where the field could break", "e^{−λw} = −e^{−nh/2}", ("The only powers λ of the distance from", "the light cone that repeat with the solution.")),
-    ("course", 2, 1, 4, GAP, "Missing", "F(τ) = ?", ("How the center slows down during a rest.", "Without it all rests come out 1 to 4 % too long.")),
+    ("course", 2, 1, 4, GAP, "Missing", "F(τ) = ?", ("How the center slows down during a rest.", "Without it all half periods are 1 to 6 % too long.", "Its mean alone: 2.00 by hand at D = 4, solved 2.0 to 2.1.")),
     ("smooth", 0, 3, 5, HAND, "12  Smooth on the light cone", "Z(1/F) + Z(√(D − 1)) = 0", ("The wave of the center and the tails of all later reversals must cancel on the light cone. Both are one function Z, read at two speeds. Only some lengths h allow it.",)),
-    ("step", 0, 2, 6, HAND, "13  The ladder", "h_{k+1} − h_{k} = 2π / [ ¼(8 − n)√n sin δ + n(π − δ)/(2w) ],   cos δ = √(n(n + 1))/(8 − n)", ("How much longer each next solution is, from the dimension alone. From D = 5.76 up, δ = 0.", "Solved steps: within 4.3 % from D = 3.2 to 12.")),
-    ("count", 2, 1, 6, SEEN, "14  How many numbers to tune", "2k − 1  for solution k", ("One turn more of the wave, two growing", "changes more. Counted, not derived.")),
+    ("step", 0, 2, 6, HAND, "13  The ladder", "h_{k+1} − h_{k} = 2π / [ ¼(8 − n)√n sin δ + n(π − δ)/(2w) ],   cos δ = √(n(n + 1))/(8 − n)", ("How much longer each next solution is, from the dimension alone.", "Solved steps from solution 3 on: within 4.3 % from D = 3.2 to 12.", "δ: how the wave of the center meets the light cone. 90° it only swings, 0° it only fades (from D = 5.76 up).")),
+    ("count", 2, 1, 6, SEEN, "14  How many numbers to tune", "2k − 1  for solution k", ("One turn more of the wave, two growing changes", "more. Counted here, explained at D = ∞.")),
 ]
 ARROWS = [("one", "echo", ""), ("one", "speed", ""), ("speed", "flip", "c = √(D − 1)"), ("speed", "rest", "nothing moves"), ("speed", "tail", "c = 1/F"), ("flip", "beside", ""), ("rest", "wave", ""), ("rest", "tail", "-"),
           ("tail", "grow", ""), ("wave", "beside", "-"), ("wave", "grow", "-"), ("beside", "pass", ""), ("wave", "power", ""), ("grow", "course", "!"), ("pass", "smooth", ""), ("power", "smooth", ""), ("course", "smooth", "!"),
           ("smooth", "step", ""), ("smooth", "count", "")]
 W, X0, COL, GAPX = 1240, 24, 384, 20
-TOP, TALL, GAPY = 92, {0: 104, 1: 86, 2: 104, 3: 104, 4: 104, 5: 86, 6: 104}, {0: 30, 1: 46, 2: 30, 3: 30, 4: 30, 5: 30, 6: 0}
+TOP, TALL, GAPY = 92, {0: 104, 1: 86, 2: 104, 3: 104, 4: 122, 5: 86, 6: 122}, {0: 30, 1: 46, 2: 30, 3: 30, 4: 30, 5: 30, 6: 0}
 
 
 def say(text):
@@ -135,7 +135,10 @@ def draw():
         rich(svg, x + 18, y + 47, formula, size, G.INK, "600", family=' font-family="\'STIX Two Text\', \'Times New Roman\', serif"')
         for i, line in enumerate(lines):
             rich(svg, x + 18, y + 70 + 19 * i, say(line), 14, G.INK_SOFT)
-    low = G.footnote(svg, ["notes/CORE_FORMULAS.md, solver/newmath/core_formulas.py"], None, [say("r: size. φ: field. h: half a period. k: number of the solution. y = (D − 3)(1/|∇r|² − 1): strength of gravity, 1 in a rest. g: rate of √2 φ along light. κ, λ, γ: rates of small waves.")], bottom + 20)
+    for i, line in enumerate(("r: size.   φ: field.   h: half a period.   k: number of the solution.   D: dimension, n = D − 2.   F: rate of √2 φ at the center.   g: its rate along light.",
+                              "y = (D − 3)(1/|∇r|² − 1): strength of gravity, 1 in a rest.   χ: time counted from a reversal.   κ, λ, γ: rates of small waves.   Z: what a wave leaves on the light cone.")):
+        svg.text(X0, bottom + 26 + 21 * i, say(line), size=14)
+    low = G.footnote(svg, ["notes/CORE_FORMULAS.md, solver/newmath/core_formulas.py"], None, [], bottom + 54)
     return svg.finish(low)
 
 

@@ -129,7 +129,7 @@ def core(n, F):
     """a of the tail y - 1 = Re a e^(g z), z = ln(r/T), of the regular center with the steady rate F. E starts as (F r/(s T))^2"""
     from scipy.integrate import solve_ivp
     c, g = 1 / F, plane(n, 1 / F)[0]
-    far, e = min(14 / abs(g.real), 9), F * F / (n + 1) * math.exp(-14)
+    far, e = 14 / abs(g.real), F * F / (n + 1) * math.exp(-14)
     o = solve_ivp(lambda z, u: [u[1], slope(n, c, *u)], [-7, far], [e, 2 * e], rtol=1e-11, atol=1e-15, method="DOP853", dense_output=True)
     out = []
     for z in (0.7 * far, 0.85 * far):
