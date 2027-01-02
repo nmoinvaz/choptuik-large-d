@@ -4,7 +4,9 @@
 
 **Verdict** (*numerical evidence*). Nonspherical modes grow on solution 2 at D = 4 and on both sides of it. At D = 4
 there are two growing scalar-type modes at l = 2, 3, 4 and 6 and one at l = 8, and one growing vector-type mode and one
-test-field mode at each l from 2 to 7. The vector type and the test field have none at l = 8, 10 and 12 (section 8). The
+test-field mode at each l from 2 to 7. The vector type and the test field have none at l = 8, 10 and 12, and the scalar
+type has none at l = 9 and 10 (section 8). So growth stops between l = 7 and 8 for the vector type and the test field,
+and between l = 8 and 9 for the scalar type among the l run. The scalar type was not run at l = 5, 7 or above 10. The
 set at D = 4 rests on an assumption: it is what the time map's leading eigenvalues show with 14 and with 28 vectors, and
 no winding count was made.
 
@@ -216,7 +218,8 @@ near D = 5; it is above 5.93.
   it passed the filter and the checks of section 4; a growing mode that the iteration misses would not be in the table.
   Section 8 adds the comparison of 14 and 28 vectors at D = 4.
 - At D other than 4, l ≥ 5, and l = 3 and 4 at D = 5.43125 and 5.73125, are not run. At D = 4 the scalar type at l = 5,
-  7 and above 10 is not run, so "nothing grows at high l" is read from the fall of the rates with l and is not shown.
+  7 and above 10 is not run, so "no scalar mode grows at high l" is read from the fall of the rates with l and is not
+  shown.
 - The vector type and test field above D = 4.7 need a finer grid at the outer edge or another outer condition.
 - The extrapolation of the l = 2 mode to D ≈ 7 is a line through three rates.
 - The error bars here are checks, not enclosures: each "±" is the change of a rate under a refinement.
@@ -263,14 +266,32 @@ it does not, and drops it from 3×10⁻². So at D = 4 a kept mode is not shown 
 | 6 | +0.213+0.678i, +0.108+0.217i | +0.110+0.218i | +0.122+0.083i |
 | 7 | not run | +0.047+0.161i | +0.058+0.422i |
 | 8 | +0.062+0.224i | none (−0.016) | none (−0.007) |
-| 9 | @S9@ | not run | not run |
-| 10 | @S10@ | none (−0.148) | none (−0.139) |
+| 9 | none (−0.011, misses the bar) | not run | not run |
+| 10 | none (−0.083, misses the bar) | none (−0.148) | none (−0.139) |
 | 12 | not run | none (−0.271) | none (−0.267) |
 
-The rates are rounded from `nonspherical_second_rows.csv`. A value in parentheses is the leading rate, below zero. A
-pair ±i is one row.
+The rates are rounded from `nonspherical_second_rows.csv`. "none" has no rate above zero that passes the filter; the
+value in parentheses is the leading rate below zero that belongs to the same family as the rows above it. A pair ±i is
+one row. Where a rate is below zero its sign does not rest on the filter. The scalar rows at l = 9 and 10 miss the bar
+(M_t 1.2×10⁻² and 1.6×10⁻²) at spacing 0.014; a finer spacing was not run.
 
-@COUNT@
+**The count** (`nonspherical_second.py count`). For each type and l it compares 14 and 28 vectors. The rows with
+Re λ > 0 are the same (rates within 10⁻⁶, residual below 10⁻⁴), they move by at most 5×10⁻⁴ on a second grid or time
+step, and the first row below zero with 28 vectors is resolved (residual below 10⁻⁴).
+
+| type | l | rows with Re λ > 0 | of them passing the filter | next row, Re λ |
+|---|---|---|---|---|
+| scalar | 2, 3, 4 | 4 | 2 | −0.57, −0.60, −0.56 |
+| scalar | 6 | 4 | 2 (the larger one from spacing 0.014 on) | @N6@ |
+| scalar | 8 | 3 | 1 | −0.017 |
+| scalar | 9, 10 | 2 | 0 | −0.011, −0.083 |
+| vector, test | 2 to 7 | 1 | 1 | −0.42 to −0.49 |
+| vector, test | 8, 10, 12 | 0 | 0 | −0.007 to −0.27 |
+
+This is a count under an assumption: that no growing mode lies outside the subspace the iteration found with either
+block size. No winding count was made. The resolved row below zero is often one that breaks the constraints, so it is
+judged by its residual alone. `--mutate=drop` (a leading row left out) and `--mutate=longer` (the same for the longer l
+= 6 run) fail, exit 1.
 
 **Resolution decides two of the scalar modes.** At l = 2 the inner edge matters: at x_min = 0.0016 both kept modes read
 M_t = 1.0×10⁻³, on the bar, and at 0.0012 they read 6.2×10⁻⁴ and 4.2×10⁻⁴. At l = 6 the spacing matters and x_min does
@@ -288,8 +309,24 @@ The rate moves by 10⁻⁵. So a mode that misses the bar by a factor of 5 here 
 constraint-breaking stay at M_t between 0.6 and 0.9 on every grid.
 
 **Other checks.** On the test field, `waves_higher.py`'s own sample (1600 nodes) run at x_min = 0.001 and c.f.l. 0.2
-gives +0.35782+0.3995i (l = 2), +0.24678+0.5873i (l = 4) and −0.00662+0.7619i (l = 8), within 3×10⁻⁴ of the rows above.
+gives +0.35782+0.3995i (l = 2), +0.24678+0.5873i (l = 4) and −0.00662+0.7619i (l = 8), within 5×10⁻⁴ of the rows above.
 It shares the sampler's code for the metric and the evolution code, so it checks resolution, not the method.
+
+**Forecast and score** (`forecast.md`, written before the first run at D = 4, linear in D from the lines at 3.93 and
+4.13):
+
+| type | l | forecast: count, Re λ | found |
+|---|---|---|---|
+| scalar | 2 | 2: 0.61, 0.27 | 2: 0.606, 0.271 |
+| scalar | 3 | 2: 0.48, 0.27 | 2: 0.479, 0.266 |
+| scalar | 4 | 2: 0.38, 0.22 | 2: 0.381, 0.222 |
+| scalar | 6 | 0 to 2, below 0.2 | 2: 0.213, 0.108 (one above 0.2) |
+| scalar | 8 | 0 | 1: 0.062 (miss) |
+| vector | 2, 3, 4 | 1: 0.36, 0.28, 0.19 | 1: 0.315, 0.278, 0.227 |
+| test | 2, 3, 4 | 1: 0.358, 0.29, 0.25 | 1: 0.358, 0.305, 0.247 |
+
+The forecast that every scalar mode would pass at x_min 0.0016 or 0.0008 (50 % confidence) missed: l = 2 needed 0.0012
+and l = 6 needed a finer spacing.
 
 **A second discretization** (`nonspherical_second.py spectrum`: Chebyshev nodes in x and all eigenvalues of the
 half-echo map) confirms only part of the vector and test rows. It was chosen to give a count and does not give one.
