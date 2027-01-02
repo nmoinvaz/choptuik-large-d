@@ -43,6 +43,7 @@ seconds per Newton step and 1 GB.
 | `x1`, `xs`, `k` | 0.2, 0.4, 50 | the series: half width, length scale, order |
 | `rtol`, `cfl` | 1e-14, 5 | tolerance of the steps; largest step × spectral radius |
 | `it`, `tol`, `max`, `freeze` | 10, 1e-17, 0.3, 1e-4 | Newton: steps, goal, largest change per step, size below which grids and time steps stay fixed |
+| `hold`, `push` | none | `hold=1 dh=E push=P`: the field whose half period is E longer, closed up to a push of X^P at the first piece; the log prints its size |
 | `mutate` | none | controls: `edge` (domain edges in double precision), `field` (the field's source 10⁻⁶ too large), `radius` (the spectral radius 4 times too small), `tangent` (for `lin`) |
 
 `predict` compares the solutions at the same clock from the center's reversal and at the same place between the core and
