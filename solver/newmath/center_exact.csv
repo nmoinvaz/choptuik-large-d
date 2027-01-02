@@ -1,0 +1,506 @@
+table,D,solution,name,value
+solved,3.5,4,"largest miss of y - 1 over its rms, z 0.6",1.6e-06
+solved,3.5,4,"largest miss of y - 1 over its rms, z 1",1.9e-06
+solved,3.5,4,"largest miss of y - 1 over its rms, z 1.5",1.3e-06
+solved,3.5,4,v from the state,1.9474
+solved,3.7,4,"largest miss of y - 1 over its rms, z 0.6",4.1e-06
+solved,3.7,4,"largest miss of y - 1 over its rms, z 1",4.1e-06
+solved,3.7,4,"largest miss of y - 1 over its rms, z 1.5",1.3e-06
+solved,3.7,4,v from the state,1.5652
+solved,3.7,5,"largest miss of y - 1 over its rms, z 0.6",9.4e-07
+solved,3.7,5,"largest miss of y - 1 over its rms, z 1",1.9e-06
+solved,3.7,5,"largest miss of y - 1 over its rms, z 1.5",5.9e-07
+solved,3.7,5,v from the state,1.5914
+solved,4,3,"largest miss of y - 1 over its rms, z 0.6",7.0e-07
+solved,4,3,"largest miss of y - 1 over its rms, z 1",4.5e-07
+solved,4,3,"largest miss of y - 1 over its rms, z 1.5",4.0e-07
+solved,4,3,v from the state,1.1303
+solved,4,4,"largest miss of y - 1 over its rms, z 0.6",9.0e-07
+solved,4,4,"largest miss of y - 1 over its rms, z 1",1.7e-06
+solved,4,4,"largest miss of y - 1 over its rms, z 1.5",3.5e-07
+solved,4,4,v from the state,1.1828
+solved,4,5,"largest miss of y - 1 over its rms, z 0.6",5.5e-07
+solved,4,5,"largest miss of y - 1 over its rms, z 1",1.3e-06
+solved,4,5,"largest miss of y - 1 over its rms, z 1.5",2.6e-07
+solved,4,5,v from the state,1.2001
+solved,4,6,"largest miss of y - 1 over its rms, z 0.6",5.3e-07
+solved,4,6,"largest miss of y - 1 over its rms, z 1",1.1e-06
+solved,4,6,"largest miss of y - 1 over its rms, z 1.5",2.1e-07
+solved,4,6,v from the state,1.2034
+solved,4.5,4,"largest miss of y - 1 over its rms, z 0.6",1.8e-06
+solved,4.5,4,"largest miss of y - 1 over its rms, z 1",1.4e-06
+solved,4.5,4,"largest miss of y - 1 over its rms, z 1.5",2.6e-07
+solved,4.5,4,v from the state,0.7898
+solved,4.5,5,"largest miss of y - 1 over its rms, z 0.6",1.6e-06
+solved,4.5,5,"largest miss of y - 1 over its rms, z 1",1.7e-06
+solved,4.5,5,"largest miss of y - 1 over its rms, z 1.5",5.1e-07
+solved,4.5,5,v from the state,0.8095
+solved,4.5,6,"largest miss of y - 1 over its rms, z 0.6",8.5e-07
+solved,4.5,6,"largest miss of y - 1 over its rms, z 1",1.2e-06
+solved,4.5,6,"largest miss of y - 1 over its rms, z 1.5",2.6e-07
+solved,4.5,6,v from the state,0.8130
+solved,5,4,"largest miss of y - 1 over its rms, z 0.6",2.1e-06
+solved,5,4,"largest miss of y - 1 over its rms, z 1",1.1e-06
+solved,5,4,"largest miss of y - 1 over its rms, z 1.5",3.8e-07
+solved,5,4,v from the state,0.5492
+solved,5,5,"largest miss of y - 1 over its rms, z 0.6",1.1e-06
+solved,5,5,"largest miss of y - 1 over its rms, z 1",1.2e-06
+solved,5,5,"largest miss of y - 1 over its rms, z 1.5",1.4e-07
+solved,5,5,v from the state,0.5658
+solved,5,6,"largest miss of y - 1 over its rms, z 0.6",2.3e-06
+solved,5,6,"largest miss of y - 1 over its rms, z 1",4.2e-06
+solved,5,6,"largest miss of y - 1 over its rms, z 1.5",6.5e-07
+solved,5,6,v from the state,0.5741
+solved,5,7,"largest miss of y - 1 over its rms, z 0.6",1.1e-06
+solved,5,7,"largest miss of y - 1 over its rms, z 1",1.6e-06
+solved,5,7,"largest miss of y - 1 over its rms, z 1.5",6.4e-07
+solved,5,7,v from the state,0.5760
+place,3.5,4,v,1.9474
+place,3.7,4,v,1.5651
+place,3.7,5,v,1.5915
+place,4,3,v,1.1304
+place,4,4,v,1.1829
+place,4,5,v,1.2001
+place,4,6,v,1.2035
+place,4.5,4,v,0.7898
+place,4.5,5,v,0.8095
+place,4.5,6,v,0.8130
+place,5,4,v,0.5493
+place,5,5,v,0.5657
+place,5,6,v,0.5741
+place,5,7,v,0.5761
+gain,3.5,4,factor of the later reversals fitted within,1e-05
+gain,3.5,4,now,0.9500 at -0.0063
+gain,3.5,4,"now, cut 0.6",0.9655 at -0.0186
+gain,3.5,4,"closed, z 0.5",0.7060 at +0.0220
+gain,3.5,4,closed,0.7232 at +0.0320
+gain,3.5,4,"closed, z 1.5",0.7382 at +0.0215
+gain,3.5,4,"now, cut 0.55",0.9664 at -0.0277
+gain,3.5,4,"now, cut 0.65",0.9594 at -0.0116
+gain,3.5,4,"now, cut 0.75",0.9386 at -0.0024
+gain,3.5,4,"now, cut 0.8",0.9254 at +0.0004
+gain,3.5,4,"closed, cut 0.45",0.6656 at +0.0346
+gain,3.5,4,"closed, cut 0.5",0.6985 at +0.0329
+gain,3.5,4,"closed, cut 0.55",0.7232 at +0.0320
+gain,3.5,4,"closed, cut 0.6",0.7376 at +0.0309
+gain,3.5,4,"closed, start 0.03",0.7373 at +0.0279
+gain,3.5,4,"closed, start 0.08",0.7064 at +0.0402
+gain,3.5,4,K at the cut,0.2495 at +0.3126
+gain,3.5,4,closed without K,0.8088 at -0.0170
+gain,3.5,4,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0966 at -0.0534
+gain,3.5,4,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.8255 at +0.0130
+gain,3.7,4,factor of the later reversals fitted within,1e-05
+gain,3.7,4,now,0.9766 at -0.0030
+gain,3.7,4,"now, cut 0.6",0.9838 at -0.0162
+gain,3.7,4,"closed, z 0.5",0.7875 at +0.0202
+gain,3.7,4,closed,0.8073 at +0.0285
+gain,3.7,4,"closed, z 1.5",0.8086 at +0.0249
+gain,3.7,4,"now, cut 0.55",0.9769 at -0.0257
+gain,3.7,4,"now, cut 0.65",0.9829 at -0.0087
+gain,3.7,4,"now, cut 0.75",0.9666 at +0.0014
+gain,3.7,4,"now, cut 0.8",0.9535 at +0.0044
+gain,3.7,4,"closed, cut 0.45",0.7544 at +0.0315
+gain,3.7,4,"closed, cut 0.5",0.7852 at +0.0298
+gain,3.7,4,"closed, cut 0.55",0.8073 at +0.0285
+gain,3.7,4,"closed, cut 0.6",0.8194 at +0.0270
+gain,3.7,4,"closed, start 0.03",0.8203 at +0.0247
+gain,3.7,4,"closed, start 0.08",0.7885 at +0.0353
+gain,3.7,4,K at the cut,0.2878 at +0.3002
+gain,3.7,4,closed without K,0.8932 at -0.0232
+gain,3.7,4,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0761 at -0.0906
+gain,3.7,4,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.8669 at +0.0156
+gain,3.7,5,factor of the later reversals fitted within,1e-05
+gain,3.7,5,now,0.9854 at -0.0028
+gain,3.7,5,"now, cut 0.6",1.0017 at -0.0148
+gain,3.7,5,"closed, z 0.5",0.8174 at +0.0158
+gain,3.7,5,closed,0.8328 at +0.0230
+gain,3.7,5,"closed, z 1.5",0.8310 at +0.0194
+gain,3.7,5,"now, cut 0.55",1.0031 at -0.0244
+gain,3.7,5,"now, cut 0.65",0.9947 at -0.0079
+gain,3.7,5,"now, cut 0.75",0.9754 at +0.0006
+gain,3.7,5,"now, cut 0.8",0.9650 at +0.0029
+gain,3.7,5,"closed, cut 0.45",0.7672 at +0.0245
+gain,3.7,5,"closed, cut 0.5",0.8050 at +0.0237
+gain,3.7,5,"closed, cut 0.55",0.8328 at +0.0230
+gain,3.7,5,"closed, cut 0.6",0.8507 at +0.0221
+gain,3.7,5,"closed, start 0.03",0.8438 at +0.0202
+gain,3.7,5,"closed, start 0.08",0.8189 at +0.0289
+gain,3.7,5,K at the cut,0.2685 at +0.3137
+gain,3.7,5,closed without K,0.9374 at -0.0217
+gain,3.7,5,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0681 at -0.0741
+gain,3.7,5,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.8885 at +0.0126
+gain,4,3,factor of the later reversals fitted within,3e-05
+gain,4,3,now,1.0229 at +0.0163
+gain,4,3,"now, cut 0.6",1.0298 at -0.0010
+gain,4,3,"closed, z 0.5",0.8269 at +0.0345
+gain,4,3,closed,0.8592 at +0.0432
+gain,4,3,"closed, z 1.5",0.8535 at +0.0461
+gain,4,3,"now, cut 0.55",1.0135 at -0.0121
+gain,4,3,"now, cut 0.65",1.0322 at +0.0084
+gain,4,3,"now, cut 0.75",1.0032 at +0.0226
+gain,4,3,"now, cut 0.8",0.9747 at +0.0270
+gain,4,3,"closed, cut 0.45",0.8247 at +0.0472
+gain,4,3,"closed, cut 0.5",0.8471 at +0.0454
+gain,4,3,"closed, cut 0.55",0.8592 at +0.0432
+gain,4,3,"closed, cut 0.6",0.8636 at +0.0403
+gain,4,3,"closed, start 0.03",0.8646 at +0.0394
+gain,4,3,"closed, start 0.08",0.8477 at +0.0523
+gain,4,3,K at the cut,0.4190 at +0.3138
+gain,4,3,closed without K,1.0033 at -0.0248
+gain,4,3,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.1040 at -0.1353
+gain,4,3,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9020 at +0.0294
+gain,4,4,factor of the later reversals fitted within,3e-05
+gain,4,4,now,1.0300 at +0.0028
+gain,4,4,"now, cut 0.6",1.0294 at -0.0114
+gain,4,4,"closed, z 0.5",0.8638 at +0.0223
+gain,4,4,closed,0.8884 at +0.0288
+gain,4,4,"closed, z 1.5",0.8859 at +0.0309
+gain,4,4,"now, cut 0.55",1.0142 at -0.0213
+gain,4,4,"now, cut 0.65",1.0338 at -0.0034
+gain,4,4,"now, cut 0.75",1.0198 at +0.0076
+gain,4,4,"now, cut 0.8",1.0044 at +0.0110
+gain,4,4,"closed, cut 0.45",0.8455 at +0.0334
+gain,4,4,"closed, cut 0.5",0.8715 at +0.0309
+gain,4,4,"closed, cut 0.55",0.8884 at +0.0288
+gain,4,4,"closed, cut 0.6",0.8965 at +0.0266
+gain,4,4,"closed, start 0.03",0.8961 at +0.0251
+gain,4,4,"closed, start 0.08",0.8731 at +0.0358
+gain,4,4,K at the cut,0.3553 at +0.2928
+gain,4,4,closed without K,0.9853 at -0.0297
+gain,4,4,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0562 at -0.1436
+gain,4,4,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9130 at +0.0222
+gain,4,5,factor of the later reversals fitted within,3e-05
+gain,4,5,now,1.0192 at +0.0002
+gain,4,5,"now, cut 0.6",1.0245 at -0.0134
+gain,4,5,"closed, z 0.5",0.8646 at +0.0171
+gain,4,5,closed,0.8835 at +0.0226
+gain,4,5,"closed, z 1.5",0.8773 at +0.0242
+gain,4,5,"now, cut 0.55",1.0142 at -0.0238
+gain,4,5,"now, cut 0.65",1.0249 at -0.0055
+gain,4,5,"now, cut 0.75",1.0102 at +0.0043
+gain,4,5,"now, cut 0.8",0.9988 at +0.0069
+gain,4,5,"closed, cut 0.45",0.8211 at +0.0252
+gain,4,5,"closed, cut 0.5",0.8568 at +0.0239
+gain,4,5,"closed, cut 0.55",0.8835 at +0.0226
+gain,4,5,"closed, cut 0.6",0.9004 at +0.0210
+gain,4,5,"closed, start 0.03",0.8918 at +0.0197
+gain,4,5,"closed, start 0.08",0.8690 at +0.0279
+gain,4,5,K at the cut,0.3305 at +0.2979
+gain,4,5,closed without K,0.9910 at -0.0308
+gain,4,5,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0507 at -0.1306
+gain,4,5,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9068 at +0.0169
+gain,4,6,factor of the later reversals fitted within,3e-05
+gain,4,6,now,1.0251 at -0.0005
+gain,4,6,"now, cut 0.6",1.0389 at -0.0136
+gain,4,6,"closed, z 0.5",0.8740 at +0.0126
+gain,4,6,closed,0.8900 at +0.0173
+gain,4,6,"closed, z 1.5",0.8838 at +0.0185
+gain,4,6,"now, cut 0.55",1.0355 at -0.0245
+gain,4,6,"now, cut 0.65",1.0337 at -0.0058
+gain,4,6,"now, cut 0.75",1.0154 at +0.0030
+gain,4,6,"now, cut 0.8",1.0058 at +0.0052
+gain,4,6,"closed, cut 0.45",0.8190 at +0.0188
+gain,4,6,"closed, cut 0.5",0.8591 at +0.0180
+gain,4,6,"closed, cut 0.55",0.8900 at +0.0173
+gain,4,6,"closed, cut 0.6",0.9118 at +0.0162
+gain,4,6,"closed, start 0.03",0.8977 at +0.0152
+gain,4,6,"closed, start 0.08",0.8784 at +0.0213
+gain,4,6,K at the cut,0.3164 at +0.3096
+gain,4,6,closed without K,1.0199 at -0.0311
+gain,4,6,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0453 at -0.1159
+gain,4,6,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9145 at +0.0126
+gain,4.5,4,factor of the later reversals fitted within,6e-05
+gain,4.5,4,now,1.1167 at +0.0158
+gain,4.5,4,"now, cut 0.6",1.1203 at -0.0008
+gain,4.5,4,"closed, z 0.5",0.8915 at +0.0359
+gain,4.5,4,closed,0.9338 at +0.0406
+gain,4.5,4,"closed, z 1.5",0.9431 at +0.0475
+gain,4.5,4,"now, cut 0.55",1.0980 at -0.0118
+gain,4.5,4,"now, cut 0.65",1.1258 at +0.0084
+gain,4.5,4,"now, cut 0.75",1.0947 at +0.0212
+gain,4.5,4,"now, cut 0.8",1.0629 at +0.0238
+gain,4.5,4,"closed, cut 0.45",0.8981 at +0.0458
+gain,4.5,4,"closed, cut 0.5",0.9217 at +0.0433
+gain,4.5,4,"closed, cut 0.55",0.9338 at +0.0406
+gain,4.5,4,"closed, cut 0.6",0.9365 at +0.0373
+gain,4.5,4,"closed, start 0.03",0.9292 at +0.0376
+gain,4.5,4,"closed, start 0.08",0.9408 at +0.0480
+gain,4.5,4,K at the cut,0.4908 at +0.3038
+gain,4.5,4,closed without K,1.0904 at -0.0335
+gain,4.5,4,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0541 at -0.1328
+gain,4.5,4,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9673 at +0.0394
+gain,4.5,5,factor of the later reversals fitted within,6e-05
+gain,4.5,5,now,1.1086 at +0.0054
+gain,4.5,5,"now, cut 0.6",1.1025 at -0.0096
+gain,4.5,5,"closed, z 0.5",0.9083 at +0.0258
+gain,4.5,5,closed,0.9399 at +0.0294
+gain,4.5,5,"closed, z 1.5",0.9478 at +0.0348
+gain,4.5,5,"now, cut 0.55",1.0782 at -0.0202
+gain,4.5,5,"now, cut 0.65",1.1112 at -0.0011
+gain,4.5,5,"now, cut 0.75",1.0967 at +0.0102
+gain,4.5,5,"now, cut 0.8",1.0770 at +0.0131
+gain,4.5,5,"closed, cut 0.45",0.8937 at +0.0352
+gain,4.5,5,"closed, cut 0.5",0.9210 at +0.0321
+gain,4.5,5,"closed, cut 0.55",0.9399 at +0.0294
+gain,4.5,5,"closed, cut 0.6",0.9498 at +0.0268
+gain,4.5,5,"closed, start 0.03",0.9386 at +0.0266
+gain,4.5,5,"closed, start 0.08",0.9386 at +0.0355
+gain,4.5,5,K at the cut,0.4333 at +0.2878
+gain,4.5,5,closed without K,1.0555 at -0.0378
+gain,4.5,5,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0400 at -0.1683
+gain,4.5,5,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9602 at +0.0284
+gain,4.5,6,factor of the later reversals fitted within,6e-05
+gain,4.5,6,now,1.0927 at +0.0015
+gain,4.5,6,"now, cut 0.6",1.0864 at -0.0136
+gain,4.5,6,"closed, z 0.5",0.8979 at +0.0202
+gain,4.5,6,closed,0.9221 at +0.0233
+gain,4.5,6,"closed, z 1.5",0.9243 at +0.0281
+gain,4.5,6,"now, cut 0.55",1.0626 at -0.0249
+gain,4.5,6,"now, cut 0.65",1.0944 at -0.0049
+gain,4.5,6,"now, cut 0.75",1.0840 at +0.0059
+gain,4.5,6,"now, cut 0.8",1.0703 at +0.0086
+gain,4.5,6,"closed, cut 0.45",0.8581 at +0.0272
+gain,4.5,6,"closed, cut 0.5",0.8937 at +0.0253
+gain,4.5,6,"closed, cut 0.55",0.9221 at +0.0233
+gain,4.5,6,"closed, cut 0.6",0.9414 at +0.0212
+gain,4.5,6,"closed, start 0.03",0.9231 at +0.0209
+gain,4.5,6,"closed, start 0.08",0.9161 at +0.0281
+gain,4.5,6,K at the cut,0.4125 at +0.2859
+gain,4.5,6,closed without K,1.0395 at -0.0414
+gain,4.5,6,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0386 at -0.1824
+gain,4.5,6,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9346 at +0.0217
+gain,5,4,factor of the later reversals fitted within,4e-04
+gain,5,4,now,1.1786 at +0.0329
+gain,5,4,"now, cut 0.6",1.2317 at +0.0117
+gain,5,4,"closed, z 0.5",0.8298 at +0.0548
+gain,5,4,closed,0.8759 at +0.0497
+gain,5,4,"closed, z 1.5",0.9432 at +0.0331
+gain,5,4,"now, cut 0.55",1.2170 at -0.0008
+gain,5,4,"now, cut 0.65",1.2203 at +0.0231
+gain,5,4,"now, cut 0.75",1.0998 at +0.0392
+gain,5,4,"now, cut 0.8",0.9849 at +0.0346
+gain,5,4,"closed, cut 0.45",0.8673 at +0.0556
+gain,5,4,"closed, cut 0.5",0.8753 at +0.0527
+gain,5,4,"closed, cut 0.55",0.8759 at +0.0497
+gain,5,4,"closed, cut 0.6",0.8680 at +0.0456
+gain,5,4,"closed, start 0.03",0.8303 at +0.0510
+gain,5,4,"closed, start 0.08",0.9155 at +0.0539
+gain,5,4,K at the cut,0.6237 at +0.3689
+gain,5,4,closed without K,1.2715 at -0.0237
+gain,5,4,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0729 at -0.0073
+gain,5,4,"closed, z 1.5, with the exact wave from 0.2 to 0.55",1.0139 at +0.0303
+gain,5,5,factor of the later reversals fitted within,4e-04
+gain,5,5,now,1.2181 at +0.0201
+gain,5,5,"now, cut 0.6",1.2159 at +0.0018
+gain,5,5,"closed, z 0.5",0.8832 at +0.0466
+gain,5,5,closed,0.9411 at +0.0457
+gain,5,5,"closed, z 1.5",0.9848 at +0.0524
+gain,5,5,"now, cut 0.55",1.1860 at -0.0097
+gain,5,5,"now, cut 0.65",1.2268 at +0.0117
+gain,5,5,"now, cut 0.75",1.1854 at +0.0268
+gain,5,5,"now, cut 0.8",1.1236 at +0.0301
+gain,5,5,"closed, cut 0.45",0.8990 at +0.0523
+gain,5,5,"closed, cut 0.5",0.9243 at +0.0490
+gain,5,5,"closed, cut 0.55",0.9411 at +0.0457
+gain,5,5,"closed, cut 0.6",0.9353 at +0.0416
+gain,5,5,"closed, start 0.03",0.9248 at +0.0447
+gain,5,5,"closed, start 0.08",0.9679 at +0.0502
+gain,5,5,K at the cut,0.5687 at +0.3393
+gain,5,5,closed without K,1.2240 at -0.0281
+gain,5,5,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0490 at +0.0771
+gain,5,5,"closed, z 1.5, with the exact wave from 0.2 to 0.55",1.0333 at +0.0536
+gain,5,6,factor of the later reversals fitted within,4e-04
+gain,5,6,now,1.2323 at +0.0103
+gain,5,6,"now, cut 0.6",1.2100 at -0.0058
+gain,5,6,"closed, z 0.5",0.9186 at +0.0376
+gain,5,6,closed,0.9694 at +0.0375
+gain,5,6,"closed, z 1.5",1.0101 at +0.0451
+gain,5,6,"now, cut 0.55",1.1740 at -0.0169
+gain,5,6,"now, cut 0.65",1.2291 at +0.0031
+gain,5,6,"now, cut 0.75",1.2192 at +0.0160
+gain,5,6,"now, cut 0.8",1.1871 at +0.0200
+gain,5,6,"closed, cut 0.45",0.9148 at +0.0454
+gain,5,6,"closed, cut 0.5",0.9454 at +0.0413
+gain,5,6,"closed, cut 0.55",0.9694 at +0.0375
+gain,5,6,"closed, cut 0.6",0.9739 at +0.0338
+gain,5,6,"closed, start 0.03",0.9590 at +0.0361
+gain,5,6,"closed, start 0.08",0.9848 at +0.0418
+gain,5,6,K at the cut,0.5293 at +0.3207
+gain,5,6,closed without K,1.1967 at -0.0337
+gain,5,6,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0268 at -0.1070
+gain,5,6,"closed, z 1.5, with the exact wave from 0.2 to 0.55",1.0259 at +0.0417
+gain,5,7,factor of the later reversals fitted within,4e-04
+gain,5,7,now,1.2187 at +0.0035
+gain,5,7,"now, cut 0.6",1.1902 at -0.0121
+gain,5,7,"closed, z 0.5",0.9240 at +0.0302
+gain,5,7,closed,0.9627 at +0.0304
+gain,5,7,"closed, z 1.5",0.9939 at +0.0367
+gain,5,7,"now, cut 0.55",1.1515 at -0.0233
+gain,5,7,"now, cut 0.65",1.2117 at -0.0032
+gain,5,7,"now, cut 0.75",1.2126 at +0.0087
+gain,5,7,"now, cut 0.8",1.1936 at +0.0124
+gain,5,7,"closed, cut 0.45",0.8978 at +0.0375
+gain,5,7,"closed, cut 0.5",0.9330 at +0.0337
+gain,5,7,"closed, cut 0.55",0.9627 at +0.0304
+gain,5,7,"closed, cut 0.6",0.9777 at +0.0268
+gain,5,7,"closed, start 0.03",0.9558 at +0.0288
+gain,5,7,"closed, start 0.08",0.9694 at +0.0343
+gain,5,7,K at the cut,0.5048 at +0.3076
+gain,5,7,closed without K,1.1607 at -0.0401
+gain,5,7,"exact less first-order wave, z 1.5, 0.2 to 0.55",0.0321 at -0.2430
+gain,5,7,"closed, z 1.5, with the exact wave from 0.2 to 0.55",0.9884 at +0.0317
+made,3.7,5,0.06,1.0608 at -0.1491
+made,3.7,5,0.10,1.6152 at -0.1892
+made,3.7,5,0.14,2.2426 at -0.1799
+made,3.7,5,0.18,2.6415 at -0.1457
+made,3.7,5,0.22,2.9562 at -0.1097
+made,3.7,5,0.26,3.1503 at -0.0708
+made,3.7,5,0.30,3.1995 at -0.0300
+made,3.7,5,0.34,3.1093 at +0.0108
+made,3.7,5,0.38,2.9080 at +0.0503
+made,3.7,5,0.42,2.6315 at +0.0881
+made,3.7,5,0.46,2.3135 at +0.1239
+made,3.7,5,0.50,1.9815 at +0.1579
+made,3.7,5,0.54,1.6567 at +0.1902
+made,3.7,5,0.58,1.3549 at +0.2210
+made,3.7,5,0.62,1.0866 at +0.2504
+made,3.7,5,0.66,0.8575 at +0.2785
+made,3.7,5,0.70,0.6696 at +0.3056
+made,3.7,5,0.74,0.5213 at +0.3322
+made,3.7,5,0.78,0.4093 at +0.3605
+made,3.7,5,0.82,0.3237 at +0.3916
+made,4,5,0.06,1.0567 at -0.1506
+made,4,5,0.10,1.2996 at -0.1598
+made,4,5,0.14,1.7772 at -0.1711
+made,4,5,0.18,2.3750 at -0.1574
+made,4,5,0.22,2.7815 at -0.1253
+made,4,5,0.26,3.0107 at -0.0906
+made,4,5,0.30,3.1334 at -0.0559
+made,4,5,0.34,3.1519 at -0.0202
+made,4,5,0.38,3.0642 at +0.0164
+made,4,5,0.42,2.8807 at +0.0534
+made,4,5,0.46,2.6232 at +0.0902
+made,4,5,0.50,2.3191 at +0.1263
+made,4,5,0.54,1.9958 at +0.1614
+made,4,5,0.58,1.6765 at +0.1953
+made,4,5,0.62,1.3782 at +0.2279
+made,4,5,0.66,1.1125 at +0.2593
+made,4,5,0.70,0.8837 at +0.2894
+made,4,5,0.74,0.6951 at +0.3193
+made,4,5,0.78,0.5436 at +0.3505
+made,4,5,0.82,0.4194 at +0.3858
+made,4.5,5,0.06,1.1684 at -0.2183
+made,4.5,5,0.10,1.4274 at -0.1751
+made,4.5,5,0.14,1.6452 at -0.1544
+made,4.5,5,0.18,1.9462 at -0.1463
+made,4.5,5,0.22,2.3473 at -0.1347
+made,4.5,5,0.26,2.7756 at -0.1126
+made,4.5,5,0.30,3.1206 at -0.0813
+made,4.5,5,0.34,3.3183 at -0.0452
+made,4.5,5,0.38,3.3674 at -0.0082
+made,4.5,5,0.42,3.2948 at +0.0286
+made,4.5,5,0.46,3.1297 at +0.0650
+made,4.5,5,0.50,2.8963 at +0.1012
+made,4.5,5,0.54,2.6152 at +0.1372
+made,4.5,5,0.58,2.3066 at +0.1733
+made,4.5,5,0.62,1.9850 at +0.2093
+made,4.5,5,0.66,1.6740 at +0.2468
+made,4.5,5,0.70,1.3780 at +0.2863
+made,4.5,5,0.74,1.1200 at +0.3315
+made,4.5,5,0.78,0.9106 at +0.3891
+made,4.5,5,0.82,0.7657 at +0.4708
+made,5,5,0.06,1.2023 at -0.3374
+made,5,5,0.10,1.6812 at -0.2558
+made,5,5,0.14,2.0611 at -0.1865
+made,5,5,0.18,2.4095 at -0.1454
+made,5,5,0.22,2.7090 at -0.1184
+made,5,5,0.26,3.0044 at -0.0948
+made,5,5,0.30,3.3165 at -0.0694
+made,5,5,0.34,3.6313 at -0.0407
+made,5,5,0.38,3.9142 at -0.0086
+made,5,5,0.42,4.1256 at +0.0260
+made,5,5,0.46,4.2268 at +0.0618
+made,5,5,0.50,4.2030 at +0.0984
+made,5,5,0.54,4.0926 at +0.1354
+made,5,5,0.58,3.8158 at +0.1739
+made,5,5,0.62,3.5460 at +0.2124
+made,5,5,0.66,3.4169 at +0.2551
+made,5,5,0.70,3.2885 at +0.3015
+made,5,5,0.74,3.2203 at +0.3534
+made,5,5,0.78,3.7384 at +0.3943
+made,5,5,0.82,4.4648 at +0.4439
+side,3.7,4,"now, push X^50: gain",0.9765 at -0.0030
+side,3.7,4,"now, push X^50: left side",0.9462 at -0.0015
+side,3.7,4,"now, push X^50: right side",1.0321 at -0.0015
+side,3.7,4,"now, cut 0.6, push X^50: gain",0.9837 at -0.0162
+side,3.7,4,"now, cut 0.6, push X^50: left side",0.9524 at -0.0144
+side,3.7,4,"now, cut 0.6, push X^50: right side",1.0329 at -0.0018
+side,3.7,4,"closed, z 0.5, push X^50: gain",0.7875 at +0.0202
+side,3.7,4,"closed, z 0.5, push X^50: left side",0.7695 at +0.0233
+side,3.7,4,"closed, z 0.5, push X^50: right side",1.0233 at -0.0031
+side,3.7,4,"closed, push X^50: gain",0.8072 at +0.0285
+side,3.7,4,"closed, push X^50: left side",0.7901 at +0.0313
+side,3.7,4,"closed, push X^50: right side",1.0217 at -0.0028
+side,3.7,4,"closed, z 1.5, push X^50: gain",0.8085 at +0.0249
+side,3.7,4,"closed, z 1.5, push X^50: left side",0.7913 at +0.0275
+side,3.7,4,"closed, z 1.5, push X^50: right side",1.0218 at -0.0026
+side,4,4,"now, push X^50: gain",1.0297 at +0.0028
+side,4,4,"now, push X^50: left side",1.0140 at +0.0044
+side,4,4,"now, push X^50: right side",1.0154 at -0.0017
+side,4,4,"now, cut 0.6, push X^50: gain",1.0290 at -0.0115
+side,4,4,"now, cut 0.6, push X^50: left side",1.0100 at -0.0098
+side,4,4,"now, cut 0.6, push X^50: right side",1.0188 at -0.0017
+side,4,4,"closed, z 0.5, push X^50: gain",0.8636 at +0.0222
+side,4,4,"closed, z 0.5, push X^50: left side",0.8554 at +0.0240
+side,4,4,"closed, z 0.5, push X^50: right side",1.0096 at -0.0018
+side,4,4,"closed, push X^50: gain",0.8882 at +0.0287
+side,4,4,"closed, push X^50: left side",0.8811 at +0.0304
+side,4,4,"closed, push X^50: right side",1.0081 at -0.0017
+side,4,4,"closed, z 1.5, push X^50: gain",0.8857 at +0.0308
+side,4,4,"closed, z 1.5, push X^50: left side",0.8780 at +0.0325
+side,4,4,"closed, z 1.5, push X^50: right side",1.0087 at -0.0017
+side,4.5,4,"now, push X^50: gain",1.1163 at +0.0157
+side,4.5,4,"now, push X^50: left side",1.1362 at +0.0155
+side,4.5,4,"now, push X^50: right side",0.9824 at +0.0002
+side,4.5,4,"now, cut 0.6, push X^50: gain",1.1198 at -0.0009
+side,4.5,4,"now, cut 0.6, push X^50: left side",1.1359 at -0.0011
+side,4.5,4,"now, cut 0.6, push X^50: right side",0.9859 at +0.0002
+side,4.5,4,"closed, z 0.5, push X^50: gain",0.8912 at +0.0358
+side,4.5,4,"closed, z 0.5, push X^50: left side",0.9041 at +0.0344
+side,4.5,4,"closed, z 0.5, push X^50: right side",0.9858 at +0.0014
+side,4.5,4,"closed, push X^50: gain",0.9335 at +0.0405
+side,4.5,4,"closed, push X^50: left side",0.9504 at +0.0392
+side,4.5,4,"closed, push X^50: right side",0.9822 at +0.0013
+side,4.5,4,"closed, z 1.5, push X^50: gain",0.9428 at +0.0474
+side,4.5,4,"closed, z 1.5, push X^50: left side",0.9616 at +0.0464
+side,4.5,4,"closed, z 1.5, push X^50: right side",0.9804 at +0.0010
+side,5,4,"now, push X^25: gain",1.1772 at +0.0327
+side,5,4,"now, push X^25: left side",1.2917 at +0.0406
+side,5,4,"now, push X^25: right side",0.9114 at -0.0079
+side,5,4,"now, cut 0.6, push X^25: gain",1.2302 at +0.0115
+side,5,4,"now, cut 0.6, push X^25: left side",1.3679 at +0.0170
+side,5,4,"now, cut 0.6, push X^25: right side",0.8994 at -0.0055
+side,5,4,"closed, z 0.5, push X^25: gain",0.8290 at +0.0547
+side,5,4,"closed, z 0.5, push X^25: left side",0.8624 at +0.0656
+side,5,4,"closed, z 0.5, push X^25: right side",0.9613 at -0.0109
+side,5,4,"closed, push X^25: gain",0.8750 at +0.0495
+side,5,4,"closed, push X^25: left side",0.9012 at +0.0565
+side,5,4,"closed, push X^25: right side",0.9710 at -0.0070
+side,5,4,"closed, z 1.5, push X^25: gain",0.9423 at +0.0330
+side,5,4,"closed, z 1.5, push X^25: left side",0.9273 at +0.0217
+side,5,4,"closed, z 1.5, push X^25: right side",1.0162 at +0.0113
+side,5,4,"now, push X^50: gain",1.1772 at +0.0327
+side,5,4,"now, push X^50: left side",1.2272 at +0.0387
+side,5,4,"now, push X^50: right side",0.9593 at -0.0060
+side,5,4,"now, cut 0.6, push X^50: gain",1.2302 at +0.0115
+side,5,4,"now, cut 0.6, push X^50: left side",1.2901 at +0.0176
+side,5,4,"now, cut 0.6, push X^50: right side",0.9536 at -0.0061
+side,5,4,"closed, z 0.5, push X^50: gain",0.8290 at +0.0547
+side,5,4,"closed, z 0.5, push X^50: left side",0.8387 at +0.0561
+side,5,4,"closed, z 0.5, push X^50: right side",0.9884 at -0.0015
+side,5,4,"closed, push X^50: gain",0.8750 at +0.0495
+side,5,4,"closed, push X^50: left side",0.8965 at +0.0503
+side,5,4,"closed, push X^50: right side",0.9760 at -0.0008
+side,5,4,"closed, z 1.5, push X^50: gain",0.9423 at +0.0330
+side,5,4,"closed, z 1.5, push X^50: left side",0.9877 at +0.0274
+side,5,4,"closed, z 1.5, push X^50: right side",0.9540 at +0.0056
