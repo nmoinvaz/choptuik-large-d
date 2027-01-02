@@ -92,3 +92,9 @@ course outside 0.1 to 0.7 of the rest. Inside add to the field f the two shapes 
 to 1, and solve $`I_1 = 0`$, end at 0.7, on ln(r/T) = 0.6 and on 1. Forecast: the rate F that comes out is within 0.05 (rms) of
 the solved one for solutions 5 and 6, D 4, and farther off for 3. With h 5 % too long it is off by more than 0.1. I give it an even chance:
 the sum left over at 0.7 is 7 % of the largest one, and how much shape that stands for I have not calculated.
+
+*Seen at 08:32 UTC:* 0.034 and 0.019 for solution 5, 0.020 and 0.012 for 6, 0.022 and 0.043 for 4, 0.07 and 0.11 for 3. This started
+from the solved course. **Third forecast, before its run:** start inside 0.1 to 0.7 from the cubic that only has the solved f and F at the
+two ends, and solve $`I_1 = 0`$ with the same two shapes, and $`I_1 = I_2 = 0`$ with four, $`\sin^2\pi u\cos j\pi u`$, j = 0 to 3. With two
+shapes F comes within 0.06 (rms) of the solved one for solutions 5 and 6 and is at least three times closer than the cubic. If the cubic
+is as close by itself, the test of 08:32 says nothing. With four shapes I expect it to be closer again for solution 6.
