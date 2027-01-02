@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="554" viewBox="0 0 760 554" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#3a59be"]{fill:#4e6ed2}[stroke="#3a59be"]{stroke:#4e6ed2}[fill="#2a78d6"]{fill:#2a78d6}[stroke="#2a78d6"]{stroke:#2a78d6}[fill="#2294a8"]{fill:#2294a8}[stroke="#2294a8"]{stroke:#2294a8}[fill="#1baf7a"]{fill:#1baf7a}[stroke="#1baf7a"]{stroke:#1baf7a}[fill="#84a83d"]{fill:#6e9c3d}[stroke="#84a83d"]{stroke:#6e9c3d}[fill="#ec841a"]{fill:#ce7213}[stroke="#ec841a"]{stroke:#ce7213}[fill="#e7583e"]{fill:#e05237}[stroke="#e7583e"]{stroke:#e05237}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="760" height="554" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The wave that the center sends out cancels the tails of all later reversals</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Four dimensions, solutions 2 to 6. Up: the size of each. Both must be equal for a field that is smooth on the light cone.</text>
+<line x1="92.0" y1="106.0" x2="522.0" y2="106.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="110.0" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">1</text>
+<line x1="92.0" y1="184.6" x2="522.0" y2="184.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="188.6" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">1/10</text>
+<line x1="92.0" y1="263.1" x2="522.0" y2="263.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="267.1" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">1/100</text>
+<line x1="92.0" y1="341.7" x2="522.0" y2="341.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="345.7" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">1/1,000</text>
+<line x1="92.0" y1="420.3" x2="522.0" y2="420.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="424.3" font-size="13" fill="#52514e" text-anchor="end" font-weight="normal">1/10,000</text>
+<text x="139.8" y="456.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">4</text>
+<text x="235.3" y="456.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">6</text>
+<text x="330.9" y="456.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">8</text>
+<text x="426.4" y="456.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">10</text>
+<text x="522.0" y="456.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">12</text>
+<line x1="92.0" y1="436.0" x2="522.0" y2="436.0" stroke="#52514e" stroke-width="1"/>
+<text x="307.0" y="480.0" font-size="14" fill="#0b0b0b" text-anchor="middle" font-weight="normal">half period, the length of a rest</text>
+<polyline fill="none" stroke="#52514e" stroke-width="2.5" points="96.8,111.3 104.0,116.4 111.2,121.6 118.4,126.7 125.6,131.9 132.8,137.0 140.0,142.2 147.2,147.3 154.4,152.5 161.6,157.6 168.8,162.7 176.1,167.9 183.3,173.0 190.5,178.2 197.7,183.3 204.9,188.5 212.1,193.6 219.3,198.8 226.5,203.9 233.7,209.1 240.9,214.2 248.1,219.4 255.3,224.5 262.5,229.7 269.7,234.8 277.0,240.0 284.2,245.1 291.4,250.3 298.6,255.4 305.8,260.5 313.0,265.7 320.2,270.8 327.4,276.0 334.6,281.1 341.8,286.3 349.0,291.4 356.2,296.6 363.4,301.7 370.6,306.9 377.9,312.0 385.1,317.2 392.3,322.3 399.5,327.5 406.7,332.6 413.9,337.8 421.1,342.9 428.3,348.1 435.5,353.2 442.7,358.3 449.9,363.5 457.1,368.6 464.3,373.8 471.5,378.9 478.8,384.1 486.0,389.2 493.2,394.4 500.4,399.5 507.6,404.7 514.8,409.8 522.0,415.0"/>
+<circle cx="132.5" cy="137.2" r="8" fill="#3a59be" stroke="#fcfcfb" stroke-width="1.5"/>
+<text x="145.5" y="129.2" font-size="17" fill="#3a59be" text-anchor="start" font-weight="normal">2</text>
+<circle cx="219.2" cy="199.7" r="8" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1.5"/>
+<text x="232.2" y="191.7" font-size="17" fill="#2a78d6" text-anchor="start" font-weight="normal">3</text>
+<circle cx="307.3" cy="263.1" r="8" fill="#2294a8" stroke="#fcfcfb" stroke-width="1.5"/>
+<text x="320.3" y="255.1" font-size="17" fill="#2294a8" text-anchor="start" font-weight="normal">4</text>
+<circle cx="395.1" cy="325.9" r="8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1.5"/>
+<text x="408.1" y="317.9" font-size="17" fill="#1baf7a" text-anchor="start" font-weight="normal">5</text>
+<circle cx="483.6" cy="389.2" r="8" fill="#84a83d" stroke="#fcfcfb" stroke-width="1.5"/>
+<text x="496.6" y="381.2" font-size="17" fill="#84a83d" text-anchor="start" font-weight="normal">6</text>
+<text x="542.0" y="136.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">line: the tails of all later</text>
+<text x="542.0" y="158.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="normal">reversals, in closed form</text>
+<text x="542.0" y="180.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal"></text>
+<text x="542.0" y="202.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">dots: the center's wave,</text>
+<text x="542.0" y="224.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="normal">from its own field, one</text>
+<text x="542.0" y="246.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="normal">color for each solution</text>
+<text x="542.0" y="268.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal"></text>
+<text x="542.0" y="290.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal">dots over line: 0.99 to 0.95</text>
+<text x="542.0" y="312.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="normal">while both fall 1,600 times</text>
+<text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">rest_length.csv, table sum; notes/REST_LENGTH.md section 2</text>
+<text x="16.0" y="526.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="526.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">sizes only. The directions differ by a quarter of a turn that is not derived</text>
+</svg>
