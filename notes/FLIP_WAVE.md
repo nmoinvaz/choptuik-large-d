@@ -42,3 +42,20 @@ Bars are distances in the complex plane.
 2. **Is the reversal's part the same in every solution?** Over r^(n/2) φ at the place of the center's reversal it is one complex number for solutions 4 to 6 at D 4, within 15 % and 0.03 of a turn.
    Solution 3 lies farther off.
 3. Mass 2 moves the phase of the whole loop by more than 0.1 of a turn. Without the reversal's potential in φ the loop misses 1 by more than 0.2.
+
+## 3. Second forecast, 2027-01-02 11:56 UTC: fields that are no solutions
+
+Written after the whole loop was seen at the solutions, before it is calculated at any other field. At a solution the sum has to be 1 in linear theory, since the field is smooth on the cone. So
+it must be something else where the field is not smooth. Four of the held fields of REST_GAIN_REVIEW.md section 6 (D 4) are taken, chosen by their measured value alone: small, large, and two near
+half a turn. Their center's course over the whole half period goes through the same calculation.
+
+| field (h, A) | measured, 1 − c/c_t |
+|---|---|
+| 4.938, 5.750 | 0.43 at +0.12 |
+| 5.352, 5.433 | 1.39 at +0.23 |
+| 4.505, 4.811 | 0.69 at −0.42 |
+| 6.721, 6.924 | 1.00 at +0.42 |
+
+- **Held** if the sum on the two farthest curves is within 0.12 of the measured value in the complex plane, in all four. κ − 1, at most 0.04 here, is not corrected.
+- **The test is empty** if the sum is nearer to 1 than to the measured value in any of them.
+- An error of 10⁻⁶ in the center's field changes the sum by less than 10⁻³ for solutions 3 to 5, and v moved by 0.001 by 0.002 to 0.005.
