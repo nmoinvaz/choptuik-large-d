@@ -381,6 +381,13 @@ def kfit(slope, lo, hi):
         miss = lK - (c + s * x)
         print(f"ln|K|_0 against {lab:9s} over {lo}..{hi}: slope {s:7.4f} intercept {c:8.4f} rms {e:.4f}; misses of the others "
               + " ".join(f"{m}:{d:+.3f}" for m, d, u in zip(n, miss, use) if not u))
+    w = np.asarray(X["omega"])
+    for p, q in ((1.5, 1), (2.0, 2)):
+        y = lK - p * np.log(w)
+        s, c, e = line(w[use] ** -q, y[use])
+        miss = y - (c + s * w**-q)
+        print(f"ln|K|_0 = {p:g} ln omega + {c:.4f} {s:+.3f}/omega^{q} over {lo}..{hi}: rms {e:.4f}; misses of the others "
+              + " ".join(f"{m}:{d:+.3f}" for m, d, u in zip(n, miss, use) if not u))
 
 
 def lawfit(n):

@@ -156,9 +156,11 @@ done").
   −0.213 at 50 and −0.210 at 75: a slow drift toward less than a quarter turn, by 0.04 over the list. The quarter turn
   is the ideal value and is not reached (the apart solves give −0.232 at 8 and −0.241 at 12).
 - **ln|𝒦| against ell, ln ω, ω** (`arms_apart.py kfit`): a line in ell over solutions 8 to 75 has slope 1.4774 and rms
-  0.0279; in ln ω slope 2.6469 and rms 0.0420; in ω slope 0.2841 and rms 0.1291. So ω is out. A line fitted to 8 to 28
-  misses 36 and 50 by +0.063, +0.096 in ell, −0.030 and −0.097 in ln ω, and −0.145, −0.386 in ω. ell is the better of
-  the two and neither is excluded.
+  0.0279; in ln ω slope 2.6469 and rms 0.0420; in ω slope 0.2841 and rms 0.1291. Two-parameter forms in ω alone do
+  better than any of these lines: ln|𝒦| = 1.5 ln ω + 2.1088 − 9.994/ω (rms 0.0080) and ln|𝒦| = 2 ln ω + 0.1913 −
+  23.394/ω² (rms 0.0090). The eight points do not choose between the two powers. My readings have one shape per
+  solution, so they cannot say whether 𝒦 depends on ell at fixed ω; the held rows of `data/ladder_law_parts.csv` (other
+  shapes at one ω) are where that is tested.
 - **Is the tail's factor a sum of slow-turning terms (one turn per 21.8 in ω)?** Over 8 to 75 the angle of τ makes one
   turn per 21.3 in ω, close to the first-order 21.8. But the local rate (`arms_apart.py rate`) is not constant: it goes
   from −0.064 per unit ω (8 to 12) to −0.057, −0.057, −0.052, −0.046, −0.044 and −0.034 (50 to 75). A single turning
