@@ -1,5 +1,22 @@
 #!/usr/bin/env python3
-"""placeholder"""
+"""The center of a discretely self-similar collapse without an approximation, and the two sides of the relation for a rest (notes/CENTER_EXACT.md, #1326).
+
+The field equations are integrated from the regular center outward in null coordinates, with the center's field over a whole period as the only input. Notation as in
+notes/REST_GAIN_REVIEW.md: T the proper time left at the center, tau = -ln T, F the center's rate, z = ln(r/T) with T read where the center has the same field.
+
+Run from the repository's root as `python3 solver/newmath/center_exact.py CMD`. A CMD exits 1 when a bar is missed.
+
+  steady [--mutate=source]     a constant rate against phi_tail of rest_wave.py, a slow drift against the second function of rest_gain_held.py. source: n/2 of the wave equation 1 % too large
+  check  [--mutate=cone|drift|push]  from the stored courses: the gains and the two sides of center_exact.csv again, within 2e-3, and the verdicts of the note. cone: the center placed 0.05 off
+                               against the light cone. drift: the change of the rate left out. push: the size of each push 20 % too large. Two minutes
+  table                        center_exact.csv from the stored courses, and the note's tables as markdown. The rows `solved` are kept
+  solved DIR                   y - 1 from the center against the solved field at ln(r/T) = 0.6, 1 and 1.5, and v from both; rows `solved`. DIR holds NAME.txt of flow_period with
+                               NAME.trk and NAME.met, the outputs of its commands track and metric, NAME = s4_5 for solution 4 at D 5
+  course DIR                   center_exact_course.csv from NAME.txt and NAME.trk
+  push   DIR                   center_exact_push.csv from DIR/rNAME (the solution, its first piece at the center's reversal) and DIR/NAME_pP (the field closed up to a push of X^P), .txt, .met, and NAME_pP.log
+  plot   [--check]             center_exact.svg
+
+center_exact_course.csv: the field at the center, phi = sum of cos_part cos(n x) + sin_part sin(n x), x = 2 pi tau/period, as in solution_harmonics.csv, which holds D 4. Float64."""
 import csv
 import math
 import os
@@ -181,7 +198,9 @@ def read_track(path):
     zero = brentq(lambda t: float(series(phi, t)), tau[i - 1], tau[i])
     c = np.fft.rfft(series(phi, (zero + x - tau[0]) % (2 * h) + tau[0])) / N
     n = np.arange(1, 1200, 2)
-    n = n[: np.max(np.nonzero(np.abs(c[n]) > 1e-11)[0]) + 1]
+    size = np.abs(c[n])
+    floor = max(1e-11, 20 * np.median(size[-60:]))                  # a coarse state leaves noise on the high harmonics
+    n = n[: np.argmax(size < floor)]
     return h, (n, c[n].real, -c[n].imag), w
 
 
@@ -274,53 +293,16 @@ def curve(cut, z):
     return np.array([curves(cut, z)[:, 0], curves(cut, z, True)[:, 0]])
 
 
-# the relation of notes/REST_LENGTH.md section 1, with the factor of the later reversals at the momentary rate
+# the relation for a rest: its left side, the wave of the core, over its right side, the tails of the later reversals
 
-def plane(c, x, z):
-    """X, T of the points at the shares x and the depth z, and the distances from the last and to the next reversal line"""
-    rn, d = math.sqrt(c.n), c.n * c.h / 2
-    X, T = rn * (c.v - c.sq * c.A + c.h / 2 - c.h * x + z), rn * c.at(c.t0 + c.h * x) + d * c.sq / rn
-    return X, T, (T * c.sq - X) / rn - d, d - (T * c.sq + X) / rn
+SHARE = np.round(np.arange(0, 0.8501, 0.01), 2)
 
 
-def tails(c, x, z):
-    """y - 1 of the exact tails of the last and of the next reversal, and its z-derivative at fixed field"""
-    tail_y = near("rest_wave")[0].tail_y
-    a, b = plane(c, x, z)[2:]
-    e = 1e-4                                                        # a z-step e moves both distances by -e
-    f = [tail_y(a - q, c.n) + tail_y(b - q, c.n) for q in (0, e, -e)]
-    return f[0], (f[1] - f[2]) / 2 / e
+def course_of(c, name):
+    """a Center as the plain record that the readings below take"""
+    x = c.t0 + c.h * SHARE
+    return dict(name=name, n=c.n, h=c.h, A=c.A, v=c.v, f=c.at(x), L=c.v - c.sq * c.A + c.h / 2 - c.h * SHARE, F=c.at(x, 1))
 
-
-def loop(c, x, wave, z, factor=True):
-    """the running value of left over right side for a wave (y - 1, dy/dz) on one curve; points too near the light cone are left out, as in gain_of"""
-    so, rl = near("story_oscillator", "rest_length")
-    y, y1 = wave
-    X, T = plane(c, x, z)[:2]
-    i, rn = (X < 0) & (X * X > 1.02 * T * T + 1) & np.isfinite(y), math.sqrt(c.n)
-    E = np.exp(rn * X[i] / 2)
-    run = rl.flux(c.D, c.h, X[i], T[i], y[i] * E, (y1[i] / rn + y[i] * rn / 2) * E)
-    f = so.tools(c.D)[3](c.at(c.t0 + c.h * x[i], 1)) if factor else 1
-    out = np.full(len(x), np.nan, complex)
-    out[i] = np.cumsum(np.diff(np.r_[0, run]) * f) / rl.target(c.D, c.h)
-    return out
-
-
-def drifting(c, x, z):
-    """the wave as it was taken: steady tail and the term of first order in the drift"""
-    so = near("story_oscillator")[0]
-    _, tail, E2, _ = so.tools(c.D)
-    F, v = c.at(c.t0 + c.h * x, 1), c.at(c.t0 + c.h * x, 2)
-    Q = np.clip(F, 1.2, 7.9)
-    return tail.ev(Q, z) - v * E2.ev(Q, z), tail.ev(Q, z, dy=1) - v * E2.ev(Q, z, dy=1)
-
-
-def readings(c, x, cut, z):
-    full, t = curve(cut, z), tails(c, x, z)
-    return {"drift": drifting(c, x, z), "raw": full, "full": full - np.array(t)}
-
-
-# the test function with the factor of the later reversals inside its integral
 
 def passed(D, q):
     """product over i >= 0 of 1/passes(m cosh(q + w0/2 + i w0)), the factor of rest_length_review.core_factor at any complex rapidity q"""
@@ -330,156 +312,419 @@ def passed(D, q):
         k = m * np.cosh(q + w0 / 2 + i * w0)
         big = np.abs(k) > 1e5
         j = np.where(big, 2e5, k)
-        f = np.where(big, 1 + 3.25 / k, np.exp(2 * loggamma(0.5 + j) - loggamma(1 + j) - loggamma(j)) * (j + 1.5) / (j - 1.5))
-        out = out * f
+        out = out * np.where(big, 1 + 3.25 / k, np.exp(2 * loggamma(0.5 + j) - loggamma(1 + j) - loggamma(j)) * (j + 1.5) / (j - 1.5))
         if np.abs(k).min() > 1e7:
             break
     return out
 
 
-def poles(D):
-    """the real poles of the factor that count, where a wave only moves a later reversal"""
-    w0, m = 2 * math.atanh(1 / math.sqrt(D - 1)), math.sqrt(2 - (D - 2) / 4)
-    q = math.acosh(1.5 / m)
-    return [q - w0 / 2, -q - w0 / 2] + ([] if abs(2 * q - w0) < 1e-6 else [q - 1.5 * w0])
+def roots(n, F):
+    return np.roots([F * F - 1, n * F * F, 2 * n * F * F])
 
 
-def movers(D, h, X, T):
-    """what the poles add to the test function when its path crosses the real axis right of them: plane waves, smooth at the light cone"""
-    w0, d, m = 2 * math.atanh(1 / math.sqrt(D - 1)), (D - 2) * h / 2, math.sqrt(2 - (D - 2) / 4)
-    lam, out, e = complex(d / w0, math.pi / w0), np.zeros((3, len(X)), complex), 0.1 * np.exp(2j * np.pi * (np.arange(24) + 0.5) / 24)
-    for c in poles(D):
-        q = c + e
-        f = np.exp(lam * q - m * (np.outer(T, np.cosh(q)) + np.outer(X, np.sinh(q)))) * passed(D, q) * e / 24
-        out += np.array([f.sum(1), (-m * np.sinh(q) * f).sum(1), (-m * np.cosh(q) * f).sum(1)])
-    return out
+FAR = {}
 
 
-def test_function(D, h, X, T, inside=True, mass=None):
-    """(1/2 pi i) int P(q) exp(lam q - m (T cosh q + X sinh q)) dq and its X- and T-derivative, P the factor, from +inf - i pi to +inf + i pi, across the real axis right of the poles of P.
-    So it is P^(-lam) times a function without singular points, P = -X - T the distance from the light cone. Without the factor it is e^(lam eta) J_(-lam)(m rho)"""
-    w0, d = 2 * math.atanh(1 / math.sqrt(D - 1)), (D - 2) * h / 2
-    m = math.sqrt(mass or 2 - (D - 2) / 4)
-    lam, start, out = complex(d / w0, math.pi / w0), poles(D)[0] + 0.3, []
-    u, w = np.polynomial.legendre.leggauss(40)
-    for far, near_ in zip(-X - T, T - X):                            # the distances from the light cone and from the line X = T, which may be crossed
-        root = np.sqrt((lam / m) ** 2 - far * near_ + 0j)
-        sad, total = [np.log((-lam / m + v) / far) for v in (root, -root)], np.zeros(3, complex)
-        right = max([start] + [v.real for v in sad]) - start
-        edges = np.r_[0, 0.15, 0.5, 1.0, np.linspace(1.0, right + 7, 2 + math.ceil((right + 6) / 1.0))[1:]]
-        r = np.concatenate([(a + b) / 2 + (b - a) / 2 * u for a, b in zip(edges, edges[1:])])
-        W = np.concatenate([(b - a) / 2 * w for a, b in zip(edges, edges[1:])])
-        top = min(max([2.0] + [abs(v.imag) for v in sad]), 2.8)
-        for side in (-1, 1):
-            q = start + r + 1j * side * top * np.tanh(r / 0.35)
-            dq = (1 + 1j * side * top / 0.35 / np.cosh(r / 0.35) ** 2) * W
-            f = np.exp(lam * q + m / 2 * (far * np.exp(q) - near_ * np.exp(-q))) * dq * (passed(D, q) if inside else 1)
-            total += side * np.array([f.sum(), (-m * np.sinh(q) * f).sum(), (-m * np.cosh(q) * f).sum()])
-        out.append(total / 2j / np.pi)
-    return np.array(out).T
+def far_tail(n):
+    """g, c and b of the tail far out, y - 1 = Re[e^(gz) (c + F' (b0 + b1 z + b2 z^2))], as functions of the rate, read from ln(r/T) = 2.4 to 4.4"""
+    if n not in FAR:
+        from scipy.interpolate import CubicSpline
+        rates = np.r_[np.arange(math.sqrt(8 / (8 - n)) + 0.03, 2.0, 0.03), np.arange(2.0, 7.01, 0.1)]
+        z, y, y1 = near("rest_gain_held")[0].drifting_core(n, rates, z1=4.6)
+        i, rows = (z >= 2.4) & (z <= 4.4) & (np.arange(len(z)) % 5 == 0), []
+        for j, F in enumerate(rates):
+            g = next(q for q in roots(n, F) if q.imag >= 0)
+            e = np.exp(g * z[i])
+            fit = lambda q, k: np.linalg.lstsq(np.array([v for a in range(k) for v in ((e * z[i] ** a).real, -(e * z[i] ** a).imag)]).T / np.abs(e)[:, None], q / np.abs(e), rcond=None)[0]  # noqa: B023, E731
+            c, b = fit(y[i, j], 1), fit(y1[i, j], 3)
+            rows.append(np.r_[g, c[0] + 1j * c[1], b[::2] + 1j * b[1::2]])
+        FAR[n] = CubicSpline(rates, np.array(rows))
+    return FAR[n]
 
 
-def flux(wave, dwave, X, T, phi):
-    """running integral of Psi d_n phi - phi d_n Psi along X(T), as in rest_length.flux, for any test function"""
-    J, JX, JT = phi
-    dT, dX = np.gradient(T), np.gradient(X)
-    PT = (np.gradient(wave) - dwave * dX) / dT
-    return -np.cumsum((wave * JX - J * dwave) * dT + (wave * JT - J * PT) * dX)
+class Reading:
+    """C(a, b) + K(b): the sum along ln(r/T) = z, and the flux at fixed field from its end to the light cone, as a loop around the cone. The wave is the tail far out with its drift
+    term, carried inward as the linear wave it is there. The factor of the later reversals is inside the test function, sum of c_j e^((lam+j) eta) J_(-lam-j)(m rho)"""
 
-
-class Closed:
-    """C(a, b) + K(b) = K(a) for the wave of a center: C the sum on a curve, K the flux at fixed field from the curve to the light cone. Over the right side of the relation"""
-
-    def __init__(self, c, mass=None):
+    def __init__(self, c):
+        import mpmath as mp
+        from scipy.interpolate import CubicSpline
         rl, = near("rest_length")
-        self.c, self.to, self.rn, self.mass = c, rl.target(c.D, c.h), math.sqrt(c.n), mass
+        n = self.n = c["n"]
+        self.c, self.rn, self.sq, self.m = c, math.sqrt(n), math.sqrt(n + 1), math.sqrt(2 - n / 4)
+        self.lam = complex(n * c["h"] / 2, math.pi) / (2 * math.atanh(1 / self.sq))
+        self.to, self.tail = rl.target(n + 2, c["h"]), far_tail(n)
+        self.drift = 0.0 if MUT == "drift" else 1.0
+        self.f, self.L, self.F = (CubicSpline(SHARE, c[u] + (0.05 if MUT == "cone" and u == "L" else 0)) for u in "fLF")
+        q = [np.log(g / (self.rn * F) / self.m + (n / 2 + g) / self.rn / self.m + 0j) for F in np.linspace(max(1.28, math.sqrt(8 / (8 - n)) + 0.04), 3.6, 50) for g in roots(n, F)]
+        q, self.js = np.array([v for v in q if v.imag < 0]), np.arange(-3, 4)
+        M, P = np.exp(np.outer(q, self.js)), passed(n + 2, q)
+        self.cj = np.linalg.lstsq(M, P, rcond=1e-10)[0]
+        self.miss = np.abs(M @ self.cj / P - 1).max()
+        self.start = [complex(mp.rgamma(1 - mp.mpc(self.lam + j))) for j in self.js]
 
     def place(self, x, z):
-        c = self.c
-        return self.rn * (c.v - c.sq * c.A + c.h / 2 - c.h * np.asarray(x) + z), self.rn * (c.at(c.t0 + c.h * np.asarray(x)) + c.h * c.sq / 2)
+        return self.rn * (self.L(x) + z), self.rn * self.f(x) + self.c["h"] * self.rn / 2 * self.sq
 
-    def cone(self, x):
-        """ln(r/T) at the plane's light cone"""
-        X, T = self.place([x], 0.0)
-        return float(-(X + T)[0] / self.rn)
+    def wave(self, x, z):
+        """y - 1 and dy/dz, complex z allowed"""
+        g, c, *b = self.tail(self.F(x)).T
+        v, out = -self.drift * self.F(x, 1) / self.L(x, 1), 0
+        for G, C, B in ((g, c, b), (np.conj(g), np.conj(c), np.conj(b))):
+            p = C + v * (B[0] + B[1] * z + B[2] * z * z)
+            out = out + np.array([np.exp(G * z) * p, np.exp(G * z) * (G * p + v * (B[1] + 2 * B[2] * z))]) / 2
+        return out
 
-    def psi(self, x, z, e=2e-3):
-        """Psi and its X- and T-derivative at points, from the exact wave less the tails of the two reversals"""
-        from scipy.interpolate import CubicHermiteSpline
-        c, x, z = self.c, np.asarray(x, float), np.asarray(z, float)
-        u, at = np.unique(x, return_inverse=True)
-        got = []
-        for s in (-e, 0, e):
-            cut, P = c.slices(u + s), np.empty((2, len(x)))
-            for i, q in enumerate(at):
-                a, b, g = (v[q] for v in cut)
-                j = np.argmax(a > z[i])
-                P[:, i] = [CubicHermiteSpline(a[j - 1:j + 1], b[j - 1:j + 1], g[j - 1:j + 1])(z[i], k) for k in (0, 1)] if j else np.nan
-            t = np.array([tails(c, np.array([a]), b) for a, b in zip(x + s, z)])[:, :, 0].T
-            X, T = self.place(x + s, z)
-            P, E = P - t, np.exp(self.rn * X / 2)
-            got.append((P[0] * E, (P[1] / self.rn + P[0] * self.rn / 2) * E, X, T))
-        a, b, d = got
-        return b[0], b[1], (d[0] - a[0] - b[1] * (d[2] - a[2])) / (d[3] - a[3])
+    def psi(self, x, z, e=1e-3):
+        X = self.place(x, z)[0]
+        y, E = self.wave(x, z), np.exp(self.rn * X / 2)
+        a, b, c, d = (self.wave(x + k * e, X / self.rn - self.L(x + k * e))[0] for k in (-2, -1, 1, 2))
+        return y[0] * E, (y[1] / self.rn + y[0] * self.rn / 2) * E, (a - 8 * b + 8 * c - d) / 12 / e / (self.rn * self.f(x, 1)) * E
 
-    def both(self, X, T):
-        phi = test_function(self.c.D, self.c.h, X, T, mass=self.mass)
-        return phi, movers(self.c.D, self.c.h, X, T)
+    def test(self, far, log_far, other):
+        """the test function and its X- and T-derivative at far = -X - T, other = T - X"""
+        out = np.zeros((3, len(far)), complex)
+        for j, c, r in zip(self.js, self.cj, self.start):
+            lam, w = self.lam + j, far * other + 0j
+            a, E, dE = np.full_like(w, r), np.full_like(w, r), np.zeros_like(w)
+            for k in range(1, 220):
+                a = -a * self.m**2 / 4 / (k * (k - lam))
+                E, dE = E + a * w**k, dE + k * a * w ** (k - 1)
+                if k > 20 and np.abs(a * w**k).max() < 1e-17 * np.abs(E).min():
+                    break
+            pre = c * np.exp(-lam * (math.log(self.m / 2) + log_far))
+            a, b = pre * (-lam / far * E + other * dE), pre * far * dE
+            out += np.array([pre * E, -a - b, b - a])
+        return out
 
-    def C(self, a, b, z, psi=None, n=48):
-        """the sum from share a to b: with the pure test function, and what its plane waves give"""
+    def C(self, a, b, z, n=80):
         u, w = np.polynomial.legendre.leggauss(n)
         x, w = (a + b) / 2 + (b - a) / 2 * u, (b - a) / 2 * w
         X, T = self.place(x, z)
-        P, PX, PT = (psi or self.psi)(x, np.full(n, z))
-        dT, dX = self.rn * self.c.h * self.c.at(self.c.t0 + self.c.h * x, 1), -self.rn * self.c.h
-        return [-np.sum(((P * f[1] - f[0] * PX) * dT + (P * f[2] - f[0] * PT) * dX) * w) / self.to for f in self.both(X, T)]
+        (P, PX, PT), (J, JX, JT) = self.psi(x, z), self.test(-X - T, np.log(-X - T), T - X)
+        return -np.sum(((P * JX - J * PX) * self.rn * self.f(x, 1) + (P * JT - J * PT) * self.rn * self.L(x, 1)) * w) / self.to
 
-    def far_wave(self, x, z, psi=None, order=3):
-        """Psi, Psi_X, Psi_T at the share x as functions of the depth: e^(X sqrt n/2) Re[e^(gz) (polynomial in z)], g the tail's exponent at the momentary rate, fitted from z to the cone"""
-        c, n = self.c, self.c.n
-        F = max(c.at([c.t0 + c.h * x], 1)[0], math.sqrt(8 / (8 - n)) + 0.02)
-        g = [q for q in np.roots([F * F - 1, n * F * F, 2 * n * F * F]) if q.imag > 0][0]
-        end = self.cone(x)
-        u = np.cos(np.pi * (np.arange(36) + 0.5) / 36)
-        zs, xs = (z + end) / 2 + (end - z) / 2 * u * 0.98, np.full(36, x)
-        P, _, PT = (psi or self.psi)(xs, zs)
-        X0 = self.place([x], 0.0)[0][0]
-        E, M = np.exp(self.rn * (X0 + self.rn * zs) / 2), np.array([v for k in range(order + 1) for v in ((np.exp(g * zs) * (zs - z) ** k).real, -(np.exp(g * zs) * (zs - z) ** k).imag)]).T
-        w = np.exp(-g.real * zs)
-        A = [np.linalg.lstsq(M * w[:, None], q / E * w, rcond=None)[0] for q in (P, PT)]
-        self.off = [float(np.sqrt(np.mean((M @ a * w - q / E * w) ** 2) / np.mean((q / E * w) ** 2))) for a, q in zip(A, (P, PT))]
-        a, b = (v[::2] + 1j * v[1::2] for v in A)
+    def K(self, x, z, N=400):
+        X, T = self.place(x, z)
+        V, a = -X - T, (np.arange(N) + 0.5) * 2 * np.pi / N
+        far = V * np.exp(1j * a)
+        (P, _, PT), (J, _, JT) = self.psi(np.full(N, x), (-far - T) / self.rn - self.L(x)), self.test(far, math.log(V) + 1j * a, far + 2 * T)
+        return np.sum(-(P * JT - J * PT) * 1j * far) * 2 * np.pi / N / self.to / (np.exp(-2j * np.pi * self.lam) - 1)
 
-        def wave(t):
-            k = np.arange(order + 1)
-            T = (t - z)[:, None] ** k
-            D = k * np.where(k > 0, (t - z)[:, None] ** np.maximum(k - 1, 0), 0)
-            e, E = np.exp(g * t), np.exp(self.rn * (X0 + self.rn * t) / 2)
-            y, y1 = (e * (T @ a)).real, (e * (g * (T @ a) + D @ a)).real
-            return y * E, (y1 / self.rn + y * self.rn / 2) * E, (e * (T @ b)).real * E
-        return wave
+    def closed(self, z=1.0, cut=0.55, start=0.05):
+        return self.C(start, cut, z) + self.K(cut, z)
 
-    def K(self, x, z, psi=None, part=0.6, deg=15, order=3):
-        """the flux at the share x from the curve to the light cone. Its nearest part is a finite part, term by term from a polynomial in the distance to the cone"""
-        V, lam = self.rn * (self.cone(x) - z), complex((self.c.D - 2) * self.c.h / 2, math.pi) / (2 * math.atanh(1 / math.sqrt(self.c.D - 1)))
-        u, w = np.polynomial.legendre.leggauss(30)
-        v1, wave = part * V, self.far_wave(x, z, psi, order)
-        v, w = np.r_[v1 * (1 + u) / 2, v1 + (V - v1) * (1 + u) / 2], np.r_[v1 / 2 * w, (V - v1) / 2 * w]
-        zs = self.cone(x) - v / self.rn
-        X, T = self.place(np.full(60, x), zs)
-        P, PX, PT = wave(zs)
-        g, m = (-(P * f[2] - f[0] * PT) / self.to for f in self.both(X, T))
-        W = (g * (v / v1) ** (lam + 1))[:30]
-        c = np.polynomial.legendre.legfit(u, W, deg)
-        self.fit = np.abs(np.polynomial.legendre.legval(u, c) - W).max() / np.abs(W).max()
-        q = np.polynomial.polynomial.Polynomial(np.polynomial.legendre.leg2poly(c))(np.polynomial.polynomial.Polynomial([-1, 2])).coef
-        return [v1 * np.sum(q / (np.arange(len(q)) - lam)) + np.sum((g * w)[30:]), np.sum(m * w)]
+
+def as_now(c, cut=0.7, depths=(0.6, 1.0), wave=None):
+    """gain_of of story_oscillator.py for any course: steady tail with its drift term, the factor at the rate of each moment, the sum left open at both ends.
+    wave(x, z) puts another y - 1 and dy/dz in"""
+    from scipy.interpolate import CubicSpline
+    so, rl = near("story_oscillator", "rest_length")
+    n, x, out = c["n"], np.linspace(0.05, cut, 160), []
+    _, tail, E2, factor = so.tools(n + 2)
+    f, L, F = (CubicSpline(SHARE, c[u] + (0.05 if MUT == "cone" and u == "L" else 0))(x) for u in "fLF")
+    v, rn = np.gradient(F, -L) * (0 if MUT == "drift" else 1), math.sqrt(n)
+    for z in depths:
+        X, T = rn * (L + z), rn * f + c["h"] * rn / 2 * math.sqrt(n + 1)
+        i, Q = (X < 0) & (X * X > 1.02 * T * T + 1), np.clip(F, 1.2, 7.9)
+        y, y1 = wave(x, z) if wave else (tail.ev(Q, z) - v * E2.ev(Q, z), tail.ev(Q, z, dy=1) - v * E2.ev(Q, z, dy=1))
+        E = np.exp(rn * X / 2)
+        run = rl.flux(n + 2, c["h"], X[i], T[i], (y * E)[i], ((y1 / rn + y * rn / 2) * E)[i])
+        out.append(np.sum(np.diff(np.r_[0, run]) * factor(F[i])) / rl.target(n + 2, c["h"]))
+    return complex(np.mean(out))
+
+
+# the two sides apart: a push X^P of H on the ray of the center's reversal, whose misfit is known
+
+def misfit(c, P):
+    """misfit of a push X^P of the size 1 over the closed form of the later reversals' tails. On the region at rest the push gives y - 1 = sqrt2 n^2 2P/((P+n)(2P+n)) X^P on its ray, and its flux
+    against the pure power at the light cone is in closed form (by hand); the closed form of the tails is that of rest_held.tails_part, for any D"""
+    rl, = near("rest_length")
+    n, s, h = c["n"], math.sqrt(c["n"] + 1), c["h"]
+    w0, th, m, d = 2 * math.atanh(1 / s), math.atanh(s / 3), math.sqrt(2 - n / 4), n * h / 2
+    chi, lam = (n * c["wait"] + math.log(2)) / (s + 1), complex(d, math.pi) / w0
+    push = P ** (lam - 1) * 2 * P * P / ((P + n) * (2 * P + n)) * (1 + n / 2 / P) ** lam * math.exp(-m * m * math.sqrt(n) * (2 * d - 2 * chi) / (2 * P + n))
+    tails = 4 * rl.between(n + 2, th).real * math.exp(-2 * d + (s + 1) * (d - chi) / 2) * np.exp(lam * math.log(m * n * math.exp(th) / (s - 1))) / (math.sqrt(2) * n * n)
+    return push / tails
+
+
+READINGS = {"now": lambda c: as_now(c), "now, cut 0.6": lambda c: as_now(c, 0.6), "closed, z 0.5": lambda c: Reading(c).closed(0.5), "closed": lambda c: Reading(c).closed(), "closed, z 1.5": lambda c: Reading(c).closed(1.5)}
+
+
+def sides(base, pushed):
+    """for each reading: its gain at the solution, the change of it with the push over the known misfit (the left side alone), and the quotient, which is the right side over its closed form"""
+    known, out = pushed["size"] * (1.2 if MUT == "push" else 1) * misfit(base, pushed["P"]), {}
+    for name, read in READINGS.items():
+        gain = read(base)
+        left = (read(pushed) - gain) / known
+        left = left if left.real > 0 else -left                     # the sign of the push is that of the field on its ray
+        out[name] = gain, left, gain / left
+    return out
+
+
+# states of flow_period
+
+def read_field(base):
+    """the record of a field from base.txt and base.met, without the integration above: the center, its time left and the light cone ray by ray. wait: clock from the first piece to the next
+    reversal on the light cone"""
+    from scipy.interpolate import CubicSpline, make_interp_spline
+    fr, = near("flow_rings")
+    head = open(base + ".txt").read(400).split("\n")
+    n, h = float(head[1].split()[0]), float(head[2].split()[0])
+    sq, rows = math.sqrt(n + 1), {}
+    for piece in fr.read_dump(base + ".met"):
+        m, o = piece["m"], np.argsort(piece["x"])
+        for r in piece["steps"]:
+            if r[0] < h * (1 - 1e-12):
+                rows[r[0]] = r[1], r[2], make_interp_spline(piece["x"][o], r[2:2 + m][o], k=5).integrate(0, 1)
+    s = np.array(sorted(rows))
+    g1, p0, across = np.array([rows[v] for v in s]).T
+    wide = np.concatenate([s + j * h for j in range(-3, 5)])
+    spline = lambda v, sign: make_interp_spline(wide, np.concatenate([sign ** abs(j) * v for j in range(-3, 5)]), k=5)  # noqa: E731
+    G, P, S = spline(g1, 1), spline(p0, -1), spline(across, -1)
+    M = 16384
+    x, k = np.arange(2 * M) * h / M, np.fft.fftfreq(2 * M, 1 / (2 * M)) * math.pi / h
+    c = np.fft.fft(2 * P(x) / G(x))
+    c[1:] /= 1j * k[1:]
+    c[0] = 0
+    ring = lambda v: CubicSpline(np.append(x, 2 * h), np.append(v, v[0]), bc_type="periodic")  # noqa: E731
+    left, phi = ring(np.fft.ifft(np.fft.fft(2 / G(x)) / (1 - 1j * k)).real), ring(np.fft.ifft(c).real)
+    cone = lambda t, d=0: phi(t % (2 * h), d) + S((t + h) % (2 * h) - h, d)  # noqa: E731
+    from scipy.optimize import brentq
+    t = np.linspace(0, h, 4001)
+    i = np.where(np.diff(np.sign(P(t))) != 0)[0][0]
+    first = brentq(P, t[i], t[i + 1])
+    up, r2 = -float(np.sign(phi(first))), math.sqrt(2)
+    u = first + np.linspace(0, h, 8001)
+    f, T, F = up * r2 * phi(u % (2 * h)), left(u % (2 * h)) * np.exp(-u), up * r2 * P((u + h) % (2 * h) - h) * left(u % (2 * h))
+    t, best = np.linspace(-3 * h, 4 * h, 160001), None
+    g = np.gradient(up * r2 * cone(t), t)
+    for i in np.where((g[1:-1] > g[:-2]) & (g[1:-1] >= g[2:]) & (g[1:-1] > 0.95))[0] + 1:
+        a = t[i] + 0.5 * (g[i - 1] - g[i + 1]) / (g[i - 1] - 2 * g[i] + g[i + 1]) * (t[1] - t[0])
+        fixed = -a + up * r2 * float(cone(a)) + h * sq / 2
+        off = abs(math.log(T[0]) - fixed + sq * f[-1] - h / 2)
+        if best is None or off < best[0] - 0.5 or (off < best[0] + 0.5 and g[i] > best[1]):
+            best = off, g[i], fixed
+    L = np.log(T) - best[2]
+    share, at = (L[0] - L) / h, lambda v: CubicSpline((L[0] - L) / h, v)(SHARE)
+    share[-1] = 1
+    w = np.linspace(1e-6, 1.6 * h, 80001)
+    v = cone(w, 1)
+    return dict(n=n, h=h, A=float(f[-1]), v=float(L[0] + sq * f[-1] - h / 2), f=at(f), L=at(L), F=at(F), wait=float(w[np.argmax((v * np.sign(v[0]) * r2 < 1 / sq) & (w > 0.05 * h))]))
+
+
+STATES = [(3.5, 4), (3.7, 4), (3.7, 5), (4.0, 3), (4.0, 4), (4.0, 5), (4.0, 6), (4.5, 4), (4.5, 5), (4.5, 6), (5.0, 4), (5.0, 5), (5.0, 6), (5.0, 7)]
+OUT, PUSHES, SVG = (os.path.join(HERE, f) for f in ("center_exact.csv", "center_exact_push.csv", "center_exact.svg"))
+VALUES = "h", "A", "v", "wait"
+
+
+def solved(directory):
+    """the field that the center alone gives against the solved one"""
+    fr, = near("flow_rings")
+    from scipy.interpolate import CubicSpline
+    rows, worst = [], 0.0
+    for D, k in STATES:
+        base = os.path.join(directory, f"s{k}_{D:g}")
+        c, known = Center(D, k), read_field(base)
+        n, h, S = c.n, c.h, []
+        # the clock of the state against the center's time: both have the same field at the center
+        pieces = fr.read_dump(base + ".met")
+        s = np.array([r[0] for q in pieces for r in q["steps"]])
+        g1, p0 = (np.array([r[i] for q in pieces for r in q["steps"]]) for i in (1, 2))
+        M = 8192
+        x, w = np.arange(M) * h / M, np.fft.fftfreq(M, 1 / M) * 2 * math.pi / h
+        o = np.unique(s, return_index=True)[1]
+        wide = lambda v, sign: CubicSpline(np.concatenate([s[o] + j * h for j in range(-1, 3)]), np.concatenate([sign ** abs(j) * v[o] for j in range(-1, 3)]))  # noqa: B023, E731
+        left = np.fft.ifft(np.fft.fft(wide(2 / g1, 1)(x)) / (1 - 1j * w)).real
+        L = CubicSpline(np.append(x, h), np.append(left, left[0]), bc_type="periodic")
+        zero = wide(p0, -1).roots()
+        zero = zero[(zero >= 0) & (zero < h)][0]
+        move = c.t0 - (zero - math.log(L(zero)))
+        t = np.linspace(c.t0, c.t0 + h, 6001)
+        back, lo, hi = CubicSpline(c.at(t), t), *c.at([c.t0, c.t0 + h])
+        up = np.sign(c.at([c.t0 + 1e-2], 1)[0]) * np.sign(wide(p0, -1)(zero + 1e-2))
+        ray, zs = np.exp(np.linspace(-9, -0.21, 900)), (0.6, 1.0, 1.5)
+        for q in pieces:
+            o, m = np.argsort(q["x"]), q["m"]
+            for r in q["steps"][::3]:
+                p, G, gb = (r[2 + i * m:2 + (i + 1) * m][o] for i in range(3))
+                drop, y = CubicSpline(q["x"][o], p).antiderivative()(ray), CubicSpline(q["x"][o], (n - 1) * (G / gb - 1))(ray) - 1
+                for j in (-1, 0, 1):
+                    now = r[0] - math.log(L(r[0] % h)) + j * h + move
+                    sig = c.at([now])[0] + up * (-1) ** j * math.sqrt(2) * drop
+                    ok = (sig > lo) & (sig < hi)
+                    if ok.sum() > 50:
+                        at = back(sig[ok])
+                        z = np.log(ray[ok]) - r[0] - j * h - move + at
+                        for z0 in zs:
+                            i = np.where((z[:-1] < z0) & (z[1:] >= z0))[0]
+                            if len(i) and 3 < i[0] < len(z) - 5 and np.all(np.diff(z[i[0] - 3:i[0] + 5]) > 0):
+                                e = slice(i[0] - 3, i[0] + 5)
+                                fit = np.polyfit(z[e] - z0, np.c_[y[ok][e], at[e]], 5)[-1]
+                                S.append((z0, (fit[1] - c.t0) / h, fit[0]))
+        S = np.array([v for v in S if 0.15 < v[1] < 0.7 and v[2] > -0.5])
+        off = []
+        for z0 in zs:
+            v = S[S[:, 0] == z0]
+            v = v[:: max(1, len(v) // 60)]
+            off.append(np.abs(curves(c.slices(v[:, 1]), z0)[:, 0] - v[:, 2]).max() / np.sqrt(np.mean(v[:, 2] ** 2)))
+        worst = max(worst, *off)
+        rows += [("solved", D, k, f"largest miss of y - 1 over its rms, z {z0:g}", f"{v:.1e}") for z0, v in zip(zs, off)] + [("solved", D, k, "v from the state", f"{known['v']:.4f}")]
+        print(f"D {D:g}, solution {k}: y - 1 off by " + ", ".join(f"{v:.1e}" for v in off) + f" of its rms at z = 0.6, 1, 1.5; v {c.v:.4f} from the center, {known['v']:.4f} from the state", flush=True)
+    save("solved", rows)
+    return 0 if verdict(worst < 1e-3, f"the center alone gives the solved field within {worst:.1e} (bar 1e-3)") else 1
+
+
+def save(table, rows):
+    old = [r for r in csv.reader(open(OUT)) if r and r[0] not in (table, "table")] if os.path.exists(OUT) else []
+    with open(OUT, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([("table", "D", "solution", "name", "value")] + sorted(old + [[str(v) if not isinstance(v, float) else f"{v:g}" for v in r] for r in rows], key=lambda r: ("solved", "place", "gain", "side").index(r[0])))
+
+
+def course(directory):
+    rows = []
+    for D, k in STATES:
+        if D != 4:
+            h, (n, a, b), _ = read_track(os.path.join(directory, f"s{k}_{D:g}.trk"))
+            rows += [(k, f"{D:g}", f"{2 * h:.15g}", i, f"{x:.13f}", f"{y:.13f}") for i, x, y in zip(n, a, b)]
+    with open(COURSES, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([("solution", "D", "period", "n", "cos_part", "sin_part"), *rows])
+    return 0
+
+
+def push(directory):
+    import glob
+    import re
+    rows = []
+    for log in sorted(glob.glob(os.path.join(directory, "*_p*.log"))):
+        name, text = os.path.basename(log)[:-4], open(log).read()
+        if "SOLVED" not in text:
+            continue
+        base, P = name.split("_p")
+        size = re.findall(r"free part (\S+)", text)[-1]
+        for who, c in (("r" + base, None), (name, size)):
+            if who not in {r[0] for r in rows}:
+                q = read_field(os.path.join(directory, who))
+                rows += [(who, P if c else "", c or "", "values", *(f"{q[v]:.12g}" for v in VALUES))]
+                rows += [(who, "", "", f"{x:.2f}", *(f"{q[u][i]:.12g}" for u in "fLF"), "") for i, x in enumerate(SHARE)]
+    with open(PUSHES, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([("field", "P", "push", "share", "f_or_h", "L_or_A", "F_or_v", "wait"), *rows])
+    return 0
+
+
+def pushes():
+    """{(D, solution): (solution's record, [records of the pushed fields])}"""
+    R, out = {}, {}
+    for r in csv.DictReader(open(PUSHES)):
+        c = R.setdefault(r["field"], dict(f=[], L=[], F=[]))
+        if r["share"] == "values":
+            c.update(zip(VALUES, map(float, (r["f_or_h"], r["L_or_A"], r["F_or_v"], r["wait"]))), P=float(r["P"] or 0), size=float(r["push"] or 0))
+        else:
+            for u, v in zip("fLF", (r["f_or_h"], r["L_or_A"], r["F_or_v"])):
+                c[u].append(float(v))
+    for name, c in R.items():
+        k, D = name.split("_")[0].lstrip("r")[1:], float(name.split("_")[1])
+        c.update(n=D - 2, **{u: np.array(c[u]) for u in "fLF"})
+        base, others = out.setdefault((D, int(k)), (c, []))
+        if c["P"]:
+            others.append(c)
+        elif base is not c:
+            out[D, int(k)] = c, others
+    return dict(sorted(out.items()))
+
+
+CENTERS = {}
+
+
+def record(D, k):
+    if (D, k) not in CENTERS:
+        CENTERS[D, k] = Center(D, k)
+    return course_of(CENTERS[D, k], (D, k))
+
+
+def gains():
+    """rows (D, solution, name, value) of the readings, from the courses"""
+    for D, k in STATES:
+        c = record(D, k)
+        r, x = Reading(c), (0.45, 0.5, 0.55, 0.6)
+        q = {name: read(c) for name, read in READINGS.items()}
+        yield ("place", D, k, "v", f"{c['v']:.4f}"), ("gain", D, k, "factor of the later reversals fitted within", f"{r.miss:.0e}"), *(("gain", D, k, name, v) for name, v in q.items()), \
+            *(("gain", D, k, f"now, cut {e:g}", as_now(c, e)) for e in (0.55, 0.65, 0.75, 0.8)), *(("gain", D, k, f"closed, cut {e:g}", r.closed(cut=e)) for e in x), \
+            *(("gain", D, k, f"closed, start {e:g}", r.closed(start=e)) for e in (0.03, 0.08)), ("gain", D, k, "K at the cut", r.K(0.55, 1.0)), ("gain", D, k, "closed without K", r.C(0.05, 0.55, 1.0)), \
+            ("gain", D, k, "exact less first-order wave, z 1.5, 0.2 to 0.6", exact_less(D, k, c))
+
+
+def exact_less(D, k, c, z=1.5):
+    """what the exact wave changes in the sum from 0.2 to 0.6 of the rest: both with the factor of each moment, the tails of the two reversals taken away"""
+    tail_y = near("rest_wave")[0].tail_y
+    x, rn = np.linspace(0.2, 0.6, 120), math.sqrt(c["n"])
+    cut = CENTERS[D, k].slices(x)
+    r = Reading(c)
+    X, T = r.place(x, z)
+    a, b, e = (T * r.sq - X) / rn - c["n"] * c["h"] / 2, c["n"] * c["h"] / 2 - (T * r.sq + X) / rn, 1e-4
+    t = [tail_y(a - s, c["n"]) + tail_y(b - s, c["n"]) for s in (0, e, -e)]
+    full = curve(cut, z) - np.array([t[0], (t[1] - t[2]) / 2 / e])
+    first = r.wave(x, z).real
+    out = []
+    rl, so = near("rest_length", "story_oscillator")
+    for y, y1 in (full, first):
+        E = np.exp(rn * X / 2)
+        run = rl.flux(D, c["h"], X, T, y * E, (y1 / rn + y * rn / 2) * E)
+        out.append(np.sum(np.diff(np.r_[0, run]) * so.tools(D)[3](r.F(x))) / rl.target(D, c["h"]))
+    return out[0] - out[1]
 
 
 def show(v):
     return f"{abs(v):.3f} at {np.angle(v) / 2 / math.pi:+.3f}"
 
 
+def side_rows():
+    out = []
+    for (D, k), (base, others) in pushes().items():
+        for q in others:
+            for name, (gain, left, right) in sides(base, q).items():
+                out += [("side", D, k, f"{name}, push X^{q['P']:g}: {what}", v) for what, v in (("gain", gain), ("left side", left), ("right side", right))]
+    return out
+
+
+def table():
+    rows = []
+    for got in gains():
+        rows += got
+        print("; ".join(f"{r[3]}: {show(r[4]) if isinstance(r[4], complex) else r[4]}" for r in got), flush=True)
+    text = lambda R: [(*r[:4], show(r[4]) if isinstance(r[4], complex) else r[4]) for r in R]  # noqa: E731
+    S = side_rows()
+    save("place", text([r for r in rows if r[0] == "place"]))
+    save("gain", text([r for r in rows if r[0] == "gain"]))
+    save("side", text(S))
+    for r in text(S):
+        print(*r)
+    return 0
+
+
+def stored():
+    def value(text):
+        size, turn = text.split(" at ")
+        return float(size) * np.exp(2j * math.pi * float(turn))
+    return {(float(r["D"]), int(r["solution"]), r["name"]): value(r["value"]) if " at " in r["value"] else r["value"] for r in csv.DictReader(open(OUT))}
+
+
+def check():
+    old, far = stored(), 0.0
+    for D, k in ((3.7, 5), (4.0, 4), (4.5, 4), (5.0, 5)):
+        c = record(D, k)
+        for name, read in READINGS.items():
+            far = max(far, abs(read(c) - old[D, k, name]))
+    S, right = side_rows(), []
+    for _, D, k, name, v in S:
+        far = max(far, abs(v - old[D, k, name]))
+        if "right" in name and not name.startswith("closed, z 1.5"):
+            right.append(abs(v))
+    ok = verdict(far < 2e-3, f"the readings and the two sides come back within {far:.1e} (bar 2e-3)")
+    ok &= verdict(0.9 < min(right) and max(right) < 1.05, f"the right side is {min(right):.2f} to {max(right):.2f} of its closed form at every D and in every reading (bar 0.9 to 1.05)")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    sys.exit({"steady": steady}[ARGS[0]]())
+    named, with_dir = {"steady": steady, "check": check, "table": table}, {"solved": solved, "course": course, "push": push}
+    sys.exit(with_dir[ARGS[0]](ARGS[1]) if len(ARGS) == 2 and ARGS[0] in with_dir else named[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in named else __doc__)
