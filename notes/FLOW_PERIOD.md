@@ -225,7 +225,7 @@ These are the first grid, and for solution 5 the second ([held.csv](../solver/ne
 shift of 0.001 % the held solves agree with the first-order value to 0.2 %.
 
 **Solutions 1 to 5 are held** (*numerical evidence*). Solution 5 is too stiff for the larger shifts. Held 10⁻⁹ off,
-its μ is 4.0×10⁻²², the first-order value to 0.01 % and 150 times the free solve's μ. That is under the factor of 1000
+its μ is 4.0×10⁻²², the first-order value to 0.01 % and 146 times the free solve's μ. That is under the factor of 1000
 asked of the shifts of 0.001 %, and `verify` lists it as the one such failure. With h set free from a start 10⁻⁹ off,
 it returns to its period within 10⁻¹⁸ and reaches μ = 6.6×10⁻²⁹.
 
