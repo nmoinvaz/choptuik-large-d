@@ -15,11 +15,17 @@ Run from the repository's root as `python3 solver/newmath/reversal_core.py CMD`.
   core    DIR [--mutate=rate]            the states' fields near the center against the self-similar solution with rate F(T)
   turns   DIR [--mutate=period|angle]    light's turns per half echo along fixed xi: solved states against the self-similar core
   sides   [--mutate=swap]                F of successive solutions before and after a reversal, from the rows of `rate`
+  clock   DIR [--mutate=poly]            v, the center's clock on the light cone's plane, from `levels` against two readings
+                                         that share nothing with it: solution_harmonics.csv at D 4, flow states elsewhere
   plot    [--check]                      reversal_core.svg from reversal_core.csv
 
 `ends`, `rate`, `core`, `turns` and `sides` write their own rows of reversal_core.csv and keep the others. DIR holds the raw folders:
   git -C ../choptuik-large-d-raw2 archive 704dd028 I1326-quiet-mm5 I1326-low4-mm5 I1326-s4low-win2 I1326-low5-mm5 | tar -x -C DIR
   git -C ../choptuik-large-d-raw archive c88f06e8e I1326-lowd-mm5 | tar -x -C DIR
+`clock` also needs the flow states of CLOCKS and the program solver/newmath/flow_period (its path in FLOW_PERIOD_BIN):
+  git -C ../choptuik-large-d-raw2 archive 9136100a I1326-five_max-dh370/sol/s4_3.5_G2.txt | tar -x -C DIR
+  git -C ../choptuik-large-d-raw2 archive d2ec0fb7 I1326-flow-mm5/sol/s4_4.5_G2.txt I1326-flow-mm5/sol/s4_5_G2.txt | tar -x -C DIR
+  git -C ../choptuik-large-d-raw3 archive 7719c34 I1326-timing-rpi5/sol/s3_3.5_G1.txt I1326-timing-rpi5/sol/s3_5_G1.txt | tar -x -C DIR
 Float64; no np.longdouble. Needs numpy, scipy, mpmath, gmpy2 and
 multidouble (the state readers) and sympy.
 """
@@ -57,6 +63,17 @@ TURN_STATES = {
     (4, 3.6): "I1326-s4low-win2/walk/nodes160/3.6.rts",
     (4, 4.6): "I1326-low4-mm5/s4walk/M128/4.6.rts",
 }
+# (solution, D) and the flow state read for it; None: solution_harmonics.csv
+CLOCKS = {
+    (3, 4.0): None,
+    (4, 4.0): None,
+    (3, 3.5): "I1326-timing-rpi5/sol/s3_3.5_G1.txt",
+    (4, 3.5): "I1326-five_max-dh370/sol/s4_3.5_G2.txt",
+    (4, 4.5): "I1326-flow-mm5/sol/s4_4.5_G2.txt",
+    (3, 5.0): "I1326-timing-rpi5/sol/s3_5_G1.txt",
+    (4, 5.0): "I1326-flow-mm5/sol/s4_5_G2.txt",
+}
+SAME = 3e-3  # largest difference of two readings of v
 DEPTHS = np.arange(0.04, 0.501, 0.02)  # xi of the points near the center
 WINDOW = (0.3, 0.8)  # part of a half echo, counted in ln T from the flip, that is called mid-rest
 STILL = 8e-3  # rms in q below which the planted cores count as unchanged
@@ -270,6 +287,8 @@ class State:
         xs = np.array(s.st["nodes"])
         means = [s.rs.fourier(s.st["f"]["s2"][x], t, False).mean() / x for x in xs] + [(s.st["p"] + s.st["m"]).mean()]
         area = CubicSpline(np.append(xs, 1.0)**2, means).antiderivative()
+        if MUT == "poly":  # a degree-7 polynomial misses its own nodes
+            area = np.polynomial.Polynomial(s.la.polyfit(np.append(xs, 1.0)**2, means, min(7, len(xs) - 1))[::-1]).integ()
         s.level = lambda x: math.log(x) - float(area(x * x) - area(0)) / 4 / s.mu  # mean of ln r at x
         s.grid, s.waves = t, {}
 
@@ -593,6 +612,33 @@ def sides():
     return 0 if verdict(ok, "successive solutions agree better before a reversal than after it, and better with each solution") else 1
 
 
+def clock(directory):
+    sys.path.insert(0, HERE)
+    import rest_gain as rg
+    import rest_length as rl
+    import rest_wave as rw
+    rw.core.MUT = MUT  # rest_wave imports this file without the arguments
+
+    def v(path, n_s, h):
+        f, L, _ = path
+        return L[0] + n_s * f[-1] - h / 2
+
+    ok = True
+    for key, flow in CLOCKS.items():
+        R = rw.Rest(directory, key, rw.STATES[key])
+        mine = v(R.path, R.s, R.h)
+        if flow is None:
+            c = rl.center(key[0])
+            other, name = c["L"][0] + rl.S4 * c["A"] - c["h"] / 2, "harmonics"
+        else:
+            F = rg.FlowRest(os.path.join(directory, flow))
+            other, name = v(F.path, F.s, F.h), "flow state"
+        good = abs(mine - other) < SAME
+        ok &= good
+        print(f"solution {key[0]} D {key[1]:g}: v {mine:.4f} from the state, {other:.4f} from the {name}, difference {mine - other:+.4f}" + ("" if good else "   MISSED"), flush=True)
+    return 0 if verdict(ok, f"v agrees with the readings that do not use `levels` within {SAME}") else 1
+
+
 def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     from data_graphs import INK, INK_SOFT, SERIES, SURFACE, Svg, axes, caption, footnote
@@ -699,5 +745,5 @@ def plot():
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core, "turns": turns, "sides": sides, "plot": plot}
+    cmd = {"exact": exact, "ends": ends, "planted": planted, "rate": rate, "core": core, "turns": turns, "sides": sides, "clock": clock, "plot": plot}
     sys.exit(cmd[args[0]](*args[1:]))
