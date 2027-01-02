@@ -15,9 +15,11 @@ further solution adds. The derivation is *formal*. The numbers are computed.
 2. **With one way of reading, left over right side is one number** for solutions 3 to 6 within 2 % and 0.03 of a turn (D
    4), while the right side falls by 250. Only the center's field enters. The value of this number is no result: it
    depends on the reading (0.9 to 1.3), and a known factor of 0.60 at a quarter of a turn is left out of it.
-3. **The misfit is a complex number,** as at D = ∞, and behaves at the solutions like a sum of two parts. One part has
-   the size of those tails, with nothing fitted: 0.75 (solution 2) and 0.94 (solution 3) of the closed form at D 4, 0.99
-   (solution 3) at D 5. Each is good to about 0.1.
+3. **The misfit is a sum of two parts also where there is no solution** (D 4, section 7). 92 fields with h and A held
+   between solutions 2 and 3 are two exponentials within 0.6 %. Both were left free. One is the closed form of the
+   tails, 0.79 to 1.05 in size and within 0.04 of a turn. The other over the first changes with h and A like the closed
+   form of the core's wave, within 6 %. At the solutions alone the tails' part is 0.75 (solution 2) and 0.94 (solution
+   3) at D 4 and 0.99 (solution 3) at D 5, each good to about 0.1.
 4. **From solution 3 alone the rate f follows within about 1 %** at D 4 and 5, where its own mean rate is 5 to 7 % off.
    With the known phase relation the step of h follows within about 1 %. These are two cases, and 5 % in the measured
    ratio would move the step by as much. The whole solved field of solution 3 is used, and no number from solution 4.
@@ -240,24 +242,7 @@ Each was committed on the branch before it was computed.
 | B7, one C at D 4.5 within 5 % and 0.03 of a turn | size held, 1.6 %. Phase **missed**, 0.031 |
 | B7, the next mode within a factor 2 | failed by 10³ |
 
-## 7. Reproduce
-
-The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-states`. From the repository's root:
-
-```sh
-S=solver/newmath/rest_length.py
-for c in steps sum planted power "plot --check" table periods modes next limit index pair; do python3 $S $c; done
-python3 $S solved ../core-states
-python3 $S respond ../core-states
-```
-
-`steps`, `sum`, `planted`, `power`, `plot --check`, `next`, `limit` and `respond` exit 0. The others exit 1: each misses
-a bar that is told above. Planted faults that exit 1: `steps --mutate=tail`, `sum` and `flux`, `sum --mutate=mass` and
-`period`, `power --mutate=boost`, `next --mutate=mass`. `sum --mutate=rate` exits 0, see section 2. `index` exits 1
-already without a fault, so `index --mutate=index` shows its effect in the numbers only. The numbers are in
-`rest_length.csv`.
-
-## 8. Fields that are not solutions: forecast
+## 7. Fields that are not solutions
 
 Written 2027-01-02 05:37 UTC, before the first such field is computed. Known before: everything above and the review.
 
@@ -302,3 +287,102 @@ two known parts must give back its parts and its next zero. **Control:** c_t wit
   follows from its Mellin transform, $`\tfrac12\epsilon^{1-\lambda}\,\Gamma(\tfrac{1-\lambda}2)/\Gamma(1-\lambda)`$ and
   the next orders. Bar 3 %.
 - **Zeros,** to be written down before they are looked up in the fit: solutions 2 and 3 from fields that are neither.
+
+**First outcome, 06:29 UTC,** 70 fields between solutions 2 and 3, before any more is computed:
+
+- Both parts free (point of the change above): rms 0.4 %, first part over $`c_t`$ 0.77 to 1.05 at −0.041 to −0.005 of a
+  turn. **Held.** The largest |ln| is 0.26.
+- Point 2, on the line: the phase runs through one turn without turning back, the size stays between 0.77 and 1.03.
+  **Held.**
+- Point 3: without the fields near solution 3 the zero is −3.8 % of the step off in h, −0.9 % in A. Bar 2 % and 3 %:
+  **missed in h.** The rival has no zero there. The other way round solution 2 comes out +6.4 % and +1.6 % off from 17
+  fields.
+- Point 1 is open: A is not raised enough yet.
+- Planted: three pairs of pushes agree within 0.7 %. The bump came back 10 % off on 20 points and 4 % on 30 at the width
+  0.07.
+
+**Forecast for solution 4, written 06:29 UTC, before it is calculated from the fields:** the closed forms of the two
+parts, each corrected by the exponential of a linear function of h and A that is fitted to the fields between solutions
+2 and 3, have their next zero at h = 7.506 within 5 % of the step from 3 to 4, and at A = 7.690 within 5 %. The rival,
+equal steps, is −1.6 % and −0.8 % off, so this shows at most that the split carries on.
+
+**Solution 4, 06:29 UTC:** zero at h 7.4979, A 7.6691, off by −0.4 % and −1.2 % of the step. **Held.** Solution 3 from
+the same form, without the fields near it: −3.9 % and −1.2 %. All fields used lie between h 3.85 and 5.66.
+
+**Forecast for solutions 5 and 6, written 06:29 UTC before they are calculated:** the same function, three and four
+turns on, within 10 % of a step in h and in A. The rival, steps equal to that from 2 to 3, is −2.9 % and −4.9 % of a
+step off in h.
+
+### Outcome (06:49 UTC)
+
+![From one solution to the next the core's wave makes one full turn](../solver/newmath/rest_held.svg)
+
+99 rows, 92 of them fields that count, from h 3.85 to 5.66 and A 4.10 to 5.90 (`rest_held.csv`). One is solution 2, one
+solution 3: the walk from solution 2 arrives there with both pushes below 10⁻⁹.
+
+| forecast | outcome |
+|---|---|
+| both parts free: first part the tails' within 0.3 in ln and 0.06 of a turn | **held:** 0.79 to 1.05, −0.042 to −0.004 of a turn, rms 0.6 % |
+| point 2, one turn from solution to solution, size 0.6 to 1.6 | **held:** never back, 0.77 to 1.03 |
+| point 3, solution 3 without the fields near it, 2 % of the step in h and 3 % in A | **missed in h:** −3.9 % and +0.4 %. Solution 2 the other way round: +3.9 % and −0.2 % |
+| point 3, the rival (one polynomial) three times as far | held: it has no zero near 3, and misses 2 by 105 % |
+| point 1, the tails alone | **not decided:** the core's part never fell below 0.19 of the tails'. As the bar was written it fails, c/c_t runs up to 1.27 |
+| three pairs of pushes, 3 % | held, 0.7 %. Two grids (20 and 28 points) agree within 0.02 % |
+| a planted bump, 3 % | 2.3 % at the width 0.1, 4.4 % at 0.07 |
+| solution 4 within 5 %, 5 and 6 within 10 % of a step | held, −0.4, +0.1 and +0.3 % in h, but see below |
+
+**The core's part** (`core`). The slopes of ln(core/tails) in the middle of the fields, from the free fit and from the
+closed form of section 3:
+
+| | from the fields | closed form | mass 2 | without the term ν artanh(d/√(b²+d²)) |
+|---|---|---|---|---|
+| in h | 1.97 − 0.63 i | 1.88 − 0.56 i | 1.86 − 0.45 i | 1.88 − 0.83 i |
+| in A | −2.00 − 2.88 i | −2.08 − 2.89 i | −2.06 − 3.30 i | −2.08 − 2.67 i |
+
+The closed form is within 6 %, the two controls are 11 % off. The bar was set after these numbers were seen.
+
+- **One part alone** does not describe the fields: its rms is 0.26 to 0.7 (`fit --mutate=one`).
+- **The fit can find a zero and its parts** in a made-up sum of Hankel functions at the same places, within 1.4 % of the
+  step and 3 % (`plant`). With the first 40 fields, mostly on two lines, it could not. A first version of this check
+  could not fail, since it was started on the answer.
+- **Solutions 4 to 6 are no proof.** The hits need solutions 2 and 3 among the fields, which pin the function. Without
+  the fields within 0.4 of either, the zeros are −7.5, −11 and −15 % of a step off in h (`beyond --far=0.4`). A core
+  with the wrong mass does as well. The known phase relation with the rate from 2 to 3 carried over gives h as closely
+  (0.0, +0.2, −0.3 %), and drifts in A by +0.7, +2.9 and +5.3 %, where this is at −1.2, −1.1 and −0.9 %.
+- **The tails' part is not exactly its closed form.** It reads 0.79 at h 3.85 and about 1 at h 5.66. The reading is good
+  to a few percent, so the difference at short rests is real. Terms that fall with the length of the rest are neglected
+  in the closed form.
+- **Whether C of section 2 is the factor of the later reversals** is not decided by this. It needs the core's wave
+  calculated from the center's field of each held field.
+
+## 8. Reproduce
+
+The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-states`. From the repository's root:
+
+```sh
+S=solver/newmath/rest_length.py
+for c in steps sum planted power "plot --check" table periods modes next limit index pair; do python3 $S $c; done
+python3 $S solved ../core-states
+python3 $S respond ../core-states
+```
+
+`steps`, `sum`, `planted`, `power`, `plot --check`, `next`, `limit` and `respond` exit 0. The others exit 1: each misses
+a bar that is told above. Planted faults that exit 1: `steps --mutate=tail`, `sum` and `flux`, `sum --mutate=mass` and
+`period`, `power --mutate=boost`, `next --mutate=mass`. `sum --mutate=rate` exits 0, see section 2. `index` exits 1
+already without a fault, so `index --mutate=index` shows its effect in the numbers only. The numbers are in
+`rest_length.csv`.
+
+Section 7 is `solver/newmath/rest_held.py`:
+
+```sh
+S=solver/newmath/rest_held.py
+for c in line core plant beyond "plot --check" fit tails; do python3 $S $c; done
+python3 $S start ../core-states 2 K2.pkl
+python3 $S walk K2.pkl ROWS.jsonl END.pkl 3.9,4.155,0.07 5.662486,5.889468,0.17
+python3 $S pairs END.pkl --points=28
+```
+
+`line`, `core`, `plant`, `beyond` and `plot --check` exit 0. `fit` and `tails` exit 1, each for the bar that is told
+above. Planted faults that exit 1: `core --mutate=mass` and `turn`. `fit --mutate=one` and `tails --mutate=mass` or
+`sign` show their effect in the numbers, since the two commands exit 1 already. A walk goes on from END.pkl. `enter`
+puts the rows into `rest_held.csv`.
