@@ -3,7 +3,8 @@
 
 mode N STATE [--readings=CSV] [--log=FILE] [--points=181]
     the derived mode factor A(S) of a disturbance on the exact center of the state, A(0) = 0, at the S/S0 of each reading of
-    ln_factor at solution N: data/sqrtlaw_mode.csv.  CSV is data/ladder_arms_apart.csv of notes/ARMS_APART.md, FILE the
+    ln_factor at solution N: data/sqrtlaw_mode.csv, with left = ln_factor - A, left_sqrt = ln_factor - 0.9055 sqrt(S/S0)
+    and coefficient = the change of A over that of sqrt(S/S0) from the row before.  CSV is data/ladder_arms_apart.csv of notes/ARMS_APART.md, FILE the
     printed rows of arms_apart.py
 power --zero=CSV --apart=CSV --state=STATE
     ln|K| - ln omega - size_added at the solutions: data/sqrtlaw_power.csv.  The CSVs are data/ladder_arms_zero.csv and
@@ -160,12 +161,16 @@ def readings(n):
 def mode(n, state):
     s, parts, _ = mode_factor(state, int(OPT.get("points", 181)))
     old = [list(r.values()) for r in rows(MODE) if int(r["solution"]) != n] if os.path.exists(MODE) else []
-    new = []
+    new, last = [], None
     for J, (x, lnf, who) in sorted(readings(n).items()):
         p = [float(np.interp(x, s, v)) for v in parts]
-        new.append([n, J, who, f"{x:.6f}", f"{lnf:.5f}"] + [f"{v:.5f}" for v in p] + [f"{lnf - sum(p):.5f}"])
-        print(f"{n} J={J} S/S0={x:.4f} ln_factor={lnf:.4f} A={sum(p):.4f} left={lnf - sum(p):.4f}")
-    save(MODE, ["solution", "J", "read_by", "S_over_S0", "ln_factor", *PARTS, "left"], old + new)
+        A, root = sum(p), math.sqrt(x)
+        coefficient = f"{(A - last[0]) / (root - last[1]):.4f}" if last else ""
+        last = A, root
+        new.append([n, J, who, f"{x:.6f}", f"{lnf:.5f}"] + [f"{v:.5f}" for v in p])
+        new[-1] += [f"{lnf - A:.5f}", f"{lnf - 0.9055 * root:.5f}", coefficient]
+        print(f"{n} J={J} S/S0={x:.4f} ln_factor={lnf:.4f} A={A:.4f} left={lnf - A:.4f} dA/dsqrt={coefficient}")
+    save(MODE, ["solution", "J", "read_by", "S_over_S0", "ln_factor", *PARTS, "left", "left_sqrt", "coefficient"], old + new)
 
 
 def power():
