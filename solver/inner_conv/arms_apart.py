@@ -20,6 +20,9 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
         the angles of tau and K of data/ladder_arms_zero.csv per unit omega between neighbouring solutions
     arms_apart.py shift
         the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
+    arms_apart.py again N [--mutate=noA]
+        the readings of solution N at two or more J or M, less their mode factor A, agree within 0.03 in ln and 0.01 turns;
+        exit 1 when not
     arms_apart.py flat [--mutate=noA|halfA]
         the reading less A is one number over J at solutions 8 and 16, and the stored solves meet the tangent at S/S0 = 0;
         exit 1 when not
@@ -375,6 +378,22 @@ def flat():
     return int(bool(bad))
 
 
+def again(n):
+    """the stored readings of solution n (two or more J or M) less their mode factor A: one number within 0.03 in ln and 0.01
+    in turns, exit 1 when not; --mutate=noA leaves A out and must exit 1 where the J differ"""
+    f = 0.0 if OPT.get("mutate") == "noA" else 1.0
+    A = {(int(q["solution"]), int(q["J"])): float(q["A"]) for q in rows_of("ladder_arms_a.csv")}
+    r = [x for x in rows_of("ladder_arms_apart.csv") if int(x["solution"]) == n]
+    v = np.array([float(x["ln_factor"]) - f * A[n, int(x["J"])] for x in r])
+    t = np.array([float(x["turns_of_factor"]) for x in r])
+    for x, a, b in zip(r, v, t):
+        print(f"M {x['M']} J {x['J']} S/S0 {float(x['S_over_S0']):.4f}: ln|tau| less A {a:.4f}, turns {b:.4f}")
+    dl, dt = v.max() - v.min(), max(abs(turn(b - t[0])) for b in t)
+    ok = dl <= 0.03 and dt <= 0.01
+    print(f"solution {n}: range {dl:.4f} in ln (limit 0.03), {dt:.4f} in turns (limit 0.01): {'agree' if ok else 'DISAGREE'}")
+    return int(not ok)
+
+
 def to_zero(r, slope):
     """the reading's ln|tau| at S/S0 = 0: less the mode factor A of ladder_arms_a.csv with --law=A, else less slope sqrt(S/S0)"""
     if OPT.get("law") == "A":
@@ -530,6 +549,8 @@ def main():
     a = [x for x in ARGS if not x.startswith("--")]
     if a[:1] == ["reach"]:
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
+    if a[:1] == ["again"]:
+        sys.exit(again(int(a[1])))
     if a[:1] == ["flat"]:
         sys.exit(flat())
     if a[:1] == ["amode"]:
