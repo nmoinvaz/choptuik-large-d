@@ -11,6 +11,8 @@ Run from the repository's root as `python3 solver/newmath/period_closure.py CMD`
   slow    [--mutate=static]          sympy: a slow change of the core's rate dies outward
   states  DIR...                     period and center size of each accepted state of solutions 2 to 5, D 3.25 to 7.6, into period_closure.csv
   rule    [--mutate=mass|cone|boost|place]  the rule on those states, and the step it gives from the center's rate
+  beyond  [--mutate=mass|cone]       the rule on solutions 5 to 7, new to it but for solution 5 at D 6 and 7 (center_size.csv, rest_least.csv), and the step of the
+                                     period against 8 w0/n at D 6 and 7, with a forecast for solution 8
   forecast                           solution 5 at D 5 and 4, not solved yet: its size at the center from its period
   limit                              large D: the known law's rate at the center tends to f = coth f; what one solution adds above D 8
   spacing DIR [--mutate=mass]        the perturbation in the static region: are its zeros half a turn apart? Exits 1: at D 3.5 they miss the bar
@@ -34,7 +36,7 @@ CSV, SVG = os.path.join(HERE, "period_closure.csv"), os.path.join(HERE, "period_
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
 FIELDS = ["table", "D", "solution", "at", "name", "value"]
-TABLES = ("state", "rule", "step", "zero")
+TABLES = ("state", "rule", "step", "zero", "beyond")
 LOW_BAR, HIGH_BAR, SPLIT = 0.025, 0.05, 5.5  # largest |step - 1| of the rule, below and above D = SPLIT
 
 argv, sys.argv = sys.argv, sys.argv[:1]
@@ -234,6 +236,43 @@ def rule():
     return 0 if verdict(good, f"each further solution adds one turn: largest miss {max(ok[True]):.3f} below D {SPLIT} (bar {LOW_BAR}), {max(ok[False]):.3f} from there to 7.6 (bar {HIGH_BAR})") else 1
 
 
+def beyond():
+    """turns added by solutions 5 to 7 and, where the rule gives the step alone, how the solved steps close in on it"""
+    S, P, rows, miss = {}, {}, [], {True: [0.0], False: [0.0]}
+    for r in csv.DictReader(open(os.path.join(HERE, "center_size.csv"))):
+        if r["D"] != "inf" and float(r["miss"] or 0) < 1e-7 and float(r["tail"] or 0) < 1e-7:
+            S[float(r["D"]), int(r["solution"])] = float(r["h"]), float(r["A"])
+    for r in csv.DictReader(open(os.path.join(HERE, "rest_least.csv"))):
+        h = float(r["half_period"])
+        S.setdefault((float(r["D"]), int(r["solution"])), (h, h * float(r["mean_rate"]) / 2))
+    for D in (4.0, 4.5, 5.0, 6.0, 7.0):
+        for k in range(4, 7):
+            if (D, k) in S and (D, k + 1) in S:
+                one = turns(D, *S[D, k + 1]) - turns(D, *S[D, k])
+                miss[D < SPLIT].append(abs(one - 1))
+                rows.append((f"{D:g}", k + 1, "", "one_solution_adds", f"{one:.5f}"))
+                print(f"D {D:g}, {k} to {k + 1}: {one:.5f} turns")
+    for r in csv.DictReader(open(os.path.join(HERE, "flow_period.csv"))):
+        P[float(r["D"]), int(r["solution"])] = float(r["period"])
+    for r in csv.DictReader(open(os.path.join(ROOT, "hp", "data", "solutions_all_D.csv"))):
+        if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf":
+            P.setdefault((float(r["D"]), int(r["solution"])), float(r["Delta"]))
+    for r in csv.DictReader(open(os.path.join(HERE, "flow_seven.csv"))):
+        P[float(r["D"]), 7] = float(r["period"])
+    closer = True
+    for D in (6.0, 7.0):
+        n, s, w0, _ = patch(D)
+        below = [8 * w0 / n - P[D, k + 1] + P[D, k] for k in range(2, 7)]
+        closer = closer and all(0 < b < a for a, b in zip(below, below[1:]))
+        rows += [(f"{D:g}", k, "", "step_below_formula", f"{b:.6f}") for k, b in zip(range(3, 8), below)]
+        print(f"D {D:g}: 8 w0/n = {8 * w0 / n:.6f}, solved steps below it from 2 to 3 up to 6 to 7: " + " ".join(f"{b:.5f}" for b in below)
+              + f"; solution 8 if the last factor stays: {P[D, 7] + 8 * w0 / n - below[-1]**2 / below[-2]:.4f}")
+    if MUT is None:
+        save("beyond", rows)
+    a = verdict(max(miss[True]) < LOW_BAR and max(miss[False]) < HIGH_BAR, f"solutions 5 to 7 add one turn each: largest miss {max(miss[True]):.3f} below D {SPLIT} (bar {LOW_BAR}), {max(miss[False]):.3f} at D 6 and 7 (bar {HIGH_BAR})")
+    return 0 if verdict(closer, "at D 6 and 7 every further step lies closer to 8 w0/n, from below") and a else 1
+
+
 def forecast():
     """Solution 5 below D 6, before it is solved: the size at the center from the period P. The constants continue those of solutions 2 to 4 by eye."""
     from scipy.optimize import brentq
@@ -399,5 +438,5 @@ def plot():
 if __name__ == "__main__":
     assert MUT in (None, "zero", "static", "mass", "cone", "boost", "place"), MUT
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    cmd = {"passage": passage, "slow": slow, "states": lambda *d: states(d), "rule": rule, "forecast": forecast, "limit": limit, "spacing": spacing, "offset": offset, "corner": corner, "plot": plot}
+    cmd = {"passage": passage, "slow": slow, "states": lambda *d: states(d), "rule": rule, "beyond": beyond, "forecast": forecast, "limit": limit, "spacing": spacing, "offset": offset, "corner": corner, "plot": plot}
     sys.exit(cmd[args[0]](*args[1:]))

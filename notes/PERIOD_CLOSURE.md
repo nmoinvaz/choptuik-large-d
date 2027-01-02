@@ -83,6 +83,28 @@ solution k. The last one is a rival without theory: the mean rate of solution k 
   9.482 − 0.155 (P − 18.81) ± 0.005 at D 4. With P = 18.81 at D 4 it adds the rate 1.886. The guess that f² tends to
   8/(D − 2), which is f = 2 there, would then be wrong.
 
+**Solutions 5 to 7** (`beyond`). The relation had not seen them, except for solution 5 at D 6 and 7. Turns added by one
+further solution:
+
+| D | 4 to 5 | 5 to 6 | 6 to 7 |
+|---|---|---|---|
+| 4 | 0.983 | 0.984 | |
+| 4.5 | 0.993 | 0.986 | |
+| 5 | 0.994 | 0.994 | 0.991 |
+| 6 | 0.975 | 0.978 | 0.981 |
+| 7 | 0.968 | 0.975 | |
+
+- **The relation holds within its old bars,** 0.025 of a turn below D 5.5 and 0.05 above.
+- **A forecast that failed.** The miss was expected to fall below 0.005 at D 4. It is 0.017 and 0.016, more than from
+  solution 3 to 4. So at D 4 the relation is an approximation, and nothing shows that it becomes exact.
+- **At D 6 and 7 the step closes in on 8w₀/n,** which has no fitted number. From solution 2 to 3 up to 6 to 7 the solved
+  steps are 4.0, 2.6, 1.5, 0.8 and 0.4 % below it at D 6, and 2.6, 1.8, 1.2, 0.8 and 0.5 % at D 7. At D 8.5 they stay
+  2.1 % below.
+- **Forecast for solution 8,** not solved yet, if the misses keep shrinking this way: the period is 16.2125 to 16.2133
+  at D 6 and 12.4158 to 12.4164 at D 7.
+- **The step at D 4 is not one oscillation of the static solution,** 2π/√(2n − n²/4) = 3.628. That value matches only
+  the step from solution 2 to 3. The next three are 3.687, 3.677 and 3.704.
+
 ## 3. The gap in the argument
 
 - **The wave that is seen has the phase the relation asks for, nearly.** At mid-rest y oscillates in the static region
@@ -150,9 +172,10 @@ The raw states are those of REVERSAL_CORE.md section 6, unpacked to `../core-sta
 
 ```sh
 git -C ../choptuik-large-d-raw2 archive dec3c8a2 I1326-low5-mm5 I1326-whole-d-dh170 I1326-s4low-win2 | tar -x -C ../core-states
-for c in passage slow "states ../core-states" rule forecast limit "plot --check"; do python3 solver/newmath/period_closure.py $c; done
+for c in passage slow "states ../core-states" rule beyond forecast limit "plot --check"; do python3 solver/newmath/period_closure.py $c; done
 for c in "spacing ../core-states" "offset ../core-states" corner; do python3 solver/newmath/period_closure.py $c; done
 ```
 
 The first line's commands exit 0. The second line's exit 1: their bars are missed, as told above. Planted faults that
-exit 1: `passage --mutate=zero`, `slow --mutate=static` and `rule --mutate=mass`, `cone`, `boost` and `place`.
+exit 1: `passage --mutate=zero`, `slow --mutate=static`, `rule --mutate=mass`, `cone`, `boost` and `place`, and
+`beyond --mutate=mass`, `cone` and `boost`.
