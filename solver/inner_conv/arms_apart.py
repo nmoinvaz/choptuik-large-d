@@ -11,13 +11,18 @@ those into g_l and g_n.  Each is divided by the tail's own growth to order J (`l
 swing of the field's exponent is taken out (`unmixed`); the part that turns with e^(2 pi i n) is the source, the conjugate one
 (backward) is a control that stays small.
 
-    arms_apart.py N STATE [--exe=FILE] [--log=FILE] [--threads=1] [--write] [--slope=1.54] [--slope_tau=0]
+    arms_apart.py N STATE [--exe=FILE] [--log=FILE] [--threads=1] [--write] [--slope=1.54] [--slope_tau=0] [--wterms=TABLE]
         one solution N from its state file: runs the tangent (or reads --log) and prints and, with --write, updates its
-        row in data/ladder_arms_apart.csv
+        row in data/ladder_arms_apart.csv.  --wterms=ladder_arms_zero.csv takes the slow terms from the dependence of K and
+        tau on omega (d ln K/d omega from its fit in 1/omega^2, d ln tau/d omega from the neighbouring solutions of the table)
+        times d omega/d l and d omega/d n of the conditions, in place of --slope times d ell
     arms_apart.py rate
         the angles of tau and K of data/ladder_arms_zero.csv per unit omega between neighbouring solutions
     arms_apart.py shift
         the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
+    arms_apart.py flat [--mutate=noA|halfA]
+        the reading less A is one number over J at solutions 8 and 16, and the stored solves meet the tangent at S/S0 = 0;
+        exit 1 when not
     arms_apart.py apartin --out=CSV
         the stored single tail solves of ladder_law_parts.csv as a readings file for sqrtlaw.py mode (J = 0)
     arms_apart.py amode --mode=CSV [--apart=CSV]
@@ -70,7 +75,7 @@ CSV = f"{HERE}/data/ladder_arms_apart.csv"
 HEAD = (
     "solution omega l alpha2 M J S_over_S0 S_over_S0_last powers size_condition ln_factor turns_of_factor ln_K turns_of_K "
     "power_std_ln power_std_turns spread_ln spread_turns backward_over_forward ln_factor_l turns_l ln_factor_n turns_n "
-    "slope_K seconds"
+    "slope_K omega_terms seconds"
 ).split()
 mutate = OPT.get("mutate", "")
 if mutate in ("power", "swing", "noswing"):
@@ -140,7 +145,20 @@ def jacobian(k, w, L, dL):
     return J
 
 
-def split(k, w, a, js, Yl, Yn, dell, slope=1.54, slope_tau=0.0, angle=0.0):
+def wslopes(table, w):
+    """d ln K / d omega and d ln tau / d omega (complex: ln|tau| + 2 pi i turns) at omega w, from the zero table.  K: the fit
+    ln|K| = 2 ln omega + c - s / omega^2 over all its solutions.  tau: the parabola through the three solutions nearest w"""
+    z = sorted(((float(r["omega"]), float(r["ln_tau_0"]), float(r["turns_tau"]), float(r["ln_K_0"])) for r in rows_of(table)))
+    om = np.array([r[0] for r in z])
+    s, _, _ = line(om**-2, np.array([r[3] for r in z]) - 2 * np.log(om))
+    dK = 2 / w - 2 * s / w**3
+    i = int(np.clip(np.argmin(abs(om - w)), 1, len(om) - 2))
+    x = om[i - 1 : i + 2]
+    d = lambda y: np.polyval(np.polyder(np.polyfit(x, y, 2)), w)
+    return dK, d([r[1] for r in z[i - 1 : i + 2]]) + 2j * np.pi * d([r[2] for r in z[i - 1 : i + 2]])
+
+
+def split(k, w, a, js, Yl, Yn, dell, slope=1.54, slope_tau=0.0, angle=0.0, slow=None):
     """the forward and the backward part of the first harmonics Yl, Yn (rows at the powers js, derivatives in l and in n
     of the misfit): each after the swing is taken out, divided by e^(2 pi i) for n and by the slow terms, as the source
     -tau; with the tail's own growth lt and the S of each power"""
@@ -148,7 +166,7 @@ def split(k, w, a, js, Yl, Yn, dell, slope=1.54, slope_tau=0.0, angle=0.0):
     lt, S = tail.late(k, w, a, js, at=True, top=3 * S0)
     ul = np.array([tail.unmixed(y, k, w, x) for y, x in zip(Yl, S)])
     un = np.array([tail.unmixed(y, k, w, x) for y, x in zip(Yn, S)])
-    dK = (slope - slope_tau) * dell + 2j * np.pi * angle * dell
+    dK = (slope - slope_tau) * dell + 2j * np.pi * angle * dell if slow is None else slow * (-1 if mutate == "wsign" else 1)
     Sl, Sn = ul / (1 + dK[0]), un / (2j * np.pi + dK[1])
     fw, bw = (Sl + Sn) / 2, (Sl - Sn) / 2
     if mutate == "backward":
@@ -156,7 +174,7 @@ def split(k, w, a, js, Yl, Yn, dell, slope=1.54, slope_tau=0.0, angle=0.0):
     return fw, bw, lt, S
 
 
-def reading(n, state, log=None, threads=1, slope=1.54, slope_tau=0.0, angle=0.0, floor=5.0, powers=1):
+def reading(n, state, log=None, threads=1, slope=1.54, slope_tau=0.0, angle=0.0, floor=5.0, powers=1, wterms=None):
     """the row of ladder_arms_apart.csv for one solution: the tangent's rows Y_(j+1) at the powers j = J, J - 5, ... that
     are above e^20, each read at its own S and averaged as ladder_law_tail.parts does"""
     start = time.time()
@@ -175,7 +193,13 @@ def reading(n, state, log=None, threads=1, slope=1.54, slope_tau=0.0, angle=0.0,
     big = np.log(np.abs(Y[0][:, 0])) + lnS > floor
     js, Y = js[big][:powers], [y[big][:powers] for y in Y]
     Yl, Yn = (Y[0] * inv[0, c] + Y[1] * inv[1, c] for c in (0, 1))
-    fw, bw, lt, S = split(k, w, a, js, Yl, Yn, dell, slope, slope_tau, angle)
+    slow = None
+    if wterms:
+        dK, dT = wslopes(wterms, w)
+        slow = (dK - dT) * inv[1]
+        print(f"solution {n}: d omega/d(l, n) {inv[1, 0]:+.4f} {inv[1, 1]:+.4f}, d ln K/d omega {dK:.4f}, d ln tau/d omega "
+              f"{dT.real:+.3f}{dT.imag:+.3f}i, slow terms {slow[0]:.4f} {slow[1]:.4f}")
+    fw, bw, lt, S = split(k, w, a, js, Yl, Yn, dell, slope, slope_tau, angle, slow)
     def mean(x):
         z = np.log(-x * np.exp(lnS)) - lt
         t = np.unwrap(z.imag) / 2 / np.pi
@@ -213,7 +237,8 @@ def reading(n, state, log=None, threads=1, slope=1.54, slope_tau=0.0, angle=0.0,
         turns_l=tl,
         ln_factor_n=lnn,
         turns_n=tn,
-        slope_K=slope,
+        slope_K=0.0 if wterms else slope,
+        omega_terms=int(bool(wterms)),
         seconds=time.time() - start,
     )
 
@@ -256,7 +281,16 @@ def planted():
         tail.OPT["mutate"] = held
     fw2, _, lt2, _ = split(k, w, a, js, rows[0], rows[1], dell, slope)
     back = np.log(-fw2) - lt2
-    return abs(back.real[0] - np.log(abs(tau))), abs(turn(back.imag[0] / 2 / np.pi - 0.13))
+    err = abs(back.real[0] - np.log(abs(tau))), abs(turn(back.imag[0] / 2 / np.pi - 0.13))
+    slow = np.array([-0.05 + 0.02j, 0.09 - 0.03j])
+    target = [(fw + bw) * (1 + slow[0]), (fw - bw) * (2j * np.pi + slow[1])]
+    rows = []
+    for t in target:
+        x = np.linalg.solve(A, [t[0].real, t[0].imag])
+        rows.append(np.array([[x[0] + 1j * x[1]]]))
+    fw2, _, lt2, _ = split(k, w, a, js, rows[0], rows[1], dell, slope, slow=slow)
+    back = np.log(-fw2) - lt2
+    return max(err[0], abs(back.real[0] - np.log(abs(tau)))), max(err[1], abs(turn(back.imag[0] / 2 / np.pi - 0.13)))
 
 
 def digits(n, state, eps, threads=1):
@@ -316,6 +350,29 @@ def amode(src, apart=None):
         w.writerow(["solution", "J", "S_over_S0", "S_over_S0_mode", "A"])
         w.writerows(out)
     print(f"{len(out)} rows into data/ladder_arms_a.csv")
+
+
+def flat():
+    """the reading less the mode factor over the powers J of one solution is one number (range within 0.025 at 8 and 16), and
+    the stored solves and the tangent reading agree at S/S0 = 0 (each of the five within 0.03); --mutate=noA leaves A out,
+    --mutate=halfA takes half of it: each must exit 1"""
+    f = {"noA": 0.0, "halfA": 0.5}.get(OPT.get("mutate"), 1.0)
+    A = {(int(q["solution"]), int(q["J"])): float(q["A"]) for q in rows_of("ladder_arms_a.csv")}
+    arms = rows_of("ladder_arms_apart.csv")
+    bad = 0
+    for n in (8, 16):
+        v = [float(r["ln_factor"]) - f * A[n, int(r["J"])] for r in arms if int(r["solution"]) == n]
+        ok = max(v) - min(v) <= 0.025
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} solution {n}: {len(v)} readings less A, range {max(v) - min(v):.4f} (limit 0.025)")
+    apart = {int(r["solution"]): float(r["ln_factor_apart"]) for r in rows_of("ladder_law_parts_at_solutions.csv") if r["ln_factor_apart"]}
+    for n in sorted(apart):
+        t = min((r for r in arms if int(r["solution"]) == n), key=lambda r: int(r["J"]))
+        d = float(t["ln_factor"]) - f * A[n, int(t["J"])] - (apart[n] - f * A[n, 0])
+        bad += not abs(d) <= 0.03
+        print(f"{'ok  ' if abs(d) <= 0.03 else 'FAIL'} solution {n}: tangent less stored solves at S/S0 = 0: {d:+.4f} (limit 0.03)")
+    print("PASS" if not bad else f"{bad} FAILED")
+    return int(bool(bad))
 
 
 def to_zero(r, slope):
@@ -473,6 +530,8 @@ def main():
     a = [x for x in ARGS if not x.startswith("--")]
     if a[:1] == ["reach"]:
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
+    if a[:1] == ["flat"]:
+        sys.exit(flat())
     if a[:1] == ["amode"]:
         return amode(OPT["mode"], OPT.get("apart"))
     if a[:1] == ["apartin"]:
@@ -515,6 +574,7 @@ def main():
         0.0,
         float(OPT.get("floor", 5)),
         int(OPT.get("powers", 1)),
+        OPT.get("wterms"),
     )
     print(*(f"{k}={v:.5f}" if isinstance(v, float) else f"{k}={v}" for k, v in r.items()))
     if "write" in OPT:
