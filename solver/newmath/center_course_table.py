@@ -10,7 +10,8 @@ rt (solver/rt), series and log (the two polar programs).
 Run from the repository's root as `python3 solver/newmath/center_course_table.py CMD`. check exits 1 on a miss.
 
   table --raw=DIR --raw2=DIR --raw3=DIR --bin=flow_period
-            writes center_course_table.csv: one row per (solution, D, program). rate_NNN and field_NNN are F and f at share 0.NNN,
+            writes center_course_table.csv: one row per (solution, D, program), and one more, never used, for each
+            state of KEPT. rate_NNN and field_NNN are F and f at share 0.NNN,
             after_NNN and before_NNN are F at time N.NN after the reversal and before the next one (empty beyond h).
             F_least and share_least are the least |F| between the first and the last peak of |F| in a half period and
             its share (center_rate.py's least rate), empty where |F| has one peak only
@@ -19,8 +20,8 @@ Run from the repository's root as `python3 solver/newmath/center_course_table.py
             A flow state is looked for in every .txt whose name carries a solved D, and taken only when a log of its
             folder, or of a folder with "flow" in its name, shows it solved to RESID (a point with no log line and no other
             state has up to 3 states measured by `flow_period drift` instead)
-            DIR is a clone of choptuik-large-d-raw, -raw2, -raw3; states are read with git at the commits in REPOS, and
-            missing blobs are fetched in one request
+            DIR is a clone of choptuik-large-d-raw, -raw2, -raw3; states are read with git at the commits in REPOS and
+            LATER, and missing blobs are fetched in one request
   cover     the solved points without a stored state, and those with weak states only
   lines     per D and solution the line in artanh(1/F): slope, start, largest miss
   rivals    the five quantities at D 3.5, 4, 4.5, 5, 6, 8
@@ -31,10 +32,12 @@ Run from the repository's root as `python3 solver/newmath/center_course_table.py
   ends      near the reversals: agreement at the same time from the reversal against agreement at the same share
   plot [--check]
             center_course_table.svg; --check exits 1 when the file differs from what the table gives
-  check --raw=DIR --raw2=DIR --raw3=DIR --bin=flow_period [--mutate=share|swap|field|unsolved|least]
-            the rows against rest_shape.csv and rest_least.csv, two programs at one point, A against center_size.csv, and a logged solve
-            for every flow state. share: compare 0.025 later; swap: two solutions trade places in one program;
-            field: f of one state 1e-3 too large; unsolved: one unsolved state among them; least: F_least 2e-3 too large in the used rows
+  check --raw=DIR --raw2=DIR --raw3=DIR --bin=flow_period [--mutate=share|swap|field|unsolved|least|coarse]
+            the rows against rest_shape.csv and rest_least.csv, two programs at one point, A against center_size.csv, a
+            logged solve for every flow state, and F_least of a used row within 1 % of the straight line through the used
+            rows of its solution on both sides, each within 1 in D. share: compare 0.025 later; swap: two solutions trade
+            places in one program; field: f of one state 1e-3 too large; unsolved: one unsolved state among them; least:
+            F_least 2e-3 too large in the used rows; coarse: the state of KEPT is the used row of its point
 
 The commands after table use sound states only (center_size.weak); the CSV holds the weak ones too.
 
@@ -63,6 +66,10 @@ SVG = os.path.join(HERE, "center_course_table.svg")
 ARGS, KW, MUT = cs.ARGS, cs.KW, cs.MUT
 REPOS = {"raw": "c88f06e8eb93dc12ef5aab2cfea3f2627ac030b8", "raw2": "3f6dbc49c104512a1f60ff39b3b5ac4974675498",
          "raw3": "f8dbdfb6593c0224439170a45ebd06e96ffadda8"}
+# folders added to a repository after its commit above, each read at its own commit
+LATER = {"raw3": {"I1326-rpi5-leastrate": "ae0373777709dbe52acc7bae38fe952e1bc5f1fe"}}
+# states listed beside a finer one of the same point and program: solution 2 at D 8.5 on a grid of n0 = 14
+KEPT = ("raw2:I1326-rand4-win2/search/walk_12/s2_8.5.txt",)
 SINCE = "0ac7889e"  # the commit of raw2 that center_size.csv was read at; later state files are looked at here
 CS_AT = dict(cs.REPOS)  # the commits center_size.csv was read at
 cs.REPOS.update(REPOS)
@@ -238,9 +245,23 @@ def git(repo, *a, **kw):
 
 
 def objects(repo, rev=None):
-    """path: blob id at the repository's commit, without the symbolic links"""
-    out = git(repo, "-c", "core.quotePath=false", "ls-tree", "-r", "-z", rev or REPOS[repo])
-    return {e.split("\t", 1)[1]: e.split()[2] for e in out.split("\0") if e and not e.startswith("120000")}
+    """path: blob id at the repository's commit, no symbolic links; without rev, the folders of LATER at theirs"""
+    def listed(*which):
+        out = git(repo, "-c", "core.quotePath=false", "ls-tree", "-r", "-z", *which)
+        return {e.split("\t", 1)[1]: e.split()[2] for e in out.split("\0") if e and not e.startswith("120000")}
+
+    tree = listed(rev or REPOS[repo])
+    for folder, at in ({} if rev else LATER.get(repo, {})).items():
+        tree.update(listed(at, folder))
+    return tree
+
+
+def blob(repo, path):
+    at = LATER.get(repo, {}).get(path.split("/")[0])
+    if at is None:
+        return cs.blob(repo, path)
+    return subprocess.run(["git", "-C", KW[repo], "cat-file", "blob", f"{at}:{path}"], check=True,
+                          capture_output=True).stdout
 
 
 def fetch(repo, oids):
@@ -312,7 +333,7 @@ def solve_record(states):
         logs = [p for p in tree if p.endswith(".log") and p.split("/")[0] in tops]
         fetch(repo, [tree[p] for p in logs])
         for path in logs:
-            text = cs.blob(repo, path).decode(errors="replace")
+            text = blob(repo, path).decode(errors="replace")
             out += [(float(D), float(T), 0.0) for D, T in re.findall(r"^SOLVED D (\S+) period (\S+)", text, re.M)]
             steps = re.findall(r"^\s*it \d+ residual .*?-> (\S+) .*?period (\S+)", text, re.M)
             out += [(None, float(T), float(res)) for res, T in steps]
@@ -335,7 +356,7 @@ def measured_residual(data, path):
 
 def period_of(program, repo, path):
     """(D, Delta, Course, bytes) of a candidate file, or None when it is no state. A flow state is tracked only if chosen."""
-    data = cs.blob(repo, path)
+    data = blob(repo, path)
     if program == "flow":
         text = gzip.decompress(data) if path.endswith(".gz") else data
         if not text.startswith(b"flow 1"):
@@ -360,7 +381,7 @@ def table():
         fetch(repo, [tree[repo][p] for _, r, p in files if r == repo])
     rows = cs.table()
     record = solve_record(f"{repo}:{path}" for program, repo, path in files if program == "flow")
-    found, skipped, unlogged = {}, {}, {}
+    found, skipped, unlogged, kept = {}, {}, {}, []
     for program, repo, path in files:
         try:
             got = period_of(program, repo, path)
@@ -383,7 +404,9 @@ def table():
         if k not in SOLUTIONS:
             continue
         entry = off, repo, path, course, data
-        if program == "flow" and (res := best_residual(record, D, Delta)) >= RESID:
+        if f"{repo}:{path}" in KEPT:
+            kept.append(((k, Dk, program), [entry]))
+        elif program == "flow" and (res := best_residual(record, D, Delta)) >= RESID:
             print(f"not shown solved by a log: solution {k} D {D:g}, residual {res:.1e}, {repo}:{path}")
             if res == math.inf:
                 unlogged.setdefault((k, Dk), []).append(entry)
@@ -425,6 +448,7 @@ def table():
     cs.flow_module()
     with ThreadPoolExecutor(3) as pool:
         out = [r for r in pool.map(choose, sorted(found.items())) if r]
+        aside = [choose(item) for item in kept]
     for r in out:
         r["used"] = 0
     best = {}
@@ -435,6 +459,9 @@ def table():
             best[key] = order, r
     for _, r in best.values():
         r["used"] = 1
+    assert len(aside) == len(KEPT) and all((r["solution"], r["D"]) in best for r in aside), "KEPT: missing or alone"
+    out += [dict(r, used=0) for r in aside]
+    out.sort(key=lambda r: (r["solution"], r["D"], r["program"], -r["used"]))
     write(out)
     print(f"{len(out)} rows, {len(best)} points, in {os.path.relpath(CSV, ROOT)}")
     return 0
@@ -776,12 +803,19 @@ def plot():
 # two programs: the largest difference of F at the 37 shares, as a share of F, between two states neither of which is weak
 BAR_PROGRAMS, BAR_REST, BAR_SIZE = 1e-3, 1e-3, 1e-6
 BAR_LEAST, BAR_PLACE = 1e-3, 0.005  # F_least relative, its share absolute (a flat bottom)
+BAR_NEIGHBOR, NEAR = 0.01, 1.0  # F_least against the line through its neighbors, at most NEAR away in D
 GRID_REST = 1 / 8192  # rest_shape.py takes the reversal at a point of its grid, this far apart in the share
 
 
 def check():
-    assert MUT in (None, "share", "swap", "field", "unsolved", "least"), MUT
+    assert MUT in (None, "share", "swap", "field", "unsolved", "least", "coarse"), MUT
     got = load()
+    if MUT == "coarse":
+        kept = [r for r in got if r["state"] in KEPT]
+        for r in got:
+            if any((r["solution"], r["D"], r["program"]) == (a["solution"], a["D"], a["program"]) for a in kept):
+                r["used"] = int(r in kept)
+        print("mutation: the state of KEPT is the used row of its point")
     if MUT == "swap":
         # the first D where two solutions each have a sound rt state and a sound state of another program
         sound = {(r["D"], r["solution"], r["program"]) for r in got if not cs.weak(r)}
@@ -838,6 +872,18 @@ def check():
     verdict(count >= 10 and worst < 1, f"F_least and its share against rest_least.csv at {count} points: the worst, at {where}, "
             f"is {worst:.2g} of the bar ({BAR_LEAST:g} in F, {BAR_PLACE:g} in share)")
 
+    lines = {}
+    for (k, D), r in sorted(used.items()):
+        if not cs.weak(r) and math.isfinite(r["F_least"]):
+            lines.setdefault(k, []).append((D, r["F_least"]))
+    gaps = [(abs(F / (Fa + (Fb - Fa) * (D - a) / (b - a)) - 1), (k, D)) for k, line in lines.items()
+            for (a, Fa), (D, F), (b, Fb) in zip(line, line[1:], line[2:]) if D - a <= NEAR and b - D <= NEAR]
+    worst, where = max(gaps)
+    over = sorted((g for g in gaps if not g[0] < BAR_NEIGHBOR), reverse=True)
+    verdict(len(gaps) >= 100 and not over, f"F_least against the line through its neighbors in D at {len(gaps)} points: "
+            f"largest {worst:.1e} at {where}, over {BAR_NEIGHBOR:g} at {len(over)}"
+            + "".join(f"\n       solution {k} D {D:g}: {g:.1e}" for g, (k, D) in over[:8]))
+
     by = {}
     for r in got:
         by.setdefault((r["solution"], r["D"]), []).append(r)
@@ -846,6 +892,8 @@ def check():
         group.sort(key=lambda r: PROGRAMS.index(r["program"]))
         for i, a in enumerate(group):
             for b in group[i + 1:]:
+                if a["program"] == b["program"]:
+                    continue
                 d = float(np.max(np.abs(a["rate"] - b["rate"]) / np.abs(a["rate"])))
                 pairs.setdefault((a["program"], b["program"]), []).append((d, key, cs.weak(a) or cs.weak(b)))
     for (a, b), found in sorted(pairs.items()):
@@ -858,7 +906,8 @@ def check():
                 + "".join(f"\n       solution {k} D {D:g}: {d:.1e}" for d, (k, D) in sorted(over, reverse=True)[:8]))
 
     apart = [(abs(a["F_least"] / b["F_least"] - 1), key) for key, group in by.items() for i, a in enumerate(group)
-             for b in group[i + 1:] if not (cs.weak(a) or cs.weak(b)) and a["F_least"] + b["F_least"] > 0]
+             for b in group[i + 1:] if a["program"] != b["program"] and not (cs.weak(a) or cs.weak(b))
+             and a["F_least"] + b["F_least"] > 0]
     worst, where = max(apart)
     verdict(len(apart) >= 100 and worst < BAR_LEAST, f"F_least between two programs at one point: {len(apart)} pairs, "
             f"neither weak, largest {worst:.1e} at {where} (bar {BAR_LEAST:g})")
@@ -889,7 +938,7 @@ def check():
         res = best_residual(record, D, T)
         if res == math.inf:
             repo, path = state.split(":", 1)
-            res, measured = measured_residual(cs.blob(repo, path), path), measured + 1
+            res, measured = measured_residual(blob(repo, path), path), measured + 1
         if res >= RESID:
             bad.append((state, res))
     verdict(len(record) > 1000 and not bad, f"{len(flows)} flow states against {len(record)} logged solve steps, "

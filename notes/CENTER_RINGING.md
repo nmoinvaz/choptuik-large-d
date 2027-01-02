@@ -107,8 +107,8 @@ through its own solved D. The ± is the distance to the crossing of the linear i
 Score. 1: one crossing each and the unreadable pairs held; the steps in D are 1.33, 1.08, 0.95, 0.89, 0.95, so "under
 1" missed at one step. 2 and 3 held. 4: 1.259 misses the range by 0.001; the spread and the D = ∞ part held.
 
-One row of the table is left out. Solution 2 at D 8.5 is a state on a grid of n0 = 14 with F_least 1.3691; solved again
-on n0 = 26 it is 1.4237 (raw3 `I1326-rpi5-leastrate` 02bf2be). With the coarse row, 2 and 3 cross three times.
+Solution 2 at D 8.5 is read from a state on a grid of n0 = 26 (raw3 `I1326-rpi5-leastrate`), F_least 1.4237. The
+table keeps the state on n0 = 14, F_least 1.3691, as an unused row; put in its place, 2 and 3 cross three times.
 `check --mutate=middle|coarse|log` must exit 1 (each does).
 
 ## Differences from the numbers quoted before
@@ -118,7 +118,7 @@ on n0 = 26 it is 1.4237 (raw3 `I1326-rpi5-leastrate` 02bf2be). With the coarse r
 | L at D 4.5 | 5.27 | 5.257 | the quoted L is from solutions 4 and 5 alone (5.274); the fit over 4 to 6 gives 5.257 |
 | α at D 4 | 2.47 | 2.426 | α moves 1.7 % when the common end moves 0.003; the end is fixed at 6.884, 4.494, 3.815, 3.546 |
 | 10 % apart, D 6 | 1.6 | 1.65 | the quoted times were read between the rows x = 0.2, 0.5, 1, 1.5, …; read so, 1.607 |
-| points in statement 5 | 264 | 389 | read from `center_course_table.csv`, D 3.2 to 20, solutions 2 to 11; the table behind 264 was not kept |
+| points in statement 5 | 264 | 390 | read from `center_course_table.csv`, D 3.2 to 20, solutions 2 to 11; the table behind 264 was not kept |
 
 ## What has no derivation
 
