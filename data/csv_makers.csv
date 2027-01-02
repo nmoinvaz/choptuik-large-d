@@ -82,6 +82,7 @@ solver/matter/data/fluid_css_ec_branch.csv,raw:AC78b-sprite2/work/ec_modes.py,,"
 solver/matter/data/fluid_css_hunterA.csv,solver/matter/fluid_css_tables.py,python3 solver/matter/fluid_css_tables.py DIR solver/matter/data/fluid_css_hunterA.csv [KAPPA.json ...],DIR holds the stored solutions of fluid_css_hunter.py
 solver/matter/data/fluid_css_mode_counts.csv,solver/matter/fluid_css_counts_run.py,cd solver/matter && python3 fluid_css_counts_run.py LABEL K SOL.json RES OUT.csv,appends one row per contour; the committed table concatenates the runs of both resolutions
 solver/matter/data/fluid_css_spurious.csv,solver/matter/fluid_css_spurious.py,cd solver/matter && python3 fluid_css_spurious.py LABEL K SOL.json OUT.csv [N ...],one run per solution; the committed table concatenates them
+solver/newmath/center_initial_rays.csv,solver/newmath/center_initial.py,python3 solver/newmath/center_initial.py rays --from=DIR --write,DIR holds the courses of raw I1326-centerexact-mac
 solver/newmath/chain_bend_curve.csv,solver/newmath/chain_bend.py,python3 solver/newmath/chain_bend.py curve --csv=solver/newmath/chain_bend_curve.csv,takes about 4 minutes
 solver/newmath/chain_bend_delay.csv,solver/newmath/chain_bend.py,python3 solver/newmath/chain_bend.py delay --csv=solver/newmath/chain_bend_delay.csv,
 solver/newmath/chain_bend_derive.csv,solver/newmath/chain_bend.py,python3 solver/newmath/chain_bend.py derive --csv=solver/newmath/chain_bend_derive.csv --tails=solver/newmath/chain_bend_tails.csv,
