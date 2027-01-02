@@ -375,3 +375,102 @@ python3 solver/newmath/family_referee.py table DIR
 
 A solve takes seconds for solution 1, about a minute for 2 and 20 to 35 minutes for 4 and 5, on 2 to 8 threads and
 about 1 GB.
+
+## 10. Solutions 1 to 6 at D = 4 without a hole
+
+**Forecast**, written 2027-01-01 18:12 UTC before the runs.
+
+- Solution 5 on grid B, started from grid A's two ends: both within 1e-9 of 18.688166427901 and of each other.
+- The same route on solution 4 ends within 1e-9 of its direct grid B value, and fails with the source term turned.
+- Solution 3, both moved starts on both grids: within 1e-9 of 11.32497234544.
+- Solution 6: the drift on grid A is 1e23 to 1e24 (solutions 1 to 5 give 2.4e4, 1.0e8, 8.8e10 on an earlier grid,
+  1.1e15 and 3.2e19, about 6e3 a step). Double-double still carries the period: its rounding, about 1e-30, over a
+  weakest singular value near 1e-17 is far below 1e-9. Whether the solve gets there in the time is the open part.
+  Grid A will be 1e-8 to 1e-7 off and grid B within 1e-9.
+
+### A start carried from grid A to grid B
+
+Solution 5's moved starts do not settle on grid B. Its two ends on grid A are this solver's own: they carry nothing of
+`flow_period`'s answer. With `--from` such an end is the start of a solve on grid B. H is read from grid A's
+polynomials at grid B's points, h is grid A's, and grid B's layout, the directions of its rays and the phase condition
+are taken from that state. What is left of `flow_period`'s is the equation, the number of pieces and, through grid A's
+start, the first guess.
+
+Solution 5 then counts by this rule: both moved starts on grid A agree, and grid B, started from each of their ends,
+meets `flow_period`'s period within 1e-9. The two ends differ by about 1e-11, so on grid B these are nearly one start,
+not two sides; the two sides are grid A's.
+
+Three rules of the iteration were wrong and were found on the way:
+
+- a residual under 1e-18 ended a solve whose next step still moved h by 4e-9 (solution 4, 9e-9 off). The floor now also
+  asks that step to move h by less than 1e-11;
+- steps on a kept matrix shrank the trust radius to 1e-10, and the next fresh matrix could only creep;
+- a step on a kept matrix that shrank the next one by 2% was taken and moved h by 3e-6. It now has to halve it.
+
+**Settled.** On grid B solution 5 does not come to a floor: the state wanders along its weak directions and the period
+with it, by a few 1e-10. Such a run is counted as settled, not as converged, when its last five free steps lie within
+5e-10 and the next would move h by less than 5e-11. This rule was added after the runs were seen. The CSV names the
+status and the spread of every run.
+
+### Periods
+
+| solution | flow_period's Δ | miss on grid A | miss on grid B | grid B started from | counts |
+|---|---|---|---|---|---|
+| 1 | 3.445452402228 | +3.0e-10 | -8.0e-12 | the moved stored state | yes |
+| 2 | 7.696308522514 | -1.3e-10 | +6.1e-12 | the moved stored state | yes |
+| 3 | 11.324972345440 | +3.6e-10 | -3.4e-12 | the moved stored state | yes |
+| 4 | 15.011519051880 | -2.6e-10 | +2.0e-11 | the moved stored state | yes |
+| 5 | 18.688166427901 | -2.8e-9 | +7.3e-11, +1.3e-10 | grid A's upper and lower ends | yes, by the rule above |
+
+Solutions 1 to 5 have no hole. Solution 5's two values on grid B are 5e-11 apart. The lower one is at its floor, the
+upper one is settled, its last five free steps within 1.6e-10. Grid A's two moved starts agree with each other and
+miss `flow_period` by 2.8e-9, which is that grid's own error.
+
+The grid B value that section 9 gives from the stored start, 18.6881664279382, was not settled by the rule above: its
+next step would still have moved the period by 1.6e-10.
+
+### Controls of the carried start
+
+Solution 4 by the same route ends at 15.0115190519002 and 15.0115190519001 from grid A's two ends, the value of its
+direct solves on grid B. With the source term times 1.0001 the route ends 2.1e-3 low and exits 1.
+
+### Solution 6
+
+Solution 6 does not count. Neither moved start on grid A comes within 4e-5 of `flow_period`'s 22.3917254830072, so
+there is nothing to carry to grid B.
+
+| moved start | steps | miss after the first step | miss at the end | how it ended |
+|---|---|---|---|---|
+| h up | 8 | +6.6e-5 | +4.4e-5 | failed: no trust radius shrinks the next step |
+| h down | 6 | -6.6e-5 | -5.4e-5 | stopped: the radius down to 1e-5, next step over this one 0.999 |
+
+Between 29 and 42 directions are weak along the way and the drift is between 1e13 and 1e19. A block of 64 for finding
+them gives the same failure as the smaller one, so a missed direction is not its cause. The lower start once failed
+for another reason: a resumed solve used a smaller block than an unbroken one and missed a direction. `--resume` now
+starts from the last count.
+
+From `flow_period`'s stored state, not moved, grid A does not converge either. This start is outside the rule and was
+added to tell a hard path apart from a grid that cannot hold the solution. It does not tell them apart:
+
+| threshold of weak directions | steps | weak directions | residual after the steps | period from `flow_period`'s | how it ended |
+|---|---|---|---|---|---|
+| 1e-7 | 11 | 35 to 43 | 1e-15 to 7e-14 | up to 2.2e-6 | failed: no trust radius shrinks the next step |
+| 1e-5 | 5 | 44 to 51 | 5e-15 to 6e-13 | up to 9e-8 | stopped: the same crawl |
+
+The drift is 1e17 to 1e20 along both. These periods are no evidence for `flow_period`'s value: h stays near its start
+because the trust radius holds the weak directions. With the threshold 1e-5 each strong correction is 50 or more times
+smaller than the one before, so an inaccurate strong solve is not what stops the iteration. The drift forecast of 1e23
+to 1e24 is not tested: no state reached the root.
+
+### Run it
+
+The records of these runs are in the folder `I1326-secondfive-win2` of choptuik-large-d-raw2, and the grid A ends of
+solutions 4 and 5 in `I1326-secondsix-win2`. The table reads both. `runs_tau` was run with `--tau=1e-5 --block=64`.
+`END` is the name of a finished grid A run.
+
+```
+python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=0.001
+python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=-0.001
+python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --N=36 --Nc=40 --from=DIR/END.state.npz [--mutate=source]
+python3 solver/newmath/family_referee.py table SECONDSIX/runs SECONDSIX/runs_alone SECONDFIVE/runs5 SECONDFIVE/runs_tau [--mutate=target]
+```
