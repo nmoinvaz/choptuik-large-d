@@ -69,10 +69,11 @@ check, check_csv_makers.py, check_la_sites.py (in solver/proof).
 
 ## Anything wrong in the notes
 
-Nothing found wrong. The heights quoted in the task match (10.87, 14.86, 20.20; 5.86 at D 3.005, 12.39 at 3.000089). notes/STORY.md says
-"Why it bursts twice is open". That can now say: gravity turns part of the outgoing wave back inside ξ ≲ 0.5; why only
-solutions 2 and 3 is open. R275 and F1526 are consistent with this work; R275 was not re-tested. R084 (solution 1 splits
-in two on the cone): its center has no second burst, so that split is not light from one.
+Nothing found wrong. The heights quoted in the task match (10.87, 14.86, 20.20; 5.86 at D 3.005, 12.39 at 3.000089).
+notes/STORY.md says "Why it bursts twice is open". That can now say: gravity turns part of the outgoing wave back
+inside ξ ≲ 0.5; why only solutions 2 and 3 is open. R275 and F1526 are consistent with this work; R275 was not
+re-tested. R084 (solution 1 splits in two on the cone): its center has no second burst, so that split is not light
+from one.
 
 ## Proposed findings row (status: numerical evidence)
 
