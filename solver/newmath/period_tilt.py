@@ -246,7 +246,6 @@ def ask():
                 u, late = near(line, h0, F, pe.step_of(D - 2) / 2)
                 print(f"  constant rate {h0:.4f}: " + (told(line, u, late) + (f", step {u[0] - last:.4f}" if last else "") if u is not None else "no root"), flush=True)
                 last = u[0] if u is not None else None
-        w0 = 2 * math.atanh(1 / line.s)
         for _ in range(int(OPT.get("more", 0)) if last else 0):
             h, b, T, X = u
             new = h + pe.step_of(D - 2)
@@ -254,7 +253,7 @@ def ask():
             if v is None or abs(v[0] - new) > 0.4 * (new - h):
                 print("  no further root")
                 break
-            print(f"  next: h {v[0]:.4f}, step longer than that of the constant rate by {100 * ((v[0] - h) / (new - h) - 1):+.2f} %, b h {v[0] * v[1]:.4f}, over w0 {v[0] * v[1] / w0:.4f}, rate where the field is zero {line.rate(v[1], line.zero(v)):.4f}", flush=True)
+            print(f"  next: h {v[0]:.4f}, step longer than that of the constant rate by {100 * ((v[0] - h) / (new - h) - 1):+.2f} %, b h {v[0] * v[1]:.4f}, rate where the field is zero {line.rate(v[1], line.zero(v)):.4f}", flush=True)
             u = v
     return True
 
@@ -314,25 +313,30 @@ def stored():
             for r in csv.DictReader(open(CSV)) if r["stop"]]
 
 
+WINDOWS = ((0.25, 0.6), (0.15, 0.6), (0.1, 0.5), (0.2, 0.5), (0.3, 0.6))
+
+
 def course(R):
-    """times, rate, the time where the field is zero and the slope of arcoth F from 0.25 to 0.6 of the rest of a solved solution"""
+    """times, rate, the time where the field is zero and the slopes of arcoth F over the parts WINDOWS of the rest of a solved solution"""
     t = np.linspace(0, R.h, 40001)
     F = np.abs(R(t))
-    I, mid = np.r_[0, np.cumsum((F[1:] + F[:-1]) / 2 * np.diff(t))], (t > 0.25 * R.h) & (t < 0.6 * R.h)
-    return t, F, np.interp(I[-1] / 2, I, t), np.polyfit(t[mid], np.arctanh(1 / F[mid]), 1)[0]
+    I, parts = np.r_[0, np.cumsum((F[1:] + F[:-1]) / 2 * np.diff(t))], [(t > lo * R.h) & (t < hi * R.h) for lo, hi in WINDOWS]
+    return t, F, np.interp(I[-1] / 2, I, t), [np.polyfit(t[on], np.arctanh(1 / F[on]), 1)[0] for on in parts]
 
 
 def score():
     """line and solved course are laid on one another at the moment when the field at the center is zero, so that no place of a reversal goes in"""
     import center_data as cd
-    S, off, far = cd.solved(), [], []
+    S, off, far, slopes = cd.solved(), [], [], []
     for D, k, line, u, stop, h0, solved in stored():
         step = pe.step_of(D - 2)
         off.append((k, *(100 * (v / solved - 1) for v in (u[0], h0)), (u[0] - solved) / step, (h0 - solved) / step))
         if (D, k) not in S:
             continue
-        t, F, x, b = course(S[D, k])
-        z = line.zero(u)
+        t, F, x, many = course(S[D, k])
+        b, z = many[0], line.zero(u)
+        if k > 3:
+            slopes.append([100 * (u[1] / v - 1) for v in many])
         on = (t > 1) & (t < x + stop * u[0])
         gap = np.abs(F[on] - 1 / np.tanh(line.y0 + u[1] * (t[on] - x + z)))
         late = t[on] > 0.2 * solved
@@ -342,8 +346,6 @@ def score():
     rows = {(D, k): (u[0], solved) for D, k, _, u, _, _, solved in stored()}
     steps = [(D, k, rows[D, k + 1][0] - h, rows[D, k + 1][1] - v) for (D, k), (h, v) in sorted(rows.items()) if (D, k + 1) in rows]
     print("steps of h less the solved ones in %, and those of the closed formula for a constant rate: " + "; ".join(f"D {D:g}, {k} to {k + 1} {100 * (a / b - 1):+.1f} {100 * (pe.step_of(D - 2) / b - 1):+.1f}" for D, k, a, b in steps))
-    part = [u[0] * u[1] / 2 / math.atanh(1 / line.s) for _, _, line, u, *_ in stored()]
-    print(f"b h over w0 from {min(part):.3f} to {max(part):.3f}")
     print("all D")
     summary(off)
     print("D up to 3.35, and solution 5 at D 3.4 and 3.45, which no version had been compared with")
@@ -352,6 +354,8 @@ def score():
     v = summary([r for r, q in zip(off, stored()) if q[0] < 5])
     f = np.array([r for r in far if r[0] > 3])
     print(f"solutions 4 and up with a solved course: slope off by {np.median(abs(f[:, 1])):.0f} % in the median, {f[:, 1].min():+.0f} to {f[:, 1].max():+.0f} %; rate by {np.median(abs(f[:, 2])):.3f}, {f[:, 2].min():+.3f} to {f[:, 2].max():+.3f}; gap from 0.2 of the rest on {np.median(f[:, 4]):.3f}, at most {f[:, 4].max():.3f}")
+    for (lo, hi), q in zip(WINDOWS, np.array(slopes).T):
+        print(f"solved slope read from {lo} to {hi} of the rest: calculated off by {np.median(abs(q)):.0f} % in the median, {q.min():+.0f} to {q.max():+.0f} %")
     return verdict(math.sqrt(np.mean(v[:, 1] ** 2)) < 1.2 and np.median(abs(f[:, 1])) < 10, "D up to 4.9, solutions 4 and up: h within 1.2 % rms, slope within 10 % in the median")
 
 
@@ -487,22 +491,25 @@ def plot():
         return X, Y
 
     X, Y = frame(50, 400, (-5, 7.6), (1, 4.2), (-4, -2, 0, 2, 4, 6), (1, 1.5, 2, 2.5, 3, 3.5, 4), "time −ln T since the field at the center was zero", "rate F of the center, D = 4. Thin: solved. Thick, dashed: calculated")
+    svg.add(f'<clipPath id="rates"><rect x="50" y="{top}" width="400" height="{tall}"/></clipPath><g clip-path="url(#rates)">')
     for D, k, line, u, stop, *_ in R:
         if D != 4 or k not in (4, 5, 6):
             continue
         t, F, x, _ = course(S[D, k])
-        on = (t - x > -5) & (F < 4.2) & (F > 1)
+        on = F < 9
         pts = " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip((t - x)[on][::60], F[on][::60]))
         svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="1.8" points="{pts}"/>')
         z = line.zero(u)
         v = np.linspace(-4.2, stop * u[0], 60)
-        v = v[1 / np.tanh(line.y0 + u[1] * (v + z)) < 4.2]
-        v = v[line.y0 + u[1] * (v + z) > 0]
+        v = v[line.y0 + u[1] * (v + z) > 0.1]
         pts = " ".join(f"{X(a):.1f},{Y(1 / math.tanh(line.y0 + u[1] * (a + z))):.1f}" for a in v)
         svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="5" stroke-opacity="0.55" stroke-dasharray="9 7" points="{pts}"/>')
-        svg.text(X(u[0] - S[D, k].h + t[-1] - x) + (4 if k == 6 else -6), Y(1.06) - 18 * (6 - k), f"solution {k}", size=14, fill=color[k], weight="bold", anchor="end")
+        late = t > 0.8 * t[-1]
+        peak = np.argmax(F[late])
+        svg.text(X((t - x)[late][peak]), Y(F[late][peak]) - 8, f"{k}", size=15, fill=color[k], weight="bold", anchor="middle")
+    svg.add("</g>")
     low, high = -2.5, 6
-    X, Y = frame(510, 360, (3.3, 5.6), (low, high), (3.5, 4, 4.5, 5, 5.5), (-2, 0, 2, 4, 6), "dimension D", "half period h calculated too long by, %")
+    X, Y = frame(510, 360, (3.1, 5.6), (low, high), (3.5, 4, 4.5, 5, 5.5), (-2, 0, 2, 4, 6), "dimension D", "half period h calculated too long by, %")
     for D, k, _, u, _, h0, solved in R:
         for v, full in ((h0, False), (u[0], True)):
             a = 100 * (v / solved - 1)
@@ -511,8 +518,8 @@ def plot():
     for i, k in enumerate((3, 4, 5, 6)):
         svg.add(f'<circle cx="{530 + 92 * i}" cy="{top + tall + 72}" r="5" fill="{color[k]}"/>')
         svg.text(540 + 92 * i, top + tall + 77, f"solution {k}", size=13, fill=color[k], weight="bold")
-    svg.text(510, top + tall + 100, "full: the rate may fall. open: one constant rate. Some lie beyond the frame.", size=13)
-    low = G.footnote(svg, ["period_tilt.csv, period_from_ends.csv, center_data_harmonics.csv; notes/PERIOD_TILT.md"], None, ["the derivation is formal; the program was changed once after misses below D 4 were seen"], top + tall + 122)
+    svg.text(510, top + tall + 100, "full: with the calculated slope. open: one constant rate", size=13)
+    low = G.footnote(svg, ["period_tilt.csv, period_from_ends.csv, center_data_harmonics.csv; notes/PERIOD_TILT.md"], None, ["the derivation is formal; the program was changed after misses below D 4 were seen; three open dots of solution 3 lie above 6 %, two roots at D 5 and 5.08 are missing"], top + tall + 122)
     text = svg.finish(low)
     if "check" in OPT:
         return verdict(open(PICTURE, encoding="utf-8").read() == text, "the picture is that of the table")
