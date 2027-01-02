@@ -993,7 +993,8 @@ R_{\rm cone}=2^{-1-1/n}\,\frac{n+1}n\,|T_c|,\qquad\text{a mismatch grows like}\ 
 ds^2=r^2\Bigl[\frac{d\theta^2-d\chi^2}{(n-1)y^2}+d\Omega_n^2\Bigr],\quad r^n=y^ny'e^{s\theta},\quad y'^2=\frac{y^2}{n+1}-\frac1{n-1}-\frac c{y^{n-1}} .
 ```
 
-The reversal is the limit c → −2/((n − 1)(n + 1)): rⁿ = cosh χ e^(sθ), φ = −(θ + s ln cosh χ)/(√2 n).
+The reversal is the limit c → −2/((n − 1)(n + 1)): rⁿ = cosh χ e^(sθ), φ = −(θ + s ln cosh χ)/(√2 n). Kol published the
+reversal in 2005 for every D (arXiv:hep-th/0502033, Eq. (3.10)).
 
 - Letters: c is the one constant; κ = dφ/d ln(scale); c = 0 is the uniform collapse U1.
 - Range: any D > 3.

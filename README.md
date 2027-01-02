@@ -434,10 +434,10 @@ branch they examined has one growing mode more than the last[^31].
 ### How the field reverses
 
 On the past light cone the field's slope g = √2 dφ/d ln r changes sign twice in every period. In solutions 2 to 5 this
-reversal comes close to an exact solution, in which g changes at the rate (1 − g²)(√(D − 1) + g). At D = 4 that solution
-is in Christodoulou's paper of 1994[^32]. The largest miss there falls from 0.147 in solution 2 to 0.002 in solution 4.
-The formula is proved for the exact solution. That the DSS solutions tend to it is not proved
-([notes/REVERSAL_FORMULA.md](notes/REVERSAL_FORMULA.md)).
+reversal comes close to an exact solution, in which g changes at the rate (1 − g²)(√(D − 1) + g). Kol found that
+solution in 2005 for every D[^39], and at D = 4 it is in Christodoulou's paper of 1994[^32]. The largest miss at D = 4
+falls from 0.147 in solution 2 to 0.002 in solution 4. The formula is proved for the exact solution. That the DSS
+solutions tend to it is not proved ([notes/REVERSAL_FORMULA.md](notes/REVERSAL_FORMULA.md)).
 
 [![Rate of the reversal on the light cone against g at D = 3.5, 4, 5 and 6: solved solutions 2 to 5 as dots on the line of the exact solution](solver/newmath/reversal_speed_small.svg)](solver/newmath/reversal_speed.svg)
 
@@ -640,3 +640,5 @@ reviewed the work yet, and corrections are welcome.
 [^38]: M. Hernanz, technical report (22 December 2026),
     [alphaXiv](https://www.alphaxiv.org/abs/2612.choptuik-scalar-field-collapse); E. A. Gonçalves, preprint, version 3
     (December 2026), [doi:10.5281/zenodo.25547669](https://doi.org/10.5281/zenodo.25547669).
+
+[^39]: B. Kol, J. High Energy Phys. 10 (2006) 017, arXiv:hep-th/0502033, Eq. (3.10).

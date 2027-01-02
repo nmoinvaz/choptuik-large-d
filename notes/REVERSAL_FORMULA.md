@@ -7,9 +7,11 @@ rests near $`g = \pm1`$ and now and then reverses.
 **Verdict.**
 
 1. **An exact solution goes from the static scale-invariant solution to its time reverse** (*proved*, any n). It is one
-   member of a family with one constant c, which also holds the static solution and the flat uniform collapse. At D = 4
-   the reversal is an orbit in Christodoulou's paper of 1994[^christodoulou] (section 2) and the family is in Brady's
-   self-similar system[^brady].
+   member of a family with one constant c, which also holds the static solution and the flat uniform collapse. **Kol
+   published it in 2005 for every D**[^kol]: his Eq. (3.10) with t = χ and ρ = e^(θ/s) is the metric of section 1 times
+   a constant. He gets it from empty space in one dimension more, a cone whose extra direction has a length like cosh χ.
+   At D = 4 the reversal is an orbit in Christodoulou's paper of 1994[^christodoulou] (section 2) and the family is in
+   Brady's self-similar system[^brady].
 2. **On its ingoing null rays the reversal is in closed form** (exact consequence):
    $`dg/d\tau = (1-g^2)(s+g)`$, with area $`w = 2\,\mathrm{arcoth}\sqrt{D-1}`$. No number is fitted.
 3. **The echoing solutions come close to it** (*numerical evidence*). Solution 3 has w within 2.6×10⁻³ of the formula
@@ -340,4 +342,6 @@ exit 0. Each check has a planted fault, `--mutate=`, listed in the script.
     17, 4021 (2000), gr-qc/0004038.
 [^zhao]: W. Zhao, arXiv:1503.00666.
 [^frolov]: A. V. Frolov, gr-qc/9806112, Eq. (12).
+[^kol]: B. Kol, Choptuik scaling and the merger transition, J. High Energy Phys. 10 (2006) 017, arXiv:hep-th/0502033,
+    section 3.3.
 [^christodoulou]: D. Christodoulou, Ann. of Math. 140, 607 (1994), Theorem 3.1 and p. 624 to 625.
