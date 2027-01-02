@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""The solved field of the held states against the weight of loop_second_round.py along a closed curve, D 4 (notes/LOOP_SECOND_ROUND.md section 7, #1326).
+"""The solved field of the held states against the weight of loop_second_round.py along a closed curve, D 4 (notes/LOOP_SECOND_ROUND.md section 8, #1326).
 
-The region lies in one rest: between the two lines at the distance `cut` from the last and from the next reversal, from a curve ln(r/T) = z out to the light cone. With
-W = r^(n/2) (y - 1 - the tails of the two reversals) and the weight phi the flux round it, in units of the tails' closed form, is
-    curve + line before the next reversal - line after the last one = (second order of the two tails) - c/c_t
-when the wave between curve and cone is linear: the ray on which a held field is pushed runs through the region, and c is the misfit that the push makes up for. At a
-solution c = 0. The cone itself adds nothing: the integrals along the two lines are finite parts there.
+The region lies in one rest: between a line after the last reversal and one before the next, from a curve ln(r/T) = z out to the light cone. W is r^(n/2) front(chi) times
+(y - 1 at given r and phi, less the two exact reversals and their cross term). If W is a linear wave there, the flux round the region against phi = v^(-lam) (1 + O(v)), in units of the
+tails' closed form, is
+    curve + line at the end - line at the start = - c/c_t,
+since the ray on which a held field is pushed runs through the region; c is the misfit that the push makes up for, 0 at a solution. The cone adds nothing: the integrals along the two
+lines are finite parts there. So 1 + that sum is the gain again, from the field alone.
 
-  loop_closed_curve.py run DIR [NAME ...] [--depths=0.7,1.5] [--cut=2.2] [--sub=24]   DIR/*.pkl, the states of rest_gain_held.csv; rows to loop_closed_curve.csv. The farthest curve
-                                     that fits is added
-  loop_closed_curve.py planted [--mutate=mass|sign]   exact linear waves in place of the solved field: the flux must vanish. Exits 1 when it does not
-Float64, one process. One state takes about a minute."""
+  loop_closed_curve.py front [--mutate=power|well]   the variable and its potential against the linearized field equations at one exact reversal, n = 1.4 to 6. Exits 1 on a miss
+  loop_closed_curve.py planted [--mutate=sign|mass]  a smooth linear wave in place of the solved field: the sum must vanish. Exits 1 when it does not
+  loop_closed_curve.py run DIR [NAME ...] [--depths=1.1,1.5] [--cut=after,before] [--sub=80]   DIR/*.pkl, the 28 states of raw3 I1326-gainheld-mac; rows to loop_closed_curve.csv.
+                                                     The farthest curve that fits is added. One to two minutes per state
+  loop_closed_curve.py table [--mutate=swap]         what came back against the measured gain, also with the area w of each field in c_t. Exits 1: the bar of 0.03 is missed
+Float64, one process."""
 import csv
 import glob
 import math
@@ -112,48 +115,69 @@ def well(x, least):
     return 2 / np.sinh(x)**2 - 0.75 / np.cosh(x)**2
 
 
+class Panel:
+    """Chebyshev points between two values of v"""
+
+    def __init__(o, a, b, N):
+        k = np.pi * (np.arange(N) + 0.5) / N
+        o.a, o.b, o.v, o.w = a, b, a + (b - a) * (1 - np.cos(k)) / 2, (-1.0)**np.arange(N) * np.sin(k)
+        D = (o.w[None, :] / o.w[:, None]) / (o.v[:, None] - o.v[None, :] + np.eye(N))
+        D -= np.diag(np.diag(D))
+        o.D = D - np.diag(D.sum(1))
+
+    def row(o, v):
+        d = v - o.v
+        k = np.abs(d) < 1e-14
+        c = k.astype(float) if k.any() else o.w / d
+        return c / c.sum()
+
+
 class Weight:
     """phi = v^(-lam) g(U, v) with g = 1 on the cone, in the region alone: along U from given data on the ray where the region begins. Any data give the same flux for a wave"""
 
-    def __init__(q, h, cut, Umax, vmax, lam=None, start=None, N=26, sign=1.0, m2=1.5, tol=1e-9):
+    def __init__(q, h, cut, Umax, vmax, lam=None, start=None, N=(12, 30), middle=1.3, sign=1.0, m2=1.5, tol=1e-10, cuts=None):
         import mpmath as mp
         from scipy.integrate import solve_ivp
         U0 = 2 * (h + cut[0]) * math.exp(-A0)
         base = loop.Dual(2.0, h, 1.05 * vmax * U0, m2=m2)
         q.d, q.R0, q.norm, q.lam = h, base.R0, base.norm, base.lam if lam is None else lam
-        q.cut, q.sign, q.m2, q.vmax = cut, sign, m2, vmax
-        q.x = x = (1 - np.cos(np.pi * (np.arange(N) + 0.5) / N)) / 2
-        with mp.workdps(70):                                                        # finite part of v^lam int_0^v s^(-lam) f(s) ds, exact for polynomials
-            X, L = [mp.mpf(float(v)) for v in x], mp.mpc(q.lam)
-            V = mp.matrix([[a**j for j in range(N)] for a in X])
-            J = mp.matrix([[a**(j + 1) / (j + 1 - L) for j in range(N)] for a in X])
-            q.J = np.array((J * V**-1).tolist(), complex) * vmax
-        q.w = w = (-1.0)**np.arange(N) * np.sin(np.pi * (np.arange(N) + 0.5) / N)
-        D = (w[None, :] / w[:, None]) / (x[:, None] - x[None, :] + np.eye(N))
-        D -= np.diag(np.diag(D))
-        q.D = (D - np.diag(D.sum(1))) / vmax
-        g0 = base.parts(np.full(N, U0), x * vmax)[0] if start is None else start(x * vmax).astype(complex)
+        q.cut, q.sign, q.m2, q.near = cuts or cut, sign, m2, min(middle, vmax / 2)
+        A, B = q.panels = Panel(0.0, q.near, N[0]), Panel(q.near, vmax, N[1])
+        q.v, n = np.r_[A.v, B.v], sum(N)
+        # v^lam int_0^v s^(-lam) f(s) ds: the finite part, exact for polynomials on the first panel, and a plain integral from there on
+        with mp.workdps(50):
+            x, L = [mp.mpf(float(v / q.near)) for v in A.v], mp.mpc(q.lam)
+            V = mp.matrix([[a**j for j in range(N[0])] for a in x])
+            J = mp.matrix([[a**(j + 1) / (j + 1 - L) for j in range(N[0])] for a in x + [mp.mpf(1)]])
+            J = np.array((J * V**-1).tolist(), complex) * q.near
+        q.J = np.zeros((n, n), complex)
+        q.J[:N[0], :N[0]] = J[:-1]
+        g, w = np.polynomial.legendre.leggauss(40)
+        for i, v in enumerate(B.v):
+            q.J[N[0] + i, :N[0]] = (v / q.near)**q.lam * J[-1]
+            s, c = (q.near + v) / 2 + (v - q.near) / 2 * g, (v - q.near) / 2 * w
+            q.J[N[0] + i, N[0]:] = sum(a * (v / b)**q.lam * B.row(b) for a, b in zip(c, s))
+        g0 = base.parts(np.full(n, U0), q.v)[0] if start is None else start(q.v).astype(complex)
         q.sol = solve_ivp(q.slope, (U0 * 0.995, Umax), g0, method="DOP853", rtol=tol, atol=tol, dense_output=True).sol
 
     def V(q, c, k):
         return q.sign * well(c, 0.75 * q.cut[k])
 
     def slope(q, U, g):
-        v = q.x * q.vmax
-        c0, c1 = (U * math.exp(A0) - v * math.exp(-A0)) / 2 - q.d, q.d - (U * math.exp(-A0) - v * math.exp(A0)) / 2
+        c0, c1 = (U * math.exp(A0) - q.v * math.exp(-A0)) / 2 - q.d, q.d - (U * math.exp(-A0) - q.v * math.exp(A0)) / 2
         return -0.25 * (q.J @ ((q.m2 + q.V(c0, 0) + q.V(c1, 1)) * g))
 
     def parts(q, U, v):
-        out = []
+        out, n = [], q.panels[0].v.size
         for a, b in zip(np.broadcast_to(U, np.shape(v)), v):
-            g, d = q.sol(a), b / q.vmax - q.x
-            k = np.abs(d) < 1e-14
-            c = k.astype(float) if k.any() else q.w / d
-            c = c / c.sum()
-            G = c @ g
-            H = b * (c @ (q.D @ g)) - q.lam * G
-            out.append((G, H, a * (c @ q.slope(a, g)) - H - q.lam * G))
-        return np.ascontiguousarray(np.array(out).T)
+            g = q.sol(a)
+            s = q.slope(a, g)
+            o, i = (q.panels[0], slice(0, n)) if b < q.near else (q.panels[1], slice(n, None))
+            c = o.row(b)
+            G = c @ g[i]
+            H = b * (c @ (o.D @ g[i])) - q.lam * G
+            out.append((G, H, a * (c @ s[i]) - H - q.lam * G))
+        return np.array(out).T
 
     at = loop.Dual.at
 
@@ -285,83 +309,113 @@ def path(course, h, z):
     return lambda T: R2 * (line(np.clip((T - h * S / R2) / R2, f[i[0]], f[i[-1]])) + z)
 
 
+def front_check():
+    """the equations of period_closure.scatter for a = ln r^n, g = -sqrt2 n phi and v = ln(conformal factor / r), all times e^(ik theta); y at given r and phi from them"""
+    from scipy.integrate import solve_ivp
+    worst = 0.0
+    for n in (1.4, 2.0, 3.0, 4.0, 6.0):
+        for K in (1.3, 4.0, 3j):
+            s = math.sqrt(n + 1)
+            k = K + 0.5j * s
+
+            def rhs(c, z, n=n, k=k, s=s):
+                T, (a, a1, g, g1, v) = math.tanh(c), z
+                v1 = (1j * k * a1 - (1j * k * a * T + s * a1) / n - 1j * k * v * T - (1j * k * g * s * T + g1) / n) / s
+                a2 = k * k * a + 2 * (s * 1j * k * a + T * a1) / n + 2 * (1j * k * v * s + v1 * T) + 2 * (1j * k * g + s * T * g1) / n
+                return [a1, a2, g1, -k * k * g - 1j * k * a + s * 1j * k * g + s * T * a1 - T * g1, v1]
+
+            def constraint(z, n=n, k=k, s=s):
+                return -(rhs(0.9, z)[1] + k * k * z[0]) + 2 * s * 1j * k * z[0] - 2 * math.tanh(0.9) * z[1] - 2 * n * z[4]
+            z = np.array([0.3 + 0.2j, -0.5, 0.7j, 0.4, 0])
+            one = z + np.array([0, 0, 0, 0, 1])
+            z = z + np.array([0, 0, 0, 0, 1]) * (-constraint(z) / (constraint(one) - constraint(z)))
+            f = solve_ivp(rhs, (0.9, 3.2), z, method="DOP853", rtol=1e-12, atol=1e-14, dense_output=True).sol
+
+            def W(c, n=n, k=k, s=s, f=f):
+                (a, a1, g, g1, v), T = f(c), math.tanh(c)
+                E = s * s - T * T
+                dy = n * n / E * (2 * v + (2 * T * a1 - 2j * s * k * a) / E) + 2 * n * T * (1 - T * T) / E**2 * (s * g + a) / T
+                return (1 + (1 - T * T) / n)**(3 if KW.get("mutate") == "power" else 2) / T * math.sqrt(math.cosh(c)) * dy
+            for c in (1.0, 1.5, 2.0, 3.0):
+                e = 2e-3
+                p = [W(c + i * e) for i in (-2, -1, 0, 1, 2)]
+                got = (-p[0] + 16 * p[1] - 30 * p[2] + 16 * p[3] - p[4]) / 12 / e**2 / p[2] + K * K - (2 - n / 4)
+                worst = max(worst, abs(got - (2 / math.sinh(c)**2 - (1.0 if KW.get("mutate") == "well" else 0.75) / math.cosh(c)**2)))
+    return 0 if rl.verdict(worst < 1e-4, f"the potential 2/sinh^2 - 3/(4 cosh^2) for every n and every wave, within {worst:.0e}") else 1
+
+
 def planted():
-    """plane waves without reversals, and a wave that is smooth at the cone with them"""
-    C, ok = loop.courses(), True
+    """a wave that is smooth at the cone and obeys the equation with both reversals, from data on the first ray"""
+    C, ok, mut = loop.courses(), True, KW.get("mutate")
     for r in held.rows():
         if r["field"] not in ("solution 2", "4.505_4.811"):
             continue
-        h, c = float(r["h"]), C[r["field"]]
-        for z in (0.7, 1.5):
-            X = path((np.interp(np.linspace(0, 0.8, 4001), held.SHARE, c[0]), np.interp(np.linspace(0, 0.8, 4001), held.SHARE, c[1])), h, z)
-            T = np.linspace(-1.5, h * S / R2 + 3.5, 500)
-            T = T[(-X(T) - T > 0.3)]
-            for name, kw in (("plane wave", {"on": 0.0}), ("wave with the reversals", {})):
-                other = loop.Dual(2.0, h, 160.0, lam=0.0, V=well, N=144) if not kw else None
-                # a wave of the growth 3/2 and one that oscillates
-                psi = (lambda X, T: np.real(np.exp((0.3 + 0.9j) * T + np.sqrt((0.3 + 0.9j)**2 - 1.5 + 0j) * X))) if other is None else (lambda X, T: np.real(other.at(X, T)[0]))
+        h, c, cut = float(r["h"]), C[r["field"]], cuts(float(r["h"]), float(r["wait"]))
+        t = np.linspace(0, 0.8, 4001)
+        for z in (1.1, 2.0):
+            X = path((np.interp(t, held.SHARE, c[0]), np.interp(t, held.SHARE, c[1])), h, z)
+            T = np.linspace(-1.5, h * S / R2 + 4, 700)
+            T = T[-X(T) - T > 0.05]
+            other = Weight(h, (cut[0] - 0.5, cut[1]), 40.0, 9.0, lam=0.0, start=lambda v: np.cos(0.8 * v) * np.exp(-0.2 * v), cuts=cut, N=(12, 40))
 
-                def wave(kind, off, X=X, T=T, psi=psi, h=h, z=z):
-                    if kind == 2:
-                        x = X(T) + R2 * off
-                        return x, T, psi(x, T) * np.exp(-x / R2)
-                    v = np.linspace(-0.05, 14, 500)
-                    x, t = place(kind, (h - 1.5 if kind else h + 1.5) + off, v)
-                    return x, t, psi(x, t) * np.exp(-x / R2)
-                if KW.get("mutate") == "mass":
-                    kw = dict(kw, m2=2.0)
-                g = Region(h, wave, [(X(T), T)], (1.5, 1.5), **kw)
-                if KW.get("mutate") == "sign":
-                    g.q.on = -1.0
-                    g = Region(h, wave, [(X(T), T)], (1.5, 1.5), on=-1.0)
-                v = g.sides()
-                off = abs(sum(v)) / max(map(abs, v))
-                ok &= off < 3e-3
-                print(f"{r['field']}, z {z}, {name}: curve {rl.show(v[0])}, lines {rl.show(v[1])} and {rl.show(v[2])}, sum over the largest {off:.1e}", flush=True)
+            def wave(kind, off, X=X, T=T, h=h, other=other, cut=cut):
+                if kind == 2:
+                    x = X(T) + R2 * off
+                    i = (T * CA - x * SA - h > cut[0] - 0.3) & (h - T * CA - x * SA > cut[1] - 0.6)
+                    x, tt = x[i], T[i]
+                else:
+                    x, tt = place(kind, (h - cut[1] if kind else h + cut[0]) + off, np.linspace(1e-9, 8.5, 400))
+                return x, tt, np.real(other.at(x, tt)[0]) * np.exp(-x / R2)
+            v = Region(h, wave, (X(T), T), cut, **{"sign": {"sign": -1.0}, "mass": {"m2": 2.0}}.get(mut, {})).sides()
+            off = abs(sum(v)) / max(map(abs, v))
+            ok &= off < 3e-3
+            print(f"{r['field']}, z {z}: curve {rl.show(v[0])}, lines {rl.show(v[1])} and {rl.show(v[2])}, sum over the largest {off:.1e}", flush=True)
     return 0 if rl.verdict(ok, "the flux round the curve vanishes within 3e-3 of its largest side") else 1
 
 
-DEGREES = (14, 18, 22, 26)
+FITS = ((0.7, 14), (1.0, 18), (1.5, 20), (1.0, 13))                               # up to which distance from the cone the field is a polynomial, and its degree
 
 
-def rows_of(name, h, A, course, R, cuts, depths):
-    """for every cut and depth the sides, the known second order, and the gain that comes back: the median over the degrees of the fit at the cone, and their spread"""
-    for cut in cuts:
-        line = path(course, h, 0.0)
-        X, T = (v[0] for v in place(1, h - cut[1], np.array([0.0])))
-        far = (X - line(T)) / R2 - 0.8                                            # 0.8 in ln(r/T) inside the cone where it meets the line before the next reversal
-        for z in [v for v in depths if v < far - 0.1] + [far]:
-            curve = path(course, h, z)
+def cuts(h, wait):
+    """how far from the two reversals the lines stand: the second one behind the ray of the push on the cone, both apart from each other there"""
+    return min(2.2, h / S - 0.2), min(2.2, R2 * math.exp(-A0) * wait - 0.25)
 
-            def wave(kind, off, curve=curve, cut=cut):
-                g = [lambda X, T: T * CA - X * SA - h - cut[0] - off, lambda X, T: T * CA + X * SA - h + cut[1] - off, lambda X, T: X - curve(T) - R2 * off][kind]
-                return cross(R, g)
-            t = np.linspace(-1, h * S / R2 + 2, 200)
-            t = t[-curve(t) - t > 0.05]
-            g = Region(h, wave, (curve(t), t), cut)
-            got = [g.sides(degree=k) for k in DEGREES]
-            G = np.array([1 + sum(v) for v in got])
-            gain = complex(np.median(G.real), np.median(G.imag))
-            spread = np.sort(np.abs(G - gain))[2]                                  # three of the four degrees lie within it
-            x, tt, w = wave(2, 0.0)
-            i = (tt > g.ta) & (tt < g.tb)
-            yield dict(field=name, h=f"{h:.6f}", A=f"{A:.6f}", after=f"{cut[0]:.2f}", before=f"{cut[1]:.2f}", depth=f"{z:.3f}", far=int(z == far), wave=f"{math.sqrt(np.mean(w[i]**2)):.4f}", curve=got[2][0], end=got[2][1],
-                       start=got[2][2], gain=gain, spread=f"{spread:.4f}")
+
+def rows_of(name, h, A, course, R, cut, depths):
+    """for every depth the sides, and the gain that comes back: the median over the fits at the cone, and how far the third nearest of the four is from it"""
+    line = path(course, h, 0.0)
+    X, T = (v[0] for v in place(1, h - cut[1], np.array([0.0])))
+    far = (X - line(T)) / R2 - 0.5                                                 # 0.5 in ln(r/T) inside the cone where it meets the line before the next reversal
+    for z in [v for v in depths if v < far - 0.15] + [far]:
+        curve = path(course, h, z)
+
+        def wave(kind, off, curve=curve):
+            return cross(R, [lambda X, T: T * CA - X * SA - h - cut[0] - off, lambda X, T: T * CA + X * SA - h + cut[1] - off, lambda X, T: X - curve(T) - R2 * off][kind])
+        t = np.linspace(-1, h * S / R2 + 2, 200)
+        t = t[-curve(t) - t > 0.05]
+        g = Region(h, wave, (curve(t), t), cut)
+        got = [g.sides(degree=k, near=v) for v, k in FITS]
+        G = np.array([1 + sum(v) for v in got])
+        gain = complex(np.median(G.real), np.median(G.imag))
+        x, tt, w = wave(2, 0.0)
+        i = (tt > g.ta) & (tt < g.tb)
+        yield dict(field=name, h=f"{h:.6f}", A=f"{A:.6f}", after=f"{cut[0]:.2f}", before=f"{cut[1]:.2f}", depth=f"{z:.3f}", far=int(z == far), wave=f"{math.sqrt(np.mean(w[i]**2)):.4f}",
+                   curve=got[1][0], end=got[1][1], start=got[1][2], gain=gain, spread=f"{np.sort(np.abs(G - gain))[2]:.4f}")
 
 
 def run(directory, names):
-    u, out = {r["field"]: held.value(r, "measured") for r in held.rows()}, []
+    old = {r["field"]: r for r in held.rows()}
+    out = []
     for p in sorted(glob.glob(os.path.join(directory, "*.pkl")), key=lambda p: float(pickle.load(open(p, "rb"))["h"])):
         d = pickle.load(open(p, "rb"))
         h, A = float(d["h"]), float(d["A"])
         name = held.name(h, A)
         if names and name not in names:
             continue
-        _, _, course, R = solved(p, int(KW.get("sub", 24)))
-        most = h / S - 0.22                                                         # at the cone the two reversals stand 2 h / S apart
-        cuts = [float(v) for v in KW["cut"].split(",")] if "cut" in KW else [min(2.2, most), min(1.9, most - 0.3)]
-        for r in rows_of(name, h, A, course, R, cuts, [float(v) for v in KW.get("depths", "0.7,1.5").split(",")]):
-            print(f"{name:12s} cut {r['cut']} z {r['depth']}: wave {r['wave']}; gain {rl.show(r['gain'])} +- {r['spread']}, measured {rl.show(u[name])}, off by {abs(r['gain'] - u[name]):.3f}", flush=True)
+        _, _, course, R = solved(p, int(KW.get("sub", 80)))
+        u, cut = held.value(old[name], "measured"), tuple(float(v) for v in KW["cut"].split(",")) if "cut" in KW else cuts(h, float(old[name]["wait"]))
+        for r in rows_of(name, h, A, course, R, cut, [float(v) for v in KW.get("depths", "1.1,1.5").split(",")]):
+            print(f"{name:12s} lines {r['after']} {r['before']} z {r['depth']}: wave {r['wave']}; gain {rl.show(r['gain'])} +- {r['spread']}, measured {rl.show(u)}, off by {abs(r['gain'] - u):.3f}", flush=True)
             for k in ("curve", "end", "start", "gain"):
                 r[k + "_size"], r[k + "_turns"] = held.parts(r.pop(k))
             out.append(r)
@@ -373,5 +427,30 @@ def run(directory, names):
     return 0
 
 
+def table():
+    """the farthest curve of every field against the measured gain, and against 1 - (c/c_t) f, f the part of c_t that comes from the area w in the place of w0"""
+    rows = list(csv.DictReader(open(CSV)))
+    far = {r["field"]: r for r in rows if r["far"] == "1"}
+    H = [r for r in held.rows() if r["field"] in far]
+    back = [held.value(far[r["field"]], "gain") for r in H]
+    if KW.get("mutate") == "swap":
+        back = back[1:] + back[:1]
+    u = np.array([held.value(r, "measured") for r in H])
+    h, w, back, spread = (np.array(v) for v in ([float(r["h"]) for r in H], [float(r["w"]) for r in H], back, [float(far[r["field"]]["spread"]) for r in H]))
+    k = np.array([held.value(r, "calculated") for r in H])
+    f = np.exp((h + 1j * math.pi) * (1 / w - 1 / (2 * A0)) * math.log(math.sqrt(1.5) * 2 * math.exp(math.atanh(S / 3)) / (S - 1)))
+    for r, a, b, c, e in zip(H, u, back, 1 - (1 - u) * f, spread):
+        depth = [held.value(q, "gain") for q in rows if q["field"] == r["field"] and float(q["depth"]) > 1.4]
+        print(f"| {r['field']} | {rl.show(a)} | {rl.show(b)} | {abs(b - a):.3f} | {abs(b - c):.3f} | {max(abs(p - depth[-1]) for p in depth):.3f} | {e:.3f} |")
+    good = spread < 0.05
+    low = good & (h < 5.66)
+    rms = lambda v: float(np.sqrt(np.mean(np.abs(v)**2)))  # noqa: E731
+    for text, i in (("all read within 0.05", good), ("of these below solution 3", low), ("the others", good & ~low)):
+        print(f"{text}, {i.sum()} fields: rms of what came back less measured {rms((back - u)[i]):.3f}, with the area w {rms((back - 1 + (1 - u) * f)[i]):.3f}; the gain from the center {rms((k - u)[i]):.3f};"
+              f" within 0.03 {int((abs(back - u)[i] < 0.03).sum())}")
+    return 0 if rl.verdict((abs(back - u)[good] < 0.03).sum() >= 24, "24 fields within 0.03") else 1
+
+
 if __name__ == "__main__":
-    sys.exit(planted() if ARGS == ["planted"] else run(ARGS[1], ARGS[2:]) if ARGS[:1] == ["run"] and len(ARGS) > 1 else __doc__)
+    todo = {"front": front_check, "planted": planted, "table": table}
+    sys.exit(run(ARGS[1], ARGS[2:]) if ARGS[:1] == ["run"] and len(ARGS) > 1 else todo[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in todo else __doc__)
