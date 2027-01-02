@@ -1,21 +1,5 @@
 # The square root in the late terms, and the power of ω in the source (#1326)
 
-```
-solution 8: a reading of ln|τ| less a correction, against S/S₀      * less the derived A(S)    o less 0.9055 √(S/S₀)
-   S/S₀    0.11    0.15    0.23    0.27    0.35    0.55    1.00
-  -3.74
-  -3.75                                             *       *
-  -3.76                                     *
-  -3.77     *       *       *       *
-     :
-  -3.96     o
-  -3.97             o
-  -3.98
-  -3.99                     o       o       o       o       o
-```
-
-A flat row is a correction that works. The points at 0.11 and 0.15 were forecast for both before they were read.
-
 ## Verdict
 
 1. **No term in n^(-1/2) comes out of the derivation.** The correction it gives is the disturbance's next order on the
