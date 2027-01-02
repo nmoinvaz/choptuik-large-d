@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ETA_S, ETA_A = 0.215, 0.22
 MUT = None
+AFILE = None
 CAP = 127
 KEEP = 24
 
@@ -83,6 +84,9 @@ class F64:
     def vec(self, xs):
         return np.array([float(x) for x in xs])
 
+    def ents(self, xs, r, c):
+        return self.vec(xs).reshape(r, c)
+
     def wsum(self, K, rw, cw):
         return float((rw[:, None] * np.abs(K) * cw[None, :]).sum()), 0.0
 
@@ -132,6 +136,10 @@ class DD:
     def vec(self, xs):
         return to_dd(xs)
 
+    def ents(self, xs, r, c):
+        h, l = to_dd(xs)
+        return h.reshape(r, c), l.reshape(r, c)
+
     def wsum(self, K, rw, cw):
         from multidouble import dd_dot, dd_matvec
         neg = K[0] < 0
@@ -159,6 +167,9 @@ class ARB:
         import flint
         flint.ctx.prec = prec
         self.fl = flint
+
+    def ents(self, xs, r, c):
+        return self.fl.arb_mat(r, c, list(xs))
 
     def mat(self, M):
         M = np.asarray(M, dtype=float)
@@ -271,8 +282,11 @@ def bordered_inverse(d):
     be, idx, nI, n, G = d["be"], d["idx"], d["nI"], d["n"], d["G"]
     from flint import arb
     PG = dict(right_rows(be, d["cache"], idx, n, G))
-    Y = be.sub(be.neg_rows(PG[0], d["J"][idx]), be.mat(np.eye(nI)))
     rI = [d["rsl"][i] for i in idx]
+    if AFILE:
+        At = np.load(AFILE)[:-1, :-1]
+        return be.ents([arb(float(At[i, j])) * rI[j] / rI[i] for i in range(nI) for j in range(nI)], nI, nI), PG
+    Y = be.sub(be.neg_rows(PG[0], d["J"][idx]), be.mat(np.eye(nI)))
     v = be.vec([arb(float(d["vc"][i])) / r for i, r in zip(idx, rI)])
     p = be.vec([arb(float(d["psi"][i])) * r for i, r in zip(idx, rI)])
     Ai = be.inv(be.border(Y, v, p))
@@ -464,7 +478,7 @@ def cmd_mparts(gdir, cdir, sdir, vecf, cs):
 
 
 def main():
-    global MUT
+    global MUT, AFILE
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
     ap.add_argument("--orbit")
@@ -482,11 +496,13 @@ def main():
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--mutate")
     ap.add_argument("--theirs")
+    ap.add_argument("--afile")
     ap.add_argument("--cdir")
     ap.add_argument("--sdir")
     ap.add_argument("--tol", type=float, default=1e-6)
     a = ap.parse_args()
     MUT = a.mutate
+    AFILE = a.afile
     if a.cmd == "prep":
         cmd_prep(a.orbit, a.flt, a.nc, a.k1, a.G, a.out)
     elif a.cmd == "run":
