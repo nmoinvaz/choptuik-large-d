@@ -18,8 +18,11 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
         the angles of tau and K of data/ladder_arms_zero.csv per unit omega between neighbouring solutions
     arms_apart.py shift
         the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
-    arms_apart.py amode --mode=CSV
-        data/ladder_arms_a.csv: the mode factor A of each reading, from the CSV of sqrtlaw.py mode
+    arms_apart.py apartin --out=CSV
+        the stored single tail solves of ladder_law_parts.csv as a readings file for sqrtlaw.py mode (J = 0)
+    arms_apart.py amode --mode=CSV [--apart=CSV]
+        data/ladder_arms_a.csv: the mode factor A of each reading, from the CSV of sqrtlaw.py mode (--apart: the same for
+        the stored solves, rows with J = 0)
     arms_apart.py zero [--slope=0.9055] [--law=A] [--write]
         ln|tau| of the apart columns and of the tangent readings taken to S/S0 = 0, and the single tail solves corrected
     arms_apart.py reach STATE --Js=90,120,...
@@ -284,11 +287,26 @@ def rows_of(path):
     return list(csv.DictReader(open(f"{HERE}/data/{path}")))
 
 
-def amode(src):
+def apartin(out):
+    """a readings file (solution, J = 0, S/S0 at the middle of the solves' range, ln_factor_apart) for sqrtlaw.py mode, so that
+    the stored single tail solves of ladder_law_parts.csv get their mode factor too"""
+    parts = rows_of("ladder_law_parts.csv")
+    with open(out, "w", newline="") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(["solution", "J", "S_over_S0", "ln_factor"])
+        for r in rows_of("ladder_law_parts_at_solutions.csv"):
+            n = int(r["solution"])
+            x = [(float(q["S_over_S0_from"]) + float(q["to"])) / 2 for q in parts if int(q["solution"]) == n]
+            if r["ln_factor_apart"] and x:
+                w.writerow([n, 0, f"{np.mean(x):.6f}", r["ln_factor_apart"]])
+
+
+def amode(src, apart=None):
     """data/ladder_arms_a.csv from the mode factor A(S) that sqrtlaw.py mode writes for each reading: the readings of
     ladder_arms_apart.csv less `left` give A, which takes a reading to S/S0 = 0 (A(0) = 0)"""
     have = {(int(r["solution"]), int(r["J"])): r for r in csv.DictReader(open(src))}
-    out = []
+    out = [[m["solution"], 0, m["S_over_S0"], m["S_over_S0"], f"{float(m['ln_factor']) - float(m['left']):.5f}"]
+           for m in (csv.DictReader(open(apart)) if apart else [])]
     for r in rows_of("ladder_arms_apart.csv"):
         m = have.get((int(r["solution"]), int(r["J"])))
         if m:
@@ -326,15 +344,18 @@ def zero(slope):
         r = min(arms[n], key=lambda r: int(r["J"]))
         x, xt = mid(n), float(r["S_over_S0"])
         ap, ta = (apart.get(n, {}).get(c) for c in ("ln_factor_apart", "turns_of_factor_apart"))
+        A0 = None
         if OPT.get("law") == "A":
-            ap = None
-        a0 = float(ap) - slope * x**0.5 if ap else float("nan")
+            A0 = {(int(q["solution"]), int(q["J"])): float(q["A"]) for q in rows_of("ladder_arms_a.csv")}.get((n, 0))
+            ap = ap if A0 is not None else None
+        fix = A0 if A0 is not None else slope * x**0.5
+        a0 = float(ap) - fix if ap else float("nan")
         t0 = to_zero(r, slope)
         f = lambda v: f"{v:.6f}"
-        ak = None if OPT.get("law") == "A" else apart.get(n, {}).get("ln_K_apart")
+        ak = apart.get(n, {}).get("ln_K_apart") if A0 is not None or OPT.get("law") != "A" else None
         table.append(dict(zip(ZHEAD, [n, r["omega"], r["l"], r["alpha2"], r["J"], r["S_over_S0"], OPT.get("law") or slope, r["ln_factor"], f(t0),
                                      f(t0 - float(r["size_condition"])), r["turns_of_factor"], r["turns_of_K"], r["spread_ln"],
-                                     f(a0) if ap else "", f(float(ak) - slope * x**0.5) if ak else "", ta or "",
+                                     f(a0) if ap else "", f(float(ak) - fix) if ak else "", ta or "",
                                      apart.get(n, {}).get("turns_of_K_apart", "")])))
         print(f"{n:>5} {x:9.3f} {float(ap or 'nan'):8.3f} {a0:9.3f} {xt:9.3f} {r['J']:>5} {float(r['ln_factor']):8.3f} {t0:9.3f} "
               f"{float(r['spread_ln']):9.3f} {t0 - a0:9.3f}  "
@@ -453,7 +474,9 @@ def main():
     if a[:1] == ["reach"]:
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
     if a[:1] == ["amode"]:
-        return amode(OPT["mode"])
+        return amode(OPT["mode"], OPT.get("apart"))
+    if a[:1] == ["apartin"]:
+        return apartin(OPT["out"])
     if a[:1] == ["zero"]:
         return zero(float(OPT.get("slope", 0.9055)))
     if a[:1] == ["agree"]:
