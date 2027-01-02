@@ -22,6 +22,8 @@ Run from the repository's root as `python3 solver/newmath/center_course_table.py
   limits [--mutate=planted]
             the line's slope against the solution's number and its limit by three forms; planted data first
   ends      near the reversals: agreement at the same time from the reversal against agreement at the same share
+  plot [--check]
+            center_course.svg; --check exits 1 when the file differs from what the table gives
   check [--mutate=share|swap|field]
             the rows against rest_shape.csv, two programs at one point, and A against center_size.csv.
             share: compare 0.025 later; swap: two solutions trade places in one program; field: f of one state 1e-3 too large
@@ -46,10 +48,12 @@ sys.path.insert(0, os.path.join(ROOT, "solver", "rt"))
 import center_size as cs  # noqa: E402
 
 CSV = os.path.join(HERE, "center_course.csv")
+SVG = os.path.join(HERE, "center_course.svg")
 ARGS, KW, MUT = cs.ARGS, cs.KW, cs.MUT
 REPOS = {"raw": "c88f06e8eb93dc12ef5aab2cfea3f2627ac030b8", "raw2": "3f6dbc49c104512a1f60ff39b3b5ac4974675498",
          "raw3": "f8dbdfb6593c0224439170a45ebd06e96ffadda8"}
 SINCE = "0ac7889e"  # the commit of raw2 that center_size.csv was read at; later state files are looked at here
+CS_AT = dict(cs.REPOS)  # the commits center_size.csv was read at
 cs.REPOS.update(REPOS)
 SHARES = [(50 + 25 * i) / 1000 for i in range(37)]
 TIMES = [i / 10 for i in range(1, 41)]
@@ -202,10 +206,10 @@ def git(repo, *a, **kw):
     return subprocess.run(["git", "-C", KW[repo], *a], capture_output=True, text=True, check=True, **kw).stdout
 
 
-def objects(repo):
-    """path: blob id at the repository's commit"""
-    out = git(repo, "-c", "core.quotePath=false", "ls-tree", "-r", "-z", REPOS[repo])
-    return {e.split("\t", 1)[1]: e.split()[2] for e in out.split("\0") if e}
+def objects(repo, rev=None):
+    """path: blob id at the repository's commit, without the symbolic links"""
+    out = git(repo, "-c", "core.quotePath=false", "ls-tree", "-r", "-z", rev or REPOS[repo])
+    return {e.split("\t", 1)[1]: e.split()[2] for e in out.split("\0") if e and not e.startswith("120000")}
 
 
 def fetch(repo, oids):
@@ -222,13 +226,15 @@ def candidates(tree):
     out = set()
 
     def named(path, program):
-        repo = next(r for r in REPOS if path in tree[r])
-        out.add((program, repo, path))
+        repo = next((r for r in REPOS if path in tree[r]), None)
+        if repo:
+            out.add((program, repo, path))
 
     for r in csv.DictReader(open(os.path.join(HERE, "center_size.csv"))):
         if r["kind"] in PROGRAMS and r["D"] != "inf" and int(r["solution"]) in SOLUTIONS and RANGE[0] <= float(r["D"]) <= RANGE[1]:
             repo, path = r["state"].split(":", 1)
-            out.add((r["kind"], repo, path))
+            if path in tree[repo]:
+                out.add((r["kind"], repo, path))
     for r in csv.DictReader(open(os.path.join(HERE, "reversal.csv"))):
         if r["kind"] == "rt" and int(r["solution"]) in SOLUTIONS and RANGE[0] <= float(r["D"]) <= RANGE[1]:
             named(r["source"], "rt")
@@ -279,7 +285,7 @@ def table():
     for program, repo, path in files:
         try:
             got = period_of(program, repo, path)
-        except Exception as e:
+        except (Exception, SystemExit) as e:  # rt_shoot.read exits on a state it cannot take
             skipped.setdefault((program, type(e).__name__, str(e)[:60]), []).append(f"{repo}:{path}")
             continue
         if got is None:
@@ -540,17 +546,125 @@ def ends():
     return 0
 
 
+# the picture
+
+W, H, LEFT = 400, 250, (66, 566)
+
+
+def colour(k):
+    from data_graphs import SERIES
+    return SERIES[(k - 2) % len(SERIES)]
+
+
+def path(svg, pts, color, width=2, dash="", title=""):
+    d = "".join(("M" if i == 0 else "L") + f"{x:.1f} {y:.1f}" for i, (x, y) in enumerate(pts))
+    extra = f' stroke-dasharray="{dash}"' if dash else ""
+    tip = f"<title>{title}</title>" if title else ""
+    svg.add(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}"{extra}>{tip}</path>')
+
+
+def picture():
+    from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, footnote, marker
+    got = points(load())
+    svg = Svg(1000)
+    svg.text(16, 28, "The field's rate at the center between two reversals, F = sqrt2 |d phi / d ln T|, solutions 2 and up", size=15, fill=INK, weight=700)
+    svg.text(16, 48, "T: proper time left at the center. Reversal: F = 0. Share: time since the reversal over half a period h.", size=12)
+    x = 16
+    for k in range(2, 12):
+        svg.add(f'<line x1="{x}" y1="68" x2="{x + 20}" y2="68" stroke="{colour(k)}" stroke-width="3"/>')
+        svg.text(x + 24, 72, f"{k}", size=12, fill=INK)
+        x += 50
+    svg.text(x, 72, "= number of the solution (colors of all panels but the last)", size=12)
+    top = [120, 120 + H + 90, 120 + 2 * (H + 90), 120 + 3 * (H + 90)]
+
+    def head(i, row, title, sub):
+        svg.text(LEFT[i] - 50, top[row] - 24, title, size=13, fill=INK, weight=700)
+        svg.text(LEFT[i] - 50, top[row] - 9, sub, size=11)
+
+    for i, D in enumerate((4.0, 8.0)):
+        head(i, 0, f"D = {D:g}: against the share", "each line one solution, shares 0.05 to 0.95")
+        X, Y = axes(svg, LEFT[i], top[0], W, H, (0, 1), (0, 4), "share of half a period", "rate F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        for k, r in sorted(got[D].items()):
+            path(svg, [(X(v), Y(F)) for v, F in zip(SHARES, r["rate"]) if F <= 4], colour(k), title=f"D {D:g}, solution {k}, half period {r['half_period']:.4f}")
+    for i, (part, title, label) in enumerate((("before", "D = 4: against the time BEFORE the next reversal", "ln T left until the reversal"),
+                                              ("after", "D = 4: against the time AFTER the reversal", "ln T passed since the reversal"))):
+        head(i, 1, title, "the same states; no division by h")
+        X, Y = axes(svg, LEFT[i], top[1], W, H, (0, 4), (0, 4), label, "rate F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        for k, r in sorted(got[4.0].items()):
+            pts = [(X(0), Y(0))] + [(X(t), Y(F)) for t, F in zip(TIMES, r[part]) if F <= 4 and t < r["half_period"]]
+            path(svg, pts, colour(k), title=f"D 4, solution {k}, {part} the reversal")
+
+    head(0, 2, "How far each solution is from the next one", f"largest difference in F over shares {WINDOW[0]:g} to {WINDOW[1]:g}; color: the lower of the two")
+    X, Y = axes(svg, LEFT[0], top[2], W, H, (3, 14), (0.001, 3, "log"), "dimension D", "difference in F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    path(svg, [(X(3), Y(ONE_CURVE)), (X(14), Y(ONE_CURVE))], INK_SOFT, 1, "5 4")
+    svg.text(X(14), Y(ONE_CURVE) - 5, f"{ONE_CURVE:g}: one curve", size=11, anchor="end")
+    for k in range(2, 10):
+        pts = [(D, apart(by[k], by[k + 1])) for D, by in sorted(got.items()) if k in by and k + 1 in by and 3 <= D <= 14]
+        for D, v in pts:
+            marker(svg, "circle", X(D), Y(min(max(v, 0.001), 3)), colour(k), f"D {D:g}, solutions {k} and {k + 1}: {v:.4f}")
+
+    head(1, 2, "Slope of the straight line in artanh(1/F)", "shares 0.15 to 0.60; one line per D, against 1 / solution number")
+    X, Y = axes(svg, LEFT[1], top[2], W, H, (0, 0.5), (-1.6, 0), "1 / solution number k", "slope per share", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    for D in SHOWN:
+        by = got.get(D, {})
+        ks = [k for k in sorted(by) if not math.isnan(by[k]["line_slope"]) and -1.6 <= by[k]["line_slope"] <= 0]
+        if len(ks) < 2:
+            continue
+        path(svg, [(X(1 / k), Y(by[k]["line_slope"])) for k in ks], INK_SOFT, 1)
+        for k in ks:
+            marker(svg, "circle", X(1 / k), Y(by[k]["line_slope"]), colour(k), f"D {D:g}, solution {k}: slope {by[k]['line_slope']:.4f}")
+        svg.text(X(1 / ks[-1]) - 8, Y(by[ks[-1]]["line_slope"]) + 4, f"D {D:g}", size=11, fill=INK, anchor="end")
+
+    head(0, 3, "Which quantity is straightest over shares 0.15 to 0.60", "largest miss in F of a straight line, median over solutions 3 and up at each D (lower is straighter)")
+    X, Y = axes(svg, LEFT[0], top[3], 900, H, (3, 12), (0.001, 1, "log"), "dimension D", "largest miss in F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    x = LEFT[0] + 60
+    shapes = ("circle", "square", "diamond", "triangle", "cross")
+    inks = (SERIES[0], SERIES[1], SERIES[2], SERIES[6], SERIES[9])
+    for m, shape, ink in zip(MISS, shapes, inks):
+        pts = []
+        for D, by in sorted(got.items()):
+            v = [math.inf if math.isnan(r[m]) else r[m] for k, r in by.items() if k >= 3]
+            if v and 3 <= D <= 12 and 0.001 <= np.median(v) <= 1:
+                pts.append((D, float(np.median(v))))
+        path(svg, [(X(D), Y(v)) for D, v in pts], ink, 1)
+        for D, v in pts:
+            marker(svg, shape, X(D), Y(v), ink, f"{NAME[m]}, D {D:g}: {v:.4f}")
+        marker(svg, shape, x, top[3] + 14, ink, NAME[m])
+        svg.text(x + 10, top[3] + 18, NAME[m], size=12, fill=INK)
+        x += 120
+    return svg.finish(footnote(svg, ["solver/newmath/center_course.csv, #1326"], None, ["numerical evidence"], top[3] + H + 48,
+                               "https://github.com/nmoinvaz/choptuik-large-d"))
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    text = picture()
+    if "check" in KW:
+        same = os.path.exists(SVG) and open(SVG).read() == text
+        print("center_course.svg matches the table" if same else "center_course.svg is out of date")
+        return 0 if same else 1
+    open(SVG, "w").write(text)
+    print("wrote", os.path.relpath(SVG, ROOT))
+    return 0
+
+
 # checks
 
 # two programs: the largest difference of F at the 37 shares, as a share of F, between two states neither of which is weak
 BAR_PROGRAMS, BAR_REST, BAR_SIZE = 1e-3, 1e-3, 1e-6
+GRID_REST = 1 / 8192  # rest_shape.py takes the reversal at a point of its grid, this far apart in the share
 
 
 def check():
     assert MUT in (None, "share", "swap", "field"), MUT
     got = load()
     if MUT == "swap":
-        a, b = [r for r in got if r["program"] == "rt" and r["D"] == 4 and r["solution"] in (5, 6)]
+        # the first D where two solutions each have a sound rt state and a sound state of another program
+        sound = {(r["D"], r["solution"], r["program"]) for r in got if not cs.weak(r)}
+        both = sorted((D, k) for D, k, program in sound if program == "rt" and any((D, k, p) in sound for p in PROGRAMS[:-1]))
+        D, j, k = next((D, j, k) for (D, j), (E, k) in zip(both, both[1:]) if D == E)
+        a, b = [r for r in got if r["program"] == "rt" and r["D"] == D and r["solution"] in (j, k)]
+        print(f"mutation: solutions {j} and {k} trade places among the rt states at D {D:g}")
         a["solution"], b["solution"] = b["solution"], a["solution"]
         a["used"], b["used"] = b["used"], a["used"]
     if MUT == "field":
@@ -567,17 +681,23 @@ def check():
     old = {}
     for r in csv.DictReader(open(os.path.join(HERE, "rest_shape.csv"))):
         old.setdefault((int(r["solution"]), float(r["D"])), []).append((float(r["share"]), float(r["rate"]), float(r["half_period"])))
-    worst, where, count = 0, None, 0
+    worst, where, raw, count = 0, None, 0, 0
     for key, points in sorted(old.items()):
         r = used.get(key)
         if not r or abs(r["half_period"] / points[0][2] - 1) > 1e-5:
             continue
         count += 1
-        for x, F, _ in points:
-            d = abs(float(np.interp(x + (0.025 if MUT == "share" else 0), SHARES, r["rate"])) / F - 1)
-            if d > worst:
-                worst, where = d, (key, x)
-    verdict(count >= 10 and worst < BAR_REST, f"rest_shape.csv at {count} points, 19 shares: largest difference {worst:.1e} at {where} (bar {BAR_REST:g})")
+        x, F = np.array([[p[0], p[1]] for p in points]).T
+        curve = make_interp_spline(SHARES, r["rate"], k=5)
+        at = x + (0.025 if MUT == "share" else 0)
+        off, slope = F - curve(at), curve(at, 1)
+        shift = np.clip(off @ slope / (slope @ slope), -GRID_REST, GRID_REST)  # one move of the reversal for the curve
+        raw = max(raw, float(np.max(np.abs(off) / F)))
+        left = np.abs(off - shift * slope) / F
+        if left.max() > worst:
+            worst, where = float(left.max()), (key, float(x[left.argmax()]))
+    verdict(count >= 10 and worst < BAR_REST, f"rest_shape.csv at {count} points, 19 shares: largest difference {raw:.1e}, and "
+            f"{worst:.1e} at {where} with its reversal moved by at most one step of its grid (bar {BAR_REST:g})")
 
     by = {}
     for r in got:
@@ -600,18 +720,26 @@ def check():
 
     size = {(int(r["solution"]), float(r["D"]), r["kind"]): r for r in csv.DictReader(open(os.path.join(HERE, "center_size.csv")))
             if r["D"] != "inf"}
-    diffs = [(abs(r["A"] / float(size[key]["A"]) - 1), key) for r in got
-             for key in [(r["solution"], r["D"], r["program"])] if key in size and size[key]["state"] == r["state"]]
+    now, then = {repo: objects(repo) for repo in REPOS}, {repo: objects(repo, CS_AT.get(repo)) for repo in CS_AT}
+    diffs, replaced = [], []
+    for r in got:
+        key = (r["solution"], r["D"], r["program"])
+        if key in size and size[key]["state"] == r["state"]:
+            repo, path = r["state"].split(":", 1)
+            d = (abs(r["A"] / float(size[key]["A"]) - 1), key)
+            (diffs if now[repo].get(path) == then.get(repo, {}).get(path) else replaced).append(d)
     worst, where = max(diffs)
     verdict(len(diffs) >= 200 and worst < BAR_SIZE,
             f"A against center_size.csv on {len(diffs)} states it shares: largest difference {worst:.1e} at {where} (bar {BAR_SIZE:g})")
+    for d, (k, D, program) in sorted(replaced, reverse=True):
+        print(f"     state file rewritten since center_size.csv: solution {k} D {D:g} ({program}), A differs by {d:.1e}")
     print("PASS" if not fails else "FAIL")
     return 1 if fails else 0
 
 
 def main():
     cmd = ARGS[0] if ARGS else "check"
-    return {"table": table, "check": check, "lines": lines, "rivals": rivals, "one": one, "limits": limits, "ends": ends}[cmd]()
+    return {"table": table, "check": check, "lines": lines, "rivals": rivals, "one": one, "limits": limits, "ends": ends, "plot": plot}[cmd]()
 
 
 if __name__ == "__main__":
