@@ -92,13 +92,16 @@ class Held(cf.Pushed):
         q.H = [H + cut * x[off[j]:off[j + 1]] for j, H in enumerate(q.H)]
         q.mu = q.mu + cut * x[-2:]
 
-    def solve(q, most=7, bar=3e-5):
+    def solve(q, most=7, bar=None):
+        bar = bar or float(KW.get("bar", 3e-5))
         last = 1e9
         for q.its in range(1, most + 1):
             M, b, dh, off = q.system()
             lu = lu_factor(M, overwrite_a=True, check_finite=False)
             x = lu_solve(lu, b, check_finite=False)
             q.size = abs(x[:-2]).max()
+            if "verbose" in KW:
+                print(f"        its {q.its} resid {abs(b[:-2]).max():.2e} step {q.size:.2e} mu {q.mu[0]:+.2e} {q.mu[1]:+.2e}", flush=True)
             q.move(x, off, min(1.0, 0.3 / q.size))
             q.last = lu, dh, off
             if q.size < bar:
@@ -106,7 +109,7 @@ class Held(cf.Pushed):
             if q.size > 30 or (q.its > 3 and q.size > 2 * last):
                 return False
             last = q.size
-        return q.size < 1e-5
+        return q.size < bar / 3
 
     def tangents(q):
         """change of all unknowns with h, with A, and with a third push of each p in THIRD, from the last matrix"""
