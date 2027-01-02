@@ -32,6 +32,9 @@ seconds per Newton step and 1 GB.
 | `P track IN` | clock, φ_X at the center, g(cone) and q² on the cone along the half period |
 | `P constraint IN` | the residual of the field equation that the flow does not use, per domain: an error meter that needs no known period |
 | `P metric IN OUT` | binary dump of dφ/dX, G, Ḡ and the series of G and Ḡ on the cone at every step of every piece, read by `../flow_rings.py` |
+| `P resid IN [key=value ...]` | the residual of a start before any Newton step: the largest entry per piece and where (ln X, or b for the series), and the period; about 1.5 minutes on one thread |
+| `P diff A B` | where two states differ, per piece (both moved to the finest grid of the first): the largest difference, its ln X, the points and the series parts |
+| `P regrid IN OUT [key=value ...]` | the same state on the grid of the keys |
 | `P lin IN` | the linearization against differences; exits 1 when they disagree |
 
 | key of `solve` | default | meaning |
