@@ -75,8 +75,8 @@ At ω = 7.963:
 | arg τ (radians) | 0.091 | 0.063 | −0.093 | −0.262 | −0.427 | −0.601 | −0.694 | −0.750 |
 
 With the factor F0 of the shape divided out, `re_ln_R` in the table moves little at large shapes: at ω = 9.996 it
-stays between −1.42 and −1.44 from α² = 0.8 to 0.9, and at ω = 11.44 between −1.08 and −1.11 from 0.8 to 0.87. At
-ω = 5.841 and 7.963 it still moves by several hundredths, and the angle keeps turning at 7.963.
+stays between −1.42 and −1.44 from α² = 0.8 to 0.9, at ω = 11.44 between −1.08 and −1.11 from 0.8 to 0.87, and
+at ω = 12 between −0.94 and −1.00 from 0.8 to 0.85. At ω = 5.841 and 7.963 it still moves by several hundredths, and the angle keeps turning at 7.963.
 
 ## Periods from the balance
 
@@ -87,9 +87,9 @@ solved for. 𝒦 is ln|𝒦| = 1.5 ln ω + 2.10 − 9.98/ω at −1/4 turn, fitt
 
 | solution | 10 | 15 | 24 | 33 | 45 | 60 |
 |---|---|---|---|---|---|---|
-| period over stored, with the table | +0.25% | +0.23% | +0.15% | +0.09% | +0.06% | +0.05% |
+| period over stored, with the table | +0.25% | +0.23% | +0.14% | +0.09% | +0.07% | +0.05% |
 | with τ = 1 | +6.30% | +4.21% | +2.53% | +1.72% | +1.13% | +0.71% |
-| table without ω = 9.996 | +0.25% | +0.23% | +0.16% | +0.12% | +0.07% | +0.03% |
+| table without ω = 9.996 | +0.25% | +0.22% | +0.19% | +0.12% | +0.08% | +0.03% |
 
 - The other form of 𝒦, ln|𝒦| = 2 ln ω + 0.19 − 23.3/ω², moves no period by more than 0.02%.
 - Solutions 45 and 60 have α² = 0.926 and 0.929, above the last shape of every ω. Both are carried past the table in
