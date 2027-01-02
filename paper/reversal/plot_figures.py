@@ -107,7 +107,10 @@ def reversal():
     for i in range(N_): t = -T + (i + 0.5) * 2 * T / N_; svg.add(f'<rect x="{x}" y="{Y(t + T / N_):.2f}" width="{w}" height="{h / N_ + 0.5:.2f}" fill="{mix(g(t))}"/>')
     for j in range(-12, 13):
         q = [(X(c), Y(t)) for t in (-T + i * T / 60 for i in range(121)) for c in ((j * 0.9 - ln(ch(t))) / s,) if -R <= c <= R]
-        if len(q) > 1: P.line(svg, q, "#8d8a82", 0.8)
+        if not q: continue
+        under = [(c > x + w - 92 and v < y + 21) or (c < x + 96 and v > y + h - 22) for c, v in q]; cuts = [0] + [i for i in range(1, len(q)) if under[i] != under[i - 1]] + [len(q)]      # no line behind the two words
+        for i, k in zip(cuts, cuts[1:]):
+            if not under[i] and k - i > 1: P.line(svg, q[i:k], "#8d8a82", 0.8)
     P.light(svg, x, y, w, h, X, Y, "place θ (outward →)", "time −χ", (-2, 0, 2), (), left=30); [P.text(svg, x - 7, Y(v) + 4, P.plain(v), SOFT, "end", 11.5) for v in (-2, 0, 2)]
     a, b = (X(R - 0.1), Y(-R + 0.1)), (X(-R + 0.1), Y(R - 0.1)); P.line(svg, [a, (b[0] + 5, b[1] + 5)], INK, 2); svg.add(f'<polygon fill="{INK}" points="{b[0]:.1f},{b[1]:.1f} {b[0] + 10:.1f},{b[1] + 3.5:.1f} {b[0] + 3.5:.1f},{b[1] + 10:.1f}"/>')
     P.text(svg, x + w - 6, y + 15, "at rest, g = 1", INK, "end"); P.text(svg, x + 6, y + h - 8, "at rest, g = −1"); P.text(svg, x, 12, "the spacetime"); P.text(svg, x, 27, "black: light falling in")
