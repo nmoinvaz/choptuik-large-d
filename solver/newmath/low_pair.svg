@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1210" viewBox="0 0 860 1210" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="860" height="1210" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The slowest pair of a test field stops growing after solution 21</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Growth rate of the slowest pair. Above the line at zero it grows; below it, it dies out.</text>
+<g><circle cx="100.0" cy="88.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>stored values</title></g>
+<text x="112.0" y="92.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">stored values</text>
+<g><circle cx="290.0" cy="88.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solved here, in double-double</title></g>
+<text x="302.0" y="92.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">solved here, in double-double</text>
+<line x1="88.0" y1="106.0" x2="88.0" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="88.0" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="306.8" y1="106.0" x2="306.8" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.8" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="525.5" y1="106.0" x2="525.5" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="525.5" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="744.2" y1="106.0" x2="744.2" y2="426.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="744.2" y="441.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="88.0" y1="368.2" x2="788.0" y2="368.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="372.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="88.0" y1="252.7" x2="788.0" y2="252.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="256.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="88.0" y1="137.2" x2="788.0" y2="137.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="141.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="88.0" y1="426.0" x2="788.0" y2="426.0" stroke="#52514e" stroke-width="1"/>
+<line x1="88.0" y1="106.0" x2="88.0" y2="426.0" stroke="#52514e" stroke-width="1"/>
+<text x="438.0" y="460.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution</text>
+<text x="50.9" y="266.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 50.9 266.0)">growth rate</text>
+<g><circle cx="131.8" cy="129.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 0.206976 (stored)</title></g>
+<g><circle cx="153.6" cy="175.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 0.167013 (stored)</title></g>
+<g><circle cx="175.5" cy="207.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 0.139273 (stored)</title></g>
+<g><circle cx="197.4" cy="231.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 0.118374 (stored)</title></g>
+<g><circle cx="219.2" cy="250.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 6: 0.101784 (stored)</title></g>
+<g><circle cx="241.1" cy="266.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 7: 0.088129 (stored)</title></g>
+<g><circle cx="263.0" cy="279.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: 0.076586 (stored)</title></g>
+<g><circle cx="284.9" cy="291.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 9: 0.066627 (stored)</title></g>
+<g><circle cx="306.8" cy="301.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 10: 0.057895 (stored)</title></g>
+<g><circle cx="328.6" cy="310.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 11: 0.050137 (solved here)</title></g>
+<g><circle cx="350.5" cy="318.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: 0.043171 (solved here)</title></g>
+<g><circle cx="372.4" cy="325.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 13: 0.036858 (solved here)</title></g>
+<g><circle cx="394.2" cy="332.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 14: 0.031093 (solved here)</title></g>
+<g><circle cx="416.1" cy="338.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 15: 0.025793 (solved here)</title></g>
+<g><circle cx="438.0" cy="344.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: 0.020893 (solved here)</title></g>
+<g><circle cx="459.9" cy="349.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 17: 0.016338 (solved here)</title></g>
+<g><circle cx="481.8" cy="354.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 18: 0.012084 (solved here)</title></g>
+<g><circle cx="503.6" cy="358.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 19: 0.008097 (solved here)</title></g>
+<g><circle cx="525.5" cy="363.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: 0.004347 (solved here)</title></g>
+<g><circle cx="547.4" cy="367.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 21: 0.000810 (solved here)</title></g>
+<g><circle cx="569.2" cy="371.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 22: -0.002538 (solved here)</title></g>
+<g><circle cx="591.1" cy="374.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 23: -0.005719 (solved here)</title></g>
+<g><circle cx="613.0" cy="378.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 24: -0.008750 (solved here)</title></g>
+<g><circle cx="634.9" cy="381.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 25: -0.011641 (solved here)</title></g>
+<g><circle cx="656.8" cy="384.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 26: -0.014416 (solved here)</title></g>
+<g><circle cx="678.6" cy="388.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 27: -0.017069 (solved here)</title></g>
+<g><circle cx="700.5" cy="390.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: -0.019613 (solved here)</title></g>
+<g><circle cx="722.4" cy="393.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 29: -0.022053 (solved here)</title></g>
+<g><circle cx="744.2" cy="396.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 30: -0.024374 (solved here)</title></g>
+<line x1="88.0" y1="368.2" x2="788.0" y2="368.2" stroke="#0b0b0b" stroke-width="1"/>
+<circle cx="569.2" cy="371.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="572.1" y1="380.8" x2="579.2" y2="405.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="583.2" y="409.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">solution 22: -0.0025</text>
+<text x="16.0" y="496.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How fast it swings</text>
+<text x="16.0" y="512.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Frequency of the same pair. It falls slowly; the solution's own frequency is 4 to 9.</text>
+<line x1="88.0" y1="556.0" x2="88.0" y2="776.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="88.0" y="791.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="306.8" y1="556.0" x2="306.8" y2="776.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.8" y="791.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="525.5" y1="556.0" x2="525.5" y2="776.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="525.5" y="791.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="744.2" y1="556.0" x2="744.2" y2="776.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="744.2" y="791.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="88.0" y1="776.0" x2="788.0" y2="776.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="780.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="88.0" y1="723.0" x2="788.0" y2="723.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="727.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.05</text>
+<line x1="88.0" y1="669.9" x2="788.0" y2="669.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="673.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.1</text>
+<line x1="88.0" y1="616.9" x2="788.0" y2="616.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="620.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.15</text>
+<line x1="88.0" y1="563.8" x2="788.0" y2="563.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="567.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.2</text>
+<line x1="88.0" y1="776.0" x2="788.0" y2="776.0" stroke="#52514e" stroke-width="1"/>
+<line x1="88.0" y1="556.0" x2="88.0" y2="776.0" stroke="#52514e" stroke-width="1"/>
+<text x="438.0" y="810.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution</text>
+<text x="44.5" y="666.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 44.5 666.0)">frequency</text>
+<g><circle cx="131.8" cy="577.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: 1.187382 (stored)</title></g>
+<g><circle cx="153.6" cy="617.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 1.149527 (stored)</title></g>
+<g><circle cx="175.5" cy="642.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 1.126087 (stored)</title></g>
+<g><circle cx="197.4" cy="659.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 1.109976 (stored)</title></g>
+<g><circle cx="219.2" cy="671.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 6: 1.098150 (stored)</title></g>
+<g><circle cx="241.1" cy="681.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 7: 1.089069 (stored)</title></g>
+<g><circle cx="263.0" cy="689.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: 1.081864 (stored)</title></g>
+<g><circle cx="284.9" cy="695.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 9: 1.076004 (stored)</title></g>
+<g><circle cx="306.8" cy="700.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 10: 1.071145 (stored)</title></g>
+<g><circle cx="328.6" cy="704.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 11: 1.067052 (solved here)</title></g>
+<g><circle cx="350.5" cy="708.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: 1.063561 (solved here)</title></g>
+<g><circle cx="372.4" cy="711.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 13: 1.060553 (solved here)</title></g>
+<g><circle cx="394.2" cy="714.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 14: 1.057938 (solved here)</title></g>
+<g><circle cx="416.1" cy="717.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 15: 1.055647 (solved here)</title></g>
+<g><circle cx="438.0" cy="719.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: 1.053629 (solved here)</title></g>
+<g><circle cx="459.9" cy="721.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 17: 1.051842 (solved here)</title></g>
+<g><circle cx="481.8" cy="722.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 18: 1.050252 (solved here)</title></g>
+<g><circle cx="503.6" cy="724.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 19: 1.048833 (solved here)</title></g>
+<g><circle cx="525.5" cy="725.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: 1.047558 (solved here)</title></g>
+<g><circle cx="547.4" cy="726.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 21: 1.046417 (solved here)</title></g>
+<g><circle cx="569.2" cy="727.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 22: 1.045385 (solved here)</title></g>
+<g><circle cx="591.1" cy="728.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 23: 1.044451 (solved here)</title></g>
+<g><circle cx="613.0" cy="729.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 24: 1.043606 (solved here)</title></g>
+<g><circle cx="634.9" cy="730.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 25: 1.042859 (solved here)</title></g>
+<g><circle cx="656.8" cy="731.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 26: 1.042157 (solved here)</title></g>
+<g><circle cx="678.6" cy="731.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 27: 1.041542 (solved here)</title></g>
+<g><circle cx="700.5" cy="732.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: 1.040996 (solved here)</title></g>
+<g><circle cx="722.4" cy="733.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 29: 1.040510 (solved here)</title></g>
+<g><circle cx="744.2" cy="733.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 30: 1.040023 (solved here)</title></g>
+<text x="16.0" y="846.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The next pair stays far from zero</text>
+<text x="16.0" y="862.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Growth rate of the second slowest pair, on the same solutions.</text>
+<line x1="88.0" y1="906.0" x2="88.0" y2="1126.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="88.0" y="1141.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="306.8" y1="906.0" x2="306.8" y2="1126.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.8" y="1141.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="525.5" y1="906.0" x2="525.5" y2="1126.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="525.5" y="1141.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="744.2" y1="906.0" x2="744.2" y2="1126.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="744.2" y="1141.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">30</text>
+<line x1="88.0" y1="1126.0" x2="788.0" y2="1126.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="1130.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="88.0" y1="1071.5" x2="788.0" y2="1071.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="1075.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="88.0" y1="1017.1" x2="788.0" y2="1017.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="1021.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="88.0" y1="962.6" x2="788.0" y2="962.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="966.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="88.0" y1="908.1" x2="788.0" y2="908.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="82.0" y="912.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="88.0" y1="1126.0" x2="788.0" y2="1126.0" stroke="#52514e" stroke-width="1"/>
+<line x1="88.0" y1="906.0" x2="88.0" y2="1126.0" stroke="#52514e" stroke-width="1"/>
+<text x="438.0" y="1160.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution</text>
+<text x="50.9" y="1016.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 50.9 1016.0)">growth rate</text>
+<g><circle cx="153.6" cy="919.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: 0.757804 (stored)</title></g>
+<g><circle cx="175.5" cy="929.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: 0.720351 (stored)</title></g>
+<g><circle cx="197.4" cy="937.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: 0.692783 (stored)</title></g>
+<g><circle cx="219.2" cy="943.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 6: 0.671164 (stored)</title></g>
+<g><circle cx="241.1" cy="948.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 7: 0.653458 (stored)</title></g>
+<g><circle cx="263.0" cy="952.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: 0.638497 (stored)</title></g>
+<g><circle cx="284.9" cy="955.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 9: 0.625558 (stored)</title></g>
+<g><circle cx="306.8" cy="958.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 10: 0.614165 (stored)</title></g>
+<g><circle cx="328.6" cy="961.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 11: 0.603990 (solved here)</title></g>
+<g><circle cx="350.5" cy="964.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: 0.594798 (solved here)</title></g>
+<g><circle cx="372.4" cy="966.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 13: 0.586414 (solved here)</title></g>
+<g><circle cx="394.2" cy="968.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 14: 0.578706 (solved here)</title></g>
+<g><circle cx="416.1" cy="970.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 15: 0.571570 (solved here)</title></g>
+<g><circle cx="438.0" cy="972.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: 0.564927 (solved here)</title></g>
+<g><circle cx="459.9" cy="973.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 17: 0.558710 (solved here)</title></g>
+<g><circle cx="481.8" cy="975.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 18: 0.552866 (solved here)</title></g>
+<g><circle cx="503.6" cy="976.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 19: 0.547351 (solved here)</title></g>
+<g><circle cx="525.5" cy="978.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: 0.542129 (solved here)</title></g>
+<g><circle cx="547.4" cy="979.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 21: 0.537172 (solved here)</title></g>
+<g><circle cx="569.2" cy="981.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 22: 0.532453 (solved here)</title></g>
+<g><circle cx="591.1" cy="982.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 23: 0.527948 (solved here)</title></g>
+<g><circle cx="613.0" cy="983.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 24: 0.523634 (solved here)</title></g>
+<g><circle cx="634.9" cy="984.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 25: 0.519492 (solved here)</title></g>
+<g><circle cx="656.8" cy="985.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 26: 0.515507 (solved here)</title></g>
+<g><circle cx="678.6" cy="986.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 27: 0.511666 (solved here)</title></g>
+<g><circle cx="700.5" cy="987.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: 0.507962 (solved here)</title></g>
+<g><circle cx="722.4" cy="988.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 29: 0.504391 (solved here)</title></g>
+<g><circle cx="744.2" cy="989.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 30: 0.500949 (solved here)</title></g>
+<text x="16.0" y="1198.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Infinite D; solver/newmath/low_pair.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="1198" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
