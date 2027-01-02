@@ -27,3 +27,15 @@ unit of √2φ, where the measure at the solved course is 0.012. So eight or nin
 2. **Everything free,** F as a pole pair of the known strength 1/√(D − 1) and four odd harmonics, so 11 numbers with h
    and v, from a start that misses by 10 %: h within 0.5 %, v within 0.03, L within 4 %, the least rate within 0.05.
 3. **It fails** to fix more than about ten numbers: with six harmonics the last ones stay where they start.
+
+## 2b. Second forecast, 2027-01-02, before the condition at the pole was read on any course
+
+Seen before: from the calculated fall and from the solved side the search ends at L = 5.1 to 5.4 and 6.7 to 6.8 (solution
+4, D 4, solved 6.60) with as little left over. Condition (by hand, *formal*): with t = T − T_s, T_s the time of the pole,
+√2 dφ/dT − 1/(s t) holds no whole power of t. In τ the rate next to its pole is then (1/s)(1/u − 1/2 + …), so the part of F
+that stays finite there has to be −1/(2s).
+
+1. The solved course meets it within 3 % of 1/s as far as the family can tell; the search that ended at L = 5.4 misses it
+   by more than 20 %. The planted course misses it too, by 5 to 50 %, since it was made without it.
+2. With the condition as two more equations both starts end within 2 % of each other, at L = 6.7 ± 0.2, v = 1.20 ± 0.02.
+3. h and the climb at 1 before the reversal move by less than 0.1 and 5 %.

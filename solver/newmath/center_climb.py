@@ -14,7 +14,7 @@ Run from the repository's root as `python3 solver/newmath/center_climb.py CMD`. 
   planted [D,k] [--mutate=mass]    a course made up here, integrated outward, searched from a start 10 % off; rows `planted`. mass: the search with mass 2. Five minutes, like each search
   free D,k ... [--from=constant]   everything free, from the calculated fall of PERIOD_TILT.md and a crude reversal (rows `fall`); rows `free`.
                                    --from=constant: from the constant rate of PERIOD_FROM_ENDS.md. --delta, --M: the first distance of the poles and the number of harmonics.
-                                   --stage=inner|outer: only the first part, on the curves 4 to 6 with four powers (rows `inner`), or only what follows
+                                   --stage=inner|outer: only the first part, on the curves of --first=5,6,7 with four powers (rows `inner`), or only what follows
   valley D,k                       the same search next to the solved course; rows `valley`
   plot [--check]                   center_climb.svg from the table"""
 import csv
@@ -349,24 +349,27 @@ def units(D, p, rate=rate):
     return u
 
 
-def left(D, p, ks, powers, goal=None, t=None, rate=rate):
+def left(D, p, ks, powers, goal=None, t=None, rate=rate, far=False):
+    """far: for q = 0 the logarithm of the flux over the tails, times 0.4, which is nearly linear far from a solution; 0.4 is the share of the tails in the flux there"""
     c = Course(D, p, max(ks) + 0.1, rate)
     I, L, t = sums(D, c, ks, t, powers, **({"m2": 2.0} if MUT == "mass" and goal is not None else {}))
     z = I / L
+    if far:
+        z[:, 0] = 0.4 * np.log(1 + I[:, 0] / tails(D, c.h, 0))
     d = ((z if goal is None else z - goal) / math.sqrt(len(ks))).ravel()
     return np.r_[d.real, d.imag], z, c, t
 
 
-def search(D, p, ks, powers=POWERS, free=None, goal=None, steps=12, trust=3.0, floor=2e-4, rate=rate):
+def search(D, p, ks, powers=POWERS, free=None, goal=None, steps=12, trust=3.0, floor=2e-4, rate=rate, far=False):
     """least squares of Levenberg and Marquardt in the units above; the damping falls to `floor`. The numbers, what is left, the singular values and their directions"""
     p, free, mu, slow = np.array(p, float), np.arange(len(p)) if free is None else np.asarray(free), None, 0
-    r, z, c, t = left(D, p, ks, powers, goal, rate=rate)
+    r, z, c, t = left(D, p, ks, powers, goal, rate=rate, far=far)
     for turn in range(steps):
         unit, J, miss = units(D, p, rate), [], np.linalg.norm(r)
         for j in free:
             q = p.copy()
             q[j] += 0.03 * unit[j]
-            J.append((left(D, q, ks, powers, goal, None if j == 0 else t, rate)[0] - r) / 0.03)
+            J.append((left(D, q, ks, powers, goal, None if j == 0 else t, rate, far)[0] - r) / 0.03)
         U, s, V = np.linalg.svd(np.array(J).T, full_matrices=False)
         mu, out = mu or max(floor, miss / trust), dict(s=s, V=V, unit=unit)
         print(f"  {turn}: left {miss:.5f}; {told(c.marks())}", flush=True)
@@ -376,7 +379,7 @@ def search(D, p, ks, powers=POWERS, free=None, goal=None, steps=12, trust=3.0, f
             q = p.copy()
             q[free] += d * unit[free]
             try:
-                new = left(D, q, ks, powers, goal, None if 0 in free else t, rate)
+                new = left(D, q, ks, powers, goal, None if 0 in free else t, rate, far)
             except (ValueError, RuntimeError, IndexError):
                 new = (np.array([np.inf]),)
             if np.linalg.norm(new[0]) < miss * (1 - 1e-4):
@@ -394,7 +397,7 @@ def search(D, p, ks, powers=POWERS, free=None, goal=None, steps=12, trust=3.0, f
 
 
 PLACE = {(4.0, 4): 1.1829, (4.0, 5): 1.2001, (4.0, 6): 1.2035, (5.0, 5): 0.5657, (5.0, 6): 0.5741, (3.5, 4): 1.9474, (4.5, 5): 0.8098}      # v of the solved courses, CENTER_EXACT.md
-CURVE, FIRST = (7.0, 8.0, 9.0), (4.0, 5.0, 6.0)       # a wrong start of a long rest is carried by the inner curves first, where a small change grows less
+CURVE, FIRST = (7.0, 8.0, 9.0), tuple(float(v) for v in KW.get("first", "5,6,7").split(","))       # a wrong start of a long rest is carried by the inner curves first, where a small change grows less
 
 
 def record(part, D, k, case, out, near=True):
@@ -496,7 +499,7 @@ def free():
         case = f"from the {source}, delta {delta:g}, M {M}"
         print(f"D {D:g}, solution {k}: {case}, {5 + 2 * M} numbers", flush=True)
         if KW.get("stage") != "outer":
-            out = search(D, start(D, k, M, delta, flat), FIRST, POWERS[:4], steps=7)
+            out = search(D, start(D, k, M, delta, flat), FIRST, POWERS[:4], steps=9, far=True)
             record("inner", D, k, case, out)
         if KW.get("stage") != "inner":
             out = search(D, stored("inner", D, k, case)[0].p, CURVE)
