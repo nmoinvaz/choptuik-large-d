@@ -4,8 +4,12 @@
 The program is the Rust crate solver/newmath/flow_period (its README has the commands). This script makes its starts and checks its
 solutions. Run from the repository's root as `python3 solver/newmath/flow_period.py CMD`.
 
-  start IN OUT [--pieces=20] [--bin=PROGRAM]   a start from a stored state (.rts) or from a saved solution of the Python flow programs
-                                               (.npz with h, n, N, X, H)
+  start IN OUT [--pieces=20] [--bin=PROGRAM] [--xc=X] [--deg=10] [--x1=A --xs=B --k=K]
+                                               a start from a stored state (.rts) or from a saved solution of the Python flow programs
+                                               (.npz with h, n, N, X, H); xc: the stored state's innermost element uses its center series
+                                               only up to x = xc and is integrated outward from its first node beyond (default: the series
+                                               all the way); deg: degree of the fit that gives the series on the cone; x1, xs, k: the
+                                               series range of the start's grid
   center FILES... [--mutate=flip|clock]        the pole beside the center's reversal: its distance, its strength against 1/sqrt(D-1),
                                                and K sqrt(D-1); exits 1 when a strength is off by more than 3 %
   table DIR [--write] [--keep]                 from the logs DIR/logs/*.log and the solutions DIR/sol/*.txt: flow_period.csv (the accepted
@@ -111,7 +115,14 @@ class Stored:
         for i in range(len(xi) - 1):
             x = xi[i] + (xi[i + 1] - xi[i]) * c
             if i == 0:
-                y = [None] + [eq.centre(cen, v)[0].reshape(7, -1) for v in x[1:]]
+                xc = float(KW.get("xc", "inf"))
+                y = [None] + [eq.centre(cen, v)[0].reshape(7, -1) for v in x[1:] if v <= xc]
+                hi = x[1:][x[1:] > xc]
+                if len(hi):
+                    b = solve_ivp(eq.rhs, (x[-1], x[len(y) - 1]), node[0].ravel(), method="DOP853", rtol=1e-12, atol=1e-13, t_eval=list(hi[::-1]) + [x[len(y) - 1]])
+                    z = list(b.y.T.reshape(-1, 7, head["M"]))
+                    s.worst = max(s.worst, np.abs(z[-1] - y[-1]).max())
+                    y += z[:-1][::-1]
             else:
                 y0 = node[i - 1].reshape(7, -1)
                 y = [y0] + list(solve_ivp(eq.rhs, (x[0], x[-1]), y0.ravel(), method="DOP853", rtol=1e-12, atol=1e-13, t_eval=x[1:]).y.T.reshape(-1, 7, head["M"]))
@@ -228,15 +239,16 @@ class Saved:
 def start(src, out):
     s = Stored(src) if src.endswith(".rts") else Saved(src)
     S = int(KW.get("pieces", getattr(s, "S", 20)))
-    g = subprocess.run([BIN, "grid", f"d={s.D!r}", "j=14"], capture_output=True, text=True, check=True).stdout.split("\n")
+    g = subprocess.run([BIN, "grid", f"d={s.D!r}", "j=14", *(f"{k}={KW[k]}" for k in ("x1", "xs", "k") if k in KW)], capture_output=True, text=True, check=True).stdout.split("\n")
     X = np.array([float(v) for v in g[2:] if v])
     spec = g[0].split()
     xs, K = float(spec[7]), int(spec[8])
     rows = ["flow 1", f"{s.D - 2!r} 0", f"{float(s.h)!r} 0 {S}", g[0]]
-    y = -.2 - .2 * np.cos(np.pi * np.arange(60) / 59)
+    deg = int(KW.get("deg", "10"))
+    y = -.2 - .2 * np.cos(np.pi * np.arange(6 * deg) / (6 * deg - 1))
     for j in range(S):
         f = s(j * s.h / S)
-        c = CHEB.chebfit(y / .2 + 1, f(np.exp(y)), 10)  # near the cone a polynomial in ln X, as Taylor coefficients
+        c = CHEB.chebfit(y / .2 + 1, f(np.exp(y)), deg)  # near the cone a polynomial in ln X, as Taylor coefficients
         p = np.polynomial.Chebyshev(c, domain=[-.4, 0]).convert(kind=np.polynomial.Polynomial, domain=[-1, 1], window=[-1, 1]).coef
         b = np.zeros(K + 1)
         b[:len(p)] = p * xs**np.arange(len(p))
