@@ -36,8 +36,8 @@ distance to the other runs; `runs` = 1 means there is no second run.
 
 ## Small shapes
 
-From [`data/tailfac_series.csv`](../solver/inner_conv/data/tailfac_series.csv). "free ρ off" is the distance of the fitted
-ρ from the computed one.
+From [`data/tailfac_series.csv`](../solver/inner_conv/data/tailfac_series.csv). "free ρ off" is the distance of the
+fitted ρ from the computed one.
 
 | ω | ρ₂ | spread | free ρ off |
 |---|---|---|---|
@@ -103,7 +103,7 @@ number ([`data/tailfac_nearfit.csv`](../solver/inner_conv/data/tailfac_nearfit.c
 near part out, misses by 0.4 to 0.5 of the far part and fails.
 
 At the two solutions' own shapes the held reading is e^(−7.3) and e^(−8.5), as it has to be where the two parts
-cancel. The fitted far part there, beside [ARMS_APART.md](ARMS_APART.md):
+cancel. The fitted far part there, beside `notes/ARMS_APART.md`:
 
 | solution | ln\|τ\| held | tangent | stored solves | turns of τ, held | tangent | stored solves |
 |---|---|---|---|---|---|---|
