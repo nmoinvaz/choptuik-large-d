@@ -24,7 +24,7 @@ The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and t
                                                      program of raw I1326-growthdd) and the cone's rate of the state beside each
   count [--mutate=mode|cone|grid]                    exits 1 unless at every D of flow_seven_modes.csv both grids have 13 settled real
                                                      rates above the cone's, agree on them within 1e-6 and share no complex rate
-  build DIR                                          copies the program to DIR, applies flow_seven.patch and builds it; prints its path
+  build DIR [--mutate=generic]                        copies the program to DIR, applies flow_seven.patch, builds it and exits 1 unless it has fma instructions; prints its path
   drift STATE... --bin=PATCHED [--write] [--mutate=drift]   flow_seven_drift.csv: how far the period can move per unit of
                                                      residual, from the Newton matrix; exits 1 unless a Newton step gives it back
   start OUT HIGH LOW PERIOD --bin=PATCHED [--cone=0.7]   a start at the period PERIOD from two solutions at one D, HIGH the one
@@ -34,6 +34,7 @@ import csv
 import glob
 import math
 import os
+import platform
 import re
 import resource
 import shutil
@@ -59,8 +60,21 @@ def build(out):
     for name in ("src", ".cargo"):
         shutil.copytree(os.path.join(crate, name), os.path.join(out, name), dirs_exist_ok=True)
     subprocess.run(["patch", "-p1", "-d", out, "-i", os.path.join(HERE, "flow_seven.patch")], check=True)
-    subprocess.run(["cargo", "build", "--release"], check=True, cwd=out)  # cargo reads .cargo/config.toml from the working directory
-    print(os.path.join(out, "target", "release", "flow_period"))
+    env = dict(os.environ, RUSTFLAGS="-C target-cpu=x86-64") if MUT == "generic" else None
+    subprocess.run(["cargo", "build", "--release"], check=True, cwd=out, env=env)  # cargo reads .cargo/config.toml from the working directory
+    exe = os.path.join(out, "target", "release", "flow_period")
+    native(exe)
+    print(exe)
+
+
+def native(exe):
+    """exits 1 unless the binary has the fused multiply-add instructions of a native build (1825 vfmadd; 389 without the flags)"""
+    word, least = ("fmla", 1) if platform.machine() in ("arm64", "aarch64") else ("vfmadd", 1000)
+    text = subprocess.run(["objdump", "-d", exe], check=True, capture_output=True, text=True).stdout
+    n = text.count(word)
+    print(f"{word} instructions in {exe}: {n}")
+    if n < least:
+        sys.exit(f"FAIL: {exe} has {n} {word}, fewer than {least}: built without target-cpu=native")
 
 
 def start(out, high, low, period):
