@@ -1,4 +1,4 @@
-# Forecast (#1326), 2027-01-02 12:42 UTC, before any comparison beside D 4.5
+# Forecast (#1326), 2027-01-02 12:23 UTC, before any comparison beside D 4.5
 
 Only D 4.5 was compared with solved values while the method was made. There h came out -0.50, +0.04 and +0.74 % off for
 solutions 4 to 6, the slope b 0.136, 0.113, 0.090 against 0.137, 0.120, 0.098 where the field is zero. The solved h at D 4
