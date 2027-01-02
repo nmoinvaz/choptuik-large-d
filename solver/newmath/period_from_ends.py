@@ -309,10 +309,13 @@ def root(P, D, h, m=(0.0, 0.0), both=True, stop=(0.65, 0.7)):
     return dict(h=r.x[0], m=r.x[1:], A=c[4], miss=abs(r.fun).max(), gain=a, second=b, course=c, ok=r.status > 0)
 
 
+FIRST = 0.04                                                 # where the sum starts, as a share of the rest
+
+
 def gain(P, D, h, m, stop=0.65, points=300):
     """I_0 over T_0 alone, the mean of both curves, and the least rate between shares 0.1 and 0.9"""
     t, I, F, F1, A = P.course(h, m)
-    x = np.linspace(0.04, stop + 0.01, points)
+    x = np.linspace(FIRST, stop + 0.01, points)
     f, r, r1 = np.interp(x * h, t, I) - A, np.interp(x * h, t, F), np.interp(x * h, t, F1)
     L = P.place(h) - math.sqrt(D - 1) * A + h / 2 - x * h
     i = (t > 0.1 * h) & (t < 0.9 * h)
@@ -448,3 +451,31 @@ def gain_real(P, D, h, m, stop=0.65, points=300, first=0.04, close=True):
             a -= b
         out.append(a / right(D, h, 0))
     return out
+
+
+def wide_tools(D):
+    """tail and factor of center_course.tools with windows that follow the fall of the tail, for any D below 6"""
+    import rest_length_review as review
+    from scipy.interpolate import CubicSpline
+    if ("wide", D) not in cc.TOOLS:
+        n, low = D - 2, max(1.2, 1.01 * math.sqrt(8 / (10 - D)))
+        g = np.linspace(low, 5.5, 60)
+        core = cc.Core(n, lo=low - 0.02, hi=6.0, N=44, z1=16 / (n / 2) + 0.3, keep=10)
+        T = [cc.tails(core, v, 9 / abs(cc.power(n, v).real), 16 / abs(cc.power(n, v).real)) for v in g]
+        f = np.array([review.core_factor(D, v) for v in g])
+        cc.TOOLS["wide", D] = CubicSpline(g, np.array([[t[0], *t[1]] for t in T])), CubicSpline(g, np.log(np.abs(f)) + 1j * np.unwrap(np.angle(f)))
+    cc.TOOLS[D] = cc.TOOLS["wide", D]
+
+
+class Constant:
+    """a rest with one constant rate m[0]; the center reverses at the distance v from the line of the exact reversal"""
+
+    def __init__(self, v=0.0):
+        self.v = v
+
+    def place(self, h):
+        return self.v
+
+    def course(self, h, m, N=1601):
+        t = np.linspace(0, h, N)
+        return t, m[0] * t, np.full(N, float(m[0])), np.zeros(N), m[0] * h / 2

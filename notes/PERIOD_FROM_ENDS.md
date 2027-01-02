@@ -80,3 +80,23 @@ What can be asked is less: has the calculated gain of the next solution the same
 
 *Forecast* from solution 5, the median over the same six settings: h of 4, 6 and 7 within 1 % at D 6 and within 2 % at D 7. Constant h/k is off by −2.3, +1.5,
 +2.5 % and −4.1, +2.9, +5.0 %, and is beaten in all six.
+
+*Outcome of section 5, 10:35 UTC.* D 6: 4 −0.3 % (six settings from −11.6 to +3.8 %), 6 −1.8 %, **missed**, 7 no root, **missed**. D 7: 4 0.0 %, 6 +1.5 %, 7 no root,
+**missed**. The single settings scatter by several percent, so nothing is shown at D 6 and 7.
+
+## 6. How well the ends must be known (10:39 UTC)
+
+Solution 6 from 5 at D 4, 7 from 5 at D 5: the first stretch 10 % too fast moves h by −0.4 and −0.3 %, the last one by −1.3 and −0.5 %, 10 % too slow by +2.8 % (D 4).
+3 % in the last stretch is 0.7 % in h. So crude ends are enough for 1 to 3 %.
+
+## 7. No solved solution at all: forecast, committed before its runs
+
+**What is put in:** D. The rate F is one constant during the whole rest, v = 0 (the center reverses on the line of the exact reversal), the sum starts at the reversal.
+Unknown: h and F. Equation: $`I_0 = T_0`$, two real ones. A = Fh/2.
+
+*Found by trying, 10:42 UTC, so no evidence:* D 4, solutions 4, 5, 6: h +2.6, +1.8, +1.3 %. D 5, 4 to 7: +3.3, +2.0, +1.3, +0.9 %. F is 1.76 and 1.54 to 1.55 for all of them. Curves
+ln(r/T) from −0.5 to 1.5 give +0.4 to +4.9 %, all positive. Mass 2 in place of 2 − n/4: −2.8 to −5.0 % at D 4, −5.0 to +8.4 % at D 5.
+
+**Forecast** for every solution from number 4 on that hp/data/solutions_all_D.csv holds with D from 3.4 to 5.5, except D 4 and 5: h is too long in every case, by less than 5.5 % for solution 4, 3.5 %
+for 5, 2.5 % for 6, 2 % from 7 on, and at one D by less for each higher solution. Mass 2 misses these bars in most cases. Below D 3.6 I am less sure, since the rests are
+longest and the tail falls slowest there.
