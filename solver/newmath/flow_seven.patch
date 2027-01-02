@@ -16,7 +16,7 @@
          o
      }
 -    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, keep: Option<&str>) -> bool {
-+    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, drop: f64, keep: Option<&str>) -> bool {
++    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, drop: f64, full: f64, keep: Option<&str>) -> bool {
          let mut fr = Vec::new();
          let mut maps = self.maps();
          let mut e = self.ends(&mut fr, false, rtol).expect("the start cannot be evolved");
@@ -25,8 +25,8 @@
                      println!("      step {lam:.4}: residual {n2:.3e} next step/step {x2:.4} dh {dh2:+.3e}");
                  }
 -                if x2 < 1.0 - 0.5 * lam {
-+                // the next correction can stay large while the residual falls by orders (FLOW_SEVEN.md section 4)
-+                if x2 < 1.0 - 0.5 * lam || n2 * drop < n0 {
++                // the next correction can stay large while the residual is small or falls by orders (FLOW_SEVEN.md section 4)
++                if x2 < 1.0 - 0.5 * lam || n2 * drop < n0 || n2 < full {
                      break;
                  }
                  lam /= 2.0;
@@ -35,7 +35,7 @@
                  return true;
              }
 -            if x2 >= 1.0 {
-+            if x2 >= 1.0 && n2 * drop >= n0 {
++            if x2 >= 1.0 && n2 * drop >= n0 && n2 >= full {
                  return false;
              }
              if x2 * size < freeze {
@@ -44,7 +44,7 @@
                  ok
              } else {
 -                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]))
-+                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), num("drop", f64::INFINITY), Some(&a[2]))
++                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), num("drop", f64::INFINITY), num("full", 0.0), Some(&a[2]))
              };
              println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
              std::process::exit(!ok as i32);

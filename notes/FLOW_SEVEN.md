@@ -6,7 +6,10 @@
    14.29184997090 and 11.03354122179, with errors of 1×10⁻⁸, 3×10⁻⁹ and 2×10⁻⁹.
 2. The step from solution 6 at D = 5 is 2.657478. The step rule of [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md) section 5 had
    given 2.658 before this solve, 0.010 % above. At D = 6 and 7 the rule is 0.42 % and 0.54 % above.
-3. D = 4.5 and D = 4 are not reached, so the rule's values there (3.125 and 3.708) are not tested.
+3. The walk below D = 5 stalled at D = 4.69. The cause was the program's damping test, not the grid. With two added
+   rules the walk reaches D = 4.6166 (section 4).
+4. D = 4.5 and D = 4 are not reached, so the rule's values there (3.125 and 3.708) are not tested. No D below 5 is
+   accepted.
 
 ![The step from solution 6 to 7 against D, with the step rule, and the rule's miss in percent](../solver/newmath/flow_seven.svg)
 
@@ -15,7 +18,8 @@ rule is from each solved step.
 
 ## 1. Method
 
-The program is `solver/newmath/flow_period` ([FLOW_PERIOD.md](FLOW_PERIOD.md)), unchanged. `flow_seven.py` drives it.
+The program is `solver/newmath/flow_period` ([FLOW_PERIOD.md](FLOW_PERIOD.md)). `flow_seven.py` drives it. D = 5, 6,
+7 and 9.3 are solved with it unchanged. Below D = 4.69 the walk needs a copy with two more rules (section 4).
 
 | Grid | n0, nn, nf | k | pieces |
 |---|---|---:|---:|
@@ -79,12 +83,49 @@ Below D = 6 the error of G1 grows and jumps from one D to the next (walk states 
 A start extrapolated from G1 states carries this noise into the next solve. The walk's steps in D shrank for that
 reason, and on W they grew again.
 
-## 4. Where the walk stopped
+## 4. The stall near D = 4.69, and its cause
 
-The walk reached D = 4.69 (period 20.964761442057, one solve, not accepted). At D = 4.6848 Newton's method starts at
-residual 1.6×10⁻⁶ and stalls at 1.9×10⁻⁷, where it refuses every damped step. The steps in D had shrunk from 0.022 to
-0.0052. The periods on W are still smooth there: their third divided differences from D = 4.937 to 4.69 lie between
-−0.556 and −0.525. The cause of the stall is not found.
+The first walk reached D = 4.69 (period 20.964761442057). At D = 4.6848 it started at residual 1.6×10⁻⁶, stopped at
+1.9×10⁻⁷ and refused every damped step.
+
+**The cause is the damping test of the program's Newton loop.** It accepts a step of length λ when the next correction,
+found with the same matrix, is shorter than 1 − λ/2 times the step. Here the full step takes the residual from
+1.6×10⁻⁶ to 1.5×10⁻¹¹, but that next correction is 1.196 times the step, so the step is refused. The part of the
+residual that the matrix does not predict falls as λ² down to λ = 10⁻⁴, so the matrix is not at fault.
+
+| From the walk's start at D = 4.6848 | result |
+|---|---|
+| grid W, the program as it is | stops at residual 1.9×10⁻⁷ |
+| grid W with 40 pieces | stops the same way |
+| grid G2 | stops the same way |
+| grid W, every full step taken | solved, period 20.997335940761 |
+| grid W, a step also accepted when the residual falls tenfold | solved, period 20.997335940784 |
+
+The grid is not the cause: at D = 4.69, G2 from W's state agrees with W within 4.6×10⁻⁹.
+
+`flow_seven.patch` adds two keys, `drop=10` (the rule in the last row) and `full=1e-9`: a step is also accepted when it
+leaves the residual under 10⁻⁹. The second is needed from D = 4.6292 on, where each full step leaves a residual near
+10⁻¹¹ that the first rule does not cover. `flow_seven.py` passes both to every solve. `flow_seven.py stall` runs the
+start at D = 4.6848. Its corrections bottom out between 10⁻¹¹ and 10⁻¹⁰, short of the tolerance, and the check takes the
+period there. With `--mutate=damp` both rules are off and it exits 1. The program in the repository is unchanged.
+
+Its second engine, `engine=multi`, does get through from the same start. It ends at a period 6×10⁻¹² from the full-step
+one, and reports no convergence because the corrections stop at 6×10⁻¹¹, above the tolerance of 10⁻¹¹ asked of it.
+
+**The walk then reaches D = 4.6166** (period 21.43142851, one solve, not accepted) and stops at 4.6149. The steps in D
+had shrunk from 0.005 to 0.0017. At 4.6149 twelve full or half steps leave the residual between 2×10⁻¹¹ and 3×10⁻⁹,
+with corrections between 9×10⁻⁷ and 2×10⁻⁵ that do not settle. Newton's method converges there only from closer than
+the walk's starts. The walked periods stay smooth: from D = 4.937 to 4.6166 their third divided differences lie between
+−0.62 and −0.42, the wider values where the steps in D are smallest.
+
+**Acceptance fails past the old stall.** At D = 4.7668 and 4.69, G2 from a start moved up solves, within 1.1×10⁻⁸ of the
+walk (20.491804973326 and 20.964761431993). G3 from a start moved down does not converge at either D, with `drop=10`
+alone or with `full=1e-5`. With the second its corrections swing between 10⁻⁶ and 10⁻² for 24 and 17 iterations.
+
+**Solutions 5 and 6** crossed D = 4.7 on the coarser G1 with the same program, so a finer grid is not what they had.
+Near D = 4.7 solutions 6 and 7 have almost the same cone exponent (1.152 and 1.154) and largest central field (3.10 and
+3.13). They differ in period, 17.99 against 20.96, so solution 6 has less of it over which an error can grow. That this
+is why its steps pass is not tested.
 
 ## 5. Growing modes at D = 5 and 6
 
@@ -131,13 +172,16 @@ python3 solver/newmath/flow_seven.py table $R
 python3 solver/newmath/flow_seven.py modes $R/rates/k7 6 5 --bin=$P
 python3 solver/newmath/flow_seven.py known $R/in/s6_7.txt $R/known --bin=$P
 python3 solver/newmath/flow_seven.py build ../flow-seven
-python3 solver/newmath/flow_seven.py drift $R/sol/s7_5_G3_down.txt --bin=../flow-seven/target/release/flow_period
+Q=../flow-seven/target/release/flow_period
+python3 solver/newmath/flow_seven.py drift $R/sol/s7_5_G3_down.txt --bin=$Q
+python3 solver/newmath/flow_seven.py stall $R/in/s7_4.6848_walk_start.txt ../flow-seven-stall --bin=$Q
 ```
 
-`walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. The walk on W adds `--grid=W --tol=2e-9` to `walk`.
+`walk $R --bin=$P` and `moved $R 7 --bin=$P` make the states again. The walk on W adds `--grid=W --tol=2e-9` to `walk`,
+and below D = 4.69 takes `--bin=$Q --gap=0.01 --step=0.005 --max-step=0.03`.
 The rates outputs under `rates/k7` are `rates <state> count=32` of the program of `I1326-growthdd`.
 
 At D = 5 the accepting solves are `moved $R 5 --only=G2 --bin=$P --tol=1e-10` and the same with `--only=G3` and
 `--tol=3e-9`. Planted faults that exit 1: `check --mutate=grid`,
 `side`, `period`, `rule` and `drift`, `count --mutate=mode`, `cone` and `grid`, `known --mutate=known`, and
-`drift --mutate=drift`.
+`drift --mutate=drift` and `stall --mutate=damp`.

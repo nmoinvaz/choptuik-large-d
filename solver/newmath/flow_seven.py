@@ -6,8 +6,8 @@ The program is solver/newmath/flow_period. FOLDER holds the states in sol/ and t
 
   known STATE FOLDER --bin=PROGRAM [--mutate=known]  the known case: STATE is solution 6 at D 7, solved as `moved` solves; exits 1 unless
                                                      both periods are within 1e-10 of flow_period.csv
-  stall START FOLDER --bin=PATCHED [--mutate=damp]  the walk's failed start at D 4.6848 solves when a tenfold fall of the
-                                                     residual accepts a step; exits 1 without that
+  stall START FOLDER --bin=PATCHED [--mutate=damp]  the walk's failed start at D 4.6848 solves when a step is also accepted on a
+                                                     tenfold fall of the residual or a residual under 1e-9; exits 1 without
   walk FOLDER --bin=PROGRAM [--to=4] [--grid=G1|W]   solves on a walk grid at falling D, each start extrapolated from
                                                      --states=4 states of that grid at least --gap=0.04 apart in D
   moved FOLDER D... --bin=PROGRAM [--dh=0.001]       at each D, from the walk's state: grid G2 with the start's half period up by dh,
@@ -86,7 +86,8 @@ MODES = ["D", "grid", "half_period", "kappa", "rank", "rate", "phase", "residual
 def solve(bin, source, out, log, *keys, cpu=7200):
     """one solve under a CPU time limit; the period, or None when it did not converge"""
     with open(log, "w") as f:
-        keys = (f"tol={KW.get('tol', '1e-11')}", f"drop={KW.get('drop', '10')}", *keys)  # drop is known to the built program only
+        rules = (f"drop={KW.get('drop', '10')}", f"full={KW.get('full', '1e-9')}")  # keys of the built program only
+        keys = (f"tol={KW.get('tol', '1e-11')}", *rules, *keys)
         subprocess.run([bin, "solve", source, out, *keys], stdout=f, stderr=subprocess.STDOUT,
                        preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu)))
     end = re.search(r"^SOLVED D \S+ period (\S+) ", open(log).read(), re.M)
@@ -128,7 +129,8 @@ def stall(source, folder):
     """SOURCE is the walk's start at D 4.6848, refused by the damping test alone (--mutate=damp) at every step"""
     os.makedirs(folder, exist_ok=True)
     name = os.path.join(folder, f"s7_4.6848_W_{MUT or 'drop'}")
-    P = solve(os.path.expanduser(KW["bin"]), source, name + ".txt", name + ".log", "d=4.6848", "it=12", *GRIDS["W"].split(), *(["drop=inf"] if MUT == "damp" else []))
+    off = ["drop=inf", "full=0"] if MUT == "damp" else []
+    P = solve(os.path.expanduser(KW["bin"]), source, name + ".txt", name + ".log", "d=4.6848", "it=12", *GRIDS["W"].split(), *off)
     P = P or at_floor(name + ".log")  # the walk's own rule: the corrections bottom out near 3e-11 here
     good = P is not None and abs(P - STALLED) < 1e-8
     print("D 4.6848 from the walk's failed start:", "not solved" if P is None else f"period {P:.12f}", "" if good else " FAIL")
@@ -173,7 +175,7 @@ def walk(folder):
             print(f"D {D:g} period {P:.12f} start off by {P - want:+.1e} iterations {iterations} step {last - D:g}", flush=True)
             os.replace(trial, out)
             done.insert(0, (D, out))
-            step = min(most, step * (1.4 if iterations <= 3 else 1.15 if iterations == 4 else 1.0 if iterations == 5 else 0.7))
+            step = min(most, step * (1.5 if iterations <= 4 else 1.25 if iterations <= 6 else 1.0 if iterations <= 8 else 0.7))
         else:
             os.replace(log, f"{log[:-4]}_{last - D:g}.failed") if os.path.exists(log) else None
             step = (last - D) / 2
