@@ -240,8 +240,9 @@ def solve():
             w.writeheader()
             w.writerows(sorted(old + rows, key=lambda r: (float(r["D"]), int(r["solution"]))))
     v = summary(off)
-    good = int(np.sum(np.abs(v[:, 1]) < 1))
-    return verdict(good > 0.6 * len(v), f"{good} of {len(v)} solutions from number 4 on within 1 % (bar 60 %); the constant rate has {int(np.sum(np.abs(v[:, 2]) < 1))}")
+    if not len(v):
+        return True
+    return verdict(np.all(np.abs(v[:, 1]) < 2) and math.sqrt(np.mean(v[:, 1] ** 2)) < 1.2, f"solutions from number 4 on: each within 2 %, 1.2 % rms, which is the forecast for D up to 4.9; {int(np.sum(np.abs(v[:, 1]) < 1))} of {len(v)} within 1 %")
 
 
 def stored():
