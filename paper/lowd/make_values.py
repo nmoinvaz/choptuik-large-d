@@ -65,7 +65,7 @@ grid = {}
 for r in rows("solver/rt/data/rt_values.csv"):
     if float(r["D"]) < 4: grid.setdefault((r["solution"], float(r["D"])), set()).add(r["M"])
 twice = {k: sorted(d for (s, d), m in grid.items() if s == k and len(m) > 1) for k in "23"}; assert 3.0004 < twice["2"][0] < 3.00045; mac("TwoGridTwo", len(twice["2"])); mac("TwoGridThree", len(twice["3"]))
-low4 = [r for r in rows("hp/data/solutions_all_D.csv") if float(r["D"]) < 4 and r["method"] != "fit"]; assert all(r["seconds"] for r in low4) and {r["method"] for r in low4} == {"RT", "Choptuik", "Choptuik tilted"}
+low4 = [r for r in rows("hp/data/solutions_all_D.csv") if float(r["D"]) < 4 and r["method"] not in ("fit", "flow")]; assert all(r["seconds"] for r in low4) and {r["method"] for r in low4} == {"RT", "Choptuik", "Choptuik tilted"}
 hc = sum(float(r["seconds"]) for r in low4 if r["method"] != "RT") / 3600; hr = sum(float(r["seconds"]) for r in rows("solver/rt/data/rt_values.csv") if float(r["D"]) < 4) / 3600  # every grid
 assert round(hc) + round(hr) == round(hc + hr); mac("HoursAll", round(hc + hr)); mac("HoursChoptuik", round(hc)); mac("HoursRT", round(hr)); secs = {}
 for r in low4:
