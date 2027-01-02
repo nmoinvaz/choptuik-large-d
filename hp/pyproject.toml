@@ -7,9 +7,9 @@ name = "hpkernel"
 version = "0.1.0"
 requires-python = ">=3.9"
 # multidouble: its Python package (the double-double helpers, dd_matvec and qd_axpy the driver and the checks use), from
-# the repository at release 10.8.0's commit (tag 10.8.0; the package is not on PyPI), the one requirements-dd.txt names.
+# the repository at release 10.13.1's commit (tag 10.13.1; the package is not on PyPI), the one requirements-dd.txt names.
 # Before moving it, solver/proof/la_dd_bits.py must print the same lines with both versions
-dependencies = ["numpy", "multidouble @ git+https://github.com/nmoinvaz/multidouble@203010dbd3905af51aaa6454d85aee404d90184a#subdirectory=python"]
+dependencies = ["numpy", "multidouble @ git+https://github.com/nmoinvaz/multidouble@ebceb6f38cd4acf1f695f5b8d9ac1fd79203704a#subdirectory=python"]
 
 [tool.maturin]
 python-source = "python"
