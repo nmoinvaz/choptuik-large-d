@@ -110,8 +110,9 @@ def flux(D, h, X, T, P, PX, q):
     return -((P * fX - f * PX) * dT + (P * fT - f * PT) * dX)
 
 
-def cap(D, h, L, T, F, F1, z, q, j, conj, N=64):
-    """the wave that is between the curve and the light cone when the sum stops at the point j: finite part at the cone by a loop around it (the term of desk/gap3/expert.md)"""
+def cap(D, h, L, T, F, F1, z, q, j, conj, N=200):
+    """the wave that is between the curve and the light cone when the sum stops at the point j: finite part at the cone by a loop around it. With 64 points in place of 200 the loop is
+    wrong by orders of magnitude for long rests and early stops, and roots appear that are none"""
     n, m2, lam, rn = D - 2, mass2(D - 2), index(D - 2, h, q), math.sqrt(D - 2)
     u, w = np.polynomial.legendre.leggauss(N)
     th, P1, i = math.pi * (u + 1), -rn * (L[j] + z) - T[j], np.array([j - 1, j, j + 1])
@@ -342,10 +343,10 @@ def check():
     rest.first = 0.04
     for q in (0, 1):
         for i, z in enumerate(CURVES):
-            g = [gains(rest, D, h, (F,), q=q, stop=e)[i][0] for e in (0.4, 0.5, 0.6, 0.7)]
-            a, b = gains(rest, D, h, (F,), q=q)[i][0], gains(rest, D, h, (F,), q=q, close=cap_line)[i][0]
+            g = [gains(rest, D, h, (F,), q=q, stop=e, points=1500)[i][0] for e in (0.2, 0.4, 0.6, 0.8)]
+            a, b = gains(rest, D, h, (F,), q=q, points=1500)[i][0], gains(rest, D, h, (F,), q=q, points=1500, close=cap_line)[i][0]
             far, two = max(abs(v / g[0] - 1) for v in g), abs(a / b - 1)
-            ok &= verdict(far < 1e-3 and two < 1e-3, f"power {q}, ln(r/T) {z}: I over T {show(g[0])} at stop 0.4, others within {far:.0e}; the two ways to close differ by {two:.0e}")
+            ok &= verdict(far < 1e-3 and two < 1e-3, f"power {q}, ln(r/T) {z}: I over T {show(g[0])} at stop 0.2, at 0.4 to 0.8 within {far:.0e}; the two ways to close differ by {two:.0e}")
     return ok
 
 
