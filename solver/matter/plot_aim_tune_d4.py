@@ -55,13 +55,13 @@ def draw(drop=False):
     best = {}                           # each start's J = 160 run, or its finest grid where there is none
     for r in sorted(runs, key=lambda r: r["run"]):
         name = r["run"]
-        if name.startswith(("n_", "p_")) and name.count("_") == 2 and r["zeros_shared"]:
+        if name.startswith(("n_", "p_")) and name.count("_") == 2 and r["zeros_shared"] and not r["superseded_by"]:
             start = name.rsplit("_", 1)[0]
             if start not in best or not best[start]["run"].endswith("_J160"):
                 best[start] = r
     shared = {r["run"]: int(r["zeros_shared"]) for r in best.values()}
     names = sorted(shared, key=lambda n: (n.split("_")[1] != "e0", n))
-    assert names[0] == "n_e0_J160" and len(names) <= 7
+    assert names[0].startswith("n_e0_") and len(names) <= 7
     rows = {n: [r for r in zeros if r["run"] == n and r["end"] == "lo"][:shared[n]] for n in names}
     if drop:
         rows[names[0]].pop(len(rows[names[0]]) // 2)
