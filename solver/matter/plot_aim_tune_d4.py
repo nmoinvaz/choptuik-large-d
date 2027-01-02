@@ -61,7 +61,7 @@ def draw(drop=False):
                 best[start] = r
     shared = {r["run"]: int(r["zeros_shared"]) for r in best.values()}
     names = sorted(shared, key=lambda n: (n.split("_")[1] != "e0", n))
-    assert names[0] == "n_e0_J160" and len(names) <= 7
+    assert names[0].startswith("n_e0_") and len(names) <= 7
     rows = {n: [r for r in zeros if r["run"] == n and r["end"] == "lo"][:shared[n]] for n in names}
     if drop:
         rows[names[0]].pop(len(rows[names[0]]) // 2)
