@@ -136,6 +136,32 @@ def harmonics(D, k):
     return float(R[0]["period"]) / 2, np.array([(int(r["n"]), float(r["cos_part"]), float(r["sin_part"])) for r in R]).T
 
 
+def read_track(path):
+    """half period and odd harmonics of the field at the center against tau = -ln T, 0 where it passes zero upward, from `flow_period track` (clock s, dphi/dX at the center, gbar on the cone)"""
+    from scipy.interpolate import make_interp_spline
+    from scipy.optimize import brentq
+    h = float(open(path.replace(".trk", ".txt")).read().split("\n")[2].split()[0])
+    s, p, g, _ = np.loadtxt(path).T
+    N = 16384
+    x, k = np.arange(2 * N) * h / N, np.fft.rfftfreq(2 * N, 1 / (2 * N)) * math.pi / h
+    wide = np.concatenate([s + j * h for j in range(-1, 4)])
+    per = lambda f, sign: make_interp_spline(wide, np.concatenate([sign ** abs(j) * f for j in range(-1, 4)]), k=7)  # noqa: E731
+    left = np.fft.irfft(np.fft.rfft(per(2 / g, 1)(x)) / (1 - 1j * k), 2 * N)                # T e^s
+    c = np.fft.rfft(per(2 * p / g, -1)(x))
+    c[1::2] /= 1j * k[1::2]
+    c[::2] = 0
+    w = 2 * math.pi / (2 * h)
+    tau = x - np.log(left)
+    series = lambda f, t: make_interp_spline(np.concatenate([tau + 2 * j * h for j in (-1, 0, 1)]), np.tile(f, 3), k=7)(t)  # noqa: E731
+    phi = np.fft.irfft(c, 2 * N)
+    i = next(j for j in range(1, 2 * N) if phi[j - 1] < 0 <= phi[j])
+    zero = brentq(lambda t: float(series(phi, t)), tau[i - 1], tau[i])
+    c = np.fft.rfft(series(phi, (zero + x - tau[0]) % (2 * h) + tau[0])) / N
+    n = np.arange(1, 1200, 2)
+    n = n[: np.max(np.nonzero(np.abs(c[n]) > 1e-11)[0]) + 1]
+    return h, (n, c[n].real, -c[n].imag), w
+
+
 class Center:
     """the center of solution k over its period, its wave, and the rest whose middle is next to the plane's origin. The last stored layer, k = far, is the light cone"""
 
@@ -253,6 +279,53 @@ def drifting(c, x, z):
 def readings(c, x, cut, z):
     full, t = curve(cut, z), tails(c, x, z)
     return {"drift": drifting(c, x, z), "raw": full, "full": full - np.array(t)}
+
+
+# the test function with the factor of the later reversals inside its integral
+
+def passed(D, q):
+    """product over i >= 0 of 1/passes(m cosh(q + w0/2 + i w0)), the factor of rest_length_review.core_factor at any complex rapidity q"""
+    from scipy.special import loggamma
+    w0, m, out = 2 * math.atanh(1 / math.sqrt(D - 1)), math.sqrt(2 - (D - 2) / 4), np.ones(np.shape(q), complex)
+    for i in range(40):
+        k = m * np.cosh(q + w0 / 2 + i * w0)
+        big = np.abs(k) > 1e5
+        j = np.where(big, 2e5, k)
+        f = np.where(big, 1 + 3.25 / k, np.exp(2 * loggamma(0.5 + j) - loggamma(1 + j) - loggamma(j)) * (j + 1.5) / (j - 1.5))
+        out = out * f
+        if big.all() and np.abs(k).min() > 1e9:
+            break
+    return out
+
+
+def test_function(D, h, X, T, inside=True, lift=0.0):
+    """(1/2 pi i) int P(q) exp(lam q - m (T cosh q + X sinh q)) dq and its X- and T-derivative, P the factor, from +inf - i pi to +inf + i pi through q = -inf between the poles of P.
+    With P = 1 it is e^(lam eta) J_(-lam)(m rho)"""
+    w0, m, d = 2 * math.atanh(1 / math.sqrt(D - 1)), math.sqrt(2 - (D - 2) / 4), (D - 2) * h / 2
+    lam, out = complex(d / w0, math.pi / w0), []
+    rho, eta = np.sqrt(X * X - T * T), np.arctanh(-T / X)
+    t = np.linspace(-9, 7, 1601)
+    for r, e in zip(rho, eta):
+        sad, total = np.arccos(-lam / (m * r)), np.zeros(3, complex)
+        for side in (-1, 1):
+            top = min(max(abs(sad.real), 1.9), 2.75) + lift
+            at = max(e - side * sad.imag - 0.25, -w0 / 2 + 0.45)    # where the path climbs, right of the double poles of P
+            th = 1.0 + (top - 1.0) * (1 + np.tanh((t + e - at) / 0.3)) / 2
+            q = t + e + 1j * side * th
+            dq = (1 + 1j * side * (top - 1.0) / 0.6 / np.cosh((t + e - at) / 0.3) ** 2) * (t[1] - t[0])
+            a = lam * q + m * r * np.sinh(q - e)
+            f = np.exp(a) * dq * (passed(D, q) if inside else 1)
+            total += side * np.array([f.sum(), (-m * np.sinh(q) * f).sum(), (-m * np.cosh(q) * f).sum()])
+        out.append(total / 2j / np.pi)
+    return np.array(out).T
+
+
+def flux(wave, dwave, X, T, phi):
+    """running integral of Psi d_n phi - phi d_n Psi along X(T), as in rest_length.flux, for any test function"""
+    J, JX, JT = phi
+    dT, dX = np.gradient(T), np.gradient(X)
+    PT = (np.gradient(wave) - dwave * dX) / dT
+    return -np.cumsum((wave * JX - J * dwave) * dT + (wave * JT - J * PT) * dX)
 
 
 def show(v):
