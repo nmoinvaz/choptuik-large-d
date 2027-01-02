@@ -9,6 +9,7 @@
   law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
   curves.svg     solutions 1 to 11 at D = infinity as curves in the Minkowski plane, at the center                   ladder_law_shapes.csv, ladder_law_solutions.csv
+  spiral.svg     the second order of the far part's factor in the complex plane, omega 8 to 28, derived and computed  tail_resonances.csv (between its rows: ladder_law_resonance.py)
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
 
     python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares"""
@@ -399,6 +400,28 @@ def curves():
     dot(svg, x + w, y, INK, 3.4, 0); text(svg, x + w + 4, y - 0.5 * up, "singularity", INK, "end"); text(svg, x, 13, "Solutions 1 to 11: each bend mirrors the last, only smaller"); save(svg, "curves", round(y + down + 6))
 
 
+LAST = 28      # the largest omega that the picture holds; the table goes on
+
+
+def spiral():
+    """rho_2 of ln tau = alpha^2 rho_1 + alpha^4 rho_2 + ... (notes/TAIL_RESONANCES.md). Line and band: derived, with its error, rho_2 = T_2 - T_1^2 / 2 + f_2, between the rows a spline of T_2 without its turn and growth. Rings and dots: computed, every row up to LAST"""
+    import numpy as np
+    from scipy.interpolate import CubicSpline
+    keep = sys.argv; sys.argv = ["ladder_law_resonance.py"]; sys.path.insert(0, str(IC)); from ladder_law_resonance import resonance; sys.argv = keep; R = [{k: float(v) for k, v in r.items() if k not in ("derived_first", "value_derived_first")} | {"late": r["derived_first"] == "yes"} for r in rows(IN + "tail_resonances.csv")]; R = [r for r in R if r["omega"] <= LAST]
+    turn, f2, w = 0.5525, -0.523, [r["omega"] for r in R]; half = lambda v: complex(resonance(float(v))[0]) ** 2 / 2 - f2; slow = CubicSpline(w, [(complex(r["re_derived"], r["im_derived"]) + half(v)) / math.sqrt(v) * np.exp(-1j * turn * v) for v, r in zip(w, R)]); rho = lambda v: complex(slow(v)) * math.sqrt(v) * np.exp(1j * turn * v) - half(v); error = CubicSpline(w, [r["error_derived"] for r in R])
+    svg = sheet(COLUMN); u, cx, cy, band = 2.72, 121, 120, "#ece8dd"; at = lambda z: (cx + u * z.real, cy - u * z.imag); fine = np.linspace(w[0], w[-1], 201)
+    for v, z in zip(fine, fine[1:]): (a, b), (c, d) = at(rho(v)), at(rho(z)); svg.add(f'<path d="M{a:.2f} {b:.2f}L{c:.2f} {d:.2f}" stroke="{band}" stroke-width="{2 * u * float(error((v + z) / 2)):.2f}" stroke-linecap="round"/>')
+    for r in (20, 40): ring(svg, cx, cy, GRID, u * r, 1.1, "none")
+    for a, b in ((4, 0), (0, 4)): svg.line(cx - a, cy - b, cx + a, cy + b, INK, 1.3)
+    line(svg, [at(rho(v)) for v in np.linspace(w[0], w[-1], 900)], INK, 1.6)
+    for r in R:
+        z = complex(r["re_computed"], r["im_computed"]); a, b = at(z); k = int(r["omega"]); far = u * math.hypot(r["error_computed_S"], r["error_computed_radius"])
+        if far > (4.4 if r["late"] else 3.9): svg.line(a - far, b, a + far, b, INK, 1); svg.line(a, b - far, a, b + far, INK, 1)
+        dot(svg, a, b, INK, 4.4, 1) if r["late"] else ring(svg, a, b, INK, 3.9, 1.4); text(svg, *{8: (a - 1, b + 27, "ω = 8", INK, "middle"), 24: (a - 11, b + 15, "24", INK, "end"), 28: (a + 16, b + 15, "ω = 28")}.get(k, (a + 15 * z.real / abs(z) + 6 * (k == 10), b - 15 * z.imag / abs(z) + 4.5, str(k), INK, "middle")))
+    x = 236; svg.add(f'<rect x="{x}" y="12" width="16" height="10" fill="{band}"/>'); line(svg, [(x, 17), (x + 16, 17)], INK, 1.6); ring(svg, x + 8, 53, INK, 3.9, 1.4); dot(svg, x + 8, 75, INK, 4.4, 1); [text(svg, x + 21, y, t) for y, t in ((21, "derived, with"), (35, "its error"), (57, "computed"), (79, "derived first,"), (93, "computed"), (107, "afterwards"))]
+    text(svg, cx + 80, cy + 92, "size 40", SOFT); text(svg, cx - 22, cy - 60, "size 20", SOFT, "middle"); text(svg, COLUMN - 6, cy + 110, "angle: phase", SOFT, "end"); save(svg, "spiral", 240)
+
+
 def derived():
     keep = sys.argv; sys.argv = ["large_d_period.py"]; sys.path.insert(0, str(IC)); import large_d_period as LP; sys.argv = keep; series = rows(IN + "large_d_series.csv"); who = sorted({int(r["solution"]) for r in series}); test = {}
     fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
@@ -417,7 +440,7 @@ def derived():
     text(svg, x + 6, Y(2) + 14, "lines: calculated from D = ∞"); text(svg, x + 6, Y(2) + 29, "rings: computed on their own"); save(svg, "derived", y + h + 40)
 
 
-DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, curves=curves, derived=derived)
+DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, curves=curves, spiral=spiral, derived=derived)
 made = [n for n in DRAW if not ONLY or n in ONLY]
 for name in made: DRAW[name]()
 if CHECK:
