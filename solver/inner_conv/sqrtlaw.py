@@ -6,12 +6,13 @@ mode N STATE [--readings=CSV] [--log=FILE] [--points=181]
     ln_factor at solution N: data/sqrtlaw_mode.csv.  CSV is data/ladder_arms_apart.csv of notes/ARMS_APART.md, FILE the
     printed rows of arms_apart.py
 power --zero=CSV --apart=CSV --state=STATE
-    ln|K| - ln omega - ln Phi - size_added at the solutions, Phi = sqrt(h) e^(2h) S0^(-3/2), h = atanh(k)/2:
-    data/sqrtlaw_power.csv.  The CSVs are data/ladder_arms_zero.csv and data/ladder_arms_apart.csv, size_added is from
-    data/ladder_law_source.csv.  ln_K_mode takes the reading of the largest J less A(S) of the state (one solution's A for
-    all, see data/sqrtlaw_mode.csv), where ln_K takes off 0.9055 sqrt(S/S0)
+    ln|K| - ln omega - size_added at the solutions: data/sqrtlaw_power.csv.  The CSVs are data/ladder_arms_zero.csv and
+    data/ladder_arms_apart.csv, size_added is from data/ladder_law_source.csv.  ln_K takes 0.9055 sqrt(S/S0) off the
+    readings; ln_K_mode takes the reading of the largest J less A(S) of the state (one solution's A for all)
+turn [--points=400]
+    the slope of the mode factor's terms in ln(S + S0), near S = -S0, on the closed form's center: data/sqrtlaw_turn.csv
 check [--mutate=length|factor|power|added]
-    A(S) takes solution 8's readings to one number, and what is left of ln|K| after omega, Phi and size_added is one number;
+    A(S) takes solution 8's readings to one number, and what is left of ln|K| after omega and size_added is one number;
     exit 1 when one fails, and each mutation must fail
 """
 
@@ -31,7 +32,7 @@ import numpy as np  # noqa: E402
 
 import ladder_law as law  # noqa: E402
 
-MODE, POWER = (f"{HERE}/data/{n}" for n in ("sqrtlaw_mode.csv", "sqrtlaw_power.csv"))
+MODE, POWER, TURN = (f"{HERE}/data/{n}" for n in ("sqrtlaw_mode.csv", "sqrtlaw_power.csv", "sqrtlaw_turn.csv"))
 SOURCE = f"{HERE}/data/ladder_law_source.csv"
 N = 256
 TH, MU = 2 * np.pi * np.arange(N) / N, np.fft.fftfreq(N, 1 / N)
@@ -69,8 +70,8 @@ def series(path):
     return a, w, Y, c
 
 
-def closed_length(k):
-    """the mean of c over a period on the closed form's center, as a function of S at omega = 1"""
+def closed(k):
+    """c at the angles TH on the closed form's center, as a function of S at omega = 1, and S0"""
     from scipy.special import ellipj, ellipk
 
     m = (1 - k) / (1 + k)
@@ -78,11 +79,26 @@ def closed_length(k):
     B = (1 - m) * Om**2 / 2
     sn, _, dn, _ = ellipj(Om * TH, m)
 
-    def mean(S):
+    def c(S):
         e = np.exp(-4 * B * S)
-        return (dn * np.sqrt((1 - m * e) / ((1 - m) * (1 - m * e * sn**2)))).mean()
+        return dn * np.sqrt((1 - m * e) / ((1 - m) * (1 - m * e * sn**2)))
 
-    return mean, -np.log(m) / 2 / (2 * B)
+    return c, -np.log(m) / 2 / (2 * B)
+
+
+def transport(exact, d):
+    """for c(S) at the angles: its mean, the path integral's first term rg, m1, t and h, with S-derivatives of step d"""
+    integ = lambda f: np.fft.ifft(INV * np.fft.fft(f))
+    D = lambda F, S: (-F(S + 2 * d) + 8 * F(S + d) - 8 * F(S - d) + F(S - 2 * d)) / (12 * d)
+    length = lambda S: exact(S).mean()
+    g = lambda S: integ(exact(S) - length(S)).real
+    m1 = lambda S: ((exact(S) - length(S)) * D(g, S)).mean() / (2 * S)
+    rg = lambda S: length(S) / (2 * S) * g(S)
+    v1 = lambda S: D(rg, S) + m1(S) - 1j / S
+    t = lambda S: -v1(S) * S / length(S)
+    h = lambda S: integ(exact(S) * t(S) + 2 * S * v1(S) + 1j)
+    I = lambda S: ((exact(S) * t(S) ** 2).mean() + (exact(S) * D(h, S)).mean()) / length(S)
+    return length, rg, m1, h, I
 
 
 def mode_factor(path, points):
@@ -95,32 +111,23 @@ def mode_factor(path, points):
 
     a, w, Y, c = series(path)
     k = brentq(lambda k: law.power(k) - (Y[0] ** 2).mean() / 4 / w**2, 1e-4, 0.99)
-    C0, S0 = closed_length(k)
+    C0, S0 = closed(k)
     flip = lambda f: f[(-np.arange(N)) % N]  # the solver's angle is -omega ln|t|
-    integ = lambda f: np.fft.ifft(INV * np.fft.fft(f))
 
     def exact(S):
         u = 2 * S / w**2
         return flip((u / (u + a)) ** np.arange(len(c)) @ c)
 
-    d = S0 * 1e-3
-    D = lambda F, S: (-F(S + 2 * d) + 8 * F(S + d) - 8 * F(S - d) + F(S - 2 * d)) / (12 * d)
-    length = lambda S: exact(S).mean()
-    g = lambda S: integ(exact(S) - length(S)).real
-    m1 = lambda S: ((exact(S) - length(S)) * D(g, S)).mean() / (2 * S)
-    rg = lambda S: length(S) / (2 * S) * g(S)
-    v1 = lambda S: D(rg, S) + m1(S) - 1j / S
-    t = lambda S: -v1(S) * S / length(S)
-    h = lambda S: integ(exact(S) * t(S) + 2 * S * v1(S) + 1j)
+    length, rg, m1, h, I = transport(exact, S0 * 1e-3)
     S = np.linspace(0.008, 1.45, points) * S0
     q = {n: [] for n in ("C", "C0", "fac", "I", "m1")}
     for s in S:
         C, hs = length(s), h(s)
         swing = tail.swing(k, w, s)
         q["C"].append(C)
-        q["C0"].append(C0(s))
+        q["C0"].append(C0(s).mean())
         q["fac"].append(np.exp(-w * flip(rg(s)) - swing - flip(hs)).mean())
-        q["I"].append(((exact(s) * t(s) ** 2).mean() + (exact(s) * D(h, s)).mean()) / C)
+        q["I"].append(I(s))
         q["m1"].append(m1(s))
     q = {n: np.array(v) for n, v in q.items()}
     cum = lambda f: cumulative_simpson(f, x=S, initial=0) + f[0] * S[0]
@@ -151,7 +158,7 @@ def readings(n):
 
 
 def mode(n, state):
-    s, parts = mode_factor(state, int(OPT.get("points", 181)))
+    s, parts, _ = mode_factor(state, int(OPT.get("points", 181)))
     old = [list(r.values()) for r in rows(MODE) if int(r["solution"]) != n] if os.path.exists(MODE) else []
     new = []
     for J, (x, lnf, who) in sorted(readings(n).items()):
@@ -161,18 +168,10 @@ def mode(n, state):
     save(MODE, ["solution", "J", "read_by", "S_over_S0", "ln_factor", *PARTS, "left"], old + new)
 
 
-def phi(k):
-    a, B = law.shape(k)
-    h = math.atanh(k) / 2
-    return h, math.sqrt(h) * math.exp(2 * h) * (h / float(B)) ** -1.5
-
-
 def power():
     src = rows(SOURCE)
     w_ = np.array([float(r["omega"]) for r in src])
     add = np.array([float(r["size_added"]) for r in src])
-    turn = np.array([float(r["phase_added"]) for r in src])
-    ks = {int(r["solution"]): float(r["k"]) for r in rows(f"{HERE}/data/ladder_law_solutions.csv") if r["k"]}
     sA, parts, _ = mode_factor(OPT["state"], int(OPT.get("points", 181)))
     A = sum(parts)
     last = {}
@@ -181,37 +180,54 @@ def power():
     out = []
     for r in rows(OPT["zero"]):
         n, w, lnK = int(r["solution"]), float(r["omega"]), float(r["ln_K_0"])
-        k = ks.get(n) or math.tanh(2 * w * math.exp(-float(r["ell"])))
-        if f"{2 * w / math.atanh(k):.4g}" != f"{math.exp(float(r['ell'])):.4g}":
-            k = math.tanh(2 * w * math.exp(-float(r["ell"])))
-        h, p = phi(k)
-        inside = w >= w_[1] - 1e-3
-        d = f"{np.interp(w, w_, add):.4f}" if inside else ""
-        q = f"{np.interp(w, w_, turn):.4f}" if inside else ""
-        rest = f"{lnK - math.log(w) - math.log(p) - float(d):.4f}" if inside else ""
         t = last[n]
         x = float(t["S_over_S0"])
-        beyond = x - sA[-1]
-        a = float(np.interp(x, sA, A)) + max(beyond, 0) * (A[-1] - A[-2]) / (sA[-1] - sA[-2])
+        a = float(np.interp(x, sA, A)) + max(x - sA[-1], 0) * (A[-1] - A[-2]) / (sA[-1] - sA[-2])
         lnKm = float(t["ln_factor"]) - a - float(t["size_condition"])
-        restm = f"{lnKm - math.log(w) - math.log(p) - float(d):.4f}" if inside else ""
-        out.append([n, f"{w:.6f}", f"{k:.6f}", f"{h:.6f}", f"{lnK:.4f}", r["turns_K"], f"{math.log(p):.4f}", d, q, rest,
-                    f"{x:.4f}", f"{lnKm:.4f}", restm])
+        d, rest, restm = "", "", ""
+        if w >= w_[1] - 1e-3:
+            added = float(np.interp(w, w_, add))
+            d, rest, restm = (f"{v:.4f}" for v in (added, lnK - math.log(w) - added, lnKm - math.log(w) - added))
+        out.append([n, f"{w:.6f}", f"{lnK:.4f}", r["turns_K"], d, rest, f"{x:.4f}", f"{lnKm:.4f}", restm])
         print(*out[-1])
-    save(POWER, "solution,omega,k,h,ln_K,turns_K,ln_Phi,size_added,phase_added,ln_rest,S_over_S0,ln_K_mode,ln_rest_mode".split(","), out)
-    for k in (1e-2, 1e-3, 1e-4):
-        print(f"ln Phi at k = {k:g}: {math.log(phi(k)[1]):.4f}")
-    rest = [float(r[9]) for r in out if r[9]]
-    C = float(np.mean(rest))
-    m = [float(r[-1]) for r in out if r[-1]]
-    print(f"ln_rest: mean {C:.4f} sd {np.std(rest):.4f}; ln_rest_mode: mean {np.mean(m):.4f} sd {np.std(m):.4f}")
-    print(f"ln_K_mode - ln_K: {min(float(r[-2]) - float(r[4]) for r in out):.4f} to {max(float(r[-2]) - float(r[4]) for r in out):.4f}")
+    save(POWER, "solution,omega,ln_K,turns_K,size_added,ln_rest,S_over_S0,ln_K_mode,ln_rest_mode".split(","), out)
+    C = float(np.mean([float(r[5]) for r in out if r[5]]))
+    for name, i in (("ln_rest", 5), ("ln_rest_mode", 8)):
+        v = [float(r[i]) for r in out if r[i]]
+        print(f"{name}: mean {np.mean(v):.4f} sd {np.std(v):.4f} over {len(v)} solutions")
+    shift = [float(r[7]) - float(r[2]) for r in out]
+    print(f"ln_K_mode - ln_K: {min(shift):.4f} to {max(shift):.4f}")
     for n in (90, 100):
         r = next((x for x in src if int(x["solution"]) == n), None)
         if r:
-            w, k = float(r["omega"]), float(r["k"])
-            lnK = C + math.log(w) + math.log(phi(k)[1]) + float(r["size_added"])
-            print(f"forecast solution {n}: omega {w:.4f} ln|K| {lnK:.4f}")
+            w = float(r["omega"])
+            print(f"forecast solution {n}: omega {w:.4f} ln|K| {C + math.log(w) + float(r['size_added']):.4f}")
+
+
+def turn():
+    from scipy.integrate import cumulative_trapezoid
+
+    points, out = int(OPT.get("points", 400)), []
+    for n in (8, 50):
+        r = next(x for x in rows(f"{HERE}/data/ladder_law_solutions.csv") if int(x["solution"]) == n)
+        c, S0 = closed(float(r["k"]))
+        y = S0 * np.exp(np.linspace(np.log(0.008), np.log(0.995), points))
+        t, terms = np.log(y), {"two_ln_C": [], "ln_curvature": [], "I": []}
+        for yy in y:
+            S, d = yy - S0, min(yy, S0) * 2e-3
+            S = 5 * d if abs(S) < 5 * d else S  # 1/S in m1 and t
+            length, _, _, h, I = transport(c, d)
+            terms["two_ln_C"].append(2 * np.log(length(S)))
+            terms["ln_curvature"].append(np.log(abs(np.exp(-h(S)).mean())))
+            terms["I"].append(I(S).real)
+        cum = cumulative_trapezoid(np.array(terms.pop("I")) * y, t, initial=0)
+        terms["minus_I"] = cum[-1] - cum
+        for q in (0.5, 0.2, 0.1, 0.05, 0.025, 0.012):
+            at = np.log(q * S0) + np.array([-1, 1]) * np.log(1.15)
+            slope = [float(np.diff(np.interp(at, t, v))[0] / np.diff(at)[0]) for v in terms.values()]
+            out.append([n, q] + [f"{v:.3f}" for v in slope] + [f"{sum(slope):.3f}"])
+            print(*out[-1])
+    save(TURN, ["solution", "y_over_S0", *terms, "sum"], out)
 
 
 def check():
@@ -227,7 +243,7 @@ def check():
         if r["ln_rest"]:
             w = math.log(float(r["omega"]))
             d = float(r["size_added"])
-            x = float(r["ln_K"]) - (2 if mut == "power" else 1) * w - float(r["ln_Phi"])
+            x = float(r["ln_K"]) - (2 if mut == "power" else 1) * w
             rest.append(x - (float(np.mean([float(s["size_added"]) for s in rows(SOURCE)])) if mut == "added" else d))
     sd = float(np.std(rest))
     print(f"power: {len(rest)} solutions, mean {np.mean(rest):.4f} sd {sd:.4f} (bound {SPREAD_POWER})")
@@ -240,6 +256,8 @@ if __name__ == "__main__":
         mode(int(V[1]), V[2])
     elif V == ["power"] and {"zero", "apart", "state"} <= OPT.keys():
         power()
+    elif V == ["turn"]:
+        turn()
     elif V == ["check"] and OPT.get("mutate", "power") in ("length", "factor", "power", "added"):
         check()
     else:
