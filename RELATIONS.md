@@ -5,9 +5,9 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-271 relations. 206 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 154 numerical evidence, 7
-conjecture). 44 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
-12 are open. *Asked* marks the 126 rows that answer, or leave open, a question the work set out from.
+275 relations. 209 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 157 numerical evidence, 7
+conjecture). 45 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+12 are open. *Asked* marks the 130 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
 period, ω = 2π/Δ, half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D −
@@ -17,11 +17,11 @@ in this repository.
 
 | part | relations that hold |
 |---|---|
-| [Echoing period](#echoing-period) | 20 |
+| [Echoing period](#echoing-period) | 21 |
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 23 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
-| [Reversals and rests](#reversals-and-rests) | 29 |
+| [Reversals and rests](#reversals-and-rests) | 31 |
 | [Center](#center) | 19 |
 | [Light rings](#light-rings) | 19 |
 | [Waves and light rings](#waves-and-light-rings) | 8 |
@@ -36,7 +36,7 @@ in this repository.
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 7 |
-| [Refuted](#refuted) | 44 |
+| [Refuted](#refuted) | 45 |
 | [Coincidences](#coincidences) | 9 |
 | [Asked, not yet answered](#asked-not-yet-answered) | 9 |
 | [Also open](#also-open) | 3 |
@@ -65,6 +65,7 @@ in this repository.
 | <a id="r217"></a>R217 | solution 2 ↔ DSS solution with complex fields | They become one solution at D = 3.9963 ± 1.0955i. At D = 4 the other one has the period 12.0586 ∓ 1.4724i. | *D 4 to the joining point.* two grids: 1e-7 in D, 1e-6 in the period ([source](notes/COMPLEX_DIMENSION.md)) | equality, numerical evidence (asked) | [F1405](FINDINGS.md#f1405), P021 |
 | <a id="r230"></a>R230 | step Δ(k + 1) − Δ(k) below D = 6 ↔ w₀ = 2 arcoth √(D − 1) | The angle of a long rest is c (D − 2) w₀ with c = arsinh 1/(4 w₀(6)) = 0.228947. With the closure formulas that gives the step. | *solutions 3 to 6, D 3.5 to 5.5.* 22 steps within 1.2 %, nothing fitted to them; fails below D 3.5, by 4.4 % at D 3.15; solution 7 at D 5, forecast before it was solved, within 0.01 % ([source](notes/PERIOD_CLOSURE.md)) | law, conjecture | [F1427](FINDINGS.md#f1427) [F1465](FINDINGS.md#f1465), P023 |
 | <a id="r260"></a>R260 | step Δ(k + 1) − Δ(k) at D 6 and 7 ↔ 16 arcoth √(D − 1)/(D − 2) | The step closes in on this value from below, with no fitted number. The closure relation gives it for high solutions where the field at the center grows slowly enough. | *solutions 2 to 7, D 6 and 7.* D 6: misses 4.0 to 0.4 %, D 7: 2.6 to 0.5 %, shrinking, but partly since two misses of opposite sign cancel; not met elsewhere: 30 % below at D 4, 9 % at D 5, 3.0 % at D 10, 8.9 % at D 20; the derivation has a gap ([source](notes/PERIOD_CLOSURE.md)) | law, numerical evidence (asked) | [F1502](FINDINGS.md#f1502), P025 |
+| <a id="r274"></a>R274 | period of solution 3 toward D = 3 ↔ length of its rests | The reversals follow the exact one and grow, the rests shrink below D 3.1. So the period is largest where the two balance, at D 3.067. In solution 2 both shrink. | *solution 3, D 3.0017 to 5.* largest miss of two exact reversals 0.006 at D 3.2, 0.020 at 3.01, 0.10 at 3.0017 ([source](notes/STORY.md)) | law, numerical evidence (asked) | [F1516](FINDINGS.md#f1516), F033 |
 
 ## Critical exponent
 
@@ -151,6 +152,8 @@ in this repository.
 | <a id="r267"></a>R267 | part that grows until the next reversal ↔ solution number k | Its size at the last reversal falls by about 15 from one solution to the next near D 4, and by less at other D. The constancy is a flat top, no law. | *solutions 3 to 7, D 3.2 to 10.* 12.9 at D 3.2, 15.0 at 4.1, 7.2 at 7; by hand exp(16 arcoth(s)/(s + 1)) where the step is 4w₀/n: 10.69 of 10.80 at D 6 ([source](notes/REST_PARTS.md)) | law, numerical evidence (asked) | [F1510](FINDINGS.md#f1510), F027 |
 | <a id="r268"></a>R268 | part that grows until the next reversal ↔ waves that arrive along the light rays early in the rest | It is the small remainder of contributions up to 25 times larger that nearly cancel, and has its final size about one unit of time after the light of the center's reversal has reached the light cone. | *solutions 3 to 6, D 4.* within 11 % one unit later; not separated from a fixed share of the rest; one table ([source](notes/REST_PARTS.md)) | order, numerical evidence (asked) | [F1511](FINDINGS.md#f1511), F028 |
 | <a id="r269"></a>R269 | small wave between the center and the light cone ↔ a particle with a centrifugal wall, as in alpha decay | Both obey the radial equation with the wall μ²/ρ². The center stands outside the wall at D 4 and 5 and inside from D 6.5 on, where its size no longer matters for the step of the period. | *solutions 2 to 7, D 3.5 to 8.* 2.8 to 3.0 times the wall's edge at D 4, 1.08 to 1.14 at D 6, 0.75 to 0.79 at D 7; the wave equation's derivation has a gap ([source](notes/REST_PARTS.md)) | analogy, numerical evidence (asked) | [F1512](FINDINGS.md#f1512), F029 |
+| <a id="r272"></a>R272 | number p = (D − 2)Δ/(4w) ↔ period, smoothness on the cone, wall, end of a rest | One number stands in all four: Δ = 4wp/(D − 2); a field that is not smooth on the past light cone has the power p of the distance; the centrifugal wall is p²/ρ²; the part that ends a rest falls like exp(−4wp/(√(D − 1) + 1)). | *solutions 2 to 6, D 4.* the area of a reversal is w within 1 % from solution 2 on, 0.02 % at solution 4; the wall rests on an argument with a gap; the power is C. Ecker et al. (arXiv:2602.10185) ([source](notes/STORY.md)) | equality, numerical evidence (asked) | [F1514](FINDINGS.md#f1514), P027 |
+| <a id="r275"></a>R275 | dent and spike on the light cone near D = 3 ↔ second burst of the field at the center | The spike stands where the light of a second burst at the center reaches the light cone. The light of the center's own reversal arrives much earlier. | *solution 3, D 3.0017 to 3.01.* 0.016, 0.006 and 0.002 of half a period apart at D 3.01, 3.004 and 3.0017; the reversal's light arrives at 0.29 ([source](notes/STORY.md)) | order, numerical evidence (asked) | [F1516](FINDINGS.md#f1516), F035 |
 
 ## Center
 
@@ -387,6 +390,7 @@ Tested, and not so.
 | <a id="r246"></a>R246 | D where the last pair of light rings ends ↔ least rate of the center between two reversals | The center of a higher solution does not get slower than the critical rate below which a steady core has no endless light rings. So this is not why the last rings of solution 6 end early. | *solutions 1 to 6, D 4.* 2.38 1.65 1.52 1.42 1.37 1.32 against 1.155 ([source](notes/CORE_RINGS.md)) | refuted | [F1457](FINDINGS.md#f1457), C017 |
 | <a id="r270"></a>R270 | turns of light on the ring at complex radius ↔ solution number k | They do not count the solutions: the steps are neither equal nor a simple fraction of a turn. | *solutions 1 to 6, D 4.* 0.641 1.211 1.814 2.442 3.079 3.728 turns in half a period, steps 0.57 to 0.65 ([source](notes/REST_PARTS.md)) | refuted (asked) | [F1511](FINDINGS.md#f1511) |
 | <a id="r271"></a>R271 | part that grows until the next reversal ↔ distance of the pole at complex time beside a reversal | The pole does not set its size, as it would in tunneling: its distance hardly changes from solution to solution, and in the wrong direction. | *solutions 1 to 4, D 4.* by hand: changes of 0.01 to 0.02 against a factor of 15 ([source](notes/REST_PARTS.md)) | refuted (asked) | [F1512](FINDINGS.md#f1512) |
+| <a id="r273"></a>R273 | number p at D 4 ↔ solution number k | Not p = √2 k. The dimensions beside D 4 lead to p = 1.40 k + 0.10, a description and no law. | *solutions 3 to 6, D 4.* 15 fits without D 4: slopes 1.397 to 1.402, offsets 0.086 to 0.114; √2 k needs 1.414 and 0 ([source](notes/STORY.md)) | refuted (asked) | [F1515](FINDINGS.md#f1515), P028 |
 
 ## Coincidences
 

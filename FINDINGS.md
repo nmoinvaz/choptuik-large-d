@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-98 discovery · 948 result · 141 negative · 145 correction · 8 retraction · 90 superseded
+98 discovery · 950 result · 142 negative · 145 correction · 8 retraction · 90 superseded
 
 ## Discovery
 
@@ -111,6 +111,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1516"></a>F1516 | 2027-01-02 | Toward D 3 the reversals of solution 3 keep to Kol's exact one (largest miss 0.006 at D 3.2, 0.020 at 3.01, 0.10 at 3.0017) and its rests shrink. A dent and a spike appear on the light cone before the next reversal. The spike follows the light of a second burst at the center by 0.016, 0.006 and 0.002 of half a period at D 3.01, 3.004 and 3.0017. Why the center bursts twice is open. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1514"></a>F1514 | 2027-01-02 | One number of each solution, p = (D - 2) period/(8 arcoth sqrt(D - 1)), gives its period, the power of a field that is not smooth on the past light cone, the strength of the centrifugal wall and the fall of the part that ends a rest. At D 4 it is 2.92, 4.30, 5.70, 7.10 and 8.50 for solutions 2 to 6. The power is that of C. Ecker et al. (arXiv:2602.10185, Eq. (156)). | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1513"></a>F1513 | 2027-01-02 | The action from the zigzag to the singular point beside the center is taken at every solution at D = infinity with a stored state. Whether it gives the size of the closure's near part stays open: the sizes that it was tested on were at fault (F1509), and at a held shape 110 terms of the series give it only to 0.3. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1512"></a>F1512 | 2027-01-02 | A small wave between the center and the light cone obeys the radial equation of a particle with a centrifugal wall. The center of solutions 2 to 7 stands outside the wall at D 4 and 5, at its edge at D 6 and inside from D 6.5 on, where its size no longer matters for the step of the period. The pole at complex time beside a reversal does not set the part that ends the rest. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1511"></a>F1511 | 2027-01-02 | The part that ends a rest is not there in its final size after a reversal. At D 4 it is the remainder of contributions up to 25 times larger that nearly cancel, more so in higher solutions, and stands within 11 % of its final size one unit of time after the light of the center's reversal has reached the light cone. Turns of light do not count the solutions. One D, one table. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -1064,6 +1066,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1515"></a>F1515 | 2027-01-02 | The guess p = sqrt(2) k for solution k at D 4, a period of 3.725 k, is refuted. From D 3.5 to 5 without D 4, 15 fits give p = 1.40 k + 0.10 (slopes 1.397 to 1.402, offsets 0.086 to 0.114) and meet solutions 3 to 6 at D 4 within 0.1 %. Synthetic data with sqrt(2) k come back as such. The fit describes, it is no law. | negative result | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1501"></a>F1501 | 2027-01-02 | A walk from solution 2 toward solution 3 at D 12 with two numbers held (half period and size) stops at 6 to 9 % of the way under five choices of frame. Newton's method holds only within 1e-3 of the line, since five more directions are nearly as weak as the two held. So no search for further solutions at finite D has found a known one yet. | negative result | solutions | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1491"></a>F1491 | 2027-01-02 | Newton's method from 1540 random blends of stored solutions at D 4 finds solution 1 only, and 2374 starts at D 12 without solution 3 find nothing. So this search cannot say whether a seventh solution exists. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1483"></a>F1483 | 2027-01-01 | A least-squares scan of the period at D 4 from 1 to 24, on branches from each of the six solutions, meets no seventh solution. It is not shown to be able to: at D 12 the same scan did not reach solution 3 from solutions 2 and 4. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
