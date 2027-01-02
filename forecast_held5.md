@@ -140,9 +140,9 @@ Fields, chosen by the measured gain of `rest_gain_held_D5.csv` alone: solutions 
 second one of the list ordered by |measured − 1|, ranks 1, 3, 5, 7, 9, 11: 3.624_2.981, 3.624_3.081, 3.399_2.943,
 3.906_3.365, 3.399_3.093, 3.219_2.793. If time allows, also 3.074_2.674 and 4.165_3.580 (the two nearest to a solution).
 
-1. **Step 1** (derivation): sqrt(2) phi = sigma holds for every n. h S/2: holds for every n as the shift of the
-   light cone's T against the field's rise, which carries h S/2 through the cone's own course (80 %). If it does not, the
-   fix moves `course()` and with it the D 5 course CSV.
+1. **Step 1** (derivation): sqrt(2) phi = sigma holds for every n. h S/2: holds for every n as the shift of the light
+   cone's T against the field's rise, which carries h S/2 through the cone's own course (80 %). If it does not, the fix
+   moves `course()` and with it the D 5 course CSV.
 2. **Solutions 2 and 3 at D 5, whole loop** on curves 5 and 6:
    - Weight digits hold (two weights agree within 0.03 on both curves, both solutions): 70 %.
    - Solution 3 within 0.12 of 1 on both curves: 45 %. Solution 2: 30 %. Both: 20 %.
@@ -154,11 +154,11 @@ second one of the list ordered by |measured − 1|, ranks 1, 3, 5, 7, 9, 11: 3.6
    e^(-1.5 L): 25 %. Noise forbids it again: 60 %. Decides for "neither": 15 %.
 5. **Time:** one center's two curves at D 5 take 1 to 5 min (up to a minute at D 4); 8 to 10 centers inside 1 h.
 
-Added 2027-01-02 13:59 UTC, before any of these is read: step 3 needs the fit over many fields, so the other seven fields
-are read too (3.074_2.674, 3.399_2.993, 3.399_3.056, 3.624_3.018, 3.624_3.131, 4.021_3.461, 4.165_3.580), on curve 5 and 6
-as the first six. Seen before this line: solution 3, curve 5 0.85 at -0.005 turns, curve 6 1.28 at -0.08 (weight error
-0.058, summand 997); solution 2 curve 5 2.87 at -0.21, curve 6 1e20 (digits gone). `middle()` failed for h below 3.7
-(two roots in 0.1 to 0.95, none of the bracket's sign): fixed by a scan when the first bracket fails.
+Added 2027-01-02 13:59 UTC, before any of these is read: step 3 needs the fit over many fields, so the other seven
+fields are read too (3.074_2.674, 3.399_2.993, 3.399_3.056, 3.624_3.018, 3.624_3.131, 4.021_3.461, 4.165_3.580), on
+curve 5 and 6 as the first six. Seen before this line: solution 3, curve 5 0.85 at -0.005 turns, curve 6 1.28 at -0.08
+(weight error 0.058, summand 997); solution 2 curve 5 2.87 at -0.21, curve 6 1e20 (digits gone). `middle()` failed for h
+below 3.7 (two roots in 0.1 to 0.95, none of the bracket's sign): fixed by a scan when the first bracket fails.
 
 ### Round 3 score (2027-01-02 14:50 UTC)
 
@@ -167,18 +167,18 @@ at -0.00533 of a turn on curve 5 as in the first run.
 
 1. **Step 1:** hit in result, not in the reason. Both constants hold at n = 3. The reason I forecast (a shift of the
    cone's T against the field's rise) was not derived: what was done is a control. `d5 ... --mutate=hs` (h S sqrt(n/2)/2
-   in place of h S/2) moves the small field's rms at the reversal of solution 3 from 0.014 to 0.58 and the whole sum from
-   0.85 to 5.9; a scan of the constant's shift finds the minimum at 0 within 0.02 of its size.
+   in place of h S/2) moves the small field's rms at the reversal of solution 3 from 0.014 to 0.58 and the whole sum
+   from 0.85 to 5.9; a scan of the constant's shift finds the minimum at 0 within 0.02 of its size.
 2. **Solutions 2 and 3:** missed on every line.
    - Weights agree on both curves of both solutions: no (solution 3 curve 6 differs by 0.058, solution 2 curve 6 has
      lost its digits, the summand is 4e22).
-   - Within 0.12 of 1: solution 3 is 0.15 away on curve 5 and 0.63 on curve 6, solution 2 is 2.8 away on curve 5. Neither,
-     on either curve.
+   - Within 0.12 of 1: solution 3 is 0.15 away on curve 5 and 0.63 on curve 6, solution 2 is 2.8 away on curve 5.
+     Neither, on either curve.
    - The small field at the reversal is above 0.1 where one misses: no. Its rms is 0.011 to 0.019 on curve 5 at all 15
      fields. It is 0.33 only at solution 2, curve 6, where the digits are gone.
 3. **Fields:** missed. Within 0.12 of the measured value on both curves: 0 of 6. On curve 5 alone 1 of 6 (3.906_3.365,
-   0.11) and 0 of the other seven (nearest 4.165_3.580 at 0.17 and 4.021_3.461 at 0.21). The two forecast to fail first do
-   fail (1.09 and 0.73 away), but so do 3.219_2.793 (1.30) and 3.399_2.943 (0.71).
+   0.11) and 0 of the other seven (nearest 4.165_3.580 at 0.17 and 4.021_3.461 at 0.21). The two forecast to fail first
+   do fail (1.09 and 0.73 away), but so do 3.219_2.793 (1.30) and 3.399_2.943 (0.71).
 4. **Step 3:** "noise forbids it again" hit (60 %). On curve 5 the free power is 1.40 with 1 sigma 0.97 to 1.87 and a
    planted-p median error of 1.4: the rows do not tell 1 from 1.5. On curve 6 it is 0.24.
 5. **Time:** missed. A center's two curves took 4 to 9 min, not 1 to 5.
