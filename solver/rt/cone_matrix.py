@@ -677,9 +677,9 @@ def cmd_ssum(orbit, flt, gdir, cdir, G, nc, k1, sdir, csvout=None):
     if csvout:
         with open(csvout, "w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["c", "S_float", "rounding_margin"])
+            w.writerow(["c", "S_float", "rounding_margin", "S_rows"])
             for c in range(G):
-                w.writerow([c, f"{lam[c]:.9e}", f"{mar[c]:.6e}"])
+                w.writerow([c, f"{lam[c]:.9e}", f"{mar[c]:.6e}", f"{lam2[c]:.9e}"])
     return r
 
 

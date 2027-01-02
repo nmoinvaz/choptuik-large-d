@@ -8,7 +8,7 @@ carried along s -> 1 - (1 - s) e^-tau and multiplied by a weight. U - U_T is the
     python3 cone_transport.py weights --orbit DIR/orbit.npz --float ORBIT.npz G...    sup |w| of the group, U_T and U on high data
     python3 cone_transport.py check   ...                                             U_T on the constant q = 1 against w_qq (--mutate=weight must exit 1)
     python3 cone_transport.py chain   ... --ages 80 --out W.npy                       composite weights of a groups, for every start group
-    python3 cone_transport.py tail    ... G...                                        bounds of V on degrees 300..539 and 551.. (--mutate=power must exit 1)
+    python3 cone_transport.py tail    ... [--gdir DIR] G...                                        bounds of V on degrees 300..539 and 551.. (--mutate=power must exit 1)
     python3 cone_transport.py kappa   W.npy TAIL.log [--mutate=shrink]                kappa and S_transport (shrink must exit 1)
     python3 cone_transport.py leak    ... G0 A                                        the part of the carried high data below degree 300 after A groups
     python3 cone_transport.py degrees ... G                                           sup of U - U_T on one degree of unit sup, degrees 50 to 550
@@ -34,7 +34,8 @@ TH = np.linspace(0, 2 * np.pi, 4000, endpoint=False)
 
 
 class Ctx:
-    def __init__(self, orbit, flt):
+    def __init__(self, orbit, flt, gdir=None):
+        self.gdir = gdir
         self.tg = cm.tangent_class()(orbit, flt, EA, NC)
         tg = self.tg
         self.N, self.wg, self.C = tg.b.N, tg.T / G, tg.C
@@ -78,6 +79,8 @@ class Ctx:
         return tl.window(g * self.wg, (g + 1) * self.wg, steps)
 
     def U(self, g, steps=4):
+        if self.gdir:
+            return np.load(os.path.join(self.gdir, f"g{g:03d}.npz"))["U"]
         return self.tg.window(g * self.wg, (g + 1) * self.wg, steps)
 
     def weight(self, g, K=5):
@@ -125,7 +128,7 @@ class Ctx:
 
 
 def cmd_weights(a):
-    cx = Ctx(a.orbit, a.float)
+    cx = Ctx(a.orbit, a.float, a.gdir)
     X = cx.high_data(np.random.default_rng(11))
     print(f"g: sup|w| (row sums), |w_qq|, w_qW, max eta of the image of E_eta_m (eta_m = {EM:.7f}); growth of U and U_T on high data "
           f"(degrees 300..550, unit sup), r = sup of (U - U_T) x")
@@ -140,7 +143,7 @@ def cmd_weights(a):
 
 
 def cmd_check(a):
-    cx = Ctx(a.orbit, a.float)
+    cx = Ctx(a.orbit, a.float, a.gdir)
     g = 100
     UT = cx.UT(g)
     x = np.zeros(2 * cx.N)
@@ -153,7 +156,7 @@ def cmd_check(a):
 
 
 def cmd_chain(a):
-    cx = Ctx(a.orbit, a.float)
+    cx = Ctx(a.orbit, a.float, a.gdir)
     N, cha = cx.N, cx.cha
     t0 = time.time()
     Ms = []
@@ -186,7 +189,7 @@ def _sh(n):
 
 
 def cmd_tail(a):
-    cx = Ctx(a.orbit, a.float)
+    cx = Ctx(a.orbit, a.float, a.gdir)
     N, cha = cx.N, cx.cha
     n = 20000
     km = cone_rows.class_weights(n, ES, EM)
@@ -206,7 +209,12 @@ def cmd_tail(a):
     bad = 0
     for g in a.groups:
         t0 = time.time()
-        Mv = cx.U(g) - cx.UT(g)
+        Uf, UT = cx.U(g), cx.UT(g)
+        Mv = Uf - UT
+        if a.gdir:
+            w = cx.tg.window(g * cx.wg, (g + 1) * cx.wg, 4)
+            print(f"g {g}: group file against the float64 window, largest entry difference {np.abs(Uf - w).max():.2e} "
+                  f"(largest entry {np.abs(Uf).max():.2e})", flush=True)
         tot = np.zeros(4)
         for rows in (slice(0, N), slice(N, 2 * N)):
             R = cx.V @ (Mv[rows] / cha[:, None])
@@ -258,7 +266,7 @@ def cmd_kappa(a):
 
 
 def cmd_leak(a):
-    cx = Ctx(a.orbit, a.float)
+    cx = Ctx(a.orbit, a.float, a.gdir)
     N = cx.N
     g0, A = a.groups
     X = cx.high_data(np.random.default_rng(11))
@@ -277,7 +285,7 @@ def cmd_leak(a):
 
 
 def cmd_degrees(a):
-    cx = Ctx(a.orbit, a.float)
+    cx = Ctx(a.orbit, a.float, a.gdir)
     g = a.groups[0]
     Mv = cx.U(g) - cx.UT(g)
     print(f"g {g}: sup of (U - U_T) on one Chebyshev degree of unit sup on E_eta_m")
@@ -311,6 +319,7 @@ if __name__ == "__main__":
     ap.add_argument("--orbit")
     ap.add_argument("--float")
     ap.add_argument("--ages", type=int, default=80)
+    ap.add_argument("--gdir", help="take each group's map U from DIR/gNNN.npz (cone_matrix.py group) instead of the float64 window")
     ap.add_argument("--out")
     ap.add_argument("--mutate")
     a = ap.parse_args()
