@@ -5,16 +5,16 @@ At a held omega and a shape number k with alpha^2 = (1 - k)/(1 + k) the center's
 |m| >= 3 of the power J + 1 at zero.  Its first harmonic g at a power j + 1 <= J + 1 is the tail's part (`late`) times
 the tail's own factor tau, times what the linear equations give over the tail's part at the same power.  So
 
-    ln tau(S) = ln[unmixed(g_j) / late_j(k)] - ln[A_z linear_g_j / late_j(z)],
+    ln tau = ln[unmixed(g_j) / late_j(k, A)] - ln[A_z linear_g_j / late_j(z, S)],
 
-with S the place where power j reads the solution and z a shape with A_z = 1e-3 omega, where the equations are linear,
-
-with no number of any solution.  One solve gives a reading at each power, each at its own S.
+late_j(k, X) the tail's part with e^X inside its integral, A(S) the mode factor of the solved center (`mode_factor` of
+sqrtlaw.py, notes/SQRTLAW.md; no fitted number), z a shape with A_z = 1e-3 omega, where the equations are linear and A
+is S.  No number of any solution enters.  One solve gives a reading at each power, each at its own S.
 
     chain OUT W J M A2,A2,... --exe=FILE [--size=75] [--threads=1]
         solves up from small A to each alpha^2 in turn; appends every tenth power's reading to OUT/read_wW_JJ_MM.csv
         and keeps each converged state in OUT/wW_aA2_JJ_MM.txt.gz with its g in OUT/states.csv.  LADDER_NUM and
-        LADDER_WORDS choose the solver's words.
+        LADDER_WORDS choose the solver's words.  --sqrtlaw=DIR finds sqrtlaw.py when it is not beside this file.
     read STATES
         the readings of the kept states once more from OUT/states.csv, with no solve
 """
@@ -25,6 +25,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 ARGS = sys.argv[1:]
@@ -39,8 +40,9 @@ import ladder_climb as lc  # noqa: E402
 import ladder_law as law  # noqa: E402
 import ladder_law_tail as tail  # noqa: E402
 
-HEAD = "omega alpha2 k J M a A power S S_over_S0 ln_abs_g re_ln_tau im_ln_tau size_condition".split()
+HEAD = "omega alpha2 k J M a A power S S_over_S0 ln_abs_g re_ln_tau im_ln_tau re_lin im_lin re_A im_A size_condition".split()
 STEP = 10
+CUT = 0.8  # the part of A(S)'s finite range that is used; beyond it A - S goes on as a straight line
 ZERO = 1e-3  # A / omega of the shape that stands for the linear equations
 
 
@@ -58,9 +60,44 @@ def linear_all(w, a, J):
     return np.array(Y)
 
 
-def readings(w, k, a, Y0_first, g):
-    """rows (power, S, S/S0, ln|g|, ln tau) at the powers j + 1 = J + 1, J - 9, ... above e^20 that read S below S0.
-    Y0_first is the first harmonic of the powers 0..J, g that of the power J + 1."""
+def mode_of(path):
+    """A(S) of the solved center in a kept state, from sqrtlaw.py: real S in, complex A out, nan where its series fails"""
+    import warnings
+
+    if "sqrtlaw" in OPT:
+        sys.path.append(os.path.abspath(OPT["sqrtlaw"]))
+        sys.path.append(os.path.join(HERE, "..", "proof"))
+    import sqrtlaw
+
+    with tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False) as o, gzip.open(path, "rb") as f:
+        shutil.copyfileobj(f, o)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        s, parts, angle = sqrtlaw.mode_factor(o.name, int(OPT.get("points", 181)))
+    os.remove(o.name)
+    A = sum(parts) + 1j * angle
+    return s, A
+
+
+def late_with(k, w, a, j, factor, N=6000):
+    """`late` of ladder_law_tail.py for one power with e^factor(S) inside its integral, so that the factor is averaged
+    over the same complex saddle as the tail's part"""
+    B = tail.action(float(k))[0]
+    x = np.linspace(-14, 9, N)
+    S = w * w * a * np.exp(x) / 2
+    q = tail.jump(k, w, S) - np.log1p(np.exp(x))
+    p = np.where(2 * B * S > 0.45 * w, -1e9, q + (j + 1) * np.log1p(np.exp(-x)))
+    keep = p.real > p.real.max() - 30
+    f = factor(S[keep])
+    total = p[keep] + f
+    m = total.real.max()
+    return np.log(np.trapezoid(np.exp(total - m), x[keep])) + m
+
+
+def readings(w, k, a, Y0_first, g, mode):
+    """rows (power, S, S/S0, ln|g|, ln tau, the same with the linear equations' factor alone, A at S) at the powers
+    j + 1 = J + 1, J - 9, ... above e^20 that read S below S0.  Y0_first is the first harmonic of the powers 0..J,
+    g that of the power J + 1."""
     J = len(Y0_first) - 1
     first = np.r_[Y0_first[:, 0], g]
     js = np.array([j for j in range(J, 40, -STEP) if abs(first[j + 1]) > np.exp(20)])
@@ -71,15 +108,32 @@ def readings(w, k, a, Y0_first, g):
     z = law.brentq(lambda k: law.power(k) - ZERO**2 / 2, 1e-4, 0.99999999999)
     own, linear_own = tail.late(k, w, a, js), tail.late(z, w, a, js)
     lin = linear_all(w, a, J)
+    s, A = mode
+    good = np.isfinite(A)
+    top = np.argmin(good) if not good.all() else len(A)
+    end = max(int(float(OPT.get("cut", CUT)) * top), 3)
+    at, rest = np.r_[0, S0 * s[:end]], np.r_[0, A[:end] - S0 * s[:end]]
+    slope = (rest[-1] - rest[-2]) / (at[-1] - at[-2])
+
+    def factor(x):
+        inside = np.interp(x, at, rest.real) + 1j * np.interp(x, at, rest.imag)
+        return x + np.where(x > at[-1], rest[-1] + slope * (x - at[-1]), inside)
+
+    turn_free = lambda t: t.real + 1j * ((t.imag + np.pi) % (2 * np.pi) - np.pi)
     out = []
     for i, j in enumerate(js):
         row = np.zeros(Y0_first.shape[1], complex)
         row[:] = Y0_first[j + 1] if j < J else 0
         row[0] = first[j + 1]
-        u = tail.unmixed(row, k, w, S[i])
-        t = np.log(u) - own[i] - (np.log(ZERO * w * lin[j + 1]) - linear_own[i])
-        t = t.real + 1j * ((t.imag + np.pi) % (2 * np.pi) - np.pi)
-        out.append((int(j) + 1, float(S[i]), float(S[i] / S0), float(np.log(abs(first[j + 1]))), complex(t)))
+        u = np.log(tail.unmixed(row, k, w, S[i]))
+        linear = np.log(ZERO * w * lin[j + 1])
+        with_A = late_with(k, w, a, j, factor)
+        if S[i] > at[-1]:
+            continue
+        t = u - with_A - (linear - late_with(z, w, a, j, lambda x: x + 0j))
+        plain = u - own[i] - (linear - linear_own[i])
+        out.append((int(j) + 1, float(S[i]), float(S[i] / S0), float(np.log(abs(first[j + 1]))), complex(turn_free(t)),
+                    complex(turn_free(plain)), complex(factor(S[i]))))
     return out
 
 
@@ -99,16 +153,17 @@ def append(path, head, rows):
 def record(out, w, alpha2, J, M, a, Y, g):
     """the readings of one converged state, appended to OUT/read_wW_JJ_MM.csv; returns them"""
     k = shape_k(alpha2)
-    rows = readings(w, k, a, Y, g)
+    rows = readings(w, k, a, Y, g, mode_of(state_name(out, w, alpha2, J, M)))
     size = tail.conditions(k, w)[1]
     A = abs(Y[0, 0])
     append(
-        f"{out}/read_w{w}_J{J}_M{M}.csv",
+        f"{out}/{OPT.get('name', 'read')}_w{w}_J{J}_M{M}.csv",
         HEAD,
         [
-            [w, alpha2, f"{k:.8f}", J, M, f"{a:.8f}", f"{A:.8f}", power, f"{s:.6f}", f"{ss:.6f}", f"{lg:.4f}",
-             f"{t.real:.6f}", f"{t.imag:.6f}", f"{size:.4f}"]
-            for power, s, ss, lg, t in rows
+            [w, alpha2, f"{k:.8f}", J, M, f"{a:.8f}", f"{A:.8f}", power, f"{s:.6f}", f"{ss:.6f}", f"{lg:.4f}"]
+            + [f"{q:.6f}" for z in (t, plain, mode) for q in (z.real, z.imag)]
+            + [f"{size:.4f}"]
+            for power, s, ss, lg, t, plain, mode in rows
         ],
     )
     return rows
@@ -123,6 +178,7 @@ def again(states):
             t = f.read().split()
         x = np.array(t[4:], float).reshape(J + 1, 2, (M + 1) // 2, 2)
         record(out, w, alpha2, J, M, float(t[2]), x[:, 0, :, 0] + 1j * x[:, 0, :, 1], complex(float(r["re_g"]), float(r["im_g"])))
+        print(alpha2, J, M, flush=True)
 
 
 def solve(tmp, M, J, a, w, Y, Z, threads):
