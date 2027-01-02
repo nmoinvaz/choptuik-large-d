@@ -18,7 +18,6 @@ the same number: S |s| / (h |x~|)).
   plane_map4.py amp STATE                                 h and A of a state
   plane_map4.py walk STATE --frame F --to H A --out DIR   straight line in (h, A0) from the state's (h, A) to (H, A)
   plane_map4.py loop STATE --frame F --center H A --radius RH RA --out DIR    one closed loop (ellipse), its winding of s
-  plane_map4.py verify CSV [--mutate=...]                 checks of a step (the exit code is 1 when one fails)
 
 Needs the flow_period binary (FLOW_PERIOD_BIN, as period_scan4.py). Floats are float64 except the residuals, which the program
 forms in double-double. No 80-bit np.longdouble.
@@ -444,7 +443,7 @@ def cmd_loop(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["frame", "amp", "walk", "loop", "verify"])
+    ap.add_argument("cmd", choices=["frame", "amp", "walk", "loop"])
     ap.add_argument("state", nargs="?")
     ap.add_argument("--keys", nargs="*", default=["pieces=20", "n0=14", "nn=16", "nf=12", "k=30"])
     ap.add_argument("--out", default=".")
