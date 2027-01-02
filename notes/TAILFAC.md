@@ -76,7 +76,8 @@ At ω = 7.963:
 
 With the factor F0 of the shape divided out, `re_ln_R` in the table moves little at large shapes: at ω = 9.996 it
 stays between −1.42 and −1.44 from α² = 0.8 to 0.9, at ω = 11.44 between −1.08 and −1.11 from 0.8 to 0.87, and
-at ω = 12 between −0.94 and −1.00 from 0.8 to 0.85. At ω = 5.841 and 7.963 it still moves by several hundredths, and the angle keeps turning at 7.963.
+at ω = 12 between −0.94 and −1.00 from 0.8 to 0.85. At ω = 5.841 and 7.963 it still moves by several hundredths, and
+the angle keeps turning at 7.963.
 
 ## Periods from the balance
 
