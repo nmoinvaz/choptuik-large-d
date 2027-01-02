@@ -8,6 +8,7 @@ is the misfit on the cone. a and b come from the answer of the two pushes to a t
 Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A CMD exits 1 when a bar is missed, and each --mutate= must exit 1.
 
   start  DIR K OUT.pkl                                   solution K at D 4, closed, as a start. DIR as in rest_wave.py
+  start  FLOW.txt OUT.pkl                                 solution 5 at D 4 from a flow_period state, read onto these grids
   walk   START.pkl ROWS.jsonl END.pkl H,A,STEP ...       straight to each (h, A) in turn, a row per field; stops after --limit=500 seconds and goes on from END.pkl
   again  START.pkl OUTDIR WALK [WALK ...]                the fields of these walks once more, in order, with the center's path and the state of each kept as one .npz;
                                                          fields that OUTDIR has are skipped
@@ -203,9 +204,87 @@ def tails_part(r, mass=None):
     return -r["q0"] * a * np.exp(lam * math.log(m * n * math.exp(th) / (s - 1))) / (math.sqrt(2) * n * n)
 
 
+def flow_file(path, N=18, rtol=1e-10):
+    """a solution of solver/newmath/flow_period (its .txt file) as the Solution of center_flow.py: H on each piece, read onto this program's grids"""
+    from center_flow import Solution
+    from scipy.optimize import brentq
+    t = np.array(open(path).read().split()[2:], float)
+    dim, h, S = t[0] + t[1], t[2] + t[3], int(t[4])
+    n0, nn, nf, jn, wn, wf, x1, xs, K = t[5:14]
+    n0, nn, nf, jn, K = int(n0), int(nn), int(nf), int(jn), int(K)
+
+    def edge(i):
+        return -x1 - sum(wn if q < jn else wf for q in range(i))
+
+    def cheb(m):
+        return -np.cos(np.pi * np.arange(m) / (m - 1))
+
+    def weights(m):
+        return (-1.0)**np.arange(m) * np.r_[0.5, np.ones(m - 2), 0.5]
+
+    def bary(z, x, w, f):
+        d = np.subtract.outer(z, x)
+        hit = np.abs(d) < 1e-14
+        c = w / np.where(hit, 1, d)
+        return np.where(hit.any(1), f[hit.argmax(1)], (c @ f) / c.sum(1))
+
+    def piece(j, u):
+        """the field of a piece with j domains in ln X as a function of X, and its points"""
+        doms = [(i, nn if i < jn else nf, edge(i + 1), wn if i < jn else wf) for i in range(j - 1, -1, -1)]
+        X, a = [np.exp(edge(j)) * (cheb(n0) + 1) / 2], [0]
+        X[0][0] = 0.0
+        for _, m, lo, width in doms:
+            a.append(a[-1] + len(X[-1]) - 1)
+            X.append(np.exp(lo + (cheb(m) + 1) / 2 * width))
+        ser = u[len(u) - K - 1:]
+        m = a[-1] + len(X[-1])
+        f = np.r_[u[:m - 1], ser @ (-x1 / xs)**np.arange(K + 1)]
+
+        def H(x):
+            x = np.minimum(np.atleast_1d(np.asarray(x, float)), 1.0)
+            l = np.log(np.maximum(x, 1e-300))
+            out = np.polynomial.polynomial.polyval(l / xs, ser)
+            core = x <= X[0][-1] * (1 + 1e-13)
+            out[core] = bary(x[core], X[0], weights(n0), f[:n0])
+            for q, (i, m, lo, width) in enumerate(doms):
+                sel = ~core & (l <= -x1) & (l > lo - 1e-13 * (q > 0)) & (l <= lo + width + 1e-13)
+                if sel.any():
+                    out[sel] = bary(l[sel], np.log(X[q + 1]), weights(m), f[a[q + 1]:a[q + 1] + m])
+            return out
+        return H, np.concatenate([X[0]] + [v[1:] for v in X[1:]])[:-1], f[:-1]
+
+    o, pos = Solution.__new__(Solution), 14
+    o.n, o.h, o.S, o.rtol, o.f, o.H, o.worst = dim, h, S, rtol, [], [], 0.0
+    for j in range(S):
+        J, mm = int(t[pos]), int(t[pos + 1])
+        u = t[pos + 2:pos + 2 + 2 * mm].reshape(mm, 2).sum(1)
+        pos += 2 + 2 * mm
+        Hj, Xj, fj = piece(J, u)
+        o.worst = max(o.worst, abs(Hj(Xj) - fj).max())
+        f = flow(o.n, 0.02, N=N)
+        for _ in range(6):
+            g = flow(o.n, 0.45 * f.g.core(Hj(f.g.X)), N=N)
+            if g is f:
+                break
+            f = g
+        o.f.append(f)
+        o.H.append(Hj(f.g.X))
+    assert pos == len(t), "the file has more pieces than it says"
+    s = np.linspace(0, o.h, 4 * S + 1)
+    w = np.array([o.omega(v) for v in s])
+    i = np.where(w[:-1] * w[1:] < 0)[0][0]
+    o.reversal = brentq(o.omega, s[i], s[i + 1], xtol=1e-9)
+    o.sign = np.sign(o.omega(o.reversal + 0.3 * o.h))
+    return o
+
+
 def start():
-    directory, k, out = ARGS[1], int(ARGS[2]), ARGS[3]
-    o = cf.solution(directory, (k, 4.0), pieces=max(8, 6 * k - 6))
+    if ARGS[1].endswith(".txt"):
+        o, out, k = flow_file(ARGS[1]), ARGS[2], 5
+        print(f"{ARGS[1]}: D {o.n + 2:g} h {o.h:.10f} pieces {o.S}, its points read back within {o.worst:.1e}")
+    else:
+        directory, k, out = ARGS[1], int(ARGS[2]), ARGS[3]
+        o = cf.solution(directory, (k, 4.0), pieces=max(8, 6 * k - 6))
     q = Held(o, {2: 14, 3: 20}.get(k, 26), N=int(KW.get("points", 20)), rtol=1e-10)
     q.begin()
     print(q.solve(), q.h, q.A, q.mu)
