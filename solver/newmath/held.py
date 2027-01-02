@@ -4,6 +4,7 @@
 A field that is not smooth on the past light cone holds a part |v|^p and exists for every period nearby. A program that
 lets such a part in has a small residual at any period. The test solves with the half period h free (a), held at the
 solved value (b) and held off it (c), and reads mu, the closing error in the integral norm of flow_period/src/misfit.rs.
+The shifts of 0.1 % start on the line through (a) and the +0.001 % solution (NEEDS lists what each solve starts from).
 
   held.py run STATES OUT [--workers=5] [--minutes=120]   every solve, as logs and states in OUT; a solve whose log has its
                                                          last line is not run again, so a second call resumes
@@ -27,6 +28,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIN = os.environ.get("FLOW_PERIOD_BIN", os.path.join(HERE, "flow_period/target/release/flow_period"))
@@ -43,8 +45,8 @@ FIELDS = "solution,grid,variant,k,x1,run,shift,period,residual_largest,mu,free_p
 def jobs(states):
     """Every solve as (solution, grid, variant, run), in the order they start: what the answer needs first."""
     every = []
-    for grid, runs in ((0, ("a", "c+")), (0, ("c5",)), (0, ("b", "blind")), (0, ("c-",)), (1, ("a", "c+")), (None, ("a", "c+")),
-                       (1, ("c5",)), (None, ("c5",)), (1, ("b", "c-", "blind"))):
+    for grid, runs in ((0, ("a", "c5", "c+")), (0, ("b", "blind")), (0, ("c-",)), (1, ("a", "c5", "c+")),
+                       (None, ("a", "c5", "c+")), (1, ("b", "c-", "blind"))):
         if grid is None:
             series = [(s, "G2", v) for s in (3, 6) for v in VARIANTS]
         else:
@@ -61,6 +63,26 @@ def finished(log):
     return os.path.exists(log) and re.search(r"^(NOT )?SOLVED D ", open(log).read(), re.M) is not None
 
 
+# the solve each one starts from
+NEEDS = {"b": "a", "c5": "a", "c+": "c5", "c-": "c5", "blind": "c+"}
+
+
+def predictor(a, small, factor, path):
+    """The state a + factor (small - a): the line through (a) and the +0.001 % solution, in the header of (a)."""
+    def value(line):
+        return sum(Fraction(float(x)) for x in line.split())
+
+    rows = []
+    for i, (x, y) in enumerate(zip(open(a).read().split("\n"), open(small).read().split("\n"), strict=True)):
+        # the header is four lines; of the others, the values are the ones written with an exponent
+        if i >= 4 and "e" in x:
+            v = value(x) + factor * (value(y) - value(x))
+            x = f"{float(v):.17e} {float(v - Fraction(float(v))):.17e}"
+        rows.append(x)
+    with open(path, "w") as f:
+        f.write("\n".join(rows))
+
+
 def command(states, out, s, grid, variant, run):
     new = os.path.join(out, stem(s, grid, variant, run) + ".txt")
     # the floor of solutions 5 and 6 lies above the default goal
@@ -68,13 +90,18 @@ def command(states, out, s, grid, variant, run):
     if run == "a":
         c = [os.path.join(states, f"s{s}_{grid}.txt"), new, f"tol={floor}", "it=4"]
         return c + ([VARIANTS[variant]] if variant else [])
-    start = os.path.join(out, stem(s, grid, variant, "a") + ".txt")
-    h = float(open(start).read().split("\n")[2].split()[0])
+    a, small, plus = (os.path.join(out, stem(s, grid, variant, r) + ".txt") for r in ("a", "c5", "c+"))
     if run == "b":
-        return [start, new, "hold=1", f"tol={floor}", "it=1"]
-    c = [start, new, "hold=1", f"dh={h * SHIFTS.get(run, SHIFTS['c+'])!r}"]
-    # the control has to reach the level of (a); a residual that stays is settled long before
-    return c + ([f"blind={POWER[s]}", "tol=1e-23", "it=6"] if run == "blind" else ["tol=1e-13", "it=6"])
+        return [a, new, "hold=1", f"tol={floor}", "it=1"]
+    if run == "blind":
+        # h is already held at +0.1 % in this start; the control has to reach the level of (a)
+        return [plus, new, "hold=1", f"blind={POWER[s]}", "tol=1e-23", "it=6"]
+    h = float(open(a).read().split("\n")[2].split()[0])
+    start = a
+    if run != "c5":
+        start = os.path.join(out, stem(s, grid, variant, run) + ".start")
+        predictor(a, small, int(round(SHIFTS[run] / SHIFTS["c5"])), start)
+    return [start, new, "hold=1", f"dh={h * SHIFTS[run]!r}", "tol=1e-13", "it=6"]
 
 
 def limit():
@@ -103,7 +130,7 @@ def run(states, out, workers, minutes):
             for job in list(waiting):
                 if len(busy) >= workers or time.time() > stop:
                     break
-                if job[3] == "a" or (*job[:3], "a") in ready:
+                if job[3] == "a" or (*job[:3], NEEDS[job[3]]) in ready:
                     waiting.remove(job)
                     busy.add(pool.submit(solve, states, out, job))
             if not busy:
