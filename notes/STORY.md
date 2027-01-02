@@ -91,8 +91,8 @@ rest (R271).
   next
   solution between D = 3 and 4.5 ([F026](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F026-what-ends-the-rest-starts-smaller.svg), [F027](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F027-fifteen-times-smaller-near-four-dimensions.svg), R267). It is the small remainder of contributions up to 25 times larger
   that nearly cancel (R268).
-- **The wall.** A small wave on its way from the center to the light cone meets a centrifugal wall, as in alpha decay
-  (R269). Nothing here is radioactive: only the equation is the same.
+- **The wall.** A small wave on its way from the center to the light cone has to pass a wall, as in alpha
+  decay (R269). Only the equation is the same. The wall sets the phase of the wave and not the length of a rest: what a wave keeps behind it fits the small part at D = 4 and not at other D (R286, [F042](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F042-nuclear-decay-fits-only-here.svg)). The wall is no gravity, and it stands at the light cone. It comes from asking the wave to repeat itself ([STORY_WALL.md](STORY_WALL.md)).
 - **Two relations between the period and the center** (D = 4):
   1. A phase of this wave grows by one full turn from each solution to the next (R098). Computed on solutions 2 to 6,
      within 0.02 of a turn at D = 4.
@@ -104,6 +104,17 @@ rest (R271).
      [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md).
 - **The loss at the reversals.** The center's wave passes the later reversals and loses there. With that loss its size over the tails is nearly the same at every D from 3.5 to 4.7, without it the size doubles (R280, [P031](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P031-same-strength-in-every-dimension.svg)). Its angle still moves with D, so a part is missing.
 - **Not closed:** both relations need the shape of the field at the center. So no formula gives the periods at D = 4.
+
+## Gravity, mass and growth
+
+All computed, [STORY_GRAVITY.md](STORY_GRAVITY.md):
+
+- Over a period the mean strength of gravity against that of a rest is the mean of g², 0.39 in solution 1 and 0.88 in
+  solution 6 at D = 4 (R083, *derived*). From solution 2 on it is the period in other units.
+- The mass that is lost leaves through the light cone. At D = 4 it is 96.8 % per period in solution 1 and more than
+  99.95 % in solutions 2 to 6. It goes in bursts just before the field reverses.
+- The period places all growth rates but the fastest, from D = 4 to 6 within 2.1 % (R284). Each further solution adds
+  two growing modes and one turn of the wave. The two are one count (R035, R098).
 
 ## Close to three dimensions
 
@@ -154,6 +165,10 @@ Places are parts of the time from one reversal to the next.
 | one filter makes the square waves of all solutions | the shares differ from solution to solution (R079) |
 | the reversal of solution 1 at high D is another member of Kol's family | the best member misses by 12 % at D = 10 and 27 % at D = 20 (R279) |
 | the second burst at the center near D = 3 is light from the light cone | that light never reaches the center (R283) |
+| a wall sets the length of a rest, as in a nuclear decay | it fits at D = 4 and misses by factors of 1.5 to 2.8 at D 3.5, 5, 6 and 7 (R286) |
+| each rest adds growing modes | solutions 2 and 3 keep all their modes at D 12 to 16, where no rest is left ([STORY_GRAVITY.md](STORY_GRAVITY.md)) |
+| the loss of mass drives the growth of an error | from D = 3 to 10 the one rises and the other falls (R285) |
+| a pulse at the center during a rest shows what ends the rest | it moves the next reversal, but through the growing modes (R287, [REST_KICK.md](REST_KICK.md)) |
 | the strength of the center's reversal sets the rest | at D = 4 the wave that decides seems to leave the center when it is steady; at D = 5 most of it leaves just after the reversal, so this is open there ([REST_LENGTH.md](REST_LENGTH.md)) |
 | the dent near D = 3 is light of the center's own reversal | that arrives at 0.29, the dent is at 0.74 to 0.82 |
 
