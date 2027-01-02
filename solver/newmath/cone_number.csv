@@ -226,6 +226,8 @@ meet,3.14,1,exact_reversals_cross_at,0.74063351
 meet,3.14,1,largest_rate,0.7268
 meet,3.3,1,exact_reversals_cross_at,0.79458643
 meet,3.3,1,largest_rate,0.74133
+meet,3.39970703125,1,exact_reversals_cross_at,0.81336577
+meet,3.39970703125,1,largest_rate,0.75762
 meet,4,1,exact_reversals_cross_at,0.86455481
 meet,4,1,largest_rate,0.81713753
 meet,4,2,exact_reversals_cross_at,0.98894878

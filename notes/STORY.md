@@ -32,7 +32,7 @@ The figure is that of the paper on reversals. Each ring is one period at D = 4, 
 
 **Why solution 1 has no rest.** At D = 4 its two reversals follow each other too soon. Two exact reversals at their distance cross where the rate is 0.86, before it has reached that of a rest, and solution 1 turns back at 0.82. At the distance of solution 2 they cross at 0.989 (R277, [F041](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F041-two-flips-cross-too-early.svg)). Counted in time, with a rest as |g| > 0.9: two exact reversals take 3.95, and the whole period of solution 1 is 3.45 ([F037](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F037-squeezed-hard-gets-intense.svg)). The count depends on that bound, the crossing does not.
 
-This holds near D = 4 only. Solution 1 turns back 0.01 to 0.05 below the crossing from D = 3.14 to 4, and 0.14 and more
+This holds near D = 4 only. Solution 1 turns back 0.01 to 0.06 below the crossing from D = 3.14 to 4, and 0.14 and more
 below it from D = 8 on: there its reversal is another one than Kol's, and no member of the family of exact solutions
 that holds Kol's (R279). Close to D = 3 the rate rises again and passes that of a rest, up to 1.16 at D = 3.000006.
 

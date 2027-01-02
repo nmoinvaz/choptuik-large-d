@@ -109,7 +109,7 @@ def meet():
     for f in ("reversal_switch_swing.csv", "reversal_switch_high.csv"):
         for r in read("solver/newmath/" + f):
             D = float(r["D"])
-            if int(r.get("solution") or 1) == 1 and min(abs(D - q) for q in (3.14, 3.3, 8.25, 10, 20.0437)) < 1e-3:
+            if int(r.get("solution") or 1) == 1 and min(abs(D - q) for q in (3.14, 3.3, 3.3997, 8.25, 10, 20.0437)) < 1e-3:
                 top[D, 1] = (float(r["largest_rate"]), float(r["half_period"]))
     rows, x = [], {}
     for (D, k), (g, h) in sorted(top.items()):
