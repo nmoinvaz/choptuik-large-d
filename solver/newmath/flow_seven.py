@@ -59,7 +59,7 @@ def build(out):
     for name in ("src", ".cargo"):
         shutil.copytree(os.path.join(crate, name), os.path.join(out, name), dirs_exist_ok=True)
     subprocess.run(["patch", "-p1", "-d", out, "-i", os.path.join(HERE, "flow_seven.patch")], check=True)
-    subprocess.run(["cargo", "build", "--release", "--manifest-path", os.path.join(out, "Cargo.toml")], check=True)
+    subprocess.run(["cargo", "build", "--release"], check=True, cwd=out)  # cargo reads .cargo/config.toml from the working directory
     print(os.path.join(out, "target", "release", "flow_period"))
 
 
