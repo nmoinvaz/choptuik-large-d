@@ -335,7 +335,7 @@ def table(kw):
     return 0
 
 
-REPLACED = {"p_m2_J240": "p_m2_J320"}    # a run with extra zeros, and the same start on a finer grid, which has none
+REPLACED = {"p_m2_J240": "p_m2_J320", "n_e0_J160": "n_e0_J320", "n_e0_J240": "n_e0_J320"}    # coarse run: the finer one judged for it
 
 
 def check(kw):
@@ -351,7 +351,7 @@ def check(kw):
     if mutate == "replaced":
         runs = [r for r in runs if r["run"] not in replaced.values()]
     wrong = ("_Tearly", "_Tlate")          # _Tright holds the end where the tuned run puts it: a check of the holding, judged by no bar
-    chosen = [r for r in runs if r["run"].startswith(("s1_", "n_", "p_")) and not r["run"].startswith("n_e0")
+    chosen = [r for r in runs if r["run"].startswith(("s1_", "n_", "p_"))
               and (r["run"].endswith(wrong) if kind == "aim" else "_T" not in r["run"]) and ("turned" in r["run"]) == (kind == "turned")
               and r["run"] not in replaced]
     q1 = math.exp(-DELTA[1] / 2)
@@ -397,11 +397,6 @@ def check(kw):
         if r["run"].startswith("s1_") and float(r["eps"]) == 0:
             p = float(r["p_lo"]) + (1e-4 if mutate == "known" else 0)
             bar(abs(p) < 3e-5, f"{name}: the strength of a start on solution 1 is {p:.2e} (bar 3e-5)")
-    for r in runs:                          # the start with no mode added: its gap ratio still swings by 0.02, so it is shown, not judged
-        if r["run"].startswith("n_e0") and kind == "tuned":
-            z = [v for v in zeros if v["run"] == r["run"] and v["end"] == "lo"][:int(r["zeros_shared"])]
-            print(f"      {r['run']}: gap ratios " + " ".join(f"{float(v['gap_ratio']):.4f}" for v in z if v["gap_ratio"]))
-            print(f"      {r['run']}: distance to solution 1 " + " ".join(f"{float(v['dist_solution1']):.1e}" for v in z))
     print(f"{len(bad)} bars missed")
     return 1 if bad else 0
 

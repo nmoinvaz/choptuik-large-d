@@ -30,13 +30,13 @@ A run that shares fewer zeros, or a known case that fails, decides nothing.
 
 ## Result
 
-Seven starts: six pass, one is not resolved (no mode added). Two of the six pass on J = 320 only. Mode 2 with ε = +10⁻⁵
-reaches solution 1 disturbed on J = 240. Mode 3 with ε = +10⁻⁴ needs cuts four times as wide, and holds solution 1 for
-the least, 3 half periods.
+Seven starts, and all seven pass. Three of them pass on J = 320 only: mode 2 with ε = +10⁻⁵, mode 3 with ε = +10⁻⁴ and
+the start with no mode added. Mode 3 with ε = +10⁻⁴ needs cuts four times as wide, and holds solution 1 for the least,
+3 half periods.
 
-A collapse started next to solution 2 at D = 4 goes over to solution 1 once its strength is tuned
-and the scale is refit at every central zero. It does so with either sign of the added mode, if the computed domain
-reaches past the run's end point. With no mode added the run moves toward solution 1 but does not meet the bar.
+A collapse started next to solution 2 at D = 4 goes over to solution 1 once its strength is tuned and the scale is refit
+at every central zero. It does so with either sign of the added mode, and with none. For ε > 0 the computed domain has
+to reach past the run's end point.
 
 ## Method
 
@@ -93,28 +93,32 @@ within 0.1); the ends' difference grows by 100.15 per half period, within 2 %.
 | mode 2, ε = +10⁻³, wider domain | 240 | 7 | 0.1786 | 100.09 |
 | mode 2, ε = +10⁻⁵, wider domain | 320 | 7 | 0.1781 | 100.49 |
 | mode 3, ε = +10⁻⁴, wider domain, cuts four times as wide | 320 | 3 | 0.1793 | 100.13 |
+| no mode added, wider domain | 320 | 4 | 0.1796 | 100.21 |
 | on solution 1, ε = 0 | 160, 240 | 12 | 0.1786 | 100.04, 100.15 |
 | next to solution 1, ε = 10⁻³ | 160, 240 | 12 | 0.1786 | 100.08, 100.16 |
 
-Largest 2m/r on solution 1 is 0.533 in every row. The starts next to solution 2 stay near it for at most one zero.
+Largest 2m/r on solution 1 is 0.533 in every row. With a mode added, a start stays near solution 2 for at most one zero.
 
-**No mode added.** Solution 2 times 1 + p is the start that stays longest: on both grids its first four zeros have
-solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three half periods in a row.
+**No mode added.** Solution 2 times 1 + p is the start that stays on solution 2 longest: its gap ratios are 0.021, 0.021
+and 0.018 at zeros 2 to 4 on all three grids. On J = 320, with the wider domain, p = −3.8 × 10⁻¹⁰. The ratios go on as
+0.104, 0.150, 0.183, 0.180, 0.179 and 0.179, the distance to solution 1 falls to 3 × 10⁻⁴, and the ends separate by
+100.21 per half period. Its bisection was carried to a width of 7 × 10⁻³² in p, near what double-double resolves, for
+10 shared zeros.
 
-- J = 160, p = −4.2 × 10⁻¹⁰. The ratios go on as 0.092, 0.200, 0.162, 0.158, 0.179 and 0.183, and the distance to
-  solution 1 is under 0.03 from the seventh zero on. The ratio still swings by 0.02. The ends separate by 102.3 per half
-  period.
+Two coarser runs on the narrow domain miss the bar of three half periods in a row. The runs table names the J = 320 run
+for both in `superseded_by`. J = 320 also has the wider domain, so which of the two changes settled it is not known.
+
+- J = 160, p = −4.2 × 10⁻¹⁰. The ratios go on as 0.092, 0.200, 0.162, 0.158, 0.179 and 0.183. The ratio still swings by
+  0.02 where the shared zeros end. The ends separate by 102.3 per half period.
 - J = 240, p = −3.8 × 10⁻¹⁰. The ratios go on as 0.087, 0.017, 1.29, 8.09, 0.176 and 0.239. The sixth and seventh
-  zeros barely move the scale at the center: an extra pair of zeros inside one half period. The run does not repeat
-  J = 160, against its forecast. The lower end alone has an eleventh zero 4 × 10⁻³ from solution 1.
+  zeros barely move the scale at the center: an extra pair of zeros inside one half period.
 
 **Missed.**
 
 - ε = +10⁻⁵ of mode 2, J = 240, wider domain. It reaches solution 1 at zeros 4 to 6, 10 and 13, but zeros 7 to 9 are
   disturbed (gap ratios 0.01, 2.3 and 7.8), so only one half period in a row passes and the ends separate by 78. The
   runs table names the J = 320 run of the same start in `superseded_by`, and the check prints the J = 240 run without
-  judging it. On J = 320 the same start has no extra zeros and passes: the disturbance was resolution. The start with no
-  mode added is disturbed in the same way on J = 240.
+  judging it. On J = 320 the same start has no extra zeros and passes: the disturbance was resolution.
 - ε = +10⁻³ of mode 2, J = 160, wider domain. Its 12 shared zeros are on solution 1, but the ends separate by 108. The
   wider domain is under-resolved on J = 160, where its three other runs came out as noise. The J = 240 run takes its
   place in the table.
@@ -124,11 +128,11 @@ solution 2's gap ratio, 0.0213 to 0.0185. Neither grid meets the bar of three ha
 
 | forecast | result |
 | :-- | :-- |
-| gap ratio 0.1786 | met: 0.1781 to 0.1793 |
+| gap ratio 0.1786 | met: 0.1781 to 0.1796 |
 | largest 2m/r 0.53 | met: 0.533 |
 | the ends separate by 100.2 per half period | met: 99.85 to 101.23 |
 | 12 zeros shared by both ends, 10 to 14 | met: 10 to 13 |
-| 0 or 1 zeros near solution 2 | met; 4 with no mode added |
+| 0 or 1 zeros near solution 2 | met; 2 with no mode added |
 | 8 to 10 zeros on solution 1 | missed: 3 to 7 by the bar |
 
 Neither refutation fired. The forecast did not say which sign of ε it meant.
@@ -198,8 +202,8 @@ Held at the right T, the run leaves solution 1 where T − u reaches 7 × 10⁻�
 times of the two frames, which cut the grid differently.
 
 With the horizon test's sign turned there is no border. The check also fails, as it must, with solution 2's profile in
-place of solution 1's, with the growth rate 5 % high, with the known case's strength moved by 10⁻⁴, and with the run
-that stands for a replaced one taken away.
+place of solution 1's, with the growth rate 5 % high, with the known case's strength moved by 10⁻⁴, and with the runs
+that stand for replaced ones taken away.
 
 ## Second program
 
@@ -212,9 +216,9 @@ This checks the field equations along the run. It does not tune a border of its 
 
 ## Not done
 
-- The start with no mode added is not resolved: J = 160 and J = 240 miss the bar, and J = 320 is not finished.
 - Mode 3 with ε = +10⁻⁴ has its border on J = 320 only, with cuts four times as wide. No second grid or width confirms
   it.
+- The start with no mode added passes on J = 320 only, and no run separates the grid from the domain for it.
 - A start next to solution 3 is not solved. The stored state fits no frame of this method, and the runs tried had the
   narrow domain, so they are not a test of solution 3.
 - What the runs past the border collapse or disperse to was not identified.
@@ -255,10 +259,20 @@ zero 6 for 3 to 5 half periods, the ends separating by 100.15 within 2 %. I give
 | the ends separate by 100.15 within 2 % | met: 100.13 |
 | a pass, at 0.6 | it passed |
 
+**Scores for no mode added.**
+
+| forecast | result |
+| :-- | :-- |
+| zeros 1 to 4 on solution 2 again | met |
+| the extra pair of zeros of J = 240 is gone | met |
+| then gap ratios near 0.09, 0.20, 0.16, 0.16, 0.18, 0.18 | missed: 0.10, 0.15, 0.18, then on solution 1 two zeros sooner |
+| 10 zeros shared | met: 10 |
+| three half periods within 0.01, a pass at an even chance | passed, with 4, at zeros 7 to 10 |
+
 ## Reproduce
 
 Runs, logs and reference states are in the folder `I1331-aim4-win2` of choptuik-large-d-raw2. Its README gives the
-commands (commit 18e0f97). The stored CSV files come from, with RAW that folder:
+commands (commit 6da4419). The stored CSV files come from, with RAW that folder:
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2
     python3 solver/matter/aim_tune_d4.py table --dir=RAW/runs --refs=RAW/refs/refs_J240.npz,RAW/refs/refs_J160.npz --field=n_m2e3_J160
@@ -266,7 +280,8 @@ commands (commit 18e0f97). The stored CSV files come from, with RAW that folder:
     python3 solver/matter/plot_aim_tune_d4.py --check
     python3 solver/matter/aim_tune_d4_referee.py RAW/runs/n_m2e3_J160/lo.npz --from=1 --to=10 --out=solver/matter/data/aim_tune_d4_referee.csv
 
-The J = 320 run of mode 3 with +ε in double-double was made with `scripts/msect.py` of that folder, which runs the next
-levels of the same bisection side by side.
+The J = 320 runs of mode 3 with +ε and of the start with no mode added were made with `scripts/msect.py` of that folder,
+which runs the next levels of the same bisection side by side. It was restarted from the bracket it had reached, so each
+`border.json` there lists the last part of the steps.
 
 The runs need numpy and scipy 1.18, and multidouble and gmpy2 for `--dd`. No script needs an 80-bit long double.
