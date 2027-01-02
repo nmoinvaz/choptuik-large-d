@@ -22,6 +22,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [BIAS.md](BIAS.md) | The held harmonics' bias |
 | [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
 | [BORDER_SECOND.md](BORDER_SECOND.md) | Second tuned border at D = 4 |
+| [BURST4.md](BURST4.md) | burst4 forecast, written 2027-01-02 11:57 UTC before any solve |
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
 | [CASCADE.md](CASCADE.md) | Perturbed solutions 2 and 3 in the cone frame: where they go, and whether solution 1 is on the threshold |
 | [CASCADE_DD.md](CASCADE_DD.md) | Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331) |
