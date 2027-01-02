@@ -398,6 +398,16 @@ the same at the two.
 the slopes by more than the bars. **Check of the path:** at solutions 2 and 3 the path taken from the held field's own
 grid must give the C of `sum` within 1 % and 0.005 of a turn.
 
+**First outcome, 07:44 UTC,** 34 fields between solutions 2 and 3, parB still to come: calculated over needed is 0.585
+to 0.664 at +0.046 to +0.124 of a turn. The needed wave runs from 0.41 to 1.36 in size there and through a full turn. By
+the rule: **undecided.** The size passes as one constant (rms 0.039, change 0.085). The angle does not: rms 0.023, 0.005
+about a plane, change 0.070.
+
+**Forecast for the fields between 3 and 4, 07:44 UTC, before their paths are read:** if the slope of the angle is an
+effect of short rests and one real constant is left for long ones, calculated over needed is 0.55 to 0.61 on all of
+them, and the angle falls from +0.046 to +0.024 of a turn and lies between 0.01 and 0.06 on the way. Needed is here 1 −
+c/c_t, since there is no free fit for this pair. It fails if the size leaves 0.52 to 0.64 or the angle −0.01 to 0.08.
+
 ## 8. Reproduce
 
 The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-states`. From the repository's root:

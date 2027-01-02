@@ -664,16 +664,23 @@ def paths():
     import csv
     import glob
     rows = []
+    for path in sorted(glob.glob(os.path.join(ARGS[1], "*.pkl"))):              # states that walk --keep kept have no path yet
+        if not os.path.exists(path[:-4] + ".npz"):
+            q = load(path)
+            t, a, b, u = center_path(q)
+            np.savez_compressed(path[:-4] + ".npz", h=q.h, A=q.A, mu=q.mu, clock=t, center=a, cone=b, rate=u, sign=q.sign)
     for path in sorted(glob.glob(os.path.join(ARGS[1], "*.npz"))):
         c = rest_of(path)
         v = [rl.both(c), rl.both(c, mass=2.0), rl.both(rl.rescale(c, 1.03 * c["h"], c["A"]))]
         share = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1])
         rows.append([f"{c['h']:.9f}", f"{float(np.load(path)['A']):.9f}"] + [f"{x:.6e}" for z in v for x in (z.real, z.imag)] + [f"{np.interp(0.3, share, c['F']):.5f}", f"{c['L'][0] + rl.S4 * c['A'] - c['h'] / 2:.5f}"])
         print(f"{os.path.basename(path)[:-4]}: center {c['A']:.4f}, offset {rows[-1][-1]}, I over its right side {rl.show(v[0])}, F {rows[-1][-2]}", flush=True)
+    old = [r for r in csv.reader(open(WAVE))][1:] if os.path.exists(WAVE) else []
+    new = {(r[0][:8], r[1][:8]) for r in rows}
     with open(WAVE, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(WAVE_FIELDS)
-        w.writerows(rows)
+        w.writerows(sorted([r for r in old if (r[0][:8], r[1][:8]) not in new] + rows, key=lambda r: (float(r[0]), float(r[1]))))
     return 0
 
 
@@ -692,7 +699,8 @@ def wave():
     h, A, c, ct = (np.array([r[x] for r in R]) for x in ("h", "A", "c", "ct"))
     a, b, _ = two_parts(h, A, c, (1, 2))
     turned = np.abs(np.log(np.abs(b(h, A) / ct))).mean() < np.abs(np.log(np.abs(a(h, A) / ct))).mean()
-    W = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(WAVE))]
+    whole = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(WAVE))]
+    W, W34 = [r for r in whole if r["h"] < 5.67], [r for r in whole if r["h"] > 5.67]
     x, y = np.array([r["h"] for r in W]), np.array([r["A"] for r in W])
     need = a(x, y) / b(x, y) if turned else b(x, y) / a(x, y)
     tag = {"mass": "I_mass", "period": "I_period"}.get(MUT, "I")
@@ -712,7 +720,14 @@ def wave():
     (s0, _, cs, _), (t0, _, ct_, _) = out
     one = s0 < 0.08 and t0 < 0.025 and cs < 0.1 and ct_ < 0.03
     term = any(tilted < flat / 2 and change > unit for flat, tilted, change, unit in out)
-    print(f"{len(W)} fields. Decision by the rule of the note: " + ("one constant is missing" if one else "a term is missing" if term else "undecided"))
+    if W34:
+        H = {(round(r["h"], 5), round(r["A"], 5)): 1 - r["c"] / r["ct"] for r in fields("line34", pair="3-4")}
+        q = [(r, complex(r[tag + "_re"], r[tag + "_im"]) * factor(r["F"]) / H[round(r["h"], 5), round(r["A"], 5)]) for r in W34 if (round(r["h"], 5), round(r["A"], 5)) in H]
+        for r, v in q:
+            print(f"3-4 h {r['h']:.3f} A {r['A']:.3f}: calculated over needed {rl.show(v)}")
+        sizes, turns = [abs(v) for _, v in q], [np.angle(v) / 2 / math.pi for _, v in q]
+        rl.verdict(0.52 < min(sizes) and max(sizes) < 0.64 and -0.01 < min(turns) and max(turns) < 0.08, f"between 3 and 4, {len(q)} fields: {min(sizes):.3f} to {max(sizes):.3f} at {min(turns):+.3f} to {max(turns):+.3f} of a turn (bars 0.52 to 0.64, -0.01 to +0.08)")
+    print(f"{len(W)} fields between 2 and 3. Decision by the rule of the note: " + ("one constant is missing" if one else "a term is missing" if term else "undecided"))
     return 0
 
 
