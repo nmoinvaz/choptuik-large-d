@@ -18,15 +18,20 @@ further solution adds. The derivation is *formal*. The numbers are computed.
 3. **The misfit is a sum of two parts also where there is no solution** (D 4, section 7). 92 fields with h and A held
    between solutions 2 and 3 are two exponentials within 0.6 %. Both were left free. One is the closed form of the
    tails, 0.79 to 1.05 in size and within 0.04 of a turn. The other over the first changes with h and A like the closed
-   form of the core's wave, within 6 %. At the solutions alone the tails' part is 0.75 (solution 2) and 0.94 (solution
-   3) at D 4 and 0.99 (solution 3) at D 5, each good to about 0.1.
+   form of the core's wave, within 6 %. Between solutions 3 and 4 the core's part makes one full turn about the tails'
+   again, 0.96 to 1.01 of their size (14 fields, each read twice). At the solutions alone the tails' part is 0.75
+   (solution 2) and 0.94 (solution 3) at D 4 and 0.99 (solution 3) at D 5, each good to about 0.1.
 4. **From solution 3 alone the rate f follows within about 1 %** at D 4 and 5, where its own mean rate is 5 to 7 % off.
    With the known phase relation the step of h follows within about 1 %. These are two cases, and 5 % in the measured
    ratio would move the step by as much. The whole solved field of solution 3 is used, and no number from solution 4.
-5. **The periods are not closed.** The two equations need the shape of the center's field over a rest. With the shape of
+5. **The field at the center alone gives the core's wave, up to one constant** (D 4, section 7). On 65 fields, nearly
+   all of them no solutions, the calculated wave is 0.58 to 0.68 of the one that is needed, while the needed one runs
+   from 0.29 to 1.36 in size and through the full turn. Its angle is off by +0.12 of a turn for the shortest rests and
+   +0.03 for the longest. Why it is about 0.6 and not 1 is open.
+6. **The periods are not closed.** The two equations need the shape of the center's field over a rest. With the shape of
    solution 3, h of solutions 4 to 6 is off by −2.0 to −2.9 %. Further equations for the shape exist, one per further
    mode, but the steady core does not give them: **this is the step that fails.**
-6. **Nothing is shown for D 5 and up in points 1 and 2.** There the center comes close to the turning point
+7. **Nothing is shown for D 5 and up in points 1 and 2.** There the center comes close to the turning point
    $`\rho = \mu/m`$ of the wave, the integral depends on its path, and C drifts.
 
 **On the author's idea** (the center sends something back, weaker in higher solutions, and so the rest lasts longer):
@@ -372,6 +377,10 @@ core's part makes 1.001 turns and never runs back. Its size stays between 0.96 a
 closer to 1 than from 2 to 3. The two readings differ by at most 0.8 % of the tails' part, so no field was left out. At
 solution 4, which the walk started from, c is 0.5 % of it, where it should be 0.
 
+**From 4 to 5: no result.** From solution 4 upward one field closed, h 7.599, with the core's part 0.997 of the tails at
+−0.051 of a turn. Its second reading did not converge, so it is left out by the rule, and the steps after it failed for
+20 minutes. It is not in the table.
+
 ### The core's wave from the center's field, off the solutions: forecast
 
 Written 2027-01-02 06:53 UTC, before it is computed. **Question:** at the solutions the core's wave as calculated from
@@ -398,6 +407,35 @@ the same at the two.
 the slopes by more than the bars. **Check of the path:** at solutions 2 and 3 the path taken from the held field's own
 grid must give the C of `sum` within 1 % and 0.005 of a turn.
 
+**First outcome, 07:44 UTC,** 34 fields between solutions 2 and 3, parB still to come: calculated over needed is 0.585
+to 0.664 at +0.046 to +0.124 of a turn. The needed wave runs from 0.41 to 1.36 in size there and through a full turn. By
+the rule: **undecided.** The size passes as one constant (rms 0.039, change 0.085). The angle does not: rms 0.023, 0.005
+about a plane, change 0.070.
+
+**Forecast for the fields between 3 and 4, 07:44 UTC, before their paths are read:** if the slope of the angle is an
+effect of short rests and one real constant is left for long ones, calculated over needed is 0.55 to 0.61 on all of
+them, and the angle falls from +0.046 to +0.024 of a turn and lies between 0.01 and 0.06 on the way. Needed is here 1 −
+c/c_t, since there is no free fit for this pair. It fails if the size leaves 0.52 to 0.64 or the angle −0.01 to 0.08.
+
+**Outcome, 07:47 UTC** (`wave`, `rest_held_wave.csv`).
+
+![The core's wave, calculated from the field at the center, against the wave that is needed, in size and in angle](../solver/newmath/rest_held_wave.svg)
+
+- **Between 3 and 4 the forecast held:** calculated over needed is 0.577 to 0.610 at +0.027 to +0.043 of a turn on 13
+  fields, while the needed angle runs through the whole turn.
+- **What is missing is one real constant, about 0.6 at D 4,** and an angle that dies out as the rests get longer: +0.114
+  of a turn at solution 2, +0.046 at 3, +0.027 at 4, and +0.02 at 5 and 6 (from section 2). With more paths, 52 fields
+  between 2 and 3 (08:08 UTC), the numbers stay: 0.585 to 0.676, rms 0.043 of the size and 0.022 of a turn, 0.006 about
+  a plane. The committed rule calls them *undecided*, since the angle changes by 0.070 over them and 0.03 was allowed.
+  That a constant is left for long rests is the reading of both pairs together, and was forecast for the second.
+- **So the center's field gives the core's wave off the solutions too,** up to this constant: over needed sizes from
+  0.29 to 1.36.
+- **Controls.** With the mass 2 the numbers between 3 and 4 run from 0.53 to 5.4 at any angle. With h 3 % too long they
+  are 0.90 to 0.98, so a small error in h or in the place of the path looks like a constant of this kind. The path
+  itself is checked: at solution 2 it gives the C of `sum`, 0.988 at −0.144.
+- **Not shown:** where the constant comes from. The solved field in place of the steady tail gives 0.67 to 0.83 at the
+  solutions (section 1), so part of it is the steady tail and part is not.
+
 ## 8. Reproduce
 
 The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-states`. From the repository's root:
@@ -419,13 +457,15 @@ Section 7 is `solver/newmath/rest_held.py`:
 
 ```sh
 S=solver/newmath/rest_held.py
-for c in line core plant beyond "plot --check" fit tails; do python3 $S $c; done
+for c in line core plant beyond wave "plot --check" "plotwave --check" fit tails; do python3 $S $c; done
 python3 $S start ../core-states 2 K2.pkl
 python3 $S walk K2.pkl ROWS.jsonl END.pkl 3.9,4.155,0.07 5.662486,5.889468,0.17
 python3 $S pairs END.pkl --points=28
+python3 $S again K2.pkl OUTDIR line23 line23b
+python3 $S paths OUTDIR
 ```
 
-`line`, `core`, `plant`, `beyond` and `plot --check` exit 0. `fit` and `tails` exit 1, each for the bar that is told
-above. Planted faults that exit 1: `core --mutate=mass` and `turn`. `fit --mutate=one` and `tails --mutate=mass` or
-`sign` show their effect in the numbers, since the two commands exit 1 already. A walk goes on from END.pkl. `enter`
-puts the rows into `rest_held.csv`.
+`line`, `core`, `plant`, `beyond`, `wave`, `plot --check` and `plotwave --check` exit 0. `fit` and `tails` exit 1, each
+for the bar that is told above. Planted faults that exit 1: `core --mutate=mass` and `turn`. `fit --mutate=one` and
+`tails --mutate=mass` or `sign` show their effect in the numbers, since the two commands exit 1 already. A walk goes on
+from END.pkl. `enter` puts the rows into `rest_held.csv`.
