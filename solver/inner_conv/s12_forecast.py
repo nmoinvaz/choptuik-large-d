@@ -8,7 +8,7 @@ from data/phase_split.csv.  Neither uses a solved point of solution 12 at finite
     s12_forecast.py check [--mutate=shift]   the stored table against a new run, to 1e-9; shift moves one stored value by 1e-6 and must fail
     s12_forecast.py score [--write | --mutate=shift]
                                              data/s12_score.csv: the stored forecasts against the solved periods of hp/data/points_series_s12.csv and
-                                             data/s12_low.csv (at a D with several solves the one with the most powers, then harmonics), the miss as
+                                             data/s12_low.csv (at a D with several solves the one with the most harmonics, then powers), the miss as
                                              (solved - forecast) / solved in percent; at D 20 also the miss of the forecast written before any run,
                                              and the step from solution 11 times (D - 2)^1.5, solution 11 from hp/data/points_log_s6_s11.csv.
                                              Without --write the stored table is compared; shift moves one solved period by 1e-6 and must fail.
@@ -50,7 +50,7 @@ def score():
         with open(path, encoding="utf-8") as f: return list(csv.DictReader(f))
     best = {}
     for r in read(HERE + "/../../hp/data/points_series_s12.csv") + read(HERE + "/data/s12_low.csv"):
-        if r["solution"] == "12" and not r.get("start_moved_by") and (r["D"] not in best or (int(r["J"]), int(r["M"])) > (int(best[r["D"]]["J"]), int(best[r["D"]]["M"]))):
+        if r["solution"] == "12" and not r.get("start_moved_by") and (r["D"] not in best or (int(r["M"]), int(r["J"])) > (int(best[r["D"]]["M"]), int(best[r["D"]]["J"]))):
             best[r["D"]] = r
     eleven = next(float(r["Delta"]) for r in read(HERE + "/../../hp/data/points_log_s6_s11.csv") if r["solution"] == "11" and float(r["D"]) == 20)
     written = next(float(r["Delta"]) for r in read(WRITTEN) if r["solution"] == "12" and r["D"] == "20")
