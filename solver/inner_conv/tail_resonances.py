@@ -14,11 +14,14 @@ table    rho_2 of ln tau = alpha^2 rho_1 + alpha^4 rho_2 + ..., derived from `wa
     with its error: data/tail_resonances.csv
 growth   the constants c_m of the resonance of 2 m + 1 waves, c_m sqrt(omega) exp(i(omega lambda_m + pi/4)), and the
     computed T_m at omega 7.96: data/tail_resonances_growth.csv
+terms    the computed T_m of tau, F0 included, up to the order 15, and the alpha^2 where their series ends:
+    data/tail_resonances_terms.csv
 factor   ln F0 against alpha^2: data/tail_resonances_factor.csv
-check [--mutate=speed|product|sign|radius]
+check [--mutate=speed|product|sign|radius|phase]
     the stored T_2 again at one omega, the constants of T_1 and F0, and rho_2 derived against computed within their
     errors; each mutation must exit 1: speed gives T_2 the turn of three waves twice (0.5754 for 0.5525), product keeps
-    2 T_1^2, sign turns T_2 over, radius reads the computed orders on a circle that is too wide
+    2 T_1^2, sign turns T_2 over, radius reads the computed orders on a circle that is too wide,
+    phase leaves the phase e^P in the first orders of `terms`, which are compared with `growth`
 
 Needs python-flint, scipy and multidouble (solver/proof/la.py)."""
 
@@ -480,6 +483,81 @@ def ln_tau(w, N, late, center, radius=0.06, deg=9):
     return ln_g - taylor(lambda x: tail_part(x, w, N)[0], radius, deg, n) + taylor(mixed, radius, deg, n)
 
 
+def circle(f, keep, radius=0.35, n=48):
+    """the first Taylor coefficients of f from its values on a complex circle around 0.  `taylor` reads them at the end
+    of a real interval, which loses too many digits from the fourth order on"""
+    t = 2j * np.pi * (np.arange(n) + 0.5) / n
+    y, k = np.array([f(radius * np.exp(v)) for v in t]), np.arange(keep)
+    return y.T @ np.exp(-np.outer(t, k)) / n / radius**k
+
+
+def complex_K(m):
+    """the complete elliptic integral of a complex parameter m, by the arithmetic-geometric mean"""
+    a, b = np.ones_like(m, complex), np.sqrt(1 - m + 0j)
+    for _ in range(9):
+        a, b = (a + b) / 2, np.sqrt(a * b)
+    return np.pi / 2 / a
+
+
+def parts_at(x, w, N):
+    """the tail's part at a complex x = alpha^2 and the two factors that take e^P out of a first harmonic g, as in
+    `tail_part` and `unmix`: g m_0 + conj(g) m_2, at the S with N + 1/2 = omega^2 C^2/(4 S)"""
+    K, n = complex_K(np.array(x)), 64
+    B = 2 / np.pi**2 * (1 - x) * K**2
+    C2 = lambda X: 2 / (np.pi**2 * B) * (1 - X) * complex_K(X) ** 2
+    S, (t, g) = w * w / (4 * N) * np.exp(np.arange(-1.9, 1.91, 0.02)), leggauss(160, 0, 1)
+    action = (C2(x * np.exp(-4 * B * S[:, None] / t)) - 1 / (2 * B)) / 4 @ g / S
+    T, powers = w * w / (8 * B * S), N * np.log(w * w / (2 * S))
+    top = (powers - w * w / (4 * S)).max()
+    part = np.exp(-w * w * action - T + (0.5 + 1j * w) * np.log(T) + powers - top).sum()
+    at = w * w / (4 * N + 2) + 0j
+    for _ in range(40):
+        at = w * w * C2(x * np.exp(-4 * B * at)) / (4 * N + 2)
+    theta, q = 2 * np.pi * np.arange(n) / n, np.exp(-np.pi * complex_K(np.array(1 - x)) / K)  # sn and dn in the nome q
+    k, m = 2 * np.arange(24) + 1, np.arange(1, 40)
+    sn = 2 * np.pi / (K * np.sqrt(x)) * (q ** (k / 2) / (1 - q**k)) @ np.sin(np.outer(k, theta))
+    dn = np.pi / (2 * K) * (1 + 4 * (q**m / (1 + q ** (2 * m))) @ np.cos(np.outer(2 * m, theta)))
+    a = x * np.exp(-4 * B * at)
+    f, mu = np.fft.fft(np.sqrt((1 - a) / (1 - x)) * dn / np.sqrt(1 - a * sn**2)), np.fft.fftfreq(n, 1 / n)
+    C, f[0] = f[0] / n, 0
+    f[1:] /= 1j * mu[1:]
+    P = w * C / (2 * at) * np.fft.ifft(f) * (0 if MUT == "phase" else 1)
+    return np.array([part, np.exp(-P).mean(), np.exp(-P - 2j * theta).mean()])
+
+
+def strength_in(center, w):
+    """A^2 as a series in L2/omega^2 of a center given by orders"""
+    n = len(center)
+    L2, back = np.zeros(n, complex), np.zeros(n, complex)
+    for m in {m for d in center for m in d}:
+        a = np.array([d.get(m, 0) for d in center])
+        L2[1:] += np.convolve(a, a.conj())[: n - 1] / (2 * w * w)
+    back[1] = 1 / L2[1]
+    for _ in range(n):
+        e = compose(back, L2)
+        e[1] -= 1
+        back = back - compose(e, np.eye(n, 1, -1)[:, 0] / L2[1])
+    return back
+
+
+def tau_series(w, N, late, center, radius=0.35):
+    """1, T_1, T_2, ... of tau itself, F0 included, as the power u^N reads it: one order less than stored"""
+    n = len(late)
+    times = lambda a, b: np.convolve(a, b)[:n]
+    F = circle(lambda x: (1 - x) * complex_K(np.array(x)) ** 2, n, radius)
+    A2 = compose(strength_in(center, w), -2 / np.pi**2 * np.arange(n) * F)
+    ln_g = compose(log_series(np.array(late)), A2) + np.r_[log_series(A2[1:]) / 2, 0]
+    j, iw, g, T = np.arange(N), 1j * w, np.zeros(n, complex), np.zeros(n, complex)
+    g[0] = np.exp(1j * np.angle((1 + 2 * j + iw) * (2 + 2 * j + iw)).sum())
+    for k in range(1, n):
+        g[k] = sum(i * ln_g[i] * g[k - i] for i in range(1, k + 1)) / k
+    part, m0, m2 = circle(lambda x: parts_at(x, w, N), n, radius)
+    g = times(m0, g) + times(m2, g.conj())
+    for k in range(n):
+        T[k] = (g[k] - sum(T[i] * part[k - i] for i in range(k))) / part[0]
+    return (T / T[0])[:-1]
+
+
 def stored():
     """{omega: [(N, late, center), ...]} of data/tail_resonances_orders.csv"""
     out = {}
@@ -592,6 +670,41 @@ def command_growth():
     write("_growth", "m a b lambda V c re_T_computed_at_7.96 im_T_computed_at_7.96 change_with_radius", rows)
 
 
+def end_of_series(size, first, power=False):
+    """alpha^2 where the series ends, from sizes C/r^m, or C m^p/r^m with `power`, fitted to the orders from `first` on,
+    and its range at twice the error of the fit"""
+    import la
+
+    m = np.arange(first, len(size) + 1.0)
+    fit = la.lstsq(np.column_stack([np.ones(len(m)), m, np.log(m)][: 2 + power]), np.log(size[first - 1 :]))
+    left = fit.resid @ fit.resid / (len(m) - 2 - power)
+    error = np.sqrt(left * fit.cov[1, 1])
+    return [np.exp(-fit.x[1] + q * error) for q in (0, -2, 2)]
+
+
+def command_terms():
+    """sums of 8, 11 and 14 orders are kept for a few alpha^2 as well: they settle below the end and grow beyond it"""
+    rows = []
+    for w, powers in stored().items():
+        for N, late, center in (r for r in powers if len(r[1]) > 12):
+            T, other = (tau_series(w, N, late, center, r) for r in (0.35, 0.5))
+            size = abs(T[1:])
+            ends = {f"from order {n}": end_of_series(size, n) for n in (3, 5, 7)}
+            ends["from 3 with a power of m"] = end_of_series(size, 3, power=True)
+            print(f"omega {w:g}, S {w * w / 4 / N:.3f}, {len(size)} orders; alpha^2 where the series ends:")
+            print("  " + "; ".join(f"{k} {e[0]:.2f} ({e[1]:.2f} to {e[2]:.2f})" for k, e in ends.items()))
+            for x in (0.25, 0.5, 0.75, 0.908):
+                sums = [np.log(abs(T[: n + 1] @ x ** np.arange(n + 1))) for n in (8, 11, 14)]
+                print(f"  ln|tau| at alpha^2 {x}, sums of 8, 11, 14 orders: " + " ".join(f"{v:.2f}" for v in sums))
+            for m in range(1, len(T)):
+                grow = f"{size[m - 1] / size[m - 2]:.3f}" if m > 1 else ""
+                rows.append([f"{w:g}", N, m, *parts(T[m]), f"{size[m - 1]:.4f}", f"{abs(T[m] - other[m]):.1e}", grow])
+                rows[-1] += [f"{e:.3f}" for k in ("from order 5", "from 3 with a power of m") for e in ends[k]]
+    head = "omega N m re_T im_T size change_with_radius growth end end_low end_high"
+    head += " end_power end_power_low end_power_high"
+    write("_terms", head, rows)
+
+
 def command_factor():
     xs = (0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.85, 0.87, 0.89, 0.9, 0.908, 0.92, 0.93, 0.94, 0.95)
     rows = [[x, f"{ln_factor(x):.6f}", f"{np.log(1 - x):.6f}"] for x in xs]
@@ -613,6 +726,10 @@ def check():
     f, z = ln_factor(1e-3) / 1e-3, center_part(80.0)
     test(abs(f + 1) < 1e-3, f"ln F0 = {f:.5f} alpha^2 on the exact curve, derived -1")
     test(abs(z - CENTER) < 1e-4, f"the center's change gives {z:.5f} alpha^2, derived {CENTER:.5f}")
+    T = tau_series(7.96, *stored()[7.96][-1])
+    for m, r in zip((1, 2, 3), csv.DictReader(open(f"{DATA}_growth.csv"))):
+        old = complex(float(r["re_T_computed_at_7.96"]), float(r["im_T_computed_at_7.96"]))
+        test(abs(T[m] - old) < 0.1, f"T_{m} at omega 7.96 on a complex circle {T[m]:.2f}, by `growth` {old:.2f}")
     row = read_waves()[12.0]
     a, old = sum(five_waves(12.0)), complex(float(row["re_T2"]), float(row["im_T2"]))
     test(abs(a - old) < 0.5, f"T_2 at omega 12 again: {a:.3f}, stored {old:.3f}")
@@ -629,9 +746,9 @@ if __name__ == "__main__":
         command_orders(*args[1:])
     elif args[:1] == ["waves"]:
         command_waves([float(x) for x in args[1:]])
-    elif args[0:1] in (["table"], ["growth"], ["factor"]):
-        {"table": command_table, "growth": command_growth, "factor": command_factor}[args[0]]()
-    elif args[:1] == ["check"] and MUT in (None, "speed", "product", "sign", "radius"):
+    elif args[0:1] in (["table"], ["growth"], ["terms"], ["factor"]):
+        {"table": command_table, "growth": command_growth, "terms": command_terms, "factor": command_factor}[args[0]]()
+    elif args[:1] == ["check"] and MUT in (None, "speed", "product", "sign", "radius", "phase"):
         sys.exit(check())
     else:
         sys.exit(__doc__)

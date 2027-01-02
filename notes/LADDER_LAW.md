@@ -25,8 +25,8 @@ plain quadratic in √(n + 1) misses 100 by less than either.**
   powers. A formal calculation at the first order in the size of the center gives a resonance of three waves instead.
   The factor's logarithm grows like √ω at that order and turns once per 21.8 in ω ("The tail's own factor, worked out").
   Two independent computations agree with it. At the solutions the higher orders count too. The second is derived in
-  [TAIL_RESONANCES.md](TAIL_RESONANCES.md), and their series does not reach the solutions. So this is a reason and not
-  yet a law.
+  [TAIL_RESONANCES.md](TAIL_RESONANCES.md), and the terms of their series grow at the solutions up to the order 15. So
+  this is a reason and not yet a law.
 - **What is measured in the place of the two fitted remainders:** solves on both sides of a solution read the tail's own
   factor and the source's amplitude 𝒦 apart ("The two parts apart, next to the solutions"). At solutions 12, 16, 20 and
   28 the angle of 𝒦 is −1/4 of a turn to within 0.01 with the source taken out of the tail's side. So there the phase
