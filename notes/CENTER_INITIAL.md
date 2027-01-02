@@ -86,13 +86,12 @@ n²/4)(F² − 1)), is 2.9 to 3.1. Which formula gives the rate is open.
 
 Start at 0.15 to 0.7 of the rest before. Light that arrives before the reversal is that of the solution. Beyond it stand
 a steady core's tail and Kol's reversal, which leaves out 0.003 to 0.03 of the rate (rms). In all eight runs of
-solutions 3 and 4 a horizon forms 0.7 to 1.3 in τ before the reversal is due. The solved rays reverse on time within
-0.007.
+solutions 3 and 4 a horizon forms 0.7 to 1.3 in τ before the reversal is due. The solved rays reverse within 0.007 of
+it.
 
 ## 7. Open
 
-- **When the next reversal comes** is mostly one number, the size of the growing shape (section 4). What sets it is
-  open.
+- **When the next reversal comes** is mostly one number, the size of the growing shape (section 4). This is open.
 - **The limit of T at the reversal.** The program cannot carry the common course to its end, since rounding grows too
   large. If the core of solution 6 kept the rate at which it shrinks at 4.5 to 5.8 l, it would end at 7.1 to
   7.2 l. So 6.88 l, from the law L − a·e^(−h/2), is not the end of a core of constant F, or not final.
