@@ -195,7 +195,7 @@ def https_url(x):
 
 def refs_problems(refs, raw=RAW):
     """the refs entries that are neither URLs nor commits that resolve: an entry is one or more https URLs with a host, or
-    "HASH", "main HASH" (this repository) or "raw FOLDER HASH" (the raw-data clone or raw + "2", its tree holding FOLDER), each with an
+    "HASH", "main HASH" (this repository) or "raw FOLDER HASH" (the raw-data clone, raw + "2" or raw + "3", its tree holding FOLDER), each with an
     optional note in parentheses at its end"""
     bad = []
     for e in split_refs(refs):
@@ -204,7 +204,7 @@ def refs_problems(refs, raw=RAW):
             continue
         if (len(w) == 1 and commit_in(HERE, w[0])) or (len(w) == 2 and w[0] == 'main' and commit_in(HERE, w[1])):
             continue
-        if len(w) == 3 and w[0] == 'raw' and any(commit_in(r, w[2]) and git_type(r, f'{w[2]}:{w[1]}') == 'tree' for r in (raw, raw + '2')):
+        if len(w) == 3 and w[0] == 'raw' and any(commit_in(r, w[2]) and git_type(r, f'{w[2]}:{w[1]}') == 'tree' for r in (raw, raw + '2', raw + '3')):
             continue
         bad.append(e)
     return bad

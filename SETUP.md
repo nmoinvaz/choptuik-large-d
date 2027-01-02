@@ -43,7 +43,8 @@ macOS and Linux:
 ```sh
 git clone https://github.com/nmoinvaz/choptuik-large-d && cd choptuik-large-d
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw   # raw output to 2026-12-26, 7.7 GB, read by some scripts
-git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2 # raw output from then on
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2 # from then to 2027-01-02, 5 GB
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw3 ../choptuik-large-d-raw3 # raw output from then on
 uv python install 3.14                     # the newest 3.14 this uv offers
 uv venv --seed --python 3.14 .venv         # --seed puts pip in the venv, which hp/build.sh calls
 source .venv/bin/activate

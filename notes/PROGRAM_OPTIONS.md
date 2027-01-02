@@ -127,6 +127,10 @@ script.py` runs a script with numpy's fits instrumented and prints each one's co
 
 ## 10. The raw-data repositories
 
+There are three, each public. New folders go to choptuik-large-d-raw3 since 2027-01-02, when the second one had reached
+5 GB. `hp/raw_sources.py` and `hp/pinned_raw.sh` read the first two. The exporters need nothing from the third one yet;
+the first folder there that an exporter reads has to add it to both.
+
 Raw output is never committed to this repository: `python3 raw_type_files.py check` (Lint workflow) fails on a tracked
 npz, log or jsonl file that `data/raw_type_allow.csv` does not list, and the list holds only files added before
 2026-10-27 and the few that CI or a certificate reads. A script in main that reads raw output takes its directory as

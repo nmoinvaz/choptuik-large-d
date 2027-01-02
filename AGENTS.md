@@ -56,7 +56,7 @@ Rules for the Claude sessions that run computations here.
   confirms, sharpens or refutes a listed tie, name the rows it changes and the new rows in your report, in the table's
   columns and without an id. They are entered at the merge, with the finding.
 - **Raw output goes to
-  [choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2),** one folder per task and machine: records,
+  [choptuik-large-d-raw3](https://github.com/nmoinvaz/choptuik-large-d-raw3),** one folder per task and machine: records,
   states, checkpoints and logs. It never stays on one machine's disk only, and it is never committed here
   (`python3 raw_type_files.py check`).
   1. Clone it once beside your checkout. In a partial clone also run `git config gc.auto 0` and
@@ -68,10 +68,12 @@ Rules for the Claude sessions that run computations here.
      worktree, because a rebase rewrites files on disk.
   4. Add to your own folder only. No other project's files, no credentials, no personal files, no file over 90 MB, and
      never a force-push.
-- **Citations of raw output,** "raw FOLDER HASH", are looked up in that repository and in the first one,
-  [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw), which takes no new folder. Hashes from before
-  2026-11-10 are found in its HASH_MAP.csv. The programs that write for long refuse a path outside a task folder
-  (`hp/raw_out.py`; `--allow_unraw` for tests only). More on both repositories: notes/PROGRAM_OPTIONS.md, section 10.
+- **Citations of raw output,** "raw FOLDER HASH", are looked up in that repository and in the two before it,
+  [choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2) and
+  [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw). Those take no new folder; a task that has one
+  there goes on using it. Hashes from before 2026-11-10 are found in the first one's HASH_MAP.csv. The programs that
+  write for long refuse a path outside a task folder (`hp/raw_out.py`; `--allow_unraw` for tests only). More on the
+  repositories: notes/PROGRAM_OPTIONS.md, section 10.
 - **Stored D:** read each row's D the way its solve was made (#1224), with `dd_parts.D_exact(row)` (a Fraction), `D_mp`
   (an mpf) or `algfit.arb_D`, never with a `float(D)` of your own. At D = 255 half an ulp of D moves Δ by up to 4×10⁻¹⁸,
   thousands of times the rows' error.
