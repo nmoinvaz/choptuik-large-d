@@ -5,7 +5,7 @@ the center, τ = −ln T, F = dσ/dτ there, z = ln(r/T), w± = r(Π ± Φ), h h
 at a reversal,** the core's own unit. The *share* is the time since the last reversal over h. All numbers are computed,
 D 4 unless said. **Verdict:**
 
-1. **Yes, by the equations.** The ingoing wave on one light ray at the share 0.15 gives F until 0.6 within 2×10⁻⁴.
+1. **Yes, by the equations:** the ingoing wave on one light ray at the share 0.15 gives F until 0.6 within 2×10⁻⁴.
 2. **No, as a cause that could be known.** A small change of that wave grows by 150, 2×10³, 3×10⁴ and 7×10⁵ until 0.6 in
    solutions 3 to 6.
 3. **The edge relation F′ = (w₊ − W)/W₁ with a linear wave outside fails,** 3 % off at 0.17 to 0.27.
@@ -86,15 +86,15 @@ n²/4)(F² − 1)), is 2.9 to 3.1. Which formula gives the rate is open.
 
 Start at 0.15 to 0.7 of the rest before. Light that arrives before the reversal is that of the solution. Beyond it stand
 a steady core's tail and Kol's reversal, which leaves out 0.003 to 0.03 of the rate (rms). In all eight runs of
-solutions 3 and 4 a horizon forms, 0.7 to 1.3 in τ before the center is due to reverse. The solved rays reverse within
-0.007 of the right time. Later the shell lies within the core.
+solutions 3 and 4 a horizon forms 0.7 to 1.3 in τ before the reversal is due. The solved rays reverse on time within
+0.007.
 
 ## 7. Open
 
 - **When the next reversal comes** is mostly one number, the size of the growing shape (section 4). What sets it is
   open.
-- **The limit of T at the reversal.** The program cannot carry the common course to its end, since rounding grows to
-  order one before. If the core of solution 6 kept the rate at which it shrinks at 4.5 to 5.8 l, it would end at 7.1 to
+- **The limit of T at the reversal.** The program cannot carry the common course to its end, since rounding grows too
+  large. If the core of solution 6 kept the rate at which it shrinks at 4.5 to 5.8 l, it would end at 7.1 to
   7.2 l. So 6.88 l, from the law L − a·e^(−h/2), is not the end of a core of constant F, or not final.
 - **Why e^(−h/2)** is open. A shift of the end grows like e^τ in every D and would be of order one at mid-rest. But then
   F at a fixed τ after the reversal should converge by 0.40 per solution. It does by 0.48 at 0.2 and by 0.77 at 1.
