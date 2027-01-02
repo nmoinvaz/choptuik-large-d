@@ -15,9 +15,9 @@ large-sizes = []
 few-sizes = []
 
 [dependencies]
-multidouble = "=10.5.1"
-multishoot = "=16.0.0"
-multisolver = "=0.12.0"
+multidouble = "=10.13.1"
+multishoot = "=16.1.1"
+multisolver = "=0.12.2"
 rayon = "1.10"
 
 [profile.release]

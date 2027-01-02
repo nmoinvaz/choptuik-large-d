@@ -5,7 +5,7 @@ edition = "2021"
 description = "Double-double runs of family_referee's flow, on the fixed schedule of border_second.py"
 
 [dependencies]
-multidouble = "=10.11.0"  # the version hp/Cargo.toml pins
+multidouble = "=10.13.1"  # the version hp/Cargo.toml pins
 
 [profile.release]
 opt-level = 3
