@@ -1,18 +1,7 @@
 # The action to the point next to the center, and the size of the source (#1326)
 
-```
-ln|K| - ln ω - action, at each solution     o point steady (spread ≤ 0.04)     ? point unsteady (0.15 to 0.28)
-above solution 20 the ln|K| read here is off by up to about 0.2
-solution      8     12    16    20    28    36    50    75    100
-   -0.07            ?
-   -0.09                                          o
-   -0.10                        ?
-   -0.11                              o
-   -0.14                                    o
-   -0.15                                                o
-   -0.19                  ?                                   o
-   -0.25      o
-```
+The sizes ln|𝒦| that this note compares with are those of ARMS_APART.md. From solution 20 on they are too high by 0.04
+to 0.07 ([NEAR_PART.md](NEAR_PART.md) has the corrected ones), so the comparison is to be made again.
 
 One row would mean a law with one number. With the ln|K| read here it is not one row, and that reading is at fault.
 
