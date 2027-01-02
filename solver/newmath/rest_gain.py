@@ -6,11 +6,12 @@ Run from the repository's root as `python3 solver/newmath/rest_gain.py CMD`. A C
   list                                               the states read, one per line
   one  DIR K D PATH [--mutate=mass|period]           C of one state, both readings, one json line on stdout. PATH is relative to DIR
   table ROWS                                         rest_gain.csv from the rows of the normal run and the mass run in ROWS, and the tables and the score of the forecast
-  check DIR ROWS [--mutate=plant|line|place]         D 4 solution 4 against the stored values of rest_length.py, the factor against the review's, the planted case
+  check DIR ROWS [--mutate=plant|line|place|flowshift]         D 4 solution 4 against the stored values of rest_length.py, the factor against the review's, the planted case
                                                      (plant: the scale not carried into the slope; line, place: the review's controls), the controls mass, period
-                                                     (ROWS holds their runs) and quarter (C times i)
+                                                     (ROWS holds their runs), quarter (C times i) and the flow-state reader against the .rts rows (flowshift: its L constant moved by 0.1)
 
 A: the steady self-similar core of the center's rate, read along ln(r/T) = 0.6 and 1.0 (rest_length.py `table`, for any D from the center's path of the state).
+Flow-solver states (.txt, solutions 5 and 6) are read by `FlowRest` for reading A only; it needs the flow_period binary (FLOW_PERIOD_BIN).
 S: the solved leftover field along curves of depth 0.3, 0.4, 0.5 (rest_length.py `solved`). DIR is the directory of the second raw repository."""
 import csv
 import json
@@ -93,6 +94,13 @@ STATES = [(4, 3.5, S4LOW + "M160/3.5.rts"), (4, 3.7, S4LOW + "M160/3.7.rts"), (4
           (2, 4.0, QUIET + "s2_D4_M96.rts"), (2, 5.0, "I1326-whole-d-dh170/at/s2_D5_M96.rts"),
           (1, 3.5, "I1326-split-mm5/in/3.5.rts"), (1, 3.7, MODES + "sprite3/highm15_D3.7000_M256_o96.rts"), (1, 3.9, HID + "D3.9.rts"),
           (1, 4.0, QUIET + "s1_D4_M48.rts"), (1, 4.0, MODES + "dh170/st/d4_M96.rts"), (1, 5.0, MODES + "sprite3/f_m64_D5.0000_o48.rts")]
+FL, FL6, FL3 = ("raw2:I1326-flow-low-mm5/sol/", "raw2:I1326-flow6-mm5/", "raw2:I1326-five_low-dh370/sol/")
+# flow-solver states (.txt), the center's path from FlowRest: the conversion is tested on the first three, whose .rts rows are above
+FLOWSTATES = [(3, 4.0, FL + "s3_4_G2.txt"), (3, 4.0, FL + "s3_4_G3.txt"), (4, 4.5, FL + "w4_4.5.txt"), (4, 4.7, FL + "w4_4.7.txt"),
+              (5, 3.5, FL3 + "w5_3.5_G2.txt"), (5, 3.7, FL3 + "w5_3.7_G2.txt"), (5, 3.9, FL3 + "w5_3.9_G2.txt"), (5, 4.0, FL + "s5_4_G2.txt"), (5, 4.1, FL + "w5_4.1.txt"),
+              (5, 4.3, FL + "s5_4.3_G2.txt"), (5, 4.5, FL + "s5_4.5_G2.txt"), (5, 4.7, FL + "w5_4.7.txt"),
+              (6, 3.85, "raw3:I1326-sixdown-dh170/sol/s6_3.85_G1.txt"), (6, 3.9, "raw3:I1326-sixdown-dh170/sol/s6_3.9_G1.txt"), (6, 4.0, FL6 + "sol/s6_4_G2.txt"),
+              (6, 4.1, FL6 + "walk/s6_4.1.txt"), (6, 4.3, FL6 + "walk/s6_4.3.txt"), (6, 4.5, FL6 + "sol/s6_4.5_G2.txt"), (6, 4.7, FL6 + "walk/s6_4.7.txt")]
 
 
 def resolve(root, path, cache):
@@ -108,6 +116,92 @@ def resolve(root, path, cache):
         with open(out, "wb") as f:
             subprocess.run(["git", "-C", base, "show", "origin/main:" + rest], stdout=f, check=True)
     return out
+
+
+FLOWBIN = os.environ.get("FLOW_PERIOD_BIN", os.path.join(HERE, "flow_period", "target", "release", "flow_period"))
+
+
+class FlowRest:
+    """the center's rest of a flow solution (solver/newmath/flow_period, a .txt file) in the form steady() reads: n, s, h, D and `path` = (f, L, F), with
+    f = sqrt2 |phi| at the center rising, L = ln(time left) less `fixed`, F = -df/dL. The clock x is the flow's s = -ln R. Time left: T e^s = int_0^inf 2 e^(-y) / g1(s + y) dy
+    (du/ds = 2R/g1, flow_period.py center). phi on the cone at each piece from the ray's H, (n/2) int_0^1 H X^(n/2-1) dX. `fixed` = ln R + up sqrt2 phi_cone + h s/2
+    at the largest cone gradient, as rest_length.center has it (on the cone X = -T)."""
+    NX = 8192
+
+    def cone_phi(self, X, H, b, xs, x1):
+        """phi at X = 1 of the ray, (n/2) int_0^1 H X^(n/2 - 1) dX: the nodes to the last one (spline), then the series in ln X"""
+        from scipy.interpolate import CubicSpline
+        a = self.n / 2
+        sp = CubicSpline(X, H)
+        v = np.linspace(0, X[-1] ** a, 40001)  # v = X^a, so that X^(a - 1) dX = dv / a
+        y = sp(v ** (1 / a))
+        first = (v[1] - v[0]) / 3 * (y[0] + y[-1] + 4 * y[1:-1:2].sum() + 2 * y[2:-1:2].sum()) / a
+        u, wgt = np.polynomial.legendre.leggauss(24)
+        lo = math.log(X[-1])
+        yy = lo / 2 * (u - 1)
+        ser = sum(bk * (yy / xs) ** k for k, bk in enumerate(b))
+        second = (-lo / 2) * np.sum(wgt * ser * np.exp(a * yy))
+        return a * (first + second)
+
+    def __init__(self, path):
+        from scipy.interpolate import make_interp_spline
+        head = open(path).read(400).split("\n")
+        self.D, self.h, S = float(head[1].split()[0]) + 2, float(head[2].split()[0]), int(head[2].split()[2])
+        self.n, self.k = self.D - 2, None
+        self.s, h, n = math.sqrt(self.n + 1), self.h, self.NX
+        lines = open(path).read().split("\n")
+        K = int(lines[3].split()[8])
+        spec = lines[3].split()
+        H1, at, grids = [], 4, {}
+        for _ in range(S):
+            jj, count = (int(v) for v in lines[at].split())
+            if jj not in grids:
+                g = subprocess.run([FLOWBIN, "grid", f"d={self.D!r}", f"j={jj}"] + [f"{a}={b}" for a, b in zip(("n0", "nn", "nf", "jn", "wn", "wf", "x1", "xs", "k"), spec)],
+                                   capture_output=True, text=True, check=True).stdout.split("\n")
+                grids[jj] = np.array([float(v) for v in g[2:] if v])
+            X = grids[jj]
+            v = np.array([float(lines[at + 1 + i].split()[0]) for i in range(count)])
+            assert len(X) + K + 1 == count
+            H1.append(self.cone_phi(X, v[:len(X)], v[len(X):], float(spec[7]), float(spec[6])))
+            at += count + 1
+        H1 = np.array(H1)
+        t = np.array([[float(v) for v in r.split()] for r in subprocess.run([FLOWBIN, "track", path], capture_output=True, text=True, check=True).stdout.split("\n") if r])
+        sg, p, g1 = t[:, 0], t[:, 1], t[:, 2]
+        x = np.arange(n) * h / n
+        ext = lambda f, sg_: make_interp_spline(np.r_[sg - h, sg, sg + h, 2 * h], np.r_[sg_ * f, f, sg_ * f, f[0]], k=5)  # noqa: E731
+        a = ext(2 / g1, 1)(x)
+        k = np.fft.fftfreq(n, 1 / n) * 2 * math.pi / h
+        Te = np.fft.ifft(np.fft.fft(a) / (1 - 1j * k)).real
+        F = -math.sqrt(2) * ext(p, -1)(x) * Te
+        lnT = np.log(Te) - x
+        dlnT = np.gradient(lnT, x)
+        df = F * dlnT
+        I = np.r_[0, np.cumsum(0.5 * (df[1:] + df[:-1]) * np.diff(x))]
+        Ih = I[-1] + 0.5 * (df[-1] + (-df[0])) * (h / n)
+        f = I - Ih / 2
+        Hs = np.r_[H1, -H1]
+        m = len(Hs)
+        c = np.fft.fft(Hs) / m
+        w = np.fft.fftfreq(m, 1 / m) * math.pi / h
+        cone = lambda sv: math.sqrt(2) * (np.exp(1j * np.outer(np.atleast_1d(sv), w)) @ c).real  # noqa: E731
+        K2 = 6
+        S_ = np.concatenate([x + j * h for j in range(-1, K2)])
+        sgn = np.concatenate([np.full(n, (-1.0) ** j) for j in range(-1, K2)])
+        lnTx = np.concatenate([lnT - j * h for j in range(-1, K2)])
+        fx, Fx = sgn * np.tile(f, K2 + 1), sgn * np.tile(F, K2 + 1)
+        cn = cone(S_)
+        g = np.gradient(cn, S_)
+        win = np.where((S_ > 0.4 * h) & (S_ < 1.6 * h))[0]
+        i = win[np.argmax(np.abs(g[win]))]
+        up = np.sign(g[i])
+        fixed = -S_[i] + up * cn[i] + h * self.s / 2 + (0.1 if MUT == "flowshift" else 0.0)
+        L, ff = lnTx - fixed, up * fx
+        Fr = -np.gradient(ff, L)
+        ends = np.where(np.diff(np.sign(Fr)) != 0)[0]
+        aa, bb = min(((u + 1, v) for u, v in zip(ends, ends[1:]) if ff[v] > ff[u]), key=lambda ab: abs(L[ab[0]] + self.s * ff[ab[1]] - h / 2))
+        self.H1 = H1
+        self.path = ff[aa:bb + 1], L[aa:bb + 1], Fr[aa:bb + 1]
+        self.fixed, self.up, self.cone_at = fixed, up, (S_[i], cn[i])
 
 
 def turns(v):
@@ -178,12 +272,13 @@ def solved(R):
 
 
 def one(directory, k, D, full, path):
-    R = rw.Rest(directory, (k, D), full)
+    flow = full.endswith(".txt")
+    R = FlowRest(full) if flow else rw.Rest(directory, (k, D), full)
+    assert abs(R.D - D) < 1e-6
     rows = []
     st = [steady(R, z) for z in (0.6, 1.0)]
     A, A2, c = [v[0] for v in st], [v[1] for v in st], st[0][2]
-    S = solved(R)
-    for name, v in (("A", A), ("A2", A2), ("S", S)):
+    for name, v in (("A", A), ("A2", A2)) + (() if flow else (("S", solved(R)),)):
         m = complex(np.mean(v))
         rows.append(dict(D=D, solution=k, reading=name, size=abs(m), turns=turns(m), spread=float(max(map(abs, v)) / min(map(abs, v)) - 1), h=R.h, state=path,
                          F={f"{a}-{b}": mean_rate(c, a, b) for a, b in WINDOWS}))
@@ -216,7 +311,7 @@ def variants(rows):
     N = read_rows(rows)
     M = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows, "mass")}
     first = {}
-    for k, D, path in STATES:
+    for k, D, path in STATES + FLOWSTATES:
         first.setdefault((k, D), path)
     Fof = {(r["solution"], r["D"]): r["F"] for r in N if r["state"] == first.get((r["solution"], r["D"]))}
     out = []
@@ -290,6 +385,87 @@ def report(V):
     return V
 
 
+FORECAST56 = {5: (3.5, 3.7, 3.9, 4.1, 4.3, 4.5, 4.7), 6: (3.9, 4.1, 4.3, 4.5, 4.7)}
+
+
+def report56(V):
+    """solutions 5 and 6 against the forecast (size 0.59 +- 0.03, a smaller range over D than solution 4, the angle closer to 0 than solution 4's), reading A"""
+    cols = {k: pick(V, k, "A", "factor", "0.1-0.5") for k in (3, 4, 5, 6)}
+    ins = {k: pick(V, k, "A", "inside", "moment") for k in (3, 4, 5, 6)}
+    for name, c in (("with the factor (window 0.1-0.5)", cols), ("with the factor inside the integral", ins)):
+        Ds = sorted(set().union(*c.values()))
+        print(f"\n{name}, reading A: size at turns, solutions 3 to 6\n\n| D | 3 | 4 | 5 | 6 |\n|---|---|---|---|---|")
+        for D in Ds:
+            print(f"| {D:g} | " + " | ".join(f"{c[k][D]['size']:.3f} at {c[k][D]['turns']:+.3f}" if D in c[k] else "" for k in (3, 4, 5, 6)) + " |")
+    print(f"\ninside column, range of the size over D 3.5 to 4.7 and the largest angle: " + ", ".join(
+        f"s{k} {max(v['size'] for D, v in ins[k].items() if 3.5 <= D <= 4.7) - min(v['size'] for D, v in ins[k].items() if 3.5 <= D <= 4.7):.3f} / {max(abs(v['turns']) for D, v in ins[k].items() if 3.5 <= D <= 4.7):.3f}" for k in (3, 4, 5, 6)))
+    print("\nsize range over D 3.5 to 4.7 (solution 3, 4, 5, 6 each over its own D there), and the slope of the size against D by least squares\n")
+    print("| solution | D | size hits of 0.59 +- 0.03 | size range | size slope per unit D | angle at the first and last D | angle closer to 0 than solution 4 |\n|---|---|---|---|---|---|---|")
+    for k in (3, 4, 5, 6):
+        d = {D: v for D, v in cols[k].items() if 3.5 <= D <= 4.7}
+        x = sorted(d)
+        z = [d[D]["size"] for D in x]
+        slope = np.polyfit(x, z, 1)[0]
+        test = [D for D in FORECAST56.get(k, ()) if D in d]
+        hits = sum(abs(d[D]["size"] - BAR["size"][0]) <= BAR["size"][1] for D in test)
+        closer = [D for D in test if D in cols[4] and abs(d[D]["turns"]) < abs(cols[4][D]["turns"])]
+        print(f"| {k} | {x[0]:g} to {x[-1]:g} | " + (f"{hits} of {len(test)}" if test else "") + f" | {max(z) - min(z):.3f} | {slope:+.3f} | {d[x[0]]['turns']:+.3f}, {d[x[-1]]['turns']:+.3f} | "
+              + (f"{len(closer)} of {len([D for D in test if D in cols[4]])}" if k in (5, 6) else "") + " |")
+    print("\nthe other columns, solutions 5 and 6: size at turns\n\n| solution | D | no factor | D 4 factor | inside |\n|---|---|---|---|---|")
+    for k in (5, 6):
+        a, b, c = (pick(V, k, "A", h, w) for h, w in (("none", ""), ("d4", ""), ("inside", "moment")))
+        for D in sorted(a):
+            print(f"| {k} | {D:g} | " + " | ".join(f"{q[D]['size']:.3f} at {q[D]['turns']:+.3f}" for q in (a, b, c)) + " |")
+    return V
+
+
+HCSV = os.path.join(HERE, "rest_gain_hslope.csv")
+
+
+def hslope(V):
+    """slope of ln(size) against the half period h between solutions k and k + 1 at one D, for the inside column and for C without the factor (reading A)"""
+    cols = {"inside": ("inside", "moment"), "none": ("none", ""), "factor": ("factor", "0.1-0.5")}
+    rows = []
+    for name, (how, w) in cols.items():
+        P = {k: pick(V, k, "A", how, w) for k in (3, 4, 5, 6)}
+        for D in sorted(set().union(*P.values())):
+            for k in (3, 4, 5):
+                if D in P[k] and D in P[k + 1]:
+                    a, b = P[k][D], P[k + 1][D]
+                    rows.append(dict(column=name, D=D, pair=f"{k}-{k + 1}", h0=a["h"], h1=b["h"], size0=a["size"], size1=b["size"],
+                                     slope=(math.log(b["size"]) - math.log(a["size"])) / (b["h"] - a["h"])))
+    with open(HCSV, "w", newline="") as f:
+        w = csv.DictWriter(f, ["column", "D", "pair", "h0", "h1", "size0", "size1", "slope"], lineterminator="\n")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: (f"{v:.5g}" if isinstance(v, float) else v) for k, v in r.items()})
+    for name in cols:
+        print(f"\nslope of ln(size) against h between neighbouring solutions, column {name}\n\n| D | 3-4 | 4-5 | 5-6 | 4-5 against 5-6 |\n|---|---|---|---|---|")
+        for D in sorted({r["D"] for r in rows if r["column"] == name}):
+            g = {r["pair"]: r["slope"] for r in rows if r["column"] == name and r["D"] == D}
+            rel = f"{100 * (g['5-6'] - g['4-5']) / abs((g['5-6'] + g['4-5']) / 2):+.0f}%" if "4-5" in g and "5-6" in g else ""
+            print(f"| {D:g} | " + " | ".join(f"{g[q]:+.4f}" if q in g else "" for q in ("3-4", "4-5", "5-6")) + f" | {rel} |")
+
+
+def flow_checks(directory, rows):
+    """the flow-state reader against the .rts reader on the states that have both; size within 3 % and 0.01 of a turn of the stored row"""
+    N = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows)}
+    first = {}
+    for k, D, path in STATES:
+        first.setdefault((k, D), path)
+    bad = 0
+    for k, D, path in FLOWSTATES[:4]:
+        if (k, D) not in first:
+            continue
+        r = N[(k, D, "A", first[(k, D)])]
+        f = [q for q in one("/", k, D, resolve(directory, path, "/tmp/rest_gain_states"), path) if q["reading"] == "A"][0]
+        ds, dt = 100 * (f["size"] / r["size"] - 1), f["turns"] - r["turns"]
+        ok = abs(ds) < 3 and abs(dt) < 0.01
+        print(f"flow state against .rts, solution {k} D {D:g}: size {ds:+.1f}%, angle {dt:+.4f} of a turn (bars 3 % and 0.01): {'pass' if ok else 'FAIL'}")
+        bad |= not ok
+    return bad
+
+
 def check(directory, rows):
     bad = 0
     N = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows)}
@@ -322,6 +498,7 @@ def check(directory, rows):
         ok = all(fires(ds, dt) for _, ds, dt in line)
         print(f"control {mut} ({text}): " + "; ".join(f"s{k[0]} D{k[1]:g} {ds:+.1f}% {dt:+.3f}" for k, ds, dt in line) + f": {'fires' if ok else 'DOES NOT FIRE'}")
         bad |= not ok
+    bad |= flow_checks(directory, rows)
     V = variants(rows)
     d = pick(V, 4, "A", "factor", "0.1-0.5")
     test = [D for D in sorted(d) if D not in PREVIEW]
@@ -335,7 +512,7 @@ def check(directory, rows):
 
 def main():
     if ARGS[0] == "list":
-        for k, D, p in STATES:
+        for k, D, p in STATES + FLOWSTATES:
             print(k, D, p)
         return 0
     if ARGS[0] == "one":
@@ -344,7 +521,8 @@ def main():
             print(json.dumps(r))
         return 0
     if ARGS[0] == "table":
-        report(table(ARGS[1]))
+        V = report56(report(table(ARGS[1])))
+        hslope(V)
         return 0
     if ARGS[0] == "check":
         return check(ARGS[1], ARGS[2])

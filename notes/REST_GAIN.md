@@ -19,6 +19,9 @@ python3 solver/newmath/rest_gain.py check .. ../choptuik-large-d-raw3/I1326-loop
 python3 solver/newmath/plot_rest_gain.py --check
 ```
 
+The rows of solutions 5 and 6 read flow-solver states (section 6), which needs the built `solver/newmath/flow_period`
+binary (`cargo build --release` there, or `FLOW_PERIOD_BIN=<path>`); `check` rebuilds four of those rows.
+
 ## 1. What was read
 
 - **A, steady tail.** The center's rate along the rest, from the state, gives the tail of a steady core. C is the mean
@@ -110,3 +113,104 @@ and 4 at one D differ by a few percent, so the comparison cannot tell them apart
 - Not done: what makes the factor of 0.59 (about 1/1.7) and why the angle turns after D 4.3. The steady rate inside the
   factor is an assumption of the review, and the mean F of the windows runs from 2.6 (early) to 1.7 (late) at D 4 and
   from 2.0 to 1.5 at D 5.
+
+## 6. Solutions 5 and 6
+
+Forecast, written before any of these rows (raw folder, `forecast_s56.md`): with the factor, size 0.59 ± 0.03, a smaller
+range over D than solution 4, the angle closer to 0 than solution 4's at each D. If the size moved away from 0.59 with
+the number of the solution, 0.59 is no limit.
+
+- **States.** Solution 5 at D 3.5 to 4.7 and solution 6 at D 3.85 to 4.7 are flow-solver states (`.txt`), not `.rts`
+  states, so only reading A is possible: the solved-field reading S needs an `.rts`. `rest_gain.FlowRest` gives the same
+  center path (f, L, F) as the `.rts` reader of `rest_length.py`: the clock and the field on the cone from the pieces of
+  the file, the time left by the flow solver's integral, the field on the cone by integrating H along each outgoing ray.
+- **Conversion test.** The four states of solutions 3 and 4 that have both are read both ways: the size of C is +2.8%
+  and +2.6% off at D 4 (solution 3, two states), +0.2% at D 4.5 and +1.1% at D 4.7 (solution 4), the angle 0.0005 to
+  0.0093 of a turn off. A scratch comparison, not kept, put the whole difference in the constant that fixes L, read from
+  20 samples of the field on the cone: a systematic of the conversion, not an error bar or an enclosure. `check` bars it
+  at 3% and 0.01 of a turn; the review's stop rule was 2%, and the first pair exceeds it. `--mutate=flowshift` (that
+  constant moved by 0.1) makes the test fail: −9% to −18%, exit 1. The conversion is not tested on solutions 5 and 6
+  themselves.
+- **Result,** reading A, window 0.1 to 0.5, size at turns (`table_s56.txt`, `rest_gain.csv`):
+
+| D | solution 3 | solution 4 | solution 5 | solution 6 |
+|---|---|---|---|---|
+| 3.5 | 0.502 at −0.039 | 0.569 at +0.034 | 0.537 at +0.017 | |
+| 3.7 | 0.537 at −0.002 | 0.588 at +0.035 | 0.572 at +0.029 | |
+| 3.85 | | | | 0.602 at +0.045 |
+| 3.9 | 0.561 at +0.025 | 0.597 at +0.035 | 0.603 at +0.039 | 0.612 at +0.048 |
+| 4 | 0.566 at +0.035 | 0.592 at +0.033 | 0.618 at +0.044 | 0.631 at +0.053 |
+| 4.1 | 0.576 at +0.049 | 0.600 at +0.040 | 0.631 at +0.049 | 0.651 at +0.058 |
+| 4.3 | | 0.598 at +0.050 | 0.655 at +0.061 | 0.688 at +0.068 |
+| 4.5 | 0.584 at +0.101 | 0.586 at +0.066 | 0.674 at +0.077 | 0.723 at +0.081 |
+| 4.7 | 0.580 at +0.137 | 0.565 at +0.089 | 0.689 at +0.102 | 0.758 at +0.101 |
+
+- **The factor inside the integral ("inside") is the second main reading,** since it does not assume one F for the rest.
+  Size at turns, reading A (`table_s56.txt`):
+
+| D | solution 3 | solution 4 | solution 5 | solution 6 |
+|---|---|---|---|---|
+| 3.5 | 0.663 at −0.057 | 0.806 at +0.013 | 0.797 at −0.004 | |
+| 3.7 | 0.710 at −0.024 | 0.824 at +0.009 | 0.831 at +0.002 | |
+| 3.85 | | | | 0.889 at +0.011 |
+| 3.9 | 0.737 at −0.002 | 0.826 at +0.006 | 0.860 at +0.007 | 0.899 at +0.013 |
+| 4 | 0.741 at +0.005 | 0.815 at +0.002 | 0.871 at +0.011 | 0.916 at +0.016 |
+| 4.1 | 0.756 at +0.015 | 0.823 at +0.007 | 0.883 at +0.014 | 0.933 at +0.020 |
+| 4.3 | | 0.817 at +0.012 | 0.910 at +0.022 | 0.967 at +0.028 |
+| 4.5 | 0.786 at +0.046 | 0.804 at +0.021 | 0.942 at +0.034 | 1.009 at +0.038 |
+| 4.7 | 0.797 at +0.067 | 0.787 at +0.034 | 0.978 at +0.050 | 1.070 at +0.051 |
+
+- **Inside: no limit 1 either.** At D 4 the four solutions give 0.741, 0.815, 0.871 and 0.916 with the angle within
+  0.016 of a turn, but solution 6 reaches 1.009 at D 4.5 and 1.070 at D 4.7. The size ranges over D 3.5 to 4.7 (its own
+  D) are 0.133, 0.039, 0.181 and 0.181 for solutions 3 to 6, the largest angles 0.067, 0.034, 0.050 and 0.051 of a turn.
+  What is missing after the factor depends on D and on the solution, in both readings: the angle is small inside at
+  every D here, the size is not constant in D for any solution but 4, and it is not the same for the four solutions at
+  one D.
+- **The size moves away from 0.59 with the number of the solution: 0.59 is no limit.** Size hits of 0.59 ± 0.03:
+  solution 5 two of seven D, solution 6 one of five. The range over D 3.5 to 4.7 is 0.035 for solution 4 (the forecast
+  file's 0.031 is that range over the D it then had), 0.151 for solution 5 and 0.156 for solution 6, with a slope of the
+  size against D of −0.003, +0.126 and +0.183 per unit D (solution 3: +0.060). The forecast of a smaller spread fails.
+- **Not the reading choice.** At D 4.1 the two z of solutions 5 and 6 agree within 2.1% and 1.5% (spread column), and
+  the sizes there are 0.631 and 0.651 against 0.600 for solution 4. At D 4.7 the two z disagree by 33% to 39% for
+  solutions 4 to 6, so the D 4.5 and 4.7 values carry that.
+- **Not the factor.** The mean F over the window is within 4% of each other across solutions 3 to 6 at one D (D 4.1:
+  2.019, 2.044, 2.074, 2.102). The drift is in C itself: without the factor, C at D 4.7 is 1.320, 1.295, 1.571 and 1.717
+  for solutions 3 to 6 (D 4 factor: 0.946 and 1.034 for 5 and 6).
+- **Angle.** Closer to 0 than solution 4 at 2 of the 7 D of solution 5 (D 3.5 and 3.7) and 0 of the 5 D of solution 6.
+  The angle of every solution grows with D; its drift over D 4.1 to 4.7 is +0.088, +0.049, +0.053 and +0.043 of a turn
+  for solutions 3 to 6. Solution 4 is flat at +0.034 to +0.035 up to D 3.9, solutions 5 and 6 are not flat anywhere:
+  +0.017 to +0.039 over D 3.5 to 3.9 for solution 5. At D 4.7 the angles of solutions 4, 5 and 6 are +0.089, +0.102 and
+  +0.101.
+- **Rivals.** The factor of D 4 at every D puts solution 5 at 0.444 to 0.946 and solution 6 at 0.551 to 1.034. The
+  factor inside the integral puts them at 0.797 to 0.978 and 0.889 to 1.070, also rising.
+- **Status.** Computed for solutions 5 and 6 from one flow state per D. Not done: why C, and not the factor,
+  grows with the solution number, and a second reading of solutions 5 and 6 at the same D (the solved field).
+
+## 7. ln(size) against the half period
+
+At one D, solutions 3 to 6 have different half periods h. The question: is ln(size) linear in h with one slope per D?
+Forecast (raw folder, `forecast_s56_hslope.md`, written before any slope): the slopes of the pairs of solutions 4 and 5
+and of 5 and 6 agree within 20% at one D, and the slope is near 0 at D 3.5. `rest_gain.py table` prints the slopes and
+writes `rest_gain_hslope.csv` (pairs 3-4, 4-5, 5-6; columns inside, none, factor). Slope of ln(size) per unit of h,
+inside column:
+
+| D | 3-4 | 4-5 | 5-6 | 4-5 against 5-6 |
+|---|---|---|---|---|
+| 3.5 | +0.0872 | −0.0054 | | |
+| 3.7 | +0.0724 | +0.0038 | | |
+| 3.9 | +0.0598 | +0.0209 | +0.0233 | +11% |
+| 4 | +0.0517 | +0.0362 | +0.0275 | −27% |
+| 4.1 | +0.0481 | +0.0395 | +0.0307 | −25% |
+| 4.3 | | +0.0653 | +0.0364 | −57% |
+| 4.5 | +0.0149 | +0.1019 | +0.0440 | −79% |
+| 4.7 | −0.0082 | +0.1487 | +0.0622 | −82% |
+
+- **The forecast misses.** The two pairs agree within 20% at D 3.9 only (11%); of the five D of the forecast (4, 4.1,
+  4.3, 4.5, 4.7) none is within 20%: −27%, −25%, −57%, −79%, −82%. The slope is near 0 at D 3.5 as forecast: −0.0054 for
+  the pair 4-5.
+- **So ln(size) is not linear in h at one D.** The slope of the pair 3-4 falls with D, from +0.087 at D 3.5 to −0.008 at
+  D 4.7, while the slope of 4-5 rises, from −0.005 to +0.149, and that of 5-6 rises more slowly, to +0.062. Without the
+  factor and with the mean factor the same pattern holds (`rest_gain_hslope.csv`: the pair 4-5 against 5-6 differs by
+  −52% to −74% at D 4 to 4.7 in both). A common exponent per D would need the slopes of all three pairs to agree.
+- The h of each state is in the csv (`h0`, `h1`); the size and the slope are reading A, a spread over reading choices of
+  the two z is in `rest_gain.csv`, and the slopes carry the conversion's systematic of section 6 for the flow states.
