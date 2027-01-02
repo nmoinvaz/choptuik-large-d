@@ -21,6 +21,9 @@ frequency without a solution, the source is hundreds of times the tail or more a
         the same without tau.  --write: data/ladder_low_k_low.csv and data/ladder_low_k_omega.csv
     low_k.py forms [--write]
         ln|K| at one l for each omega against forms with two numbers.  --write: data/ladder_low_k_forms.csv
+    low_k.py level [--write]
+        ln|K| = L - C exp(-2 l) at each omega of the stored tables, C against omega, and what C gives at omega 9.996 and
+        11.438.  --write: data/ladder_low_k_level.csv and data/ladder_low_k_level_ahead.csv
     low_k.py check [--mutate=tau|mode|size]
         a planted K through the same reading; exit 1 when it is not recovered
 
@@ -64,6 +67,18 @@ SPAN = 0.6  # the fewest periods of the wave that a solve must reach
 LOWPOWERS, LOWSHAPES = f"{HERE}/data/ladder_low_k_low.csv", f"{HERE}/data/ladder_low_k_omega.csv"
 NEAR, FORMS = f"{HERE}/data/ladder_low_k_near.csv", f"{HERE}/data/ladder_low_k_forms.csv"
 SHAPE = 6.0  # forms: at each omega the solve nearest to this l
+LEVEL, AHEAD = f"{HERE}/data/ladder_low_k_level.csv", f"{HERE}/data/ladder_low_k_level_ahead.csv"
+SETS = {  # level: the (l, J) taken at each omega, one J for one omega where there is one
+    3.0: ((5.3, 150), (5.6, 150), (5.9, 150)),
+    3.5: ((5.3, 150), (5.6, 150), (5.9, 150)),
+    4.0: ((5.3, 150), (5.6, 150), (5.9, 150)),
+    4.5356: ((4.7, 150), (5.0, 150), (5.3, 150), (5.6, 150), (5.9, 150), (6.2, 200)),
+    5.1157: ((5.5, 250), (5.75, 250), (6.0, 250)),
+    5.8409: ((5.75, 250), (6.0, 250), (6.25, 250)),
+    7.9626: ((5.9, 400), (6.0, 400), (6.8, 610)),
+}
+SIZED = (4.5356, 5.1157, 5.8409)  # the omega that C against omega is fitted on
+NEW = {9.9960: (6.5, 6.8, 7.1), 11.4376: (6.7, 7.0, 7.3)}
 FLOOR = math.exp(2)  # the fixed point's noise is near e^-6, so the error of a smaller coefficient passes 0.25%
 turn = lambda x: (x + 0.5) % 1 - 0.5
 
@@ -316,6 +331,48 @@ def solve(state, items):
             print(f"omega {wt:.4f} l {l} J {j2} done", flush=True)
 
 
+def level(write):
+    table = [r for f in (LOWSHAPES, NEAR, SHAPES) for r in csv.DictReader(open(f))]
+    at = lambda w, l, J: max(
+        (r for r in table if round(float(r["omega"]), 4) == w and float(r["l"]) == l and int(r["J"]) == J),
+        key=lambda r: int(r["M"]),
+    )
+    fits = {}
+    for w, places in SETS.items():
+        l = np.array([x for x, _ in places])
+        y = np.array([float(at(w, x, J)["ln_K"]) for x, J in places])
+
+        def fit(p):
+            A = np.array([np.ones_like(l), -np.exp(-p * (l - 6))]).T
+            c = la.lstsq(A, y)[0]
+            return c, A @ c - y
+
+        (L, D), miss = fit(2)
+        best = min((float(np.sum(fit(p)[1] ** 2)), p) for p in np.arange(0.05, 8.001, 0.05))[1]
+        fits[w] = [float(L), float(D) * math.exp(12), float(np.sqrt(np.mean(miss**2))), float(np.abs(miss).max()), best]
+    x, y = np.log(SIZED), np.log([fits[w][1] for w in SIZED])
+    c, q = (float(v) for v in la.polyfit(x, y, 1)[::-1])
+    print("omega     L      C        rms    largest  best exponent")
+    for w, (L, C, rms, big, p) in fits.items():
+        print(f"{w:7.4f} {L:6.3f} {C:8.0f} {rms:8.4f} {big:8.4f} {p:6.2f}")
+    print(f"C = exp({c:.3f}) omega^{q:.3f} over omega {SIZED}")
+    ahead = []
+    for w, ls in NEW.items():
+        for name, C in (("C of 4.5356", fits[4.5356][1]), ("C by the power of omega", math.exp(c + q * math.log(w)))):
+            below = [C * math.exp(-2 * l) for l in ls]
+            ahead += [[w, name, l, f"{C:.0f}", f"{b:.4f}", f"{b - below[-1]:.4f}"] for l, b in zip(ls, below)]
+            print(f"omega {w}: {name:24s} below the level at l {ls}: " + " ".join(f"{b:.4f}" for b in below))
+    if write:
+        with open(LEVEL, "w", newline="") as f:
+            out = csv.writer(f)
+            out.writerow("omega L C rms largest best_exponent".split())
+            out.writerows([w, f"{L:.4f}", f"{C:.0f}", f"{r:.4f}", f"{b:.4f}", f"{p:.2f}"] for w, (L, C, r, b, p) in fits.items())
+        with open(AHEAD, "w", newline="") as f:
+            out = csv.writer(f)
+            out.writerow("omega size l C below_level below_last".split())
+            out.writerows(ahead)
+
+
 def check():
     """plant K, tau, a mode factor and a wave in the first harmonics of three tail solves and two source solves, then read
     them.  The mode factor here is a stand-in, 0.65 sqrt(S/S0): sqrtlaw.py has its own check"""
@@ -366,6 +423,8 @@ def main():
         return solve(a[1], a[2:])
     if a == ["forms"]:
         return forms()
+    if a == ["level"]:
+        return level("write" in OPT)
     if a[:1] == ["low"] and len(a) > 1:
         return low(a[1:])
     if a[:1] == ["wide"] and len(a) > 4:

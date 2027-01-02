@@ -87,6 +87,7 @@ python3 low_k.py wide HELD/held_w4.54_l4.{017,187}_*.npz NEW/w4.54_l{4.7,5.0}_M1
   NEW/w4.54_l5.3_M17/held_w4.54_l5.3_J150_M17.npz --write=near
 python3 low_k.py low $(ls NEW/w*_M*/held_*.npz | grep -v 'w4.54_l4.7\|w4.54_l5.0') --write
 python3 low_k.py forms --write
+python3 low_k.py level --write
 python3 low_k.py check
 ```
 
