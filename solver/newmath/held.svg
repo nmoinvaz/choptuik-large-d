@@ -59,6 +59,8 @@
 <g><circle cx="732.1" cy="137.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, grid G1, c+: mu 3.072475e-5</title></g>
 <g><circle cx="732.1" cy="137.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, grid G1, c-: mu 3.087435e-5</title></g>
 <g><circle cx="676.2" cy="168.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, grid G1, c5: mu 3.079879e-7</title></g>
+<g><rect x="726.6" y="132.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, grid G2, c+: mu 3.077235e-5</title></g>
+<g><rect x="670.8" y="163.4" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>solution 1, grid G2, c5: mu 3.084648e-7</title></g>
 <g><circle cx="732.1" cy="165.0" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, grid G1, c+: mu 5.475828e-7</title></g>
 <g><circle cx="732.1" cy="164.6" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, grid G1, c-: mu 5.771832e-7</title></g>
 <g><circle cx="676.2" cy="196.2" r="5.5" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>solution 2, grid G1, c5: mu 5.622289e-9</title></g>

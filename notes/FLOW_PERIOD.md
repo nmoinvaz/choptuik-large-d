@@ -222,7 +222,8 @@ h off, to first order. A residual μ₀ then allows an error of 2μ₀/(μ per u
 | 6 | 5.1×10⁻²¹ | not converged | | | 3.9×10⁻¹⁷ | 3×10⁻⁴ | 1.9×10⁻¹² |
 
 These are the first grid, and for solution 5 the second ([held.csv](../solver/newmath/held.csv) has both grids). At a
-shift of 0.001 % the held solves agree with the first-order value to 0.2 %.
+shift of 0.001 % the held solves agree with the first-order value to 0.2 %. The second grid gives the same μ per unit h
+to 0.3 % for solutions 1 to 3, 1.7 times more for solution 4 and 14 times less for solution 6.
 
 **Solutions 1 to 5 are held** (*numerical evidence*). Solution 5 is too stiff for the larger shifts. Held 10⁻⁹ off,
 its μ is 4.0×10⁻²², the first-order value to 0.01 % and 146 times the free solve's μ. That is under the factor of 1000
@@ -243,7 +244,8 @@ is from the 5.1×10⁻²¹ of the table, and even 2.4×10⁻²⁸ would allow 1.
 50 changes it by less than 6×10⁻⁵ of itself for solutions 3 and 6. It does depend on where the cone series is matched.
 At x1 = 0.15, 0.2 and 0.3 it is 3.3×10⁻⁷, 5.5×10⁻⁷ and 1.9×10⁻⁶ for solution 3, and 1.5×10⁻¹⁷, 3.9×10⁻¹⁷ and 3.1×10⁻¹⁶
 for solution 6. The period of solution 3 at x1 = 0.3 is 2.0×10⁻¹¹ higher than at 0.2, against a stated error of
-1.9×10⁻¹¹.
+1.9×10⁻¹¹. On this grid the period of solution 6 moves by −6×10⁻⁸ at x1 = 0.15 and by +9×10⁻⁹ at 0.3, of the size of the
+first grid's error (section 3).
 
 **Control.** `hold=1 blind=P` adds one unknown, the size of (1 − X²)^p in the closing error of one piece. Held 0.1 %
 off, solutions 1 to 3 then reach μ = 1.4×10⁻²⁶, 1.6×10⁻²⁷ and 1.1×10⁻²⁶, the level of the free solve. So the test can
