@@ -30,3 +30,18 @@ fitted. Forecast:
   signs; x₀ = 0.1 is the least sure, since it stands at the edge of the core;
 - from them the curve over φ₀ follows for each place. It is written below as soon as the integral is done, for the
   experiment to refute.
+
+**Forecast of the pulse response,** computed 07:15 UTC, before any value but the three above is known to me. Shift of
+the next reversal per unit amp at D 4, sign as in the three values, each within a factor 2 (`pulse`):
+
+| φ₀ | 0.05 | 0.15 | 0.25 | 0.35 | 0.45 | 0.55 |
+|---|---|---|---|---|---|---|
+| solution 2, x₀ = 0.5 | 290 | 135 | 61 (seen 71) | 26 | 10.6 | 3.9 |
+| solution 2, x₀ = 0.9 | 47 | 27 | 15 (seen 8.0) | 7.8 | 4.0 | 1.9 |
+| solution 3, x₀ = 0.5 | 6750 | 2490 | 890 | 300 | 98 | 29 |
+| solution 3, x₀ = 0.9 | 530 | 240 | 110 | 49 | 21 | 8.5 |
+
+- From φ₀ = 0.05 to 0.45 in solution 2 the response at 0.5 falls by 27 to 38. One exponential of rate 1.464 gives 9.5
+  at every place. This decides.
+- The mean of the shifts of a pulse and its opposite is always later, by at least 0.7 times the square of the
+  first-order shift.
