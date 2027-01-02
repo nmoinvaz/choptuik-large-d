@@ -1,0 +1,449 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1482" viewBox="0 0 1000 1482" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1000" height="1482" fill="#fcfcfb"/>
+<text x="16.0" y="28.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="700">The field's rate at the center between two reversals, F = sqrt2 |d phi / d ln T|, solutions 2 and up</text>
+<text x="16.0" y="48.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">T: proper time left at the center. Reversal: F = 0. Share: time since the reversal over half a period h.</text>
+<line x1="16" y1="68" x2="36" y2="68" stroke="#2a78d6" stroke-width="3"/>
+<text x="40.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">2</text>
+<line x1="66" y1="68" x2="86" y2="68" stroke="#eb6834" stroke-width="3"/>
+<text x="90.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">3</text>
+<line x1="116" y1="68" x2="136" y2="68" stroke="#1baf7a" stroke-width="3"/>
+<text x="140.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">4</text>
+<line x1="166" y1="68" x2="186" y2="68" stroke="#eda100" stroke-width="3"/>
+<text x="190.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">5</text>
+<line x1="216" y1="68" x2="236" y2="68" stroke="#e87ba4" stroke-width="3"/>
+<text x="240.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">6</text>
+<line x1="266" y1="68" x2="286" y2="68" stroke="#008300" stroke-width="3"/>
+<text x="290.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">7</text>
+<line x1="316" y1="68" x2="336" y2="68" stroke="#4a3aa7" stroke-width="3"/>
+<text x="340.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">8</text>
+<line x1="366" y1="68" x2="386" y2="68" stroke="#e34948" stroke-width="3"/>
+<text x="390.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">9</text>
+<line x1="416" y1="68" x2="436" y2="68" stroke="#a6339a" stroke-width="3"/>
+<text x="440.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">10</text>
+<line x1="466" y1="68" x2="486" y2="68" stroke="#7a7668" stroke-width="3"/>
+<text x="490.0" y="72.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">11</text>
+<text x="516.0" y="72.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">= number of the solution (colors of all panels but the last)</text>
+<text x="16.0" y="96.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4: against the share</text>
+<text x="16.0" y="111.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">each line one solution, shares 0.05 to 0.95</text>
+<line x1="66.0" y1="120.0" x2="66.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="146.0" y1="120.0" x2="146.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="146.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="226.0" y1="120.0" x2="226.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="226.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="306.0" y1="120.0" x2="306.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="306.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="386.0" y1="120.0" x2="386.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="386.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="466.0" y1="120.0" x2="466.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="466.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="370.0" x2="466.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="374.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="66.0" y1="307.5" x2="466.0" y2="307.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="311.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="245.0" x2="466.0" y2="245.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="249.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="66.0" y1="182.5" x2="466.0" y2="182.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="186.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="66.0" y1="120.0" x2="466.0" y2="120.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="124.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="66.0" y1="370.0" x2="466.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="120.0" x2="66.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<text x="266.0" y="404.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">share of half a period</text>
+<text x="41.6" y="245.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 41.6 245.0)">rate F</text>
+<path d="M86.0 145.5L96.0 148.9L106.0 167.1L116.0 185.5L126.0 201.0L136.0 213.5L146.0 223.6L156.0 231.8L166.0 238.4L176.0 243.9L186.0 248.4L196.0 252.2L206.0 255.4L216.0 258.0L226.0 260.2L236.0 262.1L246.0 263.6L256.0 264.8L266.0 265.7L276.0 266.3L286.0 266.7L296.0 266.7L306.0 266.5L316.0 265.8L326.0 264.8L336.0 263.3L346.0 261.2L356.0 258.5L366.0 255.0L376.0 250.5L386.0 244.7L396.0 237.2L406.0 227.6L416.0 215.5L426.0 200.7L436.0 185.0L446.0 179.3" fill="none" stroke="#2a78d6" stroke-width="2"><title>D 4, solution 2, half period 3.8482</title></path>
+<path d="M86.0 123.1L96.0 155.3L106.0 181.1L116.0 199.2L126.0 211.8L136.0 220.9L146.0 227.8L156.0 233.2L166.0 237.8L176.0 241.8L186.0 245.5L196.0 249.0L206.0 252.3L216.0 255.6L226.0 258.6L236.0 261.5L246.0 264.1L256.0 266.5L266.0 268.7L276.0 270.5L286.0 272.1L296.0 273.4L306.0 274.3L316.0 275.0L326.0 275.3L336.0 275.1L346.0 274.6L356.0 273.4L366.0 271.7L376.0 269.0L386.0 265.2L396.0 260.0L406.0 252.6L416.0 242.2L426.0 227.2L436.0 205.5L446.0 177.2" fill="none" stroke="#eb6834" stroke-width="2"><title>D 4, solution 3, half period 5.6625</title></path>
+<path d="M86.0 128.3L96.0 165.1L106.0 186.4L116.0 198.8L126.0 206.8L136.0 213.0L146.0 218.9L156.0 225.1L166.0 231.5L176.0 237.7L186.0 243.6L196.0 248.7L206.0 253.3L216.0 257.3L226.0 260.9L236.0 264.1L246.0 266.9L256.0 269.4L266.0 271.7L276.0 273.7L286.0 275.5L296.0 277.1L306.0 278.4L316.0 279.5L326.0 280.3L336.0 280.9L346.0 281.0L356.0 280.8L366.0 280.0L376.0 278.6L386.0 276.3L396.0 272.7L406.0 267.4L416.0 259.4L426.0 247.0L436.0 227.1L446.0 194.3" fill="none" stroke="#1baf7a" stroke-width="2"><title>D 4, solution 4, half period 7.5058</title></path>
+<path d="M86.0 139.4L96.0 170.4L106.0 184.2L116.0 191.4L126.0 198.1L136.0 206.5L146.0 215.8L156.0 224.4L166.0 231.8L176.0 238.0L186.0 243.4L196.0 248.2L206.0 252.5L216.0 256.4L226.0 260.0L236.0 263.3L246.0 266.4L256.0 269.1L266.0 271.7L276.0 274.0L286.0 276.1L296.0 278.1L306.0 279.8L316.0 281.2L326.0 282.5L336.0 283.5L346.0 284.2L356.0 284.6L366.0 284.6L376.0 284.0L386.0 282.7L396.0 280.4L406.0 276.6L416.0 270.6L426.0 260.7L436.0 243.8L446.0 213.0" fill="none" stroke="#eda100" stroke-width="2"><title>D 4, solution 5, half period 9.3441</title></path>
+<path d="M86.0 148.3L96.0 170.3L106.0 177.3L116.0 183.8L126.0 194.5L136.0 205.9L146.0 215.3L156.0 223.1L166.0 229.9L176.0 236.1L186.0 241.8L196.0 247.0L206.0 251.7L216.0 256.0L226.0 259.8L236.0 263.3L246.0 266.5L256.0 269.4L266.0 272.0L276.0 274.4L286.0 276.6L296.0 278.6L306.0 280.5L316.0 282.1L326.0 283.6L336.0 284.9L346.0 286.0L356.0 286.8L366.0 287.2L376.0 287.2L386.0 286.7L396.0 285.3L406.0 282.7L416.0 278.1L426.0 270.2L436.0 256.1L446.0 228.5" fill="none" stroke="#e87ba4" stroke-width="2"><title>D 4, solution 6, half period 11.1959</title></path>
+<text x="516.0" y="96.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 8: against the share</text>
+<text x="516.0" y="111.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">each line one solution, shares 0.05 to 0.95</text>
+<line x1="566.0" y1="120.0" x2="566.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="646.0" y1="120.0" x2="646.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="646.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="726.0" y1="120.0" x2="726.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="726.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="806.0" y1="120.0" x2="806.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="806.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="886.0" y1="120.0" x2="886.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="886.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="966.0" y1="120.0" x2="966.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="966.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="566.0" y1="370.0" x2="966.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="374.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="566.0" y1="307.5" x2="966.0" y2="307.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="311.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="566.0" y1="245.0" x2="966.0" y2="245.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="249.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="566.0" y1="182.5" x2="966.0" y2="182.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="186.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="566.0" y1="120.0" x2="966.0" y2="120.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="124.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="566.0" y1="370.0" x2="966.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<line x1="566.0" y1="120.0" x2="566.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<text x="766.0" y="404.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">share of half a period</text>
+<text x="541.6" y="245.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 541.6 245.0)">rate F</text>
+<path d="M586.0 324.7L596.0 307.3L606.0 294.3L616.0 285.4L626.0 279.7L636.0 276.4L646.0 274.7L656.0 274.1L666.0 274.2L676.0 274.6L686.0 275.3L696.0 276.1L706.0 276.8L716.0 277.6L726.0 278.2L736.0 278.7L746.0 279.1L756.0 279.4L766.0 279.5L776.0 279.5L786.0 279.3L796.0 279.0L806.0 278.6L816.0 278.0L826.0 277.3L836.0 276.5L846.0 275.7L856.0 275.0L866.0 274.4L876.0 274.2L886.0 274.6L896.0 276.2L906.0 279.3L916.0 284.9L926.0 293.8L936.0 306.9L946.0 324.4" fill="none" stroke="#2a78d6" stroke-width="2"><title>D 8, solution 2, half period 1.8820</title></path>
+<path d="M586.0 295.7L596.0 277.2L606.0 268.6L616.0 265.8L626.0 266.1L636.0 267.7L646.0 269.8L656.0 272.0L666.0 274.1L676.0 276.1L686.0 277.8L696.0 279.4L706.0 280.7L716.0 281.9L726.0 282.8L736.0 283.6L746.0 284.2L756.0 284.7L766.0 285.1L776.0 285.2L786.0 285.2L796.0 285.1L806.0 284.7L816.0 284.2L826.0 283.5L836.0 282.5L846.0 281.3L856.0 279.8L866.0 278.1L876.0 276.1L886.0 273.8L896.0 271.5L906.0 269.6L916.0 268.9L926.0 270.9L936.0 278.7L946.0 296.5" fill="none" stroke="#1baf7a" stroke-width="2"><title>D 8, solution 4, half period 2.9216</title></path>
+<path d="M586.0 284.5L596.0 268.3L606.0 263.2L616.0 263.3L626.0 265.4L636.0 268.1L646.0 270.8L656.0 273.4L666.0 275.7L676.0 277.7L686.0 279.5L696.0 281.0L706.0 282.3L716.0 283.4L726.0 284.4L736.0 285.2L746.0 285.8L756.0 286.4L766.0 286.8L776.0 287.0L786.0 287.1L796.0 287.1L806.0 286.9L816.0 286.5L826.0 286.0L836.0 285.2L846.0 284.1L856.0 282.8L866.0 281.1L876.0 279.0L886.0 276.6L896.0 273.8L906.0 270.8L916.0 268.2L926.0 267.4L936.0 271.4L946.0 286.2" fill="none" stroke="#eda100" stroke-width="2"><title>D 8, solution 5, half period 3.4424</title></path>
+<path d="M586.0 275.4L596.0 262.6L606.0 260.7L616.0 262.8L626.0 266.0L636.0 269.2L646.0 272.2L656.0 274.8L666.0 277.1L676.0 279.0L686.0 280.7L696.0 282.2L706.0 283.4L716.0 284.5L726.0 285.5L736.0 286.3L746.0 287.0L756.0 287.5L766.0 288.0L776.0 288.3L786.0 288.5L796.0 288.6L806.0 288.5L816.0 288.3L826.0 287.9L836.0 287.3L846.0 286.4L856.0 285.2L866.0 283.7L876.0 281.8L886.0 279.4L896.0 276.5L906.0 273.1L916.0 269.5L926.0 266.6L936.0 267.2L946.0 278.3" fill="none" stroke="#e87ba4" stroke-width="2"><title>D 8, solution 6, half period 3.9640</title></path>
+<text x="16.0" y="436.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4: against the time BEFORE the next reversal</text>
+<text x="16.0" y="451.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">the same states; no division by h</text>
+<line x1="66.0" y1="460.0" x2="66.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="166.0" y1="460.0" x2="166.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="166.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="266.0" y1="460.0" x2="266.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="266.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="366.0" y1="460.0" x2="366.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="366.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="466.0" y1="460.0" x2="466.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="466.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="66.0" y1="710.0" x2="466.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="714.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="66.0" y1="660.0" x2="466.0" y2="660.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="664.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="610.0" x2="466.0" y2="610.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="614.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="66.0" y1="560.0" x2="466.0" y2="560.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="564.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="66.0" y1="510.0" x2="466.0" y2="510.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="514.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="66.0" y1="460.0" x2="466.0" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="464.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="66.0" y1="710.0" x2="466.0" y2="710.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="460.0" x2="66.0" y2="710.0" stroke="#52514e" stroke-width="1"/>
+<text x="266.0" y="744.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">ln T left until the reversal</text>
+<text x="41.6" y="585.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 41.6 585.0)">rate F</text>
+<path d="M66.0 710.0L76.0 588.6L86.0 557.0L96.0 563.4L106.0 576.5L116.0 588.5L126.0 598.1L136.0 605.6L146.0 611.3L156.0 615.8L166.0 619.2L176.0 621.8L186.0 623.8L196.0 625.3L206.0 626.3L216.0 627.0L226.0 627.3L236.0 627.4L246.0 627.2L256.0 626.7L266.0 626.0L276.0 625.1L286.0 623.8L296.0 622.3L306.0 620.5L316.0 618.3L326.0 615.7L336.0 612.5L346.0 608.7L356.0 604.0L366.0 598.3L376.0 591.3L386.0 582.4L396.0 571.3L406.0 557.6L416.0 541.8L426.0 529.2L436.0 542.2L446.0 635.2" fill="none" stroke="#2a78d6" stroke-width="2"><title>D 4, solution 2, before the reversal</title></path>
+<path d="M66.0 710.0L76.0 571.8L86.0 546.2L96.0 558.5L106.0 574.8L116.0 588.4L126.0 599.0L136.0 607.2L146.0 613.5L156.0 618.4L166.0 622.3L176.0 625.4L186.0 627.8L196.0 629.7L206.0 631.1L216.0 632.2L226.0 633.1L236.0 633.7L246.0 634.0L256.0 634.2L266.0 634.2L276.0 634.0L286.0 633.7L296.0 633.3L306.0 632.7L316.0 632.1L326.0 631.2L336.0 630.3L346.0 629.3L356.0 628.1L366.0 626.9L376.0 625.5L386.0 624.1L396.0 622.5L406.0 620.9L416.0 619.1L426.0 617.4L436.0 615.5L446.0 613.6L456.0 611.7L466.0 609.6" fill="none" stroke="#eb6834" stroke-width="2"><title>D 4, solution 3, before the reversal</title></path>
+<path d="M66.0 710.0L76.0 559.8L86.0 539.1L96.0 555.4L106.0 573.6L116.0 588.3L126.0 599.5L136.0 608.1L146.0 614.7L156.0 619.8L166.0 623.9L176.0 627.2L186.0 629.8L196.0 631.9L206.0 633.6L216.0 635.0L226.0 636.1L236.0 637.0L246.0 637.6L256.0 638.1L266.0 638.5L276.0 638.7L286.0 638.8L296.0 638.8L306.0 638.7L316.0 638.6L326.0 638.4L336.0 638.0L346.0 637.7L356.0 637.2L366.0 636.8L376.0 636.2L386.0 635.6L396.0 635.0L406.0 634.3L416.0 633.5L426.0 632.7L436.0 631.8L446.0 630.9L456.0 630.0L466.0 628.9" fill="none" stroke="#1baf7a" stroke-width="2"><title>D 4, solution 4, before the reversal</title></path>
+<path d="M66.0 710.0L76.0 555.2L86.0 537.0L96.0 554.9L106.0 573.9L116.0 588.9L126.0 600.3L136.0 609.0L146.0 615.7L156.0 621.0L166.0 625.2L176.0 628.5L186.0 631.3L196.0 633.5L206.0 635.3L216.0 636.8L226.0 638.0L236.0 638.9L246.0 639.7L256.0 640.4L266.0 640.8L276.0 641.2L286.0 641.5L296.0 641.6L306.0 641.7L316.0 641.7L326.0 641.7L336.0 641.6L346.0 641.4L356.0 641.2L366.0 640.9L376.0 640.6L386.0 640.3L396.0 639.9L406.0 639.5L416.0 639.0L426.0 638.5L436.0 638.0L446.0 637.5L456.0 636.9L466.0 636.3" fill="none" stroke="#eda100" stroke-width="2"><title>D 4, solution 5, before the reversal</title></path>
+<path d="M66.0 710.0L76.0 553.7L86.0 536.6L96.0 555.1L106.0 574.4L116.0 589.6L126.0 601.1L136.0 609.8L146.0 616.6L156.0 621.9L166.0 626.2L176.0 629.6L186.0 632.3L196.0 634.6L206.0 636.5L216.0 638.0L226.0 639.3L236.0 640.3L246.0 641.2L256.0 641.9L266.0 642.4L276.0 642.9L286.0 643.2L296.0 643.5L306.0 643.7L316.0 643.8L326.0 643.8L336.0 643.8L346.0 643.8L356.0 643.7L366.0 643.5L376.0 643.4L386.0 643.2L396.0 642.9L406.0 642.7L416.0 642.4L426.0 642.1L436.0 641.7L446.0 641.4L456.0 641.0L466.0 640.6" fill="none" stroke="#e87ba4" stroke-width="2"><title>D 4, solution 6, before the reversal</title></path>
+<text x="516.0" y="436.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">D = 4: against the time AFTER the reversal</text>
+<text x="516.0" y="451.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">the same states; no division by h</text>
+<line x1="566.0" y1="460.0" x2="566.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="666.0" y1="460.0" x2="666.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="666.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="766.0" y1="460.0" x2="766.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="766.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="866.0" y1="460.0" x2="866.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="866.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="966.0" y1="460.0" x2="966.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="966.0" y="725.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="566.0" y1="710.0" x2="966.0" y2="710.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="714.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="566.0" y1="660.0" x2="966.0" y2="660.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="664.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="566.0" y1="610.0" x2="966.0" y2="610.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="614.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="566.0" y1="560.0" x2="966.0" y2="560.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="564.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="566.0" y1="510.0" x2="966.0" y2="510.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="514.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="566.0" y1="460.0" x2="966.0" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="464.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="566.0" y1="710.0" x2="966.0" y2="710.0" stroke="#52514e" stroke-width="1"/>
+<line x1="566.0" y1="460.0" x2="566.0" y2="710.0" stroke="#52514e" stroke-width="1"/>
+<text x="766.0" y="744.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">ln T passed since the reversal</text>
+<text x="541.6" y="585.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 541.6 585.0)">rate F</text>
+<path d="M566.0 710.0L576.0 573.8L586.0 529.6L596.0 534.6L606.0 550.1L616.0 565.0L626.0 577.4L636.0 587.2L646.0 595.1L656.0 601.4L666.0 606.6L676.0 610.8L686.0 614.2L696.0 617.1L706.0 619.5L716.0 621.5L726.0 623.1L736.0 624.5L746.0 625.6L756.0 626.4L766.0 627.0L776.0 627.3L786.0 627.4L796.0 627.2L806.0 626.7L816.0 625.9L826.0 624.6L836.0 622.9L846.0 620.6L856.0 617.5L866.0 613.6L876.0 608.5L886.0 601.9L896.0 593.4L906.0 582.6L916.0 569.6L926.0 558.1L936.0 565.0L946.0 639.8" fill="none" stroke="#2a78d6" stroke-width="2"><title>D 4, solution 2, after the reversal</title></path>
+<path d="M566.0 710.0L576.0 548.0L586.0 504.8L596.0 515.4L606.0 533.9L616.0 550.1L626.0 562.8L636.0 572.7L646.0 580.3L656.0 586.3L666.0 591.1L676.0 595.1L686.0 598.4L696.0 601.3L706.0 603.8L716.0 606.2L726.0 608.3L736.0 610.4L746.0 612.4L756.0 614.3L766.0 616.2L776.0 618.0L786.0 619.8L796.0 621.5L806.0 623.1L816.0 624.6L826.0 626.0L836.0 627.4L846.0 628.6L856.0 629.7L866.0 630.7L876.0 631.6L886.0 632.3L896.0 633.0L906.0 633.5L916.0 633.9L926.0 634.1L936.0 634.2L946.0 634.2L956.0 633.9L966.0 633.5" fill="none" stroke="#eb6834" stroke-width="2"><title>D 4, solution 3, after the reversal</title></path>
+<path d="M566.0 710.0L576.0 528.5L586.0 487.0L596.0 501.3L606.0 521.4L616.0 537.9L626.0 550.2L636.0 559.4L646.0 566.2L656.0 571.4L666.0 575.4L676.0 578.7L686.0 581.5L696.0 584.1L706.0 586.6L716.0 589.1L726.0 591.7L736.0 594.4L746.0 597.1L756.0 599.8L766.0 602.5L776.0 605.1L786.0 607.6L796.0 610.0L806.0 612.2L816.0 614.2L826.0 616.2L836.0 617.9L846.0 619.6L856.0 621.2L866.0 622.7L876.0 624.1L886.0 625.4L896.0 626.6L906.0 627.8L916.0 628.9L926.0 629.9L936.0 630.9L946.0 631.8L956.0 632.7L966.0 633.5" fill="none" stroke="#1baf7a" stroke-width="2"><title>D 4, solution 4, after the reversal</title></path>
+<path d="M566.0 710.0L576.0 519.6L586.0 478.5L596.0 494.0L606.0 514.2L616.0 530.3L626.0 542.0L636.0 550.2L646.0 556.1L656.0 560.2L666.0 563.2L676.0 565.7L686.0 567.8L696.0 570.0L706.0 572.4L716.0 575.1L726.0 578.1L736.0 581.2L746.0 584.4L756.0 587.6L766.0 590.6L776.0 593.5L786.0 596.1L796.0 598.6L806.0 600.9L816.0 603.0L826.0 605.0L836.0 606.9L846.0 608.7L856.0 610.3L866.0 612.0L876.0 613.5L886.0 615.0L896.0 616.4L906.0 617.8L916.0 619.1L926.0 620.3L936.0 621.6L946.0 622.7L956.0 623.9L966.0 625.0" fill="none" stroke="#eda100" stroke-width="2"><title>D 4, solution 5, after the reversal</title></path>
+<path d="M566.0 710.0L576.0 515.8L586.0 474.5L596.0 490.0L606.0 510.0L616.0 525.6L626.0 536.5L636.0 543.9L646.0 548.8L656.0 552.0L666.0 554.0L676.0 555.6L686.0 557.1L696.0 558.8L706.0 561.0L716.0 563.8L726.0 566.9L736.0 570.3L746.0 573.7L756.0 576.9L766.0 579.9L776.0 582.7L786.0 585.3L796.0 587.7L806.0 590.0L816.0 592.1L826.0 594.1L836.0 596.1L846.0 598.0L856.0 599.8L866.0 601.5L876.0 603.2L886.0 604.9L896.0 606.5L906.0 608.1L916.0 609.6L926.0 611.0L936.0 612.4L946.0 613.8L956.0 615.1L966.0 616.4" fill="none" stroke="#e87ba4" stroke-width="2"><title>D 4, solution 6, after the reversal</title></path>
+<text x="16.0" y="776.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">How far each solution is from the next one</text>
+<text x="16.0" y="791.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">largest difference in F over shares 0.15 to 0.85; color: the lower of the two</text>
+<line x1="113.1" y1="800.0" x2="113.1" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="113.1" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="230.7" y1="800.0" x2="230.7" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="230.7" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="348.4" y1="800.0" x2="348.4" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="348.4" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="466.0" y1="800.0" x2="466.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="466.0" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="66.0" y1="1050.0" x2="466.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1054.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="66.0" y1="1012.4" x2="466.0" y2="1012.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1016.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="66.0" y1="962.6" x2="466.0" y2="962.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="966.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="66.0" y1="925.0" x2="466.0" y2="925.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="929.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="66.0" y1="887.4" x2="466.0" y2="887.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="891.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="66.0" y1="837.6" x2="466.0" y2="837.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="841.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="66.0" y1="800.0" x2="466.0" y2="800.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="804.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="1050.0" x2="466.0" y2="1050.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="800.0" x2="66.0" y2="1050.0" stroke="#52514e" stroke-width="1"/>
+<text x="266.0" y="1084.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="22.5" y="925.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 22.5 925.0)">largest difference in F</text>
+<path d="M66.0 962.6L466.0 962.6" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="5 4"></path>
+<text x="72.0" y="1035.8" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">under the dashed line (0.05): counted as one curve</text>
+<g><circle cx="89.5" cy="849.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solutions 2 and 3: 0.3998</title></g>
+<g><circle cx="113.1" cy="885.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solutions 2 and 3: 0.2070</title></g>
+<g><circle cx="136.6" cy="908.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solutions 2 and 3: 0.1359</title></g>
+<g><circle cx="160.1" cy="913.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7, solutions 2 and 3: 0.1229</title></g>
+<g><circle cx="195.4" cy="896.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8.5, solutions 2 and 3: 0.1690</title></g>
+<g><circle cx="230.7" cy="892.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10, solutions 2 and 3: 0.1809</title></g>
+<g><circle cx="277.8" cy="892.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 12, solutions 2 and 3: 0.1808</title></g>
+<g><circle cx="371.9" cy="897.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 16, solutions 2 and 3: 0.1666</title></g>
+<g><circle cx="74.2" cy="872.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.35, solutions 3 and 4: 0.2643</title></g>
+<g><circle cx="75.4" cy="873.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.4, solutions 3 and 4: 0.2608</title></g>
+<g><circle cx="77.8" cy="874.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, solutions 3 and 4: 0.2547</title></g>
+<g><circle cx="84.8" cy="877.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.8, solutions 3 and 4: 0.2418</title></g>
+<g><circle cx="87.2" cy="877.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.9, solutions 3 and 4: 0.2389</title></g>
+<g><circle cx="89.5" cy="878.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solutions 3 and 4: 0.2361</title></g>
+<g><circle cx="91.9" cy="879.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.1, solutions 3 and 4: 0.2333</title></g>
+<g><circle cx="98.9" cy="882.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.4, solutions 3 and 4: 0.2208</title></g>
+<g><circle cx="101.3" cy="883.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, solutions 3 and 4: 0.2148</title></g>
+<g><circle cx="103.6" cy="885.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.6, solutions 3 and 4: 0.2079</title></g>
+<g><circle cx="106.0" cy="887.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.7, solutions 3 and 4: 0.2003</title></g>
+<g><circle cx="108.4" cy="889.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.8, solutions 3 and 4: 0.1923</title></g>
+<g><circle cx="110.7" cy="891.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.9, solutions 3 and 4: 0.1842</title></g>
+<g><circle cx="113.1" cy="894.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solutions 3 and 4: 0.1761</title></g>
+<g><circle cx="127.2" cy="909.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5.6, solutions 3 and 4: 0.1328</title></g>
+<g><circle cx="131.9" cy="914.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5.8, solutions 3 and 4: 0.1217</title></g>
+<g><circle cx="136.6" cy="918.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solutions 3 and 4: 0.1124</title></g>
+<g><circle cx="141.3" cy="923.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6.2, solutions 3 and 4: 0.1036</title></g>
+<g><circle cx="160.1" cy="940.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 7, solutions 3 and 4: 0.0758</title></g>
+<g><circle cx="195.4" cy="941.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8.5, solutions 3 and 4: 0.0738</title></g>
+<g><circle cx="230.7" cy="924.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 10, solutions 3 and 4: 0.1007</title></g>
+<g><circle cx="277.8" cy="917.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 12, solutions 3 and 4: 0.1157</title></g>
+<g><circle cx="289.5" cy="916.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 12.5, solutions 3 and 4: 0.1175</title></g>
+<g><circle cx="301.3" cy="915.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 13, solutions 3 and 4: 0.1187</title></g>
+<g><circle cx="324.8" cy="915.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 14, solutions 3 and 4: 0.1201</title></g>
+<g><circle cx="371.9" cy="915.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 16, solutions 3 and 4: 0.1199</title></g>
+<g><circle cx="75.4" cy="904.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.4, solutions 4 and 5: 0.1461</title></g>
+<g><circle cx="76.6" cy="904.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45, solutions 4 and 5: 0.1471</title></g>
+<g><circle cx="77.8" cy="903.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, solutions 4 and 5: 0.1481</title></g>
+<g><circle cx="82.5" cy="902.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7, solutions 4 and 5: 0.1508</title></g>
+<g><circle cx="87.2" cy="903.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.9, solutions 4 and 5: 0.1498</title></g>
+<g><circle cx="89.5" cy="903.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solutions 4 and 5: 0.1480</title></g>
+<g><circle cx="96.6" cy="906.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4.3, solutions 4 and 5: 0.1416</title></g>
+<g><circle cx="101.3" cy="907.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, solutions 4 and 5: 0.1391</title></g>
+<g><circle cx="108.4" cy="908.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4.8, solutions 4 and 5: 0.1363</title></g>
+<g><circle cx="113.1" cy="909.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solutions 4 and 5: 0.1327</title></g>
+<g><circle cx="124.8" cy="916.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 5.5, solutions 4 and 5: 0.1179</title></g>
+<g><circle cx="127.2" cy="917.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 5.6, solutions 4 and 5: 0.1145</title></g>
+<g><circle cx="130.7" cy="920.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 5.75, solutions 4 and 5: 0.1092</title></g>
+<g><circle cx="136.6" cy="925.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solutions 4 and 5: 0.0998</title></g>
+<g><circle cx="144.8" cy="932.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 6.35, solutions 4 and 5: 0.0869</title></g>
+<g><circle cx="148.4" cy="935.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 6.5, solutions 4 and 5: 0.0824</title></g>
+<g><circle cx="150.7" cy="937.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 6.6, solutions 4 and 5: 0.0793</title></g>
+<g><circle cx="155.4" cy="941.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 6.8, solutions 4 and 5: 0.0734</title></g>
+<g><circle cx="160.1" cy="945.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 7, solutions 4 and 5: 0.0687</title></g>
+<g><circle cx="171.9" cy="955.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 7.5, solutions 4 and 5: 0.0575</title></g>
+<g><circle cx="183.6" cy="964.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 8, solutions 4 and 5: 0.0482</title></g>
+<g><circle cx="195.4" cy="974.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 8.5, solutions 4 and 5: 0.0402</title></g>
+<g><circle cx="207.2" cy="981.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 9, solutions 4 and 5: 0.0356</title></g>
+<g><circle cx="218.9" cy="968.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 9.5, solutions 4 and 5: 0.0449</title></g>
+<g><circle cx="230.7" cy="959.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 10, solutions 4 and 5: 0.0528</title></g>
+<g><circle cx="254.2" cy="948.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 11, solutions 4 and 5: 0.0650</title></g>
+<g><circle cx="277.8" cy="941.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 12, solutions 4 and 5: 0.0734</title></g>
+<g><circle cx="289.5" cy="939.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 12.5, solutions 4 and 5: 0.0767</title></g>
+<g><circle cx="301.3" cy="937.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 13, solutions 4 and 5: 0.0793</title></g>
+<g><circle cx="324.8" cy="934.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 14, solutions 4 and 5: 0.0834</title></g>
+<g><circle cx="348.4" cy="933.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 15, solutions 4 and 5: 0.0861</title></g>
+<g><circle cx="371.9" cy="932.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 16, solutions 4 and 5: 0.0878</title></g>
+<g><circle cx="395.4" cy="931.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 17, solutions 4 and 5: 0.0888</title></g>
+<g><circle cx="466.0" cy="931.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 20, solutions 4 and 5: 0.0892</title></g>
+<g><circle cx="87.2" cy="927.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.9, solutions 5 and 6: 0.0953</title></g>
+<g><circle cx="88.4" cy="927.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.95, solutions 5 and 6: 0.0958</title></g>
+<g><circle cx="89.5" cy="927.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solutions 5 and 6: 0.0963</title></g>
+<g><circle cx="96.6" cy="926.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 4.3, solutions 5 and 6: 0.0975</title></g>
+<g><circle cx="101.3" cy="927.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, solutions 5 and 6: 0.0958</title></g>
+<g><circle cx="108.4" cy="928.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 4.8, solutions 5 and 6: 0.0935</title></g>
+<g><circle cx="113.1" cy="928.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solutions 5 and 6: 0.0934</title></g>
+<g><circle cx="121.3" cy="929.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5.35, solutions 5 and 6: 0.0923</title></g>
+<g><circle cx="123.6" cy="929.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5.45, solutions 5 and 6: 0.0914</title></g>
+<g><circle cx="127.2" cy="930.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5.6, solutions 5 and 6: 0.0897</title></g>
+<g><circle cx="136.6" cy="934.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solutions 5 and 6: 0.0839</title></g>
+<g><circle cx="146.0" cy="939.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6.4, solutions 5 and 6: 0.0761</title></g>
+<g><circle cx="148.4" cy="941.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6.5, solutions 5 and 6: 0.0738</title></g>
+<g><circle cx="150.7" cy="943.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6.6, solutions 5 and 6: 0.0716</title></g>
+<g><circle cx="153.1" cy="945.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6.7, solutions 5 and 6: 0.0692</title></g>
+<g><circle cx="155.4" cy="946.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6.8, solutions 5 and 6: 0.0668</title></g>
+<g><circle cx="160.1" cy="950.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 7, solutions 5 and 6: 0.0621</title></g>
+<g><circle cx="166.0" cy="954.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 7.25, solutions 5 and 6: 0.0577</title></g>
+<g><circle cx="171.9" cy="959.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 7.5, solutions 5 and 6: 0.0530</title></g>
+<g><circle cx="183.6" cy="967.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 8, solutions 5 and 6: 0.0455</title></g>
+<g><circle cx="195.4" cy="976.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 8.5, solutions 5 and 6: 0.0388</title></g>
+<g><circle cx="230.7" cy="1000.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 10, solutions 5 and 6: 0.0247</title></g>
+<g><circle cx="242.5" cy="988.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 10.5, solutions 5 and 6: 0.0310</title></g>
+<g><circle cx="254.2" cy="979.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 11, solutions 5 and 6: 0.0366</title></g>
+<g><circle cx="277.8" cy="967.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 12, solutions 5 and 6: 0.0457</title></g>
+<g><circle cx="301.3" cy="959.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 13, solutions 5 and 6: 0.0526</title></g>
+<g><circle cx="324.8" cy="954.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 14, solutions 5 and 6: 0.0578</title></g>
+<g><circle cx="348.4" cy="951.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 15, solutions 5 and 6: 0.0617</title></g>
+<g><circle cx="371.9" cy="948.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 16, solutions 5 and 6: 0.0647</title></g>
+<g><circle cx="395.4" cy="946.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 17, solutions 5 and 6: 0.0668</title></g>
+<g><circle cx="466.0" cy="944.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 20, solutions 5 and 6: 0.0702</title></g>
+<g><circle cx="113.1" cy="947.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solutions 6 and 7: 0.0667</title></g>
+<g><circle cx="136.6" cy="946.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solutions 6 and 7: 0.0667</title></g>
+<g><circle cx="160.1" cy="956.0" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 7, solutions 6 and 7: 0.0565</title></g>
+<g><circle cx="348.4" cy="969.3" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 15, solutions 6 and 7: 0.0442</title></g>
+<g><circle cx="371.9" cy="965.2" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 16, solutions 6 and 7: 0.0477</title></g>
+<g><circle cx="395.4" cy="962.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 17, solutions 6 and 7: 0.0505</title></g>
+<g><circle cx="418.9" cy="959.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 18, solutions 6 and 7: 0.0527</title></g>
+<g><circle cx="442.5" cy="958.1" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 19, solutions 6 and 7: 0.0544</title></g>
+<g><circle cx="466.0" cy="956.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 20, solutions 6 and 7: 0.0557</title></g>
+<g><circle cx="442.5" cy="971.2" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D 19, solutions 7 and 8: 0.0427</title></g>
+<g><circle cx="466.0" cy="969.1" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D 20, solutions 7 and 8: 0.0443</title></g>
+<g><circle cx="442.5" cy="984.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D 19, solutions 8 and 9: 0.0335</title></g>
+<g><circle cx="466.0" cy="981.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D 20, solutions 8 and 9: 0.0354</title></g>
+<g><circle cx="466.0" cy="993.6" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D 20, solutions 9 and 10: 0.0283</title></g>
+<text x="516.0" y="776.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">Slope of the straight line in artanh(1/F)</text>
+<text x="516.0" y="791.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">shares 0.15 to 0.60, against 1 / number; positive: F falls</text>
+<line x1="566.0" y1="800.0" x2="566.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566.0" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="646.0" y1="800.0" x2="646.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="646.0" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="726.0" y1="800.0" x2="726.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="726.0" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="806.0" y1="800.0" x2="806.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="806.0" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.3</text>
+<line x1="886.0" y1="800.0" x2="886.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="886.0" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="966.0" y1="800.0" x2="966.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="966.0" y="1065.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="566.0" y1="1050.0" x2="966.0" y2="1050.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="1054.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.5</text>
+<line x1="566.0" y1="976.5" x2="966.0" y2="976.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="980.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="566.0" y1="902.9" x2="966.0" y2="902.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="906.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="566.0" y1="829.4" x2="966.0" y2="829.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="560.0" y="833.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="566.0" y1="1050.0" x2="966.0" y2="1050.0" stroke="#52514e" stroke-width="1"/>
+<line x1="566.0" y1="800.0" x2="566.0" y2="1050.0" stroke="#52514e" stroke-width="1"/>
+<text x="766.0" y="1084.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">1 / solution number k</text>
+<text x="522.5" y="925.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 522.5 925.0)">slope per share</text>
+<path d="M832.7 819.6L766.0 809.6L726.0 800.8" fill="none" stroke="#52514e" stroke-width="1"></path>
+<g><circle cx="832.7" cy="819.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, solution 3: slope 1.0666</title></g>
+<g><circle cx="766.0" cy="809.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, solution 4: slope 1.1345</title></g>
+<g><circle cx="726.0" cy="800.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, solution 5: slope 1.1944</title></g>
+<path d="M966.0 874.0L832.7 856.7L766.0 828.6L726.0 820.9L699.3 815.8" fill="none" stroke="#52514e" stroke-width="1"></path>
+<g><circle cx="966.0" cy="874.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solution 2: slope 0.6967</title></g>
+<g><circle cx="832.7" cy="856.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solution 3: slope 0.8142</title></g>
+<g><circle cx="766.0" cy="828.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solution 4: slope 1.0054</title></g>
+<g><circle cx="726.0" cy="820.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solution 5: slope 1.0576</title></g>
+<g><circle cx="699.3" cy="815.8" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solution 6: slope 1.0924</title></g>
+<path d="M832.7 868.6L766.0 856.0L726.0 844.4L699.3 841.9" fill="none" stroke="#52514e" stroke-width="1"></path>
+<g><circle cx="832.7" cy="868.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, solution 3: slope 0.7332</title></g>
+<g><circle cx="766.0" cy="856.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, solution 4: slope 0.8195</title></g>
+<g><circle cx="726.0" cy="844.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, solution 5: slope 0.8981</title></g>
+<g><circle cx="699.3" cy="841.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 4.5, solution 6: slope 0.9150</title></g>
+<path d="M966.0 884.9L832.7 866.9L766.0 865.0L726.0 861.6L699.3 858.7L680.3 859.7" fill="none" stroke="#52514e" stroke-width="1"></path>
+<g><circle cx="966.0" cy="884.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solution 2: slope 0.6228</title></g>
+<g><circle cx="832.7" cy="866.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solution 3: slope 0.7448</title></g>
+<g><circle cx="766.0" cy="865.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solution 4: slope 0.7580</title></g>
+<g><circle cx="726.0" cy="861.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solution 5: slope 0.7811</title></g>
+<g><circle cx="699.3" cy="858.7" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solution 6: slope 0.8010</title></g>
+<g><circle cx="680.3" cy="859.7" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solution 7: slope 0.7938</title></g>
+<path d="M966.0 909.3L832.7 876.7L766.0 864.4L726.0 860.7L699.3 860.9L680.3 863.1" fill="none" stroke="#52514e" stroke-width="1"></path>
+<g><circle cx="966.0" cy="909.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solution 2: slope 0.4568</title></g>
+<g><circle cx="832.7" cy="876.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solution 3: slope 0.6786</title></g>
+<g><circle cx="766.0" cy="864.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solution 4: slope 0.7624</title></g>
+<g><circle cx="726.0" cy="860.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solution 5: slope 0.7873</title></g>
+<g><circle cx="699.3" cy="860.9" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solution 6: slope 0.7856</title></g>
+<g><circle cx="680.3" cy="863.1" r="5.5" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solution 7: slope 0.7709</title></g>
+<path d="M966.0 957.5L766.0 889.2L726.0 876.8L699.3 869.6" fill="none" stroke="#52514e" stroke-width="1"></path>
+<g><circle cx="966.0" cy="957.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8, solution 2: slope 0.1293</title></g>
+<g><circle cx="766.0" cy="889.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 8, solution 4: slope 0.5931</title></g>
+<g><circle cx="726.0" cy="876.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 8, solution 5: slope 0.6776</title></g>
+<g><circle cx="699.3" cy="869.6" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 8, solution 6: slope 0.7268</title></g>
+<line x1="720.0" y1="800.8" x2="692.0" y2="800.8" stroke="#52514e" stroke-width="1"/>
+<text x="690.0" y="804.8" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 3.5</text>
+<line x1="693.3" y1="815.8" x2="665.3" y2="815.8" stroke="#52514e" stroke-width="1"/>
+<text x="663.3" y="819.8" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 4</text>
+<line x1="693.3" y1="841.9" x2="665.3" y2="841.9" stroke="#52514e" stroke-width="1"/>
+<text x="663.3" y="845.9" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 4.5</text>
+<line x1="674.3" y1="859.7" x2="646.3" y2="859.7" stroke="#52514e" stroke-width="1"/>
+<text x="644.3" y="863.7" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 5</text>
+<line x1="674.3" y1="863.1" x2="646.3" y2="871.7" stroke="#52514e" stroke-width="1"/>
+<text x="644.3" y="875.7" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 6</text>
+<line x1="693.3" y1="869.6" x2="665.3" y2="883.7" stroke="#52514e" stroke-width="1"/>
+<text x="663.3" y="887.7" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">D 8</text>
+<text x="16.0" y="1116.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="700">Which quantity is straightest over shares 0.15 to 0.60</text>
+<text x="16.0" y="1131.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">largest miss in F of a straight line, median over the solutions 3 and up stored at that D (lower is straighter)</text>
+<line x1="66.0" y1="1140.0" x2="66.0" y2="1390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="366.0" y1="1140.0" x2="366.0" y2="1390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="366.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="666.0" y1="1140.0" x2="666.0" y2="1390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="666.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="966.0" y1="1140.0" x2="966.0" y2="1390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="966.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="66.0" y1="1390.0" x2="966.0" y2="1390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1394.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="66.0" y1="1331.4" x2="966.0" y2="1331.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1335.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="66.0" y1="1287.1" x2="966.0" y2="1287.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1291.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="66.0" y1="1242.9" x2="966.0" y2="1242.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1246.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="66.0" y1="1184.3" x2="966.0" y2="1184.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1188.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="66.0" y1="1140.0" x2="966.0" y2="1140.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="60.0" y="1144.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="66.0" y1="1390.0" x2="966.0" y2="1390.0" stroke="#52514e" stroke-width="1"/>
+<line x1="66.0" y1="1140.0" x2="66.0" y2="1390.0" stroke="#52514e" stroke-width="1"/>
+<text x="516.0" y="1424.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="22.5" y="1265.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 22.5 1265.0)">largest miss in F</text>
+<text x="141.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">3.5 (3 solutions)</text>
+<g><circle cx="111.0" cy="1289.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>artanh(1/F), D 3.5: 0.0966</title></g>
+<g><rect x="120.5" y="1227.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>1/F, D 3.5: 0.2343</title></g>
+<g><polygon points="141.0,1225.2 147.5,1231.7 141.0,1238.2 134.5,1231.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>ln(F-1), D 3.5: 0.2380</title></g>
+<g><polygon points="156.0,1174.9 162.5,1186.9 149.5,1186.9" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>F^2, D 3.5: 0.5231</title></g>
+<g><polygon points="168.8,1315.3 173.2,1315.3 173.2,1319.6 177.5,1319.6 177.5,1324.0 173.2,1324.0 173.2,1328.3 168.8,1328.3 168.8,1324.0 164.5,1324.0 164.5,1319.6 168.8,1319.6" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>1/F^2, D 3.5: 0.0581</title></g>
+<text x="291.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">4 (4 solutions)</text>
+<g><circle cx="261.0" cy="1347.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>artanh(1/F), D 4: 0.0389</title></g>
+<g><rect x="270.5" y="1284.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>1/F, D 4: 0.0957</title></g>
+<g><polygon points="291.0,1287.5 297.5,1294.0 291.0,1300.5 284.5,1294.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>ln(F-1), D 4: 0.0898</title></g>
+<g><polygon points="306.0,1217.0 312.5,1229.0 299.5,1229.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>F^2, D 4: 0.2709</title></g>
+<g><polygon points="318.8,1303.0 323.2,1303.0 323.2,1307.3 327.5,1307.3 327.5,1311.7 323.2,1311.7 323.2,1316.0 318.8,1316.0 318.8,1311.7 314.5,1311.7 314.5,1307.3 318.8,1307.3" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>1/F^2, D 4: 0.0705</title></g>
+<text x="441.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">4.5 (4 solutions)</text>
+<g><circle cx="411.0" cy="1322.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>artanh(1/F), D 4.5: 0.0580</title></g>
+<g><rect x="420.5" y="1336.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>1/F, D 4.5: 0.0427</title></g>
+<g><polygon points="441.0,1341.4 447.5,1347.9 441.0,1354.4 434.5,1347.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>ln(F-1), D 4.5: 0.0386</title></g>
+<g><polygon points="456.0,1266.6 462.5,1278.6 449.5,1278.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>F^2, D 4.5: 0.1246</title></g>
+<g><polygon points="468.8,1306.6 473.2,1306.6 473.2,1310.9 477.5,1310.9 477.5,1315.3 473.2,1315.3 473.2,1319.6 468.8,1319.6 468.8,1315.3 464.5,1315.3 464.5,1310.9 468.8,1310.9" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>1/F^2, D 4.5: 0.0666</title></g>
+<text x="591.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">5 (5 solutions)</text>
+<g><circle cx="561.0" cy="1351.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>artanh(1/F), D 5: 0.0364</title></g>
+<g><rect x="570.5" y="1311.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>1/F, D 5: 0.0629</title></g>
+<g><polygon points="591.0,1323.0 597.5,1329.5 591.0,1336.0 584.5,1329.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>ln(F-1), D 5: 0.0515</title></g>
+<g><polygon points="606.0,1281.5 612.5,1293.5 599.5,1293.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>F^2, D 5: 0.0986</title></g>
+<g><polygon points="618.8,1337.3 623.2,1337.3 623.2,1341.6 627.5,1341.6 627.5,1346.0 623.2,1346.0 623.2,1350.3 618.8,1350.3 618.8,1346.0 614.5,1346.0 614.5,1341.6 618.8,1341.6" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>1/F^2, D 5: 0.0412</title></g>
+<text x="741.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">6 (5 solutions)</text>
+<g><circle cx="711.0" cy="1289.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>artanh(1/F), D 6: 0.0959</title></g>
+<g><rect x="720.5" y="1275.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>1/F, D 6: 0.1096</title></g>
+<g><polygon points="741.0,1279.7 747.5,1286.2 741.0,1292.7 734.5,1286.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>ln(F-1), D 6: 0.1015</title></g>
+<g><polygon points="756.0,1268.1 762.5,1280.1 749.5,1280.1" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>F^2, D 6: 0.1217</title></g>
+<g><polygon points="768.8,1279.3 773.2,1279.3 773.2,1283.6 777.5,1283.6 777.5,1288.0 773.2,1288.0 773.2,1292.3 768.8,1292.3 768.8,1288.0 764.5,1288.0 764.5,1283.6 768.8,1283.6" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>1/F^2, D 6: 0.1022</title></g>
+<text x="891.0" y="1405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">8 (3 solutions)</text>
+<g><circle cx="861.0" cy="1311.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>artanh(1/F), D 8: 0.0681</title></g>
+<g><rect x="870.5" y="1300.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>1/F, D 8: 0.0746</title></g>
+<g><polygon points="891.0,1303.1 897.5,1309.6 891.0,1316.1 884.5,1309.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>ln(F-1), D 8: 0.0703</title></g>
+<g><polygon points="906.0,1294.9 912.5,1306.9 899.5,1306.9" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>F^2, D 8: 0.0800</title></g>
+<g><polygon points="918.8,1302.0 923.2,1302.0 923.2,1306.3 927.5,1306.3 927.5,1310.7 923.2,1310.7 923.2,1315.0 918.8,1315.0 918.8,1310.7 914.5,1310.7 914.5,1306.3 918.8,1306.3" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>1/F^2, D 8: 0.0716</title></g>
+<g><circle cx="216.0" cy="1154.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>artanh(1/F)</title></g>
+<text x="226.0" y="1158.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">artanh(1/F)</text>
+<g><rect x="330.5" y="1148.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>1/F</title></g>
+<text x="346.0" y="1158.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">1/F</text>
+<g><polygon points="456.0,1147.5 462.5,1154.0 456.0,1160.5 449.5,1154.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>ln(F-1)</title></g>
+<text x="466.0" y="1158.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">ln(F-1)</text>
+<g><polygon points="576.0,1147.5 582.5,1159.5 569.5,1159.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>F^2</title></g>
+<text x="586.0" y="1158.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">F^2</text>
+<g><polygon points="693.8,1147.5 698.2,1147.5 698.2,1151.8 702.5,1151.8 702.5,1156.2 698.2,1156.2 698.2,1160.5 693.8,1160.5 693.8,1156.2 689.5,1156.2 689.5,1151.8 693.8,1151.8" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>1/F^2</title></g>
+<text x="706.0" y="1158.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">1/F^2</text>
+<text x="16.0" y="1470.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/center_course_table.csv, #1326</text>
+<text x="16.0" y="1454.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="1454.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="1470" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
