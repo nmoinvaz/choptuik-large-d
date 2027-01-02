@@ -135,7 +135,7 @@ class Solved(Course):
         return np.array(out).T
 
     def surface(o, t):
-        """rows k, ln(r/T), w+, w-, y, arrival on the surface of the field that the center has at t; only points whose light arrives before 0.9 of the rest"""
+        """rows k, ln(r/T), w+, w-, y, arrival on the surface of the field that the center has at t; only points whose light arrives before 0.98 of the rest"""
         want, s, prev, slope, out = o.field(t), o.tr + t, 0.0, 0.0, []
         for j, k in enumerate(o.f.k):
             s, prev = s - slope * (k - prev), k
@@ -148,7 +148,7 @@ class Solved(Course):
             _, ss, lr, a, b, y, sk, _ = o.point(s, j)
             slope = sk / ss
             out.append((k, lr + t, a, b, y, s - o.tr + k / 2))
-            if out[-1][-1] > 0.9 * o.h:
+            if out[-1][-1] > 0.98 * o.h:
                 break
         return np.array(out).T
 
@@ -331,14 +331,14 @@ def rays():
     for k in (4, 6):
         o = four[k]
         S0 = o.surface(START * o.h)
-        for x in (0.17, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6):
+        for x in (0.17, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5):
             E = o.surface(x * o.h)
             at = lambda c: float(make_interp_spline(E[1], E[c], k=3)(0.6))  # noqa: E731, B023
             if not E[1][-1] > 0.6 or at(5) > S0[5][-1]:
                 sys.exit(f"the surface at {x} ends too early")
             first = float(np.interp(at(5), S0[5], S0[2])) - 1
             thrown += [(4, k, x, "w+ less 1 at r = 1.8 T", f"{at(2) - 1:.5f}"), (4, k, x, "straight from the start", f"{first:.5f}")]
-        print(f"solution {k}: straight from the start, over the incoming wave at r = 1.8 T: " + ", ".join(f"{float(b[4]) / float(a[4]):+.2f} at {a[2]}" for a, b in zip(thrown[-20::2], thrown[-19::2])))
+        print(f"solution {k}: straight from the start, over the incoming wave at r = 1.8 T: " + ", ".join(f"{float(b[4]) / float(a[4]):+.2f} at {a[2]}" for a, b in zip(thrown[-16::2], thrown[-15::2])))
     save({"course": course, "ray": ray, "mass": mass, "thrown": thrown})
     return ok
 

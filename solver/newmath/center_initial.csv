@@ -1,4 +1,652 @@
 table,D,solution,at,name,value
+evolve,4.0,3,whole field,3 % off at,
+evolve,4.0,3,whole field,largest miss,2.00e-06
+evolve,4.0,3,"no wave, core rate F",3 % off at,0.162
+evolve,4.0,3,"no wave, core rate F",largest miss,6.43e-01
+evolve,4.0,3,"no wave, core rate 1/beta",3 % off at,0.195
+evolve,4.0,3,"no wave, core rate 1/beta",largest miss,7.49e-01
+evolve,4.0,3,straight line,3 % off at,0.276
+evolve,4.0,3,straight line,largest miss,8.91e-02
+evolve,4.0,4,whole field,3 % off at,
+evolve,4.0,4,whole field,largest miss,1.70e-05
+evolve,4.0,4,"no wave, core rate F",3 % off at,0.169
+evolve,4.0,4,"no wave, core rate F",largest miss,7.83e-01
+evolve,4.0,4,"no wave, core rate 1/beta",3 % off at,0.218
+evolve,4.0,4,"no wave, core rate 1/beta",largest miss,7.54e-01
+evolve,4.0,4,straight line,3 % off at,0.272
+evolve,4.0,4,straight line,largest miss,1.01e-01
+evolve,4.0,5,whole field,3 % off at,
+evolve,4.0,5,whole field,largest miss,4.03e-05
+evolve,4.0,5,"no wave, core rate F",3 % off at,0.166
+evolve,4.0,5,"no wave, core rate F",largest miss,1.67e+00
+evolve,4.0,5,"no wave, core rate 1/beta",3 % off at,0.248
+evolve,4.0,5,"no wave, core rate 1/beta",largest miss,8.56e-01
+evolve,4.0,5,straight line,3 % off at,
+evolve,4.0,5,straight line,largest miss,2.74e-02
+evolve,4.0,6,whole field,3 % off at,
+evolve,4.0,6,whole field,largest miss,1.89e-04
+evolve,4.0,6,"no wave, core rate F",3 % off at,0.161
+evolve,4.0,6,"no wave, core rate F",largest miss,1.67e+00
+evolve,4.0,6,"no wave, core rate 1/beta",3 % off at,0.194
+evolve,4.0,6,"no wave, core rate 1/beta",largest miss,9.48e-01
+evolve,4.0,6,straight line,3 % off at,
+evolve,4.0,6,straight line,largest miss,1.29e-02
+evolve,5.0,5,whole field,3 % off at,
+evolve,5.0,5,whole field,largest miss,2.18e-06
+evolve,5.0,5,"no wave, core rate F",3 % off at,0.167
+evolve,5.0,5,"no wave, core rate F",largest miss,4.33e-01
+evolve,5.0,5,"no wave, core rate 1/beta",3 % off at,0.199
+evolve,5.0,5,"no wave, core rate 1/beta",largest miss,7.93e-01
+evolve,5.0,5,straight line,3 % off at,0.295
+evolve,5.0,5,straight line,largest miss,7.31e-02
+evolve,5.0,6,whole field,3 % off at,
+evolve,5.0,6,whole field,largest miss,7.67e-06
+evolve,5.0,6,"no wave, core rate F",3 % off at,0.173
+evolve,5.0,6,"no wave, core rate F",largest miss,4.25e-01
+evolve,5.0,6,"no wave, core rate 1/beta",3 % off at,0.201
+evolve,5.0,6,"no wave, core rate 1/beta",largest miss,8.25e-01
+evolve,5.0,6,straight line,3 % off at,
+evolve,5.0,6,straight line,largest miss,1.69e-02
+curve,4.0,4,whole field,0.1500,2.61069
+curve,4.0,4,whole field,0.1600,2.57001
+curve,4.0,4,whole field,0.1700,2.53113
+curve,4.0,4,whole field,0.1800,2.49343
+curve,4.0,4,whole field,0.1900,2.45590
+curve,4.0,4,whole field,0.2000,2.41786
+curve,4.0,4,whole field,0.2100,2.37896
+curve,4.0,4,whole field,0.2200,2.33914
+curve,4.0,4,whole field,0.2300,2.29855
+curve,4.0,4,whole field,0.2400,2.25749
+curve,4.0,4,whole field,0.2500,2.21638
+curve,4.0,4,whole field,0.2600,2.17563
+curve,4.0,4,whole field,0.2700,2.13564
+curve,4.0,4,whole field,0.2800,2.09675
+curve,4.0,4,whole field,0.2900,2.05920
+curve,4.0,4,whole field,0.3000,2.02317
+curve,4.0,4,whole field,0.3100,1.98874
+curve,4.0,4,whole field,0.3200,1.95594
+curve,4.0,4,whole field,0.3300,1.92476
+curve,4.0,4,whole field,0.3400,1.89514
+curve,4.0,4,whole field,0.3500,1.86702
+curve,4.0,4,whole field,0.3600,1.84029
+curve,4.0,4,whole field,0.3700,1.81489
+curve,4.0,4,whole field,0.3800,1.79071
+curve,4.0,4,whole field,0.3900,1.76768
+curve,4.0,4,whole field,0.4000,1.74572
+curve,4.0,4,whole field,0.4100,1.72477
+curve,4.0,4,whole field,0.4200,1.70475
+curve,4.0,4,whole field,0.4300,1.68561
+curve,4.0,4,whole field,0.4400,1.66730
+curve,4.0,4,whole field,0.4500,1.64978
+curve,4.0,4,whole field,0.4600,1.63300
+curve,4.0,4,whole field,0.4700,1.61695
+curve,4.0,4,whole field,0.4800,1.60157
+curve,4.0,4,whole field,0.4900,1.58686
+curve,4.0,4,whole field,0.5000,1.57279
+curve,4.0,4,whole field,0.5100,1.55934
+curve,4.0,4,whole field,0.5200,1.54650
+curve,4.0,4,whole field,0.5300,1.53425
+curve,4.0,4,whole field,0.5400,1.52260
+curve,4.0,4,whole field,0.5500,1.51153
+curve,4.0,4,whole field,0.5600,1.50105
+curve,4.0,4,whole field,0.5700,1.49116
+curve,4.0,4,whole field,0.5800,1.48186
+curve,4.0,4,whole field,0.5900,1.47315
+curve,4.0,4,whole field,0.6000,1.46506
+curve,4.0,4,"no wave, core rate 1/beta",0.1500,2.62032
+curve,4.0,4,"no wave, core rate 1/beta",0.1600,2.56725
+curve,4.0,4,"no wave, core rate 1/beta",0.1700,2.52122
+curve,4.0,4,"no wave, core rate 1/beta",0.1800,2.47341
+curve,4.0,4,"no wave, core rate 1/beta",0.1900,2.42387
+curve,4.0,4,"no wave, core rate 1/beta",0.2000,2.37264
+curve,4.0,4,"no wave, core rate 1/beta",0.2100,2.31978
+curve,4.0,4,"no wave, core rate 1/beta",0.2200,2.26539
+curve,4.0,4,"no wave, core rate 1/beta",0.2300,2.20954
+curve,4.0,4,"no wave, core rate 1/beta",0.2400,2.15234
+curve,4.0,4,"no wave, core rate 1/beta",0.2500,2.09391
+curve,4.0,4,"no wave, core rate 1/beta",0.2600,2.03438
+curve,4.0,4,"no wave, core rate 1/beta",0.2700,1.97389
+curve,4.0,4,"no wave, core rate 1/beta",0.2800,1.91258
+curve,4.0,4,"no wave, core rate 1/beta",0.2900,1.85062
+curve,4.0,4,"no wave, core rate 1/beta",0.3000,1.78818
+curve,4.0,4,"no wave, core rate 1/beta",0.3100,1.72542
+curve,4.0,4,"no wave, core rate 1/beta",0.3200,1.66253
+curve,4.0,4,"no wave, core rate 1/beta",0.3300,1.59968
+curve,4.0,4,"no wave, core rate 1/beta",0.3400,1.53704
+curve,4.0,4,"no wave, core rate 1/beta",0.3500,1.47478
+curve,4.0,4,"no wave, core rate 1/beta",0.3600,1.41309
+curve,4.0,4,"no wave, core rate 1/beta",0.3700,1.35212
+curve,4.0,4,"no wave, core rate 1/beta",0.3800,1.29203
+curve,4.0,4,"no wave, core rate 1/beta",0.3900,1.23296
+curve,4.0,4,"no wave, core rate 1/beta",0.4000,1.17506
+curve,4.0,4,"no wave, core rate 1/beta",0.4100,1.11843
+curve,4.0,4,"no wave, core rate 1/beta",0.4200,1.06321
+curve,4.0,4,"no wave, core rate 1/beta",0.4300,1.00948
+curve,4.0,4,"no wave, core rate 1/beta",0.4400,0.95733
+curve,4.0,4,"no wave, core rate 1/beta",0.4500,0.90683
+curve,4.0,4,"no wave, core rate 1/beta",0.4600,0.85804
+curve,4.0,4,"no wave, core rate 1/beta",0.4700,0.81100
+curve,4.0,4,"no wave, core rate 1/beta",0.4800,0.76575
+curve,4.0,4,"no wave, core rate 1/beta",0.4900,0.72231
+curve,4.0,4,"no wave, core rate 1/beta",0.5000,0.68069
+curve,4.0,4,"no wave, core rate 1/beta",0.5100,0.64088
+curve,4.0,4,"no wave, core rate 1/beta",0.5200,0.60287
+curve,4.0,4,"no wave, core rate 1/beta",0.5300,0.56664
+curve,4.0,4,"no wave, core rate 1/beta",0.5400,0.53218
+curve,4.0,4,"no wave, core rate 1/beta",0.5500,0.49942
+curve,4.0,4,"no wave, core rate 1/beta",0.5600,0.46835
+curve,4.0,4,"no wave, core rate 1/beta",0.5700,0.43892
+curve,4.0,4,"no wave, core rate 1/beta",0.5800,0.41108
+curve,4.0,4,"no wave, core rate 1/beta",0.5900,0.38476
+curve,4.0,4,"no wave, core rate 1/beta",0.6000,0.35992
+curve,4.0,4,straight line,0.1500,2.61148
+curve,4.0,4,straight line,0.1600,2.56985
+curve,4.0,4,straight line,0.1700,2.52974
+curve,4.0,4,straight line,0.1800,2.49109
+curve,4.0,4,straight line,0.1900,2.45382
+curve,4.0,4,straight line,0.2000,2.41786
+curve,4.0,4,straight line,0.2100,2.38314
+curve,4.0,4,straight line,0.2200,2.34961
+curve,4.0,4,straight line,0.2300,2.31721
+curve,4.0,4,straight line,0.2400,2.28588
+curve,4.0,4,straight line,0.2500,2.25559
+curve,4.0,4,straight line,0.2600,2.22627
+curve,4.0,4,straight line,0.2700,2.19789
+curve,4.0,4,straight line,0.2800,2.17040
+curve,4.0,4,straight line,0.2900,2.14377
+curve,4.0,4,straight line,0.3000,2.11796
+curve,4.0,4,straight line,0.3100,2.09294
+curve,4.0,4,straight line,0.3200,2.06866
+curve,4.0,4,straight line,0.3300,2.04511
+curve,4.0,4,straight line,0.3400,2.02225
+curve,4.0,4,straight line,0.3500,2.00006
+curve,4.0,4,straight line,0.3600,1.97850
+curve,4.0,4,straight line,0.3700,1.95755
+curve,4.0,4,straight line,0.3800,1.93720
+curve,4.0,4,straight line,0.3900,1.91741
+curve,4.0,4,straight line,0.4000,1.89817
+curve,4.0,4,straight line,0.4100,1.87945
+curve,4.0,4,straight line,0.4200,1.86124
+curve,4.0,4,straight line,0.4300,1.84351
+curve,4.0,4,straight line,0.4400,1.82626
+curve,4.0,4,straight line,0.4500,1.80946
+curve,4.0,4,straight line,0.4600,1.79310
+curve,4.0,4,straight line,0.4700,1.77716
+curve,4.0,4,straight line,0.4800,1.76162
+curve,4.0,4,straight line,0.4900,1.74648
+curve,4.0,4,straight line,0.5000,1.73172
+curve,4.0,4,straight line,0.5100,1.71733
+curve,4.0,4,straight line,0.5200,1.70330
+curve,4.0,4,straight line,0.5300,1.68961
+curve,4.0,4,straight line,0.5400,1.67625
+curve,4.0,4,straight line,0.5500,1.66322
+curve,4.0,4,straight line,0.5600,1.65050
+curve,4.0,4,straight line,0.5700,1.63808
+curve,4.0,4,straight line,0.5800,1.62595
+curve,4.0,4,straight line,0.5900,1.61411
+curve,4.0,4,straight line,0.6000,1.60254
+curve,4.0,6,whole field,0.1500,2.80743
+curve,4.0,6,whole field,0.1600,2.73249
+curve,4.0,6,whole field,0.1700,2.65983
+curve,4.0,6,whole field,0.1800,2.59248
+curve,4.0,6,whole field,0.1900,2.53087
+curve,4.0,6,whole field,0.2000,2.47443
+curve,4.0,6,whole field,0.2100,2.42226
+curve,4.0,6,whole field,0.2200,2.37349
+curve,4.0,6,whole field,0.2300,2.32741
+curve,4.0,6,whole field,0.2400,2.28349
+curve,4.0,6,whole field,0.2500,2.24136
+curve,4.0,6,whole field,0.2600,2.20077
+curve,4.0,6,whole field,0.2700,2.16157
+curve,4.0,6,whole field,0.2800,2.12367
+curve,4.0,6,whole field,0.2900,2.08703
+curve,4.0,6,whole field,0.3000,2.05163
+curve,4.0,6,whole field,0.3100,2.01747
+curve,4.0,6,whole field,0.3200,1.98453
+curve,4.0,6,whole field,0.3300,1.95281
+curve,4.0,6,whole field,0.3400,1.92230
+curve,4.0,6,whole field,0.3500,1.89298
+curve,4.0,6,whole field,0.3600,1.86481
+curve,4.0,6,whole field,0.3700,1.83777
+curve,4.0,6,whole field,0.3800,1.81181
+curve,4.0,6,whole field,0.3900,1.78688
+curve,4.0,6,whole field,0.4000,1.76295
+curve,4.0,6,whole field,0.4100,1.73995
+curve,4.0,6,whole field,0.4200,1.71785
+curve,4.0,6,whole field,0.4300,1.69660
+curve,4.0,6,whole field,0.4400,1.67615
+curve,4.0,6,whole field,0.4500,1.65646
+curve,4.0,6,whole field,0.4600,1.63750
+curve,4.0,6,whole field,0.4700,1.61922
+curve,4.0,6,whole field,0.4800,1.60160
+curve,4.0,6,whole field,0.4900,1.58460
+curve,4.0,6,whole field,0.5000,1.56820
+curve,4.0,6,whole field,0.5100,1.55237
+curve,4.0,6,whole field,0.5200,1.53708
+curve,4.0,6,whole field,0.5300,1.52232
+curve,4.0,6,whole field,0.5400,1.50807
+curve,4.0,6,whole field,0.5500,1.49432
+curve,4.0,6,whole field,0.5600,1.48105
+curve,4.0,6,whole field,0.5700,1.46826
+curve,4.0,6,whole field,0.5800,1.45593
+curve,4.0,6,whole field,0.5900,1.44408
+curve,4.0,6,whole field,0.6000,1.43269
+curve,4.0,6,"no wave, core rate 1/beta",0.1500,2.81771
+curve,4.0,6,"no wave, core rate 1/beta",0.1600,2.73008
+curve,4.0,6,"no wave, core rate 1/beta",0.1700,2.64767
+curve,4.0,6,"no wave, core rate 1/beta",0.1800,2.56120
+curve,4.0,6,"no wave, core rate 1/beta",0.1900,2.47094
+curve,4.0,6,"no wave, core rate 1/beta",0.2000,2.37724
+curve,4.0,6,"no wave, core rate 1/beta",0.2100,2.28051
+curve,4.0,6,"no wave, core rate 1/beta",0.2200,2.18125
+curve,4.0,6,"no wave, core rate 1/beta",0.2300,2.07998
+curve,4.0,6,"no wave, core rate 1/beta",0.2400,1.97732
+curve,4.0,6,"no wave, core rate 1/beta",0.2500,1.87386
+curve,4.0,6,"no wave, core rate 1/beta",0.2600,1.77027
+curve,4.0,6,"no wave, core rate 1/beta",0.2700,1.66719
+curve,4.0,6,"no wave, core rate 1/beta",0.2800,1.56524
+curve,4.0,6,"no wave, core rate 1/beta",0.2900,1.46505
+curve,4.0,6,"no wave, core rate 1/beta",0.3000,1.36716
+curve,4.0,6,"no wave, core rate 1/beta",0.3100,1.27210
+curve,4.0,6,"no wave, core rate 1/beta",0.3200,1.18031
+curve,4.0,6,"no wave, core rate 1/beta",0.3300,1.09216
+curve,4.0,6,"no wave, core rate 1/beta",0.3400,1.00797
+curve,4.0,6,"no wave, core rate 1/beta",0.3500,0.92797
+curve,4.0,6,"no wave, core rate 1/beta",0.3600,0.85230
+curve,4.0,6,"no wave, core rate 1/beta",0.3700,0.78106
+curve,4.0,6,"no wave, core rate 1/beta",0.3800,0.71430
+curve,4.0,6,"no wave, core rate 1/beta",0.3900,0.65196
+curve,4.0,6,"no wave, core rate 1/beta",0.4000,0.59399
+curve,4.0,6,"no wave, core rate 1/beta",0.4100,0.54025
+curve,4.0,6,"no wave, core rate 1/beta",0.4200,0.49061
+curve,4.0,6,"no wave, core rate 1/beta",0.4300,0.44489
+curve,4.0,6,"no wave, core rate 1/beta",0.4400,0.40290
+curve,4.0,6,"no wave, core rate 1/beta",0.4500,0.36443
+curve,4.0,6,"no wave, core rate 1/beta",0.4600,0.32926
+curve,4.0,6,"no wave, core rate 1/beta",0.4700,0.29718
+curve,4.0,6,"no wave, core rate 1/beta",0.4800,0.26799
+curve,4.0,6,"no wave, core rate 1/beta",0.4900,0.24146
+curve,4.0,6,"no wave, core rate 1/beta",0.5000,0.21739
+curve,4.0,6,"no wave, core rate 1/beta",0.5100,0.19559
+curve,4.0,6,"no wave, core rate 1/beta",0.5200,0.17587
+curve,4.0,6,"no wave, core rate 1/beta",0.5300,0.15801
+curve,4.0,6,"no wave, core rate 1/beta",0.5400,0.14194
+curve,4.0,6,"no wave, core rate 1/beta",0.5500,0.12743
+curve,4.0,6,"no wave, core rate 1/beta",0.5600,0.11434
+curve,4.0,6,"no wave, core rate 1/beta",0.5700,0.10260
+curve,4.0,6,"no wave, core rate 1/beta",0.5800,0.09198
+curve,4.0,6,"no wave, core rate 1/beta",0.5900,0.08248
+curve,4.0,6,"no wave, core rate 1/beta",0.6000,0.07387
+curve,4.0,6,straight line,0.1500,2.80823
+curve,4.0,6,straight line,0.1600,2.73324
+curve,4.0,6,straight line,0.1700,2.66272
+curve,4.0,6,straight line,0.1800,2.59629
+curve,4.0,6,straight line,0.1900,2.53363
+curve,4.0,6,straight line,0.2000,2.47443
+curve,4.0,6,straight line,0.2100,2.41844
+curve,4.0,6,straight line,0.2200,2.36540
+curve,4.0,6,straight line,0.2300,2.31512
+curve,4.0,6,straight line,0.2400,2.26738
+curve,4.0,6,straight line,0.2500,2.22202
+curve,4.0,6,straight line,0.2600,2.17887
+curve,4.0,6,straight line,0.2700,2.13777
+curve,4.0,6,straight line,0.2800,2.09861
+curve,4.0,6,straight line,0.2900,2.06125
+curve,4.0,6,straight line,0.3000,2.02557
+curve,4.0,6,straight line,0.3100,1.99149
+curve,4.0,6,straight line,0.3200,1.95890
+curve,4.0,6,straight line,0.3300,1.92771
+curve,4.0,6,straight line,0.3400,1.89785
+curve,4.0,6,straight line,0.3500,1.86923
+curve,4.0,6,straight line,0.3600,1.84179
+curve,4.0,6,straight line,0.3700,1.81546
+curve,4.0,6,straight line,0.3800,1.79018
+curve,4.0,6,straight line,0.3900,1.76590
+curve,4.0,6,straight line,0.4000,1.74257
+curve,4.0,6,straight line,0.4100,1.72013
+curve,4.0,6,straight line,0.4200,1.69854
+curve,4.0,6,straight line,0.4300,1.67776
+curve,4.0,6,straight line,0.4400,1.65775
+curve,4.0,6,straight line,0.4500,1.63847
+curve,4.0,6,straight line,0.4600,1.61989
+curve,4.0,6,straight line,0.4700,1.60197
+curve,4.0,6,straight line,0.4800,1.58469
+curve,4.0,6,straight line,0.4900,1.56801
+curve,4.0,6,straight line,0.5000,1.55190
+curve,4.0,6,straight line,0.5100,1.53635
+curve,4.0,6,straight line,0.5200,1.52133
+curve,4.0,6,straight line,0.5300,1.50681
+curve,4.0,6,straight line,0.5400,1.49278
+curve,4.0,6,straight line,0.5500,1.47920
+curve,4.0,6,straight line,0.5600,1.46608
+curve,4.0,6,straight line,0.5700,1.45337
+curve,4.0,6,straight line,0.5800,1.44108
+curve,4.0,6,straight line,0.5900,1.42918
+curve,4.0,6,straight line,0.6000,1.41765
+grow,4.0,3,0.170,growth,5.076e+01
+grow,4.0,3,0.180,growth,2.987e+01
+grow,4.0,3,0.190,growth,2.271e+01
+grow,4.0,3,0.200,growth,2.160e+01
+grow,4.0,3,0.210,growth,1.720e+01
+grow,4.0,3,0.220,growth,1.461e+01
+grow,4.0,3,0.230,growth,1.226e+01
+grow,4.0,3,0.240,growth,1.334e+01
+grow,4.0,3,0.250,growth,1.005e+01
+grow,4.0,3,0.260,growth,9.557e+00
+grow,4.0,3,0.270,growth,1.049e+01
+grow,4.0,3,0.280,growth,9.605e+00
+grow,4.0,3,0.290,growth,8.443e+00
+grow,4.0,3,0.300,growth,8.192e+00
+grow,4.0,3,0.310,growth,8.601e+00
+grow,4.0,3,0.320,growth,9.623e+00
+grow,4.0,3,0.330,growth,8.079e+00
+grow,4.0,3,0.340,growth,8.587e+00
+grow,4.0,3,0.350,growth,7.793e+00
+grow,4.0,3,0.360,growth,9.139e+00
+grow,4.0,3,0.370,growth,1.061e+01
+grow,4.0,3,0.380,growth,1.008e+01
+grow,4.0,3,0.390,growth,1.158e+01
+grow,4.0,3,0.400,growth,1.271e+01
+grow,4.0,3,0.410,growth,1.385e+01
+grow,4.0,3,0.420,growth,1.542e+01
+grow,4.0,3,0.430,growth,1.766e+01
+grow,4.0,3,0.440,growth,1.953e+01
+grow,4.0,3,0.450,growth,2.102e+01
+grow,4.0,3,0.460,growth,2.348e+01
+grow,4.0,3,0.470,growth,2.626e+01
+grow,4.0,3,0.480,growth,3.019e+01
+grow,4.0,3,0.490,growth,3.438e+01
+grow,4.0,3,0.500,growth,3.967e+01
+grow,4.0,3,0.510,growth,4.462e+01
+grow,4.0,3,0.520,growth,5.134e+01
+grow,4.0,3,0.530,growth,5.848e+01
+grow,4.0,3,0.540,growth,6.716e+01
+grow,4.0,3,0.550,growth,7.679e+01
+grow,4.0,3,0.560,growth,8.748e+01
+grow,4.0,3,0.570,growth,1.003e+02
+grow,4.0,3,0.580,growth,1.153e+02
+grow,4.0,3,0.590,growth,1.317e+02
+grow,4.0,3,0.600,growth,1.510e+02
+grow,4.0,3,,singular value 1,4.635e+01
+grow,4.0,3,,singular value 2,8.786e+00
+grow,4.0,3,,singular value 3,6.038e+00
+grow,4.0,3,,singular value 4,4.645e+00
+grow,4.0,3,0.45,rate,2.010
+grow,4.0,3,0.45,edge of the core's spectrum,3.368
+grow,4.0,3,0.45,rate of the next reversal's tail,3.867
+grow,4.0,3,0.55,rate,2.361
+grow,4.0,3,0.55,edge of the core's spectrum,3.088
+grow,4.0,3,0.55,rate of the next reversal's tail,3.426
+grow,4.0,4,0.170,growth,3.756e+01
+grow,4.0,4,0.180,growth,2.148e+01
+grow,4.0,4,0.190,growth,1.700e+01
+grow,4.0,4,0.200,growth,1.542e+01
+grow,4.0,4,0.210,growth,1.183e+01
+grow,4.0,4,0.220,growth,1.107e+01
+grow,4.0,4,0.230,growth,8.304e+00
+grow,4.0,4,0.240,growth,9.429e+00
+grow,4.0,4,0.250,growth,9.401e+00
+grow,4.0,4,0.260,growth,7.639e+00
+grow,4.0,4,0.270,growth,8.354e+00
+grow,4.0,4,0.280,growth,9.604e+00
+grow,4.0,4,0.290,growth,9.167e+00
+grow,4.0,4,0.300,growth,8.868e+00
+grow,4.0,4,0.310,growth,1.054e+01
+grow,4.0,4,0.320,growth,1.161e+01
+grow,4.0,4,0.330,growth,1.535e+01
+grow,4.0,4,0.340,growth,1.657e+01
+grow,4.0,4,0.350,growth,1.835e+01
+grow,4.0,4,0.360,growth,1.998e+01
+grow,4.0,4,0.370,growth,2.513e+01
+grow,4.0,4,0.380,growth,2.976e+01
+grow,4.0,4,0.390,growth,3.603e+01
+grow,4.0,4,0.400,growth,4.356e+01
+grow,4.0,4,0.410,growth,5.264e+01
+grow,4.0,4,0.420,growth,6.439e+01
+grow,4.0,4,0.430,growth,7.745e+01
+grow,4.0,4,0.440,growth,9.356e+01
+grow,4.0,4,0.450,growth,1.126e+02
+grow,4.0,4,0.460,growth,1.363e+02
+grow,4.0,4,0.470,growth,1.652e+02
+grow,4.0,4,0.480,growth,2.007e+02
+grow,4.0,4,0.490,growth,2.432e+02
+grow,4.0,4,0.500,growth,2.953e+02
+grow,4.0,4,0.510,growth,3.582e+02
+grow,4.0,4,0.520,growth,4.341e+02
+grow,4.0,4,0.530,growth,5.257e+02
+grow,4.0,4,0.540,growth,6.372e+02
+grow,4.0,4,0.550,growth,7.713e+02
+grow,4.0,4,0.560,growth,9.332e+02
+grow,4.0,4,0.570,growth,1.129e+03
+grow,4.0,4,0.580,growth,1.365e+03
+grow,4.0,4,0.590,growth,1.650e+03
+grow,4.0,4,0.600,growth,1.993e+03
+grow,4.0,4,,singular value 1,5.339e+02
+grow,4.0,4,,singular value 2,2.205e+01
+grow,4.0,4,,singular value 3,1.244e+01
+grow,4.0,4,,singular value 4,6.665e+00
+grow,4.0,4,0.45,rate,2.550
+grow,4.0,4,0.45,edge of the core's spectrum,3.273
+grow,4.0,4,0.45,rate of the next reversal's tail,3.715
+grow,4.0,4,0.55,rate,2.544
+grow,4.0,4,0.55,edge of the core's spectrum,2.963
+grow,4.0,4,0.55,rate of the next reversal's tail,3.236
+grow,4.0,5,0.170,growth,2.711e+01
+grow,4.0,5,0.180,growth,1.602e+01
+grow,4.0,5,0.190,growth,1.380e+01
+grow,4.0,5,0.200,growth,1.479e+01
+grow,4.0,5,0.210,growth,1.835e+01
+grow,4.0,5,0.220,growth,1.152e+01
+grow,4.0,5,0.230,growth,1.237e+01
+grow,4.0,5,0.240,growth,2.331e+01
+grow,4.0,5,0.250,growth,2.910e+01
+grow,4.0,5,0.260,growth,4.776e+01
+grow,4.0,5,0.270,growth,1.915e+01
+grow,4.0,5,0.280,growth,2.639e+01
+grow,4.0,5,0.290,growth,2.556e+01
+grow,4.0,5,0.300,growth,1.918e+01
+grow,4.0,5,0.310,growth,2.561e+01
+grow,4.0,5,0.320,growth,4.053e+01
+grow,4.0,5,0.330,growth,3.476e+01
+grow,4.0,5,0.340,growth,4.648e+01
+grow,4.0,5,0.350,growth,5.555e+01
+grow,4.0,5,0.360,growth,1.002e+02
+grow,4.0,5,0.370,growth,9.740e+01
+grow,4.0,5,0.380,growth,1.279e+02
+grow,4.0,5,0.390,growth,1.607e+02
+grow,4.0,5,0.400,growth,2.268e+02
+grow,4.0,5,0.410,growth,2.694e+02
+grow,4.0,5,0.420,growth,3.538e+02
+grow,4.0,5,0.430,growth,4.595e+02
+grow,4.0,5,0.440,growth,5.990e+02
+grow,4.0,5,0.450,growth,7.757e+02
+grow,4.0,5,0.460,growth,1.012e+03
+grow,4.0,5,0.470,growth,1.310e+03
+grow,4.0,5,0.480,growth,1.696e+03
+grow,4.0,5,0.490,growth,2.200e+03
+grow,4.0,5,0.500,growth,2.842e+03
+grow,4.0,5,0.510,growth,3.669e+03
+grow,4.0,5,0.520,growth,4.731e+03
+grow,4.0,5,0.530,growth,6.089e+03
+grow,4.0,5,0.540,growth,7.828e+03
+grow,4.0,5,0.550,growth,1.004e+04
+grow,4.0,5,0.560,growth,1.287e+04
+grow,4.0,5,0.570,growth,1.647e+04
+grow,4.0,5,0.580,growth,2.103e+04
+grow,4.0,5,0.590,growth,2.683e+04
+grow,4.0,5,0.600,growth,3.417e+04
+grow,4.0,5,,singular value 1,8.286e+03
+grow,4.0,5,,singular value 2,1.085e+02
+grow,4.0,5,,singular value 3,4.068e+01
+grow,4.0,5,,singular value 4,2.761e+01
+grow,4.0,5,0.45,rate,2.706
+grow,4.0,5,0.45,edge of the core's spectrum,3.291
+grow,4.0,5,0.45,rate of the next reversal's tail,3.745
+grow,4.0,5,0.55,rate,2.661
+grow,4.0,5,0.55,edge of the core's spectrum,2.940
+grow,4.0,5,0.55,rate of the next reversal's tail,3.202
+grow,4.0,6,0.170,growth,6.816e+01
+grow,4.0,6,0.180,growth,9.942e+01
+grow,4.0,6,0.190,growth,1.635e+02
+grow,4.0,6,0.200,growth,3.696e+02
+grow,4.0,6,0.210,growth,1.228e+02
+grow,4.0,6,0.220,growth,1.702e+02
+grow,4.0,6,0.230,growth,1.152e+02
+grow,4.0,6,0.240,growth,9.969e+01
+grow,4.0,6,0.250,growth,4.890e+01
+grow,4.0,6,0.260,growth,4.287e+02
+grow,4.0,6,0.270,growth,3.126e+02
+grow,4.0,6,0.280,growth,4.939e+02
+grow,4.0,6,0.290,growth,4.547e+02
+grow,4.0,6,0.300,growth,1.892e+02
+grow,4.0,6,0.310,growth,5.879e+02
+grow,4.0,6,0.320,growth,2.451e+02
+grow,4.0,6,0.330,growth,2.210e+02
+grow,4.0,6,0.340,growth,4.756e+02
+grow,4.0,6,0.350,growth,7.673e+02
+grow,4.0,6,0.360,growth,5.910e+02
+grow,4.0,6,0.370,growth,5.387e+02
+grow,4.0,6,0.380,growth,6.632e+02
+grow,4.0,6,0.390,growth,8.778e+02
+grow,4.0,6,0.400,growth,1.252e+03
+grow,4.0,6,0.410,growth,1.807e+03
+grow,4.0,6,0.420,growth,2.392e+03
+grow,4.0,6,0.430,growth,3.350e+03
+grow,4.0,6,0.440,growth,4.631e+03
+grow,4.0,6,0.450,growth,6.516e+03
+grow,4.0,6,0.460,growth,8.941e+03
+grow,4.0,6,0.470,growth,1.240e+04
+grow,4.0,6,0.480,growth,1.709e+04
+grow,4.0,6,0.490,growth,2.356e+04
+grow,4.0,6,0.500,growth,3.233e+04
+grow,4.0,6,0.510,growth,4.426e+04
+grow,4.0,6,0.520,growth,6.052e+04
+grow,4.0,6,0.530,growth,8.248e+04
+grow,4.0,6,0.540,growth,1.122e+05
+grow,4.0,6,0.550,growth,1.521e+05
+grow,4.0,6,0.560,growth,2.058e+05
+grow,4.0,6,0.570,growth,2.778e+05
+grow,4.0,6,0.580,growth,3.742e+05
+grow,4.0,6,0.590,growth,5.028e+05
+grow,4.0,6,0.600,growth,6.740e+05
+grow,4.0,6,,singular value 1,1.520e+05
+grow,4.0,6,,singular value 2,7.492e+02
+grow,4.0,6,,singular value 3,3.506e+02
+grow,4.0,6,,singular value 4,2.617e+02
+grow,4.0,6,0.45,rate,2.904
+grow,4.0,6,0.45,edge of the core's spectrum,3.287
+grow,4.0,6,0.45,rate of the next reversal's tail,3.738
+grow,4.0,6,0.55,rate,2.713
+grow,4.0,6,0.55,edge of the core's spectrum,2.923
+grow,4.0,6,0.55,rate of the next reversal's tail,3.176
+grow,5.0,5,0.170,growth,6.987e+01
+grow,5.0,5,0.180,growth,4.828e+01
+grow,5.0,5,0.190,growth,3.412e+01
+grow,5.0,5,0.200,growth,3.509e+01
+grow,5.0,5,0.210,growth,1.720e+01
+grow,5.0,5,0.220,growth,2.188e+01
+grow,5.0,5,0.230,growth,2.719e+01
+grow,5.0,5,0.240,growth,4.287e+01
+grow,5.0,5,0.250,growth,2.157e+01
+grow,5.0,5,0.260,growth,1.805e+01
+grow,5.0,5,0.270,growth,1.426e+01
+grow,5.0,5,0.280,growth,1.708e+01
+grow,5.0,5,0.290,growth,3.034e+01
+grow,5.0,5,0.300,growth,1.733e+01
+grow,5.0,5,0.310,growth,1.368e+01
+grow,5.0,5,0.320,growth,3.806e+01
+grow,5.0,5,0.330,growth,3.655e+01
+grow,5.0,5,0.340,growth,3.553e+01
+grow,5.0,5,0.350,growth,2.364e+01
+grow,5.0,5,0.360,growth,4.939e+01
+grow,5.0,5,0.370,growth,4.823e+01
+grow,5.0,5,0.380,growth,5.204e+01
+grow,5.0,5,0.390,growth,5.304e+01
+grow,5.0,5,0.400,growth,5.809e+01
+grow,5.0,5,0.410,growth,5.538e+01
+grow,5.0,5,0.420,growth,1.019e+02
+grow,5.0,5,0.430,growth,8.774e+01
+grow,5.0,5,0.440,growth,9.609e+01
+grow,5.0,5,0.450,growth,1.276e+02
+grow,5.0,5,0.460,growth,1.267e+02
+grow,5.0,5,0.470,growth,1.594e+02
+grow,5.0,5,0.480,growth,1.901e+02
+grow,5.0,5,0.490,growth,2.293e+02
+grow,5.0,5,0.500,growth,2.698e+02
+grow,5.0,5,0.510,growth,3.250e+02
+grow,5.0,5,0.520,growth,3.988e+02
+grow,5.0,5,0.530,growth,4.707e+02
+grow,5.0,5,0.540,growth,5.726e+02
+grow,5.0,5,0.550,growth,6.903e+02
+grow,5.0,5,0.560,growth,8.360e+02
+grow,5.0,5,0.570,growth,1.015e+03
+grow,5.0,5,0.580,growth,1.228e+03
+grow,5.0,5,0.590,growth,1.491e+03
+grow,5.0,5,0.600,growth,1.808e+03
+grow,5.0,5,,singular value 1,4.800e+02
+grow,5.0,5,,singular value 2,4.988e+01
+grow,5.0,5,,singular value 3,2.062e+01
+grow,5.0,5,,singular value 4,1.912e+01
+grow,5.0,5,0.45,rate,2.223
+grow,5.0,5,0.45,edge of the core's spectrum,3.673
+grow,5.0,5,0.45,rate of the next reversal's tail,4.012
+grow,5.0,5,0.55,rate,2.753
+grow,5.0,5,0.55,edge of the core's spectrum,3.440
+grow,5.0,5,0.55,rate of the next reversal's tail,3.663
+grow,5.0,6,0.170,growth,5.187e+01
+grow,5.0,6,0.180,growth,4.046e+01
+grow,5.0,6,0.190,growth,3.030e+01
+grow,5.0,6,0.200,growth,2.772e+01
+grow,5.0,6,0.210,growth,3.283e+01
+grow,5.0,6,0.220,growth,2.496e+01
+grow,5.0,6,0.230,growth,4.304e+01
+grow,5.0,6,0.240,growth,1.822e+01
+grow,5.0,6,0.250,growth,1.268e+01
+grow,5.0,6,0.260,growth,2.208e+01
+grow,5.0,6,0.270,growth,3.554e+01
+grow,5.0,6,0.280,growth,1.941e+01
+grow,5.0,6,0.290,growth,5.721e+01
+grow,5.0,6,0.300,growth,2.893e+01
+grow,5.0,6,0.310,growth,4.130e+01
+grow,5.0,6,0.320,growth,3.392e+01
+grow,5.0,6,0.330,growth,4.357e+01
+grow,5.0,6,0.340,growth,4.031e+01
+grow,5.0,6,0.350,growth,5.020e+01
+grow,5.0,6,0.360,growth,5.177e+01
+grow,5.0,6,0.370,growth,6.809e+01
+grow,5.0,6,0.380,growth,8.082e+01
+grow,5.0,6,0.390,growth,1.099e+02
+grow,5.0,6,0.400,growth,1.426e+02
+grow,5.0,6,0.410,growth,1.626e+02
+grow,5.0,6,0.420,growth,1.989e+02
+grow,5.0,6,0.430,growth,2.477e+02
+grow,5.0,6,0.440,growth,3.082e+02
+grow,5.0,6,0.450,growth,3.972e+02
+grow,5.0,6,0.460,growth,4.951e+02
+grow,5.0,6,0.470,growth,6.307e+02
+grow,5.0,6,0.480,growth,8.055e+02
+grow,5.0,6,0.490,growth,1.018e+03
+grow,5.0,6,0.500,growth,1.287e+03
+grow,5.0,6,0.510,growth,1.638e+03
+grow,5.0,6,0.520,growth,2.078e+03
+grow,5.0,6,0.530,growth,2.649e+03
+grow,5.0,6,0.540,growth,3.366e+03
+grow,5.0,6,0.550,growth,4.272e+03
+grow,5.0,6,0.560,growth,5.443e+03
+grow,5.0,6,0.570,growth,6.922e+03
+grow,5.0,6,0.580,growth,8.805e+03
+grow,5.0,6,0.590,growth,1.120e+04
+grow,5.0,6,0.600,growth,1.424e+04
+grow,5.0,6,,singular value 1,3.470e+03
+grow,5.0,6,,singular value 2,1.601e+02
+grow,5.0,6,,singular value 3,5.179e+01
+grow,5.0,6,,singular value 4,2.843e+01
+grow,5.0,6,0.45,rate,2.670
+grow,5.0,6,0.45,edge of the core's spectrum,3.688
+grow,5.0,6,0.45,rate of the next reversal's tail,4.036
+grow,5.0,6,0.55,rate,2.917
+grow,5.0,6,0.55,edge of the core's spectrum,3.432
+grow,5.0,6,0.55,rate of the next reversal's tail,3.651
 course,4,3,-12,omega l,0.09374
 course,4,3,-12,beta,-0.78232
 course,4,3,-11.75,omega l,0.09549
@@ -7161,16 +7809,12 @@ thrown,4,4,0.3,w+ less 1 at r = 1.8 T,0.07755
 thrown,4,4,0.3,straight from the start,-0.01522
 thrown,4,4,0.35,w+ less 1 at r = 1.8 T,0.09295
 thrown,4,4,0.35,straight from the start,-0.00391
-thrown,4,4,0.4,w+ less 1 at r = 1.8 T,0.10718
-thrown,4,4,0.4,straight from the start,-0.00139
-thrown,4,4,0.45,w+ less 1 at r = 1.8 T,0.10933
-thrown,4,4,0.45,straight from the start,-0.00139
-thrown,4,4,0.5,w+ less 1 at r = 1.8 T,-0.05063
-thrown,4,4,0.5,straight from the start,-0.00139
-thrown,4,4,0.55,w+ less 1 at r = 1.8 T,-0.08631
-thrown,4,4,0.55,straight from the start,-0.00139
-thrown,4,4,0.6,w+ less 1 at r = 1.8 T,0.84382
-thrown,4,4,0.6,straight from the start,-0.00139
+thrown,4,4,0.4,w+ less 1 at r = 1.8 T,0.10660
+thrown,4,4,0.4,straight from the start,0.00200
+thrown,4,4,0.45,w+ less 1 at r = 1.8 T,0.11804
+thrown,4,4,0.45,straight from the start,0.00420
+thrown,4,4,0.5,w+ less 1 at r = 1.8 T,0.12703
+thrown,4,4,0.5,straight from the start,0.00430
 thrown,4,6,0.17,w+ less 1 at r = 1.8 T,0.02764
 thrown,4,6,0.17,straight from the start,-0.02419
 thrown,4,6,0.2,w+ less 1 at r = 1.8 T,0.03845
@@ -7185,9 +7829,5 @@ thrown,4,6,0.4,w+ less 1 at r = 1.8 T,0.10301
 thrown,4,6,0.4,straight from the start,0.00133
 thrown,4,6,0.45,w+ less 1 at r = 1.8 T,0.11655
 thrown,4,6,0.45,straight from the start,-0.00014
-thrown,4,6,0.5,w+ less 1 at r = 1.8 T,0.12974
-thrown,4,6,0.5,straight from the start,-0.00022
-thrown,4,6,0.55,w+ less 1 at r = 1.8 T,-0.00127
-thrown,4,6,0.55,straight from the start,-0.00022
-thrown,4,6,0.6,w+ less 1 at r = 1.8 T,0.12889
-thrown,4,6,0.6,straight from the start,-0.00022
+thrown,4,6,0.5,w+ less 1 at r = 1.8 T,0.12872
+thrown,4,6,0.5,straight from the start,-0.00066
