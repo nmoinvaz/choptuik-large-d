@@ -43,6 +43,7 @@ def read_one(Q, st):
     m = SB.measure_one(-c.u, R2 * c.V, h)
     x, rate, wave, clock, i = SB.between_spikes(Q, st, c, m)
     v = SB.pause(x, rate)
+    rate = R2 * rate                       # between_spikes gives |V|; f = sqrt2 V, the unit of b and H2
     n = Q.NQ
     T = np.concatenate([-c.u - h, -c.u, -c.u + h, -c.u + 2 * h])
     j = int(np.argmin(abs(x - v[1]))) if v else None
@@ -174,7 +175,7 @@ def check(dirs):
         bad |= bool(off) or n < 6
     if os.path.exists(ROWS):
         rows = table()
-        wrong = [r["D"] for r in rows if r["setting"] == "main" and (r["burst"] == 1) != (r["slope"] != "" and r["slope"] > 0)]
+        wrong = [r["D"] for r in rows if r["setting"] == "main" and (int(r["burst"]) == 1) != (r["slope"] != "" and r["slope"] > 0)]
         print(f"{len(rows)} rows: a positive pause differs from a burst in {len(wrong)}" + (f": {wrong}" if wrong else ""))
         bad |= bool(wrong)
     return 1 if bad else 0
