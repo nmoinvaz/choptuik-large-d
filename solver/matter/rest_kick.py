@@ -335,7 +335,7 @@ def check(data, mutate=""):
             if not (2 * a in got or 4 * a in got or -a in got):
                 continue
             family = {m: got[m * a] for m in (1, 2, 4, -1) if m * a in got}
-            if max(abs(v) for v in family.values()) > LARGE:
+            if not all(abs(v) <= LARGE for v in family.values()):       # nan: the reversal is gone
                 large += 1
                 continue
             if abs(family[1]) < FLOOR[key[0]]:
