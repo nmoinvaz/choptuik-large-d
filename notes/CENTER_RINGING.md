@@ -57,6 +57,20 @@ spacing), over F² − 1, F in the middle of the pair. Test: q at n(8 − n) = 7
 Nothing fits a frequency √(n(8 − n)(F² − 1)). `beat --mutate=fm` exits 1 on a planted wave; the forecast's sign flip
 cannot fire, as it leaves spacings and absolute ratios unchanged.
 
+## Where neighbors cross
+
+Forecast, written before any crossing was computed. Known then: each solution's range of least rates, and that at
+D 20 the least rate rises with k from solution 4 to 11. A crossing is a D at which solutions k and k + 1 have the same
+least rate of a rest.
+
+1. 2-3 to 7-8 cross once each, and D rises with k, by under 1 per step from 3-4 on. 8-9 to 10-11 cannot be read, as
+   solutions 9 to 11 are solved from D 19.
+2. The common value is not one number: it falls with k, by more than 0.01 from 3-4 to 6-7.
+3. No link with where the rests end (D 15 to 39), with equal period steps, with the light rings (all end below D 4),
+   or with one share of the half period (the shares at the crossings spread by more than 0.02).
+4. At D 20 the least rate has a limit in k of 1.26 to 1.27 (solutions 7 to 11, spread under 0.01). It is not the
+   D = ∞ limit, as every solution's least rate still falls with D there.
+
 ## Differences from the numbers quoted before
 
 | Where | Quoted | Here | Cause |
