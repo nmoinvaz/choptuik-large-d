@@ -506,28 +506,28 @@ def plot():
         for i, v in enumerate(text):
             svg.text(x, y + 20 + 16 * i, v, size=12)
     get = lambda t, k, name, what=None: [(float(r["value"] if what is None else r["at"]), r) for r in rows_of(t) if r["solution"] == str(k) and name(r)]  # noqa: E731
-    svg, w, h = G.Svg(1120), 460, 300
+    svg, w, h = G.Svg(1240), 500, 300
     # A: one course
     o = Course(4.0, 4)
-    head(svg, 16, 24, "The field on one light ray gives the center's course. The edge relation does not.",
-         "Four dimensions, solution 4. Pale: the solved rate F of the center. Green dots: calculated from the field on", "one light ray at 0.15. Gray: the same ray without the free wave. Orange: linear wave and edge relation.")
-    top = 92
+    head(svg, 16, 24, "The field on one light ray gives the center's course",
+         "Four dimensions, solution 4. Wide band: the solved rate F of the center. Blue dots: calculated from the", "field on one light ray at 0.15. Dashed: the same without the free wave on that ray. Purple: linear wave", "with a relation at the core's edge, which fails.")
+    top = 108
     X, Y = G.axes(svg, 70, top, w, h, (0.1, 0.65), (1.2, 3.2), "time since the last reversal, share of the time to the next", "rate F of the center")
     xs = np.linspace(0.13, 0.63, 200)
-    curve(svg, X, Y, [(x, o.F(x * o.h)) for x in xs], color[4], 9)
+    curve(svg, X, Y, [(x, o.F(x * o.h)) for x in xs], color[4], 10)
     C = {}
     for r in rows_of("curve"):
         if r["solution"] == "4":
             C.setdefault(r["at"], []).append((float(r["name"]), float(r["value"])))
     inside = lambda P: [p for p in P if 1.2 < p[1] < 3.2]  # noqa: E731
     curve(svg, X, Y, inside(C["no wave, core rate F"] if "no wave, core rate F" in C else C["no wave, core rate 1/beta"]), G.INK_SOFT, 2.4, "6 4")
-    curve(svg, X, Y, inside([(float(r["at"]), float(r["value"])) for r in rows_of("pair curve")]), G.SERIES[1], 2.8)
-    dots(svg, X, Y, C["whole field"][::4], G.SERIES[2], 5.5)
+    curve(svg, X, Y, inside([(float(r["at"]), float(r["value"])) for r in rows_of("pair curve")]), G.SERIES[6], 3)
+    dots(svg, X, Y, C["whole field"][::4], G.SERIES[0], 5.5)
     # B: growth
-    x1 = 640
-    head(svg, x1 - 54, 24, "But a small change of that field grows, faster in each further solution", "Four dimensions, solutions 3 to 6. How much larger the change of F is, in parts of F, than a change of the", "ingoing wave at 0.15 that is chosen to do the most.")
-    Xa, Ya = G.Axis(0.15, 0.62, x1, x1 + w - 20), G.Axis(3.0, 1e6, top + h, top, log=True)
-    for v in (0.2, 0.3, 0.4, 0.5, 0.6):
+    x1 = 714
+    head(svg, x1 - 54, 24, "But a small change of that field grows, and more in each further solution", "Four dimensions. The change of F, in parts of F, over the change of the ingoing wave at 0.15", "that causes it. The change is the one that does the most.")
+    Xa, Ya = G.Axis(0.37, 0.65, x1, x1 + w - 20), G.Axis(3.0, 1e6, top + h, top, log=True)
+    for v in (0.4, 0.5, 0.6):
         svg.line(Xa(v), top, Xa(v), top + h, G.GRID)
         svg.text(Xa(v), top + h + 15, f"{v:g}", size=11, anchor="middle")
     for v, s in ((10, "10"), (100, "100"), (1e3, "1000"), (1e4, "10 000"), (1e5, "100 000"), (1e6, "10⁶")):
@@ -536,24 +536,24 @@ def plot():
     svg.text(x1 + w / 2 - 10, top + h + 34, "time since the last reversal, share of the time to the next", size=12, fill=G.INK, anchor="middle")
     for k in (3, 4, 5, 6):
         P = [(float(r["at"]), float(r["value"])) for r in rows_of("grow") if r["D"] == "4.0" and r["solution"] == str(k) and r["name"] == "growth"]
-        P = [p for p in P if p[1] > 3 and p[0] > 0.25]
+        P = [p for p in P if p[0] > 0.38]
         curve(svg, Xa, Ya, P, color[k], 3)
-        svg.text(Xa(P[-1][0]) - 6, Ya(P[-1][1]) - 9, f"solution {k}", size=13, fill=color[k], anchor="end", weight="bold")
+        svg.text(Xa(P[-1][0]) + 8, Ya(P[-1][1]) + 5, f"solution {k}", size=13, fill=color[k], weight="bold")
     # C: one course in own units
     top2 = top + h + 142
     head(svg, 16, top2 - 68, "In the core's own units every solution leaves the reversal on one course", "Four dimensions, solutions 3 to 6, from before a reversal until the next one. The unit l is set by the steepness of the reversal.",
-         "Right: each solution drops off the common course only when its own next reversal comes, where its curve shoots up.")
-    X, Y = G.axes(svg, 70, top2, 1010, 250, (-6, 7), (0, 3), "time since the reversal at the center, in units of l", "strength of the field, rate per time × l", yfmt=lambda v: f"{v:g}")
+         "Right: each leaves the common course as its own next reversal nears, solution 3 first. The marks show when that reversal comes.")
+    X, Y = G.axes(svg, 70, top2, 1130, 250, (-6, 8.2), (0, 3), "time since the reversal at the center, in units of l", "rate of the field in time, times l", yfmt=lambda v: f"{v:g}")
     for k in (3, 4, 5, 6):
         o = Course(4.0, k)
         x = np.r_[np.linspace(-6, o.L - 1e-3, 1500)]
         v = np.abs(o.omega(x))
         i = np.argmax((v > 3) & (x > 3)) or len(x)
         curve(svg, X, Y, list(zip(x[:i], v[:i])), color[k], 3.2)
-        svg.line(X(o.L), top2 + 4, X(o.L), top2 + 20, color[k], 3)
+        svg.line(X(o.L * (1 - math.exp(-o.h))), top2 + 4, X(o.L * (1 - math.exp(-o.h))), top2 + 20, color[k], 3)
     for i, k in enumerate((3, 4, 5, 6)):
         svg.text(X(-5.6) + 90 * i, top2 + 22, f"solution {k}", size=13, fill=color[k], weight="bold")
-    svg.text(X(6.05), top2 + 48, "next reversals", size=12, anchor="end")
+    svg.text(X(6.95), top2 + 17, "next reversal", size=12)
     low = G.footnote(svg, ["center_initial.py plot; notes/CENTER_INITIAL.md", "nothing is fitted; the solved rate comes from solution_harmonics.csv"], None, [], top2 + 300)
     one = svg.finish(low)
     # the rays

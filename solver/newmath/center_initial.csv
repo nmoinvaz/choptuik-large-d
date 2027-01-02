@@ -8002,6 +8002,29 @@ pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.219
 pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.219
 pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.172
 pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.173
+pair curve,4,4,0.15,F,2.61148
+pair curve,4,4,0.16,F,2.57350
+pair curve,4,4,0.17,F,2.54211
+pair curve,4,4,0.18,F,2.51217
+pair curve,4,4,0.19,F,2.48110
+pair curve,4,4,0.20,F,2.44822
+pair curve,4,4,0.21,F,2.41394
+pair curve,4,4,0.22,F,2.37920
+pair curve,4,4,0.23,F,2.34538
+pair curve,4,4,0.24,F,2.31380
+pair curve,4,4,0.25,F,2.28547
+pair curve,4,4,0.26,F,2.26156
+pair curve,4,4,0.27,F,2.24303
+pair curve,4,4,0.28,F,2.23083
+pair curve,4,4,0.29,F,2.22616
+pair curve,4,4,0.30,F,2.23051
+pair curve,4,4,0.31,F,2.24604
+pair curve,4,4,0.32,F,2.27614
+pair curve,4,4,0.33,F,2.32643
+pair curve,4,4,0.34,F,2.40731
+pair curve,4,4,0.35,F,2.54073
+pair curve,4,4,0.36,F,2.78513
+pair curve,4,4,0.37,F,3.40477
 join,4,3,0.15,rms of the field left out,0.00285
 join,4,3,0.15,solved ray,reversal -0.0011 late
 join,4,3,0.15,joined ray,"horizon, no reversal, 1.28 before it"
