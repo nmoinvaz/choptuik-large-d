@@ -573,6 +573,8 @@ def border_cmd(outdir, sol, modes_npz=None):
         print(f"mutate={mutate}: the check must fail, and it {'fails' if ok is False else 'passes'}")
     if ok is not None:
         print("smooth growth of the difference (test 2):", "PASS" if ok else "FAIL")
+    if arg("case"):
+        write_case(arg("case"), 0.5 * (ql + qh) - 1, qh - ql, d, ratios, {"lo": {"zeros": len(ra["t"])}, "hi": {"zeros": len(rb["t"])}}, ok)
     return 0 if ok in (True, None) else 1
 
 
