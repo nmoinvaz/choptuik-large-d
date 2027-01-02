@@ -99,7 +99,7 @@ def same():
     for a, b in ((-5.9, lo), (hi, 5.9)): svg.add(f'<rect x="{X(a):.1f}" y="{y}" width="{X(b) - X(a):.1f}" height="{h}" fill="{SHADE}"/>')
     P.light(svg, x, y, w, h, X, Y, "time τ from the reversal", "rate g", (-4, -2, 0, 2, 4), (-1, 0, 1))
     for k in (6, 5, 4, 3, 2, 1):
-        half = WAVE[k][0][2] / 2; p, _ = rate(k, -half, half); p = [(X(a), Y(b)) for a, b in p]; P.line(svg, p, P.COL[k], 2.4); [P.dot(svg, *e, P.COL[k], 3.4) for e in (p[0], p[-1])]; P.text(svg, p[-1][0], p[-1][1] + (-9 if k > 2 else 19), str(k), P.COL[k], "middle", 14); P.text(svg, p[0][0] - 5 * (k == 1), p[0][1] - 10, str(k), P.COL[k], "middle", 14)
+        half = WAVE[k][0][2] / 2; p, _ = rate(k, -half - 0.1, half + 0.1); ends = [next(b + (t - a) / (c - a) * (d - b) for (a, b), (c, d) in zip(p, p[1:]) if a <= t < c) for t in (-half, half)]; p = [(X(a), Y(b)) for a, b in [(-half, ends[0])] + [q for q in p if -half < q[0] < half] + [(half, ends[1])]]; P.line(svg, p, P.COL[k], 2.4); [P.dot(svg, *e, P.COL[k], 3.4) for e in (p[0], p[-1])]; P.text(svg, p[-1][0], p[-1][1] + (-9 if k > 2 else 19), str(k), P.COL[k], "middle", 14); P.text(svg, p[0][0] - 5 * (k == 1), p[0][1] - 10, str(k), P.COL[k], "middle", 14)
     P.line(svg, [(X(a), Y(b)) for a, b in q if -2.2 <= a <= 2.2], INK, 1.3, "5 3"); P.text(svg, X(-3.6), Y(0.1), "rest", INK, "middle"); P.text(svg, X(3.3), Y(0.1), "rest", INK, "middle"); P.arrow(svg, X(lo), X(hi), Y(1.02)); P.text(svg, (X(lo) + X(hi)) / 2 - 4, Y(1.02) + 17, f"{hi - lo:.2f}", INK, "middle"); return svg, y + h + 40
 
 
