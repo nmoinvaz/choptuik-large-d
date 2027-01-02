@@ -101,7 +101,7 @@ cone-following cuts (Xe 0.4213, core 0.06881, dt 9.97e-5) repeated. The double r
 |---|---|---|---|---|---|---|
 | N 16, G2, double-double, Xe = 1 schedule | 2.1215e-8 | 3.6e-28 | 15, 15 | 101.04, 100.25, 100.21, 100.14, 100.15, 100.15, 100.15, 100.15, 100.16, 100.16, 100.17, 100.10 | 0.17858 over 12 successive | pass |
 | N 16, G2, double-double, cone-following cuts | -4.4067e-8 | 6.8e-20 | 7, 5 | 103.45, 100.29, 100.18, 103.24 | 0.17859, 0.17856, 0.17833 | pass |
-| N 20, G3, double | see the CSV, case `S1_N20_G3_double` | 1e-15 | 9, 8 | 14.8, 95.7, 100.11, 100.16, 100.13, 98.2, 37.7 | 0.17858 | pass |
+| N 20, G3, double | -3.1269e-9 | 6e-16 | 9, 8 | 14.8, 95.7, 100.11, 100.16, 100.13, 98.2, 37.7 | 0.17858 | pass |
 
 Expected before the run: 6 (4 to 8) half periods, gap ratio 0.1786 within 0.5 %, separation 100.15 within 2 %. The
 double-double run gives 12 successive ratios within 0.9 % of 100.153 = exp(2.674077670 x 1.7227262011139108), 11 of them
@@ -178,11 +178,14 @@ to 3 from the load of the machine, and the forecast that test 2 would pass was w
 ## Second grid
 
 `S1_N20_G3_double` passes (above). For the border next to solution 2 the second grid is double only (N 20, G3; the
-double-double run at N 20 takes 17 min per evolution, 20 times the time available) and used a Xe = 1 schedule: ratios
-918.0, 3.20, 128.5, 97.4, 111.6, failing test 2. The first three agree with N 16 to 0.2 %, 0.3 % and 0.1 % (919.0, 3.19,
-128.6), so the structure of the departure is not a grid effect. The ratios after them are not resolved. A rerun with
-cone-following cuts at N 20 stayed long at q = 0.99999265 (`run_stays_long_not_done` in the raw folder) and is not done.
-That makes the claim tested on one grid for the border, and on two for the known case.
+double-double run at N 20 takes about 17 min per evolution, too slow for the time left) and used a Xe = 1 schedule:
+ratios 918.0, 3.20, 128.5, 97.4, 111.6, failing test 2. The first three agree with N 16 to 0.2 %, 0.3 % and 0.1 %
+(919.0, 3.19, 128.6), so the structure of the departure is not a grid effect. The ratios after them are not resolved.
+These N 20 numbers are from the raw folder (I1331-aim5-dh610/r3/s2_m2_em3_N20_diff.csv), not from the CSV of this
+directory: a rerun with the current code (`--case`, r5) did not reproduce the run, since its fresh schedule is made at
+another q and the search ends on a border of only 3 zeros at q = 0.9999926. A rerun with cone-following cuts at N 20
+stayed long at q = 0.99999265 (`run_stays_long_not_done` in the raw folder) and is not done. That makes the claim tested
+on one grid for the border, and on two for the known case.
 
 ## Not done
 
