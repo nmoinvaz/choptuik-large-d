@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
-"""draft"""
+"""What the center of a discretely self-similar collapse sends out while it reverses, and the loop between center and light cone over a whole half period (notes/FLIP_WAVE.md, #1326).
+
+The small field beside the exact reversal (Kol), P = r^(n/2) (1 + sech^2/n)^2/tanh (y - y of the reversal) at the same r and phi, obeys P_TT = P_XX + [2 - n/4 + 2/sinh^2 - 3/(4 cosh^2)] P.
+Its flux against the weight phi = v^(-lam) (1 + O(U v)), U = T - X, v = -X - T, along a curve b - a = k through rest and reversal, over the closed form of the tails (rest_length.target), is 1 in
+linear theory. The field is that of center_exact.py: the center's course integrated outward without an approximation. Nothing is fitted.
+
+Run from the repository's root as `python3 solver/newmath/flip_wave.py CMD`. A CMD exits 1 when a bar is missed. One process, float64.
+
+  equation [--mutate=power|well]   the wave equation from the linearized field equations, for every n and every wave, as identities of rational functions
+  planted  [--mutate=well]         a wave that is not smooth on the light cone, whose flux is known in closed form, along curves that begin inside the reversal. well: 1/4 in the place of -3/4, in
+                                   the weight only
+  table    [D,k ...]               flip_wave.csv, all rows or those of the named solutions. About 30 seconds each
+  check    [--mutate=mass|none|blunt]  solution 3 at D 4 again within 2e-3, and the bars of the note. mass: mass 2 in the weight. none: no reversals in the weight. blunt: a center that reverses
+                                   less sharply. Half a minute
+  plot     [--check]               flip_wave.svg"""
 import csv
 import math
 import os
@@ -27,7 +41,7 @@ def rise(u):
 
 def well(x):
     x = np.where(np.abs(np.real(x)) > 30, 30, x)
-    return 2 / np.sinh(x)**2 - 0.75 / np.cosh(x)**2
+    return 2 / np.sinh(x)**2 + (0.25 if MUT == "well" else -0.75) / np.cosh(x)**2
 
 
 class Weight:
@@ -83,7 +97,7 @@ class Weight:
         u = q.sol(math.log(R)) * q.unit * R**q.size
         return u[:q.N], u[q.N:]
 
-    def at(q, U, v, nodes=9, across=21, wide=1.6):
+    def at(q, U, v, nodes=10, across=20, wide=1.6):
         """phi, U d phi/dU, v d phi/dv at complex points: polynomials in ln R through real R and in ln U through the shifted line"""
         U, v = np.asarray(U, complex), np.asarray(v, complex)
         lU, lR = np.log(U), np.log(U * v)
@@ -99,6 +113,11 @@ class Weight:
                 g, h, slope = row @ G[j % q.N], row @ H[j % q.N], row @ (np.fft.ifft(q.ik * np.fft.fft(G)))[j % q.N]
                 out[:, i] += c * np.array([g, slope + h + q.lam * g, h])
         return out * q.norm * np.exp(-q.lam * np.log(v))
+
+
+def crossing(o, p, pU, pv, PU, Pv, P=None):
+    """P d phi - phi dP across a curve, per unit of s"""
+    return (o["P"] if P is None else P) * (pU * o["Us"] - pv * o["vs"]) - p * (PU * o["Us"] - Pv * o["vs"])
 
 
 def bary(nodes, x):
@@ -128,38 +147,38 @@ class Curve:
         return np.sqrt(off**2 + q.pole**2)
 
     def read(q, s, nodes=22):
-        """sqrt2 phi, ln r, y and their k-derivatives at complex s, by a polynomial through the real axis"""
+        """sqrt2 phi, ln r and y at complex s, by a polynomial through the real axis: the values, their s- and their k-derivatives"""
         s = np.atleast_1d(s).astype(complex)
-        wide = 0.8 * q.far(s.real)
-        x = s.real[:, None] + wide[:, None] * np.cos(np.pi * (np.arange(nodes) + 0.5) / nodes)
+        x = s.real[:, None] + 0.8 * q.far(s.real)[:, None] * np.cos(np.pi * (np.arange(nodes) + 0.5) / nodes)
         row = np.array([bary(a, b) for a, b in zip(x, s)])
         E = np.exp(1j * x[:, :, None] * q.w)
-        sig, sigk, l, lk, y, yk = (np.einsum("ij,ijk->ik", row, (E * 1.0) @ q.f.T) + np.conj(np.einsum("ij,ijk->ik", np.conj(row), E @ q.f.T))).T / 2
-        return sig, sigk, l - s, lk, y, yk
+        up, down = (np.einsum("ij,ijm->im", v, E) for v in (row, np.conj(row)))
+        sig, sigk, l, lk, y, yk = (up @ q.f.T + np.conj(down @ q.f.T)).T / 2
+        sigs, _, ls, _, ys, _ = (up @ (1j * q.w * q.f).T + np.conj(down @ (1j * q.w * q.f).T)).T / 2
+        return np.array([sig, l - s, y]), np.array([sigs, ls - 1, ys]), np.array([sigk, lk, yk])
 
     def small(q, s, before=None):
-        """U, v and the small field with its k-derivative, along a path s that lies above the real axis, or on it before or after the reversal"""
-        c, n, sq = q.c, q.c.n, q.c.sq
-        sig, sigk, l, lk, y, yk = q.read(s)
-        lev, levk = -sq * sig - (l - c.fixed) - q.h / 2, -sq * sigk - lk              # ln(2 cosh chi)
-        th, thk = sq * (l - c.fixed) + sig + q.h * sq / 2, sq * lk + sigk
-        chi = np.arccosh(np.exp(lev) / 2 + 0j)
+        """U, v and the small field along a path s that lies above the real axis, or on it before or after the reversal, each with its s- and k-derivative"""
+        n, sq, e = q.c.n, q.c.sq, math.exp(math.atanh(1 / q.c.sq))
+        (sig, l, y), *slopes = q.read(s)
+        l = l - q.c.fixed
+        chi = np.arccosh(np.exp(-sq * sig - l - q.h / 2) / 2 + 0j)               # ln(2 cosh chi) and theta are linear in sqrt2 phi and ln r
         chi = np.where(np.imag(chi) < 0 if before is None else before, -chi, chi)   # beside the real axis chi lies above it
-        t, u = np.tanh(chi), 1 / np.cosh(chi)**2
-        chik = levk / t
-        size = np.exp(n / 2 * (l - c.fixed))
-        D, Dk = y - n * n / (sq * sq - t * t) + n - 1, yk - 2 * n * n * t * u / (sq * sq - t * t)**2 * chik
-        f, fk = (1 + u / n)**2 / t, (-4 * u * (1 + u / n) / n - (1 + u / n)**2 * u / t**2) * chik
-        P, Pk = -size * f * D, -size * (n / 2 * lk * f * D + fk * D + f * Dk)
-        e = math.exp(math.atanh(1 / sq))
-        return dict(U=e * (q.d + chi - th), v=-(th + q.d + chi) / e, Uk=e * (chik - thk), vk=-(thk + chik) / e, P=P, Pk=Pk, chi=chi, th=th, dy=D)
+        th, t, u, size = sq * l + sig + q.h * sq / 2, np.tanh(chi), 1 / np.cosh(chi)**2, np.exp(n / 2 * l)
+        D, f = y - n * n / (sq * sq - t * t) + n - 1, (1 + u / n)**2 / t
+        out = dict(U=e * (q.d + chi - th), v=-(th + q.d + chi) / e, P=-size * f * D, chi=chi, dy=D)
+        for name, (sig1, l1, y1) in zip("sk", slopes):
+            chi1, th1 = -(sq * sig1 + l1) / t, sq * l1 + sig1
+            D1, f1 = y1 - 2 * n * n * t * u / (sq * sq - t * t)**2 * chi1, (-4 * u * (1 + u / n) / n - (1 + u / n)**2 * u / t**2) * chi1
+            out.update({"U" + name: e * (chi1 - th1), "v" + name: -(th1 + chi1) / e, "P" + name: -size * (n / 2 * l1 * f * D + f1 * D + f * D1)})
+        return out
 
     def middle(q):
         """the share of the rest at which this curve is as far from the last reversal's line as from the next one's"""
         from scipy.optimize import brentq
 
         def more(x):
-            sig, _, l, *_ = q.read(q.c.t0 + q.h * np.array([x, x + 1]))
+            sig, l, _ = q.read(q.c.t0 + q.h * np.array([x, x + 1]))[0]
             lev = (-q.c.sq * sig - l).real
             return lev[0] - lev[1]
         return brentq(more, 0.1, 0.95)
@@ -167,29 +186,30 @@ class Curve:
     def path(q, start, count=600, pass_at=0.8):
         """s and ds over half a period from the share `start` of the rest, on a path above the real axis. It passes the reversal's line at the imaginary distance pass_at in chi, or as far as
         the field's own singular points allow"""
-        x = q.c.t0 + (start + np.arange(count) / count) * q.h
-        sig, sigk, l, *_ = q.read(x)
-        lev = (-q.c.sq * sig - l).real
-        i = np.argmin(lev)
-        rate = (np.sqrt(2 * (lev[i - 20] - lev[i])) + np.sqrt(2 * (lev[i + 20] - lev[i]))) / (40 * q.h / count)
+        x, h = q.c.t0 + (start + np.arange(count) / count) * q.h, q.h
+        lev = lambda x: np.real(-q.c.sq * q.read(x)[0][0] - q.read(x)[0][1])       # noqa: E731
+        line = x[np.argmin(lev(x))]
+        rate = np.sqrt(np.maximum(0, 2 * (lev(line + 0.25 * np.arange(-1, 2)) - lev(line)))) @ (2, 0, 2)
         low, free = 0.4 * q.pole, 0.4 * q.far(x)
-        y = low + (pass_at / rate - low) * np.exp(-((x - x[i]) * rate / 2.2)**4)
+        y = low + (pass_at / rate - low) * np.exp(-(((x - line + h / 2) % h - h / 2) * rate / 2.2)**4)
         y = (y**-4 + free**-4)**-0.25
         w = 2j * np.pi * np.fft.fftfreq(count, q.h / count)
         return x + 1j * y, (1 + 1j * np.fft.ifft(w * np.fft.fft(y)).real) * q.h / count
 
     def flux(q, W, s, before=None):
-        """what the sum gains per unit of s"""
+        """what the sum gains per unit of s: the flux on the plane of r and phi"""
         o = q.small(s, before)
         p, pU, pv = W.at(o["U"], o["v"])
-        o["p"] = p
-        return 2 * (p * o["Pk"] - o["P"] * (pU / o["U"] * o["Uk"] + pv / o["v"] * o["vk"])), o
+        PU, Pv = o["Ps"] * o["vk"] - o["Pk"] * o["vs"], o["Pk"] * o["Us"] - o["Ps"] * o["Uk"]       # times U_s v_k - U_k v_s
+        o["rays"] = 2 * (p * o["Pk"] - o["P"] * (pU / o["U"] * o["Uk"] + pv / o["v"] * o["vk"]))         # the same with the derivatives along the light rays, equal in first order
+        return crossing(o, p, pU / o["U"], pv / o["v"], *(z / (o["Us"] * o["vk"] - o["Uk"] * o["vs"]) for z in (PU, Pv))), o
 
     def running(q, W, count=600):
         """the sum over one half period from the middle of the rest, and as a function of the share of the rest at which the ray left the center, read on the real axis"""
         from scipy.interpolate import CubicSpline
         s, ds = q.path(q.middle(), count)
         J, o = q.flux(W, s)
+        o["rays"] = np.sum(o["rays"] * ds)
         u, X = np.arange(count + 1), np.append(s.real, s[0].real + q.h)
         y, C = CubicSpline(X, np.append(s.imag, s[0].imag), bc_type="periodic"), CubicSpline(u, np.append(J * ds, J[0] * ds[0])).antiderivative()
         g, w = np.polynomial.legendre.leggauss(6)
@@ -203,3 +223,135 @@ class Curve:
             chi = q.small(np.array([x + 1j * y(x)]))["chi"][0].real
             return C((x - X[0]) / q.h * count) + turn * C(count) - 0.5j * y(x) * np.sum(w * q.flux(W, leg, chi < 0)[0]), chi
         return C(count), at, o, J, s
+
+
+def equation():
+    """a = ln r^n = ln cosh chi + s theta, g = theta + s ln cosh chi and v = ln(conformal factor/r), each with a small part e^(q theta), in rational functions of s, q and tanh chi"""
+    from sympy import QQ
+    from sympy.polys.fields import field
+    K, s, q, T = field("s,q,T", QQ)
+    n, half, names = s**2 - 1, K(1) / 2, ("A", "A1", "G", "G1", "A2", "G2", "V1", "V")
+
+    def row(**c):
+        return [c.get(u, K(0)) for u in names]
+    R = [row(G2=K(1), G1=T, A1=s * T, G=-q**2 - s * q, A=-q), row(A2=K(1), A1=2 * T, A=-q**2 - 2 * s * q, V=2 * n)]      # the field and the radius
+    for p in (1, -1):                                                                                                        # along the two light rays
+        a, g = (T + p * s) * half, (s * T + p) * half
+        R.append(row(A2=n / 4, A1=n * p * q * half - a, A=n * q**2 / 4 - a * p * q, G1=g, G=g * p * q, V1=-n * a, V=-n * a * p * q))
+    M = [r[4:] + [-x for x in r[:4]] for r in R]
+    for i in range(4):
+        j = next(j for j in range(i, 4) if M[j][i] != 0)
+        M[i], M[j] = M[j], M[i]
+        M[i] = [x / M[i][i] for x in M[i]]
+        M = [[x - r[i] * y for x, y in zip(r, M[i])] if j != i else r for j, r in enumerate(M)]
+    A2, G2, V1, V = (m[4:] for m in M)
+    one = lambda i: [K(int(i == j)) for j in range(4)]                            # noqa: E731
+    add = lambda *t: [sum((c * w[i] for c, w in t), K(0)) for i in range(4)]      # noqa: E731
+    slope = lambda w: [(1 - T**2) * w[i].diff(T) + sum((w[j] * (one(1), A2, one(3), G2)[j][i] for j in range(4)), K(0)) for i in range(4)]  # noqa: E731
+    ok = ce.verdict(slope(V) == V1, "the four equations agree with each other")
+    E = s**2 - T**2
+    move = (n**2 / E).diff(T) * (1 - T**2) / (n * T)                              # y at given r and phi
+    dy = add((2 * n**2 / E, V), (-2 * s * q * n**2 / E**2 + move, one(0)), (2 * T * n**2 / E**2, one(1)), (-move * s, one(2)))
+    W = add(((1 + (1 - T**2) / n)**(3 if MUT == "power" else 2) / T, dy))         # times cosh^(1/2)
+    D = lambda w: add((K(1), slope(w)), (T * half, w))                            # noqa: E731
+    pot = 2 * (1 - T**2) / T**2 - (1 - T**2) * (1 if MUT == "well" else K(3) / 4)
+    left = add((K(1), D(D(W))), (-(q + s / 2)**2 - (2 - n / 4 + pot), W))
+    return 0 if ce.verdict(left == [0] * 4, "the small field beside a reversal obeys the wave equation with 2/sinh^2 - 3/(4 cosh^2), exactly, for every n and every wave") and ok else 1
+
+
+def planted():
+    """v^lam (1 + ...), the part that is not smooth on the light cone, as the small field on the real curves of solution 3 at D 4: its flux over a half period is -2 lam w0 times both factors"""
+    global MUT
+    c, mut = ce.Center(4.0, 3), MUT
+    q = [Curve(c, k) for k in (2.0, 3.0, 4.0)]
+    top = 1.1 * reach(q)
+    wrong = Weight(c.n, c.h, top)
+    MUT = None
+    W = wrong if mut is None else Weight(c.n, c.h, top)
+    wave, worst = Weight(c.n, c.h, top, lam=-W.lam), 0.0
+    known = -2 * W.lam * W.w0 * W.norm * wave.norm
+    for v in q:
+        s, _ = v.path(v.middle())
+        begin = (s[np.argmax(v.small(s)["chi"].real > 0.4)].real - c.t0) / c.h     # inside the reversal
+        s, ds = v.path(begin)
+        o = v.small(s)
+        p, pU, pv = wrong.at(o["U"], o["v"])
+        w, wU, wv = wave.at(o["U"], o["v"])
+        got = np.sum(crossing(o, p, pU / o["U"], pv / o["v"], wU / o["U"], wv / o["v"], w) * ds)
+        worst = max(worst, abs(got / known - 1))
+        print(f"curve b - a = {v.k:g}, from chi = {o['chi'][0].real:.2f} after a reversal to the same place after the next: {ce.show(got / known, 5)} of the known flux")
+    MUT = mut
+    return 0 if ce.verdict(worst < 1e-3, f"the planted wave comes back within {worst:.1e} (bar 1e-3)") else 1
+
+
+def reach(curves):
+    """the largest U v on them"""
+    out = 0.0
+    for q in curves:
+        o = q.small(q.path(q.middle(), 200)[0])
+        out = max(out, np.abs(o["U"] * o["v"]).max())
+    return out
+
+
+OUT, SVG = (os.path.join(HERE, f) for f in ("flip_wave.csv", "flip_wave.svg"))
+HEAD = "D", "solution", "curve", "ln_r_over_T", "name", "size", "turns"
+CASES, CURVES, NEAR = ce.STATES, (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), 0.4
+
+
+def blunt(D, k, n0=40):
+    """the center with its high harmonics turned down"""
+    h, (m, a, b) = ce.harmonics(D, k)
+    f = np.exp(-(m / n0)**2)
+    return h, (m, a * f, b * f)
+
+
+def solve(D, k, curves=CURVES, parts=True):
+    """rows of the table. whole: the loop over one half period. reversal: the rays that leave the center within NEAR of its reversal, in -ln(time left). rest: the others"""
+    c = ce.Center(D, k, course=blunt(D, k) if MUT == "blunt" else None)
+    unit, q = rl.target(D, c.h), [Curve(c, v) for v in curves]
+    W = Weight(c.n, c.h, 1.06 * reach(q), m2=2.0 if MUT == "mass" else None, on=0.0 if MUT == "none" else 1.0)
+    yield D, k, "", "", "v", f"{c.v:.5f}", ""
+    for v in q:
+        whole, at, o, J, s = v.running(W)
+        depth, i = float(np.mean((v.read(s.real)[0][1] + s.real).real)), np.abs(o["chi"].real) < 2
+        put = lambda name, z: (D, k, f"{v.k:g}", f"{depth:.3f}", name, f"{abs(z):.5f}", f"{np.angle(z) / 2 / math.pi:+.5f}")  # noqa: B023, E731
+        yield put("whole", whole / unit)
+        yield put("whole, along the rays", o["rays"] / unit)
+        yield put("small field at the reversal", float(np.sqrt(np.mean(np.abs(o["dy"][i])**2))))
+        if parts and v.k <= 3:
+            part = at(1 + NEAR / c.h)[0] - at(1 - NEAR / c.h)[0]
+            yield put("reversal", part / unit)
+            yield put("rest", (whole - part) / unit)
+
+
+def rows(path=OUT):
+    return list(csv.DictReader(open(path)))
+
+
+def key(r):
+    return float(r["D"]), int(r["solution"]), float(r["curve"] or 0)
+
+
+def table():
+    named = [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])] or CASES
+    old = [r for r in rows() if key(r)[:2] not in named] if os.path.exists(OUT) else []
+    for D, k in named:
+        for r in solve(D, k):
+            old.append(dict(zip(HEAD, map(str, r))))
+            if r[4] != "v":
+                print(f"D {D:g}, solution {k}, curve {r[2]}, ln(r/T) {r[3]}: {r[4]} {r[5]} at {r[6]}", flush=True)
+        old.sort(key=key)
+        with open(OUT, "w", newline="") as f:
+            w = csv.DictWriter(f, HEAD, lineterminator="\n")
+            w.writeheader()
+            w.writerows(old)
+    return 0
+
+
+def value(r):
+    return float(r["size"]) * np.exp(2j * math.pi * float(r["turns"] or 0))
+
+
+if __name__ == "__main__":
+    named = {"equation": equation, "planted": planted, "table": table}
+    sys.exit(named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)
