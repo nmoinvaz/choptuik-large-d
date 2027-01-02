@@ -5,11 +5,11 @@ mode N STATE [--readings=CSV] [--log=FILE] [--points=181]
     the derived mode factor A(S) of a disturbance on the exact center of the state, A(0) = 0, at the S/S0 of each reading of
     ln_factor at solution N: data/sqrtlaw_mode.csv.  CSV is data/ladder_arms_apart.csv of notes/ARMS_APART.md, FILE the
     printed rows of arms_apart.py
-power --zero=CSV
+power --zero=CSV --apart=CSV --state=STATE
     ln|K| - ln omega - ln Phi - size_added at the solutions, Phi = sqrt(h) e^(2h) S0^(-3/2), h = atanh(k)/2:
-    data/sqrtlaw_power.csv.  CSV is data/ladder_arms_zero.csv, size_added is from data/ladder_law_source.csv
-held LOG
-    rows of held solves at one omega, printed by a run over shapes: data/sqrtlaw_held.csv
+    data/sqrtlaw_power.csv.  The CSVs are data/ladder_arms_zero.csv and data/ladder_arms_apart.csv, size_added is from
+    data/ladder_law_source.csv.  ln_K_mode takes the reading of the largest J less A(S) of the state (one solution's A for
+    all, see data/sqrtlaw_mode.csv), where ln_K takes off 0.9055 sqrt(S/S0)
 check [--mutate=length|factor|power|added]
     A(S) takes solution 8's readings to one number, and what is left of ln|K| after omega, Phi and size_added is one number;
     exit 1 when one fails, and each mutation must fail
@@ -31,7 +31,7 @@ import numpy as np  # noqa: E402
 
 import ladder_law as law  # noqa: E402
 
-MODE, POWER, HELD = (f"{HERE}/data/{n}" for n in ("sqrtlaw_mode.csv", "sqrtlaw_power.csv", "sqrtlaw_held.csv"))
+MODE, POWER = (f"{HERE}/data/{n}" for n in ("sqrtlaw_mode.csv", "sqrtlaw_power.csv"))
 SOURCE = f"{HERE}/data/ladder_law_source.csv"
 N = 256
 TH, MU = 2 * np.pi * np.arange(N) / N, np.fft.fftfreq(N, 1 / N)
@@ -120,18 +120,18 @@ def mode_factor(path, points):
         q["C"].append(C)
         q["C0"].append(C0(s))
         q["fac"].append(np.exp(-w * flip(rg(s)) - swing - flip(hs)).mean())
-        q["I"].append((((exact(s) * t(s) ** 2).mean() + (exact(s) * D(h, s)).mean()) / C).real)
+        q["I"].append(((exact(s) * t(s) ** 2).mean() + (exact(s) * D(h, s)).mean()) / C)
         q["m1"].append(m1(s))
     q = {n: np.array(v) for n, v in q.items()}
     cum = lambda f: cumulative_simpson(f, x=S, initial=0) + f[0] * S[0]
     parts = (
         2 * np.log(q["C"]),
         np.log(np.abs(q["fac"])),
-        -cum(q["I"]),
+        -cum(q["I"].real),
         -w * cum(q["m1"]),
         w**2 * cum((q["C"] ** 2 - q["C0"] ** 2) / (4 * S**2)),
     )
-    return S / S0, parts
+    return S / S0, parts, np.unwrap(np.angle(q["fac"])) - cum(q["I"].imag)
 
 
 def readings(n):
@@ -173,6 +173,11 @@ def power():
     add = np.array([float(r["size_added"]) for r in src])
     turn = np.array([float(r["phase_added"]) for r in src])
     ks = {int(r["solution"]): float(r["k"]) for r in rows(f"{HERE}/data/ladder_law_solutions.csv") if r["k"]}
+    sA, parts, _ = mode_factor(OPT["state"], int(OPT.get("points", 181)))
+    A = sum(parts)
+    last = {}
+    for r in sorted(rows(OPT["apart"]), key=lambda r: int(r["J"])):
+        last[int(r["solution"])] = r
     out = []
     for r in rows(OPT["zero"]):
         n, w, lnK = int(r["solution"]), float(r["omega"]), float(r["ln_K_0"])
@@ -184,28 +189,29 @@ def power():
         d = f"{np.interp(w, w_, add):.4f}" if inside else ""
         q = f"{np.interp(w, w_, turn):.4f}" if inside else ""
         rest = f"{lnK - math.log(w) - math.log(p) - float(d):.4f}" if inside else ""
-        out.append([n, f"{w:.6f}", f"{k:.6f}", f"{h:.6f}", f"{lnK:.4f}", r["turns_K"], f"{math.log(p):.4f}", d, q, rest])
+        t = last[n]
+        x = float(t["S_over_S0"])
+        beyond = x - sA[-1]
+        a = float(np.interp(x, sA, A)) + max(beyond, 0) * (A[-1] - A[-2]) / (sA[-1] - sA[-2])
+        lnKm = float(t["ln_factor"]) - a - float(t["size_condition"])
+        restm = f"{lnKm - math.log(w) - math.log(p) - float(d):.4f}" if inside else ""
+        out.append([n, f"{w:.6f}", f"{k:.6f}", f"{h:.6f}", f"{lnK:.4f}", r["turns_K"], f"{math.log(p):.4f}", d, q, rest,
+                    f"{x:.4f}", f"{lnKm:.4f}", restm])
         print(*out[-1])
-    save(POWER, "solution,omega,k,h,ln_K,turns_K,ln_Phi,size_added,phase_added,ln_rest".split(","), out)
+    save(POWER, "solution,omega,k,h,ln_K,turns_K,ln_Phi,size_added,phase_added,ln_rest,S_over_S0,ln_K_mode,ln_rest_mode".split(","), out)
     for k in (1e-2, 1e-3, 1e-4):
         print(f"ln Phi at k = {k:g}: {math.log(phi(k)[1]):.4f}")
-    rest = [float(r[-1]) for r in out if r[-1]]
+    rest = [float(r[9]) for r in out if r[9]]
     C = float(np.mean(rest))
+    m = [float(r[-1]) for r in out if r[-1]]
+    print(f"ln_rest: mean {C:.4f} sd {np.std(rest):.4f}; ln_rest_mode: mean {np.mean(m):.4f} sd {np.std(m):.4f}")
+    print(f"ln_K_mode - ln_K: {min(float(r[-2]) - float(r[4]) for r in out):.4f} to {max(float(r[-2]) - float(r[4]) for r in out):.4f}")
     for n in (90, 100):
         r = next((x for x in src if int(x["solution"]) == n), None)
         if r:
             w, k = float(r["omega"]), float(r["k"])
             lnK = C + math.log(w) + math.log(phi(k)[1]) + float(r["size_added"])
             print(f"forecast solution {n}: omega {w:.4f} ln|K| {lnK:.4f}")
-
-
-def held(log):
-    with open(log) as f:
-        t = [x.split() for x in f if x[:1].isdigit()]
-    head = "factor,l,k,ln_g_re,ln_g_im,size,phase,size_added,phase_added,Y_re,Y_im,spread".split(",")
-    save(HELD, head, t)
-    for r in t:
-        print(*r)
 
 
 def check():
@@ -232,10 +238,8 @@ def check():
 if __name__ == "__main__":
     if V[:1] == ["mode"] and len(V) == 3:
         mode(int(V[1]), V[2])
-    elif V == ["power"] and "zero" in OPT:
+    elif V == ["power"] and {"zero", "apart", "state"} <= OPT.keys():
         power()
-    elif V[:1] == ["held"] and len(V) == 2:
-        held(V[1])
     elif V == ["check"] and OPT.get("mutate", "power") in ("length", "factor", "power", "added"):
         check()
     else:
