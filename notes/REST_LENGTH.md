@@ -367,6 +367,11 @@ Written 2027-01-02 06:54 UTC, before the first field there. Straight lines in h 
   and the next reversal to be the exact one. Solution 1 has no rest: |g| stays below 0.82 on its cone. So the tails'
   part has no meaning there.
 
+**Outcome from 3 to 4, 07:42 UTC** (`line`, rows with the pair 3-4 in `rest_held.csv`). The forecast **held**: the
+core's part makes 1.001 turns and never runs back. Its size stays between 0.96 and 1.01 of the tails' closed form,
+closer to 1 than from 2 to 3. The two readings differ by at most 0.8 % of the tails' part, so no field was left out. At
+solution 4, which the walk started from, c is 0.5 % of it, where it should be 0.
+
 ### The core's wave from the center's field, off the solutions: forecast
 
 Written 2027-01-02 06:53 UTC, before it is computed. **Question:** at the solutions the core's wave as calculated from
