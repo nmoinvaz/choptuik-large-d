@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-97 discovery · 943 result · 141 negative · 144 correction · 8 retraction · 88 superseded
+97 discovery · 944 result · 141 negative · 144 correction · 8 retraction · 88 superseded
 
 ## Discovery
 
@@ -110,6 +110,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1505"></a>F1505 | 2027-01-02 | Distance is not why three tuned numbers are needed next to solution 2 at D 4. From the same data one, two and three tuned numbers (and the end point) hold a collapse there to s = 2.2, 4.3 and 19.7, though the runs with fewer end closer: 1.2, 2.2 and 2.5 % off. One leaves at the second rate (1.762), two at the third (1.085). Data 25 % off now stay 4.4 half periods. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1504"></a>F1504 | 2027-01-02 | The near part of the closure at D = infinity is no function of the frequency alone. At held omega from 3 to 5.84 its size rises with the shape by 0.10 to 0.15 in ln over l 5.3 to 5.9, and both formulas in omega lie below it, by 0.1 to 1.6. At omega 7.96 it moves by 0.05. A term missing in the far part would look the same. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1503"></a>F1503 | 2027-01-02 | The two parts of the closure at D = infinity are read apart by one tangent at eleven solutions from 8 to 100, two readings or more at each within 0.03 in ln and 0.01 turns. The far part has a flat least size, ln -4.14, at 20 to 28 and rises to -2.39 at 100; the near part grows without a bend, ln 3.34 to 5.81. At 8, 12 and 16 the far part lies 0.04 to 0.055 off the stored solves, undecided. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1500"></a>F1500 | 2027-01-02 | A second, independent program finds a tuned collapse next to solution 2 at D 4 that goes over to solution 1, for one start on one grid: four half periods on solution 1, the sides parting at 97.8 to 102.3 per half period against 100.15. The first program's six or seven half periods are not reproduced. One test failed as written before the run and passes only in a window chosen afterwards. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |

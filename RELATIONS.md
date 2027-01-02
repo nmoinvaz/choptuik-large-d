@@ -5,9 +5,9 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-263 relations. 200 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 148 numerical evidence, 7
+264 relations. 201 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 149 numerical evidence, 7
 conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
-12 are open. *Asked* marks the 118 rows that answer, or leave open, a question the work set out from.
+12 are open. *Asked* marks the 119 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
 period, ω = 2π/Δ, half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D −
@@ -28,7 +28,7 @@ in this repository.
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 10 |
 | [Structure of the problem](#structure-of-the-problem) | 16 |
-| [Near-critical collapse](#near-critical-collapse) | 13 |
+| [Near-critical collapse](#near-critical-collapse) | 14 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
 | [Computation](#computation) | 8 |
@@ -276,6 +276,7 @@ in this repository.
 | <a id="r250"></a>R250 | collapse started next to solution 3 ↔ solutions 1 and 2 | Tuned in its strength alone it goes to solution 1 and stays there. It does not stop at solution 2 on the way. A second tuned number brings it closer to solution 2 at one moment and does not make it stay. | *D = 12, starts 1e-3 from solution 3 along its first two growing modes.* closest pass to solution 2 0.14 to 0.26 of its field, 0.044 with the second number; 5 to 15 half periods on solution 1, left at 13.3 to 14.2 per half period (13.31). One program ([source](notes/AIM_THREE.md)) | law, numerical evidence | [F1463](FINDINGS.md#f1463) |
 | <a id="r255"></a>R255 | precision to which three numbers of the data are tuned ↔ half periods that the collapse stays near solution 2 | Each further factor e^(λδ) = 6.44e4 of precision keeps the run near solution 2 for one half period more. λ is its fastest growing rate and δ its half period. | *D = 4, data 2.5 % off solution 2.* λδ = 2.877 × 3.848; three moves of the data, each time the clock moves by one half period within 0.01 ([source](notes/TUNE_THREE.md)) | law, numerical evidence | [F1473](FINDINGS.md#f1473) |
 | <a id="r261"></a>R261 | collapse started next to solution 3 ↔ solution 1 | It goes to solution 1 when its strength alone is tuned and the end point follows the run, and it does not pass solution 2 on the way. | *D 4, starts 1e-3 along the three fastest modes, either sign.* 6 of 6 reach solution 1, closest to solution 2 before that 0.28; the sides part at 97.7 to 103.2 per half period (100.15) in five, at 92 in one. One program ([source](notes/AIM_THREE_D4.md)) | law, numerical evidence (asked) | [F1499](FINDINGS.md#f1499) |
+| <a id="r264"></a>R264 | numbers of the data that are tuned ↔ growing modes of solution 2 | Solution 2 has three growing modes, and a collapse stays near it for long only when three numbers are tuned. With one it leaves along the second mode, with two along the third. | *D = 4, one set of data at two sizes, the end point tuned too.* stays to s = 2.2, 4.3, 19.7 with one, two, three; leaves at 1.762 against 1.761 and 1.085 against 1.113; not any three shapes do. One program ([source](notes/TUNE_THREE.md)) | condition, numerical evidence (asked) | [F1505](FINDINGS.md#f1505) |
 
 ## Other fields
 
