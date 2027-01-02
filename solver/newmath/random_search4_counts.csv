@@ -3,6 +3,11 @@ d12-amp-fine,12,minus,290,blowup_start,233
 d12-amp-fine,12,minus,290,period_out,7
 d12-amp-fine,12,minus,290,stuck,47
 d12-amp-fine,12,minus,290,time,3
+d12-amp-k30,12,minus,1448,blowup_start,1181
+d12-amp-k30,12,minus,1448,period_out,36
+d12-amp-k30,12,minus,1448,stuck,220
+d12-amp-k30,12,minus,1448,time,5
+d12-amp-k30,12,minus,1448,zero,6
 d12-amp,12,minus,1287,blowup_start,1039
 d12-amp,12,minus,1287,period_out,31
 d12-amp,12,minus,1287,stuck,212
@@ -10,6 +15,10 @@ d12-amp,12,minus,1287,zero,5
 d12-fine,12,minus,135,blowup_start,96
 d12-fine,12,minus,135,stuck,37
 d12-fine,12,minus,135,time,2
+d12-k30,12,minus,438,blowup_start,319
+d12-k30,12,minus,438,period_out,2
+d12-k30,12,minus,438,stuck,110
+d12-k30,12,minus,438,time,7
 d12,12,minus,926,blowup_start,665
 d12,12,minus,926,period_out,7
 d12,12,minus,926,stuck,250

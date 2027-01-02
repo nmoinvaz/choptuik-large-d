@@ -211,6 +211,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [QUADRATIC_FORMULA.md](QUADRATIC_FORMULA.md) | a formula for Δ(D) from a quadratic equation |
 | [QUAD_DOUBLE.md](QUAD_DOUBLE.md) | Quad-double arithmetic in the Rust kernel (`hp/`) |
 | [QUIET_INTERVAL.md](QUIET_INTERVAL.md) | Do solutions 2, 3 and 4 share one reversal of the field? (#1326) |
+| [RANDOM_SEARCH_D4.md](RANDOM_SEARCH_D4.md) | Newton from random starts for echoing solutions at D = 4 (#1326) |
 | [README_PLAN.md](README_PLAN.md) | README reorganization plan |
 | [README_REDUNDANCY.md](README_REDUNDANCY.md) | README redundancy audit |
 | [REDUCED_CUBIC.md](REDUCED_CUBIC.md) | The strong-row term S of the reduced cubic at the D 242.5 starts (#528) |

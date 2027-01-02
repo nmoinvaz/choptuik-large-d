@@ -3,10 +3,13 @@
 **Verdict.** Not settled: this search cannot say whether a seventh echoing solution exists at D = 4, because it does
 not find five of the six known ones.
 
-- At D = 4, 1674 random starts found solution 1 in 37 and no other state.
-- The known case failed. At D = 12, with solution 3 left out of the blends, 2638 starts converged to nothing at all.
+- At D = 4, 1540 random starts found solution 1 in 34 and no other state. Running 134 of them again with another chain
+  added nothing else.
+- The known case failed. At D = 12, with solution 3 left out of the blends, no start converged to anything.
 - So the absence of a seventh says something only about a solution that a random start reaches as easily as solution 1,
   with h below 12.
+
+The forecast before the runs was the six known solutions and no other. One of the six came.
 
 The starts, their ends and the checks are in `solver/newmath/random_search4.csv`, `random_search4_counts.csv` and
 `random_search4_checks.csv`.
@@ -26,12 +29,13 @@ step is many times the field. The search therefore uses:
 - Levenberg-Marquardt on the sum of squares of the residuals,
 - damped Newton after it.
 
-Near solutions 1 and 2, pieces of 0.2 converged in 8 of 10 trial starts (h off by up to 25 %, the field by up to 30 %),
-and pieces of 0.55 in 3. Deflating the zero solution was tried and removed: it drove h outward.
+The short pieces and the Levenberg-Marquardt stage were chosen on trial starts near solutions 1 and 2 and on pilots of
+32 seeds. Deflating the zero solution was tried and removed: it drove h outward.
 
-The runs `d4`, `d12` and `d12-amp` also put Levenberg-Marquardt on a coarser grid ahead of the search grid, and runs
-named `-fine` leave that stage out. Neither chain is better everywhere: with the coarse stage nothing converges at
-D = 12, and without it solutions 5 and 6 at D = 4 are not reached even from next to them (section 3).
+The runs `d4`, `d12` and `d12-amp` also put Levenberg-Marquardt on a coarser grid ahead of the search grid, with 20
+terms of the series at the cone in place of 30. Runs named `-fine` leave that stage out, and runs named `-k30` give it
+30 terms. Neither of the first two chains is better everywhere: with the coarse stage of 20 terms nothing converges at
+D = 12, and without a coarse stage solutions 5 and 6 at D = 4 are not reached even from next to them (section 3).
 
 The search grid is the one of the six known runs in section 3. A coarser one was not tried, so it is not shown to be
 the coarsest that holds the periods.
@@ -63,25 +67,29 @@ Solution 4 was followed only to D = 9.875, and solution 6 did not leave D = 8.
 The random search was then run at D = 12 with the stored states of solution 3 left out. **Nothing converged**, neither
 solution 3 nor any other:
 
-| run | starts | dead at the start | stuck | other ends |
+| run | coarse stage | draw | starts | dead at the start | stuck | other ends |
+|---|---|---|---|---|---|---|
+| `d12` | 20 terms | plain | 926 | 665 | 250 | 11 |
+| `d12-amp` | 20 terms | amplitude matched | 1287 | 1039 | 212 | 36 |
+| `d12-fine` | none | plain | 135 | 96 | 37 | 2 |
+| `d12-amp-fine` | none | amplitude matched | 290 | 233 | 47 | 10 |
+| `d12-k30` | 30 terms | plain | 438 | 319 | 110 | 9 |
+| `d12-amp-k30` | 30 terms | amplitude matched | 1448 | 1181 | 220 | 47 |
+
+Each run takes its seeds from 1000, so runs with the same draw repeat each other's starts with another chain. There are
+2374 different starts here: 926 plain and 1448 amplitude matched. The rate at which the search finds solution 3 is
+therefore not measured. Most starts die because fields stored at D = 4 to 8 cannot be evolved at D = 12, where the
+solutions' own fields peak at 0.4 to 1.0.
+
+One fault was in the chain. Started 0.1 % in h from the walked solutions (`near`):
+
+| solution at D = 12 | Newton alone | no coarse stage | coarse, 20 terms | coarse, 30 terms |
 |---|---|---|---|---|
-| `d12` | 926 | 665 | 250 | 11 |
-| `d12-amp` | 1287 | 1039 | 212 | 36 |
-| `d12-fine` | 135 | 96 | 37 | 2 |
-| `d12-amp-fine` | 290 | 233 | 47 | 10 |
+| 1, 2, 3 | converges | converges | stalls | converges |
+| 5 | converges | stalls at residual 4×10⁻⁷ | stalls | converges |
 
-So the rate at which the search finds solution 3 is not measured: 0 in 2638 starts. Most starts die because fields
-stored at D = 4 to 8 cannot be evolved at D = 12, where the solutions' own fields peak at 0.4 to 1.0.
-
-The coarse stage is one fault. Started 0.1 % in h from the walked solutions (`near`):
-
-| solution at D = 12 | Newton alone | search grid, then Newton | coarse stage first |
-|---|---|---|---|
-| 1, 2, 3 | converges | converges | stalls |
-| 5 | converges | stalls at residual 4×10⁻⁷ | stalls |
-
-The coarse stage converges on its own grid, but the series at the cone is larger than the field at D = 12, and the
-coarse grid's 20 terms lose part of it. The runs without that stage still converge nowhere from random starts.
+The coarse stage's 20 terms of the series at the cone are too few at D = 12. With 30 terms on the same coarse points all
+four converge. The runs `d12-k30` and `d12-amp-k30`, with that chain, still converge to nothing from random starts.
 
 ### D = 4
 
@@ -102,9 +110,10 @@ the smooth change off by set amounts. Starts of three that reach it, at a 1 % ch
 | with the coarse stage | 3 | 2 | 2 | 2 | 0 | 0 |
 | without it | 3 | 3 | 2 | 1 | 0 | 0 |
 
-The three starts have h times 1, 1.03 and 1.1. From 10 % off in h only solutions 1 and 2 are reached. Solutions 5 and 6
-are not reached even at their own h with a 1 % change. A random start is far worse than any of these, which is why
-only solution 1 turns up.
+The three starts have h times 1, 1.03 and 1.1. Without the coarse stage, only solutions 1 and 2 are reached from 10 %
+off in h. Solutions 5 and 6
+are not reached even at their own h with a 1 % change. With the coarse stage, only solution 1 is reached from 10 % off.
+A random start is much farther off than any of these.
 
 ## 4. D = 4
 
@@ -113,14 +122,14 @@ only solution 1 turns up.
 | `d4` | 1540 | 24 | 7 and 3 | 0 | 0 | 542 | 745 | 168 | 31 | 20 |
 | `d4-fine` | 134 | 3 | 0 | 0 | 0 | 41 | 45 | 21 | 21 | 3 |
 
-- **Only solution 1 was found**, in 37 of 1674 starts (2.2 %), counting the starts that went around it 3 or 5 times.
+- **Only solution 1 was found**, in 34 of the 1540 starts of `d4` (2.2 %), counting the starts that went around it 3 or
+  5 times. `d4-fine` repeats the first 134 of those seeds without the coarse stage.
 - Solutions 2 to 6 were never reached, though all five lie inside the range of h.
 - No other state converged. So there was no candidate to confirm or to test with `constraint`.
 - A start of `d4` took 21 s in the median and 50 s on average, on one thread.
 
-A converged state is accepted from `confirm`: h moved by 0.1 % both ways, on two finer grids.
-
-`confirm` took one converged state of each kind from the runs `d4`, `d4-fine` and `d4-plus-fine`. All 10 starts hold:
+A converged state is accepted only if `confirm` holds it: h moved by 0.1 % both ways, on two finer grids. `confirm`
+took one converged state of each kind from the runs `d4`, `d4-fine` and `d4-plus-fine`. All 10 starts hold:
 
 | state | h on the finest grid | next grid differs by | h moves, per unit of residual |
 |---|---|---|---|
@@ -134,9 +143,9 @@ The last column is how far h goes per unit of the 2-norm of the residual on the 
 the normal equations and checked by a Newton solve on the worst residual (`mutate=drift` must exit 1).
 
 Limits that are not solutions are rejected by the residual. `plant` changes a solved state until its residual is
-1.0×10⁻⁶, and `accept` exits 0 on the solved state and 1 on the planted one. Solution 6 from its own field with a 1 % change stalls at residual 9×10⁻⁷ with h = 11.174, off by 0.2 %, and with a
-Newton correction of 132 (`basin`, without the coarse stage); `accept` exits 1 on it. A small residual alone would have
-passed it.
+1.0×10⁻⁶, and `accept` exits 0 on the solved state and 1 on the planted one. Solution 6 from its own field with a 1 %
+change stalls at residual 9×10⁻⁷ with h = 11.174, off by 0.2 %, and with a Newton correction of 132 (`basin`, without
+the coarse stage). `accept` exits 1 on it, though its residual alone is small.
 
 ## 5. The same sign after a full period
 
@@ -157,10 +166,10 @@ starts with probability (1 − 1/143)^143 = 0.37. Of the known solutions only 1 
 Assume that the starts are independent, which the seeds make so, and that each start reaches a given solution with a
 fixed probability p. N starts then miss it with probability (1 − p)^N, about e^(−Np).
 
-| a seventh reached as often as | p | missed by N = 1674 starts |
+| a seventh reached as often as | p | missed by N = 1540 starts |
 |---|---|---|
-| solution 1 | 37/1674 | about 6×10⁻¹⁷ |
-| solutions 2 to 6 (0 finds each) | below 3/1674 at 95 % | not bounded below 1 |
+| solution 1 | 34/1540 | about 1×10⁻¹⁵ |
+| solutions 2 to 6 (0 finds each) | below 3/1540 at 95 % | not bounded below 1 |
 
 **A seventh of the kind of solutions 2 to 6 would have been missed, as far as this search can tell.** All five of those
 were missed. The counts of the found states alone cannot show this. Every find is solution 1, and the usual
@@ -177,6 +186,7 @@ The estimate also says nothing about solution 7 itself. Its half period, near 13
   slow descents, and this rule was not varied.
 - 300 s a start is the other cut, and it hit 21 of the 134 `d4-fine` starts.
 - The search grid was not shown to be the coarsest one that holds the periods.
+- The chain with 30 terms on the coarse grid came last, and the random search at D = 4 was not repeated with it.
 
 ## Reproducing
 
