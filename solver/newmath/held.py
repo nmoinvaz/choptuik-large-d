@@ -6,9 +6,11 @@ lets such a part in has a small residual at any period. The test solves with the
 solved value (b) and held off it (c), and reads mu, the closing error in the integral norm of flow_period/src/misfit.rs.
 The shifts of 0.1 % start on the line through (a) and the +0.001 % solution (NEEDS lists what each solve starts from).
 After each (a), flow_period's drift mode gives, from one Jacobian, the least mu per unit of h that holds h off, to first
-order (column mu_per_h). Solutions 5 and 6 are too stiff for the shifts above. For both, h is set free from a start 1e-9
-off (ret, and a2 a further step of solution 6), which has to return. Solution 5 also holds h 1e-9 off (c9, and c9b a
-further step). The held solves of solution 6 do not converge, so it has the first-order value only.
+order (column mu_per_h). The shifts above were not run to the end for solutions 5 and 6, whose solves take 5 to 10 minutes
+a step. For both, h is set free from a start 1e-9 off (ret, and a2 a further step of solution 6), which has to return.
+Solution 5 also holds h 1e-9 off (c9, and c9b a further step). It was not held at any larger shift. The held solves of
+solution 6 were stopped before they converged: csv keeps each as a row with converged 0, whose mu is only an upper bound,
+and no bar rests on them.
 
   held.py run STATES OUT [--workers=5] [--minutes=120]   every solve, as logs and states in OUT; a solve whose log has its
                                                          last line is not run again, so a second call resumes
@@ -177,20 +179,27 @@ def run(states, out, workers, minutes):
 
 def row(out, s, grid, variant, r):
     log = os.path.join(out, stem(s, grid, variant, r) + ".log")
-    if not finished(log):
+    if not os.path.exists(log):
         return None
     t = open(log).read()
-    last = re.search(r"^last residual largest (\S+) mu (\S+)", t, re.M)
-    end = re.search(r"^(NOT SOLVED|SOLVED) D \S+ period (\S+)", t, re.M)
+    if finished(log):
+        last = re.search(r"^last residual largest (\S+) mu (\S+)", t, re.M).groups()
+        solved, period = re.search(r"^(NOT SOLVED|SOLVED) D \S+ period (\S+)", t, re.M).groups()
+    else:
+        # a held solve that was stopped: its last correction, never counted as converged
+        held = re.findall(r"held: residual largest (\S+) mu (\S+)", t)
+        if r not in SHIFTS or not held:
+            return None
+        last, solved, period = held[-1], "STOPPED", re.findall(r"^  it \d.* period (\S+)", t, re.M)[-1]
     free = re.findall(r"free part (\S+)", t)
     spec = re.search(r"x1: ([\d.e-]+), xs: [\d.e-]+, k: (\d+)", t)
     drift = os.path.join(out, stem(s, grid, variant, r) + ".drift")
     first = re.search(r"mu per unit h (\S+)", open(drift).read()) if os.path.exists(drift) else None
     return {"mu_per_h": first[1] if first else "",
             "solution": s, "grid": grid, "variant": variant, "k": spec[2], "x1": float(spec[1]), "run": r,
-            "shift": SHIFTS.get(r, SHIFTS["c+"] if r == "blind" else SHIFTS["c9"] if r == "ret" else 0.0), "period": end[2],
-            "residual_largest": last[1], "mu": last[2], "free_part": free[-1] if r == "blind" else "",
-            "steps": len(re.findall(r"^  it \d", t, re.M)), "converged": int(end[1] == "SOLVED")}
+            "shift": SHIFTS.get(r, SHIFTS["c+"] if r == "blind" else SHIFTS["c9"] if r == "ret" else 0.0), "period": period,
+            "residual_largest": last[0], "mu": last[1], "free_part": free[-1] if r == "blind" else "",
+            "steps": len(re.findall(r"^  it \d", t, re.M)), "converged": int(solved == "SOLVED")}
 
 
 def to_csv(out, path):
@@ -265,12 +274,14 @@ def svg_text(path):
     colors = {**solution_colors.ramp([1, 2, 3, 4, 5]), 6: G.SERIES[4]}
     first = {s: (runs, mu, slope) for s, g, v, runs, mu, slope, *_ in series(path) if not v and g == GRIDS[s][0]}
     svg = G.Svg(900)
-    y = G.caption(svg, 16, 26, "D = 4: the closing error that stays when the period is held off its value",
+    y = G.caption(svg, 16, 26, "D = 4: closing error with the period held off. Solutions 1 to 4 are held at 0.1 %",
                   "Per solution, its color. Sloped line: first order, from one Jacobian. Points: held solves (circle first "
                   "grid, square second).")
     svg.text(16, y - 14, "Flat dashed line: the free solve's own closing error. Triangle: the stated error of the period. "
              "The residual holds a period where its slope is above its dashes.", size=10)
-    top, h = y + 26, 440
+    svg.text(16, y, "Solution 5 was held 1e-9 off only. The test of solution 6 was not completed: it has the first-order "
+             "line and no held point.", size=10)
+    top, h = y + 40, 440
     xv = G.Axis(1e-26, 1e-2, 90, 760, log=True)
     yv = G.Axis(1e-30, 1e-2, top + h, top, log=True)
     for e in range(-30, -1, 4):
@@ -306,7 +317,7 @@ def svg_text(path):
             if k in mu and runs[k]["converged"] == "1":
                 G.marker(svg, "circle" if g == GRIDS[s][0] else "square", xv(abs(SHIFTS[k])), yv(clip(mu[k])), colors[s],
                          f"solution {s}, grid {g}, {k}: mu {runs[k]['mu']}")
-    G.legend(svg, 760, top - 12, [(f"solution {s}", colors[s]) for s in sorted(colors)])
+    G.legend(svg, 760, top - 12, [(f"solution {s}" + {5: ", 1e-9 only", 6: ", not completed"}.get(s, ""), colors[s]) for s in sorted(colors)])
     G.better_hint(svg, 90, top, 670, h, "right", label="held firmer", reverse=False)
     hh = G.footnote(svg, ["held.py; held.csv of solver/newmath; flow_period in double-double"], None, [], top + h + 40,
                     "https://github.com/nmoinvaz/choptuik-large-d")

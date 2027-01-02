@@ -17,9 +17,8 @@ Written by Claude under Nathan Moinvaziri's direction.
 6. Solution 6 is followed in D from 8.25 down to 4. The steps between the periods at D = 4 are 4.251, 3.629, 3.687,
    3.677 and 3.704, so they do not go down after solution 4.
 7. Solution 4 has periods at 19 more dimensions from D = 5.39 to 8, on two grids.
-8. At D = 4, with the period held off its value, the closing error stays, in proportion to the shift, for solutions 1 to
-   5. For solution 6 the size of the closing error does not fix the period to the stated error, though Newton's method
-   returns to it (section 6).
+8. At D = 4, with the period held 0.1 % off its value, the closing error stays, in proportion to the shift, for
+   solutions 1 to 4. Solution 5 was held 10⁻⁹ off only. The test was not completed for solution 6 (section 6).
 
 ![Newton steps from three starts at D = 6, and the distance of older periods from the new ones](../solver/newmath/flow_period.svg)
 
@@ -218,22 +217,26 @@ h off, to first order. A residual μ₀ then allows an error of 2μ₀/(μ per u
 | 2 | 1.5×10⁻²⁷ | 5.6×10⁻⁹ | 5.5×10⁻⁷ | 5.8×10⁻⁷ | 1.5×10⁻⁴ | 2×10⁻²³ | 1.7×10⁻¹² |
 | 3 | 1.5×10⁻²⁷ | 3.1×10⁻¹¹ | 2.9×10⁻⁹ | 3.3×10⁻⁹ | 5.5×10⁻⁷ | 5×10⁻²¹ | 1.9×10⁻¹¹ |
 | 4 | 1.1×10⁻²² | 4.8×10⁻¹⁴ | 4.2×10⁻¹² | not converged | 6.5×10⁻¹⁰ | 3×10⁻¹³ | 3.4×10⁻¹¹ |
-| 5 | 2.7×10⁻²⁴ | h held 10⁻⁹ off: 4.0×10⁻²² | | | 4.3×10⁻¹⁴ | 1.3×10⁻¹⁰ | 7.6×10⁻¹⁰ |
-| 6 | 5.1×10⁻²¹ | not converged | | | 3.9×10⁻¹⁷ | 3×10⁻⁴ | 1.9×10⁻¹² |
+| 5 | 2.7×10⁻²⁴ | not completed; 10⁻⁹ off: 4.0×10⁻²² | not completed | not run | 4.3×10⁻¹⁴ | 1.3×10⁻¹⁰ | 7.6×10⁻¹⁰ |
+| 6 | 5.1×10⁻²¹ | not completed | not completed | not run | 3.9×10⁻¹⁷ | 3×10⁻⁴ | 1.9×10⁻¹² |
 
 These are the first grid, and for solution 5 the second ([held.csv](../solver/newmath/held.csv) has both grids). At a
-shift of 0.001 % the held solves agree with the first-order value to 0.2 %.
+shift of 0.001 % the held solves agree with the first-order value to 0.2 %. The second grid gives the same μ per unit h
+to 0.3 % for solutions 1 to 3, 1.7 times more for solution 4 and 14 times less for solution 6.
 
-**Solutions 1 to 5 are held.** Solution 5 is too stiff for the larger shifts. Held 10⁻⁹ off,
-its μ is 4.0×10⁻²², the first-order value to 0.01 % and 146 times the free solve's μ. That is under the factor of 1000
-asked of the shifts of 0.001 %, and `verify` lists it as the one such failure. With h set free from a start 10⁻⁹ off,
-it returns to its period within 10⁻¹⁸ and reaches μ = 6.6×10⁻²⁹.
+**Solutions 1 to 4 are held at 0.1 %**, solution 4 at +0.1 % only.
 
-**Solution 6 is not settled by the size of the residual.** Its period can be off by 3×10⁻⁴ if all of the residual lies
-along the weakest direction, and by 2×10⁻⁵ on the second grid. The residual that Newton's method leaves does not lie
-there: to first order it moves the period by 2×10⁻¹⁶, and by 3×10⁻¹⁵ on the second grid. With h set free from a start
-10⁻⁹ off it returns within 1.3×10⁻¹⁵, and one more run from there within 3×10⁻¹⁶. The held solves do not converge, so
-this solution has the first-order value only.
+**Solution 5 is held at 10⁻⁹ only.** Held that far off, its μ is 4.0×10⁻²², the first-order value to 0.01 % and 146
+times the free solve's μ. That is under the factor of 1000 asked of the shifts of 0.001 %, and `verify` lists it as the
+one such failure. With h set free from a start 10⁻⁹ off, it returns to its period within 10⁻¹⁸ and reaches μ =
+6.6×10⁻²⁹.
+
+**For solution 6 the test was not completed.** To first order its period can be off by 3×10⁻⁴ if all of the residual
+lies along the weakest direction, and by 2×10⁻⁵ on the second grid. The residual that Newton's method leaves does not
+lie there: to first order it moves the period by 2×10⁻¹⁶, and by 3×10⁻¹⁵ on the second grid. With h set free from a
+start 10⁻⁹ off it returns within 1.3×10⁻¹⁵, and one more run from there within 3×10⁻¹⁶. No held solve of solution 6 was
+run to its end. One at 0.1 % was stopped after one step, and those at 0.001 % and 10⁻⁹ after three and two steps, with μ
+still falling. So this solution has the first-order value only.
 
 That one more run raises μ from 2.4×10⁻²⁸ to 2.1×10⁻²², because it chooses its time steps afresh: on them the same state
 has a largest residual of 3×10⁻¹⁹ before any correction, against 10⁻²⁵ on the steps it was solved on. The 3×10⁻⁴ above
@@ -243,7 +246,8 @@ is from the 5.1×10⁻²¹ of the table, and even 2.4×10⁻²⁸ would allow 1.
 50 changes it by less than 6×10⁻⁵ of itself for solutions 3 and 6. It does depend on where the cone series is matched.
 At x1 = 0.15, 0.2 and 0.3 it is 3.3×10⁻⁷, 5.5×10⁻⁷ and 1.9×10⁻⁶ for solution 3, and 1.5×10⁻¹⁷, 3.9×10⁻¹⁷ and 3.1×10⁻¹⁶
 for solution 6. The period of solution 3 at x1 = 0.3 is 2.0×10⁻¹¹ higher than at 0.2, against a stated error of
-1.9×10⁻¹¹.
+1.9×10⁻¹¹. On this grid the period of solution 6 moves by −6×10⁻⁸ at x1 = 0.15 and by +9×10⁻⁹ at 0.3, of the size of the
+first grid's error (section 3).
 
 **Control.** `hold=1 blind=P` adds one unknown, the size of (1 − X²)^p in the closing error of one piece. Held 0.1 %
 off, solutions 1 to 3 then reach μ = 1.4×10⁻²⁶, 1.6×10⁻²⁷ and 1.1×10⁻²⁶, the level of the free solve. So the test can
