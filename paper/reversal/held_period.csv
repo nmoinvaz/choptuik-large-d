@@ -1,0 +1,7 @@
+# The residual that stays when the period is held off on purpose, and when it is free. off_percent: the held period against ours. grid: steps in time, degree in the radius, clustering of the points, outer edge.
+program,solution,D,grid,off_percent,period,residual,source
+further,2,4,"32,105,3.5,1.2",free,7.696621065,5.3e-13,raw I1326-pole-outside-s3 ea3ed437 c2r.log
+further,2,4,"32,105,3.5,1.2",+0.10,7.70402411,3.5e-10,raw I1326-pole-outside-s3 ea3ed437 c2p.log
+further,3,4,"32,106,3.5,1.2",free,11.32487270,1.4e-07,raw I1326-pole-outside-s3 ea3ed437 w120.log
+further,3,4,"32,106,3.5,1.2",+0.10,11.33617270,1.3e-07,raw I1326-pole-outside-s3 ea3ed437 f120p.log
+further,3,4,"32,106,3.5,1.2",-0.10,11.31357270,1.1e-07,raw I1326-pole-outside-s3 ea3ed437 f120m.log
