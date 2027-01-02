@@ -293,3 +293,16 @@ must give back its parts and its next zero. **Control:** c_t with the mass 2 mus
 - **Planted (a)** uses a shape that the reader does not contain, a bump $`e^{-(\ln X/\epsilon)^2}`$ at the cone. Its c follows from its Mellin transform,
   $`\tfrac12\epsilon^{1-\lambda}\,\Gamma(\tfrac{1-\lambda}2)/\Gamma(1-\lambda)`$ and the next orders. Bar 3 %.
 - **Zeros,** to be written down before they are looked up in the fit: solutions 2 and 3 from fields that are neither.
+
+**First outcome, 06:29 UTC,** 70 fields between solutions 2 and 3, before any more is computed:
+
+- Both parts free (point of the change above): rms 0.4 %, first part over $`c_t`$ 0.77 to 1.05 at −0.041 to −0.005 of a turn. **Held.** The largest |ln| is 0.26.
+- Point 2, on the line: the phase runs through one turn without turning back, the size stays between 0.77 and 1.03. **Held.**
+- Point 3: without the fields near solution 3 the zero is −3.8 % of the step off in h, −0.9 % in A. Bar 2 % and 3 %: **missed in h.** The rival has no
+  zero there. The other way round solution 2 comes out +6.4 % and +1.6 % off from 17 fields.
+- Point 1 is open: A is not raised enough yet.
+- Planted: three pairs of pushes agree within 0.7 %. The bump came back 10 % off on 20 points and 4 % on 30 at the width 0.07.
+
+**Forecast for solution 4, written 06:29 UTC, before it is calculated from the fields:** the closed forms of the two parts, each corrected by the exponential of a
+linear function of h and A that is fitted to the fields between solutions 2 and 3, have their next zero at h = 7.506 within 5 % of the step
+from 3 to 4, and at A = 7.690 within 5 %. The rival, equal steps, is −1.6 % and −0.8 % off, so this shows at most that the split carries on.
