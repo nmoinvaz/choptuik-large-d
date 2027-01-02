@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A copy of flow_period with starts built from other solutions and a pushed solve (#1326).
 
-The patch adds the commands build, look and resid and these options of solve: push=P drop= full=.
+The patch adds the commands build, look and resid and these options of solve: push=P[,P] (xP is the shape X^P) amp=
+drop= full=.
 
 Run from the repository's root as
   python3 solver/newmath/flow_build.py build DIR      copies the program to DIR, applies flow_build.patch and builds it; prints its path
@@ -23,7 +24,8 @@ def build(out):
     for name in ("src", ".cargo"):
         shutil.copytree(os.path.join(crate, name), os.path.join(out, name), dirs_exist_ok=True)
     subprocess.run(["patch", "-p1", "-d", out, "-i", os.path.join(HERE, "flow_build.patch")], check=True)
-    subprocess.run(["cargo", "build", "--release", "--manifest-path", os.path.join(out, "Cargo.toml")], check=True)
+    subprocess.run(["cargo", "build", "--release", "--manifest-path", os.path.join(out, "Cargo.toml"),
+                    "--target-dir", os.path.join(out, "target")], check=True)
     print(os.path.join(out, "target", "release", "flow_period"))
 
 
