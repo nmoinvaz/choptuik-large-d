@@ -8,9 +8,17 @@ y - 1 = Phi_F(z) + F' Y1(z) of a core whose rate F drifts, F' = dF/d(-ln T), tim
 
 Run from the repository's root as `python3 solver/newmath/rest_gain_held.py CMD`.
 
-  check [--mutate=swap|steady|sign]  both columns of rest_gain_held.csv again, from c and from the stored courses, within 2e-3, and the count of fields within the bar, 10 % and
-                                     0.05 of a turn. Exits 1 on a difference. swap: each field gets the center's course of another one. steady: F' left out. sign: F' reversed
+  check [--mutate=swap|steady|sign|mass]  both columns of rest_gain_held.csv again, from c and from the stored courses, within 2e-3, and the count of fields within the bar, 10 % and
+                                     0.05 of a turn. Exits 1 on a difference. swap: each field gets the center's course of another one. steady: F' left out. sign: F' reversed. mass: mass 2
   write DIR                          both tables from the states DIR/*.pkl that `rest_held.py walk` keeps, a third of a minute each on one core after Newton's method
+  split [--mutate=swap|steady|sign|mass]  not forecast. (1) the tails' part that the calculated gain asks for, c/(1 - gain), over its closed form c_t. (2) the calculated gain against the
+                                     ratio of the two free parts that rest_held.py fits to the misfits c of all its fields, for four forms of the fit. Exits 1 when a field is
+                                     more than 15 % or 0.05 of a turn off the fit of rest_held.py. Two minutes
+  kappa                              not forecast. 1 - c/(kappa c_t) as the measured gain, kappa the tails' part over c_t from the free fit to the misfits c alone, without all rows
+                                     within 0.03, and within 0.25, of the field that is scored. Controls: kappa 1, that of another field, and with its phase reversed. Exits 1 when
+                                     a control meets the bar as often as kappa does. Some minutes on three processes
+  field DIR                          not forecast. y - 1 of the solved solutions 2, 3 and 4 (solution_2.pkl, ... in DIR) at ln(r/T) = 0.3, 0.6 and 1 against the steady tail and
+                                     the tail with the drift term, 0.12 to 0.65 of the rest
   table                              the rows as markdown
 
 rest_gain_held.csv: one row per field. rest_gain_held_course.csv: field f = sqrt2 |phi|, ln(time left) on the plane and rate F at the center against the share of the rest. Float64."""
@@ -95,7 +103,7 @@ def gain(c, drift=1.0):
         Q = np.clip(F[i], 1.2, 7.9)
         y, y1 = tail.ev(Q, z) + v[i] * change.ev(Q, z), tail.ev(Q, z, dy=1) + v[i] * change.ev(Q, z, dy=1)
         E = np.exp(X[i] / math.sqrt(2))
-        run = rl.flux(4.0, c["h"], X[i], T[i], y * E, (y1 + y) * E / math.sqrt(2))
+        run = rl.flux(4.0, c["h"], X[i], T[i], y * E, (y1 + y) * E / math.sqrt(2), 2.0 if MUT == "mass" else None)
         out.append(np.sum(np.diff(np.r_[0, run]) * np.exp(factor(Q))) / rl.target(4.0, c["h"]))
     return complex(np.mean(out))
 
@@ -178,14 +186,21 @@ def value(r, what):
     return float(r[what + "_size"]) * np.exp(2j * math.pi * float(r[what + "_turns"]))
 
 
-def check():
+def again():
+    """(row, measured, calculated) of every field, from c and the stored course"""
     R, C = rows(), {}
     for r in csv.DictReader(open(COURSE)):
         C.setdefault(r["field"], []).append([float(r[k]) for k in ("f", "ln_time_left", "rate")])
-    names, far, met = [r["field"] for r in R], 0.0, 0
+    names = [r["field"] for r in R]
     for i, r in enumerate(R):
         c = dict(zip("fLF", np.array(C[names[(i + len(R) // 2) % len(R)] if MUT == "swap" else r["field"]]).T), h=float(r["h"]))
-        new, old = (measured(r), gain(c, {"steady": 0.0, "sign": -1.0}.get(MUT, 1.0))), (value(r, "measured"), value(r, "calculated"))
+        yield r, measured(r), gain(c, {"steady": 0.0, "sign": -1.0}.get(MUT, 1.0))
+
+
+def check():
+    names, far, met = [r["field"] for r in rows()], 0.0, 0
+    for r, *new in again():
+        old = value(r, "measured"), value(r, "calculated")
         off = max(abs(a - b) for a, b in zip(new, old))
         far, q = max(far, off), new[1] / new[0]
         good = abs(abs(q) - 1) < 0.1 and abs(np.angle(q)) < 0.1 * math.pi
@@ -194,6 +209,110 @@ def check():
     others = sum(not v.startswith("solution") for v in names)
     print(f"{met} of {others} fields that are no solutions within 10 % and 0.05 of a turn")
     return 0 if rl.verdict(far < 2e-3, f"both columns come back within {far:.1e} (bar 2e-3)") else 1
+
+
+def split():
+    held, turns = [v for v in again() if not v[0]["field"].startswith("solution")], lambda v: np.angle(v) / 2 / math.pi
+    away = [(r, (1 - u) / (1 - g)) for r, u, g in held if abs(1 - g) > 0.3]
+    for r, q in away:
+        print(f"{r['field']:12s} the tails' part over c_t {rl.show(q)}")
+    print(f"{len(away)} fields with |1 - gain| above 0.3: size {min(abs(q) for _, q in away):.2f} to {max(abs(q) for _, q in away):.2f}, turns {min(turns(q) for _, q in away):+.3f} to {max(turns(q) for _, q in away):+.3f}")
+    Q, inside, ok = rh.fields(), [v for v in held if float(v[0]["h"]) < rh.SOLVED[3][0]], True
+    h, A, c, ct = (np.array([q[k] for q in Q]) for k in ("h", "A", "c", "ct"))
+    far = np.minimum(*(np.hypot(h - rh.SOLVED[k][0], A - rh.SOLVED[k][1]) for k in (2, 3)))
+    for text, order, least in (("as in rest_held.py", (1, 2), 0.0), ("the same without fields within 0.4 of solutions 2 and 3", (1, 2), 0.4), ("both linear", (1, 1), 0.0), ("both quadratic", (2, 2), 0.0)):
+        i = far >= least
+        a, b, rms = rh.two_parts(h[i], A[i], c[i], order, tries=12)
+        if np.median(np.abs(np.log(np.abs(a(h, A) / ct)))) > np.median(np.abs(np.log(np.abs(b(h, A) / ct)))):
+            a, b = b, a                                     # the first part is the tails'
+        q = np.array([g / complex(b(float(r["h"]), float(r["A"])) / a(float(r["h"]), float(r["A"]))) for r, _, g in inside])
+        print(f"fit {text}, rms {rms:.4f}: calculated over fitted gain at {len(q)} fields, size {abs(q).min():.2f} to {abs(q).max():.2f}, turns {turns(q).min():+.3f} to {turns(q).max():+.3f}", flush=True)
+        if text.startswith("as in"):
+            ok = max(abs(abs(q) - 1)) < 0.15 and max(abs(turns(q))) < 0.05
+    sizes = [abs(g) for _, _, g in inside]
+    return 0 if rl.verdict(ok, f"every field within 15 % and 0.05 of a turn of the first fit, over gains of size {min(sizes):.2f} to {max(sizes):.2f}") else 1
+
+
+def tails_left_out(job):
+    """kappa at the field (h, A) from the free fit of one form to the rows farther than `least` from it"""
+    h0, A0, ct0, order, least = job
+    Q = rh.fields()
+    h, A, c, ct = (np.array([q[k] for q in Q]) for k in ("h", "A", "c", "ct"))
+    i = np.hypot(h - h0, A - A0) > least
+    a, b, rms = rh.two_parts(h[i], A[i], c[i], order, tries=12)
+    if np.median(np.abs(np.log(np.abs(a(h, A) / ct)))) > np.median(np.abs(np.log(np.abs(b(h, A) / ct)))):
+        return -complex(b(h0, A0)) / ct0, rms               # c = a - b, and here the second is the tails'
+    return complex(a(h0, A0)) / ct0, rms
+
+
+def kappa():
+    from concurrent.futures import ProcessPoolExecutor
+    turns = lambda v: np.angle(v) / 2 / math.pi  # noqa: E731
+    F = [r for r in rows() if not r["field"].startswith("solution") and float(r["h"]) < rh.SOLVED[3][0]]
+    u, g = (np.array([value(r, k) for r in F]) for k in ("measured", "calculated"))
+    ct = [rh.tails_part({k: float(r[k]) for k in ("h", "w", "wait", "q0")}) for r in F]
+    M = np.stack([np.ones(len(F)), u], 1)
+    (a, b), *_ = np.linalg.lstsq(M, g, rcond=None)
+    print(f"straight line, calculated = a + b measured: a {rl.show(a)}, b {rl.show(b)}, rms {np.sqrt(np.mean(abs(M @ [a, b] - g)**2)):.3f} against {np.sqrt(np.mean(abs(u - g)**2)):.3f}; one kappa {rl.show((a + b) / b)}, calculated over true gain {rl.show(a + b)}")
+
+    def score(text, k):
+        q = g / (1 - (1 - u) / k)
+        met = (np.abs(np.abs(q) - 1) < 0.1) & (np.abs(turns(q)) < 0.05)
+        print(f"  {text:34s} {met.sum():2d} of {len(q)} within 10 % and 0.05 of a turn, size {abs(q).min():.2f} to {abs(q).max():.2f}, turns {turns(q).min():+.3f} to {turns(q).max():+.3f}, rms {np.sqrt(np.mean(abs(q - 1)**2)):.3f}", flush=True)
+        return met.sum()
+    best, others = [], [score("kappa 1", np.ones(len(F)))]
+    with ProcessPoolExecutor(3) as pool:
+        for text, order, least in (("(1, 2), without the field", (1, 2), 0.03), ("(1, 2), without 0.25 around it", (1, 2), 0.25), ("(1, 1), without the field", (1, 1), 0.03), ("(2, 2), without the field", (2, 2), 0.03)):
+            k, rms = map(np.array, zip(*pool.map(tails_left_out, [(float(r["h"]), float(r["A"]), c, order, least) for r, c in zip(F, ct)])))
+            print(f"fit of orders {text}, rms {rms.min():.4f} to {rms.max():.4f}: kappa {abs(k).min():.2f} to {abs(k).max():.2f} at {turns(k).min():+.3f} to {turns(k).max():+.3f}")
+            best.append(score("its own", k))
+            if order == (1, 2):
+                others += [score("that of another field", np.roll(k, len(k) // 2)), score("with its phase reversed", np.conj(k))]
+            if len(best) == 1:
+                for r, v in zip(F, k):
+                    m = 1 - (1 - value(r, "measured")) / v
+                    print(f"    {r['field']}: kappa {rl.show(v)}, measured {rl.show(m)}, calculated {rl.show(value(r, 'calculated'))}, over each other {rl.show(value(r, 'calculated') / m)}")
+    return 0 if rl.verdict(best[0] > max(others), f"kappa of the field itself brings in {best[0]}, the controls at most {max(others)}") else 1
+
+
+def field(directory):
+    from scipy.interpolate import CubicSpline
+    tail, change, _ = tools()
+    for k in (2, 3, 4):
+        path = os.path.join(directory, f"solution_{k}.pkl")
+        rh.Held.P = tuple(map(float, pickle.load(open(path, "rb"))["P"]))
+        q = rh.load(path)
+        c, h, n, up, rays = course(q), q.h, 2001, -np.sign(q.H[0][0]), []
+        x = np.linspace(0.02, 0.78, n)
+        f, L, F = (CubicSpline(SHARE, c[u])(x) for u in "fLF")
+        drift = np.gradient(F, -L)
+        for j, fl in enumerate(q.f):
+            for i in range(12):
+                H = fl.evolve(q.H[j], h / q.S * i / 12, 1e-9)[0] if i else q.H[j]
+                _, G, gb = fl.g.terms(H)
+                rays.append(((j + i / 12) * h / q.S, fl.g.X, up * math.sqrt(2) * (fl.g.P @ H), G / gb - 2, gb[-1], up * math.sqrt(2) * H[0]))
+        s0, f0 = np.array([r[0] for r in rays]), np.array([r[5] for r in rays])
+        gb = CubicSpline(np.concatenate([s0 + j * h for j in (0, 1, 2)]), np.tile([r[4] for r in rays], 3))
+        y = np.linspace(0, 2 * h, 24001)
+        w = CubicSpline(y, 2 * np.exp(-y) / gb(y)).antiderivative()
+        shift = np.median([math.log(w(h) / (1 - math.exp(-h)) - w(s)) - np.interp(v, f, L) for s, v in zip(s0, f0) if f[300] < v < f[1500]])   # ln(time left) on the ray's own scale
+        for z0 in (0.3, 0.6, 1.0):
+            got = []
+            for s, X, v, y1, _, _ in rays:
+                i = (X > 0) & (v > f[0]) & (v < f[-1])
+                z = np.log(X[i]) - s - np.interp(v[i], f, L) - shift
+                at = np.where((z[:-1] < z0) & (z[1:] >= z0))[0]
+                if len(at) and 3 < at[0] < len(z) - 5 and np.all(np.diff(z[at[0] - 3:at[0] + 5]) > 1e-9):
+                    m = slice(at[0] - 3, at[0] + 5)
+                    fit = np.polyfit(z[m] - z0, np.c_[y1[i][m], np.interp(v[i], f, x)[m]], 5)[-1]
+                    got.append(fit)
+            y1, share = np.array(got).T
+            i = (share > 0.12) & (share < 0.65) & (np.interp(share, x, F) < 5.9) & (np.interp(share, x, F) > 1.22)
+            Q = np.interp(share[i], x, F)
+            a, b = tail.ev(Q, z0), np.interp(share[i], x, drift) * change.ev(Q, z0)
+            rms = lambda v: math.sqrt(np.mean(v**2))  # noqa: E731
+            print(f"solution {k}, ln(r/T) {z0}: rms of y - 1 {rms(y1[i]):.3f}, off the steady tail {rms(y1[i] - a):.3f}, off the tail with drift {rms(y1[i] - a - b):.3f}; best factor on the drift term {np.sum((y1[i] - a) * b) / np.sum(b * b):.2f}", flush=True)
+    return 0
 
 
 def table():
@@ -207,5 +326,5 @@ def table():
 
 
 if __name__ == "__main__":
-    command = {"check": check, "table": table}
-    sys.exit(write(ARGS[1]) if ARGS[:1] == ["write"] and len(ARGS) == 2 else command[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in command else __doc__)
+    command, reads = {"check": check, "split": split, "kappa": kappa, "table": table}, {"write": write, "field": field}
+    sys.exit(reads[ARGS[0]](ARGS[1]) if len(ARGS) == 2 and ARGS[0] in reads else command[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in command else __doc__)
