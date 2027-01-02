@@ -157,6 +157,21 @@ def cmd_prep(args):
     return 0
 
 
+def inverse(M):
+    """the inverse of a float matrix in Decimal, so that numbers go to coordinates and back without moving: the fastest mode needs the
+    numbers to more digits than a float holds"""
+    n = len(M)
+    a = [[Decimal(float(v)) for v in row] + [Decimal(int(i == j)) for j in range(n)] for i, row in enumerate(M)]
+    for c in range(n):
+        k = max(range(c, n), key=lambda i: abs(a[i][c]))
+        a[c], a[k] = a[k], a[c]
+        a[c] = [v / a[c][c] for v in a[c]]
+        for i in range(n):
+            if i != c:
+                a[i] = [v - a[i][c] * w for v, w in zip(a[i], a[c])]
+    return [row[n:] for row in a]
+
+
 class Case:
     def __init__(self, raw, out, name, sol, shape, eps, nk, modes, knobs=KNOBS):
         self.out, self.name, self.sol, self.shape, self.eps, self.nk, self.modes, self.knobs = out, name, sol, shape, eps, nk, modes, knobs.split(",")
@@ -190,13 +205,13 @@ class Case:
         A0 = z["l"][self.rows] @ (float(eps) * S)
         self.linear = [Decimal(float(v)) for v in np.linalg.solve(A[:, 1:], -A0)]
         # Newton works on the amplitudes the numbers give at the start to first order, one coordinate to a mode
-        self.to_coords, self.to_numbers = A[:, 1:], np.linalg.inv(A[:, 1:])
+        self.to_coords, self.to_numbers = A[:, 1:], inverse(A[:, 1:])
 
     def coords(self, p):
         return [sum(Decimal(float(m)) * v for m, v in zip(row, p)) for row in self.to_coords]
 
     def numbers(self, c):
-        return [sum(Decimal(float(m)) * v for m, v in zip(row, c)) for row in self.to_numbers]
+        return [sum(m * v for m, v in zip(row, c)) for row in self.to_numbers]
 
     def lvec(self, J, tag):
         path = os.path.join(self.dir, f"{tag}.lvec")
@@ -538,7 +553,7 @@ def half_period_factors(case, p, T, sizes):
 
     def read(item):
         tag, move, T = item
-        q = [v + Decimal(sum(float(case.to_numbers[j, m]) * s for m, s in enumerate(move))) for j, v in enumerate(p)]
+        q = [v + Decimal(sum(float(case.to_numbers[j][m]) * s for m, s in enumerate(move))) for j, v in enumerate(p)]
         got = mode_readings(case, q, T, f"{tag}_{T}")
         if got is None:
             raise RuntimeError(f"{tag}: the run ends before the stage {T}")
