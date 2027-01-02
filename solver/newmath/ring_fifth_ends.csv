@@ -1,0 +1,8 @@
+solution,pair,D_both_last,D_without,fold_order1,fold_order2,fold_order3,fold_spread,partner_zero,reference_D,reference_from,reference_in_bracket,end_D,end_from
+4,0,3.8,,3.89252,4.00657,3.90421,0.114046,,3.92747,core_rings_ends.csv,,3.92747,core_rings_ends.csv
+4,1,3.6,3.7,3.63255,3.65856,3.64218,0.0260086,,3.6496,core_rings_ends.csv,yes,3.6496,core_rings_ends.csv
+4,2,3.35,3.4,3.37308,3.38016,3.38554,0.0124621,,3.3869,core_rings_ends.csv,yes,3.3869,core_rings_ends.csv
+4,3,3.2,3.225,3.20212,3.20282,,0.000696549,3.20487,3.2028,core_rings_ends.csv,yes,3.2028,core_rings_ends.csv
+5,0,3.94,,3.9403,3.9403,3.9403,1.2126e-06,,3.94036,flow_ends.csv,,3.94036,flow_ends.csv
+5,1,3.74,3.745,3.74244,3.74371,3.74324,0.00127051,,3.74515,flow_ends.csv,no,3.74313,"fold, mean over order"
+5,2,3.507,3.5095,3.50932,3.50853,3.50837,0.000957988,3.51016,,,,3.50874,"fold, mean over order"
