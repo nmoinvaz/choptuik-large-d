@@ -2,8 +2,9 @@
 
 Notation: F = √2 |dφ/d ln T| at the center, T the time left, τ = −ln T counted from a reversal, h half a period,
 η = arcoth F. The length l of a reversal is F′(0)^(−1/2), the slope of F at the zero. The time left at the reversal is
-1/l in units of l. All results are computed from stored solutions (D 3.4 to 7, solutions 2 to 7) by
-`solver/newmath/center_ringing.py`; its bars were written before the run. Status of every statement: numerical evidence.
+1/l in units of l. All results are computed from stored solutions (D 3.4 to 7, solutions 2 to 7; statement 5
+and the crossings D 3.2 to 20, solutions 2 to 11) by `solver/newmath/center_ringing.py` and `center_least.py`; its
+bars were written before the run. Status of every statement: numerical evidence.
 
 ![One panel per statement: the rate in units of l; the time left at a reversal; the parting of neighbors; the slowing after a reversal; the least rate of a rest](../solver/newmath/center_ringing.svg)
 
@@ -15,9 +16,10 @@ Notation: F = √2 |dφ/d ln T| at the center, T the time left, τ = −ln T cou
 | 2 | The time left at a reversal, over l, is L(D) − a e^(−h/2). | `left` | L from solutions 4 up: 6.881, 5.257, 4.493, 3.815, 3.546 at D 4, 4.5, 5, 6, 7 |
 | 3 | Neighbors part like C e^(αx − βh) with β/α near 1/2. | `part` | β/α 0.488, 0.542, 0.479, 0.497 at D 4, 5, 6, 7 |
 | 4 | After a reversal the slowing of the center rings in even beats and dies at D 3.8 to 5, not at D 6 and 7. | `ring` | first two turns 0.75 apart (D 4), 1.05 to 1.09 (4.5), 1.36 to 1.38 (5); one turn at D 6, 7 |
-| 5 | From solution 4 on the least rate of a rest changes by 2.4 to 4.7 % over all D solved while the rest shortens to a third. | `rate` | solution 4 to 7: 4.7, 3.6, 2.9, 2.4 %; h ratio 0.35, 0.37, 0.31, 0.35 |
+| 5 | Solutions 4 to 7: the least rate of a rest changes by 2.4 to 5.6 % from D 3.3 to 9, then falls. Neighbors cross at D 12.5 to 14.3, where their order turns round. | `rate` | D 3.3 to 9: 5.6, 3.6, 2.9, 2.4 %; to D 20: 22.5, 15.0, 10.2, 6.9 % |
 
-`check` runs all five, and `check --mutate=unit|rate|beta|sign|unused` must exit 1 (each does). `write` makes
+`check` runs all five, and `check --mutate=unit|rate|beta|sign|unused` must exit 1 (each does), as must
+`rate --mutate=middle`, which reads the rate at share 0.5 in place of F_least. `write` makes
 `center_ringing.csv` and `plot` the picture; `plot --check` compares it with the CSV.
 
 ## Statement by statement
@@ -37,9 +39,17 @@ Notation: F = √2 |dφ/d ln T| at the center, T the time left, τ = −ln T cou
    0.362, 1.109, 1.843, 2.582 with swings −0.211, +0.070, −0.013. Each swing is 0.33, then 0.18 of the one before. D
    3.8, solution 6: turns at 0.308, 0.935, 1.527, 2.183. At D 6 and 7 the top two solutions have one turn and so no
    beat.
-5. **Least rate.** A parabola through the lowest of 37 shares of a rest and its neighbors. Solution 4 at D 3.4, 3.5,
-   4, 4.5, 5, 6, 7: 1.402, 1.408, 1.423, 1.419, 1.404, 1.367, 1.360. Solution 7 stays at 1.281 to 1.312 from D 4.69 to
-   9.3. Off the D 4 value, D 3.3 to 7: solution 4 −4.5 to 0 %, solution 5 −3.0 to +0.5 %, solution 6 −1.8 to +1.1 %.
+5. **Least rate.** F_least of `center_course_table.csv`: the least |F| between the first and last peaks of |F| over half
+   a period (notes/CENTER_COURSE_DATA.md), unconverged states left out. The percentages are the largest over the
+   smallest value, minus 1, over the solved D. Solution 4 at D 3.4, 3.5, 4, 4.5, 5, 6, 7: 1.403, 1.408, 1.423,
+   1.419, 1.404, 1.367, 1.360.
+   - From D 3.3 to 9 solutions 4 to 7 change by 5.6, 3.6, 2.9, 2.4 %, while h falls to 0.27, 0.26, 0.29, 0.36 of its
+     first value.
+   - Beyond D 9 they fall. Up to D 20 the change is 22.5, 15.0, 10.2, 6.9 %.
+   - Neighbors 4-5, 5-6, 6-7 cross once each, at D 12.49, 13.44, 14.33, at least rates 1.297, 1.286, 1.277.
+   - Up to D 9 the higher solution is the slower in all 177 pairs of neighbors, and from D 15 to 20 the faster in all
+     18.
+   - At D 20, solutions 4 to 11: 1.162, 1.193, 1.213, 1.227, 1.237, 1.243, 1.248, 1.251.
 
 ## Beat and damping against D (`beat`, not in `check`)
 
@@ -71,6 +81,36 @@ least rate of a rest.
 4. At D 20 the least rate has a limit in k of 1.26 to 1.27 (solutions 7 to 11, spread under 0.01). It is not the
    D = ∞ limit, as every solution's least rate still falls with D there.
 
+Results (`center_least.py check`; `write` makes `center_least.csv`). Each solution is a monotone cubic (pchip) in D
+through its own solved D. The ± is the distance to the crossing of the linear interpolations, not a statistical error.
+
+| k, k+1 | D | ± | least rate | share of h, k and k+1 | rests of solution k end at D (F1529) |
+|---|---|---|---|---|---|
+| 2, 3 | 10.09 | 0.012 | 1.350 | 0.490, 0.512 | not given |
+| 3, 4 | 11.42 | 0.020 | 1.316 | 0.505, 0.518 | 14.86 |
+| 4, 5 | 12.49 | 0.0002 | 1.297 | 0.514, 0.524 | 18.18 |
+| 5, 6 | 13.44 | 0.041 | 1.286 | 0.521, 0.529 | 22.23 |
+| 6, 7 | 14.33 | 0.033 | 1.277 | 0.527, 0.534 | 25.74 |
+| 7, 8 | 15.28 | 0.045 | 1.271 | 0.531, 0.538 | 29.23 |
+
+- The common value is not one number. It falls with k, and the shares rise with k.
+- 7, 8 is read across a step of 3.9 in D: solution 8 is solved at D 11.6 and next at 15.5.
+- No link with where the rests end: they end 3.4 to 14 higher in D, further off as k grows.
+- No link with equal period steps, Δ(k+1) − Δ(k) = Δ(k+2) − Δ(k+1), with Δ from `hp/data/solutions_all_D.csv`.
+  For k = 2 to 7 they are at D 8.2 and 27.9; 3.9, 4.3, 8.5 and 26.1; 4.4, 4.7, 8.7 and 22.6; 22.0; 21.4; 20.9.
+- No link with light rings, whose last pairs end at D 3.46 to 3.94 (R109).
+- At D 20, solutions 7 to 11 carried on in k give 1.2625 (L − c k^(−p)), 1.2566 (L − c r^k) and 1.2558
+  (L + a/k + b/k²): 1.259 ± 0.003, half the spread over the three forms. Starting at solution 4 or 8, the forms give
+  1.248 to 1.285. On a planted ln k, which has no limit, they give 1.32 to 3.34.
+- It is not a D = ∞ limit: at D 20 solutions 7, 8, 9, 11 still fall by 0.0099, 0.0082, 0.0067, 0.0044 per unit of D.
+
+Score. 1: one crossing each and the unreadable pairs held; the steps in D are 1.33, 1.08, 0.95, 0.89, 0.95, so "under
+1" missed at one step. 2 and 3 held. 4: 1.259 misses the range by 0.001; the spread and the D = ∞ part held.
+
+One row of the table is left out. Solution 2 at D 8.5 is a state on a grid of n0 = 14 with F_least 1.3691; solved again
+on n0 = 26 it is 1.4237 (raw3 `I1326-rpi5-leastrate`). With the coarse row, 2 and 3 cross three times.
+`check --mutate=middle|coarse|log` must exit 1 (each does).
+
 ## Differences from the numbers quoted before
 
 | Where | Quoted | Here | Cause |
@@ -78,17 +118,14 @@ least rate of a rest.
 | L at D 4.5 | 5.27 | 5.257 | the quoted L is from solutions 4 and 5 alone (5.274); the fit over 4 to 6 gives 5.257 |
 | α at D 4 | 2.47 | 2.426 | α moves 1.7 % when the common end moves 0.003; the end is fixed at 6.884, 4.494, 3.815, 3.546 |
 | 10 % apart, D 6 | 1.6 | 1.65 | the quoted times were read between the rows x = 0.2, 0.5, 1, 1.5, …; read so, 1.607 |
-| points in statement 5 | 264 | 251 | the table leaves out unconverged states, among them solution 5 at D 3.4 (1.336) and solution 6 at D 3.8 (1.315) |
-
-The 264 came from an earlier table, not kept; that the 13 missing points are the left-out states is read from the
-table's commit message, not checked point by point.
+| points in statement 5 | 264 | 389 | read from `center_course_table.csv`, D 3.2 to 20, solutions 2 to 11; the table behind 264 was not kept |
 
 ## What has no derivation
 
 - The value of L(D), its rate 1/2 (the free rate is 0.447 to 0.486), and why solutions 4 and 5 forecast the rest.
 - β/α near 1/2 is a measured ratio, 0.479 to 0.542 over D 4 to 7, with no reason why it sits there.
 - The beat and the damping of statement 4 have no formula (section above); the turn count is a definition, not a model.
-- The least rate of statement 5 has no law. It belongs to the solution's number within 5 %, and it is flatter for higher
-  solutions.
+- The least rate of statement 5 has no law, nor have the D at which neighbors cross and the value there. From D 3.3 to 9
+  it belongs to the solution's number within 5.6 %, and it is flatter for higher solutions.
 
 Related rows of `relations.csv`: R251 (rate in a rest; statements 1, 2 and 5 sharpen it), R209, R080.

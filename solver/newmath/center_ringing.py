@@ -10,7 +10,7 @@ center_data.solved(), and for statement 5 the table of the center's course, name
     center_ringing.py left [--mutate=rate]     2. the time left at a reversal over l is L(D) - a e^(-h/2); one course after every reversal
     center_ringing.py part [--mutate=beta]     3. neighbors part like C e^(alpha x - beta h); a planted fit first
     center_ringing.py ring [--mutate=sign]     4. d artanh(1/F)/dtau after a reversal rings in even beats and dies, D 3.8 to 5
-    center_ringing.py rate [--mutate=unused]   5. the least rate in a rest, from solution 4 on, against D (--table=PATH)
+    center_ringing.py rate [--mutate=unused|middle]  5. the least rate in a rest, solutions 4 to 11, against D (--table=PATH)
     center_ringing.py beat [--mutate=fm]       after 4: the turns' spacing against a wave of frequency sqrt(n(8 - n)(F^2 - 1)), and the damping
     center_ringing.py check                    the five commands and the planted fit; `check --mutate=X` is that command's control
     center_ringing.py write                    center_ringing.csv (every number of the notes, and the graph's curves)
@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
 import center_data as CD  # noqa: E402
+import center_least as CL  # noqa: E402
 import data_graphs as G  # noqa: E402
 from solution_colors import ramp  # noqa: E402
 
@@ -266,49 +267,33 @@ def ring():
 
 # 5. least rate in a rest
 
-def least_rates(path=None):
-    """({(solution, D): (least rate, share, h)}, rows): a parabola through the lowest of 37 shares and its neighbors, rows the table uses"""
-    R, rows = {}, 0
-    for r in csv.DictReader(open(path or TABLE)):
-        if r["used"] != "1" and MUT != "unused":
-            continue
-        s = np.array([int(c[5:]) / 1000 for c in r if c.startswith("rate_")])
-        y = np.array([float(r[c]) for c in r if c.startswith("rate_")])
-        i = int(np.argmin(y))
-        if 0 < i < len(y) - 1:
-            p = np.polyfit(s[i - 1:i + 2], y[i - 1:i + 2], 2)
-            x = -p[1] / 2 / p[0]
-            rows += 1
-            R[int(r["solution"]), round(float(r["D"]), 4)] = (float(np.polyval(p, x)), float(x), float(r["half_period"]))
-    return R, rows
-
-
 def rate():
     if not os.path.exists(TABLE):
         print(f"5. {TABLE} is not there: the table of the center's course is not tracked yet (--table=PATH)")
         sys.exit(2)
-    (R, n), ok = least_rates(), True
-    ok &= verdict(n == 251, f"5. {n} points with a least rate inside the rest in this table (bar 251; the quoted 264 came from an earlier table, 13 more)")
-    quoted = {4: {3.4: 1.403, 3.5: 1.408, 4.0: 1.423, 4.5: 1.419, 5.0: 1.404, 6.0: 1.367, 7.0: 1.360}, 5: {3.4: 1.336, 4.0: 1.365, 4.5: 1.371, 5.0: 1.361, 6.0: 1.332, 7.0: 1.325},
-              6: {3.8: 1.315, 4.0: 1.323, 4.5: 1.337, 5.0: 1.332, 6.0: 1.307, 7.0: 1.300}}
-    for k, q in quoted.items():
-        ok &= near(f"   solution {k} at D " + " ".join(f"{D:g}" for D in q), [R[k, D][0] for D in q if (k, D) in R], [v for D, v in q.items() if (k, D) in R], 0.002)
-        gone = [D for D in q if (k, D) not in R]
-        if gone:
-            print(f"    solution {k} at D {' '.join(f'{D:g}' for D in gone)}: no row in this table (quoted {' '.join(str(q[D]) for D in gone)})")
-    seven = [v[0] for (k, D), v in R.items() if k == 7 and 4.69 <= D <= 9.3]
-    ok &= verdict(1.281 - 0.002 <= min(seven) and max(seven) <= 1.312 + 0.002, f"   solution 7, D 4.69 to 9.3: {min(seven):.3f} to {max(seven):.3f} (quoted 1.281 to 1.312, bar 0.002)")
-    off = {}
-    for k in (4, 5, 6):
-        v = [100 * (w[0] / R[k, 4.0][0] - 1) for (j, D), w in R.items() if j == k and 3.3 <= D <= 7]
-        off[k] = (min(v), max(v))
-    ok &= near("   off the D 4 value, D 3.3 to 7, solutions 4 5 6: least and largest in %", [x for k in off for x in off[k]], [-4.5, 0, -3.0, 0.5, -1.8, 1.1], 0.1)
-    span = {k: 100 * (max(v for (j, D), (v, _, _) in R.items() if j == k and D >= 3.3) / min(v for (j, D), (v, _, _) in R.items() if j == k and D >= 3.3) - 1) for k in (4, 5, 6, 7)}
-    print("    largest over smallest least rate - 1, in %, solutions 4 to 7, every D >= 3.3: " + " ".join(f"{v:.1f}" for v in span.values()))
-    ok &= verdict(min(span.values()) >= 2.3 and max(span.values()) <= 4.8, f"   all four in 2.3 to 4.8 % (quoted 2.4 to 4.7, bar 0.1): {min(span.values()):.1f} to {max(span.values()):.1f}")
-    for k in (4, 5, 6, 7):
-        hs = {D: h for (j, D), (_, _, h) in R.items() if j == k and D >= 3.3}
-        print(f"    solution {k}: h {hs[min(hs)]:.2f} at D {min(hs):g}, {hs[max(hs)]:.2f} at D {max(hs):g}, ratio {hs[max(hs)] / hs[min(hs)]:.2f}; {sum(1 for (j, _) in R if j == k)} points")
+    R, ok = CL.least(TABLE, MUT), True
+    of = lambda k, lo=3.3, hi=20: {D: v for (j, D), v in R.items() if j == k and lo <= D <= hi}
+    n, mid = len(R), sum(len(of(k, 0)) for k in (4, 5, 6, 7))
+    ok &= verdict(n == 389 and mid == 258, f"5. {n} points with a least rate, {mid} of solutions 4 to 7 (bar 389 and 258)")
+    for k, q in ((4, {3.4: 1.402, 3.5: 1.408, 4.0: 1.423, 4.5: 1.419, 5.0: 1.404, 6.0: 1.367, 7.0: 1.360}),):
+        ok &= near(f"   solution {k} at D " + " ".join(f"{D:g}" for D in q), [R[k, D][0] for D in q], list(q.values()), 0.002)
+    wide = lambda v: 100 * (max(x[0] for x in v) / min(x[0] for x in v) - 1)
+    ks = (4, 5, 6, 7)
+    ok &= near("   largest over smallest least rate - 1 in %, solutions 4 to 7, D 3.3 to 9", [wide(of(k, hi=9).values()) for k in ks], [5.6, 3.6, 2.9, 2.4], 0.1)
+    for k in ks:
+        v = of(k, hi=9)
+        print(f"    solution {k}: D {min(v):g} to {max(v):g}, h {v[min(v)][2]:.2f} to {v[max(v)][2]:.2f}, ratio {v[max(v)][2] / v[min(v)][2]:.2f}")
+    ok &= near("   the same, D 3.3 to 20", [wide(of(k).values()) for k in ks], [22.5, 15.0, 10.2, 6.9], 0.1)
+    ok &= near("   at D 20, solutions 4 to 11", [R[k, 20.0][0] for k in range(4, 12)], [1.162, 1.193, 1.213, 1.227, 1.237, 1.243, 1.248, 1.251], 0.001)
+    order = lambda lo, hi, up: [all((R[k + 1, D][0] > R[k, D][0]) == up for k in (4, 5, 6) if (k, D) in R and (k + 1, D) in R)
+                                for D in sorted({D for _, D in R}) if lo <= D <= hi]
+    low, high = order(3.3, 9, False), order(15, 20, True)
+    ok &= verdict(all(low) and all(high), f"   the higher solution is the slower at every D from 3.3 to 9 ({sum(low)} of {len(low)}) and the faster"
+                  f" from 15 to 20 ({sum(high)} of {len(high)}), solutions 4 to 7")
+    found = [CL.crossings(R, k)[0] for k in (4, 5, 6)]
+    ok &= verdict(all(len(c) == 1 for c in found), "   neighbors 4-5, 5-6, 6-7 cross once each: " + " ".join(str(len(c)) for c in found))
+    ok &= near("   at D", [c[0]["D"] for c in found if c], [12.49, 13.45, 14.33], 0.01)
+    ok &= near("   at the least rate", [c[0]["F"] for c in found if c], [1.297, 1.286, 1.277], 0.001)
     return ok
 
 
@@ -408,9 +393,13 @@ def table():
                 if r is not None:
                     add(6, "swing_ratio", D, k, i, r)
     if os.path.exists(TABLE):
-        for (k, D), (v, sh, h) in sorted(least_rates()[0].items()):
+        R = CL.least(TABLE)
+        for (k, D), (v, sh, h) in sorted(R.items()):
             if k >= 4:
                 add(5, "least_rate", D, k, h, v)
+        for k in (4, 5, 6):
+            for c in CL.crossings(R, k)[0]:
+                add(5, "crossing", c["D"], k, None, c["F"])
     return out
 
 
@@ -442,7 +431,7 @@ def picture(rows):
     color, dcol = ramp(range(1, 8)), {4.0: G.SERIES[0], 4.5: G.SERIES[4], 5.0: G.SERIES[1], 6.0: G.SERIES[2], 7.0: G.SERIES[3]}
     svg = G.Svg(860)
     top = G.caption(svg, 16, 26, "Around a reversal the center's rate, in units of the reversal's length l, follows one curve; neighbors part and ring in steps",
-                    "D 4 to 7. Each panel is one statement of notes/CENTER_RINGING.md; the numbers are in center_ringing.csv.") + 6
+                    "D 4 to 7, panel 5 D 3.2 to 20. Each panel is one statement of notes/CENTER_RINGING.md; the numbers are in center_ringing.csv.") + 6
 
     def panel(x, y, xr, yr, xn, yn, title, items):
         svg.text(x - 50 if x < 400 else x - 50, y + 4, title, size=11, fill=G.INK)
@@ -481,10 +470,18 @@ def picture(rows):
         CD.curve(svg, X, Y, *pick(rows, 4, "eta_rate", D, k), dcol[D], 1.8)
 
     y1 = y0 + 290
-    X, Y = panel(66, y1, (0, 12), (1.25, 1.45), "half period h", "least rate in a rest", "5. least rate in a rest, dots: one per solved D",
-                 [(f"sol. {k}", color[k]) for k in (4, 5, 6, 7)])
-    for k in (4, 5, 6, 7):
-        dot(X, Y, *pick(rows, 5, "least_rate", k=k), color[k], 2.4)
+    X, Y = panel(66, y1, (3, 20), (1.15, 1.45), "dimension D", "least rate in a rest", "5. least rate: nearly flat to D 9, then falls",
+                 [(f"sol. {k}", color[k]) for k in (4, 5, 6, 7)] + [("8 to 11", G.SERIES[-1])])
+    for k in range(11, 3, -1):
+        sel = [r for r in rows if r[0] == 5 and r[1] == "least_rate" and r[3] == str(k)]
+        dot(X, Y, [r[2] for r in sel], [r[5] for r in sel], color.get(k, G.SERIES[-1]), 1.8)
+    for r in rows:
+        if r[0] == 5 and r[1] == "crossing":
+            svg.add(f'<circle cx="{X(r[2]):.1f}" cy="{Y(r[5]):.1f}" r="6" fill="none" stroke="{G.INK}" stroke-width="1.2"><title>'
+                    f'solutions {r[3]} and {int(r[3]) + 1} cross at D {r[2]:g}, least rate {r[5]:.3f}</title></circle>')
+    svg.text(490, y1 + 90, "Rings: neighbors cross (4-5, 5-6, 6-7).", size=11, fill=G.INK)
+    svg.text(490, y1 + 108, "Left of them the higher solution is the slower,", size=11, fill=G.INK)
+    svg.text(490, y1 + 126, "right of them the faster.", size=11, fill=G.INK)
     return svg.finish(G.footnote(svg, ["solution_harmonics.csv, center_data_harmonics.csv, center_course_table.csv; notes/CENTER_RINGING.md"], None, [], y1 + 262))
 
 
