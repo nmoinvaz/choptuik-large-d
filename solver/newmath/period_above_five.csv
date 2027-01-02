@@ -1,0 +1,21 @@
+kind,D,solution,h,F,low,high,note
+forecast,6,4,4.33116,1.51277,4.26077,4.40155,size of K_0 and phase of K_1 from D 6.5
+first power,6,4,4.45360,,4.21299,4.69421,K_0 from D 6.5
+forecast,6,5,5.25434,1.50766,5.18751,5.32117,size of K_0 and phase of K_1 from D 6.5
+first power,6,5,5.40440,,5.16380,5.64501,K_0 from D 6.5
+forecast,6,6,6.19085,1.50079,6.12715,6.25455,size of K_0 and phase of K_1 from D 6.5
+first power,6,6,6.36053,,6.11992,6.60113,K_0 from D 6.5
+forecast,6,7,7.13625,1.49357,7.07525,7.19725,size of K_0 and phase of K_1 from D 6.5
+first power,6,7,7.31976,,7.07916,7.56037,K_0 from D 6.5
+forecast,6,8,8.08768,1.48655,8.02899,8.14637,size of K_0 and phase of K_1 from D 6.5
+first power,6,8,8.28090,,8.04029,8.52150,K_0 from D 6.5
+forecast,7,4,3.40454,1.47964,3.35717,3.45192,size of K_0 and phase of K_1 from D 6.5
+first power,7,4,3.31282,,3.13942,3.48622,K_0 from D 6.5
+forecast,7,5,4.10165,1.46705,4.05779,4.14551,size of K_0 and phase of K_1 from D 6.5
+first power,7,5,4.00493,,3.83152,4.17833,K_0 from D 6.5
+forecast,7,6,4.80198,1.45580,4.76084,4.84312,size of K_0 and phase of K_1 from D 6.5
+first power,7,6,4.69819,,4.52479,4.87159,K_0 from D 6.5
+forecast,7,7,5.50392,1.44599,5.46487,5.54297,size of K_0 and phase of K_1 from D 6.5
+first power,7,7,5.39210,,5.21870,5.56551,K_0 from D 6.5
+forecast,7,8,6.20656,1.43747,6.16914,6.24398,size of K_0 and phase of K_1 from D 6.5
+first power,7,8,6.08648,,5.91308,6.25989,K_0 from D 6.5
