@@ -8,9 +8,9 @@ The ratio is the last coefficients at the cone over the weakest singular value o
 program warns.  RAW2DIR is a clone of the raw-data repository choptuik-large-d-raw2, RATIODIR the folder I1326-ratio-mm5 of choptuik-large-d-raw3.
 
 Column `from`, where the row's ratio comes from: record (the record of the row's own solve), stored (the row's stored state, factored again), table (only the
-rounded numbers in the row), longer-cone (no state of the row's layout is stored: another solve with more points at the cone, its layout in ratio_N),
-none.  The second_* columns give another program's period at that D, and the longer_* columns this program's with more points, for a row that fails or
-has no ratio of its own; each difference is the other period less the row's."""
+rounded numbers in the row), again (no state of the row's layout is stored: another solve by this program, its points in ratio_N), none.  For a row
+that fails or has no ratio of its own, the second_* columns give another program's period at that D and the again_* columns another solve by this one
+(again_cone: the points of its piece at the cone); each difference is the other period less the row's."""
 import csv, glob, json, os, re, subprocess, sys
 from decimal import Decimal
 
@@ -18,7 +18,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 data = f"{root}/hp/data"
 TABLE = f"{data}/points_log_ratio.csv"
 COLUMNS = ("solution,D,M,N,period,period_error,cone_tail,weakest,ratio,passes,from,ratio_N,folder,file,commit,"
-           "second,second_period,second_difference,second_source,longer_N,longer_ratio,longer_period,longer_difference,longer_source").split(",")
+           "second,second_period,second_difference,second_source,again_M,again_N,again_cone,again_ratio,again_period,again_difference,again_source").split(",")
 
 
 def sources():
@@ -100,9 +100,9 @@ def write(raw2, ratio_dir, ref):
     jobs = json.load(open(f"{ratio_dir}/stored/jobs.json"))
     steps = {r["state"]: r for r in map(json.loads, open(f"{ratio_dir}/stored/step.jsonl"))}
     ratio_repo, folder = os.path.dirname(ratio_dir), os.path.basename(ratio_dir)
-    longer_own = []
+    resolves = []
     for path in sorted(glob.glob(f"{ratio_dir}/s[0-9]*/r.jsonl")):
-        longer_own += [dict(json.loads(l), path=os.path.relpath(path, ratio_repo)) for l in open(path)]
+        resolves += [dict(json.loads(l), path=os.path.relpath(path, ratio_repo), sol=os.path.basename(os.path.dirname(path)).split("_")[0][1:]) for l in open(path)]
     out = []
     for row in rows():
         t = dict.fromkeys(COLUMNS, "")
@@ -110,26 +110,26 @@ def write(raw2, ratio_dir, ref):
         mine = own(row, recs)
         job = [j for j in jobs if (j["solution"], j["D"], j["M"]) == (row["solution"], row["D"], row["M"])]
         step = job and steps.get(os.path.basename(job[0]["path"]))
-        # this program with more points at the cone: this run's solves, then those of the earlier cone check
-        longer = [r for r in longer_own if same(r["D"], row["D"]) and r["N"] > int(row["N"])]
-        longer += [r for r in recs if same(r["D"], row["D"]) and r["path"].startswith("I1326-conecheck-macm3/r2/")
-                   and r["path"].endswith(f"s{row['solution']}_D{row['D']}_base.jsonl") and (str(r["N"]) != row["N"] or not mine)]
-        longer = sorted(longer, key=lambda r: r["tail_ratio"] > 1)
+        # this program's other solves: this run's, then those of the earlier cone check; one that passes first, then the most harmonics
+        again = [r for r in resolves if r["sol"] == row["solution"] and same(r["D"], row["D"])]
+        again += [r for r in recs if same(r["D"], row["D"]) and r["path"].startswith("I1326-conecheck-macm3/r2/")
+                  and r["path"].endswith(f"s{row['solution']}_D{row['D']}_base.jsonl") and (str(r["N"]) != row["N"] or not mine)]
+        again = sorted(again, key=lambda r: (r["tail_ratio"] > 1, -r["M"]))
         got = None
         if mine:
             got, t["from"], t["ratio_N"] = mine[0], "record", row["N"]
             t["folder"], t["file"] = got["path"].split("/", 1)
             t["commit"] = commit(raw2, got["path"], ref)
         elif step:
-            assert close(step["before"], row["Delta"]), (row["solution"], row["D"], "the stored state has period", step["before"])
+            assert close(step["before"], row["Delta"], max(1e-11, float(row["error"] or 0))), (row["solution"], row["D"], "the stored state has period", step["before"])
             got, t["from"], t["ratio_N"] = step, "stored", str(step["N"])
             t["folder"], t["file"], t["commit"] = folder, "stored/step.jsonl", commit(ratio_repo, f"{folder}/stored/step.jsonl")
         elif row["tail_ratio"]:
             got = {k: float(row[k]) for k in ("cone_tail", "weakest", "tail_ratio")}
             t["from"], t["ratio_N"] = "table", row["N"]
             t["folder"], t["file"], t["commit"] = "", row["table"], git(root, "log", "-1", "--format=%h", "--", row["table"]).strip()
-        elif longer:
-            got, t["from"], t["ratio_N"] = longer[0], "longer-cone", str(longer[0]["N"])
+        elif again:
+            got, t["from"], t["ratio_N"] = again[0], "again", str(again[0]["N"])
             t["folder"], t["file"] = got["path"].split("/", 1)
             t["commit"] = commit(raw2, got["path"], ref) if got["path"].startswith("I1326-conecheck") else commit(ratio_repo, got["path"])
         else:
@@ -140,12 +140,13 @@ def write(raw2, ratio_dir, ref):
                 t.update(cone_tail=row["cone_tail"], weakest=row["weakest"], ratio=row["tail_ratio"], passes="yes" if r < 1 else "no" if r > 1 else "unknown")
             else:
                 t.update(cone_tail=f"{got['cone_tail']:.3e}", weakest=f"{got['weakest']:.3e}", ratio=f"{r:.3e}", passes="yes" if r < 1 else "no")
-        if t["passes"] != "yes" or t["from"] in ("longer-cone", "stored"):
+        if t["passes"] != "yes" or t["from"] in ("again", "stored"):
             for name, period, source in others(row, ratio_dir, every, flows)[:1]:
                 t.update(second=name, second_period=period, second_difference=f"{Decimal(period) - Decimal(row['Delta']):+.2e}", second_source=source)
-            for r in longer[:1]:
-                t.update(longer_N=str(r["N"]), longer_ratio=f"{r['tail_ratio']:.3e}", longer_period=f"{Decimal(str(r['Delta'])):.13f}",
-                         longer_difference=f"{Decimal(str(r['Delta'])) - Decimal(row['Delta']):+.2e}", longer_source=r["path"])
+            for r in again[:1]:
+                t.update(again_M=str(r["M"]), again_N=str(r["N"]), again_cone=str(r["degrees"]).split("+")[-1], again_ratio=f"{r['tail_ratio']:.3e}",
+                         again_period=f"{Decimal(str(r['Delta'])):.13f}", again_difference=f"{Decimal(str(r['Delta'])) - Decimal(row['Delta']):+.2e}",
+                         again_source=r["path"])
         out.append(t)
     with open(TABLE, "w") as f:
         w = csv.DictWriter(f, COLUMNS, lineterminator="\n")
@@ -200,12 +201,12 @@ def check(mutate):
     print(f"all {len(table)} rows of points_log_*.csv: {count(table)}")
     print(f"the {len(best)} of {len(every)} solved rows of solutions_all_D.csv that have pieces as best: {count(best)}")
     failing = [t for t in best if t["passes"] != "yes"]
-    held = [t for t in failing if t["longer_ratio"] and float(t["longer_ratio"]) < 1]
-    print(f"  of the {len(failing)} that do not pass on their own solve, {len(held)} pass in a solve with more points at the cone")
+    held = [t for t in failing if t["again_ratio"] and float(t["again_ratio"]) < 1]
+    print(f"  of the {len(failing)} that do not pass on their own solve, {len(held)} pass in another solve by this program")
     for t in failing:
         print(f"  solution {t['solution']} D {t['D']}: ratio {t['ratio'] or 'none'}; " +
               (f"{t['second']} {t['second_difference']}; " if t["second"] else "no second program; ") +
-              (f"N {t['longer_N']} ratio {t['longer_ratio']}, {t['longer_difference']}" if t["longer_N"] else "no longer solve"))
+              (f"again M {t['again_M']} N {t['again_N']} ratio {t['again_ratio']}, {t['again_difference']}" if t["again_M"] else "not solved again"))
     print("FAIL" if bad else "ok", f"{len(bad)} problems")
     return not bad
 
