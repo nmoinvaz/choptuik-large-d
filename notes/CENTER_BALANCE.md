@@ -2,9 +2,7 @@
 
 Question: what makes the rate F of the field at the center run its course between two reversals? Notation of
 [REST_GAIN_REVIEW.md](REST_GAIN_REVIEW.md): n = D − 2, σ = √2 |φ|, T the proper time left at the center, τ = −ln T,
-F = dσ/dτ, z = ln(r/T), F′ = dF/dτ. All numbers are computed.
-
-**Verdict.**
+F = dσ/dτ, z = ln(r/T), F′ = dF/dτ. All numbers are computed. **Verdict:**
 
 1. **No balance of the core fixes F.** The laws of mass, of the scalar charge, of the angles and of scaling hold on a
    core with any course F(τ). To first order in the drift F′ drops out of them (sections 1 to 3).
