@@ -17,8 +17,8 @@ Written by Claude under Nathan Moinvaziri's direction.
 6. Solution 6 is followed in D from 8.25 down to 4. The steps between the periods at D = 4 are 4.251, 3.629, 3.687,
    3.677 and 3.704, so they do not go down after solution 4.
 7. Solution 4 has periods at 19 more dimensions from D = 5.39 to 8, on two grids.
-8. At D = 4, with the period held off its value, the closing error stays, in proportion to the shift, for solutions 1
-   to 5. For solution 6 the size of the closing error does not fix the period to the stated error, though Newton's method
+8. At D = 4, with the period held off its value, the closing error stays, in proportion to the shift, for solutions 1 to
+   5. For solution 6 the size of the closing error does not fix the period to the stated error, though Newton's method
    returns to it (section 6).
 
 ![Newton steps from three starts at D = 6, and the distance of older periods from the new ones](../solver/newmath/flow_period.svg)
@@ -235,16 +235,17 @@ there: to first order it moves the period by 2×10⁻¹⁶, and by 3×10⁻¹⁵
 10⁻⁹ off, two solves in a row bring it back within 3×10⁻¹⁶. The held solves do not converge, so this solution has the
 first-order value only.
 
-**The cone settings.** μ per unit h does not depend on the number of powers at the cone: 64 in place of the first
-grid's 50 changes it by less than 6×10⁻⁵ of itself for solutions 3 and 6. It does depend on where the cone series is matched. At x1 = 0.15, 0.2 and 0.3
-it is 3.3×10⁻⁷, 5.5×10⁻⁷ and 1.9×10⁻⁶ for solution 3, and 1.5×10⁻¹⁷, 3.9×10⁻¹⁷ and 3.1×10⁻¹⁶ for solution 6. The
-period of solution 3 at x1 = 0.3 is 2.0×10⁻¹¹ higher than at 0.2, against a stated error of 1.9×10⁻¹¹.
+**The cone settings.** μ per unit h does not depend on the number of powers at the cone: 64 in place of the first grid's
+50 changes it by less than 6×10⁻⁵ of itself for solutions 3 and 6. It does depend on where the cone series is matched.
+At x1 = 0.15, 0.2 and 0.3 it is 3.3×10⁻⁷, 5.5×10⁻⁷ and 1.9×10⁻⁶ for solution 3, and 1.5×10⁻¹⁷, 3.9×10⁻¹⁷ and 3.1×10⁻¹⁶
+for solution 6. The period of solution 3 at x1 = 0.3 is 2.0×10⁻¹¹ higher than at 0.2, against a stated error of
+1.9×10⁻¹¹.
 
-**Control.** `hold=1 blind=P` adds one unknown, the size of (1 − X²)^p in the closing error of one piece. Held 0.1 % off,
-solutions 1 to 3 then reach μ = 1.4×10⁻²⁶, 1.6×10⁻²⁷ and 1.1×10⁻²⁶, the level of the free solve. So the test can fail.
-For solution 4 this solve did not converge, and for 5 and 6 it was not run. One unknown is added for the one removed, so
-the control shows that a part of this power can take the place of h. It does not show that the program without it keeps
-out every part that is not smooth.
+**Control.** `hold=1 blind=P` adds one unknown, the size of (1 − X²)^p in the closing error of one piece. Held 0.1 %
+off, solutions 1 to 3 then reach μ = 1.4×10⁻²⁶, 1.6×10⁻²⁷ and 1.1×10⁻²⁶, the level of the free solve. So the test can
+fail. For solution 4 this solve did not converge, and for 5 and 6 it was not run. One unknown is added for the one
+removed, so the control shows that a part of this power can take the place of h. It does not show that the program
+without it keeps out every part that is not smooth.
 
 Being held is not being accurate: the error of the grid is separate (section 2).
 
