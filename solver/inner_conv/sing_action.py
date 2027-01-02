@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """sing_action.py: the singular point next to the center of a D = infinity state, and the action to it (#1326).
 
-    sing_action.py table N:STATE:SEED... [--top=300] [--orders=..] [--prec=900] [--work=DIR]
-        rows of data/sing_action.csv; SEED is a guess of Y
+    sing_action.py table N:STATE:SEED... [--top=300] [--orders=..] [--prec=1500] [--F=6] [--work=DIR] [--out=CSV] [--lnk=CSV]
+        rows of data/sing_action.csv; SEED is a guess of Y.  ln_K is the column ln_K_0 of --lnk (data/sqrtlaw_table.csv, or
+        data/ladder_arms_zero.csv of notes/ARMS_APART.md with its terms in omega), ln_rest = ln_K - ln omega - size_added
+    sing_action.py g N:STATE:SEED... [--top=300] [--work=DIR] [--out=CSV]
+        g = omega^2 (C^2 - C0^2) eta on the real line at eta = 1 + S/S0: data/sing_action_g.csv.  k = g eta/C0^2 is
+        (omega eta)^2 times the relative correction; +- is half the range over 3 Pade orders and F = 6 against F = 3
     sing_action.py check [--mutate=coef|scale|map]
         planted series with a known answer; exit 1 on a miss
 
-Y_dev is the median distance of the orders' roots from Y, size_spread half the range over the Pade orders.
+u = S/(S + F S0); another F is a check on the point.  Y_dev is the median distance of the orders' roots from Y,
+size_spread half the range over the Pade orders.
 
 The singular points are at S/S0 + 1 = Y/omega and its conjugate.  The Taylor series of C^2 itself in u = S/(S + 6 S0)
 is formed (per angle exp of the integral of q, then the mean).  Y is the median over orders of the roots of
@@ -14,6 +19,8 @@ second-order differential approximants (Guttmann and Joyce, J. Phys. A 5, L81, 1
 1677, 1979).  The action is the path integral of sqrtlaw.py's size_added with C^2 taken to Y itself: Pade approximants
 of the series after a conformal map of the disk onto the plane cut along the two rays through the singular points (the
 use of such maps: Costin and Dunne, Commun. Math. Phys. 392, 863, 2022).  Nothing is extrapolated.
+
+size_center is the part of size_added from C^2 - C0^2, the rest being closed forms.
 
 A float64 state has too few digits for the terms used here: give it a solved text state.
 """
@@ -31,9 +38,11 @@ import ladder_law_source as src
 
 OPT = src.law.OPT
 HERE = os.path.dirname(os.path.abspath(__file__))
-TABLE = f"{HERE}/data/sing_action.csv"
-F, PREC, THETA = 6.0, int(OPT.get("prec", 900)), 256
-ORDERS = tuple(map(int, OPT.get("orders", "15,18,20,22,25,30,35,40,45,50,55,60,65,70").split(",")))
+ETA = (0.5, 0.35, 0.25, 0.18, 0.14, 0.11, 0.09)
+F, PREC, THETA = float(OPT.get("F", 6)), int(OPT.get("prec", 1500)), 256
+ORDERS = (15, 18, 20, 22, 25, 30, 35, *range(40, 151, 5))
+if "orders" in OPT:
+    ORDERS = tuple(map(int, OPT["orders"].split(",")))
 PADE = (30, 35, 40, 45, 50, 60, 70)
 
 
@@ -111,13 +120,13 @@ def root(P, z):
 
 
 def point(c, w, seed, orders=ORDERS):
-    """Y and the median distance from it of the roots of the orders from 30 that the series allows (for a short series
+    """Y and the median distance from it of the roots of the orders from 40 that the series allows (for a short series
     its five highest); only roots within 1 of the seed count"""
     ctx.prec = PREC
     u0 = (seed / w - 1) / (F + seed / w - 1)
     got = []
     able = [d for d in orders if 4 * d + 5 <= len(c)]
-    high = [d for d in able if d >= 30]
+    high = [d for d in able if d >= 40]
     for d in high if len(high) >= 3 else able[-5:]:
         u = root(approximant(c, d), u0)
         got.append((F * u / (1 - u) + 1) * w)
@@ -159,7 +168,7 @@ def pade(c, L):
 
 
 def action(c, w, S0, B, Y, N=2001):
-    """size_added at Y: the median over the Pade orders, and half their range"""
+    """size_added at Y: the median over the Pade orders, half their range, and the median part from C^2 - C0^2"""
     us = (Y / w - 1) / (F + Y / w - 1)
     a, z0, k, shape = cut_map(us)
     cz = composed(c, a, k)
@@ -180,44 +189,89 @@ def action(c, w, S0, B, Y, N=2001):
             g[0] = g[1]
             got.append(-np.trapezoid(g, S) - center)
     v = np.array([x.real for x in got])
-    return float(np.median(v)), float(np.ptp(v) / 2)
+    return float(np.median(v)), float(np.ptp(v) / 2), float(np.median(v) + center.real)
+
+
+def cached(n, path, work):
+    """series(path), kept in work"""
+    cache = f"{work}/c2_{n}_{OPT.get('top', 300)}_{PREC}_{F:g}.txt"
+    if os.path.exists(cache):
+        t = open(cache).read().split()
+        ctx.prec = PREC
+        return ([arb(x).mid() for x in t[3:]], *map(float, t[:3]))
+    c, w, S0, B = series(path, int(OPT.get("top", 300)))
+    with open(cache, "w") as f:
+        f.write("\n".join([repr(w), repr(S0), repr(B)] + [x.str(int(PREC * 0.29), radius=False) for x in c]) + "\n")
+    return c, w, S0, B
+
+
+def save(path, head, rows):
+    with open(path, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([head.split(",")] + rows)
+
+
+def gfun(items):
+    global F
+    work, out = OPT.get("work") or tempfile.mkdtemp(), []
+    head = "solution,omega,S0,B,eta,g,g_spread,g_over_1meta2,k"
+    for item in items:
+        n, path, seed = item.split(":")
+        got = []
+        for F in (6.0, 3.0):
+            c, w, S0, B = cached(int(n), path, work)
+            us = (complex(seed) / w - 1) / (F + complex(seed) / w - 1)
+            a, z0, k, shape = cut_map(us)
+            cz = composed(c, a, k)
+
+            def S_of(z):
+                u = k * shape(complex(z))
+                return F * S0 * u / (1 - u)
+
+            zs = -np.linspace(0, 0.995, 4000)[1:]
+            ss = np.array([S_of(v) for v in zs]).real
+            zz = [float(np.interp(e - 1, ss[::-1] / S0, zs[::-1])) for e in ETA]
+            for _ in range(3):  # secant steps for z at each eta
+                slope = [(S_of(z + 1e-7) - S_of(z - 1e-7)).real / (2e-7 * S0) for z in zz]
+                zz = [z - (S_of(z).real / S0 - e + 1) / d for z, e, d in zip(zz, ETA, slope)]
+            for L in [L for L in PADE if 2 * L + 1 <= len(cz)][-3:]:
+                C2 = pade(cz, L)
+                got.append([(w * w * (C2(complex(z)) - src.closed(S_of(z) + S0, B))).real * e for z, e in zip(zz, ETA)])
+        mid, half = np.median(got, 0), np.ptp(got, 0) / 2
+        for e, g, h in zip(ETA, mid, half):
+            C0 = complex(src.closed(e * S0, B)).real
+            vals = [f"{g:.4f}", f"{h:.4f}", f"{g / (1 - e) ** 2:.4f}", f"{g * e / C0:.4f}"]
+            out.append([n, f"{w:.6f}", f"{S0:.6f}", f"{B:.6f}", f"{e:g}"] + vals)
+            print(*out[-1], flush=True)
+        save(OPT.get("out") or f"{HERE}/data/sing_action_g.csv", head, out)
 
 
 def table(items):
-    with open(f"{HERE}/data/sqrtlaw_table.csv") as f:
+    with open(OPT.get("lnk") or f"{HERE}/data/sqrtlaw_table.csv") as f:
         K = {int(r["solution"]): float(r["ln_K_0"]) for r in csv.DictReader(f)}
-    head = "solution,omega,state,terms,Y_re,Y_im,Y_dev,size_added,size_spread,ln_K,ln_rest".split(",")
-    rows = {}
-    if os.path.exists(TABLE):
-        with open(TABLE) as f:
-            rows = {int(r[0]): r for r in list(csv.reader(f))[1:]}
+    head = "solution,omega,state,terms,Y_re,Y_im,Y_dev,size_added,size_spread,size_center,ln_K,ln_rest"
+    path_out, rows = OPT.get("out") or f"{HERE}/data/sing_action.csv", {}
+    if os.path.exists(path_out):
+        with open(path_out) as f:
+            got = list(csv.reader(f))
+        if got[0] == head.split(","):
+            rows = {int(r[0]): r for r in got[1:]}
     work = OPT.get("work") or tempfile.mkdtemp()
     for item in items:
         n, path, seed = item.split(":")
         n = int(n)
-        cache = f"{work}/c2_{n}_{OPT.get('top', 300)}_{PREC}.txt"
-        if os.path.exists(cache):
-            t = open(cache).read().split()
-            w, S0, B = map(float, t[:3])
-            ctx.prec = PREC
-            c = [arb(x).mid() for x in t[3:]]
-        else:
-            c, w, S0, B = series(path, int(OPT.get("top", 300)))
-            with open(cache, "w") as f:
-                f.write("\n".join([repr(w), repr(S0), repr(B)] + [x.str(int(PREC * 0.29), radius=False) for x in c]) + "\n")
+        c, w, S0, B = cached(n, path, work)
         Y, dev = point(c, w, complex(seed))
         if Y is None:
             print(f"n={n}: fewer than 3 orders find a point within 1 of {seed}", flush=True)
             continue
-        size, spread = action(c, w, S0, B, Y)
+        size, spread, part = action(c, w, S0, B, Y)
         lnK = K.get(n)
         row = [n, f"{w:.6f}", os.path.basename(path), len(c), f"{Y.real:.4f}", f"{Y.imag:.4f}", f"{dev:.4f}"]
-        row += [f"{size:.4f}", f"{spread:.4f}"]
+        row += [f"{size:.4f}", f"{spread:.4f}", f"{part:.4f}"]
         row += [f"{lnK:.4f}", f"{lnK - math.log(w) - size:.4f}"] if lnK else ["", ""]
         print(*row, flush=True)
         rows[n] = row
-        with open(TABLE, "w", newline="") as f:
-            csv.writer(f, lineterminator="\n").writerows([head] + [rows[k] for k in sorted(rows)])
+        save(path_out, head, [rows[k] for k in sorted(rows)])
 
 
 def check():
@@ -251,5 +305,7 @@ if __name__ == "__main__":
         check()
     elif v[0] == "table":
         table(v[1:])
+    elif v[0] == "g":
+        gfun(v[1:])
     else:
         sys.exit(__doc__)
