@@ -39,6 +39,7 @@ import resource
 import shutil
 import subprocess
 import sys
+import time
 from decimal import Decimal
 
 import period_step
@@ -85,6 +86,7 @@ MODES = ["D", "grid", "half_period", "kappa", "rank", "rate", "phase", "residual
 
 def solve(bin, source, out, log, *keys, cpu=7200):
     """one solve under a CPU time limit; the period, or None when it did not converge"""
+    cpu = int(float(KW.get("cpu", cpu)))
     with open(log, "w") as f:
         rules = (f"drop={KW.get('drop', '10')}", f"full={KW.get('full', '1e-9')}")  # keys of the built program only
         keys = (f"tol={KW.get('tol', '1e-11')}", *rules, *KW.get("keys", "").split(), *keys)
@@ -154,6 +156,8 @@ def walk(folder):
     done = [(d, p) for d, p in walked_states(sol) if p.endswith(f"_{grid}.txt")]  # the other grid's error would be extrapolated too
     assert done, f"no solved state on grid {grid} in DIR/sol"
     while done[0][0] > to + 1e-9:
+        if time.time() > float(KW.get("deadline", "inf")):
+            sys.exit(f"deadline at D {done[0][0]:g}")
         last = done[0][0]
         D = round(max([last - step, to, *(s for s in STOPS if s < last - 1e-9)]), 4)
         start, out = os.path.join(folder, "start.txt"), os.path.join(sol, f"s7_{D:g}_{grid}.txt")
@@ -192,6 +196,8 @@ def moved(folder, *Ds):
             if KW.get("only", grid) != grid:
                 continue
             name = f"s7_{float(D):g}_{grid}_{start}"
+            if "resume" in KW and os.path.exists(os.path.join(folder, "sol", name + ".txt")):
+                continue
             P = solve(bin, source, os.path.join(folder, "sol", name + ".txt"), os.path.join(folder, "logs", name + ".log"), f"dh={sign * dh}", "it=30",
                       *GRIDS[grid].split(), cpu=20000)
             print(name, "not solved" if P is None else f"period {P:.12f}", flush=True)
