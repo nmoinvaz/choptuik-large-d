@@ -256,7 +256,7 @@ def drive(folder):
     """the whole walk, by itself: down on G1 from D 11.6 to D 7 and D 6; the moved starts at D 7 run beside the walk to D 6, those at D 6 after it.
     Every step is skipped when its state or log is there."""
     bin = os.path.expanduser(KW["bin"])
-    me = [sys.executable, os.path.abspath(__file__), "walk", folder, f"--bin={bin}"]
+    me = [sys.executable, os.path.abspath(__file__), "walk", folder, f"--bin={bin}", *(f"--{k}={v}" for k, v in KW.items() if k in ("step", "max-step", "gap", "states", "it", "threads", "tol"))]
     for d in ("sol", "logs"):
         os.makedirs(os.path.join(folder, d), exist_ok=True)
     have = lambda D, g: os.path.exists(os.path.join(folder, "sol", f"s8_{D:g}_{g}.txt"))
