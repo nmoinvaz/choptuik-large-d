@@ -16,6 +16,8 @@
 //!   solve ... hold=1 blind=P     a control that must lose the residual: one more unknown, the size of (1 - X^2)^P, is added to the
 //!                               closing error
 //!
+//!   solve ... hold=1 dh=E push=P the field of another half period that closes up to a push of X^P at the first piece; its size is printed
+//!
 //! Controls, which must spoil a known period: mutate=edge (domain edges rounded to f64), mutate=field (the field's source
 //! too large by 1e-6), mutate=radius (the spectral radius 4 times too small), and for lin mutate=tangent.
 mod flow;
@@ -55,7 +57,17 @@ struct Sol {
     last: (f64, f64),
 }
 /// (1 - X^2)^p on the points of a grid, which goes as |v|^p at the cone; its series there is left empty
+/// for p < 0 the push X^-p, smooth at the cone
 fn free(g: &Grid, p: f64) -> Vec<DD> {
+    if p < 0.0 {
+        let (mut c, step) = (DD::ONE, f(-p) * f(g.sp.xs));
+        let mut out: Vec<DD> = (0..g.m - 1).map(|i| if g.x[i].hi > 0.0 { (f(-p) * g.x[i].ln()).exp() } else { DD::ZERO }).collect();
+        for i in 0..=g.sp.k {
+            out.push(c);
+            c = c * step / f((i + 1) as f64);
+        }
+        return out;
+    }
     let p = f(p);
     (0..g.mm).map(|i| if i < g.m - 1 && g.x[i].hi < 1.0 { (p * (DD::ONE - g.x[i] * g.x[i]).ln()).exp() } else { DD::ZERO }).collect()
 }
@@ -802,7 +814,7 @@ impl Sol {
             }
             self.last = self.measure(&r);
             if self.hold {
-                println!("       held: residual largest {:.6e} mu {:.6e} free part {:.3e}", self.last.0, self.last.1, self.alpha.hi);
+                println!("       held: residual largest {:.6e} mu {:.6e} free part {:.12e}", self.last.0, self.last.1, self.alpha.hi);
             }
             if left < tol && lam == 1.0 {
                 return true;
@@ -852,8 +864,8 @@ fn main() {
             let mut p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
             println!("{} D {} start period {} pieces {} {:?} rtol {rtol:e} cfl {} fine {fine} unknowns {:?}", a[1], (dim + f(2.0)).hi, (h * f(2.0)).to_sci(20), p.s(), sp, CFL.get().unwrap(), p.g.iter().map(|g| g.mm).collect::<Vec<_>>());
             p.hold = int("hold", 0) == 1;
-            p.blind = kw.get("blind").map(|v| v.parse().unwrap());
-            assert!(p.blind.is_none() || p.hold, "blind= needs hold=1");
+            p.blind = kw.get("blind").map(|v| v.parse().unwrap()).or(kw.get("push").map(|v| -v.parse::<f64>().unwrap()));
+            assert!(p.blind.is_none() || p.hold, "blind= and push= need hold=1");
             assert!(!p.hold || kw.get("engine") != Some(&"multi"), "hold=1 is not in engine=multi");
             let ok = if kw.get("engine") == Some(&"multi") {
                 let o = multi::Opts { rtol, stable: num("cfl", 5.0), hold: num("freeze", 1e-4), tol: num("tol", 1e-17), it: int("it", 10), fine, rounds: int("rounds", 6) };
