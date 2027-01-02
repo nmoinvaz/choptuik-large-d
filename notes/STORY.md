@@ -99,8 +99,7 @@ rest (R271).
   2. The growing tails of all later reversals add up to a part that is not smooth on the light cone, and the wave of the
      center has to cancel it (R276). The tails' part is *derived* in closed form, twice. The center's wave is known up
      to one complex constant for each D. Off the solutions the misfit is a sum of two such parts: on 92 fields between
-     solutions 2 and 3 the misfit on the light cone is the sum of the two, and the center's part makes one turn from one
-     solution to the next ([P029](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P029-one-full-turn-between-solutions.svg)). [REST_LENGTH.md](REST_LENGTH.md), review:
+     solutions 2 and 3 the misfit on the light cone is the sum of the two, and the center's part makes one turn from one solution to the next, 1.000 from 2 to 3 and 1.001 from 3 to 4 ([P029](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P029-one-full-turn-between-solutions.svg)). [REST_LENGTH.md](REST_LENGTH.md), review:
      [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md).
 - **The loop closes.** From the light cone to the center and back is a loop, and a solution sits where the wave comes back with the gain 1 and no turn. Calculated from the center's rate, with the loss at the later reversals and the change of that rate during a rest, the gain at D = 4 is 1.03 to 1.04 for solutions 3 to 6, within 0.013 of a turn, and nothing is fitted ([P033](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P033-the-loop-closes-at-one.svg), [STORY_OSCILLATOR.md](STORY_OSCILLATOR.md)). At D = 4.5 it is 1.02 to 1.05, at D = 5 1.11. The derivation is formal and comes from one program. Without the change of the rate a part is missing (R280).
 - **Not closed is the period:** the course of the center's rate during a rest is taken from the solved solutions. An
