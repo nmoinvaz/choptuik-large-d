@@ -223,12 +223,33 @@ def check():
     print(f"forecast: the step 5 to 6 closest to the formula: at D {closest} of {list(DS)}")
     print("statements of the note:")
     ok.extend(statements(misses, second, inside, closest))
-    ok.extend(swings())
+    ok.extend(swings() + recorded())
     return 0 if all(ok) else 1
 
 
 def statements(misses, second, inside, closest):
-    return []
+    out = sorted(at for at in misses if at not in inside)
+    return [verdict(max(map(abs, misses.values())) < 2.2, f"the six forecast steps are within 2.2 % of the formula: {max(map(abs, misses.values())):.2f} at most"),
+            verdict(out == [("5.3", 5), ("5.5", 3)], "four of the six lie in the forecast 0 to 2 %; outside: " + ", ".join(f"{k} to {k + 1} at D {D} ({misses[D, k]:+.2f})" for D, k in out)),
+            verdict(closest == list(DS), f"the step 5 to 6 is the closest of the three at D {closest}"),
+            verdict(all(misses[D, 3] > misses[D, 4] > misses[D, 5] > second[D] for D in DS), "at D 5.3 and 5.5 the miss falls from each step to the next, 3 to 4 through 6 to 7"),
+            verdict(max(map(abs, second.values())) < 1.1 and second["5.3"] < 0 < second["5.5"],
+                    "the step 6 to 7 is within 1.1 % of the formula, above it at D 5.3 and below it from D 5.5 on: " + ", ".join(f"{D} {m:+.2f}" for D, m in second.items()))]
+
+
+def recorded():
+    """the second swing in step_gap_swing.csv: where it is, how large, and where it is gone"""
+    R = {(int(r["solution"]), r["D"], r["grid"]): float(r["swing_2"]) if r["swing_2"] else None for r in read(SWING)}
+    if MUT == "swing":
+        R[7, "5.65", "G3"] = None
+    at = {D: [R[7, D, g] for g in ("G2", "G3")] for D in ("5.3", "5.5", "5.65", "5.75", "5.7925")}
+    held = all(None not in v and abs(v[0] / v[1] - 1) < 0.02 for v in at.values())
+    ok = [verdict(held, "solution 7 has a second swing on G2 and on G3, within 2 % of each other: " + ", ".join(f"D {D} {v[1] or 0:.2e}" for D, v in at.items()))]
+    ok.append(verdict(held and at["5.65"][1] > 1e-3 and at["5.7925"][1] > 1e-4, "it is above 1e-3 at D 5.65 and is there at D 5.7925, above 98/17 = 5.765"))
+    for k, yes, no, grid in ((4, "4.5", "5", "G2"), (5, "5.225", "5.3", "G2"), (6, "5.55", "5.6", "G1"), (7, "5.8085", "5.856", "W")):
+        ok.append(verdict(R[k, yes, grid] is not None and R[k, no, grid] is None,
+                          f"solution {k} has it at D {yes} and not at D {no}"))
+    return ok
 
 
 def swings():
@@ -236,8 +257,13 @@ def swings():
     T = turns(Planted(1e-4 if MUT == "plant" else 5e-5))
     got = [abs(T[i + 1][1] - T[i][1]) for i in range(len(T) - 1)]
     off = [a - k * math.pi / 3 for k, (a, _) in enumerate(T, 1)]
-    return [verdict(len(T) == 4 and np.allclose(got, 1e-4, rtol=1e-4) and max(map(abs, off)) < 1e-6,
-                    f"planted swing of 1.0e-4: {len(T)} turns, swings {got[0]:.4e} to {got[-1]:.4e}")]
+    ok = [verdict(len(T) == 4 and np.allclose(got, 1e-4, rtol=1e-4) and max(map(abs, off)) < 1e-6,
+                  f"planted swing of 1.0e-4: {len(T)} turns, swings {got[0]:.4e} to {got[-1]:.4e}")]
+    S = center_data().solved()
+    for at, want in (((4.0, 6), [-0.211, 0.070, -0.013]), ((4.0, 5), [-0.200, 0.065, -0.014]), ((3.8, 6), [-0.222, 0.089, -0.020])):
+        got = np.diff([b for _, b in turns(S[at])])[:3]
+        ok.append(verdict(len(got) == 3 and np.abs(got - want).max() < 0.002, f"D {at[0]:g} solution {at[1]}: swings {np.round(got, 3).tolist()}, center_ringing.py has {want}"))
+    return ok
 
 
 if __name__ == "__main__":
