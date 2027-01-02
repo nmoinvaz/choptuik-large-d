@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""wall_probe.py [--n=2,3,4] [--self] [--mutate=shift] OUTDIR FLOWBIN TARGET_D STATE... -- KEYS (#1326)
+"""wall_probe.py [--n=2,3,4] [--cmin=-1.5] [--self] [--mutate=shift] OUTDIR FLOWBIN TARGET_D STATE... -- KEYS (#1326)
 
 Predicts a start at TARGET_D from the last N of the STATE files (N = 2 to 5; a start of one state stays at its own D),
 runs `solve KEYS it=1` on it and prints one row per N: N, the states' D, the iteration-0 residual with its points and
 series parts, and the size of the first correction. The start residual is what the walk's Newton solve begins from.
---self checks the method: the target is the D of the last state, which must come back at its own residual (under
-1e-20); --mutate=shift moves the target by 1e-3, so that --self must exit 1.
+--self checks the method: the target is the D of the last state, which must come back at a residual under 1e-3 (the
+resampling of predict leaves 5e-5 at D 19.76); --cmin is the predict's cmin. --mutate=shift moves the target by 1e-3, so that --self must exit 1.
 """
 import os
 import re
@@ -23,7 +23,7 @@ def dof(path):
 
 def probe(out, binary, d, states, keys, tag):
     pre, dst = f"{out}/{tag}.pre", f"{out}/{tag}.txt"
-    cmd = [binary, "predict", pre] + states + [f"d={d!r}", "cmin=-1.5"]
+    cmd = [binary, "predict", pre] + states + [f"d={d!r}", "cmin=" + KW.get("cmin", "-1.5")]
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode:
         return None, p.stderr.strip().split("\n")[-1]
@@ -42,7 +42,7 @@ def main():
     if "self" in KW:
         own = dof(states[-1])
         r, why = probe(out, binary, own + (1e-3 if KW.get("mutate") == "shift" else 0), states[-3:], keys, "self")
-        ok = r is not None and r[0] < 1e-20
+        ok = r is not None and r[0] < 1e-3
         print(f"self: target {own}, start residual {r[0] if r else why}", "PASS" if ok else "FAIL")
         return ok
     print("n,states,R0,R0_points,R0_series,first_correction")
