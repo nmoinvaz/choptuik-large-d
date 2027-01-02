@@ -1,11 +1,8 @@
 # Build the paper on the reversals of the field: needs tectonic, and cairosvg for the figures.
 FIGS = periods.pdf rest.pdf same.pdf path.pdf plane.pdf residue.pdf growth.pdf
-dss_reversal.pdf: main.tex values.tex $(FIGS)
+dss_reversal.pdf: main.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_reversal.pdf
-
-values.tex: make_values.py ../../solver/newmath/scalar_waves_rates.csv
-	python3 make_values.py
 
 $(FIGS:.pdf=.svg): plot_figures.py ../../solver/newmath/scalar_waves_rates.csv
 	python3 plot_figures.py
@@ -13,8 +10,7 @@ $(FIGS:.pdf=.svg): plot_figures.py ../../solver/newmath/scalar_waves_rates.csv
 %.pdf: %.svg
 	python3 ../svg2pdf.py $< $@
 
-check: main.tex values.tex
-	python3 make_values.py --check
+check: main.tex
 	python3 plot_figures.py --check
 	python3 check_paper.py
 
