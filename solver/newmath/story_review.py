@@ -101,7 +101,7 @@ def ladder(P):
         put(9, f"p - sqrt(2) k of solution {k} at D 4", p[k] - math.sqrt(2) * k)
     for D in (6.0, 7.0):
         for k in range(1, 7):
-            put(9, f"step of p from {k} to {k + 1} at D {D:g}", (D - 2) * (P[D, k + 1] - P[D, k]) / 4 / area(D), 1.99, 0.01)
+            put(9, f"step of p from {k} to {k + 1} at D {D:g}", (D - 2) * (P[D, k + 1] - P[D, k]) / 4 / area(D), 1.99, 0.005)
     put(5, "growth per period of solution 1 at D 4", math.exp(P[4.0, 1] * float(next(r["rate"] for r in read("growth_flow.csv") if r["state"] == "s1_4"))), 1e4, 100)
     put(1, "times smaller after a period, solution 1 at D 4", math.exp(P[4.0, 1]), 31, 0.5)
     for k, told in ((3, 3.067),):
@@ -164,7 +164,7 @@ def cone(P, G):
         put(10, "the same from the two periods alone", math.exp((s - 1) * (P[4.0, k + 1] - P[4.0, k])), 15, 0.3)
     for k in (3, 4, 5, 6):
         h, f = G[k]
-        t = NODES[k][(NODES[k] > 0.2) & (NODES[k] < h / 2)]
+        t = NODES[k][(NODES[k] > 0.2) & (NODES[k] < 2.5)]
         left = CubicSpline(t, [1 - f(x) - math.exp(brentq(lambda u: clock(1 - math.exp(u), 4) - x, -30, -1e-9)) for x in t])
         made = left(1, 1) + 2 * (s + 1) * left(1)
         put(11, f"growing part made up to one unit of time over its final size, solution {k} at D 4", made * math.exp(-2 * (s - 1)) / 4 / s / (K * math.exp(-2 * (s - 1) * h)))

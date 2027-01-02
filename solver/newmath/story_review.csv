@@ -51,18 +51,18 @@ claim,what,told,calculated,bar,verdict
 9,p - sqrt(2) k of solution 4 at D 4,,0.042462,,
 9,p - sqrt(2) k of solution 5 at D 4,,0.0241349,,
 9,p - sqrt(2) k of solution 6 at D 4,,0.0160251,,
-9,step of p from 1 to 2 at D 6,1.99,1.9095,0.01,fails
-9,step of p from 2 to 3 at D 6,1.99,1.91968,0.01,fails
-9,step of p from 3 to 4 at D 6,1.99,1.94857,0.01,fails
-9,step of p from 4 to 5 at D 6,1.99,1.97,0.01,fails
-9,step of p from 5 to 6 at D 6,1.99,1.9835,0.01,holds
-9,step of p from 6 to 7 at D 6,1.99,1.99162,0.01,holds
-9,step of p from 1 to 2 at D 7,1.99,1.9511,0.01,fails
-9,step of p from 2 to 3 at D 7,1.99,1.94731,0.01,fails
-9,step of p from 3 to 4 at D 7,1.99,1.96301,0.01,fails
-9,step of p from 4 to 5 at D 7,1.99,1.97513,0.01,fails
-9,step of p from 5 to 6 at D 7,1.99,1.98315,0.01,holds
-9,step of p from 6 to 7 at D 7,1.99,1.98918,0.01,holds
+9,step of p from 1 to 2 at D 6,1.99,1.9095,0.005,fails
+9,step of p from 2 to 3 at D 6,1.99,1.91968,0.005,fails
+9,step of p from 3 to 4 at D 6,1.99,1.94857,0.005,fails
+9,step of p from 4 to 5 at D 6,1.99,1.97,0.005,fails
+9,step of p from 5 to 6 at D 6,1.99,1.9835,0.005,fails
+9,step of p from 6 to 7 at D 6,1.99,1.99162,0.005,holds
+9,step of p from 1 to 2 at D 7,1.99,1.9511,0.005,fails
+9,step of p from 2 to 3 at D 7,1.99,1.94731,0.005,fails
+9,step of p from 3 to 4 at D 7,1.99,1.96301,0.005,fails
+9,step of p from 4 to 5 at D 7,1.99,1.97513,0.005,fails
+9,step of p from 5 to 6 at D 7,1.99,1.98315,0.005,fails
+9,step of p from 6 to 7 at D 7,1.99,1.98918,0.005,holds
 10,"factor in front of the growing part, by hand",0.641,0.641002,0.001,holds
 10,"growing part of solution 3 over that of 4 at D 4, read on the cone",,15.287,,
 10,the same from the two periods alone,15,14.861,0.3,holds
