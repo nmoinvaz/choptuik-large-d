@@ -9,7 +9,7 @@
     family_referee.py modes SOLUTION.txt [--N=18 --m=11 --turns=4 --expect=3 --split=1e-4]       all growing spherical modes of a stored solution at D = 4
     family_referee.py kernel [--mutate=source]         the arithmetic, the evolution and the linearization of family_referee_kernel against mpmath, numpy and a difference
     family_referee.py solve SOLUTION.txt --out=DIR [--N=32 --Nc=32 --cap=1e-6 --ratio=2 --first=0.5 --last=0.5 --cfl=4 --move=0,... --bump=0 --solution=K
-                      --from=END.state.npz --resume --mutate=source --block=N]    solve for a period at D = 4, from each moved start in turn
+                      --from=END.state.npz --resume --mutate=source --block=N --tau=1e-7]    solve for a period at D = 4, from each moved start in turn
     family_referee.py spectrum SOLUTION.txt [--piece=9 --N=28,40,52] [--mutate=inward]    growth rates of one linearized piece under the two couplings
     family_referee.py table DIR... [--mutate=target]   family_referee_solve.csv from the records of solve, and which periods count (raw I1326-secondsix-win2, I1326-secondfive-win2); a start that took another start's factorization does not
 
@@ -770,10 +770,11 @@ def newton_run(P, u, h, rec, tau, save):
             size = np.linalg.norm(full)
             trial, ht = move(u, h, step)
             Et, endt = P.residual(trial, ht)
-            back, before = 0, np.inf
+            back, before, parts = 0, np.inf, []
             while F.V.shape[1] and back < 16 and np.isfinite(Et).all():
                 strong = F.newton(Et, mu=1e30)[0]
                 part = np.linalg.norm(strong)
+                parts.append(float(part))
                 # what is left of the strong part counts through its square over the weakest singular value, so it goes to the floor
                 if not part < 0.9 * before or part < 1e-13:
                     break
@@ -800,7 +801,7 @@ def newton_run(P, u, h, rec, tau, save):
             cap = max(cap, abs(step).max()) * 4
         elif fresh and gain < 0.1 and ratio_ < 1:
             cap = min(cap, abs(step).max()) / 2
-        entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "held": bool(held), "damping": float(mu), "cap": float(cap), "correctors": back, "dh": float(step[-1]), "contraction": float(ratio_),
+        entry = {"residual": float(norm), "next": float(new), "step": float(abs(step).max()), "held": bool(held), "damping": float(mu), "cap": float(cap), "correctors": back, "parts": parts, "dh": float(step[-1]), "contraction": float(ratio_),
                  "h": [float(h[0]), float(h[1])], "weak": int(F.V.shape[1]), "jacobian": bool(fresh), "drift": F.drift, "seconds": round(time.time() - t1, 1)}
         rec["history"].append(entry)
         print(f"  it {it} residual {norm:.2e} -> {new:.2e} step {entry['step']:.1e}{' held' if held else ''} corrected {back}x next/this {ratio_:.1e} dh {entry['dh']:+.2e} period {2 * h[0]:.13f} "
