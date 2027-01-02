@@ -122,3 +122,17 @@ at D 4 the real number $`-8\,\Theta\,e^{-d}`$. Size and phase are two relations 
 - **From the steady tail,** so from F(T) alone: 0.53, 0.50, 0.48 at +0.03 of a turn for solution 6, 0.4 to 0.5 for solution 5.
   The size is short by a factor of about 2, as REST_WAVE.md found in another way.
 - **A saddle point evaluated off the real path is not reliable** and is dropped: the path's fit does not carry that far.
+
+**Seen at 04:11 UTC:** with the exact steady tail of the core on the real path, taken to 0.7 of the rest at ln(r/T) = 1, the ratio
+$`R = I\,\Theta_c/\mathrm{target}`$ is 0.68 at +0.14, 0.62 at +0.04, 0.60 at +0.01, 0.60 at 0.00 and 0.60 at 0.00 of a turn for solutions 2 to 6
+at D 4. Only F(T) of the center and h enter.
+
+**B6, written before it is computed.**
+
+1. Other D, over the solved field of the states, the same formula with D put in: solutions 3 and 4 at D 3.5 and 5 and
+   solution 5 at D 6. R between 0.6 and 1.2 in size and within 0.06 of a turn of 0. The formula fails if one state is off by more than
+   a factor 2 or 0.12 of a turn.
+2. Periods at D 4: the shape of the center's field against the share of the rest, its offset and R are read from one solution
+   J. The two equations then give h and A of the others. Forecast: h of solutions 4, 5, 6 within 1 % from J = 3, and the step
+   within 5 %. With R = 1, so without a number from any solution but the shape, h within 4 %.
+3. Controls: a mass of 2, $`\tanh\vartheta = 1/s`$ at D 5, no factor $`\Theta_c`$, and a rate 10 % too large must leave the bars.
