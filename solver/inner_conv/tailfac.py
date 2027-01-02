@@ -11,7 +11,7 @@ late_j(k, X) the tail's part with e^X inside its integral, A(S) the mode factor 
 sqrtlaw.py, notes/SQRTLAW.md; no fitted number), z a shape with A_z = 1e-3 omega, where the equations are linear and A
 is S.  No number of any solution enters.  One solve gives a reading at each power, each at its own S.
 
-    chain OUT W J M A2,A2,... --exe=FILE [--size=75] [--threads=1]
+    chain OUT W J M A2,A2,... --exe=FILE [--a=SCALE | --size=75] [--tol=1e-10] [--threads=1]
         solves up from small A to each alpha^2 in turn; appends every tenth power's reading to OUT/read_wW_JJ_MM.csv
         and keeps each converged state in OUT/wW_aA2_JJ_MM.txt.gz with its g in OUT/states.csv.  LADDER_NUM and
         LADDER_WORDS choose the solver's words.  --sqrtlaw=DIR finds sqrtlaw.py when it is not beside this file.
@@ -184,7 +184,7 @@ def again(states):
 def solve(tmp, M, J, a, w, Y, Z, threads):
     lc.write(f"{tmp}/in", M, J, a, w, Y, Z)
     t = subprocess.run(
-        ["nice", "-n", "10", lc.EXE, f"{tmp}/in", f"{tmp}/out", "0", "1", threads, "30", "1e-14"],
+        ["nice", "-n", "10", lc.EXE, f"{tmp}/in", f"{tmp}/out", "0", "1", threads, "30", OPT.get("tol", "1e-10")],
         capture_output=True,
         text=True,
         env={**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
@@ -205,7 +205,9 @@ def chain(out, w, J, M, alpha2s, size, threads):
     os.makedirs(tmp, exist_ok=True)
     K = (M + 1) // 2
     k1 = law.brentq(lambda k: law.power(k) - 0.05**2 / 2 / w**2, 1e-4, 0.99999999)
-    a = float(np.exp(law.brentq(lambda x: tail.late(k1, w, np.exp(x), J).real - size, -11, 0, xtol=1e-3)))
+    a = float(OPT.get("a", 0))
+    if not a:
+        a = float(np.exp(law.brentq(lambda x: tail.late(k1, w, np.exp(x), J).real - size, -11, 0, xtol=1e-3)))
     Y, Z = np.zeros((J + 1, K), complex), np.zeros((J + 1, K), complex)
     Y[0, 0] = 0.05
     A = 0.05
@@ -221,7 +223,7 @@ def chain(out, w, J, M, alpha2s, size, threads):
         last = (A, Y, Z)
         while True:
             d = np.sqrt(L * (np.abs(Y[0, 0]) ** 2 / half_square(Y))) - abs(Y[0, 0])
-            if abs(d) < 1e-10 * abs(Y[0, 0]):
+            if abs(d) < 1e-6 * abs(Y[0, 0]):
                 break
             new = abs(Y[0, 0]) + float(np.clip(d, -step, step))
             q = new / abs(Y[0, 0])
