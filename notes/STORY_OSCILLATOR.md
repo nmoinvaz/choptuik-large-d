@@ -10,7 +10,7 @@ equation was solved anew. The derivations are *formal*.
 | Oscillator with a fixed delay | refuted: it has equal steps in 1/h. Here h has them (1.814 to 1.852), 1/h falls from 0.083 to 0.018 |
 | Periodic orbits beside an orbit that joins saddles (Shil'nikov) | a picture only. Its step, its count and its limit fail |
 | Flip-flop at its metastable point | the law of the waiting time, known. Its nonlinear part holds only away from the center |
-| Sensitivity to a pulse at each moment | defined here as there. The curve is that of a wave on the static region, no oscillator's |
+| Sensitivity to a pulse at each moment | the curve is that of a wave on the static region. Near such orbits an oscillator's can diverge (Shaw et al., arXiv:1103.5647, abstract) |
 
 ![Gain of the loop in the complex plane at D 4 and 4.5](../solver/newmath/story_oscillator.svg)
 
@@ -81,23 +81,20 @@ were known to me. A pulse scatters on the static region by 4Ψ_UV = m²Ψ, nothi
 
 - **Half way to the light cone** it gives all 12 shifts of solutions 2 and 3 within a factor 2 (0.57 to 0.86), over a
   range of 1900. From 0.15 to 0.55 of the rest the shift falls 30 and 76 times. Calculated: 35 and 86. The rate 1.464
-  gives 10 and 28, the fastest mode 84 and 1100. So no mode is needed to explain these shifts.
+  gives 10 and 28, the fastest mode 84 and 1100. So no single growth rate describes these shifts.
 - **Elsewhere it is poorer:** near the cone 9 of 12. At 0.1 in solution 2 the sign is wrong. Blind, at 0.2 and 0.3: all
   8 signs, 5 of 8 sizes.
 - **The second-order part** (`log`) is 0.73 of the square of the first for a flip-flop. Half way in solution 3: 0.76,
   0.75 and 0.85. In solution 2 0.30 to 1.53. Near the center it is negative, −1.2 to −11: the law fails there.
 - **Forecast, solution 4, half way** (`carry`), per unit pulse at 0.15, 0.25, 0.35, 0.45, 0.55 of the rest: 47965,
   13282, 3522, 883, 205, each ± 20 %. The common factor 0.567 is read from solutions 2 and 3.
-- The phase response of an oscillator can diverge near such orbits (Shaw et al., arXiv:1103.5647, abstract).
 
-## 4. Forecasts
+## 4. Forecasts and commands
 
 Each was committed before its numbers. **Held:** the zeros, the count, the gain at D 4, 4.5 and 5, h and A from the own
 course. **Failed:** the closed-form slopes give the step of h 8 to 9 % too long (bar 5 %, `loop`); the closest approach
 on the light cone falls by 15.5 and 4.7, not 8.5; the flip-flop's second order; the blind places (5 of 8). The course of
 solution 3 did better than I wrote. The center's part of `rest` was known to me.
-
-## 5. Reproduce
 
 `python3 solver/newmath/story_oscillator.py CMD`, the commands and planted faults are in its docstring. `loop`, `score`
 and `log` exit 1 for the misses above, the others 0, each planted fault 1. `score`, `log` and `write` need the tables of
