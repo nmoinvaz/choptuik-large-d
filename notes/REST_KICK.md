@@ -213,3 +213,9 @@ shift of **−7.616×10⁻⁴** (cubic in ln|d|; two other interpolations give �
 What passing would mean is limited: a linear response has to add up, so this tests the ten points' interpolation and
 that the push is weak. It does not show that the curve belongs to the solution and not to the pulse's shape.
 
+**The run** (`push`, [rest_kick_push.csv](../solver/matter/data/rest_kick_push.csv)) moves the reversal by −7.614×10⁻⁴,
+0.02 % from the forecast. So the curve does not depend on how long a push lasts: short pulses and a push of two units of
+time are one response. It does depend on **where** the push goes. With no new runs, the shift at x0 = 0.15 over that at
+0.1 runs from −1.3 to +3.3 over the ten times, and at 0.5 from +0.03 to −0.65. So the curve is the solution's own for
+one place and shape of push. Another place gives another curve, not a scaled one.
+
