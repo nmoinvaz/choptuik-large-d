@@ -42,6 +42,7 @@ rescaled solution with the same rests and course.
 """
 import csv
 import glob
+import math
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -690,6 +691,101 @@ def check(data, mutate=""):
     return 1 if missed else 0
 
 
+PICKED = (("fastest growing mode", "mode", "mode 1 rate", "circle"), ("second mode", "mode", "mode 2 rate", "square"),
+          ("third mode", "mode", "mode 3 rate", "diamond"), ("pulse at x0 = 0.1, early", "pulse", "x0 0.1 phi0 0.250", "triangle"),
+          ("pulse at x0 = 0.1, late", "pulse", "x0 0.1 phi0 0.750", "triangle-down"))
+PANEL_B = ("0.1", "0.25", "0.5", "0.75", "0.9")
+
+
+def decade(v):
+    e = math.log10(v)
+    return f"1e{round(e)}" if abs(e - round(e)) < 1e-9 and round(e) % 4 == 0 else ""
+
+
+def draw(data):
+    import data_graphs as G
+    rows = read(os.path.join(data, "rest_unequal.csv"))
+    J = str(max(int(r["J"]) for r in rows if r["kind"] == "scan" and r["sol"] == "2"))
+    mine = [r for r in rows if r["sol"] == "2" and r["J"] == J]
+    svg = G.Svg(1060)
+    svg.text(16, 24, "A pulse in the rest before a reversal changes the course after it, not only its size (D = 4, solution 2)",
+             size=15, fill=G.INK, weight="bold")
+    svg.text(16, 44, "course r(x) = rate at the center in units of the reversal's own length l, at x lengths from the reversal",
+             size=11)
+    X, Y, W_, H_ = 80, 112, 400, 320
+    G.caption(svg, X, 70, "Change of the course per change of the size", "hollow: the course and the size move opposite ways")
+    xa, ya = G.axes(svg, X, Y, W_, H_, (-4.5, 3.5), (1e-2, 1e2, "log"), "x, lengths l from the reversal",
+                    "|d ln r(x) / d ln l|", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    svg.line(xa(0), Y, xa(0), Y + H_, G.INK_SOFT)
+    svg.text(xa(0) + 4, Y + 12, "reversal", size=10)
+    items = []
+    for i, (label, kind, name, shape) in enumerate(PICKED):
+        r = next(v for v in mine if v["kind"] == kind and v["name"].startswith(name))
+        color = G.SERIES[i]
+        items.append((label, color))
+        pts = [(x, float(r[tag(x)]) / float(r["dlnl2"])) for x in XS]
+        for part in (pts[:len(BEFORE)], pts[len(BEFORE):]):
+            path = " ".join(f"{xa(x):.1f},{ya(min(max(abs(v), 1e-2), 1e2)):.1f}" for x, v in part)
+            svg.add(f'<polyline points="{path}" fill="none" stroke="{color}" stroke-width="1.5"/>')
+        for x, v in pts:
+            px, py = xa(x), ya(min(max(abs(v), 1e-2), 1e2))
+            G.marker(svg, shape, px, py, color, f"{label}, x = {x}: {v:.4g}")
+            if v <= 0:
+                svg.add(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="2.5" fill="{G.SURFACE}"/>')
+    for i, (label, color) in enumerate(items):
+        svg.add(f'<circle cx="{X + 12:.1f}" cy="{Y + 16 + 15 * i:.1f}" r="4.5" fill="{color}"/>')
+        svg.text(X + 22, Y + 20 + 15 * i, label, size=11, fill=G.INK)
+
+    X2 = 600
+    G.caption(svg, X2, 70, "Which pulses still change the course 3 l after",
+              "x0 = 0.75 and 0.9: their light does not arrive, what is left is the bump's tail")
+    scan = [r for r in mine if r["kind"] == "scan"]
+    point = {r["name"]: float(r["value"]) for r in mine if r["kind"] == "point"}
+    xb, yb = G.axes(svg, X2, Y, W_, H_, (0.0, 1.3), (1e-10, 1e6, "log"), "pulse time φ0 (0: reversal before, 1: this reversal)",
+                    "|d ln r(3)| per unit pulse", xfmt=lambda v: f"{v:g}",
+                    yfmt=decade)
+    for name, label in (("x 0", "reversal"), ("x 3", "3 l after")):
+        svg.line(xb(point[name]), Y, xb(point[name]), Y + H_, G.INK_SOFT)
+    svg.text(xb(point["x 0"]) - 4, Y + 12, "reversal", size=10, anchor="end")
+    svg.text(xb(point["x 3"]) + 4, Y + 12, "3 l after", size=10)
+    for i, x0 in enumerate(PANEL_B):
+        pts = sorted((float(r["phi0"]), abs(float(r["dlnr_p3"]))) for r in scan if r["x0"] == x0)
+        pts = [(a, b) for a, b in pts if b > 1e-10]
+        color = G.SERIES[i]
+        path = " ".join(f"{xb(a):.1f},{yb(min(b, 1e6)):.1f}" for a, b in pts)
+        svg.add(f'<polyline points="{path}" fill="none" stroke="{color}" stroke-width="1.5"/>')
+        for a, b in pts:
+            svg.add(f'<circle class="pt" cx="{xb(a):.1f}" cy="{yb(min(b, 1e6)):.1f}" r="2.5" fill="{color}"><title>x0 = {x0}, '
+                    f'φ0 = {a:g}: {b:.3g}</title></circle>')
+        svg.add(f'<circle cx="{X2 + 12:.1f}" cy="{Y + H_ - 92 + 15 * i:.1f}" r="4.5" fill="{color}"/>')
+        svg.text(X2 + 22, Y + H_ - 88 + 15 * i, f"x0 = {x0}", size=11, fill=G.INK)
+    r = next(v for v in mine if v["kind"] == "mode" and v["name"].startswith("mode 1 rate"))
+    v = float(r["dlnr_p3"]) / float(r["dlnl2"])
+    G.callout(svg, xa(3), ya(abs(v)), f"{abs(v):.1f} times the size", dx=-96, dy=-34)
+    height = G.footnote(svg, ["rest_unequal.py", f"data/rest_unequal.csv, grid J = {J}"], "", [], Y + H_ + 40,
+                        "https://github.com/nmoinvaz/choptuik-large-d")
+    return svg.finish(height)
+
+
+def plot(data, check_only, mutate):
+    path = os.path.join(data, "rest_unequal.svg")
+    svg = draw(data)
+    if check_only:
+        if mutate == "drop":
+            i = svg.index('<circle class="pt"')
+            svg = svg[:i] + svg[svg.index("\n", i) + 1:]
+        with open(path, encoding="utf-8") as h:
+            stored = h.read()
+        same = stored == svg
+        mark = 'class="pt"'
+        print(f"{'PASS' if same else 'FAIL'}: {stored.count(mark)} points of the scan stored, {svg.count(mark)} in the table's graph")
+        return 0 if same else 1
+    with open(path, "w", encoding="utf-8", newline="\n") as h:
+        h.write(svg)
+    print(f"wrote {path}")
+    return 0
+
+
 def main(argv):
     opt = dict(a[2:].split("=", 1) for a in argv[1:] if a.startswith("--") and "=" in a)
     cmd = argv[0] if argv else ""
@@ -707,6 +803,8 @@ def main(argv):
         scan(opt["base"], opt["out"], procs)
     elif cmd == "table":
         table(opt["dir"].split(","), opt.get("out", DATA))
+    elif cmd == "plot":
+        return plot(opt.get("data", DATA), "--check" in argv, opt.get("mutate", ""))
     elif cmd == "check":
         return check(opt.get("data", DATA), opt.get("mutate", ""))
     else:
