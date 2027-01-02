@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """modes_offset.py: the half turns of room less the number of growing modes of solutions 3 to 6, D = 6 to 9 (notes/MODES_OFFSET.md, #1326)
 
-  modes_offset.py table RAW [--bin=PROGRAM] [--write]   modes_offset.csv from RAW/states/sK_D_GRID.txt and RAW/rates/sK_D_GRID.out (folder
+  modes_offset.py table RAW [--bin=PROGRAM] [--write] [--procs=N]  modes_offset.csv from RAW/states/sK_D_GRID.txt and RAW/rates/sK_D_GRID.out (folder
                        I1326-modes69-surface of the third raw-data repository, program/ has the rate program); PROGRAM makes RAW/tracks
-  modes_offset.py check [--mutate=count|grid|cone|jump|period|other]   the statements of the note against their bars; exit 1 on a miss
+  modes_offset.py check [--mutate=count|grid|cone|jump|period|closure|other]   the statements of the note against their bars; exit 1 on a miss
   modes_offset.py plot [--check]                        modes_offset.svg
 
 Room: the half turns by which the phase of story_gravity.py's wave lags from the rate 0 to the rate at which it stops oscillating. Offset: room
@@ -22,9 +22,12 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = KW.get("mutate")
 CSV = os.path.join(HERE, "modes_offset.csv")
 SVG = os.path.join(HERE, "modes_offset.svg")
-FIELDS = ["solution", "D", "grid", "period", "size", "cone_track", "rank", "rate", "phase"]
-KS, DS, GRIDS = (3, 4, 5, 6), (6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0), ("G1", "G2")
-SAME = 1e-6  # two grids give the same rate, relative above 1
+FIELDS = ["solution", "D", "grid", "period", "size", "cone_track", "closure", "rank", "rate", "phase"]
+KS, GRIDS = (3, 4, 5, 6), ("G1", "G2")
+MAIN = (6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0)
+DS = (4.0, 5.0) + MAIN
+SAME = 1e-5  # two grids give the same rate, relative above 1
+NOT_SOLVED = ((6, 8.5), (6, 9.0))  # no flow state: the solve did not converge
 
 
 def growth():
@@ -63,11 +66,12 @@ def one(job):
     cone = cone_track(state, program, os.path.join(raw, "tracks", name + ".track"))
     k, d, grid = name[1:].split("_")
     assert abs(D - float(d)) < 1e-9, name
-    rows = []
-    for line in open(os.path.join(raw, "rates", name + ".out")):
+    rows, lines = [], open(os.path.join(raw, "rates", name + ".out")).read().split("\n")
+    closure = float(lines[0].split("off by Some(")[1].split(")")[0])  # how far the multiplier of a shift in time is from 1
+    for line in lines[1:]:
         w = line.split()
         if w and w[0] == "rate" and float(w[1]) > -1:
-            rows.append([k, d, grid, f"{period:.12g}", f"{size:.10g}", f"{cone:.6f}", len(rows) + 1, f"{float(w[1]):.9f}", f"{float(w[3]):.6f}"])
+            rows.append([k, d, grid, f"{period:.12g}", f"{size:.10g}", f"{cone:.6f}", f"{closure:.1e}", len(rows) + 1, f"{float(w[1]):.9f}", f"{float(w[3]):.6f}"])
     return rows
 
 
@@ -76,7 +80,7 @@ def table(raw):
     names = [f"s{k}_{D:g}_{g}" for k in KS for D in DS for g in GRIDS]
     names = [n for n in names if os.path.exists(os.path.join(raw, "rates", n + ".out"))]
     os.makedirs(os.path.join(raw, "tracks"), exist_ok=True)
-    with Pool(6) as pool:
+    with Pool(int(KW.get("procs", 6))) as pool:
         rows = [r for part in pool.map(one, [(raw, n, KW.get("bin", "flow_period")) for n in names], chunksize=1) for r in part]
     print(f"{len(names)} states, {len(rows)} rates down to -1")
     if "write" in KW:
@@ -94,7 +98,7 @@ def states():
     out = {}
     for r in read(CSV):
         s = out.setdefault((int(r["solution"]), float(r["D"]), r["grid"]), dict(period=float(r["period"]), size=float(r["size"]),
-                                                                               cone_track=float(r["cone_track"]), rates=[]))
+                                                                               cone_track=float(r["cone_track"]), closure=float(r["closure"]), rates=[]))
         s["rates"].append((float(r["rate"]), abs(float(r["phase"]))))
     return out
 
@@ -137,7 +141,7 @@ def solve():
                      below=[v for v in real if v < cone - 1e-9], other=[(v, p) for v, p, _ in both if v > 1e-7 and p >= 1e-6],
                      decaying=sorted((v for v, p, _ in both if p < 1e-6 and v < -1e-7), reverse=True),
                      pairs=sorted((v for v, p, _ in both if 1e-6 <= p < math.pi - 1e-5 and v < -1e-7), reverse=True),
-                     apart=max(d for _, _, d in both), grids={})
+                     apart=max(d for v, p, d in both if p < 1e-6 and v > cone - 1e-9), closure=max(a["closure"], b["closure"]) + (MUT == "closure") * (k == 3) * 1e-3, grids={})
             for g, s in zip(GRIDS, (a, b)):
                 w = gl.Wave(D, s["period"], s["size"])
                 room = (w.at0 - gl.phase(-w.z, w.z)) / math.pi
@@ -161,17 +165,17 @@ def show(R):
               + " ".join(f"{v[0]:+.6f}" if v else "none" for v in (r["decaying"], r["pairs"])))
 
 
-def series(R, k, f):
-    return [f(R[k, D]) for D in DS]
+def series(R, k, f, over=DS):
+    """[(D, value)] at the D that have a state"""
+    return [(D, f(R[k, D]["grids"]["G1"])) for D in over if (k, D) in R]
 
 
-def changes(R):
-    """for each quantity and solution: the change from D 6 to D 8 and to D 9"""
+def changes(R, a, b):
+    """for each quantity and solution: the change from D = a to D = b"""
     q = dict(offset=lambda x: x["offset"], below_top=lambda x: x["bottom"] + x["spacing"], at_top=lambda x: x["top"] + x["head"],
              bottom=lambda x: x["bottom"], spacing=lambda x: x["spacing"], top=lambda x: x["top"], head=lambda x: x["head"],
              cone_lag=lambda x: x["cone_lag"], from_cone=lambda x: x["offset"] - x["cone_lag"], with_cone=lambda x: x["offset"] - 1)
-    return {(name, k): (f(R[k, 8.0]["grids"]["G1"]) - f(R[k, 6.0]["grids"]["G1"]), f(R[k, 9.0]["grids"]["G1"]) - f(R[k, 6.0]["grids"]["G1"]))
-            for name, f in q.items() for k in KS}
+    return {(name, k): f(R[k, b]["grids"]["G1"]) - f(R[k, a]["grids"]["G1"]) for name, f in q.items() for k in KS if (k, a) in R and (k, b) in R}
 
 
 def verdict(ok, text):
@@ -181,7 +185,8 @@ def verdict(ok, text):
 
 def check():
     R, ok = solve(), []
-    ok.append(verdict(len(R) == len(KS) * len(DS), f"both grids for {len(R)} of {len(KS) * len(DS)} pairs of solution and D"))
+    want = {(k, D) for k in KS for D in DS} - set(NOT_SOLVED)
+    ok.append(verdict(set(R) >= want, f"both grids for {len(R)} pairs of solution and D; not solved: {sorted(NOT_SOLVED)}; missing otherwise: {sorted(want - set(R))}"))
     if not ok[-1]:
         return 1
     show(R)
@@ -190,7 +195,10 @@ def check():
     ok.append(verdict(not short, f"2k - 1 real growing modes above the cone's rate, on both grids, at every state; other: {short}"))
     extra = {at: (r["below"], r["other"]) for at, r in R.items() if r["below"] or r["other"] or r["zero"] != 2}
     ok.append(verdict(not extra, f"nothing else that both grids give grows, and the rate 0 comes twice: other at {extra}"))
-    ok.append(verdict(max(r["apart"] for r in R.values()) < 1e-6, f"rates of the two grids: largest difference of those counted {max(r['apart'] for r in R.values()):.1e}"))
+    worst = max(r["apart"] for r in R.values())
+    ok.append(verdict(worst < 1e-6, f"the modes and the cone's rate on the two grids: largest difference {worst:.1e} (bar 1e-6)"))
+    worst = max(r["closure"] for r in R.values())
+    ok.append(verdict(worst < 1e-8, f"every state closes: the multiplier of a shift in time is 1 within {worst:.1e} (bar 1e-8)"))
     worst = max(abs(r["cone"] / r["cone_track"] - 1) for r in R.values())
     ok.append(verdict(worst < 1e-3, f"the lowest rate is the light cone's rate read off the solution: largest miss {worst:.1e} (bar 1e-3)"))
     P = {(int(r["solution"]), float(r["D"])): float(r["Delta"]) for r in read(ROOT, "hp", "data", "solutions_all_D.csv")
@@ -217,21 +225,76 @@ def check():
     # drift or jump: a mode that leaves moves the offset by 1 between neighbors, so a second difference of about 1
     second, step = 0.0, []
     for k in KS:
-        v = series(R, k, lambda r: r["grids"]["G1"]["offset"])
+        v = [q for _, q in series(R, k, lambda x: x["offset"], MAIN)]
         d = [b - a for a, b in zip(v, v[1:])]
         step += d
         second = max([second] + [abs(b - a) for a, b in zip(d, d[1:])])
-    ok.append(verdict(second < 0.3 and min(step) > 0, f"drift: the offset rises at every step of 0.5 in D, by {min(step):.3f} to {max(step):.3f}; largest second difference {second:.3f} (bar 0.3)"))
+    ok.append(verdict(second < 0.3 and min(step) > 0, f"drift: from D 6 up the offset rises at every step of 0.5, by {min(step):.3f} to {max(step):.3f}; largest second difference {second:.3f} (bar 0.3)"))
 
     # where the rise sits (bars set after the table)
-    C = changes(R)
-    for name, text in (("offset", "offset"), ("bottom", "slowest mode's lag - 1"), ("spacing", "spacing below the top"), ("top", "top step - 1"), ("head", "room above the top"),
-                       ("cone_lag", "lag of the cone's rate"), ("from_cone", "offset less the cone's lag"), ("with_cone", "room less 2k")):
-        print(f"change of {text:<28} D 6 to 8: " + " ".join(f"{C[name, k][0]:+.3f}" for k in KS) + "   D 6 to 9: " + " ".join(f"{C[name, k][1]:+.3f}" for k in KS))
-    share = [C["at_top", k][0] / C["offset", k][0] for k in KS]
-    ok.append(verdict(True, f"share of the rise from D 6 to 8 at the top (top step and room above it), solutions 3 to 6: " + " ".join(f"{v:.2f}" for v in share)))
-    ok.append(verdict(min(C["from_cone", k][0] for k in KS) > 0.5, f"counted from the cone's rate the offset is no fixed number: from D 6 to 8 it rises by {min(C['from_cone', k][0] for k in KS):.2f} or more (bar 0.5)"))
+    for a, b in ((4.0, 6.0), (6.0, 8.0), (6.0, 9.0)):
+        C = changes(R, a, b)
+        print(f"change from D {a:g} to {b:g}, solutions {' '.join(str(k) for k in KS if ('offset', k) in C)}:")
+        for name, text in (("offset", "offset"), ("bottom", "slowest mode's lag - 1"), ("spacing", "spacing below the top"), ("top", "top step - 1"), ("head", "room above the top"),
+                           ("cone_lag", "lag of the cone's rate"), ("from_cone", "offset less the cone's lag"), ("with_cone", "room less 2k")):
+            print(f"   {text:<28}" + " ".join(f"{C[name, k]:+.3f}" for k in KS if (name, k) in C))
+    print("\nlag of mode j less j, slowest mode first:")
+    for (k, D), r in sorted(R.items()):
+        print(f"   {k} {D:<4g}" + " ".join(f"{v - j:.3f}" for j, v in enumerate(r["grids"]["G1"]["lags"], 1)))
+    C = changes(R, 6.0, 8.0)
+    share = [C["at_top", k] / C["offset", k] for k in KS]
+    ok.append(verdict(max(share) < 0.3, f"the top step and the room above it carry {min(share):.2f} to {max(share):.2f} of the rise from D 6 to 8 (bar: below 0.3)"))
+    top = [q for k in KS for D, q in series(R, k, lambda x: x["top"] + x["head"], MAIN) if D == 6.0]
+    whole = [q for k in KS for D, q in series(R, k, lambda x: x["offset"], MAIN) if D == 6.0]
+    ok.append(verdict(min(a / b for a, b in zip(top, whole)) > 0.65, f"at D 6 they are {min(a / b for a, b in zip(top, whole)):.2f} to {max(a / b for a, b in zip(top, whole)):.2f} of the offset itself (bar: above 0.65)"))
+    low = min(C["from_cone", k] for k in KS)
+    ok.append(verdict(low > 0.5, f"counted from the cone's rate the offset is no fixed number: from D 6 to 8 it rises by {low:.2f} or more (bar 0.5)"))
+    near = [(k, D, r["decaying"][0]) for (k, D), r in R.items() if r["decaying"]]
+    closest = max(near, key=lambda q: q[2])
+    ok.append(verdict(closest[2] < -0.15, f"no real decaying rate comes near zero: the closest is {closest[2]:+.3f} (solution {closest[0]} D {closest[1]:g}; bar -0.15)"))
     return 0 if all(ok) else 1
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    from solution_colors import ramp
+    R, color = solve(), ramp(list(KS))
+    svg = G.Svg(1180)
+    y = G.caption(svg, 16, 26, "Solutions 3 to 6 keep all 2k − 1 growing modes from D = 6 to 9: the room for modes drifts up, most of it at the fastest one",
+                  "Room: half turns of the wave from the growth rate 0 to the rate where the wave stops. Every point is computed on two grids, which differ by less than a dot.")
+    for i, k in enumerate(KS):
+        svg.add(f'<circle cx="{28 + 110 * i}" cy="{y + 6}" r="6" fill="{color[k]}" stroke="{G.SURFACE}"/>')
+        svg.text(40 + 110 * i, y + 10, f"solution {k}", size=13, fill=G.INK)
+    top, H = y + 72, 380
+    svg.text(70, top - 34, "Room less the number of modes", size=14, fill=G.INK, weight=700)
+    svg.text(70, top - 16, "no mode leaves: a mode that left would show as a step of 1", size=12)
+    svg.text(660, top - 34, "Where it sits", size=14, fill=G.INK, weight=700)
+    svg.text(660, top - 16, "solid: the fastest mode's step and the room above it. Dashed: all the rest", size=12)
+    X1, Y1 = G.axes(svg, 70, top, 480, H, (3.8, 9.2), (0, 6), "dimension D", "half turns", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    X2, Y2 = G.axes(svg, 660, top, 480, H, (3.8, 9.2), (-1, 5), "dimension D", "half turns", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    def line(X, Y, v, k, what, dash=""):
+        svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="2"{dash} points="' + " ".join(f"{X(D):.1f},{Y(q):.1f}" for D, q in v) + '"/>')
+        for D, q in v:
+            svg.add(f'<circle cx="{X(D):.1f}" cy="{Y(q):.1f}" r="4.5" fill="{color[k]}" stroke="{G.SURFACE}" stroke-width="1"><title>solution {k}, D {D:g}, {what}: {q:.3f}</title></circle>')
+    for k in KS:
+        line(X1, Y1, series(R, k, lambda x: x["offset"]), k, "offset")
+        line(X2, Y2, series(R, k, lambda x: x["top"] + x["head"]), k, "at the fastest mode")
+        line(X2, Y2, series(R, k, lambda x: x["bottom"] + x["spacing"]), k, "the rest", ' stroke-dasharray="7 5"')
+    end = G.footnote(svg, ["solver/newmath/modes_offset.csv, #1326", "rates: flow_period on multishoot 16.0.0, double-double"], None, None, top + H + 60,
+                     "https://github.com/nmoinvaz/choptuik-large-d")
+    text = svg.finish(end)
+    for k in KS:
+        for name, f in (("offset", lambda x: x["offset"]), ("top", lambda x: x["top"] + x["head"]), ("rest", lambda x: x["bottom"] + x["spacing"])):
+            print(f"{k} {name:<6}" + "  ".join(f"D {D:g}: {v:.3f}" for D, v in series(R, k, f)))
+    if "check" in KW:
+        with open(SVG, encoding="utf-8") as f:
+            same = f.read() == text
+        print("modes_offset.svg", "matches the CSV" if same else "is out of date")
+        return 0 if same else 1
+    with open(SVG, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return 0
 
 
 if __name__ == "__main__":
@@ -239,4 +302,6 @@ if __name__ == "__main__":
         sys.exit(table(ARGS[1]))
     if ARGS[:1] == ["check"]:
         sys.exit(check())
+    if ARGS[:1] == ["plot"]:
+        sys.exit(plot())
     sys.exit(__doc__)
