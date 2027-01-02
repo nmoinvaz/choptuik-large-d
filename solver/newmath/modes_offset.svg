@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="612" viewBox="0 0 1180 612" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1180" height="612" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Solutions 3 to 6 keep all 2k − 1 growing modes from D = 4 to 9: the room left over drifts up, with no jump</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Room: half turns of the wave from the growth rate 0 to the rate where the wave stops. Every point is computed on two grids, which differ by less than a dot. Not solved: solution 6 at D 8.5 and 9.</text>
+<circle cx="28" cy="78" r="6" fill="#4a3aa7" stroke="#fcfcfb"/>
+<text x="40.0" y="82.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<circle cx="138" cy="78" r="6" fill="#209d99" stroke="#fcfcfb"/>
+<text x="150.0" y="82.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<circle cx="248" cy="78" r="6" fill="#ec8e11" stroke="#fcfcfb"/>
+<text x="260.0" y="82.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<circle cx="358" cy="78" r="6" fill="#e34948" stroke="#fcfcfb"/>
+<text x="370.0" y="82.0" font-size="13" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 6</text>
+<text x="70.0" y="110.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">Room less the number of modes</text>
+<text x="70.0" y="128.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">a mode that left the list would show as a step of 1 half turn</text>
+<text x="660.0" y="110.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="700">Where it sits</text>
+<text x="660.0" y="128.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">solid: room above the second-fastest mode, less 1. Dashed: that mode's lag less its number</text>
+<line x1="87.8" y1="144.0" x2="87.8" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="87.8" y="539.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="265.6" y1="144.0" x2="265.6" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="265.6" y="539.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="443.3" y1="144.0" x2="443.3" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="443.3" y="539.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="70.0" y1="524.0" x2="550.0" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="528.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="397.3" x2="550.0" y2="397.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="401.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="70.0" y1="270.7" x2="550.0" y2="270.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="274.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="70.0" y1="144.0" x2="550.0" y2="144.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="148.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="70.0" y1="524.0" x2="550.0" y2="524.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="144.0" x2="70.0" y2="524.0" stroke="#52514e" stroke-width="1"/>
+<text x="310.0" y="558.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="45.6" y="334.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 45.6 334.0)">half turns</text>
+<line x1="677.8" y1="144.0" x2="677.8" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="677.8" y="539.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="855.6" y1="144.0" x2="855.6" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="855.6" y="539.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="1033.3" y1="144.0" x2="1033.3" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1033.3" y="539.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="660.0" y1="524.0" x2="1140.0" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="654.0" y="528.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="660.0" y1="429.0" x2="1140.0" y2="429.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="654.0" y="433.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="660.0" y1="334.0" x2="1140.0" y2="334.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="654.0" y="338.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="660.0" y1="239.0" x2="1140.0" y2="239.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="654.0" y="243.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">3</text>
+<line x1="660.0" y1="144.0" x2="1140.0" y2="144.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="654.0" y="148.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="660.0" y1="524.0" x2="1140.0" y2="524.0" stroke="#52514e" stroke-width="1"/>
+<line x1="660.0" y1="144.0" x2="660.0" y2="524.0" stroke="#52514e" stroke-width="1"/>
+<text x="900.0" y="558.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="635.6" y="334.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 635.6 334.0)">half turns</text>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="87.8,399.4 176.7,384.1 265.6,366.2 310.0,352.2 354.4,333.1 398.9,308.0 443.3,277.0 487.8,243.0 532.2,208.0"/>
+<circle cx="87.8" cy="399.4" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 4, offset: 1.967</title></circle>
+<circle cx="176.7" cy="384.1" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 5, offset: 2.209</title></circle>
+<circle cx="265.6" cy="366.2" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 6, offset: 2.491</title></circle>
+<circle cx="310.0" cy="352.2" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 6.5, offset: 2.713</title></circle>
+<circle cx="354.4" cy="333.1" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 7, offset: 3.014</title></circle>
+<circle cx="398.9" cy="308.0" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 7.5, offset: 3.410</title></circle>
+<circle cx="443.3" cy="277.0" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 8, offset: 3.899</title></circle>
+<circle cx="487.8" cy="243.0" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 8.5, offset: 4.437</title></circle>
+<circle cx="532.2" cy="208.0" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 9, offset: 4.989</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="2" points="677.8,396.2 766.7,376.2 855.6,359.3 900.0,351.8 944.4,344.4 988.9,336.8 1033.3,328.9 1077.8,320.3 1122.2,309.6"/>
+<circle cx="677.8" cy="396.2" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 4, at the fastest mode: 1.345</title></circle>
+<circle cx="766.7" cy="376.2" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 5, at the fastest mode: 1.556</title></circle>
+<circle cx="855.6" cy="359.3" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 6, at the fastest mode: 1.734</title></circle>
+<circle cx="900.0" cy="351.8" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 6.5, at the fastest mode: 1.813</title></circle>
+<circle cx="944.4" cy="344.4" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 7, at the fastest mode: 1.891</title></circle>
+<circle cx="988.9" cy="336.8" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 7.5, at the fastest mode: 1.970</title></circle>
+<circle cx="1033.3" cy="328.9" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 8, at the fastest mode: 2.053</title></circle>
+<circle cx="1077.8" cy="320.3" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 8.5, at the fastest mode: 2.144</title></circle>
+<circle cx="1122.2" cy="309.6" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 9, at the fastest mode: 2.257</title></circle>
+<polyline fill="none" stroke="#4a3aa7" stroke-width="2" stroke-dasharray="7 5" points="677.8,464.9 766.7,461.9 855.6,452.1 900.0,438.4 944.4,417.3 988.9,387.2 1033.3,348.6 1077.8,306.2 1122.2,264.4"/>
+<circle cx="677.8" cy="464.9" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 4, the rest: 0.622</title></circle>
+<circle cx="766.7" cy="461.9" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 5, the rest: 0.653</title></circle>
+<circle cx="855.6" cy="452.1" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 6, the rest: 0.757</title></circle>
+<circle cx="900.0" cy="438.4" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 6.5, the rest: 0.901</title></circle>
+<circle cx="944.4" cy="417.3" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 7, the rest: 1.123</title></circle>
+<circle cx="988.9" cy="387.2" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 7.5, the rest: 1.440</title></circle>
+<circle cx="1033.3" cy="348.6" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 8, the rest: 1.846</title></circle>
+<circle cx="1077.8" cy="306.2" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 8.5, the rest: 2.293</title></circle>
+<circle cx="1122.2" cy="264.4" r="4.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="1"><title>solution 3, D 9, the rest: 2.733</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="2" points="87.8,400.0 176.7,385.0 265.6,370.0 310.0,357.2 354.4,338.2 398.9,311.8 443.3,279.8 487.8,245.6 532.2,210.7"/>
+<circle cx="87.8" cy="400.0" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 4, offset: 1.957</title></circle>
+<circle cx="176.7" cy="385.0" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 5, offset: 2.194</title></circle>
+<circle cx="265.6" cy="370.0" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 6, offset: 2.432</title></circle>
+<circle cx="310.0" cy="357.2" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 6.5, offset: 2.634</title></circle>
+<circle cx="354.4" cy="338.2" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 7, offset: 2.934</title></circle>
+<circle cx="398.9" cy="311.8" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 7.5, offset: 3.350</title></circle>
+<circle cx="443.3" cy="279.8" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 8, offset: 3.856</title></circle>
+<circle cx="487.8" cy="245.6" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 8.5, offset: 4.396</title></circle>
+<circle cx="532.2" cy="210.7" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 9, offset: 4.947</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="2" points="677.8,399.0 766.7,377.8 855.6,358.6 900.0,351.4 944.4,344.9 988.9,338.9 1033.3,333.4 1077.8,328.5 1122.2,323.8"/>
+<circle cx="677.8" cy="399.0" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 4, at the fastest mode: 1.315</title></circle>
+<circle cx="766.7" cy="377.8" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 5, at the fastest mode: 1.539</title></circle>
+<circle cx="855.6" cy="358.6" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 6, at the fastest mode: 1.741</title></circle>
+<circle cx="900.0" cy="351.4" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 6.5, at the fastest mode: 1.817</title></circle>
+<circle cx="944.4" cy="344.9" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 7, at the fastest mode: 1.885</title></circle>
+<circle cx="988.9" cy="338.9" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 7.5, at the fastest mode: 1.948</title></circle>
+<circle cx="1033.3" cy="333.4" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 8, at the fastest mode: 2.006</title></circle>
+<circle cx="1077.8" cy="328.5" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 8.5, at the fastest mode: 2.058</title></circle>
+<circle cx="1122.2" cy="323.8" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 9, at the fastest mode: 2.107</title></circle>
+<polyline fill="none" stroke="#209d99" stroke-width="2" stroke-dasharray="7 5" points="677.8,463.0 766.7,461.8 855.6,458.3 900.0,446.4 944.4,424.4 988.9,390.8 1033.3,348.3 1077.8,301.9 1122.2,254.2"/>
+<circle cx="677.8" cy="463.0" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 4, the rest: 0.642</title></circle>
+<circle cx="766.7" cy="461.8" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 5, the rest: 0.655</title></circle>
+<circle cx="855.6" cy="458.3" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 6, the rest: 0.692</title></circle>
+<circle cx="900.0" cy="446.4" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 6.5, the rest: 0.817</title></circle>
+<circle cx="944.4" cy="424.4" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 7, the rest: 1.049</title></circle>
+<circle cx="988.9" cy="390.8" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 7.5, the rest: 1.402</title></circle>
+<circle cx="1033.3" cy="348.3" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 8, the rest: 1.850</title></circle>
+<circle cx="1077.8" cy="301.9" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 8.5, the rest: 2.338</title></circle>
+<circle cx="1122.2" cy="254.2" r="4.5" fill="#209d99" stroke="#fcfcfb" stroke-width="1"><title>solution 4, D 9, the rest: 2.840</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="2" points="87.8,402.2 176.7,385.8 265.6,373.2 310.0,361.6 354.4,342.3 398.9,314.7 443.3,282.2 487.8,248.2 532.2,213.6"/>
+<circle cx="87.8" cy="402.2" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 4, offset: 1.923</title></circle>
+<circle cx="176.7" cy="385.8" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 5, offset: 2.182</title></circle>
+<circle cx="265.6" cy="373.2" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 6, offset: 2.382</title></circle>
+<circle cx="310.0" cy="361.6" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 6.5, offset: 2.565</title></circle>
+<circle cx="354.4" cy="342.3" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 7, offset: 2.869</title></circle>
+<circle cx="398.9" cy="314.7" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 7.5, offset: 3.305</title></circle>
+<circle cx="443.3" cy="282.2" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 8, offset: 3.819</title></circle>
+<circle cx="487.8" cy="248.2" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 8.5, offset: 4.355</title></circle>
+<circle cx="532.2" cy="213.6" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 9, offset: 4.901</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="2" points="677.8,403.0 766.7,379.9 855.6,358.7 900.0,351.1 944.4,344.9 988.9,339.6 1033.3,335.4 1077.8,332.5 1122.2,331.4"/>
+<circle cx="677.8" cy="403.0" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 4, at the fastest mode: 1.274</title></circle>
+<circle cx="766.7" cy="379.9" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 5, at the fastest mode: 1.517</title></circle>
+<circle cx="855.6" cy="358.7" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 6, at the fastest mode: 1.740</title></circle>
+<circle cx="900.0" cy="351.1" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 6.5, at the fastest mode: 1.820</title></circle>
+<circle cx="944.4" cy="344.9" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 7, at the fastest mode: 1.886</title></circle>
+<circle cx="988.9" cy="339.6" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 7.5, at the fastest mode: 1.941</title></circle>
+<circle cx="1033.3" cy="335.4" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 8, at the fastest mode: 1.986</title></circle>
+<circle cx="1077.8" cy="332.5" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 8.5, at the fastest mode: 2.016</title></circle>
+<circle cx="1122.2" cy="331.4" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 9, at the fastest mode: 2.028</title></circle>
+<polyline fill="none" stroke="#ec8e11" stroke-width="2" stroke-dasharray="7 5" points="677.8,462.3 766.7,460.8 855.6,463.1 900.0,453.2 944.4,430.5 988.9,394.4 1033.3,349.9 1077.8,301.8 1122.2,251.1"/>
+<circle cx="677.8" cy="462.3" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 4, the rest: 0.650</title></circle>
+<circle cx="766.7" cy="460.8" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 5, the rest: 0.665</title></circle>
+<circle cx="855.6" cy="463.1" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 6, the rest: 0.641</title></circle>
+<circle cx="900.0" cy="453.2" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 6.5, the rest: 0.745</title></circle>
+<circle cx="944.4" cy="430.5" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 7, the rest: 0.984</title></circle>
+<circle cx="988.9" cy="394.4" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 7.5, the rest: 1.364</title></circle>
+<circle cx="1033.3" cy="349.9" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 8, the rest: 1.833</title></circle>
+<circle cx="1077.8" cy="301.8" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 8.5, the rest: 2.339</title></circle>
+<circle cx="1122.2" cy="251.1" r="4.5" fill="#ec8e11" stroke="#fcfcfb" stroke-width="1"><title>solution 5, D 9, the rest: 2.873</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="2" points="87.8,404.3 176.7,386.6 265.6,375.9 310.0,365.3 354.4,345.4 398.9,316.8 443.3,284.3"/>
+<circle cx="87.8" cy="404.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 4, offset: 1.891</title></circle>
+<circle cx="176.7" cy="386.6" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 5, offset: 2.170</title></circle>
+<circle cx="265.6" cy="375.9" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 6, offset: 2.338</title></circle>
+<circle cx="310.0" cy="365.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 6.5, offset: 2.506</title></circle>
+<circle cx="354.4" cy="345.4" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 7, offset: 2.819</title></circle>
+<circle cx="398.9" cy="316.8" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 7.5, offset: 3.272</title></circle>
+<circle cx="443.3" cy="284.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 8, offset: 3.785</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="2" points="677.8,406.8 766.7,382.6 855.6,359.3 900.0,351.2 944.4,344.9 988.9,339.9 1033.3,336.3"/>
+<circle cx="677.8" cy="406.8" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 4, at the fastest mode: 1.233</title></circle>
+<circle cx="766.7" cy="382.6" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 5, at the fastest mode: 1.488</title></circle>
+<circle cx="855.6" cy="359.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 6, at the fastest mode: 1.733</title></circle>
+<circle cx="900.0" cy="351.2" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 6.5, at the fastest mode: 1.819</title></circle>
+<circle cx="944.4" cy="344.9" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 7, at the fastest mode: 1.885</title></circle>
+<circle cx="988.9" cy="339.9" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 7.5, at the fastest mode: 1.938</title></circle>
+<circle cx="1033.3" cy="336.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 8, at the fastest mode: 1.975</title></circle>
+<polyline fill="none" stroke="#e34948" stroke-width="2" stroke-dasharray="7 5" points="677.8,461.6 766.7,459.3 855.6,466.6 900.0,458.7 944.4,435.3 988.9,397.3 1033.3,352.1"/>
+<circle cx="677.8" cy="461.6" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 4, the rest: 0.657</title></circle>
+<circle cx="766.7" cy="459.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 5, the rest: 0.681</title></circle>
+<circle cx="855.6" cy="466.6" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 6, the rest: 0.604</title></circle>
+<circle cx="900.0" cy="458.7" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 6.5, the rest: 0.687</title></circle>
+<circle cx="944.4" cy="435.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 7, the rest: 0.934</title></circle>
+<circle cx="988.9" cy="397.3" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 7.5, the rest: 1.334</title></circle>
+<circle cx="1033.3" cy="352.1" r="4.5" fill="#e34948" stroke="#fcfcfb" stroke-width="1"><title>solution 6, D 8, the rest: 1.810</title></circle>
+<circle cx="87.8" cy="399.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="93.3" y1="391.1" x2="111.8" y2="363.4" stroke="#0b0b0b" stroke-width="1"/>
+<text x="115.8" y="367.4" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">1.9 to 2.0 at D 4</text>
+<circle cx="443.3" cy="277.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="436.9" y1="269.4" x2="413.3" y2="241.0" stroke="#0b0b0b" stroke-width="1"/>
+<text x="409.3" y="245.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">3.8 to 3.9 at D 8</text>
+<circle cx="855.6" cy="463.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="861.6" y1="471.1" x2="885.6" y2="503.1" stroke="#0b0b0b" stroke-width="1"/>
+<text x="889.6" y="507.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">the lower part rises from about D 6</text>
+<text x="16.0" y="600.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/newmath/modes_offset.csv, #1326  ·  rates: flow_period on multishoot 16.0.0, double-double</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1164" y="600" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

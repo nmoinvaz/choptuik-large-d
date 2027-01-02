@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""modes_offset.py: the half turns of room less the number of growing modes of solutions 3 to 6, D = 6 to 9 (notes/MODES_OFFSET.md, #1326)
+"""modes_offset.py: the half turns of room less the number of growing modes of solutions 3 to 6, D = 4 to 9 (notes/MODES_OFFSET.md, #1326)
 
   modes_offset.py table RAW [--bin=PROGRAM] [--write] [--procs=N]  modes_offset.csv from RAW/states/sK_D_GRID.txt and RAW/rates/sK_D_GRID.out (folder
                        I1326-modes69-surface of the third raw-data repository, program/ has the rate program); PROGRAM makes RAW/tracks
-  modes_offset.py check [--mutate=count|grid|cone|jump|period|closure|other]   the statements of the note against their bars; exit 1 on a miss
+  modes_offset.py check [--mutate=NAME]                 the statements of the note against their bars; exit 1 on a miss. NAME plants a fault: count,
+                       jump, grid, cone, period, closure, other, pairs, missing, extra, decay, fast, second or conelag
   modes_offset.py plot [--check]                        modes_offset.svg
 
 Room: the half turns by which the phase of story_gravity.py's wave lags from the rate 0 to the rate at which it stops oscillating. Offset: room
@@ -28,6 +29,7 @@ MAIN = (6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0)
 DS = (4.0, 5.0) + MAIN
 SAME = 1e-5  # two grids give the same rate, relative above 1
 NOT_SOLVED = ((6, 8.5), (6, 9.0))  # no flow state: the solve did not converge
+THIRD = (4, 6.0)  # the state that has a third grid, G3: n0 32, nn 36, nf 26, k 70
 
 
 def growth():
@@ -77,7 +79,7 @@ def one(job):
 
 def table(raw):
     from multiprocessing import Pool
-    names = [f"s{k}_{D:g}_{g}" for k in KS for D in DS for g in GRIDS]
+    names = [f"s{k}_{D:g}_{g}" for k in KS for D in DS for g in GRIDS] + ["s%d_%g_G3" % THIRD]
     names = [n for n in names if os.path.exists(os.path.join(raw, "rates", n + ".out"))]
     os.makedirs(os.path.join(raw, "tracks"), exist_ok=True)
     with Pool(int(KW.get("procs", 6))) as pool:
@@ -118,7 +120,7 @@ def solve():
     gl, S, out = growth(), states(), {}
     for k in KS:
         for D in DS:
-            if any((k, D, g) not in S for g in GRIDS):
+            if any((k, D, g) not in S for g in GRIDS) or (MUT == "missing" and (k, D) == (3, 9.0)):
                 continue
             a, b = (dict(S[k, D, g]) for g in GRIDS)
             if MUT == "period":
@@ -127,7 +129,10 @@ def solve():
                 a["cone_track"] *= 1.01
             if MUT == "grid" and (k, D) == (5, 7.5):
                 top = max(range(len(b["rates"])), key=lambda i: b["rates"][i][0])
-                b["rates"] = [(v + 1e-4 * (i == top), p) for i, (v, p) in enumerate(b["rates"])]
+                b["rates"] = [(v + 3e-6 * (i == top), p) for i, (v, p) in enumerate(b["rates"])]
+            if MUT in ("extra", "decay") and (k, D) == (3, 7.0):
+                for x in (a, b):
+                    x["rates"] = x["rates"] + [(0.5, 1.0) if MUT == "extra" else (-0.05, 0.0)]
             both = match(a["rates"], b["rates"])
             zero = [x for x in both if abs(x[0]) < 1e-7]
             real = sorted(v for v, p, _ in both if p < 1e-6 and v > 1e-7)
@@ -141,12 +146,17 @@ def solve():
                      below=[v for v in real if v < cone - 1e-9], other=[(v, p) for v, p, _ in both if v > 1e-7 and p >= 1e-6],
                      decaying=sorted((v for v, p, _ in both if p < 1e-6 and v < -1e-7), reverse=True),
                      pairs=sorted((v for v, p, _ in both if 1e-6 <= p < math.pi - 1e-5 and v < -1e-7), reverse=True),
+                     one_grid=[sum(v > 1e-7 and p >= 1e-6 for v, p in x["rates"]) - sum(v > 1e-7 and p >= 1e-6 for v, p, _ in both) for x in (a, b)],
                      apart=max(d for v, p, d in both if p < 1e-6 and v > cone - 1e-9), closure=max(a["closure"], b["closure"]) + (MUT == "closure") * (k == 3) * 1e-3, grids={})
             for g, s in zip(GRIDS, (a, b)):
                 w = gl.Wave(D, s["period"], s["size"])
                 room = (w.at0 - gl.phase(-w.z, w.z)) / math.pi
                 L = [w.turns(v) for v in modes]
-                r["grids"][g] = dict(room=room, offset=room - len(modes), lags=L, cone_lag=w.turns(cone), own=w.at0 / math.pi, mu=w.mu, z=w.z,
+                if MUT == "fast" and D == 6.0:
+                    L[-1] += 0.3
+                if MUT == "second" and D == 6.0:
+                    L[-2] += 0.5
+                r["grids"][g] = dict(room=room, offset=room - len(modes), lags=L, cone_lag=w.turns(cone) + (MUT == "conelag" and D == 8.0), own=w.at0 / math.pi, mu=w.mu, z=w.z,
                                      bottom=L[0] - 1, spacing=L[-2] - L[0] - (len(L) - 2), top=L[-1] - L[-2] - 1, head=room - L[-1],
                                      limit=(D - 2) / 2 + w.w0 * w.z / w.h)
             out[k, D] = r
@@ -195,6 +205,15 @@ def check():
     ok.append(verdict(not short, f"2k - 1 real growing modes above the cone's rate, on both grids, at every state; other: {short}"))
     extra = {at: (r["below"], r["other"]) for at, r in R.items() if r["below"] or r["other"] or r["zero"] != 2}
     ok.append(verdict(not extra, f"nothing else that both grids give grows, and the rate 0 comes twice: other at {extra}"))
+    lone = [n for r in R.values() for n in r["one_grid"]]
+    print(f"not counted: complex growing rates that only one grid gives, {min(lone)} to {max(lone)} per state and grid, {sum(lone)} in all")
+    third = states()[(*THIRD, "G3")]["rates"]
+    if MUT == "pairs":
+        third = third + [x for x in states()[(*THIRD, "G1")]["rates"] if x[0] > 0 and 1e-6 <= x[1] < math.pi - 1e-5]
+    seen = [x for x in third if x[0] > 1e-7]
+    gone = [v for v in [R[THIRD]["cone"]] + R[THIRD]["modes"] if not match([(v, 0.0)], seen)]
+    back = [x for g in GRIDS for x in states()[(*THIRD, g)]["rates"] if x[0] > 1e-7 and x[1] >= 1e-6 and match([x], seen)]
+    ok.append(verdict(not gone and not back, f"third grid at solution {THIRD[0]} D {THIRD[1]:g}: modes it lacks {gone}; complex growing pairs of G1 or G2 that it has {len(back)}"))
     worst = max(r["apart"] for r in R.values())
     ok.append(verdict(worst < 1e-6, f"the modes and the cone's rate on the two grids: largest difference {worst:.1e} (bar 1e-6)"))
     worst = max(r["closure"] for r in R.values())
@@ -241,6 +260,10 @@ def check():
     print("\nlag of mode j less j, slowest mode first:")
     for (k, D), r in sorted(R.items()):
         print(f"   {k} {D:<4g}" + " ".join(f"{v - j:.3f}" for j, v in enumerate(r["grids"]["G1"]["lags"], 1)))
+    C = changes(R, 4.0, 6.0)
+    share = [C["head", k] / C["offset", k] for k in KS]
+    slow = max(abs(C["bottom", k]) for k in KS)
+    ok.append(verdict(min(share) > 0.9 and slow < 0.15, f"from D 4 to 6 the room above the top carries {min(share):.2f} to {max(share):.2f} of the rise (bar: above 0.9), the slowest mode's lag {slow:.3f} at most (bar 0.15)"))
     C = changes(R, 6.0, 8.0)
     share = [C["at_top", k] / C["offset", k] for k in KS]
     ok.append(verdict(max(share) < 0.3, f"the top step and the room above it carry {min(share):.2f} to {max(share):.2f} of the rise from D 6 to 8 (bar: below 0.3)"))
@@ -261,18 +284,18 @@ def plot():
     from solution_colors import ramp
     R, color = solve(), ramp(list(KS))
     svg = G.Svg(1180)
-    y = G.caption(svg, 16, 26, "Solutions 3 to 6 keep all 2k − 1 growing modes from D = 6 to 9: the room for modes drifts up, most of it at the fastest one",
-                  "Room: half turns of the wave from the growth rate 0 to the rate where the wave stops. Every point is computed on two grids, which differ by less than a dot.")
+    y = G.caption(svg, 16, 26, "Solutions 3 to 6 keep all 2k − 1 growing modes from D = 4 to 9: the room left over drifts up, with no jump",
+                  "Room: half turns of the wave from the growth rate 0 to the rate where the wave stops. Every point is computed on two grids, which differ by less than a dot. Not solved: solution 6 at D 8.5 and 9.")
     for i, k in enumerate(KS):
         svg.add(f'<circle cx="{28 + 110 * i}" cy="{y + 6}" r="6" fill="{color[k]}" stroke="{G.SURFACE}"/>')
         svg.text(40 + 110 * i, y + 10, f"solution {k}", size=13, fill=G.INK)
     top, H = y + 72, 380
     svg.text(70, top - 34, "Room less the number of modes", size=14, fill=G.INK, weight=700)
-    svg.text(70, top - 16, "no mode leaves: a mode that left would show as a step of 1", size=12)
+    svg.text(70, top - 16, "a mode that left the list would show as a step of 1 half turn", size=12)
     svg.text(660, top - 34, "Where it sits", size=14, fill=G.INK, weight=700)
-    svg.text(660, top - 16, "solid: the fastest mode's step and the room above it. Dashed: all the rest", size=12)
+    svg.text(660, top - 16, "solid: room above the second-fastest mode, less 1. Dashed: that mode's lag less its number", size=12)
     X1, Y1 = G.axes(svg, 70, top, 480, H, (3.8, 9.2), (0, 6), "dimension D", "half turns", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    X2, Y2 = G.axes(svg, 660, top, 480, H, (3.8, 9.2), (-1, 5), "dimension D", "half turns", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    X2, Y2 = G.axes(svg, 660, top, 480, H, (3.8, 9.2), (0, 4), "dimension D", "half turns", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     def line(X, Y, v, k, what, dash=""):
         svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="2"{dash} points="' + " ".join(f"{X(D):.1f},{Y(q):.1f}" for D, q in v) + '"/>')
         for D, q in v:
@@ -281,6 +304,9 @@ def plot():
         line(X1, Y1, series(R, k, lambda x: x["offset"]), k, "offset")
         line(X2, Y2, series(R, k, lambda x: x["top"] + x["head"]), k, "at the fastest mode")
         line(X2, Y2, series(R, k, lambda x: x["bottom"] + x["spacing"]), k, "the rest", ' stroke-dasharray="7 5"')
+    G.callout(svg, X1(4), Y1(R[3, 4.0]["grids"]["G1"]["offset"]), "1.9 to 2.0 at D 4", 24, -36)
+    G.callout(svg, X1(8), Y1(R[3, 8.0]["grids"]["G1"]["offset"]), "3.8 to 3.9 at D 8", -30, -36)
+    G.callout(svg, X2(6), Y2(R[5, 6.0]["grids"]["G1"]["bottom"] + R[5, 6.0]["grids"]["G1"]["spacing"]), "the lower part rises from about D 6", 30, 40)
     end = G.footnote(svg, ["solver/newmath/modes_offset.csv, #1326", "rates: flow_period on multishoot 16.0.0, double-double"], None, None, top + H + 60,
                      "https://github.com/nmoinvaz/choptuik-large-d")
     text = svg.finish(end)
