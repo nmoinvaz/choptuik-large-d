@@ -136,3 +136,20 @@ at D 4. Only F(T) of the center and h enter.
    J. The two equations then give h and A of the others. Forecast: h of solutions 4, 5, 6 within 1 % from J = 3, and the step
    within 5 %. With R = 1, so without a number from any solution but the shape, h within 4 %.
 3. Controls: a mass of 2, $`\tanh\vartheta = 1/s`$ at D 5, no factor $`\Theta_c`$, and a rate 10 % too large must leave the bars.
+
+## Outcome of B6 (04:14 UTC)
+
+1. **Other D.** D 3.5 holds: 0.60 to 0.81 within 0.04 of a turn for solutions 3 and 4 at three depths. D 5 and 6 do not pass: 0.53 to 0.72 at
+   +0.06 to +0.12 of a turn on the innermost curve, and another value on the others. The integral must not depend on the curve, so
+   nothing is shown there.
+2. **Periods.** Shape and R of solution 3: h of 4, 5, 6 off by -2.0, -2.6, -2.9 % (bar 1 % missed). Shape of 3 with R = 1: +2.3, +0.8, -0.1 %,
+   and +5.8 % for 3 itself. The shape of the rate over the rest changes from solution to solution, and h feels it.
+3. **Controls.** R for 1 % in h: 12 to 30 %. The path of k with the h of k - 1: 0.011, 0.011, 0.010. Mass 2: the phase is off by 0.25 to 0.5 of a turn.
+   No $`\Theta_c`$: -0.22 to -0.25 of a turn. The rate 10 % too large on the same path: 0.60 to 0.58, **does not fire**.
+
+**B7, written before it is computed.**
+
+- D 4.5, kept back until now: solutions 4, 5 and 6 from rest_shape.csv have one R, within 5 % in size and 0.03 of a turn.
+- The next mode, index $`\mu + 3 i\pi/w_0`$, over the solved field at D 4: the same equation with $`3\pi/w_0`$ in every place. R between 0.5 and 2
+  and within 0.1 of a turn of 0. If it holds, the equations of the higher modes bind the shape, and the list of all modes closes
+  the problem.
