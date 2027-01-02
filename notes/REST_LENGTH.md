@@ -382,6 +382,19 @@ solution 4, which the walk started from, c is 0.5 % of it, where it should be 0.
 −0.051 of a turn. Its second reading did not converge, so it is left out by the rule, and the steps after it failed for
 20 minutes. It is not in the table.
 
+**From 4 to 5, walked on 2027-01-02 (`line`, rows `line45r1` of the pair 4-5).** The walk up from solution 4 (h 7.506,
+A 7.690) closed 8 fields to h 7.99 (the first is solution 4) in steps of 0.06, and then stopped. The core's part is
+1.00 to 1.03 of the tails' closed form on the 6 fields that pass, and turns by −0.207 at h 7.88, never back; the turn
+to solution 5, at h 9.34, was not reached. The two readings part by 0.3, 0.3, 0.8, 1.2, 1.9 and 4.9 % of the tails'
+part up to h 7.88, by 8.5 % at h 7.99 (left out), and the second reading at h 7.80 did not converge (left out). So the
+forecast's 5 % is reached at h 7.9, not at h 8.9. No walk came down from solution 5: the flow solver's state of it,
+read onto these grids, has a closing residual of 5.6e-8, but Newton's first step from it is 0.067, against 3e-5 from
+solution 4. The 1-norm condition estimate of the closing matrix is 5.3e18 there and 7.7e15 at solution 4; its smallest
+pivots, 7.2e-12 and 4.1e-9, are in the last piece and the two pushes, where the loop is closed. The largest entry of
+each piece's block is between 1.4 and 3.2, so nothing is lost inside a piece. The elimination and the evolution of the
+pieces would have to be in double-double, as in the flow solver, to go past h 7.9 (`I1326-line45-dh170` of the third
+raw-data repository, commit 5a4a38f, `r1/cond.log`, `cond2.log`, `iter5.log`).
+
 ### The core's wave from the center's field, off the solutions: forecast
 
 Written 2027-01-02 06:53 UTC, before it is computed. **Question:** at the solutions the core's wave as calculated from
