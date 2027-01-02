@@ -1,0 +1,86 @@
+# Is there an equation for the rate of the center during a rest? (#1326)
+
+Notation as in [REST_LENGTH.md](REST_LENGTH.md) and [REST_GAIN_REVIEW.md](REST_GAIN_REVIEW.md): $`n = D - 2`$, h is half
+the period, $`m^2 = 2 - n/4`$, $`w_0 = 2\,\mathrm{arcoth}\sqrt{D-1}`$, T the proper time left at the center, τ = −ln T,
+F the rate $`\sqrt2\,d|\phi|/d\tau`$ at the center, z = ln(r/T) with T read where the center has the same field, and a
+prime is d/dτ. $`w_\pm`$ and y are the fields of REST_GAIN_REVIEW.md section 1. Results are computed unless marked.
+
+**The idea to test.** F is a free parameter of the steady self-similar core, so the core has no force of its own. To
+second order in a slow drift a solvability condition would give $`F'' = c_1(F)\,F'^2 + c_2(F)\times`$ (incoming wave).
+artanh(1/F) is a straight line in time exactly when $`c_1 = 2F/(F^2-1)`$ and nothing comes in.
+
+## 1. By hand, before any number (2027-01-02)
+
+**No condition follows from the core.** Linearize about the steady core of rate F, with the time dependence
+$`e^{\lambda\tau}`$. A regular center leaves one free number, the change of F. So the equations can be integrated outward
+for every λ and every source. Each source has a solution, and the operator has no adjoint zero mode that decays. The
+slow expansion
+
+```math
+U = \Phi_F + F'\,Y_1 + F''\,Y_2 + F'^2\,Y_3 + \dots
+```
+
+exists for **every** course F(τ).
+
+**What fixes F is the wave that comes in.** $`w_+`$ runs inward for F > 1. Its value at a place Z outside the core is
+free data. Reading the expansion there gives
+
+```math
+w_+(Z,\tau) = W_0(F) + W_1 F' + W_2 F'' + W_3 F'^2 ,
+```
+
+so that $`c_1 = -W_3/W_2`$ and $`c_2 = 1/W_2`$ at that Z. Two things differ from the idea. There is a term
+$`W_1F'`$, of lower order than the two that were asked for. And all coefficients depend on Z.
+
+**They have no limit far out.** With $`\delta y = e^{S}`$ the linear tail obeys
+$`S_z^2 + nS_z + 2n = (S_z+S_\tau)^2/F^2`$ to leading order, and so
+
+```math
+S = gz + \beta F' z^2 + (\gamma F'' + \delta F'^2)\,z^3 + \dots ,\qquad p = \frac{2g}{F^2} - 2g - n ,
+```
+
+```math
+\beta = -\frac{g\,g_F}{F^2p},\qquad \gamma = -\frac{2g\beta}{3F^2p},\qquad
+\delta = -\frac1{3p}\Big[\frac{2g\beta_F + (2\beta+g_F)^2}{F^2} - 4\beta^2\Big].
+```
+
+$`W_2`$ grows like $`z^3`$ and $`W_3`$ like $`\beta^2z^4/2`$, times $`e^{gz}`$ with a complex g. So $`-W_3/W_2`$ grows like
+z and passes through every value. In the exponent the ratio −δ/γ is finite, but complex.
+
+**Why the projection does not exist.** The tail of a disturbance is $`e^{\gamma(\lambda)z}`$ with
+
+```math
+(F^2-1)\gamma^2 + (nF^2-2\lambda)\gamma + 2nF^2-\lambda^2 = 0 ,
+```
+
+and its two roots have the same real part for $`|\lambda - \tfrac n2| < m\sqrt{n(F^2-1)}`$. This is the continuous spectrum
+of the core. It holds λ = 0 exactly when $`F^2 > 8/(10-D)`$, the condition for endless light rings in CORE_RINGS.md. The
+zero mode ∂Φ/∂F is then not separated from the rest of the spectrum, and a wave that comes in is not answered by F alone.
+
+## 2. What takes its place (*formal*)
+
+The field of a solution is smooth on the past light cone. REST_LENGTH.md uses this for one power
+$`\lambda_0 = \mu + i\pi/w_0`$. It holds for every power $`\lambda_q = \mu + i\pi(2q+1)/w_0`$, q = 0, 1, 2, …:
+
+```math
+I_q[F] = \int_{\rm rest}(\Psi\,\partial_n\varphi_q-\varphi_q\,\partial_n\Psi)\,ds
+       = 8\,\Theta\,e^{-nh}\,e^{\lambda_q(\vartheta+w_0/2)} ,\qquad \varphi_q = e^{\lambda_q\eta}J_{-\lambda_q}(m\rho) .
+```
+
+The left side is a functional of the course alone, by $`\Phi_F + F'Y_1`$ at the place of the center. One complex number
+for each q ≥ 0 is as much as one real function over a half period. So this set is an equation for the course. It is not
+local in time: each q weighs a stretch of the rest.
+
+## 3. Forecast, committed before any comparison
+
+1. **$`c_1 = 2F/(F^2-1)`$ fails,** at D 4 and at D 5, because there is no such function. At Z = 0.6, 1, 2 and 3 the values of
+   $`-W_3/W_2`$ at F = 2 differ by more than a factor of 2 among each other, or change sign.
+2. $`W_1F'`$ is larger than $`W_2F''`$ and $`W_3F'^2`$ over the middle of a rest at Z = 0.6 and 1, D 4, solutions 3 to 6.
+3. The disturbances of a core in a box, $`w_+(Z) = 0`$, all grow at rates inside the segment of section 1, and their number
+   rises with Z by $`\frac{1}{\pi}|{\rm Im}\,g|`$ per unit of Z at least. With n = 3 in place of 2 the segment is wrong: this must fail.
+4. Then the straight line at D 4 is no law of the core. The family $`F'' = kF F'^2/(F^2-1)`$ has k = 2 for a straight
+   artanh(1/F) and k = 3 for a center at a constant distance from O (by hand). I expect the best k at D 5 to differ from the
+   one at D 4 by more than 0.3, and not to be the same for solutions 4 to 7.
+5. **The set of section 2.** With nothing fitted, q = 1 holds at solutions 5 and 6, D 4, within 25 % and 0.1 of a turn, on
+   ln(r/T) = 0.6 and 1. I am not sure of this one: the weight of q = 1 may sit at the end of the rest, where the core is not
+   steady. If it fails there, the set is no usable equation either.
