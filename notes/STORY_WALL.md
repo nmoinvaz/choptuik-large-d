@@ -97,4 +97,5 @@ on the 25 % and on the closed form of the arrival were set after the numbers wer
 **Next test:** disturb the center alone at 0.05, 0.3 and 0.6 of its rest (`center_flow.py`, solution 3, D 4) and read
 how far the cone's next reversal moves. Forecast: clearly, little, not at all.
 
-**Reproduce:** `python3 solver/newmath/story_wall.py check` exits 0, and 1 with `--mutate=nowall`, `mass`, `rate`, `light`.
+**Reproduce:** `python3 solver/newmath/story_wall.py check` exits 0, and 1 with `--mutate=nowall`, `mass`, `rate`,
+`light`.
