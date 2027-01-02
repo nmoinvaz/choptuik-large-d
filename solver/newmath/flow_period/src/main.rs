@@ -111,6 +111,7 @@ fn radius(g: &Grid, st: &Stage, z: &mut Vec<DV>, it: usize) -> f64 {
 /// largest step x spectral radius: the explicit method's stability
 static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static FLOOR: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+static DHCAP: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static PINH: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
 /// adaptive steps over a time t: the end and the steps as fractions of t
@@ -416,6 +417,9 @@ impl Sol {
             q = if k == 0 { gh[0].clone() } else { mvd(m2, mm, &j[k], &q).iter().zip(&gh[k]).map(|(a, b)| *a + *b).collect() };
         }
         let p = p.unwrap();
+        if std::env::var("FLOW_WHERE").is_ok() {
+            println!("    largest entry of the product of all pieces {:.1e}", p.0.iter().fold(0.0f64, |a, v| a.max(v.abs())));
+        }
         let (n, c) = (m0 + 1, self.phase());
         let pin = *PINH.get().unwrap();
         let ld = n.next_multiple_of(8);
@@ -452,7 +456,8 @@ impl Sol {
         let mut b: Vec<DD> = t[s].iter().map(|v| -*v).collect();
         b.push(DD::ZERO);
         l.lu.solve(&mut b);
-        let dh = b[l.ps];
+        let cap = *DHCAP.get().unwrap();
+        let dh = if b[l.ps].hi.abs() > cap { f(cap.copysign(b[l.ps].hi)) } else { b[l.ps] };
         let mut d = push(&b[..l.ps], dh, true);
         d.truncate(s);
         (d, dh)
@@ -701,6 +706,7 @@ fn main() {
     let int = |k: &str, d: usize| kw.get(k).map_or(d, |v| v.parse().unwrap());
     CFL.set(num("cfl", 5.0)).unwrap();
     FLOOR.set(num("floor", 0.0)).unwrap();
+    DHCAP.set(num("dhcap", f64::INFINITY)).unwrap();
     PINH.set(kw.contains_key("pinh")).unwrap();
     grid::MUTATE.set(kw.get("mutate").unwrap_or(&"").to_string()).unwrap();
     let spec = |s: Spec| Spec {
