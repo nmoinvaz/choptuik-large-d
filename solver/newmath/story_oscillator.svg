@@ -21,25 +21,25 @@
 <circle cx="251.8" cy="467.4" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 4: 0.958 at -0.239 of a turn</title></circle>
 <circle cx="246.6" cy="467.1" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 5: 0.955 at -0.244 of a turn</title></circle>
 <circle cx="245.9" cy="466.6" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 6: 0.952 at -0.245 of a turn</title></circle>
-<circle cx="274.0" cy="503.9" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 1.184 at -0.224 of a turn</title></circle>
-<circle cx="245.1" cy="506.0" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 1.181 at -0.246 of a turn</title></circle>
-<circle cx="234.1" cy="509.2" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 1.200 at -0.255 of a turn</title></circle>
+<circle cx="292.8" cy="511.3" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 1.248 at -0.211 of a turn</title></circle>
+<circle cx="267.7" cy="518.5" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 1.263 at -0.230 of a turn</title></circle>
+<circle cx="257.1" cy="523.6" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 1.286 at -0.238 of a turn</title></circle>
 <circle cx="361.3" cy="240.0" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 2: 0.792 at +0.077 of a turn</title></circle>
 <circle cx="375.7" cy="286.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 3: 0.791 at +0.020 of a turn</title></circle>
 <circle cx="381.1" cy="302.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 4: 0.817 at +0.001 of a turn</title></circle>
 <circle cx="383.8" cy="306.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 5: 0.833 at -0.003 of a turn</title></circle>
 <circle cx="387.7" cy="307.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 6: 0.856 at -0.005 of a turn</title></circle>
-<circle cx="374.0" cy="288.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 0.780 at +0.017 of a turn</title></circle>
-<circle cx="376.5" cy="303.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 0.790 at -0.000 of a turn</title></circle>
-<circle cx="379.6" cy="308.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 0.808 at -0.006 of a turn</title></circle>
+<circle cx="380.3" cy="277.1" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 0.826 at +0.029 of a turn</title></circle>
+<circle cx="386.3" cy="289.2" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 0.851 at +0.015 of a turn</title></circle>
+<circle cx="390.4" cy="293.7" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 0.873 at +0.010 of a turn</title></circle>
 <circle cx="412.7" cy="250.0" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 2: 1.047 at +0.048 of a turn</title></circle>
 <circle cx="416.8" cy="288.4" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 3: 1.028 at +0.013 of a turn</title></circle>
 <circle cx="418.7" cy="303.1" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 4: 1.036 at -0.000 of a turn</title></circle>
 <circle cx="416.9" cy="305.3" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 5: 1.025 at -0.002 of a turn</title></circle>
 <circle cx="417.7" cy="305.6" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4, solution 6: 1.030 at -0.002 of a turn</title></circle>
-<circle cx="421.8" cy="298.7" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 1.054 at +0.004 of a turn</title></circle>
-<circle cx="417.7" cy="312.9" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 1.031 at -0.009 of a turn</title></circle>
-<circle cx="415.6" cy="315.9" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 1.020 at -0.012 of a turn</title></circle>
+<circle cx="431.5" cy="284.5" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 4: 1.115 at +0.015 of a turn</title></circle>
+<circle cx="431.5" cy="295.7" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 5: 1.111 at +0.006 of a turn</title></circle>
+<circle cx="430.1" cy="298.4" r="6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"><title>D 4.5, solution 6: 1.102 at +0.004 of a turn</title></circle>
 <circle cx="412.6" cy="303.0" r="15" fill="none" stroke="#0b0b0b" stroke-width="2.5"/>
 <text x="275.0" y="560.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">gain, real part</text>
 <text x="52.0" y="80.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">imaginary part</text>
