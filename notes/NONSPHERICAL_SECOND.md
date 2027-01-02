@@ -283,7 +283,7 @@ step, and the first row below zero with 28 vectors is resolved (residual below 1
 | type | l | rows with Re λ > 0 | of them passing the filter | next row, Re λ |
 |---|---|---|---|---|
 | scalar | 2, 3, 4 | 4 | 2 | −0.57, −0.60, −0.56 |
-| scalar | 6 | 4 | 2 (the larger one from spacing 0.014 on) | @N6@ |
+| scalar | 6 | 4 | 2 (the larger one from spacing 0.014 on) | −0.51 |
 | scalar | 8 | 3 | 1 | −0.017 |
 | scalar | 9, 10 | 2 | 0 | −0.011, −0.083 |
 | vector, test | 2 to 7 | 1 | 1 | −0.42 to −0.49 |
