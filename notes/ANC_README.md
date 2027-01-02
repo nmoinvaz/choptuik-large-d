@@ -1,14 +1,16 @@
 # The family paper's data file for a stranger: proposed additions (#1326)
 
 ```
+ WHAT READS WHAT   (boxes are files, arrows are programs; k is the number of the solution)
+
  paper/family/anc/solution_harmonics.csv
  ├─ center(s) ───────────── march outward, numpy ──────────────┐
  │                          march_from_center.py               ▼  compare: all six agree
  ├─ cone(s), radius(s) ──── two linear ODEs along the cone ──► radius, field and h = d(r phi)/dr on the cone
  │                                                             │
  └─ march and h on the cone ── march_start.py ──► start ──► flow_period (double-double) ──► Delta
-                                                              k = 1, 2, 3: solved, to the file's digits
-                                                              k = 4, 5, 6: the start cannot be evolved
+                                                              k = 1, 2, 3: solved, to grid 1's error
+                                                              k = 4, 5, 6: not solved
 ```
 
 Nothing under `paper/` is changed here. The two programs are in [solver/newmath](../solver/newmath).
@@ -31,7 +33,7 @@ RESOLUTION AND ARITHMETIC that give the paper's ten decimals of Delta for k = 2,
   domain: Delta differs from the file's by 2e-12, 2e-11 and 3e-11. For k = 4 this was from a start
   near the solution: a march from the center values did not give a good enough one.
   A separate multiple-shooting program with N points in s and a double-double residual: N = 152 was
-  enough for k = 2 (1e-11), N = 256 for k = 3 (7e-12); float64 alone left errors of 6e-9 and 1e-5.
+  enough for k = 2 (1e-11), N = 256 for k = 3 (7e-12). In float64 alone k = 2 scattered by 6e-9.
   It did not solve k = 4 with N up to 288.
 ```
 
@@ -44,8 +46,8 @@ Sources of the figures:
 | 4 | +3.4e-11 (from a stored solution, its period moved ±0.09 %) | no solution |
 
 Program 5 is [flow_period](../solver/newmath/flow_period/README.md); its rows are `G1_*` in
-[flow_period_solves.csv](../solver/newmath/flow_period_solves.csv). The second program is in no repository. Its figures
-are from the raw folder `I1326-repro-m3` (restart_periods.csv).
+[flow_period_solves.csv](../solver/newmath/flow_period_solves.csv). The second program is in no
+repository. Its periods are in [restart_periods.csv](../solver/newmath/restart_periods.csv).
 
 ## 2. A march from the center, beside example.py
 
@@ -97,7 +99,7 @@ python3 march_start.py 2 start2.txt
 flow_period/target/release/flow_period solve start2.txt solution2.txt dh=0.003848154261
 ```
 
-`dh` moves the half period of the start (here +0.1 %), so that the solve cannot keep it. Each solution was solved from
+`dh` moves the half period of the start (here +0.1 %), so that the solve cannot keep it. Each solution was tried from
 both sides, on grid 1 with 2 threads, on an M3 with other jobs running (numerical evidence):
 
 | k | Δ minus the file's, both sides | Newton steps | time per solve |
@@ -105,22 +107,34 @@ both sides, on grid 1 with 2 threads, on an M3 with other jobs running (numerica
 | 1 | +8.6e-14 | 3 | 1.3 to 1.5 min |
 | 2 | -1.8e-12 | 4 | 4 min |
 | 3 | -1.9e-11 | 4 | 7 to 8 min |
-| 4, 5, 6 | no solve: the start cannot be evolved | | |
+| 4 | not solved: 10 damped steps took the residual from 0.48 to 0.13 and 0.11 | 10 | 45 min, stopped |
+| 5, 6 | not solved: one Newton step tried | | |
 
 The difference is the error of grid 1, not an error bar.
 
-**Size.** What exists is march_from_center.py (111 lines), march_start.py (54) and flow_period (1665 lines of Rust and
-the 20 lines of `flow_period.py start`), on the public crate multidouble for the arithmetic. A copy that only solves
-would drop the second engine (146 lines) and the other commands (about 135): an estimate of about 1600 lines in all.
+**Size.** What exists is march_from_center.py (111 lines), march_start.py (56) and flow_period (1982 lines of Rust and
+the 19 lines of `flow_period.py start`), on the public crates multidouble and multishoot and on rayon. A copy that only
+solves would drop the second engine, the misfit code and the other commands: an estimate of about 1600 lines in all.
 
 **Running.** k = 1 to 3, once each, take under 15 minutes on 2 threads.
 
-**Not solved: k = 4 to 6.** The solver stops with "the start cannot be evolved". Its own stored solutions of these three
-converge on such grids after their periods are moved by about ±0.1 % (flow_period_solves.csv), so the march's start is
-what falls short. The cause is not found:
+**Not solved: k = 4 to 6.** flow_period's stored solutions of these three converge after their periods are moved by
+0.05 to 0.1 % (grid 1 for k = 4 and 5, grid 2 for k = 6;
+[flow_period_solves.csv](../solver/newmath/flow_period_solves.csv)). So it is the march's start that falls short.
 
-- A higher polynomial degree next to the cone (18 for 10), 256 points in the march and 30 or 40 pieces changed nothing.
-- Next to the cone the field equation's residual is 7e-9 for the start of k = 3, which solves, and 2e-8 for k = 4.
+| k | points in the march | largest residual of the start in the unused field equation | what happens |
+|---|---|---|---|
+| 1 | 192 | 3.5e-7 | solves |
+| 2 | 192 | 2.1e-6 | solves |
+| 3 | 192 | 9.0e-6 | solves |
+| 4 | 192 | 1.2e-4 | the start cannot be evolved |
+| 4 | 256 | 1.4e-5 | damped Newton steps, not solved |
+| 5 | 384 | 2.6e-2, next to the center | one step taken |
+| 6 | 384 | 2.7e-1, next to the center | one step taken |
+
+- With 192 points the solver also stops on the starts of k = 5 and 6 ("the start cannot be evolved").
+  march_start.py therefore uses 256 points for k = 4 and 384 for k = 5 and 6.
+- The start of k = 4 has about the residual of k = 3's, which solves. Why its Newton iteration is damped is not found.
 - flow_period's README gives the growth of an error near the cone that is not smooth: 10¹⁰ to 10¹³.
 
 Whoever wants k = 4 to 6 from the file needs a better start. We have no estimate of the work for that.
