@@ -34,11 +34,12 @@ MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate="
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 LEVELS = (2.6, 2.2, 2.0, 1.8)
 GRID = 4096
-# solution and D of the stored states; the second file of a pair is another grid or the other program, compared and not stored
+# solution and D of the stored states; the second file of a pair is another grid (G) or the other program (M), compared and not stored. D 4 is in solution_harmonics.csv
 STATES = ["s3_3.4_M192 s3_3.4_M128", "s4_3.4_M192 s4_3.4_G2", "s5_3.4_G3 s5_3.4_G2", "s3_3.5_M192 s3_3.5_G1", "s4_3.5_M160 s4_3.5_G1", "s6_3.8_G2 s6_3.8_G1",
           "s3_4.5_G1 s3_4.5_M96", "s4_4.5_G2", "s5_4.5_G2", "s6_4.5_G3 s6_4.5_G2", "s7_4.7668_G2 s7_4.7668_W", "s3_5_G1 s3_5_M96", "s4_5_G2", "s5_5_G3 s5_5_G2",
           "s6_5_G3 s6_5_G2", "s7_5_G3 s7_5_G2", "s3_6_G1 s3_6_M96", "s4_6_G2", "s5_6_G2", "s6_6_G2", "s7_6_G3 s7_6_G2", "s4_7_G2", "s5_7_G3 s5_7_G2", "s6_7_G2 s6_7_G1",
-          "s7_7_G3 s7_7_G2"]
+          "s7_7_G3 s7_7_G2",
+          "s3_4_G3 s3_4_M128", "s4_4_G2 s4_4_M192", "s5_4_G3 s5_4_G2", "s6_4_G3 s6_4_G2"]
 
 
 def verdict(ok, text):
@@ -150,15 +151,15 @@ def read(path, tol=1e-9):
 
 
 def write():
-    out, top = ["solution,D,half_period,n,cos_part,sin_part"], {}
+    out = ["solution,D,half_period,n,cos_part,sin_part"]
     for names in STATES:
         R = [read(next(p for p in (os.path.join(ARGS[1], d, n + e) for d, e in (("track", ".track"), ("rts", ".rts"))) if os.path.exists(p))) for n in names.split()]
         a = R[0]
-        out += [f"{a.k},{a.D:g},{a.h:.12f},{2 * i + 1},{c.real:.11f},{-c.imag:.11f}" for i, c in enumerate(a.c)]
+        out += [] if a.D == 4 else [f"{a.k},{a.D:g},{a.h:.12f},{2 * i + 1},{c.real:.11f},{-c.imag:.11f}" for i, c in enumerate(a.c)]
         if len(R) > 1:
             x = np.linspace(0.1, 0.9, 1601)
-            top[names] = [np.abs(a(x * a.h, d) - R[1](x * R[1].h, d)).max() for d in range(4)]
-            print(f"{names}: half periods {a.h - R[1].h:+.1e}, largest difference of F, F', F'', F''' " + " ".join(f"{v:.0e}" for v in top[names]))
+            top = [np.abs(a(x * a.h, d) - R[1](x * R[1].h, d)).max() for d in range(4)]
+            print(f"{names}: half periods {a.h - R[1].h:+.1e}, largest difference of F, F', F'', F''' " + " ".join(f"{v:.0e}" for v in top))
     head = "# F = sqrt2 dphi/d(-ln T) at the center, T the proper time left: the sum over n of cos_part cos(n x) + sin_part sin(n x), x = pi tau/half_period, tau = 0 at a reversal\n"
     with open(HARMONICS, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(out) + "\n")
@@ -455,7 +456,7 @@ def first_picture(S, color):
         t = t[R(t) > 1.05]
         curve(svg, U, V, t, R.angle(t)[1], color[k])
     G.callout(svg, U(5), V(S[4.0, 6].angle(5)[1][0]), "even growth, solution 6", dx=10, dy=-46)
-    G.callout(svg, U(1.08), V(0.035), "decaying oscillation", dx=14, dy=70)
+    G.callout(svg, U(1.08), V(0.035), "oscillation", dx=14, dy=70)
     return svg.finish(G.footnote(svg, ["solution_harmonics.csv; notes/CENTER_DATA.md"], None, [], top + 352))
 
 
