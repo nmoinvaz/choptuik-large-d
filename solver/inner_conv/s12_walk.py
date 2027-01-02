@@ -459,7 +459,8 @@ def low_rows(d):
         add(D, delta, M, J, a, off=off, sec=sec)
     if os.path.exists(f"{d}/walk12/checks.jsonl"):
         with open(f"{d}/walk12/checks.jsonl", encoding="utf-8") as f:
-            for c in map(json.loads, f):
+            last = {(c["D"], c["M"], c["J"], c["a"], c["off"], c["from_M"], c["from_J"]): c for c in map(json.loads, f)}          # a rerun repeats a record
+            for c in last.values():
                 add(c["D"], float(c["Delta"]), c["M"], c["J"], c["a"], f"{c['off']:g}" if c["off"] else "", c["from_M"], c["from_J"],
                     f"{c['difference']:+.1e}", sec=f"{c['seconds']:.0f}")
     return [r for _, r in sorted(rows, key=lambda v: -v[0])]

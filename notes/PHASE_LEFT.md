@@ -104,7 +104,7 @@ the three numbers at the D on the way were stored before too (`data/s12_forecast
 | 27 | 3.184722 | −1.7518 | −0.0475 |
 | 25 | 3.407246 | −2.0057 | −0.0416 |
 | 24 | 3.535847 | −2.1490 | −0.0392 |
-| 22 | 3.837581 | −2.4742 | −0.0360 |
+| 22 | 3.837584 | −2.4742 | −0.0359 |
 | 21 | 4.016060 | −2.6589 | −0.0352 |
 | 20 | 4.217616 | −2.8607 | −0.0350 |
 
@@ -130,7 +130,8 @@ From D = 25 down each solve is listed with the one it started from (`data/s12_lo
 | 97 | 3800 | from M 97, J 3400 | 4.217542346 |
 
 M = 113 and 121 agree to 2.2×10⁻⁸.  Below them the period swings with M and does not approach steadily: M = 97 alone
-is 7×10⁻⁵ off.  The solves at D = 21 to 24.5 have fewer harmonics, and their errors can be of that size.
+is 7×10⁻⁵ off.  The moved start was run at M = 97 and J = 3400.  Higher up the error is smaller: from M = 97 to 105
+the period moves by 2.4×10⁻⁶ at D = 22 and by 1.5×10⁻⁵ at D = 21.  The solves at D = 23 to 24.5 have no step in M.
 
 **It is solution 12.**  The branch is continuous from D = ∞, and each start is a polynomial in 1/(D − 2) through the
 points before it.  From D = 24.5 to 22 the period that the solve finds is within 1.1×10⁻⁶ of that polynomial.  Three
