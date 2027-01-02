@@ -27,6 +27,9 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CASCADE_DD.md](CASCADE_DD.md) | Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
+| [CENTER_BALANCE.md](CENTER_BALANCE.md) | Exact balances of the core and the course of the center's rate (#1326) |
+| [CENTER_COURSE.md](CENTER_COURSE.md) | The core gives no equation of its own for the rate of the center during a rest (#1326) |
+| [CENTER_DATA.md](CENTER_DATA.md) | The rate at the center between two reversals: what the data say about an equation (#1326) |
 | [CENTER_FLIP.md](CENTER_FLIP.md) | The center's reversal by itself is a bounce; what holds the period (#1326) |
 | [CENTER_POLE.md](CENTER_POLE.md) | The pole of the field at the center beside each reversal (#1326) |
 | [CENTER_SHIFT.md](CENTER_SHIFT.md) | Is a miss a phase that one region adds? The period law and the growing-rate chain (#1326) |
@@ -133,6 +136,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LIT_REVIEW.md](LIT_REVIEW.md) | Literature review of the novelty and priority claims |
 | [LOADER_FIX.md](LOADER_FIX.md) | Loader fix: `dd_fits_mp.load_points` reads the doubles, not their decimal strings |
 | [LOCKED_PAIRS.md](LOCKED_PAIRS.md) | When two modes lock to the echoing period (#1335) |
+| [LOOP_SECOND_ROUND.md](LOOP_SECOND_ROUND.md) | Does a second round of the loop explain what is left? (#1326) |
 | [LOWD_FIGURES.md](LOWD_FIGURES.md) | The low-D figures after the tilted march (#1234) |
 | [LOW_COUNT.md](LOW_COUNT.md) | Choptuik's solution has one growing spherical mode down to D = 3.05 (#1326) |
 | [LOW_D.md](LOW_D.md) | Low D: how close to D = 3 the solvers get |
@@ -208,6 +212,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PERIOD_ALL.md](PERIOD_ALL.md) | One formula for the period of every echoing solution (#1326) |
 | [PERIOD_CLOSURE.md](PERIOD_CLOSURE.md) | What fixes the period of the higher echoing solutions: one relation of two (#1326) |
 | [PERIOD_EVERY.md](PERIOD_EVERY.md) | One formula for the period of every echoing solution, 1 to 50, from low D up (#1326) |
+| [PERIOD_FROM_ENDS.md](PERIOD_FROM_ENDS.md) | Half periods calculated from the dimension alone, within 1.2 to 3.8 % (#1326) |
 | [PERIOD_SCAN_D4.md](PERIOD_SCAN_D4.md) | Is there another echoing solution in four dimensions? A scan over the period (#1326) |
 | [PHASE_CURVES.md](PHASE_CURVES.md) | The two curves of the half-turn rule: not derived |
 | [PHASE_LEFT.md](PHASE_LEFT.md) | The phase that the scaling law leaves over at low D (#1326) |
@@ -312,6 +317,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [STORY_REVIEW.md](STORY_REVIEW.md) | Referee's report on the story of reversals and rests, link by link (#1326) |
 | [STORY_WALL.md](STORY_WALL.md) | The center, the wall and the end of a rest: how far the picture of a decay goes (#1326) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
+| [TAILFAC.md](TAILFAC.md) | The far part's factor from held solves, away from the solutions (#1326) |
 | [TAIL_RESONANCES.md](TAIL_RESONANCES.md) | The tail's own factor is a known function times a sum of resonances (#1326) |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
 | [TEN_ALL_D.md](TEN_ALL_D.md) | Solutions 10 and 11 at every D from 56 up: a polynomial in 1/(D - 2) each (#1326) |

@@ -587,7 +587,7 @@ def plot():
         return X, Y
     for x0, side, y, yt, name, value in ((56, 380, (2, 13), (2, 4, 6, 8, 10, 12), "half period h", lambda r: float(r["h"])),
                                          (500, 250, (0, 6), (0, 1, 2, 3, 4, 5, 6), "calculated too long by, %", lambda r: 100 * (float(r["h"]) / float(r["solved_h"]) - 1))):
-        X, Y = frame(x0, side, (3.3, 5.6), y, (3.5, 4, 4.5, 5, 5.5), yt, "dimension D", name)
+        X, Y = frame(x0, side, (3.3, 6.15 if "period" in name else 5.6), y, (3.5, 4, 4.5, 5, 5.5), yt, "dimension D", name)
         for k in (3, 4, 5, 6):
             q = sorted((float(r["D"]), float(r["solved_h"]), value(r)) for r in R if r["solution"] == str(k))
             if "period" in name:
@@ -595,11 +595,7 @@ def plot():
                 svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="2.5" points="{pts}"/>')
             for a, _, c in q:
                 svg.add(f'<circle cx="{X(a):.1f}" cy="{Y(c):.1f}" r="4.5" fill="{color[k]}" stroke="{G.SURFACE}" stroke-width="1"/>')
-            a, b, c = q[0] if k < 6 else q[-1]
-            if "period" in name:
-                svg.text(X(a) + (4 if k < 6 else 12), Y(c) - 14, f"solution {k}", size=14, fill=color[k], weight="bold")
-            else:
-                svg.text(X(q[-1][0]) + 10, Y(q[-1][2]) + 5, str(k), size=14, fill=color[k], weight="bold")
+            svg.text(X(q[-1][0]) + 10, Y(q[-1][2]) + 5, f"solution {k}" if "period" in name else str(k), size=14, fill=color[k], weight="bold")
     low = G.footnote(svg, ["period_from_ends.csv; notes/PERIOD_FROM_ENDS.md"], None, ["solutions 4 and up outside D 4 and 5 were forecast; the size of the field is not reproduced, it is 12 to 14 % too small"], top + tall + 64)
     text = svg.finish(low)
     if "check" in OPT:

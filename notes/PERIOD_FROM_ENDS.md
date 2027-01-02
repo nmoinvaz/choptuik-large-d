@@ -113,9 +113,9 @@ Between them artanh(1/F) is the cubic that joins them, plus m sin²πu. Unknown:
 | commit | prediction | outcome |
 |---|---|---|
 | 3053cd4f4 | ends from 4 and 5: within 0.5 to 0.8 %; corrected by the miss at 5 within 0.15 and 0.3 % | first held, second **missed** at D 4 (−0.32 %) |
-| 10:09 UTC | ends from one: 1 % at D 4, 0.5 % at D 5 | held in all seven |
-| 10:09 UTC | no root between the solutions | held, after an error was found: a loop with 64 points in place of 200 gave false ones |
-| 10:28 UTC | D 6 within 1 %, D 7 within 2 % | **missed** |
+| 67d15a53a | ends from one: 1 % at D 4, 0.5 % at D 5 | held in all seven |
+| 67d15a53a | no root between the solutions | held, after an error was found: a loop with 64 points in place of 200 gave false ones |
+| 811c56c31 | D 6 within 1 %, D 7 within 2 % | **missed** |
 | d915d6321 | `none` too long by less than 5.5, 3.5, 2.5 % for solutions 4, 5, 6 at all other stored D from 3.4 to 5.5 | held, 33 of 33 |
 
 **Open forecast, 2027-01-02 11:19 UTC.** No step is solved at D 5.3 and 5.5. The formula gives **1.2085 and 1.1376**.
