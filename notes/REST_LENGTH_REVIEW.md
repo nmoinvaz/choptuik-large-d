@@ -118,13 +118,14 @@ field. No rival here does that.
 - **It depends on the reading.** C is the mean over two curves, up to 0.7 of the rest. On single curves, z = 0.3 to 1.5,
   and ends from 0.5 to 0.8, the spread over the solutions is 1 to 19%, and the size runs from about 0.9 to 1.3. (One
   case is left out, z = 1.5 to 0.8, where the curve comes too near the light cone.)
-- **The solved field gives another C** at D 4: 1.11 to 1.38. The steady tail gives 0.95.
+- **The solved field gives another C** at D 4: 1.18 to 1.35. The steady tail gives 0.95. (The numbers over the solved
+  field, here and below, were read again after the review with the center's clock as the states give it.)
 
 **A term of order one is missing, yes.** The function φ obeys the free equation, but the rest has a reversal at both
 ends. The core's wave passes the later reversals too, like the tails in section 1, at its own complex rapidity. That
 factor can be calculated. I get 0.60 at +0.26 of a turn at D 4 for the rate F = 2 (0.53 at +0.21 for 1.6, 0.64 at +0.29
 for 2.3), the value of the note (`rest_length_review.py factor D F`, formula in its docstring). It takes the quarter
-turn away. What is left has the size 0.57 to 0.59 for the steady tail and 0.67 to 0.83 for the solved field, where 1 is
+turn away. What is left has the size 0.57 to 0.59 for the steady tail and 0.71 to 0.81 for the solved field, where 1 is
 due. So "0.95 to 0.97" is a value without a factor that belongs there, and its nearness to 1 means nothing.
 
 This is the kind of error that my own reading at D = ∞ had: a factor taken at one real place where it has to go along
@@ -163,7 +164,7 @@ withdrawn factor. The forecasts are committed before their results, as the histo
 3. The size passes with the wrong mass (section 4).
 
 **"D 3.5 to 4.5" in verdict 1** is too wide: at D 3.5 only solutions 3 and 4 were read, over the solved field, with C
-from 0.85 to 1.14 over the curves.
+from 0.95 to 1.04 over the curves.
 
 ## 7. Sentences to change
 
