@@ -189,17 +189,10 @@
 <g><circle cx="113.1" cy="885.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5, solutions 2 and 3: 0.2070</title></g>
 <g><circle cx="136.6" cy="908.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solutions 2 and 3: 0.1359</title></g>
 <g><circle cx="160.1" cy="913.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 7, solutions 2 and 3: 0.1229</title></g>
-<g><circle cx="230.7" cy="892.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10, solutions 2 and 3: 0.1810</title></g>
 <g><circle cx="277.8" cy="892.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 12, solutions 2 and 3: 0.1808</title></g>
 <g><circle cx="371.9" cy="897.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 16, solutions 2 and 3: 0.1666</title></g>
-<g><circle cx="70.7" cy="861.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.2, solutions 3 and 4: 0.3219</title></g>
-<g><circle cx="73.1" cy="859.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3, solutions 3 and 4: 0.3316</title></g>
-<g><circle cx="74.2" cy="872.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.35, solutions 3 and 4: 0.2643</title></g>
 <g><circle cx="75.4" cy="873.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.4, solutions 3 and 4: 0.2608</title></g>
-<g><circle cx="76.6" cy="873.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45, solutions 3 and 4: 0.2576</title></g>
 <g><circle cx="77.8" cy="874.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5, solutions 3 and 4: 0.2547</title></g>
-<g><circle cx="80.1" cy="875.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.6, solutions 3 and 4: 0.2496</title></g>
-<g><circle cx="82.5" cy="875.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7, solutions 3 and 4: 0.2478</title></g>
 <g><circle cx="84.8" cy="877.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.8, solutions 3 and 4: 0.2418</title></g>
 <g><circle cx="87.2" cy="877.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.9, solutions 3 and 4: 0.2389</title></g>
 <g><circle cx="89.5" cy="878.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solutions 3 and 4: 0.2361</title></g>
@@ -219,8 +212,6 @@
 <g><circle cx="195.4" cy="941.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8.5, solutions 3 and 4: 0.0738</title></g>
 <g><circle cx="230.7" cy="924.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 10, solutions 3 and 4: 0.1007</title></g>
 <g><circle cx="277.8" cy="917.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 12, solutions 3 and 4: 0.1157</title></g>
-<g><circle cx="289.5" cy="916.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 12.5, solutions 3 and 4: 0.1161</title></g>
-<g><circle cx="301.3" cy="915.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 13, solutions 3 and 4: 0.1185</title></g>
 <g><circle cx="371.9" cy="915.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 16, solutions 3 and 4: 0.1199</title></g>
 <g><circle cx="89.5" cy="903.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4, solutions 4 and 5: 0.1480</title></g>
 <g><circle cx="96.6" cy="906.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 4.3, solutions 4 and 5: 0.1416</title></g>
@@ -257,7 +248,6 @@
 <g><circle cx="121.3" cy="929.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5.35, solutions 5 and 6: 0.0923</title></g>
 <g><circle cx="123.6" cy="929.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5.45, solutions 5 and 6: 0.0914</title></g>
 <g><circle cx="127.2" cy="930.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5.6, solutions 5 and 6: 0.0897</title></g>
-<g><circle cx="130.7" cy="916.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 5.75, solutions 5 and 6: 0.1163</title></g>
 <g><circle cx="136.6" cy="934.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6, solutions 5 and 6: 0.0839</title></g>
 <g><circle cx="148.4" cy="941.5" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6.5, solutions 5 and 6: 0.0738</title></g>
 <g><circle cx="150.7" cy="943.2" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 6.6, solutions 5 and 6: 0.0716</title></g>
