@@ -81,7 +81,7 @@ attempts:
 
 - **A second reading.** The core's wave passes the later reversals too, like the tails in step 2, at its own complex
   rapidity. That factor is 0.60 at +0.26 of a turn for the rate F = 2 at D 4. It takes the quarter turn of C away. What
-  is left is 0.57 to 0.59 for the steady tail and 0.67 to 0.83 for the solved field, where 1 is due. I put it in
+  is left is 0.57 to 0.59 for the steady tail and 0.71 to 0.81 for the solved field, where 1 is due. I put it in
   **after** the turn was seen. The review ([REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md)) finds that it belongs there.
   The numbers of section 2 are without it.
 - φ with the potentials in, by the march of REST_WAVE.md: the result depends on the curve, since further modes are mixed
@@ -99,11 +99,12 @@ along ln(r/T) = 0.6 and 1, up to 0.7 of the rest. C is the mean of the two.
 | D | solution 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
 | 4 | 0.972 at −0.217 | 0.958 at −0.239 | 0.955 at −0.244 | 0.952 at −0.245 | |
-| 4.5 | | 1.184 at −0.224 | 1.181 at −0.246 | 1.200 at −0.255 | |
-| 5 | | 1.509 at −0.143 | 1.563 at −0.181 | 1.620 at −0.207 | 1.685 at −0.224 |
+| 4.5 | | 1.248 at −0.211 | 1.263 at −0.230 | 1.286 at −0.238 | |
+| 5 | | 1.608 at −0.130 | 1.701 at −0.164 | 1.788 at −0.189 | 1.862 at −0.205 |
 
-- **D 4.5 was kept back** until the rest was written down. Its path is rebuilt from the tabulated rate. That gives C
-  within 0.007 and 0.014 of a turn at D 4. At D 5 C moves by 12 %, over the bar of 5 %.
+- **D 4.5 was kept back** until the rest was written down. Its path is rebuilt from the tabulated rate and from the place
+  of the center's clock, which is read from states (`readings`). That way gives C within 0.007 and 0.014 of a turn at
+  D 4. At D 5 C moves by 16 % over the solutions, over the bar of 5 %.
 - **Where I comes from.** It is made between 0.1 and 0.5 of the rest, where the core is steady, and changes little after
   that.
 - **What was chosen:** the two curves, the end at 0.7 and the mean were set with D 4 in view. Ending at 0.5 gives 0.92
@@ -120,12 +121,12 @@ along ln(r/T) = 0.6 and 1, up to 0.7 of the rest. C is the mean of the two.
 
 | D | solution | C |
 |---|---|---|
-| 3.5 | 3 | 0.85, 0.95, 1.06 at −0.27, −0.28, −0.25 |
-| 3.5 | 4 | 1.06, 0.97, 1.14 at −0.22, −0.22, −0.21 |
-| 4 | 3 | 1.11, 1.18, 1.38 at −0.21, −0.25, −0.23 |
-| 4 | 4 | 1.19, 1.21, 1.30 at −0.24, −0.23, −0.21 |
-| 5 | 3, 4 | 1.86, 1.78 on the innermost curve, other values on the next ones |
-| 6 | 5 | 4 to 370 |
+| 3.5 | 3 | 0.96, 1.04, 1.00 at −0.21, −0.22, −0.21 |
+| 3.5 | 4 | 0.99, 0.95, 0.96 at −0.23, −0.22, −0.20 |
+| 4 | 3 | 1.19, 1.26, 1.30 at −0.20, −0.22, −0.19 |
+| 4 | 4 | 1.18, 1.23, 1.35 at −0.24, −0.23, −0.21 |
+| 5 | 3, 4 | 1.93, 1.96 on the innermost curve, other values on the next ones |
+| 6 | 5 | 5 to 270 |
 
 I must not depend on the curve. At D 5 and 6 it does, and nothing is shown there.
 
@@ -187,8 +188,8 @@ known phase relation, meets the last two as well. What the test adds is the rate
 | 4, 3 | | −2.0 % | −2.6 % | −2.9 % | |
 | 4, 4 | +3.4 % | | −1.2 % | −1.9 % | |
 | 4, 5 | +6.9 % | +1.9 % | | −1.0 % | |
-| 4.5, 4 | | | −1.0 % | −1.5 % | |
-| 5, 4 | | | −1.2 % | −1.7 % | −1.9 % |
+| 4.5, 4 | | | −1.1 % | −1.5 % | |
+| 5, 4 | | | −1.2 % | −1.8 % | −2.0 % |
 
 My bar of 1 % is missed. A constant mean rate does about as well (PERIOD_CLOSURE.md section 2).
 
@@ -244,7 +245,7 @@ Each was committed on the branch before it was computed.
 | B5, size within 30 % and phase within 0.05 of a turn from F(T) | size held at C = 1, phase failed by a quarter turn |
 | B6, D 3.5, 5, 6 over the solved field | held at D 3.5, failed at 5 and 6 |
 | B6, periods within 1 % | failed: −2.0 to −2.9 % |
-| B7, one C at D 4.5 within 5 % and 0.03 of a turn | size held, 1.6 %. Phase **missed**, 0.031 |
+| B7, one C at D 4.5 within 5 % and 0.03 of a turn | held, 3.0 % and 0.027 with the clock read from states. Scored first with it interpolated in D: 1.6 %, and 0.031, a miss |
 | B7, the next mode within a factor 2 | failed by 10³ |
 
 ## 7. Fields that are not solutions
@@ -433,7 +434,7 @@ c/c_t, since there is no free fit for this pair. It fails if the size leaves 0.5
 - **Controls.** With the mass 2 the numbers between 3 and 4 run from 0.53 to 5.4 at any angle. With h 3 % too long they
   are 0.90 to 0.98, so a small error in h or in the place of the path looks like a constant of this kind. The path
   itself is checked: at solution 2 it gives the C of `sum`, 0.988 at −0.144.
-- **Not shown:** where the constant comes from. The solved field in place of the steady tail gives 0.67 to 0.83 at the
+- **Not shown:** where the constant comes from. The solved field in place of the steady tail gives 0.71 to 0.81 at the
   solutions (section 1), so part of it is the steady tail and part is not.
 
 ## 8. Reproduce
@@ -445,13 +446,16 @@ S=solver/newmath/rest_length.py
 for c in steps sum planted power "plot --check" table periods modes next limit index pair; do python3 $S $c; done
 python3 $S solved ../core-states
 python3 $S respond ../core-states
+python3 $S readings ..
 ```
 
-`steps`, `sum`, `planted`, `power`, `plot --check`, `next`, `limit` and `respond` exit 0. The others exit 1: each misses
+`steps`, `sum`, `planted`, `power`, `plot --check`, `next`, `limit`, `respond` and `readings` exit 0. The others exit 1: each misses
 a bar that is told above. Planted faults that exit 1: `steps --mutate=tail`, `sum` and `flux`, `sum --mutate=mass` and
-`period`, `power --mutate=boost`, `next --mutate=mass`. `sum --mutate=rate` exits 0, see section 2. `index` exits 1
+`period`, `power --mutate=boost`, `next --mutate=mass`, `readings --mutate=edge` and `offset`. `sum --mutate=rate` exits 0, see section 2. `index` exits 1
 already without a fault, so `index --mutate=index` shows its effect in the numbers only. The numbers are in
 `rest_length.csv`.
+`readings ..` takes the folder that holds the clones of the raw-data repositories, and the `flow_period` program of
+`solver/newmath`, built or named by FLOW_PERIOD_BIN.
 
 Section 7 is `solver/newmath/rest_held.py`:
 
