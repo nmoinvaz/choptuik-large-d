@@ -5,6 +5,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 
 | note | title |
 |---|---|
+| [ACTION_TO_CENTER.md](ACTION_TO_CENTER.md) | The action to the point next to the center, and the size of the source (#1326) |
 | [AIM_FLOW.md](AIM_FLOW.md) | strength tuned near solution 2 with the frame refitted inside the run, in the flow program (D 12 and D 4, #1331) |
 | [AIM_THREE.md](AIM_THREE.md) | strength and aim tuned together, starting near solution 3 at D = 12 (#1331) |
 | [AIM_THREE_D4.md](AIM_THREE_D4.md) | strength and aim tuned together, starting near solution 3 at D = 4 (#1331) |
@@ -166,6 +167,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODE_TONES_FINITE_D.md](MODE_TONES_FINITE_D.md) | Do the tones of the averaged background meet at finite D? (#1326) |
 | [MODE_ZEROS.md](MODE_ZEROS.md) | do zeros of the test field's modes explain the count 2k − 1? (#1330, #361 P13) |
 | [MULTIDOUBLE_AUDIT.md](MULTIDOUBLE_AUDIT.md) | What of hp could move into multidouble (audit of 2026-11-04) |
+| [NEAR_PART.md](NEAR_PART.md) | The near part K(ω, ℓ) at D = ∞, and the periods that follow from the two parts (#1326) |
 | [NEAR_SECOND.md](NEAR_SECOND.md) | can a collapse be evolved near the second echoing solution? (#1331, step 1) |
 | [NEG_N.md](NEG_N.md) | Form S at negative n = D − 2 (#1107) |
 | [NEW_MATH.md](NEW_MATH.md) | Mathematics from our own equations and data: a running notebook (#1326, #361) |
@@ -237,6 +239,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REPORT_1326n.md](REPORT_1326n.md) | #1326 third and fourth solutions, growing modes (dh610, 2026-12-24, stopped at the 13:00 UTC cap) |
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
+| [REST_PARTS.md](REST_PARTS.md) | What a period of a higher solution is made of, and what ends a rest (#1326) |
 | [REST_RETURN.md](REST_RETURN.md) | The return factor of a rest: its size is one number per D, and it is not a second relation (#1326) |
 | [REST_WAVE.md](REST_WAVE.md) | The small wave left on the light cone between two reversals comes from the core (#1326) |
 | [REVERSAL_CORE.md](REVERSAL_CORE.md) | The core of the higher echoing solutions (#1326) |

@@ -36,3 +36,15 @@ python3 solver/newmath/rest_parts.py check
 ```
 
 Both exit 0. Planted faults that exit 1: `check --mutate=law`, `rate`, `fade` and `mass`.
+
+## Light and the rest
+
+Looked for in relations.csv: a quantity of light that gives the length of a rest.
+
+- **Turns of light do not count the solutions.** On the ring at complex radius light makes 0.641, 1.211, 1.814, 2.442,
+  3.079 and 3.728 turns in half a period for solutions 1 to 6 at D 4 (hidden_horizon_rings.csv,
+  waves_higher_rings56.csv). The steps, 0.570, 0.603, 0.628, 0.637 and 0.648, are neither equal nor a simple fraction.
+- **Light and field share the period exactly** (R012): at D 4 half a period is w(1 + J), w what a light ray beside the
+  cone collects and J what the field adds. From solution 3 on w is 1.32 and J grows by 1.39 to 1.41 per solution.
+- **The pole at complex time beside each reversal does not set the growing part** (*by hand*). Its distance changes by
+  0.01 to 0.02 per solution (center_pole.csv), far too little for a factor of 15, and with the wrong sign.

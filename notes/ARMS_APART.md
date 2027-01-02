@@ -16,11 +16,10 @@ J + 1 at S/S₀.
 they are given.
 
 
-**Correction, 2027-01-02.** Above solution 20 both the sizes and the angles of this table are off, by up to about 0.2 in
-ln and 0.04 turns at 75 and 100. The late formula and A(S) were taken at one real S, while the jump carries S^(−iω). A
-corrected reading is under way. The difference ln|𝒦| − ln|τ| at a solution, which places the solutions, does not move by
-more than 0.01 at solutions 28, 50, 75 and 100, since the fault enters both parts alike. So the statements below on each
-part by itself, 𝒦 as a function of ω among them, are not to be used above solution 20.
+**Correction, 2027-01-02.** The sizes of this table are too high by 0.04 to 0.07 in ln from solution 20 on, and the
+angles are off by 0.02 turns at 20 and by 0.04 to 0.05 from 50 on. The late formula and A(S) were taken at one real S,
+while the jump carries S^(−iω). [NEAR_PART.md](NEAR_PART.md) has the corrected values. The difference ln|𝒦| − ln|τ| at a
+solution, which places the solutions, does not change. 𝒦 is no function of ω alone.
 
 ## The reading
 
