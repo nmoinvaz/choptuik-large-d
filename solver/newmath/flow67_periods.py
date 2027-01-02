@@ -98,7 +98,7 @@ def table(folder):
         error = max(max(p) - min(p), Decimal(FLOOR))
         s = stored.get(key)
         out.append(dict(zip(FIELDS, (
-            key[0], f"{key[1]:g}", top["period"][:18], f"{error:.1e}", len(q), grids,
+            key[0], f"{key[1]:g}", f"{Decimal(top['period']):f}"[:18], f"{error:.1e}", len(q), grids,
             "; ".join(sorted({r["step_control"] for r in q})),
             " ".join(sorted(f"{m:+.0e}" for m in moved if abs(m) >= MOVED)) or "no", "yes" if grids >= 2 and both else "no",
             *((s["Delta"], s["method"], s["error"], f"{Decimal(top['period']) - Decimal(s['Delta']):.2e}") if s else ("",) * 4),
