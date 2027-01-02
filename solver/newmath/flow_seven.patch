@@ -1,10 +1,54 @@
+--- a/src/flow.rs
++++ b/src/flow.rs
+@@ -17,7 +17,7 @@
+     pub g1: DD,
+     pub gs1: DD,
+     ig: DD,
+-    w: Vec<DD>,
++    pub w: Vec<DD>,
+     gs: Vec<DD>,
+     gbs: Vec<DD>,
+     c0: Vec<DD>,
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -682,6 +682,40 @@
-             let ok = p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]));
+@@ -554,7 +554,7 @@
+         }
+         o
+     }
+-    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, keep: Option<&str>) -> bool {
++    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, drop: f64, full: f64, keep: Option<&str>) -> bool {
+         let mut fr = Vec::new();
+         let mut maps = self.maps();
+         let mut e = self.ends(&mut fr, false, rtol).expect("the start cannot be evolved");
+@@ -602,7 +602,8 @@
+                 if std::env::var("FLOW_WHERE").is_ok() {
+                     println!("      step {lam:.4}: residual {n2:.3e} next step/step {x2:.4} dh {dh2:+.3e}");
+                 }
+-                if x2 < 1.0 - 0.5 * lam {
++                // the next correction can stay large while the residual is small or falls by orders (FLOW_SEVEN.md section 4)
++                if x2 < 1.0 - 0.5 * lam || n2 * drop < n0 || n2 < full {
+                     break;
+                 }
+                 lam /= 2.0;
+@@ -637,7 +638,7 @@
+             if left < tol && lam == 1.0 {
+                 return true;
+             }
+-            if x2 >= 1.0 {
++            if x2 >= 1.0 && n2 * drop >= n0 && n2 >= full {
+                 return false;
+             }
+             if x2 * size < freeze {
+@@ -687,11 +688,45 @@
+                 p.save(&a[2]);
+                 ok
+             } else {
+-                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]))
++                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), num("drop", f64::INFINITY), num("full", 0.0), Some(&a[2]))
+             };
              println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
              std::process::exit(!ok as i32);
-+        }
+         }
 +        "drift" => {
 +            // the period's largest move per unit of residual (max norm), at the state's own linear system
 +            let s = Sol::load(&a[1]);
@@ -38,10 +82,11 @@
 +            let check = p.correct(&l, &worst).1.hi / 1e-20;
 +            let norm = r.iter().map(|v| big(v)).fold(0.0, f64::max);
 +            println!("drift D {} period {} residual {norm:.1e} drift {:.4e} check {:.4e}", (p.dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(16), 2.0 * sum, 2.0 * check);
-         }
++        }
          "predict" => {
              // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
-@@ -721,7 +755,48 @@
+             let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
+@@ -730,7 +765,48 @@
                  let g = o.cache.get(&o.sp, o.dim, n);
                  let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
                  let us: Vec<Vec<DD>> = q.par_iter().map(|q| moved(&g, &q.0, &q.1, q.2 - th, th.min(num("cmin", -1.0)))).collect();
@@ -91,14 +136,3 @@
                  o.g.push(g);
              }
              println!("start at D {} period {}", (o.dim + f(2.0)).hi, (o.h * f(2.0)).to_sci(16));
---- a/src/flow.rs
-+++ b/src/flow.rs
-@@ -17,7 +17,7 @@
-     pub g1: DD,
-     pub gs1: DD,
-     ig: DD,
--    w: Vec<DD>,
-+    pub w: Vec<DD>,
-     gs: Vec<DD>,
-     gbs: Vec<DD>,
-     c0: Vec<DD>,
