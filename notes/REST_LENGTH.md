@@ -355,6 +355,32 @@ The closed form is within 6 %, the two controls are 11 % off. The bar was set af
 - **Whether C of section 2 is the factor of the later reversals** is not decided by this. It needs the core's wave
   calculated from the center's field of each held field.
 
+### The core's wave from the center's field, off the solutions: forecast
+
+Written 2027-01-02 06:53 UTC, before it is computed. **Question:** at the solutions the core's wave as calculated from
+the center's field, with the factor of the later reversals (REST_LENGTH_REVIEW.md, `factor`), is about 0.59 of the one
+that is needed. Is it the same number on all held fields?
+
+- *Needed:* N, the second part over the first of the free fit of `fit` (orders 1, 2). It is 1 at a solution.
+- *Calculated:* K = I/(right side) × factor(F), I as in section 2 (steady core, ln(r/T) = 0.6 and 1, up to 0.7 of the
+  rest), F at 0.3 of the rest.
+- *Read:* Q = K/N on every held field whose center's path can be had.
+
+**Known before:** Q is 0.595 at +0.119 of a turn at solution 2 and 0.586 at +0.046 at solution 3. So the angle is not
+the same at the two.
+
+| decision | rule |
+|---|---|
+| one constant is missing | rms of ln of the size below 0.08 and of the angle below 0.025 of a turn, and no more than 0.1 and 0.03 of a turn of change over the plane by a linear fit in h and A |
+| a term is missing | a linear fit in h and A halves the rms, and changes by more than 0.2 in ln or 0.08 of a turn over the plane |
+| neither | undecided |
+
+**I expect a missing term,** in the angle at least, with the size between 0.5 and 0.7 on all fields.
+
+**Controls:** the path of a held field read with a half period 3 % too long, and the mass 2, must change the verdict or
+the slopes by more than the bars. **Check of the path:** at solutions 2 and 3 the path taken from the held field's own
+grid must give the C of `sum` within 1 % and 0.005 of a turn.
+
 ## 8. Reproduce
 
 The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-states`. From the repository's root:
