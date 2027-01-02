@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-98 discovery · 957 result · 142 negative · 147 correction · 8 retraction · 91 superseded
+98 discovery · 958 result · 142 negative · 147 correction · 8 retraction · 91 superseded
 
 ## Discovery
 
@@ -111,6 +111,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1527"></a>F1527 | 2027-01-02 | At D 4 all seven collapses that start next to solution 2, tuned in their strength alone with an end point that follows the run, go over to solution 1. They stay on it for 3 to 7 half periods, with gap ratios from 0.178 to 0.180 (0.1786) and sides that part 100 to 101 times per half period (100.15). Completes F1472, where five of seven had passed; three pass only on the finest grid, J 320. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1526"></a>F1526 | 2027-01-02 | Solution 2 has a second burst at the center near D 3 too, 5.9 (in units of the rate in a rest) at D 3.005 and 12.4 at 3.00009. Its light meets the cone during a reversal, and a spike follows it by 0.006 of half a period at D 3.002 and by 0.002 at 3.00009. From D 3.0006 down the field on the cone reverses three times in half a period. The place was forecast, the growth of the burst was not. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1525"></a>F1525 | 2027-01-02 | Why Choptuik's solution has no rest in four dimensions: its whole period, 3.445, is shorter than two exact reversals, 3.948 (\|g\| < 0.9), so its reversals meet and its largest rate is 0.82. This holds up to about D 5.3. Above there is room, 0.14 at D 6 and 0.47 at D 10, and it still has no rest, so its reversal there is another one than Kol's. Toward D 3, with 2.6 to 3.4 missing, the rate passes 1. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1524"></a>F1524 | 2027-01-02 | From the solved field of solution 3 alone the rate that the next solution adds at the center follows within about 1 % at D 4 and 5, where solution 3's own mean rate is 5 to 7 % off. The step of the period then follows from the known phase relation. Two cases, one program: a second one does not settle at solution 3. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
