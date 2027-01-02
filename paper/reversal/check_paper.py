@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 Every decimal number, and every whole one of two or more digits, must be covered by a check here.  What it does not see: words.
-Mutations, each must fail: digit, extra, cite, period (solution 6), rest (the bound of a rest, 0.8 for 0.9), area (the exact area with D in place of D - 1), miss (solution 6's area), residue (1/sqrt(D - 2)), delta (solution 6's distance), peaks (the spread),
-limit (the elliptic value), program (the two programs' distances), plane (the continuation to complex time), sign (the field of Fig. 1 upside down), length (the extra direction of Fig. 3 half as curved)"""
+Mutations, each must fail: digit, extra, cite, period (solution 6), rest (the bound of a rest, 0.8 for 0.9), area (the exact area with D in place of D - 1), miss (solution 6's area), residue (1/sqrt(D - 2)), delta (solution 6's distance),
+path (the way inward with D - 2), scaled (one curve 5 % higher), program (the two programs' distances), plane (the continuation to complex time), sign (the field of Fig. 1 upside down), length (the extra direction of Fig. 3 half as curved)"""
 import csv
 import math
 import re
@@ -58,31 +58,29 @@ for r in rows("solver/newmath/reversal.csv"):
     if r["kind"] == "rt" and r["w"] and r["solution"] != "1": AR[int(r["solution"]), round(float(r["D"]), 4)] = float(r["w"])
 SIX = rows("solver/newmath/center_pole_sixth.csv"); AR |= {(int(r["solution"]), round(float(r["D"]), 4)): float(r["area"]) * (1.0001 if mut == "miss" and r["solution"] == "6" else 1) for r in SIX}
 m = [abs(AR[k, 4.0] - exact(4)) for k in range(2, 7)]; ratio = [a / b for a, b in zip(m, m[1:])]
-has("the area in four dimensions", "Here $w=1.31696$", "misses it by $1.2\\times10^{-2}$, solution 3 by $1.5\\times10^{-3}$", "to $7\\times10^{-6}$ for solution 6", "the second solution misses it by about $1\\%$, the sixth by less than a thousandth of a percent", "five to nine times closer",
-    ok=f"{exact(4):.5f}" == "1.31696" and [f"{v:.1e}" for v in (m[0], m[1])] == ["1.2e-02", "1.5e-03"] and f"{m[4]:.0e}" == "7e-06" and 5 <= min(ratio) + 0.05 and max(ratio) < 9 and round(100 * m[0] / exact(4)) == 1 and m[4] / exact(4) < 1e-5)
-band = lambda k, a, b: max(abs(v - exact(D)) for (q, D), v in AR.items() if q == k and a <= D <= b)
-has("the area at other dimensions", "within $2.6\\times10^{-3}$ from $D=3.2$ to $5.4$", "within $1.5\\times10^{-3}$ from $3.35$ to $5.5$", "misses it by $9\\times10^{-3}$", ok=band(3, 3.2, 5.4) < 2.65e-3 and band(4, 3.35, 5.5) < 1.55e-3 and f"{abs(AR[6, 7.0] - exact(7)):.0e}" == "9e-03")
+has("the area in the introduction", "the second solution misses the exact area by about $1\\%$, the sixth by less than a thousandth of a percent", "Solution 2 misses the exact area by about $1\\%$", "Each further solution comes five to nine times closer", ok=5 <= min(ratio) + 0.05 and max(ratio) < 9 and round(100 * m[0] / exact(4)) == 1 and m[4] / exact(4) < 1e-5)
+pct = lambda v: f"${v:.2f}$" if abs(v) >= 0.07 else f"${v:.3f}$"; table = [" & ".join([f"{D:g}", f"{exact(D):.4f}"] + [pct(100 * (AR[k, float(D)] / exact(D) - 1)) if (k, float(D)) in AR else "--" for k in range(2, 7)]) + "\\\\" for D in (4, 4.5, 5, 6, 7)]
+has("the table of the areas", *table)
+rel = lambda k, D: abs(AR[k, D] / exact(D) - 1); low = [rel(k, D) for k, D in AR if k >= 3 and 3.2 <= D <= 5.4]; LIM = [r for r in rows("solver/newmath/reversal.csv") if r["kind"] == "limit" and 3.4 <= float(r["D"]) <= 5]; a4, a5, a6 = (AR[k, 4.0] - exact(4) for k in (4, 5, 6)); aitken = a6 - (a6 - a5) ** 2 / (a6 - 2 * a5 + a4)
+has("the area at other dimensions", "From $D=3.2$ to $5.4$ solutions 3 and higher stay within $0.3\\%$", "at $D=7$ even the sixth misses it by $1.1\\%$", "at all ten dimensions that we tested from $3.4$ to $5$", "In four dimensions this also holds for solutions 4 to 6", "A higher solution is not always closer there, as the second row shows",
+    ok=max(low) < 0.003 and f"{100 * rel(6, 7.0):.1f}" == "1.1" and len(LIM) == 10 and all(r["pass"] == "no" and r["used"] == "2 3 4" for r in LIM) and abs(aitken) > abs(aitken - a6) and rel(6, 4.5) > rel(5, 4.5))
+sys.path.insert(0, str(NEW)); import flip_shell  # noqa: E402
+off_path = defaultdict(list); [off_path[r["solution"]].append(abs(math.log(float(r["X"])) - flip_shell.curve(float(r["clock"]), s=math.sqrt(2 if mut == "path" else 3)))) for r in rows("solver/newmath/flip_shell.csv")]
+SS = [r for r in rows("solver/newmath/flow_shell_states.csv") if r["rays"] != "0"]; most = lambda lo, hi: max(float(r["max"]) for r in SS if lo <= float(r["D"]) <= hi and r["solution"] in "456"); gap = (lambda s, N=20000: sum(1 / ((1 - g * g) * (s + g)) for g in (-(i + 0.5) / N / s for i in range(N))) / N / s)(math.sqrt(3))
+has("the path inward", "in solutions 3 to 6 within $2\\%$ in radius, from the light cone to $1.5$ times the radius of the core", "Solution 2 misses the path by up to $3.5\\%$", "from $D=4$ to $6$. At $D=3.5$ and $3.7$ it fails near the core, by about $11\\%$ and $5\\%$", "its zero follows later by $0.47$ in $\\tau$", "The dots end at $1.5$ times the radius of the core",
+    ok=max(max(off_path[k]) for k in "3456") < 0.02 and f"{100 * max(off_path['2']):.1f}" == "3.5" and most(4, 6) < 0.02 and f"{most(3.5, 3.5):.2f}" == "0.11" and f"{most(3.7, 3.7):.2f}" == "0.05" and f"{gap:.2f}" == "0.47")
 P = [r for r in rows("solver/newmath/center_pole.csv")]; clean = [r for r in P if float(r["reach"]) >= 14 and float(r["strength_error"]) < 0.01]; to = lambda r: math.sqrt((float(r["D"]) - 1) / (float(r["D"]) - 2)) if mut == "residue" else 1; off = sorted(abs(float(r["strength"]) * to(r) - 1) for r in clean); med = off[len(off) // 2]
-has("the residue", "at 250 states of solutions 1 to 5 between $D=3.000006$ and $11$", "the median difference from Eq.~\\eqref{eq:residue} is $5\\times10^{-5}$", "agrees within $1.3\\%$", ok=len(clean) == 250 and 4.5e-5 < med < 5.5e-5 and f"{100 * max(abs(float(r['strength_fraction']) - 1) for r in clean):.1f}" == "1.3" and min(float(r["D"]) for r in clean) < 3.0000065 and max(float(r["D"]) for r in clean) == 11)
+has("the residue", "in $250$ of $296$ computed cases, from $D=3.000006$ to $11$", "The median difference from Eq.~\\eqref{eq:residue} is $0.005\\%$ and the largest $3\\%$", "The other $46$ cases", "It agrees within $1.3\\%$", ok=len(clean) == 250 and len(P) == 296 and f"{100 * med:.3f}" == "0.005" and f"{100 * off[-1]:.0f}" == "3" and f"{100 * max(abs(float(r['strength_fraction']) - 1) for r in clean):.1f}" == "1.3" and min(float(r["D"]) for r in clean) < 3.0000065 and max(float(r["D"]) for r in clean) == 11)
 best = {}
 for r in SIX:
     if r["solution"] == "6": best[r["D"]] = float(r["strength"])
-has("solution 6's residue", "within $0.13\\%$ at five dimensions from $4$ to $7$ on its finest grid", ok=len(best) == 5 and max(abs(v - 1) for v in best.values()) < 0.00135)
+has("solution 6's residue", "Solution 6 agrees within $0.13\\%$ at five dimensions from $4$ to $7$", ok=len(best) == 5 and max(abs(v - 1) for v in best.values()) < 0.00135)
 D4 = {r["solution"]: float(r["delta"]) for r in P + SIX if float(r["D"]) == 4}
 if mut == "delta": D4["6"] *= 1.01
-has("the distance in four dimensions", "$0.218$ in Choptuik's solution and falls to $0.163$ in solution 6", ok=f"{D4['1']:.3f}" == "0.218" and f"{D4['6']:.3f}" == "0.163" and all(D4[a] > D4[b] for a, b in zip("12345", "23456")))
-K = defaultdict(dict); [K[round(float(r["D"]), 3)].update({r["solution"]: float(r["K_s"])}) for r in P + SIX if r["solution"] != "1" and float(r["delta_error"]) < 1e-4]; spread = max(max(v.values()) / min(v.values()) - 1 for v in K.values()) * (2 if mut == "peaks" else 1)
-has("the two largest rates", "Solutions 2 to 6 lie within $0.7\\%$ of each other", ok=spread < 0.007 and all(float(r["rate_after"]) > float(r["rate_before"]) for r in P + SIX) and "differs by +0.11 to +0.61 %" in note("notes/CENTER_POLE.md"))
-
-
-def ellipK(k):
-    a, b = 1.0, math.sqrt(1 - k * k)
-    for _ in range(40): a, b = (a + b) / 2, math.sqrt(a * b)
-    return math.pi / 2 / a
-
-
-lim = 0.972852 * ellipK(math.sqrt(1 - 0.972852 ** 2)) * (1.001 if mut == "limit" else 1); I = {r["solution"]: float(r["K_s"]) for r in rows("solver/newmath/center_pole_infinity.csv")}
-has("the limit of high solutions", "a formal argument gives $1.5493$", "$a\\,\\mathbf K(\\sqrt{1-a^2})=1.5493$", "the modulus $a=0.97285$", "from $1.363$ for Choptuik's to $1.537$ for solution 125", ok=f"{lim:.4f}" == "1.5493" and f"{I['1']:.3f}" == "1.363" and f"{I['125']:.3f}" == "1.537" and "a = 0.972852" in note("notes/CENTER_POLE.md"))
+has("the distance in four dimensions", "falls from $0.218$ in Choptuik's solution to $0.163$ in solution 6", ok=f"{D4['1']:.3f}" == "0.218" and f"{D4['6']:.3f}" == "0.163" and all(D4[a] > D4[b] for a, b in zip("12345", "23456")))
+CUR = defaultdict(list); [CUR[r["solution"]].append((float(r["x"]), float(r["y"]) * (1.05 if mut == "scaled" and r["solution"] == "4" else 1))) for r in rows("solver/newmath/center_pole_shape.csv") if r["kind"] == "scaled" and r["D"] == "4.0"]; [q.sort() for q in CUR.values()]
+near = [[at(CUR[k], i / 50) for k in "1234"] for i in range(-50, 50)]; highest = [max(abs(y) for _, y in CUR[k]) for k in "1234"]; spread = max(max(v) - min(v) for v in near); alone = max(abs(y - 2 * x / (1 + x * x)) for x, v in zip((i / 50 for i in range(-50, 50)), near) for y in v)
+has("the reversals in units of the distance", "up to one $\\delta$ from the reversal they differ by less than a tenth of the largest rate", "They miss the largest rate by up to a quarter", ok=spread < 0.1 * min(highest) and 0.2 < alone / max(highest) < 0.25)
 both = defaultdict(lambda: ([], [])); [both[r["solution"], round(float(r["D"]), 4)][i].append(float(r["delta"]) * (1.0001 if mut == "program" and i else 1)) for i, q in enumerate((P, SIX)) for r in q]; miss = {k: max(abs(a / b - 1) for a in v[0] for b in v[1]) for k, v in both.items() if v[0] and v[1]}
 has("two programs", "At four states that both programs have, the distance $\\delta$ agrees within $2.2\\times10^{-5}$ of its value", "solution 5 at $D=6$, the first program has only a coarse grid, and they differ by $7\\times10^{-4}$", ok=len(miss) == 5 and max(v for k, v in miss.items() if k != ("5", 6.0)) < 2.25e-5 and f"{miss['5', 6.0]:.0e}" == "7e-04")
 has("grids and a third program", "within $1.4\\times10^{-6}$ of each other", "$\\delta=0.2177424$ to $10^{-7}$", ok="within 1.4×10⁻⁶ of each other" in note("notes/REVERSAL_FORMULA.md") and "gives the same δ = 0.2177424 to 10⁻⁷" in note("notes/CENTER_POLE.md") and f"{D4['1']:.7f}"[:8] == "0.217742")
