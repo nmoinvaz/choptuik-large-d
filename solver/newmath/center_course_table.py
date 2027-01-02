@@ -222,6 +222,13 @@ def fetch(repo, oids):
             "--recurse-submodules=no", "--filter=blob:none", "--stdin", input="\n".join(want) + "\n")
 
 
+def named_d(path):
+    """the numbers of a state's file name that can be its D: any with a point, and whole ones standing alone"""
+    import re
+    base = re.sub(r"\.rts(\.gz)?$", "", path.split("/")[-1])
+    return {round(float(v), 5) for v in re.findall(r"\d+\.\d+|(?<![^_D])\d+(?![^_])", base)}
+
+
 def candidates(tree):
     """(program, repo, path) of the files that may hold a state the table wants"""
     out = set()
@@ -240,6 +247,7 @@ def candidates(tree):
         if r["kind"] == "rt" and int(r["solution"]) in SOLUTIONS and RANGE[0] <= float(r["D"]) <= RANGE[1]:
             named(r["source"], "rt")
     new = set(git("raw2", "diff", "--name-only", "--diff-filter=AM", SINCE, REPOS["raw2"]).split("\n"))
+    wanted = {round(D, 5) for k, D in cs.table() if k in SOLUTIONS and RANGE[0] <= D <= RANGE[1]}
     for repo in REPOS:
         for path in tree[repo]:
             low = path.lower()
@@ -252,7 +260,7 @@ def candidates(tree):
                 out.add(("rt", repo, path))
             elif later and path.startswith("I1326-flow") and base.endswith(".txt"):
                 out.add(("flow", repo, path))
-            elif rts and base.replace(".gz", "")[:-4].split("_")[-1] in LOW_D:
+            elif rts and (named_d(path) & wanted or base.replace(".gz", "")[:-4].split("_")[-1] in LOW_D):
                 out.add(("rt", repo, path))
     return sorted(out)
 
