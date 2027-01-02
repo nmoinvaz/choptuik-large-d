@@ -147,6 +147,39 @@ def ask():
     return True
 
 
+def rivals():
+    """{(D, solution): (h of a constant rate, its F, solved h)} from period_from_ends.csv"""
+    return {(float(r["D"]), int(r["solution"])): (float(r["h"]), float(r["number"]), float(r["solved_h"])) for r in csv.DictReader(open(pe.CSV)) if r["kind"] == "none"}
+
+
+def solve():
+    """every stored solution from number 4 on; the start is the constant rate's h and F, the half step keeps the root next to it"""
+    only, rows, off = [float(v) for v in OPT["D"].split(",")] if "D" in OPT else None, [], []
+    for (D, k), (h0, F, solved) in sorted(rivals().items()):
+        if k < 4 or only and D not in only:
+            continue
+        line, step = Line(D), pe.step_of(D - 2)
+        u = near(line, h0, F, step / 2, **({"second": 0.5} if MUT == "power" else {}))
+        a, c = (100 * (u[0] / solved - 1) if u is not None else math.nan), 100 * (h0 / solved - 1)
+        off.append((a, c, a * solved / step / 100, c * solved / step / 100, k))
+        print(f"D {D:g}, solution {k}: " + (f"{a:+.2f} % ({a * solved / step / 100:+.3f} of a step), " if u is not None else "no root, ") + f"constant rate {c:+.2f} %" + ("; " + told(line, u) if u is not None else ""), flush=True)
+        if u is not None:
+            rows.append(dict(D=f"{D:g}", solution=k, h=f"{u[0]:.5f}", b=f"{u[1]:.5f}", T=f"{u[2]:.4f}", X=f"{u[3]:.4f}", rate=f"{line.rate(u[1], line.zero(u[0], u[1:])):.4f}", constant_h=f"{h0:.5f}", solved_h=f"{solved:.9f}"))
+    if "write" in OPT and not MUT:
+        old = [r for r in csv.DictReader(open(CSV)) if only and float(r["D"]) not in only] if os.path.exists(CSV) else []
+        with open(CSV, "w", newline="") as f:
+            w = csv.DictWriter(f, ["D", "solution", "h", "b", "T", "X", "rate", "constant_h", "solved_h"], lineterminator="\n")
+            w.writeheader()
+            w.writerows(sorted(old + rows, key=lambda r: (float(r["D"]), int(r["solution"]))))
+    v = np.array(off)
+    for k in (0, *sorted(set(v[:, 4]))):
+        q = v[(v[:, 4] == k) | (k == 0)]
+        good = q[np.isfinite(q[:, 0])]
+        print(("all" if not k else f"solution {k:g}") + f": {len(good)} of {len(q)} roots, rms {math.sqrt(np.mean(good[:, 0]**2)) if len(good) else math.nan:.2f} % and {math.sqrt(np.mean(good[:, 2]**2)) if len(good) else math.nan:.3f} of a step; constant rate {math.sqrt(np.mean(q[:, 1]**2)):.2f} % and {math.sqrt(np.mean(q[:, 3]**2)):.3f}")
+    inside = int(np.sum(np.abs(v[:, 0]) < 1))
+    return verdict(inside == len(v), f"{inside} of {len(v)} solutions within 1 %; the constant rate has {int(np.sum(np.abs(v[:, 1]) < 1))}")
+
+
 if __name__ == "__main__":
-    todo = {"ask": ask}.get(pe.ARGS[0] if len(pe.ARGS) == 1 else "")
+    todo = {"ask": ask, "solve": solve}.get(pe.ARGS[0] if len(pe.ARGS) == 1 else "")
     sys.exit(__doc__ if not todo else 0 if todo() else 1)
