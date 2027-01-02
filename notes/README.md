@@ -237,6 +237,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RING_COUNT.md](RING_COUNT.md) | How many pairs of light rings do solutions 4 and 5 have toward D = 3? (#1335) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
 | [RING_END_SIXTH.md](RING_END_SIXTH.md) | Where the last light rings of solution 6 end (#1326, #1335) |
+| [RING_FIFTH.md](RING_FIFTH.md) | Solution 5 below D 3.515: where pair 2 ends and what D 3.45 holds (#1335) |
 | [RING_MAP.md](RING_MAP.md) | Where do the light rings of low dimensions go? (#1335) |
 | [RING_RESONANCES.md](RING_RESONANCES.md) | How many pairs of light rings a solution has, and where each pair ends (#1335) |
 | [RING_STATIC.md](RING_STATIC.md) | Light in the static and reversal solutions, and its turns against the wait (#1335) |
