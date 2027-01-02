@@ -386,10 +386,10 @@ def flat():
 def wcompare():
     """the readings at the J of the zero table with the omega terms (ladder_arms_apart.csv) and with the fixed slope times
     d ell (ladder_arms_apart_slope.csv), each less A: ln|tau| at S/S0 = 0, the l-n spread, the turns; then what the fit of
-    K over 8..75 in omega alone forecasts for 100, against the reading"""
+    K over 8..75 in omega alone forecasts for 100, against the reading; only the solutions that the slope-term table has"""
     A = {(int(q["solution"]), int(q["J"])): float(q["A"]) for q in rows_of("ladder_arms_a.csv")}
-    z = rows_of("ladder_arms_zero.csv")
     both = [{(int(r["solution"]), int(r["J"])): r for r in rows_of(f)} for f in ("ladder_arms_slope_terms.csv", "ladder_arms_apart.csv")]
+    z = [q for q in rows_of("ladder_arms_zero.csv") if (int(q["solution"]), int(q["J"])) in both[0]]
     print("solution  J  ln|tau|_0 slope-term  omega-terms  change   spread slope  omega   turns slope  omega")
     lK = [[], []]
     for q in z:
