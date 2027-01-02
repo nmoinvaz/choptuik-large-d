@@ -138,7 +138,7 @@ class DD:
         h, l = np.where(neg, -K[0], K[0]), np.where(neg, -K[1], K[1])
         ch, cl = dd_matvec(np.ascontiguousarray(h.T), np.ascontiguousarray(l.T), rw[0], rw[1])
         sh, sl = dd_dot(ch, cl, cw[0], cw[1])
-        return float(sh) + float(sl), float(sh)
+        return float(sh) + float(sl), float(sh), float(sl)
 
     def tonp(self, A):
         return A[0] + A[1]
@@ -343,7 +343,7 @@ def read_mine(out, bename, G):
         nm = os.path.join(out, f"{bename}_b{b:03d}.json")
         if os.path.exists(nm):
             for c, v in json.load(open(nm)).items():
-                mine.setdefault(int(c), {})[b] = v
+                mine.setdefault(int(c), {})[b] = [v[0], 0.0] + v[1:] if bename == "dd" else v
     return mine
 
 
