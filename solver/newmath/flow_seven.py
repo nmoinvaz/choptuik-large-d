@@ -87,7 +87,7 @@ def solve(bin, source, out, log, *keys, cpu=7200):
     """one solve under a CPU time limit; the period, or None when it did not converge"""
     with open(log, "w") as f:
         rules = (f"drop={KW.get('drop', '10')}", f"full={KW.get('full', '1e-9')}")  # keys of the built program only
-        keys = (f"tol={KW.get('tol', '1e-11')}", *rules, *keys)
+        keys = (f"tol={KW.get('tol', '1e-11')}", *rules, *KW.get("keys", "").split(), *keys)
         subprocess.run([bin, "solve", source, out, *keys], stdout=f, stderr=subprocess.STDOUT,
                        preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu)))
     end = re.search(r"^SOLVED D \S+ period (\S+) ", open(log).read(), re.M)
