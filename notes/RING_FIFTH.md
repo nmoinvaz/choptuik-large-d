@@ -8,9 +8,6 @@ an unstable ray of rotation number m and trace above 2 with a partner, born toge
 `ring_fifth_ends.csv`. Raw output, logs, states and forecast are in the folder `I1335-ringfifth-dh170/` of
 choptuik-large-d-raw2 (git clone https://github.com/nmoinvaz/choptuik-large-d-raw2 ../choptuik-large-d-raw2).
 
-This branch is built on `wip/i1335-ringcount`, not on main, because `ring_count.py` and RING_COUNT.md are not on main
-yet.
-
 **Verdict.**
 
 1. The m = 2 pair of solution 5 ends at D = 3.5087 ± 0.0010 (fold, orders 1, 2, 3: 3.5093, 3.5085, 3.5084; *numerical

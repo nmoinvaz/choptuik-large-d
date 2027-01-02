@@ -251,6 +251,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [RING_COUNT.md](RING_COUNT.md) | How many pairs of light rings do solutions 4 and 5 have toward D = 3? (#1335) |
 | [RING_END.md](RING_END.md) | Where the two closed light rays of solution 1 meet, and what a ray does above that D (#1335) |
 | [RING_END_SIXTH.md](RING_END_SIXTH.md) | Where the last light rings of solution 6 end (#1326, #1335) |
+| [RING_FIFTH.md](RING_FIFTH.md) | Solution 5 below D 3.515: where pair 2 ends and what D 3.45 holds (#1335) |
 | [RING_MAP.md](RING_MAP.md) | Where do the light rings of low dimensions go? (#1335) |
 | [RING_RESONANCES.md](RING_RESONANCES.md) | How many pairs of light rings a solution has, and where each pair ends (#1335) |
 | [RING_STATIC.md](RING_STATIC.md) | Light in the static and reversal solutions, and its turns against the wait (#1335) |
@@ -309,6 +310,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [TUNE_THREE.md](TUNE_THREE.md) | reach solution 2 in a collapse at D = 4 by tuning three numbers (#1331) |
 | [TURNOVER.md](TURNOVER.md) | Why each solution leaves the common curve near D = 3, and how steep a curve can get (#1326) |
 | [VECTOR_WAVES.md](VECTOR_WAVES.md) | Do gravity's own waves grow on solution 1 near D = 3.2 to 3.8? (#1335) |
+| [WALK_STOPS.md](WALK_STOPS.md) | What stopped the walks up in D: the rules of Newton's method (#1326) |
 | [WALLS.md](WALLS.md) | Walls of the continuation in D |
 | [WAVES_HIGHER.md](WAVES_HIGHER.md) | where do test fields of large angular number stop growing on solutions 2 to 6? (#1335) |
 | [WHICH_SOLUTION.md](WHICH_SOLUTION.md) | Which echoing solution does a collapse end on when only its strength is tuned? |
