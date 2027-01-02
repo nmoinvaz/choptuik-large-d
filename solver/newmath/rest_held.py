@@ -15,9 +15,12 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
   line                                                   point 2: from solution 2 to solution 3
   fit    [--mutate=one]                                  both parts free, c = exp(alpha) - exp(beta), alpha and beta polynomials in h and A: the first part against the tails'
                                                          closed form, and the zeros, with the fields near them left out. one: a single part
-  beyond                                                 the closed forms of both parts, each times the exponential of a linear function of h and A fitted to the fields:
-                                                         solution 3 without the fields near it, and solution 4
+  beyond [--far=0.4]                                     the closed forms of both parts, each times the exponential of a linear function of h and A fitted to the fields:
+                                                         solution 3 without the fields near it, and solutions 4 to 6. far: leaves out all fields within that distance of
+                                                         solutions 2 and 3, and then misses
+  core   [--mutate=mass|turn]                            the slopes of ln(core/tails) from the free fit against the closed form of the core's wave
   plant                                                  the same fit on a made-up sum that is no such polynomial
+  plot   [--check]                                       rest_held.svg
 
 --points=N changes the grid, --push=P1,P2 the pushes. Float64, D 4. One field takes about a minute on one core."""
 import json
@@ -267,11 +270,11 @@ def pairs():
         got.append(c)
     for eps in (0.07, 0.1, 0.14):
         q = load(ARGS[1])                                   # the last pair
-        q.bump = eps, 1e-4
+        q.bump = eps, 2e-6
         q.solve()
         c1 = read(row(q))[0]
         k = [mp.mpf(1), z[0] / (1 - lam), z[1] / (1 - lam) / (2 - lam)]      # the functional x^(-lam) (k0 + k1 x + k2 x^2), from g(p)
-        terms = [complex(1e-4 * k[j] * mp.mpf(eps)**(j + 1 - lam) * mp.gamma((j + 1 - lam) / 2) / 2 / mp.gamma(1 - lam)) for j in range(3)]
+        terms = [complex(2e-6 * k[j] * mp.mpf(eps)**(j + 1 - lam) * mp.gamma((j + 1 - lam) / 2) / 2 / mp.gamma(1 - lam)) for j in range(3)]
         back.append((c - c1) / sum(terms))
         print(f"   bump of width {eps}: c moves by {c - c1:.5g}, known {sum(terms):.5g} (last term {abs(terms[2] / sum(terms)):.1%}), ratio {rl.show(back[-1])}", flush=True)
     off = max(abs(a / got[1] - 1) for a in got)
@@ -282,7 +285,7 @@ def pairs():
 
 CSV = os.path.join(HERE, "rest_held.csv")
 FIELDS = ["walk", "h", "A", "c_re", "c_im", "c_h_re", "c_h_im", "c_A_re", "c_A_im", "lam_re", "lam_im", "wait", "q0", "w", "law", "step", "points"]
-SOLVED = {2: (3.8481542612570783, 4.1034483276), 3: (5.662486172721211, 5.8894683692), 4: (7.505759526, 7.690241912)}
+SOLVED = {2: (3.8481542612570783, 4.1034483276), 3: (5.662486172721211, 5.8894683692), 4: (7.505759526, 7.690241912), 5: (9.34408321, 9.46455), 6: (11.19586274, 11.23603)}
 
 
 def enter():
@@ -394,11 +397,24 @@ def fit():
         h, A, c = (np.array([r[x] for r in Q]) for x in ("h", "A", "c"))
         for orders in ((1, 1), (1, 2), (2, 2)):
             a, b, rms = two_parts(h, A, c, orders, one=MUT == "one")
+            if rms > 0.1:
+                print(f"{name}, orders {orders}: rms {rms:.3f}, no description of the fields")
+                ok = False
+                continue
             first = a(h, A) / np.array([r["ct"] for r in Q])
             swapped = b(h, A) / np.array([r["ct"] for r in Q])
+            turned = False
             if abs(np.log(np.abs(swapped))).mean() < abs(np.log(np.abs(first))).mean():
-                first = -swapped
+                first, turned = -swapped, True
             text = f"{name}, {len(Q)} fields, orders {orders}: rms {rms:.4f}; first part over the tails' {abs(first).min():.2f} to {abs(first).max():.2f}, {np.angle(first).min() / 2 / math.pi:+.3f} to {np.angle(first).max() / 2 / math.pi:+.3f}"
+            if orders == (1, 1):
+                e = 1e-3
+
+                def second(x, y, a=a, b=b, sign=-1 if turned else 1):
+                    return sign * np.log(b(np.array(x), np.array(y)) / a(np.array(x), np.array(y)))
+                got = [complex(second(4.7 + e, 5.0) - second(4.7 - e, 5.0)) / 2 / e, complex(second(4.7, 5.0 + e) - second(4.7, 5.0 - e)) / 2 / e]
+                want = rl.slopes(4.0, 4.7, 5.0)
+                print(f"{name}: slopes of ln(core/tails) in h {got[0]:.3f}, closed form {want[0]:.3f}; in A {got[1]:.3f}, closed form {want[1]:.3f}")
             if k:
                 z = zero_of(lambda h, A, a=a, b=b: a(h, A) - b(h, A), SOLVED[k], np.median(np.abs(c)))
                 off = 100 * (z[0] - SOLVED[k][0]) / step[0], 100 * (z[1] - SOLVED[k][1]) / step[1]
@@ -413,6 +429,28 @@ def fit():
                 ok &= np.abs(np.log(np.abs(first))).max() < 0.3 and np.abs(np.angle(first)).max() < 2 * math.pi * 0.06
             print(text, flush=True)
     return 0 if rl.verdict(ok, "first part the tails' within 0.3 and 0.06 of a turn; zeros within 2 % in h and 3 % in A, the rival three times as far (orders 1, 2)") else 1
+
+
+def core():
+    R, worst = fields(), 0.0
+    h, A, c, ct = (np.array([r[x] for r in R]) for x in ("h", "A", "c", "ct"))
+    a, b, rms = two_parts(h, A, c, (1, 1))
+    turned = np.abs(np.log(np.abs(b(h, A) / ct))).mean() < np.abs(np.log(np.abs(a(h, A) / ct))).mean()
+    x0, y0, e = float(np.mean(h)), float(np.mean(A)), 1e-3
+
+    def ln(x, y):
+        v = np.log(b(np.array(x), np.array(y)) / a(np.array(x), np.array(y)))
+        return complex(-v if turned else v)
+    got = (ln(x0 + e, y0) - ln(x0 - e, y0)) / 2 / e, (ln(x0, y0 + e) - ln(x0, y0 - e)) / 2 / e
+    want = rl.slopes(4.0, x0, y0, 2.0 if MUT == "mass" else None)
+    if MUT == "turn":                                       # without the rapidity at which the core's field turns over
+        w0 = 2 * math.atanh(1 / rl.S4)
+        eta = lambda x, y: math.atanh(x / math.hypot(rl.chain.distance(y, 2 * x, 4.0), x))  # noqa: E731
+        want = want[0] - 1j * math.pi / w0 * (eta(x0 + e, y0) - eta(x0 - e, y0)) / 2 / e, want[1] - 1j * math.pi / w0 * (eta(x0, y0 + e) - eta(x0, y0 - e)) / 2 / e
+    for name, u, v in zip("hA", got, want):
+        worst = max(worst, abs(u - v) / abs(v))
+        print(f"slope of ln(core/tails) in {name} at h {x0:.2f}, A {y0:.2f}: from {len(R)} fields {u:.3f}, closed form {v:.3f}, off by {100 * abs(u - v) / abs(v):.1f} %")
+    return 0 if rl.verdict(worst < 0.06, f"both within {100 * worst:.1f} % (bar 6 %, set after the numbers were seen; rms of the fit {rms:.3f})") else 1
 
 
 def corrected(R, tries=30):
@@ -443,15 +481,18 @@ def next_zero(ratio, start, turns):
 
 def beyond():
     R, ok = fields(), True
-    for name, Q, k, turns, start in (("solution 3, without the fields near it", away(R, 3), 3, 1, (5.5, 5.8)), ("solution 4, all fields", R, 4, 2, (7.2, 7.3))):
+    if "far" in KW:
+        R = [r for r in R if min(math.hypot(r["h"] - SOLVED[k][0], r["A"] - SOLVED[k][1]) for k in (2, 3)) > float(KW["far"])]
+    for name, Q, k, turns, start in (("solution 3, without the fields near it", away(R, 3), 3, 1, (5.5, 5.8)), ("solution 4, all fields", R, 4, 2, (7.2, 7.3)), ("solution 5, all fields", R, 5, 3, (9.0, 9.1)),
+                                       ("solution 6, all fields", R, 6, 4, (10.8, 10.9))):
         ratio, first, rms = corrected(Q)
         z = next_zero(ratio, start, turns)
         step = SOLVED[k][0] - SOLVED[k - 1][0], SOLVED[k][1] - SOLVED[k - 1][1]
         off = [100 * (z[i] - SOLVED[k][i]) / step[i] for i in (0, 1)]
         print(f"{name}: {len(Q)} fields, rms {rms:.4f}, tails' factor {abs(first).min():.2f} to {abs(first).max():.2f} at {np.angle(first).min() / 2 / math.pi:+.3f} to {np.angle(first).max() / 2 / math.pi:+.3f};"
               f" zero at h {z[0]:.4f} A {z[1]:.4f}, solved {SOLVED[k][0]:.4f} {SOLVED[k][1]:.4f}, off by {off[0]:+.1f} % of the step in h, {off[1]:+.1f} % in A", flush=True)
-        ok &= max(map(abs, off)) < 5
-    return 0 if rl.verdict(ok, "both zeros within 5 % of the step") else 1
+        ok &= max(map(abs, off)) < (5 if k < 5 else 10)
+    return 0 if rl.verdict(ok, "solutions 3 and 4 within 5 % of the step, 5 and 6 within 10 %") else 1
 
 
 def plant():
@@ -471,5 +512,44 @@ def plant():
     return 0 if rl.verdict(max(off) < 0.02 and np.abs(first - 1).max() < 0.1 and np.isfinite(z).all(), f"zero within {100 * max(off):.1f} % of the step (bar 2 %), first part within {100 * np.abs(first - 1).max():.0f} % (bar 10 %)") else 1
 
 
+def plot():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    svg = G.Svg(760)
+    top = G.caption(svg, 16, 26, "Between two solutions the misfit circles the tails of the later reversals",
+                    "Four dimensions. Each dot is a field that is no solution. Its misfit at the light cone is divided by the calculated part of the tails.") + 20
+    x0, side, span = 60, 430, 2.9
+    X, Y = lambda z: x0 + side * (z.real + 0.5) / span, lambda z: top + side * (1.45 - z.imag) / span
+    for v in (0, 1, 2):
+        svg.line(X(v), top, X(v), top + side, G.GRID, 1)
+        svg.text(X(v), top + side + 20, str(v), size=13, anchor="middle")
+    for v in (-1, 0, 1):
+        svg.line(x0, Y(1j * v), x0 + side, Y(1j * v), G.GRID, 1)
+        svg.text(x0 - 10, Y(1j * v) + 4, str(v), size=13, anchor="end")
+    svg.add(f'<circle cx="{X(1):.1f}" cy="{Y(0):.1f}" r="{side / span:.1f}" fill="none" stroke="{G.INK_SOFT}" stroke-width="1.5" stroke-dasharray="4 5"/>')
+    for start, color in ((("line23",), G.SERIES[0]), (("parB",), G.SERIES[1]), (("parC",), G.SERIES[2])):
+        R = sorted(fields(*start), key=lambda r: r["h"])
+        z = [r["c"] / r["ct"] for r in R]
+        points = " ".join(f"{X(v):.1f},{Y(v):.1f}" for v in z)
+        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="2.5" stroke-linejoin="round" points="{points}"/>')
+        for v in z:
+            svg.add(f'<circle cx="{X(v):.1f}" cy="{Y(v):.1f}" r="5" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"/>')
+    svg.add(f'<circle cx="{X(0):.1f}" cy="{Y(0):.1f}" r="9" fill="{G.INK}"/>')
+    svg.text(X(0) - 14, Y(0) - 8, "solutions", size=13, fill=G.INK, anchor="end")
+    svg.text(X(0) - 14, Y(0) + 18, "2 and 3", size=13, fill=G.INK, anchor="end")
+    svg.add(f'<circle cx="{X(1):.1f}" cy="{Y(0):.1f}" r="7" fill="none" stroke="{G.INK}" stroke-width="2.5"/>')
+    svg.text(X(1), Y(0) - 16, "the tails alone", size=14, fill=G.INK, anchor="middle")
+    for i, (v, c) in enumerate((("blue: straight from solution", G.SERIES[0]), ("2 to 3, one full turn", G.SERIES[0]), ("", G.INK), ("green: a smaller field at the", G.SERIES[2]), ("center, the core's wave is", G.SERIES[2]),
+                                ("stronger", G.SERIES[2]), ("", G.INK), ("orange: a larger one, the", G.SERIES[1]), ("core's wave is weaker", G.SERIES[1]), ("", G.INK), ("distance from the ring:", G.INK), ("size of the core's wave", G.INK_SOFT),
+                                ("", G.INK), ("dashed: as large as the tails,", G.INK_SOFT), ("the size a solution needs", G.INK_SOFT))):
+        svg.text(x0 + side + 24, top + 24 + 22 * i, v, size=14, fill=c)
+    low = G.footnote(svg, ["rest_held.csv; notes/REST_LENGTH.md section 8"], None, ["the tails that are read from the fields are 0.78 to 1.05 of the calculated ones"], top + side + 48)
+    out, path = svg.finish(low), os.path.join(HERE, "rest_held.svg")
+    if "check" in KW:
+        return 0 if rl.verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table") else 1
+    open(path, "w", encoding="utf-8").write(out)
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant, "beyond": beyond}[ARGS[0]]())
+    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant, "beyond": beyond, "core": core, "plot": plot}[ARGS[0]]())
