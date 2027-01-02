@@ -29,11 +29,13 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
 | [CENTER_BALANCE.md](CENTER_BALANCE.md) | Exact balances of the core and the course of the center's rate (#1326) |
 | [CENTER_COURSE.md](CENTER_COURSE.md) | The core gives no equation of its own for the rate of the center during a rest (#1326) |
+| [CENTER_COURSE_DATA.md](CENTER_COURSE_DATA.md) | The course of the field at the center during a rest: the data (#1326) |
 | [CENTER_DATA.md](CENTER_DATA.md) | The rate at the center between two reversals: what the data say about an equation (#1326) |
 | [CENTER_EXACT.md](CENTER_EXACT.md) | The loop of a rest with the center solved exactly (#1326) |
 | [CENTER_FLIP.md](CENTER_FLIP.md) | The center's reversal by itself is a bounce; what holds the period (#1326) |
 | [CENTER_INITIAL.md](CENTER_INITIAL.md) | Does what a reversal leaves behind fix the center's course? The rest as an initial value problem (#1326) |
 | [CENTER_POLE.md](CENTER_POLE.md) | The pole of the field at the center beside each reversal (#1326) |
+| [CENTER_RINGING.md](CENTER_RINGING.md) | The center's rate around a reversal, in the length of the reversal (#1326) |
 | [CENTER_SHIFT.md](CENTER_SHIFT.md) | Is a miss a phase that one region adds? The period law and the growing-rate chain (#1326) |
 | [CENTER_SIZE.md](CENTER_SIZE.md) | The size of the field at the center against the period (#1326) |
 | [CHAIN_BEND.md](CHAIN_BEND.md) | The bend of the growing-rate chain at D = ∞ (#1326) |
@@ -44,6 +46,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
 | [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) | The echoing solution as a convergent series at the center (#361) |
+| [CORE_FORMULAS.md](CORE_FORMULAS.md) | The core formulas: from the field equations to the length of a rest (#1326) |
 | [CORE_RINGS.md](CORE_RINGS.md) | Light rings of a steady self-similar core, and what reversals leave of them (#1335) |
 | [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md) | The corrector's basin: Kantorovich estimates of the chain's attempts (#655) |
 | [CRATE_SURVEY.md](CRATE_SURVEY.md) | What could move into the crates, and what can be sped up |
@@ -77,6 +80,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [FIFTH_SOLUTION_LOW.md](FIFTH_SOLUTION_LOW.md) | The fifth echoing solution below D 45: a preliminary walk (#1326, #1328) |
 | [FIFTH_SOLUTION_RT.md](FIFTH_SOLUTION_RT.md) | The fifth echoing solution below D 6.25, in Reiterer and Trubowitz's form (#1326) |
 | [FIRST_ORDER.md](FIRST_ORDER.md) | The 1/n coefficients of ω and γ from the inner problem |
+| [FLIP_WAVE.md](FLIP_WAVE.md) | What the center sends out while it reverses, and whether it closes the loop (#1326) |
 | [FLOW_AGAINST_RT.md](FLOW_AGAINST_RT.md) | The stored shooting periods of solutions 2 and 3 against the flow program (#1326) |
 | [FLOW_CHECK.md](FLOW_CHECK.md) | The periods of solutions 2 to 5 at low D from a second program (#1326) |
 | [FLOW_PERIOD.md](FLOW_PERIOD.md) | Periods of solutions 1 to 6 from the flow of one function (#1326) |
