@@ -10,6 +10,8 @@
           back within 0.02 and 0.06; the real b is above 0.06 in every fit                                                    --mutate=root2  (synthetic for real)
   room    the period less the time of two exact reversals (|g| < 0.9), and the largest rate, solutions 1 and 2.  Bars: at D 4 less than 0 for solution 1,
           more than 3 for solution 2; above 0 for solution 1 from D 6 up, where its rate still stays below 0.9             --mutate=slow  (the exact one 20 % faster)
+  meet    the rate at which two exact reversals cross that lie a half period apart, against the largest rate.  Bars: solution 1 at D 4 crosses between 0.84 and
+          0.88 and turns back less than 0.06 below; solutions 2 to 6 cross above 0.98; solution 1 above D 8 turns back more than 0.1 below --mutate=slow
   ends    the D at which the rest of solutions 3 to 11 ends, rest^2 carried on to 0, and k/(D - 2) there; the D of a rest of 0.5 against a power of k through
           solutions 3 to 7.  Bars: k/(D - 2) grows by more than 0.03 from solution 3 to 10; the power is more than 1.5 % too high from solution 8 on
                                                                                                                               --mutate=scale  (one value for all)
@@ -94,6 +96,31 @@ def room(P):
         left[D, 1] = P[D, 1] - 2 * exact(D)
         rows.append(("room", D, 1, "room_for_a_rest", left[D, 1]))
     bad = (left[4.0, 1] >= 0) + (left[4.0, 2] <= 3) + any(v <= 0 for (D, k), v in left.items() if k == 1 and D >= 6) + any(top[D, 1][0] >= 0.9 for D, k in top if k == 1 and D >= 4)
+    return rows, bad
+
+
+def meet():
+    """two exact reversals at the half period of a solution: the rate c at which their curves cross, against the largest rate; no bound for a rest is needed"""
+    top = {}
+    for r in read("solver/newmath/cone_waves.csv"):
+        if float(r["D"]) == 4:
+            k = int(r["solution"])
+            top[4.0, k] = (max(R2 * abs(float(r["rate"])), top.get((4.0, k), (0,))[0]), float(r["half_period"]))
+    for f in ("reversal_switch_swing.csv", "reversal_switch_high.csv"):
+        for r in read("solver/newmath/" + f):
+            D = float(r["D"])
+            if int(r.get("solution") or 1) == 1 and min(abs(D - q) for q in (3.14, 3.3, 8.25, 10, 20.0437)) < 1e-3:
+                top[D, 1] = (float(r["largest_rate"]), float(r["half_period"]))
+    rows, x = [], {}
+    for (D, k), (g, h) in sorted(top.items()):
+        lo, hi = 0.0, 1 - 1e-12
+        for _ in range(60):
+            c = (lo + hi) / 2
+            lo, hi = (c, hi) if exact(D, c) < h else (lo, c)
+        x[D, k] = lo, g
+        rows += [("meet", D, k, "exact_reversals_cross_at", lo), ("meet", D, k, "largest_rate", g)]
+    c, g = x[4.0, 1]
+    bad = int(not 0.84 < c < 0.88 or not 0 < c - g < 0.06) + sum(x[4.0, k][0] < 0.98 for k in range(2, 7)) + sum(a - b < 0.1 for (D, k), (a, b) in x.items() if D > 8)
     return rows, bad
 
 
@@ -241,15 +268,15 @@ if __name__ == "__main__":
     if todo not in ("write", "check") or len(dirs) not in (0, 2) or todo == "write" and (MUT or not dirs) or MUT == "delay" and not dirs:
         sys.exit(__doc__)
     P = periods()
-    (A, bad1), (B, bad2), (S, bad4), (N, bad5) = number(P), law(P), room(P), ends()
+    (A, bad1), (B, bad2), (S, bad4), (M, bad6), (N, bad5) = number(P), law(P), room(P), meet(), ends()
     old = [(r["table"], float(r["D"]), r["solution"], r["name"], float(r["value"])) for r in csv.DictReader(open(OUT))] if todo == "check" else []
     C = near3(dirs[0]) if dirs else [r for r in old if r[0] == "near3"]
     E2 = near2(dirs[1]) if dirs else [r for r in old if r[0] == "near2"]
-    rows = A + B + S + N + C + E2
+    rows = A + B + S + M + N + C + E2
     for t, D, k, n, x in rows:
         if t not in ("step", "room"):
             print(f"{t:7s} D {D:<12.9g} {str(k):2s} {n:34s} {x:.6g}")
-    bad = [("number", bad1), ("law", bad2), ("room", bad4), ("ends", bad5), ("near3", bars3(C)), ("near2", bars2(E2))]
+    bad = [("number", bad1), ("law", bad2), ("room", bad4), ("meet", bad6), ("ends", bad5), ("near3", bars3(C)), ("near2", bars2(E2))]
     if todo == "check" and not MUT:
         new = {(t, round(float(D), 9), str(k), n): x for t, D, k, n, x in rows}
         bad.append(("csv", sum(abs(new.get((t, round(D, 9), k, n), 1e9) - x) > 1e-4 * max(1, abs(x)) for t, D, k, n, x in old) + (len(new) != len(old))))
