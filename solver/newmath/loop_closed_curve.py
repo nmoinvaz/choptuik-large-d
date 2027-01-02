@@ -31,6 +31,7 @@ import rest_length as rl  # noqa: E402
 sys.argv = argv
 CSV, S = os.path.join(HERE, "loop_closed_curve.csv"), rl.S4
 A0 = math.atanh(1 / S)
+FLAT = KW.get("flat", "1") == "1"
 CA, SA, R2 = math.cosh(A0), math.sinh(A0), math.sqrt(2)
 
 
@@ -76,32 +77,47 @@ def solved(path, sub):
             i = np.arange(X.size)
             a = np.argmin(np.where(i < X.size, c0, 9)) if c0.min() < 1.2 else 0
             b = a + np.argmin(c1[a:]) if c1[a:].min() < 1.2 else X.size - 1
-            if b - a > 12:
-                R.append((X[a:b + 1], T[a:b + 1], y[a:b + 1]))
+            i = np.arange(a, b + 1)
+            i = i[(c0[i] > 0.8) & (c1[i] > 0.8)]                                  # before and behind the reversals the two coordinates of the plane fold
+            if i.size > 12:
+                i = np.arange(i[0], i[-1] + 1)
+                m0, m1 = (np.arccosh(np.maximum(1, np.exp(c[i]) / 2)) - c[i] if FLAT else 0 * i for c in (c0, c1))
+                Xf = X[i] + SA * (m0 + m1)
+                R.append((Xf, T[i] + CA * (m0 - m1), y[i] * np.exp((X[i] - Xf) / R2), np.exp((X[i] - Xf) / R2)))
     return h, q.A, (f0, L0), R
 
 
 def cross(R, g):
     """where the rays cross g = 0, by a polynomial through eight points"""
     out = []
-    for X, T, y in R:
+    for X, T, y, e in R:
         v = g(X, T)
         i = np.flatnonzero(v[:-1] * v[1:] <= 0)
         for k in i[:1]:
             m = slice(max(0, k - 3), k + 5)
             if len(v[m]) == 8 and np.all(np.diff(v[m]) * np.sign(v[k + 1] - v[k]) > 0):
                 u = v[m] / abs(v[m]).max()
-                out.append(np.linalg.solve(np.vander(u, 8), np.c_[X[m], T[m], y[m]])[-1])
+                out.append(np.linalg.solve(np.vander(u, 8), np.c_[X[m], T[m], y[m], e[m]])[-1])
     return np.array(out).T
 
 
 def tails(X, T, d):
-    return loop.rw.tail_y(T * CA - X * SA - d, 2) + loop.rw.tail_y(d - T * CA - X * SA, 2)
+    return tail(T * CA - X * SA - d) + tail(d - T * CA - X * SA)
 
 
 def tail(c):
     u = 1 / np.cosh(c)**2
     return -2 * u / (2 + u)
+
+
+class Joined:
+    """a polynomial near the cone, a spline farther in"""
+
+    def __init__(o, near, far, at):
+        o.near, o.far, o.at = (near, near.deriv()), far, at
+
+    def __call__(o, v, slope=0):
+        return np.where(v < o.at, o.near[slope](v), o.far(v, slope))
 
 
 class Region:
@@ -116,7 +132,7 @@ class Region:
         X, T, P = o.wave(2, 0.0)
         (Xa, Ta, Pa), (Xb, Tb, Pb) = o.wave(2, -e), o.wave(2, e)
         lo, hi = max(T.min(), Ta.min(), Tb.min()), min(T.max(), Ta.max(), Tb.max())
-        from scipy.interpolate import CubicSpline
+        from scipy.interpolate import CubicSpline, make_interp_spline
 
         def along(x, t, p):
             i = np.argsort(t)
@@ -140,9 +156,11 @@ class Region:
             fits = []
             for off in (-e, 0.0, e):
                 X, T, P = o.wave(kind, off)
-                v = -X - T
-                i = (v > -0.05) & (v < vc + 0.6)
-                fits.append(np.polynomial.Chebyshev.fit(v[i], P[i], min(degree, max(4, i.sum() // 3)), domain=[0, vc]))
+                i = np.argsort(-X - T)
+                v, P = (-X - T)[i], P[i]
+                i, m = (v > -0.05) & (v < vc + 0.6), min(vc, 2.5)
+                j = i & (v < m + 0.3)
+                fits.append(Joined(np.polynomial.Chebyshev.fit(v[j], P[j], min(degree, max(4, j.sum() // 3)), domain=[0, m]), make_interp_spline(v[i], P[i], k=5), 0.8 * m))
             # at fixed place along the line, v changes across it: line 1: v = e^-a (tau' ...), see `place`
             slope = -1 if kind else 1
 
@@ -157,7 +175,7 @@ class Region:
                 P = fits[1](v)
                 # change of P across the line at fixed place xi: along it v moves by -e^(slope a) per unit of tau
                 shift = math.exp(slope * A0)
-                across = (fits[2](v) - fits[0](v)) / (2 * e) - shift * fits[1].deriv()(v)
+                across = (fits[2](v) - fits[0](v)) / (2 * e) - shift * fits[1](v, 1)
                 P_tau = E * (across + slope * SA / R2 * P)
                 return P * E * f_tau - phi * P_tau
             U0 = place(kind, (d - cut) if kind else (d + cut), np.array([0.0]))
@@ -250,5 +268,43 @@ def planted():
     return 0 if rl.verdict(ok, "the flux round the curve vanishes within 3e-3 of its largest side") else 1
 
 
+def one(path, depths, cut, sub):
+    """a row per depth: the three sides, the known second order, and the gain that comes back"""
+    h, A, (f0, L0), R = solved(path, sub)
+    name, out = held.name(h, A), []
+    # the farthest curve: 0.8 in ln(r/T) inside the cone where it meets the line before the next reversal
+    line = globals()["path"]((f0, L0), h, 0.0)
+    X, T = (v[0] for v in place(1, h - cut, np.array([0.0])))
+    far = (X - line(T)) / R2 - 0.8
+    for z in [float(v) for v in depths] + [far]:
+        curve = globals()["path"]((f0, L0), h, z)
+
+        def wave(kind, off, curve=curve):
+            g = [lambda X, T: T * CA - X * SA - h - cut - off, lambda X, T: T * CA + X * SA - h + cut - off, lambda X, T: X - curve(T) - R2 * off][kind]
+            X, T, y, e = cross(R, g)
+            return X, T, y - e * tails(X, T, h)
+        t = np.linspace(-1, h * S / R2 + 2, 200)
+        t = t[-curve(t) - t > 0.05]
+        g = Region(h, wave, [(curve(t), t)], cut)
+        v, s = g.sides(), g.second()
+        x, tt, w = wave(2, 0.0)
+        i = (tt > g.ta) & (tt < g.tb)
+        out.append(dict(field=name, h=f"{h:.6f}", A=f"{A:.6f}", depth=f"{z:.3f}", curve=v[0], end=v[1], start=v[2], second=s, gain=1 + sum(v) - s, wave=f"{math.sqrt(np.mean(w[i]**2)):.4f}"))
+    return out
+
+
+def run(directory, names):
+    u = {r["field"]: held.value(r, "measured") for r in held.rows()}
+    for p in sorted(glob.glob(os.path.join(directory, "*.pkl"))):
+        d = pickle.load(open(p, "rb"))
+        name = held.name(float(d["h"]), float(d["A"]))
+        if names and name not in names:
+            continue
+        for r in one(p, KW.get("depths", "0.7,1.5").split(","), float(KW.get("cut", 1.5)), int(KW.get("sub", 24))):
+            print(f"{name:12s} z {r['depth']}: curve {rl.show(r['curve'])}, end {rl.show(r['end'])}, start {rl.show(r['start'])}, second {rl.show(r['second'])}; rms of the wave {r['wave']};"
+                  f" gain {rl.show(r['gain'])}, measured {rl.show(u[name])}, off by {abs(r['gain'] - u[name]):.3f}", flush=True)
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(planted() if ARGS == ["planted"] else __doc__)
+    sys.exit(planted() if ARGS == ["planted"] else run(ARGS[1], ARGS[2:]) if ARGS[:1] == ["run"] and len(ARGS) > 1 else __doc__)
