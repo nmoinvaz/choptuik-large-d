@@ -14,6 +14,8 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
     arms_apart.py N STATE [--exe=FILE] [--log=FILE] [--threads=1] [--write] [--slope=1.54] [--slope_tau=0]
         one solution N from its state file: runs the tangent (or reads --log) and prints and, with --write, updates its
         row in data/ladder_arms_apart.csv
+    arms_apart.py rate
+        the angles of tau and K of data/ladder_arms_zero.csv per unit omega between neighbouring solutions
     arms_apart.py shift
         the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
     arms_apart.py zero [--slope=0.9055] [--write]
@@ -345,6 +347,19 @@ def shift():
     print("five points and two parameters each: the rms values do not tell the variables apart")
 
 
+def rate():
+    """the angle of tau and of K between neighbouring solutions, per unit omega, against 1/21.8 turns per omega"""
+    z = list(csv.DictReader(open(f"{HERE}/data/ladder_arms_zero.csv")))
+    print("  from    to  omega_mid  d turns(tau)/d omega  d turns(K)/d omega   (first-order rate -1/21.8 = %+.4f)" % (-1 / 21.8))
+    for r, q in zip(z, z[1:]):
+        dw = float(q["omega"]) - float(r["omega"])
+        print(f"{r['solution']:>6}{q['solution']:>6}{(float(q['omega']) + float(r['omega'])) / 2:10.3f}"
+              f"{(float(q['turns_tau']) - float(r['turns_tau'])) / dw:22.4f}{(float(q['turns_K']) - float(r['turns_K'])) / dw:21.4f}")
+    a, b = z[0], z[-1]
+    print(f"over {a['solution']} to {b['solution']}: {(float(b['turns_tau']) - float(a['turns_tau'])) / (float(b['omega']) - float(a['omega'])):+.4f}"
+          f" turns of tau per unit omega, one turn per {(float(b['omega']) - float(a['omega'])) / (float(a['turns_tau']) - float(b['turns_tau'])):.1f} in omega")
+
+
 def kfit(slope, lo, hi):
     """ln|K| = ln|tau| - size condition, both at S/S0 = 0, for the smallest J of each solution: as a line in ell = ln(2 omega /
     artanh k), in ln omega and in omega over the solutions lo..hi (the others are predicted by the line)"""
@@ -411,6 +426,8 @@ def main():
               f"ln {r[1]['ln_factor']:.4f} turns {r[1]['turns_of_factor']:.4f}: differ by {d:.4f} in ln, {t:.4f} in turns: "
               f"{'agree' if ok else 'DISAGREE'}")
         sys.exit(int(not ok))
+    if a[:1] == ["rate"]:
+        return rate()
     if a[:1] == ["shift"]:
         return shift()
     if a[:1] == ["kfit"]:
