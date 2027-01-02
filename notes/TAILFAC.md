@@ -118,8 +118,11 @@ cancel. The fitted far part there, beside `notes/ARMS_APART.md`:
 
 ## Limits
 
-- At ω ≥ 11.4 and α² ≥ 0.86 steps in α² or ω from a good state converged to other roots, with M = 21. At ω = 12 and
-  α² = 0.8, M = 29 and M = 21 give the same root (ln τ differs by 0.0002), so too few harmonics is not the cause there.
+- At ω ≥ 11.4 a long step in α² or ω lands on another root. Short predicted steps with M = 21 reach α² = 0.88 at
+  ω = 11.44.
+- At ω = 12 and α² = 0.83, M = 21 has no root on the curve: |Y₀₁/Y₀₀| is 0.092 or 0.107 depending on the start, each
+  at two J. M = 29 gives 0.099, as ω = 9.996 and 11.44 do, so M = 21 is too few there. At α² = 0.8, M = 21 and 29 give
+  the same root (ln τ differs by 0.0002).
 - At ω = 9.996 and α² = 0.91 the two J differ by 1.1 in ln, and no value is given. The cause is not found.
 - 𝒦's form is used to take the near part off the table's rows. Its angle changes τ by 0.008 at α² = 0.9, ω = 7.963.
 - At ω = 6.6 the near part is most of the reading from α² = 0.89 on, and the two-part fit misses its bar (0.11 to 0.2
