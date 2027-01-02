@@ -213,18 +213,25 @@ def again(states):
 
 
 def window(omega, S, t):
-    """the mean and the standard deviation of t over whole periods pi / omega of ln S from the smallest S on, sampled
-    evenly in ln S; and the number of periods and the window"""
+    """the reading's mean.  ln tau read at S swings with period pi / omega in ln S, and the more the higher the shape,
+    so a mean and that swing with its second harmonic are fitted to the readings of the two periods at the smallest S.  Returns the mean, its spread (the
+    largest change when the second harmonic is left out or a straight slope is let in; with under 6 readings their own
+    scatter about the plain mean), the periods the readings span, their number and the ends in S"""
+    near = S <= S.min() * np.exp(2 * np.pi / omega)  # two periods: far above, the center's truncated series fails
+    S, t = S[near], t[near]
     x = np.log(S)
-    order = np.argsort(x)
-    x, t = x[order], t[order]
-    period = np.pi / omega
-    n = int(min(2, (x[-1] - x[0]) / period))
-    if not n:
-        return t.mean(), t.std(), 0, float(np.exp(x[0])), float(np.exp(x[-1]))
-    u = x[0] + period * n * (np.arange(200 * n) + 0.5) / (200 * n)
-    y = np.interp(u, x, t.real) + 1j * np.interp(u, x, t.imag)
-    return y.mean(), y.std(), n, float(np.exp(x[0])), float(np.exp(x[0] + n * period))
+    span = float(np.ptp(x) * omega / np.pi)
+    fits = []
+    for harmonics, slope in ((2, False), (1, False), (1, True)):
+        cols = [np.ones_like(x)] + [f(2 * omega * m * x) for m in range(1, harmonics + 1) for f in (np.cos, np.sin)]
+        cols += [x - x.mean()] if slope else []
+        if len(x) >= len(cols) + 1:
+            fits.append(solve_rows(np.array(cols).T, t)[0])
+    if fits:
+        v, spread = fits[0], max([abs(f - fits[0]) for f in fits[1:]], default=0)
+    else:
+        v, spread = t.mean(), t.std()
+    return v, float(spread), span, len(x), float(S.min()), float(S.max())
 
 
 def ln_F0(alpha2):
@@ -253,27 +260,30 @@ def table(paths):
         S = np.array([float(r["S"]) for r in rows])
         t = np.array([complex(float(r["re_ln_tau"]), float(r["im_ln_tau"])) for r in rows])
         t = t.real + 1j * np.unwrap(t.imag[np.argsort(S)])[np.argsort(np.argsort(S))]
-        v, spread, n, lo, hi = window(omega, S, t)
+        v, spread, span, n, lo, hi = window(omega, S, t)
         S0 = tail.action(shape_k(alpha2))[1]
         F0 = ln_F0(alpha2)
-        out.append([omega, alpha2, J, M, a, f"{lo:.5f}", f"{hi:.5f}", f"{lo / S0:.3f}", n, f"{v.real:.5f}",
+        out.append([omega, alpha2, J, M, a, f"{lo:.5f}", f"{hi:.5f}", f"{lo / S0:.3f}", f"{span:.2f}", n, f"{v.real:.5f}",
                     f"{v.imag:.5f}", f"{spread:.5f}", f"{F0:.5f}", f"{v.real - F0:.5f}", rows[0]["size_condition"]])
         print(*out[-1])
-    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods re_ln_tau im_ln_tau spread ln_F0 re_ln_R size_condition"
+    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods points re_ln_tau im_ln_tau spread ln_F0 re_ln_R size_condition"
     with open(f"{HERE}/data/tailfac.csv", "w", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows([head.split()] + out)
 
 
-def fit_powers(x, y, terms, weight):
-    """the complex coefficients of x^0 .. x^(terms-1) nearest y, each row weighted, by la.lstsq"""
+def solve_rows(A, y):
+    """the complex c nearest A c = y for a real matrix A, by la.lstsq"""
     sys.path.append(os.path.join(HERE, "..", "proof"))
     if "md" in OPT:
         sys.path.append(OPT["md"])  # where multidouble is installed, if not in this Python
     import la
 
-    A = np.array([x**p for p in range(terms)]).T * weight[:, None]
-    return np.array([complex(a, b) for a, b in zip(la.lstsq(A, y.real * weight, cov=False).x,
-                                                   la.lstsq(A, y.imag * weight, cov=False).x)])
+    return np.array([complex(a, b) for a, b in zip(la.lstsq(A, y.real, cov=False).x, la.lstsq(A, y.imag, cov=False).x)])
+
+
+def fit_powers(x, y, terms, weight):
+    """the complex coefficients of x^0 .. x^(terms-1) nearest y, each row weighted"""
+    return solve_rows(np.array([x**p for p in range(terms)]).T * weight[:, None], y * weight)
 
 
 def expand(x, t, rho):
@@ -338,7 +348,7 @@ def values():
     best = {}
     for r in csv.DictReader(open(f"{HERE}/data/tailfac.csv")):
         key = float(r["omega"]), float(r["alpha2"])
-        if int(r["periods"]) and (key not in best or (int(r["M"]), int(r["J"])) > best[key][0]):
+        if float(r["periods"]) > 0.15 and (key not in best or (int(r["M"]), int(r["J"])) > best[key][0]):
             best[key] = (int(r["M"]), int(r["J"])), complex(float(r["re_ln_tau"]), float(r["im_ln_tau"]))
     out = {}
     for omega in sorted({w for w, _ in best}):
