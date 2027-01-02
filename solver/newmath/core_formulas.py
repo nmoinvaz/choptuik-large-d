@@ -502,6 +502,10 @@ def table():
         rows += [("ladder", D, "", "step", added(n)), ("ladder", D, "", "delta_degrees", math.degrees(angle(n)))]
         rows += [("mean", D, "", "rate", f), ("mean", D, "", "rate_constant", 3 / math.sqrt(D - 1)), ("mean", D, "", "saddle", e), ("mean", D, "", "middle", mid)]
         rows += [("mean", D, k + 1, "solved_rate", solved_rate(v, k)) for k in sorted(v) if k > 1 and k + 1 in v]
+    lo, hi = 5.0, 6.5                                                            # where the path of formula 15 reaches the turning point of the wave
+    while hi - lo > 1e-9:
+        lo, hi = ((lo + hi) / 2, hi) if math.isfinite(mean_rate((lo + hi) / 2)[0]) else (lo, (lo + hi) / 2)
+    rows += [("mean", lo, "", "last_D", lo)]
     for D in (3.5, 4.0, 4.5, 5.0, 5.5):
         for h, F in roots(D):
             k, h0 = min(((k, v) for k, v in halves().get(D, {}).items() if k > 2), key=lambda q, h=h: abs(q[1] - h), default=(0, math.inf))

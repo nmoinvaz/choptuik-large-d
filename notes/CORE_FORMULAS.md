@@ -15,6 +15,8 @@ cone, whether it comes from the center or from a later reversal, and the two mus
 ladder of half periods with a step in closed form (formula 13); the slowing of the center, which shifts the ladder by
 0.1 to 0.2 of a step, has no formula.
 
+![Size to the right, getting smaller, and the field up and down. The reversal leaves the light cone on a straight line of slope 1/√3 and meets the center; the track of the center is bent, since it slows down in a rest](../solver/newmath/core_formulas_plane.svg)
+
 ## Letters
 
 | letter | meaning | other notes |
@@ -71,8 +73,8 @@ E=E(\zeta),\quad \zeta=L+c\,\sigma:\qquad (c^2y-1)\,E''=2(y-1)\Big(y+E'+\tfrac{c
 
 - **In words:** a reversal and a center whose field runs at a steady rate obey the same ordinary equation. Only the
   speed c differs: √(D − 1) in a reversal, 1/F at the center, whose solution starts as E = (F r/(s T))².
-- **Status:** *exact.* These are all solutions that look the same on every scale. With c = 1/F the program gives the
-  tail of the steady center as another one does, within 5×10⁻⁵ in size and phase.
+- **Status:** *exact.* These are all continuously self-similar solutions whose field shifts with the scale. With c = 1/F
+  the program gives the tail of the steady center as another one does, within 5×10⁻⁵ in size and phase.
 - **Source:** Christodoulou[^christodoulou] at D = 4, whose constant k of scaling is F = 1/c; Brady at D = 4; Zhao in D
   dimensions, as cited in [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md). R073.
 
@@ -312,10 +314,10 @@ step at D = 4 and 5.
 ## What the form says about the missing course F(τ)
 
 **A steady center is never smooth on the cone** (*formal*). The powers λ_j differ by 2πi/w. So from one power to the
-next the ratio Z(1/F)/Z(s) gets the factor $`e^{2\pi i(q_c-q_s)/w}`$. Two powers can both be absent only if $`q_c-q_s`$
-is a whole multiple of w, a real number, and the center's q has the imaginary part −(π − δ). At D = 4 the next power is
-1.3×10⁴ times too large, at D = 5 6×10⁵ times. So the slowing of the center is no detail of the first condition. It is
-what makes the other ones possible.
+next the ratio Z(1/F)/Z(s) gets the factor $`e^{2\pi i(q_c-q_s)/w}`$. The parts at λ₀ and λ₁ can both vanish only if
+$`q_c-q_s`$ is a whole multiple of w, a real number, and the center's q has the imaginary part −(π − δ). At D = 4 the
+part at λ₁ is then 1.3×10⁴ times too large, at D = 5 6×10⁵ times. So the slowing of the center is no detail of the first
+condition. It is what makes the other ones possible.
 
 **A slow change of the speed gives no law.** With c(τ) in formula 3 the next order is the drift term of
 [REST_GAIN_REVIEW.md](REST_GAIN_REVIEW.md) section 2. A regular center leaves one number free at every moment, so the
@@ -342,10 +344,10 @@ was missing, for this path. Its other half is the phase relation R098.
 
 - The full sum along this path gives $`\eta_m`$ = 0.547 for 0.548 at D = 4 and 0.69 for 0.71 at D = 5 (`curved`).
 - **It is no limit of long rests.** The solved rate is below it and still falls.
-- **h gets no better:** 4.1, 2.0, 1.0 and 0.3 % too long for solutions 3 to 6 at D = 4, 8.8 to 1.5 % at D = 5. I had
-  forecast 1 % from solution 4 on. The size A is within 0.3 % at D = 4, partly because two errors cancel, and 1.9 to 6.1
-  % too large at D = 5.
-- From D = 5.93 up the path lies inside the turning point of the wave and the step is not allowed.
+- **h gets better at D = 4 only:** 4.1, 2.0, 1.0 and 0.3 % too long for solutions 3 to 6, but 8.8 to 1.5 % at D = 5. A
+  forecast of 1 % from solution 4 on failed. The size A is within 0.3 % at D = 4, partly because two errors cancel, and
+  1.9 to 6.1 % too large at D = 5.
+- From D = 5.93 up this path lies inside the turning point of the wave and the step is not allowed.
 - Tried before on other grounds: [CENTER_FLIP.md](CENTER_FLIP.md) section 6 and [CENTER_COURSE.md](CENTER_COURSE.md)
   section 3 (k = 3), where the rate near the ends does not fit. The distance itself is constant within 0.5 to 2.6 %
   (R210).
@@ -421,6 +423,7 @@ S=solver/newmath/core_formulas.py
 python3 $S check; python3 $S mutants; python3 $S curved --D=4
 python3 $S state DIR                      # DIR as in reversal_core.py
 python3 solver/newmath/core_formulas_map.py --check
+python3 solver/newmath/core_formulas_plane.py --check   # --mutate=slope exits 1
 ```
 
 All exit 0. `check --mutate=NAME` exits 1 for each of the fifteen names. `curved --D=5` exits 1: solution 3 is 8.8 % off

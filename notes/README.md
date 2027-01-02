@@ -44,6 +44,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CONNECTION_LAWS.md](CONNECTION_LAWS.md) | One exponent at every light cone, and what it ties together (#1326) |
 | [CONSISTENCY_AUDIT.md](CONSISTENCY_AUDIT.md) | Consistency audit of statements and numbers (#653) |
 | [CONVERGENT_SERIES.md](CONVERGENT_SERIES.md) | The echoing solution as a convergent series at the center (#361) |
+| [CORE_FORMULAS.md](CORE_FORMULAS.md) | The core formulas: from the field equations to the length of a rest (#1326) |
 | [CORE_RINGS.md](CORE_RINGS.md) | Light rings of a steady self-similar core, and what reversals leave of them (#1335) |
 | [CORRECTOR_BASIN.md](CORRECTOR_BASIN.md) | The corrector's basin: Kantorovich estimates of the chain's attempts (#655) |
 | [CRATE_SURVEY.md](CRATE_SURVEY.md) | What could move into the crates, and what can be sped up |
