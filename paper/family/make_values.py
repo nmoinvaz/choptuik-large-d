@@ -146,6 +146,7 @@ def power(v): return "--" if v is None else "$<10^{-15}$" if abs(v) < 1e-15 else
 
 for k, grid in sorted(solve.items()):
     last = max(grid); best = grid[last][0]; off = {g: float(grid[g][0] - best) for g in grid if g < last}; a = [sorted(v, reverse=True)[2 * k - 1] for v in rate[k].values()]
+    if k == 6: off[1] = float(D(next(r["period"] for r in rows("solver/newmath/flow_period_walk6.csv") if (r["D"], r["grid"]) == ("4", "20/24/18"))) - D(best))
     assert last == (2 if k == 4 else 3) and all(r < 1e-13 for _, r in grid.values()) and abs(off[max(off)]) < 5e-11 and max(gravity[k]) - min(gravity[k]) < 2e-6 and all(abs(v * mapped[k] - 1) < 4e-3 for v in a), (k, off, a)
     six.append(f"{k} & ${best:.10f}$ & {power(off.get(1))} & {power(off.get(2))} & ${max(gravity[k]):.3f}$ \\\\")
 assert sorted(solve) == [1, 2, 3, 4, 5, 6]; mac("tabsix", "%\n" + "\n".join(six))
