@@ -2,7 +2,7 @@
 """Held fields at D = 4: half periods h at which H closes up to two pushes mu_i (r/R)^p_i, walked up in h (#1326).
 
 A held field has h given, not solved for. At a solution both mu vanish. The start of each step is a polynomial in h
-through 2 to --states of the last states, whichever leaves the smallest residual (`build` of flow_period with flow_build.patch), and the solve is `solve ... push=x20,x38`.
+through the last 3 to --states states (2 if --states=2), whichever leaves the smallest residual (`build` of flow_period with flow_build.patch), and the solve is `solve ... push=x20,x38`.
 
 Run from the repository's root as
   python3 solver/newmath/flow_held.py walk DIR STATE STATE [STATE ...] --bin=BIN --to=H
@@ -55,14 +55,9 @@ def walk(out, states):
         h = min(solved[-1][0] + step, to)
         name = os.path.join(out, f"h{h:.5f}")
         start, t0 = name + ".start", time.time()
-        # states closer than 0.7 step to a later one make the weights large, so they are left out
-        spread = [solved[-1]]
-        for x in reversed(solved[:-1]):
-            if spread[0][0] - x[0] >= 0.7 * step and len(spread) < keep:
-                spread.insert(0, x)
         tries = []
-        for m in range(2, len(spread) + 1):
-            last = spread[-m:]
+        for m in range(min(3, keep, len(solved)), min(keep, len(solved)) + 1):
+            last = solved[-m:]
             w = weights([a for a, _ in last], h)
             trial = f"{start}{m}"
             b = run([binary, "build", trial, *[s for _, s in last], "w=" + ",".join(f"{v:.12f}" for v in w),
