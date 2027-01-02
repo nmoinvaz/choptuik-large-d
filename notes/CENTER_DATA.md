@@ -5,12 +5,11 @@ d/dτ, h half a period, x = τ/h, η = arcoth F, s = √(D − 1), n = D − 2. 
 
 **Answer.**
 
-1. **No equation of first or second order.** Neighboring solutions pass the same pair (F, F′) with an F″ that differs by
-   a factor of two or in sign. So F and F′ do not fix what follows. A third order is not tested: the fields at hand have
-   too few free numbers for that.
-2. **One simple law is left in the middle of a long rest: η grows evenly,** η″ = 0, that is F″ = 2F F′²/(F² − 1). It
-   holds at D = 4 and 3.8. At other D it bends: F′ = −b (F² − 1)^p with p = 1.11 at D = 3.4, 1.00 at 4 and 0.72 to 0.85
-   above.
+1. **No equation of first or second order in F alone.** Neighboring solutions pass the same pair (F, F′) with an F″ that
+   differs by a factor of two or in sign. So F and F′ do not fix what follows. A third order is not tested: the fields
+   at hand have too few free numbers for that.
+2. **One simple law is left in the middle of a long rest: η grows evenly,** that is F″ = 2F F′²/(F² − 1). It holds at D
+   = 4 and 3.8. At other D it bends: F′ = −b (F² − 1)^p, p = 1.11 at D = 3.4, 1.00 at 4 and 0.72 to 0.85 from 4.5 on.
 3. **η′ = b + A(τ) + Z(h − τ)** describes the whole rest. A is a decaying oscillation after the reversal, Z a growing
    part before the next one, and both are measured on the solution before. From solutions 3 to 5 this gives solution 6
    at D = 4 within 0.015 in F. Carrying on the curve of equal x misses by 0.094, and by 0.031 in the middle.
