@@ -245,6 +245,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REST_RETURN.md](REST_RETURN.md) | The return factor of a rest: its size is one number per D, and it is not a second relation (#1326) |
 | [REST_WAVE.md](REST_WAVE.md) | The small wave left on the light cone between two reversals comes from the core (#1326) |
 | [REVERSAL_CORE.md](REVERSAL_CORE.md) | The core of the higher echoing solutions (#1326) |
+| [REVERSAL_FAMILY.md](REVERSAL_FAMILY.md) | do the solutions follow another member of the exact family? (#1326) |
 | [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) | The reversal of the higher echoing solutions against a closed formula (#1326) |
 | [REVERSAL_PUSH.md](REVERSAL_PUSH.md) | The push behind the reversals, and the tilt left during a rest (#1326) |
 | [REVERSAL_SWITCH.md](REVERSAL_SWITCH.md) | The reversal as the switching of a magnet, and solution 1 toward D = 3 (#1326) |
