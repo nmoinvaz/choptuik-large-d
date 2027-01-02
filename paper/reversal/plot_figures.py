@@ -116,7 +116,7 @@ def path():
     d = {}
     for r in rows("flip_shell.csv"):
         if r["solution"] in "3456": d.setdefault(int(r["solution"]), []).append((float(r["clock"]), float(r["X"])))
-    svg = P.sheet(P.COLUMN); x, y, w, h = 66, 12, 250, 208; X, Y = P.span(-0.06, 2.12, x, x + w), P.span(0.0017, 1.6, y + h, y, True); P.light(svg, x, y, w, h, X, Y, "time after it crossed the light cone", "place of the minimum of 2m/r", (0, 0.5, 1, 1.5, 2), (0.01, 0.1, 1), left=55); P.text(svg, x - 40, y + h / 2, "outside the core", INK, "middle", turn=-90)
+    svg = P.sheet(P.COLUMN); x, y, w, h = 66, 12, 250, 208; X, Y = P.span(-0.06, 2.12, x, x + w), P.span(0.0017, 1.6, y + h, y, True); P.light(svg, x, y, w, h, X, Y, "time τ after it crossed the light cone", "place of the minimum of 2m/r", (0, 0.5, 1, 1.5, 2), (0.01, 0.1, 1), left=55); P.text(svg, x - 40, y + h / 2, "outside the core", INK, "middle", turn=-90)
     P.line(svg, [(X(a), Y(b)) for a, b in exact_path(2) if a <= 2.12], INK, 1.5)
     at = {k: [(X(a), Y(b)) for a, b in sorted(v)] for k, v in d.items()}
     for k, p in sorted(at.items()):      # the dots of the four solutions take turns along the line
