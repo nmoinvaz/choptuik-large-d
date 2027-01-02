@@ -32,7 +32,7 @@ import rest_length as rl  # noqa: E402
 sys.argv = argv
 CSV, S = os.path.join(HERE, "loop_closed_curve.csv"), rl.S4
 A0 = math.atanh(1 / S)
-FLAT = KW.get("flat", "1") == "1"
+CROSS = float(KW.get("cross", "1"))
 CA, SA, R2 = math.cosh(A0), math.sinh(A0), math.sqrt(2)
 
 
@@ -82,16 +82,14 @@ def solved(path, sub):
             i = i[(c0[i] > 0.8) & (c1[i] > 0.8)]                                  # before and behind the reversals the two coordinates of the plane fold
             if i.size > 12:
                 i = np.arange(i[0], i[-1] + 1)
-                m0, m1 = (np.arccosh(np.maximum(1, np.exp(c[i]) / 2)) - c[i] if FLAT else 0 * i for c in (c0, c1))
-                Xf = X[i] + SA * (m0 + m1)
-                R.append((Xf, T[i] + CA * (m0 - m1), y[i] * np.exp((X[i] - Xf) / R2), np.exp((X[i] - Xf) / R2)))
+                R.append(plain(X[i], T[i], y[i], c0[i], c1[i]))
     return h, q.A, (f0, L0), R
 
 
 def cross(R, g):
     """where the rays cross g = 0, by a polynomial through eight points"""
     out = []
-    for X, T, y, e in R:
+    for X, T, y in R:
         v = g(X, T)
         i = np.flatnonzero(v[:-1] * v[1:] <= 0)
         for k in i[:1]:
@@ -99,17 +97,90 @@ def cross(R, g):
             m = slice(a, a + 8)
             if len(v[m]) == 8 and np.all(np.diff(v[m]) * np.sign(v[k + 1] - v[k]) > 0):
                 u = v[m] / abs(v[m]).max()
-                out.append(np.linalg.solve(np.vander(u, 8), np.c_[X[m], T[m], y[m], e[m]])[-1])
-    return np.array(out).T
-
-
-def tails(X, T, d):
-    return tail(T * CA - X * SA - d) + tail(d - T * CA - X * SA)
+                out.append(np.linalg.solve(np.vander(u, 8), np.c_[X[m], T[m], y[m]])[-1])
+    return np.ascontiguousarray(np.array(out).T)
 
 
 def tail(c):
     u = 1 / np.cosh(c)**2
     return -2 * u / (2 + u)
+
+
+def well(x, least):
+    """the potential for y - 1 at fixed r and phi (`front`): 2/sinh^2 - 3/(4 cosh^2). Below the distance `least`, which the region does not reach, it stays as it is there"""
+    x = np.minimum(least + 0.15 * np.logaddexp(0, (x - least) / 0.15), 30)
+    return 2 / np.sinh(x)**2 - 0.75 / np.cosh(x)**2
+
+
+class Weight:
+    """phi = v^(-lam) g(U, v) with g = 1 on the cone, in the region alone: along U from given data on the ray where the region begins. Any data give the same flux for a wave"""
+
+    def __init__(q, h, cut, Umax, vmax, lam=None, start=None, N=26, sign=1.0, m2=1.5, tol=1e-9):
+        import mpmath as mp
+        from scipy.integrate import solve_ivp
+        U0 = 2 * (h + cut[0]) * math.exp(-A0)
+        base = loop.Dual(2.0, h, 1.05 * vmax * U0, m2=m2)
+        q.d, q.R0, q.norm, q.lam = h, base.R0, base.norm, base.lam if lam is None else lam
+        q.cut, q.sign, q.m2, q.vmax = cut, sign, m2, vmax
+        q.x = x = (1 - np.cos(np.pi * (np.arange(N) + 0.5) / N)) / 2
+        with mp.workdps(70):                                                        # finite part of v^lam int_0^v s^(-lam) f(s) ds, exact for polynomials
+            X, L = [mp.mpf(float(v)) for v in x], mp.mpc(q.lam)
+            V = mp.matrix([[a**j for j in range(N)] for a in X])
+            J = mp.matrix([[a**(j + 1) / (j + 1 - L) for j in range(N)] for a in X])
+            q.J = np.array((J * V**-1).tolist(), complex) * vmax
+        q.w = w = (-1.0)**np.arange(N) * np.sin(np.pi * (np.arange(N) + 0.5) / N)
+        D = (w[None, :] / w[:, None]) / (x[:, None] - x[None, :] + np.eye(N))
+        D -= np.diag(np.diag(D))
+        q.D = (D - np.diag(D.sum(1))) / vmax
+        g0 = base.parts(np.full(N, U0), x * vmax)[0] if start is None else start(x * vmax).astype(complex)
+        q.sol = solve_ivp(q.slope, (U0 * 0.995, Umax), g0, method="DOP853", rtol=tol, atol=tol, dense_output=True).sol
+
+    def V(q, c, k):
+        return q.sign * well(c, 0.75 * q.cut[k])
+
+    def slope(q, U, g):
+        v = q.x * q.vmax
+        c0, c1 = (U * math.exp(A0) - v * math.exp(-A0)) / 2 - q.d, q.d - (U * math.exp(-A0) - v * math.exp(A0)) / 2
+        return -0.25 * (q.J @ ((q.m2 + q.V(c0, 0) + q.V(c1, 1)) * g))
+
+    def parts(q, U, v):
+        out = []
+        for a, b in zip(np.broadcast_to(U, np.shape(v)), v):
+            g, d = q.sol(a), b / q.vmax - q.x
+            k = np.abs(d) < 1e-14
+            c = k.astype(float) if k.any() else q.w / d
+            c = c / c.sum()
+            G = c @ g
+            H = b * (c @ (q.D @ g)) - q.lam * G
+            out.append((G, H, a * (c @ q.slope(a, g)) - H - q.lam * G))
+        return np.ascontiguousarray(np.array(out).T)
+
+    at = loop.Dual.at
+
+
+def front(x):
+    """(1 + sech^2/n)^2 / tanh: y - 1 at fixed r and phi, times r^(n/2) and this, obeys the wave equation with `well`, n = 2"""
+    return (1 + 0.5 / np.cosh(x)**2)**2 / np.tanh(x)
+
+
+def grown(x, k=4.5, terms=14):
+    """e^(-k x) times the solution of f'' = (k^2 + well) f that grows like e^(k x): the next reversal's tail near the last one"""
+    f = [1.0]
+    for j in range(1, terms):
+        f.append(sum(i * (8 + 3 * (-1)**i) * f[j - i] for i in range(1, j + 1)) / (-4 * j * (k - j)))
+    return sum(a * np.exp(-2 * j * x) for j, a in enumerate(f))
+
+
+def plain(X, T, y, c0, c1):
+    """X, T on the flat plane, and W / r^(n/2) = front (y - 1 - both exact reversals - their cross term). c0, c1: distances on the plane of r and phi, ln(2 cosh) of the true ones"""
+    x0, x1 = (np.arccosh(np.exp(c) / 2) for c in (c0, c1))
+    m0, m1 = x0 - c0, x1 - c1
+
+    def cross_term(c, x, m):
+        return -4 * np.exp(-2 * c) * (np.exp(4.5 * m) * grown(x) / front(x) - 1)
+    near = np.real(loop.rise((c1 - c0) / 0.5))
+    both = near * cross_term(c1, x0, m0) + (1 - near) * cross_term(c0, x1, m1)
+    return X + SA * (m0 + m1), T + CA * (m0 - m1), front(x0) * front(x1) * np.exp(-(m0 + m1) / 2) * (y - tail(x0) - tail(x1) - CROSS * both)
 
 
 class Joined:
@@ -126,7 +197,9 @@ class Region:
     def __init__(o, h, wave, curve, cut, **kw):
         """wave(kind, offset): X, T and W / r^(n/2) on the curve (kind 2) or on a line (0 after the last reversal, 1 before the next), moved by offset across it"""
         o.h, o.d, o.cut, o.wave, o.curve = h, h, cut, wave, curve
-        o.q = loop.Dual(2.0, h, 1.01 * max((x * x - t * t).max() for x, t in curve), **kw)
+        x, t = curve
+        i = (t * CA - x * SA - h > cut[0] - 0.15) & (h - t * CA - x * SA > cut[1] - 0.15)
+        o.q = Weight(h, cut, 1.01 * (t - x)[i].max(), 1.01 * (-x - t)[i].max(), **kw)
 
     def sides(o, degree=18, near=3.0):
         d, q, e = o.d, o.q, 0.02
@@ -188,28 +261,6 @@ class Region:
         o.ta, o.tb, o.C = ta, tb, C
         return total / unit, ends[0] / unit, ends[1] / unit
 
-    def second(o, K=10):
-        """the one term of second order that is known: each reversal's potential on the tail of the other, over the region, by lines from the curve to the cone"""
-        d, q, out = o.d, o.q, 0
-        U = (place(0, d + o.cut[0], np.array([0.0])), place(1, d - o.cut[1], np.array([0.0])))
-        U = [(t - x)[0] for x, t in U]
-        for s, w in zip(*np.polynomial.legendre.leggauss(K)):
-            s, w = (1 + s) / 2, w / 2
-            t, u = o.ta + s * (o.tb - o.ta), U[0] + s * (U[1] - U[0])
-            x, slope = o.C(t)[0], o.C(t, 1)[0]
-            vp = -x - t
-
-            def smooth(v):
-                r = v / vp
-                X, T = (r - 1) * u / 2 + r * x, (1 - r) * u / 2 + r * t
-                Xs, Ts = (r - 1) * (U[1] - U[0]) / 2 + r * slope * (o.tb - o.ta), (1 - r) * (U[1] - U[0]) / 2 + r * (o.tb - o.ta)
-                area = np.abs(Xs * (t - u / 2) - Ts * (x + u / 2)) / vp
-                c0, c1 = T * CA - X * SA - d, d - T * CA - X * SA
-                both = (loop.well(c0) * tail(c1) + loop.well(c1) * tail(c0)) / 2 * q.on
-                return v * q.parts(T - X, v)[0] * both * np.exp(X / R2) * area
-            out += w * loop.finite(q, smooth, min(vp / 2, q.R0 / (u + 2) * 0.95), out=vp)
-        return out * q.norm / loop.target(2.0, o.h)
-
 
 def place(kind, tau, v):
     """X, T on the line T cosh a +- X sinh a = tau (+ for kind 1) at the distance v from the cone"""
@@ -246,7 +297,7 @@ def planted():
             T = np.linspace(-1.5, h * S / R2 + 3.5, 500)
             T = T[(-X(T) - T > 0.3)]
             for name, kw in (("plane wave", {"on": 0.0}), ("wave with the reversals", {})):
-                other = loop.Dual(2.0, h, 160.0, lam=0.0) if not kw else None
+                other = loop.Dual(2.0, h, 160.0, lam=0.0, V=well, N=144) if not kw else None
                 # a wave of the growth 3/2 and one that oscillates
                 psi = (lambda X, T: np.real(np.exp((0.3 + 0.9j) * T + np.sqrt((0.3 + 0.9j)**2 - 1.5 + 0j) * X))) if other is None else (lambda X, T: np.real(other.at(X, T)[0]))
 
@@ -284,20 +335,18 @@ def rows_of(name, h, A, course, R, cuts, depths):
 
             def wave(kind, off, curve=curve, cut=cut):
                 g = [lambda X, T: T * CA - X * SA - h - cut[0] - off, lambda X, T: T * CA + X * SA - h + cut[1] - off, lambda X, T: X - curve(T) - R2 * off][kind]
-                X, T, y, e = cross(R, g)
-                return X, T, y - e * tails(X, T, h)
+                return cross(R, g)
             t = np.linspace(-1, h * S / R2 + 2, 200)
             t = t[-curve(t) - t > 0.05]
-            g = Region(h, wave, [(curve(t), t)], cut)
+            g = Region(h, wave, (curve(t), t), cut)
             got = [g.sides(degree=k) for k in DEGREES]
-            second = g.second()
-            G = np.array([1 + sum(v) - second for v in got])
+            G = np.array([1 + sum(v) for v in got])
             gain = complex(np.median(G.real), np.median(G.imag))
             spread = np.sort(np.abs(G - gain))[2]                                  # three of the four degrees lie within it
             x, tt, w = wave(2, 0.0)
             i = (tt > g.ta) & (tt < g.tb)
             yield dict(field=name, h=f"{h:.6f}", A=f"{A:.6f}", after=f"{cut[0]:.2f}", before=f"{cut[1]:.2f}", depth=f"{z:.3f}", far=int(z == far), wave=f"{math.sqrt(np.mean(w[i]**2)):.4f}", curve=got[2][0], end=got[2][1],
-                       start=got[2][2], second=second, gain=gain, spread=f"{spread:.4f}")
+                       start=got[2][2], gain=gain, spread=f"{spread:.4f}")
 
 
 def run(directory, names):
@@ -313,7 +362,7 @@ def run(directory, names):
         cuts = [float(v) for v in KW["cut"].split(",")] if "cut" in KW else [min(2.2, most), min(1.9, most - 0.3)]
         for r in rows_of(name, h, A, course, R, cuts, [float(v) for v in KW.get("depths", "0.7,1.5").split(",")]):
             print(f"{name:12s} cut {r['cut']} z {r['depth']}: wave {r['wave']}; gain {rl.show(r['gain'])} +- {r['spread']}, measured {rl.show(u[name])}, off by {abs(r['gain'] - u[name]):.3f}", flush=True)
-            for k in ("curve", "end", "start", "second", "gain"):
+            for k in ("curve", "end", "start", "gain"):
                 r[k + "_size"], r[k + "_turns"] = held.parts(r.pop(k))
             out.append(r)
             if not names:
