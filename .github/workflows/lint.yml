@@ -358,7 +358,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install multidouble 10.8.0
+      - name: Install multidouble 10.13.1
         run: python -m pip install -r requirements-dd.txt
 
       # Every number quoted in the README, the papers and the notes against the file it comes from; it prints the count that
