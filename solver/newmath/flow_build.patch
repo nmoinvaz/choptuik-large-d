@@ -1,0 +1,266 @@
+--- a/src/main.rs
++++ b/src/main.rstarget/prog/src/main.rs	2027-01-02 03:44:46
+@@ -50,6 +50,8 @@
+     hold: bool,
+     /// the control blind=P: the power, and the size of the free part (1 - X^2)^P in the closing error
+     blind: Option<f64>,
++    /// h held: the closing equation is H(h) + H(0) + alpha push = 0, and alpha is solved for in place of h
++    push: Option<Vec<DD>>,
+     alpha: DD,
+     /// largest entry and mu (misfit.rs) of the last residual
+     last: (f64, f64),
+@@ -372,6 +374,28 @@
+     o.extend(s);
+     o
+ }
++/// 0 to 1 on 0..1 with a level slope but for a share e at each end
++fn smooth(z: f64, e: f64) -> f64 {
++    let z = z.clamp(0.0, 1.0);
++    let y = if z < e { z * z / (2.0 * e) } else if z > 1.0 - e { 1.0 - e - (1.0 - z) * (1.0 - z) / (2.0 * e) } else { z - e / 2.0 };
++    y / (1.0 - e)
++}
++/// a solution on the grid g with everything inside ln X = end moved by d in ln X, nothing outside xo moved, and between them a
++/// part of it; the series on the cone is kept, so xo has to lie inside the last element
++fn shifted(g: &Grid, old: &Grid, u: &[DD], d: f64, end: f64, xo: f64) -> Vec<DD> {
++    assert!(d.abs() < 0.97 * (1.0 - 0.15) * (xo - end) && -xo > g.sp.x1, "shift {d} does not fit between {end} and {xo}");
++    let mut o: Vec<DD> = (0..g.m - 1)
++        .map(|i| {
++            if i == 0 {
++                return u[0];
++            }
++            let x = g.x[i].ln();
++            old.eval(u, (x + f(d * smooth((xo - x.hi) / (xo - end), 0.15))).exp())
++        })
++        .collect();
++    o.extend_from_slice(&u[old.m - 1..]);
++    o
++}
+ impl Sol {
+     fn s(&self) -> usize {
+         self.g.len()
+@@ -389,6 +413,9 @@
+                 if let (0, Some(p)) = (k, self.blind) {
+                     r.iter_mut().zip(free(&self.g[0], p)).for_each(|(r, v)| *r = *r + v * self.alpha);
+                 }
++                if let (0, Some(v)) = (k, &self.push) {
++                    r.iter_mut().zip(v).for_each(|(r, v)| *r = *r + *v * self.alpha);
++                }
+                 r
+             })
+             .collect()
+@@ -465,7 +492,7 @@
+             for b in 0..n {
+                 let v = match (a < m0, b < m0) {
+                     (true, true) => DD { hi: p.0[a * m0 + b], lo: p.1[a * m0 + b] } + if a == b { DD::ONE } else { DD::ZERO },
+-                    (true, false) => q[a],
++                    (true, false) => self.push.as_ref().map_or_else(|| q[a], |v| v[a]),
+                     (false, true) => c[b],
+                     _ => DD::ZERO,
+                 };
+@@ -582,7 +609,7 @@
+         b.push(DD::ZERO);
+         l.lu.solve(&mut b);
+         let dh = b[l.ps];
+-        let mut d = push(&b[..l.ps], dh, true);
++        let mut d = push(&b[..l.ps], if self.push.is_some() { DD::ZERO } else { dh }, true);
+         d.truncate(s);
+         (d, dh)
+     }
+@@ -635,7 +662,7 @@
+             u.push((0..mm).map(|_| DD { hi: x(), lo: x() }).collect());
+             g.push(q);
+         }
+-        Sol { dim, h, sp, cache: c, g, u, hold: false, blind: None, alpha: DD::ZERO, last: (f64::NAN, f64::NAN) }
++        Sol { dim, h, sp, cache: c, g, u, hold: false, blind: None, push: None, alpha: DD::ZERO, last: (f64::NAN, f64::NAN) }
+     }
+     /// H at any clock s, from the piece before it
+     fn at(&self, s: f64, rtol: f64) -> (Arc<Grid>, Vec<DD>) {
+@@ -698,7 +725,7 @@
+                 (g, u)
+             })
+             .collect();
+-        let mut o = Sol { dim, h, sp, cache: Cache::default(), g: Vec::new(), u: Vec::new(), hold: false, blind: None, alpha: DD::ZERO, last: (f64::NAN, f64::NAN) };
++        let mut o = Sol { dim, h, sp, cache: Cache::default(), g: Vec::new(), u: Vec::new(), hold: false, blind: None, push: None, alpha: DD::ZERO, last: (f64::NAN, f64::NAN) };
+         for (g, u) in &at {
+             let c = o.cache.get(&sp, dim, 14);
+             o.u.push(c.take(g, u));
+@@ -712,7 +739,7 @@
+         }
+         o
+     }
+-    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, keep: Option<&str>) -> bool {
++    fn newton(&mut self, it: usize, rtol: f64, fine: f64, freeze: f64, tol: f64, max: f64, drop: f64, full: f64, keep: Option<&str>) -> bool {
+         let mut fr = Vec::new();
+         let mut maps = self.maps();
+         let mut e = self.ends(&mut fr, false, rtol).expect("the start cannot be evolved");
+@@ -748,7 +775,7 @@
+                 for j in 0..self.s() {
+                     self.u[j] = u0[j].iter().zip(&d[j]).map(|(a, b)| *a + *b * f(lam)).collect();
+                 }
+-                if self.hold {
++                if self.hold || self.push.is_some() {
+                     self.alpha = a0 + dh * f(lam);
+                 } else {
+                     self.h = h0 + dh * f(lam);
+@@ -764,7 +791,8 @@
+                 if std::env::var("FLOW_WHERE").is_ok() {
+                     println!("      step {lam:.4}: residual {n2:.3e} next step/step {x2:.4} dh {dh2:+.3e}");
+                 }
+-                if x2 < 1.0 - 0.5 * lam {
++                // on a high solution the next correction can stay large while the residual is small or falls by orders
++                if x2 < 1.0 - 0.5 * lam || n2 * drop < n0 || n2 < full {
+                     break;
+                 }
+                 lam /= 2.0;
+@@ -781,7 +809,7 @@
+                 for j in 0..self.s() {
+                     self.u[j] = self.u[j].iter().zip(&d[j]).map(|(a, b)| *a + *b).collect();
+                 }
+-                if self.hold {
++                if self.hold || self.push.is_some() {
+                     self.alpha = self.alpha + dh;
+                 } else {
+                     self.h = self.h + dh;
+@@ -804,10 +832,13 @@
+             if self.hold {
+                 println!("       held: residual largest {:.6e} mu {:.6e} free part {:.3e}", self.last.0, self.last.1, self.alpha.hi);
+             }
++            if self.push.is_some() {
++                println!("       pushed: h {} alpha {:+.12e} residual {:.2e}", self.h.to_sci(20), self.alpha.hi, nrm(&r));
++            }
+             if left < tol && lam == 1.0 {
+                 return true;
+             }
+-            if x2 >= 1.0 {
++            if x2 >= 1.0 && n2 * drop >= n0 && n2 >= full {
+                 return false;
+             }
+             if x2 * size < freeze {
+@@ -854,14 +885,18 @@
+             p.hold = int("hold", 0) == 1;
+             p.blind = kw.get("blind").map(|v| v.parse().unwrap());
+             assert!(p.blind.is_none() || p.hold, "blind= needs hold=1");
+-            assert!(!p.hold || kw.get("engine") != Some(&"multi"), "hold=1 is not in engine=multi");
++            if let Some(v) = kw.get("push") {
++                // the shape (1 - X^2)^push of the first ray
++                assert!(!p.hold && kw.get("engine") != Some(&"multi"), "push= is not in hold=1 or engine=multi");
++                p.push = Some(free(&p.g[0], v.parse().unwrap()));
++            }
+             let ok = if kw.get("engine") == Some(&"multi") {
+                 let o = multi::Opts { rtol, stable: num("cfl", 5.0), hold: num("freeze", 1e-4), tol: num("tol", 1e-17), it: int("it", 10), fine, rounds: int("rounds", 6) };
+                 let ok = multi::solve(&mut p, &o);
+                 p.save(&a[2]);
+                 ok
+             } else {
+-                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]))
++                p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), num("drop", f64::INFINITY), num("full", 0.0), Some(&a[2]))
+             };
+             if kw.get("engine") != Some(&"multi") {
+                 println!("last residual largest {:.6e} mu {:.6e}", p.last.0, p.last.1);
+@@ -877,7 +912,106 @@
+             let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
+             let p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
+             misfit::serve(p, rtol, fine);
++        }
++        "build" => {
++            // a start from solved states of one D and neighbouring solution numbers, mixed with the weights w=
++            let files: Vec<&String> = a[2..].iter().filter(|v| !v.contains('=')).collect();
++            let s: Vec<Sol> = files.iter().map(|v| Sol::load(v)).collect();
++            let w: Vec<DD> = kw["w"].split(',').map(|v| DD::parse(v).unwrap()).collect();
++            assert_eq!(w.len(), s.len(), "one weight for each state");
++            let mix = |v: Vec<DD>| v.iter().zip(&w).fold(DD::ZERO, |s, (a, b)| s + *a * *b);
++            let mut o = Sol::load(files[0]);
++            o.h = kw.get("h").map_or(mix(s.iter().map(|s| s.h).collect()), |v| DD::parse(v).unwrap());
++            (o.sp, o.cache) = (spec(o.sp), Cache::default());
++            o.g.clear();
++            o.u.clear();
++            // toward=STATE lam=: a share lam of the built field and the rest from a solved state of the same solution number
++            let toward = kw.get("toward").map(|p| Sol::load(p));
++            let lam = num("lam", 1.0);
++            let near = toward.as_ref().map(|s| (s.clock(), s.h.to_f64()));
++            if let Some(t) = &toward {
++                o.h = t.h + (o.h - t.h) * f(lam);
++            }
++            let (ht, np) = (o.h.to_f64(), int("pieces", s[0].s()));
++            // clocks from a reversal are kept from `back` before it to `fore` after it; the rest between takes the added length
++            let (back, fore, edge) = (num("back", 3.4), num("fore", 1.0), num("edge", 0.25));
++            let stretch = ht - back - fore;
++            for s in &s {
++                let h = s.h.to_f64();
++                assert!((ht - h) / stretch < 1.0 - edge && back + fore < h, "the clock of the state with half period {h} would run backward or overlap");
++            }
++            let clocks: Vec<Clock> = s.iter().map(|s| s.clock()).collect();
++            let share = clocks[0].zero / s[0].h.to_f64();
++            for j in 0..np {
++                let t = (j as f64 / np as f64 - share) * ht;
++                let k = ((t + back) / ht).floor();
++                let t = t - k * ht;
++                let q: Vec<_> = (0..s.len())
++                    .into_par_iter()
++                    .map(|i| {
++                        let h = s[i].h.to_f64();
++                        let c = clocks[i].zero + t + (h - ht) * smooth((t - fore) / stretch, edge);
++                        let (g, u) = s[i].at(c, 1e-13);
++                        (g, u, clocks[i].scale(c, h))
++                    })
++                    .collect();
++                let th = mix(q.iter().map(|q| f(q.2)).collect()).to_f64();
++                let n = q.iter().map(|q| q.0.j).max().unwrap() + int("deeper", 1);
++                let g = o.cache.get(&o.sp, o.dim, n);
++                let sign = if k.rem_euclid(2.0) == 1.0 { -DD::ONE } else { DD::ONE };
++                let (core, xo) = (num("core", 1.0), num("xo", -0.25));
++                let end = (th + num("yc", 0.5)).min(xo - 0.3);
++                let us: Vec<Vec<DD>> = q.par_iter().map(|q| shifted(&g, &q.0, &q.1, core * (q.2 - th), end, xo)).collect();
++                println!("piece {j} from the reversal {t:+.3} ln(T/R) {:?} mixed {th:.3} depth {n}", q.iter().map(|q| (q.2 * 1e3).round() / 1e3).collect::<Vec<_>>());
++                let mut built: Vec<DD> = (0..g.mm).map(|i| mix(us.iter().map(|u| u[i]).collect())).collect();
++                if let (Some(s), Some((clock, h))) = (&toward, &near) {
++                    let (old, u) = s.at(clock.zero + t + (h - ht) * smooth((t - fore) / stretch, edge), 1e-13);
++                    let exact = shifted(&g, &old, &u, 0.0, -1.0, xo);
++                    built = exact.iter().zip(&built).map(|(a, b)| *a + (*b - *a) * f(lam)).collect();
++                }
++                o.u.push(built.into_iter().map(|v| v * sign).collect());
++                o.g.push(g);
++            }
++            println!("start at D {} period {}", (o.dim + f(2.0)).hi, (o.h * f(2.0)).to_sci(16));
++            o.save(&a[1]);
+         }
++        "look" => {
++            // a state on a table: per clock t from the center's reversal, ln(T/R), the center's rate and H at ln X = -deep..0
++            let s = Sol::load(&a[1]);
++            let (h, ck) = (s.h.to_f64(), s.clock());
++            let (nt, nx, deep) = (int("nt", 400), int("nx", 241), num("deep", 12.0));
++            println!("{h:e} {:e} {nt} {nx} {deep:e}", ck.zero);
++            let rows: Vec<String> = (0..nt)
++                .into_par_iter()
++                .map(|i| {
++                    let t = (i as f64 / nt as f64 - 0.5) * h;
++                    let c = ck.zero + t;
++                    let (g, u) = s.at(c, 1e-11);
++                    let mut o = format!("{t:e} {:e} {:e}", ck.scale(c, h), stage(&g, &u).p[0].hi);
++                    for j in 0..nx {
++                        let x = f(-deep * (nx - 1 - j) as f64 / (nx - 1) as f64);
++                        let _ = write!(o, " {:.12e}", g.eval(&u, x.exp()).hi);
++                    }
++                    o
++                })
++                .collect();
++            println!("{}", rows.join("\n"));
++        }
++        "resid" => {
++            // the residual of a start, as the first Newton step would meet it
++            let s = Sol::load(&a[1]);
++            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
++            let h = kw.get("h").map_or(s.h, |v| DD::parse(v).unwrap());
++            let p = s.turn(sp, s.dim, h, int("pieces", s.s()), fine, rtol);
++            let mut fr = Vec::new();
++            let e = p.ends(&mut fr, false, rtol).expect("the start cannot be evolved");
++            let r = p.residual(&p.maps(), &e);
++            let m = |k: usize| p.g[(k + 1) % p.s()].m - 1;
++            let points = (0..p.s()).map(|k| big(&r[k][..m(k)])).fold(0.0, f64::max);
++            let series = (0..p.s()).map(|k| big(&r[k][m(k)..])).fold(0.0, f64::max);
++            let size = p.u.iter().map(|u| big(u)).fold(0.0, f64::max);
++            println!("resid D {} period {} points {points:.3e} series {series:.3e} field {size:.3e} by piece {}", (p.dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(16), r.iter().map(|v| format!("{:.0e}", big(v))).collect::<Vec<_>>().join(" "));
++        }
+         "predict" => {
+             // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
+             let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
