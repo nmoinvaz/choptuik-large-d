@@ -1,0 +1,244 @@
+part,D,solution,curve,case,name,value
+measure,4,4,5,solved,q 0,0.02283
+measure,4,4,5,solved,q 1,0.00570
+measure,4,4,5,solved,q 2,0.00347
+measure,4,4,5,solved,q 3,0.00449
+measure,4,4,5,solved,q 4,0.00447
+measure,4,4,5,solved,q 5,0.00346
+measure,4,4,5,solved,q 6,0.00230
+measure,4,4,5,solved,q 7,0.00146
+measure,4,4,5,solved,all,0.02500
+measure,4,4,6,solved,q 0,0.01379
+measure,4,4,6,solved,q 1,0.00726
+measure,4,4,6,solved,q 2,0.00243
+measure,4,4,6,solved,q 3,0.00311
+measure,4,4,6,solved,q 4,0.00258
+measure,4,4,6,solved,q 5,0.00151
+measure,4,4,6,solved,q 6,0.00127
+measure,4,4,6,solved,q 7,0.00104
+measure,4,4,6,solved,all,0.01644
+measure,4,4,7,solved,q 0,0.00383
+measure,4,4,7,solved,q 1,0.00133
+measure,4,4,7,solved,q 2,0.00250
+measure,4,4,7,solved,q 3,0.00032
+measure,4,4,7,solved,q 4,0.00019
+measure,4,4,7,solved,q 5,0.00030
+measure,4,4,7,solved,q 6,0.00045
+measure,4,4,7,solved,q 7,0.00043
+measure,4,4,7,solved,all,0.00483
+measure,4,4,5,stretched +5 %,q 0,0.06998
+measure,4,4,5,stretched +5 %,q 1,0.02923
+measure,4,4,5,stretched +5 %,q 2,0.00975
+measure,4,4,5,stretched +5 %,q 3,0.01738
+measure,4,4,5,stretched +5 %,q 4,0.00831
+measure,4,4,5,stretched +5 %,q 5,0.00131
+measure,4,4,5,stretched +5 %,q 6,0.00505
+measure,4,4,5,stretched +5 %,q 7,0.00493
+measure,4,4,5,stretched +5 %,all,0.07918
+measure,4,4,6,stretched +5 %,q 0,0.07068
+measure,4,4,6,stretched +5 %,q 1,0.03681
+measure,4,4,6,stretched +5 %,q 2,0.01889
+measure,4,4,6,stretched +5 %,q 3,0.02585
+measure,4,4,6,stretched +5 %,q 4,0.03020
+measure,4,4,6,stretched +5 %,q 5,0.02996
+measure,4,4,6,stretched +5 %,q 6,0.02690
+measure,4,4,6,stretched +5 %,q 7,0.02644
+measure,4,4,6,stretched +5 %,all,0.10300
+measure,4,4,7,stretched +5 %,q 0,0.12767
+measure,4,4,7,stretched +5 %,q 1,0.07456
+measure,4,4,7,stretched +5 %,q 2,0.06840
+measure,4,4,7,stretched +5 %,q 3,0.06931
+measure,4,4,7,stretched +5 %,q 4,0.07170
+measure,4,4,7,stretched +5 %,q 5,0.07420
+measure,4,4,7,stretched +5 %,q 6,0.07484
+measure,4,4,7,stretched +5 %,q 7,0.07363
+measure,4,4,7,stretched +5 %,all,0.23024
+measure,4,4,5,stretched -5 %,q 0,0.08694
+measure,4,4,5,stretched -5 %,q 1,0.01529
+measure,4,4,5,stretched -5 %,q 2,0.02772
+measure,4,4,5,stretched -5 %,q 3,0.00632
+measure,4,4,5,stretched -5 %,q 4,0.01070
+measure,4,4,5,stretched -5 %,q 5,0.01201
+measure,4,4,5,stretched -5 %,q 6,0.00447
+measure,4,4,5,stretched -5 %,q 7,0.00247
+measure,4,4,5,stretched -5 %,all,0.09426
+measure,4,4,6,stretched -5 %,q 0,0.03405
+measure,4,4,6,stretched -5 %,q 1,0.02480
+measure,4,4,6,stretched -5 %,q 2,0.02659
+measure,4,4,6,stretched -5 %,q 3,0.01502
+measure,4,4,6,stretched -5 %,q 4,0.01216
+measure,4,4,6,stretched -5 %,q 5,0.00668
+measure,4,4,6,stretched -5 %,q 6,0.00600
+measure,4,4,6,stretched -5 %,q 7,0.00353
+measure,4,4,6,stretched -5 %,all,0.05429
+measure,4,4,7,stretched -5 %,q 0,0.04440
+measure,4,4,7,stretched -5 %,q 1,0.05837
+measure,4,4,7,stretched -5 %,q 2,0.03017
+measure,4,4,7,stretched -5 %,q 3,0.00287
+measure,4,4,7,stretched -5 %,q 4,0.00897
+measure,4,4,7,stretched -5 %,q 5,0.01249
+measure,4,4,7,stretched -5 %,q 6,0.01178
+measure,4,4,7,stretched -5 %,q 7,0.00925
+measure,4,4,7,stretched -5 %,all,0.08220
+measure,4,4,5,shifted +0.1,q 0,0.08900
+measure,4,4,5,shifted +0.1,q 1,0.02127
+measure,4,4,5,shifted +0.1,q 2,0.00724
+measure,4,4,5,shifted +0.1,q 3,0.00263
+measure,4,4,5,shifted +0.1,q 4,0.00371
+measure,4,4,5,shifted +0.1,q 5,0.00630
+measure,4,4,5,shifted +0.1,q 6,0.00489
+measure,4,4,5,shifted +0.1,q 7,0.00292
+measure,4,4,5,shifted +0.1,all,0.09229
+measure,4,4,6,shifted +0.1,q 0,0.03730
+measure,4,4,6,shifted +0.1,q 1,0.01816
+measure,4,4,6,shifted +0.1,q 2,0.01282
+measure,4,4,6,shifted +0.1,q 3,0.01510
+measure,4,4,6,shifted +0.1,q 4,0.01681
+measure,4,4,6,shifted +0.1,q 5,0.01290
+measure,4,4,6,shifted +0.1,q 6,0.01100
+measure,4,4,6,shifted +0.1,q 7,0.00812
+measure,4,4,6,shifted +0.1,all,0.05243
+measure,4,4,7,shifted +0.1,q 0,0.11272
+measure,4,4,7,shifted +0.1,q 1,0.03845
+measure,4,4,7,shifted +0.1,q 2,0.03746
+measure,4,4,7,shifted +0.1,q 3,0.01697
+measure,4,4,7,shifted +0.1,q 4,0.00768
+measure,4,4,7,shifted +0.1,q 5,0.00412
+measure,4,4,7,shifted +0.1,q 6,0.00450
+measure,4,4,7,shifted +0.1,q 7,0.00479
+measure,4,4,7,shifted +0.1,all,0.12647
+measure,4,4,5,shifted -0.1,q 0,0.04245
+measure,4,4,5,shifted -0.1,q 1,0.04242
+measure,4,4,5,shifted -0.1,q 2,0.03137
+measure,4,4,5,shifted -0.1,q 3,0.03130
+measure,4,4,5,shifted -0.1,q 4,0.01462
+measure,4,4,5,shifted -0.1,q 5,0.01181
+measure,4,4,5,shifted -0.1,q 6,0.01341
+measure,4,4,5,shifted -0.1,q 7,0.01278
+measure,4,4,5,shifted -0.1,all,0.07913
+measure,4,4,6,shifted -0.1,q 0,0.11503
+measure,4,4,6,shifted -0.1,q 1,0.04918
+measure,4,4,6,shifted -0.1,q 2,0.06170
+measure,4,4,6,shifted -0.1,q 3,0.05164
+measure,4,4,6,shifted -0.1,q 4,0.04621
+measure,4,4,6,shifted -0.1,q 5,0.03760
+measure,4,4,6,shifted -0.1,q 6,0.03143
+measure,4,4,6,shifted -0.1,q 7,0.02502
+measure,4,4,6,shifted -0.1,all,0.16519
+measure,4,4,7,shifted -0.1,q 0,0.08130
+measure,4,4,7,shifted -0.1,q 1,0.11679
+measure,4,4,7,shifted -0.1,q 2,0.10524
+measure,4,4,7,shifted -0.1,q 3,0.09540
+measure,4,4,7,shifted -0.1,q 4,0.08314
+measure,4,4,7,shifted -0.1,q 5,0.07064
+measure,4,4,7,shifted -0.1,q 6,0.06071
+measure,4,4,7,shifted -0.1,q 7,0.05301
+measure,4,4,7,shifted -0.1,all,0.24254
+measure,4,4,5,shifted +0.1 near -1.2,q 0,0.03929
+measure,4,4,5,shifted +0.1 near -1.2,q 1,0.00224
+measure,4,4,5,shifted +0.1 near -1.2,q 2,0.00791
+measure,4,4,5,shifted +0.1 near -1.2,q 3,0.00036
+measure,4,4,5,shifted +0.1 near -1.2,q 4,0.00720
+measure,4,4,5,shifted +0.1 near -1.2,q 5,0.00624
+measure,4,4,5,shifted +0.1 near -1.2,q 6,0.00282
+measure,4,4,5,shifted +0.1 near -1.2,q 7,0.00109
+measure,4,4,5,shifted +0.1 near -1.2,all,0.04136
+measure,4,4,6,shifted +0.1 near -1.2,q 0,0.04054
+measure,4,4,6,shifted +0.1 near -1.2,q 1,0.02156
+measure,4,4,6,shifted +0.1 near -1.2,q 2,0.00536
+measure,4,4,6,shifted +0.1 near -1.2,q 3,0.01314
+measure,4,4,6,shifted +0.1 near -1.2,q 4,0.01013
+measure,4,4,6,shifted +0.1 near -1.2,q 5,0.00422
+measure,4,4,6,shifted +0.1 near -1.2,q 6,0.00166
+measure,4,4,6,shifted +0.1 near -1.2,q 7,0.00103
+measure,4,4,6,shifted +0.1 near -1.2,all,0.04933
+measure,4,4,7,shifted +0.1 near -1.2,q 0,0.03814
+measure,4,4,7,shifted +0.1 near -1.2,q 1,0.01230
+measure,4,4,7,shifted +0.1 near -1.2,q 2,0.01226
+measure,4,4,7,shifted +0.1 near -1.2,q 3,0.00598
+measure,4,4,7,shifted +0.1 near -1.2,q 4,0.00482
+measure,4,4,7,shifted +0.1 near -1.2,q 5,0.00320
+measure,4,4,7,shifted +0.1 near -1.2,q 6,0.00190
+measure,4,4,7,shifted +0.1 near -1.2,q 7,0.00072
+measure,4,4,7,shifted +0.1 near -1.2,all,0.04278
+measure,4,4,5,shifted -0.1 near -1.2,q 0,0.03842
+measure,4,4,5,shifted -0.1 near -1.2,q 1,0.01548
+measure,4,4,5,shifted -0.1 near -1.2,q 2,0.00751
+measure,4,4,5,shifted -0.1 near -1.2,q 3,0.00776
+measure,4,4,5,shifted -0.1 near -1.2,q 4,0.00417
+measure,4,4,5,shifted -0.1 near -1.2,q 5,0.00190
+measure,4,4,5,shifted -0.1 near -1.2,q 6,0.00124
+measure,4,4,5,shifted -0.1 near -1.2,q 7,0.00119
+measure,4,4,5,shifted -0.1 near -1.2,all,0.04309
+measure,4,4,6,shifted -0.1 near -1.2,q 0,0.04451
+measure,4,4,6,shifted -0.1 near -1.2,q 1,0.00768
+measure,4,4,6,shifted -0.1 near -1.2,q 2,0.00565
+measure,4,4,6,shifted -0.1 near -1.2,q 3,0.00366
+measure,4,4,6,shifted -0.1 near -1.2,q 4,0.00309
+measure,4,4,6,shifted -0.1 near -1.2,q 5,0.00257
+measure,4,4,6,shifted -0.1 near -1.2,q 6,0.00114
+measure,4,4,6,shifted -0.1 near -1.2,q 7,0.00145
+measure,4,4,6,shifted -0.1 near -1.2,all,0.04589
+measure,4,4,7,shifted -0.1 near -1.2,q 0,0.00781
+measure,4,4,7,shifted -0.1 near -1.2,q 1,0.01244
+measure,4,4,7,shifted -0.1 near -1.2,q 2,0.01167
+measure,4,4,7,shifted -0.1 near -1.2,q 3,0.00859
+measure,4,4,7,shifted -0.1 near -1.2,q 4,0.00507
+measure,4,4,7,shifted -0.1 near -1.2,q 5,0.00191
+measure,4,4,7,shifted -0.1 near -1.2,q 6,0.00089
+measure,4,4,7,shifted -0.1 near -1.2,q 7,0.00075
+measure,4,4,7,shifted -0.1 near -1.2,all,0.02136
+measure,4,4,5,reversal's speed +10 %,q 0,0.04334
+measure,4,4,5,reversal's speed +10 %,q 1,0.30397
+measure,4,4,5,reversal's speed +10 %,q 2,0.33410
+measure,4,4,5,reversal's speed +10 %,q 3,0.22550
+measure,4,4,5,reversal's speed +10 %,q 4,0.11673
+measure,4,4,5,reversal's speed +10 %,q 5,0.05081
+measure,4,4,5,reversal's speed +10 %,q 6,0.01800
+measure,4,4,5,reversal's speed +10 %,q 7,0.00475
+measure,4,4,5,reversal's speed +10 %,all,0.52279
+measure,4,4,6,reversal's speed +10 %,q 0,0.28886
+measure,4,4,6,reversal's speed +10 %,q 1,0.38225
+measure,4,4,6,reversal's speed +10 %,q 2,0.51639
+measure,4,4,6,reversal's speed +10 %,q 3,0.39149
+measure,4,4,6,reversal's speed +10 %,q 4,0.22170
+measure,4,4,6,reversal's speed +10 %,q 5,0.09621
+measure,4,4,6,reversal's speed +10 %,q 6,0.02839
+measure,4,4,6,reversal's speed +10 %,q 7,0.00239
+measure,4,4,6,reversal's speed +10 %,all,0.84184
+measure,4,4,7,reversal's speed +10 %,q 0,0.74253
+measure,4,4,7,reversal's speed +10 %,q 1,0.28367
+measure,4,4,7,reversal's speed +10 %,q 2,0.49059
+measure,4,4,7,reversal's speed +10 %,q 3,0.35957
+measure,4,4,7,reversal's speed +10 %,q 4,0.19283
+measure,4,4,7,reversal's speed +10 %,q 5,0.08101
+measure,4,4,7,reversal's speed +10 %,q 6,0.02669
+measure,4,4,7,reversal's speed +10 %,q 7,0.00755
+measure,4,4,7,reversal's speed +10 %,all,1.02289
+measure,4,4,5,mass 2,q 0,1.31034
+measure,4,4,5,mass 2,q 1,0.09285
+measure,4,4,5,mass 2,q 2,0.05388
+measure,4,4,5,mass 2,q 3,0.05149
+measure,4,4,5,mass 2,q 4,0.03458
+measure,4,4,5,mass 2,q 5,0.02084
+measure,4,4,5,mass 2,q 6,0.01265
+measure,4,4,5,mass 2,q 7,0.00796
+measure,4,4,5,mass 2,all,1.31644
+measure,4,4,6,mass 2,q 0,0.97066
+measure,4,4,6,mass 2,q 1,0.15254
+measure,4,4,6,mass 2,q 2,0.07543
+measure,4,4,6,mass 2,q 3,0.04551
+measure,4,4,6,mass 2,q 4,0.02882
+measure,4,4,6,mass 2,q 5,0.01785
+measure,4,4,6,mass 2,q 6,0.01126
+measure,4,4,6,mass 2,q 7,0.00782
+measure,4,4,6,mass 2,all,0.98719
+measure,4,4,7,mass 2,q 0,0.68746
+measure,4,4,7,mass 2,q 1,0.07419
+measure,4,4,7,mass 2,q 2,0.00627
+measure,4,4,7,mass 2,q 3,0.01007
+measure,4,4,7,mass 2,q 4,0.00787
+measure,4,4,7,mass 2,q 5,0.00431
+measure,4,4,7,mass 2,q 6,0.00241
+measure,4,4,7,mass 2,q 7,0.00210
+measure,4,4,7,mass 2,all,0.69162
