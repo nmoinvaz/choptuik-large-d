@@ -8,6 +8,7 @@ F = sqrt2 |d phi/d ln T| at the center, T the proper time left, tau = -ln T coun
     center_data.py surface [--mutate=plant|noise]   is F' a function of F, is F'' a function of F and F'? Passes when both are refuted. plant: F'' replaced by a function of F and F';
                                           noise: errors 100 times as large
     center_data.py line [--mutate=rate]   between the two ends eta' is flat: power q in eta' ~ sinh(eta)^q and the angles at the two ends. rate: the same for a flat F'
+    center_data.py planted [--mutate=ends]          the same reading of q on made-up rests with a known q and the measured ends, within 0.15. ends: ends four times as strong
     center_data.py ends                   F and eta' after a reversal and before the next one, solution by solution, and the rate at which eta' leaves its level
     center_data.py course [--mutate=plain|bare]     solution 6 from 3 to 5 at D 4, and the same at other D, against the curve of equal share. plain: F in place of eta;
                                           bare: no ends. Writes nothing
@@ -51,7 +52,7 @@ class Rate:
     def __init__(self, D, k, h, c, turn=True):
         self.D, self.k, self.h, self.c, self.w = D, k, h, np.asarray(c, complex), np.pi * (2 * np.arange(len(c)) + 1) / h
         if turn:
-            t = np.linspace(0, 2 * h, 8 * GRID, endpoint=False)
+            t = np.linspace(0, 2 * h, GRID, endpoint=False)
             f = self(t)
             x = t[np.where((np.roll(f, 1) <= 0) & (f > 0))[0][0]]
             for _ in range(30):
@@ -100,7 +101,7 @@ def solved():
         s = float(r["D"]), int(r["solution"])
         h[s] = float(r["half_period"])
         c.setdefault(s, {})[int(r["n"])] = float(r["cos_part"]) - 1j * float(r["sin_part"])
-    return {s: Rate(*s, h[s], [v.get(n, 0) for n in range(1, max(v) + 1, 2)]) for s, v in c.items()}
+    return {s: Rate(*s, h[s], [v.get(n, 0) for n in range(1, max(v) + 1, 2)], turn=s[0] == 4) for s, v in c.items()}
 
 
 # from stored states
@@ -255,10 +256,11 @@ def line(show=True):
             continue
         P = powers(R, MUT == "rate")
         q, start, turn = P.mean(0)
-        out.append((D, k, R.h, q, P[:, 0].min(), P[:, 0].max(), start, turn, start + turn))
+        true = q if MUT else 2 * q - powers(Planted(S[4.0, 6], R.h, q))[:, 0].mean()
+        out.append((D, k, R.h, q, P[:, 0].min(), P[:, 0].max(), true, start, turn, start + turn))
         if show:
-            print(f"D {D:g}, solution {k}, h {R.h:.3f}: q {q:+.2f} ({P[:, 0].min():+.2f} to {P[:, 0].max():+.2f}, {len(P)} windows), eta from {start:.3f} to {start + turn:.3f}, "
-                  f"F' = -b (F^2 - 1)^{1 - q / 2:.2f}")
+            print(f"D {D:g}, solution {k}, h {R.h:.3f}: q {q:+.2f} ({P[:, 0].min():+.2f} to {P[:, 0].max():+.2f}, {len(P)} windows), {true:+.2f} less the error at a planted q, eta from {start:.3f} to {start + turn:.3f} (2 arcoth s = {2 * math.atanh(1 / math.sqrt(D - 1)):.3f}), "
+                  f"F' = -b (F^2 - 1)^{1 - true / 2:.2f}")
     if show:
         print("F''/F'^2 over 2F/(F^2 - 1), at 0.15, 0.2, 0.3, 0.4 and 0.5 of the time between two reversals")
         for s in ((4.0, 3), (4.0, 4), (4.0, 5), (4.0, 6), (5.0, 7), (6.0, 7)):
@@ -268,6 +270,32 @@ def line(show=True):
     at = {(r[0], r[1]): r for r in out}
     ok &= verdict(abs(at[4.0, 6][3]) < 0.15, f"D 4, solution 6: q {at[4.0, 6][3]:+.2f} (bar 0.15), so arcoth F grows evenly")
     return (ok, out) if not show else ok
+
+
+class Planted:
+    """eta' = b sinh(eta)^q between the two measured ends of solution 6 at D 4, for a rest of another length"""
+
+    def __init__(self, L, h, q, size=1.0):
+        t, cut = np.linspace(1, h - 1, 6001), 0.45 * L.h
+        level = L.angle(cut)[1][0]
+        near = np.where(t < cut, L.angle(np.minimum(t, cut))[1] - level, 0) + np.where(h - t < L.h - cut, L.angle(np.maximum(L.h - h + t, cut))[1] - level, 0)
+        e, e1, b = [0.3], [], 0.0988 / math.sinh(0.7) ** q
+        for v in near:
+            e1.append(b * math.sinh(max(e[-1], 0.01)) ** q + size * v)
+            e.append(e[-1] + e1[-1] * (t[1] - t[0]))
+        self.h, self.t, self.e, self.e1 = h, t, np.array(e[:-1]), np.array(e1)
+
+    def angle(self, t):
+        return np.interp(t, self.t, self.e), np.interp(t, self.t, self.e1)
+
+
+def planted():
+    L, ok = solved()[4.0, 6], True
+    for h in (9.2, 10.2, 11.6):
+        for q in (-0.5, -0.25, 0.0, 0.25, 0.5):
+            P = powers(Planted(L, h, q, 4.0 if MUT == "ends" else 1.0))[:, 0]
+            ok &= verdict(abs(P.mean() - q) < 0.15, f"planted q {q:+.2f}, h {h}: read {P.mean():+.2f} ({P.min():+.2f} to {P.max():+.2f})")
+    return ok
 
 
 def ends():
@@ -315,11 +343,23 @@ def equal_share(T, h, x):
     return 1 / carry([1 / t(x * t.h) for t in T], [t.h for t in T], h)
 
 
-def course(T, h, x, plain=False, bare=False, edge=1.0, cut=0.45):
+# a variable y(F), dy/dF and F(y): which one grows evenly?
+GROWS = {
+    "arcoth F": (lambda F: np.arctanh(1 / F), lambda F: -1 / (F * F - 1), lambda y: 1 / np.tanh(y)),
+    "1/F": (lambda F: 1 / F, lambda F: -1 / F**2, lambda y: 1 / y),
+    "ln F": (np.log, lambda F: 1 / F, np.exp),
+    "F": (lambda F: F, lambda F: 1 + 0 * F, lambda y: y),
+    "ln (F - 1)": (lambda F: np.log(F - 1), lambda F: 1 / (F - 1), lambda y: 1 + np.exp(y)),
+    "(F^2 - 1)^(-1/2)": (lambda F: (F * F - 1) ** -0.5, lambda F: -F * (F * F - 1) ** -1.5, lambda y: np.sqrt(1 + 1 / y**2)),
+}
+
+
+def course(T, h, x, grows="arcoth F", bare=False, edge=1.0, cut=0.45):
     """F of a solution of half period h from those in T. In the first and the last unit of tau 1/F at the same tau is carried on. Between them eta' = b + after(tau) + before(h - tau),
-    the two measured on the last of T as eta' less its value at `cut`, and b makes the ends meet"""
+    the two measured on the last of T as eta' less its value at `cut`, and b makes the ends meet. grows: another variable in place of eta"""
     L, hs = T[-1], [t.h for t in T]
-    y, slope, back = ((lambda F: F), (lambda t: L(t, 1)), (lambda v: v)) if plain else ((lambda F: np.arctanh(1 / F)), (lambda t: L.angle(t)[1]), (lambda v: 1 / np.tanh(v)))
+    y, by_F, back = GROWS[grows]
+    slope = lambda t: by_F(L(t)) * L(t, 1)  # noqa: E731
     first, last = (lambda t: 1 / carry([1 / u(t) for u in T], hs, h)), (lambda t: 1 / carry([1 / u(u.h - t) for u in T], hs, h))  # noqa: E731
     t = np.linspace(edge, h - edge, 3001)
     level = slope(cut * L.h)[0]
@@ -344,14 +384,20 @@ def misses(S, D, known, k, **how):
 
 def forecast():
     S, ok = solved(), True
-    how = dict(plain=MUT == "plain", bare=MUT == "bare")
+    how = dict(grows="F" if MUT == "plain" else "arcoth F", bare=MUT == "bare")
     for D, known, k in TRIES:
         a, b, c, d = misses(S, D, known, k, **how)
         text = f"D {D:g}, solution {k} from {' '.join(map(str, known))}, one unit of tau off each reversal: F off by {a:.4f} at most, {b:.4f} rms; curve of equal share {c:.4f}, {d:.4f}"
         ok &= verdict(a < 0.03 and a < c / 2, text + " (bars 0.03 and half of the other)") if (D, k) == (4.0, 6) else print("    " + text) is None
-    for name in ("plain", "bare"):
-        a, b, _, _ = misses(S, 4.0, (3, 4, 5), 6, **{name: True})
-        print(f"    D 4, solution 6, {dict(plain='F in place of arcoth F', bare='no ends')[name]}: {a:.4f} at most, {b:.4f} rms")
+    a, b, _, _ = misses(S, 4.0, (3, 4, 5), 6, bare=True)
+    print(f"    D 4, solution 6, without the two ends: {a:.4f} at most, {b:.4f} rms")
+    R, T, x = S[4.0, 6], [S[4.0, k] for k in (3, 4, 5)], np.linspace(0.1, 0.9, 321)
+    print(f"    D 4, solution 6, with the half period of an equal step: {np.abs(course(T, 2 * T[2].h - T[1].h, x) - R(x * R.h)).max():.4f} at most from 0.1 to 0.9 of the time")
+    x = np.linspace(0.3, 0.9, 321)
+    print("    D 4, solution 6, from 0.3 to 0.9 of the time only: " + ", ".join(f"{n} {np.abs(f - R(x * R.h)).max():.4f} at most" for n, f in (("course", course(T, R.h, x)), ("equal share", equal_share(T, R.h, x)))))
+    print("another variable that grows evenly between the same ends, F off at most and rms:")
+    for D, known, k in ((3.4, (3, 4), 5), *TRIES[:2], TRIES[3], TRIES[5]):
+        print(f"  D {D:g}, solution {k}: " + "; ".join(f"{v} {a:.4f}, {b:.4f}" for v in GROWS for a, b in [misses(S, D, known, k, grows=v)[:2]]))
     return ok
 
 
@@ -367,7 +413,7 @@ def seven():
     _, L = line(show=False)
     out = ["kind,D,solution,h,x,name,value"]
     for r in L:
-        out += [f"line,{r[0]:g},{r[1]},{r[2]:.6f},,{n},{v:.4f}" for n, v in zip(("q", "q_low", "q_high", "eta_start", "b_h", "eta_end"), r[3:])]
+        out += [f"line,{r[0]:g},{r[1]},{r[2]:.6f},,{n},{v:.4f}" for n, v in zip(("q", "q_low", "q_high", "q_corrected", "eta_start", "b_h", "eta_end"), r[3:])]
     out += [f"forecast,4,7,{h},{a:.2f},{n},{v:.4f}" for n, c in (("rate", F), ("rate_equal_share", G)) for a, v in zip(x, c)]
     out += [f"forecast,4,7,{h},{fine[i]:.3f},least_rate,{f[i]:.4f}"]
     with open(OUT, "w", encoding="utf-8") as g:
@@ -450,6 +496,6 @@ def plot():
 
 
 if __name__ == "__main__":
-    todo = {"write": write, "surface": surface, "line": line, "ends": ends, "course": forecast, "seven": seven, "plot": plot}.get(ARGS[0] if ARGS else "")
+    todo = {"write": write, "surface": surface, "line": line, "planted": planted, "ends": ends, "course": forecast, "seven": seven, "plot": plot}.get(ARGS[0] if ARGS else "")
     good = todo() if todo else sys.exit(__doc__)
     sys.exit(good is not None and not good)
