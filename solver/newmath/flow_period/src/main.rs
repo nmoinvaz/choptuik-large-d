@@ -277,6 +277,7 @@ struct Lin {
     j: Vec<(Vec<f64>, Vec<f64>)>,
     gh: Vec<Vec<DD>>,
     lu: DDLu,
+    q: Vec<DD>,
     ps: usize,
 }
 /// the matrix that closes the orbit, for multisolver's weak directions
@@ -439,7 +440,7 @@ impl Sol {
             }
         }
         let ps = m0;
-        Lin { j, gh, lu: DDLu::factor(n, ld, hi, lo, true).expect("lu"), ps }
+        Lin { j, gh, lu: DDLu::factor(n, ld, hi, lo, true).expect("lu"), q: q.clone(), ps }
     }
     /// Newton's correction (per piece, and of h) for residuals r
     fn correct(&self, l: &Lin, r: &[Vec<DD>]) -> (Vec<Vec<DD>>, DD) {
@@ -458,7 +459,22 @@ impl Sol {
         b.push(DD::ZERO);
         l.lu.solve(&mut b);
         let cap = *DHCAP.get().unwrap();
-        let dh = if b[l.ps].hi.abs() > cap { f(cap.copysign(b[l.ps].hi)) } else { b[l.ps] };
+        let mut dh = b[l.ps];
+        if dh.hi.abs() > cap && !l.q.is_empty() {
+            // h held at the cap: the closing equations are met in least squares, leaving only their component along the left null direction
+            let dhat = f(cap.copysign(dh.hi));
+            let mut y = vec![DD::ZERO; l.ps + 1];
+            y[l.ps] = DD::ONE;
+            l.lu.solve_t(&mut y);
+            let yy = y[..l.ps].iter().fold(DD::ZERO, |a, v| a + *v * *v);
+            let mut w: Vec<DD> = (0..l.ps).map(|i| l.q[i] - y[i] / yy).collect();
+            w.push(DD::ZERO);
+            l.lu.solve(&mut w);
+            for i in 0..l.ps {
+                b[i] = b[i] + (dh - dhat) * w[i];
+            }
+            dh = dhat;
+        }
         let mut d = push(&b[..l.ps], dh, true);
         d.truncate(s);
         (d, dh)
@@ -637,7 +653,7 @@ impl Sol {
                 if std::env::var("FLOW_WHERE").is_ok() {
                     println!("      step {lam:.4}: residual {n2:.3e} next step/step {x2:.4} dh {dh2:+.3e}");
                 }
-                if x2 < 1.0 - 0.5 * lam || (*STILL.get().unwrap() && lam == 1.0 && x2 * size < tol) {
+                if x2 < 1.0 - 0.5 * lam || (DHCAP.get().unwrap().is_finite() && n2 < 0.7 * n0) || (*STILL.get().unwrap() && lam == 1.0 && x2 * size < tol) {
                     break;
                 }
                 lam /= 2.0;
