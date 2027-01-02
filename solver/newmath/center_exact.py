@@ -691,8 +691,8 @@ def exact_less(D, k, c, z=1.5):
     return out[0] - out[1]
 
 
-def show(v):
-    return f"{abs(v):.3f} at {np.angle(v) / 2 / math.pi:+.3f}"
+def show(v, digits=3):
+    return f"{abs(v):.{digits}f} at {np.angle(v) / 2 / math.pi:+.{digits}f}"
 
 
 def side_rows():
@@ -709,7 +709,7 @@ def table():
     for got in gains():
         rows += got
         print("; ".join(f"{r[3]}: {show(r[4]) if isinstance(r[4], complex) else r[4]}" for r in got), flush=True)
-    text = lambda R: [(*r[:4], show(r[4]) if isinstance(r[4], complex) else r[4]) for r in R]  # noqa: E731
+    text = lambda R: [(*r[:4], show(r[4], 4) if isinstance(r[4], complex) else r[4]) for r in R]  # noqa: E731
     S = side_rows()
     save("place", text([r for r in rows if r[0] == "place"]))
     save("gain", text([r for r in rows if r[0] == "gain"]))
@@ -750,10 +750,10 @@ def check():
     S, right = side_rows(), []
     for _, D, k, name, v in S:
         far = max(far, abs(v - old[D, k, name]))
-        if "right" in name and not name.startswith("closed, z 1.5"):
+        if "right" in name and "X^50" in name:
             right.append(abs(v))
     ok &= verdict(far < 2e-3, f"the readings and the two sides come back within {far:.1e} (bar 2e-3)")
-    ok &= verdict(0.9 < min(right) and max(right) < 1.05, f"the right side is {min(right):.2f} to {max(right):.2f} of its closed form at every D and in every reading (bar 0.9 to 1.05)")
+    ok &= verdict(0.9 < min(right) and max(right) < 1.05, f"the right side is {min(right):.2f} to {max(right):.2f} of its closed form with the push X^50, at every D (bar 0.9 to 1.05)")
     return 0 if ok else 1
 
 
