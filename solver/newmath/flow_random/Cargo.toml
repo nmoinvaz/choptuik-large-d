@@ -1,0 +1,17 @@
+[package]
+name = "flow_random"
+version = "0.1.0"
+edition = "2021"
+description = "Newton's method from random starts on the flow of one function, in float64"
+
+[workspace]
+
+[dependencies]
+multidouble = "=10.9.0"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+# a stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
+strip = false

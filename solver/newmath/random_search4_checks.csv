@@ -1,0 +1,145 @@
+check,solution,sign,moved,h,status,res,detail
+known coarse,1,minus,1.001,1.722726201854,converged,1.973e-9,period off by 1.48e-09
+known coarse,1,minus,0.999,1.722726201901,converged,1.499e-9,period off by 1.57e-09
+known coarse,2,minus,1.001,3.848154262915,converged,3.265e-16,period off by 3.32e-09
+known coarse,2,minus,0.999,3.848154262916,converged,2.755e-16,period off by 3.32e-09
+known coarse,3,minus,1.001,5.662486169064,converged,1.192e-11,period off by -7.31e-09
+known coarse,3,minus,0.999,5.662486169065,converged,8.774e-12,period off by -7.31e-09
+known coarse,4,minus,1.001,7.505759535672,converged,2.224e-11,period off by 1.95e-08
+known coarse,4,minus,0.999,7.505759533857,converged,1.349e-8,period off by 1.58e-08
+known coarse,5,minus,1.001,9.344082330415,converged,2.284e-14,period off by -1.77e-06
+known coarse,5,minus,0.999,9.344082330685,converged,1.034e-13,period off by -1.77e-06
+known coarse,6,minus,1.001,11.195879610442,stuck,9.644e-5,period off by 3.37e-05
+known coarse,6,minus,0.999,11.195859444117,converged,1.271e-11,period off by -6.59e-06
+known fine,1,minus,1.001,1.722726201994,converged,1.171e-9,period off by 1.76e-09
+known fine,1,minus,0.999,1.722726201835,converged,1.087e-9,period off by 1.44e-09
+known fine,2,minus,1.001,3.848154261970,converged,1.189e-9,period off by 1.43e-09
+known fine,2,minus,0.999,3.848154261886,converged,1.242e-9,period off by 1.26e-09
+known fine,3,minus,0.999,5.662486169055,converged,4.309e-11,period off by -7.33e-09
+known fine,3,minus,1.001,5.662486169050,converged,5.706e-11,period off by -7.34e-09
+known fine,4,minus,1.001,7.505759535654,converged,2.835e-15,period off by 1.94e-08
+known fine,4,minus,0.999,7.505759535698,converged,1.452e-12,period off by 1.95e-08
+known fine,6,minus,1.001,11.195878618015,stuck,3.060e-1,period off by 3.18e-05
+known fine,6,minus,0.999,11.195847799155,stuck,2.578e-3,period off by -2.99e-05
+known fine,5,minus,1.001,9.344036434218,stuck,9.941e-6,period off by -9.36e-05
+known fine,5,minus,0.999,9.344390517261,stuck,3.233e-3,period off by 6.15e-04
+known k30,1,minus,0.999,1.722726201901,converged,1.499e-9,period off by 1.57e-09
+known k30,1,minus,1.001,1.722726201854,converged,1.973e-9,period off by 1.48e-09
+known k30,2,minus,0.999,3.848154262916,converged,2.760e-16,period off by 3.32e-09
+known k30,2,minus,1.001,3.848154262915,converged,3.263e-16,period off by 3.32e-09
+known k30,3,minus,0.999,5.662486169065,converged,8.786e-12,period off by -7.31e-09
+known k30,3,minus,1.001,5.662486169064,converged,1.192e-11,period off by -7.31e-09
+known k30,4,minus,1.001,7.505759535671,converged,2.225e-11,period off by 1.95e-08
+known k30,4,minus,0.999,7.505759533844,converged,1.349e-8,period off by 1.58e-08
+known k30,5,minus,1.001,9.344082332297,converged,1.818e-14,period off by -1.76e-06
+known k30,5,minus,0.999,9.344082332428,converged,2.488e-14,period off by -1.76e-06
+known k30,6,minus,0.999,11.195859472365,converged,2.779e-12,period off by -6.54e-06
+known k30,6,minus,1.001,11.195879646922,stuck,1.052e-4,period off by 3.38e-05
+known fine,1,plus,1.001,3.445452403496,converged,3.177e-15,period off by 2.54e-09
+known fine,1,plus,0.999,3.445452403496,converged,3.083e-15,period off by 2.54e-09
+known fine,2,plus,1.001,7.696308525768,converged,4.447e-15,period off by 6.51e-09
+known fine,2,plus,0.999,7.696308525768,converged,6.810e-15,period off by 6.51e-09
+known fine,3,plus,1.001,11.324972338467,converged,2.655e-11,period off by -1.40e-08
+known fine,3,plus,0.999,11.324972338469,converged,7.366e-11,period off by -1.39e-08
+known fine,4,plus,1.001,15.011141522068,stuck,8.888e-6,period off by -7.55e-04
+known fine,4,plus,0.999,15.011519071385,converged,8.177e-12,period off by 3.90e-08
+known fine,5,plus,1.001,18.688244926507,stuck,1.306e-3,period off by 1.57e-04
+known fine,6,plus,1.001,22.391804540065,stuck,6.444e-7,period off by 1.58e-04
+known fine,6,plus,0.999,22.391646283512,stuck,1.167e-1,period off by -1.58e-04
+known fine,5,plus,0.999,18.693191153231,stuck,1.743e-1,period off by 1.00e-02
+basin coarse,1,minus,1.0,1.722726201865,converged,2.265e-10,"change 0.01, known1"
+basin coarse,2,minus,1.0,3.848154262916,converged,2.152e-14,"change 0.01, known2"
+basin coarse,3,minus,1.0,5.662486168766,converged,8.139e-12,"change 0.01, known3"
+basin coarse,4,minus,1.0,7.505759536108,converged,3.432e-13,"change 0.01, known4"
+basin coarse,5,minus,1.0,9.424438699673,stuck,7.414e-2,"change 0.01, stuck"
+basin coarse,1,minus,1.03,1.722726201377,converged,1.518e-9,"change 0.01, known1"
+basin coarse,2,minus,1.03,3.848154262948,converged,6.076e-15,"change 0.01, known2"
+basin coarse,6,minus,1.0,11.181174049443,stuck,6.373e-3,"change 0.01, stuck"
+basin coarse,3,minus,1.03,5.662486169765,converged,8.222e-11,"change 0.01, known3"
+basin coarse,4,minus,1.03,7.505759536173,converged,5.314e-13,"change 0.01, known4"
+basin coarse,5,minus,1.03,9.221837424655,stuck,3.527e-6,"change 0.01, stuck"
+basin coarse,1,minus,1.1,1.722726222680,converged,1.247e-9,"change 0.01, known1"
+basin coarse,2,minus,1.1,3.826114393128,stuck,6.003e-1,"change 0.01, stuck"
+basin coarse,6,minus,1.03,11.104623733620,stuck,3.559e-2,"change 0.01, stuck"
+basin coarse,3,minus,1.1,5.476480558914,stuck,1.359e-2,"change 0.01, stuck"
+basin coarse,4,minus,1.1,7.722272616936,stuck,6.395e-3,"change 0.01, stuck"
+basin coarse,5,minus,1.1,8.714292807704,stuck,6.102e-1,"change 0.01, stuck"
+basin coarse,1,minus,1.0,1.722726200959,converged,6.033e-12,"change 0.05, known1"
+basin coarse,2,minus,1.0,3.848154262944,converged,1.983e-14,"change 0.05, known2"
+basin coarse,3,minus,1.0,5.658458548357,stuck,7.838e-2,"change 0.05, stuck"
+basin coarse,6,minus,1.1,11.457144211410,time,4.447e-2,"change 0.01, time"
+basin coarse,4,minus,1.0,7.294418754975,stuck,5.531e-2,"change 0.05, stuck"
+basin coarse,5,minus,1.0,9.806919676809,time,1.871e-6,"change 0.05, time"
+basin coarse,1,minus,1.03,1.722726203219,converged,3.618e-16,"change 0.05, known1"
+basin coarse,2,minus,1.03,3.848154263091,converged,1.425e-11,"change 0.05, known2"
+basin coarse,6,minus,1.0,10.986025562660,time,3.176e-6,"change 0.05, time"
+basin coarse,3,minus,1.03,5.662486170425,converged,4.140e-12,"change 0.05, known3"
+basin coarse,5,minus,1.03,9.624405710420,blowup_start,NaN,"change 0.05, blowup_start"
+basin coarse,4,minus,1.03,7.312005459733,stuck,2.172e-2,"change 0.05, stuck"
+basin coarse,1,minus,1.1,1.722726220593,converged,2.020e-9,"change 0.05, known1"
+basin coarse,2,minus,1.1,3.848154261892,converged,8.307e-9,"change 0.05, known2"
+basin coarse,6,minus,1.03,11.077729969869,time,1.916e-5,"change 0.05, time"
+basin coarse,3,minus,1.1,5.466054758740,stuck,2.177e-5,"change 0.05, stuck"
+basin coarse,4,minus,1.1,7.667168345480,stuck,2.384e0,"change 0.05, stuck"
+basin coarse,6,minus,1.1,12.315449015654,blowup_start,NaN,"change 0.05, blowup_start"
+basin coarse,1,minus,1.0,1.722726201083,converged,3.014e-12,"change 0.15, known1"
+basin,1,minus,1.0,1.722726201836,converged,2.703e-10,"change 0.01, known1"
+basin,2,minus,1.0,3.848154262932,converged,7.553e-14,"change 0.01, known2"
+basin,3,minus,1.0,5.662486168772,converged,9.256e-15,"change 0.01, known3"
+basin,1,minus,1.03,1.722726201691,converged,1.246e-9,"change 0.01, known1"
+basin,4,minus,1.0,7.473213271550,stuck,7.326e-3,"change 0.01, stuck"
+basin,5,minus,1.0,9.423450177942,stuck,3.548e-2,"change 0.01, stuck"
+basin,3,minus,1.03,5.662486169751,converged,9.359e-11,"change 0.01, known3"
+basin,6,minus,1.0,11.174396903851,stuck,9.022e-7,"change 0.01, stuck"
+basin,2,minus,1.03,3.848154262949,converged,5.222e-15,"change 0.01, known2"
+basin,1,minus,1.1,1.722726223217,converged,7.795e-10,"change 0.01, known1"
+basin,2,minus,1.1,3.848154263360,converged,4.319e-9,"change 0.01, known2"
+basin,4,minus,1.03,7.505759536224,converged,1.410e-14,"change 0.01, known4"
+basin,3,minus,1.1,5.765159163213,stuck,4.093e-1,"change 0.01, stuck"
+basin,5,minus,1.03,9.275793994013,time,4.423e-6,"change 0.01, time"
+basin,6,minus,1.03,11.910420830288,time,2.317e-1,"change 0.01, time"
+basin,4,minus,1.1,7.528632876798,time,1.038e-4,"change 0.01, time"
+basin,5,minus,1.1,8.898385299829,stuck,5.034e0,"change 0.01, stuck"
+basin,6,minus,1.1,9.664203673564,time,2.568e0,"change 0.01, time"
+near D 12 newton,1,minus,1.001,1.194594302470,converged,8.790e-11,half the given period 1.1945945
+near D 12 lm,1,minus,1.001,1.194594302470,converged,4.064e-13,half the given period 1.1945945
+near D 12 coarse,1,minus,1.001,1.317848812342,stuck,3.544e-1,half the given period 1.1945945
+near D 12 k30,1,minus,1.001,1.194594279910,converged,7.690e-18,half the given period 1.1945945
+near D 12 newton,2,minus,1.001,1.451279687418,converged,1.901e-11,half the given period 1.4512795
+near D 12 lm,2,minus,1.001,1.451279687418,converged,4.729e-13,half the given period 1.4512795
+near D 12 coarse,2,minus,1.001,1.481658998311,stuck,1.288e-2,half the given period 1.4512795
+near D 12 k30,2,minus,1.001,1.451279685733,converged,1.213e-12,half the given period 1.4512795
+near D 12 newton,3,minus,1.001,1.698125339041,converged,2.207e-12,half the given period 1.6981230
+near D 12 lm,3,minus,1.001,1.698125339097,converged,3.137e-12,half the given period 1.6981230
+near D 12 coarse,3,minus,1.001,1.706453832275,stuck,1.021e-2,half the given period 1.6981230
+near D 12 k30,3,minus,1.001,1.698125339070,converged,9.570e-16,half the given period 1.6981230
+near D 12 newton,5,minus,1.001,2.180697862543,converged,3.435e-13,half the given period 2.1807210
+near D 12 lm,5,minus,1.001,2.180714110428,stuck,4.424e-7,half the given period 2.1807210
+near D 12 coarse,5,minus,1.001,2.188152425266,stuck,9.648e-1,half the given period 2.1807210
+near D 12 k30,5,minus,1.001,2.180697862546,converged,1.118e-9,half the given period 2.1807210
+walk,1,minus,,1.194594302470,converged,,"D 12.0, period off by -3.95e-07"
+walk,2,minus,,1.451279687418,converged,,"D 12.0, period off by 3.75e-07"
+walk,3,minus,,1.698125338606,converged,,"D 12.0, period off by 4.68e-06"
+walk,4,minus,,2.323279916715,stuck,,"D 9.875, period off by 7.65e-01"
+walk,5,minus,,2.180697862554,converged,,"D 12.0, period off by -4.63e-05"
+walk,6,minus,,3.963977675459,stuck,,"D 8, period off by 3.09e+00"
+confirm G2,known1,minus,1.001,1.722726201106,converged,1.608e-11,"known1, seed 1078 of run d4-fine"
+confirm G3,known1,minus,1.001,1.722726201114,converged,2.281e-18,"known1, seed 1078 of run d4-fine, h per unit residual 3.6479e1 (condensed solve 3.6479e1)"
+confirm G2,known1,minus,0.999,1.722726201106,converged,1.606e-11,"known1, seed 1078 of run d4-fine"
+confirm G3,known1,minus,0.999,1.722726201114,converged,2.617e-18,"known1, seed 1078 of run d4-fine, h per unit residual 3.6479e1 (condensed solve 3.6479e1)"
+confirm G2,known2,plus,1.001,7.696308522490,converged,2.180e-11,"known2, seed 1005 of run d4-plus-fine"
+confirm G3,known2,plus,1.001,7.696308522514,converged,3.425e-15,"known2, seed 1005 of run d4-plus-fine, h per unit residual 2.7671e3 (condensed solve 2.7671e3)"
+confirm G2,known2,plus,0.999,7.696308522490,converged,2.176e-11,"known2, seed 1005 of run d4-plus-fine"
+confirm G3,known2,plus,0.999,7.696308522514,converged,3.425e-15,"known2, seed 1005 of run d4-plus-fine, h per unit residual 2.7671e3 (condensed solve 2.7671e3)"
+confirm G2,known1,plus,1.001,3.445452402216,converged,6.460e-11,"known1, seed 1030 of run d4-plus-fine"
+confirm G3,known1,plus,1.001,3.445452402228,converged,1.517e-17,"known1, seed 1030 of run d4-plus-fine, h per unit residual 6.3182e1 (condensed solve 6.3182e1)"
+confirm G2,known1,plus,0.999,3.445452402215,converged,7.034e-11,"known1, seed 1030 of run d4-plus-fine"
+confirm G3,known1,plus,0.999,3.445452402228,converged,1.077e-15,"known1, seed 1030 of run d4-plus-fine, h per unit residual 6.3182e1 (condensed solve 6.3182e1)"
+confirm G2,known1x5,minus,1.001,8.613631005546,converged,8.147e-12,"known1x5, seed 1172 of run d4"
+confirm G3,known1x5,minus,1.001,8.613631005570,converged,1.203e-17,"known1x5, seed 1172 of run d4, h per unit residual 9.1456e1 (condensed solve 9.1456e1)"
+confirm G2,known1x5,minus,0.999,8.613631005546,converged,8.078e-12,"known1x5, seed 1172 of run d4"
+confirm G3,known1x5,minus,0.999,8.613631005570,converged,1.848e-17,"known1x5, seed 1172 of run d4, h per unit residual 9.1456e1 (condensed solve 9.1456e1)"
+confirm G2,known1x3,minus,1.001,5.168178603315,converged,2.934e-11,"known1x3, seed 1280 of run d4"
+confirm G3,known1x3,minus,1.001,5.168178603342,converged,1.054e-17,"known1x3, seed 1280 of run d4, h per unit residual 6.0098e1 (condensed solve 6.0098e1)"
+confirm G2,known1x3,minus,0.999,5.168178603316,converged,2.907e-11,"known1x3, seed 1280 of run d4"
+confirm G3,known1x3,minus,0.999,5.168178603342,converged,5.482e-18,"known1x3, seed 1280 of run d4, h per unit residual 6.0098e1 (condensed solve 6.0098e1)"
