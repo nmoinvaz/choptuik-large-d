@@ -17,6 +17,9 @@ Written by Claude under Nathan Moinvaziri's direction.
 6. Solution 6 is followed in D from 8.25 down to 4. The steps between the periods at D = 4 are 4.251, 3.629, 3.687,
    3.677 and 3.704, so they do not go down after solution 4.
 7. Solution 4 has periods at 19 more dimensions from D = 5.39 to 8, on two grids.
+8. At D = 4, with the period held off its value, the closing error stays, in proportion to the shift, for solutions 1
+   to 5. For solution 6 the size of the closing error does not fix the period to the stated error, though Newton's method
+   returns to it (section 6).
 
 ![Newton steps from three starts at D = 6, and the distance of older periods from the new ones](../solver/newmath/flow_period.svg)
 
@@ -194,10 +197,68 @@ solutions 4 and 5, each started with the half period moved by 0.1 %, the two loo
 comparison was written with a version before the release, and the release repeats all 14 periods in every printed digit.
 This tests the iteration and the time stepping, not the equations or the grids.
 
-## 6. Open
+## 6. Is the period held
+
+A field that is not smooth on the past light cone holds a part |v|^p, where v vanishes on the cone and
+p = (D − 2)Δ/(4w), and such a field exists for every period nearby ([CENTER_FLIP.md](CENTER_FLIP.md)). A program that
+lets this part in returns whatever period it is given, with a small residual. So a small residual alone does not show
+that a period is determined.
+
+**The test.** `solve ... hold=1` keeps h = Δ/2 at the start's value, takes its column out of the Jacobian and lowers the
+residual by least squares. μ is the closing error per unit of H in the integral norm. A period is held when μ with h off
+is far above μ with h free and grows in proportion to the shift. The shifts of 0.1 % start from the line through the
+free solution and the one held 0.001 % off. `drift` also gives, from one Jacobian, the least μ per unit of h that holds
+h off, to first order. A residual μ₀ then allows an error of 2μ₀/(μ per unit h) in the period.
+
+![The closing error that stays when the period of each solution at D = 4 is held off its value](../solver/newmath/held.svg)
+
+| solution | μ, h free | h held +0.001 % | +0.1 % | −0.1 % | μ per unit h | error that μ allows | stated error |
+|---|---|---|---|---|---|---|---|
+| 1 | 5.6×10⁻²⁷ | 3.1×10⁻⁷ | 3.1×10⁻⁵ | 3.1×10⁻⁵ | 1.8×10⁻² | 6×10⁻²⁵ | 6.4×10⁻¹⁴ |
+| 2 | 1.5×10⁻²⁷ | 5.6×10⁻⁹ | 5.5×10⁻⁷ | 5.8×10⁻⁷ | 1.5×10⁻⁴ | 2×10⁻²³ | 1.7×10⁻¹² |
+| 3 | 1.5×10⁻²⁷ | 3.1×10⁻¹¹ | 2.9×10⁻⁹ | 3.3×10⁻⁹ | 5.5×10⁻⁷ | 5×10⁻²¹ | 1.9×10⁻¹¹ |
+| 4 | 1.1×10⁻²² | 4.8×10⁻¹⁴ | 4.2×10⁻¹² | not converged | 6.5×10⁻¹⁰ | 3×10⁻¹³ | 3.4×10⁻¹¹ |
+| 5 | 2.7×10⁻²⁴ | h held 10⁻⁹ off: C9B | | | 4.3×10⁻¹⁴ | 1.3×10⁻¹⁰ | 7.6×10⁻¹⁰ |
+| 6 | 5.1×10⁻²¹ | not converged | | | 3.9×10⁻¹⁷ | 3×10⁻⁴ | 1.9×10⁻¹² |
+
+These are the first grid, and for solution 5 the second ([held.csv](../solver/newmath/held.csv) has both grids). At a
+shift of 0.001 % the held solves agree with the first-order value to 0.2 %.
+
+**Solutions 1 to 5 are held** (*numerical evidence*). Solution 5 is too stiff for the larger shifts. With h set free
+from a start 10⁻⁹ off, it returns to its period within 10⁻¹⁸.
+
+**Solution 6 is not settled by the size of the residual.** Its period can be off by 3×10⁻⁴ if all of the residual lies
+along the weakest direction, and by 2×10⁻⁵ on the second grid. The residual that Newton's method leaves does not lie
+there: to first order it moves the period by 2×10⁻¹⁶, and by 3×10⁻¹⁵ on the second grid. With h set free from a start
+10⁻⁹ off, two solves in a row bring it back within 3×10⁻¹⁶. The held solves do not converge, so this solution has the
+first-order value only.
+
+**The cone settings.** μ per unit h does not depend on the number of powers at the cone: 64 in place of the first
+grid's 50 changes it by less than 6×10⁻⁵ of itself for solutions 3 and 6. It does depend on where the cone series is matched. At x1 = 0.15, 0.2 and 0.3
+it is 3.3×10⁻⁷, 5.5×10⁻⁷ and 1.9×10⁻⁶ for solution 3, and 1.5×10⁻¹⁷, 3.9×10⁻¹⁷ and 3.1×10⁻¹⁶ for solution 6. The
+period of solution 3 at x1 = 0.3 is 2.0×10⁻¹¹ higher than at 0.2, against a stated error of 1.9×10⁻¹¹.
+
+**Control.** `hold=1 blind=P` adds one unknown, the size of (1 − X²)^p in the closing error of one piece. Held 0.1 % off,
+solutions 1 to 3 then reach μ = 1.4×10⁻²⁶, 1.6×10⁻²⁷ and 1.1×10⁻²⁶, the level of the free solve. So the test can fail.
+For solution 4 this solve did not converge, and for 5 and 6 it was not run. One unknown is added for the one removed, so
+the control shows that a part of this power can take the place of h. It does not show that the program without it keeps
+out every part that is not smooth.
+
+Being held is not being accurate: the error of the grid is separate (section 2).
+
+```
+python3 solver/newmath/held.py table solver/newmath/held.csv
+python3 solver/newmath/held.py verify solver/newmath/held.csv     # --mutate=held and --mutate=blind exit 1
+```
+
+States and logs: raw I1326-held-mm5 in choptuik-large-d-raw3.
+
+## 7. Open
 
 - Below D = 6 no other program has a period of solution 5 yet. Below D = 7.4 none has one of solution 6.
 - At D = 7.5 the two programs differ by 2.2×10⁻¹⁰, as much as the other one's harmonics leave out. A third grid with 24
   pieces moves the period here by 2×10⁻¹⁴. The independent solve with more harmonics would confirm it.
 - A predicted start with a small residual can still fail, as at D = 6.35 from five solutions. Smaller steps in D work.
 - Whether the same direction limits the solver behind the stored periods was not tested.
+- `solver/rt` has no held period, so the test of section 6 was run with this program only.
+- A bound for solution 6 that uses the direction of the residual, not only its size, is not made.

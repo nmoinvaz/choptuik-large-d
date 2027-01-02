@@ -6,8 +6,9 @@ lets such a part in has a small residual at any period. The test solves with the
 solved value (b) and held off it (c), and reads mu, the closing error in the integral norm of flow_period/src/misfit.rs.
 The shifts of 0.1 % start on the line through (a) and the +0.001 % solution (NEEDS lists what each solve starts from).
 After each (a), flow_period's drift mode gives, from one Jacobian, the least mu per unit of h that holds h off, to first
-order (column mu_per_h). Solutions 5 and 6 are too stiff for the shifts above: for them (c) is h held 1e-9 off (c9), and
-h is also set free from a start 1e-9 off (ret, and a2 a further step of solution 6), which has to return.
+order (column mu_per_h). Solutions 5 and 6 are too stiff for the shifts above. For both, h is set free from a start 1e-9
+off (ret, and a2 a further step of solution 6), which has to return. Solution 5 also holds h 1e-9 off (c9, and c9b a
+further step). The held solves of solution 6 do not converge, so it has the first-order value only.
 
   held.py run STATES OUT [--workers=5] [--minutes=120]   every solve, as logs and states in OUT; a solve whose log has its
                                                          last line is not run again, so a second call resumes
@@ -41,11 +42,12 @@ STATED = {1: 6.4e-14, 2: 1.7e-12, 3: 1.9e-11, 4: 3.4e-11, 5: 7.6e-10, 6: 1.9e-12
 POWER = {1: 1.63, 2: 2.95, 3: 4.30, 4: 5.70, 5: 7.10, 6: 8.50}
 GRIDS = {1: ("G1", "G2"), 2: ("G1", "G2"), 3: ("G1", "G2"), 4: ("G1", "G2"), 5: ("G2", "G3"), 6: ("G1", "G2")}
 # other numbers of powers at the cone and other places where the cone series is matched
-VARIANTS = {"k50": "k=50", "k64": "k=64", "x015": "x1=0.15", "x030": "x1=0.3"}
+# the first grid has 50 powers
+VARIANTS = {"k64": "k=64", "x015": "x1=0.15", "x030": "x1=0.3"}
 SHIFTS = {"c+": 1e-3, "c-": -1e-3, "c5": 1e-5, "c9": 1e-9}
 STIFF = {5: "G2", 6: "G1"}
 # the residual norm of solution 6 does not reach the stated error of its period
-EXPECTED = {(6, "G1", ""): {"error"}}
+EXPECTED = {(6, g, v): {"error"} for g, v in (("G1", ""), ("G2", ""), ("G1", "k64"), ("G1", "x015"), ("G1", "x030"))}
 FIELDS = "solution,grid,variant,k,x1,run,shift,period,residual_largest,mu,free_part,steps,converged,mu_per_h".split(",")
 
 
@@ -98,7 +100,9 @@ def command(states, out, s, grid, variant, run):
     floor = "1e-14" if s >= 5 else "1e-17"
     if run == "a":
         # there the stored state is at its floor, and further corrections only cost time
-        c = [os.path.join(states, f"s{s}_{grid}.txt"), new, f"tol={floor}", "it=1" if s >= 5 else "it=4"]
+        # after another matching distance, one correction of solution 6 is not yet at its floor
+        steps = 1 if s >= 5 and not variant.startswith("x") else 3 if s >= 5 else 4
+        c = [os.path.join(states, f"s{s}_{grid}.txt"), new, f"tol={floor}", f"it={steps}"]
         return c + ([VARIANTS[variant]] if variant else [])
     a, small, plus = (os.path.join(out, stem(s, grid, variant, r) + ".txt") for r in ("a", "c5", "c+"))
     if run == "b":
@@ -116,7 +120,7 @@ def command(states, out, s, grid, variant, run):
         return [a, new, "hold=1", f"dh={h * SHIFTS[run]!r}", "tol=1e-13", "it=4"]
     if run == "c9b":
         # the first stop is on the size of the correction, one step short of the held minimum
-        return [os.path.join(out, stem(s, grid, variant, "c9") + ".txt"), new, "hold=1", "tol=1e-20", "it=1"]
+        return [os.path.join(out, stem(s, grid, variant, "c9") + ".txt"), new, "hold=1", "tol=1e-17", "it=1"]
     start = a
     if run != "c5":
         start = os.path.join(out, stem(s, grid, variant, run) + ".start")
