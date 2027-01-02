@@ -15,9 +15,9 @@ center is flat for α → 0 and a zigzag for α → 1.
 \rho_1=T_1-1+\tfrac1{24},\qquad \rho_2=T_2-\tfrac12T_1^2+f_2,\qquad f_2=-0.523,
 ```
 
-   with T₁ from a resonance of three waves and T₂ from one of five. At ten frequencies from 8 to 28 it misses the
-   computed ρ₂ by 1.2 to 2.2, where abs(ρ₂) goes up to 44. Each miss is within the error of T₂, 1.9 to 3.8. The
-   values at 24 and 28 were derived first.
+   with T₁ from a resonance of three waves and T₂ from one of five. At eleven frequencies from 8 to 40 it misses the
+   computed ρ₂ by 0.7 to 2.2, where abs(ρ₂) goes up to 75. Each miss is below the sum of the two errors. The values at
+   24, 28 and 40 were derived first.
 3. **The simple object is τ and not ln τ.** T₁, T₂ and T₃ have the size √ω. ln τ has −T₁²/2, of the size ω, only because
    it is a logarithm.
 4. **The series does not reach the solutions.** There α² is 0.87 to 0.93, and the orders computed at ω 7.96 grow by a
@@ -100,10 +100,10 @@ at ω 28. The derived values therefore use the whole integral over the resonance
 surfaces of steepest descent, with the time s between the two meetings kept in 1/D = iω∫e^(−iωsD)ds.
 
 **The error of T₂ is the spread over contours.** Other stationary points of L − sD lie close, and each contour takes up
-a different part of them. These parts are exponentially small for large ω: at ω 400 the contours agree to 0.01, with
-T₂ of the size 223. At ω 8 to 28 they are not small, and T₂ is defined only to 1.9 to 3.8. More nodes change
-it by 0.2 at most. The table has the contour that is steepest in s too. Its error is the largest change to three
-others: fewer nodes, s on a straight ray, and the surface of s = 0 kept up to abs(s) = 1.3.
+a different part of them. These parts are exponentially small for large ω: at ω 400 the contours agree to 0.01, with T₂
+of the size 223. At ω 8 to 28 they are not small, and T₂ is defined only to 1.9 to 3.8, at 40 to 0.6. More nodes change
+it by 0.2 at most. The table has the contour that is steepest in s too. Its error is the largest change to three others:
+fewer nodes, s on a straight ray, and the surface of s = 0 kept up to abs(s) = 1.3.
 
 **Why no term of speed 2λ₁ = 0.5754 appears.** Three waves twice, one meeting after the other, would give T₁² with this
 speed. 1/D = ∫e^(−Dt)dt makes the order in time visible. A meeting is stationary at t = iω abs(ν), with ν the multiplier
@@ -129,18 +129,21 @@ the phase e^P are taken off as in LADDER_LAW.md, and a straight line leads to S 
 | 22 | 22.8 − 15.2i | 2.9 | 23.4 − 16.2i | 0.9 | 1.2 | no |
 | 24 | 27.2 + 16.6i | 2.6 | 28.3 + 17.3i | 1.0 | 1.2 | yes |
 | 28 | −39.7 + 15.0i | 1.9 | −41.2 + 15.2i | 0.6 | 1.6 | yes |
+| 40 | −74.3 − 6.9i | 0.6 | −74.5 − 6.2i | 2.2 | 0.7 | yes |
 
 - *Error of derived:* the spread of T₂ over the contours. *Error of computed:* the change when the largest S is left out
   of the line. The radius of the circle on which the coefficients are read (0.04 for 0.06) changes them by 0.4 at most.
-- **24 and 28 were derived first:** 28.3 + 17.9i and −40.1 + 15.6i, written down before these orders were computed. That
-  was with a coarser integral, and the table has the better one. At the other frequencies the computed values were known
-  while the derivation was made. No number was fitted.
+- **24, 28 and 40 were derived first,** before their orders were computed: as 28.3+17.9i and −40.1+15.6i with a coarser
+  integral than the table's, and at 40 as in the table. At the other frequencies the computed values were known while
+  the derivation was made. No number was fitted.
 - **The first rule failed at ω 28.** It was set before the integrals of the table existed: a miss below 4.9 abs(T₁)/ω,
-  twice the 1/ω part that ρ₁ has beyond T₁ − 23/24. At 28 the miss is 1.554 and the rule 1.551. The other nine pass.
+  twice the 1/ω part that ρ₁ has beyond T₁ − 23/24. At 28 the miss is 1.554 and the rule 1.551. The other ten pass.
   `check` now asks for a miss below the sum of the two errors, which is wider and was chosen after the failure.
-- *The miss is no noise.* It turns smoothly with ω, at about the speed of T₂. So a smaller term of this speed is not
-  derived, or the contour takes up too much or too little.
-- T₂ is integrated at these ten frequencies only. A line between them in a graph is an interpolation.
+- *The miss is no noise.* It turns smoothly with ω, at about the speed of T₂, and the computed size is the larger one,
+  by 1.05 to 1.62 from 8 to 28. So a smaller term is not derived, or the contour takes up too much or too little. At 40
+  the sizes agree within 0.2, where the computed one has the error 2.2.
+- T₂ is integrated at these frequencies, 56 and 400 only. A line between them in a graph is an interpolation. At 56 the
+  derived ρ₂ is 115.7 − 37.6i, and no orders are computed there.
 
 `tail_resonances.py check` exits 0, and 1 with each of `--mutate=speed` (T₂ with the speed 0.5754 of three waves twice
 in place of 0.5525), `product` (2T₁² kept), `sign` (−T₂) and `radius` (the coefficients read on the radius 0.3).
