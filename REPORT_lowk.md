@@ -1,4 +1,65 @@
-# lowk: ln|K| at held frequency
+# lowk part 2: omega 9.996 and 11.438
+
+**The question, at which ω the ℓ dependence ends, is not answered.** At the three shapes asked for, the reading breaks:
+ln|K| jumps to 13.7 and 29.8. It breaks between ℓ 6.42 and 6.5 at ω 9.996. Why is not known. *Numerical evidence.*
+
+```
+ln|K| read at omega 9.996 (J 600, 33 harmonics); the number under each point is the size condition
+
+  ell     6.35       6.42   |   6.50
+  ln|K|   4.64       4.80   |  13.72        usable left of the bar, broken right of it
+  size   -0.09       4.3    |   9.6
+```
+
+| ω | ℓ | J | ln\|K\| | turns | slope in ln S |
+|---|---|---|---|---|---|
+| 9.996 | 6.35 | 600 | 4.64 | −0.256 | −0.15 |
+| 9.996 | 6.42 | 600 | 4.80 | −0.248 | −0.00 |
+| 9.996 | 6.5 | 600 | 13.72 | +0.05 | −1.59 |
+| 11.438 | 6.7 | 800 | 29.76 | +0.32 | −2.00 |
+
+- The first two arch by 0.25 over S/S0 0.52 to 0.72 and differ by 0.08 to 0.22 at the same S. The fit spread of 0.005
+  does not cover that. So they cannot test an ℓ term of 0.05.
+- The walk is not at fault: ℓ 6.5 walked from ℓ 6.35 gives 13.7214 again.
+- The highest harmonics are 10⁻⁵ to 10⁻⁹ of the first at ℓ 6.35, 6.42 and 6.5 alike. A direct test with 41 harmonics
+  at ℓ 6.5 was still running at this report; its result is appended to `readings.txt` on raw2.
+- J = 800 at 11.438 stalls with 5 fraction words (step near 10⁻²) and converges with 6.
+
+## The exp(−2ℓ) test
+
+Written down before the solves (`data/ladder_low_k_level_ahead.csv`): with the size taken from ω 4.5356, ln|K| sits
+0.013, 0.007, 0.004 below its level at ω 9.996 (ℓ 6.5, 6.8, 7.1), and 0.009, 0.005, 0.003 at 11.438 (6.7, 7.0, 7.3).
+With a size growing as ω^1.89, about five times that. **Not tested:** no usable pair of shapes at either ω.
+
+The form itself fits ω 4.0 to 5.12 only. The size is flat from 4.54 to 5.12, 1.6 times at 5.84, and at 7.96 ln|K| falls
+with ℓ.
+
+## Solves asked for
+
+- Run: 9.996 ℓ 6.5; 11.438 ℓ 6.7.
+- Running at this report: 9.996 ℓ 6.8, whose walk needs retries. It pushes itself.
+- Not solved: 9.996 ℓ 7.1; 11.438 ℓ 7.0 (ended by hand to free a thread) and 7.3.
+- Added: 9.996 ℓ 6.35 and 6.42.
+
+## Forecast
+
+Missed: 4.80 ± 0.05 at ℓ 6.5, 5.13 ± 0.05 at 11.438, turns −0.25 ± 0.01, and 9 ± 2 at ℓ 6.42. Scores in `forecast.md`.
+
+## Program changes (low_k.py)
+
+- `level` fits the approach to a level in ℓ.
+- A solve whose powers are too small is skipped, not a crash.
+- Powers above 609 are read. No committed table uses J above 610.
+
+After these: `check` exits 0, and `--mutate=tau`, `mode`, `size` exit 1.
+
+## relations.csv, part 2
+
+Nothing confirmed or refuted. No new row.
+
+---
+
+# Part 1
 
 **Both formulas are refuted as formulas in ω alone: at a held ω, ln|K| rises with the shape ℓ.** At ℓ ≈ 6 both lie below
 the reading. At the solution's own shape neither is tested.
