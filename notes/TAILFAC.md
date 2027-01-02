@@ -120,9 +120,11 @@ cancel. The fitted far part there, beside `notes/ARMS_APART.md`:
 
 ## Limits
 
-- At ω ≥ 11.4 a long step in α² or ω lands on another root. Short predicted steps with M = 21 reach α² = 0.88 at
-  ω = 11.44. At 0.88 only one J has been read, over 1.26 periods, with an angle 0.2 radians off its neighbors', and no
-  value is given.
+- At ω ≥ 11.4 a long step in α² or ω lands on another root. Short predicted steps with M = 29 stay on the curve up to
+  α² = 0.91 at ω = 11.44 and 12.
+- The readings above 0.87 there are not values. The window shortens, and at ω = 11.44 and α² = 0.89 two J differ by
+  0.12.
+  At ω = 12 and α² = 0.87 the one reading spans 0.79 periods with spread 0.16: do not use that row.
 - At ω = 12 and α² = 0.83, M = 21 has no root on the curve: |Y₀₁/Y₀₀| is 0.092 or 0.107 depending on the start, each
   at two J. M = 29 gives 0.099, as ω = 9.996 and 11.44 do, so M = 21 is too few there. At α² = 0.8, M = 21 and 29 give
   the same root (ln τ differs by 0.0002).
