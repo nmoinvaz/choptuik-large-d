@@ -5,6 +5,10 @@ Run from the repository's root as `python3 solver/newmath/story_oscillator.py CM
 
   steps  [--mutate=same]         step of half the period against half a turn of the static solution, D 3 to 9.7
   rest   [--mutate=level]        closest approach to the static solution at D 4, on the light cone and at the center
+  gain   [--mutate=mass|sign|factor|period]  the gain L of the loop from the center's rate alone, no constant: size 1 and no turn at the solutions, D 4, 4.5 and 5
+  core                           the answer of the core to a changing rate against two identities
+  zeros                          the points with L = 1 of free fits to the held fields of rest_held.csv, without those near solutions 2 and 3
+  count                          growing numbers of the return map at D 4, and where the calculated phase of the loop ends
   loop                           both conditions of a closed loop, gain and phase, with the closed-form slopes. Exits 1: the bar of 5 % is missed
   pulse  [--mutate=mass|tail]    shift of the next reversal per unit of a small pulse, D 4, nothing fitted, against the three values of notes/REST_KICK.md
   wave   [--mutate=mass]         the kernel of `pulse` against a march of the wave equation, and its start against the nonlinear equation of the mass
@@ -94,10 +98,7 @@ def rest():
 
 
 def loop_rows():
-    sys.argv, keep = sys.argv[:1], sys.argv
-    sys.path.insert(0, HERE)
-    import rest_length as rl
-    sys.argv = keep
+    rl, = near("rest_length")
     S, out = rl.solved(), []
     for D in (4.0, 5.0):
         for k in (2, 3, 4, 5):
@@ -115,6 +116,195 @@ def loop():
     for D, k, dh, h, dA, A, g, t in R:
         print(f"D {D:g}, {k} to {k + 1}: step of h {dh:.4f}, solved {h:.4f} ({100 * (dh / h - 1):+.1f} %); of A {dA:.4f}, solved {A:.4f} ({100 * (dA / A - 1):+.1f} %); ln gain moves by {g:+.3f}, phase by {t:.3f} of a turn")
     return verdict(all(abs(r[2] / r[3] - 1) < 0.05 and abs(r[4] / r[5] - 1) < 0.05 for r in R if r[0] == 4 and r[1] > 3), "both steps within 5 % at D 4 from solution 4 on")
+
+
+def near(*names):
+    """modules of this folder, which read the command line when they are loaded"""
+    sys.argv, keep = sys.argv[:1], sys.argv
+    sys.path.insert(0, HERE)
+    out = [__import__(v) for v in names]
+    sys.argv = keep
+    return out
+
+
+def answer(n, F, rate, zs):
+    """a steady core of the rate F at ln(r/T) = zs, T the time at which the center had the field of the point: y - 1, its slope, and the change of y at fixed r and phi
+    when the center's field sqrt2 phi moves by e^(rate tau). Equations of growth_low_d.core_tail"""
+    from scipy.integrate import solve_ivp
+
+    def rhs(l, Y):
+        x = math.exp(l)
+        P, L, g, psi, chi, M, dg, _ = Y
+        G = math.exp(L)
+        c, v = (n - 1) * G - n / 2 * g, x - g / 2
+        hp = (F / math.sqrt(2) + P * c / n) / v
+        e = (-rate * (psi + 2 / n * x * chi) + 0.5 * dg * hp + chi * c / n + P * ((n - 1) * G * M - n / 2 * dg) / n) / v
+        return [n / 2 * (hp - (n + 2) / n * P), 2 * x * x * P * P, (n - 1) * (G - g), x * chi, n / 2 * (e - (n + 2) / n * chi), 4 * x * x * P * chi, (n - 1) * (G * M - dg), x * P]
+    l = np.linspace(math.log(1e-6), 6.0, 6000)
+    P, L, g, psi, chi, M, dg, f = solve_ivp(rhs, (l[0], l[-1]), [-F / math.sqrt(2), 0, 1, 1, rate, 0, 0, 0], method="DOP853", rtol=1e-11, atol=1e-14, dense_output=True).sol(l)
+    G, T = np.exp(L), math.sqrt(2) * f / F
+    y, z = (n - 1) * (G / g - 1), l - T
+    slope = np.gradient(y, z)
+    change = ((n - 1) * G / g * (M - dg / g) + slope * math.sqrt(2) * psi / F) * np.exp(rate * T) / math.sqrt(2)
+    return np.interp(zs, z, y - 1), np.interp(zs, z, slope), np.interp(zs, z, change)
+
+
+def turned(n, F, rate, zs):
+    """the change against the tail of the center's own moment: E0 + rate E1 + rate^2 E2 + ..., E0 = 0 and E1 = -d(tail)/dF"""
+    _, slope, change = answer(n, F, rate, zs)
+    return change - slope / F
+
+
+def core():
+    rw, = near("rest_wave")
+    zs, worst = np.array([0.0, 0.3, 0.6, 1.0]), 0.0
+    for n, F in ((2.0, 1.6), (2.0, 2.0), (2.0, 2.6), (3.0, 1.7)):
+        tail = lambda v: rw.phi_tail(n, np.full(len(zs), v), zs)  # noqa: B023, E731
+        a, b = turned(n, F, 0.1, zs), turned(n, F, -0.1, zs)
+        E1, E2, want = (a - b) / 0.2, (a + b) / 0.02, -(tail(F + 0.04) - tail(F - 0.04)) / 0.08
+        E0 = turned(n, F, 1e-3, zs) - 1e-3 * E1
+        worst = max(worst, np.abs(E0).max(), np.abs(E1 - want).max())
+        print(f"D {n + 2:g}, F {F}: largest E0 {np.abs(E0).max():.1e}, E1 off by {np.abs(E1 - want).max():.1e}; tail {np.round(tail(F), 4)}, E2 {np.round(E2, 4)}")
+    return verdict(worst < 2e-3, f"both identities within {worst:.1e}")
+
+
+TOOLS = {}
+
+
+def tools(D):
+    """tail of the steady core, its E2, and the factor of its wave at the later reversals (notes/REST_LENGTH_REVIEW.md section 4), as functions of the rate"""
+    if D not in TOOLS:
+        import mpmath as mp
+        from scipy.interpolate import RectBivariateSpline
+        rl, rw = near("rest_length", "rest_wave")
+        n, m, w0 = D - 2, math.sqrt(2 - (D - 2) / 4), 2 * math.atanh(1 / math.sqrt(D - 1))
+        a, b, zg = np.round(np.arange(1.1, 8, 0.02), 2), np.linspace(-0.6, 4, 231), np.linspace(0, 1.6, 33)
+
+        def factor(F):
+            F = max(F, math.sqrt(8 / (8 - n)) + 0.005)                      # below it the tail does not oscillate
+            q = next(q for g in np.roots([F * F - 1, n * F * F, 2 * n * F * F]) for q in [np.log(g / (math.sqrt(n) * F) / m + (n / 2 + g) / math.sqrt(n) / m + 0j)] if q.imag < 0)
+            return rl.between(D, mp.mpc(q) - w0 / 2)
+        Fg, Fe = np.linspace(1.16, 8, 60), np.round(np.arange(1.2, 8.01, 0.1), 3)
+        v = np.array([factor(F) for F in Fg])
+        size, turn = np.log(np.abs(v)), np.unwrap(np.angle(v))
+        TOOLS[D] = (rl, RectBivariateSpline(a, b, np.array([rw.phi_tail(n, np.full(b.size, v), b) for v in a])),
+                    RectBivariateSpline(Fe, zg, np.array([(turned(n, F, 0.1, zg) + turned(n, F, -0.1, zg)) / 0.02 for F in Fe])), lambda F: np.exp(np.interp(F, Fg, size) + 1j * np.interp(F, Fg, turn)))
+    return TOOLS[D]
+
+
+def rest_of(D, k):
+    """the center during a rest: shares x up to 0.7, field over A, rate times h over A, and the origin of ln(time left). D 4 from solution_harmonics.csv, else from the tabulated rate"""
+    from scipy.interpolate import CubicSpline
+    rl, *_ = tools(D)
+    if D == 4:
+        c, x = rl.center(k), np.linspace(0.04, 0.7, 160)
+        share = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1])
+        return dict(D=D, h=c["h"], A=c["A"], x=x, g=np.interp(x, share, c["f"]) / c["A"], G=np.interp(x, share, c["F"]) * c["h"] / c["A"], v=c["L"][0] + S4 * c["A"] - c["h"] / 2)
+    pick = lambda name: [r for r in csv.DictReader(open(os.path.join(HERE, name))) if float(r["D"]) == D and r["solution"] == str(k)]  # noqa: E731
+    share, F = np.array([(float(r["share"]), float(r["rate"])) for r in pick("rest_shape.csv")]).T
+    low = pick("rest_least.csv")[0]
+    h, x, line = float(low["half_period"]), np.linspace(0.05, 0.7, 160), CubicSpline(share, F)
+    A, whole, edge = h * float(low["mean_rate"]) / 2, line.antiderivative(), rl.EDGE
+    e = [h * 0.05 * F[i] * math.exp(np.interp(D, sorted(edge), [math.log(edge[q][i]) for q in sorted(edge)])) for i in (0, -1)]
+    first = (2 * A - h * (whole(0.95) - whole(0.05))) / sum(e) * e[0] - A
+    return dict(D=D, h=h, A=A, x=x, g=(first + h * (whole(x) - whole(0.05))) / A, G=line(x) * h / A, v=rl.OFFSET[D, k])
+
+
+def gain_of(c, h=None, A=None, change=1, factor=True):
+    """L: the core's wave over what cancels the tails of the later reversals, the relation of notes/REST_LENGTH.md section 1 with the constant left out"""
+    rl, tail, E2, passed = tools(c["D"])
+    h, A, n, s = h or c["h"], A or c["A"], c["D"] - 2, math.sqrt(c["D"] - 1)
+    h *= 1.05 if MUT == "period" else 1
+    change, factor = -change if MUT == "sign" else change, factor and MUT != "factor"
+    F, f, lT, rn, out = A * c["G"] / h, A * c["g"], c["v"] - s * A + h / 2 - h * c["x"], math.sqrt(n), []
+    faster = change * np.gradient(F, c["x"]) / h
+    for z in (0.6, 1.0):
+        X, T = rn * (lT + z), rn * f + h * rn / 2 * s
+        i = (X < 0) & (X * X > 1.02 * T * T + 1)
+        Q, v = np.clip(F[i], 1.2, 7.9), faster[i]
+        y, y1 = tail.ev(Q, z) - v * E2.ev(Q, z), tail.ev(Q, z, dy=1) - v * E2.ev(Q, z, dy=1)
+        E = np.exp(rn * X[i] / 2)
+        run = rl.flux(c["D"], h, X[i], T[i], y * E, (y1 / rn + y * rn / 2) * E, 2.0 if MUT == "mass" else None)
+        out.append(np.sum(np.diff(np.r_[0, run]) * (passed(F[i]) if factor else 1)) / rl.target(c["D"], h))
+    return complex(np.mean(out))
+
+
+STATES = [(4.0, k) for k in (2, 3, 4, 5, 6)] + [(4.5, k) for k in (4, 5, 6)] + [(5.0, k) for k in (4, 5, 6, 7)]
+
+
+def gain():
+    size_turn, ok = lambda v: f"{abs(v):.3f} at {np.angle(v) / 2 / math.pi:+.3f}", True  # noqa: E731
+    for D, k in STATES:
+        c = rest_of(D, k)
+        L = gain_of(c)
+        good = abs(abs(L) - 1) < (0.2 if D == 5 else 0.1) and abs(np.angle(L)) < 2 * math.pi * (0.1 if D == 5 else 0.05)
+        ok &= good
+        print(f"D {D:g}, solution {k}: steady {size_turn(gain_of(c, change=0, factor=False))}, with the factor {size_turn(gain_of(c, change=0))}, with the change of the rate {size_turn(L)}" + ("" if good else "   over the bar"), flush=True)
+    return verdict(ok, "size within 0.1 of 1 and 0.05 of a turn at D 4 and 4.5, 0.2 and 0.1 at D 5")
+
+
+def period_rows():
+    """h and A from L = 1 with the course of the rate of solution j, in percent off those of k, D 4"""
+    from scipy.optimize import fsolve
+    C, out = {k: rest_of(4.0, k) for k in (3, 4, 5, 6)}, []
+    for j in (3, 4, 5, 6):
+        for k in range(j, 7):
+            u = fsolve(lambda u, j=j: (lambda q: (q.real, q.imag))(np.log(gain_of(C[j], *u))), (C[k]["h"], C[k]["A"]), xtol=1e-6, epsfcn=1e-6)
+            out.append((j, k, 100 * (u[0] / C[k]["h"] - 1), 100 * (u[1] / C[k]["A"] - 1)))
+    return out
+
+
+def zero_rows():
+    rh, = near("rest_held")
+    from scipy.optimize import least_squares
+    out = []
+    for far in (0.0, 0.4, 0.6):
+        Q = [r for r in rh.fields() if min(math.hypot(r["h"] - rh.SOLVED[k][0], r["A"] - rh.SOLVED[k][1]) for k in (2, 3)) > far]
+        h, A, c = (np.array([r[x] for r in Q]) for x in ("h", "A", "c"))
+        for order, box in ((1, (1.0, 9.0, 1.5, 9.5)), (2, (3.4, 6.1, 3.6, 6.4))):
+            a, b, rms = rh.two_parts(h, A, c, (1, order), tries=12)
+            found = []
+            for x in np.linspace(*box[:2], 14):
+                for y in np.linspace(*box[2:], 14):
+                    o = least_squares(lambda u: (lambda v: (v.real, v.imag))(complex(1 - b(np.array(u[0]), np.array(u[1])) / a(np.array(u[0]), np.array(u[1])))), (x, y), max_nfev=60)  # noqa: B023
+                    if o.cost < 1e-16 and box[0] < o.x[0] < box[1] and box[2] < o.x[1] < box[3] and all(math.hypot(*(o.x - q)) > 1e-3 for q in found):
+                        found.append(o.x)
+            out.append((far, len(Q), order, rms, sorted(map(tuple, found))))
+    return out, rh.SOLVED
+
+
+def zeros():
+    R, S = zero_rows()
+    ok = True
+    for far, number, order, rms, found in R:
+        named = {k: min(found, key=lambda q: math.hypot(q[0] - S[k][0], q[1] - S[k][1])) for k in ((2, 3, 4) if order == 1 else (2, 3))}
+        off = {k: [100 * (q[i] - S[k][i]) / (S[max(k, 3)][i] - S[max(k, 3) - 1][i]) for i in (0, 1)] for k, q in named.items()}
+        ok &= max(map(abs, off[2] + off[3])) < 10 and (order == 2 or max(map(abs, off[4])) < 25) and (order == 1 or len(found) == 2)
+        print(f"{number} fields farther than {far} from both, exponents of order {order}, rms {rms:.4f}: {len(found)} points with L = 1, " + ", ".join(f"({h:.3f}, {A:.3f})" for h, A in found)
+              + "; off in % of a step, h and A: " + ", ".join(f"{k} {v[0]:+.1f} {v[1]:+.1f}" for k, v in off.items()))
+    return verdict(ok, "solutions 2 and 3 within 10 % of a step, 4 within 25 %, none besides 2 and 3 inside the fields")
+
+
+def count_rows():
+    gl, = near("growth_low_d")
+    grow = defaultdict(set)
+    for r in csv.DictReader(open(os.path.join(HERE, "growth_low_d.csv"))):
+        if r["D"] == "4" and r["solution"] in "234" and float(r["rate"]) > 0.1 and abs(float(r["phase"])) < 1e-3:
+            grow[int(r["solution"]), r["grid"]].add(r["rank"])
+    out = [("growing", 4.0, k, len(v)) for (k, _), v in sorted(grow.items())]
+    for r in csv.DictReader(open(os.path.join(HERE, "growth_low_d_path.csv"))):
+        D = float(f"{float(r['D']):.4g}")
+        if D in (3.5, 4.0, 4.5, 5.0):
+            w = gl.Wall(D, float(r["period"]), float(r["rho0"]))
+            out.append(("end", D, int(r["solution"]), (w.at0 + math.pi / 3) / math.pi - float(w.shift(w.top)) - 2 * int(r["solution"])))
+    return out
+
+
+def count():
+    R = count_rows()
+    for name, D, k, v in R:
+        print(f"D {D:g}, solution {k}: " + (f"{v} growing numbers on one grid" if name == "growing" else f"the calculated phase ends {v:+.3f} of a half turn from {2 * k}"))
+    return verdict(all(v == 2 * k for name, _, k, v in R if name == "growing") and all(v < 0 for name, D, _, v in R if name == "end" and D <= 4), "2k growing numbers at D 4, and the phase has room for 2k up to there")
 
 
 def start(x0, a, width=0.05):
@@ -288,6 +478,12 @@ def write():
     for D, k, dh, h, dA, A, g, t in loop_rows():
         rows += [("loop", f"{D:g}", k, n, f"{v:.4f}") for n, v in (("step_h", dh), ("step_h_solved", h), ("step_A", dA), ("step_A_solved", A), ("ln_gain_moves", g), ("turns", t))]
     rows += [("pulse", 4, k, f"x{x0}_phi{p:.2f}_rem{rem}", f"{shift(solved_h(k), p, x0, rem):.4g}") for k in (2, 3) for x0 in PLACES for p in TIMES for rem in (0, 0.5)]
+    for D, k in STATES:
+        c = rest_of(D, k)
+        rows += [("gain", f"{D:g}", k, n, f"{abs(v):.4f} {np.angle(v) / 2 / math.pi:+.4f}") for n, v in (("steady", gain_of(c, change=0, factor=False)), ("factor", gain_of(c, change=0)), ("change", gain_of(c)))]
+    rows += [("period", 4, k, f"course_of_{j}_h_A_off_percent", f"{a:+.2f} {b:+.2f}") for j, k, a, b in period_rows()]
+    rows += [("zeros", 4, "", f"far{far}_order{order}", " ".join(f"{h:.4f} {A:.4f}" for h, A in q)) for far, _, order, _, q in zero_rows()[0]]
+    rows += [("count", f"{D:g}", k, name, f"{v:.3f}" if name == "end" else v) for name, D, k, v in count_rows()]
     if os.path.exists(os.path.join(KICK, "rest_kick.csv")):
         rows += [("score", 4, k, f"x{x0}_phi{p:.2f}", f"{a:.4g} {b:.4g}") for k, x0, p, a, b in score_rows()]
         rows += [("carry", 4, k, f"x0.5_phi{p:.2f}_over_measured", f"{carried(solved_h(k), p, 0.5) / measured()[k, 0.5][p]:.3f}") for k in (2, 3) for p in TIMES[1:]]
@@ -300,25 +496,30 @@ def write():
 def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import data_graphs as G
-    R = list(csv.DictReader(open(OUT)))
-    svg, blue, orange = G.Svg(900), G.SERIES[0], G.SERIES[1]
-    top = G.caption(svg, 16, 24, "How far a small pulse moves the next reversal: a wave that scatters on the static field gives it, one growth rate does not",
-                    "Four dimensions. Pulse half way between center and light cone. Dots: measured. Lines: calculated, nothing fitted.") + 12
-    for i, (k, color) in enumerate(((2, blue), (3, orange))):
-        v = {float(r["name"][-4:]): tuple(map(float, r["value"].split())) for r in R if r["table"] == "score" and r["solution"] == str(k) and r["name"].startswith("x0.5_")}
-        h = solved_h(k)
-        x, y = G.axes(svg, 78 + 430 * i, top + 22, 340, 300, (0, 0.6), (1, 2e4, "log"), "when the pulse is put in, as a part of the rest", "shift of the next reversal per unit pulse", yfmt=lambda u: f"{u:g}")
-        svg.text(78 + 430 * i, top + 10, f"solution {k}", size=13, fill=color)
-        for rate, name in ((GROW, "rate 1.46, the part that ends a rest"), (2.877418 if k == 2 else 3.092527, "rate of the fastest growing mode")):
-            q = [(p, v[0.25][1] * math.exp(-rate * h * (p - 0.25))) for p in np.linspace(0.05, 0.55, 21)]
-            q = [(p, u) for p, u in q if 1 < u < 2e4]
-            svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="1.5" stroke-dasharray="{"2 4" if rate == GROW else "7 4"}" points="' + " ".join(f"{x(p):.1f},{y(u):.1f}" for p, u in q) + f'"><title>{name}</title></polyline>')
-        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="2.5" points="' + " ".join(f"{x(p):.1f},{y(shift(h, p, 0.5)):.1f}" for p in np.linspace(0.05, 0.55, 41)) + '"/>')
-        for p, (_, seen) in v.items():
-            svg.add(f'<circle cx="{x(p):.1f}" cy="{y(seen):.1f}" r="6" fill="{color}" stroke="{G.SURFACE}" stroke-width="1.5"/>')
-    svg.text(78, top + 380, "Gray lines go through the dot at 0.25 and have one growth rate.", size=12)
-    svg.text(78, top + 398, "Dotted: 1.46, that of the part that ends a rest. Dashed: that of the solution's fastest growing mode.", size=12)
-    low = G.footnote(svg, ["story_oscillator.csv, rest_kick.csv; notes/STORY_OSCILLATOR.md"], None, ["the calculated size depends on where it is read, by up to a factor 2"], top + 406)
+    R = [r for r in csv.DictReader(open(OUT)) if r["table"] == "gain" and r["D"] in ("4", "4.5")]
+    svg, side, span, x0 = G.Svg(760), 430, 2.5, 60
+    top = G.caption(svg, 16, 26, "The gain of the loop, calculated from the center alone, closes at 1",
+                    "Four and four and a half dimensions. A solution needs the gain 1 with no turn, the black ring. Each dot is a solution, 2 to 6.") + 16
+    X, Y = lambda z: x0 + side * (z.real + 1.05) / span, lambda z: top + side * (1.25 - z.imag) / span
+    for v in (-1, 0, 1):
+        svg.line(X(v), top, X(v), top + side, G.GRID, 1)
+        svg.line(x0, Y(1j * v), x0 + side, Y(1j * v), G.GRID, 1)
+        svg.text(X(v), top + side + 20, str(v), size=13, anchor="middle")
+        svg.text(x0 - 10, Y(1j * v) + 4, str(v), size=13, anchor="end")
+    svg.add(f'<circle cx="{X(0):.1f}" cy="{Y(0):.1f}" r="{side / span:.1f}" fill="none" stroke="{G.INK_SOFT}" stroke-width="1.5" stroke-dasharray="4 5"/>')
+    for name, color in (("steady", G.SERIES[1]), ("factor", G.SERIES[0]), ("change", G.SERIES[2])):
+        for r in R:
+            if r["name"] == name:
+                size, turn = map(float, r["value"].split())
+                v = size * np.exp(2j * math.pi * turn)
+                svg.add(f'<circle cx="{X(v):.1f}" cy="{Y(v):.1f}" r="6" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"><title>D {r["D"]}, solution {r["solution"]}: {size:.3f} at {turn:+.3f} of a turn</title></circle>')
+    svg.add(f'<circle cx="{X(1):.1f}" cy="{Y(0):.1f}" r="15" fill="none" stroke="{G.INK}" stroke-width="2.5"/>')
+    svg.text(x0 + side / 2, top + side + 42, "gain, real part", size=13, anchor="middle")
+    svg.text(x0 - 8, top - 8, "imaginary part", size=13)
+    for i, (v, c) in enumerate((("orange: the center taken as", G.SERIES[1]), ("steady at each moment", G.SERIES[1]), ("", G.INK), ("blue: its wave also passes", G.SERIES[0]), ("the later reversals", G.SERIES[0]), ("", G.INK),
+                                ("green: and the center's rate", G.SERIES[2]), ("changes during the rest", G.SERIES[2]), ("", G.INK), ("black ring: what a", G.INK), ("solution needs", G.INK), ("", G.INK), ("dashed: size 1", G.INK_SOFT))):
+        svg.text(x0 + side + 24, top + 24 + 22 * i, v, size=14, fill=c)
+    low = G.footnote(svg, ["story_oscillator.csv; notes/STORY_OSCILLATOR.md"], None, ["no fitted number; the course of the center's rate is taken from the solved solutions"], top + side + 68)
     out, path = svg.finish(low), os.path.join(HERE, "story_oscillator.svg")
     if "check" in KW:
         return verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table")
@@ -327,4 +528,4 @@ def plot():
 
 
 if __name__ == "__main__":
-    sys.exit(0 if {"steps": steps, "rest": rest, "loop": loop, "pulse": pulse, "wave": wave, "carry": carry, "score": score, "log": log, "write": write, "plot": plot}[next(a for a in sys.argv[1:] if not a.startswith("--"))]() else 1)
+    sys.exit(0 if {"steps": steps, "rest": rest, "gain": gain, "core": core, "zeros": zeros, "count": count, "loop": loop, "pulse": pulse, "wave": wave, "carry": carry, "score": score, "log": log, "write": write, "plot": plot}[next(a for a in sys.argv[1:] if not a.startswith("--"))]() else 1)
