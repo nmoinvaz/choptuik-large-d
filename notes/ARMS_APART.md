@@ -44,11 +44,12 @@ g_n=-\tau\Bigl(2\pi i+(\tfrac{d\ln\mathcal K}{d\omega}-\tfrac{d\ln\tau}{d\omega}
 ```
 
 with dω/dl and dω/dn from the inverse of the conditions' Jacobian (at solution 8: −0.1015 and +0.2019). The slope of
-ln|𝒦| in ω is that of the fit ln|𝒦|₀ = 2 ln ω + c − s/ω² over the rows of `data/ladder_arms_zero.csv`. The slope of
-ln τ in ω (size and turns) is that of a parabola through the three rows nearest to ω. The pass is run twice; the second
-moves nothing by more than 4×10⁻⁵. The slopes are read from the table the readings make, so the terms are one iteration
-of a self-consistency, not an independent input. `arms_apart.py wcompare` sets the readings with these terms beside
-those with the slope of ln|𝒦| in ell in their place (`data/ladder_arms_slope_terms.csv`).
+ln|𝒦| in ω is that of the fit ln|𝒦|₀ = 2 ln ω + c − s/ω² over the rows of `data/ladder_arms_zero.csv`. The slope of ln τ
+in ω (size and turns) is that of a parabola through the three rows nearest to ω. The pass is run twice over all eleven
+solutions; the second moves ln|τ| at S/S₀ = 0 by at most 1×10⁻⁴ (at 8). The slopes are read from the table the readings
+make, so the terms are one iteration of a self-consistency, not an independent input. `arms_apart.py wcompare` sets the
+readings with these terms beside those with the slope of ln|𝒦| in ell in their place
+(`data/ladder_arms_slope_terms.csv`).
 
 ## The mode factor A
 
@@ -110,12 +111,12 @@ of their own S/S₀ range):
 1). The threshold is not loosened. With the slope of ln|𝒦| in ell in place of the terms in ω the differences are −0.023,
 +0.005, +0.018, −0.014 and +0.002, and it passes.
 
-*Score of the terms in ω.* For: the l and n readings of one solution come closer at 7 of 9 solutions (spread 0.291 to
-0.122 at 8, 0.116 to 0.037 at 16, 0.161 to 0.123 at 28; they part at 12, 0.220 to 0.329, and at 100 they stay at
-0.24); and the fit of ln|𝒦| over 8 to 75 forecasts 100 with a miss of +0.0004 (form 1.5 ln ω) and −0.0043 (form
-2 ln ω), against −0.0154 and −0.0142 without them, with nothing fitted to 100. Against: the tangent less the stored
-solves at 8, 12 and 16 is now +0.04 to +0.055, and the flat check fails. Both are in `arms_apart.py wcompare`. The terms
-change ln|τ| at S/S₀ = 0 by
+*Score of the terms in ω.* For: the l and n readings of one solution come closer at 7 of the 9 solutions that the
+slope-term table has (spread 0.291 to 0.122 at 8, 0.116 to 0.037 at 16, 0.161 to 0.123 at 28; they part at 12, 0.220 to
+0.329, and at 100 they stay at 0.24); and the fit of ln|𝒦| over 8 to 75 forecasts 100 with a miss of +0.0004 (form 1.5
+ln ω) and −0.0043 (form 2 ln ω), against −0.0154 and −0.0142 without them, with nothing fitted to 100. Against: the
+tangent less the stored solves at 8, 12 and 16 is now +0.04 to +0.055, and the flat check fails. Both are in
+`arms_apart.py wcompare`. The terms change ln|τ| at S/S₀ = 0 by
 
 | solution | 8 | 12 | 16 | 20 | 28 | 36 | 50 | 75 | 100 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -165,7 +166,9 @@ size condition, ell = ln(2ω/artanh k).
 | 20 | 7.9626 | 5.8045 | 185 | 1.3348 | −3.3522 | −4.145 | 4.236 | −0.1060 | −0.2288 | 0.405 |
 | 28 | 9.0488 | 6.0331 | 249 | 1.3910 | −3.3327 | −4.142 | 4.564 | −0.1625 | −0.2231 | 0.123 |
 | 36 | 9.9960 | 6.1974 | 332 | 1.1179 | −3.3167 | −4.024 | 4.833 | −0.2072 | −0.2173 | 0.414 |
+| 45 | 10.9481 | 6.3391 | 402 | 1.1750 | −3.1281 | −3.855 | 5.053 | −0.2504 | −0.2143 | 0.354 |
 | 50 | 11.4376 | 6.4047 | 445 | 1.1571 | −3.0291 | −3.748 | 5.153 | −0.2711 | −0.2131 | 0.585 |
+| 60 | 12.3503 | 6.5163 | 532 | 1.1220 | −2.8050 | −3.507 | 5.327 | −0.3058 | −0.2111 | 0.126 |
 | 75 | 13.5909 | 6.6501 | 661 | 1.0923 | −2.4215 | −3.108 | 5.537 | −0.3452 | −0.2095 | 0.143 |
 | 100 | 15.4153 | 6.8182 | 874 | 1.0593 | −1.7240 | −2.392 | 5.809 | −0.3821 | −0.2091 | 0.242 |
 
@@ -176,7 +179,19 @@ size condition, ell = ln(2ω/artanh k).
 |---|---|---|---|---|---|---|
 | 8 | five, see above | −3.6832 to −3.6950 | 0.0232 to 0.0288 | 0.0118 | 0.0056 | agree |
 | 16 | (41, 153) (33, 215) (33, 290) | −4.0814 to −4.0997 | −0.0712 to −0.0666 | 0.0183 | 0.0046 | agree |
+| 12 | (57, 120) (41, 140) | −3.9466, −3.9448 | −0.0288, −0.0221 | 0.0018 | 0.0067 | agree |
+| 20 | (57, 185) (41, 205) | −4.1449, −4.1293 | −0.1060, −0.1008 | 0.0156 | 0.0052 | agree |
+| 28 | (65, 249) (49, 269) | −4.1424, −4.1242 | −0.1625, −0.1596 | 0.0182 | 0.0029 | agree |
 | 36 | (65, 332) (49, 352) | −4.0243, −4.0291 | −0.2072, −0.2074 | 0.0048 | 0.0003 | agree |
+| 45 | (65, 402) (49, 422) | −3.8550, −3.8620 | −0.2504, −0.2510 | 0.0070 | 0.0005 | agree |
+| 50 | (73, 445) (49, 465) | −3.7478, −3.7505 | −0.2711, −0.2721 | 0.0027 | 0.0010 | agree |
+| 60 | (65, 532) (57, 552) | −3.5073, −3.5077 | −0.3058, −0.3080 | 0.0004 | 0.0023 | agree |
+| 75 | (65, 661) (57, 681) | −3.1085, −3.1093 | −0.3452, −0.3473 | 0.0009 | 0.0022 | agree |
+| 100 | (89, 874) (73, 894) | −2.3923, −2.3999 | −0.3821, −0.3844 | 0.0075 | 0.0023 | agree |
+
+All eleven solutions agree. The value in the table above is the first reading (the lower J); the second is 20 powers
+higher at a smaller M from 12 to 100, so the two differ in J and in M together. The ranges are 0.0004 to 0.018 in ln.
+They are ranges of two or three readings, not error bars.
 
 `arms_apart.py again 36 --mutate=noA` (A left out) gives a range of 0.0805 in ln and exits 1.
 
@@ -188,29 +203,34 @@ size condition, ell = ln(2ω/artanh k).
 | 75 | −3.3 ± 0.3 blind (another agent); later, before the read, −3.36 to −3.37 | −3.367 | 0.07 blind; 0.003 or less later |
 | 100 | −3.3 ± 0.5 (mine, square-root form) | −2.657 (square-root form) | 0.64, outside the ±0.5 |
 | 100 | −2.4 ± 0.5 blind (another agent); then −2.376 in the form with A | −2.393 (form with A) | 0.017 |
+| 45 | ln\|τ\| −3.868 (form 2 ln ω) and −3.863 (form 1.5 ln ω), turns −0.250 (mine) | −3.8620 at J 422, turns −0.2510; −3.8550 at J 402 | 0.006 and 0.001; 0.001 |
+| 60 | ln\|τ\| −3.515 and −3.510, turns −0.305 (mine) | −3.5073 at J 532, turns −0.3058 | 0.008 and 0.003; 0.001 |
 
-The ± of a forecast is the forecaster's stated tolerance, not an error bar. A relation with the center's singular point
-5.924 and a count of powers, 5.86 ± 0.05, each forecast ln|τ| at 100 and missed it by 0.116 and 0.052. With A, the
+The ± of a forecast is the forecaster's stated tolerance, not an error bar. The forecasts at 45 and 60 are between
+solutions, from the forms of ln|𝒦| fitted to the nine solutions of 8 to 100 that were read then and from the turns of τ,
+so they are interpolations, and their tolerance was 0.03 in ln and 0.02 in turns. A relation with the center's singular
+point 5.924 and a count of powers, 5.86 ± 0.05, each forecast ln|τ| at 100 and missed it by 0.116 and 0.052. With A, the
 forecast values at 75 and 100 were −3.108 (read −3.108) and −2.393 (read −2.392).
 
 ## Answers to the questions
 
 - **Which part turns a_k back near 45?** The tail factor. Its size has a flat minimum at 20 to 28 (−4.14) and rises to
-  −4.02 at 36, −3.75 at 50, −3.11 at 75 and −2.39 at 100. The source's ln|𝒦| shows no bend: it keeps growing with ell
-  up to 100.
-- **Does the source's angle stay at −1/4?** No. It is −0.2295 at 8, −0.2288 at 20, −0.2231 at 28, −0.2173 at 36,
-  −0.2131 at 50, and −0.2095 and −0.2091 at 75 and 100: a drift to less than a quarter turn by 0.02, flattening at 75 to
+  −4.02 at 36, −3.86 at 45, −3.75 at 50, −3.51 at 60, −3.11 at 75 and −2.39 at 100. The source's ln|𝒦| shows no bend: it
+  keeps growing with ell up to 100.
+- **Does the source's angle stay at −1/4?** No. It is −0.2295 at 8, −0.2288 at 20, −0.2231 at 28, −0.2173 at 36, −0.2143
+  at 45, −0.2131 at 50, −0.2111 at 60, and −0.2095 and −0.2091 at 75 and 100: a drift to less than a quarter turn by
+  0.02, flattening at 75 to
   100. The quarter turn is the ideal value and is not reached. (See the open question on the angle of 𝒦.)
-- **ln|𝒦| against ell, ln ω, ω** (`arms_apart.py kfit --law=A`, 8 to 100): a line in ell has slope 1.4665 and rms
-  0.0355; in ln ω slope 2.5226 and rms 0.0438; in ω slope 0.2503 and rms 0.1491. 𝒦 is a function of ω alone: S₀ drops
+- **ln|𝒦| against ell, ln ω, ω** (`arms_apart.py kfit --law=A`, 8 to 100): a line in ell has slope 1.4666 and rms
+  0.0323; in ln ω slope 2.5315 and rms 0.0414; in ω slope 0.2538 and rms 0.1430. 𝒦 is a function of ω alone: S₀ drops
   out (found by another agent from the held rows). Two-parameter forms do better than any line:
-  ln|𝒦| = 1.5 ln ω + 2.3200 − 9.468/ω (rms 0.0066) and ln|𝒦| = 2 ln ω + 0.4303 − 21.122/ω² (rms 0.0079). The nine
+  ln|𝒦| = 1.5 ln ω + 2.3229 − 9.485/ω (rms 0.0064) and ln|𝒦| = 2 ln ω + 0.4342 − 21.279/ω² (rms 0.0081). The eleven
   points do not choose between the two powers. The derivation of the power is not mine. My readings have one shape per
   solution, so they cannot say whether 𝒦 depends on ell at fixed ω.
 - **Is the tail's factor a sum of slow-turning terms (one turn per 21.8 in ω)?** Over 8 to 100 the angle of τ makes one
   turn per 23.6 in ω. The local rate (`arms_apart.py rate`) is not constant: it falls from −0.0645 per unit ω (8 to 12)
-  to −0.0609, −0.0563, −0.0520, −0.0472, −0.0443, −0.0344 and −0.0202 (75 to 100). A single turning term at the
-  first-order rate −0.0459 does not give that. A sum of terms with different rates could. *Conjecture.*
+  to −0.0609, −0.0563, −0.0520, −0.0471, −0.0455, −0.0422, −0.0380, −0.0317 and −0.0202 (75 to 100). A single turning
+  term at the first-order rate −0.0459 does not give that. A sum of terms with different rates could. *Conjecture.*
 
 ## Controls (each must fail)
 
@@ -221,13 +241,13 @@ forecast values at 75 and 100 were −3.108 (read −3.108) and −2.393 (read �
 | growth of the wrong part taken out | `check ... --mutate=power` | 1 | error 6.099 |
 | swing left in | `check ... --mutate=swing` | 1 | error 0.928 |
 | sign of the terms in ω flipped | `check ... --mutate=wsign` | 1 | error 0.071 |
-| readings of one solution agree | `arms_apart.py again 8`, `16`, `36` | 0 | ranges 0.0118, 0.0183 and 0.0048 in ln |
+| readings of one solution agree | `arms_apart.py again N` for N = 8, 12, 16, 20, 28, 36, 45, 50, 60, 75, 100 | 0 | ranges 0.0118, 0.0018, 0.0183, 0.0156, 0.0182, 0.0048, 0.0070, 0.0027, 0.0004, 0.0009 and 0.0075 in ln |
 | A left out | `arms_apart.py again 36 --mutate=noA` | 1 | range 0.0805 |
 | reading less A flat over J | `arms_apart.py flat --mutate=noA` | 1 | part 1 fails |
 | half of A | `arms_apart.py flat --mutate=halfA` | 1 | part 1 fails |
 | tangent against stored solves | `arms_apart.py flat` | 1 | fails at 8, 12 and 16 (above) |
 | last solution left out of the picture | `plot_arms_apart.py --mutate=drop` | 1 | the stored picture differs |
-| stored picture | `plot_arms_apart.py --check` | 0 | 9 solutions, the same |
+| stored picture | `plot_arms_apart.py --check` | 0 | 11 solutions, the same |
 | M too small, solution 8 J 90 | `arms_apart.py agree 8 n8.txt n8_M13J90.txt` | 0 | M 13 differs from M 41 by 0.0074 in ln, 0.0009 in turns |
 | | `arms_apart.py agree 8 n8.txt n8_M9J90.txt` | 1 | M 9 differs by 0.1361 in ln, 0.0069 in turns |
 
@@ -238,8 +258,8 @@ digits both times. The error of a reading is about 2.5×10¹¹ times the error o
 
 ## Not done
 
-- Second readings (two J or M that agree) at 12, 20, 28, 45, 50, 60, 75 and 100. Those at 50, 75 and 100 are running.
-- 45 and 60 have states but no first reading yet.
+- Solutions above 100 are not read here. Solution 150 is not solved: from the solves of 75, 100, 110 and 125 it needs
+  about 18 to 21 h and 10 to 12 GB, more than the limits of this run.
 - The square root of S/S₀, the power of ω in 𝒦 and the angle of 𝒦 are not derived here.
 - The tangent less the stored solves fails at 8, 12 and 16, and the shift of the angle grows to 0.025 at 28. Neither
   method is known to be wrong.
