@@ -1097,6 +1097,13 @@ source leads, and g gives 𝒦.
 | 20 | 7.9626 | 5.804 | −3.75 | −0.127 | 4.63 | −0.250 | 4.62 | −0.248 | 4.62 | −0.252 |
 | 28 | 9.0488 | 6.033 | −3.73 | −0.187 | 4.98 | −0.247 | 4.99 | −0.248 | – | – |
 
+These ln abs(τ) and ln abs(𝒦) are readings at S/S0 = 0.16 to 0.69 (the solves hold J 400, 28 at J 480), not values at
+S/S0 = 0: a reading moves with S/S0 by an amount of order 0.3 to 0.9. Taken to S/S0 = 0 with the mode factor A
+(notes/SQRTLAW.md), ln abs(τ) at 8, 12, 16, 20 and 28 is −3.72, −4.00, −4.13, −4.15 and −4.15 from these solves and
+−3.69, −3.95, −4.08, −4.14 and −4.14 from the tangent readings (with the terms in ω of 𝒦 and τ), and the 𝒦 columns
+move with it by the same amount. The two differ by +0.04 to +0.055 at 8, 12 and 16, which the line in α² through two
+rows can miss, and not beyond 0.011 at 20 and 28. Which is right is undecided (notes/ARMS_APART.md).
+
 At solutions 12 and 20 the angle of 𝒦 is a quarter turn backward: 𝒦 = −i·abs(𝒦). There the phase condition needs no
 constant beyond the angle of τ:
 

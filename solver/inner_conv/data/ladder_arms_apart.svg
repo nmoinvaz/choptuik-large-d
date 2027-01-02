@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1040" viewBox="0 0 960 1040" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="960" height="1040" fill="#fcfcfb"/>
+<text x="60.0" y="34.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The two parts of the misfit apart, at each high echoing solution at D = infinity</text>
+<text x="60.0" y="50.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Tail factor tau (from S = infinity) and source K (from the zigzag at S = -S0), read by one tangent run, taken to S/S0 = 0 with the mode factor A. Hover a point for its value.</text>
+<line x1="212.4" y1="94.0" x2="212.4" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="212.4" y="299.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="375.7" y1="94.0" x2="375.7" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="375.7" y="299.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="539.0" y1="94.0" x2="539.0" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="539.0" y="299.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">60</text>
+<line x1="702.2" y1="94.0" x2="702.2" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="702.2" y="299.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">80</text>
+<line x1="865.5" y1="94.0" x2="865.5" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="865.5" y="299.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="90.0" y1="284.0" x2="890.0" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="288.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-5</text>
+<line x1="90.0" y1="204.8" x2="890.0" y2="204.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="208.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="125.7" x2="890.0" y2="125.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="129.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="90.0" y1="284.0" x2="890.0" y2="284.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="94.0" x2="90.0" y2="284.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="318.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution number</text>
+<text x="59.2" y="189.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 59.2 189.0)">ln of the size</text>
+<path d="M114.5,263.2 L147.1,267.3 L179.8,269.5 L212.4,270.5 L277.8,270.4 L343.1,268.6 L416.5,265.9 L457.3,264.2 L539.0,260.4 L661.4,254.1 L865.5,242.7" fill="none" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="114.5" cy="263.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: ln|tau| at S/S0 = 0 is -3.6853, read at S/S0 = 1.000</title></g>
+<g><circle cx="147.1" cy="267.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: ln|tau| at S/S0 = 0 is -3.9466, read at S/S0 = 1.220</title></g>
+<g><circle cx="179.8" cy="269.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: ln|tau| at S/S0 = 0 is -4.0814, read at S/S0 = 1.283</title></g>
+<g><circle cx="212.4" cy="270.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: ln|tau| at S/S0 = 0 is -4.1449, read at S/S0 = 1.335</title></g>
+<g><circle cx="277.8" cy="270.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: ln|tau| at S/S0 = 0 is -4.1424, read at S/S0 = 1.391</title></g>
+<g><circle cx="343.1" cy="268.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 36: ln|tau| at S/S0 = 0 is -4.0243, read at S/S0 = 1.118</title></g>
+<g><circle cx="416.5" cy="265.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 45: ln|tau| at S/S0 = 0 is -3.8550, read at S/S0 = 1.175</title></g>
+<g><circle cx="457.3" cy="264.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 50: ln|tau| at S/S0 = 0 is -3.7478, read at S/S0 = 1.157</title></g>
+<g><circle cx="539.0" cy="260.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 60: ln|tau| at S/S0 = 0 is -3.5073, read at S/S0 = 1.122</title></g>
+<g><circle cx="661.4" cy="254.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 75: ln|tau| at S/S0 = 0 is -3.1085, read at S/S0 = 1.092</title></g>
+<g><circle cx="865.5" cy="242.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 100: ln|tau| at S/S0 = 0 is -2.3923, read at S/S0 = 1.059</title></g>
+<path d="M114.5,151.9 L147.1,145.5 L179.8,141.1 L212.4,137.8 L277.8,132.6 L343.1,128.3 L416.5,124.8 L457.3,123.2 L539.0,120.5 L661.4,117.2 L865.5,112.9" fill="none" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="109.0" y="146.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: ln|K| at S/S0 = 0 is 3.3448, read at S/S0 = 1.000</title></g>
+<g><rect x="141.6" y="140.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: ln|K| at S/S0 = 0 is 3.7459, read at S/S0 = 1.220</title></g>
+<g><rect x="174.3" y="135.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: ln|K| at S/S0 = 0 is 4.0234, read at S/S0 = 1.283</title></g>
+<g><rect x="206.9" y="132.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: ln|K| at S/S0 = 0 is 4.2363, read at S/S0 = 1.335</title></g>
+<g><rect x="272.3" y="127.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: ln|K| at S/S0 = 0 is 4.5637, read at S/S0 = 1.391</title></g>
+<g><rect x="337.6" y="122.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 36: ln|K| at S/S0 = 0 is 4.8326, read at S/S0 = 1.118</title></g>
+<g><rect x="411.0" y="119.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 45: ln|K| at S/S0 = 0 is 5.0532, read at S/S0 = 1.175</title></g>
+<g><rect x="451.8" y="117.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 50: ln|K| at S/S0 = 0 is 5.1532, read at S/S0 = 1.157</title></g>
+<g><rect x="533.5" y="115.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 60: ln|K| at S/S0 = 0 is 5.3266, read at S/S0 = 1.122</title></g>
+<g><rect x="655.9" y="111.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 75: ln|K| at S/S0 = 0 is 5.5368, read at S/S0 = 1.092</title></g>
+<g><rect x="860.0" y="107.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 100: ln|K| at S/S0 = 0 is 5.8091, read at S/S0 = 1.059</title></g>
+<circle cx="277.8" cy="270.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="284.8" y1="263.3" x2="307.8" y2="240.4" stroke="#0b0b0b" stroke-width="1"/>
+<text x="311.8" y="244.4" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">flat minimum, 20 to 28</text>
+<text x="98.2" y="258.7" font-size="12" fill="#2a78d6" text-anchor="start" font-weight="bold">tail factor tau</text>
+<text x="98.2" y="116.2" font-size="12" fill="#eb6834" text-anchor="start" font-weight="bold">source K</text>
+<text x="60.0" y="350.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Angle of each part</text>
+<text x="60.0" y="366.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">In turns, as the tangent gives it at the stored J (flat in S/S0 at solutions 8 and 16).</text>
+<line x1="212.4" y1="410.0" x2="212.4" y2="600.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="212.4" y="615.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="375.7" y1="410.0" x2="375.7" y2="600.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="375.7" y="615.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="539.0" y1="410.0" x2="539.0" y2="600.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="539.0" y="615.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">60</text>
+<line x1="702.2" y1="410.0" x2="702.2" y2="600.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="702.2" y="615.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">80</text>
+<line x1="865.5" y1="410.0" x2="865.5" y2="600.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="865.5" y="615.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="90.0" y1="600.0" x2="890.0" y2="600.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="604.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.4</text>
+<line x1="90.0" y1="562.0" x2="890.0" y2="562.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="566.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.3</text>
+<line x1="90.0" y1="524.0" x2="890.0" y2="524.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="528.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.2</text>
+<line x1="90.0" y1="486.0" x2="890.0" y2="486.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="490.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.1</text>
+<line x1="90.0" y1="448.0" x2="890.0" y2="448.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="452.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="90.0" y1="410.0" x2="890.0" y2="410.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="414.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="90.0" y1="600.0" x2="890.0" y2="600.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="410.0" x2="90.0" y2="600.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="634.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution number</text>
+<text x="46.5" y="505.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.5 505.0)">angle (turns)</text>
+<path d="M114.5,439.2 L147.1,459.0 L179.8,475.0 L212.4,488.3 L277.8,509.8 L343.1,526.7 L416.5,543.2 L457.3,551.0 L539.0,564.2 L661.4,579.2 L865.5,593.2" fill="none" stroke="#2a78d6" stroke-width="1.5"/>
+<g><circle cx="114.5" cy="439.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: angle of tail factor tau 0.0232 turns</title></g>
+<g><circle cx="147.1" cy="459.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: angle of tail factor tau -0.0288 turns</title></g>
+<g><circle cx="179.8" cy="475.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: angle of tail factor tau -0.0711 turns</title></g>
+<g><circle cx="212.4" cy="488.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: angle of tail factor tau -0.1060 turns</title></g>
+<g><circle cx="277.8" cy="509.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: angle of tail factor tau -0.1625 turns</title></g>
+<g><circle cx="343.1" cy="526.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 36: angle of tail factor tau -0.2072 turns</title></g>
+<g><circle cx="416.5" cy="543.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 45: angle of tail factor tau -0.2504 turns</title></g>
+<g><circle cx="457.3" cy="551.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 50: angle of tail factor tau -0.2711 turns</title></g>
+<g><circle cx="539.0" cy="564.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 60: angle of tail factor tau -0.3058 turns</title></g>
+<g><circle cx="661.4" cy="579.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 75: angle of tail factor tau -0.3452 turns</title></g>
+<g><circle cx="865.5" cy="593.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>solution 100: angle of tail factor tau -0.3821 turns</title></g>
+<path d="M114.5,535.2 L147.1,535.9 L179.8,535.8 L212.4,535.0 L277.8,532.8 L343.1,530.6 L416.5,529.4 L457.3,529.0 L539.0,528.2 L661.4,527.6 L865.5,527.5" fill="none" stroke="#eb6834" stroke-width="1.5"/>
+<g><rect x="109.0" y="529.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: angle of source K -0.2296 turns</title></g>
+<g><rect x="141.6" y="530.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: angle of source K -0.2312 turns</title></g>
+<g><rect x="174.3" y="530.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 16: angle of source K -0.2310 turns</title></g>
+<g><rect x="206.9" y="529.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: angle of source K -0.2288 turns</title></g>
+<g><rect x="272.3" y="527.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 28: angle of source K -0.2231 turns</title></g>
+<g><rect x="337.6" y="525.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 36: angle of source K -0.2173 turns</title></g>
+<g><rect x="411.0" y="523.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 45: angle of source K -0.2143 turns</title></g>
+<g><rect x="451.8" y="523.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 50: angle of source K -0.2131 turns</title></g>
+<g><rect x="533.5" y="522.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 60: angle of source K -0.2111 turns</title></g>
+<g><rect x="655.9" y="522.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 75: angle of source K -0.2095 turns</title></g>
+<g><rect x="860.0" y="522.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 100: angle of source K -0.2091 turns</title></g>
+<text x="155.3" y="444.2" font-size="12" fill="#2a78d6" text-anchor="start" font-weight="bold">tail factor tau</text>
+<text x="155.3" y="562.0" font-size="12" fill="#eb6834" text-anchor="start" font-weight="bold">source K</text>
+<text x="60.0" y="666.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">ln of the tail factor less a correction, against S/S0</text>
+<text x="60.0" y="682.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Solutions 8 and 16 at several J. Circles: the reading less the mode factor A(S), diamonds: less 0.9055 sqrt(S/S0). A flat row is a correction that works.</text>
+<line x1="90.0" y1="726.0" x2="90.0" y2="916.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="931.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="375.7" y1="726.0" x2="375.7" y2="916.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="375.7" y="931.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="661.4" y1="726.0" x2="661.4" y2="916.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="661.4" y="931.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="90.0" y1="916.0" x2="890.0" y2="916.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="920.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-4.4</text>
+<line x1="90.0" y1="868.5" x2="890.0" y2="868.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="872.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-4.2</text>
+<line x1="90.0" y1="821.0" x2="890.0" y2="821.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="825.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-4</text>
+<line x1="90.0" y1="773.5" x2="890.0" y2="773.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="777.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-3.8</text>
+<line x1="90.0" y1="726.0" x2="890.0" y2="726.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="730.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-3.6</text>
+<line x1="90.0" y1="916.0" x2="890.0" y2="916.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="726.0" x2="90.0" y2="916.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="950.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">S/S0 of the reading</text>
+<text x="46.5" y="821.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.5 821.0)">ln of the tail factor tau</text>
+<path d="M218.6,748.5 L245.8,747.5 L288.4,748.2 L401.9,745.7 L661.6,746.3" fill="none" stroke="#1baf7a" stroke-width="1.2"/>
+<g><circle cx="661.6" cy="746.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 90: S/S0 1.0004, ln|tau| less A -3.6853</title></g>
+<g><circle cx="401.9" cy="745.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 120: S/S0 0.5459, ln|tau| less A -3.6831</title></g>
+<g><circle cx="288.4" cy="748.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 160: S/S0 0.3472, ln|tau| less A -3.6936</title></g>
+<g><circle cx="245.8" cy="747.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 190: S/S0 0.2727, ln|tau| less A -3.6905</title></g>
+<g><circle cx="218.6" cy="748.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 220: S/S0 0.2251, ln|tau| less A -3.6949</title></g>
+<path d="M218.6,800.7 L245.8,800.9 L288.4,802.8 L401.9,801.4 L661.6,803.7" fill="none" stroke="#1baf7a" stroke-width="1.2" stroke-dasharray="5 4"/>
+<g><polygon points="661.6,797.2 668.1,803.7 661.6,810.2 655.1,803.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 90: S/S0 1.0004, ln|tau| less 0.9055 sqrt(S/S0) -3.9271</title></g>
+<g><polygon points="401.9,794.9 408.4,801.4 401.9,807.9 395.4,801.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 120: S/S0 0.5459, ln|tau| less 0.9055 sqrt(S/S0) -3.9175</title></g>
+<g><polygon points="288.4,796.3 294.9,802.8 288.4,809.3 281.9,802.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 160: S/S0 0.3472, ln|tau| less 0.9055 sqrt(S/S0) -3.9233</title></g>
+<g><polygon points="245.8,794.4 252.3,800.9 245.8,807.4 239.3,800.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 190: S/S0 0.2727, ln|tau| less 0.9055 sqrt(S/S0) -3.9153</title></g>
+<g><polygon points="218.6,794.2 225.1,800.7 218.6,807.2 212.1,800.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>solution 8, J 220: S/S0 0.2251, ln|tau| less 0.9055 sqrt(S/S0) -3.9144</title></g>
+<text x="101.4" y="740.2" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="bold">solution 8</text>
+<path d="M286.8,844.7 L410.3,841.7 L823.1,840.3" fill="none" stroke="#eda100" stroke-width="1.2"/>
+<g><circle cx="823.1" cy="840.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 16, J 153: S/S0 1.2829, ln|tau| less A -4.0814</title></g>
+<g><circle cx="410.3" cy="841.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 16, J 215: S/S0 0.5605, ln|tau| less A -4.0871</title></g>
+<g><circle cx="286.8" cy="844.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 16, J 290: S/S0 0.3444, ln|tau| less A -4.0996</title></g>
+<path d="M286.8,899.2 L410.3,897.4 L823.1,899.8" fill="none" stroke="#eda100" stroke-width="1.2" stroke-dasharray="5 4"/>
+<g><polygon points="823.1,893.3 829.6,899.8 823.1,906.3 816.6,899.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 16, J 153: S/S0 1.2829, ln|tau| less 0.9055 sqrt(S/S0) -4.3318</title></g>
+<g><polygon points="410.3,890.9 416.8,897.4 410.3,903.9 403.8,897.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 16, J 215: S/S0 0.5605, ln|tau| less 0.9055 sqrt(S/S0) -4.3218</title></g>
+<g><polygon points="286.8,892.7 293.3,899.2 286.8,905.7 280.3,899.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>solution 16, J 290: S/S0 0.3444, ln|tau| less 0.9055 sqrt(S/S0) -4.3294</title></g>
+<text x="490.0" y="904.1" font-size="11" fill="#eda100" text-anchor="start" font-weight="bold">solution 16</text>
+<text x="16.0" y="1028.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">fixed-point tangent of ladder (Rust), mode factor A from the series of the state</text>
+<text x="16.0" y="1014.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">arms_apart.py zero --law=A --write: ladder_arms_zero.csv  ·  arms_apart.py N STATE --write: ladder_arms_apart.csv  ·  arms_apart.py amode: ladder_arms_a.csv</text>
+<text x="16.0" y="998.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="998.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">each point is a reading at its own S/S0; the mean of the l and n readings is good to about 0.02 once taken to zero, their spread is larger</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="944" y="1028" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

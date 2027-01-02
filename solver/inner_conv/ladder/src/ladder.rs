@@ -917,6 +917,14 @@ fn eliminate<N: Num>(
     Ok(())
 }
 
+/// what the last part of newton_step is driven by: the residual, or a unit change of A or of omega
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Drive {
+    Residual,
+    A,
+    Omega,
+}
+
 /// what Newton's step adds to the iterate
 pub struct Step<T> {
     pub y: Vec<Vec<T>>,
@@ -943,6 +951,7 @@ pub fn newton_step<N: Num>(
     w: N::T,
     r1: &[Vec<N::T>],
     r2: &[Vec<N::T>],
+    drive: Drive,
 ) -> Result<Step<N::T>, TooLarge> {
     let (m, n, j) = (parts.len() - 1, 2 * t.k, t.j);
     for (p, r) in parts.iter_mut().enumerate() {
@@ -952,7 +961,11 @@ pub fn newton_step<N: Num>(
         r.dr = N::T::ZERO;
         r.y[0] = vec![N::T::ZERO; n];
         if p == m {
-            r.dr = N::T::ONE;
+            match drive {
+                Drive::Residual => r.dr = N::T::ONE,
+                Drive::A => r.y[0][0] = N::T::ONE,
+                Drive::Omega => r.dw = N::T::ONE,
+            }
         } else if p + o == 1 {
             r.dw = N::T::ONE;
         } else {
