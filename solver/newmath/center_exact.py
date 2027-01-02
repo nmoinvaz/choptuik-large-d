@@ -761,15 +761,18 @@ def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import data_graphs as G
     R = stored()
-    now, closed, right = ([(D, k, abs(v)) for (D, k, n), v in sorted(R.items()) if n == name] for name in ("now", "closed", "closed, push X^50: right side"))
+    now, closed, right = ([(D, k, abs(v)) for (D, k, n), v in sorted(R.items()) if n == name] for name in ("now", "closed, z 1.5, with the exact wave from 0.2 to 0.55", "closed, push X^50: right side"))
     made = {D: [(float(n), abs(v)) for (d, k, n), v in sorted(R.items()) if d == D and k == 5 and n.replace(".", "").isdigit()] for D in (4.0, 5.0)}
     svg = G.Svg(880)
-    top = G.caption(svg, 16, 26, "The miss of the loop at higher dimension was in how its center side was read",
-                    "Left: size of the gain for solutions 3 to 7. Orange: as read so far, the sum stops at 70 % of the rest. Blue: with both open ends closed. Green: the other side, the tails of the later "
-                    "reversals, measured by a known push and divided by its formula. A perfect loop and a perfect formula lie on the thick line.") + 26
-    x0, wide, high, lo, hi = 62, 440, 330, 0.6, 1.3
+    top = G.caption(svg, 16, 26, "The loop misses 1 because of how the center's side is summed, not because of the tails' side", "Left: the size of each, for solutions 3 to 7. A perfect one lies on the thick line.") + 22
+    for color, text in ((G.SERIES[1], "orange: the gain as read so far; the sum stops at 70 % of the rest and begins at 5 %"), (G.SERIES[0], "blue: the gain with the exact wave of the center, the open end closed"),
+                        (G.SERIES[2], "green: the other side, the tails of the later reversals, measured with a known push, over its formula (solution 4)")):
+        svg.text(16, top, text, size=13, fill=color)
+        top += 19
+    top += 22
+    x0, wide, high, lo, hi = 62, 440, 300, 0.8, 1.3
     X, Y = lambda D: x0 + wide * (D - 3.4) / 1.7, lambda v: top + high * (hi - v) / (hi - lo)
-    for v in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3):
+    for v in (0.8, 0.9, 1.0, 1.1, 1.2, 1.3):
         svg.line(x0, Y(v), x0 + wide, Y(v), G.INK if v == 1 else G.GRID, 3 if v == 1 else 1)
         svg.text(x0 - 10, Y(v) + 4, f"{v:g}", size=13, anchor="end")
     for D in (3.5, 4, 4.5, 5):
@@ -779,9 +782,6 @@ def plot():
     for rows, color, move in ((now, G.SERIES[1], 0), (closed, G.SERIES[0], 0), (right, G.SERIES[2], 9)):
         for D, k, v in rows:
             svg.add(f'<circle cx="{X(D) + move:.1f}" cy="{Y(v):.1f}" r="6" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"><title>D {D:g}, solution {k}: {v:.3f}</title></circle>')
-    svg.text(X(3.44), Y(1.22), "orange: read so far", size=14, fill=G.SERIES[1])
-    svg.text(X(3.44), Y(1.17), "green: the other side over its formula", size=14, fill=G.SERIES[2])
-    svg.text(X(4.12), Y(0.70), "blue: both ends closed", size=14, fill=G.SERIES[0])
     x1, wide = x0 + 440 + 70, 290
     peak = max(v for row in made.values() for _, v in row) * 1.08
     X, Y = lambda e: x1 + wide * e / 0.9, lambda v: top + high * (1 - v / peak)
@@ -796,7 +796,7 @@ def plot():
     svg.text(x1 - 20, top - 10, "what the sum gains per unit of the rest, solution 5", size=13)
     for (D, row), color in zip(made.items(), (G.SERIES[6], G.SERIES[7])):
         svg.add(f'<polyline points="{" ".join(f"{X(e):.1f},{Y(v):.1f}" for e, v in row)}" fill="none" stroke="{color}" stroke-width="3"/>')
-    svg.text(X(0.05), Y(0.3), "violet: D 4, nearly done by the end", size=13, fill=G.SERIES[6])
+    svg.text(X(0.05), Y(0.3), "violet: D 4, nearly done", size=13, fill=G.SERIES[6])
     svg.text(X(0.05), Y(0.3) - 20, "red: D 5, rises again", size=13, fill=G.SERIES[7])
     low = G.footnote(svg, ["center_exact.csv; notes/CENTER_EXACT.md"], None, ["the center's rate is taken from the solved solutions; nothing is fitted to the gain"], top + high + 68)
     out = svg.finish(low)

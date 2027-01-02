@@ -1,69 +1,109 @@
-# The loop with the center solved exactly (#1326)
+# The loop of a rest with the center solved exactly (#1326)
 
-Notation as in [REST_GAIN_REVIEW.md](REST_GAIN_REVIEW.md): n = D − 2, σ = √2 |φ|, T the proper time left at the center,
-τ = −ln T, F = dσ/dτ at the center, z = ln(r/T) with T read where the center has the same field, y = (n − 1)(1/|∇r|² − 1).
-All numbers are computed.
+Notation as in [REST_GAIN_REVIEW.md](REST_GAIN_REVIEW.md): n = D − 2, T the proper time left at the center, τ = −ln T, F the center's rate, z = ln(r/T)
+with T read where the center has the same field, y = (n − 1)(1/|∇r|² − 1). v places the center against the light cone
+([REST_LENGTH.md](REST_LENGTH.md), `OFFSET`). All numbers are computed, in [center_exact.csv](../solver/newmath/center_exact.csv). The derivations
+are *formal*.
 
-## Forecast (2027-01-02 08:30 UTC, before the program exists)
+**Verdict.**
 
-**The method.** The center's field over the whole period is the only input. In the null coordinates u = −e^(−a), v =
-−e^(−b) the field equations are integrated from the regular center outward in b − a, with Fourier series along the center.
-No steady tail, no expansion in the drift.
+1. **The center alone gives the solved field.** Its course, integrated outward without an approximation, returns y − 1 within 4×10⁻⁶ of its size at all
+   14 solutions from D 3.5 to 5. So no wave is missing. The gain with the exact wave is a reading of the solved field.
+2. **The approximated wave is not what fails at D 5.** In the open rest, 0.2 to 0.7 of it at z = 0.6 and 1, steady tail plus first-order drift and the
+   exact wave give the same sum within 2 % (D 4 and 5, run once without a stored script).
+3. **The gain as read so far is worse at D 5 than it was told: 1.18 to 1.23,** since v was wrong there (section 2).
+4. **The tails' side is right.** Measured with a push whose misfit is known, it is RIGHT of its closed form for solution 4 (section 4).
+5. **The center's side carries the miss** and its rise with D. Its sum is open at both ends and is read where the wave is not small. Closed and read
+   farther out, with the exact wave, the gain is 0.83 at D 3.5, 0.90 to 0.92 at D 4, 0.94 to 0.97 at D 4.5 and 0.99 to 1.03 at D 5. So the rise does
+   not go away, and the reading is good to 0.05 to 0.1 only.
 
-**What must come out by construction.** A regular field is fixed by its center. So the integration, fed with the course of a
-solution over a whole period, returns the solved field itself. The gain with this wave is then a *reading of the solved
-field*, and it tests the rest of the relation: the free test function, the factor of the later reversals, its closed right
-side and the end at 0.7. It can not test the wave any more.
+![Gain and tails' side against D, and where the sum is made](../solver/newmath/center_exact.svg)
 
-**Readings,** fixed now. Curves z = 0.6 and 1, from 0.04 to 0.7 of the rest (0.05 at D 4.5 and 5), mean of the two, factor
-at the momentary F, as in `gain_of`.
-- *full:* y − 1 less the exact tails of the last and the next reversal (`tail_y` of rest_wave.py). This one counts.
-- *raw:* y − 1 as it stands.
-- *core alone:* the center's rate follows the solution from 0.1 to 0.7 of the rest and is held constant outside, so that no
-  reversal is in the field.
+## 1. The integration
 
-| | now | forecast, *full* |
-|---|---|---|
-| D 4, solutions 3 to 6 | 1.03 to 1.04 | 1.00 ± 0.06, within 0.03 of a turn |
-| D 4.5, solutions 4 to 6 | 1.02 to 1.05 | 1.00 ± 0.06, within 0.03 |
-| D 5, solutions 4 to 7 | 1.11 to 1.12 | 1.02 ± 0.07, within 0.04 |
+ds² = −f du dv + r² dΩ, u = −e^(−a), v = −e^(−b), with a and b the center's times τ at which a light ray leaves and returns. With κ = 2n in
+R_ab = κ ∂_aφ ∂_bφ the equations are
 
-My reason for D 5: `solved` of rest_length.py found 1.78 on its innermost curve without the factor for solution 4, where
-steady tail and drift term give 1.98.
+```math
+r\,r_{ab} + (n-1)\Big(r_a r_b + \frac f4\Big) = 0,\qquad \phi_{ab} + \frac n2\,\frac{r_a\phi_b + r_b\phi_a}{r} = 0,\qquad
+(\ln f)_{ab} = -n\,\frac{r_{ab}}r - 2n\,\phi_a\phi_b .
+```
 
-**Depth.** From z = 0.3 to 1.4 the gain now runs over 0.96 to 1.18 (solution 3, D 4) and 0.93 to 2.0 (solution 4, D 5). With
-the exact wave I expect half of this spread at D 4 and not zero: the flux of an exact wave does not depend on the curve, but
-the factor is multiplied in at each moment, and this spoils it. At D 5 z = 1.4 stays off by more than 0.15, since that curve
-starts next to the light cone.
+They are integrated from r = 0 outward in b − a, with Fourier series in a + b and a power series at the center. The equation that is not used,
+the one for r_bb, holds within 10⁻⁸.
 
-**Core alone** agrees with *full* within 0.05 at D 4 and misses it by more at D 5. There, at F = 1.36, a point at z = 1 hears
-of the center's course up to z/(F − 1) = 2.8 later in τ, which is 0.4 of the rest.
+| Test | Result |
+|---|---|
+| constant F, 4 cases, against `phi_tail` | 4×10⁻⁵ |
+| slow drift against the second function of rest_gain_held.py | 0.02 % of its size |
+| n/2 wrong by 1 % (`--mutate=source`) | fails both. My first bars, 10⁻³ and 1 %, would have let it pass |
+| 14 solved fields at z = 0.6, 1 and 1.5 | 4×10⁻⁶ at worst |
 
-**Tests.** A constant F returns `phi_tail` within 10⁻³ and a slow drift returns Y1 within 1 %. The solved field at D 4 and 5
-comes back within 10⁻³ of its size. A source of the wrong strength (n/2 by 1 %) fails all three.
+## 2. The place of the center
 
-## Second forecast (2027-01-02 09:04 UTC, before the closed expression is calculated)
+v follows from the integration, since it reaches the light cone. The rays of the flow states, another program, give the same within 2×10⁻⁴:
 
-Known by now: the integration returns the solved field, and on z = 0.6 and 1 between 0.2 and 0.7 of the rest the exact wave and the steady tail with
-its drift term give the same number within 2 %. The wave is not linear there. On curves up to z = 1.8 the open sum with the exact wave was seen, 0.95 to
-1.17 at D 4 and 0.9 to 4 at D 5. An independent reader found that the sum is open at both ends, and gets 0.86 to 0.93 for solution 4 with the steady tail.
+| D | 3.5 | 3.7 | 4 | 4.5 | 5 |
+|---|---|---|---|---|---|
+| solutions | 4 | 4, 5 | 3, 4, 5, 6 | 4, 5, 6 | 4, 5, 6, 7 |
+| v | 1.947 | 1.565, 1.592 | 1.130, 1.183, 1.200, 1.204 | 0.790, 0.810, 0.813 | 0.549, 0.566, 0.574, 0.576 |
+| used before | | | the same | 0.760, 0.770, 0.772 | 0.526, 0.533, 0.535, 0.536 |
 
-**The closed expression.** Test function and far wave obey one linear equation. So the sum C from share a to b and the flux K at fixed field, from the
-curve to the light cone as a finite part, are tied: C(a, b) + K(b) = K(a). The gain is K(a), whatever b and z are. What is left to choose is the start a.
-The factor goes inside the integral of the test function, so that this function stays a solution. The exact wave is read where it is small.
+The cause is `State.level` in reversal_core.py, a polynomial through 9 nodes. A spline through the same nodes gives 0.5495 at D 5.
 
-- C(a, b) + K(b) = K(a) holds within 2 % for planted waves, and within 5 % for the exact wave from z = 1.2 to 2. A reading at z = 0.6 misses by more.
-- The gain, with the start 2.5 off the last reversal's line: 0.97 ± 0.05 at D 4 (solutions 3 to 6), 0.93 ± 0.07 at D 3.5, 1.00 ± 0.06 at D 4.5 and
-  1.00 ± 0.12 at D 5. Within 0.04 of a turn. The reader forecasts 0.85 to 0.95 everywhere.
-- Moving the start from 2 to 3 changes it by 0.03 to 0.08, and this is then the error that no reading can remove.
+## 3. The sum closed at its ends
 
-## Third forecast: which side carries the line in D (2027-01-02 09:13 UTC, before any of it is calculated)
+The far wave and the test function obey one linear equation. So the sum C from share a to b of the rest and the flux K at fixed field, from the curve to
+the light cone, are tied by C(a, b) + K(b) = K(a). K is a finite part, a loop around the cone. An independent reader found this first. Here the factor
+of the later reversals is put inside the integral of the test function, which then stays a solution. On a planted core of constant F the identity holds
+within 4×10⁻⁴.
 
-With both readers of v right, the gain as defined now is one function of D for solutions 4 to 6, from 0.885 at D 3.5 to 1.146 at D 5. To tell the two
-sides apart, put a small push (r/R)^p on the light cone of a solution, as in rest_length.py `respond`. The misfit it makes is known without the
-center and without the later reversals. The center answers with another course, and that changes the calculated core's wave. The ratio of the two is the
-error of the *left side alone*: the closed form of the later reversals cancels in it.
+| solution 4, size of the gain | cut at 0.45 | 0.5 | 0.55 | 0.6 | 0.65 | 0.7 | 0.75 | 0.8 |
+|---|---|---|---|---|---|---|---|---|
+| D 4, open | | | 1.014 | 1.029 | 1.034 | 1.030 | 1.020 | 1.004 |
+| D 4, closed | 0.845 | 0.871 | 0.888 | 0.897 | | | | |
+| D 4.5, open | | | 1.098 | 1.120 | 1.126 | 1.117 | 1.095 | 1.063 |
+| D 4.5, closed | 0.898 | 0.922 | 0.934 | 0.937 | | | | |
+| D 5, open | | | 1.217 | 1.232 | 1.220 | 1.179 | 1.100 | 0.985 |
+| D 5, closed | 0.867 | 0.875 | 0.876 | 0.868 | | | | |
 
-- If the left side carries the line, the ratio is the gain itself: 1.0 at D 4 and 1.15 at D 5, within 0.05. If the right side carries it, the ratio is 1.
-- I expect the left side. Between solutions 3 and 4 at D 4 calculated over measured stays at 1.03 to 1.06 through the whole turn (REST_GAIN_REVIEW.md
-  section 6), which a wrong right side would not do.
+- **Does the sum level off?** At D 4 nearly: at 0.8 of the rest it gains 0.15 of its peak per share. At D 5 never: the gain per share falls to 0.76 of
+  the peak at 0.74 and rises again (picture, right).
+- **The term at the cut** is large: |K| at 0.55 is 0.33 to 0.42 at D 4, 0.41 to 0.49 at D 4.5 and 0.5 to 0.6 at D 5.
+- **With K the cut matters little by construction.** What is left to choose is the start. From 0.03 to 0.08 of the rest it moves the gain by 0.01 to
+  0.02 at D 4 and 4.5, and by 0.03 to 0.09 at D 5. There the sum begins inside the last reversal.
+- **The depth:** from z = 0.5 to 1.5 the closed gain moves by 0.02 to 0.05 at D 4 and 4.5 and by 0.08 to 0.11 at D 5. These numbers are with the first-order wave.
+- **K cannot be read from the exact wave.** Next to the cone the solved field also holds the tails of all later rests, each with the same finite part.
+
+## 4. The two sides apart
+
+Put a push X^P, X = r/R, on the ray of the center's reversal and keep the field closed up to it. Its misfit at the cone follows by hand, exactly for a
+region at rest, without the center and without the later reversals. The center answers with another course, and the calculated wave changes. The change
+over the known misfit is the left side alone. The gain over this is the right side, the tails over their closed form. Half period moved by 10⁻³,
+Newton's method in double-double to 10⁻¹³ or better.
+
+SIDETABLE
+
+- **A constant factor of the left side cancels in the last column.** So the agreement of the readings is no evidence. The closeness to 1 is: it
+  asks for the right size of the tails, and nothing is fitted.
+- **The left side is the gain itself,** as forecast. It carries the rise with D and the phase.
+- It works in double-double only. In double precision the answer at solution 4, D 5, was noise.
+
+## 5. Forecasts, each committed before its numbers
+
+| Forecast | Outcome |
+|---|---|
+| exact wave in the old reading: 1.00 ± 0.06 at D 4 and 4.5, 1.02 ± 0.07 at D 5 | **failed.** From 0.05 of the rest on, the wave less the tails is no small wave: 1.2 at solution 3, D 4, and no meaning at D 5 |
+| with the exact wave the dependence on z halves at D 4 | **failed.** z = 0.6 to 1 is not linear. Around a closed patch there the flux misses 0 by 0.18, from 1 to 1.4 by 0.02 (solution 6) |
+| closed: 0.93 ± 0.07, 0.97 ± 0.05, 1.00 ± 0.06, 1.00 ± 0.12 at D 3.5, 4, 4.5, 5 | 0.83, 0.90 to 0.92, 0.94 to 0.97, 0.99 to 1.03: **failed at D 3.5 and 4** |
+| the reader: 0.85 to 0.95 everywhere | 0.72 to 0.97 with the first-order wave at z = 1 |
+| the left side carries the miss | **held** |
+
+## 6. Open
+
+What is left in the center's side, −17 % at D 3.5 and about −10 % at D 4, is not explained. Next: carry the sum across the last reversal, where it now begins.
+The wave that leaves the center while it reverses is in no term. F_c plays no role in any of this.
+
+`S=solver/newmath/center_exact.py; python3 $S steady; python3 $S check; python3 $S plot --check` exit 0. Planted faults that exit 1: `steady
+--mutate=source`, `check --mutate=cone`, `drift`, `push` and `loop`. `solved`, `course` and `push` read states of flow_period: raw3
+I1326-centerexact-mac, and the folders that its README names.
