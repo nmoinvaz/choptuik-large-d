@@ -363,6 +363,12 @@ D,solution,name,value
 7,6,ln_wave_2,-6.32318
 7,6,J_core,8.23209
 7,6,ln_balance,1.45603
+3.5,0,size_over_exp,0.538215
+4,0,size_over_exp,0.641002
+4.5,0,size_over_exp,0.724354
+5,0,size_over_exp,0.793701
+6,0,size_over_exp,0.903389
+7,0,size_over_exp,0.987146
 4,4,wkb_to_1,7.08068
 4,4,wkb_to_0.1,20.1383
 4,4,wkb_to_0.01,33.2608

@@ -9,8 +9,10 @@ Plane X = sqrt(n) ln r, T with the light cone X = -T. U = T - X is constant alon
        nowall   the index i nu in place of lam: no wall          rate    the growing part with s + 1 in place of s - 1
        mass     m^2 = 1 in place of 2 - n/4                      light   light from the center takes no time (equal time left at center and cone)
 
+  python3 solver/newmath/story_wall.py plot [--check]         story_wall.svg, from the CSV
+
 Names in the table, D and solution in front:
-  ln_size         -2(s-1) h: size of the growing part at the last reversal, up to one constant per D
+  ln_size         -2(s-1) h: size of the growing part at the last reversal, up to one constant per D, size_over_exp
   ln_wall_X, ln_spread_X   wave on the cone at the place X of the rest over the wave at the center along one light ray: by the wall, by the spreading (r_c/r)^(n/2)
   ln_wave_Q       the two together at the place 0.5 for the further modes lam = mu + i nu (2Q+1)
   J_core          ln|J_(-lam)(m rho)| at the center for the same ray;  ln_balance  ln of the right side of the relation in REST_LENGTH.md section 1
@@ -160,6 +162,9 @@ def compute():
             add(D, k, f"ln_wave_{q}", sum(Plane(D, h, A, q=q).through(0.5)))
         add(D, k, "J_core", P.at_core(0.5))
         add(D, k, "ln_balance", math.log(abs(rl.target(D, h))))
+    for D in DS:
+        s = math.sqrt(D - 1)
+        add(D, 0, "size_over_exp", math.exp(2 * (s - 1) * (math.log(2) / (2 * (s + 1)) + math.log((s - 1) / s) / (s * s - 1))))          # rest_parts.py, made
     for inner in (1, 0.1, 0.01, 0.001):
         add(4, 4, f"wkb_to_{inner:g}", Plane(4.0, *S[4.0, 4]).wkb(inner))
     for f in (1.6, 1.8, 2.0, 2.2, 2.4):
@@ -180,7 +185,58 @@ def compute():
     return rows
 
 
+def plot():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    v = {(float(r["D"]), int(r["solution"]), r["name"]): float(r["value"]) for r in read("story_wall.csv")}
+    size, wave, wall = G.SERIES[0], G.SERIES[2], G.SERIES[7]
+    svg = G.Svg(760)
+    top = G.caption(svg, 16, 26, "The small part that ends a rest is not simply what comes through the wall",
+                    "Blue: this small part at the last reversal. Red: a wave weakened by the wall, calculated. Green: the wave seen on the light cone.") + 40
+    x0, w, tall, x1, w1 = 84, 270, 290, 470, 200
+    X, Y = lambda k: x0 + w * (k - 2.6) / 3.8, lambda q: top + tall * (-2.6 - math.log10(q)) / 5.4
+    for e, name in ((-3, "1/1,000"), (-4, "1/10,000"), (-5, "1/100,000"), (-6, "1/million"), (-7, "1/10 million")):
+        svg.line(x0, Y(10**e), x0 + w, Y(10**e), G.GRID, 1)
+        svg.text(x0 - 6, Y(10**e) + 4, name, size=11, anchor="end")
+    sets = ((size, lambda k: [v[4, 0, "size_over_exp"] * math.exp(v[4, k, "ln_size"])]), (wall, lambda k: [math.exp(v[4, k, "ln_wall_0.5"] + v[4, k, "ln_spread_0.5"])]),
+            (wave, lambda k: [v[4, k, f"wave_{a:g}_{b:g}"] for a, b in WINDOWS]))
+    for color, of in sets:
+        mid = {k: math.exp(np.mean(np.log(of(k)))) for k in range(3, 7)}
+        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{" ".join(f"{X(k):.1f},{Y(q):.1f}" for k, q in mid.items())}"/>')
+        for k, q in mid.items():
+            svg.line(X(k), Y(min(of(k))), X(k), Y(max(of(k))), color, 4)
+            svg.add(f'<circle cx="{X(k):.1f}" cy="{Y(q):.1f}" r="7" fill="{color}" stroke="{G.SURFACE}" stroke-width="1.5"/>')
+    for k in range(3, 7):
+        svg.text(X(k), top + tall + 20, str(k), size=13, anchor="middle")
+    svg.text(x0, top - 12, "Four dimensions: sizes", size=14, fill=G.INK)
+    svg.text(x0 + w / 2, top + tall + 42, "number of the solution", size=14, fill=G.INK, anchor="middle")
+    U, W = lambda D: x1 + w1 * (D - 3.3) / 3.9, lambda q: top + tall * (1 - q / 24)
+    for q in (0, 5, 10, 15, 20):
+        svg.line(x1, W(q), x1 + w1, W(q), G.GRID, 1)
+        svg.text(x1 - 8, W(q) + 4, str(q), size=12, anchor="end")
+    last = {D: max(k for d, k, name in v if d == D and name == "h" and (D, k + 1, "h") in v) for D in DS}
+    for color, names in ((size, ("ln_size",)), (wall, ("ln_wall_0.5", "ln_spread_0.5"))):
+        fall = {D: math.exp(sum(v[D, k, a] - v[D, k + 1, a] for a in names)) for D, k in last.items()}
+        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{" ".join(f"{U(D):.1f},{W(q):.1f}" for D, q in fall.items())}"/>')
+        for D, q in fall.items():
+            svg.add(f'<circle cx="{U(D):.1f}" cy="{W(q):.1f}" r="7" fill="{color}" stroke="{G.SURFACE}" stroke-width="1.5"/>')
+    for D in (4, 5, 6, 7):
+        svg.text(U(D), top + tall + 20, str(D), size=13, anchor="middle")
+    svg.text(x1, top - 12, "Times smaller in the next solution", size=14, fill=G.INK)
+    svg.text(x1 + w1 / 2, top + tall + 42, "dimension D", size=14, fill=G.INK, anchor="middle")
+    out = svg.finish(G.footnote(svg, ["story_wall.csv; notes/STORY_WALL.md"], None, ["green bars: range over three parts of the rest. Right: the two highest solutions of each D"], top + tall + 74))
+    path = os.path.join(HERE, "story_wall.svg")
+    if "--check" in sys.argv:
+        same = open(path, encoding="utf-8").read() == out
+        print(("PASS " if same else "FAIL ") + "the picture is that of the table")
+        return 0 if same else 1
+    open(path, "w", encoding="utf-8").write(out)
+    return 0
+
+
 def main():
+    if "plot" in sys.argv:
+        return plot()
     rows = compute()
     if "write" in sys.argv:
         with open(OUT, "w", newline="") as f:
@@ -196,6 +252,7 @@ def main():
         a = lambda name: v[D, k, name] - v[D, k + 1, name]
         print(f"{D:5g}  {k}-{k + 1}   {math.exp(a('ln_size')):8.2f}       {math.exp(K(D, k) - K(D, k + 1)):8.2f} ({', '.join(f'{math.exp(K(D, k, x) - K(D, k + 1, x)):.1f}' for x in (0.3, 0.7))})"
               f"    {100 * off[D, k]:+5.0f} %      {math.exp(a('ln_spread_0.5')):6.2f}            {-a('J_core'):+.2f}              {-a('ln_balance'):+.2f}")
+    print("wave through the wall, 1 at the center, over the size: " + "; ".join(f"D {D:g} " + ", ".join(f"{k}: {math.exp(K(D, k) - v[D, k, 'ln_size']) / v[D, 0, 'size_over_exp']:.3g}" for d, k, name in v if d == D and k and name == "h") for D in DS))
     fall = lambda name: [math.log(v[4, 3, f"{name}_{a:g}_{b:g}"] / v[4, 6, f"{name}_{a:g}_{b:g}"]) / 3 for a, b in WINDOWS]
     wave, steady, through = fall("wave"), fall("steady"), (K(4, 3) - K(4, 6)) / 3
     print("D 4, solutions 3 to 6, fall per solution: wave seen on the cone " + ", ".join(f"{math.exp(q):.1f}" for q in wave) + "; the steady core's own tail there " + ", ".join(f"{math.exp(q):.1f}" for q in steady)
