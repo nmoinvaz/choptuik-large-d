@@ -41,7 +41,7 @@ the power and Θ = 2.377. *Formal, by hand.*
   for C = 1. At D 4 that is −8Θe^(−h). The factor 8, the sign and Θ are right.
 - **In units of a push** I get (4Θ/(√2 n²)) e^(−2d + √n U₀/4) (2√n β)^λ, from δy = ± √2 n² μ e^(−pε)/p for a sharp push.
   It agrees with the note's `tails_size` to 3×10⁻⁵ at four states.
-- **Checks** (`rest_length_review.py`): the factor of step 5 against an integration of the master equation, 6 digits at four
+- **Checks** ([`rest_length_review.py`](../solver/newmath/rest_length_review.py), exit 1 with `--mutate=line` and `power`): the factor of step 5 against an integration of the master equation, 6 digits at four
   κ; the sum of step 4 against step 6 at the periods of solutions 3 and 4, 4 to 5 digits.
 - **Assumed,** as the note says: exact reversals whose potentials add, and linear tails.
 
