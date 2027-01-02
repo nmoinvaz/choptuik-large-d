@@ -1,0 +1,239 @@
+import csv
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+argv, sys.argv = sys.argv, sys.argv[:1]
+sys.path.insert(0, HERE)
+import center_course as cc  # noqa: E402
+import center_data as cd  # noqa: E402
+import rest_length as rl  # noqa: E402
+sys.argv = argv
+# ln T of the center on the plane at a reversal, + s A - h/2
+PLACE = {(4.0, 3): 1.12991, (4.0, 4): 1.18247, (4.0, 5): 1.19986, (5.0, 3): 0.51767, (5.0, 4): 0.54876, (5.0, 5): 0.56542, (6.0, 3): 0.22659, (6.0, 4): 0.25726, (6.0, 5): 0.27642, (7.0, 3): 0.05418, (7.0, 5): 0.10692}
+DEPTHS = (0.6, 1.0)
+
+
+def index(n, h, q):
+    return complex(n * h / 2, math.pi * (2 * q + 1)) / (2 * math.atanh(1 / math.sqrt(n + 1)))
+
+
+def right(D, h, q):
+    n, s, w0, _ = rl.pc.patch(D)
+    th = math.atanh(s / 3)
+    return 8 * THETA.setdefault(D, rl.between(D, th).real) * np.exp(-n * h + index(n, h, q) * (th + w0 / 2))
+
+
+THETA = {}
+
+
+def wave(D, F, F1, z):
+    """the linear wave of the core at ln(r/T) = z, complex, over the factor e^(n X/(2 sqrt n)), and its slope in z"""
+    a, n = cc.tools(D)[0](F), D - 2
+    g = cc.power(n, F)
+    u, e = 1 + F1 * (a[..., 1] + a[..., 2] * z + a[..., 3] * z * z), a[..., 0] * np.exp(g * z)
+    return e * u, e * (g * u + F1 * (a[..., 2] + 2 * a[..., 3] * z))
+
+
+def flux(D, h, X, T, P, PX, q):
+    """steps of the flux of the complex wave P along the curve, and of its conjugate, against phi_q"""
+    n, _, w0, m2 = rl.pc.patch(D)
+    lam, rho2 = index(n, h, q), X * X - T * T
+    e, d = entire(-m2 / 4 * rho2, lam)
+    p = np.exp(-lam * np.log(math.sqrt(m2) / 2 * (-X - T)))
+    f, v = p * e, -X - T
+    fX, fT = lam / v * f - p * d * m2 / 2 * X, lam / v * f + p * d * m2 / 2 * T
+    dT, dX = np.gradient(T), np.gradient(X)
+    out = []
+    for A, AX in ((P, PX), (P.conj(), PX.conj())):
+        AT = (np.gradient(A) - AX * dX) / dT
+        out.append(-((A * fX - f * AX) * dT + (A * fT - f * AT) * dX))
+    return out
+
+
+def entire(w, lam, N=70):
+    """sum of w^k/(k! Gamma(k + 1 - lam)) and its slope in w"""
+    import mpmath as mp
+    a = complex(mp.rgamma(1 - mp.mpc(lam))) * np.ones_like(np.asarray(w, complex))
+    s, d = a.copy(), 0 * a
+    for k in range(1, N):
+        b = a / (k * (k - lam))
+        d, a = d + k * b, b * w
+        s = s + a
+    return s, d
+
+
+def cap(D, h, L, f, F, F1, z, q, j, N=64):
+    """what the part of the wave between the curve and the light cone at the point j of the course still adds: the finite part, by a loop around the cone"""
+    n, s, _, m2 = rl.pc.patch(D)
+    rn, lam = math.sqrt(n), index(n, h, q)
+    T = rn * f + h * rn / 2 * s
+    u, w = np.polynomial.legendre.leggauss(N)
+    th, w = math.pi * (u + 1), math.pi * w
+    P1 = -rn * (L[j] + z) - T[j]
+    P = P1 * np.exp(1j * th)
+    X = -P - T[j]
+    e, d = entire(-m2 / 4 * P * (P + 2 * T[j]), lam)
+    p = np.exp(-lam * (np.log(math.sqrt(m2) / 2 * P1) + 1j * th))
+    f0, fT = p * e, lam / P * p * e + p * d * m2 / 2 * T[j]
+    i = np.array([j - 1, j, j + 1])
+    zz = X[:, None] / rn - L[i][None]
+    A = np.exp(rn * X / 2)[:, None] / 2 * wave(D, F[i][None], F1[i][None], zz)[0]
+    B = np.exp(rn * X / 2)[:, None] / 2 * wave_c(D, F[i][None], F1[i][None], zz)
+    out = []
+    for W in (A, B):
+        WT = (W[:, 2] - W[:, 0]) / (T[j + 1] - T[j - 1])
+        out.append(-np.sum(w * 1j * P * (W[:, 1] * fT - f0 * WT)) / (np.exp(-2j * math.pi * lam) - 1))
+    return out
+
+
+def wave_c(D, F, F1, z):
+    """the conjugate wave, continued to complex z"""
+    a, n = cc.tools(D)[0](F).conj(), D - 2
+    g = cc.power(n, F).conj()
+    return a[..., 0] * np.exp(g * z) * (1 + F1 * (a[..., 1] + a[..., 2] * z + a[..., 3] * z * z))
+
+
+def condition(D, h, L, f, F, F1, z, q, ends=(0.6,), x=None, factor=True):
+    """I_q over T_q for sums that stop at the shares `ends`: without and with the cap"""
+    n, s, _, _ = rl.pc.patch(D)
+    rn = math.sqrt(n)
+    X, T = rn * (L + z), rn * f + h * rn / 2 * s
+    w, wz = wave(D, F, F1, z)
+    E = np.exp(rn * X / 2) / 2
+    k = np.exp(cc.tools(D)[1](F)) if factor else 1 + 0j * F
+    a, b = flux(D, h, X, T, w * E, E * (wz / rn + rn / 2 * w), q)
+    run, r = np.cumsum(a * k + b * k.conj()), right(D, h, q)
+    out = []
+    for e in ends:
+        j = min(int(np.searchsorted(x, e)), len(x) - 2)
+        c, d = cap(D, h, L, f, F, F1, z, q, j)
+        here = run[j] - (a[j] * k[j] + b[j] * k[j].conj()) / 2
+        out.append((here / r, (here + c * k[j] + d * k[j].conj()) / r))
+    return out, abs(run).max() / abs(r)
+
+
+class Pair:
+    """what solutions a and b = a + 1 at one D give for the next ones: the common end, both ends of the course, the place and what is left of the two conditions"""
+
+    def __init__(self, D, a, b, S):
+        self.D, self.n, self.s, self.a, self.b = D, D - 2, math.sqrt(D - 1), S[D, a], S[D, b]
+        self.fall = lambda h: math.exp(-h / 2)
+        t = {R.k: abs(R(0.0, 1)[0]) ** 0.5 for R in (self.a, self.b)}
+        self.slope = (t[b] - t[a]) / (self.fall(self.a.h) - self.fall(self.b.h))
+        self.end, self.size = t[b] + self.slope * self.fall(self.b.h), {}
+        pa = PLACE.get((D, a))
+        self.vb = PLACE[D, b]
+        self.vs = (self.vb - pa) / (self.fall(self.a.h) - self.fall(self.b.h)) if pa else 0.43
+        for R in (self.a, self.b):
+            x = np.linspace(0, R.h, 8001)
+            f = R(x)
+            self.size[R.k] = float(np.sum((f[1:] + f[:-1]) / 2 * np.diff(x))) / 2
+        x = np.linspace(0, 12, 2401)
+        self.x, self.ln = x, {R.k: self.toward(R, x) for R in (self.a, self.b)}
+
+    def left(self, h):
+        """time left at the reversal in units of its length"""
+        return self.end - self.slope * self.fall(h)
+
+    def place(self, h):
+        return self.vb + self.vs * (self.fall(self.b.h) - self.fall(h))
+
+    def tau(self, h, x):
+        """-ln(time left) since the reversal at the time x toward the common end"""
+        v = self.end * np.exp(-x) - self.slope * self.fall(h)
+        return np.log(self.left(h) / np.where(v > 0, v, np.nan))
+
+    def toward(self, R, x):
+        """ln of the rate per unit of x"""
+        t = self.tau(R.h, x)
+        ok = (t > 0) & (t < 0.97 * R.h)
+        u = self.end * np.exp(-x)
+        out = np.full(x.size, np.nan)
+        out[ok] = np.log(np.abs(R(t[ok])) * u[ok] / (u[ok] - self.slope * self.fall(R.h)))
+        return out
+
+    def apart(self, w):
+        """E(w), w = x - h/2, from ln F_a - ln F_b = E(x - h_a/2) - E(x - h_b/2)"""
+        d, half = self.ln[self.a.k] - self.ln[self.b.k], (self.b.h - self.a.h) / 2
+        ok = np.isfinite(d) & (self.x > 0.3)
+        out = np.zeros_like(w)
+        for j in range(12):
+            y = w + self.a.h / 2 - j * half
+            out += np.where(y > 0.3, np.interp(y, self.x[ok], d[ok]), 0)
+        return out
+
+    def first(self, h, tau):
+        """the rate after a reversal, for a half period h"""
+        x = np.log(self.end / (self.left(h) * np.exp(-tau) + self.slope * self.fall(h)))
+        ln = np.interp(x, self.x[1:], self.ln[self.b.k][1:]) - self.apart(x - self.b.h / 2) + self.apart(x - h / 2)
+        u = self.end * np.exp(-x)
+        return np.exp(ln) * (u - self.slope * self.fall(h)) / u
+
+    def last(self, h, y, carry=True):
+        """the rate at the time y before the next reversal: equal time in units of the length of that reversal"""
+        v = {R.k: np.log1p(self.left(h) * np.expm1(y) / self.left(R.h)) for R in (self.a, self.b)}
+        Fa, Fb = np.abs(self.a(self.a.h - v[self.a.k])), np.abs(self.b(self.b.h - v[self.b.k]))
+        r = (self.fall(self.b.h) - self.fall(h)) / (self.fall(self.a.h) - self.fall(self.b.h)) if carry else 0
+        return Fb + r * (Fb - Fa)
+
+    def joints(self, h):
+        """where the two known ends stop"""
+        x1 = self.b.h / 2 - 1
+        return float(self.tau(h, np.array([x1]))[0]), h - 1.0
+
+    def course(self, h, m, N=1601):
+        """tau, f + A, F, F' over the rest, artanh(1/F) a cubic between the ends plus the bumps m; and A"""
+        from scipy.interpolate import CubicHermiteSpline, CubicSpline
+        t1, t2 = self.joints(h)
+        t, e = np.linspace(0, h, N), 1e-4
+        F = np.empty(N)
+        i, j = t <= t1, t >= t2
+        F[i], F[j] = self.first(h, np.maximum(t[i], 1e-9)), self.last(h, h - t[j])
+        F[0] = 0
+        g = lambda v: np.arctanh(1 / v)  # noqa: E731
+        p, q = (self.first(h, np.array([t1 - e, t1 + e])), self.last(h, h - np.array([t2 - e, t2 + e])))
+        c = CubicHermiteSpline([t1, t2], [g(p).mean(), g(q).mean()], [np.diff(g(p))[0] / 2 / e, np.diff(g(q))[0] / 2 / e])
+        k = ~i & ~j
+        B = cc.bumps(t[k], 1.0, t1, t2, max(len(m), 1))[0]
+        F[k] = 1 / np.tanh(c(t[k]) + (np.asarray(m) @ B if len(m) else 0))
+        I = np.r_[0, np.cumsum((F[1:] + F[:-1]) / 2 * np.diff(t))]
+        return t, I, F, CubicSpline(t, F)(t, 1), I[-1] / 2
+
+
+def conditions(D, h, A, v, t, I, F, F1, stop=(0.65, 0.65), first=0.04, points=300):
+    """I_0 over T_0 and I_1 over its largest running sum, with the cap, on both curves"""
+    x = np.linspace(first, max(stop) + 0.01, points)
+    f, r, r1 = np.interp(x * h, t, I) - A, np.interp(x * h, t, F), np.interp(x * h, t, F1)
+    L, out = v - math.sqrt(D - 1) * A + h / 2 - x * h, []
+    for q in (0, 1):
+        for z in DEPTHS:
+            got, top = condition(D, h, L, f, r, r1, z, q, (stop[q],), x)
+            out.append(got[0][1] / (top if q else 1))
+    return out
+
+
+def solve(D, a, target, S, stop=(0.65, 0.7), numbers=2):
+    """h of the solution `target` from the ends of a and a + 1: h, A, the numbers of the middle, the largest miss of the four equations, and the equal step"""
+    P = Pair(D, a, a + 1, S)
+    step = P.b.h + (target - a - 1) * (P.b.h - P.a.h)
+
+    def left(u):
+        c = P.course(u[0], u[1:])
+        q = conditions(D, u[0], c[4], P.place(u[0]), *c[:4], stop)
+        k = len(q) // 2
+        e = np.log(sum(q[:k]) / k), sum(q[k:]) / k
+        return np.array([e[0].real, e[0].imag, e[1].real, e[1].imag]), c
+    u = np.r_[step, np.zeros(numbers)]
+    for _ in range(25):
+        g, c = left(u)
+        J = np.array([(left(u + d)[0] - g) / 1e-4 for d in 1e-4 * np.eye(numbers + 1)]).T
+        s = np.linalg.lstsq(J, -g, rcond=None)[0]
+        u = u + s * min(1, 0.15 / abs(s).max())
+        if abs(s).max() < 1e-6:
+            g, c = left(u)
+            return dict(h=u[0], A=c[4], m=u[1:], miss=abs(g).max(), step=step, course=c, pair=P)
+    return None
