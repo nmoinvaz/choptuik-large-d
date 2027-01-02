@@ -282,3 +282,14 @@ the ray of the push, U = 2(d − χ), and $`q_0 = \pm1`$ the sign of q_v on the 
 
 **Planted first.** (a) A third push of known size at a held field must come back in c within 3 %. (b) A made-up c with two known parts
 must give back its parts and its next zero. **Control:** c_t with the mass 2 must fail point 1.
+
+**Changed 2027-01-02 05:39 UTC, still before the first field** (after asking the session that read the two arms at D = ∞):
+
+- Point 1 had the wrong direction. The core's part falls when A is **raised**: the closed form has −2.1 per unit of A in its logarithm and
+  +1.9 per unit of h. So: at a held h, A raised by up to 1.2. The bars stay.
+- **Both parts free.** Beside the split by $`c_t`$, one fit $`c = e^{\alpha(h,A)} - e^{\beta(h,A)}`$ with α, β complex polynomials and nothing taken from the
+  closed form. Its first part must be $`c_t`$ within 0.3 in the logarithm of its size and 0.06 of a turn. Point 3 is asked of this fit too.
+- **The reading:** c at one (h, A) from three pairs of pushes, ratio about $`e^{w/2} = 1.9`$, p at most 60, within 3 %. Two grids at some fields.
+- **Planted (a)** uses a shape that the reader does not contain, a bump $`e^{-(\ln X/\epsilon)^2}`$ at the cone. Its c follows from its Mellin transform,
+  $`\tfrac12\epsilon^{1-\lambda}\,\Gamma(\tfrac{1-\lambda}2)/\Gamma(1-\lambda)`$ and the next orders. Bar 3 %.
+- **Zeros,** to be written down before they are looked up in the fit: solutions 2 and 3 from fields that are neither.
