@@ -9,6 +9,7 @@ with km_0 = 1 and km_j = (1 + e^(-2 j eta_star)) e^(-j (eta - eta_star)). A matr
 < 2N) has two independent functions, so the bounds of the halves add. Both are upper bounds of the same number; `rows` takes the
 smaller per row.
 
+    python3 cone_rows.py --parseval   sqrt(1 + sum_(j>=1) km_j^2) of the class eta_m, all degrees and above 550, and the sum of km_j above 550
     python3 cone_rows.py --selftest [--mutate=shrink]
         random K and random f of unit sup (sampled on the boundary of E_eta), and f = T_j / cosh(j eta), for which (K a)_i = K_ij
         cosh(j eta_star) / cosh(j eta); the bound must not lie below any of them. --mutate=shrink (bound times 0.9) must exit 1.
@@ -74,8 +75,16 @@ def selftest():
     print("PASS")
 
 
+def parseval(N=20000, eta_star=0.215, delta=6.637e-4, nc=550):
+    km = class_weights(N, eta_star, eta_star + delta)
+    print(f"(P) sup <= 1 on E_eta_m: sum_j |a_j| <= {np.sqrt((km ** 2).sum()):.3f} per component over all degrees, "
+          f"{np.sqrt((km[nc + 1:] ** 2).sum()):.3f} above {nc}; coefficient by coefficient above {nc}: {km[nc + 1:].sum():.1f}")
+
+
 if __name__ == "__main__":
-    if "--selftest" in sys.argv:
+    if "--parseval" in sys.argv:
+        parseval()
+    elif "--selftest" in sys.argv:
         selftest()
     else:
         print(__doc__)
