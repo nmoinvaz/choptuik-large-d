@@ -10,6 +10,8 @@ lines are finite parts there. So 1 + that sum is the gain again, from the field 
 
   loop_closed_curve.py front [--mutate=power|well]   the variable and its potential against the linearized field equations at one exact reversal, n = 1.4 to 6. Exits 1 on a miss
   loop_closed_curve.py planted [--mutate=sign|mass]  a smooth linear wave in place of the solved field: the sum must vanish. Exits 1 when it does not
+  loop_closed_curve.py obeys DIR [NAME ...] [--cross=0]   the wave equation on the solved field itself, along lines at the distances 1.3, 1.6 and 2 from both reversals:
+                                                     what is left of it, rms over the line, against the size of its potential term. cross=0: without the cross term of the two reversals
   loop_closed_curve.py run DIR [NAME ...] [--depths=1.5] [--cut=after,before] [--sub=80]   DIR/*.pkl, the 28 states of raw3 I1326-gainheld-mac; rows to loop_closed_curve.csv.
                                                      The farthest curve that fits is added. One to two minutes per state
   loop_closed_curve.py table [--mutate=swap]         what came back against the measured gain, also with the area w of each field in c_t. Exits 1: the bar of 0.03 is missed
@@ -225,7 +227,7 @@ class Region:
         i = (t * CA - x * SA - h > cut[0] - 0.15) & (h - t * CA - x * SA > cut[1] - 0.15)
         o.q = Weight(h, cut, 1.01 * (t - x)[i].max(), 1.01 * (-x - t)[i].max(), **kw)
 
-    def sides(o, degree=18, near=3.0):
+    def sides(o, degree=18, near=1.0):
         d, q, e = o.d, o.q, 0.01
         # the curve
         X, T, P = o.wave(2, 0.0)
@@ -366,7 +368,9 @@ def planted():
                 else:
                     x, tt = place(kind, (h - cut[1] if kind else h + cut[0]) + off, np.linspace(1e-9, 8.5, 400))
                 return x, tt, np.real(other.at(x, tt)[0]) * np.exp(-x / R2)
-            v = Region(h, wave, (X(T), T), cut, **{"sign": {"sign": -1.0}, "mass": {"m2": 2.0}}.get(mut, {})).sides()
+            g = Region(h, wave, (X(T), T), cut, **{"sign": {"sign": -1.0}, "mass": {"m2": 2.0}}.get(mut, {}))
+            got = [g.sides(degree=k, near=a) for a, k in FITS]                     # read as in `run`. The planted wave has a joint at v = 1.3, which the third fit crosses
+            v = np.median(np.real(got), 0) + 1j * np.median(np.imag(got), 0)
             off = abs(sum(v)) / max(map(abs, v))
             ok &= off < 3e-3
             print(f"{r['field']}, z {z}: curve {rl.show(v[0])}, lines {rl.show(v[1])} and {rl.show(v[2])}, sum over the largest {off:.1e}", flush=True)
@@ -451,6 +455,35 @@ def table():
     return 0 if rl.verdict((abs(back - u)[good] < 0.03).sum() >= 24, "24 fields within 0.03") else 1
 
 
+def obeys(directory, names):
+    from scipy.interpolate import make_interp_spline
+    for p in sorted(glob.glob(os.path.join(directory, "*.pkl")), key=lambda p: float(pickle.load(open(p, "rb"))["h"])):
+        d = pickle.load(open(p, "rb"))
+        name = held.name(float(d["h"]), float(d["A"]))
+        if name not in (names or ["solution 2", "solution 3"]):
+            continue
+        h, _, _, R = solved(p, int(KW.get("sub", 36)))
+        for kind in (0, 1):
+            for c in (1.3, 1.6, 2.0):
+                e, rows = 0.06, []
+                for off in (-2 * e, -e, 0, e, 2 * e):
+                    X, T, P = cross(R, lambda X, T, off=off: T * CA + (X if kind else -X) * SA - h + ((c - off) if kind else -(c + off)))
+                    i = np.argsort(-X - T)
+                    i, side = i[(-X - T)[i] < 2.4], 1 if kind else -1
+                    xi = X[i] * CA + side * T[i] * SA
+                    rows.append(make_interp_spline(-xi, P[i] * np.exp(X[i] / R2), k=5))
+                X, T = place(kind, (h - c) if kind else h + c, np.linspace(0.2, 2.0, 40))
+                x = -(X * CA + (1 if kind else -1) * T * SA)
+                f = [r(x) for r in rows]
+                a = T * CA - X * SA - h, h - T * CA - X * SA
+                V = sum(2 / np.sinh(v)**2 - 0.75 / np.cosh(v)**2 for v in a) * f[2]
+                left = (-f[0] + 16 * f[1] - 30 * f[2] + 16 * f[3] - f[4]) / 12 / e**2 - rows[2](x, 2) - 1.5 * f[2] - V
+                rms = lambda v: float(np.sqrt(np.mean(v**2)))  # noqa: E731
+                print(f"{name}, {'before the next' if kind else 'after the last'} reversal, distance {c}: left {rms(left):.1e}, potential term {rms(V):.1e}, mass term {rms(1.5 * f[2]):.1e}", flush=True)
+    return 0
+
+
 if __name__ == "__main__":
     todo = {"front": front_check, "planted": planted, "table": table}
-    sys.exit(run(ARGS[1], ARGS[2:]) if ARGS[:1] == ["run"] and len(ARGS) > 1 else todo[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in todo else __doc__)
+    reads = {"run": run, "obeys": obeys}
+    sys.exit(reads[ARGS[0]](ARGS[1], ARGS[2:]) if len(ARGS) > 1 and ARGS[0] in reads else todo[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in todo else __doc__)
