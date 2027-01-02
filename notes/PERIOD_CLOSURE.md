@@ -98,8 +98,10 @@ further solution:
 - **A forecast that failed.** The miss was expected to fall below 0.005 at D 4. It is 0.017 and 0.016, more than from
   solution 3 to 4. So at D 4 the relation is an approximation, and nothing shows that it becomes exact.
 - **At D 6 and 7 the step closes in on 8w₀/n,** which has no fitted number. From solution 2 to 3 up to 6 to 7 the solved
-  steps are 4.0, 2.6, 1.5, 0.8 and 0.4 % below it at D 6, and 2.6, 1.8, 1.2, 0.8 and 0.5 % at D 7. At D 8.5 they stay
-  2.1 % below.
+  steps are 4.0, 2.6, 1.5, 0.8 and 0.4 % below it at D 6, and 2.6, 1.8, 1.2, 0.8 and 0.5 % at D 7.
+- **Elsewhere it is no description of the solved solutions.** At D 4 and 5 the field at the center grows too fast for
+  it, and the steps are 31 to 30 % and 10.5 to 9.2 % below. Above D 8 the rests are too short: the steps first move away
+  from it, from 1.2 to 3.0 % at D 10 and from 2.1 to 6.4 % at D 16, and stand at 8.9 % at D 20 (solutions 7 to 11).
 - **Forecast for solution 8,** not solved yet, if the misses keep shrinking this way: the period is 16.2125 to 16.2133
   at D 6 and 12.4158 to 12.4164 at D 7.
 - **The step at D 4 is not one oscillation of the static solution,** 2π/√(2n − n²/4) = 3.628. That value matches only
