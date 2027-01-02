@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fields that are not solutions: the misfit of a half period as the sum of two parts (notes/REST_LENGTH.md section 8, #1326).
+"""Fields that are not solutions: the misfit of a half period as the sum of two parts (notes/REST_LENGTH.md section 7, #1326).
 
 Hold the half period h and the size A of the field at the center. Two pushes mu_i (r/R)^p_i of H at the center's reversal close the half period, and
     c = sum mu_i g(p_i),   g(p) = p^(lam-1) (1 + a/p + b/p^2),   lam = n h/(2 w) + i pi/w,   w the area of one reversal on the light cone,
@@ -543,7 +543,7 @@ def plot():
                                 ("stronger", G.SERIES[2]), ("", G.INK), ("orange: a larger one, the", G.SERIES[1]), ("core's wave is weaker", G.SERIES[1]), ("", G.INK), ("distance from the ring:", G.INK), ("size of the core's wave", G.INK_SOFT),
                                 ("", G.INK), ("dashed: as large as the tails,", G.INK_SOFT), ("the size a solution needs", G.INK_SOFT))):
         svg.text(x0 + side + 24, top + 24 + 22 * i, v, size=14, fill=c)
-    low = G.footnote(svg, ["rest_held.csv; notes/REST_LENGTH.md section 8"], None, ["the tails that are read from the fields are 0.78 to 1.05 of the calculated ones"], top + side + 48)
+    low = G.footnote(svg, ["rest_held.csv; notes/REST_LENGTH.md section 7"], None, ["the tails that are read from the fields are 0.78 to 1.05 of the calculated ones"], top + side + 48)
     out, path = svg.finish(low), os.path.join(HERE, "rest_held.svg")
     if "check" in KW:
         return 0 if rl.verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table") else 1

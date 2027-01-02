@@ -15,7 +15,7 @@ further solution adds. The derivation is *formal*. The numbers are computed.
 2. **With one way of reading, left over right side is one number** for solutions 3 to 6 within 2 % and 0.03 of a turn (D
    4), while the right side falls by 250. Only the center's field enters. The value of this number is no result: it
    depends on the reading (0.9 to 1.3), and a known factor of 0.60 at a quarter of a turn is left out of it.
-3. **The misfit is a sum of two parts also where there is no solution** (D 4, section 8). 92 fields with h and A held
+3. **The misfit is a sum of two parts also where there is no solution** (D 4, section 7). 92 fields with h and A held
    between solutions 2 and 3 are two exponentials within 0.6 %. Both were left free. One is the closed form of the
    tails, 0.79 to 1.05 in size and within 0.04 of a turn. The other over the first changes with h and A like the closed
    form of the core's wave, within 6 %. At the solutions alone the tails' part is 0.75 (solution 2) and 0.94 (solution
@@ -242,7 +242,7 @@ Each was committed on the branch before it was computed.
 | B7, one C at D 4.5 within 5 % and 0.03 of a turn | size held, 1.6 %. Phase **missed**, 0.031 |
 | B7, the next mode within a factor 2 | failed by 10³ |
 
-## 8. Fields that are not solutions: forecast
+## 7. Fields that are not solutions
 
 Written 2027-01-02 05:37 UTC, before the first such field is computed. Known before: everything above and the review.
 
@@ -355,7 +355,7 @@ The closed form is within 6 %, the two controls are 11 % off. The bar was set af
 - **Whether C of section 2 is the factor of the later reversals** is not decided by this. It needs the core's wave
   calculated from the center's field of each held field.
 
-## 7. Reproduce
+## 8. Reproduce
 
 The states are those of [CENTER_FLIP.md](CENTER_FLIP.md) section 7, in `../core-states`. From the repository's root:
 
@@ -372,7 +372,7 @@ a bar that is told above. Planted faults that exit 1: `steps --mutate=tail`, `su
 already without a fault, so `index --mutate=index` shows its effect in the numbers only. The numbers are in
 `rest_length.csv`.
 
-Section 8 is `solver/newmath/rest_held.py`:
+Section 7 is `solver/newmath/rest_held.py`:
 
 ```sh
 S=solver/newmath/rest_held.py
@@ -383,5 +383,6 @@ python3 $S pairs END.pkl --points=28
 ```
 
 `line`, `core`, `plant`, `beyond` and `plot --check` exit 0. `fit` and `tails` exit 1, each for the bar that is told
-above. Planted faults that exit 1: `core --mutate=mass` and `turn`, `fit --mutate=one`, `tails --mutate=mass` and
-`sign`. A walk goes on from END.pkl. `enter` puts the rows into `rest_held.csv`.
+above. Planted faults that exit 1: `core --mutate=mass` and `turn`. `fit --mutate=one` and `tails --mutate=mass` or
+`sign` show their effect in the numbers, since the two commands exit 1 already. A walk goes on from END.pkl. `enter`
+puts the rows into `rest_held.csv`.
