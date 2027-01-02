@@ -12,21 +12,36 @@ is then moved out stage by stage.
   prep   --raw=DIR --out=DIR                    mode matrices and left vectors at every piece of the half period, both solutions
   solve  NAME [--from=NAME2]: the start is NAME2's last stage, and the stages up to its clock are left out
   solve  NAME --sol=2 --shape=S --eps=E --nk=3 [--knobs=strength,g4_15,g5_20] [--modes=0,1,2] --T=24,48,..
-                                                nk tuned numbers (the first of strength, B2, B3) cancel the modes given;
+                                                nk tuned numbers (the first of the knobs, strength or a Gaussian, B2, B3) cancel
+                                                the modes given;
                                                 T counts pieces, 24 to a half period.  Writes OUT/NAME.json
   ramp   NAME --from=NAME2[,NAME3] --T=6 --to=E1,E2 [--step=D]
                                                 the solve at T carried from the sources' eps to larger ones; writes OUT/NAME_E.json
                                                 at each E and OUT/NAME_last.json at every size solved
+  --clock=motion reads the amplitudes where the difference has no part along the motion, not at the nearest point (the earlier runs did)
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
   rates  NAME --csv=FILE [--sets=..]            the three rates at which small changes of a tuned run's data grow;
-                                                (data/tune_three_rates.csv); --mutate=mode compares each with another mode's rate
+                                                (data/tune_three_rates.csv,
+                                                data/tune_three_rates_tri.csv); --mutate=mode compares each with another mode's rate
   precision NAME --d=D1,D2 --csv=FILE           the clock of leaving with the first number moved off by each D
                                                 (data/tune_three_precision.csv)
   spacing --csv=FILE --out=DIR [--mutate=mode]  checks the precision table against the fastest mode's rate
+  leave  NAME ... --csv=FILE                    the three growing modes along each tuned run, and the rate at which it leaves
+                                                (data/tune_three_leave.csv); --mutate=mode compares with another mode's rate
+  best   NAME --csv=FILE [--offsets=..]         whether some other value of one or two numbers stays longer than the tuned one
+                                                (data/tune_three_best_one.csv, data/tune_three_best_two.csv,
+                                                data/tune_three_best5_one.csv, data/tune_three_best5_two.csv)
+  full   NAME --shape=S --eps=E1,.. --p=E:p;E:p --csv=FILE
+                                                Newton on all numbers with the response measured at every step, and its singular
+                                                values (data/tune_three_gauss.csv)
+  shapes NAME ... --runs=FILE --csv=FILE        which three shapes can be the tuned ones, to first order (data/tune_three_shapes.csv);
+                                                --mutate=mode cancels a decaying mode in place of the third
   summary NAME ... --csv=FILE                   each run's distance from the solution at the start and the clock at which it leaves
-  table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv)
+  table  NAME:LABEL ... --out=DIR --csv=FILE    gathers the curves into FILE (data/tune_three_distance.csv,
+                                                data/tune_three_same.csv)
 """
 import csv
+import itertools
 import json
 import math
 import os
@@ -47,6 +62,9 @@ SOLS = {1: dict(h=1.7227262011139106, aim=1, phys=[0], nkeep=4), 2: dict(h=3.848
 # name: (centre, width) of a Gaussian in X
 BUMPS = {f"g{c}_{w}": (f"0.{c}", f"0.{w}") for c in "012345678" for w in ("10", "15", "20", "25", "30", "50")}
 KNOBS = "strength,g4_15,g5_20"
+
+
+CLOCK = "nearest"  # the clock at which the amplitudes of solution 2 are read; --clock=motion for the other one
 
 
 def opt(args, name, default=None):
@@ -141,6 +159,21 @@ def cmd_prep(args):
     return 0
 
 
+def inverse(M):
+    """the inverse of a float matrix in Decimal, so that numbers go to coordinates and back without moving: the fastest mode needs the
+    numbers to more digits than a float holds"""
+    n = len(M)
+    a = [[Decimal(float(v)) for v in row] + [Decimal(int(i == j)) for j in range(n)] for i, row in enumerate(M)]
+    for c in range(n):
+        k = max(range(c, n), key=lambda i: abs(a[i][c]))
+        a[c], a[k] = a[k], a[c]
+        a[c] = [v / a[c][c] for v in a[c]]
+        for i in range(n):
+            if i != c:
+                a[i] = [v - a[i][c] * w for v, w in zip(a[i], a[c])]
+    return [row[n:] for row in a]
+
+
 class Case:
     def __init__(self, raw, out, name, sol, shape, eps, nk, modes, knobs=KNOBS):
         self.out, self.name, self.sol, self.shape, self.eps, self.nk, self.modes, self.knobs = out, name, sol, shape, eps, nk, modes, knobs.split(",")
@@ -161,24 +194,26 @@ class Case:
             S = u + float(w) * shape_vector(shape_function(bump), x, len(u))
         else:
             S = shape_vector(shape_function(shape), x, len(u))
-        cols = [S, u + float(eps) * S, *(shape_vector(shape_function(b), x, len(u)) for b in self.knobs[1:]), z["v"][c["aim"]]]
+        first = u + float(eps) * S if self.knobs[0] == "strength" else shape_vector(shape_function(self.knobs[0]), x, len(u))
+        cols = [S, first, *(shape_vector(shape_function(b), x, len(u)) for b in self.knobs[1:]), z["v"][c["aim"]]]
         self.cols = [0, *range(1, 1 + nk), 4]
         self.vec = os.path.join(self.dir, "vec")
         np.concatenate([cols[i] for i in self.cols]).tofile(self.vec)
         self.runs, self.slope = 0, {}
         d = np.array([cols[i][: len(u)] for i in self.cols])
-        d[1] = u
+        if self.knobs[0] == "strength":
+            d[1] = u  # to first order
         A = z["l"][self.rows] @ d.T
         A0 = z["l"][self.rows] @ (float(eps) * S)
         self.linear = [Decimal(float(v)) for v in np.linalg.solve(A[:, 1:], -A0)]
         # Newton works on the amplitudes the numbers give at the start to first order, one coordinate to a mode
-        self.to_coords, self.to_numbers = A[:, 1:], np.linalg.inv(A[:, 1:])
+        self.to_coords, self.to_numbers = A[:, 1:], inverse(A[:, 1:])
 
     def coords(self, p):
         return [sum(Decimal(float(m)) * v for m, v in zip(row, p)) for row in self.to_coords]
 
     def numbers(self, c):
-        return [sum(Decimal(float(m)) * v for m, v in zip(row, c)) for row in self.to_numbers]
+        return [sum(m * v for m, v in zip(row, c)) for row in self.to_numbers]
 
     def lvec(self, J, tag):
         path = os.path.join(self.dir, f"{tag}.lvec")
@@ -200,7 +235,7 @@ class Case:
         n, J = divmod(T, PIECES)
         self.runs += 1
         keys = [f"lvec={self.lvec(J, tag)}", f"read={T}", f"at={PIECES}", "theta=1e30", "thetad=1e30", "nmin=1000000"]
-        if self.sol == 2:  # solution 1's left vector of the motion is almost normal to the motion, so its clock is the nearest point
+        if CLOCK == "motion" and self.sol == 2:  # the clock at which the difference has no part along the motion, which can be far from the nearest point
             nvec = os.path.join(self.dir, f"{tag}.nvec")
             np.ascontiguousarray(self.left[f"n{J}"]).tofile(nvec)
             keys.append(f"nvec={nvec}")
@@ -310,7 +345,7 @@ class Case:
                 return self.numbers(p), res
             above = [j for j in range(1, len(p)) if abs(a[j] * g[j]) > tol]
             if S is None or not set(above) <= set(act):
-                act = above
+                act = sorted(set(act) | set(above))  # dropping one lets two modes undo each other in turn
                 r = self.reduced(p, a, J, T, pool, tol0, act)
                 if r is None:
                     log(f"T {T}: no response on the surface of the fastest mode")
@@ -520,7 +555,7 @@ def half_period_factors(case, p, T, sizes):
 
     def read(item):
         tag, move, T = item
-        q = [v + Decimal(sum(float(case.to_numbers[j, m]) * s for m, s in enumerate(move))) for j, v in enumerate(p)]
+        q = [v + Decimal(sum(float(case.to_numbers[j][m]) * s for m, s in enumerate(move))) for j, v in enumerate(p)]
         got = mode_readings(case, q, T, f"{tag}_{T}")
         if got is None:
             raise RuntimeError(f"{tag}: the run ends before the stage {T}")
@@ -575,7 +610,7 @@ def cmd_summary(args):
             p = [float(v) for v in d["stages"][-1]["p"]]
             u, m = case.st.u[0], len(nodes(case.st.grid[0]))
             V = np.fromfile(case.vec).reshape(len(case.cols), len(u))
-            data = (1 + p[0]) * V[1] + sum(q * v for q, v in zip(p[1:], V[2:]))
+            data = u + float(d["eps"]) * V[0] + sum(q * v for q, v in zip(p, V[1:]))
             diff = (data - u)[:m]
             rows = [(float(c), float(dist)) for c, _, dist, _ in (ln.split(",") for ln in list(open(os.path.join(out, name + ".curve.csv")))[1:])]
             came = next((i for i, r in enumerate(rows) if r[1] < level), None)
@@ -584,6 +619,211 @@ def cmd_summary(args):
             cells.append("" if left is None else f"{(rows[left][0] - rows[came][0]) / case.h:.3f}")
             f.write(f"{name},{d['sol']},{len(p)},{np.abs(diff).max() / np.abs(u[:m]).max():.4e},{np.sqrt((diff**2).mean() / (u[:m] ** 2).mean()):.4e},{rows[0][1]:.4e},{min(r[1] for r in rows):.4e},{','.join(cells)},{d['stages'][-1]['T']}\n")
     return 0
+
+
+def curve_rows(case, numbers, tag, smax):
+    """clock and distance to the solution along the run of the data with these numbers"""
+    case.flow(numbers, smax, tag, ["refine=2"])
+    size = np.abs(case.st.u[0][: len(nodes(case.st.grid[0]))]).max()
+    return [(float(ln.split()[0]), float(ln.split()[3]) / size) for ln in open(os.path.join(case.dir, tag + ".phase"))]
+
+
+def leaving(rows, level=0.1):
+    """the first clock at which the run is farther than level, after it was nearer"""
+    came = next(i for i, r in enumerate(rows) if r[1] < level)
+    return next((r[0] for r in rows[came:] if r[1] > level), None)
+
+
+def all_modes(raw, out, name):
+    """the run NAME as a case that reads all three growing modes: its data, with the numbers it does not tune held at zero"""
+    d = json.load(open(os.path.join(out, name + ".json")))
+    p = [Decimal(v) for v in d["stages"][-1]["p"]]
+    case = Case(raw, out, name, d["sol"], d["shape"], Decimal(d["eps"]), 3, [0, 1, 2], d["all_knobs"])
+    return case, d, p[:-1] + [Decimal(0)] * (4 - len(p)) + p[-1:]
+
+
+def slope(x, y):
+    return float(np.polyfit(x, np.log(np.abs(y)), 1)[0]) if len(x) > 2 else float("nan")
+
+
+def cmd_leave(args):
+    """the three growing modes' amplitudes along the runs NAME.., stage by stage up to where they are 0.1, written to --csv, and the rates
+    of the first mode the run does not tune and of the run's distance.  Exit 1 if that mode's rate is not within 10 % of its own
+    (--mutate=mode takes another mode's)"""
+    raw, out, wrong = opt(args, "raw"), opt(args, "out"), opt(args, "mutate") == "mode"
+    ok = True
+    with open(opt(args, "csv"), "w") as f:
+        f.write("case,tuned,stage,clock,mode0,mode1,mode2,distance\n")
+        for name in (a for a in args if not a.startswith("--")):
+            case, d, numbers = all_modes(raw, out, name)
+            nk, c = d["nk"], case.coords(numbers)
+            dist = curve_rows(case, numbers, "leave", 30)
+            rows = []
+            for T in range(1, 2000):
+                a = case.amplitudes(c, T, "leave")
+                if a is None:
+                    if rows or T > PIECES:
+                        break
+                    continue  # the first clocks can be too early to have a nearest point
+                s, a = T * case.h / PIECES, (a * case.growth(T))[:3]
+                near = min(dist, key=lambda r: abs(r[0] - s))[1]
+                rows.append((T, s, *a, near))
+                f.write(f"{name},{nk},{T},{s:.6f},{a[0]:.6e},{a[1]:.6e},{a[2]:.6e},{near:.6e}\n")
+                f.flush()
+                if near > 0.1:
+                    break
+            own = math.log(abs(case.mult[(nk + 1) % 3 if wrong else nk])) / case.h
+            # the stretch in which the mode is still small but has outgrown the rest: the last decade before it is 0.05
+            use = [r for r in rows if 0.005 < abs(r[2 + nk]) < 0.05]
+            got = slope([r[1] for r in use], [r[2 + nk] for r in use])
+            good = abs(got / own - 1) < 0.1
+            ok &= good
+            far = [r for r in dist if 0.02 < r[1] < 0.1 and r[0] <= leaving(dist)]
+            print(
+                f"{name}: {nk} tuned, leaves at s {leaving(dist):.4f}; mode {nk} grows at {got:.4f} over {len(use)} stages (its own {own:.4f}: {'yes' if good else 'NO'}); "
+                f"the distance from 0.02 to 0.1 grows at {slope([r[0] for r in far], [r[1] for r in far]):.4f}",
+                flush=True,
+            )
+    return 0 if ok else 1
+
+
+def cmd_best(args):
+    """whether some other value of the numbers of NAME stays longer: the coordinate of the last mode tuned is moved by --offsets times the
+    amplitude of the first mode not tuned, the faster one brought to zero again, and the run followed; written to --csv.  Exit 1 if a value
+    stays more than a quarter of a half period longer than the tuned one"""
+    name = args[0]
+    case, d = load_case(opt(args, "raw"), opt(args, "out"), name)
+    st, nk = d["stages"][-1], d["nk"]
+    p, T = [Decimal(v) for v in st["p"]], st["T"]
+    full, _, numbers = all_modes(opt(args, "raw"), opt(args, "out"), name)
+    ref = full.amplitudes(full.coords(numbers), T, "ref")[nk]
+    case = Case(opt(args, "raw"), opt(args, "out"), name, d["sol"], d["shape"], Decimal(d["eps"]), nk, d["modes"], d["all_knobs"])
+    c = case.coords(p)
+    with ThreadPoolExecutor(PROCS) as pool:
+        J = case.jacobian(c, case.amplitudes(c, T, "base"), T, pool)
+    offsets = [0.0] + [float(v) for v in opt(args, "offsets", "-4,-2,-1,-0.5,-0.25,0.25,0.5,1,2,4").split(",")]
+
+    def one(item):
+        k, off = item
+        q = list(c)
+        q[nk - 1] += Decimal(float(off * ref))
+        if nk == 2:
+            z = case.fastest(q, J.copy(), T, 5e-9, f"best{k}")
+            if z is None:
+                return None
+            q = z[0]
+        numbers = case.numbers(q)
+        return numbers, leaving(curve_rows(case, numbers, f"best{k}", float(opt(args, "smax", "8"))))
+
+    with ThreadPoolExecutor(PROCS) as pool:
+        got = list(pool.map(one, enumerate(offsets)))
+    with open(opt(args, "csv"), "w") as f:
+        f.write("case,tuned,offset,numbers,left,half_periods\n")
+        for off, g in zip(offsets, got):
+            if g is None:
+                f.write(f"{name},{nk},{off},,,\n")
+                continue
+            f.write(f"{name},{nk},{off},{' '.join(f'{float(v):.9e}' for v in g[0])},{g[1]:.4f},{g[1] / case.h:.3f}\n")
+    left = {off: g[1] for off, g in zip(offsets, got) if g is not None}
+    top = max(left, key=left.get)
+    print(f"{name}: {nk} tuned, the tuned value leaves at s {left[0.0]:.4f}; the longest of {len(left)} values is {left[top]:.4f} at offset {top}")
+    return 0 if left[top] - left[0.0] < case.h / 4 else 1
+
+
+def cmd_full(args):
+    """Newton on all the numbers at once at the stage --T, with the response measured afresh at every step, for the sizes --eps in turn,
+    starting from --p and then from the line through the last two solutions.  Writes the residual and the response's largest and smallest
+    singular values (the identity, for data near the solution) to --csv.  Exit 1 if a size is not solved"""
+    name = args[0]
+    raw, out, T, tol = opt(args, "raw"), opt(args, "out"), int(opt(args, "T", "6")), float(opt(args, "tol", "5e-4"))
+    sizes = opt(args, "eps").split(",")
+    done = []  # (eps, numbers)
+    for one in opt(args, "p").split(";"):
+        e, p = one.split(":")
+        done.append((Decimal(e), [Decimal(v) for v in p.split(",")]))
+    with open(opt(args, "csv"), "w") as f, ThreadPoolExecutor(PROCS) as pool:
+        f.write("eps,stage,step,largest_amplitude,response_largest,response_smallest,numbers\n")
+        for eps in map(Decimal, sizes):
+            case = Case(raw, out, name, 2, opt(args, "shape"), eps, 3, [0, 1, 2], opt(args, "knobs", KNOBS))
+            (e1, p1), (e2, p2) = done[-2], done[-1]
+            guess = p2 if e1 == e2 else [b + (b - a) * (eps - e2) / (e2 - e1) for a, b in zip(p1, p2)]
+            c, g = case.coords(guess), case.growth(T)
+            a = case.amplitudes(c, T, "base")
+            for it in range(25):
+                if a is None:
+                    break
+                res = float(np.abs(a * g).max())
+
+                def probe(j):
+                    q = list(c)
+                    q[j] += Decimal(1e-6 / g[0] if j == 0 else 1e-5 / g[0])
+                    b = case.amplitudes(q, T, f"full{j}")
+                    return None if b is None else (b - a) / float(q[j] - c[j])
+
+                cols = list(pool.map(probe, range(4)))
+                if any(v is None for v in cols):
+                    break
+                J = np.array(cols).T
+                sv = np.linalg.svd(J, compute_uv=False)
+                f.write(f"{eps},{T},{it},{res:.6e},{sv[0]:.4e},{sv[-1]:.4e},{' '.join(f'{float(v):.9e}' for v in case.numbers(c))}\n")
+                f.flush()
+                print(f"eps {eps} step {it} largest amplitude {res:.3e} response singular values {sv[0]:.3e} .. {sv[-1]:.3e}", flush=True)
+                if res < tol:
+                    break
+                step, moved = np.linalg.solve(J, -a), False
+                for damp in (1.0, 0.5, 0.25, 0.1, 0.03, 0.01, 0.003):
+                    q = [v + Decimal(float(damp * s)) for v, s in zip(c, step)]
+                    b = case.amplitudes(q, T, "base")
+                    if b is not None and np.abs(b * g).max() < (1 - 0.3 * damp) * res:
+                        c, a, moved = q, b, True
+                        break
+                if not moved:
+                    break
+            if a is None or float(np.abs(a * g).max()) >= tol:
+                print(f"{name}: eps {eps} not solved", flush=True)
+                return 1
+            done.append((eps, case.numbers(c)))
+    print(f"{name}: solved to eps {done[-1][0]}", flush=True)
+    return 0
+
+
+def cmd_shapes(args):
+    """which three shapes can be the tuned ones, to first order: for every three of the strength and the Gaussians, the amplitudes that
+    cancel the three growing modes and the end-point mode of H* + eps g0_10, and how far off the data are then.  Writes to --csv the counts
+    over all triples and one row for each solved run NAME.. of three numbers, its solved distance read from --runs
+    (data/tune_three_runs.csv).  Exit 1 if an amplitude of such a run, as
+    solved, differs from its first-order value by more than 20 % (--mutate=mode cancels a decaying mode in place of the third)"""
+    out, E = opt(args, "out"), float(opt(args, "eps", "0.0585"))
+    z = np.load(os.path.join(out, "s2", "modes.npz"))
+    st = State(os.path.join(opt(args, "raw"), "pol", "s2.txt"))
+    u, x = st.u[0], nodes(st.grid[0])
+    m, top = len(x), np.abs(u[: len(x)]).max()
+    rows = [0, 1, 4 if opt(args, "mutate") == "mode" else 2, SOLS[2]["aim"]]
+    L, v = z["l"][rows], z["v"][SOLS[2]["aim"]]
+    shape = {"strength": u, **{n: shape_vector(shape_function(n), x, len(u)) for n in BUMPS}}
+    data = E * shape["g0_10"]
+
+    def first_order(names):
+        V = np.array([*(shape[n] for n in names), v]).T
+        p = np.linalg.solve(L @ V, -L @ data)
+        return np.abs(data + V @ p)[:m].max() / top, p
+
+    got = {t: first_order(t)[0] for t in itertools.combinations([n for n in shape if n != "g0_10"], 3)}
+    every = np.array(list(got.values()))
+    ok = True
+    with open(opt(args, "csv"), "w") as f:
+        f.write("row,shapes,triples,below_0.05,below_0.1,above_1,median_off,off_first_order,off_solved,numbers_first_order,numbers_solved\n")
+        f.write(f"all,,{len(every)},{(every < 0.05).sum()},{(every < 0.1).sum()},{(every > 1).sum()},{np.median(every):.4e},,,,\n")
+        runs = {r["case"]: r for r in csv.DictReader(open(opt(args, "runs")))}
+        for name in (a for a in args if not a.startswith("--")):
+            d = json.load(open(os.path.join(out, name + ".json")))
+            names, q = d["knobs"][:-1], [float(a) for a in d["stages"][-1]["p"]]
+            first, p = first_order(names)
+            ok &= bool(np.abs(np.array(q[:3]) / p[:3] - 1).max() < 0.2)
+            both = ",".join(" ".join(f"{a:.6e}" for a in r) for r in (p, q))
+            f.write(f"{name},{' '.join(names)},,,,,,{first:.4e},{float(runs[name]['data_largest']):.4e},{both}\n")
+    print(open(opt(args, "csv")).read(), end="")
+    return 0 if ok else 1
 
 
 def cmd_table(args):
@@ -601,11 +841,30 @@ def cmd_table(args):
     return 0
 
 
+def cmd_join(args):
+    """one file from several of `full`'s, each LABEL:FILE given a first column saying which clock it was read at (data/tune_three_gauss.csv)"""
+    head = None
+    with open(opt(args, "csv"), "w") as f:
+        for a in (a for a in args if not a.startswith("--")):
+            label, path = a.split(":", 1)
+            lines = open(path).read().splitlines()
+            if head is None:
+                head = lines[0]
+                f.write("clock," + head + "\n")
+            if lines[0] != head:
+                print(f"{path}: other columns")
+                return 1
+            f.writelines(f"{label},{ln}\n" for ln in lines[1:])
+    return 0
+
+
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table, summary=cmd_summary).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table, summary=cmd_summary, leave=cmd_leave, best=cmd_best, full=cmd_full, shapes=cmd_shapes, join=cmd_join).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2
+    global CLOCK
+    CLOCK = opt(sys.argv, "clock", CLOCK)
     return c(sys.argv[2:])
 
 
