@@ -123,9 +123,9 @@ field. No rival here does that.
 **A term of order one is missing, yes.** The function φ obeys the free equation, but the rest has a reversal at both
 ends. The core's wave passes the later reversals too, like the tails in section 1, at its own complex rapidity. That
 factor can be calculated. I get 0.60 at +0.26 of a turn at D 4 for the rate F = 2 (0.53 at +0.21 for 1.6, 0.64 at +0.29
-for 2.3), the value of the note. It takes the quarter turn away. What is left has the size 0.57 to 0.59 for the steady
-tail and 0.67 to 0.83 for the solved field, where 1 is due. So "0.95 to 0.97" is a value without a factor that belongs
-there, and its nearness to 1 means nothing.
+for 2.3), the value of the note (`rest_length_review.py factor D F`, formula in its docstring). It takes the quarter
+turn away. What is left has the size 0.57 to 0.59 for the steady tail and 0.67 to 0.83 for the solved field, where 1 is
+due. So "0.95 to 0.97" is a value without a factor that belongs there, and its nearness to 1 means nothing.
 
 This is the kind of error that my own reading at D = ∞ had: a factor taken at one real place where it has to go along
 with a wave of complex rapidity. Here it cannot be repaired inside one rest alone, since φ with the potentials has to be
