@@ -1,0 +1,142 @@
+claim,what,told,calculated,bar,verdict
+1,"times smaller after a period, solution 1 at D 4",31,31.3575,0.5,holds
+2,states up to D 6 with 2m/r^(D-3) within 2 % of 1/(D-2),80,80,0,holds
+4,real growing modes of solution 1 at D 4 above the rate of the cone,1,1,0,holds
+4,real growing modes of solution 2 at D 4 above the rate of the cone,3,3,0,holds
+4,real growing modes of solution 3 at D 4 above the rate of the cone,5,5,0,holds
+4,real growing modes of solution 4 at D 4 above the rate of the cone,7,7,0,holds
+4,real growing modes of solution 5 at D 4 above the rate of the cone,9,9,0,holds
+4,real growing modes of solution 6 at D 4 above the rate of the cone,11,11,0,holds
+5,growth per period of solution 1 at D 4,10000,10030.7,100,holds
+5,rate at which a collapse with one tuned number leaves solution 2,1.761,1.75754,0.01,holds
+6,"area of a reversal over the exact one, solution 2 at D 4",1,0.990519,0.01,holds
+6,"area of a reversal over the exact one, solution 3 at D 4",1,0.99889,0.01,holds
+6,"area of a reversal over the exact one, solution 4 at D 4",1,1.0002,0.0003,holds
+6,"area of a reversal over the exact one, solution 5 at D 4",1,1.00003,0.0001,holds
+6,"area of a reversal over the exact one, solution 6 at D 4",1,0.999995,1e-05,holds
+6,"path inward against the exact one, solution 2 at D 4, median of ln",0,0.019793,0.03,holds
+6,"path inward against the exact one, solution 3 at D 4, median of ln",0,0.00453037,0.03,holds
+6,"path inward against the exact one, solution 4 at D 4, median of ln",0,0.0017227,0.03,holds
+6,"path inward against the exact one, solution 5 at D 4, median of ln",0,0.000686889,0.03,holds
+6,"path inward against the exact one, solution 6 at D 4, median of ln",0,0.000331356,0.03,holds
+6,"distance of the singular point of the exact reversal from real time, D 4 (told as pi/(4s))",0.453,0.574951,0.001,fails
+6,"the same by hand, pi/(2(s + 1))",,0.574951,,
+7,"time with |g| below 0.9 per period, solution 1 at D 4",,3.44545,,
+7,"time with |g| below 0.9 per period, solution 2 at D 4",3.948,3.91419,0.04,holds
+7,"time with |g| below 0.9 per period, solution 3 at D 4",3.948,3.96261,0.04,holds
+7,"time with |g| below 0.9 per period, solution 4 at D 4",3.948,3.95253,0.04,holds
+7,"time with |g| below 0.9 per period, solution 5 at D 4",3.948,3.94825,0.04,holds
+7,"time with |g| below 0.9 per period, solution 6 at D 4",3.948,3.94811,0.04,holds
+8,largest rate of solution 1 at D 4,0.82,0.817138,0.005,holds
+8,"period of solution 1 less two exact reversals at D 4, bound 0.9",-0.5,-0.50284,0.01,holds
+8,"the same, bound 0.8",,0.639145,,
+8,"the same, bound 0.85",,0.168101,,
+8,"the same, bound 0.95",,-1.66761,,
+8,"D above which solution 1 has room, bound 0.85",,3.7505,,
+8,"D above which solution 1 has room, bound 0.9",5.3,5.23078,0.1,holds
+8,"D above which solution 1 has room, bound 0.95",,10.8173,,
+8,"share of the period with |g| above 0.9, solution 1 at D 3.0000057",0,0.097,0.001,fails
+8,room there,,-2.588,,
+8,largest D near 3 where solution 1 passes 0.9,,3.00175,,
+9,p of solution 1 at D 4,1.31,1.30811,0.006,holds
+9,p of solution 2 at D 4,2.92,2.922,0.006,holds
+9,p of solution 3 at D 4,4.3,4.29967,0.006,holds
+9,p of solution 4 at D 4,5.7,5.69932,0.006,holds
+9,p of solution 5 at D 4,7.1,7.0952,0.006,holds
+9,p of solution 6 at D 4,8.5,8.50131,0.006,holds
+9,step of p from 3 to 4 at D 4,1.4,1.39964,0.01,holds
+9,step of p from 4 to 5 at D 4,1.4,1.39589,0.01,holds
+9,step of p from 5 to 6 at D 4,1.4,1.4061,0.01,holds
+9,"largest miss of p = 1.40 k + 0.10, solutions 3 to 6, percent",0.1,0.0676134,0.05,holds
+9,p - sqrt(2) k of solution 3 at D 4,,0.0570307,,
+9,p - sqrt(2) k of solution 4 at D 4,,0.042462,,
+9,p - sqrt(2) k of solution 5 at D 4,,0.0241349,,
+9,p - sqrt(2) k of solution 6 at D 4,,0.0160251,,
+9,step of p from 1 to 2 at D 6,1.99,1.9095,0.005,fails
+9,step of p from 2 to 3 at D 6,1.99,1.91968,0.005,fails
+9,step of p from 3 to 4 at D 6,1.99,1.94857,0.005,fails
+9,step of p from 4 to 5 at D 6,1.99,1.97,0.005,fails
+9,step of p from 5 to 6 at D 6,1.99,1.9835,0.005,fails
+9,step of p from 6 to 7 at D 6,1.99,1.99162,0.005,holds
+9,step of p from 1 to 2 at D 7,1.99,1.9511,0.005,fails
+9,step of p from 2 to 3 at D 7,1.99,1.94731,0.005,fails
+9,step of p from 3 to 4 at D 7,1.99,1.96301,0.005,fails
+9,step of p from 4 to 5 at D 7,1.99,1.97513,0.005,fails
+9,step of p from 5 to 6 at D 7,1.99,1.98315,0.005,fails
+9,step of p from 6 to 7 at D 7,1.99,1.98918,0.005,holds
+10,"factor in front of the growing part, by hand",0.641,0.641002,0.001,holds
+10,"growing part of solution 3 over that of 4 at D 4, read on the cone",,15.287,,
+10,the same from the two periods alone,15,14.861,0.3,holds
+10,"growing part of solution 4 over that of 5 at D 4, read on the cone",,14.4582,,
+10,the same from the two periods alone,15,14.7537,0.3,holds
+10,"growing part of solution 5 over that of 6 at D 4, read on the cone",,14.9623,,
+10,the same from the two periods alone,15,15.0472,0.3,holds
+11,"growing part made up to one unit of time over its final size, solution 3 at D 4",,-0.590693,,
+11,"growing part made up to one unit of time over its final size, solution 4 at D 4",,-2.07945,,
+11,"growing part made up to one unit of time over its final size, solution 5 at D 4",,6.42225,,
+11,"growing part made up to one unit of time over its final size, solution 6 at D 4",,-25.2662,,
+12,"power on the cone of solution 1 at D 4, from its own area",1.63,1.62905,0.006,holds
+12,"power on the cone of solution 2 at D 4, from its own area",2.95,2.94997,0.006,holds
+12,"power on the cone of solution 3 at D 4, from its own area",4.3,4.30445,0.006,holds
+12,"power on the cone of solution 4 at D 4, from its own area",5.7,5.69819,0.006,holds
+12,"power on the cone of solution 5 at D 4, from its own area",7.1,7.09502,0.006,holds
+12,"power on the cone of solution 6 at D 4, from its own area",8.5,8.50135,0.006,holds
+13,"center over the wall's edge, solution 2 at D 4",3.04,3.0383,0.01,holds
+13,"center over the wall's edge, solution 6 at D 4",2.81,2.80705,0.01,holds
+13,"center over the wall's edge, solution 7 at D 6",1.08,1.077,0.01,holds
+13,"center over the wall's edge, solution 5 at D 7",0.79,0.787841,0.01,holds
+14,"wave on the cone from the center's rate over the solved one, solution 3 at D 4",,0.3325,,
+14,"wave on the cone from the center's rate over the solved one, solution 3 at D 5",,0.1554,,
+14,"wave on the cone from the center's rate over the solved one, solution 4 at D 4",,0.4653,,
+14,"wave on the cone from the center's rate over the solved one, solution 4 at D 5",,0.1343,,
+15,turns from solution 2 to 3 at D 4,1,0.985339,0.022,holds
+15,turns from solution 3 to 4 at D 4,1,0.99501,0.022,holds
+15,turns from solution 4 to 5 at D 4,1,0.98313,0.022,holds
+15,turns from solution 5 to 6 at D 4,1,0.983591,0.022,holds
+15,turns from solution 2 to 3 at D 5,1,1.00133,0.022,holds
+15,turns from solution 3 to 4 at D 5,1,0.992538,0.022,holds
+15,turns from solution 4 to 5 at D 5,1,0.993702,0.022,holds
+15,turns from solution 5 to 6 at D 5,1,0.994187,0.022,holds
+15,turns from solution 6 to 7 at D 5,1,0.990972,0.022,holds
+15,turns from solution 2 to 3 at D 6,1,0.967575,0.044,holds
+15,turns from solution 3 to 4 at D 6,1,0.970698,0.044,holds
+15,turns from solution 4 to 5 at D 6,1,0.97467,0.044,holds
+15,turns from solution 5 to 6 at D 6,1,0.978183,0.044,holds
+15,turns from solution 6 to 7 at D 6,1,0.981,0.044,holds
+15,"turns from solution 2 to 6 at D 4, less 4",,-0.0529302,,
+16,factor of the later reversals in the tails' part at D 4,2.377,2.37726,0.001,holds
+17,"two exponentials, 18 numbers, rms percent",0.6,0.59202,0.05,holds
+17,"one polynomial, 12 numbers, rms percent",,41.5093,,
+17,"one polynomial, 20 numbers, rms percent",,21.5139,,
+17,"one polynomial, 30 numbers, rms percent",,6.98003,,
+17,"one polynomial, 42 numbers, rms percent",,1.98267,,
+17,"turns of the second part over the first between solutions 2 and 3 (forced, both are zeros of the sum)",1,1.00002,0.001,holds
+18,"half period of 4 from 3, percent off: mean rate of 3 kept",,-1.02774,,
+18,"half period of 4 from 3, percent off: constant C and shape of 3 (stored)",,-1.98,,
+18,"half period of 5 from 3, percent off: mean rate of 3 kept",,-1.5971,,
+18,"half period of 5 from 3, percent off: constant C and shape of 3 (stored)",,-2.6,,
+18,"half period of 6 from 3, percent off: mean rate of 3 kept",,-2.09661,,
+18,"half period of 6 from 3, percent off: constant C and shape of 3 (stored)",,-2.89,,
+18,"half period of 5 from 4, percent off: mean rate of 4 kept",,-0.552278,,
+18,"half period of 5 from 4, percent off: constant C and shape of 4 (stored)",,-1.24,,
+18,"half period of 6 from 4, percent off: mean rate of 4 kept",,-1.0416,,
+18,"half period of 6 from 4, percent off: constant C and shape of 4 (stored)",,-1.9,,
+20,"strength of the pole times sqrt(D - 1), median miss of 253 states",5e-05,5.289e-05,1e-05,holds
+21,D of the largest period of solution 3,3.067,3.067,0.002,holds
+21,"two rests of solution 3 at D 3.2, period less two exact reversals",,9.68936,,
+21,"two rests of solution 3 at D 3.1, period less two exact reversals",,9.82686,,
+21,"two rests of solution 3 at D 3.05, period less two exact reversals",,9.74732,,
+21,"two rests of solution 3 at D 3.01, period less two exact reversals",,9.31893,,
+21,"two rests of solution 3 at D 3.0017, period less two exact reversals",,8.88,,
+22,"spike after the light of the second burst, solution 3 at D 3.01",0.016,0.0159153,0.0006,holds
+22,"spike after the light of the second burst, solution 3 at D 3.004",0.006,0.00602987,0.0006,holds
+22,"spike after the light of the second burst, solution 3 at D 3.0017",0.002,0.00184431,0.0006,holds
+22,"spike after the light of the second burst, solution 2 at D 3.002",0.006,0.00643483,0.0006,holds
+22,"spike after the light of the second burst, solution 2 at D 3.0000889",0.002,0.001619,0.0006,holds
+23,"largest miss of 19 solutions from 6 to 33, in steps",0.01,0.0101,0.0002,holds
+24,"series in 1/(D - 2) at D 80 over the solved period, solution 1, less 1",0,0,1e-09,holds
+24,"series in 1/(D - 2) at D 80 over the solved period, solution 3, less 1",0,5.18099e-11,1e-09,holds
+25,"last D with a rest, solution 3",13.8282,13.8282,0.001,holds
+25,"next D without, solution 3",16,16,0.001,holds
+25,"last D with a rest, solution 10",38,38,0.001,holds
+25,"next D without, solution 10",47,47,0.001,holds
