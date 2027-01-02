@@ -13,7 +13,8 @@ The line begins where it enters the region between the two light cones of the po
   score                             h, b and the rate where the field is zero of period_tilt.csv against the solved ones, and the largest gap of the line to the solved course
   choices [--D=4,4.5]               h and b for other beginnings, stops and curves
   third [--D=4,4.5]                 how large I_2 is on the line that I_0 and I_1 give, and how well it is known
-  check [--mutate=sign]             a constant rate against the closed form for both powers; planted numbers come back from the constant rate. sign: the closing part subtracted
+  check [--mutate=sign|half]        a constant rate against the closed form for both powers; planted numbers come back from the constant rate; where each power reads the center. sign: the closing
+                                    part subtracted. half: half that time
   limit                             the step of h for long rests when b h is held, by the exponent alone
   plot [--check]                    period_tilt.svg from period_tilt.csv
 
@@ -243,6 +244,205 @@ def solve():
     return verdict(good > 0.6 * len(v), f"{good} of {len(v)} solutions from number 4 on within 1 % (bar 60 %); the constant rate has {int(np.sum(np.abs(v[:, 2]) < 1))}")
 
 
+def stored():
+    """rows of period_tilt.csv with a root: (D, solution, the line, its four numbers, the stop, the constant rate's h, the solved h)"""
+    return [(float(r["D"]), int(r["solution"]), Line(float(r["D"])), np.array([float(r[c]) for c in ("h", "b", "T", "X")]), float(r["stop"]), float(r["constant_h"]), float(r["solved_h"]))
+            for r in csv.DictReader(open(CSV)) if r["stop"]]
+
+
+def course(R):
+    """times, rate, the time where the field is zero and the slope of arcoth F from 0.25 to 0.6 of the rest of a solved solution"""
+    t = np.linspace(0, R.h, 40001)
+    F = np.abs(R(t))
+    I, mid = np.r_[0, np.cumsum((F[1:] + F[:-1]) / 2 * np.diff(t))], (t > 0.25 * R.h) & (t < 0.6 * R.h)
+    return t, F, np.interp(I[-1] / 2, I, t), np.polyfit(t[mid], np.arctanh(1 / F[mid]), 1)[0]
+
+
+def score():
+    """line and solved course are laid on one another at the moment when the field at the center is zero, so that no place of a reversal goes in"""
+    import center_data as cd
+    S, off, far = cd.solved(), [], []
+    for D, k, line, u, stop, h0, solved in stored():
+        step = pe.step_of(D - 2)
+        off.append((k, *(100 * (v / solved - 1) for v in (u[0], h0)), (u[0] - solved) / step, (h0 - solved) / step))
+        if (D, k) not in S:
+            continue
+        t, F, x, b = course(S[D, k])
+        z = line.zero(u)
+        on = (t > 1) & (t < x + stop * u[0])
+        gap = np.abs(F[on] - 1 / np.tanh(line.y0 + u[1] * (t[on] - x + z)))
+        late = t[on] > 0.2 * solved
+        far.append((k, 100 * (u[1] / b - 1), line.rate(u[1], z) - np.interp(x, t, F), gap.max(), gap[late].max()))
+        print(f"D {D:g}, solution {k}: h {off[-1][1]:+.2f} %, slope {u[1]:.4f}, solved {b:.4f}, {far[-1][1]:+.0f} %; rate at the field's zero {line.rate(u[1], z):.3f}, solved {np.interp(x, t, F):.3f}; "
+              f"largest gap to the solved rate from 1.0 after the reversal to the stop {gap.max():.3f}, from 0.2 of the rest on {gap[late].max():.3f}; solved mean {2 * np.trapezoid(F[t <= x], t[t <= x]) / solved:.3f}, least {F[(t > 1) & (t < 0.9 * solved)].min():.3f}")
+    print("all D")
+    summary(off)
+    print("D up to 4.9")
+    v = summary([r for r, q in zip(off, stored()) if q[0] < 5])
+    f = np.array([r for r in far if r[0] > 3])
+    print(f"solutions 4 and up with a solved course: slope off by {np.median(abs(f[:, 1])):.0f} % in the median, {f[:, 1].min():+.0f} to {f[:, 1].max():+.0f} %; rate by {np.median(abs(f[:, 2])):.3f}, {f[:, 2].min():+.3f} to {f[:, 2].max():+.3f}; gap from 0.2 of the rest on {np.median(f[:, 4]):.3f}, at most {f[:, 4].max():.3f}")
+    return verdict(math.sqrt(np.mean(v[:, 1] ** 2)) < 1.2 and np.median(abs(f[:, 1])) < 10, "D up to 4.9, solutions 4 and up: h within 1.2 % rms, slope within 10 % in the median")
+
+
+def choices():
+    only = [float(v) for v in OPT.get("D", "4,4.5").split(",")]
+    for D, k, line, u, stop, _, solved in stored():
+        if D not in only or k < 4:
+            continue
+        for name, kind in (("begun at F", [(f"{v}", dict(top=v)) for v in (4, 5, 6, 8)]), ("stop", [(f"{v}", dict(late=v)) for v in STOPS]), ("curve", [(f"{v}", dict(curves=(v,))) for v in (0.3, 0.6, 1.0, 1.5)]), ("steps", [("800", dict(N=800))])):
+            out = []
+            for text, c in kind:
+                v = root(line, u, **{"late": stop, **c})
+                out.append(f"{text}: " + ("no root" if v is None else f"{100 * (v[0] / solved - 1):+.2f} {v[1]:.4f}" + (f" ({sums(line, v, late=c['late'])[1]:.2f})" if name == "stop" else "")))
+            print(f"D {D:g}, solution {k}, {name}: h off in % and b" + (" (closing part)" if name == "stop" else "") + ", " + "; ".join(out), flush=True)
+    return True
+
+
+def place(D, q):
+    """time before the middle of the rest at which the power q reads a center of the constant rate 3/s (by hand): 2 nu (2 q + 1)/R"""
+    n = D - 2
+    return 2 * math.pi * (2 * q + 1) / 2 / math.atanh(1 / math.sqrt(D - 1)) / math.sqrt(n * (64 - 17 * n) / (n + 1)) * (0.5 if MUT == "half" else 1)
+
+
+def third():
+    """I_2 on the line that the first two powers give"""
+    only, ok = [float(v) for v in OPT.get("D", "4,4.5").split(",")], True
+    for D, k, line, u, stop, *_ in stored():
+        if D not in only or k < 4:
+            continue
+        v = [sums(line, u, (q,), late=stop, curves=(z,))[0][0] / natural(D, line.F0, q) for q in (1, 2) for z in (0.3, 0.6, 1.0)]
+        ok &= max(map(abs, v[3:])) < 3 * max(abs(a - b) for a in v[3:] for b in v[3:])
+        print(f"D {D:g}, solution {k}: over its natural size, on the curves 0.3, 0.6 and 1, I_1 " + " ".join(pe.show(a) for a in v[:3]) + ", I_2 " + " ".join(pe.show(a) for a in v[3:])
+              + f"; the powers 0, 1, 2 read a constant rate {place(D, 0):.2f}, {place(D, 1):.2f}, {place(D, 2):.2f} before the middle, the reversal is {u[0] / 2:.2f} before it", flush=True)
+    return verdict(ok, "I_2 on the line is no larger than three times its change from curve to curve: it says nothing more")
+
+
+def still(D, h, q):
+    """where the phase is stationary for a constant rate 3/s, v = 0, by Newton's method in complex time, less the middle of the rest"""
+    n, s, F = D - 2, math.sqrt(D - 1), 3 / math.sqrt(D - 1)
+    g, lam = complex(cc.power(n, F)), pe.index(n, h, q)
+    t, slope = 0.1j, F * (n / 2 + g) - g / F
+    for _ in range(3):
+        t += (lam - ((F * t + h * s / 2) * (n / 2 + g) + (-s * F * h / 2 - t) * g / F)) / slope
+    return t
+
+
+def check():
+    ok = True
+    for D in (4.0, 4.5):
+        far = max(abs(still(D, h, q).real + place(D, q)) for h in (8.0, 12.0) for q in (0, 1, 2))
+        ok &= verdict(far < 1e-9, f"D {D:g}: a power reads a constant rate 2 nu (2 q + 1)/R before the middle, within {far:.0e}")
+        line, n = Line(D), D - 2
+        tools(D)
+        F, h, w0 = 3 / line.s, 14.0, 2 * math.atanh(1 / line.s)
+        import rest_length_review as review
+        al, be = pe.closed(D, F)
+        move = complex(review.core_rapidity(D, F)[1]) - math.atanh(line.s / 3) - w0 / 2
+        u = np.array([h, 1e-6, h * line.s / 2, line.s * F * h / 2])
+        for q in (0, 1):
+            got = sums(line, u, (q,), late=0.3)[0][0] / cmath.exp(al * h + be + 2j * math.pi * q / w0 * move)
+            ok &= verdict(abs(got - 1) < 0.1, f"D {D:g}, constant rate, power {q}: the sum over the closed form {pe.show(got)} (bar 10 %)")
+        b = 0.105
+        u = np.array([9.2, b, 9.2 * line.s / 2 + 0.6, line.s * (F + 0.1) * 4.6 + 0.3])
+        goal = sums(line, u)[0]
+        v = root(line, line.begin(9.5, 0.6, F), goal=goal)
+        ok &= verdict(v is not None and abs(v - u).max() < 1e-3, f"D {D:g}: planted h, b, T, X come back from a start 3 % off in h and 38 % in b" + ("" if v is None else f", within {abs(v - u).max():.0e}"))
+    return ok
+
+
+def limit():
+    """long rests, arcoth F = y + b h (x - 1/2), x the share of the rest and b h held: the exponent of I_0/T_0 per unit of h (notes/PERIOD_TILT.md section 3). Its real part gives y, its imaginary part the step"""
+    from scipy.optimize import brentq
+
+    def exponent(D, F0, B, x):
+        n, s = D - 2, math.sqrt(D - 1)
+        w0, m, y = 2 * math.atanh(1 / s), math.sqrt(2 - n / 4), math.atanh(1 / F0)
+        lam, area = n / 2 / w0, lambda x: cmath.log(cmath.sinh(y + B * (x - 0.5)) / cmath.sinh(y - B / 2)) / B if B else F0 * x
+        A = area(1).real / 2
+
+        def at(x):
+            F = 1 / cmath.tanh(y + B * (x - 0.5))
+            g = (-n * F * F - 1j * F * cmath.sqrt(n * (8 - n) * (F * F - 1) - n * n)) / 2 / (F * F - 1)
+            return F, g, area(x) - A + s / 2, 0.5 - s * A - x
+        left = lambda x: (lambda F, g, f, L: lam - f * (n / 2 + g) - L * g / F)(*at(x))  # noqa: E731
+        for _ in range(100):
+            d = left(x) / ((left(x + 1e-6) - left(x - 1e-6)) / 2e-6)
+            x -= d if abs(d) < 0.05 else 0.05 * d / abs(d)
+            if abs(d) < 1e-13:
+                break
+        F, g, f, L = at(x)
+        q = cmath.log((g / math.sqrt(n) / F + (n / 2 + g) / math.sqrt(n)) / m)
+        return lam * q + n * L / 2 - f * g / F - L * (n / 2 + g) + n - lam * (math.atanh(s / 3) + w0 / 2), x
+    ok = True
+    for D in [float(v) for v in OPT.get("D", "3.4,4,4.5,5").split(",")]:
+        F, x, out = 3 / math.sqrt(D - 1), 0.5 + 0j, {}
+        for B in np.arange(0, 1.61, 0.02):
+            w = next(w for w in (0.005, 0.01, 0.02, 0.04, 0.08) if exponent(D, F - w, B, x)[0].real * exponent(D, F + w, B, x)[0].real < 0)  # noqa: B023
+            F = brentq(lambda v: exponent(D, v, B, x)[0].real, F - w, F + w, xtol=1e-11)  # noqa: B023
+            S, x = exponent(D, F, B, x)
+            out[round(B, 2)] = 2 * math.pi / abs(S.imag), F
+        ok &= abs(out[0][0] / pe.step_of(D - 2) - 1) < 1e-8
+        print(f"D {D:g}: step for b h 0 {out[0][0]:.4f}; longer in % and rate at the middle for b h " + "; ".join(f"{B}: {100 * (out[B][0] / out[0][0] - 1):+.2f} {out[B][1]:.3f}" for B in (0.4, 0.8, 1.0, 1.2, 1.4, 1.6)))
+    return verdict(ok, "for b h = 0 it is the closed step of PERIOD_FROM_ENDS.md")
+
+
+def plot():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import center_data as cd
+    import data_graphs as G
+    from solution_colors import ramp
+    R, S, color = stored(), cd.solved(), ramp([2, 3, 4, 5, 6, 7])
+    svg = G.Svg(900)
+    top = G.caption(svg, 16, 26, "The slowing of the center during a rest, calculated from the dimension alone",
+                    "Two conditions: the field is smooth on the past light cone at the two lowest powers. Nothing solved is put in.") + 44
+    tall = 340
+
+    def frame(x0, side, x, y, xt, yt, xname, yname):
+        X, Y = (lambda v: x0 + side * (v - x[0]) / (x[1] - x[0])), (lambda v: top + tall * (y[1] - v) / (y[1] - y[0]))
+        for v in xt:
+            svg.line(X(v), top, X(v), top + tall, G.GRID, 1)
+            svg.text(X(v), top + tall + 20, f"{v:g}", size=13, anchor="middle")
+        for v in yt:
+            svg.line(x0, Y(v), x0 + side, Y(v), G.INK_SOFT if v == 0 else G.GRID, 1)
+            svg.text(x0 - 8, Y(v) + 4, f"{v:g}", size=13, anchor="end")
+        svg.text(x0 + side / 2, top + tall + 44, xname, size=14, fill=G.INK, anchor="middle")
+        svg.text(x0 - 30, top - 14, yname, size=14, fill=G.INK)
+        return X, Y
+
+    X, Y = frame(50, 400, (-5, 7.6), (1, 4.2), (-4, -2, 0, 2, 4, 6), (1, 1.5, 2, 2.5, 3, 3.5, 4), "time −ln T since the field at the center was zero", "rate F of the center, D = 4. Thin: solved. Thick, dashed: calculated")
+    for D, k, line, u, stop, *_ in R:
+        if D != 4 or k not in (4, 5, 6):
+            continue
+        t, F, x, _ = course(S[D, k])
+        on = (t - x > -5) & (F < 4.2) & (F > 1)
+        pts = " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip((t - x)[on][::60], F[on][::60]))
+        svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="1.8" points="{pts}"/>')
+        z = line.zero(u)
+        v = np.linspace(-4.2, stop * u[0], 60)
+        v = v[1 / np.tanh(line.y0 + u[1] * (v + z)) < 4.2]
+        v = v[line.y0 + u[1] * (v + z) > 0]
+        pts = " ".join(f"{X(a):.1f},{Y(1 / math.tanh(line.y0 + u[1] * (a + z))):.1f}" for a in v)
+        svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="5" stroke-opacity="0.55" stroke-dasharray="9 7" points="{pts}"/>')
+        svg.text(X(u[0] - S[D, k].h + t[-1] - x) + (4 if k == 6 else -6), Y(1.06) - 18 * (6 - k), f"solution {k}", size=14, fill=color[k], weight="bold", anchor="end")
+    low, high = -2.5, 6
+    X, Y = frame(510, 360, (3.3, 5.6), (low, high), (3.5, 4, 4.5, 5, 5.5), (-2, 0, 2, 4, 6), "dimension D", "half period h calculated too long by, %")
+    for D, k, _, u, _, h0, solved in R:
+        for v, full in ((h0, False), (u[0], True)):
+            a = 100 * (v / solved - 1)
+            if low < a < high:
+                svg.add(f'<circle cx="{X(D):.1f}" cy="{Y(a):.1f}" r="{5 if full else 4}" fill="{color[k] if full else G.SURFACE}" stroke="{color[k]}" stroke-width="{1 if full else 2}"/>')
+    for i, k in enumerate((3, 4, 5, 6)):
+        svg.add(f'<circle cx="{530 + 92 * i}" cy="{top + tall + 72}" r="5" fill="{color[k]}"/>')
+        svg.text(540 + 92 * i, top + tall + 77, f"solution {k}", size=13, fill=color[k], weight="bold")
+    svg.text(510, top + tall + 100, "full: the rate may fall. open: one constant rate. Some lie beyond the frame.", size=13)
+    low = G.footnote(svg, ["period_tilt.csv, period_from_ends.csv, center_data_harmonics.csv; notes/PERIOD_TILT.md"], None, ["the derivation is formal; the program was changed once after misses below D 4 were seen"], top + tall + 122)
+    text = svg.finish(low)
+    if "check" in OPT:
+        return verdict(open(PICTURE, encoding="utf-8").read() == text, "the picture is that of the table")
+    open(PICTURE, "w", encoding="utf-8").write(text)
+    return True
+
+
 if __name__ == "__main__":
-    todo = {"ask": ask, "solve": solve}.get(pe.ARGS[0] if len(pe.ARGS) == 1 else "")
+    todo = {"ask": ask, "solve": solve, "score": score, "choices": choices, "third": third, "check": check, "limit": limit, "plot": plot}.get(pe.ARGS[0] if len(pe.ARGS) == 1 else "")
     sys.exit(__doc__ if not todo else 0 if todo() else 1)
