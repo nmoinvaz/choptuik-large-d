@@ -11,8 +11,8 @@ On solution k a test field has pairs of modes λ ± i·w that grow (λ > 0). The
 solutions 21 and 22. From 22 to 30, the highest solved, it decays, with λ between −0.025 and 0. It goes on falling,
 and does not turn back by 30.
 
-A spherical mode of the solution itself has rate λ + 2, so it still grows, and the solution keeps its 2k − 1 growing
-modes.
+A spherical mode of the solution itself has rate λ + 2, so there this pair still grows, and it still counts towards the
+solution's 2k − 1 growing modes. The solution's other modes were not counted here.
 
 [WHY_2K_MINUS_1.md](WHY_2K_MINUS_1.md) had extrapolated that this pair reaches zero near solution 22. The solves show
 the change between 21 and 22.
