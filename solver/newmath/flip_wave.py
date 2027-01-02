@@ -130,18 +130,14 @@ class Curve:
         sig, sigk, l, lk, y, yk = (up @ q.f.T + down @ np.conj(q.f.T)).T / 2
         return sig, sigk, l - s, lk, y, yk
 
-    def small(q, s, before):
-        """U, v and the small field with its k-derivative, along a path s that starts before (after) the reversal"""
+    def small(q, s, before=None):
+        """U, v and the small field with its k-derivative, along a path s that lies above the real axis, or on it before or after the reversal"""
         c, n, sq = q.c, q.c.n, q.c.sq
         sig, sigk, l, lk, y, yk = q.read(s)
         lev, levk = -sq * sig - (l - c.fixed) - q.h / 2, -sq * sigk - lk              # ln(2 cosh chi)
         th, thk = sq * (l - c.fixed) + sig + q.h * sq / 2, sq * lk + sigk
         chi = np.arccosh(np.exp(lev) / 2 + 0j)
-        sign = -1 if before else 1
-        for i in range(len(chi)):
-            if (i == 0 and np.real(chi[0]) * sign < 0) or (i and abs(chi[i] + near) < abs(chi[i] - near)):  # noqa: F821
-                chi[i] = -chi[i]
-            near = chi[i] if i == 0 else 2 * chi[i] - chi[i - 1]
+        chi = np.where(np.imag(chi) < 0 if before is None else before, -chi, chi)   # beside the real axis chi lies above it
         t, u = np.tanh(chi), 1 / np.cosh(chi)**2
         chik = levk / t
         size = np.exp(n / 2 * (l - c.fixed))
@@ -151,19 +147,29 @@ class Curve:
         e = math.exp(math.atanh(1 / sq))
         return dict(U=e * (q.d + chi - th), v=-(th + q.d + chi) / e, Uk=e * (chik - thk), vk=-(thk + chik) / e, P=P, Pk=Pk, chi=chi, th=th, dy=D)
 
+    def middle(q):
+        """the share of the rest at which this curve is as far from the last reversal's line as from the next one's"""
+        from scipy.optimize import brentq
+
+        def more(x):
+            sig, _, l, *_ = q.read(q.c.t0 + q.h * np.array([x, x + 1]))
+            lev = (-q.c.sq * sig - l).real
+            return lev[0] - lev[1]
+        return brentq(more, 0.1, 0.95)
+
     def path(q, off, start, count=600, most=0.12):
         """s and ds on a path beside the real axis, above every place where the reversal's line is crossed, over half a period from the share `start` of the rest: no higher than `most`, since the
         field has its own singular points, and no higher than where ln U has the imaginary part 0.8 off"""
         x = q.c.t0 + (start + np.arange(count) / count) * q.h
         w = 2j * np.pi * np.fft.fftfreq(count, q.h / count)
         slope = lambda f: np.fft.ifft(w * np.fft.fft(f) * (np.abs(w) < 60 / q.h * 2 * np.pi)).real  # noqa: E731
-        o = q.small(x + 1j * most, True)
+        o = q.small(x + 1j * most)
         rate = np.abs(np.gradient(np.log(o["U"]), x))
         rate = np.exp(np.fft.ifft(np.fft.fft(np.log(rate)) * (np.abs(w) < 12 / q.h * 2 * np.pi)).real)
         y = most * (1 + (rate * most / 0.8 / off)**4)**-0.25
         return x + 1j * y, (1 + 1j * slope(y)) * q.h / count
 
-    def flux(q, W, s, before=True):
+    def flux(q, W, s, before=None):
         """what the sum gains per unit of s"""
         o = q.small(s, before)
         p, pU, pv = W.at(o["U"], o["v"])
