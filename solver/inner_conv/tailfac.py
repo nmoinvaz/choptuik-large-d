@@ -247,6 +247,42 @@ def ln_F0(alpha2):
     return float(1.5 * np.log(2 * B) + np.sum(weight / 2 / (1 - u) / (4 * B) * (m.real + 2 * B)))
 
 
+def near_part(omega, k, turn, mutate=""):
+    """the near part as it stands in a reading, K e^(size condition + i pi phase condition), with ln|K| = 1.5 ln omega +
+    2.320 - 9.47 / omega and the angle of K `turn` turns: fitted at solutions, and used only to take this part off"""
+    phase, size = tail.conditions(k, omega)
+    z = np.exp(1.5 * np.log(omega) + 2.320 - 9.47 / omega + size + 1j * (2 * np.pi * turn + np.pi * phase))
+    return -z if mutate == "near" else z
+
+
+NEAR_TURN, NEAR_OTHER = -0.229, -0.25
+
+
+def far_part(omega, alpha2, v):
+    """(ln tau without the near part, the near part's share of the reading, how far the other angle of K moves it)"""
+    k = shape_k(alpha2)
+    share = [near_part(omega, k, turn) / np.exp(v) for turn in (NEAR_TURN, NEAR_OTHER)]
+    one, other = (v + np.log(1 - q) for q in share)
+    return one, float(abs(share[0])), float(abs(one - other))
+
+
+# solution: the angle of its tau in turns, as read at the solutions before any of these solves
+SOLVED_ANGLE = {8: 0.02, 16: -0.07, 75: -0.345}
+
+
+def near_check(mutate):
+    """at a solution the reading is zero, so there tau = -(near part): its angle must be the solution's"""
+    stored = {int(r["solution"]): r for r in csv.DictReader(open(f"{HERE}/data/ladder_law_states.csv"))}
+    bad = False
+    for n, turns in SOLVED_ANGLE.items():
+        t = -near_part(float(stored[n]["omega"]), float(stored[n]["k"]), NEAR_TURN, mutate)
+        miss = (np.angle(t) / 2 / np.pi - turns + 0.5) % 1 - 0.5
+        bad |= abs(miss) > 0.05
+        print(f"near part: solution {n} angle {np.angle(t) / 2 / np.pi:+.3f} turns for {turns:+.3f}: "
+              f"{'PASS' if abs(miss) <= 0.05 else 'FAIL'}")
+    return bad
+
+
 def table(paths):
     G = {}
     for path in paths:
@@ -263,10 +299,12 @@ def table(paths):
         v, spread, span, n, lo, hi = window(omega, S, t)
         S0 = tail.action(shape_k(alpha2))[1]
         F0 = ln_F0(alpha2)
+        far, share, turned = far_part(omega, alpha2, v)
         out.append([omega, alpha2, J, M, a, f"{lo:.5f}", f"{hi:.5f}", f"{lo / S0:.3f}", f"{span:.2f}", n, f"{v.real:.5f}",
-                    f"{v.imag:.5f}", f"{spread:.5f}", f"{F0:.5f}", f"{v.real - F0:.5f}", rows[0]["size_condition"]])
+                    f"{v.imag:.5f}", f"{spread:.5f}", f"{share:.1e}", f"{far.real:.5f}", f"{far.imag:.5f}", f"{turned:.5f}",
+                    f"{F0:.5f}", f"{far.real - F0:.5f}", rows[0]["size_condition"]])
         print(*out[-1])
-    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods points re_ln_tau im_ln_tau spread ln_F0 re_ln_R size_condition"
+    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods points re_ln_tau im_ln_tau spread near_share re_ln_far im_ln_far near_turn_effect ln_F0 re_ln_R size_condition"
     with open(f"{HERE}/data/tailfac.csv", "w", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows([head.split()] + out)
 
@@ -342,14 +380,18 @@ def planted(mutate):
 K_FORMS = {"1.5 ln": lambda w: 1.5 * np.log(w) + 2.10 - 9.98 / w, "2 ln": lambda w: 2 * np.log(w) + 0.19 - 23.3 / w**2}
 
 
+FEWEST = 0.8  # periods of the swing a reading must span: a fifth of one was off by 0.16 in ln tau at alpha^2 0.87
+HIGH = 0.875, 21  # above this alpha^2 fewer harmonics than this are off: 13 by 0.12 in ln at 0.885, by 0.004 at 0.87
+
+
 def values():
-    """{omega: (alpha^2, ln tau)} from data/tailfac.csv: for each shape the row of the most harmonics and then powers,
-    the angle continued from alpha^2 = 0"""
+    """{omega: (alpha^2, ln tau)} from data/tailfac.csv: for each shape the row of the most harmonics and then powers
+    among those FEWEST and HIGH allow, the angle continued from alpha^2 = 0"""
     best = {}
     for r in csv.DictReader(open(f"{HERE}/data/tailfac.csv")):
         key = float(r["omega"]), float(r["alpha2"])
-        if float(r["periods"]) > 0.15 and (key not in best or (int(r["M"]), int(r["J"])) > best[key][0]):
-            best[key] = (int(r["M"]), int(r["J"])), complex(float(r["re_ln_tau"]), float(r["im_ln_tau"]))
+        if float(r["periods"]) >= FEWEST and (key[1] <= HIGH[0] or int(r["M"]) >= HIGH[1]) and (key not in best or (int(r["M"]), int(r["J"])) > best[key][0]):
+            best[key] = (int(r["M"]), int(r["J"])), complex(float(r["re_ln_far"]), float(r["im_ln_far"]))
     out = {}
     for omega in sorted({w for w, _ in best}):
         a2 = np.array(sorted(x for w, x in best if w == omega))
@@ -419,6 +461,45 @@ def half_square(Y):
     return float((np.abs(Y[0]) ** 2).sum() / 2)
 
 
+def hold(tmp, M, J, a, w, alpha2, Y, Z, threads, start):
+    """Newton at the shape alpha2 from (Y, Z): the first harmonic's size is moved until the field's power is the shape's.
+    Returns (Y, Z, g); the run ends if the size cannot be moved"""
+    L = law.power(shape_k(alpha2)) * w * w
+    step, g = 1.0 * w / 6, None
+    while True:
+        d = np.sqrt(L * (np.abs(Y[0, 0]) ** 2 / half_square(Y))) - abs(Y[0, 0])
+        if abs(d) < 1e-6 * abs(Y[0, 0]) and g is not None:
+            return Y, Z, g
+        q = (abs(Y[0, 0]) + float(np.clip(d, -step, step))) / abs(Y[0, 0])
+        if (o := solve(tmp, M, J, a, w, Y * q, Z * q, threads)) is None:
+            step /= 2
+            if step < 1e-2:
+                sys.exit(f"stopped at A {abs(Y[0, 0]):.4f} on the way to alpha2 {alpha2}")
+            continue
+        Y, Z, g = o
+        print(f"  A {abs(Y[0, 0]):.6f} ln|g| {np.log(abs(g)):.2f}  {time.time() - start:.0f} s", flush=True)
+
+
+def carry(path, tmp, w, J, M, a, alpha2, threads):
+    """the fields at (w, J, M, a) from a kept state at another omega, J, M or map scale: omega, J and a omega^2 are
+    moved in steps of --dw in omega, the series re-expanded and the fields scaled with omega at each"""
+    import math
+
+    with gzip.open(path, "rb") as f, open(f"{tmp}/from", "wb") as o:
+        shutil.copyfileobj(f, o)
+    _, J0, a0, w0, Y, Z = lc.read(f"{tmp}/from")
+    n = max(1, math.ceil(abs(w - w0) / float(OPT.get("dw", 1.0)) - 1e-9))
+    b, v, start = a0, w0, time.time()
+    for i in range(1, n + 1):
+        wi, Ji = w0 + (w - w0) * i / n, round(J0 + (J - J0) * i / n)
+        ai = (a0 * w0 * w0 + (a * w * w - a0 * w0 * w0) * i / n) / wi / wi
+        Y, Z = (lc.fit(lc.revar(F, b, ai, Ji) if ai != b else F, M, Ji) * (wi / v) for F in (Y, Z))
+        Y, Z, _ = hold(tmp, M, Ji, ai, wi, alpha2, Y, Z, threads, start)
+        b, v = ai, wi
+        print(f"carried to omega {wi:.4f} J {Ji}  ({time.time() - start:.0f} s)", flush=True)
+    return Y, Z
+
+
 def chain(out, w, J, M, alpha2s, size, threads):
     os.makedirs(out, exist_ok=True)
     tmp = f"{out}/tmp_w{w}_J{J}_M{M}"
@@ -428,33 +509,17 @@ def chain(out, w, J, M, alpha2s, size, threads):
     a = float(OPT.get("a", 0))
     if not a:
         a = float(np.exp(law.brentq(lambda x: tail.late(k1, w, np.exp(x), J).real - size, -11, 0, xtol=1e-3)))
-    Y, Z = np.zeros((J + 1, K), complex), np.zeros((J + 1, K), complex)
-    Y[0, 0] = 0.05
-    A = 0.05
-    if (o := solve(tmp, M, J, a, w, Y, Z, threads)) is None:
-        sys.exit("the first solve failed")
-    Y, Z, g = o
-    table = f"{out}/read_w{w}_J{J}_M{M}.csv"
+    if "from" in OPT:
+        Y, Z = carry(OPT["from"], tmp, w, J, M, a, alpha2s[0], threads)
+    else:
+        Y, Z = np.zeros((J + 1, K), complex), np.zeros((J + 1, K), complex)
+        Y[0, 0] = 0.05
+        if (o := solve(tmp, M, J, a, w, Y, Z, threads)) is None:
+            sys.exit("the first solve failed")
+        Y, Z = o[:2]
     for alpha2 in alpha2s:
         start = time.time()
-        k = shape_k(alpha2)
-        L = law.power(k) * w * w
-        step = 1.0 * w / 6
-        last = (A, Y, Z)
-        while True:
-            d = np.sqrt(L * (np.abs(Y[0, 0]) ** 2 / half_square(Y))) - abs(Y[0, 0])
-            if abs(d) < 1e-6 * abs(Y[0, 0]):
-                break
-            new = abs(Y[0, 0]) + float(np.clip(d, -step, step))
-            q = new / abs(Y[0, 0])
-            if (o := solve(tmp, M, J, a, w, Y * q, Z * q, threads)) is None:
-                step /= 2
-                if step < 1e-2:
-                    sys.exit(f"stopped at A {abs(Y[0, 0]):.4f} on the way to alpha2 {alpha2}")
-                continue
-            Y, Z, g = o
-            print(f"  A {abs(Y[0, 0]):.6f} ln|g| {np.log(abs(g)):.2f}  {time.time() - start:.0f} s", flush=True)
-        A = abs(Y[0, 0])
+        Y, Z, g = hold(tmp, M, J, a, w, alpha2, Y, Z, threads, start)
         with open(f"{tmp}/out", "rb") as f, gzip.open(state_name(out, w, alpha2, J, M), "wb", compresslevel=6) as gz:
             shutil.copyfileobj(f, gz)
         append(f"{out}/states.csv" if "states" not in OPT else OPT["states"], "omega alpha2 J M a re_g im_g".split(),
@@ -476,7 +541,8 @@ if __name__ == "__main__":
     elif v[:1] == ["table"]:
         table(v[1:])
     elif v[:1] == ["check"]:
-        sys.exit(int(planted(OPT.get("mutate", ""))))
+        bad = planted(OPT.get("mutate", "")), near_check(OPT.get("mutate", ""))
+        sys.exit(int(any(bad)))
     elif v[:1] == ["series"]:
         rows = []
         failed = series(rows, OPT.get("mutate", ""))
