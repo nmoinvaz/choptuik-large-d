@@ -9,12 +9,13 @@ tails, over the sum of the absolute parts of that flux. `all` is the root of the
 Run from the repository's root as `python3 solver/newmath/center_climb.py CMD`. A CMD exits 1 when a bar is missed. One process, float64.
 
   measure [D,k ...]                the measure at solved solutions, at wrong climbs and with wrong ingredients; rows `measure` of center_climb.csv. About three minutes for each solution
-  --keep=DIR                       a folder outside the repository that keeps the tables of the weights between runs"""
+  climb [--share=0.1]              only the climb and the reversal free, the rest of the course from solution 6 at D 4, started from a climb that is stretched both ways; rows `climb`
+  planted [D,k]                    a course made up here, integrated outward, searched from a start 10 % off; rows `planted`
+  free D,k ...                     everything free, from the calculated fall of PERIOD_TILT.md and a crude reversal (rows `start`); rows `free`
+  valley D,k                       the same search next to the solved course; rows `valley`"""
 import csv
-import hashlib
 import math
 import os
-import pickle
 import sys
 
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
@@ -49,7 +50,7 @@ def power(n, h, q):
 class Table:
     """the weights v^(-lambda_q) (1 + O(U v)) of flip_wave.Weight for several q, on even steps of ln(U v) and of ln U on its shifted line, read by local polynomials"""
 
-    def __init__(t, n, h, lo, hi, powers, dy=0.01, pad=4, **kw):
+    def __init__(t, n, h, lo, hi, powers, dy=0.01, pad=3, **kw):
         t.y, t.dy, t.G, t.lam = np.arange(math.log(lo) - 0.3, math.log(hi) + 0.3, dy), dy, [], np.array([power(n, h, q) for q in powers])
         for lam in t.lam:
             t.W = W = fw.Weight(n, h, math.exp(t.y[-1]), rtol=1e-10, lam=complex(lam), **kw)
@@ -80,16 +81,17 @@ class Table:
         return g * f, (slope + H + t.lam[:, None] * g) * f, H * f
 
 
+TABLES = {}
+
+
 def table(n, h, lo, hi, powers=POWERS, **kw):
-    """from --keep=DIR when it is there"""
-    lo, hi = round(lo, 1), round(hi, 1)
-    if "keep" not in KW:
-        return Table(n, h, lo, hi, powers, **kw)
-    path = os.path.join(KW["keep"], hashlib.md5(repr((n, round(h, 10), lo, hi, list(powers), sorted(kw.items()))).encode()).hexdigest()[:12] + ".pkl")
-    if not os.path.exists(path):
-        with open(path, "wb") as f:
-            pickle.dump(Table(n, h, lo, hi, powers, **kw), f)
-    return pickle.load(open(path, "rb"))
+    """the last two are kept"""
+    key = (n, round(h, 11), round(lo, 1), round(hi, 1), tuple(powers), tuple(sorted(kw.items())))
+    if key not in TABLES:
+        while len(TABLES) > 1:
+            TABLES.pop(next(iter(TABLES)))
+        TABLES[key] = Table(n, h, round(lo, 1), round(hi, 1), powers, **kw)
+    return TABLES[key]
 
 
 def tails(D, h, q):
@@ -128,7 +130,28 @@ def step(x, a, b):
     return 1 / (1 + np.exp(1 / u - 1 / (1 - u)))
 
 
-class Other(fw.Curve):
+class Curve(fw.Curve):
+    """flip_wave.Curve, read with one set of weights for all points"""
+
+    def __init__(q, c, k, floor=1e-9):
+        super().__init__(c, k, floor)
+
+    def read(q, s, nodes=22):
+        s = np.atleast_1d(s).astype(complex)
+        t = np.pi * (np.arange(nodes) + 0.5) / nodes
+        x = s.real[:, None] + 0.8 * q.far(s.real)[:, None] * np.cos(t)
+        gap = s[:, None] - x
+        hit = np.abs(gap) < 1e-13
+        row = np.where(hit.any(1)[:, None], hit, (-1.0)**np.arange(nodes) * np.sin(t) / np.where(hit, 1, gap))
+        row = row / row.sum(1)[:, None]
+        E = np.exp(1j * x[:, :, None] * q.w)
+        up, down = np.einsum("ij,ijm->im", row, E), np.einsum("ij,ijm->im", np.conj(row), E)
+        sig, sigk, ln, lk, y, yk = (up @ q.f.T + np.conj(down @ q.f.T)).T / 2
+        sigs, _, ls, _, ys, _ = (up @ (1j * q.w * q.f).T + np.conj(down @ (1j * q.w * q.f).T)).T / 2
+        return np.array([sig, ln - s, y]), np.array([sigs, ls - 1, ys]), np.array([sigk, lk, yk])
+
+
+class Other(Curve):
     """a Curve that takes off an exact reversal of another speed, c = speed x s, through the same point of the curve"""
     speed = 1.1
 
@@ -150,21 +173,24 @@ class Other(fw.Curve):
 
 # the measure
 
+COUNT, HIGH = 500, 0.5
+
+
 def span(curves):
     R = np.concatenate([np.abs(o["U"] * o["v"]) for o in (x.small(x.path(x.middle(), 200)[0]) for x in curves)])
-    return 0.93 * R.min(), 1.07 * R.max()
+    return 0.85 * R.min(), 1.15 * R.max()
 
 
-def loop(x, t, count=600):
+def loop(x, t):
     """the parts of the flux of the small field on the curve x against the weights of the table, rows by power"""
-    s, ds = x.path(x.middle(), count)
+    s, ds = x.path(x.middle(), COUNT, HIGH)
     o = x.small(s)
     p, pU, pv = t.at(o["U"], o["v"])
     det = o["Us"] * o["vk"] - o["Uk"] * o["vs"]
     return fw.crossing(o, p, pU / o["U"], pv / o["v"], (o["Ps"] * o["vk"] - o["Pk"] * o["vs"]) / det, (o["Pk"] * o["Us"] - o["Ps"] * o["Uk"]) / det) * ds
 
 
-def sums(D, c, ks, t=None, powers=POWERS, kind=fw.Curve, **kw):
+def sums(D, c, ks, t=None, powers=POWERS, kind=Curve, **kw):
     """the flux less the tails, and the sum of its absolute parts, curves by powers; and the table"""
     xs = [kind(c, k) for k in ks]
     t = t or table(c.n, c.h, *span(xs), powers, **kw)
@@ -217,6 +243,277 @@ def measure():
     return 0
 
 
+# the search
+
+def rate(D, p, x):
+    """F from h, v, delta, C', C'', a_1, b_1, a_3, b_3, ...: a pole pair at i delta from the reversal with the known strength 1/s, the first cut beside it (CENTER_POLE.md, section 2) less its part in
+    the harmonics that follow, and these harmonics"""
+    h, delta, C, M, k = p[0], p[2], p[3:5], (len(p) - 5) // 2, math.pi / p[0]
+    x, grid = np.asarray(x, float), np.linspace(-h / 2, h / 2, 400, endpoint=False)
+
+    def parts(x):
+        z = k * (x + 1j * delta)
+        g = k / np.sin(z) * ((1 - np.exp(2j * z)) / (-2j * k))**(2 * (D - 2) / (D - 1))
+        m = np.outer(x, (2 * np.arange(M) + 1) * k)
+        return (k / np.sin(z)).real, np.c_[g.real, g.imag], np.hstack([np.cos(m), np.sin(m)])
+    _, G, E = parts(grid)
+    pole, g, e = parts(x)
+    return 2 / math.sqrt(D - 1) * pole + (g - e @ (E.T @ G) / 200) @ C + e @ np.r_[p[5::2], p[6::2]]
+
+
+class Course:
+    """a center from its rate: p[0] = h, p[1] = v, the place of the center against the cone; the rest is for `rate`"""
+    at = ce.Center.at
+
+    def __init__(q, D, p, top=9.1, rate=rate, field=True):
+        from scipy.optimize import brentq
+        q.D, q.n, q.sq, q.p, q.h, q.v, q.up = D, D - 2, math.sqrt(D - 1), np.array(p, float), p[0], p[1], 1.0
+        q.N = min(v for j in range(5, 14) for v in (2**j, 3 * 2**(j - 1), 5 * 2**(j - 2)) if v >= 2 * 1.2 * 23 * q.h / math.pi / p[2])
+        f = np.fft.rfft(rate(D, p, (2 * q.h * np.arange(q.N) / q.N + q.h / 2) % (2 * q.h) - q.h / 2))
+        m = np.arange(len(f))
+        f[1:] /= 1j * np.pi * m[1:] / q.h
+        f[::2], f[-1] = 0, 0
+        q.w = np.fft.irfft(f, q.N) / math.sqrt(2)
+        q.t0 = brentq(lambda x: q.at([x], 1)[0], -min(p[2], 0.3), min(p[2], 0.3), xtol=1e-14)
+        q.A = -q.at([q.t0])[0]
+        q.fixed = -q.t0 + q.sq * q.A - q.h / 2 - q.v
+        if field:
+            q.field = ce.Field(q.n, 2 * q.h, q.w, top=top, out=0.05)
+
+    def marks(q):
+        """what is told of a course. climb: the rate at the times before the reversal"""
+        x = np.linspace(q.t0 + 0.02 * q.h, q.t0 + 0.98 * q.h, 3000)
+        F = q.at(x, 1)
+        i = np.argmax(F[:900])
+        j = i + np.argmin(F[i:])
+        slope = q.at([q.t0], 2)[0]
+        out = dict(h=q.h, v=q.v, slope=slope, L=math.sqrt(slope), A=q.A, peak=F[i], least=F[j], when=q.t0 + q.h - x[j], last=F[j:].max())
+        out.update({f"F {t:+g}": abs(q.at([q.t0 + t], 1)[0]) for t in BEFORE})
+        return out
+
+
+BEFORE = -2.5, -2.0, -1.5, -1.0, -0.75, -0.5, -0.25, 0.25, 0.5, 1.0, 2.0
+
+
+def solved(D, k):
+    """the marks of a solved course, without v"""
+    cd, = ce.near("center_data")
+    c = cd.solved()[D, k]
+
+    class S:
+        h, v, sq = c.h, math.nan, math.sqrt(D - 1)
+        at = staticmethod(lambda x, order=0: c(np.asarray(x, float), order - 1))
+    S.t0, S.A = 0.0, math.nan
+    return Course.marks(S), c
+
+
+def told(m):
+    return f"h {m['h']:.4f}, v {m['v']:.3f}, least rate {m['least']:.3f} at {m['when']:.2f} before, {m['F -1']:.3f} at 1, {m['F -0.5']:.3f} at 0.5, largest {m['last']:.2f} and {m['peak']:.2f}, L {m['L']:.3f}"
+
+
+def units(D, p, rate=rate):
+    """a step of each number that moves F by 0.1 rms; 0.1 for h, 0.05 for v"""
+    x, u = np.linspace(-p[0] / 2, p[0] / 2, 400), np.r_[0.1, 0.05, np.ones(len(p) - 2)]
+    f = rate(D, p, x)
+    for j in range(2, len(p)):
+        q = p.copy()
+        q[j] += 1e-4
+        u[j] = 1e-5 / np.sqrt(np.mean((rate(D, q, x) - f)**2))
+    return u
+
+
+def left(D, p, ks, powers, goal=None, t=None, rate=rate):
+    c = Course(D, p, max(ks) + 0.1, rate)
+    I, L, t = sums(D, c, ks, t, powers, m2=2.0) if MUT == "mass" else sums(D, c, ks, t, powers)
+    z = I / L
+    d = ((z if goal is None else z - goal) / math.sqrt(len(ks))).ravel()
+    return np.r_[d.real, d.imag], z, c, t
+
+
+def search(D, p, ks, powers=POWERS, free=None, goal=None, steps=12, trust=3.0, floor=2e-4, rate=rate):
+    """least squares of Levenberg and Marquardt in the units above; the damping falls to `floor`. The numbers, what is left, the singular values and their directions"""
+    p, free, mu, slow = np.array(p, float), np.arange(len(p)) if free is None else np.asarray(free), None, 0
+    r, z, c, t = left(D, p, ks, powers, goal, rate=rate)
+    for turn in range(steps):
+        unit, J, miss = units(D, p, rate), [], np.linalg.norm(r)
+        for j in free:
+            q = p.copy()
+            q[j] += 0.03 * unit[j]
+            J.append((left(D, q, ks, powers, goal, None if j == 0 else t, rate)[0] - r) / 0.03)
+        U, s, V = np.linalg.svd(np.array(J).T, full_matrices=False)
+        mu, out = mu or max(floor, miss / trust), dict(s=s, V=V, unit=unit)
+        print(f"  {turn}: left {miss:.5f}; {told(c.marks())}", flush=True)
+        for _ in range(6):
+            d = -(V.T @ ((U.T @ r) * s / (s**2 + mu**2)))
+            d *= min(1, trust / np.abs(d).max())
+            q = p.copy()
+            q[free] += d * unit[free]
+            try:
+                new = left(D, q, ks, powers, goal, None if 0 in free else t, rate)
+            except (ValueError, RuntimeError, IndexError):
+                new = (np.array([np.inf]),)
+            if np.linalg.norm(new[0]) < miss * (1 - 1e-4):
+                break
+            mu *= 4
+        else:
+            break
+        p, (r, z, c, t), mu = q, new, max(floor, mu / 4)
+        slow = slow + 1 if miss - np.linalg.norm(r) < 0.01 * miss else 0
+        if slow > 1 or np.abs(d).max() < 0.02:
+            break
+    out.update(p=p, c=c, z=z, left=np.linalg.norm(r))
+    print(f"  end: left {out['left']:.5f}; {told(c.marks())}", flush=True)
+    return out
+
+
+PLACE = {(4.0, 4): 1.1829, (4.0, 5): 1.2001, (4.0, 6): 1.2035, (5.0, 5): 0.5657, (5.0, 6): 0.5741, (3.5, 4): 1.9474, (4.5, 5): 0.8098}      # v of the solved courses, CENTER_EXACT.md
+CURVE = 7.0, 8.0, 9.0
+
+
+def record(part, D, k, case, out, near=True):
+    """the marks of a course, and what the measure leaves, as rows"""
+    m = out["c"].marks()
+    new = [("", case, a, f"{b:.5g}") for a, b in m.items()] + [("", case, "left", f"{out['left']:.5f}")]
+    new += [("", case, f"singular value {i}", f"{v:.2g}") for i, v in enumerate(out["s"])] + [("", case, f"number {i}", f"{v:.8g}") for i, v in enumerate(out["p"])]
+    add(part, D, k, case, new)
+    return m
+
+
+def add(part, D, k, case, new):
+    """replace the rows of one case"""
+    key = part, f"{D:g}", str(k), case
+    old = [r for r in rows() if (r["part"], r["D"], r["solution"], r["case"]) != key]
+    old += [dict(zip(HEAD, (part, f"{D:g}", str(k), *r))) for r in new]
+    old.sort(key=lambda r: (r["part"], float(r["D"]), r["solution"]))
+    with open(OUT, "w", newline="") as f:
+        w = csv.DictWriter(f, HEAD, lineterminator="\n")
+        w.writeheader()
+        w.writerows(old)
+
+
+def family(D, c, M):
+    """the numbers with which `rate` comes closest to the course c, v left out, and the rms miss"""
+    from scipy.optimize import least_squares
+    x = np.linspace(-c.h / 2, c.h / 2, 801)
+
+    def rest(u, full=False):
+        p = np.r_[c.h, 0, u[1], np.zeros(2 + 2 * M)]
+        f = rate(D, p, x)
+        B = np.array([rate(D, p + np.eye(len(p))[j], x) - f for j in range(3, len(p))]).T
+        q, *_ = np.linalg.lstsq(B, c(x + u[0]) - f, rcond=None)
+        miss = c(x + u[0]) - f - B @ q
+        return (np.r_[p[:3], q], np.sqrt(np.mean(miss**2))) if full else miss
+    return rest(least_squares(rest, [0, 0.15 * (D - 3)]).x, True)
+
+
+def start(D, k, M, delta):
+    """from the calculated fall of PERIOD_TILT.md alone: arcoth F = y0 + b t with its h, b, T and X, a crude reversal of the known strength at both ends, and the field's zero half way between them"""
+    from scipy.optimize import brentq
+    h, b, T, X = (float(next(r["value"] for r in rows() if (r["part"], r["D"], r["solution"], r["name"]) == ("fall", f"{D:g}", str(k), a))) for a in "hbTX")
+    s = math.sqrt(D - 1)
+    y0 = math.atanh(1 / max(3 / s, 1.15 * math.sqrt(8 / (10 - D))))
+    zero = (math.asinh(math.sinh(y0) * math.exp(b * (h * s / 2 - T))) - y0) / b
+    x = np.linspace(0, h, 2001)
+
+    def made(begin):
+        fall = 1 / np.tanh(np.maximum(y0 + b * (x + begin), 0.3))
+        return np.tanh(x / delta) * np.tanh((h - x) / delta) * (fall + 1 / s / (h - x + delta) + 0.5 / s / (x + delta))
+
+    def half(begin):
+        S = np.r_[0, np.cumsum(made(begin)[1:] + made(begin)[:-1]) * x[1] / 2]
+        return np.interp(zero - begin, x, S) - S[-1] / 2
+    begin = brentq(half, zero - 0.9 * h, zero - 0.1 * h)
+    F, p = made(begin), np.r_[h, 0, delta, np.zeros(2 + 2 * M)]
+    p[1] = -X - begin + s * np.sum(F) * x[1] / 2 - h / 2
+    f = rate(D, p, x[1:-1:5])
+    B = np.array([rate(D, p + np.eye(len(p))[j], x[1:-1:5]) - f for j in range(5, len(p))]).T
+    p[5:] = np.linalg.lstsq(B, F[1:-1:5] - f, rcond=None)[0]
+    return p
+
+
+def against(D, k, m):
+    o, _ = solved(D, k)
+    names = "h", "least", "F -2", "F -1", "F -0.5", "F +1", "last", "L"
+    print("  against the solved course, in %: " + ", ".join(f"{a} {100 * (m[a] / o[a] - 1):+.1f}" for a in names), flush=True)
+
+
+def free():
+    """everything free"""
+    M, delta = int(KW.get("M", 3)), float(KW.get("delta", 0.2))
+    for D, k in [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])]:
+        p = start(D, k, M, delta)
+        print(f"D {D:g}, solution {k}: from the calculated fall, {len(p)} numbers, delta {delta:g}", flush=True)
+        out = search(D, p, CURVE)
+        against(D, k, record("free", D, k, f"from the fall, delta {delta:g}, M {M}", out))
+    return 0
+
+
+def valley():
+    """the same family from the solved course"""
+    M = int(KW.get("M", 3))
+    for D, k in [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])]:
+        p, miss = family(D, solved(D, k)[1], M)
+        p[1] = PLACE[D, k]
+        print(f"D {D:g}, solution {k}: from the solved course, which the {len(p)} numbers meet within {miss:.3f} rms", flush=True)
+        out = search(D, p, CURVE)
+        against(D, k, record("valley", D, k, f"from the solved course, M {M}", out))
+    return 0
+
+
+def planted():
+    """a course that is no solution, and its measure as the goal"""
+    D, k = (float(ARGS[1].split(",")[0]), int(ARGS[1].split(",")[1])) if ARGS[1:] else (4.0, 4)
+    p, _ = family(D, solved(D, k)[1], 3)
+    p[1] = PLACE[D, k]
+    truth = p.copy()
+    truth[:3] += -0.2, 0.06, 0.05 * p[2]
+    truth[3:] *= 1 + 0.1 * np.sin(2.1 * np.arange(len(p) - 3))
+    _, goal, c, _ = left(D, truth, CURVE, POWERS)
+    begin = truth.copy()
+    begin[:3] *= 1.03, 1.08, 1.1
+    begin[3:] *= 1 + 0.1 * np.cos(1.7 * np.arange(len(p) - 3))
+    want = c.marks()
+    print(f"planted: {told(want)}", flush=True)
+    out = search(D, begin, CURVE, goal=goal, floor=1e-5, steps=15)
+    m = record("planted", D, k, "found", out)
+    add("planted", D, k, "planted", [("", "planted", a, f"{b:.5g}") for a, b in want.items()])
+    far = max(abs(m[a] / want[a] - 1) for a in ("h", "least", "F -2", "F -1", "F -0.5"))
+    return 0 if ce.verdict(far < 0.01, f"half period, least rate and climb of the planted course come back within {100 * far:.2f} % (bar 1 %), L within {100 * abs(m['L'] / want['L'] - 1):.1f} %") else 1
+
+
+def climb():
+    """p = h, v, delta, C', C'', the place of the poles, and four numbers of a cubic, from 2.75 before to 0.75 after the reversal; the rest is solution 6 at D 4"""
+    from scipy.optimize import least_squares
+    from scipy.special import erf
+    D, k = 4.0, 6
+    _, c = solved(D, k)
+    share = float(KW.get("share", 0.1))
+
+    def inner(p, x):
+        z = math.pi / c.h * (x - p[5] + 1j * p[2])
+        pole = math.pi / c.h / np.sin(z)
+        g = pole * ((1 - np.exp(2j * z)) / (-2j * math.pi / c.h))**(2 * (D - 2) / (D - 1))
+        return 2 / math.sqrt(D - 1) * pole.real + p[3] * g.real + p[4] * g.imag + np.vander(x / 2, 4, increasing=True) @ p[6:]
+
+    def part(D, p, x):
+        x = np.asarray(x, float)
+        turn = np.rint(x / c.h)
+        x = x - turn * c.h
+        W = (erf((x + 2.75) / 0.4) - erf((x - 0.75) / 0.25)) / 2
+        return (-1.0)**turn * ((1 - W) * c(x) + W * inner(p, x))
+    x, ok = np.linspace(-3, 1, 400), True
+    w = 1 / (0.3 + np.abs(x))
+    for name, size in ((f"stretched {100 * share:+.0f} %", 1 + share), (f"stretched {-100 * share:+.0f} %", 1 - share)):
+        u = least_squares(lambda u: w * (inner(np.r_[c.h, 0, u], x) - c(x / size)), np.r_[0.16, 0, 0, 0.012, 1.5, 0, 0, 0]).x
+        for v_free in (0, 1):
+            p = np.r_[c.h, PLACE[D, k], u]
+            print(f"climb {name}, v {'free' if v_free else 'held'}", flush=True)
+            out = search(D, p, CURVE, free=range(2 - v_free, len(p)), rate=part)
+            m = record("climb", D, k, f"{name}, v {'free' if v_free else 'held'}", out)
+            against(D, k, m)
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    named = {"measure": measure}
+    named = {"measure": measure, "climb": climb, "planted": planted, "free": free, "valley": valley}
     sys.exit(named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)

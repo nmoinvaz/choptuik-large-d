@@ -1,4 +1,139 @@
 part,D,solution,curve,case,name,value
+climb,4,6,,"stretched +10 %, v held",h,11.196
+climb,4,6,,"stretched +10 %, v held",v,1.2035
+climb,4,6,,"stretched +10 %, v held",slope,46.152
+climb,4,6,,"stretched +10 %, v held",L,6.7936
+climb,4,6,,"stretched +10 %, v held",A,11.155
+climb,4,6,,"stretched +10 %, v held",peak,4.1632
+climb,4,6,,"stretched +10 %, v held",least,1.2154
+climb,4,6,,"stretched +10 %, v held",when,2.5642
+climb,4,6,,"stretched +10 %, v held",last,3.6016
+climb,4,6,,"stretched +10 %, v held",F -2.5,1.2175
+climb,4,6,,"stretched +10 %, v held",F -2,1.3278
+climb,4,6,,"stretched +10 %, v held",F -1.5,1.5154
+climb,4,6,,"stretched +10 %, v held",F -1,1.8184
+climb,4,6,,"stretched +10 %, v held",F -0.75,2.0887
+climb,4,6,,"stretched +10 %, v held",F -0.5,2.5771
+climb,4,6,,"stretched +10 %, v held",F -0.25,3.5026
+climb,4,6,,"stretched +10 %, v held",F +0.25,4.088
+climb,4,6,,"stretched +10 %, v held",F +0.5,3.3291
+climb,4,6,,"stretched +10 %, v held",F +1,3.0878
+climb,4,6,,"stretched +10 %, v held",F +2,2.5951
+climb,4,6,,"stretched +10 %, v held",left,0.00510
+climb,4,6,,"stretched +10 %, v held",singular value 0,0.4
+climb,4,6,,"stretched +10 %, v held",singular value 1,0.042
+climb,4,6,,"stretched +10 %, v held",singular value 2,0.016
+climb,4,6,,"stretched +10 %, v held",singular value 3,0.011
+climb,4,6,,"stretched +10 %, v held",singular value 4,0.0046
+climb,4,6,,"stretched +10 %, v held",singular value 5,0.0028
+climb,4,6,,"stretched +10 %, v held",singular value 6,0.0016
+climb,4,6,,"stretched +10 %, v held",singular value 7,0.0012
+climb,4,6,,"stretched +10 %, v held",number 0,11.195863
+climb,4,6,,"stretched +10 %, v held",number 1,1.2035
+climb,4,6,,"stretched +10 %, v held",number 2,0.16294505
+climb,4,6,,"stretched +10 %, v held",number 3,1.5988699
+climb,4,6,,"stretched +10 %, v held",number 4,-1.5227009
+climb,4,6,,"stretched +10 %, v held",number 5,0.015438957
+climb,4,6,,"stretched +10 %, v held",number 6,-0.11868096
+climb,4,6,,"stretched +10 %, v held",number 7,1.8998755
+climb,4,6,,"stretched +10 %, v held",number 8,-0.12166966
+climb,4,6,,"stretched +10 %, v held",number 9,-0.088777769
+climb,4,6,,"stretched +10 %, v free",h,11.196
+climb,4,6,,"stretched +10 %, v free",v,1.0495
+climb,4,6,,"stretched +10 %, v free",slope,32.424
+climb,4,6,,"stretched +10 %, v free",L,5.6942
+climb,4,6,,"stretched +10 %, v free",A,11.069
+climb,4,6,,"stretched +10 %, v free",peak,3.8873
+climb,4,6,,"stretched +10 %, v free",least,1.2281
+climb,4,6,,"stretched +10 %, v free",when,2.6072
+climb,4,6,,"stretched +10 %, v free",last,3.1373
+climb,4,6,,"stretched +10 %, v free",F -2.5,1.234
+climb,4,6,,"stretched +10 %, v free",F -2,1.3664
+climb,4,6,,"stretched +10 %, v free",F -1.5,1.5748
+climb,4,6,,"stretched +10 %, v free",F -1,1.8843
+climb,4,6,,"stretched +10 %, v free",F -0.75,2.1347
+climb,4,6,,"stretched +10 %, v free",F -0.5,2.5424
+climb,4,6,,"stretched +10 %, v free",F -0.25,3.1148
+climb,4,6,,"stretched +10 %, v free",F +0.25,3.8874
+climb,4,6,,"stretched +10 %, v free",F +0.5,3.4877
+climb,4,6,,"stretched +10 %, v free",F +1,3.097
+climb,4,6,,"stretched +10 %, v free",F +2,2.5919
+climb,4,6,,"stretched +10 %, v free",left,0.00491
+climb,4,6,,"stretched +10 %, v free",singular value 0,0.38
+climb,4,6,,"stretched +10 %, v free",singular value 1,0.043
+climb,4,6,,"stretched +10 %, v free",singular value 2,0.019
+climb,4,6,,"stretched +10 %, v free",singular value 3,0.013
+climb,4,6,,"stretched +10 %, v free",singular value 4,0.0046
+climb,4,6,,"stretched +10 %, v free",singular value 5,0.0039
+climb,4,6,,"stretched +10 %, v free",singular value 6,0.0021
+climb,4,6,,"stretched +10 %, v free",singular value 7,0.0013
+climb,4,6,,"stretched +10 %, v free",singular value 8,0.00091
+climb,4,6,,"stretched +10 %, v free",number 0,11.195863
+climb,4,6,,"stretched +10 %, v free",number 1,1.0495349
+climb,4,6,,"stretched +10 %, v free",number 2,0.19813583
+climb,4,6,,"stretched +10 %, v free",number 3,2.2889574
+climb,4,6,,"stretched +10 %, v free",number 4,-2.2929668
+climb,4,6,,"stretched +10 %, v free",number 5,0.026205363
+climb,4,6,,"stretched +10 %, v free",number 6,-0.15701173
+climb,4,6,,"stretched +10 %, v free",number 7,2.0681764
+climb,4,6,,"stretched +10 %, v free",number 8,-0.64921242
+climb,4,6,,"stretched +10 %, v free",number 9,-0.23527668
+fall,3.5,3,,period_tilt.csv,h,6.53981
+fall,3.5,3,,period_tilt.csv,b,0.18385
+fall,3.5,3,,period_tilt.csv,T,4.7869
+fall,3.5,3,,period_tilt.csv,X,10.0088
+fall,3.5,4,,period_tilt.csv,h,8.82475
+fall,3.5,4,,period_tilt.csv,b,0.14093
+fall,3.5,4,,period_tilt.csv,T,7.1227
+fall,3.5,4,,period_tilt.csv,X,13.5757
+fall,3.5,5,,period_tilt.csv,h,11.10771
+fall,3.5,5,,period_tilt.csv,b,0.11388
+fall,3.5,5,,period_tilt.csv,T,9.4063
+fall,3.5,5,,period_tilt.csv,X,17.1232
+fall,4,3,,period_tilt.csv,h,5.57374
+fall,4,3,,period_tilt.csv,b,0.18573
+fall,4,3,,period_tilt.csv,T,4.0909
+fall,4,3,,period_tilt.csv,X,8.2846
+fall,4,4,,period_tilt.csv,h,7.44650
+fall,4,4,,period_tilt.csv,b,0.14243
+fall,4,4,,period_tilt.csv,T,6.2352
+fall,4,4,,period_tilt.csv,X,11.2949
+fall,4,5,,period_tilt.csv,h,9.32312
+fall,4,5,,period_tilt.csv,b,0.11504
+fall,4,5,,period_tilt.csv,T,8.3569
+fall,4,5,,period_tilt.csv,X,14.2954
+fall,4,6,,period_tilt.csv,h,11.19724
+fall,4,6,,period_tilt.csv,b,0.09637
+fall,4,6,,period_tilt.csv,T,10.4447
+fall,4,6,,period_tilt.csv,X,17.2803
+fall,4.5,3,,period_tilt.csv,h,5.03040
+fall,4.5,3,,period_tilt.csv,b,0.15187
+fall,4.5,3,,period_tilt.csv,T,5.3180
+fall,4.5,3,,period_tilt.csv,X,7.9867
+fall,4.5,4,,period_tilt.csv,h,6.36290
+fall,4.5,4,,period_tilt.csv,b,0.13437
+fall,4.5,4,,period_tilt.csv,T,5.3173
+fall,4.5,4,,period_tilt.csv,X,9.5180
+fall,4.5,5,,period_tilt.csv,h,7.93809
+fall,4.5,5,,period_tilt.csv,b,0.11565
+fall,4.5,5,,period_tilt.csv,T,7.2805
+fall,4.5,5,,period_tilt.csv,X,12.1307
+fall,4.5,6,,period_tilt.csv,h,9.55875
+fall,4.5,6,,period_tilt.csv,b,0.09047
+fall,4.5,6,,period_tilt.csv,T,9.6348
+fall,4.5,6,,period_tilt.csv,X,14.9432
+fall,5,3,,period_tilt.csv,h,4.31747
+fall,5,3,,period_tilt.csv,b,0.13683
+fall,5,3,,period_tilt.csv,T,4.7466
+fall,5,3,,period_tilt.csv,X,7.0884
+fall,5,5,,period_tilt.csv,h,6.88288
+fall,5,5,,period_tilt.csv,b,0.10825
+fall,5,5,,period_tilt.csv,T,6.6903
+fall,5,5,,period_tilt.csv,X,10.6215
+fall,5,6,,period_tilt.csv,h,8.22741
+fall,5,6,,period_tilt.csv,b,0.08989
+fall,5,6,,period_tilt.csv,T,8.5298
+fall,5,6,,period_tilt.csv,X,12.9228
 measure,4,4,5,solved,q 0,0.02283
 measure,4,4,5,solved,q 1,0.00570
 measure,4,4,5,solved,q 2,0.00347
