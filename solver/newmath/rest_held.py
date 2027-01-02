@@ -15,6 +15,8 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
   line                                                   point 2: from solution 2 to solution 3
   fit    [--mutate=one]                                  both parts free, c = exp(alpha) - exp(beta), alpha and beta polynomials in h and A: the first part against the tails'
                                                          closed form, and the zeros, with the fields near them left out. one: a single part
+  beyond                                                 the closed forms of both parts, each times the exponential of a linear function of h and A fitted to the fields:
+                                                         solution 3 without the fields near it, and solution 4
   plant                                                  the same fit on a made-up sum that is no such polynomial
 
 --points=N changes the grid, --push=P1,P2 the pushes. Float64, D 4. One field takes about a minute on one core."""
@@ -413,6 +415,45 @@ def fit():
     return 0 if rl.verdict(ok, "first part the tails' within 0.3 and 0.06 of a turn; zeros within 2 % in h and 3 % in A, the rival three times as far (orders 1, 2)") else 1
 
 
+def corrected(R, tries=30):
+    """c = c_t (exp(alpha) - exp(beta) exp(G)), G the closed form of ln(core/tails) less that at solution 2; alpha, beta linear. Returns ln of the second over the first"""
+    from scipy.optimize import least_squares
+    h, A, c, ct = (np.array([r[x] for r in R]) for x in ("h", "A", "c", "ct"))
+    G0 = rl.parts_ratio(4.0, *SOLVED[2])
+    G, B = np.array([rl.parts_ratio(4.0, x, y) - G0 for x, y in zip(h, A)]), powers(h, A, 1)
+    u = c / ct
+    scale = np.abs(u) + 0.05
+
+    def miss(x):
+        v = (np.exp(B @ (x[:3] + 1j * x[3:6])) - np.exp(B @ (x[6:9] + 1j * x[9:]) + G) - u) / scale
+        return np.r_[v.real, v.imag]
+    rng = np.random.default_rng(5)
+    best = min((least_squares(miss, rng.normal(0, 0.3, 12)) for _ in range(tries)), key=lambda o: o.cost)
+    x = best.x
+    a, b = x[:3] + 1j * x[3:6], x[6:9] + 1j * x[9:]
+    return lambda h, A: complex(powers(np.array(float(h)), np.array(float(A)), 1) @ (b - a) + rl.parts_ratio(4.0, float(h), float(A)) - G0), np.exp(B @ a), math.sqrt(2 * best.cost / len(c))
+
+
+def next_zero(ratio, start, turns):
+    """where ln(core/tails) is 2 pi i times a whole number of turns"""
+    from scipy.optimize import fsolve
+    u, info, ok, _ = fsolve(lambda u: (lambda z: (z.real, z.imag + 2 * math.pi * turns))(ratio(*u)), start, full_output=True)
+    return u if ok == 1 and np.abs(info["fvec"]).max() < 1e-6 else np.array([np.nan, np.nan])
+
+
+def beyond():
+    R, ok = fields(), True
+    for name, Q, k, turns, start in (("solution 3, without the fields near it", away(R, 3), 3, 1, (5.5, 5.8)), ("solution 4, all fields", R, 4, 2, (7.2, 7.3))):
+        ratio, first, rms = corrected(Q)
+        z = next_zero(ratio, start, turns)
+        step = SOLVED[k][0] - SOLVED[k - 1][0], SOLVED[k][1] - SOLVED[k - 1][1]
+        off = [100 * (z[i] - SOLVED[k][i]) / step[i] for i in (0, 1)]
+        print(f"{name}: {len(Q)} fields, rms {rms:.4f}, tails' factor {abs(first).min():.2f} to {abs(first).max():.2f} at {np.angle(first).min() / 2 / math.pi:+.3f} to {np.angle(first).max() / 2 / math.pi:+.3f};"
+              f" zero at h {z[0]:.4f} A {z[1]:.4f}, solved {SOLVED[k][0]:.4f} {SOLVED[k][1]:.4f}, off by {off[0]:+.1f} % of the step in h, {off[1]:+.1f} % in A", flush=True)
+        ok &= max(map(abs, off)) < 5
+    return 0 if rl.verdict(ok, "both zeros within 5 % of the step") else 1
+
+
 def plant():
     """a sum made of Hankel functions and the closed tails, at the places of the fields, which no polynomial contains"""
     R = fields()
@@ -431,4 +472,4 @@ def plant():
 
 
 if __name__ == "__main__":
-    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant}[ARGS[0]]())
+    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant, "beyond": beyond}[ARGS[0]]())

@@ -306,3 +306,9 @@ must give back its parts and its next zero. **Control:** c_t with the mass 2 mus
 **Forecast for solution 4, written 06:29 UTC, before it is calculated from the fields:** the closed forms of the two parts, each corrected by the exponential of a
 linear function of h and A that is fitted to the fields between solutions 2 and 3, have their next zero at h = 7.506 within 5 % of the step
 from 3 to 4, and at A = 7.690 within 5 %. The rival, equal steps, is −1.6 % and −0.8 % off, so this shows at most that the split carries on.
+
+**Solution 4, 06:29 UTC:** zero at h 7.4979, A 7.6691, off by −0.4 % and −1.2 % of the step. **Held.** Solution 3 from the same form, without the fields near it: −3.9 %
+and −1.2 %. All fields used lie between h 3.85 and 5.66.
+
+**Forecast for solutions 5 and 6, written 06:29 UTC before they are calculated:** the same function, three and four turns on, within 10 % of a step in h and in A. The rival, steps
+equal to that from 2 to 3, is −2.9 % and −4.9 % of a step off in h.
