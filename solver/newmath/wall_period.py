@@ -41,16 +41,17 @@ def delta_at(rows, d):
 
 
 def failed(d):
-    """the state files of DIR whose solve in a walk log there did not reach the floor (a killed solve leaves a file)"""
-    bad = set()
+    """the state files of DIR whose solve in a walk log there did not reach the floor (a killed solve leaves a file; the last solve of a name counts)"""
+    last = {}
     for log in glob.glob(os.path.join(d, "walk_s*_G*.log")):
         for sec in open(log).read().split("\n$ ")[1:]:
             words = sec.split("\n")[0].split()
             if "solve" not in words:
                 continue
             res = [float(m[1]) for m in map(ITER.match, sec.split("\n")) if m]
-            if not (any(x.startswith("SOLVED D ") for x in sec.split("\n")) or res and min(res) < FLOOR):
-                bad.add(os.path.basename(words[words.index("solve") + 2]))
+            ok = any(x.startswith("SOLVED D ") for x in sec.split("\n")) or bool(res) and min(res) < FLOOR
+            last[os.path.basename(words[words.index("solve") + 2])] = ok
+    bad = {n for n, ok in last.items() if not ok}
     return bad
 
 
