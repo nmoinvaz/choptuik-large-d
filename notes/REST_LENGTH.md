@@ -24,10 +24,10 @@ further solution adds. The derivation is *formal*. The numbers are computed.
 4. **From solution 3 alone the rate f follows within about 1 %** at D 4 and 5, where its own mean rate is 5 to 7 % off.
    With the known phase relation the step of h follows within about 1 %. These are two cases, and 5 % in the measured
    ratio would move the step by as much. The whole solved field of solution 3 is used, and no number from solution 4.
-5. **The field at the center alone gives the core's wave, up to one constant** (D 4, section 7). On 47 fields that are
-   no solutions the calculated wave is 0.58 to 0.66 of the one that is needed, while the needed one runs from 0.41 to
-   1.36 in size and through the full turn. Its angle is off by +0.12 of a turn for the shortest rests and +0.03 for the
-   longest. Why it is about 0.6 and not 1 is open.
+5. **The field at the center alone gives the core's wave, up to one constant** (D 4, section 7). On 65 fields, nearly
+   all of them no solutions, the calculated wave is 0.58 to 0.68 of the one that is needed, while the needed one runs
+   from 0.29 to 1.36 in size and through the full turn. Its angle is off by +0.12 of a turn for the shortest rests and
+   +0.03 for the longest. Why it is about 0.6 and not 1 is open.
 6. **The periods are not closed.** The two equations need the shape of the center's field over a rest. With the shape of
    solution 3, h of solutions 4 to 6 is off by −2.0 to −2.9 %. Further equations for the shape exist, one per further
    mode, but the steady core does not give them: **this is the step that fails.**
@@ -377,6 +377,10 @@ core's part makes 1.001 turns and never runs back. Its size stays between 0.96 a
 closer to 1 than from 2 to 3. The two readings differ by at most 0.8 % of the tails' part, so no field was left out. At
 solution 4, which the walk started from, c is 0.5 % of it, where it should be 0.
 
+**From 4 to 5: no result.** From solution 4 upward one field closed, h 7.599, with the core's part 0.997 of the tails at
+−0.051 of a turn. Its second reading did not converge, so it is left out by the rule, and the steps after it failed for
+20 minutes. It is not in the table.
+
 ### The core's wave from the center's field, off the solutions: forecast
 
 Written 2027-01-02 06:53 UTC, before it is computed. **Question:** at the solutions the core's wave as calculated from
@@ -420,11 +424,12 @@ c/c_t, since there is no free fit for this pair. It fails if the size leaves 0.5
 - **Between 3 and 4 the forecast held:** calculated over needed is 0.577 to 0.610 at +0.027 to +0.043 of a turn on 13
   fields, while the needed angle runs through the whole turn.
 - **What is missing is one real constant, about 0.6 at D 4,** and an angle that dies out as the rests get longer: +0.114
-  of a turn at solution 2, +0.046 at 3, +0.027 at 4, and +0.02 at 5 and 6 (from section 2). The committed rule calls the
-  fields between 2 and 3 *undecided*, since the angle changes by 0.070 over them and 0.03 was allowed. That a constant
-  is left for long rests is the reading of both pairs together, and was forecast for the second.
+  of a turn at solution 2, +0.046 at 3, +0.027 at 4, and +0.02 at 5 and 6 (from section 2). With more paths, 52 fields
+  between 2 and 3 (08:08 UTC), the numbers stay: 0.585 to 0.676, rms 0.043 of the size and 0.022 of a turn, 0.006 about
+  a plane. The committed rule calls them *undecided*, since the angle changes by 0.070 over them and 0.03 was allowed.
+  That a constant is left for long rests is the reading of both pairs together, and was forecast for the second.
 - **So the center's field gives the core's wave off the solutions too,** up to this constant: over needed sizes from
-  0.41 to 1.36.
+  0.29 to 1.36.
 - **Controls.** With the mass 2 the numbers between 3 and 4 run from 0.53 to 5.4 at any angle. With h 3 % too long they
   are 0.90 to 0.98, so a small error in h or in the place of the path looks like a constant of this kind. The path
   itself is checked: at solution 2 it gives the C of `sum`, 0.988 at −0.144.
