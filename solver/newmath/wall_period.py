@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """wall_period.py [--write] [--check] [--mutate=scale] CSV DIR... (#1326)
 
-Compares twice the half period of every walked flow state DIR/sK_D_GRID.txt (K = 2 to 5, D from 8; a state whose solve in DIR's walk log did not reach 1e-22 is left out) with the best stored
+Compares twice the half period of every walked flow state DIR/sK_D_GRID.txt (K = 2 to 5, D from 8; a state whose solve in DIR's walk log did not reach FLOOR (env, 1e-22) is left out) with the best stored
 Delta(D) of solutions_all_D.csv of the same solution. Delta(D) at the state's D is the quadratic through the three
 nearest stored rows, and the spread is its difference from the straight line through the two nearest: it says how far
 the stored rows are apart, not how wrong the state is. The rows are written with --write to CSV (wall_period.csv).
@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 TABLE = os.path.join(HERE, "..", "..", "hp", "data", "solutions_all_D.csv")
+FLOOR = float(os.environ.get("FLOOR", "1e-22"))
 ITER = re.compile(r"\s+it \d+ residual (\S+)")
 NAME = re.compile(r"s(\d)_([0-9.]+)_(G\d+)\.txt$")
 FIELDS = ["solution", "D", "grid", "two_h", "table_delta", "diff", "spread"]
@@ -46,7 +47,7 @@ def failed(d):
             if "solve" not in words:
                 continue
             res = [float(m[1]) for m in map(ITER.match, sec.split("\n")) if m]
-            if not (any(x.startswith("SOLVED D ") for x in sec.split("\n")) or res and min(res) < 1e-22):
+            if not (any(x.startswith("SOLVED D ") for x in sec.split("\n")) or res and min(res) < FLOOR):
                 bad.add(os.path.basename(words[words.index("solve") + 2]))
     return bad
 
