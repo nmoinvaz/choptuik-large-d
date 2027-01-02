@@ -77,4 +77,4 @@ its table of solved values reproduce, and its `check` and `score` exit 0. `again
 ## Checks
 
 `check` and `against` exit 0. Exit 1 as they must: `equation --mutate=coef`, `tails --mutate=sign`,
-`core --mutate=source`, `wave --mutate=corr`, `scan --mutate=real`, `against --mutate=onecurve`.
+`core --mutate=source`, `wave --mutate=corr`, `scan --mutate=same`, `against --mutate=onecurve`.

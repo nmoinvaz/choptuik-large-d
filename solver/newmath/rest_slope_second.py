@@ -16,7 +16,7 @@ Note: notes/REST_SLOPE_SECOND.md. Table: rest_slope_second.csv, written by
 
 With --mutate=NAME a command must exit 1: coef (a coefficient of the equation) in equation, sign (the tails
 without (-1)^J) in tails, source (the slope's source dropped) in core, corr (a correction dropped) in wave,
-real (the core's wave given a real rapidity) in scan and check, onecurve (one curve taken twice) in against.
+same (the first power taken again in place of the second) in scan and check, onecurve (one curve taken twice) in against.
 """
 import argparse
 import csv
@@ -312,7 +312,7 @@ class Dim:
         self.m = np.sqrt(2 - self.n / 4)
         theta = np.arctanh(self.s / 3)
         self.Q = theta + self.w0 / 2
-        self.real = mutate == "real"
+        self.second = 0 if mutate == "same" else 1
         self.Theta = abs(self.later(theta + self.w0))
 
     def later(self, x0):
@@ -336,7 +336,7 @@ class Dim:
     def q(self, F, g):
         rn = np.sqrt(self.n)
         q = np.log((g / (rn * F) + rn / 2 + g / rn) / self.m)
-        return q.real + 0j if self.real else q
+        return q
 
     def lam(self, h, j):
         return (self.n * h / 2 + 1j * np.pi * (2 * j + 1)) / self.w0
@@ -491,7 +491,7 @@ def scan_saddle(d):
         v = first
         for b in sorted((b for b in SLOPES if b * side > 0), key=abs):
             v = follow(d, v, b)
-            E1, t1 = condition(d, d.lam(v[0], 1), v[0], v[1], b, v[2])
+            E1, t1 = condition(d, d.lam(v[0], d.second), v[0], v[1], b, v[2])
             rows.append(dict(D=d.D, method="saddle", solution=0, b=b, F0=1 / np.tanh(v[1]), c0=v[2], h=v[0],
                              delta=E1.real, turn=E1.imag / (2 * np.pi),
                              inside=t1.real - reversal(d, v[0], v[1], b, v[2], -1)))
@@ -553,10 +553,10 @@ def scan_stretch(d, h, c0):
         for F0 in (1.75, 2.2, 3.0):
             for shift in (-1, 0, 1):
                 y0 = np.arctanh(1 / F0)
-                I = [seg(d.lam(h, j), h, y0, b, c0 + shift) for j in (0, 1)]
+                I = [seg(d.lam(h, j), h, y0, b, c0 + shift) for j in (0, d.second)]
                 if I[0] is None:
                     continue
-                r = I[1] / I[0] * np.exp(-(d.lam(h, 1) - d.lam(h, 0)) * d.Q)
+                r = I[1] / I[0] * np.exp(-(d.lam(h, d.second) - d.lam(h, 0)) * d.Q)
                 rows.append(dict(D=d.D, method="stretch", solution=0, b=b, F0=F0, c0=c0 + shift, h=h,
                                  delta=np.log(abs(r)), turn=np.angle(r) / (2 * np.pi), inside=0))
     return rows
@@ -721,7 +721,7 @@ def against_checks(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=("equation", "tails", "core", "wave", "scan", "against", "write", "check"))
-    ap.add_argument("--mutate", choices=("coef", "sign", "source", "corr", "real", "onecurve"))
+    ap.add_argument("--mutate", choices=("coef", "sign", "source", "corr", "same", "onecurve"))
     ap.add_argument("--other", help="folder with the branch wip/i1326-tilt")
     a = ap.parse_args()
     if a.mutate and a.command == "write":
