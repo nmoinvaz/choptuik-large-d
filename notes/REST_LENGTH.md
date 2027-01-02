@@ -153,3 +153,10 @@ at D 4. Only F(T) of the center and h enter.
 - The next mode, index $`\mu + 3 i\pi/w_0`$, over the solved field at D 4: the same equation with $`3\pi/w_0`$ in every place. R between 0.5 and 2
   and within 0.1 of a turn of 0. If it holds, the equations of the higher modes bind the shape, and the list of all modes closes
   the problem.
+
+**Correction, 04:19 UTC.** $`\Theta_c`$ is not confirmed. With the reversals' potentials put in exactly (rest_wave.March) the equation does not close
+over the open part of a rest: the value depends on the curve. Without $`\Theta_c`$ the ratio from the steady tail at D 4 is 0.97, 0.96, 0.96,
+0.95 at -0.22, -0.24, -0.24, -0.245 of a turn for solutions 3 to 6. So what is shown is one complex constant C(D), not its value.
+
+**B7 for D 4.5, sharper, before it is read:** from the tabulated rate, solutions 4, 5, 6 have one C within 5 % and 0.03 of a turn, near the C of D 4
+(0.95 at -0.24) within 30 % and 0.05 of a turn. With shape and C of solution 4: h of 5 off by 0 to -2 %, of 6 by 0 to -3 %.
