@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""placeholder"""
+import csv
+import math
+import os
+import sys
+
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+MUT = KW.get("mutate")
+
+
+# the field equations from the center outward
+
+class Field:
+    """ds^2 = -f du dv + r^2 dOmega_n, u = -e^(-a), v = -e^(-b), on the grid s = (a + b)/2 (period P) and k = b - a, from the center's field phi = slope s + w(s).
+    r = e^(-s) R. Fourier in s, DOP853 in k. Stored up to k = top and at `far`: sigma = sqrt2 phi, l = ln r and y, each with its s- and k-derivative"""
+
+    def __init__(self, n, P, w, slope=0.0, top=12.0, far=None, out=0.025, tol=1e-10, k0=0.01):
+        N = len(w)
+        self.n, self.P, self.N, self.slope, self.s = n, P, N, slope, P * np.arange(N) / N
+        m = np.arange(N // 2 + 1)
+        self.iw = 2j * np.pi * m / P * np.exp(-36 * (m / (N / 2)) ** 24)
+        self.iw[-1] = 0
+        self.n2 = n / 2 * (1.01 if MUT == "source" else 1)
+        self.k = np.r_[k0, np.arange(out, top + out / 2, out), [far] if far else []]
+        from scipy.integrate import solve_ivp
+        o = solve_ivp(self.rhs, (k0, self.k[-1]), self.start(w, k0), method="DOP853", t_eval=self.k, rtol=tol, atol=tol * 1e-2, first_step=k0 / 10)
+        if not o.success:
+            raise RuntimeError(o.message)
+        self.evals = o.nfev
+        self.keep(o.y.T.reshape(len(self.k), 6, N))
+
+    def d(self, x):
+        return np.fft.irfft(self.iw * np.fft.rfft(x, axis=-1), self.N, axis=-1)
+
+    def start(self, w, k0, order=8):
+        """the regular power series in k"""
+        n, N = self.n, self.N
+        R, L, p = (np.zeros((order + 2, N)) for _ in range(3))      # coefficients of k^i
+        R[1], p[0] = 0.5, w
+
+        def mul(a, b):
+            out = np.zeros((order + 2, N))
+            for i in range(order + 2):
+                out[i:] += a[i] * b[:order + 2 - i]
+            return out
+
+        def dk(a):
+            out = np.zeros_like(a)
+            out[:-1] = np.arange(1, order + 2)[:, None] * a[1:]
+            return out
+
+        def sums():
+            Rs, ps, Ls = self.d(R), self.d(p), self.d(L)
+            ps[0] += self.slope
+            Rk, pk, e, term = dk(R), dk(p), np.zeros_like(L), np.zeros_like(L)
+            term[0] = 1
+            for i in range(1, order + 2):                            # e^L
+                e, term = e + term, mul(term, L) / i
+            q = (mul(Rs - R, Rs - R) / 4 - mul(Rk, Rk)) + e / 4
+            a = mul(R, (self.d(Rs) - 2 * Rs + R) / 4 - dk(Rk)) + (n - 1) * q
+            two = mul(mul(R, R), 2 * n * (mul(ps, ps) / 4 - mul(pk, pk)) + self.d(Ls) / 4 - dk(dk(L))) - n * (n - 1) * q
+            pp = mul(R, self.d(self.d(p)) / 4 - dk(pk)) + self.n2 * (mul(ps, Rs - R) / 2 - 2 * mul(pk, Rk))
+            return a, two, pp
+        for m in range(2, order + 1, 2):
+            a, two, pp = (v[i] for v, i in zip(sums(), (m, m, m - 1)))
+            # a = (m+1)(m+2n-2)/2 rho - (n-1)/4 l, two = (m(m-1) + n(n-1))/4 l - n(n-1)(m+1) rho
+            A, B, C, E = (m + 1) * (m + 2 * n - 2) / 2, -(n - 1) / 4, -n * (n - 1) * (m + 1), (m * (m - 1) + n * (n - 1)) / 4
+            R[m + 1], L[m] = (E * a - B * two) / (A * E - B * C), (A * two - C * a) / (A * E - B * C)
+            p[m] = pp / ((m * (m - 1)) / 2 + self.n2 * m)
+        x = k0 ** np.arange(order + 2)
+        x1 = np.r_[0, np.arange(1, order + 2) * x[:-1]]
+        return np.concatenate([x @ R, x1 @ R, x @ p, x1 @ p, x @ L, x1 @ L])
+
+    def second(self, Y):
+        R, Rk, p, pk, L, Lk = Y
+        n = self.n
+        Rs, ps = self.d(R), self.d(p)
+        Rss, pss, Lss = self.d(Rs), self.d(ps), self.d(self.d(L))
+        ps = ps + self.slope
+        h = (Rs - R) / 2
+        A, B, pa, pb = h - Rk, h + Rk, ps / 2 - pk, ps / 2 + pk
+        q = (n - 1) * (A * B + np.exp(L) / 4) / R
+        return (Rss - 2 * Rs + R) / 4 + q, pss / 4 + self.n2 * (A * pb + B * pa) / R, Lss / 4 - n * q / R + 2 * n * pa * pb
+
+    def rhs(self, k, Y):
+        Y = Y.reshape(6, self.N)
+        a, b, c = self.second(Y)
+        return np.concatenate([Y[1], a, Y[3], b, Y[5], c])
+
+    def keep(self, Y):
+        R, Rk, p, pk, L, Lk = np.moveaxis(Y, 1, 0)
+        sec = [self.second(y) for y in Y]
+        Rkk, Lkk = (np.array([v[i] for v in sec]) for i in (0, 2))
+        Rs = self.d(R)
+        h, hk, hs = (Rs - R) / 2, (self.d(Rk) - Rk) / 2, (self.d(Rs) - Rs) / 2
+        Rsk = self.d(Rk)
+        g = -4 * (h * h - Rk * Rk) * np.exp(-L)                     # |grad r|^2
+        gk = -4 * (2 * h * hk - 2 * Rk * Rkk) * np.exp(-L) - g * Lk
+        gs = -4 * (2 * h * hs - 2 * Rk * Rsk) * np.exp(-L) - g * self.d(L)
+        n, r2 = self.n, math.sqrt(2)
+        self.y = (n - 1) * (1 / g - 1), -(n - 1) * gs / g**2, -(n - 1) * gk / g**2
+        self.sig = r2 * (p + self.slope * self.s), r2 * (self.d(p) + self.slope), r2 * pk
+        self.l = np.log(R) - self.s, Rs / R - 1, Rk / R
+        # the equation that is not used: r_bb - r_b (ln f)_b + 2 r phi_b^2 = 0, with ln f less 2 s
+        Rss, Lb = self.d(Rs), self.d(L) / 2 + Lk - 1
+        rbb = (Rss - 2 * Rs + R) / 4 + (Rsk - Rk) + Rkk
+        self.miss = (rbb - (h + Rk) * Lb + 2 * R * (self.d(p) / 2 + self.slope / 2 + pk) ** 2) / R
+
+
+# a center: its field over the period and one rest of it
+
+def near(*names):
+    """modules of this folder, which read the command line when they are loaded"""
+    keep, sys.argv = sys.argv, sys.argv[:1]
+    sys.path.insert(0, HERE)
+    out = [__import__(v) for v in names]
+    sys.argv = keep
+    return out
+
+
+COURSES = os.path.join(HERE, "center_exact_course.csv")
+
+
+def harmonics(D, k):
+    """half period and (n, cos part, sin part) of the field at the center against tau = -ln T"""
+    path, pick = (os.path.join(HERE, "solution_harmonics.csv"), lambda r: r["function"] == "center") if D == 4 else (COURSES, lambda r: float(r["D"]) == D)
+    R = [r for r in csv.DictReader(v for v in open(path) if v[0] != "#") if r["solution"] == str(k) and pick(r)]
+    return float(R[0]["period"]) / 2, np.array([(int(r["n"]), float(r["cos_part"]), float(r["sin_part"])) for r in R]).T
+
+
+class Center:
+    """the center of solution k over its period, its wave, and the rest whose middle is next to the plane's origin. The last stored layer, k = far, is the light cone"""
+
+    def __init__(self, D, k, top=12.0, far=100.0, fine=2.6, course=None, **kw):
+        self.D, self.solution, self.n, self.sq = D, k, D - 2, math.sqrt(D - 1)
+        self.h, (m, a, b) = course or harmonics(D, k)
+        M = fine * m[-1]
+        N = min(v for q in range(4, 14) for v in (2**q, 3 * 2 ** (q - 1), 5 * 2 ** (q - 2)) if v >= M)
+        t = np.outer(2 * np.pi * np.arange(N) / N, m)
+        self.w = np.cos(t) @ a + np.sin(t) @ b
+        self.field = Field(self.n, 2 * self.h, self.w, top=top, far=far, **kw)
+        self.rest()
+
+    def at(self, t, order=0):
+        """sqrt2 phi at the center and its derivatives in tau, signed so that it rises in the rest"""
+        m = np.arange(len(self.w) // 2)
+        c = np.fft.rfft(self.w)[:-1] * (1j * np.pi * m / self.h) ** order * np.where(m > 0, 2, 1) / len(self.w)
+        return self.up * math.sqrt(2) * (np.exp(1j * np.pi / self.h * np.outer(t, m)) @ c).real
+
+    def rest(self):
+        from scipy.optimize import brentq
+        F, h, self.up = self.field, self.h, 1.0
+        rate = np.abs(F.sig[1][-1] / F.l[1][-1])
+        i = np.argmax(rate)
+        g, step = rate[[i - 1, i, (i + 1) % F.N]], F.P / F.N
+        q = 0.5 * (g[0] - g[2]) / (g[0] - 2 * g[1] + g[2]) * step
+        up = -np.sign(F.sig[1][-1][i] / F.l[1][-1][i])
+        self.fixed = F.l[0][-1][i] + q * F.l[1][-1][i] + up * (F.sig[0][-1][i] + q * F.sig[1][-1][i]) + h * self.sq / 2
+        self.up, self.cone_rate = up, g[1]
+        t = np.linspace(-far_turns(h, F.k[-1]), 6 * h, 40001)
+        r = self.at(t, 1)
+        ends = [brentq(lambda u: float(self.at([u], 1)[0]), t[j], t[j + 1], xtol=1e-13) for j in np.where(np.diff(np.sign(r)) != 0)[0]]
+        size = self.at(ends)
+        self.t0, self.A = min(((a, v) for a, u, v in zip(ends, size, size[1:]) if v > u), key=lambda p: abs(-p[0] - self.fixed + self.sq * p[1] - h / 2))
+        self.v = -self.t0 - self.fixed + self.sq * self.A - h / 2
+
+    def slices(self, x):
+        """along the surfaces of the field that the center has at the shares x of the rest: z = ln(r/T), y - 1 and dy/dz, rows by share"""
+        F, t = self.field, self.t0 + self.h * np.asarray(x)
+        want, s, m, slope = self.at(t), t.copy(), np.arange(F.N // 2), 0.0
+        norm, out = np.where(m > 0, 2, 1) / F.N, []
+        for j in range(len(F.k) - 1):
+            def read(s, V):
+                E = np.exp(2j * np.pi / F.P * np.outer(s, m))
+                return [(E @ (np.fft.rfft(v[j])[:-1] * norm)).real for v in V]
+            s = s - slope * (F.k[j] - F.k[max(j - 1, 0)])
+            for _ in range(8):
+                a, b = read(s, F.sig[:2])
+                step = (self.up * a - want) / (self.up * b)
+                s = s - step
+                if np.abs(step).max() < 1e-12:
+                    break
+            sk, ss, lg, ls, lk, y, ys, yk = read(s, (F.sig[2], F.sig[1], F.l[0] + F.s, F.l[1], F.l[2], *F.y))
+            slope = sk / ss
+            out.append((lg - s + t, y - 1, (yk - ys * slope) / (lk - ls * slope)))
+        return [np.array(v).T for v in zip(*out)]
+
+
+def far_turns(h, far):
+    """how far back the rest next to the origin can lie: the last layer is far/2 behind the center's time"""
+    return far / 2 + 6 * h
+
+
+def curve(cut, z):
+    """y - 1 and dy/dz at ln(r/T) = z on every slice"""
+    from scipy.interpolate import CubicHermiteSpline
+    got = []
+    for a, b, c in zip(*cut):
+        j = np.argmax(a > z)
+        got.append([CubicHermiteSpline(a[j - 1:j + 1], b[j - 1:j + 1], c[j - 1:j + 1])(z, i) for i in (0, 1)] if j else (np.nan, np.nan))
+    return np.array(got).T
+
+
+# the relation of notes/REST_LENGTH.md section 1, with the factor of the later reversals at the momentary rate
+
+def plane(c, x, z):
+    """X, T of the points at the shares x and the depth z, and the distances from the last and to the next reversal line"""
+    rn, d = math.sqrt(c.n), c.n * c.h / 2
+    X, T = rn * (c.v - c.sq * c.A + c.h / 2 - c.h * x + z), rn * c.at(c.t0 + c.h * x) + d * c.sq / rn
+    return X, T, (T * c.sq - X) / rn - d, d - (T * c.sq + X) / rn
+
+
+def tails(c, x, z):
+    """y - 1 of the exact tails of the last and of the next reversal, and its z-derivative at fixed field"""
+    tail_y = near("rest_wave")[0].tail_y
+    a, b = plane(c, x, z)[2:]
+    e = 1e-4                                                        # a z-step e moves both distances by -e
+    f = [tail_y(a - q, c.n) + tail_y(b - q, c.n) for q in (0, e, -e)]
+    return f[0], (f[1] - f[2]) / 2 / e
+
+
+def loop(c, x, wave, z, factor=True):
+    """the running value of left over right side for a wave (y - 1, dy/dz) on one curve; points too near the light cone are left out, as in gain_of"""
+    so, rl = near("story_oscillator", "rest_length")
+    y, y1 = wave
+    X, T = plane(c, x, z)[:2]
+    i, rn = (X < 0) & (X * X > 1.02 * T * T + 1) & np.isfinite(y), math.sqrt(c.n)
+    E = np.exp(rn * X[i] / 2)
+    run = rl.flux(c.D, c.h, X[i], T[i], y[i] * E, (y1[i] / rn + y[i] * rn / 2) * E)
+    f = so.tools(c.D)[3](c.at(c.t0 + c.h * x[i], 1)) if factor else 1
+    out = np.full(len(x), np.nan, complex)
+    out[i] = np.cumsum(np.diff(np.r_[0, run]) * f) / rl.target(c.D, c.h)
+    return out
+
+
+def drifting(c, x, z):
+    """the wave as it was taken: steady tail and the term of first order in the drift"""
+    so = near("story_oscillator")[0]
+    _, tail, E2, _ = so.tools(c.D)
+    F, v = c.at(c.t0 + c.h * x, 1), c.at(c.t0 + c.h * x, 2)
+    Q = np.clip(F, 1.2, 7.9)
+    return tail.ev(Q, z) - v * E2.ev(Q, z), tail.ev(Q, z, dy=1) - v * E2.ev(Q, z, dy=1)
+
+
+def readings(c, x, cut, z):
+    full, t = curve(cut, z), tails(c, x, z)
+    return {"drift": drifting(c, x, z), "raw": full, "full": full - np.array(t)}
+
+
+def show(v):
+    return f"{abs(v):.3f} at {np.angle(v) / 2 / math.pi:+.3f}"
