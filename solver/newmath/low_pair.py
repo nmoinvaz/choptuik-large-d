@@ -258,8 +258,6 @@ def runs_rows(found):
 def table_rows(found):
     """one row a solution: the finest block's pair (most harmonics, then most powers), and the spread of all blocks and scalings about it"""
     om, first, second = omegas(), stored(), second_stored()
-    if MUT == "state":
-        found[-1]["runs"][0]["lam"] = str(Decimal(found[-1]["runs"][0]["lam"]) + Decimal("0.001"))
     rows = []
     for k in sorted(set(first) | {r["solution"] for r in found}):
         mine = [r for r in found if r["solution"] == k]
@@ -303,7 +301,7 @@ def limit_rows(rows):
 
 def count_rows(folders):
     """one row a winding count: the walk's count beside the roots listed, and how many of the listed rates lie in one period, -omega < Im <= omega; a second
-    copy of a rate, 2 i omega away, is then left out"""
+    copy of a rate, 2 i omega away, is then left out.  A pair grows when its rate is above 1e-4, which leaves out the exact roots"""
     lists, walks = {}, []
     for folder in folders:
         for name in sorted(os.listdir(folder)):
@@ -315,13 +313,16 @@ def count_rows(folders):
                 lists[r["state_sha256"], r["J"], r["M"]] = r
             elif name.startswith("walk_") and name.endswith("_summary.json") and not r["mutate"]:
                 walks.append(r)
+    if MUT == "state":
+        for w in walks[:1]:
+            w["count"] += 1
     out = []
     for w in walks:
         have = lists[w["state_sha256"], w["J"], w["M"]]
         k, om = int(re.match(r"n(\d+)_", have["state"]).group(1)), have["omega"]
         right = [complex(e["re"], e["im"]) for e in have["eigen"] if e["re"] >= w["line"] and abs(e["im"]) <= have["top"] * om]
-        period = sum(-om + 1e-6 < z.imag <= om + 1e-6 for z in right)
-        out.append([k, w["J"], w["M"], f"{w['line']:g}", w["count"], len(right), period, f"{period / 2:g}", k - 1,
+        period = [z for z in right if -om + 1e-6 < z.imag <= om + 1e-6]
+        out.append([k, w["J"], w["M"], f"{w['line']:g}", w["count"], len(right), len(period), f"{sum(z.real > 1e-4 for z in period) / 2:g}", k - 1,
                     "yes" if w["ok"] and w["count"] == len(right) else "no"])
     return sorted(out)
 
@@ -333,6 +334,8 @@ def read_rows(path):
 
 def tables(folders):
     found = records(folders)
+    if MUT == "state":
+        found[-1]["runs"][0]["lam"] = str(Decimal(found[-1]["runs"][0]["lam"]) + Decimal("0.001"))
     runs = (os.path.join(HERE, "low_pair_runs.csv"), ["solution", "state", "state_sha256", "J", "M", "bits", "root", "tj", "lam", "freq", "last_step"],
             runs_rows(found))
     rows = table_rows(found)
