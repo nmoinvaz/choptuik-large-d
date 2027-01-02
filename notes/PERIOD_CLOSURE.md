@@ -116,8 +116,8 @@ further solution:
 ## 3. The gap in the argument
 
 - **The wave that is seen has the phase the relation asks for, nearly.** At mid-rest y oscillates in the static region
-  between core and light cone. Against $`J_{-\mu}`$ its phase moves by at most 0.013 of a turn per solution at D 4 and
-  by 0.04 from solution 3 to 4 at D 3.5 (`offset`, bar 0.03). Its two zeros nearest the core are 0.41 to 0.44 of a turn
+  between core and light cone. Against $`J_{-\mu}`$ its phase moves by at most 0.026 of a turn per solution at D 4 and
+  by 0.014 from solution 3 to 4 at D 3.5 (`offset`, bar 0.03). Its two zeros nearest the core are 0.41 to 0.44 of a turn
   apart on lines of fixed rapidity, not half a turn (`spacing`, bar 0.06). [REST_WAVE.md](REST_WAVE.md) follows this
   wave: it is the outer tail of the core's own field, and it does not know the period.
 - **Passing a reversal changes the wave.** A wave of frequency Ω across the reversal's line leaves with the factor
@@ -184,6 +184,6 @@ for c in passage slow "states ../core-states" rule beyond forecast limit "plot -
 for c in "spacing ../core-states" "offset ../core-states" corner; do python3 solver/newmath/period_closure.py $c; done
 ```
 
-The first line's commands exit 0. The second line's exit 1: their bars are missed, as told above. Planted faults that
+The first line's commands and `offset` exit 0. `spacing` and `corner` exit 1: their bars are missed. Planted faults that
 exit 1: `passage --mutate=zero`, `slow --mutate=static`, `rule --mutate=mass`, `cone`, `boost` and `place`, and
 `beyond --mutate=mass`, `cone` and `boost`.
