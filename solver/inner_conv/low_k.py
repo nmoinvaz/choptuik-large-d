@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
-"""ln|K|, the size of the source near the center at D = infinity, against the shape at one omega (#1326).
+"""ln|K|, the size of the source near the center at D = infinity, against the shape and the frequency (#1326).
 
 At fixed omega the held solves at shapes l = ln(2 omega / artanh k) above a solution's have the source leading the tail.
-Each power of Y reads g/tail at its own S.  The tail's own factor tau, a line in alpha^2 through the three solves below the
-solution's l (ladder_law_tail.py's `parts`), is taken off, and then
+Each power of Y reads g/tail at its own S, and
 
     ln|K| = ln|unmixed g/tail - tau| - size condition - A(S)
 
-with A(S) the derived mode factor of the solve's own center (sqrtlaw.py, notes/SQRTLAW.md).
+with A(S) the derived mode factor of the solve's own center (sqrtlaw.py, notes/SQRTLAW.md).  tau, the tail's own factor, is
+a line in alpha^2 through the three solves below the solution's l (ladder_law_tail.py's `parts`).  Far above it, and at a
+frequency without a solution, the source is hundreds of times the tail or more and tau is left out.
 
-    low_k.py wide NPZ ... [--write] [--points=181]
-        the readings of held solves at one omega, as kept by `ladder_law_tail.py settle --keep`: those below the solution's
-        l give tau, the others are read.  --write: data/ladder_low_k_wide.csv, one row per solve and power, and
-        data/ladder_low_k_shapes.csv, one row per solve: the line at the middle of the S/S0 that every solve reaches
+    low_k.py solve STATE W:L[:J2] ... --keep=DIR [--m=17] [--J=150] [--exe=ladder/target/release/ladder]
+        held solves at omega W and shape L, each from the one before it, starting at STATE; omega moves in steps of at
+        most 0.3.  J powers, then J2 at the same L.  Each solve is kept in DIR, and the last state in DIR/path.txt
+    low_k.py wide NPZ ... [--write]
+        the readings of held solves at one omega: those below the solution's l give tau, the others are read.
+        --write: data/ladder_low_k_wide.csv, one row per solve and power, and data/ladder_low_k_shapes.csv, one per solve
+    low_k.py low NPZ ... [--write]
+        the same without tau.  --write: data/ladder_low_k_low.csv and data/ladder_low_k_omega.csv
     low_k.py check [--mutate=tau|mode|size]
         a planted K through the same reading; exit 1 when it is not recovered
 
-The NPZ files are I1326-law2-mm5/held/held_w7.96_l*_J*_M*.npz of the raw-data repository (l 5.291 to 6.8).
-A reading swings about a steady line by about 0.1, what dividing the swing of the field's exponent out leaves over.  A solve's
-value is the mean of six estimates of that line at one S/S0: plain means over three windows and a line plus one wave fitted
-over the same three.  Its pm is half the difference of the largest and the smallest of the six: not a bound on the error.
+STATE is e25/n3.txt (omega 4.5356), n5.txt (5.1157) or n8.txt (5.8409) of I1326-law-mm5/law_states.tar.xz of the raw-data
+repository, or a DIR/path.txt.  The NPZ of `wide` are I1326-law2-mm5/held/held_w7.96_l*_J*_M*.npz.
+
+A reading swings about a steady value by about 0.1, what dividing the swing of the field's exponent out leaves over, with
+the period pi/omega in ln S.  A solve's value is the mean of six fits of a wave of that period about a constant or a line:
+see per_solve.  Its pm is half their range: not a bound on the error.
 """
 
 import csv
+import inspect
 import math
 import os
 import sys
@@ -45,10 +53,13 @@ OPT = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in ARGS if a.
 WIDE = f"{HERE}/data/ladder_low_k_wide.csv"
 SHAPES = f"{HERE}/data/ladder_low_k_shapes.csv"
 HEAD = "omega l k J M power S_over_S0 size_condition tau_over_source ln_K_less_size mode_A ln_K turns_K mode_turns".split()
-ZHEAD = ("omega l J M S_over_S0_from to powers ln_K pm mean_lo mean_hi fit_lo fit_hi ripple_amp ripple_period turns_K turns_pm "
-         "mode_A tau_over_source").split()
+ZHEAD = "omega l J M S_over_S0_from to periods powers S_over_S0 ln_K pm slope turns_K turns_pm mode_A tau_over_source".split()
 POWERS = range(609, 99, -1)
 TOP = 0.72
+TAU0 = 0.1  # the size tau is given in tau_over_source where it is not read
+SPAN = 0.6  # the fewest periods of the wave that a solve must reach
+LOWPOWERS, LOWSHAPES = f"{HERE}/data/ladder_low_k_low.csv", f"{HERE}/data/ladder_low_k_omega.csv"
+FLOOR = math.exp(2)  # the fixed point's noise is near e^-6, so the error of a smaller coefficient passes 0.25%
 turn = lambda x: (x + 0.5) % 1 - 0.5
 
 
@@ -74,7 +85,7 @@ def powers(Y, a, w):
     J = len(Y) - 2
     k = shape(Y, w)
     S0 = tail.action(k)[1]
-    js = np.array([j for j in POWERS if j < J and Y[j + 1, 0] != 0])
+    js = np.array([j for j in POWERS if j < J and abs(Y[j + 1, 0]) > FLOOR])
     lt, S = tail.late(k, w, a, js, at=True, top=3 * S0)
     keep = S <= TOP * S0
     js, lt, S = js[keep], lt[keep], S[keep]
@@ -95,76 +106,68 @@ def read(solves, l_solution):
         k, js, x, u = powers(Y, a, w)
         L.append((tail.ell(k, w), k, Y, a, w, js, x, u))
     L.sort(key=lambda s: (s[0], s[2].shape[1]))
-    low = [s for s in L if s[0] < l_solution][-3:]
+    low = [] if l_solution is None else [s for s in L if s[0] < l_solution][-3:]
     rows = []
-    for l, k, Y, a, w, js, x, u in (s for s in L if s[0] >= l_solution):
+    for l, k, Y, a, w, js, x, u in (s for s in L if l_solution is None or s[0] >= l_solution):
         ms, A, mt = mode(Y, a, w)
         size, ph = tail.conditions(k, w)[1], tail.turns_over_tail(k, w)
         alpha2 = lambda k: (1 - k) / (1 + k)
         for j, s, z in zip(js, x, u):
-            v = [interp(s, t[6], t[7]) for t in low]
-            basis = np.array([[1.0, alpha2(t[1])] for t in low])
-            c = [np.array(la.lstsq(basis, part)[0]) for part in (np.real(v), np.unwrap(np.imag(v)))]
-            tau = np.exp((c[0][0] + c[0][1] * alpha2(k)) + 1j * (c[1][0] + c[1][1] * alpha2(k)))
-            source = np.exp(z) - (0 if mut == "tau" else tau)
+            if low:
+                v = [interp(s, t[6], t[7]) for t in low]
+                basis = np.array([[1.0, alpha2(t[1])] for t in low])
+                c = [np.array(la.lstsq(basis, part)[0]) for part in (np.real(v), np.unwrap(np.imag(v)))]
+                tau = np.exp((c[0][0] + c[0][1] * alpha2(k)) + 1j * (c[1][0] + c[1][1] * alpha2(k)))
+                source, lead = np.exp(z) - (0 if mut == "tau" else tau), abs(tau)
+            else:
+                source, lead = np.exp(z), TAU0  # no shape below a solution to read tau from
             d = np.log(source) - (0 if mut == "size" else size)
             m = 0 if mut == "mode" else float(np.interp(s, ms, A))
             f = lambda v: f"{v:.5f}"
             rows.append(dict(zip(HEAD, [
-                f"{w:.6f}", f(l), f(k), len(Y) - 2, 2 * Y.shape[1] - 1, j, f(s), f(size), f"{abs(tau / source):.2e}",
+                f"{w:.6f}", f(l), f(k), len(Y) - 2, 2 * Y.shape[1] - 1, j, f(s), f(size), f"{lead / abs(source):.2e}",
                 f(d.real), f(m), f(d.real - m), f(turn(d.imag / 2 / np.pi - ph)), f(float(np.interp(s, ms, mt))),
             ])))
     return rows
 
 
-def centre_line(s, v, lo, hi):
-    """the value at the middle of lo..hi of a line plus one wave fitted to the reading there, and the wave's size and period"""
-    x = np.linspace(lo, hi, 131)
-    y, best = interp(x, s, v), None
-    for om in np.linspace(20, 50, 301):
-        B = np.array([np.ones_like(x), x - (lo + hi) / 2, np.cos(om * x), np.sin(om * x)]).T
-        c = la.lstsq(B, y, cov=False).x
-        r = float(((B @ c - y) ** 2).sum())
-        if best is None or r < best[0]:
-            best = (r, c, om)
-    _, c, om = best
-    return c[0] + c[1] * ((LOW + HIGH) / 2 - (lo + hi) / 2), math.hypot(c[2], c[3]), 2 * math.pi / om
-
-
-def flatten(s, v):
-    """the reading's value at (LOW + HIGH)/2 two ways, each over three windows: plain means and line plus wave"""
-    d = HIGH - LOW
-    wins = [(LOW, HIGH), (LOW, HIGH - d / 6), (LOW + d / 6, HIGH)]
-    means = [float(interp(np.linspace(lo, hi, 181), s, v).mean()) for lo, hi in wins]
-    fits = [centre_line(s, v, lo, hi) for lo, hi in wins]
-    return means, fits
+def wave_fit(L, y, om, line, at):
+    """the value at ln S = at of a constant, or a line, plus a wave of frequency om in ln S, and the line's slope"""
+    B = np.array([np.ones_like(L)] + ([L - at] if line else []) + [np.cos(om * L), np.sin(om * L)]).T
+    c = la.lstsq(B, y, cov=False).x
+    return float(c[0]), float(c[1]) if line else 0.0
 
 
 def per_solve(rows):
-    """one row of ZHEAD per solve, over the S/S0 that every solve reaches"""
-    global LOW, HIGH
+    """one row of ZHEAD per solve.  The part of the swing that `unmixed` leaves has the period pi/omega in ln S, so it is
+    fitted at that period: on points even in ln S, over all of the range and with an eighth off either end, with and
+    without a trend.  The value is the mean of the six at the middle of the range, and the +- half of their range"""
     groups = {}
     for r in rows:
         groups.setdefault((r["omega"], r["l"], r["J"], r["M"]), []).append(r)
-    LOW = max(min(float(r["S_over_S0"]) for r in g) for g in groups.values())
-    HIGH = min(max(float(r["S_over_S0"]) for r in g) for g in groups.values())
-    HIGH = min(HIGH, LOW + float(OPT.get("width", 0.27)))
     out = []
     for (w, l, J, M), g in groups.items():
         v = lambda name: np.array([float(r[name]) for r in g])
-        s = v("S_over_S0")
-        means, fits = flatten(s, v("ln_K"))
-        t = np.unwrap(v("turns_K")[np.argsort(s)] * 2 * np.pi) / 2 / np.pi
-        turns, tfits = flatten(np.sort(s), t)
-        every = means + [x[0] for x in fits]
-        tevery = turns + [x[0] for x in tfits]
-        inside = [float(r["tau_over_source"]) for r in g if LOW <= float(r["S_over_S0"]) <= HIGH]
+        s, om = v("S_over_S0"), 2 * float(w)
+        o = np.argsort(s)
+        L, y, t = np.log(s[o]), v("ln_K")[o], np.unwrap(v("turns_K")[o] * 2 * np.pi) / 2 / np.pi
+        lo, hi = L[0], L[-1]
+        periods = (hi - lo) * om / 2 / math.pi
+        if periods < SPAN:
+            continue
+        at, cut = (lo + hi) / 2, (hi - lo) / 8
+        fits = {"ln_K": [], "turns_K": []}
+        for a, b in ((lo, hi), (lo + cut, hi), (lo, hi - cut)):
+            x = np.linspace(a, b, 181)
+            for line in (False, True):
+                for name, u in (("ln_K", y), ("turns_K", t)):
+                    fits[name].append(wave_fit(x, np.interp(x, L, u), om, line, at))
+        e = {n: np.array([f[0] for f in fs]) for n, fs in fits.items()}
         f = lambda x: f"{x:.4f}"
         out.append(dict(zip(ZHEAD, [
-            w, l, J, M, f(LOW), f(HIGH), len(inside), f(np.mean(every)), f((max(every) - min(every)) / 2), f(min(means)),
-            f(max(means)), f(min(x[0] for x in fits)), f(max(x[0] for x in fits)), f(np.mean([x[1] for x in fits])),
-            f(np.mean([x[2] for x in fits])), f(turn(np.mean(tevery))), f((max(tevery) - min(tevery)) / 2),
-            f(float(interp((LOW + HIGH) / 2, s, v("mode_A")))), f"{max(inside):.1e}",
+            w, l, J, M, f(s.min()), f(s.max()), f"{periods:.2f}", len(g), f(math.exp(at)), f(e["ln_K"].mean()),
+            f(np.ptp(e["ln_K"]) / 2), f(fits["ln_K"][1][1]), f(turn(e["turns_K"].mean())), f(np.ptp(e["turns_K"]) / 2),
+            f(float(np.interp(math.exp(at), s[o], v("mode_A")[o]))), f"{v('tau_over_source').max():.1e}",
         ])))
     return out
 
@@ -197,16 +200,64 @@ def wide(paths):
         print(*r.values())
     v = [float(r["ln_K"]) for r in out]
     ls = [float(r["l"]) for r in out]
-    slope = float(la.polyfit(ls, v, 1)[0])
-    print(f"ln|K| over l {min(ls):.2f} to {max(ls):.2f}: range {max(v) - min(v):.4f}, slope per 0.1 in l {slope / 10:+.4f}")
+    if len(set(ls)) > 1:
+        slope = float(la.polyfit(ls, v, 1)[0])
+        print(f"ln|K| over l {min(ls):.2f} to {max(ls):.2f}: range {max(v) - min(v):.4f}, slope per 0.1 in l {slope / 10:+.4f}")
     if "write" in OPT:
         write(WIDE, HEAD, rows)
         write(SHAPES, ZHEAD, out)
 
 
+def low(paths):
+    """shapes far above a solution, or at a frequency without one: tau is left out and the window is that of one J"""
+    groups = {}
+    for Y, a, w in load(paths):
+        groups.setdefault((round(w, 6), len(Y) - 2), []).append((Y, a, w))
+    rows, out = [], []
+    for key in sorted(groups):
+        r = read(groups[key], None)
+        rows += r
+        out += per_solve(r) if r else []
+    print(*ZHEAD)
+    for r in out:
+        print(*r.values())
+    if "write" in OPT:
+        write(LOWPOWERS, HEAD, rows)
+        write(LOWSHAPES, ZHEAD, out)
+
+
+def solve(state, items):
+    import ladder_climb as lc
+
+    M, J, keep = int(OPT.get("m", "17")), int(OPT.get("J", "150")), OPT["keep"]
+    src = inspect.getsource(tail.settle)
+    # |Y00| is walked in 6% steps in place of 2%, and in fixed point, since the fields of these shapes are too large for
+    # octo-double; the solve at the end is the same
+    for a, b in (("scale(j), 1.02\n", "scale(j), 1.06\n"), ('else "od"}', 'else "fixed"}')):
+        assert src.count(a) == 1
+        src = src.replace(a, b)
+    exec(src, tail.__dict__)
+    lc.EXE = os.path.abspath(OPT.get("exe", f"{HERE}/ladder/target/release/ladder"))
+    os.makedirs(keep, exist_ok=True)
+    tail.OPT.update({"m": str(M), "path": f"{J},{M}", "threads": "1", "tol": "1e-14", "keep": keep,
+                     "table": f"{keep}/settle.csv"})
+    a, w, Y, Z = lc.read(state)[2:]
+    for item in items:
+        wt, l, *more = item.split(":")
+        wt, l = float(wt), float(l)
+        for wn in np.linspace(w, wt, max(1, math.ceil(abs(wt - w) / 0.3 - 1e-3)) + 1)[1:]:
+            a, w, Y, Z = tail.settle((a, float(wn), Y, Z), [l], [J])
+            print(f"omega {wn:.4f} l {l} J {J} done", flush=True)
+        lc.write(f"{keep}/path.txt", M, J, a, w, Y, Z)
+        for j2 in map(int, more):
+            tail.settle((a, w, Y, Z), [l], [j2])
+            print(f"omega {wt:.4f} l {l} J {j2} done", flush=True)
+
+
 def check():
     """plant K, tau, a mode factor and a wave in the first harmonics of three tail solves and two source solves, then read
     them.  The mode factor here is a stand-in, 0.65 sqrt(S/S0): sqrtlaw.py has its own check"""
+    globals()["FLOOR"] = 0  # planted coefficients have no solver noise
     w, J, lnK, tK, mut = 7.962646, 400, 4.2, -0.24, OPT.pop("mutate", "")
     tau = lambda k: np.exp(-3.4 + 0.5 * (1 - k) / (1 + k) - 2j * np.pi * 0.11)
     factor = lambda x: 0.65 * np.sqrt(x)
@@ -225,7 +276,7 @@ def check():
         g = np.full(len(js), tau(k))
         if l > 5.8:
             x = S / S0(l)
-            wave = 0.1 * np.cos(2 * np.pi * x / 0.19 + 1)  # the swing left over, as large as the real one
+            wave = 0.1 * np.cos(2 * w * np.log(x) + 1)  # the swing left over, as large as the real one
             size, ph = tail.conditions(k, w)[1], tail.turns_over_tail(k, w)
             g = g + np.exp(lnK + size + factor(x) + wave + 2j * np.pi * (tK + ph))
         for j, t, s, z in zip(js, lt, S, g):
@@ -249,6 +300,10 @@ def check():
 
 def main():
     a = [x for x in ARGS if not x.startswith("--")]
+    if a[:1] == ["solve"] and len(a) > 2 and "keep" in OPT:
+        return solve(a[1], a[2:])
+    if a[:1] == ["low"] and len(a) > 1:
+        return low(a[1:])
     if a[:1] == ["wide"] and len(a) > 4:
         return wide(a[1:])
     if a == ["check"] and OPT.get("mutate", "tau") in ("tau", "mode", "size"):
