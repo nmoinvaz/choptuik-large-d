@@ -72,3 +72,12 @@ factor is taken at the local wave number, with the term ½ f″ ∂k that belong
   first order is good to about 5 % for solutions 4 to 6 and 10 % for solution 3, and no more may be claimed.
 - **My steady row** is 0.05 above the runner's 0.74 at solution 3 and equal to or below it elsewhere: I take the linear
   tail c e^{gz} down to z = 0.6, where the full one still has terms of second order.
+
+## 4. Forecast: fields that are not solutions
+
+Written 2027-01-02 07:46 UTC, after STORY_OSCILLATOR.md and its program were read, before any such field is
+calculated. The held fields of rest_held.py have a measured 1 − c/c_t that is not 1. The center's course F(τ) of each
+field that is still on disk goes through the same calculation as that of the solutions, unchanged, with nothing fitted.
+If the calculation is right, it returns 1 − c/c_t within 10 % in size and 0.05 of a turn at every field, over the whole
+turn between solutions 2 and 3. It fails if it stays near 1 where the measured value does not, or if it follows the phase
+but not the size. All fields on disk are used, none is picked.
