@@ -4,18 +4,22 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{xurl}
+\usepackage{url}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \emergencystretch=2em
-\widowpenalty=10000 \clubpenalty=10000
+\widowpenalty=10000 \clubpenalty=10000 \brokenpenalty=10000
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.75}
+\setlength{\leftmargini}{1.4em}
 \makeatletter
 \let\kept@itemize\itemize \def\itemize{\@beginparpenalty\@M\kept@itemize\itemsep=1pt\relax\parsep=2pt\relax\parskip=2pt\relax}
 \makeatother
+\def\UrlBreaks{\do\/}
 \DeclareUrlCommand{\filename}{\urlstyle{tt}\def\UrlBreaks{\do\/\do\_}\def\UrlBigBreaks{}}
 \DeclareRobustCommand{\file}{\filename}
+% at the end of a paragraph: set it one line shorter, where TeX can do so cleanly
+\DeclareRobustCommand{\oneless}{\looseness=-1 }
 \raggedbottom
 \renewcommand{\bibfont}{\footnotesize\raggedright\interlinepenalty=10000 }
 \makeatletter
@@ -53,7 +57,7 @@ Choptuik's solution is the first of a numbered family of DSS solutions~\cite{fam
 
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{periods.pdf}
-\caption{What a period is made of. Left: the echoing period $\Delta$ of solutions 1 to 6 against the dimension, down to $D=3.2$. The axis runs to the left, unlike in Ref.~\cite{family}. Curves 5 and 6 end earlier, where our computation ends. Right: one period of each solution in four dimensions, as a ring. One turn is one period, and the length along a ring is time, clockwise and on the same scale in all rings. Colored: reversals. Gray: rests, the time with $|g|>0.9$ (Sec.~\ref{sec:rests}). The radius of a ring is the period on the scale of the left graph, so the dotted lines lead to the top of the rings. In solutions 2 to 6 the two reversals take nearly the same time, $3.91$ to $3.96$ per period, and two exact reversals take $3.95$. Almost only the rests grow. Solution 1 turns back before it comes to rest.}
+\caption{What a period is made of. Left: the echoing period $\Delta$ of solutions 1 to 6 against the dimension, down to $D=3.2$. The axis runs to the left, unlike in Ref.~\cite{family}. Curves 5 and 6 end earlier, where our computation ends. Right: one period of each solution in four dimensions, as a ring. One turn is one period, and the length along a ring is time, clockwise and on the same scale in all rings. Colored: reversals. Gray: rests, the time with $|g|>0.9$ (Sec.~\ref{sec:rests}). The radius of a ring is the period on the scale of the left graph, so the dotted lines lead to the top of the rings. In solutions 2 to 6 the two reversals take nearly the same time, $3.91$ to $3.96$ per period, and two exact reversals take $3.95$. Almost only the rests grow. Solution 1 turns back before it comes to rest.\oneless{}}
 \label{fig:periods}
 \end{figure*}
 
@@ -76,22 +80,11 @@ As for complex time, Reiterer and Trubowitz note that the analytic continuation 
 
 Our results are computed (Sec.~\ref{sec:checks}) unless we call them derived, conditional or checked symbolically.
 
-\begin{table}[t]
-\caption{The six solutions in four dimensions~\cite{family}. $\Delta$: echoing period; the digits printed agree between the grids, and between the programs where there are several. Modes: number of growing spherical modes. Programs: how many of ours found the solution, the further one of Sec.~\ref{sec:checks} not counted. $p$: the power of Eq.~\eqref{eq:power}.}
-\label{tab:six}
-\begin{ruledtabular}
-\begin{tabular}{ccccc}
-solution & $\Delta$ & modes & programs & $p$\\
-\colrule
-1 & 3.445452402 & 1 & 3 & 1.63\\
-2 & 7.696308523 & 3 & 2 & 2.95\\
-3 & 11.324972345 & 5 & 2 & 4.30\\
-4 & 15.011519052 & 7 & 2 & 5.70\\
-5 & 18.688166428 & 9 & 1 & 7.10\\
-6 & 22.391725483 & 11 & 1 & 8.50\\
-\end{tabular}
-\end{ruledtabular}
-\end{table}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{same.pdf}
+\caption{One reversal of each of the six solutions in four dimensions, drawn over half a period and shifted so that the rate vanishes at $\tau=0$. By eye, solutions 3 to 6 lie on one curve, the exact reversal of Sec.~\ref{sec:exact} (dashed). They differ mostly in how long they rest before and after it. Numbers: the two ends of each solution's half period. Shaded: where the exact curve rests. Between its rests it needs the time $1.97$.}
+\label{fig:same}
+\end{figure}
 
 \section{Rests and reversals on the light cone}
 \label{sec:rests}
@@ -113,15 +106,26 @@ The values $g=\pm1$ belong to a known solution~\cite{Brady1995,Hayward2000,Zhao}
 
 Solution 3 rests for more than half of the time from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$, and for less above.
 
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{same.pdf}
-\caption{One reversal of each of the six solutions in four dimensions, drawn over half a period and shifted so that the rate vanishes at $\tau=0$. By eye, solutions 3 to 6 lie on one curve, the exact reversal of Sec.~\ref{sec:exact} (dashed). They differ mostly in how long they rest before and after it. Numbers: the two ends of each solution's half period. Shaded: where the exact curve rests. Between its rests it needs the time $1.97$.}
-\label{fig:same}
-\end{figure}
-
 \emph{One reversal.} Between two rests the rate changes its sign. Figure~\ref{fig:same} lays one such reversal of each solution on top of the others. In four dimensions those of solutions 3 to 6 cannot be told apart by eye. In Choptuik's solution the next reversal begins before the rate has reached $1$.
 
 The time outside the rests is nearly the same too, from the second solution on. It depends on the bound $0.9$. With $0.8$ or $0.95$ it is another time, but again nearly the same in all of them. A longer period is thus mostly a longer rest. Choptuik's whole period is shorter than two exact reversals.
+
+\begin{table}[t]
+\caption{The six solutions in four dimensions~\cite{family}. $\Delta$: echoing period; the digits printed agree between the grids, and between the programs where there are several. Modes: number of growing spherical modes. Programs: how many of ours found the solution, the further one of Sec.~\ref{sec:checks} not counted. $p$: the power of Eq.~\eqref{eq:power}.}
+\label{tab:six}
+\begin{ruledtabular}
+\begin{tabular}{ccccc}
+solution & $\Delta$ & modes & programs & $p$\\
+\colrule
+1 & 3.445452402 & 1 & 3 & 1.63\\
+2 & 7.696308523 & 3 & 2 & 2.95\\
+3 & 11.324972345 & 5 & 2 & 4.30\\
+4 & 15.011519052 & 7 & 2 & 5.70\\
+5 & 18.688166428 & 9 & 1 & 7.10\\
+6 & 22.391725483 & 11 & 1 & 8.50\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
 
 \section{An exact solution that reverses once}
 \label{sec:exact}
@@ -195,15 +199,15 @@ $D$ & $k=1$ & 2 & 3 & 4 & 5 & 6\\
 
 At $D=4.5$ and $5$ this rule does not forecast solution 6, although its error is below $0.01\%$. Above $D=8$ our solutions do not decide the limit. We have not proved that it is the exact reversal.
 
+\emph{Inside the light cone.} The exact solution also says how the reversal moves inward: along the line $\chi=0$. On each light ray that runs outward, $2m/r^{D-3}$ has a minimum there, with $m$ the mass inside the radius $r$. This quantity measures the strength of gravity and is $1$ at a horizon. In four dimensions it is $1/2$ at rest and $1/4$ in the middle of the exact reversal.
+
+In a DSS solution it rises from zero at the center to its largest value. The radius at which it is largest is the radius of the core. Farther out it has a minimum like that of the exact solution. In four dimensions this minimum follows the exact path in solutions 3 to 6 within $2\%$ in radius, from the light cone to $1.5$ times the radius of the core (Fig.~\ref{fig:path}). Shallow minima, above $0.3$, are left out: they belong to small waves between two reversals. Solution 2 misses the path by up to $3.5\%$, and Choptuik's solution does not follow it.
+
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{path.pdf}
 \caption{One reversal on its way inward, in four dimensions. Left: a light ray that runs outward (gray) meets the reversal at $\bullet$ and the past light cone at $\circ$. By the reversal we mean here the minimum of $2m/r$ outside the core, not the zero of the rate. At $\tau=0$ it crosses the light cone. Right: the radius at $\bullet$ divided by that at $\circ$, on some of the rays, for solutions 3 to 6. Line: the exact path. No number is fitted. The dots end at $1.5$ times the radius of the core (large dots, with the number of the solution).}
 \label{fig:path}
 \end{figure}
-
-\emph{Inside the light cone.} The exact solution also says how the reversal moves inward: along the line $\chi=0$. On each light ray that runs outward, $2m/r^{D-3}$ has a minimum there, with $m$ the mass inside the radius $r$. This quantity measures the strength of gravity and is $1$ at a horizon. In four dimensions it is $1/2$ at rest and $1/4$ in the middle of the exact reversal.
-
-In a DSS solution it rises from zero at the center to its largest value. The radius at which it is largest is the radius of the core. Farther out it has a minimum like that of the exact solution. In four dimensions this minimum follows the exact path in solutions 3 to 6 within $2\%$ in radius, from the light cone to $1.5$ times the radius of the core (Fig.~\ref{fig:path}). Shallow minima, above $0.3$, are left out: they belong to small waves between two reversals. Solution 2 misses the path by up to $3.5\%$, and Choptuik's solution does not follow it.
 
 In other dimensions the path holds as well for solutions 4 to 6, from $D=4.5$ to $6$. At $D=3.5$ and $3.7$ it fails near the core, by about $11\%$ and $5\%$. At $D=7$ the core is so large that no ray is left to test.
 
@@ -218,9 +222,9 @@ The exact reversal thus leads from the light cone to the edge of the core. Betwe
 \begin{equation}
  F=\sqrt2\,\frac{d\phi}{d\ln T} .
 \end{equation}
-Here a reversal is a moment at which $F$ vanishes. Between two reversals $F$ is not steady, and it differs from solution to solution. What the reversals at the center have in common shows when time is allowed to be complex.
+Here a reversal is a moment at which $F$ vanishes. Between two reversals $F$ is not steady, and it differs from solution to solution. What the reversals at the center have in common shows when time is allowed to be complex.\oneless{}
 
-\emph{An example.} A function can be smooth at every real value of its argument and still be infinite at a complex value close by. The simplest example is $x/(1+x^2)$. For real $x$ it passes through zero between a minimum at $x=-1$ and a maximum at $x=1$. It is infinite at $x=\pm i$. The closer two such points lie to the real line, the sharper is the change between the minimum and the maximum.
+\emph{An example.} A function can be smooth at every real value of its argument and still be infinite at a complex value close by. The simplest example is $x/(1+x^2)$. For real $x$ it passes through zero between a minimum at \mbox{$x=-1$} and a maximum at $x=1$. It is infinite at $x=\pm i$. The closer two such points lie to the real line, the sharper is the change between the minimum and the maximum.\oneless{}
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{plane.pdf}
@@ -319,7 +323,7 @@ solves the field equations for every $n$ and every constant $c$, as is checked s
 
 The value $c=0$ gives a homogeneous collapse with flat spatial sections. At $c^*=-2/[(n-1)(n+1)]$ the right-hand side of the last equation has a double zero at $y=1$. There lie the static solution and its time reverse. In the limit $c\to c^*$ from below the solution becomes the exact reversal.
 
-The solution has no horizon, because $|\nabla r|^2=(n-1)(s^2-\tanh^2\chi)/n^2$ is positive.
+The solution has no horizon, because $|\nabla r|^2=$ \mbox{$(n-1)(s^2-\tanh^2\chi)/n^2$} is positive.
 
 \section{The singularity beyond its residue}
 \label{app:cut}
@@ -329,7 +333,7 @@ Near the center write $\phi=\phi_0(t)+\frac12\phi_2(t)\,r^2$ and let $a(t)$ be t
  (n+1)\frac{\ddot a}a&=-2n\,\dot\phi_0^2,\nonumber\\
  \ddot\phi_0+(n+1)\frac{\dot a}a\,\dot\phi_0&=(n+1)\frac{\phi_2}{a^2} .
 \end{align}
-Equation~\eqref{eq:kasner} solves them where the last term is small. Small departures from it are of order $t^\nu$ with $\nu=2(D-2)/(D-1)$. The term with $\phi_2$ has the same power, which produces a logarithm:
+Equation~\eqref{eq:kasner} solves them where the last term is small. Small departures from it are of order $t^\nu$ with \mbox{$\nu=2(D-2)/(D-1)$}. The term with $\phi_2$ has the same power, which produces a logarithm:
 \begin{equation}
  \sqrt2\,\dot\phi_0=\pm\frac1{s\,t}\bigl[1+(A+B\ln t)\,t^\nu+\dots\bigr] .
 \end{equation}
