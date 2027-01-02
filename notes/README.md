@@ -27,6 +27,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [CASCADE_DD.md](CASCADE_DD.md) | Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331) |
 | [CAUCHY_HORIZON.md](CAUCHY_HORIZON.md) | The echoing solutions from their past light cone to their future one (the Cauchy horizon) |
 | [CAUCHY_HORIZON_REVIEW.md](CAUCHY_HORIZON_REVIEW.md) | A second program for the Cauchy horizon: review of notes/CAUCHY_HORIZON.md |
+| [CENTER_COURSE_DATA.md](CENTER_COURSE_DATA.md) | The course of the field at the center during a rest: the data (#1326) |
 | [CENTER_FLIP.md](CENTER_FLIP.md) | The center's reversal by itself is a bounce; what holds the period (#1326) |
 | [CENTER_POLE.md](CENTER_POLE.md) | The pole of the field at the center beside each reversal (#1326) |
 | [CENTER_SHIFT.md](CENTER_SHIFT.md) | Is a miss a phase that one region adds? The period law and the growing-rate chain (#1326) |
