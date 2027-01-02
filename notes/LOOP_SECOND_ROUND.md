@@ -18,27 +18,27 @@ known to me before I began. Nothing below is fitted to them.
 On the plane T, X of a rest both reversal lines stand at the distance d from the origin, T cosh a ∓ X sinh a = d. Write
 E(θ) = exp m(T cosh θ + X sinh θ).
 
-1. **At the next reversal** E(θ) has the growth κ = m cosh(θ − a) against the distance. It passes as E(θ − w₀) in the
-   next rest, with the factor 𝒯(κ) of `passes`, and as E(iπ − θ) with the factor e^(2dκ)/sin πκ. The second part is the
-   one that is reflected in time. Its coefficient i/sinh πΩ is that of PERIOD_CLOSURE.md section 3 with κ = −iΩ. An
-   integration of the master equation at κ = ±0.05 to 0.1 + 0.6 to 1.2 i gives both within 10⁻⁹.
+1. **At the next reversal** E(θ) has the growth γ = m cosh(θ − a) against the distance. It passes as E(θ − w₀) in the
+   next rest, with the factor 𝒯(γ) of `passes`, and as E(iπ − θ) with the factor e^(2dγ)/sin πγ. The second part is the
+   one that is reflected in time. Its coefficient i/sinh πΩ is that of PERIOD_CLOSURE.md section 3 with γ = −iΩ. An
+   integration of the master equation at γ = ±0.05 to 0.1 + 0.6 to 1.2 i gives both within 10⁻⁹.
 2. **The field repeats** with the factor −e^(−d) per rest. So a core's wave E(q) is followed in the next rest by
-   −e^(d(1+2κ))/sin(πκ) E(iπ − q), κ = m cosh(q − a).
+   −e^(d(1+2γ))/sin(πγ) E(iπ − q), γ = m cosh(q − a).
 3. **Its weight at the light cone.** E(θ) enters the misfit with e^(λθ) times the product of 1/𝒯(m cosh(θ + a + 2ai)),
    i ≥ 0, called Π(θ) here (`core_factor`). So the second round over the first is
 
 ```math
-r=-\frac{e^{d(1+2\kappa)}}{\sin\pi\kappa}\;e^{\lambda(q'-q)}\;\frac{\Pi(q')}{\Pi(q)},\qquad \kappa=m\cosh(q-a),\quad q'=i\pi-q\ \ (|{\rm Im}\,q'|<\pi).
+r=-\frac{e^{d(1+2\gamma)}}{\sin\pi\gamma}\;e^{\lambda(q'-q)}\;\frac{\Pi(q')}{\Pi(q)},\qquad \gamma=m\cosh(q-a),\quad q'=i\pi-q\ \ (|{\rm Im}\,q'|<\pi).
 ```
 
-4. **The power of the rest for any n.** |r| = const · e^(−p h) with p = −(n/2)[1 + 2 Re κ + Re(q' − q)/w₀]. It is a
+4. **The power of the rest for any n.** |r| = const · e^(−p h) with p = −(n/2)[1 + 2 Re γ + Re(q' − q)/w₀]. It is a
    function of the center's rate F, not a power of r alone. If this wave is absent in the calculated gain, then
    b e^(−L) = −r.
 5. **The tails.** The tail of the last reversal, E(iπ − θ_t) with m cosh(θ_t − a) = 3/2, is reflected at the next one
-   into the same wave as the tail of the reversal after that. Their ratio is −e^(−8d/n)/sin(πκ) = −e^(−4h)/sin(πκ) with
-   κ = 5/2 + 4/n, **for every n**. This is the part a.
+   into the same wave as the tail of the reversal after that. Their ratio is −e^(−8d/n)/sin(πγ) = −e^(−4h)/sin(πγ) with
+   γ = 5/2 + 4/n, **for every n**. This is the part a.
 
-| D | F | κ | 1/sin πκ | r = C e^(zh): z | C |
+| D | F | γ | 1/sin πγ | r = C e^(zh): z | C |
 |---|---|---|---|---|---|
 | 3.5 | 3 | −0.23 +0.51 i | 0.398 at −0.373 | 0.050 +0.944 i | 0.3 at +0.083 |
 | 3.5 | 2.5 | −0.28 +0.41 i | 0.545 at −0.402 | −0.098 +0.825 i | 0.369 at +0.053 |
@@ -87,7 +87,7 @@ wave. With that term the part changes by at most 2 % when the line is moved by �
 
 ## 4. Forecast from section 3, 2027-01-02 08:55 UTC, before `compare` was run
 
-`loop_second_round.py forecast`, from k_all and κ alone:
+`loop_second_round.py forecast`, from k_all and κ alone, κ the tails' part over its closed form:
 
 ```
 a 0.685 at -0.399, b 0.326 at +0.306 of a turn; k less the new gain: rms 0.065 on the 20 fields between solutions 2 and 3
