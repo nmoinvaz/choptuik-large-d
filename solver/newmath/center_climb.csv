@@ -78,6 +78,85 @@ climb,4,6,,"stretched +10 %, v free",number 6,-0.15701173
 climb,4,6,,"stretched +10 %, v free",number 7,2.0681764
 climb,4,6,,"stretched +10 %, v free",number 8,-0.64921242
 climb,4,6,,"stretched +10 %, v free",number 9,-0.23527668
+climb,4,6,,"stretched -10 %, v held",h,11.196
+climb,4,6,,"stretched -10 %, v held",v,1.2035
+climb,4,6,,"stretched -10 %, v held",slope,46.3
+climb,4,6,,"stretched -10 %, v held",L,6.8044
+climb,4,6,,"stretched -10 %, v held",A,11.243
+climb,4,6,,"stretched -10 %, v held",peak,4.5908
+climb,4,6,,"stretched -10 %, v held",least,1.2549
+climb,4,6,,"stretched -10 %, v held",when,2.4638
+climb,4,6,,"stretched -10 %, v held",last,3.2713
+climb,4,6,,"stretched -10 %, v held",F -2.5,1.2553
+climb,4,6,,"stretched -10 %, v held",F -2,1.3269
+climb,4,6,,"stretched -10 %, v held",F -1.5,1.4936
+climb,4,6,,"stretched -10 %, v held",F -1,1.7443
+climb,4,6,,"stretched -10 %, v held",F -0.75,1.9586
+climb,4,6,,"stretched -10 %, v held",F -0.5,2.3596
+climb,4,6,,"stretched -10 %, v held",F -0.25,3.1767
+climb,4,6,,"stretched -10 %, v held",F +0.25,4.5157
+climb,4,6,,"stretched -10 %, v held",F +0.5,3.7142
+climb,4,6,,"stretched -10 %, v held",F +1,3.1512
+climb,4,6,,"stretched -10 %, v held",F +2,2.6138
+climb,4,6,,"stretched -10 %, v held",left,0.00798
+climb,4,6,,"stretched -10 %, v held",singular value 0,0.44
+climb,4,6,,"stretched -10 %, v held",singular value 1,0.057
+climb,4,6,,"stretched -10 %, v held",singular value 2,0.019
+climb,4,6,,"stretched -10 %, v held",singular value 3,0.011
+climb,4,6,,"stretched -10 %, v held",singular value 4,0.006
+climb,4,6,,"stretched -10 %, v held",singular value 5,0.0048
+climb,4,6,,"stretched -10 %, v held",singular value 6,0.0029
+climb,4,6,,"stretched -10 %, v held",singular value 7,0.0017
+climb,4,6,,"stretched -10 %, v held",number 0,11.195863
+climb,4,6,,"stretched -10 %, v held",number 1,1.2035
+climb,4,6,,"stretched -10 %, v held",number 2,0.16139875
+climb,4,6,,"stretched -10 %, v held",number 3,0.78092341
+climb,4,6,,"stretched -10 %, v held",number 4,-1.7707194
+climb,4,6,,"stretched -10 %, v held",number 5,-0.007872293
+climb,4,6,,"stretched -10 %, v held",number 6,0.74108849
+climb,4,6,,"stretched -10 %, v held",number 7,2.3811029
+climb,4,6,,"stretched -10 %, v held",number 8,1.1196066
+climb,4,6,,"stretched -10 %, v held",number 9,0.51429087
+climb,4,6,,"stretched -10 %, v free",h,11.196
+climb,4,6,,"stretched -10 %, v free",v,1.2239
+climb,4,6,,"stretched -10 %, v free",slope,50.032
+climb,4,6,,"stretched -10 %, v free",L,7.0733
+climb,4,6,,"stretched -10 %, v free",A,11.259
+climb,4,6,,"stretched -10 %, v free",peak,4.6983
+climb,4,6,,"stretched -10 %, v free",least,1.271
+climb,4,6,,"stretched -10 %, v free",when,2.5104
+climb,4,6,,"stretched -10 %, v free",last,3.3023
+climb,4,6,,"stretched -10 %, v free",F -2.5,1.271
+climb,4,6,,"stretched -10 %, v free",F -2,1.3434
+climb,4,6,,"stretched -10 %, v free",F -1.5,1.4885
+climb,4,6,,"stretched -10 %, v free",F -1,1.7105
+climb,4,6,,"stretched -10 %, v free",F -0.75,1.9137
+climb,4,6,,"stretched -10 %, v free",F -0.5,2.3151
+climb,4,6,,"stretched -10 %, v free",F -0.25,3.1911
+climb,4,6,,"stretched -10 %, v free",F +0.25,4.6003
+climb,4,6,,"stretched -10 %, v free",F +0.5,3.7086
+climb,4,6,,"stretched -10 %, v free",F +1,3.147
+climb,4,6,,"stretched -10 %, v free",F +2,2.611
+climb,4,6,,"stretched -10 %, v free",left,0.00813
+climb,4,6,,"stretched -10 %, v free",singular value 0,0.47
+climb,4,6,,"stretched -10 %, v free",singular value 1,0.053
+climb,4,6,,"stretched -10 %, v free",singular value 2,0.022
+climb,4,6,,"stretched -10 %, v free",singular value 3,0.018
+climb,4,6,,"stretched -10 %, v free",singular value 4,0.012
+climb,4,6,,"stretched -10 %, v free",singular value 5,0.0048
+climb,4,6,,"stretched -10 %, v free",singular value 6,0.0031
+climb,4,6,,"stretched -10 %, v free",singular value 7,0.0021
+climb,4,6,,"stretched -10 %, v free",singular value 8,0.00079
+climb,4,6,,"stretched -10 %, v free",number 0,11.195863
+climb,4,6,,"stretched -10 %, v free",number 1,1.2238709
+climb,4,6,,"stretched -10 %, v free",number 2,0.15455506
+climb,4,6,,"stretched -10 %, v free",number 3,0.59200067
+climb,4,6,,"stretched -10 %, v free",number 4,-1.5800913
+climb,4,6,,"stretched -10 %, v free",number 5,-0.0034695819
+climb,4,6,,"stretched -10 %, v free",number 6,0.8040231
+climb,4,6,,"stretched -10 %, v free",number 7,2.3717977
+climb,4,6,,"stretched -10 %, v free",number 8,1.139227
+climb,4,6,,"stretched -10 %, v free",number 9,0.47255219
 fall,3.5,3,,period_tilt.csv,h,6.53981
 fall,3.5,3,,period_tilt.csv,b,0.18385
 fall,3.5,3,,period_tilt.csv,T,4.7869
@@ -134,6 +213,49 @@ fall,5,6,,period_tilt.csv,h,8.22741
 fall,5,6,,period_tilt.csv,b,0.08989
 fall,5,6,,period_tilt.csv,T,8.5298
 fall,5,6,,period_tilt.csv,X,12.9228
+free,4,4,,"from the fall, delta 0.2, M 3",h,7.4797
+free,4,4,,"from the fall, delta 0.2, M 3",v,1.0719
+free,4,4,,"from the fall, delta 0.2, M 3",slope,29.317
+free,4,4,,"from the fall, delta 0.2, M 3",L,5.4145
+free,4,4,,"from the fall, delta 0.2, M 3",A,7.6118
+free,4,4,,"from the fall, delta 0.2, M 3",peak,3.8797
+free,4,4,,"from the fall, delta 0.2, M 3",least,1.4036
+free,4,4,,"from the fall, delta 0.2, M 3",when,2.6899
+free,4,4,,"from the fall, delta 0.2, M 3",last,3.0672
+free,4,4,,"from the fall, delta 0.2, M 3",F -2.5,1.4064
+free,4,4,,"from the fall, delta 0.2, M 3",F -2,1.4379
+free,4,4,,"from the fall, delta 0.2, M 3",F -1.5,1.5418
+free,4,4,,"from the fall, delta 0.2, M 3",F -1,1.843
+free,4,4,,"from the fall, delta 0.2, M 3",F -0.75,2.133
+free,4,4,,"from the fall, delta 0.2, M 3",F -0.5,2.5754
+free,4,4,,"from the fall, delta 0.2, M 3",F -0.25,3.0645
+free,4,4,,"from the fall, delta 0.2, M 3",F +0.25,3.8634
+free,4,4,,"from the fall, delta 0.2, M 3",F +0.5,3.5642
+free,4,4,,"from the fall, delta 0.2, M 3",F +1,2.8496
+free,4,4,,"from the fall, delta 0.2, M 3",F +2,2.1271
+free,4,4,,"from the fall, delta 0.2, M 3",left,0.00122
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 0,0.24
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 1,0.036
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 2,0.01
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 3,0.0068
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 4,0.0055
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 5,0.0036
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 6,0.0025
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 7,0.002
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 8,0.0013
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 9,0.00037
+free,4,4,,"from the fall, delta 0.2, M 3",singular value 10,0.00025
+free,4,4,,"from the fall, delta 0.2, M 3",number 0,7.4796676
+free,4,4,,"from the fall, delta 0.2, M 3",number 1,1.0719322
+free,4,4,,"from the fall, delta 0.2, M 3",number 2,0.21217691
+free,4,4,,"from the fall, delta 0.2, M 3",number 3,3.2656853
+free,4,4,,"from the fall, delta 0.2, M 3",number 4,-3.6098103
+free,4,4,,"from the fall, delta 0.2, M 3",number 5,0.49573641
+free,4,4,,"from the fall, delta 0.2, M 3",number 6,1.4179424
+free,4,4,,"from the fall, delta 0.2, M 3",number 7,-0.039143013
+free,4,4,,"from the fall, delta 0.2, M 3",number 8,0.51130002
+free,4,4,,"from the fall, delta 0.2, M 3",number 9,-0.017426264
+free,4,4,,"from the fall, delta 0.2, M 3",number 10,0.25881972
 measure,4,4,5,solved,q 0,0.02283
 measure,4,4,5,solved,q 1,0.00570
 measure,4,4,5,solved,q 2,0.00347
@@ -863,3 +985,109 @@ measure,4,6,7,mass 2,q 5,0.04863
 measure,4,6,7,mass 2,q 6,0.03467
 measure,4,6,7,mass 2,q 7,0.01657
 measure,4,6,7,mass 2,all,1.51124
+planted,4,4,,found,h,7.3076
+planted,4,4,,found,v,1.238
+planted,4,4,,found,slope,40.12
+planted,4,4,,found,L,6.334
+planted,4,4,,found,A,7.4821
+planted,4,4,,found,peak,4.2138
+planted,4,4,,found,least,1.4291
+planted,4,4,,found,when,2.0128
+planted,4,4,,found,last,3.3161
+planted,4,4,,found,F -2.5,1.4685
+planted,4,4,,found,F -2,1.4291
+planted,4,4,,found,F -1.5,1.5009
+planted,4,4,,found,F -1,1.7664
+planted,4,4,,found,F -0.75,2.0227
+planted,4,4,,found,F -0.5,2.4603
+planted,4,4,,found,F -0.25,3.2046
+planted,4,4,,found,F +0.25,4.1549
+planted,4,4,,found,F +0.5,3.3842
+planted,4,4,,found,F +1,2.6474
+planted,4,4,,found,F +2,2.0872
+planted,4,4,,found,left,0.00003
+planted,4,4,,found,singular value 0,0.06
+planted,4,4,,found,singular value 1,0.031
+planted,4,4,,found,singular value 2,0.014
+planted,4,4,,found,singular value 3,0.0074
+planted,4,4,,found,singular value 4,0.0032
+planted,4,4,,found,singular value 5,0.0026
+planted,4,4,,found,singular value 6,0.0021
+planted,4,4,,found,singular value 7,0.0012
+planted,4,4,,found,singular value 8,0.00099
+planted,4,4,,found,singular value 9,0.00057
+planted,4,4,,found,singular value 10,0.0003
+planted,4,4,,found,number 0,7.3076055
+planted,4,4,,found,number 1,1.2380437
+planted,4,4,,found,number 2,0.17512476
+planted,4,4,,found,number 3,1.078708
+planted,4,4,,found,number 4,-2.2698265
+planted,4,4,,found,number 5,0.46843071
+planted,4,4,,found,number 6,1.3936697
+planted,4,4,,found,number 7,-0.0044516848
+planted,4,4,,found,number 8,0.38446581
+planted,4,4,,found,number 9,-0.027372107
+planted,4,4,,found,number 10,0.1866382
+planted,4,4,,planted,h,7.3058
+planted,4,4,,planted,v,1.2429
+planted,4,4,,planted,slope,40.698
+planted,4,4,,planted,L,6.3795
+planted,4,4,,planted,A,7.4851
+planted,4,4,,planted,peak,4.243
+planted,4,4,,planted,least,1.4296
+planted,4,4,,planted,when,2.0147
+planted,4,4,,planted,last,3.3279
+planted,4,4,,planted,F -2.5,1.4686
+planted,4,4,,planted,F -2,1.4296
+planted,4,4,,planted,F -1.5,1.5015
+planted,4,4,,planted,F -1,1.7654
+planted,4,4,,planted,F -0.75,2.0198
+planted,4,4,,planted,F -0.5,2.456
+planted,4,4,,planted,F -0.25,3.2085
+planted,4,4,,planted,F +0.25,4.1767
+planted,4,4,,planted,F +0.5,3.3861
+planted,4,4,,planted,F +1,2.644
+planted,4,4,,planted,F +2,2.0875
+valley,4,4,,"from the solved course, M 3",h,7.4829
+valley,4,4,,"from the solved course, M 3",v,1.2074
+valley,4,4,,"from the solved course, M 3",slope,45.166
+valley,4,4,,"from the solved course, M 3",L,6.7206
+valley,4,4,,"from the solved course, M 3",A,7.7047
+valley,4,4,,"from the solved course, M 3",peak,4.535
+valley,4,4,,"from the solved course, M 3",least,1.4369
+valley,4,4,,"from the solved course, M 3",when,2.3174
+valley,4,4,,"from the solved course, M 3",last,3.426
+valley,4,4,,"from the solved course, M 3",F -2.5,1.4383
+valley,4,4,,"from the solved course, M 3",F -2,1.4446
+valley,4,4,,"from the solved course, M 3",F -1.5,1.5213
+valley,4,4,,"from the solved course, M 3",F -1,1.7641
+valley,4,4,,"from the solved course, M 3",F -0.75,2.0079
+valley,4,4,,"from the solved course, M 3",F -0.5,2.4417
+valley,4,4,,"from the solved course, M 3",F -0.25,3.2483
+valley,4,4,,"from the solved course, M 3",F +0.25,4.4171
+valley,4,4,,"from the solved course, M 3",F +0.5,3.4974
+valley,4,4,,"from the solved course, M 3",F +1,2.6927
+valley,4,4,,"from the solved course, M 3",F +2,2.1777
+valley,4,4,,"from the solved course, M 3",left,0.00113
+valley,4,4,,"from the solved course, M 3",singular value 0,0.25
+valley,4,4,,"from the solved course, M 3",singular value 1,0.039
+valley,4,4,,"from the solved course, M 3",singular value 2,0.011
+valley,4,4,,"from the solved course, M 3",singular value 3,0.0072
+valley,4,4,,"from the solved course, M 3",singular value 4,0.0055
+valley,4,4,,"from the solved course, M 3",singular value 5,0.003
+valley,4,4,,"from the solved course, M 3",singular value 6,0.0023
+valley,4,4,,"from the solved course, M 3",singular value 7,0.002
+valley,4,4,,"from the solved course, M 3",singular value 8,0.0013
+valley,4,4,,"from the solved course, M 3",singular value 9,0.00048
+valley,4,4,,"from the solved course, M 3",singular value 10,0.00029
+valley,4,4,,"from the solved course, M 3",number 0,7.4828861
+valley,4,4,,"from the solved course, M 3",number 1,1.2073524
+valley,4,4,,"from the solved course, M 3",number 2,0.16431452
+valley,4,4,,"from the solved course, M 3",number 3,0.90601186
+valley,4,4,,"from the solved course, M 3",number 4,-2.5507517
+valley,4,4,,"from the solved course, M 3",number 5,0.52182204
+valley,4,4,,"from the solved course, M 3",number 6,1.3890907
+valley,4,4,,"from the solved course, M 3",number 7,0.0010618204
+valley,4,4,,"from the solved course, M 3",number 8,0.44416608
+valley,4,4,,"from the solved course, M 3",number 9,0.00019398083
+valley,4,4,,"from the solved course, M 3",number 10,0.15797584
