@@ -7,6 +7,20 @@ compared with its powers |V|^lambda.  Theta is printed for five D, and the size 
 
     rest_length_review.py [--mutate=line|power]   exit 1 when a comparison fails.  line: the bound 3/2 of the factor taken
         as 1.6.  power: lambda without its half turn
+    rest_length_review.py factor [D F ...] [--mutate=place|line]   the factor that the core's wave takes at the reversals, for
+        each pair D F, as size and turns; without pairs a table over D and F.  Exit 1 when a check fails.  place: the
+        reversals' lines taken at the rest's own rapidity instead of half a boost before it
+
+The factor of the core's wave (`core_factor`).  A steady self-similar core of rate F has the tail dy ~ (r/T)^g with
+    (F^2 - 1) g^2 + n F^2 g + 2 n F^2 = 0
+(notes/PERIOD_CLOSURE.md section 4 for a steady rate).  On the plane X = sqrt(n) ln r, t = sqrt(2n)|phi|, where
+ln T = -t/(sqrt(n) F) at the center, Psi = r^(n/2) dy is then one plane wave exp(m (t cosh q + X sinh q)),
+    m cosh q = g/(sqrt(n) F),   m sinh q = (n/2 + g)/sqrt(n),   m^2 = 2 - n/4,
+with a complex rapidity q.  On its way back from a later rest to the light cone of an earlier one it passes the reversals
+at the rapidities -w0/2, -3 w0/2, ..., w0 = 2 artanh(1/s), and takes at each the inverse of `passes`:
+    factor = prod over i >= 0 of 1/passes(m cosh(q + w0/2 + i w0)).
+The root g with Im q < 0 counts: the part |v|^lambda, lambda = mu + i pi/w0, holds exp(-(pi/w0) Im q) of it, and the
+conjugate wave is smaller by exp(2 (pi/w0) Im q).  The steady rate is an assumption; F changes during a rest.
 """
 
 import math
@@ -25,10 +39,60 @@ def geometry(D):
     return n, a, math.exp(-a) - math.sqrt(n) / 4, math.exp(a) + math.sqrt(n) / 4
 
 
+LINE = 1.6 if MUT == "line" else 1.5
+
+
 def passes(k):
     """what e^(k chi) is multiplied by from before a reversal to after it, in Psi"""
-    c = 1.6 if MUT == "line" else 1.5
+    c = LINE
     return math.exp(math.lgamma(1 + k) + math.lgamma(k) - 2 * math.lgamma(0.5 + k)) * (k - c) / (k + c)
+
+
+def core_rapidity(D, F):
+    """m and the complex rapidity of the tail of a steady core of rate F, and how far cosh^2 - sinh^2 is from 1"""
+    n = D - 2
+    g = mp.polyroots([F * F - 1, n * F * F, 2 * n * F * F])
+    if abs(mp.im(g[0])) < 1e-12:
+        sys.exit(f"D {D:g}, F {F:g}: the tail does not oscillate, and there is no such factor")
+    m = mp.sqrt(2 - mp.mpf(n) / 4)
+    for root in g:
+        cosh, sinh = root / (mp.sqrt(n) * F) / m, (mp.mpf(n) / 2 + root) / mp.sqrt(n) / m
+        q = mp.log(cosh + sinh)
+        if mp.im(q) < 0:
+            return m, q, float(abs(cosh**2 - sinh**2 - 1))
+
+
+def core_factor(D, F):
+    """the factor as a complex number, its size and its angle those of the docstring"""
+    _, a, _, _ = geometry(D)
+    m, q, _ = core_rapidity(D, F)
+    out = mp.mpc(1)
+    for i in range(60):
+        k = m * mp.cosh(q + (0 if MUT == "place" else a) + 2 * a * i)
+        out /= mp.exp(mp.loggamma(1 + k) + mp.loggamma(k) - 2 * mp.loggamma(0.5 + k)) * (k - LINE) / (k + LINE)
+        if abs(k) > 1e9:
+            return complex(out)
+
+
+# size and turns at D 4, computed for the review by the product of rest_length.py (`between`), a separate program
+KNOWN = {1.6: (0.533, 0.213), 1.8: (0.571, 0.242), 2.0: (0.602, 0.263), 2.3: (0.642, 0.286)}
+
+
+def factor(pairs):
+    size_turns = lambda z: (abs(z), math.atan2(z.imag, z.real) / 2 / math.pi)  # noqa: E731
+    mp.mp.dps = 30
+    bad = 0
+    for F, known in KNOWN.items():
+        got = size_turns(core_factor(4.0, F))
+        bad |= abs(got[0] - known[0]) > 1e-3 or abs(got[1] - known[1]) > 1e-3
+        print(f"check D 4 F {F:g}: {got[0]:.4f} at {got[1]:+.4f} of a turn, for {known[0]:.3f} at {known[1]:+.3f}")
+    wave = max(core_rapidity(D, F)[2] for D in (3.5, 4.0, 5.0) for F in (1.6, 2.0, 2.3))
+    bad |= wave > 1e-12
+    print(f"check: the tail solves the wave equation within {wave:.0e}")
+    for D, F in pairs or [(D, F) for D in (3.5, 4.0, 4.5, 5.0) for F in (1.6, 1.8, 2.0, 2.2, 2.4)]:
+        print("D {:g} F {:g}: {:.4f} at {:+.4f} of a turn".format(D, F, *size_turns(core_factor(D, F))))
+    print("FAIL" if bad else "pass")
+    return int(bad)
 
 
 def integrated(k, L=9.0):
@@ -83,4 +147,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    words = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if words[:1] == ["factor"] and len(words) % 2 == 1:
+        sys.exit(factor(list(zip(map(float, words[1::2]), map(float, words[2::2])))))
+    sys.exit(main() if not words else __doc__)
