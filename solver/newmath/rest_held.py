@@ -29,6 +29,7 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
   plotwave [--check]                                     rest_held_wave.svg
 
 --points=N changes the grid, --push=P1,P2 the pushes. walk: --second=P1,P2 reads every field from a second pair too, --keep=DIR keeps every state,
+--bar=B accepts a Newton step below B (3e-5 by default; the closing matrix's own noise passes that beyond h 7.5), --verbose=1 prints every step,
 --pieces=S doubles the pieces of a start that has S/2. Keep them near 0.3 in the clock: with 0.6 Newton's method fails at these steps. Float64, D 4. One field takes about a minute on one core."""
 import json
 import math
