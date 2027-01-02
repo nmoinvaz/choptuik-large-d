@@ -43,15 +43,16 @@ The states are the RT states of the raw-data repositories and solver/cauchy/data
         uniform collapse; which has a regular center.  Exits 1 on any failure.  s_n: s^2 = n in the solution.  const:
         1/(n - 1) scaled in f.  frw: the uniform collapse's metric doubled.  brady: 4 pi kappa^2
         = 1/2 in Brady's equations.  horizon: c of the other sign in the apparent-horizon check.
-    reversal.py exact [--mutate=s_n|law|coef]
+    reversal.py exact [--mutate=s_n|law|coef|shift]
         sympy and a shooting run.  (a) ds^2 = r^2 [(dtheta^2 - dchi^2)/(n - 1) + dOmega_n^2], r^n = cosh chi e^(s theta),
         phi = -(theta + s ln cosh chi)/(sqrt 2 n) solves Ric = 2 n dphi dphi (n = 2, 3, 4 from the Ricci tensor; any n from the
         equations of the sphere reduction).  (b) On its ingoing null rays g obeys the formula, and y = (n - 1)(P - 1),
-        q = sqrt 2 r phi_v/r_v are algebraic in g.  (c) The ODEs of y and q on a null surface follow from the field
-        equations.  (d) Among solutions that keep the static solution's scaling with s free, the one leaving the static
+        q = sqrt 2 r phi_v/r_v are algebraic in g.  In the time -chi, d(-chi) = (s + g) dtau, the reversal is the curve
+        g = -tanh(chi + w/2): for any n, and from r and phi in numbers at D = 4, 5 and 7.  (c) The ODEs of y and q on a
+        null surface follow from the field equations.  (d) Among solutions that keep the static solution's scaling with s free, the one leaving the static
         solution returns to its time reverse only at s^2 = n + 1 (if it stays in |a| < 1, a = d ln r^n / d chi).
         s_n: s^2 = n in (a), (b).  law: s - g in the formula.  coef: 1 % errors in the q formula, the wave equation of (c)
-        and the flow of (d).  Each must exit 1.
+        and the flow of (d).  shift: w/2 left out of the tanh.  Each must exit 1.
 
     reversal.py line [--mutate=k|flow]
         sympy, D = 4.  Christodoulou's system (1.1) of Ann. Math. 140, 607 (1994), in alpha and theta = r dphi/dr at constant u:
@@ -1137,7 +1138,7 @@ def family():
 
 def exact():
     import sympy as sp
-    assert MUT in (None, "s_n", "law", "coef"), MUT
+    assert MUT in (None, "s_n", "law", "coef", "shift"), MUT
     bad, off = [], sp.Rational(101 if MUT == "coef" else 100, 100)
 
     def say(residuals, text):
@@ -1180,6 +1181,23 @@ def exact():
     dg = sp.diff(gT, T) * (1 - T ** 2) / (-dlnr)                     # dg/dtau, tau = -ln r
     law = (1 - gT ** 2) * (s + (-gT if MUT == "law" else gT))
     say([(dg - law).subs(s, ss)], "any n: on the null ray, dg/dtau = (1 - g^2)(s + g)")
+    ew = (s + 1) / (s - 1)
+    half = 0 if MUT == "shift" else (ew - 1) / (ew + 1)              # tanh(w/2)
+    say([gT + (T + half) / (1 + half * T)], "any n: on the null ray, g = -tanh(chi + w/2)")
+    say([(1 / dlnr - (s + gT)).subs(s, ss), -sp.diff(gT, T) * (1 - T ** 2) - (1 - gT ** 2)],
+        "any n: d(-chi) = (s + g) dtau, so dg/d(-chi) = 1 - g^2")
+    for D in (4, 5, 7):
+        d = D - 2
+        sd, h = math.sqrt(d + (0 if MUT == "s_n" else 1)), 1e-30
+        z = np.linspace(-6, 6, 241) + 1j * h                         # theta = chi; the imaginary part gives d/d chi
+        rate = np.imag(np.log(np.cosh(z)) + sd * z) / h / d          # d ln r / d chi
+        gn = -np.imag(z + sd * np.log(np.cosh(z))) / h / d / rate    # sqrt 2 dphi / d ln r
+        w = math.log((sd + 1) / (sd - 1))
+        miss = [np.abs(gn + np.tanh(z.real + (0 if MUT == "shift" else w / 2))).max(), np.abs(1 / rate - sd - gn).max()]
+        ok = max(miss) < 1e-12
+        print(("ok   " if ok else "FAIL ") + f"D = {D}, from r and phi: largest miss of the tanh {miss[0]:.0e}, of the time {miss[1]:.0e}")
+        if not ok:
+            bad.append("tanh")
     root = {s: ss}
     q = -(2 * off * s + (s * s + 1) * g) / (s * s + 1 + 2 * s * g)
     qT = (1 - s * T) / (T - s)                                       # sqrt 2 r phi_v / r_v on the same point

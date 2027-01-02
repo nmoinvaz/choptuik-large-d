@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="662" viewBox="0 0 1000 662" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#2a78d6"]{fill:#2a78d6}[stroke="#2a78d6"]{stroke:#2a78d6}[fill="#1baf7a"]{fill:#1baf7a}[stroke="#1baf7a"]{stroke:#1baf7a}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
+<rect width="1000" height="662" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How far each solution's reversal is from the exact one</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Largest |dg/dτ − exact| on the reversal, in percent of the largest exact rate. Lower is better. Lines join the states of one solution.</text>
+<line x1="22.0" y1="88.0" x2="42.0" y2="88.0" stroke="#4a3aa7" stroke-width="2.4"/>
+<circle cx="32" cy="88" r="4.5" fill="#4a3aa7"/>
+<text x="49.0" y="93.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 1</text>
+<line x1="134.0" y1="88.0" x2="154.0" y2="88.0" stroke="#2a78d6" stroke-width="2.4"/>
+<circle cx="144" cy="88" r="4.5" fill="#2a78d6"/>
+<text x="161.0" y="93.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 2</text>
+<line x1="246.0" y1="88.0" x2="266.0" y2="88.0" stroke="#1baf7a" stroke-width="2.4"/>
+<circle cx="256" cy="88" r="4.5" fill="#1baf7a"/>
+<text x="273.0" y="93.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 3</text>
+<line x1="358.0" y1="88.0" x2="378.0" y2="88.0" stroke="#eda100" stroke-width="2.4"/>
+<circle cx="368" cy="88" r="4.5" fill="#eda100"/>
+<text x="385.0" y="93.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 4</text>
+<line x1="470.0" y1="88.0" x2="490.0" y2="88.0" stroke="#eb6834" stroke-width="2.4"/>
+<circle cx="480" cy="88" r="4.5" fill="#eb6834"/>
+<text x="497.0" y="93.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 5</text>
+<line x1="582.0" y1="88.0" x2="602.0" y2="88.0" stroke="#e34948" stroke-width="2.4"/>
+<circle cx="592" cy="88" r="4.5" fill="#e34948"/>
+<text x="609.0" y="93.0" font-size="13.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">solution 6</text>
+<line x1="228.6" y1="134.0" x2="228.6" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="228.6" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4</text>
+<line x1="402.6" y1="134.0" x2="402.6" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="402.6" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="576.6" y1="134.0" x2="576.6" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="576.6" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">6</text>
+<line x1="750.6" y1="134.0" x2="750.6" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="750.6" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">7</text>
+<line x1="924.6" y1="134.0" x2="924.6" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="924.6" y="569.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">8</text>
+<line x1="72.0" y1="544.1" x2="942.0" y2="544.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="548.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="72.0" y1="513.2" x2="942.0" y2="513.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="517.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="72.0" y1="472.4" x2="942.0" y2="472.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="476.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="72.0" y1="441.5" x2="942.0" y2="441.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="445.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="72.0" y1="410.7" x2="942.0" y2="410.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="414.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="72.0" y1="369.9" x2="942.0" y2="369.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="373.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<line x1="72.0" y1="339.0" x2="942.0" y2="339.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="343.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="72.0" y1="308.2" x2="942.0" y2="308.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="312.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
+<line x1="72.0" y1="267.4" x2="942.0" y2="267.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="271.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="72.0" y1="236.5" x2="942.0" y2="236.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="240.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="72.0" y1="205.7" x2="942.0" y2="205.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="209.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="72.0" y1="164.9" x2="942.0" y2="164.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="168.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">50</text>
+<line x1="72.0" y1="134.0" x2="942.0" y2="134.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="66.0" y="138.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">100</text>
+<line x1="72.0" y1="554.0" x2="942.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<line x1="72.0" y1="134.0" x2="72.0" y2="554.0" stroke="#52514e" stroke-width="1"/>
+<text x="507.0" y="588.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="28.5" y="344.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.5 344.0)">departure (% of the largest exact rate)</text>
+<line x1="72.0" y1="339.0" x2="942.0" y2="339.0" stroke="#52514e" stroke-width="1.2"/>
+<text x="946.0" y="343.0" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">1 %</text>
+<line x1="72.0" y1="290.1" x2="942.0" y2="290.1" stroke="#52514e" stroke-width="1.2"/>
+<text x="946.0" y="294.1" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">3 %</text>
+<line x1="72.0" y1="236.5" x2="942.0" y2="236.5" stroke="#52514e" stroke-width="1.2"/>
+<text x="946.0" y="240.5" font-size="12.5" fill="#0b0b0b" text-anchor="start" font-weight="normal">10 %</text>
+<path d="M106.8,152.6 L132.9,161.3 L141.6,161.9 L159.0,162.9 L179.9,165.1 L190.3,166.1 L228.6,169.0 L272.1,171.2 L359.1,173.5 L402.6,173.8 L576.6,173.2 L924.6,168.6" fill="none" stroke="#4a3aa7" stroke-width="1.6"/>
+<circle cx="106.8" cy="152.6" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 3.3: 65.868 % (polar)</title></circle>
+<circle cx="132.9" cy="161.3" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 3.45: 54.221 % (polar)</title></circle>
+<circle cx="141.6" cy="161.9" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 3.5: 53.395 % (rt)</title></circle>
+<circle cx="159.0" cy="162.9" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 3.6: 52.195 % (polar)</title></circle>
+<circle cx="179.9" cy="165.1" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 3.72: 49.732 % (polar)</title></circle>
+<circle cx="190.3" cy="166.1" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 3.78: 48.659 % (polar)</title></circle>
+<circle cx="228.6" cy="169.0" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 4: 45.519 % (rt)</title></circle>
+<circle cx="272.1" cy="171.2" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 4.25: 43.323 % (polar)</title></circle>
+<circle cx="359.1" cy="173.5" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 4.75: 41.223 % (polar)</title></circle>
+<circle cx="402.6" cy="173.8" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 5: 40.888 % (polar)</title></circle>
+<circle cx="576.6" cy="173.2" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 6: 41.445 % (polar)</title></circle>
+<circle cx="924.6" cy="168.6" r="3.6" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="0.8"><title>solution 1, D 8: 45.921 % (polar)</title></circle>
+<path d="M106.4,248.0 L120.9,248.3 L147.0,252.6 L181.8,256.0 L216.6,248.1 L228.6,246.9 L251.4,246.0 L321.0,248.9 L402.6,251.6 L408.0,251.6 L495.0,248.8 L576.6,243.0 L616.8,239.8 L750.6,229.1" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
+<circle cx="106.4" cy="248.0" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 3.2975: 7.718 % (polar)</title></circle>
+<circle cx="120.9" cy="248.3" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 3.38125: 7.672 % (polar)</title></circle>
+<circle cx="147.0" cy="252.6" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 3.53125: 6.961 % (polar)</title></circle>
+<circle cx="181.8" cy="256.0" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 3.73125: 6.456 % (polar)</title></circle>
+<circle cx="216.6" cy="248.1" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 3.93125: 7.702 % (polar)</title></circle>
+<circle cx="228.6" cy="246.9" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 4: 7.929 % (rt)</title></circle>
+<circle cx="251.4" cy="246.0" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 4.13125: 8.086 % (polar)</title></circle>
+<circle cx="321.0" cy="248.9" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 4.53125: 7.572 % (polar)</title></circle>
+<circle cx="402.6" cy="251.6" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 5: 7.119 % (rt)</title></circle>
+<circle cx="408.0" cy="251.6" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 5.03125: 7.133 % (polar)</title></circle>
+<circle cx="495.0" cy="248.8" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 5.53125: 7.593 % (polar)</title></circle>
+<circle cx="576.6" cy="243.0" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 6: 8.639 % (rt)</title></circle>
+<circle cx="616.8" cy="239.8" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 6.23125: 9.279 % (polar)</title></circle>
+<circle cx="750.6" cy="229.1" r="3.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="0.8"><title>solution 2, D 7: 11.822 % (rt)</title></circle>
+<path d="M89.4,335.1 L92.9,331.7 L99.8,327.8 L106.8,326.4 L111.1,326.6 L115.5,327.2 L124.2,330.0 L132.9,334.0 L141.6,339.2 L150.3,345.0 L159.0,351.4 L167.7,357.5 L176.4,363.2 L185.1,367.7 L193.8,370.9 L202.5,367.2 L211.2,360.8 L219.9,355.8 L228.6,351.9 L237.3,342.7 L246.0,342.2 L256.4,344.7 L266.9,343.7 L277.3,343.5 L287.8,342.0 L298.2,338.2 L306.9,335.5 L315.6,333.2 L324.3,331.0 L350.4,326.7 L376.5,324.6 L402.6,324.0 L437.4,323.8 L472.2,316.4 L507.0,309.4 L541.8,303.0 L576.6,297.5 L611.4,292.5 L646.2,288.1 L698.4,282.3 L750.6,277.1 L802.8,272.4 L855.0,268.1 L907.2,264.2" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
+<circle cx="89.4" cy="335.1" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.2: 1.093 % (rt)</title></circle>
+<circle cx="92.9" cy="331.7" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.22: 1.178 % (rt)</title></circle>
+<circle cx="99.8" cy="327.8" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.26: 1.286 % (rt)</title></circle>
+<circle cx="106.8" cy="326.4" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.3: 1.328 % (rt)</title></circle>
+<circle cx="111.1" cy="326.6" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.32452: 1.321 % (rt)</title></circle>
+<circle cx="115.5" cy="327.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.35: 1.306 % (rt)</title></circle>
+<circle cx="124.2" cy="330.0" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.4: 1.224 % (rt)</title></circle>
+<circle cx="132.9" cy="334.0" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.45: 1.121 % (rt)</title></circle>
+<circle cx="141.6" cy="339.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.5: 0.995 % (rt)</title></circle>
+<circle cx="150.3" cy="345.0" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.55: 0.875 % (rt)</title></circle>
+<circle cx="159.0" cy="351.4" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.6: 0.758 % (rt)</title></circle>
+<circle cx="167.7" cy="357.5" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.65: 0.661 % (rt)</title></circle>
+<circle cx="176.4" cy="363.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.7: 0.582 % (rt)</title></circle>
+<circle cx="185.1" cy="367.7" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.75: 0.525 % (rt)</title></circle>
+<circle cx="193.8" cy="370.9" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.8: 0.489 % (rt)</title></circle>
+<circle cx="202.5" cy="367.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.85: 0.531 % (rt)</title></circle>
+<circle cx="211.2" cy="360.8" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.9: 0.614 % (rt)</title></circle>
+<circle cx="219.9" cy="355.8" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 3.95: 0.686 % (rt)</title></circle>
+<circle cx="228.6" cy="351.9" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4: 0.749 % (rt)</title></circle>
+<circle cx="237.3" cy="342.7" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.05: 0.922 % (rt)</title></circle>
+<circle cx="246.0" cy="342.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.1: 0.930 % (rt)</title></circle>
+<circle cx="256.4" cy="344.7" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.16: 0.880 % (rt)</title></circle>
+<circle cx="266.9" cy="343.7" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.22: 0.900 % (rt)</title></circle>
+<circle cx="277.3" cy="343.5" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.28: 0.905 % (rt)</title></circle>
+<circle cx="287.8" cy="342.0" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.34: 0.935 % (rt)</title></circle>
+<circle cx="298.2" cy="338.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.4: 1.019 % (rt)</title></circle>
+<circle cx="306.9" cy="335.5" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.45: 1.083 % (rt)</title></circle>
+<circle cx="315.6" cy="333.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.5: 1.140 % (rt)</title></circle>
+<circle cx="324.3" cy="331.0" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.55: 1.197 % (rt)</title></circle>
+<circle cx="350.4" cy="326.7" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.7: 1.319 % (rt)</title></circle>
+<circle cx="376.5" cy="324.6" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 4.85: 1.382 % (rt)</title></circle>
+<circle cx="402.6" cy="324.0" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 5: 1.401 % (rt)</title></circle>
+<circle cx="437.4" cy="323.8" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 5.2: 1.409 % (rt)</title></circle>
+<circle cx="472.2" cy="316.4" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 5.4: 1.662 % (rt)</title></circle>
+<circle cx="507.0" cy="309.4" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 5.6: 1.947 % (rt)</title></circle>
+<circle cx="541.8" cy="303.0" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 5.8: 2.245 % (rt)</title></circle>
+<circle cx="576.6" cy="297.5" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 6: 2.544 % (rt)</title></circle>
+<circle cx="611.4" cy="292.5" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 6.2: 2.842 % (rt)</title></circle>
+<circle cx="646.2" cy="288.1" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 6.4: 3.138 % (rt)</title></circle>
+<circle cx="698.4" cy="282.3" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 6.7: 3.579 % (rt)</title></circle>
+<circle cx="750.6" cy="277.1" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 7: 4.021 % (rt)</title></circle>
+<circle cx="802.8" cy="272.4" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 7.3: 4.466 % (rt)</title></circle>
+<circle cx="855.0" cy="268.1" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 7.6: 4.916 % (rt)</title></circle>
+<circle cx="907.2" cy="264.2" r="3.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="0.8"><title>solution 3, D 7.9: 5.372 % (rt)</title></circle>
+<path d="M115.5,423.7 L124.2,425.9 L132.9,427.2 L141.6,427.7 L159.0,427.6 L176.4,427.8 L193.8,429.8 L211.2,434.1 L228.6,441.1 L246.0,450.4 L263.4,452.6 L272.0,445.1 L280.8,435.3 L298.2,420.9 L315.6,411.4 L332.6,405.6 L333.0,405.0 L350.4,402.6 L367.8,402.4 L385.2,404.6 L402.6,408.7 L416.5,402.9 L433.9,394.1 L451.3,385.0 L454.8,383.1 L470.5,374.8 L489.6,365.1 L576.6,332.1 L681.0,309.8 L750.6,299.7 L924.6,281.8" fill="none" stroke="#eda100" stroke-width="1.6"/>
+<circle cx="115.5" cy="423.7" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.35: 0.149 % (rt)</title></circle>
+<circle cx="124.2" cy="425.9" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.4: 0.142 % (rt)</title></circle>
+<circle cx="132.9" cy="427.2" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.45: 0.138 % (rt)</title></circle>
+<circle cx="141.6" cy="427.7" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.5: 0.136 % (rt)</title></circle>
+<circle cx="159.0" cy="427.6" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.6: 0.137 % (rt)</title></circle>
+<circle cx="176.4" cy="427.8" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.7: 0.136 % (rt)</title></circle>
+<circle cx="193.8" cy="429.8" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.8: 0.130 % (rt)</title></circle>
+<circle cx="211.2" cy="434.1" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 3.9: 0.118 % (rt)</title></circle>
+<circle cx="228.6" cy="441.1" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4: 0.101 % (rt)</title></circle>
+<circle cx="246.0" cy="450.4" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.1: 0.082 % (rt)</title></circle>
+<circle cx="263.4" cy="452.6" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.2: 0.078 % (rt)</title></circle>
+<circle cx="272.0" cy="445.1" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.24941: 0.092 % (rt)</title></circle>
+<circle cx="280.8" cy="435.3" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.3: 0.115 % (rt)</title></circle>
+<circle cx="298.2" cy="420.9" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.4: 0.159 % (rt)</title></circle>
+<circle cx="315.6" cy="411.4" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.5: 0.197 % (rt)</title></circle>
+<circle cx="332.6" cy="405.6" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.59783: 0.224 % (rt)</title></circle>
+<circle cx="333.0" cy="405.0" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.6: 0.227 % (rt)</title></circle>
+<circle cx="350.4" cy="402.6" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.7: 0.240 % (rt)</title></circle>
+<circle cx="367.8" cy="402.4" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.8: 0.241 % (rt)</title></circle>
+<circle cx="385.2" cy="404.6" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 4.9: 0.229 % (rt)</title></circle>
+<circle cx="402.6" cy="408.7" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 5: 0.209 % (rt)</title></circle>
+<circle cx="416.5" cy="402.9" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 5.08: 0.238 % (rt)</title></circle>
+<circle cx="433.9" cy="394.1" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 5.18: 0.290 % (rt)</title></circle>
+<circle cx="451.3" cy="385.0" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 5.28: 0.356 % (rt)</title></circle>
+<circle cx="454.8" cy="383.1" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 5.3: 0.371 % (rt)</title></circle>
+<circle cx="470.5" cy="374.8" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 5.39: 0.448 % (rt)</title></circle>
+<circle cx="489.6" cy="365.1" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 5.5: 0.557 % (rt)</title></circle>
+<circle cx="576.6" cy="332.1" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 6: 1.169 % (rt)</title></circle>
+<circle cx="681.0" cy="309.8" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 6.6: 1.930 % (polar)</title></circle>
+<circle cx="750.6" cy="299.7" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 7: 2.419 % (polar)</title></circle>
+<circle cx="924.6" cy="281.8" r="3.6" fill="#eda100" stroke="#fcfcfb" stroke-width="0.8"><title>solution 4, D 8: 3.613 % (polar)</title></circle>
+<path d="M228.6,480.3 L280.8,496.1 L315.6,484.4 L367.8,453.3 L402.6,447.0 L441.7,453.6 L463.5,444.8 L480.9,428.9 L507.0,407.0 L533.1,389.3 L554.8,377.3 L576.6,367.2 L598.4,358.5 L620.1,351.1 L634.8,346.6 L637.5,345.8 L649.8,342.4 L663.6,338.8 L681.0,334.7 L698.4,330.9 L714.9,327.6 L750.6,321.2 L794.1,314.5 L837.6,308.7 L924.6,299.0" fill="none" stroke="#eb6834" stroke-width="1.6"/>
+<circle cx="228.6" cy="480.3" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 4: 0.042 % (flow)</title></circle>
+<circle cx="280.8" cy="496.1" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 4.3: 0.029 % (flow)</title></circle>
+<circle cx="315.6" cy="484.4" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 4.5: 0.038 % (flow)</title></circle>
+<circle cx="367.8" cy="453.3" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 4.8: 0.077 % (flow)</title></circle>
+<circle cx="402.6" cy="447.0" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 5: 0.088 % (flow)</title></circle>
+<circle cx="441.7" cy="453.6" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 5.225: 0.076 % (flow)</title></circle>
+<circle cx="463.5" cy="444.8" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 5.35: 0.093 % (flow)</title></circle>
+<circle cx="480.9" cy="428.9" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 5.45: 0.133 % (flow)</title></circle>
+<circle cx="507.0" cy="407.0" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 5.6: 0.217 % (flow)</title></circle>
+<circle cx="533.1" cy="389.3" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 5.75: 0.323 % (flow)</title></circle>
+<circle cx="554.8" cy="377.3" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 5.875: 0.423 % (flow)</title></circle>
+<circle cx="576.6" cy="367.2" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6: 0.532 % (rt)</title></circle>
+<circle cx="598.4" cy="358.5" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.125: 0.646 % (rt)</title></circle>
+<circle cx="620.1" cy="351.1" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.25: 0.763 % (rt)</title></circle>
+<circle cx="634.8" cy="346.6" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.3342: 0.844 % (polar)</title></circle>
+<circle cx="637.5" cy="345.8" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.35: 0.860 % (rt)</title></circle>
+<circle cx="649.8" cy="342.4" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.4205: 0.928 % (rt)</title></circle>
+<circle cx="663.6" cy="338.8" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.5: 1.005 % (rt)</title></circle>
+<circle cx="681.0" cy="334.7" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.6: 1.102 % (rt)</title></circle>
+<circle cx="698.4" cy="330.9" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.7: 1.200 % (rt)</title></circle>
+<circle cx="714.9" cy="327.6" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 6.7947: 1.292 % (rt)</title></circle>
+<circle cx="750.6" cy="321.2" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 7: 1.492 % (rt)</title></circle>
+<circle cx="794.1" cy="314.5" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 7.25: 1.735 % (flow)</title></circle>
+<circle cx="837.6" cy="308.7" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 7.5: 1.976 % (rt)</title></circle>
+<circle cx="924.6" cy="299.0" r="3.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="0.8"><title>solution 5, D 8: 2.457 % (polar)</title></circle>
+<path d="M228.6,541.9 L315.6,542.3 L402.6,491.0 L576.6,401.9 L750.6,342.1 L924.6,315.2" fill="none" stroke="#e34948" stroke-width="1.6"/>
+<circle cx="228.6" cy="541.9" r="3.6" fill="#e34948" stroke="#fcfcfb" stroke-width="0.8"><title>solution 6, D 4: 0.011 % (flow)</title></circle>
+<circle cx="315.6" cy="542.3" r="3.6" fill="#e34948" stroke="#fcfcfb" stroke-width="0.8"><title>solution 6, D 4.5: 0.010 % (flow)</title></circle>
+<circle cx="402.6" cy="491.0" r="3.6" fill="#e34948" stroke="#fcfcfb" stroke-width="0.8"><title>solution 6, D 5: 0.033 % (flow)</title></circle>
+<circle cx="576.6" cy="401.9" r="3.6" fill="#e34948" stroke="#fcfcfb" stroke-width="0.8"><title>solution 6, D 6: 0.244 % (flow)</title></circle>
+<circle cx="750.6" cy="342.1" r="3.6" fill="#e34948" stroke="#fcfcfb" stroke-width="0.8"><title>solution 6, D 7: 0.932 % (flow)</title></circle>
+<circle cx="924.6" cy="315.2" r="3.6" fill="#e34948" stroke="#fcfcfb" stroke-width="0.8"><title>solution 6, D 8: 1.708 % (polar)</title></circle>
+<text x="16.0" y="650.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">reversal_departure.csv (reversal_panels.py states)</text>
+<text x="16.0" y="634.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="634.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">numerical evidence; only solved states are drawn</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="650" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

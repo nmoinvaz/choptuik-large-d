@@ -1,0 +1,23 @@
+--- a/solver/newmath/flow_period/src/flow.rs
++++ b/solver/newmath/flow_period/src/flow.rs
+@@ -17,7 +17,7 @@
+     pub g1: DD,
+     pub gs1: DD,
+     ig: DD,
+-    w: Vec<DD>,
++    pub w: Vec<DD>,
+     gs: Vec<DD>,
+     gbs: Vec<DD>,
+     c0: Vec<DD>,
+--- a/solver/newmath/flow_period/src/main.rs
++++ b/solver/newmath/flow_period/src/main.rs
+@@ -737,7 +737,8 @@
+                 for w in fr {
+                     let st = stage(&s.g[j], &y);
+                     let q2 = (s.dim - DD::ONE) * (st.gs1 / st.g1 - DD::ONE);
+-                    println!("{t:e} {:e} {:e} {:e}", st.p[0].hi, st.g1.hi, q2.hi);
++                    let phi = y[s.g[j].m - 1] - st.w[0] * f(2.0) / s.dim; // phi on the cone
++                    println!("{t:e} {:e} {:e} {:e} {:e}", st.p[0].hi, st.g1.hi, q2.hi, phi.hi);
+                     y = step(&s.g[j], &y, None, f(w * q), false).0;
+                     t += w * q;
+                 }
