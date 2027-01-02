@@ -2,7 +2,7 @@
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 Every decimal number, and every whole one of two or more digits, must be covered by a check here.  What it does not see: words.
 Mutations, each must fail: digit, extra, cite, period (solution 6), rest (the bound of a rest, 0.8 for 0.9), area (the exact area with D in place of D - 1), miss (solution 6's area), residue (1/sqrt(D - 2)), delta (solution 6's distance), peaks (the spread),
-limit (the elliptic value), program (the two programs' distances), plane (the continuation to complex time)"""
+limit (the elliptic value), program (the two programs' distances), plane (the continuation to complex time), sign (the field of Fig. 1 upside down), length (the extra direction of Fig. 3 half as curved)"""
 import csv
 import math
 import re
@@ -31,6 +31,15 @@ def has(label, *texts, ok=True):
 
 
 say(subprocess.run([sys.executable, "-B", "plot_figures.py", "--check"], capture_output=True, cwd=HERE).returncode == 0, "the figures are what plot_figures.py draws")
+shape = lambda f, tag: [[tuple(map(float, q.split(","))) for q in t.split()] for t in re.findall(rf'<{tag}[^>]* points="([^"]*)"', (HERE / f).read_text(encoding="utf-8"))]
+at = lambda p, x: next(b + (x - a) / (c - a) * (d - b) for (a, b), (c, d) in zip(p, p[1:]) if a <= x < c)
+field, speed_ = shape("rest.svg", "polyline"); field = [(x, -y if mut == "sign" else y) for x, y in field]; zero = (max(y for _, y in speed_) + min(y for _, y in speed_)) / 2; unit = zero - min(y for _, y in speed_)
+slopes = [((at(field, x + 2) - at(field, x - 2)) / 4, (zero - at(speed_, x)) / unit) for x in range(50, 314, 3)]; big = max(abs(a) for a, _ in slopes)      # y runs down: a falling field has a positive slope
+say(max(abs(a / big - b) for a, b in slopes) < 0.06, "Fig. 1: the field changes at the rate drawn below it, and falls where the rate is positive")
+wide = [tuple(map(float, q)) for q in re.findall(r'<rect x="([\d.]+)" y="18" width="([\d.]+)"[^>]*fill="#ece8dd"', (HERE / "rest.svg").read_text(encoding="utf-8"))]; say(len(wide) == 4 and abs((wide[1][1] + wide[2][1]) / (wide[3][0] - wide[1][0]) - 0.74) < 0.006 and "solution 4 for $74\\%$" in tex, "Fig. 1: the shaded part of a period is the share of rest in the text")
+glass = shape("exact.svg", "polygon")[1]; turn = next(p for p in shape("exact.svg", "polyline") if 360 < p[0][0] < 440 and len(p) > 50); right = glass[:len(glass) // 2]; mid = (max(x for x, _ in glass) + min(x for x, _ in glass)) / 2
+length = [(x - mid) ** (0.5 if mut == "length" else 1) for x, _ in right]; drawn = [at(sorted((b, a) for a, b in turn), y) for _, y in right[1:-1]]; top, px = max(a for a, _ in turn), 64 / 2.4      # field sqrt 2 phi = -(s/n) ln(length), zero at the shortest
+say(max(abs((top - a) / px - math.sqrt(3) / 2 * math.log(v / min(length))) for a, v in zip(drawn, length[1:-1])) < 0.03, "Fig. 3: the field is minus the logarithm of the extra direction's length, times sqrt(D - 1)/(D - 2)")
 run = subprocess.run([sys.executable, "-B", str(NEW / "reversal_plane.py"), "--check"] + (["--mutate=data"] if mut == "plane" else []), capture_output=True); has("the continuation to complex time", "at the distance $\\delta=0.169$", ok=run.returncode == 0)
 S = rows("hp/data/solutions_all_D.csv"); per = {int(r["solution"]): float(r["Delta"]) for r in S if float(r["D"]) == 4 and r["best"] == "1" and int(r["solution"]) < 7}
 if mut == "period": per[6] += 0.02

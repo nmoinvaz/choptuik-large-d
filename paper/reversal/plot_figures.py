@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The figures of the paper, as SVG at column width (360 px print at 3.4 in) or page width (760 px).  Colors: one per solution (hp/solution_colors.py); the exact reversal is black.
-  rest.svg      the field of solution 4 on the past light cone at D = 4, and its rate: rests and reversals       solver/newmath/cone_waves.csv
-  same.svg      the rate of solutions 1 to 6 at D = 4, one reversal of each on top of the other                  cone_waves.csv
-  exact.svg     the exact reversal as a spacetime, and the rate along a light ray in it                          by formula
+"""The figures of the paper, as SVG.  The exact reversal is black.  rest, same and exact use the helpers, the sizes and the solution colors of paper/family/plot_figures.py; the others are older, 360 px at column width with colors of their own.
+  rest.svg      the field of solution 4 on the past light cone at D = 4, and its rate; shaded: |g| > 0.9        solver/newmath/cone_waves.csv
+  same.svg      the rate of solutions 1 to 6 at D = 4, one reversal of each over half a period                   cone_waves.csv
+  exact.svg     the exact reversal: spacetime, extra direction and field at one place, rate along a ray          by formula
   speed.svg     how fast the rate changes against the rate itself, D = 4                                         cone_waves.csv
   area.svg      the area of one reversal against D, and its miss against the number of the solution              reversal.csv, center_pole_sixth.csv
   plane.svg     the rate at the center beside a reversal, for real and for complex time                          reversal_plane_curve.csv, reversal_plane.csv
@@ -11,7 +11,10 @@
   peaks.svg     the distance times the two largest rates against D                                               center_pole.csv, center_pole_sixth.csv
 
     python3 plot_figures.py [OUTDIR] [--check]     --check draws into a temporary folder and compares"""
+import contextlib
 import csv
+import importlib.util
+import io
 import math
 import sys
 import tempfile
@@ -55,33 +58,72 @@ def exact(n):
     for i in range(2401): c = -16 + i * 32 / 2400; T = math.tanh(c); p.append((-((c - 0) * s + math.log(math.cosh(c))) / n, -(1 + s * T) / (s + T)))      # tau = -ln r along theta = chi
     p.sort(); i = next(i for i in range(len(p) - 1) if p[i][1] < 0 <= p[i + 1][1]); z = p[i][0] - p[i][1] * (p[i + 1][0] - p[i][0]) / (p[i + 1][1] - p[i][1]); return [(a - z, b) for a, b in p]
 
-# 1 rests and reversals
-p, h = rate(4, -3.2, 17); f, F = 0.0, []
-for (a, b), (c, d) in zip(p, p[1:]): F.append((a, f)); f += (b + d) / 2 * (c - a)
-m = (max(v for _, v in F) + min(v for _, v in F)) / 2; s = new(); xm, ym = axes(s, X, 20, W, 92, (-3.2, 17), (-5, 5), "time τ along the light cone", "field √2 φ", [0, 5, 10, 15], [-4, 0, 4])
-line(s, [(xm(a), ym(b - m)) for a, b in F], COL[4], 2); Y2 = 20 + 92 + 58; xg, yg = axes(s, X, Y2, W, 92, (-3.2, 17), (-1.25, 1.25), "time τ along the light cone", "its rate g", [0, 5, 10, 15], [-1, 0, 1])
-for k in range(-1, 3):
-    a, b = max(-3.2, k * h + 1.3), min(17, (k + 1) * h - 1.3)
-    if b > a: s.add(f'<rect x="{xg(a):.1f}" y="{Y2}" width="{xg(b) - xg(a):.1f}" height="92" fill="#e9e7e1"/>')
-    if 0.9 * h < k * h < 17 or k == 0: [line(s, [(xm(k * h), u), (xm(k * h), v)], SOFT, 0.8, DASH) for u, v in ((20, 112), (Y2, Y2 + 92))]; s.text(xm(k * h), 14, "reversal", 11, INK, anchor="middle")
-line(s, [(xg(a), yg(b)) for a, b in p], COL[4], 2); [s.text(xg((k + 0.5) * h), yg(0) + 4, "rest", 11, INK, anchor="middle") for k in (0, 1)]; save(s, "rest.svg", Y2 + 92 + 42)
+def _family():
+    """the helpers and the colors of the first paper's figures, so that both papers look alike"""
+    keep = sys.argv; sys.argv = ["plot_figures.py", "--only=none"]; spec = importlib.util.spec_from_file_location("family_figures", ROOT / "paper/family/plot_figures.py"); m = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()): spec.loader.exec_module(m)
+    sys.argv = keep; return m
 
-# 2 one reversal of each solution
-s = new(); xm, ym = axes(s, X, 12, W, 176, (-4, 4), (-1.15, 1.45), "time τ from the reversal", "rate g", [-4, -2, 0, 2, 4], [-1, 0, 1])
-for k in (1, 2, 3, 4, 5, 6): q, _ = rate(k, -4, 4); line(s, [(xm(a), ym(b)) for a, b in q], COL[k], 1.6 if k < 6 else 4)
-line(s, [(xm(a), ym(b)) for a, b in exact(2) if -4 <= a <= 4], INK, 1.2, DASH)
-for k, x, y in ((1, 2.25, -0.62), (2, 2.75, 0.62)): s.text(xm(x), ym(y), f"solution {k}", 11, COL[k], anchor="middle")
-s.text(xm(-3.9), ym(1.25), "solutions 3 to 6 lie on the exact curve (dashed)", 11, INK); save(s, "same.svg", 12 + 176 + 42)
 
-# 3 the exact reversal
-n, sq = 2, math.sqrt(3); s = new(760); w3, h3 = 300, 190; xm, ym = axes(s, 54, 26, w3, h3, (-3, 3), (-3, 3), "χ (outward to the right)", "time −θ", [-3, 0, 3], [-3, 0, 3]); s.text(54, 15, "the spacetime", 12, INK)
-mix = lambda t: "#" + "".join(f"{round(a + (b - a) * t):02x}" for a, b in zip((0xf3, 0xd9, 0xc9), (0xc9, 0xdc, 0xf3)))
-for i in range(60): c = -3 + (i + 0.5) / 10; g = -(1 + sq * math.tanh(c)) / (sq + math.tanh(c)); s.add(f'<rect x="{xm(c - 0.05):.1f}" y="26" width="{w3 / 60 + 0.4:.2f}" height="{h3}" fill="{mix((g + 1) / 2)}"/>')
-for v in range(-9, 10):
-    q = [(xm(-3 + i / 20), ym(-(v * 1.0 - math.log(math.cosh(-3 + i / 20))) / sq)) for i in range(121) if -3 <= -(v * 1.0 - math.log(math.cosh(-3 + i / 20))) / sq <= 3]
-    if len(q) > 1: line(s, q, "#8d8a82", 0.8)
-line(s, [(xm(2.9), ym(-2.9)), (xm(-2.7), ym(2.7))], INK, 2); arrow(s, (xm(-2.6), ym(2.6)), (xm(-2.8), ym(2.8)), INK, 7); s.text(xm(0.3), ym(0.55), "light falling in", 11, INK); s.text(xm(2.9), ym(2.6), "at rest, g = −1", 11, INK, anchor="end"); s.text(xm(-2.9), ym(-2.85), "at rest, g = +1", 11, INK)
-xm, ym = axes(s, 440, 26, w3, h3, (-3, 3), (-1.15, 1.15), "time τ along the ray", "rate g", [-3, 0, 3], [-1, 0, 1]); s.text(440, 15, "what the ray meets", 12, INK); line(s, [(xm(a), ym(b)) for a, b in exact(2) if -3 <= a <= 3], INK, 2); save(s, "exact.svg", 26 + h3 + 42)
+P = _family(); SQ3 = math.sqrt(3); REST = 0.9; SHADE = "#ece8dd"
+
+
+def crossings(p, v):
+    """where a curve takes the value v"""
+    return [a + (v - b) / (d - b) * (c - a) for (a, b), (c, d) in zip(p, p[1:]) if (b - v) * (d - v) < 0 or b == v]
+
+
+def rest():
+    """solution 4 on the light cone; shaded where |g| > 0.9"""
+    lo, hi = -2.6, 17.2; p, h = rate(4, lo, hi); f, F = 0.0, [(p[0][0], 0.0)]
+    for (a, b), (c, d) in zip(p, p[1:]): f -= (b + d) / 2 * (c - a); F.append((c, f))      # g = -d(sqrt 2 phi)/d tau
+    m = (max(v for _, v in F) + min(v for _, v in F)) / 2; ends = sorted([lo] * (abs(p[0][1]) > REST) + crossings(p, REST) + crossings(p, -REST) + [hi] * (abs(p[-1][1]) > REST)); rests = [(a, b) for a, b in zip(ends, ends[1:]) if abs(next(v for t, v in p if t > (a + b) / 2)) > REST]
+    svg = P.sheet(P.COLUMN); x, w, hh = 44, 274, 78; X = P.span(lo, hi, x, x + w)
+    for y, lim, name, ticks, pts in ((18, 4.6, "field √2 φ", (-3, 0, 3), [(a, b - m) for a, b in F]), (18 + hh + 54, 1.2, "its rate g", (-1, 0, 1), p)):
+        Y = P.span(-lim, lim, y + hh, y)
+        for a, b in rests: svg.add(f'<rect x="{X(a):.1f}" y="{y}" width="{X(b) - X(a):.1f}" height="{hh}" fill="{SHADE}"/>')
+        P.light(svg, x, y, w, hh, X, Y, "time τ along the light cone", name, (0, 5, 10, 15), ticks); P.line(svg, [(X(a), Y(b)) for a, b in pts], P.COL[4], 2.2)
+        for a, b in rests:
+            if b - a > 4: P.text(svg, X((a + b) / 2), y + hh / 2 + 4 if y > 50 else y + hh - 7, "rest", INK, "middle")
+    for k in range(3): P.text(svg, X(k * h), 12, "reversal", INK, "middle")
+    return svg, 18 + 2 * hh + 54 + 40
+
+
+def same():
+    """one reversal of each solution, over half a period"""
+    svg = P.sheet(P.COLUMN); x, y, w, h = 44, 10, 274, 190; X, Y = P.span(-5.9, 5.9, x, x + w), P.span(-1.24, 1.24, y + h, y); P.light(svg, x, y, w, h, X, Y, "time τ from the reversal", "rate g", (-4, -2, 0, 2, 4), (-1, 0, 1))
+    for k in (6, 5, 4, 3, 2, 1):
+        half = WAVE[k][0][2] / 2; q, _ = rate(k, -half, half); q = [(X(a), Y(b)) for a, b in q]; P.line(svg, q, P.COL[k], 2.4)
+        for end, side in ((q[0], 1), (q[-1], -1)): P.dot(svg, *end, P.COL[k], 3.4)
+        P.text(svg, q[-1][0], q[-1][1] + (-9 if k > 2 else 19), str(k), P.COL[k], "middle", 14); P.text(svg, q[0][0] - 5 * (k == 1), q[0][1] - 10, str(k), P.COL[k], "middle", 14)
+    P.line(svg, [(X(a), Y(b)) for a, b in exact(2) if -2.2 <= a <= 2.2], INK, 1.3, "5 3"); return svg, y + h + 40
+
+
+def reversal():
+    """the exact reversal at D = 4: n = 2, s = sqrt 3, upward the time t = -chi"""
+    n, s, half = 2, SQ3, math.atanh(1 / SQ3); svg = P.sheet(P.PAGE); y, h, T = 34, 196, 3.0; Y = P.span(-T, T, y + h, y); u = h / (2 * T); g = lambda t: math.tanh(t - half); ln = math.log; ch = math.cosh
+    mix = lambda v: "#" + "".join(f"{round(b + abs(v) * (a - b)):02x}" for a, b in zip((0xf0, 0xcd, 0xb4) if v < 0 else (0xb9, 0xd3, 0xee), (0xff, 0xff, 0xff)))
+    x, w = 44, 176; R = w / u / 2; X = P.span(-R, R, x, x + w); N_ = 98
+    for i in range(N_): t = -T + (i + 0.5) * 2 * T / N_; svg.add(f'<rect x="{x}" y="{Y(t + T / N_):.2f}" width="{w}" height="{h / N_ + 0.5:.2f}" fill="{mix(g(t))}"/>')
+    for j in range(-12, 13):
+        q = [(X(c), Y(t)) for t in (-T + i * T / 60 for i in range(121)) for c in ((j * 0.9 - ln(ch(t))) / s,) if -R <= c <= R]
+        if len(q) > 1: P.line(svg, q, "#8d8a82", 0.8)
+    P.light(svg, x, y, w, h, X, Y, "place θ (outward →)", "time −χ", (-2, 0, 2), (), left=30); [P.text(svg, x - 7, Y(v) + 4, P.plain(v), SOFT, "end", 11.5) for v in (-2, 0, 2)]
+    a, b = (X(R - 0.1), Y(-R + 0.1)), (X(-R + 0.1), Y(R - 0.1)); P.line(svg, [a, (b[0] + 5, b[1] + 5)], INK, 2); svg.add(f'<polygon fill="{INK}" points="{b[0]:.1f},{b[1]:.1f} {b[0] + 10:.1f},{b[1] + 3.5:.1f} {b[0] + 3.5:.1f},{b[1] + 10:.1f}"/>')
+    P.text(svg, x + w - 6, y + 15, "at rest, g = 1", INK, "end"); P.text(svg, x + 6, y + h - 8, "at rest, g = −1"); P.text(svg, x, 12, "the spacetime"); P.text(svg, x, 27, "black: light falling in")
+    P.text(svg, 340, 12, "at one place θ,", INK, "middle"); P.text(svg, 340, 27, "time upward as on the left", INK, "middle"); P.line(svg, [(262, Y(0)), (428, Y(0))], SOFT, 1, "2 3")
+    x, w = 262, 82; X = P.span(-10.2, 10.2, x, x + w); side = [(t, ch(t)) for t in (-T + i * T / 60 for i in range(121))]; svg.add(f'<polygon fill="{SHADE}" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round" points="' + " ".join(f"{X(v):.1f},{Y(t):.1f}" for t, v in side) + " " + " ".join(f"{X(-v):.1f},{Y(t):.1f}" for t, v in reversed(side)) + '"/>')
+    P.text(svg, x + w / 2, y + h + 17, "length of the", INK, "middle"); P.text(svg, x + w / 2, y + h + 32, "extra direction", INK, "middle"); [P.text(svg, x - 9, Y(v) + 4, P.plain(v), SOFT, "end", 11.5) for v in (-2, 0, 2)]
+    x, w = 364, 64; X = P.span(-2.15, 0.25, x, x + w); P.line(svg, [(X(-s / n * ln(v)), Y(t)) for t, v in side], INK, 2); svg.line(x, y + h, x + w, y + h, P.PALE); P.text(svg, x + w / 2, y + h + 34, "field √2 φ", INK, "middle")
+    for v in (-2, -1, 0): svg.line(X(v), y + h, X(v), y + h + 4, P.PALE); P.text(svg, X(v), y + h + 17, P.plain(v), SOFT, "middle", 11.5)
+    tau = lambda t: (t * s - ln(ch(t))) / n; x, w, hh = 480, 184, 72; C = [-7 + i / 100 for i in range(1701)]; marks = [half + math.atanh(v) for v in (-REST, 0, REST)]
+    for y, name, f, word in ((34, "time −χ", lambda t: t, "symmetric"), (34 + hh + 52, "time τ = −ln r", lambda t: tau(t) - tau(half), "slow, then fast")):
+        c = f(half); X, Yg = P.span(c - 3, c + 3, x, x + w), P.span(-1.2, 1.2, y + hh, y); P.light(svg, x, y, w, hh, X, Yg, name, "rate g", (-2, 0, 2), (-1, 0, 1)); P.line(svg, [(X(f(t)), Yg(g(t))) for t in C if -3 <= f(t) - c <= 3], INK, 2); [P.dot(svg, X(f(t)), Yg(g(t)), INK, 3.6, 1) for t in marks]; P.text(svg, x + w, y + hh - 16, word, INK, "end")
+    P.text(svg, x, 12, "along the black ray"); return svg, 34 + 196 + 40
+
+
+for name, draw in (("rest", rest), ("same", same), ("exact", reversal)): s, high = draw(); save(s, f"{name}.svg", high)
+sq = SQ3
 
 # 4 speed against rate
 s = new(); xm, ym = axes(s, X, 12, W, 176, (-1.05, 1.05), (-0.15, 2.9), "rate g", "its change dg/dτ", [-1, 0, 1], [0, 1, 2])
