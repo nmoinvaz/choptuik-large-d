@@ -7,7 +7,7 @@ dss_family.pdf: main.tex values.tex $(FIGS)
 values.tex: make_values.py ../../hp/data/solutions_all_D.csv
 	python3 make_values.py
 
-$(FIGS:.pdf=.svg): plot_figures.py ../../hp/data/solutions_all_D.csv ../../solver/newmath/cone_field.csv ../../solver/inner_conv/data/ladder_law_shapes.csv ../../solver/inner_conv/data/tail_resonances.csv
+$(FIGS:.pdf=.svg): plot_figures.py ../../hp/data/solutions_all_D.csv ../../solver/newmath/cone_field.csv ../../solver/newmath/flow_period_walk6.csv ../../solver/inner_conv/data/ladder_law_shapes.csv ../../solver/inner_conv/data/tail_resonances.csv
 	python3 plot_figures.py
 
 %.pdf: %.svg

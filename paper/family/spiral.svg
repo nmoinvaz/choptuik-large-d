@@ -230,7 +230,7 @@
 <circle cx="244.0" cy="53.0" r="3.9" fill="#ffffff" stroke="#0b0b0b" stroke-width="1.4"/>
 <circle cx="244.0" cy="75.0" r="4.4" fill="#0b0b0b" stroke="#ffffff" stroke-width="1"/>
 <text x="257.0" y="21.0" font-size="12" fill="#0b0b0b" text-anchor="start">derived, with</text>
-<text x="257.0" y="35.0" font-size="12" fill="#0b0b0b" text-anchor="start">its error</text>
+<text x="257.0" y="35.0" font-size="12" fill="#0b0b0b" text-anchor="start">its spread</text>
 <text x="257.0" y="57.0" font-size="12" fill="#0b0b0b" text-anchor="start">computed</text>
 <text x="257.0" y="79.0" font-size="12" fill="#0b0b0b" text-anchor="start">derived first,</text>
 <text x="257.0" y="93.0" font-size="12" fill="#0b0b0b" text-anchor="start">computed</text>
