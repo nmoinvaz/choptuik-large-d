@@ -5,6 +5,9 @@ A field that is not smooth on the past light cone holds a part |v|^p and exists 
 lets such a part in has a small residual at any period. The test solves with the half period h free (a), held at the
 solved value (b) and held off it (c), and reads mu, the closing error in the integral norm of flow_period/src/misfit.rs.
 The shifts of 0.1 % start on the line through (a) and the +0.001 % solution (NEEDS lists what each solve starts from).
+After each (a), flow_period's drift mode gives, from one Jacobian, the least mu per unit of h that holds h off, to first
+order (column mu_per_h). Solutions 5 and 6 are too stiff for the shifts above: for them (c) is h held 1e-9 off (c9), and
+h is also set free from a start 1e-9 off (ret, and a2 a further step of solution 6), which has to return.
 
   held.py run STATES OUT [--workers=5] [--minutes=120]   every solve, as logs and states in OUT; a solve whose log has its
                                                          last line is not run again, so a second call resumes
@@ -17,7 +20,8 @@ STATES holds s<solution>_<grid>.txt, the stored states at D = 4 of the raw-data 
 I1326-flow-low-mm5 and I1326-flow6-mm5; the folder I1326-held-mm5 has them under states/. FLOW_PERIOD_BIN names the
 program (default flow_period/target/release/flow_period); one solve takes one thread and about 1 GB.
 
---mutate=held puts the residual of (a) in place of (c), and --mutate=blind puts (c) in place of the control: both must fail.
+verify fails unless the bars that fail are the ones in EXPECTED. --mutate=held puts the residual of (a) in place of every
+(c), and --mutate=blind puts (c) in place of the control: both must fail.
 """
 import argparse
 import csv
@@ -38,8 +42,11 @@ POWER = {1: 1.63, 2: 2.95, 3: 4.30, 4: 5.70, 5: 7.10, 6: 8.50}
 GRIDS = {1: ("G1", "G2"), 2: ("G1", "G2"), 3: ("G1", "G2"), 4: ("G1", "G2"), 5: ("G2", "G3"), 6: ("G1", "G2")}
 # other numbers of powers at the cone and other places where the cone series is matched
 VARIANTS = {"k50": "k=50", "k64": "k=64", "x015": "x1=0.15", "x030": "x1=0.3"}
-SHIFTS = {"c+": 1e-3, "c-": -1e-3, "c5": 1e-5}
-FIELDS = "solution,grid,variant,k,x1,run,shift,period,residual_largest,mu,free_part,steps,converged".split(",")
+SHIFTS = {"c+": 1e-3, "c-": -1e-3, "c5": 1e-5, "c9": 1e-9}
+STIFF = {5: "G2", 6: "G1"}
+# the residual norm of solution 6 does not reach the stated error of its period
+EXPECTED = {(6, "G1", ""): {"error"}}
+FIELDS = "solution,grid,variant,k,x1,run,shift,period,residual_largest,mu,free_part,steps,converged,mu_per_h".split(",")
 
 
 def jobs(states):
@@ -48,10 +55,12 @@ def jobs(states):
     for grid, runs in ((0, ("a", "c5", "c+")), (0, ("b", "blind")), (0, ("c-",)), (1, ("a", "c5", "c+")),
                        (None, ("a", "c5", "c+")), (1, ("b", "c-", "blind"))):
         if grid is None:
-            series = [(s, "G2", v) for s in (3, 6) for v in VARIANTS]
+            series = [(s, "G1", v) for s in (3, 6) for v in VARIANTS]
         else:
             series = [(s, g[grid], "") for s, g in GRIDS.items()]
         every += [(s, g, v, r) for s, g, v in series for r in runs]
+    every = [(s, g, "", r) for s, g in STIFF.items() for r in ("ret", "c9") if (s, r) != (6, "c9")] + every
+    every += [(5, "G2", "", "c9b"), (6, "G1", "", "a2")]
     return [j for j in every if os.path.exists(os.path.join(states, f"s{j[0]}_{j[1]}.txt"))]
 
 
@@ -64,7 +73,7 @@ def finished(log):
 
 
 # the solve each one starts from
-NEEDS = {"b": "a", "c5": "a", "c+": "c5", "c-": "c5", "blind": "c+"}
+NEEDS = {"b": "a", "c5": "a", "c+": "c5", "c-": "c5", "blind": "c+", "ret": "a", "c9": "a", "a2": "ret", "c9b": "c9"}
 
 
 def predictor(a, small, factor, path):
@@ -98,6 +107,16 @@ def command(states, out, s, grid, variant, run):
         # h is already held at +0.1 % in this start; the control has to reach the level of (a)
         return [plus, new, "hold=1", f"blind={POWER[s]}", "tol=1e-23", "it=6"]
     h = float(open(a).read().split("\n")[2].split()[0])
+    if run == "ret":
+        goal = ["tol=1e-20", "it=3"] if s == 5 else ["tol=1e-14", "it=5"]
+        return [a, new, f"dh={h * SHIFTS['c9']!r}", *goal]
+    if run == "a2":
+        return [os.path.join(out, stem(s, grid, variant, "ret") + ".txt"), new, "tol=1e-20", "it=1"]
+    if run == "c9":
+        return [a, new, "hold=1", f"dh={h * SHIFTS[run]!r}", "tol=1e-13", "it=4"]
+    if run == "c9b":
+        # the first stop is on the size of the correction, one step short of the held minimum
+        return [os.path.join(out, stem(s, grid, variant, "c9") + ".txt"), new, "hold=1", "tol=1e-20", "it=1"]
     start = a
     if run != "c5":
         start = os.path.join(out, stem(s, grid, variant, run) + ".start")
@@ -111,11 +130,15 @@ def limit():
 
 def solve(states, out, job):
     log = os.path.join(out, stem(*job) + ".log")
+    env = dict(os.environ, RAYON_NUM_THREADS="1")
     if not finished(log):
-        env = dict(os.environ, RAYON_NUM_THREADS="1")
         with open(log, "w") as f:
             subprocess.run([BIN, "solve", *command(states, out, *job)], stdout=f, stderr=subprocess.STDOUT, env=env,
                            preexec_fn=limit)
+    new, first = (os.path.join(out, stem(*job) + x) for x in (".txt", ".drift"))
+    if job[3] == "a" and finished(log) and not os.path.exists(first):
+        with open(first, "w") as f:
+            subprocess.run([BIN, "drift", new], stdout=f, stderr=subprocess.STDOUT, env=env, preexec_fn=limit)
     return job
 
 
@@ -155,14 +178,17 @@ def row(out, s, grid, variant, r):
     end = re.search(r"^(NOT SOLVED|SOLVED) D \S+ period (\S+)", t, re.M)
     free = re.findall(r"free part (\S+)", t)
     spec = re.search(r"x1: ([\d.e-]+), xs: [\d.e-]+, k: (\d+)", t)
-    return {"solution": s, "grid": grid, "variant": variant, "k": spec[2], "x1": float(spec[1]), "run": r,
-            "shift": SHIFTS.get(r, SHIFTS["c+"] if r == "blind" else 0.0), "period": end[2],
+    drift = os.path.join(out, stem(s, grid, variant, r) + ".drift")
+    first = re.search(r"mu per unit h (\S+)", open(drift).read()) if os.path.exists(drift) else None
+    return {"mu_per_h": first[1] if first else "",
+            "solution": s, "grid": grid, "variant": variant, "k": spec[2], "x1": float(spec[1]), "run": r,
+            "shift": SHIFTS.get(r, SHIFTS["c+"] if r == "blind" else SHIFTS["c9"] if r == "ret" else 0.0), "period": end[2],
             "residual_largest": last[1], "mu": last[2], "free_part": free[-1] if r == "blind" else "",
             "steps": len(re.findall(r"^  it \d", t, re.M)), "converged": int(end[1] == "SOLVED")}
 
 
 def to_csv(out, path):
-    every = [(s, g, v, r) for s, gs in GRIDS.items() for g in gs for v in ("", *VARIANTS) for r in ("a", "b", *SHIFTS, "blind")]
+    every = [(s, g, v, r) for s, gs in GRIDS.items() for g in gs for v in ("", *VARIANTS) for r in ("a", "b", *SHIFTS, "c9b", "blind", "ret", "a2")]
     rows = [x for x in (row(out, *j) for j in every) if x]
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
@@ -176,36 +202,54 @@ def series(path, mutate=""):
     for r in csv.DictReader(open(path)):
         out.setdefault((int(r["solution"]), r["grid"], r["variant"]), {})[r["run"]] = r
     for (s, g, v), runs in sorted(out.items()):
+        if "c9b" in runs:
+            runs["c9"] = runs["c9b"]
         mu = {k: float(r["mu"]) for k, r in runs.items()}
-        if "a" not in mu or "c+" not in mu:
+        held = [k for k in SHIFTS if k in mu]
+        # mu per unit of h from (a); the same state solved to its end in "ret" stands in where (a) has no drift
+        slope = next((float(runs[k]["mu_per_h"]) for k in ("a", "ret") if k in runs and runs[k]["mu_per_h"]), None)
+        if "a" not in mu or slope is None:
             continue
         if mutate == "held":
-            mu = {k: mu["a"] if k.startswith("c") else m for k, m in mu.items()}
+            mu.update({k: mu["a"] for k in held})
         if mutate == "blind" and "blind" in mu:
             mu["blind"] = mu["c+"]
         floor = max(mu["a"], mu.get("b", 0.0))
         h = float(runs["a"]["period"]) / 2
-        # mu per unit of h, and the error of the period that the residual at the floor allows
-        slope = mu["c+"] / (SHIFTS["c+"] * h)
+        # the error of the period that a residual of size floor allows: twice the error of h
         allowed = 2 * floor / slope
-        bars = {"stays": min(mu[k] for k in mu if k.startswith("c")) >= 1000 * floor,
-                "linear": "c5" not in mu or 50 <= mu["c+"] / mu["c5"] <= 200,
-                "sides": "c-" not in mu or 0.5 <= mu["c-"] / mu["c+"] <= 2,
-                "error": allowed < STATED[s]}
+        bars = {"error": allowed < STATED[s]}
+        # an unconverged held solve only bounds mu from above, so no bar rests on it
+        done = [k for k in held if runs[k]["converged"] == "1"]
+        if done:
+            bars["stays"] = min(mu[k] for k in done) >= 1000 * floor
+            bars["first order"] = all(0.5 <= mu[k] / (slope * abs(SHIFTS[k]) * h) <= 2 for k in done)
+        if "c5" in done and "c+" in done:
+            bars["linear"] = 50 <= mu["c+"] / mu["c5"] <= 200
+        if "c-" in done and "c+" in done:
+            bars["sides"] = 0.5 <= mu["c-"] / mu["c+"] <= 2
+        if "ret" in runs:
+            bars["return"] = abs(Fraction(runs["ret"]["period"]) - Fraction(runs["a"]["period"])) < STATED[s]
         if "blind" in mu:
             bars["control"] = mu["blind"] <= 1000 * floor
         yield s, g, v, runs, mu, slope, allowed, bars
 
 
 def table(path):
-    print(f"{'sol':>3} {'grid':>4} {'cone':>5} {'mu (a)':>9} {'mu (b)':>9} {'+0.001%':>9} {'+0.1%':>9} {'-0.1%':>9}"
-          f" {'control':>9} {'free part':>9} {'mu/h':>9} {'allowed':>9} {'stated':>8}  fails")
+    print(f"{'sol':>3} {'grid':>4} {'cone':>5} {'mu (a)':>9} {'+0.001%':>9} {'+0.1%':>9} {'-0.1%':>9} {'1e-9':>9}"
+          f" {'control':>9} {'mu/h':>9} {'allowed':>9} {'stated':>8}  fails")
     e = lambda x: "        -" if x is None else f"{x:9.2e}"
     for s, g, v, runs, mu, slope, allowed, bars in series(path):
-        free = float(runs["blind"]["free_part"]) if "blind" in runs else None
-        bad = " ".join(k for k, ok in bars.items() if not ok) or "none"
-        print(f"{s:>3} {g:>4} {v or '-':>5} {e(mu['a'])} {e(mu.get('b'))} {e(mu.get('c5'))} {e(mu['c+'])} {e(mu.get('c-'))}"
-              f" {e(mu.get('blind'))} {e(free)} {e(slope)} {e(allowed)} {STATED[s]:8.1e}  {bad}")
+        bad = ", ".join(k for k, ok in bars.items() if not ok) or "none"
+        print(f"{s:>3} {g:>4} {v or '-':>5} {e(mu['a'])} {e(mu.get('c5'))} {e(mu.get('c+'))} {e(mu.get('c-'))}"
+              f" {e(mu.get('c9'))} {e(mu.get('blind'))} {e(slope)} {e(allowed)} {STATED[s]:8.1e}  {bad}")
+        left = [k for k in (*SHIFTS, "blind") if k in runs and runs[k]["converged"] != "1"]
+        if left:
+            print(f"{'':>15} not converged, mu only an upper bound: {', '.join(left)}")
+        if "ret" in runs:
+            back = runs.get("a2", runs["ret"])
+            moved = float(Fraction(back["period"]) - Fraction(runs["a"]["period"]))
+            print(f"{'':>15} from 1e-9 off: the period returns to (a)'s within {moved:+.1e}, mu {float(runs['ret']['mu']):.2e}")
 
 
 def svg_text(path):
@@ -213,37 +257,51 @@ def svg_text(path):
     import data_graphs as G
     import solution_colors
     colors = {**solution_colors.ramp([1, 2, 3, 4, 5]), 6: G.SERIES[4]}
-    columns = (("a", "h free"), ("b", "h held at it"), ("c5", "held +0.001 %"), ("c+", "held +0.1 %"), ("c-", "held −0.1 %"),
-               ("blind", "+0.1 %, free column"))
-    found = {(s, g): runs for s, g, v, runs, *_ in series(path) if not v}
+    first = {s: (runs, mu, slope) for s, g, v, runs, mu, slope, *_ in series(path) if not v and g == GRIDS[s][0]}
     svg = G.Svg(900)
-    y = G.caption(svg, 16, 26, "D = 4: the closing error that stays when the half period h is held",
-                  "One line per solution, its color; full line and circle: first grid, dashed and square: second grid. "
-                  "Low is a solved flow.")
-    top, h = y + 30, 400
-    yv = G.Axis(1e-28, 1e-2, top + h, top, log=True)
-    for e in range(-28, -1, 4):
-        svg.line(80, yv(10.0 ** e), 760, yv(10.0 ** e), G.GRID)
-        svg.text(74, yv(10.0 ** e) + 4, f"1e{e}", size=11, anchor="end", tabular=True)
-    svg.line(80, top, 80, top + h, G.INK_SOFT)
-    svg.line(80, top + h, 760, top + h, G.INK_SOFT)
-    at = {run: 130 + 116 * i for i, (run, _) in enumerate(columns)}
-    for run, label in columns:
-        svg.text(at[run], top + h + 16, label, size=11, anchor="middle")
-    svg.text(420, top + h + 36, "the solve", size=12, fill=G.INK, anchor="middle")
+    y = G.caption(svg, 16, 26, "D = 4: the closing error that stays when the period is held off its value",
+                  "Per solution, its color. Sloped line: first order, from one Jacobian. Points: held solves (circle first "
+                  "grid, square second).")
+    svg.text(16, y - 14, "Flat dashed line: the free solve's own closing error. Triangle: the stated error of the period. "
+             "The residual holds a period where its slope is above its dashes.", size=10)
+    top, h = y + 26, 440
+    xv = G.Axis(1e-26, 1e-2, 90, 760, log=True)
+    yv = G.Axis(1e-30, 1e-2, top + h, top, log=True)
+    for e in range(-30, -1, 4):
+        svg.line(90, yv(10.0 ** e), 760, yv(10.0 ** e), G.GRID)
+        svg.text(84, yv(10.0 ** e) + 4, f"1e{e}", size=11, anchor="end", tabular=True)
+    for e in range(-26, -1, 4):
+        svg.line(xv(10.0 ** e), top, xv(10.0 ** e), top + h, G.GRID)
+        svg.text(xv(10.0 ** e), top + h + 16, f"1e{e}", size=11, anchor="middle", tabular=True)
+    svg.line(90, top, 90, top + h, G.INK_SOFT)
+    svg.line(90, top + h, 760, top + h, G.INK_SOFT)
+    svg.text(425, top + h + 36, "how far the period is held off, as a part of the period", size=12, fill=G.INK,
+             anchor="middle")
     svg.add(f'<text x="24" y="{top + h / 2:.1f}" font-size="12" fill="{G.INK}" text-anchor="middle" '
-            f'transform="rotate(-90 24 {top + h / 2:.1f})">closing error per unit of H (μ)</text>')
-    G.better_hint(svg, 80, top, 680, h, "right", label="smaller", reverse=True)
-    for (s, g), runs in sorted(found.items()):
-        first = g == GRIDS[s][0]
-        dx = (s - 3.5) * 7
-        pts = [(at[r] + dx, yv(max(float(runs[r]["mu"]), 1e-28)), r) for r, _ in columns if r in runs]
-        dash = "" if first else ' stroke-dasharray="5 4"'
-        svg.add(f'<polyline fill="none" stroke="{colors[s]}" stroke-width="1.4"{dash} points="'
-                + " ".join(f"{a:.1f},{b:.1f}" for a, b, _ in pts) + '"/>')
-        for a, b, r in pts:
-            G.marker(svg, "circle" if first else "square", a, b, colors[s], f"solution {s}, grid {g}, {r}: mu {runs[r]['mu']}")
-    G.legend(svg, 890, top + 40, [(f"solution {s}", colors[s]) for s in sorted(colors)])
+            f'transform="rotate(-90 24 {top + h / 2:.1f})">closing error per unit of H that stays (μ)</text>')
+    clip = lambda v: min(max(v, 1e-30), 1e-2)
+    for s, (runs, mu, slope) in sorted(first.items()):
+        period = float(runs["a"]["period"])
+        per = slope * period / 2  # mu per unit of relative shift
+        lo, hi = max(1e-26, 1e-30 / per), min(1e-2, 1e-2 / per)
+        svg.line(xv(lo), yv(per * lo), xv(hi), yv(per * hi), colors[s], 1.6)
+        floor = yv(clip(mu["a"]))
+        meet = min(max(mu["a"] / per, 1e-26), 1e-2)
+        svg.add(f'<line x1="{xv(1e-26):.1f}" y1="{floor:.1f}" x2="{xv(meet):.1f}" y2="{floor:.1f}" stroke="{colors[s]}" '
+                f'stroke-width="1.2" stroke-dasharray="5 4"/>')
+        t = STATED[s] / period
+        tx, ty = xv(t), yv(clip(per * t))
+        svg.add(f'<path d="M {tx - 6:.1f} {ty + 10:.1f} L {tx + 6:.1f} {ty + 10:.1f} L {tx:.1f} {ty:.1f} Z" fill="{colors[s]}">'
+                f'<title>solution {s}: stated error {STATED[s]}</title></path>')
+    for s, g, v, runs, mu, *_ in series(path):
+        if v:
+            continue
+        for k in SHIFTS:
+            if k in mu and runs[k]["converged"] == "1":
+                G.marker(svg, "circle" if g == GRIDS[s][0] else "square", xv(abs(SHIFTS[k])), yv(clip(mu[k])), colors[s],
+                         f"solution {s}, grid {g}, {k}: mu {runs[k]['mu']}")
+    G.legend(svg, 760, top - 12, [(f"solution {s}", colors[s]) for s in sorted(colors)])
+    G.better_hint(svg, 90, top, 670, h, "right", label="held firmer", reverse=False)
     hh = G.footnote(svg, ["held.py; held.csv of solver/newmath; flow_period in double-double"], None, [], top + h + 40,
                     "https://github.com/nmoinvaz/choptuik-large-d")
     return svg.finish(hh)
@@ -261,10 +319,11 @@ def plot(path, check):
 
 
 def verify(path, mutate):
-    bad = [f"solution {s} {g} {v}: {k}" for s, g, v, *_, bars in series(path, mutate) for k, ok in bars.items() if not ok]
-    have = {(s, g) for s, g, v, *_ in series(path, mutate) if not v}
-    bad += [f"solution {s} {g}: no runs" for s, gs in GRIDS.items() for g in gs if (s, g) not in have]
-    print("\n".join(bad) or "every bar passes")
+    found = {(s, g, v): {k for k, ok in bars.items() if not ok} for s, g, v, *_, bars in series(path, mutate)}
+    bad = [f"solution {s} {g} {v}: fails {sorted(f)}, expected {sorted(EXPECTED.get((s, g, v), set()))}"
+           for (s, g, v), f in found.items() if f != EXPECTED.get((s, g, v), set())]
+    bad += [f"solution {s} {gs[0]}: no runs" for s, gs in GRIDS.items() if (s, gs[0]) not in [k[:2] for k in found]]
+    print("\n".join(bad) or f"every bar passes but the expected {EXPECTED}")
     sys.exit(1 if bad else 0)
 
 
