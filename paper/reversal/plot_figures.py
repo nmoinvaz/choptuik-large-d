@@ -57,16 +57,19 @@ def crossings(p, v):
 
 
 def periods():
-    """left: the echoing periods against D, from 10 down to 3.2; right: one period of each solution at D = 4 as a ring, clockwise, its radius the period on the scale of the left graph, so that a length along any ring is a time on one scale; colored: |g| < 0.9"""
+    """left: one period of each solution at D = 4 as a ring, clockwise, its radius the period on the scale of the graph; right: the echoing periods against D, from 4 to 10, a length along any ring is a time on one scale; colored: |g| < 0.9"""
     d = {}
     for r in csv.DictReader(open(ROOT / "hp/data/solutions_all_D.csv", encoding="utf-8")):
         if r["grade"] == "solved" and r["best"] == "1" and r["D"] != "inf" and int(r["solution"]) <= 6: d.setdefault(int(r["solution"]), {})[float(r["D"])] = float(r["Delta"])
     for r in rows("flow_period.csv") + rows("flow_period_walk6.csv"):
         if int(r["solution"]) <= 6: d[int(r["solution"])].setdefault(float(r["D"]), float(r["period"]))
-    svg = P.sheet(P.COLUMN); u, thick = 4.2, 6; x, y, w, h = 38, 6, 76, 24 * u; X, Y = lambda D: x + w * (10 - D) / 6.8, P.span(0, 24, y + h, y); cx, cy = 225, y + h; P.light(svg, x, y, w, h, X, Y, "dimension D", "echoing period Δ", (10, 8, 6, 4), (0, 8, 16, 24), left=27); svg.line(X(4), y, X(4), y + h, INK, 1.2); P.text(svg, X(4) - 13, y + 10, "D = 4", INK, "end")
+    svg = P.sheet(P.COLUMN); u, thick = 4.2, 6; x, y, w, h = 218, 6, 68, 24 * u; X, Y = P.span(4, 10, x, x + w), P.span(0, 24, y + h, y); cx, cy = 99, y + h
+    for v in (0, 8, 16, 24): svg.line(x, Y(v), x + w, Y(v), "#eceae5"); P.text(svg, x + w + 21, Y(v) + 4, str(v), P.SOFT, "end", 11.5)
+    for v in (4, 6, 8, 10): svg.line(X(v), y + h, X(v), y + h + 4, P.PALE); P.text(svg, X(v), y + h + 17, str(v), P.SOFT, "middle", 11.5)
+    svg.line(x, y + h, x + w, y + h, P.PALE); P.text(svg, x + w / 2, y + h + 34, "dimension D", INK, "middle"); P.text(svg, 321, y + h / 2, "echoing period Δ", INK, "middle", turn=-90); svg.line(x, y, x, y + h, INK, 1.2); P.text(svg, x + 9, y + 10, "D = 4")
     for k in range(6, 0, -1): P.line(svg, [(X(4), Y(2 * WAVE[k][0][2])), (cx, Y(2 * WAVE[k][0][2]))], P.COL[k], 1, "1.5 3")
     for k in range(1, 7):
-        c = P.COL[k]; P.line(svg, [(X(a), Y(b)) for a, b in sorted(d[k].items()) if 3.2 <= a <= 10], c, 1.3); total = 2 * WAVE[k][0][2]; R = u * total; P.dot(svg, X(4), Y(total), c, 3.2)
+        c = P.COL[k]; P.line(svg, [(X(a), Y(b)) for a, b in sorted(d[k].items()) if 4 <= a <= 10], c, 1.3); total = 2 * WAVE[k][0][2]; R = u * total; P.dot(svg, X(4), Y(total), c, 3.2)
         g, _ = rate(k, -total / 4, total / 4); g = [(t, abs(v)) for t, v in g]; turn = crossings(g, REST); svg.add(f'<circle cx="{cx}" cy="{cy:.1f}" r="{R:.2f}" fill="none" stroke="{SHADE if turn else c}" stroke-width="{thick}"/>')
         for noon in (-math.pi / 2, math.pi / 2) if turn else ():      # the two zeros of the rate stand at the top and at the bottom
             a, b = (noon + 2 * math.pi * t / total for t in (max(v for v in turn if v < 0), min(v for v in turn if v > 0))); svg.add(f'<path d="M{cx + R * math.cos(a):.2f} {cy + R * math.sin(a):.2f}A{R:.2f} {R:.2f} 0 0 1 {cx + R * math.cos(b):.2f} {cy + R * math.sin(b):.2f}" fill="none" stroke="{c}" stroke-width="{thick}"/>')
@@ -75,8 +78,8 @@ def periods():
             for o in (a, a + math.pi): P.line(svg, [(cx + r * math.cos(o), cy + r * math.sin(o)) for r in (R - thick, R + thick)], "#ffffff", 1.6)
         if k > 1: svg.add(f'<circle cx="{cx + R:.1f}" cy="{cy:.1f}" r="7" fill="#ffffff"/>')
         P.text(svg, cx + (R if k > 1 else 0), cy + 4.3, str(k), c, "middle", 12)
-    for k in range(1, 7): v = Y(2 * WAVE[k][0][2]); svg.add(f'<circle cx="122" cy="{v:.1f}" r="6" fill="#ffffff"/>'); P.text(svg, 122, v + 4.2, str(k), P.COL[k], "middle", 12)
-    for low, c, t in ((56, P.COL[4], "a reversal"), (73, SHADE, "a rest"), (90, P.COL[1], "1 has no rest")): P.text(svg, 32, cy + low, t, INK if c != P.COL[1] else c); svg.add(f'<rect x="8" y="{cy + low - 7:.1f}" width="18" height="{thick}" fill="{c}"/>')
+    for k in range(1, 7): v = Y(2 * WAVE[k][0][2]); svg.add(f'<circle cx="207" cy="{v:.1f}" r="6" fill="#ffffff"/>'); P.text(svg, 207, v + 4.2, str(k), P.COL[k], "middle", 12)
+    for low, c, t in ((56, P.COL[4], "a reversal"), (73, SHADE, "a rest"), (90, P.COL[1], "1 has no rest")): P.text(svg, 241, cy + low, t, INK if c != P.COL[1] else c); svg.add(f'<rect x="217" y="{cy + low - 7:.1f}" width="18" height="{thick}" fill="{c}"/>')
     return svg, round(cy + u * 2 * WAVE[6][0][2] + thick / 2 + 3)
 
 
