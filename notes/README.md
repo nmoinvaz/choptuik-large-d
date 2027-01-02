@@ -246,6 +246,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md) | Review of REST_LENGTH.md: the relation for the length of a rest (#1326) |
 | [REST_PARTS.md](REST_PARTS.md) | What a period of a higher solution is made of, and what ends a rest (#1326) |
 | [REST_RETURN.md](REST_RETURN.md) | The return factor of a rest: its size is one number per D, and it is not a second relation (#1326) |
+| [REST_UNEQUAL.md](REST_UNEQUAL.md) | Does the center carry the rest before a reversal into the course after it (#1326) |
 | [REST_WAVE.md](REST_WAVE.md) | The small wave left on the light cone between two reversals comes from the core (#1326) |
 | [REVERSAL_CORE.md](REVERSAL_CORE.md) | The core of the higher echoing solutions (#1326) |
 | [REVERSAL_FAMILY.md](REVERSAL_FAMILY.md) | do the solutions follow another member of the exact family? (#1326) |
