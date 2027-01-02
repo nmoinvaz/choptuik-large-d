@@ -88,7 +88,8 @@ def command(states, out, s, grid, variant, run):
     # the floor of solutions 5 and 6 lies above the default goal
     floor = "1e-14" if s >= 5 else "1e-17"
     if run == "a":
-        c = [os.path.join(states, f"s{s}_{grid}.txt"), new, f"tol={floor}", "it=4"]
+        # there the stored state is at its floor, and further corrections only cost time
+        c = [os.path.join(states, f"s{s}_{grid}.txt"), new, f"tol={floor}", "it=1" if s >= 5 else "it=4"]
         return c + ([VARIANTS[variant]] if variant else [])
     a, small, plus = (os.path.join(out, stem(s, grid, variant, r) + ".txt") for r in ("a", "c5", "c+"))
     if run == "b":
