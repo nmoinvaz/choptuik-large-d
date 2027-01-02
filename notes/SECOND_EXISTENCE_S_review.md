@@ -78,7 +78,7 @@ Read after the above: `cone_matrix.py` (`sweep_b`, `margin`, `cmd_ssum`, `cmd_cl
 - The margin is first order in u: γ(n) with n = 551 and 2500 u terms, with no second-order terms and no directed
   rounding.
 
-Not reported as a fault of the sums: these belong to the test as a whole. They are in section 7.
+These are not faults of the sums: they belong to the test as a whole. They are in section 7.
 
 ### 3.2 My program and its sizes
 
@@ -142,7 +142,19 @@ median of 2.6×10⁻¹⁰ and a maximum of 3.9×10⁻¹⁰, the same sign for ev
 walk) and their float64 by −1.41×10⁻⁹, which is 2.1×10⁻⁴ in S. Their margin at c = 13 is 27.15: 1.3×10⁵ times that
 error.
 
-DDSEL_TABLE
+Full size, double-double against my float64 on five b (contribution of column b to S_c; `ev/dd550_sel_vs_f64.txt`):
+
+| c | b = 0 | b = 50 | b = 100 | b = 200 | b = 252 |
+|---|---|---|---|---|---|
+| 13 | −2.73×10⁻¹⁰ | −3.08×10⁻¹⁰ | −2.58×10⁻¹⁰ | −2.57×10⁻¹⁰ | −2.57×10⁻¹⁰ |
+| 145 | −2.55×10⁻¹⁰ | −1.23×10⁻¹⁰ | −6.95×10⁻¹¹ | +7.67×10⁻¹¹ | −5.97×10⁻¹¹ |
+| 253 | −9.87×10⁻¹⁰ | −1.77×10⁻⁸ | −2.15×10⁻⁹ | −4.14×10⁻¹⁰ | −3.69×10⁻¹⁰ |
+
+These are relative errors of my float64 contributions. At c = 13 they are the same for every b (the error of A). At c =
+145 and 253 they change sign and size with b, as rounding does: at c = 253, b = 50 the float64 contribution is off by
+1.8×10⁻⁸, as large as the whole error of their S_253. The five b are a sample (1 in 56), so this table does not give S
+at c = 145 or 253 in double-double. Times: 1718 s for the inverse, 3027 s for the left factors, then b = 0 to 252 in
+6211 s in total (one process).
 
 ## 4. Where the large margin comes from
 
