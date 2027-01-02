@@ -195,6 +195,7 @@ turn_ = {k: [b[1] for a, b, c in zip(threads[k], threads[k][1:], threads[k][2:])
 say(far_ < 0.1, f"the curves of Fig. 9 are those of the stored harmonics, within {far_:.3f} of a pixel")
 has("from bend to bend of Fig. 9", "$e^{\\Delta/2}$ times smaller than the last ($2.27$ for solution 1, $1.63$ for 11)", ok=bend_ == {1: "2.27 2.27", 11: "1.63 1.63"})
 has("which solutions Fig. 9 shows", "shows solutions 1 to 11 as such curves at $r=0$", ok=sorted(threads) == list(range(1, 12)))
+say(not any("<style" in f.read_text(encoding="utf-8") for f in HERE.glob("*.svg")), "no figure has colors of its own for a dark browser")
 has("what Fig. 9 shows of the field", "the rapidity of the tangent is $\\sqrt{2(D-2)}\\,\\phi$", f"Heights are stretched by {tall:g}", ok=unit_ < 1e-9)   # Y = 2 sqrt(n) |t| phi_t / c has the first harmonic 2 A, and kappa t / omega has sqrt(2) A / omega
 polar = {int(r["solution"]): float(r["period"]) for r in csv.DictReader(open(ROOT / "solver/newmath/polar_period/polar_period.csv")) if (r["solution"], r["M"]) in (("1", "128"), ("2", "288"))}; flow_ = {int(r["solution"]): float(r["period"]) for r in csv.DictReader(open(ROOT / "solver/newmath/flow_period.csv")) if float(r["D"]) == 4}
 if mut == "polar": polar[2] += 1e-12

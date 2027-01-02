@@ -11,8 +11,7 @@
   curves.svg     solutions 1 to 11 at D = infinity as curves in the Minkowski plane, at the center                   ladder_law_shapes.csv, ladder_law_solutions.csv
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
 
-    python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares
-The style block of a file lists the colors of all figures drawn before it in the run, so make the files to commit with a full run, not with --only."""
+    python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares"""
 import base64
 import csv
 import math
@@ -39,7 +38,7 @@ def rows(name): return list(csv.DictReader(x for x in open(ROOT / name, newline=
 def sheet(width): return G.Svg(width, surface="#ffffff")
 
 
-def save(svg, name, height): (OUT / f"{name}.svg").write_text(svg.finish(height), encoding="utf-8")
+def save(svg, name, height): (OUT / f"{name}.svg").write_text(re.sub(r"<style>.*?</style>\n?", "", svg.finish(height), flags=re.S), encoding="utf-8")      # without the rules for a dark browser, which know only some of the colors
 
 
 def text(svg, x, y, s, c=INK, at="start", size=12, turn=0):
