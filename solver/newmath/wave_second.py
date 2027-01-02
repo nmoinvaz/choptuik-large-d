@@ -21,16 +21,16 @@ series at x = 1.  Float64 only.
     wave_second.py states  --bg=BG --out=CSV [--procs=4] [--mutate=c]  compactness, c at the centre, light times, D = 3.2 to 4
 
 The CSV files and the commands that write them, from the repository root:
-    wave_second.py check   --out=solver/newmath/wave_second_checks.csv
-    wave_second.py constraint --raw=../choptuik-large-d-raw/I1231-macm3/states --out=solver/newmath/wave_second_constraint.csv
+    python3 solver/newmath/wave_second.py check   --out=solver/newmath/wave_second_checks.csv
+    python3 solver/newmath/wave_second.py constraint --raw=../choptuik-large-d-raw/I1231-macm3/states --out=solver/newmath/wave_second_constraint.csv
         (also writes wave_second_constraint_x.csv and wave_second_constraint_k.csv; the clone is
         git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw)
-    wave_second.py rates   --out=solver/newmath/wave_second_rates.csv
-    wave_second.py rates   --field=vector --out=solver/newmath/wave_second_vector.csv --procs=2
+    python3 solver/newmath/wave_second.py rates   --out=solver/newmath/wave_second_rates.csv
+    python3 solver/newmath/wave_second.py rates   --field=vector --out=solver/newmath/wave_second_vector.csv --procs=2
         (also writes wave_second_vector_ends.csv)
-    wave_second.py balance --out=solver/newmath/wave_second_balance.csv
-    wave_second.py states  --bg=BG --out=solver/newmath/wave_second_states.csv
-    wave_second.py compare --out=solver/newmath/wave_second_compare.csv [--theirs=DIR] [--mutate=weight]
+    python3 solver/newmath/wave_second.py balance --out=solver/newmath/wave_second_balance.csv
+    python3 solver/newmath/wave_second.py states  --bg=BG --out=solver/newmath/wave_second_states.csv
+    python3 solver/newmath/wave_second.py compare --out=solver/newmath/wave_second_compare.csv [--theirs=DIR] [--mutate=weight]
 compare reads ring_waves_cause_energy.csv and ring_waves_cause_rates.csv (of ring_waves_cause.py, a separate program) from DIR,
 by default this folder.
 BG holds the samples of the states, made by light_rays.py (S = hp/data/lowD_states):

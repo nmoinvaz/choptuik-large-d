@@ -9,13 +9,19 @@ evaluator (cutcont.py, mpmath, Clenshaw, principal roots at D = x + i eps), agai
 against the stored complex-D solves. Criteria: raw I1232-dh370/criteria.md, section Step 1; checks S1a-S1e.
 
 --mutate breaks one input on purpose: conj (zeta conjugated in the closed form), halfplane (the wrong root below the
-real axis), other (the other root of the evaluator), off (rho read at x + 0.01i instead of x + i0). --selftest runs all
+real axis), other (the other root of the evaluator), off (rho read at x + 0.01i instead of x + i0). The selftest runs all
 four and exits non-zero unless each one fails the check it is aimed at and the unmutated run passes.
 
 usage: python3 cut_jump.py INPUTS OUTDIR [--mutate NAME | --selftest]
 INPUTS holds formula_cut_refit_ns-18.2_K{48,56}_allrows.json, cutcont.py (raw I1227-sprite) and the stored states
 march_N32_plain_adaptive_D10_+1.npz, march_N48_plain_adaptive_D10_+1.npz, march_N32_plain_adaptive_re5_D5_+1.npz (raw
 I1225-dh370/march).
+
+Copies of all of them are in folder I1232-dh370 of choptuik-large-d-raw (commit 43695c8a3), under inputs. The clone, from
+the repository root, is
+    git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
+and the selftest on them, from solver/complexd:
+    python3 cut_jump.py ../../../choptuik-large-d-raw/I1232-dh370/inputs /tmp/cut_jump --selftest
 """
 import argparse, importlib.util, json, os, sys
 import numpy as np

@@ -16,7 +16,9 @@ Written without reusing nk_cut_second.py's bound code.  Subcommands (each exits 
 
   deriv     --centre centre_M3.json     DG by a central difference of the exact residual, against the own columns.
   kcheck    --centre centre_M3.json     the block part of A (DF(x) - DF(xbar)) at points of the ball against Aop K(r) r.
-  selftest  --dir DIR                    every check, then each with its --mutate (all must exit 1).
+  selftest: every check on the M = 3 center in DIR, then each with its --mutate (all must exit 1). It makes that center
+  with nk_cut_second.py when DIR has none. From solver/inner_conv:
+      python3 cut_second_review_check.py selftest --dir /tmp/nk_cut_second
 
 columns, deriv and kcheck need an 80-bit np.longdouble (x86-64 Linux, Windows with MinGW, Intel Macs): on a 64-bit
 longdouble (arm64 macOS, MSVC) they stop with a message.  CUT_SECOND_DIR=DIR makes every check import the
@@ -855,6 +857,9 @@ def cmd_selftest(a):
     plan = [("lemma --M 3", []), ("lemma --M 9", []), ("y0 --centre " + c3, ["dropend"]), ("columns --centre " + c3, ["plant", "tightround"]),
             ("original --centre " + c3, ["noexp", "tight"]), ("deriv --centre " + c3 + " --count 3", ["plant"]), ("kcheck --centre " + c3, ["tightK"])]
     plan[0] = ("lemma --M 3", ["swap", "oneshot", "ximix", "cutlate", "vshift", "frho"])
+    if not os.path.exists(c3):
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(me), "nk_cut_second.py"), "table", "--Ms", "3",
+                        "--dir", a.dir, "--csv", os.path.join(a.dir, "table.csv")], check=True)
     bad = 0
     for cmd, muts in plan:
         for mu in [None] + muts:

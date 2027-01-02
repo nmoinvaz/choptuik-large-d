@@ -9,7 +9,8 @@ neighbors at D = 8.5, and the ten steps over all dimensions.
 
 Waves: solver/cauchy/data/cone_data.csv, the field's slope on the past light cone at M points of half an echo, the other
 half being its negative. Periods: the polynomials of delta_nodes.py from a solution's lowest node up, below it the cubic
-in -ln(1 - 1/(D - 2)) through two solved points on either side.
+in -ln(1 - 1/(D - 2)) through two solved points on either side. Solution 6 has five such points from D 4 to 7, too few
+for the cubic, so there it also takes the coarser-grid walk of solver/newmath/flow_period_walk6.csv.
 """
 
 import csv
@@ -24,6 +25,7 @@ import delta_nodes as dn
 
 OUT = f"{HERE}/data/solution_spacing.svg"
 CONE = f"{HERE}/../solver/cauchy/data/cone_data.csv"
+WALK = f"{HERE}/../solver/newmath/flow_period_walk6.csv"
 LAST = 11
 STATIC = math.sqrt(0.5)
 
@@ -37,6 +39,8 @@ def solved():
     for r in csv.DictReader(open(f"{HERE}/data/solutions_all_D.csv")):
         if r["best"] == "1" and r["grade"] == "solved":
             out.setdefault(int(r["solution"]), {})[u_of(r["D"])] = float(r["Delta"])
+    for r in csv.DictReader(open(WALK)):
+        out[int(r["solution"])].setdefault(u_of(r["D"]), float(r["period"]))
     thin = {}
     for s, pts in out.items():
         for x, v in sorted(pts.items()):
@@ -178,7 +182,7 @@ def draw():
     xm, ym = steps(svg, y + 14, 380, (20, 10000), (-0.16, 0.22), grid, V, True)
     svg.text(xm(7000), ym(0) - 8, "next echo longer", size=12, fill=G.INK, anchor="end")
     svg.text(xm(7000), ym(0) + 18, "next echo shorter", size=12, fill=G.INK, anchor="end")
-    h = G.footnote(svg, ["hp/data/solutions_all_D.csv, all_D_nodes.csv; solver/cauchy/data/cone_data.csv"], None, ["numerical results; each line starts at the lowest dimension where both solutions are solved"], y + 14 + 380 + 48, "https://github.com/nmoinvaz/choptuik-large-d")
+    h = G.footnote(svg, ["hp/data/solutions_all_D.csv, all_D_nodes.csv; solver/cauchy/data/cone_data.csv; solver/newmath/flow_period_walk6.csv"], None, ["numerical results; each line starts at the lowest dimension where both solutions are solved"], y + 14 + 380 + 48, "https://github.com/nmoinvaz/choptuik-large-d")
     open(OUT, "w").write(svg.finish(h))
     print("| D | " + " | ".join(f"{k} to {k + 1}" for k in range(1, LAST)) + " | fit |")
     print("|---" * (LAST + 1) + "|")

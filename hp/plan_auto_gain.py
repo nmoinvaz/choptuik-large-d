@@ -19,8 +19,8 @@ hmax), e_j = max(|a_j|, |c_j|), and a step above 60% of the rest becomes half th
 file holds the plant, its node states in double-double and the steps per segment at each order; plan_auto.rs reads it
 and requires its planner's steps to equal these at every order, and the order chosen to be this table's least cost.
 Checks (exit 1 on failure): the series satisfy both equations' recursions and sum to the closed forms at a step of
-0.004 (to 1e-28), and with --check the recomputed table equals the stored file. Control: --mutate n (the plant at n
-+ 0.25) must fail --check.
+0.004 (to 1e-28), and in check mode the recomputed table equals the stored file. Control: --mutate n (the plant at n
++ 0.25) must fail it.
 
 ab (kernel): one f64 Newton call (driver.newton_step, block storage, as tau_map_gain.py cost) on a stored state with
 each plan, in the same process: the fixed order's (Solver.plan at the state's kt, today's path) and plan_auto's (two
