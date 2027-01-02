@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-98 discovery · 968 result · 146 negative · 147 correction · 8 retraction · 91 superseded
+98 discovery · 969 result · 146 negative · 147 correction · 8 retraction · 91 superseded
 
 ## Discovery
 
@@ -111,6 +111,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1542"></a>F1542 | 2027-01-02 | The calculated gain of the loop tells fields that are no solutions from solutions. At 25 such fields at D 4 it does not stay near 1 but follows the measured one round the turn, 0.18 to 1.46 in size: between solutions 3 and 4 within 6 % and 0.011 of a turn, between 2 and 3 only roughly. The bar set before, 10 % and 0.05 of a turn, is met by 7 of 25, among them all five between 3 and 4. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1541"></a>F1541 | 2027-01-02 | With the period held 0.1 % too long at D 4, solutions 1 to 4 do not close: the error left is more than 10^9 times that of a free solve. Solution 5 returns to its period from a start 1e-9 off, and for solution 6 the size of the error does not decide. With one unknown more, a part that is not smooth on the light cone, solutions 1 to 3 close at the wrong period, so the test can fail. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1540"></a>F1540 | 2027-01-02 | At D 4 the rate of the field at the center between two reversals is nearly one curve of the share of half a period, for solutions 3 to 6. With the curves of two solutions carried on, gain 1 of the loop gives the next one: h of solutions 5 and 6 off by 0.04 and 0.06 %, the field there by 0.6 and 0.3 %. An equal step of h is off by 0.05 and 0.12 %. Forecast for solution 7, not solved: period 26.12. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1539"></a>F1539 | 2027-01-02 | The time that a reversal takes from 1.6 core radii to the center is one number for solutions 3 to 6 at D 4, 1.096, and not one number over D. It rises: 1.05, 1.10, 1.12, 1.15 at D 3.5, 4, 4.5, 5. Solutions with a core below 0.1 of the light cone agree within 0.3 % at each D, those with a larger core sit up to 14 % higher. The guess sqrt(3) s/(s + 1) misses by 1.1 % at D 3.5. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
