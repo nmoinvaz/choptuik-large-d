@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """wall_growth.py [--out=CSV] [--check] [--mutate=rate] DIR RATES K:D:GRID...: what a flow state asks of the walk (#1326)
 
-DIR holds the states sK_D_GRID.txt. RATES is midcount_rates.csv of the midcount task, whose rows marked agreed are the
-growing rates every grid has (per unit of -ln R); a line one grid lacks is a false mode of the grid and does not count. Per state: the half period h, the series order k of the cone, k / (D - 2), the largest growing rate, its growth
-over a half period exp(rate h), the sum of the growing rates times h, and the size of the series coefficients (worst
-over the pieces): their growth per term between j = 20 and j = k - 1, and the last over the first. --check compares the
-rows with the CSV and exits 1 on a difference; --mutate=rate halves the top rate, so that --check must exit 1.
+DIR holds the states sK_D_GRID.txt. RATES is midcount_rates.csv of the growing-mode task, whose rows marked agreed are the
+growing rates every grid has (per unit of -ln R); a line one grid lacks is a false mode of the grid and does not count.
+Per state: the half period h, the series order k of the cone, k / (D - 2), the largest growing rate, its growth over a
+half period exp(rate h), the sum of the growing rates times h, and the size of the series coefficients (worst over the
+pieces): their growth per term between j = 20 and j = k - 1, and the last over the first. --check compares the rows with
+the CSV and exits 1 on a difference; --mutate=rate halves the top rate, so that --check must exit 1.
+wall_growth.csv is, from the root of choptuik-large-d-raw2:
+`python3 <code>/solver/newmath/wall_growth.py --out=<code>/solver/newmath/wall_growth.csv I1326-wall-dh170/oldwalls
+<code>/solver/newmath/midcount_rates.csv 2:18.895:G4 3:16:G1 4:11:G1 5:9.375:G1`
 """
 import csv
 import math

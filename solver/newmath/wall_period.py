@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """wall_period.py [--write] [--check] [--mutate=scale] CSV DIR... (#1326)
 
-Compares twice the half period of every walked flow state DIR/sK_D_GRID.txt (K = 2 to 5, D from 8; a state whose solve in DIR's walk log did not reach FLOOR (env, 1e-22) is left out) with the best stored
-Delta(D) of solutions_all_D.csv of the same solution. Delta(D) at the state's D is the quadratic through the three
-nearest stored rows, and the spread is its difference from the straight line through the two nearest: it says how far
-the stored rows are apart, not how wrong the state is. The rows are written with --write to CSV (wall_period.csv).
---check exits 1 unless every state is within 3 spreads and 1e-3 of the table. --mutate=scale multiplies the half periods by
-1.01, so that --check must exit 1.
+Compares twice the half period of every walked flow state DIR/sK_D_GRID.txt (K = 2 to 5, D from 8) with the best stored
+Delta(D) of solutions_all_D.csv of the same solution. A state whose solve in DIR's walk log did not reach FLOOR (env, default
+1e-22) is left out. Delta(D) at the state's D is the quadratic through the three nearest stored rows, and the spread is its
+difference from the straight line through the two nearest: it says how far the stored rows are apart, not how wrong the
+state is. The rows are written with --write to CSV. --check exits 1 unless every state is within 3 spreads and 1e-3 of
+the table. --mutate=scale multiplies the half periods by 1.01, so that --check must exit 1.
+wall_period.csv is, from the root of choptuik-large-d-raw2:
+`FLOOR=1e-19 python3 <code>/solver/newmath/wall_period.py --write <code>/solver/newmath/wall_period.csv I1326-wall-dh170/walk*/s*`
 """
 import csv
 import glob

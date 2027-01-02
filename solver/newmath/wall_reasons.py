@@ -8,7 +8,10 @@ start, the start's residual split into the cone series and the points, the itera
   killed by the walker    the walker stopped a solve that fell by under 20 % over three steps
   iteration cap           the solve used its iterations (10 unless the solve has it=), the residual ending above 1e-22
   newton stopped          fewer iterations than the cap: the line search found no decrease
---floor=X sets the floor (default 1e-22).
+--floor=X sets the floor (default 1e-22). wall_reasons.csv is the walks of this task, from the root of choptuik-large-d-raw2:
+`python3 <code>/solver/newmath/wall_reasons.py --floor=1e-19 --out=<code>/solver/newmath/wall_reasons.csv I1326-wall-dh170/walk*/s*/walk_*.log`;
+wall_reasons_old.csv is the walks of the growing-mode task, which accepted 1e-22:
+`python3 <code>/solver/newmath/wall_reasons.py --out=<code>/solver/newmath/wall_reasons_old.csv I1326-midcount-dh170/chain/*/walk_*.log`.
 --check compares the rows with the CSV and exits 1 on a difference; --mutate=floor counts 1e-15 as the floor, so that
 --check must exit 1 on the logs that have a solve ending between the floor and 1e-15.
 """

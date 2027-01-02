@@ -5,7 +5,8 @@ Predicts a start at TARGET_D from the last N of the STATE files (N = 2 to 5; a s
 runs `solve KEYS it=1` on it and prints one row per N: N, the states' D, the iteration-0 residual with its points and
 series parts, and the size of the first correction. The start residual is what the walk's Newton solve begins from.
 --self checks the method: the target is the D of the last state, which must come back at a residual under 1e-3 (the
-resampling of predict leaves 5e-5 at D 19.76); --cmin is the predict's cmin. --mutate=shift moves the target by 1e-3, so that --self must exit 1.
+resampling of predict leaves 5e-5 at D 19.76). --cmin is the predict's cmin. --mutate=shift moves the target by 1e-3, so
+that --self must exit 1.
 """
 import os
 import re
