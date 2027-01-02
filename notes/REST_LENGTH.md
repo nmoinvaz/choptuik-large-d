@@ -18,15 +18,20 @@ further solution adds. The derivation is *formal*. The numbers are computed.
 3. **The misfit is a sum of two parts also where there is no solution** (D 4, section 7). 92 fields with h and A held
    between solutions 2 and 3 are two exponentials within 0.6 %. Both were left free. One is the closed form of the
    tails, 0.79 to 1.05 in size and within 0.04 of a turn. The other over the first changes with h and A like the closed
-   form of the core's wave, within 6 %. At the solutions alone the tails' part is 0.75 (solution 2) and 0.94 (solution
-   3) at D 4 and 0.99 (solution 3) at D 5, each good to about 0.1.
+   form of the core's wave, within 6 %. Between solutions 3 and 4 the core's part makes one full turn about the tails'
+   again, 0.96 to 1.01 of their size (14 fields, each read twice). At the solutions alone the tails' part is 0.75
+   (solution 2) and 0.94 (solution 3) at D 4 and 0.99 (solution 3) at D 5, each good to about 0.1.
 4. **From solution 3 alone the rate f follows within about 1 %** at D 4 and 5, where its own mean rate is 5 to 7 % off.
    With the known phase relation the step of h follows within about 1 %. These are two cases, and 5 % in the measured
    ratio would move the step by as much. The whole solved field of solution 3 is used, and no number from solution 4.
-5. **The periods are not closed.** The two equations need the shape of the center's field over a rest. With the shape of
+5. **The field at the center alone gives the core's wave, up to one constant** (D 4, section 7). On 47 fields that are
+   no solutions the calculated wave is 0.58 to 0.66 of the one that is needed, while the needed one runs from 0.41 to
+   1.36 in size and through the full turn. Its angle is off by +0.12 of a turn for the shortest rests and +0.03 for the
+   longest. Why it is about 0.6 and not 1 is open.
+6. **The periods are not closed.** The two equations need the shape of the center's field over a rest. With the shape of
    solution 3, h of solutions 4 to 6 is off by −2.0 to −2.9 %. Further equations for the shape exist, one per further
    mode, but the steady core does not give them: **this is the step that fails.**
-6. **Nothing is shown for D 5 and up in points 1 and 2.** There the center comes close to the turning point
+7. **Nothing is shown for D 5 and up in points 1 and 2.** There the center comes close to the turning point
    $`\rho = \mu/m`$ of the wave, the integral depends on its path, and C drifts.
 
 **On the author's idea** (the center sends something back, weaker in higher solutions, and so the rest lasts longer):
