@@ -131,8 +131,8 @@ From D = 25 down each solve is listed with the one it started from (`data/s12_lo
 | 121 | 3800 | from M 121, J 3400 | 4.217615688 |
 
 M = 113 and 121 agree to 2.2×10⁻⁸.  Below them the period swings with M and does not approach steadily: M = 97 alone
-is 7×10⁻⁵ off.  J = 3800 moves the period by 4×10⁻¹⁰ at M = 97 and at 121.  The moved start was run at M = 97.  Higher
-up the error is smaller.  From M = 97 to 105 the period moves by 2.4×10⁻⁶ at D = 22 and by 1.5×10⁻⁵ at D = 21, where
+is 7×10⁻⁵ off.  J = 3800 moves the period by 4×10⁻¹⁰ at M = 97 and at 121.  A start moved by 10⁻⁵ returns, at M = 97
+and at 121.  Higher up the error is smaller.  From M = 97 to 105 the period moves by 2.4×10⁻⁶ at D = 22 and by 1.5×10⁻⁵ at D = 21, where
 M = 113 then moves it by 2.0×10⁻⁸ more.  The solves at D = 23 to 24.5 have no step in M.
 
 **It is solution 12.**  The branch is continuous from D = ∞, and each start is a polynomial in 1/(D − 2) through the

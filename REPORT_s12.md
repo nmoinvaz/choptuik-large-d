@@ -19,7 +19,7 @@ Acceptance of D = 20:
 | powers J 3400 and 3800, at M 97 | 4.0e-10 apart | 1e-6 |
 | start moved by 1e-5, at M 97 J 3400 | returns, difference 0.0 | 1e-9 |
 | powers J 3400 and 3800, at M 121 | 4.0e-10 apart | 1e-6 |
-| start moved by 1e-5, at M 121 | still running, see NEXT.md | |
+| start moved by 1e-5, at M 121 J 3400 | returns, difference 0.0 | 1e-9 |
 
 Below M 113 the period swings with M: M 89, 97 and 105 give 4.217639, 4.217542 and 4.217617.
 
@@ -42,7 +42,7 @@ From the code's root, R = `../choptuik-large-d-raw2/I1326-s12-win2`.  A control 
 | the same, `--mutate=shift` | 1 | 1 differ |
 | `series_low.py table R/walk12 --write=...` | 0 | 35 points count, 0 fail |
 | the same, `--mutate=jump`, `step`, `state` | 1, 1, 1 | 5, 1, 35 fail |
-| `s12_walk.py low R` | 0 | 21 rows made, 21 stored, 0 differ |
+| `s12_walk.py low R` | 0 | 22 rows made, 22 stored, 0 differ |
 | the same, `--mutate=shift` | 1 | 1 differ |
 | `s12_walk.py refused R/walk12 <walk11>` | 0 | 3 refused roots are solution 11 within 2.1e-08 |
 | the same, `--mutate=D` | 1 | 6.3e-04 |
@@ -50,7 +50,7 @@ From the code's root, R = `../choptuik-large-d-raw2/I1326-s12-win2`.  A control 
 | the same, `--mutate=sign` | 1 | 7.8e-01 |
 | `s12_walk.py again ... 20 --M=121` | 0 | 4.217615688664, -2.2e-08 from M 113 |
 | `s12_walk.py again ... 20 --J=3800` (M 97, M 121) | 0, 0 | -4.0e-10, -4.0e-10 |
-| `s12_walk.py again ... 20 --off=1e-5` (M 97) | 0 | +0.0e+00 |
+| `s12_walk.py again ... 20 --off=1e-5` (M 97, M 121) | 0, 0 | +0.0e+00, +0.0e+00 |
 | the same, `--mutate=stay` | 1 | -4.2e-05 |
 | `log_chain.py solve`, solution 11 at D 25 | 0 | 3.2795316703182, stored 3.2795316703161 |
 | `log_inputs.py solver <D 25 state>` | 0 | known vectors come back within 1.2e-07 |
@@ -76,7 +76,6 @@ Section 6 of `notes/PHASE_LEFT.md`.
 
 ## Not done
 
-- D 20 at M 121: the moved start still runs.
 - D 22 has a step of 2.4e-6 from M 97 to 105, above 1e-6.  D 23 to 24.5 have no step in M.
 - The chain solver did not converge at D 25.5, 24.75, 24, 20.5 or 20.  The cause is not known.
 - Not checked: a root at D 24 with period 3.676033, near the forecast for solution 13 (state `s13cand` in R).
@@ -116,7 +115,7 @@ misses by 0.004 %.
 | test at D = 20 | result |
 |---|---|
 | 113 and 121 harmonics | 2.2e-8 apart |
-| 3400 and 3800 powers (97 harmonics) | 4e-10 apart |
-| start moved by 1e-5 (97 harmonics) | returns |
+| 3400 and 3800 powers (121 harmonics) | 4e-10 apart |
+| start moved by 1e-5 (121 harmonics) | returns |
 
 The value rests on the center series alone: the collocation solver did not converge below D = 25.
