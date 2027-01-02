@@ -9,6 +9,8 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
 
   start  DIR K OUT.pkl                                   solution K at D 4, closed, as a start. DIR as in rest_wave.py
   walk   START.pkl ROWS.jsonl END.pkl H,A,STEP ...       straight to each (h, A) in turn, a row per field; stops after --limit=500 seconds and goes on from END.pkl
+  again  START.pkl OUTDIR WALK [WALK ...]                the fields of these walks once more, in order, with the center's path and the state of each kept as one .npz;
+                                                         fields that OUTDIR has are skipped
   pairs  FIELD.pkl                                       c at one field from several pairs of pushes, and with a bump put in whose c is known
   enter  ROWS.jsonl ...                                  the rows into rest_held.csv
   tails  [--mutate=mass|sign]                            point 1 of the forecast: the tails alone, where the core's part is small
@@ -283,6 +285,70 @@ def pairs():
     return 0 if a and b else 1
 
 
+def center_path(q, sub=10):
+    """clock, field at the center and on the cone at that outgoing ray, and ln of the center's time left, over half a period from the center's reversal"""
+    t, center_, cone, rate = [], [], [], []
+    for j, f in enumerate(q.f):
+        H, last = q.H[j], 0.0
+        for i in range(sub):
+            s = q.h / q.S * i / sub
+            if i:
+                H, last = f.evolve(H, s - last, 1e-9)[0], s
+            G = f.g.terms(H)[2]
+            t.append(j * q.h / q.S + s)
+            center_.append(H[0])
+            cone.append(f.g.P[-1] @ H)
+            rate.append(2 / G[-1])                              # du/ds over the cone's radius, u the proper time at the center
+    return tuple(map(np.array, (t, center_, cone, rate)))
+
+
+def again():
+    import csv
+    t0, q, out = time.time(), load(ARGS[1]), ARGS[2]
+    os.makedirs(out, exist_ok=True)
+    todo = [(r["walk"], float(r["h"]), float(r["A"])) for w in ARGS[3:] for r in csv.DictReader(open(CSV)) if r["walk"] == w]
+    print("start", q.solve(), flush=True)
+
+    def name(h, A):
+        return os.path.join(out, f"h{h:.5f}_A{A:.5f}")
+    for walk_, h1, A1 in todo:
+        if os.path.exists(name(h1, A1) + ".npz"):
+            if os.path.exists(name(h1, A1) + ".pkl") and math.hypot(h1 - q.h, A1 - q.A) > 1e-9:
+                q = load(name(h1, A1) + ".pkl")
+                q.solve()
+            continue
+        if time.time() - t0 > float(KW.get("limit", 520)):
+            print("time")
+            return 0
+        step, t1 = 1.0, time.time()
+        while math.hypot(h1 - q.h, A1 - q.A) > 1e-9:
+            was, kept = q.copy(), q.last
+            x, off = q.tangents()
+            dh, dA = step * (h1 - q.h), step * (A1 - q.A)
+            q.h, q.A = q.h + dh, q.A + dA
+            q.move(x[:, 0] * dh + x[:, 1] * dA, off)
+            q.regrid()
+            try:
+                ok = q.solve()
+            except (RuntimeError, np.linalg.LinAlgError):
+                ok = False
+            if ok:
+                step = 1.0
+            else:
+                q.back(was)
+                q.last, step = kept, step / 2
+                if step < 0.05:
+                    print(f"stops before h {h1:.4f} A {A1:.4f}")
+                    return 1
+        r = row(q)
+        t, a, b, u = center_path(q)
+        np.savez_compressed(name(h1, A1) + ".npz", h=q.h, A=q.A, mu=q.mu, clock=t, center=a, cone=b, rate=u, w=r["w"], wait=r["wait"], q0=r["q0"], sign=q.sign)
+        q.keep(name(h1, A1) + ".pkl")
+        print(f"{walk_} h {q.h:.4f} A {q.A:.4f} its {q.its} {time.time() - t1:.0f}s c/c_t {rl.show(read(r)[0] / tails_part(r))}", flush=True)
+    print("done")
+    return 0
+
+
 CSV = os.path.join(HERE, "rest_held.csv")
 FIELDS = ["walk", "h", "A", "c_re", "c_im", "c_h_re", "c_h_im", "c_A_re", "c_A_im", "lam_re", "lam_im", "wait", "q0", "w", "law", "step", "points"]
 SOLVED = {2: (3.8481542612570783, 4.1034483276), 3: (5.662486172721211, 5.8894683692), 4: (7.505759526, 7.690241912), 5: (9.34408321, 9.46455), 6: (11.19586274, 11.23603)}
@@ -552,4 +618,4 @@ def plot():
 
 
 if __name__ == "__main__":
-    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant, "beyond": beyond, "core": core, "plot": plot}[ARGS[0]]())
+    sys.exit({"start": start, "walk": walk, "pairs": pairs, "enter": enter, "tails": tails, "line": line, "fit": fit, "plant": plant, "beyond": beyond, "core": core, "plot": plot, "again": again}[ARGS[0]]())

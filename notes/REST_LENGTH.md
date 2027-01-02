@@ -355,6 +355,18 @@ The closed form is within 6 %, the two controls are 11 % off. The bar was set af
 - **Whether C of section 2 is the factor of the later reversals** is not decided by this. It needs the core's wave
   calculated from the center's field of each held field.
 
+### Between solutions 3 and 4, and 4 and 5: forecast
+
+Written 2027-01-02 06:54 UTC, before the first field there. Straight lines in h and A, one walk from each end.
+
+- The core's part over the tails makes one turn per step and never runs back. Its size stays between 0.77 and 1.03, as
+  from 2 to 3.
+- **How good c is there** is read from two pairs of pushes. The tails' part is about 15 times smaller per solution in
+  the field, so rounding counts more. A field whose two readings differ by more than 5 % is left out and counted.
+- **Solution 1 to 2** is not walked. The closed form takes the field on the cone to be at rest when the push is put in,
+  and the next reversal to be the exact one. Solution 1 has no rest: |g| stays below 0.82 on its cone. So the tails'
+  part has no meaning there.
+
 ### The core's wave from the center's field, off the solutions: forecast
 
 Written 2027-01-02 06:53 UTC, before it is computed. **Question:** at the solutions the core's wave as calculated from
