@@ -8,8 +8,8 @@ n = D - 2, s = sqrt(D - 1), w = 2 artanh(1/s), m^2 = 2 - n/4, sigma = sqrt2 phi,
   check [NAME ...] [--mutate=NAME]   one check for each formula; --mutate plants one mistake in the formula NAME and runs that check alone
   mutants                            every planted mistake, each must be caught
   write                              core_formulas.csv, the numbers that the note quotes
-  state DIR                          formula 1 on stored solutions 3 and 4 at D 4, derivatives taken on the stored field (DIR as in reversal_core.py)
-  curved [--D=4]                     formula 12 with a center at a constant distance from the fixed point of the boost, and formula 15 against it (a minute)
+  state DIR [--write]                formula 1 on stored solutions 3 and 4 at D 4, derivatives taken on the stored field (DIR as in reversal_core.py)
+  curved [--D=4] [--write]           formula 12 with a center at a constant distance from the fixed point of the boost, and formula 15 against it (a minute)
 
 NAME: one echo speed reversal rest tail beside wave grow pass power smooth ladder count mean. Float64, sympy and mpmath."""
 import cmath
@@ -484,11 +484,21 @@ def mutants():
     return ok
 
 
+def save(rows, mine):
+    """rows of the formulas `mine` are replaced, the others stay"""
+    old = [tuple(r.values()) for r in csv.DictReader(open(CSV, encoding="utf-8")) if r["formula"] not in mine] if os.path.exists(CSV) else []
+    with open(CSV, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["formula", "D", "solution", "name", "value"])
+        w.writerows(sorted(old + [(a, f"{b:g}", str(c), d, f"{e:.6g}") for a, b, c, d, e in rows if math.isfinite(e)], key=lambda q: (q[0], float(q[1]))))
+    return True
+
+
 def table():
     rows = []
     for D in (3.2, 3.5, 4, 4.5, 5, 5.5, 6, 7):
         n, (f, e, mid), v = D - 2, mean_rate(D), sizes().get(D, {})
-        rows += [("ladder", D, "", "offset", straight(D)[1])] if angle(n) else []
+        rows += [("ladder", D, "", "offset", straight(D)[1]), ("smooth", D, "", "next_power_too_large", math.exp(2 * math.pi * abs(plane(n, math.sqrt(D - 1) / 3)[1].imag) / 2 / math.atanh(1 / math.sqrt(D - 1))))] if angle(n) else []
         rows += [("ladder", D, "", "step", added(n)), ("ladder", D, "", "delta_degrees", math.degrees(angle(n)))]
         rows += [("mean", D, "", "rate", f), ("mean", D, "", "rate_constant", 3 / math.sqrt(D - 1)), ("mean", D, "", "saddle", e), ("mean", D, "", "middle", mid)]
         rows += [("mean", D, k + 1, "solved_rate", solved_rate(v, k)) for k in sorted(v) if k > 1 and k + 1 in v]
@@ -497,17 +507,13 @@ def table():
             k, h0 = min(((k, v) for k, v in halves().get(D, {}).items() if k > 2), key=lambda q, h=h: abs(q[1] - h), default=(0, math.inf))
             if abs(h / h0 - 1) < 0.07:
                 rows += [("smooth", D, k, "h", h), ("smooth", D, k, "too_long_percent", 100 * (h / h0 - 1)), ("smooth", D, k, "rate", F)]
-    with open(CSV, "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["formula", "D", "solution", "name", "value"])
-        w.writerows((a, f"{b:g}", c, d, f"{e:.6g}") for a, b, c, d, e in rows if math.isfinite(e))
-    return True
+    return save(rows, {"ladder", "mean", "smooth"})
 
 
 def state(directory):
     """formula 1 on a stored solution: E, ln r and sigma at seven depths 0.01 apart; derivatives in time by Fourier series, in depth by differences of sixth order, then turned into those in ln r and sigma"""
     import reversal_core as rc
-    ok, H, D1, D2 = True, 0.01, np.array([-1, 9, -45, 0, 45, -9, 1]) / 0.6, np.array([2, -27, 270, -490, 270, -27, 2]) / 0.018
+    rows, ok, H, D1, D2 = [], True, 0.01, np.array([-1, 9, -45, 0, 45, -9, 1]) / 0.6, np.array([2, -27, 270, -490, 270, -27, 2]) / 0.018
     for key in ((3, 4.0), (4, 4.0)):
         S = rc.State(directory, key)
         n, t = S.n, S.grid
@@ -545,8 +551,9 @@ def state(directory):
             terms = np.array([(EL + y) * ESS, -ES * ELS, -ELL, -2 * (y - 1) * (EL + ES**2 / 4 + y), -(y + n - 1) * (EL + ES**2 / 2)])
             far = abs(J) > 0.05 * np.median(abs(J))                                # not where grad r and grad phi are parallel
             miss = math.sqrt(np.mean(terms.sum(0)[far]**2) / np.mean(abs(terms).sum(0)[far]**2))
+            rows.append(("one", key[1], key[0], f"miss_at_depth_{x0}", miss))
             ok &= verdict(miss < 1e-6, f"solution {key[0]}, D {key[1]:g}, depth {x0}: the one equation misses by {miss:.0e} of its terms (rms over a period, {far.mean():.0%} of the points)")
-    return ok
+    return (save(rows, {"one"}) if "write" in OPT else True) and ok
 
 
 class Path:
@@ -568,15 +575,16 @@ class Path:
 
 def curved():
     import period_from_ends as pe
-    D, ok = float(OPT.get("D", 4)), True
+    D, ok, rows = float(OPT.get("D", 4)), True, []
     mid = mean_rate(D)[2]
     for k, h0 in sorted(halves()[D].items()):
         if k > 2:
             u = next((u for a in (1, 1.02, 1.05) for u in [pe.solve(Path(D), D, h0 * a, (mid,))] if np.isfinite(u[0])), (math.nan, math.nan))
             A, seen = u[0] / 2 / math.tanh(u[1]), sizes()[D].get(k, (0, math.nan))[1]
             ok &= abs(u[0] / h0 - 1) < 0.06
+            rows += [(f"curved {D:g}", D, k, a, b) for a, b in (("h", u[0]), ("too_long_percent", 100 * (u[0] / h0 - 1)), ("size_too_large_percent", 100 * (A / seen - 1)), ("middle", u[1]))]
             print(f"D {D:g}, solution {k}: h {u[0]:.4f}, {100 * (u[0] / h0 - 1):+.1f} %; size at the center {A:.3f} for {seen:.3f}, {100 * (A / seen - 1):+.1f} %; middle {u[1]:.4f} for {mid:.4f} by formula 15", flush=True)
-    return verdict(ok, "every half period from solution 3 on within 6 %")
+    return (save(rows, {f"curved {D:g}"}) if "write" in OPT else True) and verdict(ok, "every half period from solution 3 on within 6 %")
 
 
 if __name__ == "__main__":
