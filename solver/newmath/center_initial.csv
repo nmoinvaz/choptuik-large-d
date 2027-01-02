@@ -7831,3 +7831,174 @@ thrown,4,6,0.45,w+ less 1 at r = 1.8 T,0.11655
 thrown,4,6,0.45,straight from the start,-0.00014
 thrown,4,6,0.5,w+ less 1 at r = 1.8 T,0.12872
 thrown,4,6,0.5,straight from the start,-0.00066
+edge,4,,"ln(r/T) 0, F 1.4",W,1.28021
+edge,4,,"ln(r/T) 0, F 1.4",W_F,0.08189
+edge,4,,"ln(r/T) 0, F 1.4",W1,0.07350
+edge,4,,"ln(r/T) 0, F 1.4",W2,0.08483
+edge,4,,"ln(r/T) 0, F 1.6",W,1.28652
+edge,4,,"ln(r/T) 0, F 1.6",W_F,-0.01114
+edge,4,,"ln(r/T) 0, F 1.6",W1,0.03985
+edge,4,,"ln(r/T) 0, F 1.6",W2,0.05078
+edge,4,,"ln(r/T) 0, F 2",W,1.26197
+edge,4,,"ln(r/T) 0, F 2",W_F,-0.09441
+edge,4,,"ln(r/T) 0, F 2",W1,0.00598
+edge,4,,"ln(r/T) 0, F 2",W2,0.01667
+edge,4,,"ln(r/T) 0, F 2.5",W,1.20890
+edge,4,,"ln(r/T) 0, F 2.5",W_F,-0.10881
+edge,4,,"ln(r/T) 0, F 2.5",W1,-0.00639
+edge,4,,"ln(r/T) 0, F 2.5",W2,0.00287
+edge,4,,"ln(r/T) 0.3, F 1.4",W,1.29007
+edge,4,,"ln(r/T) 0.3, F 1.4",W_F,-0.22668
+edge,4,,"ln(r/T) 0.3, F 1.4",W1,-0.05833
+edge,4,,"ln(r/T) 0.3, F 1.4",W2,0.00596
+edge,4,,"ln(r/T) 0.3, F 1.6",W,1.24704
+edge,4,,"ln(r/T) 0.3, F 1.6",W_F,-0.20275
+edge,4,,"ln(r/T) 0.3, F 1.6",W1,-0.04721
+edge,4,,"ln(r/T) 0.3, F 1.6",W2,-0.00571
+edge,4,,"ln(r/T) 0.3, F 2",W,1.17615
+edge,4,,"ln(r/T) 0.3, F 2",W_F,-0.15271
+edge,4,,"ln(r/T) 0.3, F 2",W1,-0.03087
+edge,4,,"ln(r/T) 0.3, F 2",W2,-0.00932
+edge,4,,"ln(r/T) 0.3, F 2.5",W,1.11265
+edge,4,,"ln(r/T) 0.3, F 2.5",W_F,-0.10430
+edge,4,,"ln(r/T) 0.3, F 2.5",W1,-0.01818
+edge,4,,"ln(r/T) 0.3, F 2.5",W2,-0.00670
+edge,4,,"ln(r/T) 0.6, F 1.4",W,1.14870
+edge,4,,"ln(r/T) 0.6, F 1.4",W_F,-0.17274
+edge,4,,"ln(r/T) 0.6, F 1.4",W1,-0.07331
+edge,4,,"ln(r/T) 0.6, F 1.4",W2,-0.07809
+edge,4,,"ln(r/T) 0.6, F 1.6",W,1.11717
+edge,4,,"ln(r/T) 0.6, F 1.6",W_F,-0.14306
+edge,4,,"ln(r/T) 0.6, F 1.6",W1,-0.05164
+edge,4,,"ln(r/T) 0.6, F 1.6",W2,-0.04627
+edge,4,,"ln(r/T) 0.6, F 2",W,1.06981
+edge,4,,"ln(r/T) 0.6, F 2",W_F,-0.09678
+edge,4,,"ln(r/T) 0.6, F 2",W1,-0.02662
+edge,4,,"ln(r/T) 0.6, F 2",W2,-0.02016
+edge,4,,"ln(r/T) 0.6, F 2.5",W,1.03135
+edge,4,,"ln(r/T) 0.6, F 2.5",W_F,-0.06022
+edge,4,,"ln(r/T) 0.6, F 2.5",W1,-0.01271
+edge,4,,"ln(r/T) 0.6, F 2.5",W2,-0.00899
+edge,4,,"ln(r/T) 1, F 1.4",W,1.01520
+edge,4,,"ln(r/T) 1, F 1.4",W_F,-0.04745
+edge,4,,"ln(r/T) 1, F 1.4",W1,0.01503
+edge,4,,"ln(r/T) 1, F 1.4",W2,-0.02364
+edge,4,,"ln(r/T) 1, F 1.6",W,1.00599
+edge,4,,"ln(r/T) 1, F 1.6",W_F,-0.04415
+edge,4,,"ln(r/T) 1, F 1.6",W1,0.00275
+edge,4,,"ln(r/T) 1, F 1.6",W2,-0.02192
+edge,4,,"ln(r/T) 1, F 2",W,0.99070
+edge,4,,"ln(r/T) 1, F 2",W_F,-0.03183
+edge,4,,"ln(r/T) 1, F 2",W1,-0.00097
+edge,4,,"ln(r/T) 1, F 2",W2,-0.01180
+edge,4,,"ln(r/T) 1, F 2.5",W,0.97847
+edge,4,,"ln(r/T) 1, F 2.5",W_F,-0.01788
+edge,4,,"ln(r/T) 1, F 2.5",W1,-0.00002
+edge,4,,"ln(r/T) 1, F 2.5",W2,-0.00542
+edge,4,,"ln(r/T) 1.4, F 1.4",W,0.98446
+edge,4,,"ln(r/T) 1.4, F 1.4",W_F,-0.04343
+edge,4,,"ln(r/T) 1.4, F 1.4",W1,0.02325
+edge,4,,"ln(r/T) 1.4, F 1.4",W2,0.01530
+edge,4,,"ln(r/T) 1.4, F 1.6",W,0.97789
+edge,4,,"ln(r/T) 1.4, F 1.6",W_F,-0.02461
+edge,4,,"ln(r/T) 1.4, F 1.6",W1,0.02133
+edge,4,,"ln(r/T) 1.4, F 1.6",W2,0.00507
+edge,4,,"ln(r/T) 1.4, F 2",W,0.97173
+edge,4,,"ln(r/T) 1.4, F 2",W_F,-0.00871
+edge,4,,"ln(r/T) 1.4, F 2",W1,0.01247
+edge,4,,"ln(r/T) 1.4, F 2",W2,-0.00090
+edge,4,,"ln(r/T) 1.4, F 2.5",W,0.96978
+edge,4,,"ln(r/T) 1.4, F 2.5",W_F,-0.00020
+edge,4,,"ln(r/T) 1.4, F 2.5",W1,0.00693
+edge,4,,"ln(r/T) 1.4, F 2.5",W2,-0.00108
+edge,4,,"ln(r/T) 1.8, F 1.4",W,0.98808
+edge,4,,"ln(r/T) 1.8, F 1.4",W_F,-0.03542
+edge,4,,"ln(r/T) 1.8, F 1.4",W1,0.01060
+edge,4,,"ln(r/T) 1.8, F 1.4",W2,0.00791
+edge,4,,"ln(r/T) 1.8, F 1.6",W,0.98274
+edge,4,,"ln(r/T) 1.8, F 1.6",W_F,-0.01898
+edge,4,,"ln(r/T) 1.8, F 1.6",W1,0.01599
+edge,4,,"ln(r/T) 1.8, F 1.6",W2,0.00876
+edge,4,,"ln(r/T) 1.8, F 2",W,0.97905
+edge,4,,"ln(r/T) 1.8, F 2",W_F,-0.00225
+edge,4,,"ln(r/T) 1.8, F 2",W1,0.01266
+edge,4,,"ln(r/T) 1.8, F 2",W2,0.00364
+edge,4,,"ln(r/T) 1.8, F 2.5",W,0.98001
+edge,4,,"ln(r/T) 1.8, F 2.5",W_F,0.00467
+edge,4,,"ln(r/T) 1.8, F 2.5",W1,0.00734
+edge,4,,"ln(r/T) 1.8, F 2.5",W2,0.00127
+edge,4,,F 1.6,W1 = 0 at r/T,2.647
+edge,4,,F 2,W1 = 0 at r/T,2.769
+edge,4,,F 2.5,W1 = 0 at r/T,2.721
+pair,4.0,3,"linear wave, edge ln(r/T) = 0.3",3 % off at,0.170
+pair,4.0,3,"linear wave, edge ln(r/T) = 0.3","the same, 28 points",0.169
+pair,4.0,3,"whole equations outside, edge ln(r/T) = 0.3",3 % off at,0.277
+pair,4.0,3,"whole equations outside, edge ln(r/T) = 0.3","the same, 28 points",0.278
+pair,4.0,3,"linear, no free wave, edge ln(r/T) = 0.3",3 % off at,0.161
+pair,4.0,3,"linear, no free wave, edge ln(r/T) = 0.3","the same, 28 points",0.161
+pair,4.0,3,"linear wave, edge ln(r/T) = 0.6",3 % off at,0.165
+pair,4.0,3,"linear wave, edge ln(r/T) = 0.6","the same, 28 points",0.166
+pair,4.0,3,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.168
+pair,4.0,3,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.169
+pair,4.0,3,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.161
+pair,4.0,3,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.162
+pair,4.0,4,"linear wave, edge ln(r/T) = 0.3",3 % off at,0.182
+pair,4.0,4,"linear wave, edge ln(r/T) = 0.3","the same, 28 points",0.181
+pair,4.0,4,"whole equations outside, edge ln(r/T) = 0.3",3 % off at,0.230
+pair,4.0,4,"whole equations outside, edge ln(r/T) = 0.3","the same, 28 points",0.231
+pair,4.0,4,"linear, no free wave, edge ln(r/T) = 0.3",3 % off at,0.165
+pair,4.0,4,"linear, no free wave, edge ln(r/T) = 0.3","the same, 28 points",0.164
+pair,4.0,4,"linear wave, edge ln(r/T) = 0.6",3 % off at,0.249
+pair,4.0,4,"linear wave, edge ln(r/T) = 0.6","the same, 28 points",0.249
+pair,4.0,4,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.215
+pair,4.0,4,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.215
+pair,4.0,4,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.166
+pair,4.0,4,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.166
+pair,4.0,5,"linear wave, edge ln(r/T) = 0.3",3 % off at,0.177
+pair,4.0,5,"linear wave, edge ln(r/T) = 0.3","the same, 28 points",0.176
+pair,4.0,5,"whole equations outside, edge ln(r/T) = 0.3",3 % off at,0.230
+pair,4.0,5,"whole equations outside, edge ln(r/T) = 0.3","the same, 28 points",0.231
+pair,4.0,5,"linear, no free wave, edge ln(r/T) = 0.3",3 % off at,0.162
+pair,4.0,5,"linear, no free wave, edge ln(r/T) = 0.3","the same, 28 points",0.162
+pair,4.0,5,"linear wave, edge ln(r/T) = 0.6",3 % off at,0.199
+pair,4.0,5,"linear wave, edge ln(r/T) = 0.6","the same, 28 points",0.199
+pair,4.0,5,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.234
+pair,4.0,5,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.235
+pair,4.0,5,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.164
+pair,4.0,5,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.164
+pair,4.0,6,"linear wave, edge ln(r/T) = 0.3",3 % off at,0.167
+pair,4.0,6,"linear wave, edge ln(r/T) = 0.3","the same, 28 points",0.167
+pair,4.0,6,"whole equations outside, edge ln(r/T) = 0.3",3 % off at,0.210
+pair,4.0,6,"whole equations outside, edge ln(r/T) = 0.3","the same, 28 points",0.211
+pair,4.0,6,"linear, no free wave, edge ln(r/T) = 0.3",3 % off at,0.159
+pair,4.0,6,"linear, no free wave, edge ln(r/T) = 0.3","the same, 28 points",0.159
+pair,4.0,6,"linear wave, edge ln(r/T) = 0.6",3 % off at,0.176
+pair,4.0,6,"linear wave, edge ln(r/T) = 0.6","the same, 28 points",0.176
+pair,4.0,6,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.198
+pair,4.0,6,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.198
+pair,4.0,6,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.160
+pair,4.0,6,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.159
+pair,5.0,5,"linear wave, edge ln(r/T) = 0.3",3 % off at,0.271
+pair,5.0,5,"linear wave, edge ln(r/T) = 0.3","the same, 28 points",0.271
+pair,5.0,5,"whole equations outside, edge ln(r/T) = 0.3",3 % off at,0.235
+pair,5.0,5,"whole equations outside, edge ln(r/T) = 0.3","the same, 28 points",0.235
+pair,5.0,5,"linear, no free wave, edge ln(r/T) = 0.3",3 % off at,0.167
+pair,5.0,5,"linear, no free wave, edge ln(r/T) = 0.3","the same, 28 points",0.169
+pair,5.0,5,"linear wave, edge ln(r/T) = 0.6",3 % off at,0.263
+pair,5.0,5,"linear wave, edge ln(r/T) = 0.6","the same, 28 points",0.263
+pair,5.0,5,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.243
+pair,5.0,5,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.244
+pair,5.0,5,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.166
+pair,5.0,5,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.167
+pair,5.0,6,"linear wave, edge ln(r/T) = 0.3",3 % off at,0.258
+pair,5.0,6,"linear wave, edge ln(r/T) = 0.3","the same, 28 points",0.258
+pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.3",3 % off at,0.223
+pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.3","the same, 28 points",0.224
+pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.3",3 % off at,0.173
+pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.3","the same, 28 points",0.173
+pair,5.0,6,"linear wave, edge ln(r/T) = 0.6",3 % off at,0.238
+pair,5.0,6,"linear wave, edge ln(r/T) = 0.6","the same, 28 points",0.238
+pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.219
+pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.219
+pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.172
+pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.173
