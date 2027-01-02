@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-98 discovery · 965 result · 146 negative · 147 correction · 8 retraction · 91 superseded
+98 discovery · 966 result · 146 negative · 147 correction · 8 retraction · 91 superseded
 
 ## Discovery
 
@@ -111,6 +111,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1539"></a>F1539 | 2027-01-02 | The time that a reversal takes from 1.6 core radii to the center is one number for solutions 3 to 6 at D 4, 1.096, and not one number over D. It rises: 1.05, 1.10, 1.12, 1.15 at D 3.5, 4, 4.5, 5. Solutions with a core below 0.1 of the light cone agree within 0.1 % at each D, those with a larger core sit up to 14 % higher. The guess sqrt(3) s/(s + 1) misses by 1.1 % at D 3.5. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1538"></a>F1538 | 2027-01-02 | The balance that ends a rest closes without a fitted constant at D 4 and 4.5. The core's wave over the tails of the later reversals, with its loss at each moment and with the change of the center's rate in a rest, is 1.028, 1.036, 1.025, 1.029 at D 4 for solutions 3 to 6, within 0.013 of a turn, 1.02 to 1.05 at D 4.5 and 1.11 at D 5. Formal, one program; other readings 0.96 to 1.19. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1535"></a>F1535 | 2027-01-02 | Gravity, mass and growth against the rests: over a period the mean of (D - 3)C/(1 - C), C = 2m/r^(D - 3) on the light cone, is the mean of g^2, 0.386 to 0.882 for solutions 1 to 6 at D 4. All mass that is lost leaves through the light cone, 96.8 % a period in solution 1, over 99.95 % in 2 to 6. The period places all growth rates but the fastest within 2.1 % from D 4 to 6. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1534"></a>F1534 | 2027-01-02 | Review of the story of the higher solutions, claim by claim: 12 independent computed facts stand behind 35 cited relations. The period, p, the power on the light cone, the step of p and the factor 15 between the sizes are one fact. The weakest link is that the steady wave of the center sets the rest: its constant is not derived, and periods from it miss by 2.0 to 2.9 %. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
