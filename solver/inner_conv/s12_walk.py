@@ -20,8 +20,9 @@
                                                 within 1e-9, else Delta may move by 1e-6.  stay compares the start itself and must fail.  The record goes
                                                 to OUT/checks.jsonl, states and solver log to OUT/checks/
     s12_walk.py low DIR [--write | --mutate=shift]
-                                                data/s12_low.csv, the single solves at D 25 and below: period from each state under DIR/walk12/states,
-                                                predictor miss and seconds from DIR/walk12.log, and the moves under each check of DIR/walk12/checks.jsonl.
+                                                data/s12_low.csv, one row per solve at D 25 and below: period from each state under DIR/walk12/states,
+                                                predictor miss and seconds from DIR/walk12.log, and each check of DIR/walk12/checks.jsonl.  change is
+                                                the period less that of the solve it started from.
                                                 Without --write the stored table is compared, and exit 1 means a difference; shift moves one period by
                                                 1e-6 and must give it.  The committed table, run from the root:
                                                 python3 solver/inner_conv/s12_walk.py low ../choptuik-large-d-raw2/I1326-s12-win2 --write
@@ -424,7 +425,7 @@ def again(out, state, D, sol, M, J, a, off, mutate):
 
 
 LOW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "s12_low.csv")
-LOW_HEAD = "solution,D,Delta,M,J,a,off_prediction,seconds,M_step,J_step,a_step,return_diff"
+LOW_HEAD = "solution,D,Delta,M,J,a,start_moved_by,from_M,from_J,change,off_prediction,seconds"
 
 
 def header(path):
@@ -435,25 +436,29 @@ def header(path):
 
 
 def low_rows(d):
-    """the last good solve of each D in the log, and the walk's own solve of D 25 at J 1600"""
-    got = {"25": ("s12_D25_M97_J1600_a0.036456.txt", "", "1003")}
+    """one row per solve at D 25 and below: the walk's three at D 25, each single start of the log, and each check"""
+    rows = []
+    def add(D, delta, M, J, a, moved="", fm="", fj="", change="", off="", sec=""):
+        rows.append((float(D), f"12,{D},{delta:.12f},{M},{J},{a:g},{moved},{fm},{fj},{change},{off},{sec}"))
+    before = None
+    for M, J in ((89, 1420), (97, 1420), (97, 1600)):
+        _, _, a, delta = header(f"{d}/walk12/states/s12_D25_M{M}_J{J}_a0.036456.txt")
+        add("25", delta, M, J, a, "", *((before[0], before[1], f"{delta - before[2]:+.1e}") if before else ("", "", "")))
+        before = (M, J, delta)
+    starts = {}
     with open(f"{d}/walk12.log", encoding="utf-8") as f:
         for line in f:
             m = re.match(r"solution 12 D (\S+): start (\S+)  Delta \S+  off prediction (\S+)  (\d+) s", line)
-            if m and abs(float(m[3])) < 1e-3: got[m[1]] = (m[2], m[3], m[4])
-    checks = []
-    if os.path.exists(f"{d}/walk12/checks.jsonl"):
-        with open(f"{d}/walk12/checks.jsonl", encoding="utf-8") as f: checks = [json.loads(v) for v in f]
-    out = []
-    for D, (name, off, sec) in sorted(got.items(), key=lambda v: -float(v[0])):
+            if m and abs(float(m[3])) < 1e-3: starts[m[1]] = (m[2], m[3], m[4])
+    for D, (name, off, sec) in starts.items():
         M, J, a, delta = header(f"{d}/walk12/states/{name}")
-        step = dict.fromkeys(("M", "J", "a", "off"), "")
-        for c in checks:
-            if c["state"] != name or c["D"] != D: continue
-            kind = "off" if c["off"] else next(k for k, was in (("M", M), ("J", J), ("a", a)) if c[k] != was)
-            step[kind] = f"{c['difference']:+.1e}"
-        out.append(f"12,{D},{delta:.12f},{M},{J},{a:g},{off},{sec},{step['M']},{step['J']},{step['a']},{step['off']}")
-    return out
+        add(D, delta, M, J, a, off=off, sec=sec)
+    if os.path.exists(f"{d}/walk12/checks.jsonl"):
+        with open(f"{d}/walk12/checks.jsonl", encoding="utf-8") as f:
+            for c in map(json.loads, f):
+                add(c["D"], float(c["Delta"]), c["M"], c["J"], c["a"], f"{c['off']:g}" if c["off"] else "", c["from_M"], c["from_J"],
+                    f"{c['difference']:+.1e}", sec=f"{c['seconds']:.0f}")
+    return [r for _, r in sorted(rows, key=lambda v: -v[0])]
 
 
 def low(d, write, mutate):
