@@ -23,7 +23,7 @@ is S.  No number of any solution enters.  One solve gives a reading at each powe
         one value for each omega, alpha^2, J, M and scale: the mean of ln tau fitted with its swing of period
         pi/omega in ln S over the two periods at the smallest S; spread is the largest change under the other forms of
         the fit.  Beside it ln tau with the near part K e^size taken off, that part's share, and ln R = ln tau - ln F0:
-        data/tailfac.csv
+        data/tailfac.csv.  best = 1 marks the row that stands for its omega and shape, err_ln_far its error (`judge`)
     series [--md=DIR]
         ln tau = alpha^2 rho + alpha^4 rho_2 + alpha^6 rho_3 from the shapes up to 0.25, with rho also left free as the
         check: data/tailfac_series.csv
@@ -33,7 +33,7 @@ is S.  No number of any solution enters.  One solve gives a reading at each powe
         ln tau at a shape above the table's, carried there from its shapes from 0.8 on: data/tailfac_ahead.csv
     tangent OMEGA A2
         what the tangent reading at a solution leaves out when it holds both parts: data/tailfac_tangent.csv
-    nearfit OMEGA A2 [--mutate=none]
+    nearfit OMEGA A2 [--from-shape=0.8,0.86,0.88] [--mutate=none]
         K and the far part at A2 from the held readings near it, with no number taken at a solution:
         data/tailfac_nearfit_wOMEGA.csv; exit 1 past the bar.  --mutate=none leaves the near part out
     balance [--n=10,15,24,33,45,60] [--tau=table|one] [--drop=OMEGA] [--mutate=label]
@@ -320,9 +320,40 @@ def table(paths):
                     f"{v.imag:.5f}", f"{spread:.5f}", f"{share:.1e}", f"{far.real:.5f}", f"{far.imag:.5f}", f"{turned:.5f}",
                     f"{F0:.5f}", f"{far.real - F0:.5f}", rows[0]["size_condition"]])
         print(*out[-1])
-    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods points re_ln_tau im_ln_tau spread near_share re_ln_far im_ln_far near_turn_effect ln_F0 re_ln_R size_condition"
+    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods points re_ln_tau im_ln_tau spread near_share re_ln_far im_ln_far near_turn_effect ln_F0 re_ln_R size_condition".split()
+    rows = judge([dict(zip(head, map(str, r))) for r in out])
+    head += ["best", "err_ln_far", "runs"]
     with open(f"{HERE}/data/tailfac.csv", "w", newline="") as f:
-        csv.writer(f, lineterminator="\n").writerows([head.split()] + out)
+        writer = csv.DictWriter(f, head, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def allowed(r):
+    """whether a row of the table may stand for its shape: long enough, the near part small, harmonics enough"""
+    return (float(r["periods"]) >= FEWEST and float(r["near_share"]) <= MOST_NEAR
+            and (float(r["alpha2"]) <= HIGH[0] or int(r["M"]) >= HIGH[1]))
+
+
+def judge(rows):
+    """marks the row that stands for each omega and shape (`best`, of the most harmonics and then powers among the
+    allowed) and gives each row an error in ln of the far part: the largest of its spread, what the other angle of K
+    moves it, a tenth of the near part's share (the size of K), and, for the best row, its distance from the other
+    allowed runs at other J, M or scale.  None of these is a bound"""
+    G = {}
+    for r in rows:
+        G.setdefault((float(r["omega"]), float(r["alpha2"])), []).append(r)
+    far = lambda r: complex(float(r["re_ln_far"]), float(r["im_ln_far"]))
+    turn = lambda d: complex(d.real, (d.imag + np.pi) % (2 * np.pi) - np.pi)
+    for group in G.values():
+        good = [r for r in group if allowed(r)]
+        top = max(good, key=lambda r: (int(r["M"]), int(r["J"]))) if good else None
+        for r in group:
+            err = max(float(r["spread"]), float(r["near_turn_effect"]), 0.1 * float(r["near_share"]))
+            if r is top:
+                err = max([err] + [abs(turn(far(q) - far(r))) for q in good if q is not r])
+            r["best"], r["err_ln_far"], r["runs"] = int(r is top), f"{err:.5f}", len(good)
+    return rows
 
 
 def solve_rows(A, y):
@@ -396,19 +427,17 @@ def planted(mutate):
 K_FORMS = {"1.5 ln": lambda w: 1.5 * np.log(w) + 2.10 - 9.98 / w, "2 ln": lambda w: 2 * np.log(w) + 0.19 - 23.3 / w**2}
 
 
-FEWEST = 0.8  # periods of the swing a reading must span: a fifth of one was off by 0.16 in ln tau at alpha^2 0.87
+FEWEST = 0.7  # periods of the swing a reading must span: a fifth of one was off by 0.16 in ln tau at alpha^2 0.87
 MOST_NEAR = 0.3  # the near part's share of a reading above which the far part rests on the fitted K
 HIGH = 0.875, 21  # above this alpha^2 fewer harmonics than this are off: 13 by 0.12 in ln at 0.885, by 0.004 at 0.87
 
 
 def values():
-    """{omega: (alpha^2, ln tau)} from data/tailfac.csv: for each shape the row of the most harmonics and then powers
-    among those FEWEST, MOST_NEAR and HIGH allow, the angle continued from alpha^2 = 0"""
+    """{omega: (alpha^2, ln of the far part)} from data/tailfac.csv: its best rows, the angle continued from alpha^2 = 0"""
     best = {}
     for r in csv.DictReader(open(f"{HERE}/data/tailfac.csv")):
-        key = float(r["omega"]), float(r["alpha2"])
-        if float(r["periods"]) >= FEWEST and float(r["near_share"]) <= MOST_NEAR and (key[1] <= HIGH[0] or int(r["M"]) >= HIGH[1]) and (key not in best or (int(r["M"]), int(r["J"])) > best[key][0]):
-            best[key] = (int(r["M"]), int(r["J"])), complex(float(r["re_ln_far"]), float(r["im_ln_far"]))
+        if int(r["best"]):
+            best[float(r["omega"]), float(r["alpha2"])] = None, complex(float(r["re_ln_far"]), float(r["im_ln_far"]))
     out = {}
     for omega in sorted({w for w, _ in best}):
         a2 = np.array(sorted(x for w, x in best if w == omega))
@@ -482,21 +511,24 @@ def tangent(omega, alpha2, flat=0.8):
     return rows
 
 
-NEARFIT_BAR = 0.05  # the largest misfit in ln of a reading that the two parts may leave
+NEARFIT_BAR = 0.05  # the largest misfit of a reading, over the far part's size, that the two parts may leave
 
 
 def nearfit(omega, least, degree, mutate=""):
     """K from the held readings themselves: reading = far + K e^(l + i m), ln far a polynomial of `degree` in alpha^2, l the
     size condition and m = pi times the phase condition, fitted to the table's readings from the shape `least` on by
-    Gauss-Newton on ln(model / reading).  Returns (ln |K|, K's angle in turns, ln far at the shapes, the shapes, the
+    Gauss-Newton on (model - reading) / |far|, which stays fair where the two parts cancel.  Returns (ln |K|, K's angle in turns, ln far at the shapes, the shapes, the
     largest misfit)"""
     best = {}
     for r in csv.DictReader(open(f"{HERE}/data/tailfac.csv")):
         a2 = float(r["alpha2"])
+        # the reading itself, whatever the near part's share
         if (float(r["omega"]) == omega and a2 >= least and float(r["periods"]) >= FEWEST
                 and (a2 <= HIGH[0] or int(r["M"]) >= HIGH[1]) and (a2 not in best or (int(r["M"]), int(r["J"])) > best[a2][0])):
             best[a2] = (int(r["M"]), int(r["J"])), complex(float(r["re_ln_tau"]), float(r["im_ln_tau"]))
     x = np.array(sorted(best))
+    if len(x) < degree + 3:
+        return None
     t = np.array([best[a2][1] for a2 in x])
     g = []
     for a2 in x:
@@ -506,29 +538,29 @@ def nearfit(omega, least, degree, mutate=""):
     u = (x - x.mean()) / np.ptp(x)
     P = np.array([u**p for p in range(degree + 1)]).T
 
-    def miss(c):
-        q = np.log((np.exp(P @ c[:-1]) + np.exp(c[-1] + g)) / np.exp(t))
-        return q.real + 1j * ((q.imag + np.pi) % (2 * np.pi) - np.pi)
+    def miss(c, scale):
+        return (np.exp(P @ c[:-1]) + np.exp(c[-1] + g) - np.exp(t)) / scale
 
     K0 = 1.5 * np.log(omega) + 2.320 - 9.47 / omega + 2j * np.pi * NEAR_TURN
     c = np.r_[t[0], np.zeros(degree), K0].astype(complex)
-    for _ in range(60):
-        r = miss(c)
-        J = np.array([(miss(c + 1e-7 * e) - r) / 1e-7 for e in np.eye(len(c))]).T  # analytic in c
+    for _ in range(100):
+        scale = np.abs(np.exp(P @ c[:-1]))  # the far part's size, held while one step is made
+        r = miss(c, scale)
+        J = np.array([(miss(c + 1e-7 * e, scale) - r) / 1e-7 for e in np.eye(len(c))]).T  # analytic in c
         J = J[:, : len(c) - 1] if mutate == "none" else J  # no near part: K is not an unknown
         A = np.block([[J.real, -J.imag], [J.imag, J.real]])
         step = solve_rows(A, -np.r_[r.real, r.imag].astype(complex)).real
         step = step[: J.shape[1]] + 1j * step[J.shape[1] :]
         step = np.r_[step, 0] if mutate == "none" else step
         size = 1.0
-        while size > 1e-3 and np.linalg.norm(miss(c + size * step)) >= np.linalg.norm(r):
+        while size > 1e-3 and np.linalg.norm(miss(c + size * step, scale)) >= np.linalg.norm(r):
             size /= 2
         if size <= 1e-3:
             break
         c = c + size * step
     turns = ((c[-1].imag / 2 / np.pi + 0.5) % 1) - 0.5
     far = lambda a2: complex(np.polyval(c[:-1][::-1], (a2 - x.mean()) / np.ptp(x)))
-    return c[-1].real, float(turns), far, x, float(np.abs(miss(c)).max())
+    return c[-1].real, float(turns), far, x, float(np.abs(miss(c, np.abs(np.exp(P @ c[:-1])))).max())
 
 
 def balance(ns, tau, drop, mutate):
@@ -678,11 +710,11 @@ if __name__ == "__main__":
     elif v[:1] == ["nearfit"]:
         omega, at = float(v[1]), float(v[2])
         rows = []
-        for least in (0.8, 0.86, 0.88):
+        for least in [float(q) for q in OPT.get("from-shape", "0.8,0.86,0.88").split(",")]:
             for degree in (1, 2, 3):
-                lnK, turns, far, x, worst = nearfit(omega, least, degree, OPT.get("mutate", ""))
-                if len(x) < degree + 3:
+                if (got := nearfit(omega, least, degree, OPT.get("mutate", ""))) is None:
                     continue
+                lnK, turns, far, x, worst = got
                 rows.append([omega, least, degree, len(x), f"{lnK:.3f}", f"{turns:.4f}", at, f"{far(at).real:.4f}",
                              f"{far(at).imag:.4f}", f"{worst:.4f}"])
                 print(*rows[-1])
