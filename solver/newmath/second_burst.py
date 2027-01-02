@@ -3,7 +3,7 @@
 
     second_burst.py measure RAWDIR...             second_burst.csv (one row a state) and second_burst_lines.csv (profiles)
     second_burst.py law [--mutate=shuffle|other]  second_burst_law.csv: the height against D - 3, the delays, height x width
-    second_burst.py planted [--mutate=width]      a field with two bursts of known time, height, width and area
+    second_burst.py planted [--mutate=width|ray]  two bursts of known time, height, width and area, and a pulse of known keep
     second_burst.py check [--mutate=NAME]         planted, and the law table against a new computation from second_burst.csv
     second_burst.py plot [--check]                second_burst.svg
 
@@ -13,7 +13,8 @@ I1328-rt-low-grids (its states*.tar.xz unpacked) of choptuik-large-d-raw2 and I1
 At the center f = sqrt2 dphi/dln T, T the proper time left there, against tau = -ln T (quiet_interval.center_rt). The reversal is
 the zero of f with the largest |f| beside it; the second burst is the largest other maximum of |f|. b is the median of |f| over
 half a period. The width of a burst is twice the distance, on its later side, to where |f| falls to (height + b)/2, and its
-area is the change of the field, int |f| dtau / sqrt2, over that width. delay is mu t from the reversal to the second burst, t the
+area is the change of the field, int |f| dtau / sqrt2, over that width. keep_* is how far out the incoming wave on the null
+line that reaches the center at a spike keeps that sign (keep). delay is mu t from the reversal to the second burst, t the
 time of the RT coordinates: a signal sent out from the center to x0 and back takes mu t = ln((1 + x0)/(1 - x0)). core is the
 largest 2m/r^(D-3) = 1 - B over the nodes up to x = 0.5 at the time of the burst. Numpy, float64; the fits are solver/proof/la.py."""
 import csv
@@ -142,6 +143,32 @@ def measure_one(tau, f, h):
     return out
 
 
+def keep(Q, st, t):
+    """how far out in xi the incoming wave omega4+ = (s4 + d4)/2, on the incoming null line that reaches the center at time t,
+    ln(1 - xi) = mu (time - t), keeps the sign it has at the center; linear between nodes, 1 when it keeps it to the last node"""
+    one = lambda v, at: float(Q.trig(v, np.array([np.mod(at, 4 * np.pi)]), 2 * np.pi, anti=True)[0])
+    sign = -1.0 if MUT == "ray" else 1.0
+    xs = [0.0] + list(st["nodes"])
+    v = [one(st["f"]["d4"][0.0] / 2, t)] + [one((st["f"]["s4"][x] + st["f"]["d4"][x]) / 2, t + math.log1p(-sign * x) / st["mu"]) for x in xs[1:]]
+    for i in range(1, len(xs)):
+        if v[i] * v[0] <= 0:
+            return xs[i - 1] + (xs[i] - xs[i - 1]) * v[i - 1] / (v[i - 1] - v[i])
+    return 1.0
+
+
+def spikes(Q, st, c, m):
+    """keep() for the two spikes beside the reversal and for the second burst"""
+    n = Q.NQ
+    at = lambda i: (i % n) * 2 * np.pi / n + 2 * np.pi * (i // n)
+    F = R2 * np.concatenate([-c.V, c.V, -c.V, c.V])
+    a, z = np.abs(F), m["i0"] + n
+    top = [i for i in range(z + 1, z + n) if a[i] > a[i - 1] and a[i] >= a[i + 1]]
+    out = dict(keep_before=keep(Q, st, at(top[-1] - n)), keep_after=keep(Q, st, at(top[0] - n)))
+    if "i2" in m:
+        out["keep_second"] = keep(Q, st, at(m["i2"] + n * m["k2"]))
+    return out
+
+
 def measure(dirs):
     Q, S = states(dirs)
     sys.path.insert(0, os.path.join(ROOT, "solver", "rt"))
@@ -168,6 +195,7 @@ def measure(dirs):
             C = [float(1 - Q.trig(B[x], np.array([s[m["i2"]]]), 2 * np.pi)[0]) for x in nodes]
             r.update(H2=m["H2"], W2=m["W2"], A2=m["A2"], HW2=m["H2"] * m["W2"], part2=m["part2"], lead2=1 - m["part2"], dtau2=m["dtau2"], tau_lead2=h - m["dtau2"],
                      delay=mu * dt, x0=math.tanh(mu * dt / 2), core=max(C), core_inner=C[0], static=1 / (D - 2))
+        r.update(spikes(Q, st, c, m))
         for M in sorted(by_M, reverse=True)[1:]:
             try:
                 c2 = Q.center_rt(by_M[M][0])
@@ -176,7 +204,7 @@ def measure(dirs):
             m2 = measure_one(-c2.u, R2 * c2.V, c2.Delta / 2)
             r.update(other_M=M, H1_diff=abs(m2["H1"] / m["H1"] - 1))
             if "H2" in m and "H2" in m2:
-                r.update(H2_diff=abs(m2["H2"] / m["H2"] - 1))
+                r.update(H2_diff=abs(m2["H2"] / m["H2"] - 1), keep_diff=abs(spikes(Q, by_M[M][0], c2, m2)["keep_second"] - r["keep_second"]))
             break
         rows.append(r)
         if any(k == kk and abs(D - d) < 1e-9 for kk, d in SHOWN):
@@ -184,7 +212,7 @@ def measure(dirs):
             F = np.concatenate([f, -f])
             x = np.unique(np.concatenate([np.linspace(0, 1, 301), (T[(T > m["t0"]) & (T < m["t0"] + h)][::8] - m["t0"]) / h]))
             lines += [dict(solution=k, D=f"{D:.12g}", part=f"{p:.5f}", rate=f"{abs(np.interp(m['t0'] + p * h, T, F)):.4f}") for p in x]
-    names = ("solution D M Delta zeros rest_rate H1 H1_before W1 A1 lag1 H2 W2 A2 HW2 part2 lead2 dtau2 tau_lead2 delay x0 core core_inner static other_M H1_diff H2_diff").split()
+    names = ("solution D M Delta zeros rest_rate H1 H1_before W1 A1 lag1 H2 W2 A2 HW2 part2 lead2 dtau2 tau_lead2 delay x0 core core_inner static other_M H1_diff H2_diff keep_before keep_after keep_second keep_diff").split()
     write(STATES, [{x: (f"{r[x]:.6g}" if isinstance(r.get(x), float) else r.get(x, "")) for x in names} for r in rows])
     write(LINES, lines)
     print(f"{len(rows)} states, {sum('H2' in r for r in rows)} with a second burst")
@@ -272,12 +300,25 @@ def law_rows():
             add(k, name + "_spread", v.max() / v.min() - 1)
         for name in ("dtau2", "delay"):
             add(k, name + "_lowest_over_highest_D", q[0][name] / q[-1][name] - 1)
+        for name in ("keep_before", "keep_after", "keep_second"):
+            v = np.array([r[name] for r in every[k] if name in r])
+            add(k, name + "_least", v.min())
+            add(k, name + "_most", v.max())
+        v = [r["keep_diff"] for r in q if "keep_diff" in r]
+        if v:
+            add(k, "keep_diff_most", max(v))
         add(k, "delay_most_over_ln2", max(r["delay"] for r in q) / math.log(2))
         ratio = np.array([(1 - r["core"]) / (1 - r["static"]) for r in q])
         add(k, "core_deficit_over_static_least", ratio.min())
         add(k, "core_deficit_over_static_most", ratio.max())
     x0 = np.array([r["x0"] for q in data.values() for r in q])
     add(0, "x0_spread_all_solutions", x0.max() / x0.min() - 1)
+    for k in sorted(every):
+        if k not in data:
+            for name in ("keep_before", "keep_after"):
+                v = np.array([r[name] for r in every[k]])
+                add(k, name + "_least", v.min())
+                add(k, name + "_most", v.max())
     ks = sorted(fits)
     for k in ks:
         for other in ks:
@@ -308,10 +349,30 @@ def planted():
     A = (b * W + (H2 - b) * s2 * math.sqrt(2 * math.pi) * math.erf(W / (2 * s2 * R2))) / R2
     want = dict(H1=H1, H2=H2, W2=W, A2=A, dtau2=c2)
     worst = {k: abs(m.get(k, math.inf) / v - 1) for k, v in want.items()}
+    worst.update(planted_keep())
     print("planted: " + ", ".join(f"{k} off by {v:.1e}" for k, v in worst.items()))
     bad = [k for k, v in worst.items() if not v < 1e-3]
     print("planted: " + (f"FAIL {bad}" if bad else "every quantity back within 1e-3"))
     return 1 if bad else 0
+
+
+def planted_keep():
+    """a pulse through the center, free (keeps its sign out to the last node) or turned over outside xi = 0.4"""
+    Q, _ = modules()
+    M, mu, x0 = 192, 0.27, 0.4
+    t = 2 * np.pi * np.arange(M) / M
+    g = lambda p: sum((-1.0) ** k * np.exp(-0.5 * ((p - 0.5 - 2 * np.pi * mu * k) / 0.2) ** 2) for k in range(-9, 10))
+    out = {}
+    for name, turn, want in (("keep_free", lambda x: 1.0, 1.0), ("keep_turned", lambda x: x0 - x, x0)):
+        nodes = [round(0.05 + 0.09 * i, 2) for i in range(11)]
+        f = dict(d4={0.0: 2 * g(mu * t)}, s4={})
+        for x in nodes:
+            shift = math.log1p(-x)
+            pl, mn = turn(x) * g(mu * t - shift), -g(mu * t - math.log1p(x))
+            f["s4"][x], f["d4"][x] = pl + mn, pl - mn
+        got = keep(Q, dict(f=f, nodes=nodes, mu=mu), (0.5 + 0.03) / mu)
+        out[name] = abs(got / want - 1)
+    return out
 
 
 def law(save):
