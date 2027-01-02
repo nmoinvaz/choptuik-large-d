@@ -11,12 +11,23 @@ the numbers z_1, z_3, ... from the harmonics of one power by least squares.  z =
     tangent STATES LOGS [--write] the same for the tangents at the solutions, -dz/dl and -dz/dn / (2 pi i), both tau up
         to the slopes of K and tau: data/near_part_tangent.csv.  STATES is a folder with nN.txt, LOGS one with
         nN_J<J>.log, the logs of I1326-arms-dh370 in the second raw-data repository
-    fit [--form=A|B|C|flat] [--drop=OMEGA,...] [--low=OMEGA] [--high=OMEGA]
+    fit [--form=A|B|C|flat] [--degree=1|2] [--drop=OMEGA,...] [--low=OMEGA] [--high=OMEGA]
         K and tau as smooth functions through the rows of near_part_held.csv: coefficients, rms and the worst row
-    balance [--n=N,...] [--drop=...] [--mutate=flat|far|label]
-        the solutions as zeros of tau + K exp(...) from five such fits, against the solved ones: data/near_part_balance.csv
-        when called without an option.  flat: K without its dependence on the shape.  far: tau held at its value for
-        alpha^2 = 0.89.  label: the numbers moved by a half
+    balance [--n=N,...] [--drop=OMEGA,...] [--mutate=flat|far|label] [--write]
+        the solutions as zeros of tau + K exp(...), the median of five such fits, against the solved ones; exit 1 when one
+        misses by more than 0.02 of the step between solutions.  --write: data/near_part_balance.csv.  flat: K without
+        its dependence on the shape.  far: tau held at its value for alpha^2 = 0.89.  label: the numbers moved by a half
+    forecast --n=N,... --to=NAME  the same zeros without the solved values: data/near_part_forecast_NAME.csv
+    score [--of=NAME]             data/near_part_forecast.csv (written by 67ef40ea7, before the comparison), or the one of
+        NAME, against the solved ones, with the bar of `balance`
+    controls [--write]            the misses of `balance` at the 14 forecast numbers with each mutation: data/near_part_controls.csv;
+        exit 1 when a mutation stays inside the bar
+    solutions [--write]           K and tau at solutions 8 to 100 from the tangents, with the slopes of the five fits taken
+        off, beside the held fits up to 36: data/near_part_solutions.csv
+    forms [--write]               plain forms of K in omega and k fitted to the held rows, and their misses at the solutions,
+        which they have not seen: data/near_part_forms.csv
+    third [--mutate=plant]        the weight of a part from the zigzag at S1 = -S0 + i pi/(2B), with the amplitude K times
+        one constant, beside both parts.  plant: a part of a third of tau is added, and must be found
     check NPZ [--mutate=swing|conj|real|leading]
         linear: at small A the far part alone is left, z = 1.  flat: z of a held solve is one number over its powers.
         swing: G left out.  conj: G of the harmonic -nu.  real: the two factors taken at the real peak of the integral.
@@ -317,6 +328,7 @@ NEAR = {
     "C": lambda w, k: [1, np.log(w / W0), 1 / w - 1 / W0, k, k * np.log(w / W0), k * k],
     "flat": lambda w, k: [1, np.log(w / W0), 1 / w - 1 / W0],
 }
+BAR = 0.02  # of the step between neighboring solutions
 FITS = (("A", 2), ("B", 2), ("C", 2), ("A", 1), ("B", 1))
 
 
@@ -394,27 +406,190 @@ def solved():
     return {int(r["solution"]): (float(r["omega"]), float(r["k"])) for r in table("ladder_law_states")}
 
 
-def balance():
-    rows, true = chosen(), solved()
+def five_fits():
+    rows = chosen()
     fits = [Parts(rows, "flat" if MUT == "flat" else f, d) for f, d in FITS]
-    print(f"{len(rows)} held rows, omega {min(float(r['omega']) for r in rows)} to {max(float(r['omega']) for r in rows)}; rms of the fits "
-          + " ".join(f"{f.rms:.4f}" for f in fits))  # fmt: skip
+    w = [float(r["omega"]) for r in rows]
+    print(f"{len(rows)} held rows, omega {min(w):.3f} to {max(w):.3f}; rms of the fits " + " ".join(f"{f.rms:.4f}" for f in fits))
+    return rows, fits
+
+
+def numbers(default):
+    return [int(x) for x in OPT.get("n", default).split(",")]
+
+
+def zeros(fits, ns):
     out = []
-    for n in [int(x) for x in OPT.get("n", "3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,20,22,24,26,28,30,33").split(",")]:
+    for n in ns:
         v = np.array([f.solution(n) for f in fits])
         w, k = np.median(v, 0)
-        step = (true[n + 1][0] - true[n - 1][0]) / 2 if n + 1 in true and n - 1 in true else np.nan
         out.append(dict(
-            solution=n, omega=f"{w:.5f}", omega_from=f"{v[:, 0].min():.5f}", to=f"{v[:, 0].max():.5f}", k=f"{k:.6f}",
-            omega_solved=f"{true[n][0]:.5f}", k_solved=f"{true[n][1]:.6f}", miss_in_steps=f"{(w - true[n][0]) / step:+.4f}",
-            period_miss_percent=f"{100 * (true[n][0] / w - 1):+.4f}",
+            number=n, omega=f"{w:.5f}", omega_from=f"{v[:, 0].min():.5f}", omega_to=f"{v[:, 0].max():.5f}",
+            Delta=f"{2 * np.pi / w:.6f}", k=f"{k:.6f}", fits=len(fits),
         ))  # fmt: skip
-        print(*out[-1].values())
-    worst = max(abs(float(r["miss_in_steps"])) for r in out)
-    print(f"largest miss {worst:.4f} of a step between solutions")
-    if set(OPT) <= {"write"}:
+    return out
+
+
+def against_solved(rows):
+    """the rows of `zeros` with the solved values beside them, and the largest miss in steps"""
+    true, worst = solved(), 0.0
+    near = sorted(true)
+    for r in rows:
+        n, w = int(r["number"]), float(r["omega"])
+        i = near.index(n)
+        a, b = near[max(i - 1, 0)], near[min(i + 1, len(near) - 1)]
+        step = (true[b][0] - true[a][0]) / (b - a)
+        r |= dict(omega_solved=f"{true[n][0]:.5f}", k_solved=f"{true[n][1]:.6f}", miss_in_steps=f"{(w - true[n][0]) / step:+.4f}")
+        r["period_miss_percent"] = f"{100 * (true[n][0] / w - 1):+.4f}"
+        worst = max(worst, abs(float(r["miss_in_steps"])))
+        print(*r.values())
+    print(f"largest miss {worst:.4f} of a step between solutions (bar {BAR}): {'pass' if worst < BAR else 'FAIL'}")
+    return int(not worst < BAR)
+
+
+def balance():
+    out = zeros(five_fits()[1], numbers("3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,20,22,24,26,28,30,33"))
+    bad = against_solved(out)
+    if "write" in OPT:
         write("near_part_balance", out)
-    return int(not worst < 0.05)
+    return bad
+
+
+def controls():
+    global MUT
+    ns = [int(r["number"]) for r in table("near_part_forecast")]
+    rows = {n: dict(number=n) for n in ns}
+    bad = 0
+    for MUT in ("", "flat", "far", "label"):
+        out = zeros(five_fits()[1], ns)
+        inside = not against_solved(out)
+        bad |= inside == bool(MUT)
+        for r in out:
+            rows[r["number"]][MUT or "true"] = r["miss_in_steps"]
+    if "write" in OPT:
+        write("near_part_controls", list(rows.values()))
+    print("FAIL" if bad else "pass: every mutation misses the bar and the true fit does not")
+    return int(bad)
+
+
+def solutions():
+    _, fits = five_fits()
+    true, seen, out = solved(), {}, []
+    for r in table("near_part_tangent"):
+        seen.setdefault(int(r["solution"]), []).append(r)
+    for n, rows in seen.items():
+        w, k = true[n]
+        alpha2 = lambda k: (1 - k) / (1 + k)
+        ratio = lambda f, w, k: f.ln_K(w, k) - f.ln_tau(w, alpha2(k))
+        inverse, h = np.linalg.inv(slopes(k, w)), 1e-3
+        terms = []
+        for f in fits:
+            grad = [(ratio(f, w, k * (1 + h)) - ratio(f, w, k * (1 - h))) / (2 * h * k)]
+            grad += [(ratio(f, w * (1 + h), k) - ratio(f, w * (1 - h), k)) / (2 * h * w)]
+            terms.append([np.log(1 + grad @ inverse[:, 0]), np.log(1 + grad @ inverse[:, 1] / (2j * np.pi))])
+        terms = np.median(np.real(terms), 0) + 1j * np.median(np.imag(terms), 0)
+        r = max(rows, key=lambda r: int(r["powers"]) * 10000 + int(r["J"]))  # the most powers, then the highest J
+        v = [float(r[f"ln_{c}"]) + 2j * np.pi * float(r[f"turns_{c}"]) - t for c, t in zip("ln", terms)]
+        tau, c = sum(v) / 2, tail.conditions(k, w)
+        held_ = [f.ln_tau(w, alpha2(k)) for f in fits] if w < 10 else []
+        row = dict(
+            solution=n, omega=f"{w:.6f}", l=f"{tail.ell(k, w):.4f}", k=f"{k:.6f}", J=r["J"], ln_tau=f"{tau.real:.4f}",
+            turns_tau=f"{tau.imag / 2 / np.pi:.4f}", ln_K=f"{tau.real - c[1]:.4f}", turns_K=f"{turn(tau.imag / 2 / np.pi + 0.5 - c[0] / 2):.4f}",
+            l_less_n_ln=f"{(v[0] - v[1]).real:+.4f}", l_less_n_turns=f"{(v[0] - v[1]).imag / 2 / np.pi:+.4f}",
+            ln_tau_held=f"{np.median(np.real(held_)):.4f}" if held_ else "",
+            turns_tau_held=f"{np.median(np.imag(held_)) / 2 / np.pi:.4f}" if held_ else "",
+        )  # fmt: skip
+        out.append(row)
+        print(*row.values())
+    if "write" in OPT:
+        write("near_part_solutions", out)
+    return 0
+
+
+FORMS = {
+    "omega alone, p = 3/2": lambda w, k: (1.5 * np.log(w), [w**0, 1 / w]),
+    "omega alone, p = 2": lambda w, k: (2 * np.log(w), [w**0, 1 / w**2]),
+    "p ln w": lambda w, k: (0 * w, [w**0, np.log(w)]),
+    "p ln w, k/w": lambda w, k: (0 * w, [w**0, np.log(w), k / w]),
+    "p ln w, k, k/w": lambda w, k: (0 * w, [w**0, np.log(w), k, k / w]),
+    "p ln w, l": lambda w, k: (0 * w, [w**0, np.log(w), np.log(2 * w / np.arctanh(k))]),
+    "p ln w, l, l ln w": lambda w, k: (0 * w, [w**0, np.log(w), np.log(2 * w / np.arctanh(k)), np.log(2 * w / np.arctanh(k)) * np.log(w)]),
+}
+ANGLES = {
+    "constant": lambda w, k: (0 * w, [w**0]),
+    "k": lambda w, k: (0 * w, [w**0, k]),
+    "1/w^2, k": lambda w, k: (0 * w, [w**0, 1 / w**2, k]),
+    "1/w^2, l": lambda w, k: (0 * w, [w**0, 1 / w**2, np.log(2 * w / np.arctanh(k))]),
+}
+
+
+def near_rows(rows, fits):
+    """omega, k, ln|K| and its angle in turns at each held row where the far part is at most 0.4 of the near one"""
+    out = []
+    for r in rows:
+        w, k, a = (float(r[c]) for c in ("omega", "k", "alpha2"))
+        E, z = (float(r[x]) + 2j * np.pi * float(r[y]) for x, y in (("size_condition", "phase"), ("ln_z", "turns_z")))
+        v = [f.ln_tau(w, a) for f in fits]
+        tau = np.median(np.real(v)) + 1j * np.median(np.imag(v))
+        K = np.log(1 - np.exp(tau - z)) + z - E
+        if tau.real - E.real - K.real < math.log(0.4):
+            out.append((w, k, K.real, (K.imag / 2 / np.pi + 0.9) % 1 - 0.9))
+    return np.array(out)
+
+
+def forms():
+    import la
+
+    rows, fits = five_fits()
+    P = near_rows(rows, fits)
+    S = [[float(r[c]) for c in ("solution", "omega", "k", "ln_K", "turns_K")] for r in table("near_part_solutions")]
+    S = np.array(S)
+    out = []
+    for what, col, tried in (("ln|K|", 2, FORMS), ("turns of K", 3, ANGLES)):
+        for name, form in tried.items():
+            known, basis = form(P[:, 0], P[:, 1])
+            A = np.array(basis).T
+            scale = np.abs(A).max(0)
+            c = la.lstsq(A / scale, P[:, col] - known, cov=False).x / scale
+            left = P[:, col] - known - A @ c
+            known, basis = form(S[:, 1], S[:, 2])
+            miss = np.array(basis).T @ c + known - S[:, col + 1]
+            out.append({"of": what, "form": name, "constants": " ".join(f"{v:.4f}" for v in c), "rows": len(P),
+                        "rms": f"{np.sqrt(np.mean(left**2)):.4f}"} | {f"miss_at_{int(n)}": f"{m:+.4f}" for n, m in zip(S[:, 0], miss)})  # fmt: skip
+            print(*out[-1].values(), sep="  ")
+    if "write" in OPT:
+        write("near_part_forms", out)
+    return 0
+
+
+def third():
+    rows = chosen()
+    w, k, a, size, phase, ln, t = (np.array([float(r[c]) for r in rows]) for c in
+                                   ("omega", "k", "alpha2", "size_condition", "phase", "ln_z", "turns_z"))  # fmt: skip
+    z = np.exp(ln + 2j * np.pi * t)
+    zigzag = np.array([tail.zigzag(*p) for p in zip(k, w)])
+    bad = 0
+    for form, degree in FITS[:3]:
+        f = Parts(rows, form, degree)
+        tau = np.exp([f.ln_tau(*p) for p in zip(w, a)])
+        near = np.exp(np.array([f.ln_K(*p) for p in zip(w, k)]))
+        source, other = near * np.exp(size + 2j * np.pi * phase), near * np.exp(size + zigzag[:, 0] + 1j * (2 * np.pi * phase - zigzag[:, 1]))
+        big = np.maximum(np.maximum(abs(tau), abs(source)), abs(z))
+        at = int(np.argmin(abs(w - 7.9626) + abs(a - 0.8957)))  # the share of tau is given here
+        unit = abs(other[at] / tau[at])
+        y = (z - tau - source) / big + (other / unit / 3 / big if MUT == "plant" else 0)
+        terms = [np.array([NEAR[form](*p) for p in zip(w, k)]) * source[:, None], np.array([far_terms(*p, degree) for p in zip(w, a)]) * tau[:, None]]
+        A = np.hstack([*terms, (other / unit)[:, None]]) / big[:, None]
+        R, Y = np.block([[A.real, -A.imag], [A.imag, A.real]]), np.r_[y.real, y.imag]
+        scale, n = np.abs(R).max(0), A.shape[1]
+        x = np.linalg.lstsq(R / scale, Y, rcond=1e-12)[0]
+        spread = np.sqrt(np.diag(np.linalg.pinv((R / scale).T @ (R / scale))) * np.sum((Y - R @ (x / scale)) ** 2) / (len(Y) - 2 * n))
+        share = (x[n - 1] + 1j * x[2 * n - 1]) / scale[n - 1]
+        error = spread[n - 1] / scale[n - 1]
+        bad |= abs(share) > 0.15
+        print(f"{form}: the part from S1 is {abs(share):.3f} of tau at omega {w[at]:.3f}, alpha^2 {a[at]:.3f} (error of the fit {error:.3f}), "
+              f"its amplitude {abs(share) / unit:.1e} of K; bar 0.15")  # fmt: skip
+    return int(bad)
 
 
 def check(path):
@@ -461,6 +636,21 @@ def main():
         return 0
     if a == ["balance"] and MUT in ("", "flat", "far", "label"):
         return balance()
+    if a == ["forecast"] and {"n", "to"} <= OPT.keys():
+        rows = zeros(five_fits()[1], numbers(""))
+        for r in rows:
+            print(*r.values())
+        return write(f"near_part_forecast_{OPT['to']}", rows)
+    if a == ["score"]:
+        return against_solved(table("near_part_forecast" + (f"_{OPT['of']}" if "of" in OPT else "")))
+    if a == ["controls"]:
+        return controls()
+    if a == ["solutions"]:
+        return solutions()
+    if a == ["forms"]:
+        return forms()
+    if a == ["third"] and MUT in ("", "plant"):
+        return third()
     if a[:1] == ["check"] and len(a) == 2 and MUT in ("", "swing", "conj", "real", "leading"):
         return check(a[1])
     sys.exit(__doc__)
