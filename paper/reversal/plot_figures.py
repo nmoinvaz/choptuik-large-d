@@ -14,6 +14,7 @@ import csv
 import importlib.util
 import io
 import math
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -133,14 +134,14 @@ WARM = ((0.0, (0xff, 0xfd, 0xf7)), (0.3, (0xfb, 0xe3, 0xb8)), (0.55, (0xf2, 0xa9
 
 
 def plane():
-    """the rate at the center of solution 4 at D = 4, for real time and for complex ln T, both directions on one scale; from |Im| = 0.21 on the values belong to the row of poles that replaces the cut (reversal_plane.py)"""
+    """the rate at the center of solution 4 at D = 4, for real time and for complex -ln T (x of the two files is -ln T: the larger rate comes after the reversal, as in center_pole.csv), both directions on one scale; from |Im| = 0.21 on the values belong to the row of poles that replaces the cut (reversal_plane.py)"""
     import numpy as np
     curve = [(float(r["x"]), float(r["rate"])) for r in rows("reversal_plane_curve.csv")]; cells = {(float(r["x"]), float(r["y"])): float(r["log10_rate"]) for r in rows("reversal_plane.csv")}; xs, ys = (sorted({c[i] for c in cells}) for i in (0, 1)); Z = np.array([[cells[a, b] for a in xs] for b in ys])
-    svg = P.sheet(P.COLUMN); x, w = 48, 228; X = P.span(-0.6, 0.6, x, x + w); y, h = 10, 78; Y = P.span(-5.6, 5.6, y + h, y); P.light(svg, x, y, w, h, X, Y, "real time, ln T", "rate F", (-0.5, 0, 0.5), (-4, 0, 4)); P.line(svg, [(X(a), Y(b)) for a, b in curve if abs(a) <= 0.6], P.COL[4], 2.2); P.dot(svg, X(0), Y(0), INK, 3.8, 1)
+    svg = P.sheet(P.COLUMN); x, w = 48, 228; X = P.span(-0.6, 0.6, x, x + w); y, h = 10, 78; Y = P.span(-5.6, 5.6, y + h, y); P.light(svg, x, y, w, h, X, Y, "time −ln T", "rate F", (-0.5, 0, 0.5), (-4, 0, 4)); P.line(svg, [(X(a), Y(b)) for a, b in curve if abs(a) <= 0.6], "#e07f4f", 2.6); P.dot(svg, X(0), Y(0), INK, 3.8, 1)
     top = 0.21; y, h = 142, 80; Y = P.span(-top, top, y + h, y); lo, hi = 0.25, 1.5; gx, gy = np.meshgrid(-0.6 + (np.arange(3 * w) + 0.5) / (3 * w) * 1.2, top - (np.arange(3 * h) + 0.5) / (3 * h) * 2 * top); i, j = np.clip((gy + 0.3) / 0.01, 0, 59.999), np.clip((gx + 0.6) / 0.015, 0, 79.999); a, b = i.astype(int), j.astype(int); u, v = i - a, j - b
     z = np.clip(((1 - u) * (1 - v) * Z[a, b] + u * (1 - v) * Z[a + 1, b] + (1 - u) * v * Z[a, b + 1] + u * v * Z[a + 1, b + 1] - lo) / (hi - lo), 0, 1); tone = lambda t: np.stack([np.interp(t, [q for q, _ in WARM], [c[m] for _, c in WARM]) for m in range(3)], -1).round().astype("uint8")
     image = lambda A, x, y, w, h: svg.add(f'<image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/png;base64,{base64.b64encode(P.png(A)).decode()}"/>')
-    image(tone(z), x, y, w, h); P.light(svg, x, y, w, h, X, Y, "real part of ln T", "imaginary part", (-0.5, 0, 0.5), ()); [P.text(svg, x - 7, Y(t) + 4, P.plain(t), SOFT, "end", 11.5) for t in (-0.2, 0, 0.2)]; delta = next(float(r["delta"]) for r in rows("center_pole.csv") if r["solution"] == "4" and float(r["D"]) == 4)
+    image(tone(z), x, y, w, h); P.light(svg, x, y, w, h, X, Y, "real part of −ln T", "imaginary part", (-0.5, 0, 0.5), ()); [P.text(svg, x - 7, Y(t) + 4, P.plain(t), SOFT, "end", 11.5) for t in (-0.2, 0, 0.2)]; delta = next(float(r["delta"]) for r in rows("center_pole.csv") if r["solution"] == "4" and float(r["D"]) == 4)
     svg.line(x, Y(0), x + w, Y(0), INK, 1.4); P.dot(svg, X(0), Y(0), INK, 3.8, 1); P.text(svg, x + 6, Y(0) - 6, "real time"); P.text(svg, X(0.07), Y(delta) + 4, "the rate is infinite"); P.text(svg, X(0.07), Y(-delta) + 4, "its mirror image")
     bar = x + w + 12; image(tone(np.linspace(1, 0, 3 * h)[:, None] * np.ones((1, 12))), bar, y, 9, h); P.text(svg, bar + 14, y - 10, "size of F", INK, "middle")
     for t in (3, 10, 30): v_ = y + h * (1 - (math.log10(t) - lo) / (hi - lo)); svg.line(bar + 9, v_, bar + 12, v_, P.PALE); P.text(svg, bar + 15, v_ + 4, str(t), SOFT, size=11.5)
@@ -166,7 +167,7 @@ def residue():
 
 if __name__ == "__main__":
     CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]; out = Path(tempfile.mkdtemp()) if CHECK else Path(args[0]) if args else HERE; DRAW = dict(rest=rest, same=same, exact=reversal, path=path, plane=plane, residue=residue)
-    for name, draw in DRAW.items(): svg, high = draw(); (out / f"{name}.svg").write_text(svg.finish(high), encoding="utf-8")
+    for name, draw in DRAW.items(): svg, high = draw(); (out / f"{name}.svg").write_text(re.sub(r"<style>.*?</style>\n?", "", svg.finish(high), flags=re.S), encoding="utf-8")      # without the rules for a dark browser, which know only some of the colors
     if CHECK:
         bad = [n for n in DRAW if not (HERE / f"{n}.svg").exists() or not P.same((out / f"{n}.svg").read_text(encoding="utf-8"), (HERE / f"{n}.svg").read_text(encoding="utf-8"))]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
     print("wrote", *DRAW)
