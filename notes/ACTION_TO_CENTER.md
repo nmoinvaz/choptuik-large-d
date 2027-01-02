@@ -25,6 +25,8 @@ One row would have meant a law with one number. It is not one row.
 3. **No power ω^(3/2) and no term in 3π comes out.** One power of ω comes from the transfer, and the rest sits in the
    center's own correction in 1/ω² near S = −S₀.
 4. **The limit of that correction is not readable.** So the power it would add is not derived.
+5. **Whether the action depends on ω alone is not settled.** At a held shape only about 110 terms are usable, and they
+   read the action to about 0.3.
 
 ## The point and the action
 
@@ -65,10 +67,28 @@ Let η = 1 + S/S₀ and g(η) = ω²(C² − C₀²)η on the real line. If g ha
 
 - The flat stretch near 0.48 ends where ωη falls below about 2. There the inner region starts, so η → 0 cannot be read.
 - g → constant needs the inner problem's first correction, of relative order Y⁻², to vanish. Otherwise g grows like
-  ln² η. That coefficient is not derived: [SOURCE_INNER.md](SOURCE_INNER.md) drops the change of time along a segment,
+  ln² η. That coefficient is not derived: `notes/SOURCE_INNER.md` drops the change of time along a segment,
   which enters at that order.
 - With g = 0.48 the power 1 + g/4S₀ would rise from 1.64 at solution 20 to 1.73 at 100. The local power read from ln|K|
   falls, from 3.10 between 8 and 12 to 2.16 between 75 and 100.
+
+## A held shape
+
+If the relation held and K depended on ω alone, the action would not change with the shape ℓ = ln(2ω/artanh k) at fixed
+ω. Two states were solved at a solution's ω and at another ℓ. `data/sing_action_held.csv`:
+
+| state | ω | ℓ | action, all terms | action from 90 to 110 terms, F = 3, 6, 12 |
+|---|---|---|---|---|
+| solution 28 | 9.049 | 6.033 | 2.471 | 2.31 to 2.72 |
+| held | 9.049 | 5.733 | not read | 2.04 to 2.43 |
+| solution 36 | 9.996 | 6.197 | 2.669 | 2.50 to 2.98 |
+| held | 9.996 | 5.519 | not read | 2.62 to 2.86 |
+
+- The held series are noise from about term 125, and solution 36's shows none to term 287. For the shape at ℓ = 5.519,
+  320 bits, octo-double and 125 written digits in place of 80 did not move this. The cause is not known.
+- These are ranges over choices, not bounds. From 110 terms solution 28 reads 2.61 to 2.72 at all three F, 0.14 to 0.25
+  above its value from all terms. So agreement between the F says nothing at this length.
+- The test asks for about 0.03.
 
 ## The method
 
@@ -86,4 +106,5 @@ From `solver/inner_conv`, with the packages of [requirements.txt](../requirement
 | `python3 sing_action.py check` | exit 0: a planted series gives its point and its value |
 | `python3 sing_action.py check --mutate=NAME` | exit 1 for coef, scale, map |
 
-`table` and `g` take the states as `N:STATE:SEED`, SEED a guess of Y. The seeds are the Y of the table above.
+`table`, `g` and `held` take the states as `N:STATE:SEED`, SEED a guess of Y. The seeds are the Y of the table above,
+and for a held shape the Y of the solution at its ω.

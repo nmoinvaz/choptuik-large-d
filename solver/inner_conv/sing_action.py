@@ -7,6 +7,9 @@
     sing_action.py g N:STATE:SEED... [--top=300] [--work=DIR] [--out=CSV]
         g = omega^2 (C^2 - C0^2) eta on the real line at eta = 1 + S/S0: data/sing_action_g.csv.  k = g eta/C0^2 is
         (omega eta)^2 times the relative correction; +- is half the range over 3 Pade orders and F = 6 against F = 3
+    sing_action.py held LABEL:STATE:SEED... [--out=CSV]
+        the action from only 90, 100 and 110 terms, at F = 6, 3 and 12: data/sing_action_held.csv.  For states whose
+        series is noise from about term 125, such as one solved at a held shape
     sing_action.py check [--mutate=coef|scale|map]
         planted series with a known answer; exit 1 on a miss
 
@@ -274,6 +277,27 @@ def table(items):
         save(path_out, head, [rows[k] for k in sorted(rows)])
 
 
+def held(items):
+    global F
+    head = "label,state,omega,B,terms,F,Y_re,Y_im,Y_dev,size_added,size_spread"
+    out = []
+    for item in items:
+        label, path, seed = item.split(":")
+        for top in (90, 100, 110):
+            for F in (6.0, 3.0, 12.0):
+                c, w, S0, B = series(path, top)
+                Y, dev = point(c, w, complex(seed))
+                row = [label, os.path.basename(path), f"{w:.6f}", f"{B:.6f}", top, f"{F:g}"]
+                if Y is None:
+                    row += [""] * 5
+                else:
+                    size, spread, _ = action(c, w, S0, B, Y)
+                    row += [f"{Y.real:.4f}", f"{Y.imag:.4f}", f"{dev:.4f}", f"{size:.4f}", f"{spread:.4f}"]
+                print(*row, flush=True)
+                out.append(row)
+                save(OPT.get("out") or f"{HERE}/data/sing_action_held.csv", head, out)
+
+
 def check():
     """f = (1 + u) ((1 - u/u1) (1 - u/conj u1))^(-1/2) + 1/(2 - u), singular first at u1 and its conjugate"""
     mutate = OPT.get("mutate", "")
@@ -307,5 +331,7 @@ if __name__ == "__main__":
         table(v[1:])
     elif v[0] == "g":
         gfun(v[1:])
+    elif v[0] == "held":
+        held(v[1:])
     else:
         sys.exit(__doc__)
