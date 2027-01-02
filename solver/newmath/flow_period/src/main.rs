@@ -10,6 +10,12 @@
 //!   flow_period drift IN [it=N w=W]             how far the period moves for a residual of size 1 at the state IN: the weakest singular
 //!                                               directions of the closing matrix and multisolver's WeakPairs::drift of the period
 //!
+//!   solve ... hold=1             h stays at the start's value: Newton's method lowers the residual as far as it goes, by least
+//!                               squares over all pieces at once in the integral norm of misfit.rs, and exits 0 when the
+//!                               correction reaches tol whatever residual is left
+//!   solve ... hold=1 blind=P     a control that must lose the residual: one more unknown, the size of (1 - X^2)^P, is added to the
+//!                               closing error
+//!
 //! Controls, which must spoil a known period: mutate=edge (domain edges rounded to f64), mutate=field (the field's source
 //! too large by 1e-6), mutate=radius (the spectral radius 4 times too small), and for lin mutate=tangent.
 mod flow;
@@ -41,6 +47,32 @@ struct Sol {
     cache: Cache,
     g: Vec<Arc<Grid>>,
     u: Vec<Vec<DD>>,
+    hold: bool,
+    /// the control blind=P: the power, and the size of the free part (1 - X^2)^P in the closing error
+    blind: Option<f64>,
+    alpha: DD,
+    /// largest entry and mu (misfit.rs) of the last residual
+    last: (f64, f64),
+}
+/// (1 - X^2)^p on the points of a grid, which goes as |v|^p at the cone; its series there is left empty
+fn free(g: &Grid, p: f64) -> Vec<DD> {
+    let p = f(p);
+    (0..g.mm).map(|i| if i < g.m - 1 && g.x[i].hi < 1.0 { (p * (DD::ONE - g.x[i] * g.x[i]).ln()).exp() } else { DD::ZERO }).collect()
+}
+/// the inverse of the matrix of the integral norm on a grid, applied to v
+fn unweigh(n: &misfit::Norm, v: &[DD]) -> Vec<DD> {
+    let m1 = n.wn.len();
+    let mut o: Vec<DD> = (0..m1).map(|i| v[i] / (f(n.wn[i]) * f(n.wn[i]))).collect();
+    let k1 = v.len() - m1;
+    let a: Vec<DD> = n.tail[..k1].iter().map(|v| f(*v)).collect();
+    let lc = f(n.tail[k1]) * f(n.tail[k1]);
+    let c = grid::dot(&a, &v[m1..]) / (lc + grid::dot(&a, &a));
+    o.extend((0..k1).map(|j| (v[m1 + j] - a[j] * c) / lc));
+    o
+}
+fn transpose(n: usize, m: usize, a: &(Vec<f64>, Vec<f64>)) -> (Vec<f64>, Vec<f64>) {
+    let t = |v: &[f64]| (0..m * n).map(|q| v[(q % n) * m + q / n]).collect();
+    (t(&a.0), t(&a.1))
 }
 fn add(u: &[DD], ks: &[&Vec<DD>], c: &[DD], dt: DD) -> Vec<DD> {
     let c: Vec<DD> = c.iter().map(|c| *c * dt).collect();
@@ -353,9 +385,18 @@ impl Sol {
             .map(|j| {
                 let k = (j + 1) % s;
                 let v = carry(&maps[j], &e[j], self.g[j].m - 1);
-                v.iter().zip(&self.u[k]).map(|(a, b)| if k > 0 { *a - *b } else { *a + *b }).collect()
+                let mut r: Vec<DD> = v.iter().zip(&self.u[k]).map(|(a, b)| if k > 0 { *a - *b } else { *a + *b }).collect();
+                if let (0, Some(p)) = (k, self.blind) {
+                    r.iter_mut().zip(free(&self.g[0], p)).for_each(|(r, v)| *r = *r + v * self.alpha);
+                }
+                r
             })
             .collect()
+    }
+    fn measure(&self, r: &[Vec<DD>]) -> (f64, f64) {
+        let n = self.s();
+        let sq = |v: &[Vec<DD>], k: usize| -> f64 { (0..n).map(|j| misfit::norm(&self.g[(j + k) % n]).sq(&v[j])).sum() };
+        (nrm_all(r), n as f64 * sq(r, 1).sqrt() / (self.h.hi * sq(&self.u, 0).sqrt()))
     }
     fn ends(&self, fr: &mut Vec<Vec<f64>>, frozen: bool, rtol: f64) -> Option<Vec<Vec<DD>>> {
         let t = self.h / f(self.s() as f64);
@@ -401,6 +442,9 @@ impl Sol {
             })
             .collect();
         let (j, gh): (Vec<_>, Vec<_>) = r.into_iter().unzip();
+        if self.hold {
+            return self.least(j, gh);
+        }
         // the product of all pieces
         let m0 = self.g[0].mm;
         let mut p: Option<(Vec<f64>, Vec<f64>)> = None;
@@ -432,8 +476,97 @@ impl Sol {
         let ps = m0;
         Lin { j, gh, lu: DDLu::factor(n, ld, hi, lo, true).expect("lu"), ps }
     }
+    /// The matrix of the held problem: minimize the sum over pieces of |e_j|^2 (integral norm) subject to
+    /// (P + I) d0 + t = sum_j M_j e_j and the phase row, where M_j = J_{S-1} ... J_{j+1} and t is the residual carried to
+    /// the end. With G = sum_j M_j W_j^-1 M_j^T this is the symmetric system in (lambda, d0, phase multiplier [, free part]).
+    fn least(&self, j: Vec<(Vec<f64>, Vec<f64>)>, gh: Vec<Vec<DD>>) -> Lin {
+        let s = self.s();
+        let m0 = self.g[0].mm;
+        let mut gm = (vec![0.0; m0 * m0], vec![0.0; m0 * m0]);
+        let mut p: Option<(Vec<f64>, Vec<f64>)> = None;
+        for k in 0..s {
+            let (mm, m2) = (self.g[k].mm, self.g[(k + 1) % s].mm);
+            let t = dd_matmul(m2, mm, mm, (&j[k].0, &j[k].1), (&gm.0, &gm.1), false);
+            let jt = transpose(m2, mm, &j[k]);
+            gm = dd_matmul(m2, mm, m2, (&t.0, &t.1), (&jt.0, &jt.1), false);
+            let w = misfit::norm(&self.g[(k + 1) % s]);
+            for c in 0..m2 {
+                let mut unit = vec![DD::ZERO; m2];
+                unit[c] = DD::ONE;
+                for (i, v) in unweigh(&w, &unit).iter().enumerate() {
+                    let q = i * m2 + c;
+                    let sum = DD { hi: gm.0[q], lo: gm.1[q] } + *v;
+                    (gm.0[q], gm.1[q]) = (sum.hi, sum.lo);
+                }
+            }
+            p = Some(match p {
+                None => j[0].clone(),
+                Some(p) => dd_matmul(m2, mm, m0, (&j[k].0, &j[k].1), (&p.0, &p.1), false),
+            });
+        }
+        let p = p.unwrap();
+        let c = self.phase();
+        let psi = self.blind.map(|q| free(&self.g[0], q));
+        let n = 2 * m0 + 1 + psi.is_some() as usize;
+        let ld = n.next_multiple_of(8);
+        let (mut hi, mut lo) = (vec![0.0; ld * n], vec![0.0; ld * n]);
+        let mut put = |a: usize, b: usize, v: DD| {
+            hi[b * ld + a] = v.hi;
+            lo[b * ld + a] = v.lo;
+        };
+        for a in 0..m0 {
+            for b in 0..m0 {
+                put(a, b, DD { hi: gm.0[a * m0 + b], lo: gm.1[a * m0 + b] });
+                let v = DD { hi: p.0[a * m0 + b], lo: p.1[a * m0 + b] } + if a == b { DD::ONE } else { DD::ZERO };
+                put(a, m0 + b, -v);
+                put(m0 + b, a, v);
+            }
+            put(m0 + a, 2 * m0, c[a]);
+            put(2 * m0, m0 + a, c[a]);
+            if let Some(psi) = &psi {
+                put(a, 2 * m0 + 1, -psi[a]);
+                put(2 * m0 + 1, a, psi[a]);
+            }
+        }
+        Lin { j, gh, lu: DDLu::factor(n, ld, hi, lo, true).expect("lu"), ps: m0 }
+    }
+    /// the held problem's correction for residuals r: per piece, and of the free part's size
+    fn correct_held(&self, l: &Lin, r: &[Vec<DD>]) -> (Vec<Vec<DD>>, DD) {
+        let (s, m0) = (self.s(), l.ps);
+        let push = |v: &[DD], r: &[Vec<DD>]| -> Vec<Vec<DD>> {
+            let mut out = vec![v.to_vec()];
+            for k in 0..s {
+                let (mm, m2) = (self.g[k].mm, self.g[(k + 1) % s].mm);
+                let a = mvd(m2, mm, &l.j[k], &out[k]);
+                out.push((0..m2).map(|i| a[i] + r[k][i]).collect());
+            }
+            out
+        };
+        let t = push(&vec![DD::ZERO; m0], r);
+        let mut b = t[s].clone();
+        b.resize(2 * m0 + 1 + self.blind.is_some() as usize, DD::ZERO);
+        l.lu.solve(&mut b);
+        // what each piece keeps: e_j = W^-1 M_j^T lambda
+        let mut v = b[..m0].to_vec();
+        let mut left = r.to_vec();
+        for k in (0..s).rev() {
+            let m2 = self.g[(k + 1) % s].mm;
+            let e = unweigh(&misfit::norm(&self.g[(k + 1) % s]), &v);
+            left[k].iter_mut().zip(&e).for_each(|(a, b)| *a = *a - *b);
+            if k > 0 {
+                let mm = self.g[k].mm;
+                v = mvd(mm, m2, &transpose(m2, mm, &l.j[k]), &v);
+            }
+        }
+        let mut d = push(&b[m0..2 * m0], &left);
+        d.truncate(s);
+        (d, if self.blind.is_some() { b[2 * m0 + 1] } else { DD::ZERO })
+    }
     /// Newton's correction (per piece, and of h) for residuals r
     fn correct(&self, l: &Lin, r: &[Vec<DD>]) -> (Vec<Vec<DD>>, DD) {
+        if self.hold {
+            return self.correct_held(l, r);
+        }
         let s = self.s();
         let push = |v: &[DD], dh: DD, with: bool| -> Vec<Vec<DD>> {
             let mut out = vec![v.to_vec()];
@@ -502,7 +635,7 @@ impl Sol {
             u.push((0..mm).map(|_| DD { hi: x(), lo: x() }).collect());
             g.push(q);
         }
-        Sol { dim, h, sp, cache: c, g, u }
+        Sol { dim, h, sp, cache: c, g, u, hold: false, blind: None, alpha: DD::ZERO, last: (f64::NAN, f64::NAN) }
     }
     /// H at any clock s, from the piece before it
     fn at(&self, s: f64, rtol: f64) -> (Arc<Grid>, Vec<DD>) {
@@ -565,7 +698,7 @@ impl Sol {
                 (g, u)
             })
             .collect();
-        let mut o = Sol { dim, h, sp, cache: Cache::default(), g: Vec::new(), u: Vec::new() };
+        let mut o = Sol { dim, h, sp, cache: Cache::default(), g: Vec::new(), u: Vec::new(), hold: false, blind: None, alpha: DD::ZERO, last: (f64::NAN, f64::NAN) };
         for (g, u) in &at {
             let c = o.cache.get(&sp, dim, 14);
             o.u.push(c.take(g, u));
@@ -609,13 +742,17 @@ impl Sol {
                 println!("    largest entry of each piece {}", (0..s).map(|k| format!("{:.0e}", jm(k))).collect::<Vec<_>>().join(" "));
             }
             let mut lam = (max / size).min(1.0);
-            let (u0, h0) = (self.u.clone(), self.h);
+            let (u0, h0, a0) = (self.u.clone(), self.h, self.alpha);
             let (mut n2, mut x2, mut dh2) = (f64::INFINITY, f64::INFINITY, 0.0);
             for _ in 0..9 {
                 for j in 0..self.s() {
                     self.u[j] = u0[j].iter().zip(&d[j]).map(|(a, b)| *a + *b * f(lam)).collect();
                 }
-                self.h = h0 + dh * f(lam);
+                if self.hold {
+                    self.alpha = a0 + dh * f(lam);
+                } else {
+                    self.h = h0 + dh * f(lam);
+                }
                 if let Some(q) = self.ends(&mut fr, frozen, rtol) {
                     e = q;
                     r = self.residual(&maps, &e);
@@ -644,7 +781,11 @@ impl Sol {
                 for j in 0..self.s() {
                     self.u[j] = self.u[j].iter().zip(&d[j]).map(|(a, b)| *a + *b).collect();
                 }
-                self.h = self.h + dh;
+                if self.hold {
+                    self.alpha = self.alpha + dh;
+                } else {
+                    self.h = self.h + dh;
+                }
                 e = self.ends(&mut fr, true, rtol).expect("evolve");
                 r = self.residual(&maps, &e);
                 let (d2, h2) = self.correct(&l, &r);
@@ -658,6 +799,10 @@ impl Sol {
             }
             if let Some(p) = keep {
                 self.save(p);
+            }
+            self.last = self.measure(&r);
+            if self.hold {
+                println!("       held: residual largest {:.6e} mu {:.6e} free part {:.3e}", self.last.0, self.last.1, self.alpha.hi);
             }
             if left < tol && lam == 1.0 {
                 return true;
@@ -706,6 +851,10 @@ fn main() {
             let t = Instant::now();
             let mut p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
             println!("{} D {} start period {} pieces {} {:?} rtol {rtol:e} cfl {} fine {fine} unknowns {:?}", a[1], (dim + f(2.0)).hi, (h * f(2.0)).to_sci(20), p.s(), sp, CFL.get().unwrap(), p.g.iter().map(|g| g.mm).collect::<Vec<_>>());
+            p.hold = int("hold", 0) == 1;
+            p.blind = kw.get("blind").map(|v| v.parse().unwrap());
+            assert!(p.blind.is_none() || p.hold, "blind= needs hold=1");
+            assert!(!p.hold || kw.get("engine") != Some(&"multi"), "hold=1 is not in engine=multi");
             let ok = if kw.get("engine") == Some(&"multi") {
                 let o = multi::Opts { rtol, stable: num("cfl", 5.0), hold: num("freeze", 1e-4), tol: num("tol", 1e-17), it: int("it", 10), fine, rounds: int("rounds", 6) };
                 let ok = multi::solve(&mut p, &o);
@@ -714,6 +863,9 @@ fn main() {
             } else {
                 p.newton(int("it", 10), rtol, fine, num("freeze", 1e-4), num("tol", 1e-17), num("max", 0.3), Some(&a[2]))
             };
+            if kw.get("engine") != Some(&"multi") {
+                println!("last residual largest {:.6e} mu {:.6e}", p.last.0, p.last.1);
+            }
             println!("{} D {} period {} {} {:.0} s", if ok { "SOLVED" } else { "NOT SOLVED" }, (dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(24), a[2], t.elapsed().as_secs_f64());
             std::process::exit(!ok as i32);
         }
@@ -862,7 +1014,11 @@ fn main() {
             let sp = s.s();
             let mut v: Vec<DD> = { let mut y = unit.clone(); l.lu.solve_t(&mut y); y.truncate(l.ps); y };
             let mut per = vec![(0.0f64, 0.0f64); sp];
+            let (mut dual, mut size) = (DD::ZERO, 0.0);
             for k in (0..sp).rev() {
+                let w = misfit::norm(&s.g[(k + 1) % sp]);
+                dual = unweigh(&w, &v).iter().zip(&v).fold(dual, |acc, (a, b)| acc + *a * *b);
+                size += misfit::norm(&s.g[k]).sq(&s.u[k]);
                 per[k] = (2.0 * v.iter().map(|x| x.hi * x.hi).sum::<f64>().sqrt(), 2.0 * v.iter().map(|x| x.hi.abs()).sum::<f64>());
                 if k > 0 {
                     let (mm, m2) = (s.g[k].mm, s.g[(k + 1) % sp].mm);
@@ -871,6 +1027,8 @@ fn main() {
                 }
             }
             println!("period per unit residual in piece k (2-norm, max-norm): {}", per.iter().enumerate().map(|(k, p)| format!("{k}:{:.1e},{:.1e}", p.0, p.1)).collect::<Vec<_>>().join(" "));
+            // the least mu with h held, per unit of h: the smallest closing error, over all pieces, that moves h by one
+            println!("held, first order: mu per unit h {:.6e}", sp as f64 / (s.h.hi * (dual.hi * size).sqrt()));
             println!("drift of this residual: {:+.3e} in the period, largest residual {:.2e}", 2.0 * dh.hi, nrm_all(&r));
         }
         "multicheck" => std::process::exit(!multi::check(&Sol::load(&a[1]), num("cfl", 5.0), num("rtol", 1e-14)) as i32),
