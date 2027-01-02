@@ -8,7 +8,10 @@ Run from the repository's root as `python3 solver/newmath/story_oscillator.py CM
   loop                           both conditions of a closed loop, gain and phase, with the closed-form slopes. Exits 1: the bar of 5 % is missed
   pulse  [--mutate=mass|tail]    shift of the next reversal per unit of a small pulse, D 4, nothing fitted, against the three values of notes/REST_KICK.md
   wave   [--mutate=mass]         the kernel of `pulse` against a march of the wave equation, and its start against the nonlinear equation of the mass
-  write                          all numbers to story_oscillator.csv
+  carry  [--mutate=well]         the same wave carried through the exact potential of a reversal; a planted shift must come back
+  score  [--kick=DIR]            `pulse` against the measured shifts, rest_kick.csv and rest_kick_places.csv in DIR (solver/matter/data). Exits 1: 0.9 and 0.2 miss
+  log    [--kick=DIR]            the second-order part of finite pulses against the law of a flip-flop. Exits 1: it fails near the center
+  write  [--kick=DIR]            all numbers to story_oscillator.csv
   plot   [--check]               story_oscillator.svg
 
 pulse: a = ln(r/r_cone), U = T - X, V = T + X = 2 sqrt(2) a on an outgoing cone. A pulse dphi makes dy = 4 sqrt2 (dphi - 2 int e^(-2(a-a')) dphi da'), Psi = r dy obeys
@@ -25,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT, OUT = KW.get("mutate"), os.path.join(HERE, "story_oscillator.csv")
+KICK = KW.get("kick", os.path.join(ROOT, "solver/matter/data"))
 S4, GROW = math.sqrt(3), 2 * (math.sqrt(3) - 1)
 PLACES, TIMES = (0.1, 0.5, 0.9), (0.05, 0.15, 0.25, 0.35, 0.45, 0.55)
 SEEN = {0.1: -919.0, 0.5: 71.0, 0.9: 8.0}                       # solution 2, a quarter of the way through the rest
@@ -174,16 +178,149 @@ def wave():
     return verdict(abs(P[-1] / want - 1) < 0.01 and abs(got / flat - 1) < 0.01, "both within 1 %")
 
 
+def well(c):
+    """potential of an exact reversal at the distance c (notes/REST_WAVE.md section 1) and the u of its shift, which is 1/u"""
+    S, C = np.sinh(c), np.cosh(c)
+    gd = np.arctan(S)
+    f, f1, f2 = 1 + S * gd, C * gd + S / C, S * gd + 1 + 1 / C**2
+    return 0.25 / C**2 - (0 if MUT == "well" else 2) * (0.5 / C**2 + f2 / f - (f1 / f) ** 2), np.sqrt(C) * f
+
+
+def march(h, U0, V, P, before=True, left=None, n=500):
+    """Psi on the light cone where it meets the line of the next reversal, from Psi on U = U0"""
+    E = math.exp(math.atanh(1 / S4))
+    dU, dV, mid = (2 * h * E - U0) / n, np.diff(V), (V[1:] + V[:-1]) / 2
+    for j in range(n):
+        U = U0 + (j + 0.5) * dU
+        k = (1.5 + before * well((U * E + mid / E) / 2 - h)[0] + well((U / E + mid * E) / 2 - h)[0]) * dU * dV / 16
+        C = np.cumprod((1 + k) / (1 - k))
+        q = left(U0 + (j + 1) * dU) if left else 0.0
+        P = np.concatenate([[q], C * (q + np.cumsum((P[1:] * (1 + k) - P[:-1] * (1 - k)) / (1 - k) / C))])
+    return P[-1]
+
+
+def carried(h, place, x0):
+    """`shift` read on the line of the next reversal. The zero of g on the cone comes LATE before the time that the static region counts"""
+    E, late = math.exp(math.atanh(1 / S4)), (S4 * math.atanh(1 / S4) - math.log(2) - math.log(1.5) / 2) / 2
+    T, a = h / E + math.sqrt(2) * (place * h + late), np.linspace(-5, 0, 1501)
+    end = march(h, 2 * T, 2 * math.sqrt(2) * a, start(x0, a) * math.exp(-T / math.sqrt(2)))
+    return end * math.sqrt(2) / 2 / math.pi * math.exp((1 + S4) * h / 2) * E / math.sqrt(2)
+
+
+def measured():
+    """{(solution, x0): {phi0: shift per amp}} on the finest grid that has all places in time"""
+    out = defaultdict(dict)
+    for r in csv.reader(open(os.path.join(KICK, "rest_kick.csv"))):
+        if r[1:3] in (["160", "linear"], ["240", "linear"]):
+            out[int(r[0]), float(r[5])][float(r[4])] = float(r[13])
+    for r in csv.reader(open(os.path.join(KICK, "rest_kick_places.csv"))):
+        if r[1] == "120" and r[5] in ("0.2", "0.3") and r[7] == "x":
+            out[2, float(r[5])][float(r[3])] = float(r[9])
+    return out
+
+
+def carry():
+    h, V, E = solved_h(2), np.linspace(-14, 0, 1501), math.exp(math.atanh(1 / S4))
+    moved = lambda U, v: -8 * math.pi / 4 / math.sqrt(2) / true((U / E + v * E) / 2 - h) * np.exp((S4 * (v * E - U / E) / 2 - h) / 2)  # noqa: E731
+    true = lambda c: well(c)[1]  # noqa: E731
+    back = -march(h, 8.0, V, moved(8.0, V), before=False, left=lambda U: moved(U, -14.0)) * math.sqrt(2) / 2 / math.pi * math.exp((1 + S4) * h / 2)
+    print(f"a planted shift of the next reversal comes back as {back:.5f}")
+    if not os.path.exists(os.path.join(KICK, "rest_kick.csv")):
+        return verdict(abs(back - 1) < 1e-3, "planted within 0.1 %")
+    M, r = measured(), []
+    for k in (2, 3):
+        r += [carried(solved_h(k), p, 0.5) / M[k, 0.5][p] for p in TIMES[1:]]
+        print(f"solution {k}, pulse half way: carried over measured " + " ".join(f"{v:.3f}" for v in r[-5:]))
+    return verdict(abs(back - 1) < 1e-3 and max(r) / min(r) < 1.2, "planted within 0.1 %, one factor for both solutions within 20 %")
+
+
+def score_rows():
+    M = measured()
+    return [(k, x0, p, shift(solved_h(k), p, x0), M[k, x0][p]) for k, x0 in sorted(M) for p in TIMES]
+
+
+def score():
+    good = defaultdict(list)
+    for k, x0, p, a, b in score_rows():
+        good[k, x0].append(0.5 < a / b < 2)
+        print(f"solution {k}, pulse at {x0}, {p:.2f}: calculated {a:.4g}, measured {b:.4g}, ratio {a / b:.2f}")
+    for (k, x0), v in good.items():
+        print(f"solution {k}, pulse at {x0}: {sum(v)} of {len(v)} within a factor 2")
+    M = measured()
+    for k, fast in ((2, 2.877418), (3, 3.092527)):
+        t, v = 0.4 * solved_h(k), M[k, 0.5]
+        print(f"solution {k}, half way, fall from 0.15 to 0.55: measured {v[0.15] / v[0.55]:.0f}, calculated {shift(solved_h(k), 0.15, 0.5) / shift(solved_h(k), 0.55, 0.5):.0f}, "
+              f"rate 1.464 {math.exp(GROW * t):.0f}, fastest mode {math.exp(fast * t):.0f}")
+    return verdict(all(all(v) for v in good.values()), "every place and time within a factor 2")
+
+
+def log_rows():
+    first, rows = {}, defaultdict(dict)
+    for r in csv.reader(open(os.path.join(KICK, "rest_kick.csv"))):
+        key = (r[0], r[1], r[4], r[5])
+        if r[2] == "linear":
+            first[key] = float(r[13])
+        elif r[2] == "pulse" and r[12]:
+            rows[key][float(r[6])] = float(r[12])
+    out = []
+    for key, v in sorted(rows.items()):
+        if key[1] in ("160", "240") and key in first:
+            s, noise = first[key], 1e-9 if key[0] == "2" else 1e-6
+            e = max(v, key=lambda a: abs(s * a))
+            if (s * e) ** 2 > 20 * noise and abs(s * e) < 0.1:
+                out.append((int(key[0]), float(key[3]), float(key[2]), e, (v[e] - s * e) / (s * e) ** 2))
+    return out
+
+
+def log():
+    R = log_rows()
+    for k, x0, p, e, q in R:
+        print(f"solution {k}, pulse at {x0}, {p:.2f}, amp {e:.0e}: second-order part over the square of the first {q:+.2f}")
+    return verdict(all(q > 0.7 for *_, q in R), f"at least 0.7 everywhere, a flip-flop has {GROW / 2:.3f}")
+
+
 def write():
     rows = [("steps", f"{D:g}", k, "ratio_to_half_static_turn", f"{a / b:.4f}") for D, k, a, b in step_rows()]
     rows += [("rest", 4, k, n, f"{v:.4g}") for k, t in rest_rows().items() for n, v in zip(("cone_least", "center_least_rate_less_1"), t) if v is not None]
     for D, k, dh, h, dA, A, g, t in loop_rows():
         rows += [("loop", f"{D:g}", k, n, f"{v:.4f}") for n, v in (("step_h", dh), ("step_h_solved", h), ("step_A", dA), ("step_A_solved", A), ("ln_gain_moves", g), ("turns", t))]
     rows += [("pulse", 4, k, f"x{x0}_phi{p:.2f}_rem{rem}", f"{shift(solved_h(k), p, x0, rem):.4g}") for k in (2, 3) for x0 in PLACES for p in TIMES for rem in (0, 0.5)]
+    if os.path.exists(os.path.join(KICK, "rest_kick.csv")):
+        rows += [("score", 4, k, f"x{x0}_phi{p:.2f}", f"{a:.4g} {b:.4g}") for k, x0, p, a, b in score_rows()]
+        rows += [("carry", 4, k, f"x0.5_phi{p:.2f}_over_measured", f"{carried(solved_h(k), p, 0.5) / measured()[k, 0.5][p]:.3f}") for k in (2, 3) for p in TIMES[1:]]
+        rows += [("log", 4, k, f"x{x0}_phi{p:.2f}_amp{e:.0e}", f"{q:.3f}") for k, x0, p, e, q in log_rows()]
     with open(OUT, "w", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows([("table", "D", "solution", "name", "value"), *rows])
     return True
 
 
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    R = list(csv.DictReader(open(OUT)))
+    svg, blue, orange = G.Svg(900), G.SERIES[0], G.SERIES[1]
+    top = G.caption(svg, 16, 24, "How far a small pulse moves the next reversal: a wave that scatters on the static field gives it, one growth rate does not",
+                    "Four dimensions. Pulse half way between center and light cone. Dots: measured. Lines: calculated, nothing fitted.") + 12
+    for i, (k, color) in enumerate(((2, blue), (3, orange))):
+        v = {float(r["name"][-4:]): tuple(map(float, r["value"].split())) for r in R if r["table"] == "score" and r["solution"] == str(k) and r["name"].startswith("x0.5_")}
+        h = solved_h(k)
+        x, y = G.axes(svg, 78 + 430 * i, top + 22, 340, 300, (0, 0.6), (1, 2e4, "log"), "when the pulse is put in, as a part of the rest", "shift of the next reversal per unit pulse", yfmt=lambda u: f"{u:g}")
+        svg.text(78 + 430 * i, top + 10, f"solution {k}", size=13, fill=color)
+        for rate, name in ((GROW, "rate 1.46, the part that ends a rest"), (2.877418 if k == 2 else 3.092527, "rate of the fastest growing mode")):
+            q = [(p, v[0.25][1] * math.exp(-rate * h * (p - 0.25))) for p in np.linspace(0.05, 0.55, 21)]
+            q = [(p, u) for p, u in q if 1 < u < 2e4]
+            svg.add(f'<polyline fill="none" stroke="{G.INK_SOFT}" stroke-width="1.5" stroke-dasharray="{"2 4" if rate == GROW else "7 4"}" points="' + " ".join(f"{x(p):.1f},{y(u):.1f}" for p, u in q) + f'"><title>{name}</title></polyline>')
+        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="2.5" points="' + " ".join(f"{x(p):.1f},{y(shift(h, p, 0.5)):.1f}" for p in np.linspace(0.05, 0.55, 41)) + '"/>')
+        for p, (_, seen) in v.items():
+            svg.add(f'<circle cx="{x(p):.1f}" cy="{y(seen):.1f}" r="6" fill="{color}" stroke="{G.SURFACE}" stroke-width="1.5"/>')
+    svg.text(78, top + 378, "gray, through the dot at 0.25: one growth rate. Dotted: 1.46, that of the part that ends a rest. Dashed: that of the solution's fastest growing mode", size=12)
+    low = G.footnote(svg, ["story_oscillator.csv, rest_kick.csv; notes/STORY_OSCILLATOR.md"], None, ["the calculated size depends on where it is read, by up to a factor 2"], top + 386)
+    out, path = svg.finish(low), os.path.join(HERE, "story_oscillator.svg")
+    if "check" in KW:
+        return verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table")
+    open(path, "w", encoding="utf-8").write(out)
+    return True
+
+
 if __name__ == "__main__":
-    sys.exit(0 if {"steps": steps, "rest": rest, "loop": loop, "pulse": pulse, "wave": wave, "write": write}[next(a for a in sys.argv[1:] if not a.startswith("--"))]() else 1)
+    sys.exit(0 if {"steps": steps, "rest": rest, "loop": loop, "pulse": pulse, "wave": wave, "carry": carry, "score": score, "log": log, "write": write, "plot": plot}[next(a for a in sys.argv[1:] if not a.startswith("--"))]() else 1)
