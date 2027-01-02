@@ -113,6 +113,7 @@ static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static FLOOR: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static DHCAP: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static PINH: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+static STILL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
 /// adaptive steps over a time t: the end and the steps as fractions of t
 fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> {
@@ -636,7 +637,7 @@ impl Sol {
                 if std::env::var("FLOW_WHERE").is_ok() {
                     println!("      step {lam:.4}: residual {n2:.3e} next step/step {x2:.4} dh {dh2:+.3e}");
                 }
-                if x2 < 1.0 - 0.5 * lam {
+                if x2 < 1.0 - 0.5 * lam || (*STILL.get().unwrap() && lam == 1.0 && x2 * size < tol) {
                     break;
                 }
                 lam /= 2.0;
@@ -708,6 +709,7 @@ fn main() {
     FLOOR.set(num("floor", 0.0)).unwrap();
     DHCAP.set(num("dhcap", f64::INFINITY)).unwrap();
     PINH.set(kw.contains_key("pinh")).unwrap();
+    STILL.set(num("still", 0.0) > 0.0).unwrap();
     grid::MUTATE.set(kw.get("mutate").unwrap_or(&"").to_string()).unwrap();
     let spec = |s: Spec| Spec {
         n0: int("n0", s.n0),
