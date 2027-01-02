@@ -15,8 +15,8 @@ rests near $`g = \pm1`$ and now and then reverses.
 2. **On its ingoing null rays the reversal is in closed form** (exact consequence):
    $`dg/d\tau = (1-g^2)(s+g)`$, with area $`w = 2\,\mathrm{arcoth}\sqrt{D-1}`$. No number is fitted.
 3. **The echoing solutions come close to it** (*numerical evidence*). Solution 3 has w within 2.6×10⁻³ of the formula
-   from D 3.2 to 5.4, and solution 4 within 1.5×10⁻³ from D 3.35 to 5.5. They are not shown to tend to it: from D 3.4
-   to 5 the extrapolation in the solution number misses by 1×10⁻⁴ to 6.4×10⁻⁴, more than its spread. A forecast that
+   from D 3.2 to 5.4, and solution 4 within 1.5×10⁻³ from D 3.35 to 5.5. The errors suggest that
+   the limit of high solutions is this reversal, which is not proved (section 4). A forecast that
    allowed 5×10⁻⁴ for solution 4 at D 3.4 missed (−6.2×10⁻⁴). The miss is no single function of the length of the wait.
 4. **Open:** why they come close, and what the center does. The center is not the uniform collapse.
 
@@ -142,9 +142,15 @@ Largest $`|g - \text{formula}|`$ within a quarter echo of the zero of g:
 | 4 | 4.5×10⁻² | 1.0×10⁻² | 2.3×10⁻³ |  |
 | 6 | 4.3×10⁻² | 1.3×10⁻² | 5.9×10⁻³ | 2.6×10⁻³ |
 
-- **Extrapolation** (`limit`, exit 1). Aitken's limit of the three highest solutions at each D, with the spread
-  |limit − highest| as its error. From D 3.2 to 8, 9 of 19 pass and all from 3.4 to 5 fail. D 3.2 and 3.3 pass with
-  spreads of 0.07 and 0.05. Where the miss changes sign along the solutions the spread is not a reliable error.
+- **Extrapolation with one ratio** (`limit`, exit 1). Aitken's limit of the three highest solutions at each D, with the
+  spread |limit − highest| as its error. From D 3.2 to 8, 9 of 19 pass and all from 3.4 to 5 fail. This is the rule's
+  failure and not the limit's: at D 4 the signs of the errors come in pairs (− − + + −), which one ratio cannot give.
+- **Extrapolation with two terms** (paper/reversal, `check_paper.py`). Each error follows from the two before it, with
+  the exact area as the limit and the two numbers from solutions 2 to 5. Then solution 6 is predicted at −0.0004 % (D
+  4), 0.168 % (D 6) and 1.078 % (D 7), and computed at −0.0005 %, 0.165 % and 1.082 %. With the limit left free it lies
+  within 0.04 % of the exact area there. At D 4.5 and 5 the rule does not predict solution 6, whose error is below 0.01
+  %. Above D 5.4 the solutions come closer more slowly: each halves the error at D 6 and takes off a third at D 7. Above
+  D 8 nothing is decided.
 - **Below D 3.2** solution 3 is the only one high enough, and its miss grows to 1.8×10⁻² at D 3.0017.
 - **Large D.** At a fixed solution number the miss grows with D: 0.07 at D 12 for solution 6. The higher D, the higher
   the solution needed. The test fails at D 19, 28, 64, 74, 79 and 96.

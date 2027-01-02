@@ -4621,11 +4621,12 @@ Read for [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md). The question: is the exact 
 ds² = r²\[(dθ² − dχ²)/(n − 1) + dΩ_n²\] with rⁿ = cosh χ e^{sθ}, φ = −(θ + s ln cosh χ)/(√2 n), s² = n + 1, n = D − 2.
 It goes from the static scale-invariant solution to that solution's time reverse.
 
-**Answer.** Not found in the texts read. The static end is in print: at D = 4 (Hayward, and Brady's stationary
-solution) and in D dimensions (Zhao's fixed points). The solution is homothetic with a shifting field, so it lies in a
-known class. At D = 4 it is the orbit of Brady's system at 4πκ² = 1/3 that joins his two stationary points (*checked
-symbolically*: `reversal.py family`). Brady writes closed forms only for the stationary solution and κ = 0, in the parts
-read. The search was not exhaustive.
+**Answer.** In print, for every D: Kol 2005, Eq. (3.10), as the reduction of the empty double cone (row R6, found on
+2027-01-02). At D = 4 it is also the line that joins two critical points in Christodoulou's paper (row R10) and the
+orbit of Brady's system at 4πκ² = 1/3 that joins his two stationary points (*checked symbolically*:
+`reversal.py family`). In D dimensions it is an orbit of Zhao's system that joins his two fixed points (row R3). Neither
+writes it out in the parts read. The static end is in print at D = 4 (Hayward, Brady) and in D dimensions (Zhao). The
+family with the constant c was not found in the texts read. The search was not exhaustive.
 
 **The value 4πκ² = 1/3.** It is Christodoulou's k² = 1/3, with k² = 1/(n + 1) in D dimensions. His solutions have
 0 \< k² \< 1/3 (as Singh and Zheng quote him), so this is the end of that range. There the solution with a regular
@@ -4635,10 +4636,10 @@ center is the flat uniform collapse, and its 2m/r on the past cone is 1/4 = k²/
 |---|---|---|---|---|
 | R1 | **S. A. Hayward**, *An extreme critical space-time: echoing and black-hole perturbations*, CQG 17, 4021 (2000), gr-qc/0004038 | Abstract, Sec. II, start of Sec. III | The static homothetic solution at D = 4, r = e^ρ, φ = τ, ds² = e^{2ρ}(dΩ² + 2dρ² − 2dτ²). With the Roberts class and its time inverse it forms a two-parameter family "actually given by Brady". Linear perturbations only | a time-dependent exact solution that joins the static one to its time reverse; higher D |
 | R2 | **P. R. Brady**, PRD 51, 4168 (1995), gr-qc/9409035 | the text by search; the classification, the stationary solution and Sec. IV | ψ = h(r/abs(u)) − κ ln abs(u). Classes split at 4πκ² = 1. In closed form: the stationary solution (3.1) and κ = 0. For 0 < 4πκ² < 1 the solutions are discussed numerically and qualitatively. Regular ones reach a surface Γ, at abs(∇r)² = 1/(1 + 4πκ²) on 2r = abs(u) ∂_u r, where uniqueness fails and a one-parameter family of continuations starts | a closed form at 4πκ² = 1/3 |
-| R3 | **W. Zhao**, arXiv:1503.00666 | row K1 of issue #359 above; not reread | the D-dimensional κ ≠ 0 autonomous system and its fixed points, which hold the static solution and its reverse; in its normalization this solution has k² = (D − 2)/(D − 1) (*inferred*) | an explicit orbit of that class |
+| R3 | **W. Zhao**, arXiv:1503.00666 | row K1 of issue #359 above; Sec. 2 and App. B read on 2027-01-02 | the D-dimensional κ ≠ 0 autonomous system and its fixed points, which hold the static solution and its reverse; in its normalization this solution has k² = (D − 2)/(D − 1) (checked at D = 4, 5 and 7, addendum of 2027-01-02) | an explicit orbit of that class |
 | R4 | **V. Husain, E. A. Martinez, D. Núñez**, *Exact solution for scalar field collapse*, PRD 50, 3783 (1994), gr-qc/9402021 | full text | D = 4: ds² = (at + b)(−f²dt² + f⁻²dr²) + R²dΩ², f² = (1 − 2c/r)^α, α = ±√3/2. A conformal Killing vector ∂_t; the Janis–Newman–Winicour solution with a fixed exponent, times a factor in time. The same kind of construction as here (a time factor on a static seed) | a different seed; no passage from a static solution to its reverse |
 | R5 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, arXiv:2507.07636 | Sec. III.E and a text search for static, homothetic, time reversal | Sec. III.E "Toy models": the Roberts family, a transition within Wyman's solution (Oliveira-Neto and Takakura), Husain et al., Hayward, Clément and Fabbri | a transition from the static scalar solution to its reverse |
-| R6 | **B. Kol**, *Choptuik scaling and the merger transition*, JHEP 10 (2006) 017, hep-th/0502033 | Secs. 2 and 3 in full, the rest by search (2027-01-02) | **The exact reversal in every D**, Eq. (3.10), as the reduction of the double cone continued to −dt² + cosh²t dz²; the same as section 1 of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) up to a constant factor (*checked*). An earlier version of this row said that he does not have it | the rate along a light ray, the two static ends, DSS solutions near it, the family in c |
+| R6 | **B. Kol**, *Choptuik scaling and the merger transition*, JHEP 10 (2006) 017, [hep-th/0502033](https://arxiv.org/abs/hep-th/0502033) | Secs. 2 and 3 in full (2027-01-02), the rest by search | **The exact reversal in every D**, Eq. (3.10), as the reduction along z of the double cone continued to −dt² + cosh²t dz². With t = χ and ρ = e^(θ/s) it is the metric above ([REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) section 1) up to a constant factor, and his Φ is −2√n φ up to a constant (*checked* twice by numbers at D = 4, 5 and 7). He gives it as an example of a collapse that is symmetric in time | the rate along a light ray, the two static ends, DSS solutions near it, the family in c |
 | R7 | **A. V. Frolov**, gr-qc/9704040, gr-qc/9806112 | rows K3 and K9 of issue #359; not reread | the perturbations of the critical Roberts solution, and the κ = 0 family above D = 4, with the first integral ẏ² = y² − 2 + c₁y^{−2(n−3)} (its Eq. (12), its n = D), the same form as ours at κ = 0 | κ ≠ 0; this solution |
 | R8 | **J. Singh**, arXiv:2210.11325 | Abstract, Sec. 1.1, Theorem 3, the field equations (R_μν = 2∂_μφ∂_νφ) | Christodoulou's solutions, k² ∈ (0, 1/3): φ ∈ C^{1,k²/(1−k²)}, sharp on the past cone, where 2m/r = k²/(1 + k²). "The case with k ≠ 0 does not lend itself to analytical expressions" | the value k² = 1/3 itself |
 | R9 | **W. Zheng**, arXiv:2605.16235 | Abstract and the introduction's part on k | "Christodoulou's original construction of k-self-similar naked singularities [15] applies for all 0 < k² < 1/3" | the same |
@@ -4671,7 +4672,7 @@ their abstracts).
 | WebSearch, extended | k² = 1/3 in closed form, higher dimensions, orbit between critical points | R8, R9, R10; the three-dimensional case only |
 | WebSearch, extended | echoing solutions near continuously self-similar or static ones | arXiv:2412.09540 (Cicortas and Kehle), searched: periodic exterior solutions of small mass, smooth on the past cone; not these |
 | WebSearch, extended | homothetic Kantowski–Sachs with a massless scalar in D dimensions | none with this solution |
-| WebSearch, extended | the law of a Kasner inversion with the curvature of the sphere | hairy black holes, fitted or numerical; none with this law |
+| WebSearch, extended | the law of a Kasner inversion with the curvature of the sphere | hairy black holes, fitted or numerical; none with the curvature of the sphere. With an electric field in its place, rows M1 and M2 of the addendum of 2027-01-02 have this law |
 | WebSearch, extended | singular points of Choptuik's solution at complex time | arXiv:1203.3766 (Reiterer and Trubowitz), p. 6: the complex extension "may have" singularities "(e.g. poles)"; no place is given |
 | WebSearch, extended | an echoing solution as pieces of static or self-similar ones | gr-qc/9908046 (Frolov), a perturbation of the Roberts solution; none with a reversal |
 | WebSearch, extended | 1/√(D − 1) and a pole at the center | none |
@@ -4801,3 +4802,201 @@ Not read: Ori and Piran (1990), Hunter (1977), Christodoulou (1994). The publish
 
 No work read has a second DSS solution of the Einstein equations with a real massless scalar field. Ecker, Ecker,
 Grumiller and Jechtl (2602.10185, section 4.1) state that for any D there is a unique one.
+
+## Addendum (2027-01-01, issue #1326): prior work for the paper on the reversals
+
+Read for a short paper on the reversals of the field ([REVERSAL_FORMULA.md](REVERSAL_FORMULA.md),
+[CENTER_POLE.md](CENTER_POLE.md)). It adds to the addendum of 2026-12-31. Page numbers are those of the PDF.
+
+### Christodoulou's type k
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| P1 | **D. Christodoulou**, CPAM 46, 1131 (1993) | **not read**: no free copy found (the publisher answers 403; OpenAlex and Semantic Scholar list it as closed). Crossref and zbMATH records (Zbl 0853.35122) | By Christodoulou's own later summary (Ann. of Math. 149, 183, p. 184), bounded variation solutions, which "at each point in the center of symmetry" are "locally scale invariant" | by the two rows below, its explicit solutions have k = 0, so they cannot hold the reversal (*inferred*: the paper was not seen) |
+| P2 | **I. Rodnianski, Y. Shlapentokh-Rothman**, arXiv:1912.08478 | Sec. 1.1 (pp. 6–9), pp. 19–22, text search of the rest | p. 7: "In Section 2 of [Chr93] Christodoulou analyzed a natural class of scale-invariant solutions and showed that it is possible to write them all down explicitly", scale-invariant being k = 0. Theorems 1.1 and 1.2 quote Chr94: "Let 0 < k² < 1/3". Its one comparison, p. 22: "the parameter κ as being (roughly) the analogue of k²/2" | the reversal, 1/(D − 1), that orbit, complex time. Vacuum, 3 + 1 |
+| P3 | **Y. Shlapentokh-Rothman**, arXiv:2204.09891 | pp. 3, 6, 7, text search of the rest | p. 3: Christodoulou's construction relies on "a certain 'k-self-similarity' to a two dimensional autonomous system"; p. 6: shared "qualitative features" | any value of k²; the reversal, 1/(D − 1), complex time. Vacuum, 3 + 1 |
+| P4 | **J. Singh**, arXiv:2210.11325 | Sec. 1.1, Theorem 3, App. A in part, text search of the rest | p. 5: "The case with k ≠ 0 does not lend itself to analytical expressions for the solution." p. 67: "we will work exclusively with k ∈ R+ satisfying k² ∈ (0, 1/3)". p. 67: "the so called scale-invariant solutions with k = 0 can be written down explicitly". p. 73: 2m/r near the past cone is k²/(1 + k²) + O(abs(z)^(1 − 3k²)), with "1 − 3k² > 0" used | the value k² = 1/3, the reversal, 1/(D − 1), complex time |
+
+At D = 4 the reversal has k² = 1/3 and a closed form, so P4's sentence on k ≠ 0 is about the range that paper uses.
+
+### Singularities at complex time of a computed solution
+
+[CENTER_POLE.md](CENTER_POLE.md) section 3 reads the pole twice: from the Fourier coefficients and from a rational fit.
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| P5 | **C. Sulem, P.-L. Sulem, H. Frisch**, J. Comput. Phys. 50, 138 (1983) | **not read** (closed at the publisher, no repository copy by OpenAlex). Crossref record; P8 and P10 | The reading from the Fourier coefficients: "examination of the rate of decay of the Fourier coefficients" (P10, p. 6) gives the height and the power of the nearest singularity | not seen |
+| P6 | **Y. Nakatsukasa, O. Sète, L. N. Trefethen**, SIAM J. Sci. Comput. 40, A1494 (2018), arXiv:1612.00337 | Abstract, introduction | The AAA algorithm. p. 1: rational approximation extracts "information about poles" beyond the set where the function is known | relativity |
+| P7 | **P. M. Lushnikov, D. A. Silantyev, M. Siegel**, J. Nonlinear Sci. 31, 82 (2021), arXiv:2010.01201 | Abstract, pp. 24–25, 33–36 | AAA applied to computed blow-up solutions. p. 36: AAA "simply provides a set of poles" for a branch cut, which moves with the precision | relativity; the time variable |
+| P8 | **Y. Nakatsukasa, L. N. Trefethen**, *Applications of AAA rational approximation*, Acta Numerica 35, 459 (2026), arXiv:2510.16237 | Sec. 6 in part, Sec. 14 in part, text search | p. 58: "use numerical analytic continuation to move from real to complex variables"; lists Sulem, Sulem and Frisch among the studies of complex singularities. Sec. 6: a branch point shows as a line of interlacing zeros and poles | relativity |
+
+Two to cite: P5 for the reading from the Fourier coefficients and P6 for the rational fit. P8 is the third, if a
+sentence on computed solutions of differential equations is wanted.
+
+### The name of the point
+
+The point of [CENTER_POLE.md](CENTER_POLE.md) has the leading term c/(ln T − u₀) and, beside it, a cut
+x^((D−3)/(D−1)) (A + B ln x). For D > 3 the rest after the leading term goes to 0 there.
+
+| Row | Work | Read | Its words for such a point |
+|---|---|---|---|
+| P9 | **D. Viswanath, S. Şahutoğlu**, SIAM Review 52, 294 (2010), arXiv:0901.4968 | pp. 1–3 | Lorenz system in complex time, leading term P/(t − t₀). Title: "complex singularities". p. 2: "of none these types" (pole, algebraic or logarithmic branch point) "but are given by psi series representations". p. 3: such singularities "were called pseudopoles by Hille" |
+| P10 | **M. Fasondini, J. R. King, J. A. C. Weideman**, Nonlinearity 37, 105005 (2024), arXiv:2308.03452 | pp. 5–10, 25 | p. 8: the log term means "the singularity is actually a branch point. However, the double-pole nature of the dominant term in (9) significantly precedes this". p. 25: "movable logarithmic branch point singularities (which have the behaviour of second-order poles to leading order, however)". p. 9: "leading-order simple pole nature of the singularity" |
+
+- **So:** call it a branch point, or a singularity, whose leading term is a simple pole. "Pole" alone is wrong
+  for D > 3, since the point is not isolated. "Pseudopole" is used for integer powers with logarithms,
+  which is not this case.
+- **"Residue":** P10 uses it once for the coefficient of a 1/ζ term inside such an expansion (p. 8), which is not its
+  leading term. No text read uses it for the leading term. It is safe if defined, as the coefficient of 1/(ln T − u₀):
+  the rest vanishes at the point for D > 3, so that coefficient is the limit of the integral over a small circle.
+
+### The homogeneous collapse beside the leading term
+
+The leading term F → ∓1/√(D − 1) · 1/(ln T − u₀) is that of the isotropic Kasner solution with a massless scalar: in D
+spacetime dimensions and with R_μν = ∂_μφ ∂_νφ, a ∝ t^(1/(D − 1)) and φ = q ln t with q² = (D − 2)/(D − 1). The field of
+this repository is φ/√(2(D − 2)), which gives √2 dφ/d ln t = ±1/√(D − 1). The algebra is checked symbolically for
+D = 4 to 9.
+
+| Row | Work | Read | Has | Lacks |
+|---|---|---|---|---|
+| P11 | **T. Damour, M. Henneaux, A. D. Rendall, M. Weaver**, Ann. Henri Poincaré 3, 1049 (2002), [gr-qc/0202069](https://arxiv.org/abs/gr-qc/0202069) | Secs. 1, 2.2, 2.3, 4 | eq. (2.14), φ = A ln t + B, with Σp_a = 1 (2.17) and Σp_a² + A² = 1 (2.20), "the famous Kasner conditions when the dilaton is present" (PDF p.14); Sec. 4 takes them to any D ≥ 3 | the isotropic values are not written out (they follow); no self-similar solution, no complex time |
+| P12 | **T. Damour, M. Henneaux, H. Nicolai**, Class. Quantum Grav. 20, R145 (2003), [hep-th/0212256](https://arxiv.org/abs/hep-th/0212256) | Sec. 3.2 | the D-dimensional diagonal Kasner solution with a dilaton: eqs. (3.24), (3.25), (3.27), (3.28); a review | the same |
+| P13 | **V. A. Belinskii, I. M. Khalatnikov**, Sov. Phys. JETP 36, 591 (1973) | Sec. 2 (2027-01-02, from the journal's archive, e_036_04_0591.pdf) | by P11's reference [14], the D = 4 source for the scalar field; (2.6) to (2.9) as [CENTER_POLE.md](CENTER_POLE.md) quotes them, for a metric and a field that depend on time alone | D ≠ 4; complex time |
+
+**To cite.** P11 for the exponent and the field's coefficient in D dimensions, with P13 as the D = 4 origin.
+
+### Echoing solutions as long stays and passages
+
+**Since 2024: none found.** No work found since 2024 describes a DSS solution of gravity with a scalar field as long
+rests at a self-similar or static state with passages between them.
+
+**Before 2024: the picture is known, in another model.** In the self-gravitating SU(2) σ-model at D = 4, the DSS
+critical solution stays near the continuously self-similar (CSS) solution and near its negative in turn, and its period
+diverges as the coupling η falls to about 0.17. The repository has P14 elsewhere
+([matter/LITERATURE.md](../matter/LITERATURE.md), finding F1221 of [FINDINGS.md](../FINDINGS.md), and the paper in
+`paper/lowd`). This file and the notes on the reversal did not have it.
+
+| Row | Work | Read | Has | Lacks |
+|---|---|---|---|---|
+| P14 | **C. Lechner, J. Thornburg, S. Husa, P. C. Aichelburg**, PRD 65, 081501 (2002), [gr-qc/0112008](https://arxiv.org/abs/gr-qc/0112008) | in full | "episodic self-similarity": "φ ≈ +φ_CSS and φ ≈ −φ_CSS episodes always alternate". The period is Δ = 2T + T_turn, with T_turn "the time spent in the (nonlinear) turnover from one of ±φ_CSS to the other", and Δ = −(2/λ) ln(η − η_c) + const. A "global heteroclinic bifurcation" (pp. 2 to 4) | the massless scalar; D ≠ 4; a sequence of solutions at fixed coupling; the turnover in closed form |
+| P15 | **P. C. Aichelburg, P. Bizoń, Z. Tabor**, CQG 23, S299 (2006), [gr-qc/0512136](https://arxiv.org/abs/gr-qc/0512136) | pp. 1 to 6 | confirms the divergence of Δ; calls it a "homoclinic loop bifurcation" and conjectures a Shil'nikov bifurcation (p. 6) | the same |
+| P16 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, [arXiv:2507.07636](https://arxiv.org/abs/2507.07636) | p. 16 | the review's account: "the overall DSS includes episodes of approximate CSS", of increasing length, and "the duration of the CSS epochs, and hence the overall DSS period Δ diverges" | nothing of it for the massless scalar |
+| P17 | **R. H. Price, J. Pullin**, PRD 54, 3792 (1996), [gr-qc/9601009](https://arxiv.org/abs/gr-qc/9601009) | abstract, Sec. 1 | Choptuik's solution split into a "quiescent" and an "oscillatory" region with a moving "transition edge", each close to a flat-space scalar field | these are regions of spacetime, not successive stays; no higher solutions |
+
+**So for the paper.** Do not present as new the picture of an echoing solution as two long stays, at a self-similar
+state and at its negative, joined by a turnover. Cite P14 and P15 for it. What P14 to P16 do not have is the massless
+scalar in any D, a sequence of solutions in one theory, and a turnover along an exact solution.
+
+**Opened, not closer:** H. Yang and L. Zou, arXiv:2207.04373 (DSS as a limit cycle of the renormalization group; the
+passage to CSS is in parameter space). F. Pretorius, arXiv:2612.21206 (vacuum: approximately DSS episodes between
+bifurcations). J. Thornburg and others, gr-qc/0012043 (a two-page form of P14). C. Ecker and others,
+arXiv:2611.07007, 2601.14358 and 2602.10185, searched for plateaus, static states and heteroclinic orbits, with no
+passage on any.
+
+### Searches of this addendum
+
+| Channel (2027-01-01 UTC) | What | Result |
+|---|---|---|
+| Wiley, OpenAlex, Semantic Scholar, INSPIRE, Crossref, zbMATH | Christodoulou 1993 by DOI and title | records only; the publisher answers 403 and no open copy is listed |
+| Web search, extended | the 1993 title with "pdf" | no copy |
+| Web search, standard | the 1993 paper's scale-invariant solutions; the 1994 paper's "type k" | no copy of 1993 |
+| Annals site, zbMATH | Christodoulou 1994 | record; read before (row R10) |
+| Web search, standard; Crossref; OpenAlex | Sulem, Sulem, Frisch, a free copy | none |
+| Crossref, arXiv API | records of the method and naming works | P5 to P10 |
+| INSPIRE; journal archive (jetp.ras.ru) | Belinskii and Khalatnikov 1973 | record on INSPIRE; the archive did not answer |
+| Web search, extended | DSS collapse as transitions between static or CSS states with long plateaus | nothing of that form |
+| Web search, extended | higher DSS solutions with quasi-static phases, heteroclinic cycles, large echoing period | nothing of that form |
+| arXiv API, since 2024 | "critical collapse", "discretely self-similar", "Choptuik" in abstracts (94 records), and with "static", "plateau", "limit cycle", "heteroclinic", "transition", "Kasner" | nothing of that form |
+| INSPIRE, since 2024 | the same words; all that cites Choptuik 1993 (294) and Gundlach 1995 or 1997 (43) | nothing of that form |
+| INSPIRE, since 2024 | all that cites P14 or P15 (5) | P16 and four others; none has such stays for the massless scalar |
+| arXiv API, all years | "episodic self-similarity", "Shilnikov", "heteroclinic loop" | P14, and Lechner's thesis, gr-qc/0507009 (not read) |
+| Web search, extended | "episodic self-similarity", heteroclinic loop in critical collapse | P14, P15, gr-qc/0012043; nothing newer |
+
+The arXiv and INSPIRE records were screened by title and abstract with a list of words, not read one by one. A work
+that describes the stays in other words could be missed. Google Scholar was not opened. No text addressed to an AI agent
+was seen.
+
+The queries behind the counts above, and the ids of their hits, are in folder `I1326-polelit-m3` of
+[choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2) (e9c09059).
+
+### Bibliography check
+
+Checked in the form of [REF_CHECK.md](REF_CHECK.md). An OK is about the record, not about the work having been read.
+
+| Key | Verdict | Finding and source |
+|---|---|---|
+| Christodoulou 1993 (CPAM 46, 1131–1220, doi:10.1002/cpa.3160460803) | OK, not read | Crossref |
+| Christodoulou 1994 (Ann. Math. 140, 607–653, doi:10.2307/2118619) | OK | Crossref, zbMATH 0822.53066 |
+| Brady 1995 (Phys. Rev. D 51, 4168–4176, doi:10.1103/PhysRevD.51.4168) | OK | Crossref, INSPIRE gr-qc/9409035 |
+| Hayward 2000 (Class. Quantum Grav. 17, 4021–4030, doi:10.1088/0264-9381/17/19/304) | OK | INSPIRE gr-qc/0004038 |
+| Shlapentokh-Rothman, arXiv:2204.09891 | OK as a preprint | arXiv API, INSPIRE: no journal reference in either |
+| Sulem, Sulem, Frisch 1983 (J. Comput. Phys. 50, 138–161, doi:10.1016/0021-9991(83)90045-1) | OK, not read | Crossref |
+| Nakatsukasa, Sète, Trefethen 2018 (SIAM J. Sci. Comput. 40, A1494–A1522, doi:10.1137/16M1106122) | OK | Crossref |
+| Lushnikov, Silantyev, Siegel 2021 (J. Nonlinear Sci. 31, 82, doi:10.1007/s00332-021-09737-x) | OK | Crossref, arXiv:2010.01201 |
+| Nakatsukasa, Trefethen 2026 (Acta Numerica 35, 459–601, doi:10.1017/S0962492925100263) | OK | Crossref, arXiv:2510.16237 |
+| Viswanath, Şahutoğlu 2010 (SIAM Review 52, 294–314, doi:10.1137/090753474) | OK | Crossref, arXiv:0901.4968 |
+| Fasondini, King, Weideman 2024 (Nonlinearity 37, 105005, doi:10.1088/1361-6544/ad700b) | OK | Crossref, arXiv:2308.03452 |
+| Belinskii, Khalatnikov 1973 (Sov. Phys. JETP 36, 591–597) | OK, Sec. 2 read | INSPIRE |
+| Damour, Henneaux, Rendall, Weaver 2002 (Ann. Henri Poincaré 3, 1049–1111, doi:10.1007/s000230200000) | OK | Crossref, INSPIRE gr-qc/0202069 |
+| Damour, Henneaux, Nicolai 2003 (Class. Quantum Grav. 20, R145–R200, doi:10.1088/0264-9381/20/9/201) | OK | Crossref, arXiv:hep-th/0212256 |
+| Lechner, Thornburg, Husa, Aichelburg 2002 (Phys. Rev. D 65, 081501, doi:10.1103/PhysRevD.65.081501) | OK | Crossref, INSPIRE gr-qc/0112008 |
+| Aichelburg, Bizoń, Tabor 2006 (Class. Quantum Grav. 23, S299–S306, doi:10.1088/0264-9381/23/16/S01) | OK | Crossref, INSPIRE gr-qc/0512136 |
+| Price, Pullin 1996 (Phys. Rev. D 54, 3792–3799, doi:10.1103/PhysRevD.54.3792) | OK | Crossref, arXiv:gr-qc/9601009 |
+
+Singh and Rodnianski, Shlapentokh-Rothman (exterior) are already in REF_CHECK.md.
+
+The footnote `[^brady]` of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) and [REVERSAL_CORE.md](REVERSAL_CORE.md) gives
+another title. The records have *Self-similar scalar field collapse: naked singularities and critical behavior*, as the
+bibliographies in `paper/` do.
+
+## Addendum (2027-01-02, issue #1326): the law of one reversal in other fields
+
+**Question.** Where does dg/dτ = (1 − g²)(s + g) already stand, and does somebody tie a self-similar collapse to the
+switching of a magnet?
+
+**Answer.** The same equation stands in three fields, two of them gravity with a scalar field: inside black holes (M1,
+M2), in cosmology with an exponential potential (M3, M4), and for a magnet (M5). None of the works is about
+self-similar or critical collapse in the parts read, and no source was found that ties such a collapse to a magnet. The
+search was not exhaustive. Any cubic with three real zeros, between two neighboring ones, takes this form after a linear
+change of the variable and the clock, with one number s. So the shared equation alone shows no physical relation.
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| M1 | **S. A. Hartnoll, G. T. Horowitz, J. Kruthoff, J. E. Santos**, *Diving into a holographic superconductor*, arXiv:2008.12786 | Sec. 4.5, Eqs. (28) to (37) | "Kasner inversion": a scalar field and an electric field inside a black hole with flat horizon, D = 4. Eq. (32) is the closed solution of ψ from α₀ to 1/α₀. It obeys dψ/d ln z = −ψ(ψ − α₀)(ψ − 1/α₀) (*checked numerically at 30 digits*), the law of the reversal with ψ = (g + s)/√n, α₀² = (s − 1)/(s + 1), ln z = nτ (*checked symbolically*). So w = −2 ln α₀ | self-similar collapse; a field that reverses (ψ keeps its sign); α₀ is free there and fixed by D here |
+| M2 | **W. Li, M. Van de Moortel**, *Kasner bounces and fluctuating collapse inside hairy black holes with charged matter*, arXiv:2302.00046; **W. Li**, arXiv:2304.04802 | Eqs. (1.31), (3.19), (8.6) and Sec. 1.5; of the second the page on the inversion | spherical symmetry, charged scalar field: dΨ/dR = −Ψ(Ψ − α)(Ψ − 1/α) + F, R = ln(r₋/r), F proved small; α unstable, 1/α stable | the same |
+| M3 | **E. Dudas, N. Kitazawa, A. Sagnotti**, *On climbing scalars in string theory*, arXiv:1009.0874 | Secs. 1, 2.1 | a scalar with the potential e^{2γϕ} in an expanding flat universe of any D, Eqs. (2.6), (2.9). With v = ϕ̇/ȧ: dv/da = −(1 − v²)(v + γ) (*checked symbolically*), the law with s = γ, τ = −a. For γ > 1 the field climbs, turns once and descends, in closed form, Eq. (2.15). They credit J. G. Russo, hep-th/0403010 (abstract and introduction read), for the solutions | collapse from a center; self-similarity |
+| M4 | **E. J. Copeland, A. R. Liddle, D. Wands**, [gr-qc/9711068](https://arxiv.org/abs/gr-qc/9711068) | Eqs. (5) to (10), Table I | D = 4, Eq. (6). Without a fluid x² + y² = 1 and dx/dN = (1 − x²)(λ√(3/2) − 3x) (*inferred* from Eq. (6), *checked symbolically*): the law with g = −x, s = λ/√6, τ = −3N. No fixed point between x = ±1 for λ² > 6 | the same; the reduced equation is not written there in the parts read |
+| M5 | **Ya. B. Bazaliy**, arXiv:1106.4002 | Appendix D | the magnet: θ̇ = −α(ω₀ cos θ + h) sin θ and its switching time. He credits R. Kikuchi, J. Appl. Phys. 27, 1352 (1956), for no field and Uesaka et al., Phys. Stat. Solidi 189, 1023 (2002), for any field along the axis (neither read) | gravity |
+
+**Zhao's system and the exact reversal.** Read for row R3. Zhao's (2.11) to (2.13) hold for any shift k and any
+dimension. The exact reversal satisfies (2.11), (2.12) and (2.14) at k² = (D − 2)/(D − 1) to 10⁻³⁰ at D = 4, 5 and 7 (z
+taken from (2.13); control k² = 1/2 at D = 4 misses by 0.1), and joins his two fixed points (2.17). He does not write
+that orbit. He calls the fixed points "conformally flat"; do not repeat it, a flat plane times a sphere is not.
+
+| Channel | Query | Result |
+|---|---|---|
+| WebSearch, extended | self-similar collapse of a scalar field and the switching of a magnet, Landau-Lifshitz | none that ties the two |
+| WebSearch, extended | passage between kinetic states of a scalar with an exponential potential | M3 and relatives |
+| WebSearch, extended | self-similar collapse and cosmology with an exponential potential, static solution joined to its time reverse | Coley and He, CQG 19, 3901 (2002): two fields with exponential potentials, orbits from static to static models, no closed form in the abstract. Abstract read, the paper **not read** (closed) |
+| WebSearch | reversal along a null cone, Kasner inversion, echoing | M2; none with an echoing solution |
+
+**Records** (arXiv, 2027-01-02): M1 is SciPost Phys. 10, 009 (2021). M2 is Ann. PDE 11, 3 (2025); W. Li alone is Ann.
+PDE 11, no. 1 (2025). M3 is Phys. Lett. B 694, 80 (2010). M5 has the DOI 10.1063/1.3639305.
+
+## Addendum, 2027-01-02: the exponent at the light cone and the static solution
+
+For Secs. I, II and VI of [paper/reversal](../paper/reversal/main.tex). The first three works have rows above; these add
+what was read for the part of a field that is not analytic on the past light cone.
+
+| Work | Read | What it has | What it lacks |
+|---|---|---|---|
+| **C. Ecker et al.**, arXiv:2602.10185 (v2) | Secs. 2.4 (end), 4.1, App. B up to Eq. (157), 2027-01-02 | Sec. 4.1: "As in D = 4, it turns out that for any D there exists a unique solution for a specific value of the echoing period ∆"; Sec. 2: "In practice, only a single such solution exists". D from 3.05 to 5.5. **App. B, Eq. (156): the exponent of the singular branch at the cone**, equal to p − 1 with p = (D − 2)Δ/(4W) | a search for other solutions; higher solutions; the area |
+| **C. Ecker, F. Ecker, D. Grumiller**, arXiv:2611.07007 | the supplement on the singular branch, 2027-01-02 | the same exponent as (D − 4 + f)/(2 − f); "a unique solution" of their system; the second branch is singular at the cone, no further DSS solution | the same |
+| **C. Ecker, F. Ecker, D. Grumiller**, arXiv:2601.14358 | the leading order, Eq. (20), outlook, 2027-01-02 | "an infinite family": at leading order in 1/D any periodic function with any period; the next order ties the period to its shape; "the numerical expectation that DSS solutions are unique at finite D" | isolated solutions at finite D; static stays |
+| **A. Banijamali, B. Fazlpour, V. Faraoni**, *Wyman's "other" scalar field solution, Sultana's generalization, and their Brans-Dicke and R² relatives*, arXiv:1905.07023 | Secs. I, II to Eq. (2.8) | **the static solution at D = 4, in areal form**: ds² = −κr²dt² + 2dr² + r²dΩ², φ = φ₀t, Eqs. (1.1), (1.2), ascribed to Wyman 1981. It is Hayward's ds² = e^{2ρ}(2dρ² − 2dτ² + dΩ²) with r = e^ρ and another unit of t | self-similarity; its time reverse; D ≠ 4 |
+| **M. Wyman**, *Static spherically symmetric scalar fields in general relativity*, Phys. Rev. D 24, 839 (1981), doi:10.1103/PhysRevD.24.839 | **not read**; record at Crossref; through 1905.07023 | the first place named for the static solution | (unread) |
+
+The factor e^(−W) by which the distance from the cone shrinks in half a period is known too: it is e^(−2πμ) in Eq. (3)
+of arXiv:2611.07007, after Reiterer and Trubowitz (both sides give 1.0575046 for solution 1 at D = 4). Not found in
+these works: the odd multiples of π/W in the imaginary part, which come from φ → −φ, and the growth of the power with
+the number of the solution.
