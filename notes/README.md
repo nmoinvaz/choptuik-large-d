@@ -298,6 +298,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [STEP_FIXED_D.md](STEP_FIXED_D.md) | The step between echoing solutions at a fixed D (#1326) |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
+| [STORY.md](STORY.md) | The story of the higher solutions: reversals, rests and what sets the period (#1326, #1331) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
 | [TAIL_RESONANCES.md](TAIL_RESONANCES.md) | The tail's own factor is a known function times a sum of resonances (#1326) |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |

@@ -1,0 +1,144 @@
+# The story of the higher solutions: reversals, rests and what sets the period (#1326, #1331)
+
+This note tells in one place what was found about the discretely self-similar (DSS) solutions beside Choptuik's, and
+which relations hold, which are guesses and which failed. All numbers are computed. What is more than that is marked:
+*derived* (by hand, from the field equations), *exact* (checked symbolically) or *certified*. A *conjecture* is a guess
+from values. The proofs stand in the notes that are linked, each relation with its row in
+[RELATIONS.md](../RELATIONS.md) (R…), each result in [findings.csv](../findings.csv) (F…), each graph in
+[choptuik-large-d-graphs](https://github.com/nmoinvaz/choptuik-large-d-graphs).
+
+Older graphs use plain words: *flip* for a reversal, *wait* for a rest, *echo* for one period Δ. Notation: n = D − 2,
+s = √(D − 1), w = 2 arcoth s, h = Δ/2, g = √2 dφ/d ln r on the past light cone of the singularity. At D = 4, s = √3
+and w = ln(2 + √3) = 1.317.
+
+## The story in short
+
+1. A collapse tuned to the threshold of black-hole formation repeats itself on smaller and smaller scales. At D = 4
+   solution 1 is 31 times smaller after each period, and so is the mass inside. The ratio of mass to size stays. A
+   small error grows by about 10⁴ per period, so it ends in a black hole or disperses ([K002](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/collapse/K002-tight-packing-not-mass.svg), [G053](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/growth/G053-why-a-small-change-grows.svg)).
+2. Solution 1 is not alone. At D = 4 six DSS solutions are known, at D = ∞ 62, up to number 125. Solution k has 2k − 1
+   growing modes, so only solution 1 is reached by tuning one number.
+3. On the light cone the field's rate g is a square wave with rounded edges ([F032](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F032-one-oscilloscope-wave.svg)). A flat part is a *rest*: g stays at
+   ±1, the value of a static solution. An edge is a *reversal*.
+4. The reversal is the same in all higher solutions, and it is an exact solution found by Kol in 2005. What differs from
+   solution to solution is the length of the rests ([P026](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P026-flips-stay-waiting-grows.svg)).
+5. So the question for the period is: **what sets the length of a rest?** A small part that grows ends it. This part
+   starts about 15 times smaller in each next solution at D = 4. What sets its size is known up to one constant and the
+   shape of the field at the center.
+
+## One number for each solution
+
+p = nΔ/(4w) stands in four places. At D = 4, p = Δ/(2w) is 1.31, 2.92, 4.30, 5.70, 7.10 and 8.50 for solutions 1 to 6
+([cone_number.csv](../solver/newmath/cone_number.csv), [P027](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P027-one-number-runs-through-everything.svg), R272).
+
+| What | Relation | Status |
+|---|---|---|
+| period | Δ = 4wp/n, at D = 4 Δ = 2 ln(2 + √3) p | p is defined by it; the exact statement is Δ = 2w(1 + 2J/n) with the solution's own w (*exact*, R012), which is that of the exact reversal within 1 % from solution 2 on and 0.02 % at solution 4 |
+| what ends a rest | its size at the last reversal goes like e^(−4wp/(s + 1)), at D = 4 about 0.641 e^(−1.93p) | *derived* from the exact reversal; its size in the solutions is not independent of h |
+| wall between center and light cone | a small wave meets the wall p²/ρ² | *derived* up to a gap in the argument (R269) |
+| smoothness on the light cone | a field that is not smooth there contains the distance to the power p | *derived* (R087, R241); real part of the exponent first in C. Ecker et al., arXiv:2602.10185, Eq. (156), constant case in Christodoulou's work |
+
+How p grows with the number k of the solution:
+
+- **From D = 6 to 7 each solution adds almost 2** (1.99), which is the step 8w/n of h. The closure relation gives it
+  where the center no longer matters (R260).
+- **At D = 4 it adds 1.40, and p ≈ 1.40 k + 0.10.** This is a description, no law. It follows from the dimensions beside
+  D = 4 and is met within 0.1 % by solutions 3 to 6.
+- **p = √2 k is refuted** ([P028](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P028-sqrt-two-only-a-point.svg), R273). From D = 3.5 to 5 without D = 4, 15 fits give slopes from 1.397 to 1.402 and
+  offsets from 0.09 to 0.11; √2 k needs 1.414 and 0. Synthetic data with √2 k were recognized.
+
+## The reversal
+
+| Relation | Status | Where |
+|---|---|---|
+| The reversal is r^n = cosh χ · e^(sθ), from a static solution to its time reverse | *exact*; Kol, hep-th/0502033, Eq. (3.10); at D = 4 Christodoulou's orbit at k² = 1/3 | R067, R073 |
+| On a light ray dg/dτ = (1 − g²)(s + g); one reversal has the area w | *exact* | R068 |
+| Higher solutions come closer to it: at D = 4 solution 6 within 7×10⁻⁶ in area | computed; that the limit is exact is open | R069, F1426 |
+| The reversal starts on the light cone and moves inward on the exact path | computed | [F025](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F025-flip-runs-inward-on-exact-path.svg), R072 |
+| Half a period is a boost by w | computed | R070 |
+| The same equation describes the switching of a small magnet and the inversion of Kasner epochs inside black holes | *exact*, an analogy | F1370, F1495 |
+
+**The rounded edges.** The push g'/(1 − g²) − g is a square wave of height s without its fast parts ([F014](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F014-push-is-a-filtered-square-wave.svg), R076). The
+fast parts die exponentially, as fast as the nearest singularity at complex time is near. For the exact reversal this
+distance is π/(4s) (*derived*), 0.453 at D = 4. Solution 1, which has no rest, keeps little more than the first
+harmonic.
+
+**The two poles at the center.** Beside each reversal at the center the rate of the field has a pair of poles at complex
+time, one above and one below real time ([C010](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/center/C010-pole-at-complex-time.svg)). Their strength is 1/√(D − 1) (*exact*, R088). There the field equations
+give the isotropic collapse of a scalar field. They set how sharp the reversal at the center is. They do not set the
+rest (R271).
+
+## The rest
+
+- **Only the rests grow.** At D = 4 a period of solutions 2 to 6 has two reversals of 3.91 to 3.96 together, against
+  3.948 for two exact ones (R266). [REST_PARTS.md](REST_PARTS.md).
+- **Gravity stands still in a rest, the field does not** ([F023](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F023-field-moves-gravity-stands-still.svg), R082). The strength 2m/r^(D−3) is 1/(D − 2) at every
+  distance outside the core: one half at D = 4, 95 % at D = 3.05, and 1, that of a horizon, only at D = 3 ([F034](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F034-black-hole-wall-and-ours.svg)). Space
+  is a cone whose distances are stretched by √((D − 2)/(D − 3)) ([F031](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F031-space-during-a-wait.svg)). This is why no rest exists at D = 3.
+- **What ends a rest** grows at the rate 2(s − 1) until the next reversal and comes 12.9 to 15.3 times smaller in the
+  next
+  solution between D = 3 and 4.5 ([F026](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F026-what-ends-the-rest-starts-smaller.svg), [F027](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F027-fifteen-times-smaller-near-four-dimensions.svg), R267). It is the small remainder of contributions up to 25 times larger
+  that nearly cancel (R268).
+- **The wall.** A small wave on its way from the center to the light cone meets a centrifugal wall, as in alpha decay
+  (R269). Nothing here is radioactive: only the equation is the same.
+- **Two relations between the period and the center** (D = 4):
+  1. A phase of this wave grows by one full turn from each solution to the next (R098). Computed on solutions 2 to 6,
+     within 0.02 of a turn at D = 4.
+  2. The wave of the center has to cancel the sum of the growing tails of all later reversals. *Derived* up to one
+     complex constant, in review (branch wip/i1326-rest-length). It gives the next rest from the solved field of
+     solution 3.
+- **Not closed:** both relations need the shape of the field at the center. So no formula gives the periods at D = 4.
+
+## Close to three dimensions
+
+Solution 3, D = 3.2 to 3.0017 ([cone_number.csv](../solver/newmath/cone_number.csv), stored states):
+
+| D | period | largest miss of two exact reversals | dent, then spike on the light cone | spike at | light of the center's burst arrives at |
+|---|---|---|---|---|---|
+| 3.2 | 14.62 | 0.006 | none | | |
+| 3.05 | 14.96 | 0.012 | none | | |
+| 3.01 | 14.62 | 0.020 | 0.887, 0.895 | 0.763 | 0.747 |
+| 3.004 | 14.38 | 0.049 | 0.841, 0.893 | 0.796 | 0.790 |
+| 3.0017 | 14.20 | 0.103 | 0.805, 0.920 | 0.815 | 0.813 |
+
+Places are parts of the time from one reversal to the next.
+
+- **The reversals follow the exact one almost down to D = 3, and the rests shrink** below D ≈ 3.1 ([F033](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F033-wait-gets-a-dent.svg), R274). So the
+  period of solution 3 is largest at D = 3.067, where the two balance. In solution 2 both shrink.
+- **The dent comes with light from the center** ([F035](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F035-dent-is-light-from-center.svg), R275). There the field has a second burst late in the rest: 10.9,
+  14.9 and 20.2 times the rate of a rest. Why it bursts twice is open. Solution 1 also splits in two near D = 3.
+
+## Infinite dimension
+
+- A solution sits where a near part, from the center, and a far part cancel (R265). Read at states that are no
+  solutions, the two parts alone place solutions 6 to 33 within 0.01 of a step to the next one.
+  [NEAR_PART.md](NEAR_PART.md).
+- The far part is a known factor times a sum of resonances, two orders *derived* (R262). The near part is measured and
+  has no formula (R263). A small third part is not excluded.
+- The periods reach finite D by a series in 1/(D − 2), one linear problem per order, nothing fitted ([P013](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P013-period-derived-from-infinite-d.svg), R002).
+
+## Which solution a collapse reaches
+
+- Started next to solution 2 or 3 and tuned in strength alone, a collapse goes over to solution 1 ([K016](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/collapse/K016-from-solution-two-to-choptuik.svg), R173, R261).
+- To stay near solution 2 it needs three tuned numbers, as many as solution 2 has growing modes (R264).
+
+## Ideas that failed
+
+| Idea | What speaks against it |
+|---|---|
+| p = √2 k at D = 4 | the dimensions beside it (R273) |
+| the poles at complex time set the length of a rest | their distance hardly changes, and in the wrong direction (R271) |
+| turns of light around a ring count the solutions | the steps are neither equal nor a simple fraction (R270) |
+| the largest field at the center gives a second equation for the period | its slope has no limit in the data (R227) |
+| one filter makes the square waves of all solutions | the shares differ from solution to solution (R079) |
+| the strength of the center's reversal sets the rest | the wave that decides leaves the center during the first half of the rest, when it is steady (in review) |
+| the dent near D = 3 is light of the center's own reversal | that arrives at 0.29, the dent is at 0.74 to 0.82 |
+
+## Open
+
+1. What closes the period at D = 4: the shape of the field at the center during a rest.
+2. The constant of the second relation, close to 0.95 at a quarter of a turn.
+3. Whether the limit of high solutions is exactly Kol's solution with one reversal.
+4. Why the center bursts twice near D = 3.
+5. A formula for the near part at D = ∞.
+6. Solutions 3 to 6 at D = 4 on a grid that reaches past the light cone.
