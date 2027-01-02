@@ -429,6 +429,7 @@ def planted(mutate):
 K_FORMS = {"1.5 ln": lambda w: 1.5 * np.log(w) + 2.10 - 9.98 / w, "2 ln": lambda w: 2 * np.log(w) + 0.19 - 23.3 / w**2}
 
 
+SHAPES_FROM = 0.5  # the balance reads ln R in alpha^2 from here on
 FEWEST = 0.7  # periods of the swing a reading must span: a fifth of one was off by 0.16 in ln tau at alpha^2 0.87
 MOST_NEAR = 0.3  # the near part's share of a reading above which the far part rests on the fitted K
 HIGH = 0.875, 21  # above this alpha^2 fewer harmonics than this are off: 13 by 0.12 in ln at 0.885, by 0.004 at 0.87
@@ -450,17 +451,28 @@ def values():
 
 
 def interpolant(table_, drop=None):
-    """tau(omega, alpha^2) from the table: a natural cubic spline of ln tau / alpha^2 in alpha^2 at each omega, then one in
-    omega; over omega that reach the shape within 0.07 above their last point"""
+    """ln tau(omega, alpha^2) from the table.  At each omega ln R = ln tau - ln F0 of the shapes from SHAPES_FROM on is a
+    cubic in alpha^2 (a parabola through fewer than five), each row weighted by 1 over its error; over the omega that
+    reach the shape within 0.07 above their last point a natural cubic spline in omega.  A spline in alpha^2 is no use:
+    carried past the noisy top shapes it gave ln tau = +4 at omega 9.65"""
     from scipy.interpolate import CubicSpline
 
-    lines = {w: (CubicSpline(a2, t / a2, bc_type="natural"), a2[-1]) for w, (a2, t) in table_.items()
-             if len(a2) > 3 and (drop is None or abs(w - drop) > 1e-3)}
+    errors = {(float(r["omega"]), float(r["alpha2"])): float(r["err_ln_far"])
+              for r in csv.DictReader(open(f"{HERE}/data/tailfac.csv")) if int(r["best"])}
+    lines = {}
+    for w, (a2, t) in table_.items():
+        use = a2 >= SHAPES_FROM
+        if use.sum() < 3 or (drop is not None and abs(w - drop) < 1e-3):
+            continue
+        x = a2[use]
+        y = t[use] - np.array([ln_F0(q) for q in x])
+        weight = 1 / np.array([max(errors[w, q], 0.005) for q in x])
+        lines[w] = fit_powers(x, y, 4 if len(x) >= 5 else 3, weight), x[-1]
 
     def ln_tau(omega, alpha2):
         ws = [w for w, (_, last) in lines.items() if alpha2 < last + 0.07]
-        v = [lines[w][0](alpha2) for w in ws]
-        return alpha2 * CubicSpline(ws, v, bc_type="natural")(omega)
+        v = [lines[w][0] @ alpha2 ** np.arange(len(lines[w][0])) for w in ws]
+        return ln_F0(alpha2) + CubicSpline(ws, v, bc_type="natural")(omega)
 
     return ln_tau
 

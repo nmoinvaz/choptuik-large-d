@@ -294,6 +294,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
+| [TAILFAC.md](TAILFAC.md) | The far part's factor from held solves, away from the solutions (#1326) |
 | [TAIL_RESONANCES.md](TAIL_RESONANCES.md) | The tail's own factor is a known function times a sum of resonances (#1326) |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
 | [TEN_ALL_D.md](TEN_ALL_D.md) | Solutions 10 and 11 at every D from 56 up: a polynomial in 1/(D - 2) each (#1326) |
