@@ -3843,6 +3843,7 @@ solution,D,Delta,error,method,M,seconds,grade,best,source
 4,2934.83,1.307736527026,1.8e-09,series,33,422,solved,1,all_D_nodes.csv
 4,inf,1.2986142107235038465428767,1e-13,series,49,,solved,1,solver/inner_conv/data/ladder_law_solutions.csv
 4,inf,1.2986141345,,inner,,,estimate,0,fit in 1/D of ladder_high_D.csv (#1326)
+5,3.45,22.7724090404008392,6.8e-7,flow,,,solved,1,solver/newmath/flow_period.csv
 5,3.5,22.3346762037647270,5.5e-13,flow,,,solved,1,solver/newmath/flow_period.csv
 5,3.7,20.7282925357268190,4.1e-11,flow,,,solved,1,solver/newmath/flow_period.csv
 5,3.9,19.3247305664971236,3.7e-10,flow,,,solved,1,solver/newmath/flow_period.csv
