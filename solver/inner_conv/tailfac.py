@@ -51,6 +51,7 @@ import ladder_law_tail as tail  # noqa: E402
 
 HEAD = "omega alpha2 k J M a A power S S_over_S0 ln_abs_g re_ln_tau im_ln_tau re_lin im_lin re_A im_A size_condition".split()
 STEP = 3
+FLOOR = 25  # ln|g| below which a power's first harmonic is no longer the tail's part alone
 CUT = 0.8  # the part of A(S)'s finite range that is used; beyond it A - S goes on as a straight line
 ZERO = 1e-3  # A / omega of the shape that stands for the linear equations
 
@@ -126,11 +127,11 @@ def late_with(k, w, a, j, factor, N=6000):
 
 def readings(w, k, a, Y0_first, g, mode):
     """rows (power, S, S/S0, ln|g|, ln tau, the same with the linear equations' factor alone, A at S) at the powers
-    j + 1 = J + 1, J - 2, ... above e^20 that read S below 2.5 S0.  Y0_first is the first harmonic of the powers 0..J,
+    j + 1 = J + 1, J - 2, ... above e^FLOOR that read S below 2.5 S0.  Y0_first is the first harmonic of the powers 0..J,
     g that of the power J + 1."""
     J = len(Y0_first) - 1
     first = np.r_[Y0_first[:, 0], g]
-    js = np.array([j for j in range(J, 40, -STEP) if abs(first[j + 1]) > np.exp(20)])
+    js = np.array([j for j in range(J, 40, -STEP) if abs(first[j + 1]) > np.exp(FLOOR)])
     S0 = tail.action(k)[1]
     S = tail.late(k, w, a, js, at=True, top=3 * S0)[1]
     ok = S < 2.5 * S0
@@ -384,9 +385,9 @@ def chain(out, w, J, M, alpha2s, size, threads):
         append(f"{out}/states.csv" if "states" not in OPT else OPT["states"], "omega alpha2 J M a re_g im_g".split(),
                [[w, alpha2, J, M, repr(a), repr(g.real), repr(g.imag)]])
         rows = record(out, w, alpha2, J, M, a, Y, g)
-        t = rows[0][4]
-        print(f"alpha2 {alpha2}: power {rows[0][0]} S {rows[0][1]:.4f} ln tau {t.real:.4f} {t.imag:.4f}i  "
-              f"({time.time() - start:.0f} s)", flush=True)
+        read = "no reading" if not rows else (f"power {rows[0][0]} S {rows[0][1]:.4f} ln tau {rows[0][4].real:.4f} "
+                                              f"{rows[0][4].imag:.4f}i")
+        print(f"alpha2 {alpha2}: {read}  ({time.time() - start:.0f} s)", flush=True)
 
 
 if __name__ == "__main__":
