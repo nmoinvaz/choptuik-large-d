@@ -15,7 +15,8 @@ solutions of the flow program, drawn from its seed alone. Run from the repositor
                                                  that grid 30 terms of the series in place of 20
   python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         converged states again, h moved both ways,
                                                                                 on two finer grids
-  python3 solver/newmath/random_search4.py known LIB OUT [--coarse] each known solution, its half period moved by 0.1 %
+  python3 solver/newmath/random_search4.py known LIB OUT [--coarse|--k30] [--sign=plus] [--tmax=1800]
+                                                 each known solution, its half period moved by 0.1 %
   python3 solver/newmath/random_search4.py near OUT                 the walked D 12 solutions, h moved by 0.1 %
   python3 solver/newmath/random_search4.py basin LIB OUT [--coarse] [--changes=0.01,0.05,0.15]
                                                  starts from each known solution's own field, h and the change off by
@@ -450,8 +451,9 @@ def known(lib_dir, out):
     """each known solution at D 4 from its library entry, h moved by 0.1 % both ways; with --sign=plus over twice the time"""
     lib = Library(lib_dir)
     sign = KW.get("sign", "minus")
-    folder = os.path.join(out, "known_" + sign + ("" if "coarse" in KW else "_fine"))
-    stages = COARSE if "coarse" in KW else LM
+    chain = "coarse" if "coarse" in KW else "k30" if "k30" in KW else "fine"
+    folder = os.path.join(out, "known_" + sign + ("" if chain == "coarse" else "_" + chain))
+    stages = {"coarse": COARSE, "k30": K30, "fine": LM}[chain]
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "known.csv")
     if not os.path.exists(path):
@@ -637,7 +639,8 @@ def table(out):
     checks = [["check", "solution", "sign", "moved", "h", "status", "res", "detail"]]
     for path in sorted(glob.glob(os.path.join(out, "known_*", "known.csv"))):
         for r in read_rows(path):
-            checks.append(["known" if "_fine" in path else "known coarse", r["solution"], r["sign"], r["moved"], r["h"], r["status"], r["res"],
+            chain = os.path.basename(os.path.dirname(path)).split("_")[2:] or ["coarse"]
+            checks.append(["known " + chain[0], r["solution"], r["sign"], r["moved"], r["h"], r["status"], r["res"],
                            "period off by " + r["period_error"]])
     for path in sorted(glob.glob(os.path.join(out, "basin*", "basin.csv"))):
         for r in read_rows(path):
