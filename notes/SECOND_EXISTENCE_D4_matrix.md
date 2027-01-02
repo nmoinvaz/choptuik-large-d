@@ -365,3 +365,31 @@ scales by 1.63. *Numerical evidence* for the inputs, *conditional* for the bound
 run; an enclosure of U_T and of W_a; the low inputs whose output lies above n_c at later groups (an added column block
 of S, not built); the T row and the columns of I − Aℳ above n_c; columns 541 to 550 of the truncated matrices differ
 from the operator's (above), which makes S larger, not smaller.
+
+## 11. State of the second run's S (estimates)
+
+The float64 sweep over the second run's matrices (`cone_matrix.py sweep`, 280 blocks,
+`ssum --csv data/exist2_matrix_S_run2_float64.csv`; the group files and the sweep's copy of the same sums agree to
+3.3×10⁻¹² at worst) gives, as **estimates** (float64 sums, not enclosures): S_float = 5.1696×10⁵ and S_rows = 2.0633×10⁵
+(section 9's rows), both at block c = 253; the first run's S was 5.199×10⁵ (within 0.6%). With b = 1.5356×10⁴ the
+closing number 4S²K₂ε is 0.356 for S_float and 0.057 for S_rows, and 0.585 and 0.094 with the inequality of section 10,
+for κ = 0.217 and S_transport = 1.56×10³ (`closing_estimate.py`, exit 0; `--mutate=halved` exits 1). The same numbers
+with the float64 sweep's first-order rounding margin are 5.7 and 4.5 (9.4 and 7.3 with the inequality): that margin is
+the float64 one and is not admissible; the double-double margin is not yet known. ε, L and ρ are the first run's
+(`data/exist2_matrix_close.csv`), and the Z1 of the second run's groups has not ended.
+
+Missing before the statement can be made:
+
+| item | state |
+|---|---|
+| S and its rounding margin in double-double (fast mode, 128·2⁻¹⁰⁶ of Σ\|x y\|) | sweep running, 14 processes |
+| the same margin in default mode, and the group time in it | not run |
+| Z1 on the second run's groups | running |
+| κ and r on the second run's groups (the float64 window of `cone_linear.py` is what `cone_transport.py kappa` read so far; `--gdir` reads the group files) | to run on the 13 groups |
+| `extra`: the inverses on the output blocks, in default mode with at most 127 columns at a time | float64 only, not yet for the new matrices |
+| S assembled from 14 and from 8 nodes (groups 8, 9, 83, 252) | not run |
+| the low inputs whose output lies above n_c at later groups (a column block of S) | not built |
+| an enclosure of U_T and of W_a; r at the 267 groups not run; the T row and the columns of I − Aℳ above n_c | open |
+| Λ_550 = 3.83 by quadrature; the published bound of the Lebesgue constants was not read | open |
+
+None of these numbers is an enclosure, and the statement that the matrix step closes does not follow from them.
