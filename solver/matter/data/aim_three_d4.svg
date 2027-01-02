@@ -198,7 +198,7 @@
 <g><polygon points="168.0,568.1 174.5,574.6 168.0,581.1 161.5,574.6" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>s3_m1m_J320_g2.5_w6, zero 2: 5.37e-01 from solution 3</title></g>
 <g><polygon points="246.0,567.9 252.5,574.4 246.0,580.9 239.5,574.4" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>s3_m1m_J320_g2.5_w6, zero 3: 5.44e-01 from solution 3</title></g>
 <g><polygon points="324.0,568.1 330.5,574.6 324.0,581.1 317.5,574.6" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>s3_m1m_J320_g2.5_w6, zero 4: 5.38e-01 from solution 3</title></g>
-<text x="90.0" y="771.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Start on solution 3 plus 0.001 of its mode 2: p* = -0.0002485, J = 320, double-double</text>
+<text x="90.0" y="771.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Start on solution 3 plus 0.001 of its mode 2: p* = -0.0002485, J = 480, float64</text>
 <line x1="168.0" y1="781.0" x2="168.0" y2="921.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="168.0" y="936.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>
 <line x1="324.0" y1="781.0" x2="324.0" y2="921.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -242,26 +242,23 @@
 <text x="480.0" y="955.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">zero of dφ/du at the center</text>
 <text x="33.7" y="851.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 33.7 851.0)">distance, relative</text>
 <path d="M90.0 833.1 L870.0 833.1" fill="none" stroke="#7a7668" stroke-width="1" stroke-dasharray="5 4"/>
-<path d="M90.0 786.2 L168.0 797.1 L246.0 827.3 L324.0 860.6 L402.0 853.2 L480.0 864.9 L558.0 843.2 L636.0 824.0" fill="none" stroke="#4a3aa7" stroke-width="1.2"/>
-<g><circle cx="90.0" cy="786.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 1: 1.39e+00 from solution 1</title></g>
-<g><circle cx="168.0" cy="797.1" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 2: 6.39e-01 from solution 1</title></g>
-<g><circle cx="246.0" cy="827.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 3: 7.58e-02 from solution 1</title></g>
-<g><circle cx="324.0" cy="860.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 4: 7.16e-03 from solution 1</title></g>
-<g><circle cx="402.0" cy="853.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 5: 1.21e-02 from solution 1</title></g>
-<g><circle cx="480.0" cy="864.9" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 6: 5.28e-03 from solution 1</title></g>
-<g><circle cx="558.0" cy="843.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 7: 2.45e-02 from solution 1</title></g>
-<g><circle cx="636.0" cy="824.0" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 8: 9.54e-02 from solution 1</title></g>
-<path d="M90.0 789.5 L168.0 791.0 L402.0 804.6 L480.0 804.6 L558.0 804.7 L636.0 804.2" fill="none" stroke="#2686bf" stroke-width="1.2"/>
-<g><rect x="84.5" y="784.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 1: 1.09e+00 from solution 2</title></g>
-<g><rect x="162.5" y="785.5" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 2: 9.89e-01 from solution 2</title></g>
-<g><rect x="396.5" y="799.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 5: 3.75e-01 from solution 2</title></g>
-<g><rect x="474.5" y="799.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 6: 3.77e-01 from solution 2</title></g>
-<g><rect x="552.5" y="799.2" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 7: 3.75e-01 from solution 2</title></g>
-<g><rect x="630.5" y="798.7" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 8: 3.88e-01 from solution 2</title></g>
-<path d="M480.0 799.5 L558.0 799.5 L636.0 799.3" fill="none" stroke="#84a83d" stroke-width="1.2"/>
-<g><polygon points="480.0,793.0 486.5,799.5 480.0,806.0 473.5,799.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 6: 5.41e-01 from solution 3</title></g>
-<g><polygon points="558.0,793.0 564.5,799.5 558.0,806.0 551.5,799.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 7: 5.39e-01 from solution 3</title></g>
-<g><polygon points="636.0,792.8 642.5,799.3 636.0,805.8 629.5,799.3" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>dd_s3_m2p_J320_g2.5_w6, zero 8: 5.49e-01 from solution 3</title></g>
+<path d="M90.0 786.2 L168.0 797.1 L246.0 827.5 L324.0 860.4 L402.0 823.6 L480.0 849.5 L558.0 834.3" fill="none" stroke="#4a3aa7" stroke-width="1.2"/>
+<g><circle cx="90.0" cy="786.2" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 1: 1.39e+00 from solution 1</title></g>
+<g><circle cx="168.0" cy="797.1" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 2: 6.38e-01 from solution 1</title></g>
+<g><circle cx="246.0" cy="827.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 3: 7.46e-02 from solution 1</title></g>
+<g><circle cx="324.0" cy="860.4" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 4: 7.25e-03 from solution 1</title></g>
+<g><circle cx="402.0" cy="823.6" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 5: 9.80e-02 from solution 1</title></g>
+<g><circle cx="480.0" cy="849.5" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 6: 1.57e-02 from solution 1</title></g>
+<g><circle cx="558.0" cy="834.3" r="5.5" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 7: 4.62e-02 from solution 1</title></g>
+<path d="M90.0 789.5 L168.0 791.0 L402.0 804.7 L480.0 804.6 L558.0 804.5" fill="none" stroke="#2686bf" stroke-width="1.2"/>
+<g><rect x="84.5" y="784.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 1: 1.09e+00 from solution 2</title></g>
+<g><rect x="162.5" y="785.5" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 2: 9.89e-01 from solution 2</title></g>
+<g><rect x="396.5" y="799.2" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 5: 3.75e-01 from solution 2</title></g>
+<g><rect x="474.5" y="799.1" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 6: 3.77e-01 from solution 2</title></g>
+<g><rect x="552.5" y="799.0" width="11.0" height="11.0" fill="#2686bf" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 7: 3.80e-01 from solution 2</title></g>
+<path d="M480.0 799.5 L558.0 799.5" fill="none" stroke="#84a83d" stroke-width="1.2"/>
+<g><polygon points="480.0,793.0 486.5,799.5 480.0,806.0 473.5,799.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 6: 5.41e-01 from solution 3</title></g>
+<g><polygon points="558.0,793.0 564.5,799.5 558.0,806.0 551.5,799.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>s3_m2p_J480_g2.5_w6, zero 7: 5.41e-01 from solution 3</title></g>
 <text x="90.0" y="996.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Start on solution 3 minus 0.001 of its mode 2: p* = -1.552e-05, J = 240, double-double</text>
 <line x1="168.0" y1="1006.0" x2="168.0" y2="1146.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="168.0" y="1161.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2</text>

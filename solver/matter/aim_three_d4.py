@@ -228,7 +228,7 @@ def table(kw):
 
 ON1 = 0.05                                 # a zero is on solution 1 within this distance and NEAR_Q in the gap ratio
 NEAR2 = 0.1                                # and passes solution 2 within this distance, nearer to it than to solution 3
-# a difference of the two ends under this is round-off: in float64 it falls as often as it grows below 3e-9
+# a difference of the two ends under this is round-off: in float64 it also falls there, below 3e-9
 FLOOR = {"0": 1e-8, "1": 1e-12}            # by the run's dd column
 
 
