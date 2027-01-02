@@ -219,13 +219,14 @@ def held_row(path):
     if len(js) < 5:
         return None
     s, v = read(center, Y, js, a)
+    s, v = s[s < 1.3], v[s < 1.3]  # of the lowest powers the integral can have its peak at the end of the range
     m, pm, pm_turns = middle(v)
     k = center.k
     size, phase = tail.conditions(k, w)[1], tail.turns_over_tail(k, w)
     f = lambda x: f"{x:.6f}"
     return dict(
         omega=f(w), l=f(tail.ell(k, w)), k=f"{k:.8f}", alpha2=f((1 - k) / (1 + k)), J=len(Y) - 2, M=2 * Y.shape[1] - 1,
-        S_over_S0_from=f"{s.min():.3f}", to=f"{s.max():.3f}", powers=len(js), ln_z=f"{m.real:.5f}",
+        S_over_S0_from=f"{s.min():.3f}", to=f"{s.max():.3f}", powers=len(s), ln_z=f"{m.real:.5f}",
         turns_z=f"{turn(m.imag / 2 / np.pi):.5f}", scatter_ln=f"{pm:.5f}", scatter_turns=f"{pm_turns:.5f}", size_condition=f(size),
         phase=f(phase), ln_K_far_left_in=f"{m.real - size:.5f}", turns_K_far_left_in=f"{turn(m.imag / 2 / np.pi - phase):.5f}",
     )  # fmt: skip
@@ -243,12 +244,6 @@ def held(paths):
         write("near_part_held", rows)
 
 
-def state(path):
-    import ladder_climb as lc
-
-    return lc.read(path)
-
-
 def slopes(k, w):
     """rows l = size condition, n = phase; columns d/dk, d/domega"""
     cond = lambda k, w: np.array([tail.conditions(k, w)[1], tail.conditions(k, w)[0] / 2])
@@ -261,7 +256,9 @@ def tangent_row(job):
 
     path, log = job
     n, J = map(int, re.match(r"n(\d+)_J(\d+)\.log", os.path.basename(log)).groups())
-    _, _, a, w, Y, _ = state(path)
+    import ladder_climb as lc
+
+    _, _, a, w, Y, _ = lc.read(path)
     center = Center(Y, a, w)
     if os.path.exists(f"{log}.scale"):
         a = float(open(f"{log}.scale").read())
@@ -343,9 +340,8 @@ class Parts:
         def miss(x):
             c = x[::2] + 1j * x[1::2]
             one, two = far @ c[self.split :], near @ c[: self.split] + E
-            big = np.maximum(one.real, two.real)
-            d = np.exp(one - big) + np.exp(two - big) - np.exp(z - big)
-            d = d * np.exp(np.minimum(big - z.real, 0))  # relative to the larger of z and the two parts
+            big = np.maximum(np.maximum(one.real, two.real), z.real)
+            d = np.exp(one - big) + np.exp(two - big) - np.exp(z - big)  # relative to the largest of the three
             return np.r_[d.real, d.imag] / 0.01
 
         c = np.zeros(self.split + far.shape[1], complex)
