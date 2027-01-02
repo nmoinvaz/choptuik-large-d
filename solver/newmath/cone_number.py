@@ -10,6 +10,9 @@
           back within 0.02 and 0.06; the real b is above 0.06 in every fit                                                    --mutate=root2  (synthetic for real)
   room    the period less the time of two exact reversals (|g| < 0.9), and the largest rate, solutions 1 and 2.  Bars: at D 4 less than 0 for solution 1,
           more than 3 for solution 2; above 0 for solution 1 from D 6 up, where its rate still stays below 0.9             --mutate=slow  (the exact one 20 % faster)
+  ends    the D at which the rest of solutions 3 to 11 ends, rest^2 carried on to 0, and k/(D - 2) there; the D of a rest of 0.5 against a power of k through
+          solutions 3 to 7.  Bars: k/(D - 2) grows by more than 0.03 from solution 3 to 10; the power is more than 1.5 % too high from solution 8 on
+                                                                                                                              --mutate=scale  (one value for all)
   near3   solution 3 at D 3.2 to 3.0017 and solution 2 at D 3.005 to 3.00064631757, on the cone and at the center: largest miss of two exact reversals, the spike on the cone and the arrival of the
           center's second burst.  Bar: they lie within 0.02 of half a period                                                  --mutate=delay  (light takes no time)
 Numpy, float64."""
@@ -92,6 +95,29 @@ def room(P):
         rows.append(("room", D, 1, "room_for_a_rest", left[D, 1]))
     bad = (left[4.0, 1] >= 0) + (left[4.0, 2] <= 3) + any(v <= 0 for (D, k), v in left.items() if k == 1 and D >= 6) + any(top[D, 1][0] >= 0.9 for D, k in top if k == 1 and D >= 4)
     return rows, bad
+
+
+def ends():
+    """rest^2 falls linearly in D where the largest rate passes 0.9, so the last two rests go on to 0"""
+    rest = {}
+    for r in read("solver/newmath/reversal.csv"):
+        if r["kind"] == "polar" and r["wait"] and 2 < int(r["solution"]) < 12 and float(r["D"]) > 6:
+            rest.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["wait"])))
+    rows, x, half = [], {}, {}
+    for k, a in sorted(rest.items()):
+        D, v = np.array(sorted(q for q in a if q[1] > 0)).T
+        none = min(d for d, q in a if q == 0 and d > D[-1])
+        end = D[-1] + v[-1] ** 2 * (D[-1] - D[-2]) / (v[-2] ** 2 - v[-1] ** 2)
+        half[k] = float(np.interp(-0.5, -v, D))
+        x[k] = k / (end - 2)
+        if MUT == "scale":
+            x[k] = 0.25
+        rows += [("ends", 0, k, "last_D_with_rest", D[-1]), ("ends", 0, k, "first_D_without", none), ("ends", 0, k, "end", end), ("ends", 0, k, "k_over_D_minus_2", x[k]), ("ends", 0, k, "D_at_rest_0.5", half[k])]
+    low = [k for k in half if k < 8]
+    b, a = np.polyfit(np.log(low), np.log([half[k] - 2 for k in low]), 1)
+    off = {k: (2 + math.exp(a) * k ** b) / half[k] - 1 for k in half if k > 7}
+    rows += [("ends", 0, 0, "power", b), ("ends", 0, 0, "factor", math.exp(a))] + [("ends", 0, k, "power_too_high_by", v) for k, v in off.items()]
+    return rows, int(x[10] - x[3] < 0.03) + int(min(off.values()) < 0.015)
 
 
 def law(P):
@@ -215,15 +241,15 @@ if __name__ == "__main__":
     if todo not in ("write", "check") or len(dirs) not in (0, 2) or todo == "write" and (MUT or not dirs) or MUT == "delay" and not dirs:
         sys.exit(__doc__)
     P = periods()
-    (A, bad1), (B, bad2), (S, bad4) = number(P), law(P), room(P)
+    (A, bad1), (B, bad2), (S, bad4), (N, bad5) = number(P), law(P), room(P), ends()
     old = [(r["table"], float(r["D"]), r["solution"], r["name"], float(r["value"])) for r in csv.DictReader(open(OUT))] if todo == "check" else []
     C = near3(dirs[0]) if dirs else [r for r in old if r[0] == "near3"]
     E2 = near2(dirs[1]) if dirs else [r for r in old if r[0] == "near2"]
-    rows = A + B + S + C + E2
+    rows = A + B + S + N + C + E2
     for t, D, k, n, x in rows:
         if t not in ("step", "room"):
             print(f"{t:7s} D {D:<12.9g} {str(k):2s} {n:34s} {x:.6g}")
-    bad = [("number", bad1), ("law", bad2), ("room", bad4), ("near3", bars3(C)), ("near2", bars2(E2))]
+    bad = [("number", bad1), ("law", bad2), ("room", bad4), ("ends", bad5), ("near3", bars3(C)), ("near2", bars2(E2))]
     if todo == "check" and not MUT:
         new = {(t, round(float(D), 9), str(k), n): x for t, D, k, n, x in rows}
         bad.append(("csv", sum(abs(new.get((t, round(D, 9), k, n), 1e9) - x) > 1e-4 * max(1, abs(x)) for t, D, k, n, x in old) + (len(new) != len(old))))

@@ -58,8 +58,8 @@ How p grows with the number k of the solution:
   where the center no longer matters (R260).
 - **At D = 4 it adds 1.40, and p ≈ 1.40 k + 0.10.** This is a description, no law. It follows from the dimensions beside
   D = 4 and is met within 0.1 % by solutions 3 to 6.
-- **p = √2 k is refuted** ([P028](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P028-sqrt-two-only-a-point.svg), R273). From D = 3.5 to 5 without D = 4, 15 fits give slopes from 1.397 to 1.402 and
-  offsets from 0.09 to 0.11; √2 k needs 1.414 and 0. Synthetic data with √2 k were recognized.
+- **p = √2 k is refuted** ([P028](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P028-sqrt-two-only-a-point.svg), R273). From D = 3.5 to 5 without D = 4, 15 fits give slopes from 1.398 to 1.402 and
+  offsets from 0.08 to 0.11; √2 k needs 1.414 and 0. Synthetic data with √2 k were recognized.
 
 ## The reversal
 
@@ -100,7 +100,9 @@ rest (R271).
      within 0.02 of a turn at D = 4.
   2. The growing tails of all later reversals add up to a part that is not smooth on the light cone, and the wave of the
      center has to cancel it (R276). The tails' part is *derived* in closed form, twice. The center's wave is known up
-     to one complex constant for each D. [REST_LENGTH.md](REST_LENGTH.md), review:
+     to one complex constant for each D. It holds at fields that are not solutions too: on 92 fields between solutions 2
+     and 3 the misfit on the light cone is the sum of these two parts, and the center's part makes one turn from one
+     solution to the next ([P029](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P029-one-full-turn-between-solutions.svg)). [REST_LENGTH.md](REST_LENGTH.md), review:
      [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md).
 - **Not closed:** both relations need the shape of the field at the center. So no formula gives the periods at D = 4.
 
@@ -157,10 +159,12 @@ Places are parts of the time from one reversal to the next.
 ## Open
 
 1. What closes the period at D = 4: the shape of the field at the center during a rest.
-2. The constant of the second relation. Its value depends on the way of reading (0.9 to 1.3 in size), so the next test
-   is at fields that are not solutions, as at D = ∞.
+2. The constant of the second relation. Its value depends on the way of reading (0.9 to 1.3 in size). The factor of the
+   later reversals is known, and with it about 0.6 is left where 1 is due.
 3. Whether the limit of high solutions is exactly Kol's solution with one reversal.
 4. Why the center bursts twice near D = 3.
 5. What the reversal of solution 1 is above D ≈ 5.3, where it has room for a rest and takes none.
+6. Where the rests of the higher solutions end: at D 15 to 39 for solutions 3 to 10
+   ([F039](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/flips/F039-where-each-wait-ends.svg)), and not at one value of k/(D − 2).
 6. A formula for the near part at D = ∞.
 7. Solutions 3 to 6 at D = 4 on a grid that reaches past the light cone.
