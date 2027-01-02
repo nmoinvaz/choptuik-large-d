@@ -3,7 +3,7 @@
 
 It repeats `respond` of rest_length.py (branch wip/i1326-rest-length) for the review in notes/REST_LENGTH_REVIEW.md.  The
 equations are those of notes/CENTER_FLIP.md section 1.  The scheme is another one: one domain x = r/R = sinh(a z)/sinh(a)
-with Chebyshev points in z, the averages over the ball by Gauss-Jacobi quadrature, fixed steps of the classical
+with Chebyshev points in z, the averages over the ball by Gauss quadrature on graded panels, fixed steps of the classical
 Runge-Kutta method for the field and for its tangent together.  Shared with the first program: the stored state and its
 reader (center_flow.Solution), which give the first guess only.
 
@@ -46,8 +46,8 @@ class Scheme:
         inv[:, 0] = 0
         self.integral = inv * slope[None, :]  # from x = 0
         # phi_x(x) = int_0^1 H'(x q) (n/2) q^(n/2) dq,  Gbar(x) = (n-1) int_0^1 G(x q) q^(n-2) dq
-        self.P = self.average(n / 2, 40) @ self.D * (n / 2)
-        self.M = self.average(n - 2, 40) * (n - 1)
+        self.P = self.average(n / 2, 16) @ self.D * (n / 2)
+        self.M = self.average(n - 2, 16) * (n - 1)
 
     def at(self, x):
         """the matrix of the values at x"""
@@ -62,8 +62,15 @@ class Scheme:
         return L
 
     def average(self, power, m):
+        """int_0^1 f(x q) q^power dq on panels that halve toward q = 0, since the core can be a hundredth of the ball"""
+        edge = 2.0**-9
         q, w = roots_jacobi(m, 0, power)
-        q, w = (q + 1) / 2, w / 2 ** (power + 1)
+        q, w = edge * (q + 1) / 2, w / 2 ** (power + 1) * edge ** (power + 1)
+        g, u = np.polynomial.legendre.leggauss(m)
+        for i in range(9):
+            lo, hi = 2.0 ** (-i - 1), 2.0**-i
+            x = (lo + hi) / 2 + (hi - lo) / 2 * g
+            q, w = np.r_[q, x], np.r_[w, u * (hi - lo) / 2 * x**power]
         return sum(wi * self.at(self.x * qi) for qi, wi in zip(q, w))
 
     def rhs(self, H, Z=None):
