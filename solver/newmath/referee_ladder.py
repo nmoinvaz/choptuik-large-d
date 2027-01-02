@@ -6,6 +6,7 @@ wave of its tail, the fixed point of the boost of half a period, the passage fac
   power    lambda from the change of the null coordinate over half a period
   ladder   roots (F, h) of the condition against the solved half periods, the miss in percent and in steps
   next     the same field at the next powers lambda_j: what a center of constant rate leaves there
+  offsets  ladders without any condition, h = (k + o) times the closed step, and the step by itself
   null     the condition with other numbers in place of the physical ones
   write    all of it into referee_ladder.csv.   --mutate=mass (m^2 = 2) makes ladder fail"""
 import csv
@@ -212,8 +213,141 @@ def next_power():
     return True
 
 
+NULL_D = (3.45, 3.5, 3.7, 3.9, 4.0, 4.3, 4.5, 4.8, 5.0, 5.3)
+BAR, RMS = 4.5, 0.125         # the true numbers give at most 4.4 percent and an rms of 0.121 of a step
+
+
+def null(draws=400, seed=20270102):
+    """Replace one input at a time, or all, by random numbers; the same draw serves every D. Written down before the run:
+    offset     one turn u in [0, 1) added for all D
+    amplitude  size of c times e^x, x in [-1, 1], and its phase uniform
+    exponent   real and imaginary part of the tail's power times separate factors in [0.8, 1.25]
+    mass       m^2 in [1, 3] in the rapidity and in the products
+    products   ln(f/Theta) replaced: size e^x, x in [-2, 1], phase uniform
+    all        the five together
+    Score, solutions 4 and up at ten D: the share of draws whose largest miss is below BAR percent with the nearest root,
+    and the share whose rms miss is below RMS of a step. "step" scores the mean distance of the roots from h 4 to 14."""
+    rng = np.random.default_rng(seed)
+    H = solved(3.4, 5.5)
+    base = {}
+    for D in NULL_D:
+        n, s, w, m2 = constants(D)
+        F = np.linspace(math.sqrt(8 / (8 - n)) * 1.003 + 0.002, 3.0, 60)
+        P = [parts(D, f) for f in F]
+        base[D] = (F, P, {k: h for k, h in H[D].items() if k > 3})
+
+    def score(kind, u):
+        miss, steps, want = [], [], []
+        for D in NULL_D:
+            F, P, hs = base[D]
+            n, s, w, m2 = constants(D)
+            if kind in ("exponent", "mass", "all"):
+                a, b = [], []
+                mm = u["m2"] if kind in ("mass", "all") else m2
+                fx, fy = (u["fx"], u["fy"]) if kind in ("exponent", "all") else (1, 1)
+                lt = log_product(math.sqrt(mm), w, P[0]["qs"])
+                for f, p in zip(F, P):
+                    g = complex(p["g"].real * fx, p["g"].imag * fy)
+                    q = np.log((math.sqrt(n) / 2 + (1 + 1 / f) * g / math.sqrt(n)) / math.sqrt(mm))
+                    if q.imag > 0:
+                        q = q.conjugate()
+                    a.append(g * s / 2 * (f - 1 / f) + n + n / (2 * w) * (q - p["qs"]))
+                    lf = log_product(math.sqrt(mm), w, q) - lt if kind != "all" else complex(u["lp"], u["tp"])
+                    b.append(1j * math.pi / w * (q - p["qs"]) + np.log(p["c"] / 2) - math.log(4) + lf)
+                a, b = np.array(a), np.array(b)
+            else:
+                a, b = np.array([p["alpha"] for p in P]), np.array([p["beta"] for p in P])
+                if kind == "products":
+                    b = b - np.array([p["lf"] - p["lt"] for p in P]) + complex(u["lp"], u["tp"])
+            if kind in ("offset", "all"):
+                b = b + 2j * math.pi * u["turn"]
+            if kind in ("amplitude", "all"):
+                b = b + complex(u["lc"], u["tc"])
+            b = b.real + 1j * np.unwrap(b.imag)
+            fine = np.linspace(F[0], F[-1], 8001)
+            R = np.array([r[0] for r in roots(fine, CubicSpline(F, a)(fine), CubicSpline(F, b)(fine))])
+            S = step_formula(D)
+            for h in hs.values():
+                near = R[np.argmin(abs(R - h))] if len(R) else 1e9
+                miss.append((100 * (near / h - 1), (near - h) / S))
+            mid = R[(R > 4) & (R < 14)]
+            if len(mid) > 2:
+                steps.append(np.mean(np.diff(mid)))
+                want.append(S)
+        miss = np.array(miss)
+        st = np.max(np.abs(np.array(steps) / np.array(want) - 1)) if len(steps) == len(NULL_D) else 9
+        return np.max(abs(miss[:, 0])), np.sqrt(np.mean(miss[:, 1] ** 2)), st
+
+    zero = dict(turn=0, lc=0, tc=0, fx=1, fy=1, m2=None, lp=0, tp=0)
+    big, rms, _ = score("offset", zero)
+    print(f"the true numbers at these ten D: largest miss {big:.2f} %, rms {rms:.3f} of a step")
+    note("null", what="true_numbers_rms_steps", value=f"{rms:.4f}")
+    for kind in ("offset", "amplitude", "exponent", "mass", "products", "all"):
+        N = draws if kind in ("offset", "amplitude", "products") else draws // 2
+        out = []
+        for _ in range(N):
+            u = dict(turn=rng.uniform(), lc=rng.uniform(-1, 1), tc=rng.uniform(0, 2 * math.pi), fx=rng.uniform(0.8, 1.25), fy=rng.uniform(0.8, 1.25),
+                     m2=rng.uniform(1, 3), lp=rng.uniform(-2, 1), tp=rng.uniform(0, 2 * math.pi))
+            out.append(score(kind, u))
+        out = np.array(out)
+        a, b, c = np.mean(out[:, 0] < BAR), np.mean(out[:, 1] < RMS), np.mean(out[:, 2] < 0.043)
+        print(f"{kind:<10} {N} draws: largest miss below {BAR} %: {100 * a:.1f} %; rms below {RMS} of a step: {100 * b:.1f} %; "
+              f"better rms than the true numbers: {100 * np.mean(out[:, 1] < rms):.1f} %; median rms {np.median(out[:, 1]):.3f}; step within 4.3 % of the formula at every D: {100 * c:.1f} %", flush=True)
+        for name, v in (("draws", N), ("share_within_percent_bar", f"{a:.4f}"), ("share_within_rms_bar", f"{b:.4f}"), ("share_better_than_true", f"{np.mean(out[:, 1] < rms):.4f}"), ("median_rms_steps", f"{np.median(out[:, 1]):.4f}"), ("share_step_within_4.3_percent", f"{c:.4f}")):
+            note("null", input=kind, what=name, value=v)
+    return big < BAR and rms < RMS
+
+
+def offsets():
+    """ladders h = (k + o) S with the closed step S and no condition at all, and the step against the solved ones"""
+    H, X = solved(3.4, 5.5), []
+    for D in H:
+        for k, h in H[D].items():
+            if k > 3:
+                X.append((D, k, h, step_formula(D)))
+    X = np.array(X)
+    own = X[:, 2] / X[:, 3] - X[:, 1]
+    print(f"{len(X)} solved h, solutions 4 and up, D 3.4 to 5.5: h/S - k runs from {own.min():+.3f} to {own.max():+.3f}, mean {own.mean():+.3f}")
+    o = np.linspace(0, 1, 1001)
+    d = (o[:, None] - own[None] + 0.5) % 1 - 0.5
+    rms = np.sqrt(np.mean(d ** 2, axis=1))
+    big = np.max(abs(d * X[:, 3] / X[:, 2]), axis=1) * 100
+    for name, v in (("zero", 0.0), ("quarter", 0.25), ("best", o[np.argmin(rms)])):
+        i = int(round(v * 1000))
+        print(f"  h = (k + {v:.3f}) S: rms {rms[i]:.3f} of a step, largest miss {big[i]:.1f} %")
+        note("offset", ladder=name, o=f"{v:.3f}", what="rms_steps", value=f"{rms[i]:.4f}")
+        note("offset", ladder=name, o=f"{v:.3f}", what="largest_miss_percent", value=f"{big[i]:.2f}")
+    print(f"  of all offsets in [0, 1): {100 * np.mean(rms < 0.121):.0f} % have a smaller rms than the condition's 0.121, {100 * np.mean(big < 4.4):.0f} % a smaller largest miss than its 4.4 %")
+    note("offset", what="share_of_offsets_with_smaller_rms", value=f"{np.mean(rms < 0.121):.3f}")
+    note("offset", what="share_of_offsets_with_smaller_largest_miss", value=f"{np.mean(big < 4.4):.3f}")
+    G, r = solved(3.2, 12), []
+    for D in sorted(G):
+        ks = [k for k in sorted(G[D]) if k > 2 and k + 1 in G[D]]
+        v = [100 * (step_formula(D) / (G[D][k + 1] - G[D][k]) - 1) for k in ks]
+        r += [(D, k, x) for k, x in zip(ks, v)]
+        if len(v) > 1:
+            print(f"  D {D:g}: formula less solved, steps from {ks[0]} on: " + " ".join(f"{x:+.2f}" for x in v) + " %")
+    r = np.array(r)
+    print(f"{len(r)} steps, D 3.2 to 12: {r[:, 2].min():+.2f} to {r[:, 2].max():+.2f} %")
+    for lo, hi in ((3.2, 4.3), (4.3, 5.3), (5.3, 12.01)):
+        q = r[(r[:, 0] >= lo) & (r[:, 0] < hi)]
+        print(f"  D {lo:g} to {hi:g}: {len(q)} steps, mean {q[:, 2].mean():+.2f} %, {np.sum(q[:, 2] > 0)} of them positive")
+        note("step", D_from=lo, D_to=hi, what="mean_miss_percent", value=f"{q[:, 2].mean():.3f}")
+        note("step", D_from=lo, D_to=hi, what="positive", value=f"{np.sum(q[:, 2] > 0)}/{len(q)}")
+    return len(r) >= 60
+
+
+def write():
+    good = power() & ladder() & next_power() & offsets() & null()
+    with open(CSV, "w", newline="") as f:
+        w = csv.DictWriter(f, ["kind", "name", "value"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(ROWS)
+    return good
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "ladder"
-    good = {"power": power, "ladder": ladder, "next": next_power}[what]()
+    good = {"power": power, "ladder": ladder, "next": next_power, "offsets": offsets, "null": null, "write": write}[what]()
     print("OK" if good else "FAIL")
     sys.exit(not good)
