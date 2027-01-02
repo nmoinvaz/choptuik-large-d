@@ -11,30 +11,42 @@ known coarse,5,minus,1.001,9.344082330415,converged,2.284e-14,period off by -1.7
 known coarse,5,minus,0.999,9.344082330685,converged,1.034e-13,period off by -1.77e-06
 known coarse,6,minus,1.001,11.195879610442,stuck,9.644e-5,period off by 3.37e-05
 known coarse,6,minus,0.999,11.195859444117,converged,1.271e-11,period off by -6.59e-06
-known,1,minus,1.001,1.722726201994,converged,1.171e-9,period off by 1.76e-09
-known,1,minus,0.999,1.722726201835,converged,1.087e-9,period off by 1.44e-09
-known,2,minus,1.001,3.848154261970,converged,1.189e-9,period off by 1.43e-09
-known,2,minus,0.999,3.848154261886,converged,1.242e-9,period off by 1.26e-09
-known,3,minus,0.999,5.662486169055,converged,4.309e-11,period off by -7.33e-09
-known,3,minus,1.001,5.662486169050,converged,5.706e-11,period off by -7.34e-09
-known,4,minus,1.001,7.505759535654,converged,2.835e-15,period off by 1.94e-08
-known,4,minus,0.999,7.505759535698,converged,1.452e-12,period off by 1.95e-08
-known,6,minus,1.001,11.195878618015,stuck,3.060e-1,period off by 3.18e-05
-known,6,minus,0.999,11.195847799155,stuck,2.578e-3,period off by -2.99e-05
-known,5,minus,1.001,9.344036434218,stuck,9.941e-6,period off by -9.36e-05
-known,5,minus,0.999,9.344390517261,stuck,3.233e-3,period off by 6.15e-04
-known,1,plus,1.001,3.445452403496,converged,3.177e-15,period off by 2.54e-09
-known,1,plus,0.999,3.445452403496,converged,3.083e-15,period off by 2.54e-09
-known,2,plus,1.001,7.696308525768,converged,4.447e-15,period off by 6.51e-09
-known,2,plus,0.999,7.696308525768,converged,6.810e-15,period off by 6.51e-09
-known,3,plus,1.001,11.324972338467,converged,2.655e-11,period off by -1.40e-08
-known,3,plus,0.999,11.324972338469,converged,7.366e-11,period off by -1.39e-08
-known,4,plus,1.001,15.011141522068,stuck,8.888e-6,period off by -7.55e-04
-known,4,plus,0.999,15.011519071385,converged,8.177e-12,period off by 3.90e-08
-known,5,plus,1.001,18.688244926507,stuck,1.306e-3,period off by 1.57e-04
-known,6,plus,1.001,22.391804540065,stuck,6.444e-7,period off by 1.58e-04
-known,6,plus,0.999,22.391646283512,stuck,1.167e-1,period off by -1.58e-04
-known,5,plus,0.999,18.693191153231,stuck,1.743e-1,period off by 1.00e-02
+known fine,1,minus,1.001,1.722726201994,converged,1.171e-9,period off by 1.76e-09
+known fine,1,minus,0.999,1.722726201835,converged,1.087e-9,period off by 1.44e-09
+known fine,2,minus,1.001,3.848154261970,converged,1.189e-9,period off by 1.43e-09
+known fine,2,minus,0.999,3.848154261886,converged,1.242e-9,period off by 1.26e-09
+known fine,3,minus,0.999,5.662486169055,converged,4.309e-11,period off by -7.33e-09
+known fine,3,minus,1.001,5.662486169050,converged,5.706e-11,period off by -7.34e-09
+known fine,4,minus,1.001,7.505759535654,converged,2.835e-15,period off by 1.94e-08
+known fine,4,minus,0.999,7.505759535698,converged,1.452e-12,period off by 1.95e-08
+known fine,6,minus,1.001,11.195878618015,stuck,3.060e-1,period off by 3.18e-05
+known fine,6,minus,0.999,11.195847799155,stuck,2.578e-3,period off by -2.99e-05
+known fine,5,minus,1.001,9.344036434218,stuck,9.941e-6,period off by -9.36e-05
+known fine,5,minus,0.999,9.344390517261,stuck,3.233e-3,period off by 6.15e-04
+known k30,1,minus,0.999,1.722726201901,converged,1.499e-9,period off by 1.57e-09
+known k30,1,minus,1.001,1.722726201854,converged,1.973e-9,period off by 1.48e-09
+known k30,2,minus,0.999,3.848154262916,converged,2.760e-16,period off by 3.32e-09
+known k30,2,minus,1.001,3.848154262915,converged,3.263e-16,period off by 3.32e-09
+known k30,3,minus,0.999,5.662486169065,converged,8.786e-12,period off by -7.31e-09
+known k30,3,minus,1.001,5.662486169064,converged,1.192e-11,period off by -7.31e-09
+known k30,4,minus,1.001,7.505759535671,converged,2.225e-11,period off by 1.95e-08
+known k30,4,minus,0.999,7.505759533844,converged,1.349e-8,period off by 1.58e-08
+known k30,5,minus,1.001,9.344082332297,converged,1.818e-14,period off by -1.76e-06
+known k30,5,minus,0.999,9.344082332428,converged,2.488e-14,period off by -1.76e-06
+known k30,6,minus,0.999,11.195859472365,converged,2.779e-12,period off by -6.54e-06
+known k30,6,minus,1.001,11.195879646922,stuck,1.052e-4,period off by 3.38e-05
+known fine,1,plus,1.001,3.445452403496,converged,3.177e-15,period off by 2.54e-09
+known fine,1,plus,0.999,3.445452403496,converged,3.083e-15,period off by 2.54e-09
+known fine,2,plus,1.001,7.696308525768,converged,4.447e-15,period off by 6.51e-09
+known fine,2,plus,0.999,7.696308525768,converged,6.810e-15,period off by 6.51e-09
+known fine,3,plus,1.001,11.324972338467,converged,2.655e-11,period off by -1.40e-08
+known fine,3,plus,0.999,11.324972338469,converged,7.366e-11,period off by -1.39e-08
+known fine,4,plus,1.001,15.011141522068,stuck,8.888e-6,period off by -7.55e-04
+known fine,4,plus,0.999,15.011519071385,converged,8.177e-12,period off by 3.90e-08
+known fine,5,plus,1.001,18.688244926507,stuck,1.306e-3,period off by 1.57e-04
+known fine,6,plus,1.001,22.391804540065,stuck,6.444e-7,period off by 1.58e-04
+known fine,6,plus,0.999,22.391646283512,stuck,1.167e-1,period off by -1.58e-04
+known fine,5,plus,0.999,18.693191153231,stuck,1.743e-1,period off by 1.00e-02
 basin coarse,1,minus,1.0,1.722726201865,converged,2.265e-10,"change 0.01, known1"
 basin coarse,2,minus,1.0,3.848154262916,converged,2.152e-14,"change 0.01, known2"
 basin coarse,3,minus,1.0,5.662486168766,converged,8.139e-12,"change 0.01, known3"

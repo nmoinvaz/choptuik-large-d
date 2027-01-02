@@ -99,8 +99,10 @@ Each known solution from its stored state, h moved by 0.1 % both ways (`known`, 
 |---|---|---|---|---|
 | with the coarse stage | both ways | both ways | one way | 6.6×10⁻⁶ |
 | without it (`-fine`) | both ways | stalls | stalls | 2.0×10⁻⁸ |
+| with 30 terms on it (`-k30`, `known --k30`) | both ways | both ways | one way | 6.5×10⁻⁶ |
 
-So the search grid keeps the six periods to 10⁻⁴ with the first chain, on 11 of 12 starts.
+So the search grid keeps the six periods to 10⁻⁴ with a coarse stage, on 11 of 12 starts. The chain with 30 terms on
+that stage is the only one tried that does this and also converges next to the D = 12 solutions.
 
 The set of starts around each solution is much smaller than that. `basin` starts from a solution's own field with h and
 the smooth change off by set amounts. Starts of three that reach it, at a 1 % change:
