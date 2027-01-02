@@ -26,6 +26,10 @@
                                                 Without --write the stored table is compared, and exit 1 means a difference; shift moves one period by
                                                 1e-6 and must give it.  The committed table, run from the root:
                                                 python3 solver/inner_conv/s12_walk.py low ../choptuik-large-d-raw2/I1326-s12-win2 --write
+    The chain's two converged solves, at D 30 and 25, neither with a step in M or in points (log_colloc.py's own table, from the root, with
+    RAW = ../choptuik-large-d-raw2/I1326-s12-win2):
+        python3 solver/inner_conv/log_colloc.py steps points.jsonl RAW/chain/c12b.jsonl RAW/chain/conv.jsonl
+        python3 solver/inner_conv/log_colloc.py rows hp/data/points_log_s12.csv 12:win2:points.jsonl
     s12_walk.py refused OUT WALKDIR [--mutate=D]
                                                 the roots that the walk refused at D <= 50 are solution 11: each within 1e-6 of the polynomial through
                                                 its five nearest points of WALKDIR.  D: read 0.01 higher, which must fail
