@@ -4,6 +4,10 @@
     second_burst.py measure RAWDIR...             second_burst.csv (one row a state), second_burst_lines.csv (profiles) and
                                                  second_burst_map.csv (the wave on a line through the center)
     second_burst.py terms RAWDIR... [--mutate=spread|scatter] second_burst_terms.csv: what makes the incoming wave (budget)
+    second_burst.py why RAWDIR... [--mutate=shuffle|scatter] second_burst_why.csv (the split at a fixed time, every state) and
+                                                 second_burst_number.csv (does one number with one threshold decide?)
+    second_burst.py pause RAWDIR... [--mutate=pause|clock]  second_burst_pause.csv (where the fall of the rate pauses, what raises it into a
+                                                 burst), second_burst_clock.csv (the twin states), and the planted onset
     second_burst.py law [--mutate=shuffle|other]  second_burst_law.csv: the height against D - 3, the delays, height x width
     second_burst.py planted [--mutate=width|ray]  two bursts of known time, height, width and area, and a pulse of known keep
     second_burst.py check [--mutate=NAME]         planted, and the law table against a new computation from second_burst.csv
@@ -40,6 +44,15 @@ BAR = 0.05
 NEAR = 3.0101                                   # the fits use D up to here
 SHOWN = ((1, 3.028), (2, 3.002), (3, 3.01), (3, 3.0017))
 MAPPED = (3, 3.0017)
+TIMES = (0.4, 0.5, 0.6)                          # mu t after the reversal
+FROM = 0.45                                      # where the split of `why` starts
+BAND = (0.3, 0.35, 0.4, 0.45, 0.5)
+NUMBERS = ("N1", "N2", "N3", "N4", "N5")
+COMPARED = ((1, 3.00175), (1, 3.00022), (1, 3.00001), (4, 3.15), (4, 3.3), (2, 3.02), (3, 3.067), (2, 3.002), (3, 3.0017))
+# rows over the 2 % closure bar (2.08 % and 2.29 %), from interpolating between the 8 stored nodes; any other row over it fails
+KNOWN = ((2, 3.002, 0.5), (1, 3.00022416844, 0.5))
+TWINS = ((1, 3.00175), (2, 3.002))                # nearly the same split; only solution 2 bursts
+WHY, NUMBER, PAUSE, CLOCK = (os.path.join(HERE, "second_burst" + f) for f in ("_why.csv", "_number.csv", "_pause.csv", "_clock.csv"))
 NX, NP = 85, 110                                # cells of the map
 BY_NAME = (("I1326-rtlow-macm3/e", 2), ("I1326-rtlow-macm3/n", 2), ("I1326-rtlow-macm3/f", 2), ("I1326-rtlow192-dh610/s2_", 2), ("rtwalk/s3/", 3), ("rtwalk/s4", 4), ("I1326-s4low-win2/walk", 4))
 SKIP = ("start", "pre", "control", "ctl", "chk", "probe", "kick", "refused")
@@ -272,6 +285,215 @@ def terms(dirs):
             for end, b in ends:
                 rows.append(dict(solution=k, D=f"{D:.12g}", ray=ray, to=end, b=f"{b:.6f}", x0=r["x0"] if ray == "second" else "", **{a: f"{v:.8g}" for a, v in budget(Q, st, slope, t, b).items()}))
     return rows
+
+
+def pause(x, rate):
+    """the slowest fall of |rate| between the two spikes of a half period, as (d ln|rate| / dx, x): the first interior maximum of
+    the slope, not counting the last one, which is the climb into the next spike. None when the fall never pauses. Positive
+    means the rate turns up: a burst."""
+    slope = np.gradient(np.log(rate), x)
+    top = [i for i in range(2, len(slope) - 2) if slope[i] > slope[i - 1] and slope[i] >= slope[i + 1]]
+    top = top if MUT == "pause" else top[:-1]
+    return (float(slope[top[0]]), float(x[top[0]])) if top else None
+
+
+def between_spikes(Q, st, c, m):
+    """from the reversal's later spike to the earlier spike of the next reversal: mu t after the reversal, |rate|, and its two
+    factors, the wave |w4+| / mu at the center (rate = wave x clock, the clock being mu T / N); also the sample numbers"""
+    n = Q.NQ
+    F = np.abs(np.concatenate([-c.V, c.V, -c.V, c.V]))
+    z = m["i0"] + n
+    top = [i for i in range(z + 1, z + n) if F[i] > F[i - 1] and F[i] >= F[i + 1]]
+    i = np.arange(top[0], top[-1] + 1)
+    t = (i % n) * 2 * np.pi / n + 2 * np.pi * (i // n)
+    wave = np.abs(Q.trig(st["f"]["d4"][0.0] / 2, np.mod(t, 4 * np.pi), 2 * np.pi, anti=True)) / st["mu"]
+    clock = st["mu"] / np.concatenate([c.w] * 4)[i] / R2
+    return st["mu"] * (i - z) * 2 * np.pi / n, F[i], wave, clock ** (1.1 if MUT == "clock" else 1), i
+
+
+def rise(Q, m, rate, wave, clock, i):
+    """how much of the rise of ln|rate| into the burst, from the lowest point before it, the wave and the clock give"""
+    n = Q.NQ
+    j = m["i2"] + n * m["k2"] + n
+    while j > i[-1]:
+        j -= n
+    while j < i[0]:
+        j += n
+    peak = j - i[0]
+    low = int(np.argmin(rate[:peak + 1]))
+    return [math.log(v[peak] / v[low]) for v in (rate, wave, clock)]
+
+
+def onset(points):
+    """the D at which the pause crosses zero, linear from the two lowest D without a burst"""
+    (D1, v1), (D2, v2) = sorted(points)[:2]
+    return D1 - v1 * (D2 - D1) / (v2 - v1)
+
+
+def planted_pause():
+    """a falling rate with a step of known height, climbing into a spike: the pause's slope is -fall + height / width, so it
+    crosses zero at a known D. Returns the miss in D, and whether two falls with no step, one of them climbing into the next spike,
+    read as no pause."""
+    x = np.linspace(0, 1.5, 4001)
+    rate = lambda h: np.exp(-4 * x + h * 0.05 * np.tanh((x - 0.4) / 0.05) + 20 * np.clip(x - 1.2, 0, None)**2 * 10)
+    D0, points = 3.05, []
+    for D in (3.06, 3.07):
+        v = pause(x, rate(4 - 20 * (D - D0)))
+        points.append((D, v[0] if v else math.nan))
+    climb = x[1:-1][x[1:-1] < 1.199]                  # one fall, one lowest point, one climb into the next spike
+    smooth = [pause(x, np.exp(-4 * x + x**4)), pause(climb, np.exp(np.cos(2 * np.pi * climb / 1.2)))]
+    return abs(onset(points) - D0), smooth == [None, None]
+
+
+def pauses(dirs):
+    """the pause of every state"""
+    Q, S = states(dirs)
+    saved = {(int(r["solution"]), r["D"]): r for r in csv.DictReader(open(STATES))}
+    rows, twins = [], []
+    for (k, D), by_M in sorted(S.items()):
+        r = saved.get((k, f"{D:.12g}"))
+        if not r:
+            continue
+        st = by_M[int(r["M"])][0]
+        c = Q.center_rt(st)
+        m = measure_one(-c.u, R2 * c.V, c.Delta / 2)
+        x, rate, wave, clock, i = between_spikes(Q, st, c, m)
+        v = pause(x, rate)
+        parts = rise(Q, m, rate, wave, clock, i) if r["H2"] else None
+        rows.append(dict(solution=k, D=f"{D:.12g}", burst=int(bool(r["H2"])), half_mu_t=f"{2 * np.pi * st['mu']:.4f}", slope="" if not v else f"{v[0]:.6g}", mu_t="" if not v else f"{v[1]:.4f}",
+                         **{a: "" if parts is None else f"{parts[j]:.6g}" for j, a in enumerate(("rise_rate", "rise_wave", "rise_clock"))}))
+        if any(k == j and abs(D - d) < 2e-6 for j, d in TWINS):
+            twins += [dict(solution=k, D=f"{D:.12g}", mu_t=f"{x[j]:.4f}", wave=f"{wave[j]:.5g}", clock=f"{clock[j]:.5g}", rate=f"{rate[j]:.5g}")
+                      for j in range(0, len(x), 16) if 0.15 <= x[j] <= 0.7]
+    return rows, twins
+
+
+def run_pause(dirs):
+    rows, twins = pauses(dirs)
+    miss, none = planted_pause()
+    wrong = [(r["solution"], r["D"]) for r in rows if bool(r["burst"]) != (r["slope"] != "" and float(r["slope"]) > 0)]
+    print(f"pause: {len(rows)} states; a positive pause differs from the burst of second_burst.csv in {len(wrong)}" + (f": {wrong[:5]}" if wrong else ""))
+    for k in (1, 2, 3, 4):
+        q = [r for r in rows if r["solution"] == k]
+        have = [r for r in q if r["slope"] != ""]
+        half = [float(r["half_mu_t"]) for r in q]
+        line = f"sol {k}: half period in mu t {min(half):.2f} to {max(half):.2f}; {len(q)} states, {len(have)} with a pause"
+        if have and k > 1:
+            low = min(have, key=lambda r: abs(float(r["slope"])))
+            line += f" (nearest zero at mu t {float(low['mu_t']):.2f}, D {low['D']})"
+        flat = [(float(r["D"]), float(r["slope"])) for r in have if not r["burst"]]
+        if len(flat) > 1 and k > 1:
+            line += f"; slope through zero at D {onset(flat):.4f}, from D {sorted(flat)[0][0]:g} and {sorted(flat)[1][0]:g}"
+            far = sorted(flat)
+            line += "; from the next two pairs up " + ", ".join(f"{onset(far[i:i + 2]):.4f}" for i in (1, 2))
+        print(line)
+    burst = [r for r in rows if r["burst"]]
+    share = [float(r["rise_clock"]) / float(r["rise_rate"]) for r in burst]
+    off = max(abs(float(r["rise_rate"]) - float(r["rise_wave"]) - float(r["rise_clock"])) for r in burst)
+    up = max(float(r["rise_wave"]) for r in burst)
+    print(f"rise into the burst, {len(burst)} states: the clock gives {100 * min(share):.0f} % of it or more; ln wave changes by at most {up:+.3f} upward; "
+          f"rate = wave x clock holds to {off:.1e} in ln (bar 1e-4)")
+    print(f"planted: onset missed by {miss:.1e} (bar 1e-3), a fall with no step reads as no pause: {none}")
+    if not MUT:
+        write(PAUSE, rows)
+        write(CLOCK, twins)
+    return 0 if not wrong and miss < 1e-3 and none and off < 1e-4 else 1
+
+
+def why(dirs):
+    """the split on the incoming line that reaches the center at a fixed mu t after the reversal, for every state of every solution,
+    with or without a burst; terms in units of mu, signed by the field after the reversal"""
+    Q, S = states(dirs)
+    import rt_limit as rt
+    saved = {(int(r["solution"]), r["D"]): r for r in csv.DictReader(open(STATES))}
+    rows, n = [], Q.NQ
+    for (k, D), by_M in sorted(S.items()):
+        r = saved.get((k, f"{D:.12g}"))
+        if not r:
+            continue
+        st = by_M[int(r["M"])][0]
+        c = Q.center_rt(st)
+        m = measure_one(-c.u, R2 * c.V, c.Delta / 2)
+        mu, t1 = st["mu"], (m["i0"] % n) * 2 * np.pi / n
+        after = -float(np.sign(np.concatenate([-c.V, c.V, -c.V, c.V])[m["i0"] + n + 1]))        # the rate is -w4+ T / N
+        slope, B = slopes(rt, st), rt.physical_B(st)
+        for when in TIMES:
+            t = t1 + when / mu
+            parts = budget(Q, st, slope, t, FROM)
+            wave, turn, core = [], [], []
+            for x in BAND:
+                v = on_line(Q, st, slope, x, t)
+                at = np.array([np.mod(t + math.log1p(-x) / mu, 2 * np.pi)])
+                wave.append(abs(v[1]) / mu)
+                turn.append(abs(v[2]) / mu)
+                core.append(1 - float(np.interp(x, st["nodes"], [float(Q.trig(B[y], at, 2 * np.pi)[0]) for y in st["nodes"]])))
+            names = ("carried", "spreading", "backscatter", "rescaling")
+            size = sum(abs(parts[a]) for a in names)
+            row = dict(solution=k, D=f"{D:.12g}", time=when, burst=int(bool(r["H2"])), center=after * parts["center"] / mu,
+                       **{a: after * parts[a] / mu for a in names}, N1=np.mean(np.array(core) * wave), N2=np.mean(wave), N3=np.mean(turn),
+                       N4=np.mean(core), N5=abs(parts["backscatter"]) / mu, misfit=abs(parts["center"] - sum(parts[a] for a in names)) / size)
+            rows.append({a: (f"{v:.8g}" if isinstance(v, float) else v) for a, v in row.items()})
+    return rows
+
+
+def best_threshold(v, label):
+    """threshold, side and balanced hit rate of the best rule burst = side (v - threshold) > 0"""
+    u = np.unique(v)
+    rate, c, side = max((((side * (v[label] - c) > 0).mean() + (side * (v[~label] - c) <= 0).mean()) / 2, float(c), side)
+                        for c in (u[:-1] + u[1:]) / 2 for side in (1, -1))
+    return c, side, rate
+
+
+def number_rows(rows):
+    rng, out = np.random.default_rng(1), []
+    for when in TIMES:
+        q = [r for r in rows if float(r["time"]) == when]
+        k = np.array([int(r["solution"]) for r in q])
+        label = np.array([int(r["burst"]) for r in q], bool)
+        fit = (k == 2) | (k == 3)
+        if MUT == "shuffle":
+            label[fit] = rng.permutation(label[fit])
+        for name in NUMBERS:
+            v = np.array([float(r[name]) for r in q])
+            c, side, bal = best_threshold(v[fit], label[fit])
+            none = lambda s: float((side * (v[k == s] - c) <= 0).mean())
+            c2, side2, _ = best_threshold(v[k == 2], label[k == 2])
+            bal3 = ((side2 * (v[(k == 3) & label] - c2) > 0).mean() + (side2 * (v[(k == 3) & ~label] - c2) <= 0).mean()) / 2
+            out.append(dict(time=when, number=name, threshold=f"{c:.6g}", burst_side="above" if side > 0 else "below", balanced_2_3=f"{bal:.4f}",
+                            solution_1_no_burst_side=f"{none(1):.4f}", solution_4_no_burst_side=f"{none(4):.4f}", threshold_of_2_on_3=f"{bal3:.4f}",
+                            holds=int(bal >= 0.95 and min(none(1), none(4)) >= 0.95)))
+    return out
+
+
+def run_why(dirs):
+    rows = why(dirs)
+    table = number_rows(rows)
+    near = [min((r for r in rows if int(r["solution"]) == k), key=lambda r: abs(float(r["D"]) - D))["D"] for k, D in COMPARED]
+    shown = [r for (k, _), D in zip(COMPARED, near) for r in rows if int(r["solution"]) == k and r["D"] == D]
+    known = [(k, f"{D:.12g}", f"{t:.8g}") for k, D, t in KNOWN]
+    worst = max(float(r["misfit"]) for r in shown if (r["solution"], r["D"], r["time"]) not in known)
+    listed = max(float(r["misfit"]) for r in shown if (r["solution"], r["D"], r["time"]) in known)
+    q = [r for r in rows if float(r["time"]) == 0.5 and r["solution"] in (2, 3)]
+    v = np.array([float(r["N2"]) for r in q])
+    planted_label = v > np.median(v)
+    if MUT == "shuffle":
+        planted_label = np.random.default_rng(1).permutation(planted_label)
+    found = best_threshold(v, planted_label)[2]
+    control = best_threshold(v, np.random.default_rng(2).permutation(v > np.median(v)))[2]
+    print("positive: the sign of the field after the reversal. Units of mu.")
+    print("sol D           mu t burst  center carried spread turned grown | N1     N2     N3     N4")
+    for r in shown:
+        print(f"{r['solution']}   {r['D']:<11} {r['time']}  {r['burst']}  " + " ".join(f"{float(r[a]):7.2f}" for a in ("center", "carried", "spreading", "backscatter", "rescaling"))
+              + " | " + " ".join(f"{float(r[a]):6.3f}" for a in NUMBERS[:4]))
+    for t in table:
+        print(" ".join(f"{a}={t[a]}" for a in t))
+    print(f"why: {len(rows)} rows; misfit on the compared states at most {worst:.2e} of the terms (bar 0.02), and {listed:.2e} on the rows listed "
+          f"in KNOWN; planted threshold found with "
+          f"hit rate {found:.3f} (bar 1), shuffled labels {control:.3f} (bar 0.7)")
+    if not MUT:
+        write(WHY, rows)
+        write(NUMBER, table)
+    return 0 if worst < 0.02 and found == 1 and control < 0.7 else 1
 
 
 def field_map(Q, st, m):
@@ -611,7 +833,43 @@ def plot(check_only):
             svg.add(f'<rect x="{x0_:.1f}" y="{y}" width="{max(x1_ - x0_, 1):.1f}" height="12" fill="{c}"/>')
             svg.text(x1_ + 5 if v >= 0 else x0_ - 5, y + 10, f"{100 * v:.0f} %", size=10, anchor="start" if v >= 0 else "end", tabular=True)
     G.legend(svg, 944, top_ + 12, [(f"sol {k}, D {D}", c) for c, (k, D) in zip(G.SERIES[1:3], chosen)])
-    h = G.footnote(svg, ["solver/newmath/second_burst.py, its CSVs, #1326", "stored states, no new solves"], None, ["numerical evidence", "lines: power fits over D ≤ 3.01"], base + 30 + 3 * 36 + 40)
+    next_ = base + 30 + 3 * 36 + 44
+    flat = [r for r in csv.DictReader(open(PAUSE)) if int(r["solution"]) > 1 and r["slope"]]
+    G.caption(svg, 16, next_, "Before a burst exists, the fall of the center's rate already pauses, in solutions 2, 3 and 4",
+              "slope of ln|rate| at the pause against D; above zero the rate turns up: a burst (values over 1.5 are off the top). Solution 1: no such pause")
+    top_, ph_ = next_ + 34, 230
+    xa, ya = G.axes(svg, 70, top_, 870, ph_, (3.0, 3.5), (-1.3, 1.5), "D", "slope d ln|rate| / d(μt)", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    svg.line(70, ya(0), 940, ya(0), G.INK_SOFT)
+    marks = []
+    for c, k in zip(G.SERIES[1:4], (2, 3, 4)):
+        q = sorted((float(r["D"]), float(r["slope"])) for r in flat if int(r["solution"]) == k)
+        for d, v in q:
+            if v <= 1.5:
+                svg.add(f'<circle cx="{xa(d):.1f}" cy="{ya(v):.1f}" r="3" fill="{c}"><title>D {d:.6g}, slope {v:.3f}</title></circle>')
+        marks.append((f"solution {k}", c))
+    q = [(float(r["D"]), float(r["slope"])) for r in flat if int(r["solution"]) == 4]
+    at = onset(q)
+    svg.add(f'<line x1="{xa(at):.1f}" y1="{ya(0):.1f}" x2="{xa(min(q)[0]):.1f}" y2="{ya(min(q)[1]):.1f}" stroke="{G.SERIES[3]}" stroke-width="1.5" stroke-dasharray="4 3"/>')
+    svg.add(f'<circle cx="{xa(at):.1f}" cy="{ya(0):.1f}" r="7" fill="none" stroke="{G.INK}" stroke-width="1.5"/>')
+    svg.text(xa(at) + 16, ya(0) - 28, f"solution 4, read linearly: zero at D = {at:.2f} (dashed). This reads low from so far out,", size=11, fill=G.INK)
+    svg.text(xa(at) + 16, ya(0) - 14, "so its burst should start between 3.12 and 3.15, its lowest stored state: a forecast", size=11, fill=G.INK)
+    G.legend(svg, 940, top_ + 16, marks)
+
+    twin_ = top_ + ph_ + 62
+    twins = list(csv.DictReader(open(CLOCK)))
+    G.caption(svg, 16, twin_, "Alike up to μt = 0.4: solution 1 (D = 3.00175) runs on into its next reversal, solution 2 (D = 3.002) turns over in a burst",
+              "at the center, exactly: rate = wave × clock, with wave = |ω₄⁺|/μ and clock = μ × (proper time left) / lapse")
+    panels = (("wave", "wave", (0.0, 30.0)), ("clock", "clock (log)", (0.15, 10.0, "log")), ("rate", "rate = wave × clock (log)", (2.0, 100.0, "log")))
+    for j, (name, label, lim) in enumerate(panels):
+        left = 64 + 305 * j
+        xa, ya = G.axes(svg, left, twin_ + 34, 250, 180, (0.15, 0.7), lim, "μt after the reversal", label, lambda v: f"{v:g}", lambda v: f"{v:g}")
+        for c, (k, D) in zip(G.SERIES, TWINS):
+            pts = " ".join(f"{xa(float(r['mu_t'])):.1f},{ya(min(max(float(r[name]), lim[0]), lim[1])):.1f}" for r in twins if int(r["solution"]) == k)
+            svg.add(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="2"/>')
+        if j == 0:
+            G.legend(svg, left + 180, twin_ + 196, [(f"solution {k}", c) for c, (k, D) in zip(G.SERIES, TWINS)])
+    h = G.footnote(svg, ["solver/newmath/second_burst.py, its CSVs, #1326", "all values computed from stored states, no new solves"], None,
+                   ["lines: power fits over D ≤ 3.01"], twin_ + 34 + 180 + 48)
     text = svg.finish(h)
     if check_only:
         same = os.path.exists(SVG) and open(SVG).read() == text
@@ -630,7 +888,14 @@ def check():
     ref = {(str(r["solution"]), r["name"]): float(r["value"]) for r in old}
     off = [(r["solution"], r["name"]) for r in new if abs(float(r["value"]) - ref.get((str(r["solution"]), r["name"]), math.inf)) > 1e-4 * abs(float(r["value"])) + 1e-9]
     print(f"law table: {len(new)} rows, {len(off)} differ from {os.path.basename(LAW)}" + (f": {off[:6]}" if off else ""))
-    return 1 if bad or off or len(new) != len(old) else 0
+    scores, stored = number_rows(list(csv.DictReader(open(WHY)))), list(csv.DictReader(open(NUMBER)))
+    differ = [(a["time"], a["number"]) for a, b in zip(scores, stored) if any(str(a[x]) != b[x] for x in b)]
+    print(f"number table: {len(scores)} rows, {len(differ)} differ from {os.path.basename(NUMBER)}" + (f": {differ[:6]}" if differ else ""))
+    miss, none = planted_pause()
+    flat = list(csv.DictReader(open(PAUSE)))
+    wrong = [r for r in flat if (r["burst"] == "1") != (r["slope"] != "" and float(r["slope"]) > 0)]
+    print(f"pause table: {len(flat)} states, {len(wrong)} where a positive pause differs from a burst; planted onset missed by {miss:.1e}, smooth fall {none}")
+    return 1 if bad or off or differ or wrong or miss >= 1e-3 or not none or len(new) != len(old) or len(scores) != len(stored) else 0
 
 
 def main():
@@ -649,6 +914,10 @@ def main():
         if not MUT:
             write(TERMS, rows)
         return 0 if worst < 0.02 else 1
+    if todo == "pause":
+        return run_pause([a for a in sys.argv[2:] if not a.startswith("--")])
+    if todo == "why":
+        return run_why([a for a in sys.argv[2:] if not a.startswith("--")])
     if todo == "plot":
         return plot("--check" in sys.argv)
     if todo == "check":

@@ -1,8 +1,8 @@
 # The second burst at the center near D = 3 (#1326)
 
-![The wave on a line through the center, the center's field over half a period, the height against D - 3, and what builds the wave behind the burst](../solver/newmath/second_burst.svg)
+![Six panels: the wave through the center, the center's field over half a period, the height against D - 3, what builds the wave behind the burst, the pause against D, and two states side by side](../solver/newmath/second_burst.svg)
 
-**Verdict** (*numerical evidence* throughout).
+**Verdict.** All results here are computed from stored states, with no new solve.
 
 1. Only solutions 2 and 3 have a second burst at the center. Solution 1 (154 states, D 3.0000057 to 3.5) and solution 4
    (10 states, D 3.15 to 3.5) have none.
@@ -10,10 +10,14 @@
 3. It is not an echo from the cone. Light from the cone never reaches the center, the delay is not fixed, and the
    incoming wave behind the burst has the burst's sign only out to about half the way to the cone.
 4. Height times width is not fixed.
+5. The burst is made by the clock at the center, not by a stronger wave
+   ([why only 2 and 3](#why-only-solutions-2-and-3)).
+6. Solution 4 should burst too, starting between D ≈ 3.12 and 3.15. Its lowest stored state is 3.15. This is a
+   forecast.
 
-**Why:** gravity builds the wave behind the burst on its way in, the larger part of it by turning the outgoing wave
-back. So in that part it is a reflection, but off the gravity inside ξ ≲ 0.5, not off the cone and not at one place. It
-then goes out to the cone. What sets that outgoing wave and that gravity is still open.
+Gravity builds the wave that arrives, the larger part of it by turning the outgoing wave back. So that wave is in part a
+reflection, off the gravity inside ξ ≲ 0.5 and not off the cone. That says what the wave is made of. It does not say why
+there is a burst: solution 1 carries nearly the same wave and has none.
 
 ## The measure
 
@@ -127,6 +131,70 @@ the spreading or the turned-back term by 1.1 breaks it (4.3 % and 18 %). The spl
 their frame. The spreading and growing terms act on a wave that is partly made on the way, so the shares are a
 bookkeeping along one line and not separate causes.
 
+## Why only solutions 2 and 3
+
+At the center the rate splits exactly into two factors:
+
+```math
+\Bigl|\frac{d\phi}{d\ln T}\Bigr| \propto \text{wave}\times\text{clock},\qquad
+\text{wave}=\frac{|a(0)|}{\mu},\qquad\text{clock}=\frac{\mu T}{N},
+```
+
+with N the lapse at the center, so that N = −dT/dt. In all 79 states with a burst, the clock gives 96 % or more of the
+rise into the burst. The wave's logarithm rises by 0.04 at most, and mostly falls.
+
+**No term of the split is too small.** The split of the last section, taken at the same time in every solution: the line
+that reaches the center at μt = 0.5 after the reversal, from ξ = 0.45. Values are in units of μ, positive with the sign
+of the field after the reversal. The last three columns are means over ξ = 0.3 to 0.5.
+
+| sol, D | burst | a(0) | carried | spreading | turned back | grown | outgoing \|ā\| | gravity \|c\| | 2m/r^(D−3) |
+|---|---|---|---|---|---|---|---|---|---|
+| 2, 3.002 | yes | 16.2 | 1.9 | 5.2 | 6.8 | 2.0 | 5.0 | 10.2 | 0.998 |
+| 3, 3.0017 | yes | 19.8 | −2.9 | −5.8 | 19.4 | 9.2 | 10.4 | 8.9 | 0.998 |
+| 2, 3.02 (onset) | yes | 12.4 | 1.6 | 4.6 | 3.4 | 2.7 | 5.1 | 8.3 | 0.975 |
+| 3, 3.067 (onset) | yes | 10.2 | −1.5 | 1.4 | 2.0 | 8.4 | 9.6 | 8.1 | 0.912 |
+| 1, 3.00175 | no | 19.0 | 2.6 | 4.0 | 8.4 | 3.8 | 3.3 | 12.5 | 0.998 |
+| 1, 3.00022 | no | 20.8 | 2.9 | 8.2 | 8.0 | 1.3 | 3.6 | 14.4 | 1.000 |
+| 1, 3.00001 | no | 19.7 | 3.9 | 23.9 | 0.9 | −9.0 | 5.5 | 15.9 | 1.000 |
+| 4, 3.15 | no | 14.1 | −2.3 | 7.4 | −10.5 | 19.2 | 13.0 | 8.0 | 0.822 |
+| 4, 3.3 | no | 13.1 | −2.1 | 4.1 | −8.3 | 19.2 | 11.7 | 6.8 | 0.695 |
+
+No state of solution 1 is stored at D 3.0001. Solution 1 at D 3.00175 turns back more than solution 2 at 3.002, which
+bursts: its outgoing wave is a third smaller, but its gravity is larger. Solution 4's outgoing wave is the largest of
+all, and there the turned-back term works against the field. At the onsets the turned-back term is a half (solution 2)
+and a tenth (solution 3) of its value near D = 3. Nothing switches on.
+
+**No one number decides.** Five were tried, each a mean over ξ = 0.3 to 0.5 or a term of the split, with one threshold
+chosen on solutions 2 and 3: 2m/r^(D−3) × |ā|, |ā|, |c|, 2m/r^(D−3), and the turned-back term. The bar was a balanced
+hit rate of 95 % on those two, and 95 % of the states of solutions 1 and 4 on the side with no burst. None passes. At
+μt = 0.5, |c| and 2m/r^(D−3) sort solutions 2, 3 and 4 well (99 % and 97 % on 2 and 3, all of 4) and put only 11 % and
+9 % of solution 1 on the right side. Shuffled labels score 62 %.
+
+**The pause.** Before a burst exists, the fall of the rate after the reversal already pauses: the slope of ln|rate|
+has a maximum, still negative. Where the slope at the pause is above zero the rate turns up. That is so in exactly the
+states with a burst, 79 of 284. The slope runs smoothly through zero with D.
+
+| solution | states with a pause | zero, read linearly | from D | onset seen |
+|---|---|---|---|---|
+| 1 | 12 of 154, far from zero | none | | none |
+| 2 | 82 of 88 | 3.0235 | 3.025, 3.03 | 3.02 to 3.025 |
+| 3 | 32 of 32 | 3.0626 | 3.08, 3.10 | 3.067 to 3.08 |
+| 4 | 10 of 10 | 3.117 | 3.15, 3.175 | not reached |
+
+The linear reading falls short. For solution 3 it lies at least 0.004 below the stored onset, and it drops to 3.047
+from D 3.10 and 3.12 and to 3.019 from D 3.12 and 3.14. Solution 2 does the same farther out. Solution 4's states are
+that far from its onset. So solution 4 should begin to burst between D = 3.12 and 3.15: above its reading of 3.117,
+and below 3.15, where it has no burst. It is a forecast: no state below 3.15 is stored.
+
+**Solution 1.** Up to μt ≈ 0.4, solution 1 at D 3.00175 looks like solution 2 at 3.002. Then solution 1 runs on into its
+next reversal and solution 2 turns over. Solution 1's half period is μt = 0.71 to 1.07, the others' 1.49 to 1.74. The
+pause comes at μt 0.49, 0.35 and 0.25 near the onsets of solutions 2, 3 and 4. Continued to solution 1 it would fall
+later still, where solution 1 is already climbing into its next reversal. That last step is a guess from three points.
+
+The split closes to 1.6 % on the rows of the table, except for solution 2 at 3.002 (2.1 %) and solution 1 at 3.00022
+(2.3 %), over the bar of 2 %. The error comes from interpolating between the 8 stored nodes. Over all states it reaches
+5.6 %.
+
 ## Height times width
 
 It runs from 1.54 to 2.44 in solution 2 and from 1.39 to 2.14 in solution 3 (spreads of 58 % and 54 %). The area, the
@@ -139,5 +207,6 @@ second burst at any stored state. So that split is not the light of a second bur
 
 ## Open
 
-- Why the outgoing wave and the gravity it meets have these values at ξ ≲ 0.5.
-- Why solutions 2 and 3 and not 1. No stored state of solution 4 below D 3.15 was read.
+- Why the clock at the center climbs again after the reversal: what makes the lapse fall there.
+- Why solution 1's half period is half the others'.
+- Solution 4 below D 3.15, against the forecast of 3.12.
