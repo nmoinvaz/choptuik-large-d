@@ -1,6 +1,6 @@
 # The second burst at the center near D = 3 (#1326)
 
-![The wave on a line through the center, the center's field over half a period, and the height against D - 3](../solver/newmath/second_burst.svg)
+![The wave on a line through the center, the center's field over half a period, the height against D - 3, and what builds the wave behind the burst](../solver/newmath/second_burst.svg)
 
 **Verdict** (*numerical evidence* throughout).
 
@@ -11,7 +11,9 @@
    incoming wave behind the burst has the burst's sign only out to about half the way to the cone.
 4. Height times width is not fixed.
 
-So the burst is made inside, at ξ ≲ 0.5, and goes out to the cone. **Why** it is made there is still open.
+**Why:** gravity builds the wave behind the burst on its way in, the larger part of it by turning the outgoing wave
+back. So in that part it is a reflection, but off the gravity inside ξ ≲ 0.5, not off the cone and not at one place. It
+then goes out to the cone. What sets that outgoing wave and that gravity is still open.
 
 ## The measure
 
@@ -86,12 +88,44 @@ spike. The table gives how far out it keeps the sign it has at the center (D ≤
 | the spike after the reversal | 0.14 to 0.18 | 0.13 to 0.17 |
 | the second burst | 0.52 to 0.53 | 0.38 to 0.41 |
 
-The wave behind the spike before the reversal comes from close to the cone. The wave behind the second burst does not:
-beyond about half way it has the other sign. Between two resolutions these places move by at most 0.02, and they are
-read linearly between nodes 0.1 to 0.15 apart.
+Beyond about half way to the cone the wave behind the second burst has the other sign. Between two resolutions these
+places move by at most 0.02. They are read linearly between nodes 0.1 to 0.15 apart. A cubic with the exact slopes puts
+the second burst's at 0.50 to 0.505 and 0.38 to 0.39.
 
 **Outward.** In the figure the burst leaves the center as a level band, which is a wave that nothing disturbs. It
 reaches the cone, where [STORY.md](STORY.md) has it make the dent (R275).
+
+## What builds the wave
+
+Write a = (s₄ + d₄)/2 for the incoming wave, ā = (s₄ − d₄)/2 for the outgoing one, c = (s₂ + d₂)/2 and
+c̄ = (s₂ − d₂)/2 for the two gravity fields, and n = D − 2. Integrated along the incoming line from ξ = b to the center,
+the wave equation gives, exactly,
+
+```math
+a(0)=(1-b)\,a(b)+\int_0^b\frac{n\,(a+\bar a)}{2\xi}\,d\xi-\int_0^b\frac{n\,\bar a\,c}{2\mu}\,d\xi-\int_0^b\frac{n\,a\,\bar c}{2\mu}\,d\xi
+```
+
+The four terms are what is carried in, the spreading of the wave, gravity turning the outgoing wave back, and gravity
+growing the incoming one. Take b at the sign change, so nothing is carried in. The shares of a(0), D ≤ 3.01:
+
+| | solution 2 (59 states) | solution 3 (10 states) |
+|---|---|---|
+| gravity turns the outgoing wave back | 50 to 93 % | 54 to 85 % |
+| gravity grows the incoming wave | 32 to 48 % | 49 to 57 % |
+| spreading | −40 to +19 % | −41 to −3 % |
+
+Counted from the last node (ξ = 0.90 to 0.945) instead, what is carried in from there is −11 to −3 % of a(0) in solution
+2 and −4 to +1 % in solution 3. The turned-back part is then 106 to 137 % and 155 to 173 %.
+
+So the spreading of the wave, which gives a wave in two space dimensions its wake, does not make the burst. Gravity
+does. The turning back is not at one place either. Its largest density along the line is at ξ < 0.07 in 50 of the 59 and
+8 of the 10, and at ξ = 0.34 to 0.47 in the rest. It is never within 0.1 of where the line crosses the reversal's
+outgoing light (ξ = 0.22 to 0.30).
+
+The two sides of the identity differ by at most 1.7 % of a(0) on these lines, from interpolating between nodes. Scaling
+the spreading or the turned-back term by 1.1 breaks it (4.3 % and 18 %). The split belongs to these coordinates and
+their frame. The spreading and growing terms act on a wave that is partly made on the way, so the shares are a
+bookkeeping along one line and not separate causes.
 
 ## Height times width
 
@@ -105,6 +139,5 @@ second burst at any stored state. So that split is not the light of a second bur
 
 ## Open
 
-- What makes the wave at ξ ≲ 0.5. The incoming line of the burst crosses the outgoing light of the reversal at ξ = 0.22
-  to 0.30. Whether that crossing is the cause was not tested.
+- Why the outgoing wave and the gravity it meets have these values at ξ ≲ 0.5.
 - Why solutions 2 and 3 and not 1. No stored state of solution 4 below D 3.15 was read.

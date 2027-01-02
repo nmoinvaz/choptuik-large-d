@@ -3,6 +3,7 @@
 
     second_burst.py measure RAWDIR...             second_burst.csv (one row a state), second_burst_lines.csv (profiles) and
                                                  second_burst_map.csv (the wave on a line through the center)
+    second_burst.py terms RAWDIR... [--mutate=spread|scatter] second_burst_terms.csv: what makes the incoming wave (budget)
     second_burst.py law [--mutate=shuffle|other]  second_burst_law.csv: the height against D - 3, the delays, height x width
     second_burst.py planted [--mutate=width|ray]  two bursts of known time, height, width and area, and a pulse of known keep
     second_burst.py check [--mutate=NAME]         planted, and the law table against a new computation from second_burst.csv
@@ -15,7 +16,10 @@ At the center f = sqrt2 dphi/dln T, T the proper time left there, against tau = 
 the zero of f with the largest |f| beside it; the second burst is the largest other maximum of |f|. b is the median of |f| over
 half a period. The width of a burst is twice the distance, on its later side, to where |f| falls to (height + b)/2, and its
 area is the change of the field, int |f| dtau / sqrt2, over that width. keep_* is how far out the incoming wave on the null
-line that reaches the center at a spike keeps that sign (keep). delay is mu t from the reversal to the second burst, t the
+line that reaches the center at a spike keeps that sign (keep). terms
+splits the incoming wave at the center, by the wave equation integrated along its line from a distance b, into what is carried
+from b, the spreading, backscatter (the outgoing wave times gravity) and rescaling (the incoming wave times gravity); misfit is
+how far their sum is from the center value, in parts of it. delay is mu t from the reversal to the second burst, t the
 time of the RT coordinates: a signal sent out from the center to x0 and back takes mu t = ln((1 + x0)/(1 - x0)). core is the
 largest 2m/r^(D-3) = 1 - B over the nodes up to x = 0.5 at the time of the burst. Numpy, float64; the fits are solver/proof/la.py."""
 import csv
@@ -29,7 +33,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-STATES, LINES, LAW, MAP, SVG = (os.path.join(HERE, "second_burst" + f) for f in (".csv", "_lines.csv", "_law.csv", "_map.csv", ".svg"))
+STATES, LINES, LAW, MAP, TERMS, SVG = (os.path.join(HERE, "second_burst" + f) for f in (".csv", "_lines.csv", "_law.csv", "_map.csv", "_terms.csv", ".svg"))
 MUT = next((a[9:] for a in sys.argv if a.startswith("--mutate=")), "")
 R2 = math.sqrt(2)
 BAR = 0.05
@@ -170,6 +174,104 @@ def spikes(Q, st, c, m):
     if "i2" in m:
         out["keep_second"] = keep(Q, st, at(m["i2"] + n * m["k2"]))
     return out
+
+
+def slopes(rt, st):
+    """name -> d/dxi at the center and the nodes, from the field equations themselves"""
+    mu, n3 = st["mu"], st["D"] - 3.0
+    n2, f = n3 + 1, st["f"]
+    d2, d3, d4 = (f[k][0.0] for k in ("d2", "d3", "d4"))
+    w1 = -(2 * n3 * d2**2 + 4 * d3 * d2 - 2 * d4**2) / (8 * mu * (1 + n2))
+    zero = np.zeros_like(d2)
+    s2 = (d2 + rt.dt_of(d2, False) / mu - 2 * n3 * w1 - n2 * d2**2 / (2 * mu)) / 3
+    s4 = (d4 + rt.dt_of(d4, True) / mu - n2 * d4 * d2 / (2 * mu)) / (1 + n2)
+    out = {"s2": {0.0: s2}, "d2": {0.0: zero}, "s4": {0.0: s4}, "d4": {0.0: zero}}
+    for x in st["nodes"]:
+        r = rt.rhs({k: f[k][x] for k in f}, mu, x, n3, "full")
+        for k in out:
+            out[k][x] = r[k]
+    return out
+
+
+def on_line(Q, st, slope, x, t):
+    """(w4+, w4-, w2+, w2-, s4) at xi = x on the incoming line that reaches the center at time t"""
+    xs = [0.0] + list(st["nodes"])
+    i = min(max(int(np.searchsorted(xs, x)) - 1, 0), len(xs) - 2)
+    a, d = xs[i], xs[i + 1] - xs[i]
+    u = (x - a) / d
+    h = (2 * u**3 - 3 * u**2 + 1, (u**3 - 2 * u**2 + u) * d, -2 * u**3 + 3 * u**2, (u**3 - u**2) * d)
+    at = t + math.log1p(-x) / st["mu"]
+    v = {}
+    for k in slope:
+        f0 = st["f"][k].get(a, np.zeros_like(st["f"]["d4"][0.0]))        # s2 and s4 vanish at the center
+        series = h[0] * f0 + h[1] * slope[k][a] + h[2] * st["f"][k][xs[i + 1]] + h[3] * slope[k][xs[i + 1]]
+        anti = k in ("s4", "d4")
+        v[k] = float(Q.trig(series, np.array([np.mod(at, 4 * np.pi if anti else 2 * np.pi)]), 2 * np.pi, anti=anti)[0])
+    return ((v["s4"] + v["d4"]) / 2, (v["s4"] - v["d4"]) / 2, (v["s2"] + v["d2"]) / 2, (v["s2"] - v["d2"]) / 2, v["s4"])
+
+
+def sign_change(Q, st, slope, t):
+    """the first zero of the interpolated w4+ on the incoming line, going out from the center; the last node when there is none"""
+    sign = on_line(Q, st, slope, 1e-6, t)[0]
+    lo = 1e-6
+    for hi in np.linspace(0.005, st["nodes"][-1], 190):
+        if on_line(Q, st, slope, hi, t)[0] * sign <= 0:
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if on_line(Q, st, slope, mid, t)[0] * sign > 0 else (lo, mid)
+            return float(hi)
+        lo = hi
+    return st["nodes"][-1]
+
+
+def budget(Q, st, slope, t, b):
+    """w4+ at the center at time t as (1 - b) w4+ at xi = b, plus the spreading and the gravity terms of the wave equation
+    integrated along the incoming line from b to the center"""
+    mu, n2 = st["mu"], st["D"] - 2.0
+    center = float(Q.trig(st["f"]["d4"][0.0] / 2, np.array([np.mod(t, 4 * np.pi)]), 2 * np.pi, anti=True)[0])
+    edges = [x for x in [0.0] + list(st["nodes"]) if x < b] + [b]
+    g, w = np.polynomial.legendre.leggauss(12)
+    spread = backscatter = rescaling = 0.0
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        for gg, ww in zip(g, w):
+            x = lo + (hi - lo) * (gg + 1) / 2
+            a, ao, c, co, s4 = on_line(Q, st, slope, x, t)
+            spread += ww * (hi - lo) / 2 * n2 * s4 / (2 * x)
+            backscatter -= ww * (hi - lo) / 2 * n2 * ao * c / (2 * mu)
+            rescaling -= ww * (hi - lo) / 2 * n2 * a * co / (2 * mu)
+    carried = (1 - b) * on_line(Q, st, slope, b, t)[0]
+    xs = np.linspace(0.005, b, 120)
+    density = np.array([-n2 * v[1] * v[2] / (2 * mu) for v in (on_line(Q, st, slope, x, t) for x in xs)]) * np.sign(center)
+    spread, backscatter = spread * (1.1 if MUT == "spread" else 1), backscatter * (1.1 if MUT == "scatter" else 1)
+    total = carried + spread + backscatter + rescaling
+    return dict(center=center, carried=carried, spreading=spread, backscatter=backscatter, rescaling=rescaling, peak_at=float(xs[np.argmax(density)]),
+                misfit=abs(center - total) / abs(center))
+
+
+def terms(dirs):
+    """the budget of the second burst and of the spike before the reversal, for solutions 2 and 3 up to NEAR"""
+    Q, S = states(dirs)
+    import rt_limit as rt
+    saved = {(int(r["solution"]), r["D"]): r for r in csv.DictReader(open(STATES))}
+    rows, n = [], Q.NQ
+    for (k, D), by_M in sorted(S.items()):
+        r = saved.get((k, f"{D:.12g}"))
+        if k not in (2, 3) or D > NEAR or not r or not r["H2"]:
+            continue
+        st = by_M[int(r["M"])][0]
+        c = Q.center_rt(st)
+        m = measure_one(-c.u, R2 * c.V, c.Delta / 2)
+        at = lambda i: (i % n) * 2 * np.pi / n + 2 * np.pi * (i // n)
+        F = np.abs(np.concatenate([-c.V, c.V, -c.V, c.V]))
+        z = m["i0"] + n
+        top = [i for i in range(z + 1, z + n) if F[i] > F[i - 1] and F[i] >= F[i + 1]]
+        slope = slopes(rt, st)
+        for ray, i in (("second", m["i2"] + n * m["k2"]), ("before", top[-1] - n)):
+            t = at(i)
+            ends = [("last node", st["nodes"][-1])] + ([("sign change", sign_change(Q, st, slope, t))] if ray == "second" else [])
+            for end, b in ends:
+                rows.append(dict(solution=k, D=f"{D:.12g}", ray=ray, to=end, b=f"{b:.6f}", x0=r["x0"] if ray == "second" else "", **{a: f"{v:.8g}" for a, v in budget(Q, st, slope, t, b).items()}))
+    return rows
 
 
 def field_map(Q, st, m):
@@ -489,7 +591,27 @@ def plot(check_only):
         svg.add(f'<line x1="{xa(near[0][0]):.1f}" y1="{ya(A * near[0][0] ** -e):.1f}" x2="{xa(near[-1][0]):.1f}" y2="{ya(A * near[-1][0] ** -e):.1f}" stroke="{c}" stroke-width="1.5"/>')
         legend.append((f"sol {k}: (D − 3)^−{e:.2f}", c))
     G.legend(svg, rx + rw, 404, legend)
-    h = G.footnote(svg, ["solver/newmath/second_burst.py, its CSVs, #1326", "stored states, no new solves"], None, ["numerical evidence", "lines: power fits over D ≤ 3.01"], py + ph + 44)
+    base = py + ph + 72
+    G.caption(svg, 16, base, "What makes the wave that reaches the center in the second burst (exact split of the wave equation, integrated along its way in)",
+              "share of its value at the center, counted from where it changes sign (nothing is carried in from there); right of 0 builds it, left works against it")
+    terms_ = {(int(r["solution"]), r["D"]): r for r in csv.DictReader(open(TERMS)) if r["ray"] == "second" and r["to"] == "sign change"}
+    chosen = ((2, "3.002"), (3, "3.0017"))
+    names = (("spreading", "spreading of the wave"), ("backscatter", "gravity turns the outgoing wave back"), ("rescaling", "gravity grows the incoming wave"))
+    xm = G.Axis(-0.5, 1.2, 270, 880)
+    top_ = base + 30
+    for v in (-0.5, 0.0, 0.5, 1.0):
+        svg.line(xm(v), top_, xm(v), top_ + 3 * 36, G.INK_SOFT if v == 0 else G.GRID)
+        svg.text(xm(v), top_ + 3 * 36 + 15, f"{100 * v:g} %", size=11, anchor="middle", tabular=True)
+    for j, (name, label) in enumerate(names):
+        svg.text(236, top_ + 36 * j + 20, label, size=11, fill=G.INK, anchor="end")
+        for i, (c, key) in enumerate(zip(G.SERIES[1:3], chosen)):
+            v = float(terms_[key][name]) / float(terms_[key]["center"])
+            x0_, x1_ = sorted((xm(0.0), xm(v)))
+            y = top_ + 36 * j + 4 + 14 * i
+            svg.add(f'<rect x="{x0_:.1f}" y="{y}" width="{max(x1_ - x0_, 1):.1f}" height="12" fill="{c}"/>')
+            svg.text(x1_ + 5 if v >= 0 else x0_ - 5, y + 10, f"{100 * v:.0f} %", size=10, anchor="start" if v >= 0 else "end", tabular=True)
+    G.legend(svg, 944, top_ + 12, [(f"sol {k}, D {D}", c) for c, (k, D) in zip(G.SERIES[1:3], chosen)])
+    h = G.footnote(svg, ["solver/newmath/second_burst.py, its CSVs, #1326", "stored states, no new solves"], None, ["numerical evidence", "lines: power fits over D ≤ 3.01"], base + 30 + 3 * 36 + 40)
     text = svg.finish(h)
     if check_only:
         same = os.path.exists(SVG) and open(SVG).read() == text
@@ -520,6 +642,13 @@ def main():
         return 0
     if todo == "planted":
         return planted()
+    if todo == "terms":
+        rows = terms([a for a in sys.argv[2:] if not a.startswith("--")])
+        worst, long = (max(float(r["misfit"]) for r in rows if r["ray"] == ray) for ray in ("second", "before"))
+        print(f"terms: {len(rows)} rows, worst misfit {worst:.2e} on the second burst's rays (bar 0.02), {long:.2e} on the longer control rays")
+        if not MUT:
+            write(TERMS, rows)
+        return 0 if worst < 0.02 else 1
     if todo == "plot":
         return plot("--check" in sys.argv)
     if todo == "check":
