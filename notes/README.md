@@ -10,6 +10,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [AIM_TUNE.md](AIM_TUNE.md) | strength and aim tuned together, starting near solution 2 at D = 12 (#1331) |
 | [AIM_TUNE_D4.md](AIM_TUNE_D4.md) | strength tuned and end point refitted, starting near solution 2 at D = 4 (#1331) |
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |
+| [ANC_README.md](ANC_README.md) | The family paper's data file for a stranger: proposed additions (#1326) |
 | [AXI_COLLAPSE.md](AXI_COLLAPSE.md) | Collapse without spherical symmetry: an axisymmetric program on null cones (#1335) |
 | [AXI_LOWD.md](AXI_LOWD.md) | Almost round collapse below D = 3.8: D = 3.6, 3.5 and 3.4 (#1335) |
 | [A_FINITE_D_LOW.md](A_FINITE_D_LOW.md) | Which form of the all-harmonics certificate reaches D 40 to 60 (#89, #361) |
@@ -144,6 +145,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_MATH_REVIEW.md](LOW_D_MATH_REVIEW.md) | an independent review of log_colloc.py and its rows (#1326) |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
+| [LOW_PAIR.md](LOW_PAIR.md) | The slowest pair of a test field at high solutions, D = ∞ (#1326) |
 | [MISS_BRANCH.md](MISS_BRANCH.md) | A second choice of the higher harmonics behind the misfit map, D = ∞ (#1326) |
 | [MISS_BRANCH_THEORY.md](MISS_BRANCH_THEORY.md) | A second choice of the higher harmonics behind the map of the misfit (#1326) |
 | [MISS_SHAPES.md](MISS_SHAPES.md) | Does the shape of the misses help the other calculations? (#1326) |
@@ -219,6 +221,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [QUADRATIC_FORMULA.md](QUADRATIC_FORMULA.md) | a formula for Δ(D) from a quadratic equation |
 | [QUAD_DOUBLE.md](QUAD_DOUBLE.md) | Quad-double arithmetic in the Rust kernel (`hp/`) |
 | [QUIET_INTERVAL.md](QUIET_INTERVAL.md) | Do solutions 2, 3 and 4 share one reversal of the field? (#1326) |
+| [RANDOM_SEARCH_D4.md](RANDOM_SEARCH_D4.md) | Newton from random starts for echoing solutions at D = 4 (#1326) |
 | [README_PLAN.md](README_PLAN.md) | README reorganization plan |
 | [README_REDUNDANCY.md](README_REDUNDANCY.md) | README redundancy audit |
 | [REDUCED_CUBIC.md](REDUCED_CUBIC.md) | The strong-row term S of the reduced cubic at the D 242.5 starts (#528) |
@@ -265,6 +268,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SECOND_EXISTENCE_L.md](SECOND_EXISTENCE_L.md) | an enclosure of L on the ellipse of the output (#1326) |
 | [SECOND_EXISTENCE_L_review.md](SECOND_EXISTENCE_L_review.md) | an independent review of the enclosure of L (#1326) |
 | [SECOND_EXISTENCE_PROOF_STEPS.md](SECOND_EXISTENCE_PROOF_STEPS.md) | the steps of an existence proof for solution 2 at D = 4, one by one (#1326) |
+| [SECOND_EXISTENCE_S_review.md](SECOND_EXISTENCE_S_review.md) | a second program for the sweep of S, and where its rounding margin comes from (#1326) |
 | [SECOND_EXISTENCE_U2_review.md](SECOND_EXISTENCE_U2_review.md) | an independent review of the bound b = 1.5356×10⁴ of the chain u2 (#1326) |
 | [SECOND_ORDER.md](SECOND_ORDER.md) | The 1/n² coefficients of Δ and γ from the inner problem, and EEG's NNLO |
 | [SECOND_PROGRAM.md](SECOND_PROGRAM.md) | The limits and the growing modes at D = infinity, by a second program |

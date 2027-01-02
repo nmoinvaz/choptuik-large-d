@@ -455,11 +455,12 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/matter/` | 182 | aim_three.py: where a collapse goes that starts next to solution 3 at D = 12, strength and aim tuned together (#1331; notes/AIM_THREE.md). |
 | `solver/matter/axi_collapse/src/` | 9 | Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D = n + 2. |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 256 | aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade. |
+| `solver/newmath/` | 260 | aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade. |
 | `solver/newmath/decay1/` | 3 | aim_fit.py: the approach of a tuned collapse at D 12 to solution 1, from the zeros of solver/matter/data/aim_tune_zeros.csv (#1331; notes/DECAY_SOLUTION1.md). |
 | `solver/newmath/family_referee_kernel/src/` | 1 | The evolution of family_referee.py `solve`, in f64 or double-double: h = d_r(r phi) on outgoing cones at D = 4 (Christodoulou 1986) in X = r/R, s = -ln R, on … |
 | `solver/newmath/flow_cascade/src/` | 4 | flow_cascade: a copy of flow_period (same solver) with commands that evolve a stored discretely self-similar solution plus modes along its frozen time steps, … |
 | `solver/newmath/flow_period/src/` | 6 | flow_period: a discretely self-similar solution is a function H(X) that the flow of `flow.rs` turns into -H after half a period h. |
+| `solver/newmath/flow_random/src/` | 3 | flow_random: Newton's method from random starts for a solution whose function H on the light ray returns as -H (or as +H) after a time h of the flow. |
 | `solver/newmath/kinkrate/` | 3 | grid_rates.py: do the complex rates that move with the grid sit at one kink exponent per grid? (#1326; notes/KINK_RATE.md) |
 | `solver/newmath/polar_period/` | 8 | polar_period: periods at D = 4 from polar slices, in double-double |
 | `solver/newmath/polar_period/src/` | 6 | Periods of the spherical Einstein-scalar equations at D = 4 from polar slices. |
@@ -486,7 +487,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/proof/review_p2c/` | 13 | P2c review (#1019): Lemma B5(1) (B5_inner.md sections 1-4) recomputed independently (P2_remaining.md section 6). |
 | `solver/proof/review_p6/` | 8 | PC1 of notes/P6_route3_review.md: the review's model against amp_flint.py's own passes and S_at. |
 | `solver/quadform/` | 5 | Algebraic approximants of Delta(D) fitted to points: sum_k A_k(eps) Delta^k = 0, eps = 1 / (D - 2). |
-| `solver/rt/` | 135 | Half period T of the D = 4 cone-data orbit against the step h of the Lawson-RK4 flow (cone_orbit.py), and the limit h -> 0 from the two smallest steps … |
+| `solver/rt/` | 136 | Half period T of the D = 4 cone-data orbit against the step h of the Lawson-RK4 flow (cone_orbit.py), and the limit h -> 0 from the two smallest steps … |
 | `solver/rt/review/` | 9 | d1_check4.py [--mutate]: my own warped-product reduction of Ric = 2 dphi dphi, box phi = 0 in the (tau, xi) gauge of Reiterer-Trubowitz (1203.3766), n = D-2 … |
 | `solver/rt/shoot/examples/` | 3 |  |
 | `solver/rt/shoot/src/` | 7 | Command line of the RT shooting solver (solver/rt/shoot, the equations in `eqs`). |
