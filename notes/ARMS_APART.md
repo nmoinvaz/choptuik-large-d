@@ -34,7 +34,7 @@ of the recursion at the stored state (`LADDER_TANGENT=1 ladder STATE OUT 0 1 THR
 first harmonic of Y at the power J + 1 and of the change in L, every harmonic |m| ≥ 3 of Y_(J+1) held at 0) gives g_A
 and g_ω. A finite-difference Jacobian d(l, n, ell)/d(A, ω) turns them into g_l and g_n. Each is divided by the tail's
 growth to the order J (`ladder_law_tail.late`, no free number), with the swing of the field's exponent taken out. The
-part that turns with e^(2πin) is the source. Its conjugate, the backward part, is a control that stays small (0.30 of
+part that turns with e^(2πin) is the source. Its conjugate, the backward part, is a control that stays small (0.31 of
 the forward part at solution 75).
 
 `python3 solver/inner_conv/arms_apart.py N STATE --log=LOG --wterms=ladder_arms_zero.csv --write` reads one solution
@@ -68,14 +68,14 @@ At solution 8 (M 25 except J 90 at M 41) five powers give, with the terms in ω 
 
 | J | S/S₀ | ln\|τ\| read | less A | less 0.9055 √(S/S₀) | turns of τ |
 |---|---|---|---|---|---|
-| 90 | 1.0004 | −3.022 | −3.6854 | −3.9272 | 0.0232 |
-| 120 | 0.5459 | −3.249 | −3.6832 | −3.9177 | 0.0288 |
-| 160 | 0.3472 | −3.390 | −3.6937 | −3.9234 | 0.0266 |
-| 190 | 0.2727 | −3.443 | −3.6906 | −3.9154 | 0.0255 |
-| 220 | 0.2251 | −3.485 | −3.6950 | −3.9145 | 0.0240 |
+| 90 | 1.0004 | −3.021 | −3.6853 | −3.9271 | 0.0232 |
+| 120 | 0.5459 | −3.249 | −3.6831 | −3.9175 | 0.0288 |
+| 160 | 0.3472 | −3.390 | −3.6936 | −3.9233 | 0.0265 |
+| 190 | 0.2727 | −3.442 | −3.6905 | −3.9153 | 0.0254 |
+| 220 | 0.2251 | −3.485 | −3.6949 | −3.9144 | 0.0239 |
 
 (`arms_apart.py again 8`, `law 8`.) Less A the five readings are flat to 0.0118 in ln. At solution 16 (J 153 at M 41,
-J 215 and 290 at M 33) the three readings less A are −4.0814, −4.0871 and −4.0997, flat to 0.0183. A square root of S/S₀
+J 215 and 290 at M 33) the three readings less A are −4.0814, −4.0871 and −4.0996, flat to 0.0183. A square root of S/S₀
 fitted to the readings is the best single power (solution 8: limit −3.9061, slope 0.8851, rms 0.0030 in five points;
 solution 16: −4.3209, 0.8972, 0.0038 in three). The l-only and the n-only readings alone are not lines (rms 0.03). They
 move against each other, so the noise cancels in their mean.
@@ -110,10 +110,10 @@ of their own S/S₀ range):
 | 8 | −3.724 | −3.685 | +0.038 | 0.0211 | 0.0232 | +0.0021 | 0.122 |
 | 12 | −4.001 | −3.947 | +0.055 | −0.0389 | −0.0288 | +0.0101 | 0.329 |
 | 16 | −4.130 | −4.081 | +0.049 | −0.0845 | −0.0711 | +0.0134 | 0.037 |
-| 20 | −4.146 | −4.145 | +0.001 | −0.1252 | −0.1060 | +0.0192 | 0.405 |
+| 20 | −4.146 | −4.145 | +0.001 | −0.1252 | −0.1060 | +0.0192 | 0.404 |
 | 28 | −4.154 | −4.142 | +0.011 | −0.1872 | −0.1625 | +0.0247 | 0.123 |
 
-`arms_apart.py flat` fails at 8, 12 and 16 (limit 0.03 on the ln difference, found +0.0383, +0.0547 and +0.0487; exit
+`arms_apart.py flat` fails at 8, 12 and 16 (limit 0.03 on the ln difference, found +0.0384, +0.0547 and +0.0487; exit
 1). The threshold is not loosened. With the slope of ln|𝒦| in ell in place of the terms in ω the differences are −0.023,
 +0.005, +0.018, −0.014 and +0.002, and it passes.
 
@@ -152,10 +152,10 @@ J 90 to 220 at 8, −0.0666 to −0.0712 over J 153 to 290 at 16), so it is a pr
 reading. `arms_apart.py shift` fits it against five variables; five points and two parameters each do not tell them
 apart (rms 0.0007 to 0.0015 for ln ω, ell, ln k, ω and k).
 
-*Open: the angle of 𝒦.* The tangent gives −0.229 to −0.209 turns at 8 to 100. Direct source rows away from the
+*Open: the angle of 𝒦.* The tangent gives −0.231 to −0.209 turns at 8 to 100. Direct source rows away from the
 solutions give −0.251 to −0.258. In my table the angle of 𝒦 is the angle of τ plus 0.5 less n, exactly, and the
 offsets of 𝒦 from τ are the same in the tangent and in the stored solves (−0.2528, −0.2024, −0.1599, −0.1228 and
-−0.0607 at 8 to 28), so the angle of 𝒦 inherits the shift of τ. The direct source rows lie 0.1 to 0.2 above the
+−0.0606 at 8 to 28), so the angle of 𝒦 inherits the shift of τ. The direct source rows lie 0.1 to 0.2 above the
 solution's l, and the angle of 𝒦 varies with l there (solution 8: −0.2201 at l 5.226 and −0.2493 at l 5.326, against
 l 5.1264 at the solution). So −0.251 to −0.258 is not a value at a solution. Which is right waits for a wide range of l.
 
@@ -166,16 +166,16 @@ size condition, ell = ln(2ω/artanh k).
 
 | solution | ω | ell | J | S/S₀ read at | ln\|τ\| read | ln\|τ\| at S/S₀ = 0 | ln\|𝒦\| at S/S₀ = 0 | turns of τ | turns of 𝒦 | spread l, n |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 8 | 5.8409 | 5.1264 | 90 | 1.0004 | −3.0215 | −3.685 | 3.345 | 0.0232 | −0.2295 | 0.122 |
-| 12 | 6.6483 | 5.4368 | 120 | 1.2201 | −3.1943 | −3.947 | 3.746 | −0.0288 | −0.2312 | 0.329 |
+| 8 | 5.8409 | 5.1264 | 90 | 1.0004 | −3.0214 | −3.685 | 3.345 | 0.0232 | −0.2296 | 0.122 |
+| 12 | 6.6483 | 5.4368 | 120 | 1.2201 | −3.1942 | −3.947 | 3.746 | −0.0288 | −0.2312 | 0.329 |
 | 16 | 7.3432 | 5.6471 | 153 | 1.2829 | −3.3062 | −4.081 | 4.023 | −0.0711 | −0.2310 | 0.037 |
-| 20 | 7.9626 | 5.8045 | 185 | 1.3348 | −3.3522 | −4.145 | 4.236 | −0.1060 | −0.2288 | 0.405 |
+| 20 | 7.9626 | 5.8045 | 185 | 1.3348 | −3.3522 | −4.145 | 4.236 | −0.1060 | −0.2288 | 0.404 |
 | 28 | 9.0488 | 6.0331 | 249 | 1.3910 | −3.3327 | −4.142 | 4.564 | −0.1625 | −0.2231 | 0.123 |
 | 36 | 9.9960 | 6.1974 | 332 | 1.1179 | −3.3167 | −4.024 | 4.833 | −0.2072 | −0.2173 | 0.414 |
 | 45 | 10.9481 | 6.3391 | 402 | 1.1750 | −3.1281 | −3.855 | 5.053 | −0.2504 | −0.2143 | 0.354 |
 | 50 | 11.4376 | 6.4047 | 445 | 1.1571 | −3.0291 | −3.748 | 5.153 | −0.2711 | −0.2131 | 0.585 |
 | 60 | 12.3503 | 6.5163 | 532 | 1.1220 | −2.8050 | −3.507 | 5.327 | −0.3058 | −0.2111 | 0.126 |
-| 75 | 13.5909 | 6.6501 | 661 | 1.0923 | −2.4215 | −3.108 | 5.537 | −0.3452 | −0.2095 | 0.143 |
+| 75 | 13.5909 | 6.6501 | 661 | 1.0923 | −2.4216 | −3.108 | 5.537 | −0.3452 | −0.2095 | 0.143 |
 | 100 | 15.4153 | 6.8182 | 874 | 1.0593 | −1.7240 | −2.392 | 5.809 | −0.3821 | −0.2091 | 0.242 |
 
 *Two readings that agree.* A value counts when two readings (two J, or two M) agree within 0.03 in ln and 0.01 in turns
@@ -183,8 +183,8 @@ size condition, ell = ln(2ω/artanh k).
 
 | solution | readings (M, J) | ln\|τ\| less A | turns of τ | range in ln | range in turns | result |
 |---|---|---|---|---|---|---|
-| 8 | five, see above | −3.6832 to −3.6950 | 0.0232 to 0.0288 | 0.0118 | 0.0056 | agree |
-| 16 | (41, 153) (33, 215) (33, 290) | −4.0814 to −4.0997 | −0.0712 to −0.0666 | 0.0183 | 0.0046 | agree |
+| 8 | five, see above | −3.6831 to −3.6949 | 0.0232 to 0.0288 | 0.0118 | 0.0056 | agree |
+| 16 | (41, 153) (33, 215) (33, 290) | −4.0814 to −4.0996 | −0.0712 to −0.0666 | 0.0183 | 0.0046 | agree |
 | 12 | (57, 120) (41, 140) | −3.9466, −3.9448 | −0.0288, −0.0221 | 0.0018 | 0.0067 | agree |
 | 20 | (57, 185) (41, 205) | −4.1449, −4.1293 | −0.1060, −0.1008 | 0.0156 | 0.0052 | agree |
 | 28 | (65, 249) (49, 269) | −4.1424, −4.1242 | −0.1625, −0.1596 | 0.0182 | 0.0029 | agree |
@@ -223,7 +223,7 @@ forecast values at 75 and 100 were −3.108 (read −3.108) and −2.393 (read �
 - **Which part turns a_k back near 45?** The tail factor. Its size has a flat minimum at 20 to 28 (−4.14) and rises to
   −4.02 at 36, −3.86 at 45, −3.75 at 50, −3.51 at 60, −3.11 at 75 and −2.39 at 100. The source's ln|𝒦| shows no bend: it
   keeps growing with ell up to 100.
-- **Does the source's angle stay at −1/4?** No. It is −0.2295 at 8, −0.2288 at 20, −0.2231 at 28, −0.2173 at 36, −0.2143
+- **Does the source's angle stay at −1/4?** No. It is −0.2296 at 8, −0.2288 at 20, −0.2231 at 28, −0.2173 at 36, −0.2143
   at 45, −0.2131 at 50, −0.2111 at 60, and −0.2095 and −0.2091 at 75 and 100: a drift to less than a quarter turn by
   0.02, flattening at 75 to
   100. The quarter turn is the ideal value and is not reached. (See the open question on the angle of 𝒦.)
@@ -235,7 +235,7 @@ forecast values at 75 and 100 were −3.108 (read −3.108) and −2.393 (read �
   The derivation of the power is not mine. My readings have one shape per solution, so they cannot say whether 𝒦 depends
   on ell at fixed ω.
 - **Is the tail's factor a sum of slow-turning terms (one turn per 21.8 in ω)?** Over 8 to 100 the angle of τ makes one
-  turn per 23.6 in ω. The local rate (`arms_apart.py rate`) is not constant: it falls from −0.0645 per unit ω (8 to 12)
+  turn per 23.6 in ω. The local rate (`arms_apart.py rate`) is not constant: it falls from −0.0644 per unit ω (8 to 12)
   to −0.0609, −0.0563, −0.0520, −0.0471, −0.0455, −0.0422, −0.0380, −0.0317 and −0.0202 (75 to 100). A single turning
   term at the first-order rate −0.0459 does not give that. A sum of terms with different rates could. *Conjecture.*
 
