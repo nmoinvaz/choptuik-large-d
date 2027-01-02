@@ -10,9 +10,11 @@ Run from the repository's root as `python3 solver/newmath/flip_wave.py CMD`. A C
   equation [--mutate=power|well]   the wave equation from the linearized field equations, for every n and every wave, as identities of rational functions
   planted  [--mutate=well]         a wave that is not smooth on the light cone, whose flux is known in closed form, along curves that begin inside the reversal. well: 1/4 in the place of -3/4, in
                                    the weight only
-  table    [D,k ...]               flip_wave.csv, all rows or those of the named solutions. About 30 seconds each
-  check    [--mutate=mass|none|blunt]  solution 3 at D 4 again within 2e-3, and the bars of the note. mass: mass 2 in the weight. none: no reversals in the weight. blunt: a center that reverses
-                                   less sharply. Half a minute
+  table    [D,k ...]               flip_wave.csv, all rows or those of the named solutions or held fields, as 4,3 or 4,4.938_5.750. Up to a minute each
+  check    [--mutate=mass|none|blunt]  solution 3 at D 4 and a held field again within 2e-3, and the bars of the note. mass: mass 2 in the weight. none: no reversals in the weight. blunt: a
+                                   center that reverses less sharply. Half a minute
+  sway                             how an error of the center's field or of its place moves the sum
+  held DIR                         flip_wave_course.csv, the center's field at held fields of D 4, from the states of rest_held.py (raw3 I1326-gainheld-mac)
   plot     [--check]               flip_wave.svg"""
 import csv
 import math
@@ -443,6 +445,120 @@ def value(r):
     return float(r["size"]) * np.exp(2j * math.pi * float(r["turns"] or 0))
 
 
+def measured(field):
+    """1 - c/c_t of a held field, from its push (rest_gain_held.csv)"""
+    hd, = ce.near("rest_gain_held")
+    return hd.value(next(r for r in hd.rows() if r["field"] == field), "measured")
+
+
+def check():
+    """solution 3 at D 4 and one held field again"""
+    old, far, off = {(key(r), r["name"]): r for r in rows()}, 0.0, []
+    for k, curves in ((3, (2.0, 4.0, 5.0, 6.0)), (HELD[0], (5.0, 6.0))):
+        for r in solve(4.0, k, curves, parts=False, second=False):
+            r = dict(zip(HEAD, map(str, r)))
+            if r["name"].startswith("whole"):
+                far = max(far, abs(value(r) - value(old[key(r), r["name"]])))
+                if r["name"] == "whole" and float(r["curve"]) >= 4:
+                    print(f"{k}, curve {r['curve']}: {ce.show(value(r))}")
+                    off.append((k, value(r)))
+    ok = ce.verdict(far < 2e-3, f"the sums of flip_wave.csv come back within {far:.1e} (bar 2e-3)")
+    miss = max(abs(v - 1) for k, v in off if k == 3)
+    ok &= ce.verdict(miss < 0.06, f"solution 3: the whole loop is 1 within {miss:.3f} (bar 0.06)")
+    m = measured(HELD[0])
+    here, one = max(abs(v - m) for k, v in off if k != 3), min(abs(v - 1) for k, v in off if k != 3)
+    ok &= ce.verdict(here < 0.12 < one / 3, f"the field {HELD[0]}, no solution: within {here:.3f} of the measured {ce.show(m)} (bar 0.12), and {one:.2f} away from 1")
+    return 0 if ok else 1
+
+
+def sway():
+    """the sums at D 4 with an error put into the center's field, and with the center moved against the light cone"""
+    rng = np.random.default_rng(1)
+    for k in (3, 4, 6):
+        c = center(4.0, k)
+        unit, curves = rl.target(4.0, c.h), (2.0, 4.0, 5.0, 6.0)
+        W = Weight(c.n, c.h, 1.1 * reach([Curve(c, v) for v in curves]))
+        base = [Curve(c, v).running(W)[0] for v in curves]
+        h, (m, a, b) = ce.harmonics(4, k)
+        i, out = m < 42, []
+        z = rng.normal(size=(2, i.sum()))
+        z *= 1e-6 / math.sqrt(np.sum(z**2) / 2)                                  # rms of the change of the field
+        a, b = a.copy(), b.copy()
+        a[i] += z[0]
+        b[i] += z[1]
+        other = ce.Center(4.0, k, course=(h, (m, a, b)))
+        out.append(("field of the center off by 1e-6", [Curve(other, v).running(W)[0] for v in curves]))
+        c.fixed -= 1e-3
+        out.append(("v larger by 0.001", [Curve(c, v).running(W)[0] for v in curves]))
+        c.fixed += 1e-3
+        for name, got in out:
+            print(f"solution {k}, {name}: the whole loop moves by " + ", ".join(f"{abs(x - y) / abs(unit):.1e}" for x, y in zip(got, base)) + " on the curves 2, 4, 5 and 6", flush=True)
+    return 0
+
+
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    from solution_colors import ramp
+    V = {(*key(r), r["name"]): value(r) for r in rows()}
+    svg = G.Svg(980)
+    top = G.caption(svg, 16, 26, "With the wave of its reversals counted, the loop between center and light cone closes", "D = 4. Every sum is an arrow in the plane of complex numbers: its length is the size, its direction the phase.") + 20
+    colors, high, y0 = ramp([3, 4, 5, 6]), 400, top + 62
+    # left: the two parts
+    x0, wide = 50, 400
+    lo, hi, low, up = -0.05, 1.15, -0.35, 0.85
+    X, Y = lambda v: x0 + wide * (v.real - lo) / (hi - lo), lambda v: y0 + high * (up - v.imag) / (up - low)
+    svg.text(x0, top + 8, "What the center sends, solutions 3 to 6", size=14, weight="bold", fill=G.INK)
+    svg.text(x0, top + 28, "pale: during the rest. Strong: within 0.4 of its reversal", size=13)
+    svg.text(x0, top + 46, "(in the logarithm of the time left). The two end near 1.", size=13)
+    for v in (0, 0.5, 1):
+        svg.line(X(v), y0, X(v), y0 + high, G.GRID, 1)
+        svg.text(X(v), y0 + high + 18, f"{v:g}", size=13, anchor="middle")
+    for v in (0, 0.5):
+        svg.line(x0, Y(1j * v), x0 + wide, Y(1j * v), G.GRID, 1)
+        svg.text(x0 - 6, Y(1j * v) + 4, f"{v:g}i" if v else "0", size=13, anchor="end")
+
+    def arrow(a, b, color, width, opacity=1.0):
+        (xa, ya), (xb, yb) = (X(a), Y(a)), (X(b), Y(b))
+        d = math.hypot(xb - xa, yb - ya)
+        u, v = (xb - xa) / d, (yb - ya) / d
+        svg.add(f'<g opacity="{opacity}"><line x1="{xa:.1f}" y1="{ya:.1f}" x2="{xb - 9 * u:.1f}" y2="{yb - 9 * v:.1f}" stroke="{color}" stroke-width="{width}"/>'
+                f'<path d="M{xb:.1f} {yb:.1f}L{xb - 12 * u + 5 * v:.1f} {yb - 12 * v - 5 * u:.1f}L{xb - 12 * u - 5 * v:.1f} {yb - 12 * v + 5 * u:.1f}Z" fill="{color}"/></g>')
+    for k, c in colors.items():
+        rest, all_ = V[4.0, str(k), 2.0, "rest"], V[4.0, str(k), 2.0, "whole"]
+        arrow(0j, rest, c, 2.5, 0.45)
+        arrow(rest, all_, c, 4)
+        svg.text(x0 + 14, y0 + 20 + 20 * (k - 3), f"solution {k}: the reversal gives {abs(all_ - rest):.2f}", size=13, fill=c)
+    svg.add(f'<circle cx="{X(1):.1f}" cy="{Y(0j):.1f}" r="7" fill="none" stroke="{G.INK}" stroke-width="2.5"/>')
+    svg.text(X(1) - 4, Y(0j) + 26, "1: closed", size=13, anchor="middle", fill=G.INK)
+    svg.text(x0 + wide / 2, y0 + high + 40, "real part (upward: imaginary part)", size=13, anchor="middle")
+    # right: where the loop need not close
+    x0, lo, hi, low, up = 540, -1.35, 1.45, -1.25, 1.55
+    svg.text(x0, top + 8, "The whole loop also where there is no solution", size=14, weight="bold", fill=G.INK)
+    svg.text(x0, top + 28, "ring: what the field needs, measured with a push. Dot: the sum on", size=13)
+    svg.text(x0, top + 46, "the curves 4, 5 and 6 (blue on r and the field, orange along the rays).", size=13)
+    for v in (-1, 0, 1):
+        svg.line(X(v), y0, X(v), y0 + high, G.GRID, 1)
+        svg.text(X(v), y0 + high + 18, f"{v:g}", size=13, anchor="middle")
+        svg.line(x0, Y(1j * v), x0 + wide, Y(1j * v), G.GRID, 1)
+        svg.text(x0 - 6, Y(1j * v) + 4, f"{v:g}i" if v else "0", size=13, anchor="end")
+    for k, at, dx, dy, anchor in [(HELD[0], None, 16, 4, "start"), (HELD[1], None, 24, -2, "start"), (HELD[2], None, 0, 46, "middle"), (HELD[3], None, 0, -18, "middle"), ("4", 1 + 0j, 0, 36, "middle")]:
+        m = measured(k) if at is None else at
+        for name, c in (("whole, along the rays", G.SERIES[1]), ("whole", G.SERIES[0])):
+            for v in (4.0, 5.0, 6.0):
+                z = V[4.0, k, v, name]
+                svg.add(f'<circle cx="{X(z):.1f}" cy="{Y(z):.1f}" r="5" fill="{c}" stroke="{G.SURFACE}" stroke-width="1"><title>{k}, curve {v:g}: {ce.show(z)}</title></circle>')
+        svg.add(f'<circle cx="{X(m):.1f}" cy="{Y(m):.1f}" r="11" fill="none" stroke="{G.INK}" stroke-width="2.5"/>')
+        svg.text(X(m) + dx, Y(m) + dy, "solution 4" if at is not None else "half period " + k.split("_")[0], size=13, anchor=anchor)
+    svg.text(x0 + wide / 2, y0 + high + 40, "real part (upward: imaginary part)", size=13, anchor="middle")
+    end = G.footnote(svg, ["flip_wave.csv, rest_gain_held.csv; notes/FLIP_WAVE.md"], None, ["left: curve b - a = 2, ln(r/T) = 0.4; the two parts depend on the curve, their sum does not in linear theory", "nothing is fitted"], y0 + high + 62)
+    out = svg.finish(end)
+    if "check" in KW:
+        return 0 if ce.verdict(open(SVG, encoding="utf-8").read() == out, "the picture is that of the table") else 1
+    open(SVG, "w", encoding="utf-8").write(out)
+    return 0
+
+
 if __name__ == "__main__":
-    named = {"equation": equation, "planted": planted, "table": table}
+    named = {"equation": equation, "planted": planted, "table": table, "check": check, "sway": sway, "plot": plot}
     sys.exit(held(ARGS[1]) if len(ARGS) == 2 and ARGS[0] == "held" else named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)
