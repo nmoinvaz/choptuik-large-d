@@ -8,7 +8,8 @@ test-field mode at each l from 2 to 7. The vector type and the test field have n
 type has none at l = 9 and 10 (section 8). So growth stops between l = 7 and 8 for the vector type and the test field,
 and between l = 8 and 9 for the scalar type among the l run. The scalar type was not run at l = 5, 7 or above 10. The
 set at D = 4 rests on an assumption: it is what the time map's leading eigenvalues show with 14 and with 28 vectors, and
-no winding count was made.
+no winding count was made. The second discretization tried does not converge on this background and confirms only part
+of the vector and test rows.
 
 At D = 4.13125 every type and every l tried (l = 2, 3, 4) has growing modes: two scalar-type modes at each l, one
 test-field mode and one vector-type mode at each l. At D = 3.93125 the scalar type has two growing modes at l = 4 and
