@@ -4,10 +4,11 @@
 Run from the repository's root as `python3 solver/newmath/rest_gain.py CMD`. A CMD exits 1 when a bar is missed, and each --mutate= must exit 1.
 
   list                                               the states read, one per line
-  one  DIR K D PATH [--mutate=mass|quarter|period]   C of one state, both readings, one json line on stdout. PATH is relative to DIR
+  one  DIR K D PATH [--mutate=mass|period]           C of one state, both readings, one json line on stdout. PATH is relative to DIR
   table ROWS                                         rest_gain.csv from the rows of the normal run and the mass run in ROWS, and the tables and the score of the forecast
-  check DIR ROWS [--mutate=plant]                    D 4 solution 4 against the stored values of rest_length.py, the planted case (plant: the scale not carried
-                                                     into the slope), and the controls: ROWS also holds the runs with --mutate=mass, quarter and period
+  check DIR ROWS [--mutate=plant|line|place]         D 4 solution 4 against the stored values of rest_length.py, the factor against the review's, the planted case
+                                                     (plant: the scale not carried into the slope; line, place: the review's controls), the controls mass, period
+                                                     (ROWS holds their runs) and quarter (C times i)
 
 A: the steady self-similar core of the center's rate, read along ln(r/T) = 0.6 and 1.0 (rest_length.py `table`, for any D from the center's path of the state).
 S: the solved leftover field along curves of depth 0.3, 0.4, 0.5 (rest_length.py `solved`). DIR is the directory of the second raw repository."""
@@ -114,8 +115,8 @@ def turns(v):
 
 
 def pars(R):
-    """mass (the control replaces m^2 by 2), and the index shift of phi (the control: a quarter of the turn of pi/w0)"""
-    return (2.0 if MUT == "mass" else None), (0.25 if MUT == "quarter" else 0)
+    """mass (the control replaces m^2 by 2)"""
+    return (2.0 if MUT == "mass" else None), 0
 
 
 def path_of(R):
@@ -189,7 +190,7 @@ def one(directory, k, D, full, path):
     return rows
 
 
-CONTROLS = ("mass", "quarter", "period")
+CONTROLS = ("mass", "period")
 PREVIEW = (4.0, 4.5, 5.0)
 D4 = 0.602 * np.exp(2j * math.pi * 0.263)
 BAR = dict(size=(0.59, 0.03), turns=(0.04, 0.03))
@@ -280,6 +281,12 @@ def report(V):
             hit = lambda q: sum(abs(d[D][q] - BAR[q][0]) <= BAR[q][1] for D in test)  # noqa: E731
             rng = lambda q: max(d[D][q] for D in d) - min(d[D][q] for D in d)  # noqa: E731
             print(f"| {reading} | {name} | {hit('size')} of {len(test)} | {hit('turns')} of {len(test)} | {rng('size'):.3f} | {rng('turns'):.3f} |")
+    print("\nC without the factor, reading A, as one exponential in D: the line through ln|C| at two D, tested at the others (signed % off)")
+    print("\n| solution | D used | slope of ln\\|C\\| | off at the other D |\n|---|---|---|---|")
+    for k, (a, b) in ((4, (3.7, 4.3)), (3, (3.7, 4.5))):
+        d = pick(V, k, "A", "none")
+        sl = (math.log(d[b]["size"]) - math.log(d[a]["size"])) / (b - a)
+        print(f"| {k} | {a:g} and {b:g} | {sl:.4f} | " + ", ".join(f"{D:g}: {100 * (math.exp(math.log(d[a]['size']) + sl * (D - a)) / d[D]['size'] - 1):+.1f}%" for D in sorted(d) if D not in (a, b)) + " |")
     return V
 
 
@@ -306,15 +313,22 @@ def check(directory, rows):
     print(f"planted: a leftover scaled by 0.5 e^(i pi/5) gives that scale times C, off by {off:.1e} (bar 1e-9): {'pass' if ok else 'FAIL'}")
     bad |= not ok
     N = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows)}
-    for mut, text in (("mass", "phase moves by more than 0.05 of a turn"), ("quarter", "phase moves by 0.25 +- 0.05"), ("period", "size moves by more than 5 %")):
+    for mut, text in (("mass", "phase moves by more than 0.05 of a turn"), ("period", "size moves by more than 5 %")):
         C = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows, mut)}
         line = [(k, 100 * (C[k]["size"] / N[k]["size"] - 1), C[k]["turns"] - N[k]["turns"]) for k in sorted(C) if k in N and k[2] == "A" and k[0] in (3, 4) and k[1] in (3.5, 4.0, 4.5)]
         if not line:
             print(f"control {mut}: no rows"); bad = 1; continue
-        fires = {"mass": lambda ds, dt: abs(dt) > 0.05, "quarter": lambda ds, dt: abs(abs(dt) - 0.25) < 0.05, "period": lambda ds, dt: abs(ds) > 5}[mut]
+        fires = {"mass": lambda ds, dt: abs(dt) > 0.05, "period": lambda ds, dt: abs(ds) > 5}[mut]
         ok = all(fires(ds, dt) for _, ds, dt in line)
         print(f"control {mut} ({text}): " + "; ".join(f"s{k[0]} D{k[1]:g} {ds:+.1f}% {dt:+.3f}" for k, ds, dt in line) + f": {'fires' if ok else 'DOES NOT FIRE'}")
         bad |= not ok
+    V = variants(rows)
+    d = pick(V, 4, "A", "factor", "0.1-0.5")
+    test = [D for D in sorted(d) if D not in PREVIEW]
+    hits = [sum(abs(((d[D]["turns"] + shift + 0.5) % 1) - 0.5 - BAR["turns"][0]) <= BAR["turns"][1] for D in test) for shift in (0, 0.25)]
+    ok = hits[0] > 0 and hits[1] == 0
+    print(f"control quarter (C times i, the phase of the target a quarter of a turn off): the angle bar is hit at {hits[0]} of {len(test)} D, turned by a quarter {hits[1]}: {'fires' if ok else 'DOES NOT FIRE'}")
+    bad |= not ok
     print("FAIL" if bad else "pass")
     return int(bad)
 

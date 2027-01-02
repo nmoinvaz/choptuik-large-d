@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Size of C of a rest against D, without and with the factor of the core's wave, solutions 3 and 4 (#1326; notes/REST_LENGTH_REVIEW.md 5).
+"""Size of C of a rest against D, without and with the factor of the core's wave, solutions 3 and 4 (#1326; notes/REST_GAIN.md).
 
     python3 solver/newmath/plot_rest_gain.py           # reads rest_gain.csv, writes solver/newmath/rest_gain.svg
     python3 solver/newmath/plot_rest_gain.py --check   # also exits 1 when the picture's numbers are not those of the csv
