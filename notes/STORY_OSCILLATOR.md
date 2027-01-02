@@ -73,3 +73,7 @@ plus, within a factor 2 of
    during a rest. To first order in the change y = Φ_F(z) − (dF/dτ) E₂(z), E₂ from the perturbation equations of
    growth_low_d.py. Two identities tested, E₀ = 0 and E₁ = −∂Φ/∂F. With it and the factor at each moment L at D 4 is
    1.05 ± 0.10 in size and within 0.04 of a turn of 0 for solutions 3 to 6. By hand the term adds a third at F = 2.
+9. *The same at other dimensions, and the period* (07:33 UTC; point 8 came out 1.025 to 1.035 within 0.013 of a turn).
+   D 4.5, solutions 4 to 6, from the tabulated rate: 1.0 ± 0.1 and 0.05 of a turn. D 5: ± 0.2 and 0.1, less sure, since
+   C drifted there. With L = 1 in place of a constant that was read, the course of a solution's own rate gives its h and
+   A within 0.5 %. The course of solution 3 gives h of 4 to 6 no better than before, 2 to 3 % too small.
