@@ -384,7 +384,7 @@ def search(D, p, ks, powers=POWERS, free=None, goal=None, steps=12, trust=3.0, f
             break
         p, (r, z, c, t), mu = q, new, max(floor, mu / 4)
         slow = slow + 1 if miss - np.linalg.norm(r) < 0.01 * miss else 0
-        if slow > 1 or np.abs(d).max() < 0.02:
+        if slow > 2 or np.abs(d).max() < 0.02:
             break
     out.update(p=p, c=c, z=z, left=np.linalg.norm(r))
     print(f"  end: left {out['left']:.5f}; {told(c.marks())}", flush=True)
@@ -392,7 +392,7 @@ def search(D, p, ks, powers=POWERS, free=None, goal=None, steps=12, trust=3.0, f
 
 
 PLACE = {(4.0, 4): 1.1829, (4.0, 5): 1.2001, (4.0, 6): 1.2035, (5.0, 5): 0.5657, (5.0, 6): 0.5741, (3.5, 4): 1.9474, (4.5, 5): 0.8098}      # v of the solved courses, CENTER_EXACT.md
-CURVE = 7.0, 8.0, 9.0
+CURVE, FIRST = (7.0, 8.0, 9.0), (4.0, 5.0, 6.0)       # a wrong start of a long rest is carried by the inner curves first, where a small change grows less
 
 
 def record(part, D, k, case, out, near=True):
@@ -432,7 +432,8 @@ def family(D, c, M):
 
 
 def start(D, k, M, delta, flat=False):
-    """flat: a constant rate, with its h and F from the closed form of PERIOD_FROM_ENDS.md and nothing of a slope. Else from the calculated fall of PERIOD_TILT.md alone: arcoth F = y0 + b t with its h, b, T and X, a crude reversal of the known strength at both ends, and the field's zero half way between them"""
+    """flat: a constant rate, with its h and F from the closed form of PERIOD_FROM_ENDS.md and nothing of a slope. Else from the calculated fall of PERIOD_TILT.md alone: arcoth F = y0 + b t with its h, b, T and X, a crude reversal of the known strength at both ends, and the field's zero half way between
+    them. Then `placed`"""
     from scipy.optimize import brentq
     s, V = math.sqrt(D - 1), {(r["case"], r["name"]): float(r["value"]) for r in rows() if (r["part"], r["D"], r["solution"]) == ("fall", f"{D:g}", str(k))}
     if flat:
@@ -457,6 +458,24 @@ def start(D, k, M, delta, flat=False):
     f = rate(D, p, x[1:-1:5])
     B = np.array([rate(D, p + np.eye(len(p))[j], x[1:-1:5]) - f for j in range(5, len(p))]).T
     p[5:] = np.linalg.lstsq(B, F[1:-1:5] - f, rcond=None)[0]
+    return placed(D, p)
+
+
+def placed(D, p):
+    """v at which the field beside the exact reversal is least, rms on the curve b - a = 5: the center reverses where the exact reversal meets it"""
+    from scipy.optimize import minimize_scalar
+    c = Course(D, p, 5.1)
+    base = c.fixed + c.v
+
+    def small(v):
+        c.fixed = base - v
+        x = Curve(c, 5.0)
+        s, ds = x.path(x.middle(), COUNT, HIGH)
+        return float(np.sum(np.abs(ds) * np.abs(x.small(s)["dy"])**2))
+    v = np.linspace(-0.5, 4, 46)
+    i = int(np.argmin([small(u) for u in v]))
+    p = np.array(p)
+    p[1] = minimize_scalar(small, bounds=(v[max(i - 1, 0)], v[min(i + 1, 45)]), method="bounded").x
     return p
 
 
@@ -474,7 +493,7 @@ def free():
     for D, k in [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])]:
         p = start(D, k, M, delta, flat)
         print(f"D {D:g}, solution {k}: from the {source}, {len(p)} numbers, delta {delta:g}", flush=True)
-        out = search(D, p, CURVE)
+        out = search(D, search(D, p, FIRST, steps=7)["p"], CURVE)
         against(D, k, record("free", D, k, f"from the {source}, delta {delta:g}, M {M}", out))
     return 0
 
