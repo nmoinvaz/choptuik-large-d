@@ -16,8 +16,9 @@ solutions. Run from the repository's root as `python3 solver/newmath/flow_period
                                                n0 = 32 on and the coarser ones are off by 1e-7 or more (n0: the coarser ones relabeled 32)
   walk POINTS [--write]                        flow_period_walk6.csv: the walk of solution 6 down in D on the first grid alone, from its points.csv
   cone DIR [--write]                           flow_period_cone.csv: how light rays separate near the past light cone in the accepted solutions
-  check [--mutate=period|error|moved|known|pole|bare|floor]  flow_period.csv against flow_period_solves.csv and against the known
-                                               periods at D >= 6.25 (bare: no row may do without moved starts; floor: an error under 1e-12)
+  check [--mutate=period|error|moved|known|pole|bare|floor|order]  flow_period.csv against flow_period_solves.csv and against the known
+                                               periods at D >= 6.25 (bare: no row may do without moved starts; floor: an error under 1e-12;
+                                               order: the finest solve picked without looking at n0)
   smooth [--mutate=stored]                     each period of solution 5 against the polynomial in ln(D - 2) through the 14 nearest others; exits 1
                                                when one from D 6.25 to 6.8 is off by more than 1e-8 (stored: one stored period put in)
   plot [--check]                               flow_period.svg from the tables and flow_period_walk.csv: periods below D = 6 of an earlier run of
@@ -330,6 +331,12 @@ def read_log(path):
     return row
 
 
+def finest(q):
+    """the solve a row is taken from: the most harmonics, then nodes by the cone, then nodes in the innermost domain"""
+    names = ("nn", "nf") if KW.get("mutate") == "order" else ("nn", "nf", "n0")
+    return max(q, key=lambda r: [int(r[n]) for n in names])
+
+
 def table(folder):
     from decimal import Decimal
     rows = [r for r in map(read_log, sorted(glob.glob(os.path.join(folder, "logs", "*.log")))) if r]
@@ -347,7 +354,7 @@ def table(folder):
     best = []
     for key in sorted({(r["solution"], float(r["D"])) for r in rows}):
         q = [r for r in rows if (r["solution"], float(r["D"])) == key]
-        top = max(q, key=lambda r: (int(r["nn"]), int(r["nf"])))
+        top = finest(q)
         p = [Decimal(r["period"]) for r in q]
         both = all(any(x * (float(r["start_period"]) - float(top["period"])) >= MOVED for r in q) for x in (1, -1))
         if len({(r["nn"], r["nf"]) for r in q}) < 2 or not (both or key in TWO_GRIDS):
@@ -462,7 +469,8 @@ def check():
         moved = [] if r["moved_starts"] == "no" else r["moved_starts"].split()
         both = "+" in r["moved_starts"] and "-" in r["moved_starts"].replace("e-", "e")
         two = (int(r["solution"]), float(r["D"])) in TWO_GRIDS and mut != "bare"
-        tests = {"period is one of its solves": Decimal(r["period"]) in p, "error covers the solves": max(abs(v - Decimal(r["period"])) for v in p) <= Decimal(r["error"]) * Decimal("1.06"),
+        tests = {"period is one of its solves": Decimal(r["period"]) in p, "period is the finest solve's": Decimal(finest(q)["period"]) == Decimal(r["period"]),
+                 "error covers the solves": max(abs(v - Decimal(r["period"])) for v in p) <= Decimal(r["error"]) * Decimal("1.06"),
                  "at least two grids": len({(s["nn"], s["nf"]) for s in q}) >= 2, "starts moved to both sides": len(moved) == len(far) and (both or two),
                  "error at least 1e-12 without them": both or Decimal(r["error"]) >= Decimal(FLOOR),
                  "residual": float(r["residual"]) < 1e-13, "pole": abs(float(r["strength"]) - 1) < .03}
