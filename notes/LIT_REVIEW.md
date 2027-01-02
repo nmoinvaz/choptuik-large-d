@@ -4635,7 +4635,7 @@ center is the flat uniform collapse, and its 2m/r on the past cone is 1/4 = k²/
 |---|---|---|---|---|
 | R1 | **S. A. Hayward**, *An extreme critical space-time: echoing and black-hole perturbations*, CQG 17, 4021 (2000), gr-qc/0004038 | Abstract, Sec. II, start of Sec. III | The static homothetic solution at D = 4, r = e^ρ, φ = τ, ds² = e^{2ρ}(dΩ² + 2dρ² − 2dτ²). With the Roberts class and its time inverse it forms a two-parameter family "actually given by Brady". Linear perturbations only | a time-dependent exact solution that joins the static one to its time reverse; higher D |
 | R2 | **P. R. Brady**, PRD 51, 4168 (1995), gr-qc/9409035 | the text by search; the classification, the stationary solution and Sec. IV | ψ = h(r/abs(u)) − κ ln abs(u). Classes split at 4πκ² = 1. In closed form: the stationary solution (3.1) and κ = 0. For 0 < 4πκ² < 1 the solutions are discussed numerically and qualitatively. Regular ones reach a surface Γ, at abs(∇r)² = 1/(1 + 4πκ²) on 2r = abs(u) ∂_u r, where uniqueness fails and a one-parameter family of continuations starts | a closed form at 4πκ² = 1/3 |
-| R3 | **W. Zhao**, arXiv:1503.00666 | row K1 of issue #359 above; not reread | the D-dimensional κ ≠ 0 autonomous system and its fixed points, which hold the static solution and its reverse; in its normalization this solution has k² = (D − 2)/(D − 1) (*inferred*) | an explicit orbit of that class |
+| R3 | **W. Zhao**, arXiv:1503.00666 | row K1 of issue #359 above; Sec. 2 and App. B read on 2027-01-02 | the D-dimensional κ ≠ 0 autonomous system and its fixed points, which hold the static solution and its reverse; in its normalization this solution has k² = (D − 2)/(D − 1) (checked at D = 4, 5 and 7, addendum of 2027-01-02) | an explicit orbit of that class |
 | R4 | **V. Husain, E. A. Martinez, D. Núñez**, *Exact solution for scalar field collapse*, PRD 50, 3783 (1994), gr-qc/9402021 | full text | D = 4: ds² = (at + b)(−f²dt² + f⁻²dr²) + R²dΩ², f² = (1 − 2c/r)^α, α = ±√3/2. A conformal Killing vector ∂_t; the Janis–Newman–Winicour solution with a fixed exponent, times a factor in time. The same kind of construction as here (a time factor on a static seed) | a different seed; no passage from a static solution to its reverse |
 | R5 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, arXiv:2507.07636 | Sec. III.E and a text search for static, homothetic, time reversal | Sec. III.E "Toy models": the Roberts family, a transition within Wyman's solution (Oliveira-Neto and Takakura), Husain et al., Hayward, Clément and Fabbri | a transition from the static scalar solution to its reverse |
 | R6 | **B. Kol**, *Choptuik scaling and the merger transition*, JHEP 10 (2006) 017, hep-th/0502033 | Secs. 2 and 3 in full, the rest by search (2027-01-02) | **The exact reversal in every D**, Eq. (3.10), as the reduction of the double cone continued to −dt² + cosh²t dz²; the same as section 1 of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) up to a constant factor (*checked*). An earlier version of this row said that he does not have it | the rate along a light ray, the two static ends, DSS solutions near it, the family in c |
@@ -4670,7 +4670,7 @@ their abstracts).
 | WebSearch, extended | k² = 1/3 in closed form, higher dimensions, orbit between critical points | R8, R9, R10; the three-dimensional case only |
 | WebSearch, extended | echoing solutions near continuously self-similar or static ones | arXiv:2412.09540 (Cicortas and Kehle), searched: periodic exterior solutions of small mass, smooth on the past cone; not these |
 | WebSearch, extended | homothetic Kantowski–Sachs with a massless scalar in D dimensions | none with this solution |
-| WebSearch, extended | the law of a Kasner inversion with the curvature of the sphere | hairy black holes, fitted or numerical; none with this law |
+| WebSearch, extended | the law of a Kasner inversion with the curvature of the sphere | hairy black holes, fitted or numerical; none with the curvature of the sphere. With an electric field in its place, rows M1 and M2 of the addendum of 2027-01-02 have this law |
 | WebSearch, extended | singular points of Choptuik's solution at complex time | arXiv:1203.3766 (Reiterer and Trubowitz), p. 6: the complex extension "may have" singularities "(e.g. poles)"; no place is given |
 | WebSearch, extended | an echoing solution as pieces of static or self-similar ones | gr-qc/9908046 (Frolov), a perturbation of the Roberts solution; none with a reversal |
 | WebSearch, extended | 1/√(D − 1) and a pole at the center | none |
@@ -4859,7 +4859,7 @@ D = 4 to 9.
 |---|---|---|---|---|
 | P11 | **T. Damour, M. Henneaux, A. D. Rendall, M. Weaver**, Ann. Henri Poincaré 3, 1049 (2002), [gr-qc/0202069](https://arxiv.org/abs/gr-qc/0202069) | Secs. 1, 2.2, 2.3, 4 | eq. (2.14), φ = A ln t + B, with Σp_a = 1 (2.17) and Σp_a² + A² = 1 (2.20), "the famous Kasner conditions when the dilaton is present" (PDF p.14); Sec. 4 takes them to any D ≥ 3 | the isotropic values are not written out (they follow); no self-similar solution, no complex time |
 | P12 | **T. Damour, M. Henneaux, H. Nicolai**, Class. Quantum Grav. 20, R145 (2003), [hep-th/0212256](https://arxiv.org/abs/hep-th/0212256) | Sec. 3.2 | the D-dimensional diagonal Kasner solution with a dilaton: eqs. (3.24), (3.25), (3.27), (3.28); a review | the same |
-| P13 | **V. A. Belinskii, I. M. Khalatnikov**, Sov. Phys. JETP 36, 591 (1973) | **not read**: the journal's archive did not answer; record on INSPIRE | by P11's reference [14], the D = 4 source for the scalar field | |
+| P13 | **V. A. Belinskii, I. M. Khalatnikov**, Sov. Phys. JETP 36, 591 (1973) | Sec. 2 (2027-01-02, from the journal's archive, e_036_04_0591.pdf) | by P11's reference [14], the D = 4 source for the scalar field; (2.6) to (2.9) as [CENTER_POLE.md](CENTER_POLE.md) quotes them, for a metric and a field that depend on time alone | D ≠ 4; complex time |
 
 **To cite.** P11 for the exponent and the field's coefficient in D dimensions, with P13 as the D = 4 origin.
 
@@ -4934,7 +4934,7 @@ Checked in the form of [REF_CHECK.md](REF_CHECK.md). An OK is about the record, 
 | Nakatsukasa, Trefethen 2026 (Acta Numerica 35, 459–601, doi:10.1017/S0962492925100263) | OK | Crossref, arXiv:2510.16237 |
 | Viswanath, Şahutoğlu 2010 (SIAM Review 52, 294–314, doi:10.1137/090753474) | OK | Crossref, arXiv:0901.4968 |
 | Fasondini, King, Weideman 2024 (Nonlinearity 37, 105005, doi:10.1088/1361-6544/ad700b) | OK | Crossref, arXiv:2308.03452 |
-| Belinskii, Khalatnikov 1973 (Sov. Phys. JETP 36, 591–597) | OK, not read | INSPIRE |
+| Belinskii, Khalatnikov 1973 (Sov. Phys. JETP 36, 591–597) | OK, Sec. 2 read | INSPIRE |
 | Damour, Henneaux, Rendall, Weaver 2002 (Ann. Henri Poincaré 3, 1049–1111, doi:10.1007/s000230200000) | OK | Crossref, INSPIRE gr-qc/0202069 |
 | Damour, Henneaux, Nicolai 2003 (Class. Quantum Grav. 20, R145–R200, doi:10.1088/0264-9381/20/9/201) | OK | Crossref, arXiv:hep-th/0212256 |
 | Lechner, Thornburg, Husa, Aichelburg 2002 (Phys. Rev. D 65, 081501, doi:10.1103/PhysRevD.65.081501) | OK | Crossref, INSPIRE gr-qc/0112008 |
@@ -4946,3 +4946,37 @@ Singh and Rodnianski, Shlapentokh-Rothman (exterior) are already in REF_CHECK.md
 The footnote `[^brady]` of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) and [REVERSAL_CORE.md](REVERSAL_CORE.md) gives
 another title. The records have *Self-similar scalar field collapse: naked singularities and critical behavior*, as the
 bibliographies in `paper/` do.
+
+## Addendum (2027-01-02, issue #1326): the law of one reversal in other fields
+
+**Question.** Where does dg/dτ = (1 − g²)(s + g) already stand, and does somebody tie a self-similar collapse to the
+switching of a magnet?
+
+**Answer.** The same equation stands in three fields, two of them gravity with a scalar field: inside black holes (M1,
+M2), in cosmology with an exponential potential (M3, M4), and for a magnet (M5). None of the works is about
+self-similar or critical collapse in the parts read, and no source was found that ties such a collapse to a magnet. The
+search was not exhaustive. Any cubic with three real zeros, between two neighboring ones, takes this form after a linear
+change of the variable and the clock, with one number s. So the shared equation alone shows no physical relation.
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| M1 | **S. A. Hartnoll, G. T. Horowitz, J. Kruthoff, J. E. Santos**, *Diving into a holographic superconductor*, arXiv:2008.12786 | Sec. 4.5, Eqs. (28) to (37) | "Kasner inversion": a scalar field and an electric field inside a black hole with flat horizon, D = 4. Eq. (32) is the closed solution of ψ from α₀ to 1/α₀. It obeys dψ/d ln z = −ψ(ψ − α₀)(ψ − 1/α₀) (*checked numerically at 30 digits*), the law of the reversal with ψ = (g + s)/√n, α₀² = (s − 1)/(s + 1), ln z = nτ (*checked symbolically*). So w = −2 ln α₀ | self-similar collapse; a field that reverses (ψ keeps its sign); α₀ is free there and fixed by D here |
+| M2 | **W. Li, M. Van de Moortel**, *Kasner bounces and fluctuating collapse inside hairy black holes with charged matter*, arXiv:2302.00046; **W. Li**, arXiv:2304.04802 | Eqs. (1.31), (3.19), (8.6) and Sec. 1.5; of the second the page on the inversion | spherical symmetry, charged scalar field: dΨ/dR = −Ψ(Ψ − α)(Ψ − 1/α) + F, R = ln(r₋/r), F proved small; α unstable, 1/α stable | the same |
+| M3 | **E. Dudas, N. Kitazawa, A. Sagnotti**, *On climbing scalars in string theory*, arXiv:1009.0874 | Secs. 1, 2.1 | a scalar with the potential e^{2γϕ} in an expanding flat universe of any D, Eqs. (2.6), (2.9). With v = ϕ̇/ȧ: dv/da = −(1 − v²)(v + γ) (*checked symbolically*), the law with s = γ, τ = −a. For γ > 1 the field climbs, turns once and descends, in closed form, Eq. (2.15). They credit J. G. Russo, hep-th/0403010 (abstract and introduction read), for the solutions | collapse from a center; self-similarity |
+| M4 | **E. J. Copeland, A. R. Liddle, D. Wands**, [gr-qc/9711068](https://arxiv.org/abs/gr-qc/9711068) | Eqs. (5) to (10), Table I | D = 4, Eq. (6). Without a fluid x² + y² = 1 and dx/dN = (1 − x²)(λ√(3/2) − 3x) (*inferred* from Eq. (6), *checked symbolically*): the law with g = −x, s = λ/√6, τ = −3N. No fixed point between x = ±1 for λ² > 6 | the same; the reduced equation is not written there in the parts read |
+| M5 | **Ya. B. Bazaliy**, arXiv:1106.4002 | Appendix D | the magnet: θ̇ = −α(ω₀ cos θ + h) sin θ and its switching time. He credits R. Kikuchi, J. Appl. Phys. 27, 1352 (1956), for no field and Uesaka et al., Phys. Stat. Solidi 189, 1023 (2002), for any field along the axis (neither read) | gravity |
+
+**Zhao's system and the exact reversal.** Read for row R3. Zhao's (2.11) to (2.13) hold for any shift k and any
+dimension. The exact reversal satisfies (2.11), (2.12) and (2.14) at k² = (D − 2)/(D − 1) to 10⁻³⁰ at D = 4, 5 and 7 (z
+taken from (2.13); control k² = 1/2 at D = 4 misses by 0.1), and joins his two fixed points (2.17). He does not write
+that orbit. He calls the fixed points "conformally flat"; do not repeat it, a flat plane times a sphere is not.
+
+| Channel | Query | Result |
+|---|---|---|
+| WebSearch, extended | self-similar collapse of a scalar field and the switching of a magnet, Landau-Lifshitz | none that ties the two |
+| WebSearch, extended | passage between kinetic states of a scalar with an exponential potential | M3 and relatives |
+| WebSearch, extended | self-similar collapse and cosmology with an exponential potential, static solution joined to its time reverse | Coley and He, CQG 19, 3901 (2002), two fields, orbits from static to static models: abstract seen only, **not read** |
+| WebSearch | reversal along a null cone, Kasner inversion, echoing | M2; none with an echoing solution |
+
+**Records** (arXiv, 2027-01-02): M1 is SciPost Phys. 10, 009 (2021). M2 is Ann. PDE 11, 3 (2025); W. Li alone is Ann.
+PDE 11, no. 1 (2025). M3 is Phys. Lett. B 694, 80 (2010). M5 has the DOI 10.1063/1.3639305.
