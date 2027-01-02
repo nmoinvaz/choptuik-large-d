@@ -100,3 +100,6 @@ ln(r/T) from −0.5 to 1.5 give +0.4 to +4.9 %, all positive. Mass 2 in place of
 **Forecast** for every solution from number 4 on that hp/data/solutions_all_D.csv holds with D from 3.4 to 5.5, except D 4 and 5: h is too long in every case, by less than 5.5 % for solution 4, 3.5 %
 for 5, 2.5 % for 6, 2 % from 7 on, and at one D by less for each higher solution. Mass 2 misses these bars in most cases. Below D 3.6 I am less sure, since the rests are
 longest and the tail falls slowest there.
+
+*Outcome of section 7, 10:51 UTC: held in every case,* 26 dimensions and all their solutions from 4 on, +1.7 to +3.8 %. Each search began at 1.02 times the
+solved h, so the list of all roots is still owed.
