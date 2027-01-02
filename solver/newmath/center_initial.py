@@ -10,7 +10,8 @@ over h. l = (d omega/dT)^(-1/2) at a reversal, omega = sqrt2 |dphi/dT|: the core
   grow                            how much a small change of the ingoing wave at 15 % moves F later
   pair  --from=DIR                the linear wave outside an edge, with F' = (w+ - W)/W1 at the edge. Exits 1: it misses its bar
   join  --from=DIR                the arriving course, with Kol's reversal and nothing else beyond it. Exits 1: the center does not turn
-  plot  [--check]                 center_initial.svg
+                                  Then the field of one solution inside and of another outside, in units of l
+  plot  [--check]                 center_initial.svg and center_initial_rays.svg
 
 The numbers go to center_initial.csv. Float64, one core; each command takes at most some minutes."""
 import csv
@@ -26,10 +27,10 @@ from scipy.interpolate import CubicSpline, make_interp_spline
 from scipy.optimize import brentq, least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CSV, RAYS, SVG = (os.path.join(HERE, "center_initial" + v) for v in (".csv", "_rays.csv", ".svg"))
+CSV, RAYS, SVG, SVG2 = (os.path.join(HERE, "center_initial" + v) for v in (".csv", "_rays.csv", ".svg", "_rays.svg"))
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT, FROM = KW.get("mutate"), os.path.expanduser(KW.get("from", HERE))
-FIELDS, TABLES = ["table", "D", "solution", "at", "name", "value"], ("evolve", "curve", "grow", "course", "ray", "mass", "thrown", "edge", "pair", "join")
+FIELDS, TABLES = ["table", "D", "solution", "at", "name", "value"], ("evolve", "curve", "grow", "course", "ray", "mass", "thrown", "edge", "pair", "pair curve", "join", "swap")
 START, END, BAR = 0.15, 0.60, 0.03
 CASES = [(4.0, 3), (4.0, 4), (4.0, 5), (4.0, 6), (5.0, 5), (5.0, 6)]
 
@@ -423,11 +424,14 @@ def pair():
             for name, linear, wave in (("linear wave", True, True), ("whole equations outside", False, True), ("linear, no free wave", True, False)):
                 at = []
                 for N in (28, 40):
-                    at.append(leaves(*outside(o, S, Z, linear, wave, N), o)[0])
+                    x, F = outside(o, S, Z, linear, wave, N)
+                    at.append(leaves(x, F, o)[0])
+                if (D, k, Z, name) == (4.0, 4, 0.6, "linear wave"):
+                    curve = [(4, 4, f"{u:.2f}", "F", f"{np.interp(u, x, F):.5f}") for u in np.arange(START, x[-1], 0.01)]
                 ok &= at[1] is None
                 rows += [(D, k, f"{name}, edge ln(r/T) = {Z:g}", "3 % off at", f"{at[1]:.3f}"), (D, k, f"{name}, edge ln(r/T) = {Z:g}", "the same, 28 points", f"{at[0]:.3f}")]
                 print(f"D {D:g} solution {k} edge {Z}: {name}: 3 % off at {at[1]:.3f} ({at[0]:.3f} with 28 points)")
-    save({"pair": rows, "edge": table})
+    save({"pair": rows, "edge": table, "pair curve": curve})
     return verdict(ok, "the pair gives F within 3 % until 60 %")
 
 
@@ -460,10 +464,124 @@ def join():
             ok &= "no" not in ends["joined"].split()
             rows += [(4, k, share, "rms of the field left out", f"{miss:.5f}"), (4, k, share, "solved ray", ends["solved"]), (4, k, share, "joined ray", ends["joined"])]
             print(f"solution {k} from {share:g} of the rest before: left out {miss:.4f} (rms of the rate); solved ray: {ends['solved']}; joined: {ends['joined']}")
-    save({"join": rows})
+    swap, S = [], {k: Solved(4.0, k) for k in (3, 4, 6)}
+    for before in (1.5, 3.75):
+        for k in (3, 4):
+            r, far = ({v: (S[v].ray(t), t) for v, t in ((v, -math.log(1 + before / S[v].L)) for v in (k, 6))}[v] for v in (k, 6))
+            (r, t), (far, t6) = r, far
+            z, z6 = r[1] - t + math.log(S[k].L), far[1] - t6 + math.log(S[6].L)
+            g = np.linspace(max(z[0], z6[0]), min(z[-1], z6[-1]), 6001)
+            a, b = -make_interp_spline(z, r[3], k=5)(g), -make_interp_spline(z6, far[3], k=5)(g)
+            on = (1 + np.tanh((g - float(np.interp(-t, r[0], z))) / 0.1)) / 2
+            v, g = a * (1 - on) + b * on, g - math.log(S[k].L + before)          # in units of the time left in solution k
+            I = make_interp_spline(g, v, k=5).antiderivative()
+            _, tau, F = follow(2, *start(2, g, I(g) - I(g[0]) + v[0], v), 0.42 - t)
+            x = (S[k].L + before) * (1 - np.exp(-tau)) - before
+            w = make_interp_spline(x, -F / (S[k].L + before) * np.exp(tau), k=3)
+            x0 = brentq(w, -0.3, 0.3)
+            l = 1 / math.sqrt(w.derivative()(x0))
+            got = [float(w(x0 + u * l)) * l for u in (1.0, 1.5, 2.0)]
+            swap += [(4, k, f"6 outside from {before:g} l before, x {u:g} l", nm, f"{val:.4f}") for u, val in zip((1.0, 1.5, 2.0), got) for nm, val in (("omega l", val), ("own", S[k].omega(u)), ("solution 6", S[6].omega(u)))]
+            print(f"solution {k} inside, 6 outside, from {before:g} l before: omega l at 1, 1.5, 2 l " + ", ".join(f"{val:.3f}" for val in got) + "; own " + ", ".join(f"{S[k].omega(u):.3f}" for u in (1.0, 1.5, 2.0)) + "; solution 6 " + ", ".join(f"{S[6].omega(u):.3f}" for u in (1.0, 1.5, 2.0)))
+    save({"join": rows, "swap": swap})
     return verdict(ok, "the arriving course and Kol's reversal alone turn the center")
 
 
+
+def plot():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    import solution_colors
+    color = solution_colors.ramp([1, 2, 3, 4, 5, 6])
+
+    def curve(svg, X, Y, pts, c, width=2.4, dash=""):
+        svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="{width}"' + (f' stroke-dasharray="{dash}"' if dash else "") + ' points="' + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in pts) + '"/>')
+
+    def dots(svg, X, Y, pts, c, r=5):
+        for a, b in pts:
+            svg.add(f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="{r}" fill="{c}" stroke="{G.SURFACE}"/>')
+
+    def head(svg, x, y, title, *text):
+        svg.text(x, y, title, size=15, fill=G.INK, weight="bold")
+        for i, v in enumerate(text):
+            svg.text(x, y + 20 + 16 * i, v, size=12)
+    get = lambda t, k, name, what=None: [(float(r["value"] if what is None else r["at"]), r) for r in rows_of(t) if r["solution"] == str(k) and name(r)]  # noqa: E731
+    svg, w, h = G.Svg(1120), 460, 300
+    # A: one course
+    o = Course(4.0, 4)
+    head(svg, 16, 24, "The field on one light ray gives the center's course. The edge relation does not.",
+         "Four dimensions, solution 4. Pale: the solved rate F of the center. Green dots: calculated from the field on", "one light ray at 0.15. Gray: the same ray without the free wave. Orange: linear wave and edge relation.")
+    top = 92
+    X, Y = G.axes(svg, 70, top, w, h, (0.1, 0.65), (1.2, 3.2), "time since the last reversal, share of the time to the next", "rate F of the center")
+    xs = np.linspace(0.13, 0.63, 200)
+    curve(svg, X, Y, [(x, o.F(x * o.h)) for x in xs], color[4], 9)
+    C = {}
+    for r in rows_of("curve"):
+        if r["solution"] == "4":
+            C.setdefault(r["at"], []).append((float(r["name"]), float(r["value"])))
+    inside = lambda P: [p for p in P if 1.2 < p[1] < 3.2]  # noqa: E731
+    curve(svg, X, Y, inside(C["no wave, core rate F"] if "no wave, core rate F" in C else C["no wave, core rate 1/beta"]), G.INK_SOFT, 2.4, "6 4")
+    curve(svg, X, Y, inside([(float(r["at"]), float(r["value"])) for r in rows_of("pair curve")]), G.SERIES[1], 2.8)
+    dots(svg, X, Y, C["whole field"][::4], G.SERIES[2], 5.5)
+    # B: growth
+    x1 = 640
+    head(svg, x1 - 54, 24, "But a small change of that field grows, faster in each further solution", "Four dimensions, solutions 3 to 6. How much larger the change of F is, in parts of F, than a change of the", "ingoing wave at 0.15 that is chosen to do the most.")
+    Xa, Ya = G.Axis(0.15, 0.62, x1, x1 + w - 20), G.Axis(3.0, 1e6, top + h, top, log=True)
+    for v in (0.2, 0.3, 0.4, 0.5, 0.6):
+        svg.line(Xa(v), top, Xa(v), top + h, G.GRID)
+        svg.text(Xa(v), top + h + 15, f"{v:g}", size=11, anchor="middle")
+    for v, s in ((10, "10"), (100, "100"), (1e3, "1000"), (1e4, "10 000"), (1e5, "100 000"), (1e6, "10⁶")):
+        svg.line(x1, Ya(v), x1 + w - 20, Ya(v), G.GRID)
+        svg.text(x1 - 6, Ya(v) + 4, s, size=11, anchor="end")
+    svg.text(x1 + w / 2 - 10, top + h + 34, "time since the last reversal, share of the time to the next", size=12, fill=G.INK, anchor="middle")
+    for k in (3, 4, 5, 6):
+        P = [(float(r["at"]), float(r["value"])) for r in rows_of("grow") if r["D"] == "4.0" and r["solution"] == str(k) and r["name"] == "growth"]
+        P = [p for p in P if p[1] > 3 and p[0] > 0.25]
+        curve(svg, Xa, Ya, P, color[k], 3)
+        svg.text(Xa(P[-1][0]) - 6, Ya(P[-1][1]) - 9, f"solution {k}", size=13, fill=color[k], anchor="end", weight="bold")
+    # C: one course in own units
+    top2 = top + h + 142
+    head(svg, 16, top2 - 68, "In the core's own units every solution leaves the reversal on one course", "Four dimensions, solutions 3 to 6, from before a reversal until the next one. The unit l is set by the steepness of the reversal.",
+         "Right: each solution drops off the common course only when its own next reversal comes, where its curve shoots up.")
+    X, Y = G.axes(svg, 70, top2, 1010, 250, (-6, 7), (0, 3), "time since the reversal at the center, in units of l", "strength of the field, rate per time × l", yfmt=lambda v: f"{v:g}")
+    for k in (3, 4, 5, 6):
+        o = Course(4.0, k)
+        x = np.r_[np.linspace(-6, o.L - 1e-3, 1500)]
+        v = np.abs(o.omega(x))
+        i = np.argmax((v > 3) & (x > 3)) or len(x)
+        curve(svg, X, Y, list(zip(x[:i], v[:i])), color[k], 3.2)
+        svg.line(X(o.L), top2 + 4, X(o.L), top2 + 20, color[k], 3)
+    for i, k in enumerate((3, 4, 5, 6)):
+        svg.text(X(-5.6) + 90 * i, top2 + 22, f"solution {k}", size=13, fill=color[k], weight="bold")
+    svg.text(X(6.05), top2 + 48, "next reversals", size=12, anchor="end")
+    low = G.footnote(svg, ["center_initial.py plot; notes/CENTER_INITIAL.md", "nothing is fitted; the solved rate comes from solution_harmonics.csv"], None, [], top2 + 300)
+    one = svg.finish(low)
+    # the rays
+    svg, w, h = G.Svg(1120), 460, 190
+    names = (("3.75 l before, r/l", "Just before"), ("at the reversal, r/l", "At the reversal"))
+    svg.text(16, 24, "Around a reversal the field is nearly the same in solutions 3 to 6, out to each one's light cone", size=16, fill=G.INK, weight="bold")
+    svg.text(16, 44, "Four dimensions. Read along one light ray that leaves the center, distances in the core's own unit l. Left: 3.75 l before the center's reversal, 0.45 in −ln T for solution 4. Right: at it.", size=12)
+    svg.text(16, 60, "Solution 3 is drawn widest and 6 thinnest, so that all can be seen. The ticks at the top mark each solution's light cone: this is where they differ.", size=12)
+    for c, (name, _) in enumerate(names):
+        for j, (what, label, lim) in enumerate((("2m/r", "strength of gravity, 2m/r", (0, 0.6)), ("field less center", "field less its value at the center", (-1, 8)), ("rate outward", "rate of the field along the ray", (-1, 1.4)))):
+            x0, y0 = 76 + 540 * c, 92 + j * (h + 62)
+            X, Y = G.axes(svg, x0, y0, w, h, (-3, 9), lim, "distance from the center, ln(r/l)", label, yfmt=lambda v: f"{v:g}")
+            for k in (3, 4, 5, 6):
+                P = [(float(r["at"].split("^")[1]), float(r["value"])) for r in rows_of("ray") if r["solution"] == str(k) and r["name"] == what and r["at"].startswith(name + " =")]
+                curve(svg, X, Y, P, color[k], {3: 10, 4: 7, 5: 4.5, 6: 2}[k])
+                cone = next(float(r["value"]) for r in rows_of("ray") if r["solution"] == str(k) and r["at"] == name and r["name"] == "ln r of the cone")
+                svg.line(X(cone), y0, X(cone), y0 + 14, color[k], 3)
+                if j == 0:
+                    svg.text(X(cone), y0 - 5, str(k), size=12, fill=color[k], anchor="middle", weight="bold")
+    low = G.footnote(svg, ["center_initial.py rays and plot; notes/CENTER_INITIAL.md"], None, [], 92 + 3 * (h + 62))
+    two = svg.finish(low)
+    if "check" in KW:
+        return verdict(open(SVG, encoding="utf-8").read() == one and open(SVG2, encoding="utf-8").read() == two, "the pictures are those of the program")
+    for path, text in ((SVG, one), (SVG2, two)):
+        open(path, "w", encoding="utf-8").write(text)
+    return True
+
+
 if __name__ == "__main__":
-    todo = {f.__name__: f for f in (rays, evolve, grow, pair, join)}.get(sys.argv[1] if len(sys.argv) > 1 else "")
+    todo = {f.__name__: f for f in (rays, evolve, grow, pair, join, plot)}.get(sys.argv[1] if len(sys.argv) > 1 else "")
     sys.exit(not todo() if todo else __doc__)

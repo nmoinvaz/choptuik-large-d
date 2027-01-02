@@ -8002,3 +8002,63 @@ pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.6",3 % off at,0.219
 pair,5.0,6,"whole equations outside, edge ln(r/T) = 0.6","the same, 28 points",0.219
 pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.6",3 % off at,0.172
 pair,5.0,6,"linear, no free wave, edge ln(r/T) = 0.6","the same, 28 points",0.173
+join,4,3,0.15,rms of the field left out,0.00285
+join,4,3,0.15,solved ray,reversal -0.0011 late
+join,4,3,0.15,joined ray,"horizon, no reversal, 1.28 before it"
+join,4,3,0.3,rms of the field left out,0.00645
+join,4,3,0.3,solved ray,reversal -0.0032 late
+join,4,3,0.3,joined ray,"horizon, no reversal, 1.00 before it"
+join,4,3,0.45,rms of the field left out,0.01136
+join,4,3,0.45,solved ray,reversal -0.0036 late
+join,4,3,0.45,joined ray,"horizon, no reversal, 0.95 before it"
+join,4,3,0.6,rms of the field left out,0.03186
+join,4,3,0.6,solved ray,reversal -0.0021 late
+join,4,3,0.6,joined ray,"horizon, no reversal, 0.68 before it"
+join,4,4,0.3,rms of the field left out,0.00282
+join,4,4,0.3,solved ray,reversal -0.0005 late
+join,4,4,0.3,joined ray,"horizon, no reversal, 1.21 before it"
+join,4,4,0.45,rms of the field left out,0.00452
+join,4,4,0.45,solved ray,reversal -0.0002 late
+join,4,4,0.45,joined ray,"horizon, no reversal, 1.16 before it"
+join,4,4,0.6,rms of the field left out,0.01088
+join,4,4,0.6,solved ray,reversal -0.0068 late
+join,4,4,0.6,joined ray,"horizon, no reversal, 1.08 before it"
+join,4,4,0.7,rms of the field left out,0.02615
+join,4,4,0.7,solved ray,reversal -0.0011 late
+join,4,4,0.7,joined ray,"horizon, no reversal, 0.75 before it"
+swap,4,3,"6 outside from 1.5 l before, x 1 l",omega l,0.7967
+swap,4,3,"6 outside from 1.5 l before, x 1 l",own,0.7807
+swap,4,3,"6 outside from 1.5 l before, x 1 l",solution 6,0.7929
+swap,4,3,"6 outside from 1.5 l before, x 1.5 l",omega l,0.8676
+swap,4,3,"6 outside from 1.5 l before, x 1.5 l",own,0.8456
+swap,4,3,"6 outside from 1.5 l before, x 1.5 l",solution 6,0.8629
+swap,4,3,"6 outside from 1.5 l before, x 2 l",omega l,0.8750
+swap,4,3,"6 outside from 1.5 l before, x 2 l",own,0.8484
+swap,4,3,"6 outside from 1.5 l before, x 2 l",solution 6,0.8701
+swap,4,4,"6 outside from 1.5 l before, x 1 l",omega l,0.7917
+swap,4,4,"6 outside from 1.5 l before, x 1 l",own,0.7842
+swap,4,4,"6 outside from 1.5 l before, x 1 l",solution 6,0.7929
+swap,4,4,"6 outside from 1.5 l before, x 1.5 l",omega l,0.8629
+swap,4,4,"6 outside from 1.5 l before, x 1.5 l",own,0.8500
+swap,4,4,"6 outside from 1.5 l before, x 1.5 l",solution 6,0.8629
+swap,4,4,"6 outside from 1.5 l before, x 2 l",omega l,0.8704
+swap,4,4,"6 outside from 1.5 l before, x 2 l",own,0.8529
+swap,4,4,"6 outside from 1.5 l before, x 2 l",solution 6,0.8701
+swap,4,3,"6 outside from 3.75 l before, x 1 l",omega l,0.7945
+swap,4,3,"6 outside from 3.75 l before, x 1 l",own,0.7807
+swap,4,3,"6 outside from 3.75 l before, x 1 l",solution 6,0.7929
+swap,4,3,"6 outside from 3.75 l before, x 1.5 l",omega l,0.8677
+swap,4,3,"6 outside from 3.75 l before, x 1.5 l",own,0.8456
+swap,4,3,"6 outside from 3.75 l before, x 1.5 l",solution 6,0.8629
+swap,4,3,"6 outside from 3.75 l before, x 2 l",omega l,0.8771
+swap,4,3,"6 outside from 3.75 l before, x 2 l",own,0.8484
+swap,4,3,"6 outside from 3.75 l before, x 2 l",solution 6,0.8701
+swap,4,4,"6 outside from 3.75 l before, x 1 l",omega l,0.7943
+swap,4,4,"6 outside from 3.75 l before, x 1 l",own,0.7842
+swap,4,4,"6 outside from 3.75 l before, x 1 l",solution 6,0.7929
+swap,4,4,"6 outside from 3.75 l before, x 1.5 l",omega l,0.8661
+swap,4,4,"6 outside from 3.75 l before, x 1.5 l",own,0.8500
+swap,4,4,"6 outside from 3.75 l before, x 1.5 l",solution 6,0.8629
+swap,4,4,"6 outside from 3.75 l before, x 2 l",omega l,0.8747
+swap,4,4,"6 outside from 3.75 l before, x 2 l",own,0.8529
+swap,4,4,"6 outside from 3.75 l before, x 2 l",solution 6,0.8701
