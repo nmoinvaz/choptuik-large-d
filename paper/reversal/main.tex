@@ -31,6 +31,12 @@
 
 \AtBeginDocument{\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}\setlength{\floatsep}{10pt plus 2pt minus 2pt}}
 \AtBeginDocument{\def\bibsection{\par\addvspace{14pt plus 4pt}\centerline{\rule{120pt}{0.5pt}}\nobreak\vskip 8pt\relax}}
+\makeatletter
+\def\section{\@startsection{section}{1}{\z@}{0.55cm plus 1ex minus .2ex}{0.3cm}{\normalfont\small\bfseries\centering}}
+\makeatother
+\makeatletter
+\AtBeginDocument{\g@addto@macro\normalsize{\setlength{\abovedisplayskip}{7pt plus 2pt minus 4pt}\setlength{\belowdisplayskip}{\abovedisplayskip}\setlength{\abovedisplayshortskip}{\abovedisplayskip}\setlength{\belowdisplayshortskip}{\abovedisplayskip}}\normalsize}
+\makeatother
 \begin{document}
 
 \title{Field reversals and singularities at complex time in discretely self-similar collapse}
@@ -407,7 +413,7 @@ The fit of the Fourier coefficients includes the cut. Without it the residue com
 
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 
-\bibitem{EE133} EE133 (Multipliers), Stanford University (2002), \url{https://web.stanford.edu/class/ee133/handouts/lecturenotes2002/notes4multipliers.pdf}.
+\bibitem{EE133} Multipliers, lecture notes of the course EE133, Stanford University (2002), \url{https://web.stanford.edu/class/ee133/handouts/lecturenotes2002/notes4multipliers.pdf}.
 
 \bibitem{SteiningerEtAl2016} A. Steininger, J. Maier and R. Najvirt, The metastable behavior of a Schmitt-trigger, in \emph{22nd IEEE International Symposium on Asynchronous Circuits and Systems}, p.~57 (2016), arXiv:2006.08319.
 
