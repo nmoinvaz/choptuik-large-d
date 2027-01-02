@@ -113,9 +113,16 @@ table keeps the state on n0 = 14, F_least 1.3691, as an unused row; put in its p
 
 ## The angle a rest would turn (`center_least.py angle`)
 
-Forecast, before any solution 8 near D 9: b h/w₀ there is 0.984 ± 0.006 (b h = 0.727), where b h is the slope of η per
-share from 0.15 to 0.6 and w₀ = 2 arcoth √(D − 1). Steps in k of solutions 4 to 7 give 0.982, and 0.927 at D 11.6, where
-solution 8 has 0.932; the ± is a guess at that miss.
+b h is the slope of η per share of h, and w₀ = 2 arcoth √(D − 1) the angle of one exact reversal. **Whether b h < w₀
+depends on the shares read.** It holds at every point over 0.15 to 0.6 (404 points; solutions 2 to 7 reach 0.58, 0.72,
+0.80, 0.87, 0.92, 0.95 of w₀), 0.2 to 0.6 and 0.15 to 0.7. It fails over 0.1 to 0.5 (93 of 374 points, up to 1.21),
+0.15 to 0.5 (73) and 0.2 to 0.5 (49), where the line is straighter. It is on the signed b h: 12 points are below −w₀.
+The angle itself, the largest η of a rest less η at share 0.15, is at most 0.47 w₀ (402 points). Over 0.15 to 0.6 the
+largest part is not shown to go to 1: three forms from solutions 2, 3, 4 up to 7 give 1.03 to 1.77. At fixed D they
+give 0.80 ± 0.06 (D 4), 0.95 ± 0.02 (7), 1.07 ± 0.07 (8), half the spread of the forms; at D 5, 6 it turns down in k.
+Forecast, made before solution 8 near D 9 was in the table: b h/w₀ = 0.984 ± 0.006 there (b h = 0.727). Steps in k of
+solutions 4 to 7 give 0.982, and 0.927 at D 11.6, where solution 8 has 0.932. A geometric carrying-on puts solution 9
+at 1.003, too close to 1 to call. Missed: that all windows hold, and that the angle itself passes 1 at large D.
 
 ## Differences from the numbers quoted before
 
