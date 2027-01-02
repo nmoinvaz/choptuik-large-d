@@ -265,12 +265,12 @@ class State:
 
     def levels(s):
         """ln r(t, x), as solver/newmath/reversal_chain.py builds it."""
-        la = s.la
+        from scipy.interpolate import CubicSpline
         t = 2 * np.pi * np.arange(8192) / 8192
         xs = np.array(s.st["nodes"])
         means = [s.rs.fourier(s.st["f"]["s2"][x], t, False).mean() / x for x in xs] + [(s.st["p"] + s.st["m"]).mean()]
-        c = la.polyfit(np.append(xs, 1.0)**2, means, min(7, len(xs) - 1))[::-1]
-        s.level = lambda x: math.log(x) - sum(a * x**(2 * i + 2) / (2 * i + 2) for i, a in enumerate(c)) / 2 / s.mu  # mean of ln r at x
+        area = CubicSpline(np.append(xs, 1.0)**2, means).antiderivative()
+        s.level = lambda x: math.log(x) - float(area(x * x) - area(0)) / 4 / s.mu  # mean of ln r at x
         s.grid, s.waves = t, {}
 
     def lnr(s, t, x):
