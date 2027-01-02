@@ -11,9 +11,12 @@ $`C = 2m/r^{n-1}`$, which is 1 at a horizon. The reversal and the rests are thos
 1. **The law of one reversal is that of a small magnet switched by a field** (*exact*). The magnet has one easy axis.
    The field lies along it and is $`\sqrt{D-1}`$ times the anisotropy field.
 2. **At low D an echoing solution is close to a magnet whose field switches sides every half period** (*numerical
-   evidence*). Nothing is fitted. Solution 1 reaches 0.817 of a full turn at D = 4, the magnet 0.865.
-3. **It is not at higher D.** Solution 1 is 0.14 below the magnet at D 8.25 and 0.57 at D 60. A forecast that it would
-   hold there missed.
+   evidence*). Nothing is fitted. Solution 1 reaches 0.817 of a full turn at D = 4, the magnet 0.865. For solutions 3
+   and up the largest rate is a weak test: it is nearly always within 0.005 of 1. Its distance from 1 is 1.2 to 3.2
+   times the magnet's.
+3. **Solution 1 leaves the magnet at both ends.** It is 0.14 below the magnet at D 8.25 and 0.57 at D 60. Below D 3.06
+   it is above the magnet, by 0.06 at D 3.06, 0.38 at D 3.0006 and 0.46 near D 3.000006. A forecast that it would hold
+   at higher D missed.
 4. **A rest needs gravity at 1/(D − 2) of a horizon's** (*exact* for the static solution). So near D = 3 a rest sits at
    the edge of a horizon, and at D = 3 there is none.
 5. **Toward D = 3 each swing of solution 1 splits in two** (*numerical evidence*). The second hump is born at D 3.1997.
@@ -31,6 +34,8 @@ field, and α the damping. The Landau–Lifshitz equation gives, whatever the pr
 This is *checked symbolically* (`exact`). Bazaliy[^bazaliy] has it for the angle in his Appendix D. It is the law of
 the reversal, $`dg/d\tau = (1-g^2)(s+g)`$, with g = m_z, h = s and τ = αt.
 
+- The same law stands inside black holes with a scalar field and in cosmology ([LIT_REVIEW.md](LIT_REVIEW.md), addendum
+  of 2027-01-02). Any cubic with three zeros takes this form, so it shows no relation between these systems.
 - Above h = 1 the magnet switches by itself. Here s exceeds 1 at every D above 2, so a rest is an unstable balance. The
   deviation 1 + g grows at the rate 2(s − 1).
 - A magnet turns back only when its field is reversed. The solution's next reversal is the mirror image of the last, as
@@ -61,17 +66,21 @@ So D and the period give its largest turn g₁. For long periods $`1-g_1`$ falls
 *At rest* is |g| within 0.1 of 1. Solution 1 never rests at these D. Over half a period at D = 4 its rate differs from
 the magnet's by 0.044 on average. With $`\sqrt{D-2}`$ in place of $`\sqrt{D-1}`$ the bars fail.
 
-At higher D solution 1 leaves the magnet:
+Solution 1 leaves the magnet at higher D and toward D = 3
+([reversal_switch_swing.csv](../solver/newmath/reversal_switch_swing.csv)):
 
 | D | largest rate, solved | magnet |
 |---|---|---|
+| 3.000006 | 1.157 | 0.699 |
+| 3.0006 | 0.945 | 0.564 |
+| 3.06 | 0.744 | 0.681 |
 | 8.25 | 0.793 | 0.934 |
 | 14 | 0.708 | 0.963 |
 | 20.04 | 0.640 | 0.977 |
 | 32.02 | 0.548 | 0.990 |
 | 60 | 0.429 | 0.998 |
 
-There $`\sqrt n`$ times the largest rate rises slowly, 1.98 at D 8.25 and 3.27 at D 60.
+At the higher D $`\sqrt n`$ times the largest rate rises slowly, 1.98 at D 8.25 and 3.27 at D 60.
 
 ## 3. What a rest costs
 
