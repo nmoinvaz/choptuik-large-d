@@ -12,11 +12,20 @@ sqrtlaw.py, notes/SQRTLAW.md; no fitted number), z a shape with A_z = 1e-3 omega
 is S.  No number of any solution enters.  One solve gives a reading at each power, each at its own S.
 
     chain OUT W J M A2,A2,... --exe=FILE [--a=SCALE | --size=75] [--tol=1e-10] [--threads=1]
-        solves up from small A to each alpha^2 in turn; appends every tenth power's reading to OUT/read_wW_JJ_MM.csv
+        solves up from small A to each alpha^2 in turn; appends every third power's reading to OUT/read_wW_JJ_MM.csv
         and keeps each converged state in OUT/wW_aA2_JJ_MM.txt.gz with its g in OUT/states.csv.  LADDER_NUM and
         LADDER_WORDS choose the solver's words.  --sqrtlaw=DIR finds sqrtlaw.py when it is not beside this file.
     read STATES
         the readings of the kept states once more from OUT/states.csv, with no solve
+    table READ.csv ...
+        one value for each omega, alpha^2, J, M and scale: the mean of ln tau over the smallest S, across as many whole
+        periods pi/omega of ln S as the readings span (two at most); spread is the standard deviation over that window:
+        data/tailfac.csv
+    balance [--n=10,15,24,33,45,60] [--tau=table|one] [--drop=OMEGA] [--mutate=label]
+        the periods from the balance ln tau - ln K = size, cond/2 = n - 5/4 + arg tau / 2 pi (K a quarter turn back),
+        with ln|K| = 1.5 ln omega + 2.10 - 9.98/omega or 2 ln omega + 0.19 - 23.3/omega^2, tau from data/tailfac.csv and no
+        number taken at a solution; compared with data/ladder_law_states.csv: data/tailfac_balance.csv.  --tau=one leaves
+        tau out, --drop leaves one omega of the table out, --mutate=label takes n - 1/4 for n - 5/4
 """
 
 import csv
@@ -41,7 +50,7 @@ import ladder_law as law  # noqa: E402
 import ladder_law_tail as tail  # noqa: E402
 
 HEAD = "omega alpha2 k J M a A power S S_over_S0 ln_abs_g re_ln_tau im_ln_tau re_lin im_lin re_A im_A size_condition".split()
-STEP = 10
+STEP = 3
 CUT = 0.8  # the part of A(S)'s finite range that is used; beyond it A - S goes on as a straight line
 ZERO = 1e-3  # A / omega of the shape that stands for the linear equations
 
@@ -96,7 +105,7 @@ def late_with(k, w, a, j, factor, N=6000):
 
 def readings(w, k, a, Y0_first, g, mode):
     """rows (power, S, S/S0, ln|g|, ln tau, the same with the linear equations' factor alone, A at S) at the powers
-    j + 1 = J + 1, J - 9, ... above e^20 that read S below S0.  Y0_first is the first harmonic of the powers 0..J,
+    j + 1 = J + 1, J - 2, ... above e^20 that read S below S0.  Y0_first is the first harmonic of the powers 0..J,
     g that of the power J + 1."""
     J = len(Y0_first) - 1
     first = np.r_[Y0_first[:, 0], g]
@@ -181,6 +190,106 @@ def again(states):
         print(alpha2, J, M, flush=True)
 
 
+def window(omega, S, t):
+    """the mean and the standard deviation of t over whole periods pi / omega of ln S from the smallest S on, sampled
+    evenly in ln S; and the number of periods and the window"""
+    x = np.log(S)
+    order = np.argsort(x)
+    x, t = x[order], t[order]
+    period = np.pi / omega
+    n = int(min(2, (x[-1] - x[0]) / period))
+    if not n:
+        return t.mean(), t.std(), 0, float(np.exp(x[0])), float(np.exp(x[-1]))
+    u = x[0] + period * n * (np.arange(200 * n) + 0.5) / (200 * n)
+    y = np.interp(u, x, t.real) + 1j * np.interp(u, x, t.imag)
+    return y.mean(), y.std(), n, float(np.exp(x[0])), float(np.exp(x[0] + n * period))
+
+
+def table(paths):
+    G = {}
+    for path in paths:
+        for r in csv.DictReader(open(path)):
+            key = float(r["omega"]), float(r["alpha2"]), int(r["J"]), int(r["M"]), float(r["a"])
+            G.setdefault(key, {})[int(r["power"])] = r
+    out = []
+    for key, rows in sorted(G.items()):
+        omega, alpha2, J, M, a = key
+        rows = list(rows.values())
+        S = np.array([float(r["S"]) for r in rows])
+        t = np.array([complex(float(r["re_ln_tau"]), float(r["im_ln_tau"])) for r in rows])
+        t = t.real + 1j * np.unwrap(t.imag[np.argsort(S)])[np.argsort(np.argsort(S))]
+        v, spread, n, lo, hi = window(omega, S, t)
+        S0 = tail.action(shape_k(alpha2))[1]
+        out.append([omega, alpha2, J, M, a, f"{lo:.5f}", f"{hi:.5f}", f"{lo / S0:.3f}", n, f"{v.real:.5f}",
+                    f"{v.imag:.5f}", f"{spread:.5f}", rows[0]["size_condition"]])
+        print(*out[-1])
+    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods re_ln_tau im_ln_tau spread size_condition"
+    with open(f"{HERE}/data/tailfac.csv", "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([head.split()] + out)
+
+
+K_FORMS = {"1.5 ln": lambda w: 1.5 * np.log(w) + 2.10 - 9.98 / w, "2 ln": lambda w: 2 * np.log(w) + 0.19 - 23.3 / w**2}
+
+
+def values():
+    """{omega: (alpha^2, ln tau)} from data/tailfac.csv: for each shape the row of the most harmonics and then powers,
+    the angle continued from alpha^2 = 0"""
+    best = {}
+    for r in csv.DictReader(open(f"{HERE}/data/tailfac.csv")):
+        key = float(r["omega"]), float(r["alpha2"])
+        if int(r["periods"]) and (key not in best or (int(r["M"]), int(r["J"])) > best[key][0]):
+            best[key] = (int(r["M"]), int(r["J"])), complex(float(r["re_ln_tau"]), float(r["im_ln_tau"]))
+    out = {}
+    for omega in sorted({w for w, _ in best}):
+        a2 = np.array(sorted(x for w, x in best if w == omega))
+        t = np.array([best[omega, x][1] for x in a2])
+        angle = np.unwrap(np.r_[0, t.imag])[1:]
+        out[omega] = a2, t.real + 1j * angle
+    return out
+
+
+def interpolant(table_, drop=None):
+    """tau(omega, alpha^2) from the table: a natural cubic spline of ln tau / alpha^2 in alpha^2 at each omega, then one in
+    omega; over omega that reach the shape within 0.07 above their last point"""
+    from scipy.interpolate import CubicSpline
+
+    lines = {w: (CubicSpline(a2, t / a2, bc_type="natural"), a2[-1]) for w, (a2, t) in table_.items()
+             if len(a2) > 3 and (drop is None or abs(w - drop) > 1e-3)}
+
+    def ln_tau(omega, alpha2):
+        ws = [w for w, (_, last) in lines.items() if alpha2 < last + 0.07]
+        v = [lines[w][0](alpha2) for w in ws]
+        return alpha2 * CubicSpline(ws, v, bc_type="natural")(omega)
+
+    return ln_tau
+
+
+def balance(ns, tau, drop, mutate):
+    from scipy.optimize import fsolve
+
+    stored = {int(r["solution"]): r for r in csv.DictReader(open(f"{HERE}/data/ladder_law_states.csv"))}
+    ln_tau = (lambda w, a2: 0j) if tau == "one" else interpolant(values(), drop)
+    label = -0.25 if mutate == "label" else -1.25
+    out = []
+    for name, ln_K in K_FORMS.items():
+        for n in ns:
+            def miss(v):
+                w, k = v[0], float(np.exp(v[1]))
+                half, size = tail.conditions(k, w)[0] / 2, tail.conditions(k, w)[1]
+                t = ln_tau(w, (1 - k) / (1 + k))
+                return [t.real - ln_K(w) - size, half - n - label - t.imag / 2 / np.pi]
+
+            # the start: omega^2 = 1.9 n and the limit's shape, not the stored solution
+            v, info, ok, why = fsolve(miss, [np.sqrt(1.9 * n + 20), np.log(0.05)], full_output=True, xtol=1e-10)
+            w, k = float(v[0]), float(np.exp(v[1]))
+            solved = ok == 1 and max(abs(x) for x in miss(v)) < 1e-6
+            d, true = 2 * np.pi / w, 2 * np.pi / float(stored[n]["omega"])
+            out.append([name, n, int(solved), f"{w:.6f}", f"{(1 - k) / (1 + k):.5f}", f"{d:.6f}", f"{true:.6f}",
+                        f"{100 * (d / true - 1):+.4f}"])
+            print(*out[-1])
+    return out
+
+
 def solve(tmp, M, J, a, w, Y, Z, threads):
     lc.write(f"{tmp}/in", M, J, a, w, Y, Z)
     t = subprocess.run(
@@ -253,5 +362,14 @@ if __name__ == "__main__":
               float(OPT.get("size", 75)), OPT.get("threads", "1"))
     elif v[:1] == ["read"]:
         again(v[1])
+    elif v[:1] == ["table"]:
+        table(v[1:])
+    elif v[:1] == ["balance"]:
+        rows = balance([int(x) for x in OPT.get("n", "10,15,24,33,45,60").split(",")], OPT.get("tau", "table"),
+                       float(OPT["drop"]) if "drop" in OPT else None, OPT.get("mutate", ""))
+        if "n" not in OPT and OPT.get("tau", "table") == "table" and "drop" not in OPT and "mutate" not in OPT:
+            with open(f"{HERE}/data/tailfac_balance.csv", "w", newline="") as f:
+                csv.writer(f, lineterminator="\n").writerows(
+                    ["K solution solved omega alpha2 Delta Delta_stored percent".split()] + rows)
     else:
         sys.exit(__doc__)
