@@ -2,8 +2,7 @@
 
 n = D − 2, s = √(D − 1), w₀ = 2 arcoth s, m² = 2 − n/4, λ_q = (nh/2 + iπ(2q + 1))/w₀. The rate at the center is
 arcoth F = y₀ + b t, t the time of the (ln r, φ) plane. Unknowns h, b, y₀ and one offset c₀ of the line ln(r/T) = 0.
-Numbers are computed, the derivation is *formal*. Script and table:
-[rest_slope_second.py](../solver/newmath/rest_slope_second.py), [csv](../solver/newmath/rest_slope_second.csv).
+*Formal* derivation: [script](../solver/newmath/rest_slope_second.py), [table](../solver/newmath/rest_slope_second.csv).
 
 **Verdict.** This calculation gives **no h and no b.** At the second power the core's wave, taken as a saddle of the
 analytic law, is e^7.7 to e^12.5 times what the tails leave (D 3.5 to 5, |b| ≤ 0.06), so the four equations have no
@@ -77,4 +76,5 @@ its table of solved values reproduce, and its `check` and `score` exit 0. `again
 ## Checks
 
 `check` and `against` exit 0. Exit 1 as they must: `equation --mutate=coef`, `tails --mutate=sign`,
-`core --mutate=source`, `wave --mutate=corr`, `scan --mutate=same`, `against --mutate=onecurve`.
+`core --mutate=source`, `wave --mutate=corr`, `scan --mutate=same`, `against --mutate=onecurve`. Logs, with those of
+the other calculation's commands: folder I1326-slope2-desktop-pc of the third raw-data repository, commit 7f043b8.
