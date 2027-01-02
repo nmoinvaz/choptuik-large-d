@@ -203,10 +203,10 @@ at the cone asks for more digits than the stored states have, so solution 4 and 
   the values of the neighboring field in its place the miss is 0.67 (`table --mutate=swap`).
 - **The larger part of the gap is the model of the center,** 0.287 against 0.132: the tail of a drifting core, the cut
   ends and the weight by passages. The other part is beyond linear theory. It falls with longer rests.
-- **Depth.** From ln(r/T) = 1.5 to the farthest curve, 0.5 inside the cone, the answer moves by 0.06 to 0.10 at the
-  seven fields near h = 4.5 to 4.8 with a small A and at h = 5.35, and by 0.01 to 0.03 at the others. At the first ones
-  a part of the miss is thus made between these curves. The rest stays at every depth, so it is made still farther out
-  or along the two lines. Where exactly is not settled.
+- **Depth.** From ln(r/T) = 1.5 to the farthest curve, 0.5 inside the cone, the answer moves by 0.06 to 0.10 at seven
+  fields between h = 4.5 and 4.8 and at h = 5.35, and by 0.01 to 0.03 at the others. At the first ones a part of the
+  miss is thus made between these curves. The rest stays at every depth, so it is made still farther out or along the
+  two lines. Where exactly is not settled.
 - **Not read: the curve at 0.7.** The weight grows too fast inward there. At 1.1 a first run gave answers 0.07 to 0.1
   away from those at 1.5. So point 2 of the forecast is open.
 - **The area w of each field in c_t** (one line, `table`): the rms goes from 0.132 to 0.114. It has the right sign and
