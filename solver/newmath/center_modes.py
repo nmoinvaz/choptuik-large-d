@@ -31,9 +31,10 @@ from scipy.integrate import solve_ivp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
 OUT, SVG = os.path.join(HERE, "center_modes.csv"), os.path.join(HERE, "center_modes.svg")
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
-ORDER, MATCH = 12, 2.0  # order of the series in the powers of the core, and the place zm of the matching
+ORDER, MATCH = 12, 2.0  # order of the series in the powers of the core, and the largest place zm of the matching
 BOTTOM, TOP, LEFT = 0.03, 12.0, -6.0  # the box of the search: BOTTOM < Im lambda < TOP, Re lambda > LEFT
 # D: measured time between the first two turns; F at the first turn, midway, at the second (top stored solution; D 5.4
 # has none there, so its beat and F are the quoted ones)
@@ -164,11 +165,18 @@ def integrate(n, F, lam, zm, z0=-9.0, rtol=1e-12):
     return sol.y[:, -1]
 
 
+def match(n, F):
+    """where to match. The incoming wave falls against the outgoing one as e^((in - out) z) on the left of the box, and
+    must stay far above rounding there"""
+    out, inn = waves(n, F, LEFT)
+    return min(MATCH, max(1.0, 14 / abs(inn - out)))
+
+
 class Delta:
     """Delta(lambda) of one core; sheet 1 takes the other root, which is the continuation through the cut"""
 
-    def __init__(self, n, F, sheet=0, K=ORDER, zm=MATCH, z0=-9.0, rtol=1e-12):
-        self.core, self.sheet, self.zm, self.z0, self.rtol, self.seen = Core(n, F, K), sheet, zm, z0, rtol, {}
+    def __init__(self, n, F, sheet=0, K=ORDER, zm=None, z0=-9.0, rtol=1e-12):
+        self.core, self.sheet, self.zm, self.z0, self.rtol, self.seen = Core(n, F, K), sheet, zm or match(n, F), z0, rtol, {}
 
     def parts(self, lam):
         """(disturbance - forced) and the outgoing wave, both (p1, m1) at zm"""
@@ -205,13 +213,13 @@ class Delta:
         return out
 
     def poles(self, box):
-        """[(pole, order)] in the box; a resonance whose residue vanishes has order 0 and is left out"""
+        """[(pole, order)] in the box; a resonance whose residue vanishes has order 0 and is left out. The probes are far
+        closer than any zero that a search could tell from the pole"""
         out = []
         for x in self.resonances(box):
-            r = 1e-3
-            order = -round(winding(self, (x.real - r, x.real + r, x.imag - r, x.imag + r)))
-            if order > 0:
-                out.append((x, order))
+            grow = abs(self(x + 1e-8 * np.exp(0.7j))) / abs(self(x + 1e-5 * np.exp(0.7j)))
+            if grow > 3:
+                out.append((x, max(1, round(math.log(grow) / math.log(1000)))))
         return out
 
 
@@ -248,19 +256,25 @@ def secant(f, a, b):
 
 
 def zeros(D_, box):
-    """every zero of Delta in the box, by halving until each part holds one"""
-    poles = D_.poles(box)
-    count = winding(D_, box) + (0 if MUT == "count" else sum(o for _, o in poles))
-    assert abs(count - round(count)) < 0.05, f"winding {count} in {box}"
+    """every zero of Delta in the box: the poles are multiplied out, then the box is halved until each part holds one"""
+    poles = [] if MUT == "count" else D_.poles(box)
+
+    def clean(x):
+        return D_(x) * np.prod([(x - p) ** o for p, o in poles])
+
+    return halve(clean, box)
+
+
+def halve(f, box):
+    count = winding(f, box)
+    assert abs(count - round(count)) < 0.05 and count > -0.5, f"winding {count:.2f} in {box}"
     count = round(count)
     if count == 0:
         return []
     wide, high = box[1] - box[0], box[3] - box[2]
     if count == 1 and max(wide, high) < 2.5:
-        def clean(x):
-            return D_(x) * np.prod([(x - p) ** o for p, o in poles])
         mid = complex((box[0] + box[1]) / 2, (box[2] + box[3]) / 2)
-        x = secant(clean, mid, mid + 0.04 + 0.03j)
+        x = secant(f, mid, mid + 0.04 + 0.03j)
         if x is not None and box[0] < x.real < box[1] and box[2] < x.imag < box[3]:
             return [x]
     if max(wide, high) < 2e-3:
@@ -272,7 +286,7 @@ def zeros(D_, box):
     else:
         y = box[2] + cut * high
         halves = (box[0], box[1], box[2], y), (box[0], box[1], y, box[3])
-    found = zeros(D_, halves[0]) + zeros(D_, halves[1])
+    found = halve(f, halves[0]) + halve(f, halves[1])
     assert len(found) == count, f"{len(found)} zeros found of {count} in {box}"
     return found
 
@@ -368,28 +382,35 @@ def measured():
 
 
 def one(job):
-    D, where, F = job
-    return job, modes(D - 2, F)
+    D, where, F, sheet = job
+    try:
+        return job, modes(D - 2, F, sheet=sheet), ""
+    except (RuntimeError, AssertionError) as e:
+        return job, [], str(e)
 
 
 def write(procs):
     F = turn_rates()
-    jobs = [(D, w, F[D][i]) for D in BEAT for i, w in enumerate(("first", "mid", "second")) if D != 5.4 or w == "mid"]
-    jobs += [(D, "range", x) for D in (4.0, 5.0) for x in (1.7, 2.5, 3.5)]
+    jobs = [(D, w, F[D][i], 0) for D in BEAT for i, w in enumerate(("first", "mid", "second")) if D != 5.4 or w == "mid"]
+    jobs += [(D, "range", x, 0) for D in (4.0, 5.0) for x in (1.7, 2.5, 3.5)]
+    jobs += [(D, "mid", F[D][1], 1) for D in BEAT]
+    failed = 0
     rows = []
     for D, (w, ratio) in measured().items():
         rows.append(("beat", D, "", "", "", w, "" if math.isnan(ratio) else ratio))
     with ProcessPoolExecutor(procs) as pool:
-        for (D, where, x), found in pool.map(one, jobs):
+        for (D, where, x, sheet), found, error in pool.map(one, jobs):
             lo, hi = segment(D - 2, x)
-            rows.append(("segment", D, where, x, "", lo, hi))
-            rows += [("mode", D, where, x, i, z.real, z.imag) for i, z in enumerate(found)]
-            print(f"D {D:g} {where:<6} F {x:.3f}: {len(found)} modes, first {found[0] if found else None}", flush=True)
+            failed += bool(error)
+            if not error:
+                rows.append(("segment" if not sheet else "segment2", D, where, x, "", lo, hi))
+            rows += [("mode" if not sheet else "mode2", D, where, x, i, z.real, z.imag) for i, z in enumerate(found)]
+            print(f"D {D:g} {where:<6} sheet {sheet + 1} F {x:.3f}: {error or f'{len(found)} modes, first {found[:2]}'}", flush=True)
             with open(OUT, "w", newline="") as out:
                 w_ = csv.writer(out, lineterminator="\n")
                 w_.writerow(("quantity", "D", "where", "F", "index", "re_or_omega", "im_or_ratio"))
                 w_.writerows([[f"{v:.9g}" if isinstance(v, float) else v for v in r] for r in rows])
-    return True
+    return verdict(not failed, f"{len(jobs) - failed} of {len(jobs)} cores counted")
 
 
 def read():
@@ -417,6 +438,9 @@ def fit():
         if MUT == "planted":
             z = z + [complex(math.log(ratio if ratio == ratio else 0.2) * w / math.pi, 1.02 * w)]
             z.sort(key=lambda x: -x.real)
+        if not z:
+            print(f"   {D:<4g} {where:<7} {F:<6.3f} {w:<7.3f} {ratio:<11.3f} | no complex mode with Re lambda > {LEFT:g}")
+            continue
         first, near = z[0], min(z, key=lambda x: abs(x.imag / w - 1))
 
         def swing(x):
@@ -433,27 +457,27 @@ def fit():
 def plot(check_only):
     import data_graphs as G
     beat, found = read()
-    W, H = 900, 470
-    svg = G.Svg(W)
-    svg.text(20, 26, "No decaying mode of a steady core matches the beat of the center after a reversal", size=16, weight="bold")
-    svg.text(20, 46, "modes: disturbances e^(λτ), regular at the center, no wave coming in; taken at the rate F midway between the first two turns", size=12)
-    panels = (("frequency Im λ", "frequency (radians per unit of τ)", 0, 8), ("swing over the swing before", "ratio per half period (log)", 0.001, 1))
-    for i, (title, unit, lo, hi) in enumerate(panels):
-        x, y, w, h = 70 + i * 440, 90, 350, 290
-        sx, sy = G.axes(svg, x, y, w, h, (3.6, 5.6), (lo, hi, "log") if i else (lo, hi), "dimension D", unit)
-        svg.text(x, y - 12, title, size=13, weight="bold")
+    svg = G.Svg(900)
+    svg.text(20, 26, "The beat of the center after a reversal against the decaying modes of a steady core", size=16, fill=G.INK, weight="bold")
+    svg.text(20, 46, "mode: a disturbance e^(λτ), regular at the center, with no wave coming in; core taken at the F midway between the first two turns")
+    colors = (G.SERIES[0], G.SERIES[1], G.SERIES[-1])
+    panels = (("how fast it oscillates", "frequency (radians per unit of τ)", (0, 12)), ("how fast it dies", "swing over the swing before", (1e-4, 1, "log")))
+    for i, (title, unit, span) in enumerate(panels):
+        x, y, w, h = 70 + i * 450, 90, 360, 300
+        sx, sy = G.axes(svg, x, y, w, h, (3.6, 5.6), span, "dimension D", unit, xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        svg.text(x, y - 12, title, size=13, fill=G.INK, weight="bold")
         for D, (omega, ratio) in sorted(beat.items()):
-            mid = [z for (d, where, _), z in found.items() if d == D and where == "mid"][0]
             v = omega if i == 0 else ratio
             if v == v:
-                G.marker(svg, sx(D), sy(v), G.SERIES[0], title=f"beat, D {D:g}: {v:.3g}")
+                G.marker(svg, "circle", sx(D), sy(v), colors[0], f"beat, D {D:g}: {v:.3g}")
+            mid = next(z for (d, where, _), z in found.items() if d == D and where == "mid")
             for j, z in enumerate(mid[:3]):
                 v = z.imag if i == 0 else math.exp(z.real * math.pi / z.imag)
-                if lo <= v <= hi and v > 0:
-                    G.marker(svg, sx(D) + 5 * (j + 1), sy(v), G.SERIES[1 if j == 0 else 7], title=f"mode, D {D:g}: {z.real:.3f} {z.imag:+.3f} i")
-    G.legend(svg, 70, 420, [("measured beat", G.SERIES[0]), ("least damped complex mode", G.SERIES[1]), ("next two modes", G.SERIES[7])])
-    G.footnote(svg, 450, ["center_modes.py write and plot; float64. D 5.4 has no stored solution: its beat is the quoted one and has no swing ratio."])
-    text = svg.finish(470)
+                if span[0] <= v <= span[1]:
+                    G.marker(svg, "circle" if j == 0 else "diamond", sx(D) + 6 * (j + 1), sy(v), colors[1 if j == 0 else 2], f"mode, D {D:g}: {z.real:.3f} {z.imag:+.3f}i")
+    G.legend(svg, 880, 70, [("measured beat", colors[0]), ("least damped complex mode", colors[1]), ("next two modes", colors[2])])
+    height = G.footnote(svg, ["center_modes.py write and plot, float64", "D 5.4 has no stored solution: its beat is the quoted one, with no swing ratio"], "", [], 430)
+    text = svg.finish(height)
     if check_only:
         same = os.path.exists(SVG) and open(SVG).read() == text
         return verdict(same, "center_modes.svg is as drawn from center_modes.csv")
