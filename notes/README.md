@@ -197,6 +197,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PERIOD_SCAN_D4.md](PERIOD_SCAN_D4.md) | Is there another echoing solution in four dimensions? A scan over the period (#1326) |
 | [PHASE_CURVES.md](PHASE_CURVES.md) | The two curves of the half-turn rule: not derived |
 | [PHASE_LEFT.md](PHASE_LEFT.md) | The phase that the scaling law leaves over at low D (#1326) |
+| [PLANE_MAP_D4.md](PLANE_MAP_D4.md) | The (h, A0) plane map at finite D: step 1 at D = 12 stopped at a wall |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [POINTS_1326s3.md](POINTS_1326s3.md) | The third echoing solution below D 14 (#1326) |
 | [POINTS_1326s34.md](POINTS_1326s34.md) | Solutions 3 and 4 at 48 points, D 50 to 519 (#1326) |
