@@ -222,11 +222,12 @@ forecast values at 75 and 100 were −3.108 (read −3.108) and −2.393 (read �
   0.02, flattening at 75 to
   100. The quarter turn is the ideal value and is not reached. (See the open question on the angle of 𝒦.)
 - **ln|𝒦| against ell, ln ω, ω** (`arms_apart.py kfit --law=A`, 8 to 100): a line in ell has slope 1.4666 and rms
-  0.0323; in ln ω slope 2.5315 and rms 0.0414; in ω slope 0.2538 and rms 0.1430. 𝒦 is a function of ω alone: S₀ drops
-  out (found by another agent from the held rows). Two-parameter forms do better than any line:
-  ln|𝒦| = 1.5 ln ω + 2.3229 − 9.485/ω (rms 0.0064) and ln|𝒦| = 2 ln ω + 0.4342 − 21.279/ω² (rms 0.0081). The eleven
-  points do not choose between the two powers. The derivation of the power is not mine. My readings have one shape per
-  solution, so they cannot say whether 𝒦 depends on ell at fixed ω.
+  0.0323; in ln ω slope 2.5315 and rms 0.0414; in ω slope 0.2538 and rms 0.1430. At the solutions read here 𝒦 is a
+  function of ω alone (at lower ω and other shapes it is not, [LOW_K.md](LOW_K.md)): S₀ drops out (found by another
+  agent from the held rows). Two-parameter forms do better than any line: ln|𝒦| = 1.5 ln ω + 2.3229 − 9.485/ω (rms
+  0.0064) and ln|𝒦| = 2 ln ω + 0.4342 − 21.279/ω² (rms 0.0081). The eleven points do not choose between the two powers.
+  The derivation of the power is not mine. My readings have one shape per solution, so they cannot say whether 𝒦 depends
+  on ell at fixed ω.
 - **Is the tail's factor a sum of slow-turning terms (one turn per 21.8 in ω)?** Over 8 to 100 the angle of τ makes one
   turn per 23.6 in ω. The local rate (`arms_apart.py rate`) is not constant: it falls from −0.0645 per unit ω (8 to 12)
   to −0.0609, −0.0563, −0.0520, −0.0471, −0.0455, −0.0422, −0.0380, −0.0317 and −0.0202 (75 to 100). A single turning

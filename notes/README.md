@@ -12,6 +12,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [AIM_TUNE_D4.md](AIM_TUNE_D4.md) | strength tuned and end point refitted, starting near solution 2 at D = 4 (#1331) |
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |
 | [ANC_README.md](ANC_README.md) | The family paper's data file for a stranger: proposed additions (#1326) |
+| [ARMS_APART.md](ARMS_APART.md) | The two parts of the misfit apart, by one tangent (#1326) |
 | [AXI_COLLAPSE.md](AXI_COLLAPSE.md) | Collapse without spherical symmetry: an axisymmetric program on null cones (#1335) |
 | [AXI_LOWD.md](AXI_LOWD.md) | Almost round collapse below D = 3.8: D = 3.6, 3.5 and 3.4 (#1335) |
 | [A_FINITE_D_LOW.md](A_FINITE_D_LOW.md) | Which form of the all-harmonics certificate reaches D 40 to 60 (#89, #361) |
@@ -147,6 +148,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [LOW_D_MATH_REVIEW.md](LOW_D_MATH_REVIEW.md) | an independent review of log_colloc.py and its rows (#1326) |
 | [LOW_D_SONIC.md](LOW_D_SONIC.md) | getting the low-D solution below the sonic closing (#997, experiment (b)) |
 | [LOW_D_SPEEDUP.md](LOW_D_SPEEDUP.md) | Faster low-D points: two analyses and their synthesis (2026-11-04) |
+| [LOW_K.md](LOW_K.md) | The size of the source near the center at low frequency (#1326) |
 | [LOW_PAIR.md](LOW_PAIR.md) | The slowest pair of a test field at high solutions, D = ∞ (#1326) |
 | [MISS_BRANCH.md](MISS_BRANCH.md) | A second choice of the higher harmonics behind the misfit map, D = ∞ (#1326) |
 | [MISS_BRANCH_THEORY.md](MISS_BRANCH_THEORY.md) | A second choice of the higher harmonics behind the map of the misfit (#1326) |

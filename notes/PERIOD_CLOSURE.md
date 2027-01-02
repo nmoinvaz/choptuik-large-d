@@ -101,8 +101,9 @@ further solution:
   steps are 4.0, 2.6, 1.5, 0.8 and 0.4 % below it at D 6, and 2.6, 1.8, 1.2, 0.8 and 0.5 % at D 7.
 - **Part of this closeness is a cancellation.** At D 6, from solution 6 to 7, the phase grows by 0.981 of a turn: 0.996
   from πμ, which alone gives the formula, and −0.015 from arg H. The relation misses its full turn by 0.019, and the
-  term that the formula leaves out takes up most of it. From D 8.5 on arg H does not change, and the relation itself
-  misses: 0.980 of a turn at D 8.5, 0.970 at D 10 and 0.911 at D 20 (`limit`).
+  term that the formula leaves out takes up most of it. At D 8.5 and 10 arg H does not change, and the
+  relation itself misses: 0.980 and 0.970 of a turn. Above D 10 the wave no longer oscillates and the relation does not
+  apply.
 - **Elsewhere it is no description of the solved solutions.** At D 4 and 5 the field at the center grows too fast for
   it, and the steps are 31 to 30 % and 10.5 to 9.2 % below. At D 8.5 they stay 2 % below. From D 10 on, where the rests
   are short, they first move away from it: from 1.2 to 3.0 % at D 10 and from 2.1 to 6.4 % at D 16. At D 20 they stand
