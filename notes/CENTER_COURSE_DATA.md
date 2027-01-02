@@ -3,7 +3,7 @@
 At the center F = √2 |dφ/dln T| (T the proper time left). A reversal is a zero of F, h is half a period, the share is
 the time since the reversal over h. Computed from stored states: everything here is *numerical evidence*.
 Script [center_course_table.py](../solver/newmath/center_course_table.py), table
-[center_course.csv](../solver/newmath/center_course.csv): 531 rows, 403 points, F and f at 37 shares, F at 40 times.
+[center_course_table.csv](../solver/newmath/center_course_table.csv): 531 rows, 403 points, F and f at 37 shares, F at 40 times.
 
 1. **artanh(1/F) is the straightest of five quantities at D 4 and 5, not at every D.** At D 3.5 it is 1/F², at D 4.5
    ln(F − 1). At D 6 and 8 the best three are within 7 % of each other.
@@ -15,7 +15,7 @@ Script [center_course_table.py](../solver/newmath/center_course_table.py), table
    at D 4.
 
 ![F at the center at D 4 and 8 against share, against time before and after a reversal, the distance between neighboring
-solutions, the line's slope against 1/k, and five candidate straight lines](../solver/newmath/center_course.svg)
+solutions, the line's slope against 1/k, and five candidate straight lines](../solver/newmath/center_course_table.svg)
 
 ## The states
 - Of 386 solved points of solutions 2 to 11 at D 3.2 to 20, 301 have a stored state and 277 a sound one. 85 have none

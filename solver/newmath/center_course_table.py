@@ -10,7 +10,7 @@ rt (solver/rt), series and log (the two polar programs).
 Run from the repository's root as `python3 solver/newmath/center_course_table.py CMD`. check exits 1 on a miss.
 
   table --raw=DIR --raw2=DIR --raw3=DIR --bin=flow_period
-            writes center_course.csv: one row per (solution, D, program). rate_NNN and field_NNN are F and f at share 0.NNN,
+            writes center_course_table.csv: one row per (solution, D, program). rate_NNN and field_NNN are F and f at share 0.NNN,
             after_NNN and before_NNN are F at time N.NN after the reversal and before the next one (empty beyond h).
             line_slope, line_start and line_miss are the straight line in artanh(1/F) from share 0.15 to 0.60; miss_* are
             the largest misses, carried back to F, of lines in artanh(1/F), 1/F, ln(F - 1), F^2 and 1/F^2 there
@@ -25,7 +25,7 @@ Run from the repository's root as `python3 solver/newmath/center_course_table.py
             the line's slope against the solution's number and its limit by three forms; planted data first
   ends      near the reversals: agreement at the same time from the reversal against agreement at the same share
   plot [--check]
-            center_course.svg; --check exits 1 when the file differs from what the table gives
+            center_course_table.svg; --check exits 1 when the file differs from what the table gives
   check [--mutate=share|swap|field|unsolved]
             the rows against rest_shape.csv, two programs at one point, A against center_size.csv, and no flow state
             left unsolved by its own solve. share: compare 0.025 later; swap: two solutions trade places in one program;
@@ -52,8 +52,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "solver", "rt"))
 import center_size as cs  # noqa: E402
 
-CSV = os.path.join(HERE, "center_course.csv")
-SVG = os.path.join(HERE, "center_course.svg")
+CSV = os.path.join(HERE, "center_course_table.csv")
+SVG = os.path.join(HERE, "center_course_table.svg")
 ARGS, KW, MUT = cs.ARGS, cs.KW, cs.MUT
 REPOS = {"raw": "c88f06e8eb93dc12ef5aab2cfea3f2627ac030b8", "raw2": "3f6dbc49c104512a1f60ff39b3b5ac4974675498",
          "raw3": "f8dbdfb6593c0224439170a45ebd06e96ffadda8"}
@@ -399,7 +399,7 @@ def write(out):
 # what the other commands read
 
 def load():
-    """the rows of center_course.csv with rate, field, after, before as arrays (nan beyond h)"""
+    """the rows of center_course_table.csv with rate, field, after, before as arrays (nan beyond h)"""
     out = []
     for r in csv.DictReader(open(CSV)):
         got = {c: r[c] for c in HEAD}
@@ -698,7 +698,7 @@ def picture():
         marker(svg, shape, x, top[3] + 14, ink, NAME[m])
         svg.text(x + 10, top[3] + 18, NAME[m], size=12, fill=INK)
         x += 120
-    return svg.finish(footnote(svg, ["solver/newmath/center_course.csv, #1326"], None, ["numerical evidence"], top[3] + H + 48,
+    return svg.finish(footnote(svg, ["solver/newmath/center_course_table.csv, #1326"], None, ["numerical evidence"], top[3] + H + 48,
                                "https://github.com/nmoinvaz/choptuik-large-d"))
 
 
@@ -707,7 +707,7 @@ def plot():
     text = picture()
     if "check" in KW:
         same = os.path.exists(SVG) and open(SVG).read() == text
-        print("center_course.svg matches the table" if same else "center_course.svg is out of date")
+        print("center_course_table.svg matches the table" if same else "center_course_table.svg is out of date")
         return 0 if same else 1
     open(SVG, "w").write(text)
     print("wrote", os.path.relpath(SVG, ROOT))
