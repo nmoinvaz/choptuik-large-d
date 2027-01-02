@@ -524,7 +524,7 @@ def write_case(case, pstar, width, d, ratios, sides, ok):
     import csv
     old = [r for r in csv.reader(open(CSV_OUT))][1:] if os.path.exists(CSV_OUT) else []
     old = [r for r in old if r[0] != case]
-    new = [[case, f"{pstar:.12e}", f"{width:.3e}", k + 1, f"{x:.6e}", f"{ratios[k - 1]:.5f}" if k else "", sides["lo"]["zeros"], sides["hi"]["zeros"],
+    new = [[case, f"{pstar:.12e}", f"{width:.3e}", k + 1, f"{x:.6e}", f"{d[k] / d[k - 1]:.5f}" if k and d[k - 1] > 0 else "", sides["lo"]["zeros"], sides["hi"]["zeros"],
             {True: "PASS", False: "FAIL", None: ""}[ok]] for k, x in enumerate(d)]
     with open(CSV_OUT, "w", newline="") as f:
         w = csv.writer(f)
