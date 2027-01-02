@@ -9,6 +9,16 @@ Code: `solver/newmath/rest_gain.py` (`table`, `check`), the factor from `rest_le
 `solver/newmath/plot_rest_gain.py` for the picture `rest_gain.svg`, the table `rest_gain.csv`. Raw rows, logs and the
 forecast written before the table: folder `I1326-loopgain-dh170` of the raw-data repository.
 
+Commands, from the repository's root, with the raw-data clones beside it (`git clone https://github.com/nmoinvaz/choptuik-large-d-raw3 ../choptuik-large-d-raw3`;
+the states are in the clones `choptuik-large-d-raw` and `choptuik-large-d-raw2`, whose folders `rest_gain.py list`
+names):
+
+```
+python3 solver/newmath/rest_gain.py table ../choptuik-large-d-raw3/I1326-loopgain-dh170/rows   # rewrites rest_gain.csv, prints the tables
+python3 solver/newmath/rest_gain.py check .. ../choptuik-large-d-raw3/I1326-loopgain-dh170/rows   # prints pass
+python3 solver/newmath/plot_rest_gain.py --check
+```
+
 ## 1. What was read
 
 - **A, steady tail.** The center's rate along the rest, from the state, gives the tail of a steady core. C is the mean
@@ -34,7 +44,8 @@ C is not one number over D. Its size for solution 4, reading A:
 | turns | −0.213 | −0.223 | −0.232 | −0.238 | −0.235 | −0.230 | −0.219 | −0.199 | −0.143 |
 
 No column stays within 5% of 1 over D 3.5 to 4.5. A crosses 1 near D 4.07. The solved-field reading S for solution 4
-runs from 1.09 to 2.57 and its three depths disagree by 0.07 to 3.9 (at D ≥ 4.3 it is not usable).
+runs from 1.09 to 2.57 and its three depths disagree by 0.07 at D 3.9, by 0.6 at D 4.3 and by 23 at D 5, so it is not
+usable from D 4.3.
 
 It is close to one exponential, ln|C| linear in D: the line through D 3.7 and 4.3 (slope 0.433) predicts the other seven
 D of solution 4 within 1.7%. Solution 3 has slope 0.53 (line through 3.7 and 4.5, the others within 2.7%). So it is not
