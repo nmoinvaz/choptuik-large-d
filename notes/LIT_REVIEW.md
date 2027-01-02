@@ -4778,7 +4778,6 @@ Choptuik's spacetime), 25795301 (Mehennaoui), 25582424 and 25547669 (Gonçalves,
 **Not covered:** alphaXiv has no search that was usable, Google Scholar was not opened, theses were searched on the web
 only. Paid articles were read from their arXiv versions. No text addressed to an AI agent was seen.
 
-<<<<<<< ours
 ## Addendum (2027-01-01, issue #1326): families of self-similar solutions, the kink instability and nonspherical evolutions
 
 Read in their sources for the introduction of the paper on the family, after a review of the paper asked for them.
@@ -4801,7 +4800,7 @@ Not read: Ori and Piran (1990), Hunter (1977), Christodoulou (1994). The publish
 
 No work read has a second DSS solution of the Einstein equations with a real massless scalar field. Ecker, Ecker,
 Grumiller and Jechtl (2602.10185, section 4.1) state that for any D there is a unique one.
-=======
+
 ## Addendum (2027-01-01, issue #1326): prior work for the paper on the reversals
 
 Read for a short paper on the reversals of the field ([REVERSAL_FORMULA.md](REVERSAL_FORMULA.md),
@@ -4947,4 +4946,3 @@ Singh and Rodnianski, Shlapentokh-Rothman (exterior) are already in REF_CHECK.md
 The footnote `[^brady]` of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) and [REVERSAL_CORE.md](REVERSAL_CORE.md) gives
 another title. The records have *Self-similar scalar field collapse: naked singularities and critical behavior*, as the
 bibliographies in `paper/` do.
->>>>>>> theirs
