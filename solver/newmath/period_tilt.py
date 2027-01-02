@@ -7,13 +7,13 @@ The line begins where it enters the region between the two light cones of the po
 
     python3 solver/newmath/period_tilt.py CMD       from the repository's root; exits 1 when a bar is missed
 
-  ask --D=4,5 [--from=3 --to=12]    the roots next to those of the constant rate in closed form, nothing solved goes in or is printed
+  ask --D=4,5 [--from=3 --to=12] [--more=6]   the roots next to those of the constant rate in closed form, nothing solved goes in or is printed. more: so many longer rests
   solve [--D=4,4.5] [--write] [--mutate=mass|power|slope]   h of every stored solution from number 3 on, D 3.15 to 5.5, against the solved one and the constant rate. mass: 2 in place of 2 - n/4.
                                     power: a power between two that a solution allows in place of lambda_1. slope: starts with a rising rate
   score                             h, b and the rate where the field is zero of period_tilt.csv against the solved ones, and the largest gap of the line to the solved course
   choices [--D=4,4.5]               h and b for other beginnings, stops, curves and families of the rate
   third [--D=4,4.5]                 how large I_2 is on the line that I_0 and I_1 give, and how well it is known
-  check [--mutate=sign|half]        a constant rate against the closed form for both powers; planted numbers come back from the constant rate; where each power reads the center. sign: the closing
+  check [--mutate=closing|half]       a constant rate against the closed form for both powers; planted numbers come back from the constant rate; where each power reads the center. closing: the closing
                                     part subtracted. half: half that time
   limit                             the step of h for long rests when b h is held, by the exponent alone
   plot [--check]                    period_tilt.svg from period_tilt.csv
@@ -170,7 +170,7 @@ def sums(line, u, powers=(0, 1), late=0.15, top=None, curves=pe.CURVES, N=400):
                 P, PX = pe.wave(D, F, F1, z, conj)
                 d = pe.flux(D, h, X, T, P * E, PX * E / rn, q) * w
                 total += d[:j + 1].sum() - d[j] / 2 - d[0] / 2
-                end += pe.cap(D, h, L, T, F, F1, z, q, j, conj) * w[j] * (-1 if MUT == "sign" else 1)
+                end += pe.cap(D, h, L, T, F, F1, z, q, j, conj) * w[j] * (-1 if MUT == "closing" else 1)
             got.append((total + end) / pe.right(D, h, q))
             closing = max(closing, abs(end / pe.right(D, h, q)) / natural(D, line.F0, q))
         out.append(np.mean(got))
@@ -246,6 +246,16 @@ def ask():
                 u, late = near(line, h0, F, pe.step_of(D - 2) / 2)
                 print(f"  constant rate {h0:.4f}: " + (told(line, u, late) + (f", step {u[0] - last:.4f}" if last else "") if u is not None else "no root"), flush=True)
                 last = u[0] if u is not None else None
+        w0 = 2 * math.atanh(1 / line.s)
+        for _ in range(int(OPT.get("more", 0)) if last else 0):
+            h, b, T, X = u
+            new = h + pe.step_of(D - 2)
+            v = root(line, np.array([new, b * h / new, T + line.s * (new - h) / 2, X * new / h]), late=late)
+            if v is None or abs(v[0] - new) > 0.4 * (new - h):
+                print("  no further root")
+                break
+            print(f"  next: h {v[0]:.4f}, step longer than that of the constant rate by {100 * ((v[0] - h) / (new - h) - 1):+.2f} %, b h {v[0] * v[1]:.4f}, over w0 {v[0] * v[1] / w0:.4f}, rate where the field is zero {line.rate(v[1], line.zero(v)):.4f}", flush=True)
+            u = v
     return True
 
 
@@ -265,7 +275,10 @@ def summary(rows):
         q = v[(v[:, 0] == k) | ((k == 0) & (v[:, 0] > 3))]
         if len(q):
             on = np.isfinite(q[:, 1])
-            r = np.sqrt(np.nanmean(q[on] ** 2, axis=0)) if on.any() else np.full(5, math.nan)
+            if not on.any():
+                print(f"{len(q)} without a root")
+                continue
+            r = np.sqrt(np.nanmean(q[on] ** 2, axis=0))
             print(("solutions 4 and up" if not k else f"solution {k:g}") + f": {on.sum()} of {len(q)} roots, rms {r[1]:.2f} % and {r[3]:.3f} of a step, from {np.nanmin(q[:, 1]):+.2f} to {np.nanmax(q[:, 1]):+.2f} %; constant rate on the same rows {r[2]:.2f} % and {r[4]:.3f}")
     return v[v[:, 0] > 3]
 
@@ -329,8 +342,12 @@ def score():
     rows = {(D, k): (u[0], solved) for D, k, _, u, _, _, solved in stored()}
     steps = [(D, k, rows[D, k + 1][0] - h, rows[D, k + 1][1] - v) for (D, k), (h, v) in sorted(rows.items()) if (D, k + 1) in rows]
     print("steps of h less the solved ones in %, and those of the closed formula for a constant rate: " + "; ".join(f"D {D:g}, {k} to {k + 1} {100 * (a / b - 1):+.1f} {100 * (pe.step_of(D - 2) / b - 1):+.1f}" for D, k, a, b in steps))
+    part = [u[0] * u[1] / 2 / math.atanh(1 / line.s) for _, _, line, u, *_ in stored()]
+    print(f"b h over w0 from {min(part):.3f} to {max(part):.3f}")
     print("all D")
     summary(off)
+    print("D up to 3.35, and solution 5 at D 3.4 and 3.45, which no version had been compared with")
+    summary([r for r, q in zip(off, stored()) if q[0] < 3.4 or q[:2] in ((3.4, 5), (3.45, 5))])
     print("D up to 4.9")
     v = summary([r for r, q in zip(off, stored()) if q[0] < 5])
     f = np.array([r for r in far if r[0] > 3])
