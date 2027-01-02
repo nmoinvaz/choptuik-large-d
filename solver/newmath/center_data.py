@@ -12,7 +12,7 @@ F = sqrt2 |d phi/d ln T| at the center, T the proper time left, tau = -ln T coun
     center_data.py course [--mutate=plain|bare]     solution 6 from 3 to 5 at D 4, and the same at other D, against the curve of equal share. plain: F in place of eta;
                                           bare: no ends. Writes nothing
     center_data.py seven                  the forecast for solution 7 at D 4, into center_data.csv with the rows of `line`
-    center_data.py plot [--check]         center_data.svg
+    center_data.py plot [--check]         center_data.svg and center_data_law.svg
 
 A command exits 1 when a bar is missed, and each --mutate= must exit 1. Numpy, float64, a few seconds. Harmonics: F = sum over odd n of cos_part cos(n x) + sin_part sin(n x),
 x = pi tau/h, tau = 0 at a reversal."""
@@ -25,6 +25,9 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+import data_graphs as G  # noqa: E402
+from solution_colors import ramp  # noqa: E402
 HARMONICS, HELD, OUT = (os.path.join(HERE, "center_data" + s) for s in ("_harmonics.csv", "_held.csv", ".csv"))
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -163,9 +166,10 @@ def write():
         z = np.load(p)
         h = float(z["h"])
         v, sign, _ = on_center_clock(z["clock"], z["rate"], h)
-        P = from_grid(spline(z["clock"], z["center"], h, -1, 25)(v) * sign, h, 4.0, 0, 2e-8)
-        keep = min(len(P.c), int(0.45 * len(z["clock"])))
-        F = Rate(4.0, 0, h, (P.c * 1j * P.w * math.sqrt(2))[:keep])
+        P = from_grid(spline(z["clock"], z["center"], h, -1, 25)(v) * sign, h, 4.0, 0, 1e-12)
+        c = P.c * 1j * P.w * math.sqrt(2)
+        top = np.maximum.accumulate(np.abs(c)[::-1])[::-1]
+        F = Rate(4.0, 0, h, c[:np.argmax(top < 1e-7 * top[0])])     # the spectrum reaches its floor at 5e-8
         out += [f"{h:.9f},{float(z['A']):.9f},{v},{F(t, 1)[0]:.5f},{F(t, 2)[0]:.4f}" for v in LEVELS for t in [F.at(v)] if t]
     with open(HELD, "w", encoding="utf-8") as f:
         f.write("# The center of fields at D 4 whose half period h and size A are held (rest_held.py): F' and F'' where the falling F passes a level\n" + "\n".join(out) + "\n")
@@ -176,6 +180,13 @@ def write():
 def jet(R, v):
     t = R.at(v)
     return R(t, 1)[0], R(t, 2)[0]
+
+
+def falling(R):
+    """F, F' and F'' between the largest and the least rate, F rising"""
+    a, m, _ = R.marks()
+    t = np.linspace(a, m, 2001)[::-1]
+    return R(t), R(t, 1), R(t, 2)
 
 
 def surface():
@@ -200,6 +211,15 @@ def surface():
         m = int(np.argmax(d))
         ok &= verdict(off.max() > 10 * err, f"(b) F = {v}: {len(x)} held fields, F'' off one cubic of F' by {np.sqrt((off**2).mean()):.3f} rms, {off.max():.3f} at most, "
                       f"F'' from {y.min():.2f} to {y.max():.2f}, error {err:.4f}; the same F' within 0.005 and F'' {y[i[m]]:.3f} and {y[j[m]]:.3f}")
+    for D in (4.0, 4.5, 5.0, 6.0):
+        K = [k for d, k in sorted(S) if d == D and k > 2]
+        for a, b in zip(K, K[1:]):
+            A, B = (falling(S[D, k]) for k in (a, b))
+            v = np.linspace(max(A[0][0], B[0][0]) + 0.03, min(A[0][-1], B[0][-1]) - 0.1, 161)
+            A, B = (np.array([np.interp(v, q[0], c) for c in q[1:]]).T for q in (A, B))
+            i = np.where(np.diff(np.sign(A[:, 0] - B[:, 0])) != 0)[0]
+            if len(i):
+                print(f"    D {D:g}, solutions {a} and {b} have the same F' at F " + ", ".join(f"{v[j]:.2f} with F'' {A[j, 1]:.2f} and {B[j, 1]:.2f}" for j in i))
     print("    the solutions alone, one left out, F'' from the others by a polynomial in F' at the same F, against a straight line in 1/h^2:")
     for left, others in ((5, (3, 4, 6)), (6, (3, 4, 5))):
         e = []
@@ -239,6 +259,12 @@ def line(show=True):
         if show:
             print(f"D {D:g}, solution {k}, h {R.h:.3f}: q {q:+.2f} ({P[:, 0].min():+.2f} to {P[:, 0].max():+.2f}, {len(P)} windows), eta from {start:.3f} to {start + turn:.3f}, "
                   f"F' = -b (F^2 - 1)^{1 - q / 2:.2f}")
+    if show:
+        print("F''/F'^2 over 2F/(F^2 - 1), at 0.15, 0.2, 0.3, 0.4 and 0.5 of the time between two reversals")
+        for s in ((4.0, 3), (4.0, 4), (4.0, 5), (4.0, 6), (5.0, 7), (6.0, 7)):
+            R, t = S[s], S[s].h * np.array([0.15, 0.2, 0.3, 0.4, 0.5])
+            F = R(t)
+            print(f"  D {s[0]:g}, solution {s[1]}: " + " ".join(f"{v:5.2f}" for v in R(t, 2) / R(t, 1) ** 2 * (F * F - 1) / 2 / F))
     at = {(r[0], r[1]): r for r in out}
     ok &= verdict(abs(at[4.0, 6][3]) < 0.15, f"D 4, solution 6: q {at[4.0, 6][3]:+.2f} (bar 0.15), so arcoth F grows evenly")
     return (ok, out) if not show else ok
@@ -255,8 +281,19 @@ def ends():
             level = R.angle(0.45 * R.h)[1][0]
             print(f"  solution {k}: F     " + " ".join(f"{v:7.3f}" for v in R(x)) + "\n" + f"     eta' - {level:.3f} " + " ".join(f"{v:7.3f}" for v in R.angle(x)[1] - level))
         s = math.sqrt(3)
-        pair = 2 / s * (1 - np.exp(-t * side)) / ((1 - np.exp(-t * side)) ** 2 + 0.163**2 * np.exp(-2 * t * side))
+        T, turn = np.exp(-side * t), math.cos(0.163)                 # two poles of strength 1/s at ln T = +-0.163 i
+        pair = 2 / s * T * (T - turn) / (T * T - 2 * T * turn + 1)
         print("  a pole pair (isotropic collapse): F " + " ".join(f"{v:7.3f}" for v in np.abs(pair)))
+    print("the ring after a reversal: first trough and next crest of eta' less its level, the time between them, against half a turn and the decay of a wave on the static region")
+    for (D, k), R in sorted(S.items()):
+        if (D, k) in ((3.8, 6), (4.0, 5), (4.0, 6), (4.5, 6), (5.0, 7)):
+            t = np.linspace(0.5, R.h - 2, 4001)
+            e1, level, n = R.angle(t)[1], R.angle(0.45 * R.h)[1][0], D - 2
+            i = np.where((e1[1:-1] < e1[:-2]) & (e1[1:-1] < e1[2:]))[0][0] + 1
+            i = [i, i + np.where((e1[i + 1:-1] > e1[i:-2]) & (e1[i + 1:-1] > e1[i + 2:]))[0][0] + 1]
+            lo, hi = e1[i] - level
+            turn = math.pi / math.sqrt(2 * n - n * n / 4)
+            print(f"  D {D:g}, solution {k}: {lo:+.3f} at {t[i[0]]:.2f}, {hi:+.3f} at {t[i[1]]:.2f}: {t[i[1]] - t[i[0]]:.2f} apart, ratio {-hi / lo:.2f}; static {turn:.2f}, {math.exp(-n * turn / 2):.2f}")
     print("how fast eta' leaves its level before a reversal: d ln|eta''|/d tau where eta' is 3/4, 1/2 and 1/4 of its level, against 2(s - 1)")
     for (D, k), R in sorted(S.items()):
         if (D, k) in ((3.4, 5), (4.0, 5), (4.0, 6), (4.5, 6), (5.0, 7), (6.0, 7)):
@@ -339,7 +376,80 @@ def seven():
     return True
 
 
+def frame(svg, x, y, w, h, xr, yr, xname, yname):
+    return G.axes(svg, x, y, w, h, xr, yr, xname, yname, lambda v: f"{v:g}", lambda v: f"{v:g}")
+
+
+def curve(svg, X, Y, x, y, color, width=2, dash=""):
+    """the part inside the frame"""
+    pts, run = [], []
+    for u, v in zip(x, y):
+        inside = Y.lo <= v <= Y.hi and X.lo <= u <= X.hi
+        if inside:
+            run.append(f"{X(u):.1f},{Y(v):.1f}")
+        if run and not inside:
+            pts.append(run)
+            run = []
+    for r in pts + [run]:
+        if len(r) > 1:
+            svg.add(f'<polyline points="{" ".join(r)}" fill="none" stroke="{color}" stroke-width="{width}"{dash and f" stroke-dasharray={chr(34)}{dash}{chr(34)}"}/>')
+
+
+def first_picture(S, color):
+    svg = G.Svg(860)
+    top = G.caption(svg, 16, 26, "At the center arcoth F grows evenly once the oscillation after a reversal has died out, most clearly in solution 6",
+                    "Four dimensions. F: how fast the field at the center changes per unit of time, the time counted as -ln of the time left. Each curve runs from one reversal to the next.") + 14
+    X, Y = frame(svg, 60, top, 340, 300, (0, 12), (0, 5), "time since the reversal", "rate F of the field at the center")
+    U, V = frame(svg, 490, top, 340, 300, (0, 12), (-0.4, 0.4), "time since the reversal", "growth of arcoth F per unit of time")
+    G.legend(svg, 400, top + 18, [(f"solution {k}" if k == 3 else str(k), color[k]) for k in (3, 4, 5, 6)])
+    for k in (3, 4, 5, 6):
+        R = S[4.0, k]
+        t = np.linspace(0.005, R.h - 0.005, 1600)
+        curve(svg, X, Y, t, R(t), color[k])
+        t = t[R(t) > 1.05]
+        curve(svg, U, V, t, R.angle(t)[1], color[k])
+    G.callout(svg, U(5), V(S[4.0, 6].angle(5)[1][0]), "even growth, solution 6", dx=10, dy=-46)
+    G.callout(svg, U(1.08), V(0.035), "decaying oscillation", dx=14, dy=70)
+    return svg.finish(G.footnote(svg, ["solution_harmonics.csv; notes/CENTER_DATA.md"], None, [], top + 352))
+
+
+def second_picture(S, color):
+    svg = G.Svg(860)
+    top = G.caption(svg, 16, 26, "No equation F'' = f(F, F') holds at the center. Even growth of arcoth F with measured ends still forecasts solution 6 from 3 to 5",
+                    "Four dimensions. Left: the moment when the falling rate F passes 2. Such an equation would put all dots on one curve. Right: what the forecast misses.") + 14
+    X, Y = frame(svg, 70, top, 330, 300, (-0.9, -0.25), (-0.2, 1.8), "F'", "F''")
+    for r in rows("center_data_held.csv"):
+        if float(r["level"]) == 2:
+            svg.add(f'<circle cx="{X(float(r["F1"])):.1f}" cy="{Y(float(r["F2"])):.1f}" r="4" fill="{G.SERIES[9]}" stroke="{G.SURFACE}" stroke-width="1"/>')
+    for k in (2, 3, 4, 5, 6):
+        a, b = jet(S[4.0, k], 2.0)
+        G.marker(svg, "circle", X(a), Y(b), color[k], f"solution {k}")
+        svg.text(X(a) + (0 if k > 2 else 10), Y(b) + (20 if k in (3, 5) else -11), str(k), size=12, fill=G.INK, anchor="middle")
+    svg.text(394, top + 18, "gray: 65 fields with the period held off a solution", size=11, anchor="end")
+    svg.text(394, top + 34, "numbers: the solutions", size=11, anchor="end")
+    R = S[4.0, 6]
+    x = np.linspace(1 / R.h, 1 - 1 / R.h, 800)
+    T = [S[4.0, k] for k in (3, 4, 5)]
+    U, V = frame(svg, 500, top, 330, 300, (0, 1), (-0.1, 0.1), "part of the time between two reversals", "forecast of F less the solved F")
+    curve(svg, U, V, x, equal_share(T, R.h, x) - R(x * R.h), G.SERIES[1])
+    curve(svg, U, V, x, course(T, R.h, x) - R(x * R.h), G.SERIES[0], 2.5)
+    G.legend(svg, 826, top + 18, [("even growth with measured ends", G.SERIES[0])])
+    G.legend(svg, 826, top + 34, [("same part of the time carried on", G.SERIES[1])])
+    return svg.finish(G.footnote(svg, ["center_data_held.csv, solution_harmonics.csv; notes/CENTER_DATA.md"], None, ["the first and the last unit of time are carried on and not shown on the right"], top + 352))
+
+
+def plot():
+    color, S, ok = ramp(range(1, 7)), solved(), True
+    for name, make in (("center_data.svg", first_picture), ("center_data_law.svg", second_picture)):
+        text, path = make(S, color), os.path.join(HERE, name)
+        if "--check" in sys.argv:
+            ok &= verdict(open(path, encoding="utf-8").read() == text, f"{name} is that of the tables")
+        else:
+            open(path, "w", encoding="utf-8").write(text)
+    return ok
+
+
 if __name__ == "__main__":
-    todo = {"write": write, "surface": surface, "line": line, "ends": ends, "course": forecast, "seven": seven}.get(ARGS[0] if ARGS else "")
+    todo = {"write": write, "surface": surface, "line": line, "ends": ends, "course": forecast, "seven": seven, "plot": plot}.get(ARGS[0] if ARGS else "")
     good = todo() if todo else sys.exit(__doc__)
     sys.exit(good is not None and not good)
