@@ -69,3 +69,7 @@ plus, within a factor 2 of
    ray. The calculated phase of the core misses the lag at λ_g by less than 0.2 of a half turn.
 7. *Gain.* The factor taken at each moment and the solved field in place of the steady one both raise the size. Their
    product is within 15 % of 1 at D 3.5 to 4.1 for solutions 3 and 4. By hand it is 1.0 to 1.1 for solution 4 at D 4.
+8. *Gain from the center alone* (07:30 UTC, before the sum). The steady tail leaves out that the center's rate F falls
+   during a rest. To first order in the change y = Φ_F(z) − (dF/dτ) E₂(z), E₂ from the perturbation equations of
+   growth_low_d.py. Two identities tested, E₀ = 0 and E₁ = −∂Φ/∂F. With it and the factor at each moment L at D 4 is
+   1.05 ± 0.10 in size and within 0.04 of a turn of 0 for solutions 3 to 6. By hand the term adds a third at F = 2.
