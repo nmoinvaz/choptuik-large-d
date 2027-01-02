@@ -8,7 +8,7 @@ The line begins where it enters the region between the two light cones of the po
     python3 solver/newmath/period_tilt.py CMD       from the repository's root; exits 1 when a bar is missed
 
   ask --D=4,5 [--from=3 --to=12]    the roots next to those of the constant rate in closed form, nothing solved goes in or is printed
-  solve [--D=4,4.5] [--write] [--mutate=mass|power|slope]   h of every stored solution from number 3 on, D 3.4 to 5.5, against the solved one and the constant rate. mass: 2 in place of 2 - n/4.
+  solve [--D=4,4.5] [--write] [--mutate=mass|power|slope]   h of every stored solution from number 3 on, D 3.15 to 5.5, against the solved one and the constant rate. mass: 2 in place of 2 - n/4.
                                     power: a power between two that a solution allows in place of lambda_1. slope: starts with a rising rate
   score                             h, b and the rate where the field is zero of period_tilt.csv against the solved ones, and the largest gap of the line to the solved course
   choices [--D=4,4.5]               h and b for other beginnings, stops and curves
@@ -39,14 +39,19 @@ if MUT == "slope":
     SLOPES = tuple(-v for v in SLOPES)
 
 
-def tools(D, top=30.0):
-    """the core's tail and the factor of the later reversals up to F = top; period_from_ends.py stops at 5.5"""
+def highest(D):
+    """end of the table in F: the line enters at 3 to 20 for D 3.4 to 5.5, higher below"""
+    return 30.0 if D >= 3.4 else 100.0
+
+
+def tools(D):
+    """the core's tail and the factor of the later reversals up to F = highest(D); period_from_ends.py stops at 5.5"""
     if (D, "wide") not in cc.TOOLS:
         import rest_length_review as review
         from scipy.interpolate import CubicSpline
         n, low = D - 2, max(1.2, 1.01 * least(D))
-        far = 16 / (n / 2) + 0.3
-        a, b = cc.Core(n, lo=low - 0.02, hi=6.0, N=44, z1=far), cc.Core(n, lo=5.0, hi=top + 2, N=28, z1=far)
+        far, top = 16 / (n / 2) + 0.3, highest(D)
+        a, b = cc.Core(n, lo=low - 0.02, hi=6.0, N=44, z1=far), cc.Core(n, lo=5.0, hi=top + 2, N=28 if top < 50 else 44, z0=-7.0 if top < 50 else -8.5, z1=far)
         g, T = np.r_[np.linspace(low, 5.5, 60), np.geomspace(5.7, top, 24)], []
         for v in g:
             r = abs(cc.power(n, v).real)
@@ -86,7 +91,7 @@ class Line:
         if top:
             return (math.atanh(1 / top) - self.y0) / b
         y = math.exp(brentq(lambda v: T + math.log(math.sinh(math.exp(v)) / math.sinh(self.y0)) / b + X + (math.exp(v) - self.y0) / b, math.log(1e-9), math.log(self.y0)))
-        return (max(y, math.atanh(1 / 29)) - self.y0) / b
+        return (max(y, math.atanh(1 / highest(self.D) / 0.97)) - self.y0) / b
 
     def rate(self, b, t):
         return 1 / math.tanh(self.y0 + b * t)
@@ -204,8 +209,13 @@ def ask():
 
 
 def rivals():
-    """{(D, solution): (h of a constant rate, its F, solved h)} from period_from_ends.csv"""
-    return {(float(r["D"]), int(r["solution"])): (float(r["h"]), float(r["number"]), float(r["solved_h"])) for r in csv.DictReader(open(pe.CSV)) if r["kind"] == "none"}
+    """{(D, solution): (h of a constant rate, its F, solved h)}: from period_from_ends.csv, and for D 3.15 to 3.35 and the two later solutions 5 (raw2 4c263bbd) from the closed form, whose roots
+    are numbered from solution 1 up"""
+    import story_oscillator as so
+    only = [float(v) for v in OPT["D"].split(",")] if "D" in OPT else []
+    later = {(D, k): v for D, q in so.halves().items() if 3.15 <= D < 3.4 for k, v in q.items() if k > 2} | {(3.4, 5): 23.2257302131 / 2, (3.45, 5): 22.7724090404 / 2}
+    R = {D: constant(D, hi=20.0) for D in {D for D, _ in later} if D in only or not only}
+    return {(D, k): (*R[D][k - 1], v) for (D, k), v in later.items() if D in R} | {(float(r["D"]), int(r["solution"])): (float(r["h"]), float(r["number"]), float(r["solved_h"])) for r in csv.DictReader(open(pe.CSV)) if r["kind"] == "none"}
 
 
 def summary(rows):

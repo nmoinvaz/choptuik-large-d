@@ -57,3 +57,15 @@ value. The stop was the second choice. Now it is the one of six at which the clo
 each within 2 %, and better than the constant rate in nine of ten. Solution 3 within 4 %. Above D 5.2 it fails: the
 rate falls below that at which the core's tail stops to oscillate soon after the field's zero, so the closing part is not
 small.
+
+# Fourth forecast, for solutions that no version of the program has been compared with
+
+Time: that of this commit. The program is final now, only its table in F reaches higher below D 3.4. Solutions 3 and 4 at
+D 3.15 to 3.35, solution 5 at D 3.4 and 3.45. Their periods are in the repository or were told to me. Calculated so far:
+D 3.35, solutions 3 and 4, h 6.8710 and 9.3178; D 3.2, 7.1975 and 9.8350.
+
+Too short by 1.4 to 2 % (solution 3), 0.7 to 1.4 % (4) and 0.3 to 0.8 % (5), as it runs on from D 3.4 to 3.7. The
+constant rate is too long by 4 to 6, 3 to 5 and 2 to 3.5 %.
+
+The third forecast held for D up to 4.9: rms 0.9 %, all within 1.3 %, solution 3 within 2.8 %. Its last sentence
+**failed:** above D 5.2 the rows come out within 1.5 % too.
