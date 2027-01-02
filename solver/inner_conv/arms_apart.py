@@ -14,6 +14,8 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
     arms_apart.py N STATE [--exe=FILE] [--log=FILE] [--threads=1] [--write] [--slope=1.54] [--slope_tau=0]
         one solution N from its state file: runs the tangent (or reads --log) and prints and, with --write, updates its
         row in data/ladder_arms_apart.csv
+    arms_apart.py shift
+        the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
     arms_apart.py zero [--slope=0.9055] [--write]
         ln|tau| of the apart columns and of the tangent readings taken to S/S0 = 0, and the single tail solves corrected
     arms_apart.py reach STATE --Js=90,120,...
@@ -37,6 +39,7 @@ That is in (l, n) as d ln K = slope d ell, taken into the reading: g_l = -tau (1
 """
 
 import csv
+import math
 import os
 import re
 import subprocess
@@ -326,6 +329,22 @@ def zero(slope):
         print(f"{n:>5} {len(t):4d} {cr + sr * a:14.3f} {cz + sz * a:16.3f} {sr:10.2f} {sz:10.2f}")
 
 
+def shift():
+    """the angle of the tangent's tail factor minus the apart angle, at solutions 8..28, against five variables"""
+    z = {int(r["solution"]): r for r in csv.DictReader(open(f"{HERE}/data/ladder_arms_zero.csv"))}
+    sols = [n for n in (8, 12, 16, 20, 28) if z[n]["turns_tau_apart"]]
+    y = [float(z[n]["turns_tau"]) - float(z[n]["turns_tau_apart"]) for n in sols]
+    om = [float(z[n]["omega"]) for n in sols]
+    ell = [float(z[n]["ell"]) for n in sols]
+    k = [math.tanh(2 * o / math.exp(e)) for o, e in zip(om, ell)]
+    print("solution", *sols, "\nshift   ", *[f"{v:+.4f}" for v in y])
+    for name, x in (("omega", om), ("ln(k/k8)", [math.log(v / k[0]) for v in k]), ("ln omega", [math.log(o) for o in om]),
+                    ("ell", ell), ("k", k)):
+        b, a, r = line(x, y)
+        print(f"{name:9} slope {b:+.5f} intercept {a:+.5f} rms {r:.5f}")
+    print("five points and two parameters each: the rms values do not tell the variables apart")
+
+
 def kfit(slope, lo, hi):
     """ln|K| = ln|tau| - size condition, both at S/S0 = 0, for the smallest J of each solution: as a line in ell = ln(2 omega /
     artanh k), in ln omega and in omega over the solutions lo..hi (the others are predicted by the line)"""
@@ -392,6 +411,8 @@ def main():
               f"ln {r[1]['ln_factor']:.4f} turns {r[1]['turns_of_factor']:.4f}: differ by {d:.4f} in ln, {t:.4f} in turns: "
               f"{'agree' if ok else 'DISAGREE'}")
         sys.exit(int(not ok))
+    if a[:1] == ["shift"]:
+        return shift()
     if a[:1] == ["kfit"]:
         return kfit(float(OPT.get("slope", 0.9055)), int(OPT.get("lo", 8)), int(OPT.get("hi", 1000)))
     if a[:1] == ["law"]:
