@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="614" viewBox="0 0 760 614" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="634" viewBox="0 0 760 634" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="760" height="614" fill="#fcfcfb"/>
-<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Between two solutions the misfit circles the tails of the later reversals</text>
+<rect width="760" height="634" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">From one solution to the next the core's wave makes one full turn</text>
 <text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Four dimensions. Each dot is a field that is no solution. Its misfit at the light cone is divided by the calculated part of the tails.</text>
 <line x1="134.1" y1="92.0" x2="134.1" y2="522.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="134.1" y="542.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">0</text>
@@ -63,6 +63,8 @@
 <circle cx="458.1" cy="390.1" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"/>
 <circle cx="257.0" cy="511.1" r="5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="1"/>
 <circle cx="134.1" cy="307.0" r="9" fill="#0b0b0b"/>
+<text x="275.0" y="564.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">misfit over tails, real part</text>
+<text x="52.0" y="84.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">imaginary part</text>
 <text x="120.1" y="299.0" font-size="13" fill="#0b0b0b" text-anchor="end" font-weight="normal">solutions</text>
 <text x="120.1" y="325.0" font-size="13" fill="#0b0b0b" text-anchor="end" font-weight="normal">2 and 3</text>
 <circle cx="282.4" cy="307.0" r="7" fill="none" stroke="#0b0b0b" stroke-width="2.5"/>
@@ -82,7 +84,7 @@
 <text x="514.0" y="380.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="normal"></text>
 <text x="514.0" y="402.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="normal">dashed: as large as the tails,</text>
 <text x="514.0" y="424.0" font-size="14" fill="#52514e" text-anchor="start" font-weight="normal">the size a solution needs</text>
-<text x="16.0" y="602.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">rest_held.csv; notes/REST_LENGTH.md section 7</text>
-<text x="16.0" y="586.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="586.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the tails that are read from the fields are 0.79 to 1.05 of the calculated ones</text>
+<text x="16.0" y="622.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">rest_held.csv; notes/REST_LENGTH.md section 7</text>
+<text x="16.0" y="606.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="606.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the tails that are read from the fields are 0.79 to 1.05 of the calculated ones</text>
 </svg>

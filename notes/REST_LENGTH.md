@@ -315,7 +315,7 @@ step off in h.
 
 ### Outcome (06:49 UTC)
 
-![Between two solutions the misfit circles the tails of the later reversals](../solver/newmath/rest_held.svg)
+![From one solution to the next the core's wave makes one full turn](../solver/newmath/rest_held.svg)
 
 99 rows, 92 of them fields that count, from h 3.85 to 5.66 and A 4.10 to 5.90 (`rest_held.csv`). One is solution 2, one
 solution 3: the walk from solution 2 arrives there with both pushes below 10⁻⁹.

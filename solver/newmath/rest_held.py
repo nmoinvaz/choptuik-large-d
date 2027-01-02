@@ -12,9 +12,9 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
   again  START.pkl OUTDIR WALK [WALK ...]                the fields of these walks once more, in order, with the center's path and the state of each kept as one .npz;
                                                          fields that OUTDIR has are skipped
   pairs  FIELD.pkl                                       c at one field from several pairs of pushes, and with a bump put in whose c is known
-  enter  ROWS.jsonl ...                                  the rows into rest_held.csv
+  enter  ROWS.jsonl ...                                  the rows of new walks into rest_held.csv
   tails  [--mutate=mass|sign]                            point 1 of the forecast: the tails alone, where the core's part is small
-  line                                                   point 2: from solution 2 to solution 3
+  line                                                   point 2: straight from one solution to the next, 2 to 3, 3 to 4 and as far as it was walked 4 to 5
   fit    [--mutate=one]                                  both parts free, c = exp(alpha) - exp(beta), alpha and beta polynomials in h and A: the first part against the tails'
                                                          closed form, and the zeros, with the fields near them left out. one: a single part
   beyond [--far=0.4]                                     the closed forms of both parts, each times the exponential of a linear function of h and A fitted to the fields:
@@ -24,7 +24,8 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
   plant                                                  the same fit on a made-up sum that is no such polynomial
   plot   [--check]                                       rest_held.svg
 
---points=N changes the grid, --push=P1,P2 the pushes. Float64, D 4. One field takes about a minute on one core."""
+--points=N changes the grid, --push=P1,P2 the pushes. walk: --second=P1,P2 reads every field from a second pair too, --keep=DIR keeps every state,
+--half takes every second piece of a start with more than 15. Float64, D 4. One field takes about a minute on one core."""
 import json
 import math
 import os
@@ -33,6 +34,7 @@ import sys
 import time
 
 import numpy as np
+from scipy.linalg import lu_factor, lu_solve
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -90,10 +92,11 @@ class Held(cf.Pushed):
         last = 1e9
         for q.its in range(1, most + 1):
             M, b, dh, off = q.system()
-            x = np.linalg.solve(M, b)
+            lu = lu_factor(M, overwrite_a=True, check_finite=False)
+            x = lu_solve(lu, b, check_finite=False)
             q.size = abs(x[:-2]).max()
             q.move(x, off, min(1.0, 0.3 / q.size))
-            q.last = M, dh, off
+            q.last = lu, dh, off
             if q.size < bar:
                 return True
             if q.size > 30 or (q.its > 3 and q.size > 2 * last):
@@ -103,13 +106,13 @@ class Held(cf.Pushed):
 
     def tangents(q):
         """change of all unknowns with h, with A, and with a third push of each p in THIRD, from the last matrix"""
-        M, dh, off = q.last
+        lu, dh, off = q.last
         R = np.zeros((len(dh), 2 + len(THIRD)))
         R[:, 0] = -dh
         R[-1, 1] = q.sign / math.sqrt(2)
         for i, p in enumerate(THIRD):
             R[:off[1], 2 + i] = q.f[0].g.X**p
-        return np.linalg.solve(M, R), off
+        return lu_solve(lu, R, check_finite=False), off
 
     def on_cone(q, sub=4):
         """area w of one reversal, clock from the push to the middle of the next exact reversal, sign of q_v at the push"""
@@ -151,6 +154,8 @@ def load(path):
         setattr(q, a, d[a])
     q.sign = d.get("sign", d.get("sgn"))
     q.f = [flow(q.n, x, N=q.N) for x in d["X1"]]
+    if "half" in KW and q.S % 2 == 0 and q.S > 15:          # every second piece: a matrix half as wide
+        q.S, q.f, q.H = q.S // 2, q.f[::2], q.H[::2]
     if tuple(d.get("P", ())) != q.P:
         q.mu = np.zeros(2)
     N = int(KW.get("points", q.N))
@@ -217,9 +222,26 @@ def walk():
     rows, end = open(ARGS[2], "a"), ARGS[3]
 
     def put(sec):
-        rows.write(json.dumps(told(q, sec)) + "\n")
+        r = told(q, sec)
+        if "second" in KW:                                  # the same field from another pair of pushes, started where c is the same
+            c, at, first, kept = read(r)[0], q.copy(), q.P, q.last
+            q.P = tuple(float(v) for v in KW["second"].split(","))
+            z, lam = read(r)[6], read(r)[4]
+            g = [x**(lam - 1) * (1 + z[0] / x + z[1] / x**2) for x in q.P]
+            q.mu = np.linalg.solve([[v.real for v in g], [v.imag for v in g]], [c.real, c.imag])
+            r["second"] = [float("nan")] * 2
+            if q.solve(4):
+                other = read(row(q))[0]
+                r["second"] = [other.real, other.imag]
+                print(f"      from {KW['second']}: {rl.show(other / tails_part(r))}, off by {100 * abs(other - c) / abs(tails_part(r)):.2f} % of the tails'", flush=True)
+            q.P, q.last = first, kept
+            q.back(at)
+        rows.write(json.dumps(r) + "\n")
         rows.flush()
         q.keep(end)
+        if "keep" in KW:
+            os.makedirs(KW["keep"], exist_ok=True)
+            q.keep(os.path.join(KW["keep"], f"h{q.h:.5f}_A{q.A:.5f}.pkl"))
     if not q.solve():
         print("the start does not close", q.size)
         return 1
@@ -350,33 +372,47 @@ def again():
 
 
 CSV = os.path.join(HERE, "rest_held.csv")
-FIELDS = ["walk", "h", "A", "c_re", "c_im", "c_h_re", "c_h_im", "c_A_re", "c_A_im", "lam_re", "lam_im", "wait", "q0", "w", "law", "step", "points"]
+FIELDS = ["pair", "walk", "h", "A", "c_re", "c_im", "c_h_re", "c_h_im", "c_A_re", "c_A_im", "lam_re", "lam_im", "wait", "q0", "w", "law", "step", "second_off", "points"]
 SOLVED = {2: (3.8481542612570783, 4.1034483276), 3: (5.662486172721211, 5.8894683692), 4: (7.505759526, 7.690241912), 5: (9.34408321, 9.46455), 6: (11.19586274, 11.23603)}
+
+
+def pair_of(name):
+    """line34x lies between solutions 3 and 4, line45x between 4 and 5, all other walks between 2 and 3"""
+    return {"line34": "3-4", "line45": "4-5"}.get(name[:6], "2-3")
 
 
 def enter():
     import csv
-    rows = []
+    rows = {i: {"pair": "2-3", "second_off": "", **r} for i, r in enumerate(csv.DictReader(open(CSV)))} if os.path.exists(CSV) else {}
+    have = {r["walk"] for r in rows.values()}                                   # a walk that the table has stays as it is
     for path in ARGS[1:]:
+        name = os.path.basename(path).split(".")[0]
+        if name in have:
+            continue
         for text in open(path):
             r = json.loads(text)
             c, ch, cA, miss, lam, _, _ = read(r)
-            v = [os.path.basename(path).split(".")[0], f"{r['h']:.9f}", f"{r['A']:.9f}"] + [f"{x:.8e}" for z in (c, ch, cA) for x in (z.real, z.imag)]
-            rows.append(dict(zip(FIELDS, v + [f"{lam.real:.8f}", f"{lam.imag:.8f}", f"{r['wait']:.5f}", f"{r['q0']:.0f}", f"{r['w']:.8f}", f"{miss:.1e}", f"{r['size']:.0e}", r["N"]])))
+            two = "" if "second" not in r else f"{abs(complex(*r['second']) - c) / abs(tails_part(r)):.1e}"      # the two readings' difference over the tails' part
+            v = [pair_of(name), name, f"{r['h']:.9f}", f"{r['A']:.9f}"] + [f"{x:.8e}" for z in (c, ch, cA) for x in (z.real, z.imag)]
+            v += [f"{lam.real:.8f}", f"{lam.imag:.8f}", f"{r['wait']:.5f}", f"{r['q0']:.0f}", f"{r['w']:.8f}", f"{miss:.1e}", f"{r['size']:.0e}", two, r["N"]]
+            key = (v[0], round(r["h"], 6), round(r["A"], 6)) if pair_of(name) != "2-3" else (name, len(rows))
+            if key not in rows or (two and not rows[key]["second_off"]):        # a field of 3-4 or 4-5 that was walked twice counts once, the row with two readings
+                rows[key] = dict(zip(FIELDS, v))
     with open(CSV, "w", newline="") as f:
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
         w.writeheader()
-        w.writerows(rows)
+        w.writerows(rows.values())
     print(len(rows), "fields")
     return 0
 
 
-def fields(*walks):
+def fields(*walks, pair="2-3"):
     import csv
     out = []
     for r in csv.DictReader(open(CSV)):
-        if (not walks or r["walk"].startswith(walks)) and float(r["step"]) < 1e-5:
-            v = {k: float(r[k]) for k in FIELDS[1:-1]}
+        if r["pair"] == pair and (not walks or r["walk"].startswith(walks)) and float(r["step"]) < (1e-5 if pair == "2-3" else 1e-4):
+            v = {k: float(r[k]) for k in FIELDS[2:-1] if k != "second_off"}
+            v["second_off"] = float(r["second_off"]) if r["second_off"] else None
             v.update(walk=r["walk"], c=complex(v["c_re"], v["c_im"]), lam=complex(v["lam_re"], v["lam_im"]))
             v["ct"] = tails_part(v, 2.0 if MUT == "mass" else None) * (-1 if MUT == "sign" else 1)
             out.append(v)
@@ -440,14 +476,24 @@ def tails():
 
 
 def line():
-    R = sorted(fields("line23"), key=lambda r: r["h"])
-    u = np.array([1 - r["c"] / r["ct"] for r in R])
-    turn = np.unwrap(np.angle(u)) / 2 / math.pi
-    for r, v, x in zip(R, u, turn):
-        print(f"h {r['h']:.4f} A {r['A']:.4f}: core over tails {abs(v):.3f}, {x:+.3f} turns")
-    a = rl.verdict(all(y < x + 1e-3 for x, y in zip(turn, turn[1:])), "the phase never runs back")
-    b = rl.verdict(0.6 < abs(u).min() and abs(u).max() < 1.6, f"the size stays between {abs(u).min():.2f} and {abs(u).max():.2f} (bars 0.6 and 1.6)")
-    return 0 if a and b else 1
+    good = True
+    for pair, walk_ in (("2-3", "line23"), ("3-4", "line34"), ("4-5", "line45")):
+        R = sorted(fields(walk_, pair=pair), key=lambda r: r["h"])
+        out = [r for r in R if r["second_off"] is not None and not r["second_off"] < 0.05]
+        R = [r for r in R if r not in out]
+        if len(R) < 3:
+            continue
+        u = np.array([1 - r["c"] / r["ct"] for r in R])
+        turn = np.unwrap(np.angle(u)) / 2 / math.pi
+        turn -= turn[0]
+        for r, v, x in zip(R, u, turn):
+            print(f"{pair} h {r['h']:.4f} A {r['A']:.4f}: core over tails {abs(v):.3f}, {x:+.3f} turns" + (f", second reading {100 * r['second_off']:.2f} % off" if r["second_off"] is not None else ""))
+        two = [r["second_off"] for r in R if r["second_off"] is not None]
+        whole = abs(R[0]["h"] - SOLVED[int(pair[0])][0]) < 1e-4 and abs(R[-1]["h"] - SOLVED[int(pair[2])][0]) < 1e-4
+        back = max([y - x for x, y in zip(turn, turn[1:])])
+        good &= rl.verdict(back < 1e-3 and 0.6 < abs(u).min() and abs(u).max() < 1.6, f"{pair}: {len(R)} fields, {len(out)} left out, {abs(turn[-1]):.3f} of a turn" + ("" if whole else " (not the whole way)")
+                           + f", never back, size {abs(u).min():.2f} to {abs(u).max():.2f} (bars 0.6 and 1.6)" + (f"; two readings at {len(two)}, at most {100 * max(two):.1f} % of the tails' apart" if two else ""))
+    return 0 if good else 1
 
 
 def away(R, k, far=0.4):
@@ -582,7 +628,7 @@ def plot():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
     import data_graphs as G
     svg = G.Svg(760)
-    top = G.caption(svg, 16, 26, "Between two solutions the misfit circles the tails of the later reversals",
+    top = G.caption(svg, 16, 26, "From one solution to the next the core's wave makes one full turn",
                     "Four dimensions. Each dot is a field that is no solution. Its misfit at the light cone is divided by the calculated part of the tails.") + 20
     x0, side, span = 60, 430, 2.9
     X, Y = lambda z: x0 + side * (z.real + 0.5) / span, lambda z: top + side * (1.45 - z.imag) / span
@@ -601,6 +647,8 @@ def plot():
         for v in z:
             svg.add(f'<circle cx="{X(v):.1f}" cy="{Y(v):.1f}" r="5" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"/>')
     svg.add(f'<circle cx="{X(0):.1f}" cy="{Y(0):.1f}" r="9" fill="{G.INK}"/>')
+    svg.text(x0 + side / 2, top + side + 42, "misfit over tails, real part", size=13, anchor="middle")
+    svg.text(x0 - 8, top - 8, "imaginary part", size=13, anchor="middle")
     svg.text(X(0) - 14, Y(0) - 8, "solutions", size=13, fill=G.INK, anchor="end")
     svg.text(X(0) - 14, Y(0) + 18, "2 and 3", size=13, fill=G.INK, anchor="end")
     svg.add(f'<circle cx="{X(1):.1f}" cy="{Y(0):.1f}" r="7" fill="none" stroke="{G.INK}" stroke-width="2.5"/>')
@@ -609,7 +657,7 @@ def plot():
                                 ("stronger", G.SERIES[2]), ("", G.INK), ("orange: a larger one, the", G.SERIES[1]), ("core's wave is weaker", G.SERIES[1]), ("", G.INK), ("distance from the ring:", G.INK), ("size of the core's wave", G.INK_SOFT),
                                 ("", G.INK), ("dashed: as large as the tails,", G.INK_SOFT), ("the size a solution needs", G.INK_SOFT))):
         svg.text(x0 + side + 24, top + 24 + 22 * i, v, size=14, fill=c)
-    low = G.footnote(svg, ["rest_held.csv; notes/REST_LENGTH.md section 7"], None, ["the tails that are read from the fields are 0.79 to 1.05 of the calculated ones"], top + side + 48)
+    low = G.footnote(svg, ["rest_held.csv; notes/REST_LENGTH.md section 7"], None, ["the tails that are read from the fields are 0.79 to 1.05 of the calculated ones"], top + side + 68)
     out, path = svg.finish(low), os.path.join(HERE, "rest_held.svg")
     if "check" in KW:
         return 0 if rl.verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table") else 1
