@@ -84,3 +84,11 @@ local in time: each q weighs a stretch of the rest.
 5. **The set of section 2.** With nothing fitted, q = 1 holds at solutions 5 and 6, D 4, within 25 % and 0.1 of a turn, on
    ln(r/T) = 0.6 and 1. I am not sure of this one: the weight of q = 1 may sit at the end of the rest, where the core is not
    steady. If it fails there, the set is no usable equation either.
+
+**A second forecast, after the first runs of `powers`.** Seen so far: for q = 1 the running sum of $`I_1`$ grows to about 4000
+times $`T_1`$ and falls back to a few hundred at 0.7 of the rest. So $`I_1 = T_1`$ cannot be read, but it says that the whole
+course makes $`I_1`$ vanish on its own scale. That is an equation for the shape. Test: keep h, A, the place of the center and the
+course outside 0.1 to 0.7 of the rest. Inside add to the field f the two shapes $`\sin^2\pi u`$ and $`\sin^2\pi u\cos\pi u`$, u running from 0
+to 1, and solve $`I_1 = 0`$, end at 0.7, on ln(r/T) = 0.6 and on 1. Forecast: the rate F that comes out is within 0.05 (rms) of
+the solved one for solutions 5 and 6, D 4, and farther off for 3. With h 5 % too long it is off by more than 0.1. I give it an even chance:
+the sum left over at 0.7 is 7 % of the largest one, and how much shape that stands for I have not calculated.
