@@ -5,9 +5,9 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-276 relations. 210 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 158 numerical evidence, 7
+277 relations. 211 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 159 numerical evidence, 7
 conjecture). 45 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
-12 are open. *Asked* marks the 131 rows that answer, or leave open, a question the work set out from.
+12 are open. *Asked* marks the 132 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
 period, ω = 2π/Δ, half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D −
@@ -21,7 +21,7 @@ in this repository.
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 23 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
-| [Reversals and rests](#reversals-and-rests) | 32 |
+| [Reversals and rests](#reversals-and-rests) | 33 |
 | [Center](#center) | 19 |
 | [Light rings](#light-rings) | 19 |
 | [Waves and light rings](#waves-and-light-rings) | 8 |
@@ -153,8 +153,9 @@ in this repository.
 | <a id="r268"></a>R268 | part that grows until the next reversal ↔ waves that arrive along the light rays early in the rest | It is the small remainder of contributions up to 25 times larger that nearly cancel, and has its final size about one unit of time after the light of the center's reversal has reached the light cone. | *solutions 3 to 6, D 4.* within 11 % one unit later; not separated from a fixed share of the rest; one table ([source](notes/REST_PARTS.md)) | order, numerical evidence (asked) | [F1511](FINDINGS.md#f1511), F028 |
 | <a id="r269"></a>R269 | small wave between the center and the light cone ↔ a particle with a centrifugal wall, as in alpha decay | Both obey the radial equation with the wall μ²/ρ². The center stands outside the wall at D 4 and 5 and inside from D 6.5 on, where its size no longer matters for the step of the period. | *solutions 2 to 7, D 3.5 to 8.* 2.8 to 3.0 times the wall's edge at D 4, 1.08 to 1.14 at D 6, 0.75 to 0.79 at D 7; the wave equation's derivation has a gap ([source](notes/REST_PARTS.md)) | analogy, numerical evidence (asked) | [F1512](FINDINGS.md#f1512), F029 |
 | <a id="r272"></a>R272 | number p = (D − 2)Δ/(4w) ↔ period, smoothness on the cone, wall, end of a rest | One number stands in all four: Δ = 4wp/(D − 2); a field that is not smooth on the past light cone has the power p of the distance; the centrifugal wall is p²/ρ²; the part that ends a rest falls like exp(−4wp/(√(D − 1) + 1)). | *solutions 2 to 6, D 4.* the area of a reversal is w within 1 % from solution 2 on, 0.02 % at solution 4; the wall rests on an argument with a gap; the power is C. Ecker et al. (arXiv:2602.10185) ([source](notes/STORY.md)) | equality, numerical evidence (asked) | [F1514](FINDINGS.md#f1514), P027 |
-| <a id="r275"></a>R275 | dent and spike on the light cone near D = 3 ↔ second burst of the field at the center | The spike stands where the light of a second burst at the center reaches the light cone. The light of the center's own reversal arrives much earlier. | *solution 3, D 3.0017 to 3.01.* 0.016, 0.006 and 0.002 of half a period apart at D 3.01, 3.004 and 3.0017; the reversal's light arrives at 0.29 ([source](notes/STORY.md)) | order, numerical evidence (asked) | [F1516](FINDINGS.md#f1516), F035 |
+| <a id="r275"></a>R275 | dent and spike on the light cone near D = 3 ↔ second burst of the field at the center | The spike stands where the light of a second burst at the center reaches the light cone. The light of the center's own reversal arrives much earlier. | *solution 3, D 3.0017 to 3.01; solution 2, D 3.00009 to 3.002.* solution 3: 0.016, 0.006 and 0.002 of half a period apart at D 3.01, 3.004 and 3.0017; solution 2: 0.006 at D 3.002 and 0.002 at 3.00009, where the field reverses three times ([source](notes/STORY.md)) | order, numerical evidence (asked) | [F1516](FINDINGS.md#f1516) [F1526](FINDINGS.md#f1526), F035 |
 | <a id="r276"></a>R276 | wave of the core during a rest ↔ growing tails of all later reversals | The tails add up to a part \|v\|^(N + iπ/w) that is not smooth on the past light cone, with its size in closed form, and the wave of the core has to cancel it. Phase and size tie half the period to the field at the center, up to one complex constant per D. | *solutions 3 to 6, D 4; 4 to 6, D 4.5.* one number per D within 2 % and 0.03 of a turn; its value depends on the reading (0.9 to 1.3); at D 5 it drifts by 12 %; gives no period ([source](notes/REST_LENGTH.md)) | condition, numerical evidence (asked) | [F1523](FINDINGS.md#f1523) [F1522](FINDINGS.md#f1522) |
+| <a id="r277"></a>R277 | missing rest of solution 1 ↔ its period against two exact reversals | In four dimensions its two reversals meet: the whole period is shorter than two exact reversals, so no time is left for a rest. Above D 5.3 there is room and still no rest, so the reversal is another one there. | *solution 1, D 3 to 5.3.* 0.50 is missing at D 4, 0.06 at 5; 0.14 is left at D 6 and 0.47 at 10, where the largest rate is 0.77 ([source](notes/STORY.md)) | condition, numerical evidence (asked) | [F1525](FINDINGS.md#f1525), F037 |
 
 ## Center
 
