@@ -8,9 +8,9 @@ y - 1 = Phi_F(z) + F' Y1(z) of a core whose rate F drifts, F' = dF/d(-ln T), tim
 
 Run from the repository's root as `python3 solver/newmath/rest_gain_held.py CMD`.
 
-  check [--mutate=swap|steady|sign|mass]  both columns of rest_gain_held.csv again, from c and from the stored courses, within 2e-3, and the count of fields within the bar, 10 % and
-                                     0.05 of a turn. Exits 1 on a difference. swap: each field gets the center's course of another one. steady: F' left out. sign: F' reversed. mass: mass 2
-  write DIR                          both tables from the states DIR/*.pkl that `rest_held.py walk` keeps, a third of a minute each on one core after Newton's method
+  check [--mutate=swap|steady|sign|mass|n2]  both columns of rest_gain_held.csv again, from c and from the stored courses, within 2e-3, and the count of fields within the bar, 10 % and
+                                     0.05 of a turn. Exits 1 on a difference. swap: each field gets the center's course of another one. steady: F' left out. sign: F' reversed. mass: mass 2. n2: the rate and shift of the light cone's tail written for n = 2, which are wrong at any other n
+  write DIR [--procs=N]              both tables from the states DIR/*.pkl that `rest_held.py walk` keeps, a third of a minute each on one core after Newton's method
   split [--mutate=swap|steady|sign|mass]  not forecast. (1) the tails' part that the calculated gain asks for, c/(1 - gain), over its closed form c_t. (2) the calculated gain against the
                                      ratio of the two free parts that rest_held.py fits to the misfits c of all its fields, for four forms of the fit. Exits 1 when a field is
                                      more than 15 % or 0.05 of a turn off the fit of rest_held.py. Two minutes
@@ -19,9 +19,12 @@ Run from the repository's root as `python3 solver/newmath/rest_gain_held.py CMD`
                                      a control meets the bar as often as kappa does. Some minutes on three processes
   field DIR                          not forecast. y - 1 of the solved solutions 2, 3 and 4 (solution_2.pkl, ... in DIR) at ln(r/T) = 0.3, 0.6 and 1 against the steady tail and
                                      the tail with the drift term, 0.12 to 0.65 of the rest
+  far DIR [--mutate=clock|cone]      not forecast. Solutions 2 and 3 of DIR's states read with the exact center of center_exact.py (notes/CENTER_EXACT.md), its course taken from the held state's
+                                     harmonics: the gain of the loop, open and closed at the cut, at ln(r/T) = 0.6 and 1 and far out at 1.5 and 2, with the exact wave from 0.2 to 0.55 of the rest.
+                                     Exits 1 when the center's clock v is not within 3e-3 of the state's. clock: v of the state 0.05 off. cone: the center placed 0.05 off against the light cone
   table                              the rows as markdown
 
-rest_gain_held.csv: one row per field. rest_gain_held_course.csv: field f = sqrt2 |phi|, ln(time left) on the plane and rate F at the center against the share of the rest. Float64."""
+rest_gain_held.csv (D 5: rest_gain_held_D5.csv): one row per field. rest_gain_held_course.csv (D 5: rest_gain_held_D5_course.csv): field f = sqrt2 |phi|, ln(time left) on the plane and rate F at the center against the share of the rest. rest_gain_held_D5_far.csv (`far`): solution, reading, size and turns of the gain at solutions 2 and 3. Float64."""
 import csv
 import glob
 import math
@@ -32,10 +35,13 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROWS, COURSE = (os.path.join(HERE, f) for f in ("rest_gain_held.csv", "rest_gain_held_course.csv"))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
-sys.argv = sys.argv[:1]
+DD = float(next((a[4:] for a in sys.argv[1:] if a.startswith("--D=")), 4))
+PROCS = int(next((a[8:] for a in sys.argv[1:] if a.startswith("--procs=")), 3))
+NN, SS = DD - 2, math.sqrt(DD - 1)
+ROWS, COURSE, FAR = (os.path.join(HERE, f.format("" if DD == 4 else f"_D{DD:g}")) for f in ("rest_gain_held{}.csv", "rest_gain_held{}_course.csv", "rest_gain_held{}_far.csv"))
+sys.argv = sys.argv[:1] + [f"--D={DD:g}"]
 sys.path.insert(0, HERE)
 import rest_held as rh  # noqa: E402
 import rest_length as rl  # noqa: E402
@@ -77,34 +83,36 @@ def drifting_core(n, F, z0=-7.0, z1=4.0, step=0.004, eps=1e-3, d=1e-5):
 
 
 TOOLS = []
+FLOW = max(1.2, round(0.05 * math.ceil(1.01 * math.sqrt(8 / (8 - NN)) / 0.05), 2))      # the tail of a steady core oscillates above F^2 = 8/(8 - n)
 
 
 def tools():
     if not TOOLS:
         from scipy.interpolate import CubicSpline, RectBivariateSpline
-        F = np.arange(1.2, 8.0, 0.05)
-        z, y, y1 = drifting_core(2.0, F)
+        F = np.arange(FLOW, 8.0, 0.05)
+        z, y, y1 = drifting_core(NN, F)
         i = (z > -0.6) & (np.arange(len(z)) % 5 == 0)
-        f = np.array([review.core_factor(4.0, float(v)) for v in F])
+        f = np.array([review.core_factor(DD, float(v)) for v in F])
         TOOLS.extend([RectBivariateSpline(F, z[i], v[i].T) for v in (y, y1)] + [CubicSpline(F, np.log(np.abs(f)) + 1j * np.unwrap(np.angle(f)))])
     return TOOLS
 
 
-def gain(c, drift=1.0):
+def gain(c, drift=1.0, start=0.04):
     """c: h, and f, L, F against SHARE"""
     from scipy.interpolate import CubicSpline
     tail, change, factor = tools()
-    x, out = np.linspace(0.04, 0.7, 160), []
+    x, out = np.linspace(start, 0.7, 160), []
     f, L, F = (CubicSpline(SHARE, c[u])(x) for u in "fLF")
     v = drift * np.gradient(F, -L)
+    rate, shift = (1 / math.sqrt(NN), SS / math.sqrt(NN)) if MUT == "n2" else (math.sqrt(NN) / 2, math.sqrt(NN) * SS / 2)
     for z in (0.6, 1.0):
-        X, T = math.sqrt(2) * (L + z), math.sqrt(2) * f + c["h"] * rl.S4 / math.sqrt(2)
+        X, T = math.sqrt(NN) * (L + z), math.sqrt(NN) * f + c["h"] * shift
         i = (X < 0) & (X * X > 1.02 * T * T + 1)
-        Q = np.clip(F[i], 1.2, 7.9)
+        Q = np.clip(F[i], FLOW, 7.9)
         y, y1 = tail.ev(Q, z) + v[i] * change.ev(Q, z), tail.ev(Q, z, dy=1) + v[i] * change.ev(Q, z, dy=1)
-        E = np.exp(X[i] / math.sqrt(2))
-        run = rl.flux(4.0, c["h"], X[i], T[i], y * E, (y1 + y) * E / math.sqrt(2), 2.0 if MUT == "mass" else None)
-        out.append(np.sum(np.diff(np.r_[0, run]) * np.exp(factor(Q))) / rl.target(4.0, c["h"]))
+        E = np.exp(rate * X[i])
+        run = rl.flux(DD, c["h"], X[i], T[i], y * E, (y1 + y * NN / 2) * E / math.sqrt(NN), 2.0 if MUT == "mass" else None)
+        out.append(np.sum(np.diff(np.r_[0, run]) * np.exp(factor(Q))) / rl.target(DD, c["h"]))
     return complex(np.mean(out))
 
 
@@ -113,8 +121,8 @@ def measured(r):
     return 1 - complex(float(r["c_re"]), float(r["c_im"])) / rh.tails_part(v)
 
 
-def course(q, sub=12):
-    """the center over the rest of a held field, T from dr/du = -Gb/2 along the light cone, and the origin of the plane from the cone's field where that runs fastest"""
+def clock(q, sub=12):
+    """the center over the half period of a held field: its field, the cone's field and Gb as functions of the clock, the sign of the rise, and T from dr/du = -Gb/2 along the light cone"""
     from scipy.interpolate import CubicSpline
     s, phi, cone, Gb, h, k = [], [], [], [], q.h, np.arange(-2, 4)
     for j, f in enumerate(q.f):
@@ -126,17 +134,23 @@ def course(q, sub=12):
             Gb.append(f.g.terms(H)[2][-1])
     s, up = np.array(s), -np.sign(phi[0])
     field, edge, gb = (CubicSpline(np.concatenate([s + j * h for j in k]), np.concatenate([g ** abs(j) * np.array(v) for j in k])) for v, g in ((phi, -1), (cone, -1), (Gb, 1)))
-    x, y, z = np.linspace(0, h, 6001), np.linspace(0, 2 * h, 24001), np.linspace(-h / 2, h / 2, 10001)
+    x, y = np.linspace(0, h, 6001), np.linspace(0, 2 * h, 24001)
     w = CubicSpline(y, 2 * np.exp(-y) / gb(y)).antiderivative()
-    T = w(h) / (1 - math.exp(-h)) - w(x)
+    return field, edge, gb, up, x, w(h) / (1 - math.exp(-h)) - w(x)
+
+
+def course(q, sub=12):
+    """the center over the rest of a held field, and the origin of the plane from the cone's field where that runs fastest"""
+    field, edge, gb, up, x, T = clock(q, sub)
+    h, z = q.h, np.linspace(-q.h / 2, q.h / 2, 10001)
     a = z[np.argmax(up * edge(z, 1))]
-    L = np.log(T) - (-a + up * math.sqrt(2) * edge(a) + h * rl.S4 / 2)
+    L = np.log(T) - (-a + up * math.sqrt(2) * edge(a) + h * SS / 2)
     share = (L[0] - L) / (L[0] - L[-1])
     return {"h": h, "f": np.interp(SHARE, share, up * math.sqrt(2) * field(x)), "L": np.interp(SHARE, share, L), "F": np.interp(SHARE, share, up * math.sqrt(2) * field(x, 1) * T * gb(x) / 2 / np.exp(-x))}
 
 
 def name(h, A):
-    return next((NAMED[k] for k in NAMED if math.hypot(h - rh.SOLVED[k][0], A - rh.SOLVED[k][1]) < 1e-5), f"{h:.3f}_{A:.3f}")
+    return next((NAMED[k] for k in NAMED if k in rh.SOLVED and math.hypot(h - rh.SOLVED[k][0], A - rh.SOLVED[k][1]) < 1e-5), f"{h:.3f}_{A:.3f}")
 
 
 def parts(v):
@@ -164,9 +178,9 @@ def write(directory):
     paths = {}
     for p in sorted(glob.glob(os.path.join(directory, "*.pkl"))):
         d = pickle.load(open(p, "rb"))
-        if isinstance(d, dict) and "P" in d and d.get("n") == 2.0:
+        if isinstance(d, dict) and "P" in d and d.get("n") == NN:
             paths.setdefault((round(float(d["h"]), 6), round(float(d["A"]), 6)), p)
-    with ProcessPoolExecutor(3) as pool:
+    with ProcessPoolExecutor(PROCS) as pool:
         got = sorted(pool.map(one, paths.values()), key=lambda v: (float(v[0]["h"]), float(v[0]["A"])))
     with open(ROWS, "w", newline="") as f:
         w = csv.DictWriter(f, FIELDS, lineterminator="\n")
@@ -261,7 +275,7 @@ def kappa():
         print(f"  {text:34s} {met.sum():2d} of {len(q)} within 10 % and 0.05 of a turn, size {abs(q).min():.2f} to {abs(q).max():.2f}, turns {turns(q).min():+.3f} to {turns(q).max():+.3f}, rms {np.sqrt(np.mean(abs(q - 1)**2)):.3f}", flush=True)
         return met.sum()
     best, others = [], [score("kappa 1", np.ones(len(F)))]
-    with ProcessPoolExecutor(3) as pool:
+    with ProcessPoolExecutor(PROCS) as pool:
         for text, order, least in (("(1, 2), without the field", (1, 2), 0.03), ("(1, 2), without 0.25 around it", (1, 2), 0.25), ("(1, 1), without the field", (1, 1), 0.03), ("(2, 2), without the field", (2, 2), 0.03)):
             k, rms = map(np.array, zip(*pool.map(tails_left_out, [(float(r["h"]), float(r["A"]), c, order, least) for r, c in zip(F, ct)])))
             print(f"fit of orders {text}, rms {rms.min():.4f} to {rms.max():.4f}: kappa {abs(k).min():.2f} to {abs(k).max():.2f} at {turns(k).min():+.3f} to {turns(k).max():+.3f}")
@@ -315,6 +329,76 @@ def field(directory):
     return 0
 
 
+def harmonics(q, N=32768):
+    """half period and odd harmonics (order, cos part, sin part) of the field phi at the center against tau = -ln T, 0 where it rises through zero: the course center_exact.Center takes"""
+    from scipy.interpolate import CubicSpline
+    from scipy.optimize import brentq
+    field, _, _, _, x, T = clock(q)
+    h, tau = q.h, -np.log(T)
+    half = CubicSpline(tau, field(x))
+
+    def at(t):
+        j = np.floor((np.asarray(t) - tau[0]) / h)
+        return np.where(j % 2 == 0, 1.0, -1.0) * half(tau[0] + (np.asarray(t) - tau[0]) - j * h)
+    t = tau[0] + 2 * h * np.arange(4097) / 4096
+    i = int(np.argmax((at(t[:-1]) < 0) & (at(t[1:]) >= 0))) + 1
+    zero = brentq(lambda u: float(at(u)), t[i - 1], t[i], xtol=1e-13)
+    c = np.fft.rfft(at(zero + 2 * h * np.arange(N) / N)) / (N / 2)
+    n = np.arange(1, N // 2, 2)
+    size = np.abs(c[n])
+    n = n[: np.argmax(size < max(1e-11, 20 * np.median(size[-60:])))]
+    return h, (n, c[n].real, -c[n].imag)
+
+
+def far(directory):
+    import center_exact as ce
+    ce.MUT = MUT if MUT == "cone" else None
+    found = {}
+    for p in sorted(glob.glob(os.path.join(directory, "*.pkl"))):
+        d = pickle.load(open(p, "rb"))
+        if isinstance(d, dict) and "P" in d and d.get("n") == NN:
+            found.update({k: p for k, (h, A) in rh.SOLVED.items() if math.hypot(float(d["h"]) - h, float(d["A"]) - A) < 1e-5 and k not in found})
+    out, ok = [], True
+    for k, p in sorted(found.items()):
+        rh.Held.P = tuple(map(float, pickle.load(open(p, "rb"))["P"]))
+        q = rh.load(p)
+        q.solve()
+        mine = course(q)
+        A = abs(mine["f"][0])
+        v = mine["L"][0] + SS * A - q.h / 2 + (0.05 if MUT == "clock" else 0)
+        c = ce.Center(DD, k, course=harmonics(q))
+        ce.CENTERS[DD, k] = c
+        rec = ce.course_of(c, (DD, k))
+        good = abs(c.v - v) < 3e-3 and abs(c.A - A) < 1e-3
+        ok &= good
+        print(f"solution {k}: v {c.v:.4f} from the center, {v:.4f} from the held state; A {c.A:.4f} and {A:.4f}; {len(c.w)} points" + ("" if good else "   MISSED"), flush=True)
+        r = ce.Reading(rec)
+        got = {"inner, open, z 0.6 and 1": ce.as_now(rec), "open, z 1.5": ce.as_now(rec, depths=(1.5,)), "open, z 2": ce.as_now(rec, depths=(2.0,))}
+        for z in (1.0, 1.5, 2.0):
+            for cut in (0.55, 0.45, 0.35, 0.25, 0.15):
+                with np.errstate(all="ignore"):
+                    try:
+                        g = r.closed(z, cut)
+                    except ValueError:
+                        continue
+                if np.isfinite(g):
+                    got[f"closed, z {z:g}, cut {cut:g}"] = g
+                    if cut == 0.55 and z > 1:
+                        got[f"closed, z {z:g}, cut 0.55, exact wave from 0.2 to 0.55"] = g + ce.exact_less(DD, k, rec, z)
+                    break
+            else:
+                print(f"  closed, z {z:g}: the ray is not spacelike at any cut from 0.55 down to 0.15", flush=True)
+        got.update({f"inner, open, z 0.6 and 1, start {s:g}": gain(mine, start=s) for s in (0.03, 0.04, 0.05, 0.06, 0.08)})
+        for name, g in got.items():
+            print(f"  {name}: {abs(g):.3f} at {np.angle(g) / 2 / math.pi:+.3f}", flush=True)
+            out.append((k, name, f"{abs(g):.4f}", f"{np.angle(g) / 2 / math.pi:+.4f}"))
+    if MUT is None:
+        with open(FAR, "w", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([("solution", "reading", "size", "turns"), *out])
+    print(("pass: " if ok else "FAIL: ") + "the center's clock v within 3e-3 and its size A within 1e-3 of the held state's, at each solution")
+    return 0 if ok and found else 1
+
+
 def table():
     show = lambda v: f"{abs(v):.2f} at {np.angle(v) / 2 / math.pi:+.2f}"  # noqa: E731
     print("| h | A | measured | calculated | calculated over measured |\n|---|---|---|---|---|")
@@ -326,5 +410,5 @@ def table():
 
 
 if __name__ == "__main__":
-    command, reads = {"check": check, "split": split, "kappa": kappa, "table": table}, {"write": write, "field": field}
+    command, reads = {"check": check, "split": split, "kappa": kappa, "table": table}, {"write": write, "field": field, "far": far}
     sys.exit(reads[ARGS[0]](ARGS[1]) if len(ARGS) == 2 and ARGS[0] in reads else command[ARGS[0]]() if len(ARGS) == 1 and ARGS[0] in command else __doc__)

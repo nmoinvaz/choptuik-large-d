@@ -238,26 +238,27 @@ def center(k):
 S4, TAIL = math.sqrt(3), {}
 
 
-def tail(F, z):
-    """y - 1 of the steady self-similar core of rate F at ln(r/T) = z, and its slope in z, D 4"""
+def tail(F, z, n=2.0):
+    """y - 1 of the steady self-similar core of rate F at ln(r/T) = z, and its slope in z, in n = D - 2 dimensions"""
     from scipy.interpolate import RectBivariateSpline
-    if not TAIL:
+    if n not in TAIL:
         a, b = np.round(np.arange(1.1, 8, 0.02), 2), np.linspace(-0.6, 4, 231)
-        TAIL[0] = RectBivariateSpline(a, b, np.array([rw.phi_tail(2.0, np.full(b.size, v), b) for v in a]))
+        TAIL[n] = RectBivariateSpline(a, b, np.array([rw.phi_tail(n, np.full(b.size, v), b) for v in a]))
     F = np.clip(F, 1.1, 7.9)
-    return TAIL[0].ev(F, z), TAIL[0].ev(F, z, dy=1)
+    return TAIL[n].ev(F, z), TAIL[n].ev(F, z, dy=1)
 
 
-def ratio(c, z, last=0.7, N=160, rate=1.0, mass=None):
+def ratio(c, z, last=0.7, N=160, rate=1.0, mass=None, D=4.0):
     """left over right side for a center c; the integral runs along ln(r/T) = z from 0.04 to `last` of the rest"""
+    n, s = D - 2, math.sqrt(D - 1)
     share, x = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1]), np.linspace(0.04, last, N)
     L, f, F = (np.interp(x, share, c[u]) for u in "LfF")
-    X, T = math.sqrt(2) * (L + z), math.sqrt(2) * f + c["h"] * S4 / math.sqrt(2)
+    X, T = math.sqrt(n) * (L + z), math.sqrt(n) * f + c["h"] * s / math.sqrt(n)
     ok = (X < 0) & (X * X > 1.02 * T * T + 1)
     X, T, F = X[ok], T[ok], F[ok]
-    y, y1 = tail(F * rate, np.full(X.size, z))
-    E = np.exp(X / math.sqrt(2))
-    return flux(4.0, c["h"], X, T, y * E, (y1 + y) * E / math.sqrt(2), mass)[-1] / target(4.0, c["h"])
+    y, y1 = tail(F * rate, np.full(X.size, z), n)
+    E = np.exp(X / math.sqrt(n))
+    return flux(D, c["h"], X, T, y * E, (y1 + y * n / 2) * E / math.sqrt(n), mass)[-1] / target(D, c["h"])
 
 
 def show(v):
@@ -268,10 +269,11 @@ def both(c, **k):
     return np.mean([ratio(c, z, **k) for z in (0.6, 1.0)])
 
 
-def rescale(c, h, A):
+def rescale(c, h, A, D=4.0):
     """the same shape of the field against the share of the rest, with another half period and size"""
-    share, v = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1]), c["L"][0] + S4 * c["A"] - c["h"] / 2
-    return dict(h=h, A=A, f=c["f"] * A / c["A"], F=c["F"] * A / c["A"] * c["h"] / h, L=v - S4 * A + h / 2 - h * share)
+    s = math.sqrt(D - 1)
+    share, v = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1]), c["L"][0] + s * c["A"] - c["h"] / 2
+    return dict(h=h, A=A, f=c["f"] * A / c["A"], F=c["F"] * A / c["A"] * c["h"] / h, L=v - s * A + h / 2 - h * share)
 
 
 def sum_rule():

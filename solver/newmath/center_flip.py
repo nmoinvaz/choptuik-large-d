@@ -39,7 +39,7 @@ FIELDS = ["table", "D", "solution", "at", "name", "value"]
 TABLES = ("repeat", "curve", "bounce", "speed", "rays", "ray", "numbers", "flow", "push", "cone", "sharp")
 QUIET, LOWD, S4LOW, LOW4, LOW5 = "I1326-quiet-mm5/", "I1326-lowd-mm5/rt/rtwalk/", "I1326-s4low-win2/walk/", "I1326-low4-mm5/s4walk/", "I1326-low5-mm5/"
 STATES = {(1, 4.0): QUIET + "s1_D4_M48.rts", (2, 4.0): QUIET + "s2_D4_M96.rts", (3, 4.0): QUIET + "s3_D4_M128.rts", (4, 4.0): QUIET + "s4_D4_M192.rts",
-          (3, 3.5): LOWD + "M192_oldnodes/3.5.rts", (4, 3.5): S4LOW + "nodes160/3.5.rts", (3, 5.0): LOWD + "s3/M96/5.rts", (4, 5.0): LOW4 + "M128/5.rts",
+          (2, 5.0): "I1326-whole-d-dh170/at/s2_D5_M96.rts", (3, 3.5): LOWD + "M192_oldnodes/3.5.rts", (4, 3.5): S4LOW + "nodes160/3.5.rts", (3, 5.0): LOWD + "s3/M96/5.rts", (4, 5.0): LOW4 + "M128/5.rts",
           (3, 6.0): LOWD + "s3/M96/6.rts", (4, 6.0): LOW4 + "M128/6.rts", (5, 6.0): LOW5 + "two128/6.a.rts"}
 KNOWN = {3.2: 1.0433, 3.5: 1.0920, 4.0: 1.1477, 5.0: 1.2135, 6.0: 1.2543, 7.0: 1.2815, 10.0: 1.3391}   # K sqrt(D-1) of the highest solution at each D, CENTER_POLE.md section 4
 

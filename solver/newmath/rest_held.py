@@ -13,7 +13,7 @@ Run from the repository's root as `python3 solver/newmath/rest_held.py CMD`. A C
   again  START.pkl OUTDIR WALK [WALK ...]                the fields of these walks once more, in order, with the center's path and the state of each kept as one .npz;
                                                          fields that OUTDIR has are skipped
   pairs  FIELD.pkl                                       c at one field from several pairs of pushes, and with a bump put in whose c is known
-  enter  ROWS.jsonl ...                                  the rows of new walks into rest_held.csv
+  enter  ROWS.jsonl ...                                  the rows of new walks into rest_held.csv (D 5: rest_held_D5.csv)
   tails  [--mutate=mass|sign]                            point 1 of the forecast: the tails alone, where the core's part is small
   line                                                   point 2: straight from one solution to the next, 2 to 3, 3 to 4 and as far as it was walked 4 to 5
   fit    [--mutate=one]                                  both parts free, c = exp(alpha) - exp(beta), alpha and beta polynomials in h and A: the first part against the tails'
@@ -45,6 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 MUT = KW.get("mutate")
+DD = float(KW.get("D", 4))
 argv, sys.argv = sys.argv, sys.argv[:1]
 sys.path.insert(0, HERE)
 import center_flip as cf  # noqa: E402
@@ -178,13 +179,13 @@ def row(q, seconds=0.0):
     """everything that the reading needs, as plain numbers"""
     x, _ = q.tangents()
     w, wait, q0 = q.on_cone()
-    return dict(h=q.h, A=q.A, mu=list(q.mu), dmu_dh=list(x[-2:, 0]), dmu_dA=list(x[-2:, 1]), third=THIRD, answer=[list(x[-2:, 2 + i]) for i in range(len(THIRD))], P=q.P,
+    return dict(n=q.n, h=q.h, A=q.A, mu=list(q.mu), dmu_dh=list(x[-2:, 0]), dmu_dA=list(x[-2:, 1]), third=THIRD, answer=[list(x[-2:, 2 + i]) for i in range(len(THIRD))], P=q.P,
                 w=w, wait=wait, q0=q0, its=q.its, size=q.size, S=q.S, N=q.N, seconds=round(seconds))
 
 
 def read(r):
     """c, its slopes in h and A, how well the law holds, lam, g at the two pushes, and a, b"""
-    lam, p = complex(r["h"] / r["w"], math.pi / r["w"]), np.array(r["P"])
+    lam, p = complex(r.get("n", DD - 2) * r["h"] / 2 / r["w"], math.pi / r["w"]), np.array(r["P"])
     t, D = np.array(r["third"], float), np.array(r["answer"])      # g(t) + D1 g(p1) + D2 g(p2) = 0
     i = (t >= 11) & (np.abs(D[:, 0]) + np.abs(D[:, 1]) > 0)
     t, D = t[i], D[i]
@@ -200,11 +201,12 @@ def read(r):
 
 def tails_part(r, mass=None):
     """the part of the later reversals' tails in c, closed form with its phase"""
-    n, s, h = 2.0, rl.S4, r["h"]
-    w0, th, m = 2 * math.atanh(1 / s), math.atanh(s / 3), math.sqrt(mass or 1.5)
-    lam, d = complex(h / r["w"], math.pi / r["w"]), n * h / 2
+    n = r.get("n", DD - 2)
+    s, h = math.sqrt(n + 1), r["h"]
+    th, m = math.atanh(s / 3), math.sqrt(mass or 2 - n / 4)
+    lam, d = complex(n * h / 2 / r["w"], math.pi / r["w"]), n * h / 2
     chi = (n * r["wait"] + math.log(2)) / (s + 1)
-    a = 4 * rl.between(4.0, th).real * math.exp(-2 * chi - (3 - s) * (d - chi) / 2)
+    a = 4 * rl.between(n + 2, th).real * math.exp(-2 * chi - (3 - s) * (d - chi) / 2)
     return -r["q0"] * a * np.exp(lam * math.log(m * n * math.exp(th) / (s - 1))) / (math.sqrt(2) * n * n)
 
 
@@ -288,8 +290,8 @@ def start():
         print(f"{ARGS[1]}: D {o.n + 2:g} h {o.h:.10f} pieces {o.S}, its points read back within {o.worst:.1e}")
     else:
         directory, k, out = ARGS[1], int(ARGS[2]), ARGS[3]
-        o = cf.solution(directory, (k, 4.0), pieces=max(8, 6 * k - 6))
-    q = Held(o, {2: 14, 3: 20}.get(k, 26), N=int(KW.get("points", 20)), rtol=1e-10)
+        o = cf.solution(directory, (k, DD), pieces=max(8, 6 * k - 6))
+    q = Held(o, int(KW.get("S", {2: 14, 3: 20}.get(k, 26))), N=int(KW.get("points", 20)), rtol=1e-10)
     q.begin()
     print(q.solve(), q.h, q.A, q.mu)
     q.keep(out)
@@ -458,9 +460,11 @@ def again():
     return 0
 
 
-CSV = os.path.join(HERE, "rest_held.csv")
+CSV = os.path.join(HERE, KW.get("csv", "rest_held.csv" if DD == 4 else f"rest_held_D{DD:g}.csv"))
 FIELDS = ["pair", "walk", "h", "A", "c_re", "c_im", "c_h_re", "c_h_im", "c_A_re", "c_A_im", "lam_re", "lam_im", "wait", "q0", "w", "law", "step", "second_off", "points"]
-SOLVED = {2: (3.8481542612570783, 4.1034483276), 3: (5.662486172721211, 5.8894683692), 4: (7.505759526, 7.690241912), 5: (9.34408321, 9.46455), 6: (11.19586274, 11.23603)}
+SOLVED_BY_D = {4.0: {2: (3.8481542612570783, 4.1034483276), 3: (5.662486172721211, 5.8894683692), 4: (7.505759526, 7.690241912), 5: (9.34408321, 9.46455), 6: (11.19586274, 11.23603)},
+                5.0: {2: (2.959082954409716, 2.5776390197983687), 3: (4.270734796408843, 3.6680451592278707)}}
+SOLVED = SOLVED_BY_D.get(DD, {})
 
 
 def pair_of(name):
@@ -478,6 +482,8 @@ def enter():
             continue
         for text in open(path):
             r = json.loads(text)
+            if r.get("n", DD - 2) != DD - 2:
+                sys.exit(f"{path} is a field of n = {r['n']:g}: run with --D={r['n'] + 2:g}")
             c, ch, cA, miss, lam, _, _ = read(r)
             two = "" if "second" not in r else f"{abs(complex(*r['second']) - c) / abs(tails_part(r)):.1e}"      # the two readings' difference over the tails' part
             v = [pair_of(name), name, f"{r['h']:.9f}", f"{r['A']:.9f}"] + [f"{x:.8e}" for z in (c, ch, cA) for x in (z.real, z.imag)]
@@ -612,7 +618,7 @@ def fit():
                 def second(x, y, a=a, b=b, sign=-1 if turned else 1):
                     return sign * np.log(b(np.array(x), np.array(y)) / a(np.array(x), np.array(y)))
                 got = [complex(second(4.7 + e, 5.0) - second(4.7 - e, 5.0)) / 2 / e, complex(second(4.7, 5.0 + e) - second(4.7, 5.0 - e)) / 2 / e]
-                want = rl.slopes(4.0, 4.7, 5.0)
+                want = rl.slopes(DD, 4.7, 5.0)
                 print(f"{name}: slopes of ln(core/tails) in h {got[0]:.3f}, closed form {want[0]:.3f}; in A {got[1]:.3f}, closed form {want[1]:.3f}")
             if k:
                 z = zero_of(lambda h, A, a=a, b=b: a(h, A) - b(h, A), SOLVED[k], np.median(np.abs(c)))
@@ -641,10 +647,10 @@ def core():
         v = np.log(b(np.array(x), np.array(y)) / a(np.array(x), np.array(y)))
         return complex(-v if turned else v)
     got = (ln(x0 + e, y0) - ln(x0 - e, y0)) / 2 / e, (ln(x0, y0 + e) - ln(x0, y0 - e)) / 2 / e
-    want = rl.slopes(4.0, x0, y0, 2.0 if MUT == "mass" else None)
+    want = rl.slopes(DD, x0, y0, 2.0 if MUT == "mass" else None)
     if MUT == "turn":                                       # without the rapidity at which the core's field turns over
-        w0 = 2 * math.atanh(1 / rl.S4)
-        eta = lambda x, y: math.atanh(x / math.hypot(rl.chain.distance(y, 2 * x, 4.0), x))  # noqa: E731
+        w0 = 2 * math.atanh(1 / math.sqrt(DD - 1))
+        eta = lambda x, y: math.atanh(x / math.hypot(rl.chain.distance(y, 2 * x, DD), x))  # noqa: E731
         want = want[0] - 1j * math.pi / w0 * (eta(x0 + e, y0) - eta(x0 - e, y0)) / 2 / e, want[1] - 1j * math.pi / w0 * (eta(x0, y0 + e) - eta(x0, y0 - e)) / 2 / e
     for name, u, v in zip("hA", got, want):
         worst = max(worst, abs(u - v) / abs(v))
@@ -656,8 +662,8 @@ def corrected(R, tries=30):
     """c = c_t (exp(alpha) - exp(beta) exp(G)), G the closed form of ln(core/tails) less that at solution 2; alpha, beta linear. Returns ln of the second over the first"""
     from scipy.optimize import least_squares
     h, A, c, ct = (np.array([r[x] for r in R]) for x in ("h", "A", "c", "ct"))
-    G0 = rl.parts_ratio(4.0, *SOLVED[2])
-    G, B = np.array([rl.parts_ratio(4.0, x, y) - G0 for x, y in zip(h, A)]), powers(h, A, 1)
+    G0 = rl.parts_ratio(DD, *SOLVED[2])
+    G, B = np.array([rl.parts_ratio(DD, x, y) - G0 for x, y in zip(h, A)]), powers(h, A, 1)
     u = c / ct
     scale = np.abs(u) + 0.05
 
@@ -668,7 +674,7 @@ def corrected(R, tries=30):
     best = min((least_squares(miss, rng.normal(0, 0.3, 12)) for _ in range(tries)), key=lambda o: o.cost)
     x = best.x
     a, b = x[:3] + 1j * x[3:6], x[6:9] + 1j * x[9:]
-    return lambda h, A: complex(powers(np.array(float(h)), np.array(float(A)), 1) @ (b - a) + rl.parts_ratio(4.0, float(h), float(A)) - G0), np.exp(B @ a), math.sqrt(2 * best.cost / len(c))
+    return lambda h, A: complex(powers(np.array(float(h)), np.array(float(A)), 1) @ (b - a) + rl.parts_ratio(DD, float(h), float(A)) - G0), np.exp(B @ a), math.sqrt(2 * best.cost / len(c))
 
 
 def next_zero(ratio, start, turns):
@@ -697,9 +703,9 @@ def beyond():
 def plant():
     """a sum made of Hankel functions and the closed tails, at the places of the fields, which no polynomial contains"""
     R = fields()
-    G0 = rl.parts_ratio(4.0, *SOLVED[2])
-    c = np.array([r["ct"] * 0.8 * np.exp(0.2j) * (1 - np.exp(rl.parts_ratio(4.0, r["h"], r["A"]) - G0)) for r in R]) * (1 + 1e-3 * np.random.default_rng(3).normal(size=len(R)))
-    true = zero_of(lambda h, A: np.exp(rl.parts_ratio(4.0, float(h), float(A)) - G0) - 1, SOLVED[3], 1.0)
+    G0 = rl.parts_ratio(DD, *SOLVED[2])
+    c = np.array([r["ct"] * 0.8 * np.exp(0.2j) * (1 - np.exp(rl.parts_ratio(DD, r["h"], r["A"]) - G0)) for r in R]) * (1 + 1e-3 * np.random.default_rng(3).normal(size=len(R)))
+    true = zero_of(lambda h, A: np.exp(rl.parts_ratio(DD, float(h), float(A)) - G0) - 1, SOLVED[3], 1.0)
     h, A = np.array([r["h"] for r in R]), np.array([r["A"] for r in R])
     keep = np.hypot(h - true[0], A - true[1]) > 0.4 * math.hypot(true[0] - SOLVED[2][0], true[1] - SOLVED[2][1])
     a, b, rms = two_parts(h[keep], A[keep], c[keep])
@@ -737,10 +743,10 @@ def rest_of(path):
     i = np.where((x > 0.4 * h) & (x < 1.6 * h))[0]
     i = i[np.argmax(np.abs(g[i]))]
     up = np.sign(g[i])
-    fixed = -x[i] + up * B(x[i]) + h * rl.S4 / 2
+    fixed = -x[i] + up * B(x[i]) + h * math.sqrt(DD - 1) / 2
     fc, Fc, L = up * F(x), up * F(x, 1) / np.gradient(t, x), -t - fixed
     ends = np.where(np.diff(np.sign(Fc)) != 0)[0]
-    a, b = min(((a + 1, b) for a, b in zip(ends, ends[1:]) if fc[b] > fc[a]), key=lambda v: abs(L[v[0]] + rl.S4 * fc[v[1]] - h / 2 - 1.1))
+    a, b = min(((a + 1, b) for a, b in zip(ends, ends[1:]) if fc[b] > fc[a]), key=lambda v: abs(L[v[0]] + math.sqrt(DD - 1) * fc[v[1]] - h / 2 - 1.1))
     return dict(h=h, A=fc[b], f=fc[a:b + 1], L=L[a:b + 1], F=Fc[a:b + 1])
 
 
@@ -755,9 +761,9 @@ def paths():
             np.savez_compressed(path[:-4] + ".npz", h=q.h, A=q.A, mu=q.mu, clock=t, center=a, cone=b, rate=u, sign=q.sign)
     for path in sorted(glob.glob(os.path.join(ARGS[1], "*.npz"))):
         c = rest_of(path)
-        v = [rl.both(c), rl.both(c, mass=2.0), rl.both(rl.rescale(c, 1.03 * c["h"], c["A"]))]
+        v = [rl.both(c, D=DD), rl.both(c, mass=2.0, D=DD), rl.both(rl.rescale(c, 1.03 * c["h"], c["A"], DD), D=DD)]
         share = (c["L"][0] - c["L"]) / (c["L"][0] - c["L"][-1])
-        rows.append([f"{c['h']:.9f}", f"{float(np.load(path)['A']):.9f}"] + [f"{x:.6e}" for z in v for x in (z.real, z.imag)] + [f"{np.interp(0.3, share, c['F']):.5f}", f"{c['L'][0] + rl.S4 * c['A'] - c['h'] / 2:.5f}"])
+        rows.append([f"{c['h']:.9f}", f"{float(np.load(path)['A']):.9f}"] + [f"{x:.6e}" for z in v for x in (z.real, z.imag)] + [f"{np.interp(0.3, share, c['F']):.5f}", f"{c['L'][0] + math.sqrt(DD - 1) * c['A'] - c['h'] / 2:.5f}"])
         print(f"{os.path.basename(path)[:-4]}: center {c['A']:.4f}, offset {rows[-1][-1]}, I over its right side {rl.show(v[0])}, F {rows[-1][-2]}", flush=True)
     old = [r for r in csv.reader(open(WAVE))][1:] if os.path.exists(WAVE) else []
     new = {(r[0][:8], r[1][:8]) for r in rows}
@@ -768,13 +774,14 @@ def paths():
     return 0
 
 
-def factor(F, mass=1.5):
+def factor(F, mass=None):
     """what the core's wave takes at the later reversals, by rest_length.between at the complex rapidity of a steady tail of rate F (rest_length_review.py `factor` has its own)"""
     import mpmath as mp
-    n, m, w0 = 2.0, math.sqrt(mass), 2 * math.atanh(1 / rl.S4)
+    n = DD - 2
+    m, w0 = math.sqrt(mass or 2 - n / 4), 2 * math.atanh(1 / math.sqrt(DD - 1))
     a, b = F * F - 1, n * F * F
     g = complex(-b, -math.sqrt(8 * a * b - b * b)) / (2 * a)
-    return rl.between(4.0, complex(mp.log(g / (math.sqrt(n) * F * m) + (math.sqrt(n) / 2 + g / math.sqrt(n)) / m)) - w0 / 2)
+    return rl.between(DD, complex(mp.log(g / (math.sqrt(n) * F * m) + (math.sqrt(n) / 2 + g / math.sqrt(n)) / m)) - w0 / 2)
 
 
 def wave(told=True):
