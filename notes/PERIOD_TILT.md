@@ -1,0 +1,31 @@
+# Forecast (#1326), 2027-01-02 12:42 UTC, before any comparison beside D 4.5
+
+Only D 4.5 was compared with solved values while the method was made. There h came out -0.50, +0.04 and +0.74 % off for
+solutions 4 to 6, the slope b 0.136, 0.113, 0.090 against 0.137, 0.120, 0.098 where the field is zero. The solved h at D 4
+and 5 stand in notes that I had read. They are not used by the program.
+
+Calculated by `ask`, nothing solved put in. F0 is the rate of the center at the moment when the field there is zero.
+
+| D | solution | h | b | F0 |
+|---|---|---|---|---|
+| 4 | 4 | 7.5288 | 0.1457 | 1.731 |
+| 4 | 5 | 9.4737 | 0.1138 | 1.829 |
+| 4 | 6 | 11.3409 | 0.0927 | 1.877 |
+| 5 | 4 | 5.6523 | 0.1960 | 1.472 |
+| 5 | 5 | 6.8716 | 0.1044 | 1.479 |
+| 5 | 6 | 8.2208 | 0.0877 | 1.520 |
+| 5 | 7 | 9.5875 | 0.0777 | 1.557 |
+| 3.4 | 4 | 7.6498 | 0.2296 | 2.222 |
+| 3.4 | 5 | 9.9251 | 0.1662 | 2.224 |
+
+Numbered by the place in the list of roots of the constant rate at D 4 and by the nearest stored h of `none` elsewhere.
+
+1. **h within 1.5 % at D 4 and 5,** solutions 4 to 6. At D 4.5 other readings of the same theory move h by up to 1 %.
+2. **b within 15 %,** F0 within 0.07.
+3. **Mean and least value of F are not given.** The line says nothing about the two ends, where the mean and the least
+   value are made.
+4. **Steps of h** as differences of these h are worse than the formula for a constant rate: an error of 0.7 % in h is
+   4 % of a step. In the limit of long rests the exponent can be followed with b h held. With b h from the table the
+   step is longer than that of the constant rate by 3.7 to 5 % at D 3.4, 0.7 to 0.9 % at D 4, 0 at D 4.5, and shorter by
+   0.1 % at D 5. I knew the solved steps before (message of 12:14 UTC): +1.9 and +3.3 % at D 3.4, +1.2, +0.9, +1.6 % at D
+   4, -0.6 to +0.6 % at D 5. At D 6 and 7 the method has no root and says nothing.
