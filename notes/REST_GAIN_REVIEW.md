@@ -81,3 +81,28 @@ field that is still on disk goes through the same calculation as that of the sol
 If the calculation is right, it returns 1 − c/c_t within 10 % in size and 0.05 of a turn at every field, over the whole
 turn between solutions 2 and 3. It fails if it stays near 1 where the measured value does not, or if it follows the phase
 but not the size. All fields on disk are used, none is picked.
+
+## 5. Against STORY_OSCILLATOR.md (075f72b14, opened after sections 1 to 3 were committed)
+
+**Same term, same sign, same size.** Theirs is y = Φ_F(z) − (dF/dτ) E₂(z). E₂ comes from a small change e^{λτ} of the
+center's field in other variables and another program (`growth_low_d.py`), by the part of order λ². Minus E₂ is my second
+function within 4×10⁻⁴ at z = 0 to 1.4, D 4 at F = 1.3 to 3 and D 5 at F = 1.6 to 3, 65 values:
+
+| D 4, z | 0 | 0.3 | 0.6 | 1 | 1.4 |
+|---|---|---|---|---|---|
+| F 1.6, mine | −0.0258 | −0.0879 | −0.1404 | −0.1197 | −0.0623 |
+| F 1.6, theirs | −0.0258 | −0.0878 | −0.1405 | −0.1199 | −0.0625 |
+| F 2.0, mine | −0.0315 | −0.0683 | −0.0830 | −0.0596 | −0.0246 |
+| F 2.0, theirs | −0.0315 | −0.0683 | −0.0830 | −0.0596 | −0.0247 |
+
+**The gain:**
+
+| D 4, solution | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|
+| mine, blind | 1.00 at +0.045 | 0.97 at +0.022 | 0.95 at +0.012 | 0.95 at +0.007 |
+| theirs | 1.03 at +0.013 | 1.04 at 0.000 | 1.02 at −0.002 | 1.03 at −0.002 |
+
+The differences, 3 to 8 %, come from two choices. I use the part of the tail that is linear in e^{gz}, they use the full
+one. I put the factor on the complex wave, they multiply each piece of the integral by it. Neither is more right at this
+order. Shared: the plane, the right side `target`, the curves z = 0.6 and 1, the end at 0.7, and the factor, which is
+mine in both.
