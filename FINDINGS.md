@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-97 discovery · 937 result · 140 negative · 143 correction · 8 retraction · 87 superseded
+97 discovery · 938 result · 140 negative · 143 correction · 8 retraction · 87 superseded
 
 ## Discovery
 
@@ -110,6 +110,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1496"></a>F1496 | 2027-01-02 | The closure relation (one turn of a phase per solution) holds on solutions 5 to 7: within 0.017 of a turn at D 4 to 5, 0.032 at D 6 and 7. A forecast failed: at D 4 the miss does not shrink (0.017, 0.016). At D 6 and 7 the step of the period closes in on 16 arcoth sqrt(D - 1)/(D - 2), nothing fitted: 0.4 and 0.5 % below it from solution 6 to 7. At D 4 no such formula is derived. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1493"></a>F1493 | 2027-01-02 | A second program repeats the sum S of the closing test for solution 2 at D 4 at three blocks: 1.7e-8 apart at full size in double precision, and in balls at pilot size. Its margin of 1.4 S at the worst block is cancellation, 2.75e9, times a bound constant. The closing step had left out four parts of S. | numerical evidence | certificate | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1492"></a>F1492 | 2027-01-02 | A second solver of its own code meets the periods of solutions 1 to 5 at D 4 within 4e-10; solution 5 on its finer grid only, by a rule set after the runs. Solution 6 is not solved by it: it stalls 4e-5 from the period. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1490"></a>F1490 | 2027-01-02 | The slowest pair of a test field on the solutions at infinite D stops growing between solutions 21 and 22: its rate is 0.00081 at 21, -0.0025 at 22 and -0.024 at 30. A winding count at 23 finds 21 growing pairs, not 22. As a mode of the solution, 2 faster, the pair still grows, so 2k - 1 stays. | numerical evidence | stability mode count | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
