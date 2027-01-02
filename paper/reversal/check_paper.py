@@ -2,7 +2,7 @@
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 Every decimal number, and every whole one of two or more digits, must be covered by a check here.  What it does not see: words.
 Mutations, each must fail: digit, extra, cite, period (solution 6), rest (the bound of a rest, 0.8 for 0.9), area (the exact area with D in place of D - 1), miss (solution 6's area), residue (1/sqrt(D - 2)), delta (solution 6's distance),
-path (the way inward with D - 2), scaled (one curve 5 % higher), program (the two programs' distances), plane (the continuation to complex time), sign (the field of Fig. 1 upside down), length (the extra direction of Fig. 3 half as curved), spots (the singularities of Fig. 5 one tenth farther from real time), mirror (time in Fig. 5 to the left), dark (a style block), growth (the growing part with D - 2), push (a weaker change at the first of the three trials), turn (one solution's turn off by 0.02), step (the step of the period with D in place of D - 1), tail (the two rates within a rest with D in place of D - 1), kol (Kol's solution with D - 2); rest also reaches Figs. 1 and 2, path and residue Figs. 4 and 6"""
+path (the way inward with D - 2), scaled (one curve 5 % higher), program (the two programs' distances), plane (the continuation to complex time), sign (the field of Fig. 1 upside down), length (the extra direction of Fig. 3 half as curved), spots (the singularities of Fig. 5 one tenth farther from real time), mirror (time in Fig. 5 to the left), dark (a style block), growth (the growing part with D - 2), push (a weaker change at the first of the three trials), turn (one solution's turn off by 0.02), step (the step of the period with D in place of D - 1), tail (the two rates within a rest with D in place of D - 1), span (the time of a reversal with D in place of D - 1), wave (the relation with m = sqrt 2), kol (Kol's solution with D - 2); rest also reaches Figs. 1 and 2, path and residue Figs. 4 and 6"""
 import csv
 import importlib.util
 import math
@@ -51,9 +51,27 @@ for r in rows("solver/newmath/cone_waves.csv"):
 for k, q in WAVE.items():
     q.sort(); q.append((q[0][0] + q[0][2] / (1 if q[-1][0] - q[0][0] > 0.75 * q[0][2] else 2), q[0][1], 0)); SH[k] = sum((c - a) * (1 if min(b, d) > top else 0 if max(b, d) <= top else (max(b, d) - top) / abs(d - b)) for (a, b, _), (c, d, _) in zip(q, q[1:])) / (q[-1][0] - q[0][0])
 three = sorted((float(r["D"]), float(r["share_at_rest"])) for r in rows("solver/newmath/reversal_switch_swing.csv") if r["solution"] == "3")
-has("the rests", "We say that they rest while $|g|>0.9$", "(shaded: $|g|>0.9$)", "Dots: $g=-0.9$, $0$ and $0.9$", "Solution 2 rests for $49\\%$ of the time, solution 4 for $74\\%$ and solution 6 for $82\\%$", "from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$",
+has("the rests", "We say that they rest while $|g|>0.9$", "(shaded: $|g|>0.9$)", "Dots: $g=-0.9$, $0$ and $0.9$", "Solution 2 rests for $49\\%$ of the time and solution 6 for $82\\%$", "from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$",
     ok=SH[1] == 0 and [f"{100 * SH[k]:.0f}" for k in (2, 4, 6)] == ["49", "74", "82"] and f"{three[0][0]:.4f}" == "3.0017" and min(v for D, v in three if D <= 7) > 0.5 and max(v for D, v in three if D > 7.5) < 0.5)
 wide = [tuple(map(float, q)) for q in re.findall(r'<rect x="([\d.]+)" y="18" width="([\d.]+)"[^>]*fill="#ece8dd"', (HERE / "rest.svg").read_text(encoding="utf-8"))]; say(len(wide) == 4 and abs((wide[1][1] + wide[2][1]) / (wide[3][0] - wide[1][0]) - SH[4]) < 0.004, "Fig. 1: the shaded part of a period is solution 4's share of rest")
+
+
+def lasts(g, s):
+    """the time of Eq. (5) from 0 to g, in closed form"""
+    return -math.log(1 - g) / 2 / (s + 1) + math.log(1 + g) / 2 / (s - 1) - math.log((s + g) / s) / (s * s - 1)
+
+
+def outside(k):
+    """period and time per period with |g| < 0.9 of solution k at D = 4; the crossings by interpolation in artanh g"""
+    Q = sorted((float(r["s"]), math.sqrt(2) * float(r["rate"]), float(r["half_period"])) for r in rows("solver/newmath/cone_waves.csv") if r["D"] == "4" and r["solution"] == str(k)); h = Q[0][2]; full = sorted({round(a + h * i, 7): b * (-1) ** i for i in range(-3, 4) for a, b, _ in Q}.items())
+    if max(abs(b) for _, b in full) < 0.9: return 2 * h, 2 * h
+    cross = lambda v: [a + (math.atanh(v) - math.atanh(b)) * (c - a) / (math.atanh(d) - math.atanh(b)) for (a, b), (c, d) in zip(full, full[1:]) if b < v <= d]; up_ = min(cross(-0.9), key=abs)
+    return 2 * h, 2 * (min(x for x in cross(0.9) if x > up_) - up_)
+
+
+one_ = (lambda s: lasts(0.9, s) - lasts(-0.9, s))(math.sqrt(4 if mut == "span" else 3)); OUT = {k: outside(k) for k in range(1, 7)}
+has("the time outside the rests", *(f"{k} & {p_:.2f} & {f'{p_ - o:.2f}' if p_ > o else '0'} & {o:.2f}\\\\" for k, (p_, o) in OUT.items()), f"exact & & & {2 * one_:.2f}\\\\", "which take $3.95$ in the logarithm of the scale", "divided into the time at rest ($|g|>0.9$)", "Solutions 2 to 6 all spend $3.91$ to $3.96$ of each period outside their rests, while their periods grow from $7.7$ to $22.4$. Two exact reversals take $3.95$", "leads from $g=-0.9$ to $0.9$ in the time $1.974$. Two reversals take $3.95$",
+    ok=f"{one_:.3f} {2 * one_:.2f}" == "1.974 3.95" and [f"{f(OUT[k][1] for k in range(2, 7)):.2f}" for f in (min, max)] == ["3.91", "3.96"] and f"{OUT[2][0]:.1f} {OUT[6][0]:.1f}" == "7.7 22.4" and OUT[1][0] < 2 * one_)
 exact = lambda D: 2 * math.atanh(1 / math.sqrt(D - (0 if mut == "area" else 1))); AR = {}
 for r in rows("solver/newmath/reversal.csv"):
     if r["kind"] == "rt" and r["w"] and r["solution"] != "1": AR[int(r["solution"]), round(float(r["D"]), 4)] = float(r["w"])
@@ -116,13 +134,13 @@ has("the cut left out", "by up to $1.4\\%$ on functions with a known residue", o
 ALL = [r for r in rows("solver/newmath/reversal.csv") if r["kind"] == "limit" and 3.2 <= float(r["D"]) <= 8]
 near_ = lambda D, k: abs(float(D["limit"]) + 2 * math.atanh(1 / math.sqrt(float(D["D"]) - 1)) - 2 * math.atanh(1 / math.sqrt(float(D["D"]) - 1 + k))) <= float(D["spread"]) + float(D["interp_err"] or 0)
 back_ = subprocess.run([sys.executable, "-B", str(NEW / "reversal.py"), "limit", "--mutate=reverse"], capture_output=True, text=True).stdout
-has("the extrapolation", "at $9$ of $19$ dimensions from $3.2$ to $8$. It does so at none from $3.4$ to $5$", "in place of $\\sqrt{D-1}$ it does so at none of the $19$", "with the data reversed in time they fail the same test at all $19$", ok=len(ALL) == 19 and [sum(near_(r, k) for r in ALL) for k in (0, -1, 1)] == [9, 0, 0] and "0 of 19 pass" in back_ and len(re.findall(r"^D .*FAIL", back_, re.M)) >= 19)
+has("the extrapolation", "at $19$ dimensions from $3.2$ to $8$", "At the ten dimensions from $3.4$ to $5$ the result misses the exact value by more than the last step, which is at most $0.024\\%$ of $w$ there. At the other nine it does not, but there the last step is $0.1$ to $4\\%$", "in place of $\\sqrt{D-1}$ it misses at all $19$", "with the data reversed in time they fail the same test at all $19$", ok=len(ALL) == 19 and {float(r["D"]) for r in ALL if not near_(r, 0)} == {float(r["D"]) for r in LIM} and f"{max(100 * float(r['spread']) / exact(float(r['D'])) for r in LIM):.3f}" == "0.024" and [f"{f(100 * float(r['spread']) / exact(float(r['D'])) for r in ALL if near_(r, 0)):.{n}f}" for f, n in ((min, 1), (max, 0))] == ["0.1", "4"] and [sum(near_(r, k) for r in ALL) for k in (0, -1, 1)] == [9, 0, 0] and "0 of 19 pass" in back_ and len(re.findall(r"^D .*FAIL", back_, re.M)) >= 19)
 FLIP = rows("solver/newmath/center_flip.csv"); sharp = [abs(float(r["value"])) for r in FLIP if r["table"] == "sharp"]; sharp[0] *= 0.5 if mut == "push" else 1; B = defaultdict(dict); [B[r["D"], r["at"]].__setitem__(r["name"], float(r["value"])) for r in FLIP if r["table"] == "bounce" and r["name"] in ("beta_in", "beta_out")]
 back = [abs(v["beta_in"] - v["beta_out"]) for (D, _), v in B.items() if 4 <= float(D) <= 7 and len(v) == 2]
-has("the length of a rest", "longer by $0.02$ than that of solution 3", "it became about ten thousand times smaller", "From $D=4$ to $7$ this center shrinks before the reversal and grows after it at nearly the same rate", "repeats itself within $2\\%$ for every period",
+has("the length of a rest", "longer by $0.02$ than that of solution 3", "it became about ten thousand times smaller", "From $D=4$ to $7$ the center shrinks before the reversal and grows after it at nearly the same rate", "In four dimensions there is one, within $2\\%$, for every period that we tried",
     ok=len(sharp) == 3 and 0.8e4 < sharp[0] / sharp[-1] < 1.3e4 and sharp == sorted(sharp, reverse=True) and len(back) >= 5 and max(back) < 0.07 and "with misfits of 0.8 % to 1.4 %" in note("notes/REST_WAVE.md") and "half period 0.02 above solution 3's a field repeats" in note("notes/CENTER_FLIP.md"))
 TURN = {(float(r["D"]), int(r["solution"])): float(r["value"]) - (0.02 if mut == "turn" and r["solution"] == "6" else 0) for r in rows("solver/newmath/period_closure.csv") if r["table"] == "beyond" and r["name"] == "one_solution_adds"}; off_ = lambda a, b: max(abs(v - 1) for (D, _), v in TURN.items() if a <= D <= b)
-has("the relation on solutions 5 to 7", "From $D=4$ to $5$ the rule then held for solutions 5 to 7, which were new to it, within $0.017$ of a turn. At $D=6$ and $7$ it is off by up to $0.032$", ok={k for _, k in TURN} == {5, 6, 7} and f"{off_(4, 5):.3f}" == "0.017" and f"{off_(6, 7):.3f}" == "0.032" and abs(TURN[4.0, 5] - 1) > 0.005 < abs(TURN[4.0, 6] - 1))
+has("the relation on solutions 5 to 7", "At $D=4$, $4.5$ and $5$ the rule then held for solutions 5 and 6, and at $D=5$ for solution 7, within $0.017$ of a turn", "At $D=6$ and $7$ it is off by up to $0.032$", ok={k for k in TURN if k[0] <= 5} == {(4.0, 5), (4.0, 6), (4.5, 5), (4.5, 6), (5.0, 5), (5.0, 6), (5.0, 7)} and f"{off_(4, 5):.3f}" == "0.017" and f"{off_(6, 7):.3f}" == "0.032" and abs(TURN[4.0, 5] - 1) > 0.005 < abs(TURN[4.0, 6] - 1))
 PER = {(float(r["D"]), int(r["solution"])): float(r["Delta"]) for r in S if r["best"] == "1"}; law = lambda D: 16 * math.atanh(1 / math.sqrt(D - (0 if mut == "step" else 1))) / (D - 2); less = lambda D, k: 100 * (1 - (PER[D, k + 1] - PER[D, k]) / law(D)); BEY = {(r["D"], r["solution"]): 100 * float(r["value"]) / law(float(r["D"])) for r in rows("solver/newmath/period_closure.csv") if r["table"] == "beyond" and r["name"] == "step_below_formula"}
 has("the step of the period", "comes within $1\\%$ of the amount by which the period grows from the fifth solution to the sixth", "From solution 6 to 7 they are $0.4\\%$ below it at $D=6$ and $0.5\\%$ at $D=7$", "In four dimensions the steps are about $30\\%$ below it, in five $9$ to $10\\%$", "From $D=10$ on they move away from it as the number grows. From solution 5 to 6 they are $3\\%$ below it at $D=10$", "At $D=20$, where the rests are short, they settle $9\\%$ below it",
     ok=all(0 < less(D, 5) < 1 and less(D, 2) > less(D, 3) > less(D, 5) for D in (6.0, 7.0)) and f"{BEY['6', '7']:.1f} {BEY['7', '7']:.1f}" == "0.4 0.5" and all(abs(less(4.0, k) - 30) < 1.2 for k in (2, 3, 4, 5)) and {round(less(5.0, k)) for k in (2, 3, 4, 5)} == {9, 10} and f"{less(10.0, 5):.0f}" == "3" and all(a < b for D in {d for d, _ in PER if 10 <= d < 20} for v in [[less(D, k) for k in range(2, 11) if (D, k) in PER and (D, k + 1) in PER]] for a, b in zip(v, v[1:])) and all(round(less(20.0, k)) == 9 for k in range(5, 11)))
@@ -140,7 +158,36 @@ def tails(k):
 
 
 root = math.sqrt(4 if mut == "tail" else 3); two = [tails(k) for k in (3, 4, 5, 6)]
-has("the two parts within a rest", "In four dimensions they are $5.46$ and $1.46$. In solutions 3 to 6 we measured $5.4$ and $1.5$ to $1.6$", "Where both parts are smallest, a small wave is seen besides them", ok=f"{2 * (root + 1):.2f} {2 * (root - 1):.2f}" == "5.46 1.46" and {f"{a:.1f}" for a, _, _ in two} == {"5.4"} and {f"{b:.1f}" for _, b, _ in two} == {"1.5", "1.6"} and all(abs(q[0] - 1) > 0.2 and max(abs(v - 1) for v in q[1:]) < 0.08 for _, _, q in two[1:]))
+alone_ = [abs(np.polyfit([lasts(side * (1 - v), root) for v in E_], [math.log(v) for v in E_], 1, w=[math.sqrt(1 / abs((2 - v) * (root + side * (1 - v)))) for v in E_])[0]) for side in (1, -1) for E_ in [[0.003 * (0.05 / 0.003) ** (i / 400) for i in range(401)]]]      # evenly spaced in time
+has("the two parts within a rest", "In four dimensions they are $5.46$ and $1.46$ for very small differences. Between $0.003$ and $0.05$, where we can read them, the exact reversal itself has $5.39$ and $1.48$. Solutions 5 and 6 have the same two values, and solutions 3 and 4 come within $7\\%$ of them", "Where both parts are smallest, a small wave is seen besides them", ok=f"{2 * (root + 1):.2f} {2 * (root - 1):.2f}" == "5.46 1.46" and [f"{v:.2f}" for v in alone_] == ["5.39", "1.48"] and all(f"{two[i][0]:.2f} {two[i][1]:.2f}" == "5.39 1.48" for i in (2, 3)) and all(abs(two[i][j] / alone_[j] - 1) < 0.07 for i in (0, 1) for j in (0, 1)) and all(abs(q[0] - 1) > 0.2 and max(abs(v - 1) for v in q[1:]) < 0.08 for _, _, q in two[1:]))
+
+
+def grown(k):
+    """the growing part of a rest in solution k at D = 4, carried back to the last reversal along Eq. (5): read where 1 - |g| is between 0.05 and 0.3 in the second half of the rest"""
+    Q = sorted((float(r["s"]), math.sqrt(2) * float(r["rate"]), float(r["half_period"])) for r in rows("solver/newmath/cone_waves.csv") if r["D"] == "4" and r["solution"] == str(k)); h = Q[0][2]; full = sorted({round(a + h * i, 7): b * (-1) ** i for i in range(-3, 4) for a, b, _ in Q}.items())
+    z0 = min((a - b * (c - a) / (d - b) for (a, b), (c, d) in zip(full, full[1:]) if b < 0 <= d), key=abs); G_ = 2 * (root - 1); front = math.exp(G_ * (math.log(2) / 2 / (root + 1) + math.log(1 - 1 / root) / (root ** 2 - 1)))
+    return sorted(front * math.exp(G_ * (lasts(-b, root) - (a - z0))) for a, b in full if h / 2 < a - z0 < h and 0.05 < 1 - b < 0.3)[::-1]
+
+
+part = [v[len(v) // 2] for v in (grown(k) for k in range(2, 7))]; CORE_ = {r["solution"]: float(r["X_core"]) for r in rows("solver/newmath/flow_shell_states.csv") if r["D"] == "7"}; H7 = {k: PER[7.0, k] / 2 for k in (4, 5, 6)}
+has("the size of the growing part", "There it is $2.2\\times10^{-3}$ in solution 2, and 14 to 15 times smaller in each further solution, down to $5\\times10^{-8}$ in solution 6", "is $4\\%$ smaller in solution 5 than in solution 4, and $12\\%$ smaller in solution 6 than in solution 5", "The growing part becomes seven times smaller each time",
+    ok=f"{part[0]:.1e} {part[-1]:.0e}" == "2.2e-03 5e-08" and {round(a / b) for a, b in zip(part, part[1:])} == {14, 15} and [f"{100 * (1 - CORE_[b] / CORE_[a]):.0f}" for a, b in ("45", "56")] == ["4", "12"] and all(round(math.exp(2 * (math.sqrt(6) - 1) * (H7[k + 1] - H7[k]))) == 7 for k in (4, 5)))
+
+
+def relation(D, period, A):
+    """the turns of Eq. (10) less those at mb -> 0, by the formulas of Appendix C alone: b by bisection, the phase followed from small arguments"""
+    from scipy.special import jv, yv
+    n, s, d = D - 2, math.sqrt(D - 1), (D - 2) * period / 4; mu, w_ = d / exact(D), lambda b: d / math.hypot(b, d); field_ = lambda b: (math.hypot(b, d) - s * math.log(2) + w_(b) * math.atanh(w_(b) / s) + s / 2 * math.log(1 - (w_(b) / s) ** 2)) / n; lo, hi = 0.0, 50 * period
+    for _ in range(100): mid_ = (lo + hi) / 2; lo, hi = (mid_, hi) if field_(mid_) < A else (lo, mid_)
+    x = np.linspace(0, math.sqrt(2 if mut == "wave" else 2 - n / 4) * lo, 4001)[1:]; j, y = jv(mu, x), yv(mu, x); fine = np.isfinite(y) & (np.abs(y) < 1e250); first = np.unwrap(np.arctan2(y[fine], j[fine]))[-1]
+    return first / 2 / math.pi, mu / 2
+
+
+SIZE = {(float(r["D"]), int(r["solution"])): (float(r["Delta"]), float(r["A"])) for r in rows("solver/newmath/center_size.csv") if r["D"] != "inf" and float(r["miss"] or 0) < 1e-7 and float(r["tail"] or 0) < 1e-7}
+for r in rows("solver/newmath/rest_least.csv"): SIZE.setdefault((float(r["D"]), int(r["solution"])), (2 * float(r["half_period"]), float(r["half_period"]) * float(r["mean_rate"]) / 2))
+PH = {k: relation(k[0], *SIZE[k]) for k in SIZE if k[0] in (4, 5, 6, 7) and 2 <= k[1] <= 7}; grows = {(D, k): (PH[D, k][0] - PH[D, k - 1][0], sum(PH[D, k]) - sum(PH[D, k - 1])) for D, k in PH if (D, k - 1) in PH}
+has("the relation by a second program", "$m^2=2-(D-2)/4$", "There the first term changes by more than a quarter of a turn from one solution to the next", "There the first term of Eq.~\\eqref{eq:relation} hardly changes from one solution to the next",
+    ok=all(abs(grows[k][1] - v) < 2e-4 for k, v in TURN.items() if k[0] != 4.5 and not (mut == "turn" and k[1] == 6)) and min(abs(v[0]) for (D, _), v in grows.items() if D == 4) > 0.25 and max(abs(v[0]) for (D, _), v in grows.items() if D > 5) < 0.03)
 
 
 def kol(d, c, th):
