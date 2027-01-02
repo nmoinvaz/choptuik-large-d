@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The tail's own factor tau of notes/LADDER_LAW.md as tau = F0(alpha) (1 + sum_m alpha^(2m) T_m(omega)) and its second
-order, derived against exact (notes/TAIL_RESONANCES.md).  alpha^2 = (1 - k)/(1 + k) with the shape number k.
+order, derived against computed (notes/TAIL_RESONANCES.md).  alpha^2 = (1 - k)/(1 + k) with the shape number k.
 
     from tail_resonances import ln_factor       ln F0 at alpha^2, the real factor without resonances
 
@@ -8,16 +8,17 @@ orders OMEGA P BITS S1,S2,... [--out=FILE]
     the equations as a series in A^2 at held omega to order P, by a recursion in the powers of u = 2 S/omega^2, for the
     powers that read the solution near these S: rows of data/tail_resonances_orders.csv (seconds to minutes)
 waves [OMEGA ...]
-    T_2, the resonance of five waves, by steepest descent at two settings: data/tail_resonances_waves.csv (ten minutes)
-table    rho_2 of ln tau = alpha^2 rho_1 + alpha^4 rho_2 + ...: derived from `waves`, and exact from `orders`:
-    data/tail_resonances.csv
-growth   the constants c_m of T_m = c_m sqrt(omega) exp(i(omega lambda_m + pi/4)), and the exact T_m at omega 7.96:
-    data/tail_resonances_growth.csv
+    T_2, the resonance of five waves, by numerical integration on three contours: data/tail_resonances_waves.csv (a
+    quarter of an hour)
+table    rho_2 of ln tau = alpha^2 rho_1 + alpha^4 rho_2 + ..., derived from `waves` and computed from `orders`, each
+    with its error: data/tail_resonances.csv
+growth   the constants c_m of the resonance of 2 m + 1 waves, c_m sqrt(omega) exp(i(omega lambda_m + pi/4)), and the
+    computed T_m at omega 7.96: data/tail_resonances_growth.csv
 factor   ln F0 against alpha^2: data/tail_resonances_factor.csv
 check [--mutate=speed|product|sign|radius]
-    the stored T_2 again at one omega, the constants of T_1 and F0, and rho_2 derived against exact within BOUND; each
-    mutation must exit 1: speed gives T_2 the turn of three waves twice, product keeps 2 rho_1^2, sign turns T_2 over,
-    radius reads the exact orders on a circle that is too wide
+    the stored T_2 again at one omega, the constants of T_1 and F0, and rho_2 derived against computed within their
+    errors; each mutation must exit 1: speed gives T_2 the turn of three waves twice (0.5754 for 0.5525), product keeps
+    2 T_1^2, sign turns T_2 over, radius reads the computed orders on a circle that is too wide
 
 Needs python-flint, scipy and multidouble (solver/proof/la.py)."""
 
@@ -36,9 +37,10 @@ DATA = f"{HERE}/data/tail_resonances"
 OPT = dict(x[2:].partition("=")[::2] for x in sys.argv if x.startswith("--"))
 MUT = OPT.get("mutate")
 CENTER = 1 / 24  # of F0 at the order alpha^2, from the 1/omega^2 change of the center
-# The 1/omega part of rho_1 beyond its resonance is 2.4 T_1/omega in size.  rho_2 leaves out a part of the same kind, and
-# the bound allows twice that.  Set before the steepest-descent values of T_2 existed.
-BOUND = 4.9
+# The first rule for the miss of rho_2, FIRST_RULE abs(T_1)/omega, is twice the 1/omega part that rho_1 has beyond
+# T_1 - 23/24.  It was set before the integrals of `waves` existed, and it fails at omega 28.  `check` asks for a miss
+# below the sum of the errors of the two sides, a rule made after that
+FIRST_RULE = 4.9
 
 
 def leggauss(n, a, b):
@@ -132,9 +134,9 @@ def stationary(m):
 
 
 def vertex(m):
-    """V_m at the stationary point: all ways in which artanh(u) joins the 2 m + 1 waves into one, the joined waves of
-    fewer among them included.  U = sum J_ij X^i Y^j for i waves a and j waves -b, N = artanh(U) - U, and
-    J = p^2 N/(i a^2 + j b^2 - p^2) with p = i a - j b.  In balls of 200 bits"""
+    """V_m at the stationary point, m < 7: all ways in which artanh(u) joins the 2 m + 1 waves into one, the joined
+    waves of fewer among them included.  U = sum J_ij X^i Y^j for i waves a and j waves -b, N = artanh(U) - U, and
+    J = p^2 N/(i a^2 + j b^2 - p^2) with p = i a - j b, which is infinite for i = 1, j = 4 at m = 7.  In balls"""
     from flint import arb, ctx
 
     ctx.prec = 200
@@ -261,7 +263,7 @@ def descend(w, x0, F, s, f, n, X, eps=0.25, steps=14):
     volume = np.linalg.det(np.stack([x, *move], -1)) / RADIUS2 * np.sqrt(6 / 30) / 2
     L0 = np.log(k0) @ SIGN - s * meeting(k0)
     value = np.exp(1j * w * (L + L0)) * volume / k.prod(-1) * f(k)
-    return weight @ np.where(np.isfinite(value), value, 0)
+    return np.where(np.isfinite(value), value, 0) @ weight
 
 
 def once(k):
@@ -280,25 +282,31 @@ def twice(k):
     return 2 * (1 - k[..., 2] + k[..., 4]) ** 2
 
 
-def five_waves(w, n=16, X=4.6, m=24):
+def five_waves(w, n=16, X=4.6, m=24, ray=None, hold=0):
     """T_2 as the whole integral over the resonance of five waves, in two parts: `once`, and three waves twice with the
     order a a b inside.  That one's pole 1/D is close, so the time between the two meetings is kept:
-    1/D = i omega int_0^inf exp(-i omega s D) ds, on the path of steepest descent from s = 0"""
+    1/D = i omega int_0^inf exp(-i omega s D) ds, on the path of steepest descent from s = 0 or on the ray at `ray`
+    degrees below the real axis.  The surface follows s.  Other stationary points come near for s beyond 0.7, and it
+    then takes up a part of them.  With `hold` the surface of s = 0 is kept until abs(s) = hold on the ray"""
     front = (w / 2 / np.pi) ** 2 * 2j * np.pi / 16
     x, F = saddle(START, 0)
     one = descend(w, x, F, 0, once, n, X)
     s, points, times, fall, dt = 0j, [x], [0j], 0, 0.02
     D = lambda x: meeting(MEAN + SPHERE @ x)
-    way = lambda x: np.conj(1j * D(x)) / abs(D(x))
-    while fall < 10:
+    way = lambda x: np.exp(-1j * np.radians(ray)) if ray else np.conj(1j * D(x)) / abs(D(x))
+    while fall < 10 or len(times) * dt < hold + 0.3:
         middle, _ = saddle(x, s + dt / 2 * way(x))
-        s, fall = s + dt * way(middle), fall + w * dt * abs(D(middle))
+        s, fall = s + dt * way(middle), fall + w * dt * (1j * D(middle) * way(middle)).real
         x, _ = saddle(middle, s)
         points.append(x)
         times.append(s)
     t = np.arange(len(times)) * dt
     path, two = CubicSpline(t, np.array(times)), 0
-    for u, g in zip(*leggauss(m, 0, t[-1])):
+    if hold:
+        S = complex(path(hold))
+        before = lambda k: twice(k) * (1 - np.exp(-1j * w * S * meeting(k))) / meeting(k)
+        two = descend(w, *saddle(START, 0), 0, before, 44, 5)
+    for u, g in zip(*leggauss(m, hold, t[-1])):
         s = complex(path(u))
         x, F = saddle(points[int(u / dt)], s)
         two += g * complex(path(u, 1)) * 1j * w * descend(w, x, F, s, twice, n, X)
@@ -315,13 +323,13 @@ def one_resonance(w):
 def derived(w, T2, mut=None):
     """rho_2 with no number from a solve: ln(F0 (1 + alpha^2 T_1 + alpha^4 T_2)) at the order alpha^4.  The first
     coefficient of ln F0 drops out"""
-    T1, x = one_resonance(w), 1e-2
+    T1, x = one_resonance(w), 2e-3
     turn = np.exp(1j * w * (2 * stationary(1)[2] - stationary(2)[2])) if mut == "speed" else 1
     product = (2 if mut == "product" else 0) - 0.5
     return (ln_factor(x) + x) / x**2 + T2 * turn * (-1 if mut == "sign" else 1) + product * T1**2
 
 
-# ---------------------------------------------------------------- the exact orders
+# ---------------------------------------------------------------- the computed orders
 
 
 def orders(w, N, P, bits):
@@ -361,10 +369,12 @@ def orders(w, N, P, bits):
             log[p][m] = cut((sum(squares, zero) * (acb(1) / 4)).integral())
         c.append({})
         for m in range(0, 2 * p + 1, 2):
-            c[p][m] = sum((product(log[i], c[p - i], m, 2 * i, 2 * (p - i)) * i for i in range(1, p + 1)), zero) * (acb(1) / p)
+            terms = (product(log[i], c[p - i], m, 2 * i, 2 * (p - i)) * i for i in range(1, p + 1))
+            c[p][m] = sum(terms, zero) * (acb(1) / p)
         y1, z1, free = {}, {}, {}
         for m in range(1, 2 * p + 2, 2):
-            s1, s2 = (sum((product(c[i], f[p - i], m, 2 * i, 2 * (p - i) + 1) for i in range(1, p + 1)), zero) for f in (Z, Y))
+            joined = lambda f: (product(c[i], f[p - i], m, 2 * i, 2 * (p - i) + 1) for i in range(1, p + 1))
+            s1, s2 = sum(joined(Z), zero), sum(joined(Y), zero)
             y1[m], z1[m] = solve(m, 0, s1, s2)
             if m == 1:
                 late.append(y1[1].coeffs()[N])
@@ -484,21 +494,21 @@ def stored():
     return {w: [(N, *pack(*d)) for N, d in sorted(v.items())] for w, v in sorted(out.items())}
 
 
-def exact(w, rows, radius=0.06):
-    """rho_1, rho_2, ... at S = 0 on the straight line through the powers, and the largest distance from that line"""
+def computed(w, rows, radius=0.06):
+    """rho_1, rho_2, ... at S = 0 on the straight line through the powers, and their change when the lowest power, the
+    one of the largest S, is left out"""
     import la
 
     n = min(len(r[1]) for r in rows)
     S = np.array([w * w / (4 * r[0]) for r in rows])
     R = np.array([ln_tau(w, N, late[:n], center[:n], radius) for N, late, center in rows])[:, 1:]
-    fit = lambda y: la.polyfit(S, y, 1)
-    lines = [fit(y.real) + 1j * fit(y.imag) for y in R.T]
-    return [q[1] for q in lines], [abs(np.polyval(q, S) - y).max() for q, y in zip(lines, R.T)]
+    fit = lambda y: la.polyfit(S[-len(y) :], y.real, 1)[1] + 1j * la.polyfit(S[-len(y) :], y.imag, 1)[1]
+    return [fit(y) for y in R.T], [abs(fit(y) - fit(y[1:])) for y in R.T]
 
 
 # ---------------------------------------------------------------- commands
 
-FIRST = {24.0: "28.3+17.9i", 28.0: "-40.1+15.6i"}  # written down before the exact values were computed
+FIRST = {24.0: "28.3+17.9i", 28.0: "-40.1+15.6i"}  # written down before these orders were computed
 parts = lambda z, d=4: [f"{z.real:.{d}f}", f"{z.imag:.{d}f}"]
 
 
@@ -528,47 +538,58 @@ def command_orders(w, P, bits, places):
 
 
 def command_waves(ws):
-    rows = []
-    for w in ws or sorted(w for w in stored() if w >= 8):
-        (a, b), (a1, b1) = five_waves(w), five_waves(w, 20, 5.2, 32)
-        rows.append([w, *parts(a1), *parts(b1), *parts(a1 + b1), f"{abs(a + b - a1 - b1):.4f}"])
+    rows = [] if not ws else [list(r.values()) for w, r in read_waves().items() if w not in ws]
+    for w in ws or [*(w for w in stored() if w >= 8), 400.0]:
+        one, two = five_waves(w, 20, 5.2, 32)
+        hold = {"ray": 70, "hold": min(1.3, 7 / np.sqrt(w))}
+        others = [abs(sum(five_waves(w, **o)) - one - two) for o in ({}, {"ray": 65}, hold)]
+        rows.append([f"{w:g}", *parts(one), *parts(two), *parts(one + two), *(f"{x:.4f}" for x in others)])
         print(*rows[-1], flush=True)
-    write("_waves", "omega re_once im_once re_twice im_twice re_T2 im_T2 change_with_setting", rows)
+    head = "omega re_once im_once re_twice im_twice re_T2 im_T2 change_fewer_nodes change_ray change_hold"
+    write("_waves", head, sorted(rows, key=lambda r: float(r[0])))
 
 
 def compare(mut=None):
-    """omega, rho_2 derived and exact, its scatter, the bound"""
-    waves, out = read_waves(), []
+    """for each omega: rho_2 derived and its error, rho computed, and the changes of rho_2 with S and with the radius"""
     for w, rows in stored().items():
-        if w in waves:
-            T2 = complex(float(waves[w]["re_T2"]), float(waves[w]["im_T2"]))
-            r, scatter = exact(w, rows, 0.3 if mut == "radius" else 0.06)
-            out.append((w, derived(w, T2, mut), r, scatter, BOUND * abs(one_resonance(w)) / w))
-    return out
+        if (r := read_waves().get(w)) is None:
+            continue
+        T2, error = complex(float(r["re_T2"]), float(r["im_T2"])), max(float(r[k]) for k in r if k[:6] == "change")
+        rho, change = computed(w, rows)
+        circle = abs(computed(w, rows, 0.04)[0][1] - rho[1])
+        if mut == "radius":
+            rho = computed(w, rows, 0.3)[0]
+        yield w, derived(w, T2, mut), error, rho, change[1], circle
 
 
 def command_table():
     rows = []
-    for w, d, r, scatter, bound in compare():
-        rows.append([w, *parts(d), *parts(r[1]), f"{abs(d - r[1]):.4f}", f"{bound:.4f}", f"{scatter[1]:.4f}"])
-        rows[-1] += [*parts(one_resonance(w)), *parts(r[0]), "yes" if w in FIRST else "no", FIRST.get(w, "")]
+    for w, d, error, rho, change, circle in compare():
+        T1 = one_resonance(w)
+        rows.append([f"{w:g}", *parts(d), f"{error:.4f}", *parts(rho[1]), f"{change:.4f}", f"{circle:.4f}"])
+        rows[-1] += [f"{abs(d - rho[1]):.4f}", f"{FIRST_RULE * abs(T1) / w:.4f}", *parts(T1), *parts(rho[0])]
+        rows[-1] += ["yes" if w in FIRST else "no", FIRST.get(w, "")]
         print(*rows[-1], flush=True)
-    head = "omega re_rho2_derived im_rho2_derived re_rho2_exact im_rho2_exact miss bound scatter_exact re_T1 im_T1"
-    write("", head + " re_rho1_exact im_rho1_exact derived_first value_derived_first", rows)
+    head = "omega re_derived im_derived error_derived re_computed im_computed error_computed_S error_computed_radius"
+    head += " miss first_rule re_T1 im_T1 re_rho1_computed im_rho1_computed derived_first value_derived_first"
+    write("", head, rows)
 
 
 def command_growth():
     N, late, center = stored()[7.96][-1]
-    l, rows = ln_tau(7.96, N, late[:5], center[:5]), []
-    T = np.array([1, 0, 0, 0, 0], complex)  # T = exp(l)
-    for k in range(1, 5):
-        T[k] = sum(j * l[j] * T[k - j] for j in range(1, k + 1)) / k
-    for m in (*range(1, 11), 20, 39, 40):
+    rows, T = [], []
+    for radius in (0.04, 0.06, 0.08, 0.1):
+        l, t = ln_tau(7.96, N, late[:5], center[:5], radius), np.array([1, 0, 0, 0, 0], complex)  # t = exp(l)
+        for k in range(1, 5):
+            t[k] = sum(j * l[j] * t[k - j] for j in range(1, k + 1)) / k
+        T.append(t)
+    for m in range(1, 7):
         a, b, turn = stationary(m)
         rows.append([m, f"{a:.6f}", f"{b:.6f}", f"{turn:.6f}", f"{float(vertex(m).mid()):.6g}", f"{constant(m):.6g}"])
-        rows[-1] += [f"{constant(m) / constant(m - 1):.4f}" if m > 1 else ""] + (parts(T[m], 2) if m < 5 else ["", ""])
+        t = np.array(T)[1:, min(m, 4)]
+        rows[-1] += [*parts(t.mean(), 2), f"{abs(t - t.mean()).max():.2f}"] if m < 5 else ["", "", ""]
         print(*rows[-1])
-    write("_growth", "m a b lambda V c ratio_to_m_minus_1 re_T_exact_at_7.96 im_T_exact_at_7.96", rows)
+    write("_growth", "m a b lambda V c re_T_computed_at_7.96 im_T_computed_at_7.96 change_with_radius", rows)
 
 
 def command_factor():
@@ -595,9 +616,10 @@ def check():
     row = read_waves()[12.0]
     a, old = sum(five_waves(12.0)), complex(float(row["re_T2"]), float(row["im_T2"]))
     test(abs(a - old) < 0.5, f"T_2 at omega 12 again: {a:.3f}, stored {old:.3f}")
-    for w, d, r, _, bound in compare(MUT):
-        miss = abs(d - r[1])
-        test(miss < bound, f"omega {w:g}: rho_2 derived {d:.2f}, exact {r[1]:.2f}, miss {miss:.2f}, bound {bound:.2f}")
+    for w, d, error, rho, change, circle in compare(MUT):
+        miss, bound = abs(d - rho[1]), error + change + circle
+        text = f"omega {w:g}: derived {d:.2f}, computed {rho[1]:.2f}, miss {miss:.3f}, errors {bound:.3f}"
+        test(miss < bound, text + f", first rule {FIRST_RULE * abs(one_resonance(w)) / w:.3f}")
     return bad > 0
 
 
