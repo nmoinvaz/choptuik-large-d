@@ -5,6 +5,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 
 | note | title |
 |---|---|
+| [ACTION_TO_CENTER.md](ACTION_TO_CENTER.md) | The action to the point next to the center, and the size of the source (#1326) |
 | [AIM_FLOW.md](AIM_FLOW.md) | strength tuned near solution 2 with the frame refitted inside the run, in the flow program (D 12 and D 4, #1331) |
 | [AIM_THREE.md](AIM_THREE.md) | strength and aim tuned together, starting near solution 3 at D = 12 (#1331) |
 | [AIM_TUNE.md](AIM_TUNE.md) | strength and aim tuned together, starting near solution 2 at D = 12 (#1331) |
