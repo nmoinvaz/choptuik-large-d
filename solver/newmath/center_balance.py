@@ -331,6 +331,12 @@ def push_rows():
                 rows.append((D, k, "least" if at == least else f"{at:g}", "change_of_rate_by_next_reversal", up))
                 rows.append((D, k, "least" if at == least else f"{at:g}", "change_of_rate", float(change(at)) / h))
             rows.append((D, k, "least", "share", least))
+            for at in np.arange(least, 0.949, 0.002):
+                fa, La, Fa = (float(np.interp(at, x, v)) for v in (f, L, F))
+                up = 4 * math.exp(h + 2 * s * fa + 2 * La) / float(amount(min(Fa, 4))) * (2 * s * Fa - 2)
+                if up > abs(float(change(0.5))) / h:
+                    rows.append((D, k, "", "share_where_it_is_as_large_as_the_drift_half_way", float(at)))
+                    break
     return rows
 
 
@@ -340,7 +346,7 @@ def push():
     for D, k in SOLVED:
         q = [abs(R[D, k, at, "change_of_rate_by_next_reversal"] / R[D, k, at, "change_of_rate"]) for at in ("0.3", "0.4", "0.5", "0.6")]
         m = R[D, k, "least", "change_of_rate_by_next_reversal"]
-        print(f"D {D:g}, solution {k}: next reversal's part of dF/dtau at 30, 40, 50, 60 %: " + " ".join(f"{v:.0e}" for v in q) + f"; where F is least, {100 * R[D, k, 'least', 'share']:.0f} %: {m:+.4f} against {R[D, k, '0.5', 'change_of_rate']:+.4f} half way")
+        print(f"D {D:g}, solution {k}: next reversal's part of dF/dtau at 30, 40, 50, 60 %: " + " ".join(f"{v:.0e}" for v in q) + f"; where F is least, {100 * R[D, k, 'least', 'share']:.0f} %: {m:+.4f} against {R[D, k, '0.5', 'change_of_rate']:+.4f} half way, as large at {100 * R.get((D, k, '', 'share_where_it_is_as_large_as_the_drift_half_way'), math.nan):.0f} %")
         ok &= k < 4 or (q[2] < 0.01 and -0.1 < m / abs(R[D, k, "0.5", "change_of_rate"]) < 0)
     return verdict(ok, "solutions 4 and up: the next reversal makes less than 1 % of dF/dtau half way, and where F turns up it pushes F down, by less than 10 % of it")
 
@@ -365,6 +371,66 @@ def boost():
     return verdict(max(abs(a) for (D, k), v in R.items() for a in v if k > 3) < 0.03, "the center keeps its distance from the fixed point, solutions 4 and up")
 
 
+TABLES = {"swing": swing_rows, "charge": charge_rows, "push": push_rows, "boost": boost_rows}
+
+
+def write():
+    rows = [(name, f"{D:g}", k, at, what, f"{v:.5g}") for name, make in TABLES.items() for D, k, at, what, v in make()]
+    with open(CSV, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerows([FIELDS, *rows])
+    print(f"{len(rows)} rows")
+    return True
+
+
+def plot():
+    """left: one core, the change of its charge and what flows through its edge; right: what the next reversal does to the rate"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    import solution_colors
+    svg, w, h, top = G.Svg(1120), 430, 330, 92
+    line = lambda X, Y, a, b, c, dash="": svg.add(f'<polyline fill="none" stroke="{c}" stroke-width="2.4"{dash} points="' + " ".join(f"{X(u):.1f},{Y(v):.1f}" for u, v in zip(a, b)) + '"/>')  # noqa: E731
+
+    t, F, dt, rhs, Z, V = swing_core(2, 0.6, 0.25, 0.0975)
+    j = int(np.argmin(np.abs(Z - 1)))
+    q, out = V[j][3], 2 * V[j][3] + F * math.exp(2 * Z[j]) * V[j][1] / V[j][0] - rhs(Z[j], V[j])[3]
+    svg.text(16, 24, "A balance holds on every course of the center's rate, so it picks none", size=15, fill=G.INK)
+    svg.text(16, 43, "Four dimensions. A core whose rate F falls and rises again at the measured speed. Blue line: the change of the scalar", size=11)
+    svg.text(16, 58, "charge inside ln(r/T) = 1. Orange dots: gain less outflow through that edge. They agree on the way down and on the way up.", size=11)
+    X, Y = G.axes(svg, 76, top, w, h, (0, float(t[-1])), (-0.45, 0.45), "time, −ln of the time left T", "change of the charge per unit of time, in units of Tⁿ", yfmt=lambda v: f"{v:g}")
+    line(X, Y, t, dt(q), G.SERIES[0])
+    for a, b in zip(t[::2], out[::2]):
+        svg.add(f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="5" fill="{G.SERIES[1]}" stroke="{G.SURFACE}"/>')
+    for i in range(0, len(t), 8):
+        svg.text(X(t[i]), top + 16, f"F {F[i]:.2f}", size=11, fill=G.INK, anchor="start" if i == 0 else "middle")
+
+    from scipy.interpolate import CubicSpline
+    color, x1, n, s = solution_colors.ramp([1, 2, 3, 4, 5, 6]), 660, 2, math.sqrt(3)
+    svg.text(600, 24, "The next reversal does not move the center until late in the rest", size=15, fill=G.INK)
+    svg.text(600, 43, "Four dimensions. Solid: size of dF/dτ in solutions 4, 5 and 6, with a gap where F is least and dF/dτ changes sign.", size=11)
+    svg.text(600, 58, "Dashed: the part that the growing tail of the next reversal makes. It pushes F down, also where F rises.", size=11)
+    X, Y = G.axes(svg, x1, top, w, h, (0.2, 0.9), (1e-12, 10, "log"), "share of the time between two reversals", "size of the change of F per unit of time", yfmt=lambda v: f"10^{round(math.log10(v))}")
+    Fs = np.arange(1.25, 4.001, 0.05)
+    amount = CubicSpline(Fs, answer(n, Fs)[1][-1])
+    for k in (4, 5, 6):
+        H, x, f, L, F = course(4, k)
+        xs = np.linspace(0.2, 0.9, 351)
+        g, fa, La = (np.interp(xs, x, v) for v in (F, f, L))
+        drift = np.gradient(g, xs) / H
+        up = 4 * np.exp(H + 2 * s * fa + 2 * La) / amount(g) * (2 * s * g - 2)
+        for m in (drift < 0, drift > 0):
+            m = m & (np.abs(drift) > 4e-3)
+            line(X, Y, xs[m], np.abs(drift[m]), color[k])
+        line(X, Y, xs, up, color[k], ' stroke-dasharray="5 5"')
+        svg.text(X(0.215), Y(up[7]) + (16 if k == 6 else -8), f"solution {k}", size=12, fill=color[k])
+    low = G.footnote(svg, ["center_balance.csv, rest_length.py center(k); notes/CENTER_BALANCE.md"], None, ["the courses on the right are those of the solved solutions, nothing is fitted"], top + h + 50)
+    text = svg.finish(low)
+    if "--check" in sys.argv:
+        return verdict(open(SVG, encoding="utf-8").read() == text, "the picture is that of the program")
+    open(SVG, "w", encoding="utf-8").write(text)
+    return True
+
+
 if __name__ == "__main__":
-    todo = {"laws": laws, "free": free, "swing": swing, "charge": charge, "push": push, "boost": boost}.get(sys.argv[1] if len(sys.argv) > 1 else "")
+    todo = {"laws": laws, "free": free, "swing": swing, "charge": charge, "push": push, "boost": boost, "write": write, "plot": plot}.get(sys.argv[1] if len(sys.argv) > 1 else "")
     sys.exit(not todo() if todo else __doc__)
