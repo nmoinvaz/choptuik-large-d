@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-98 discovery · 949 result · 142 negative · 146 correction · 8 retraction · 91 superseded
+98 discovery · 951 result · 142 negative · 146 correction · 8 retraction · 91 superseded
 
 ## Discovery
 
@@ -111,6 +111,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1519"></a>F1519 | 2027-01-02 | The walks of solutions 2 to 5 up in D had stopped at rules of Newton's method, not at a bound or at precision: the cap on a step, 10 iterations, the size of the first residual and the last cutoff. With other settings and four states for the guess they reach D 20, 19.76, 19.73 and 17.55. Their periods, on one grid, lie within 1.4e-9, 2.7e-6, 1e-7 and 9e-8 of the stored ones. | numerical evidence | solver | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
+| <a id="f1518"></a>F1518 | 2027-01-02 | The m = 2 pair of light rings of solution 5 ends at D 3.5087 +- 0.0010 by its fold (the spread over the order; present at 3.507, absent at 3.5095 and 3.515). The partner zero of the rule in R105, 3.5102, lies above the end, as for solution 4's m = 3, so the fold decides. At D 3.45 solution 5 has three pairs, six rings in all. One of six traces differs by 1.2e-3 on a second grid, above its bar. | numerical evidence | light rings | [#1335](https://github.com/nmoinvaz/choptuik-large-d/issues/1335) |
 | <a id="f1516"></a>F1516 | 2027-01-02 | Toward D 3 the reversals of solution 3 keep to Kol's exact one (largest miss 0.006 at D 3.2, 0.020 at 3.01, 0.10 at 3.0017) and its rests shrink. A dent and a spike appear on the light cone before the next reversal. The spike follows the light of a second burst at the center by 0.016, 0.006 and 0.002 of half a period at D 3.01, 3.004 and 3.0017. Why the center bursts twice is open. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1514"></a>F1514 | 2027-01-02 | One number of each solution, p = (D - 2) period/(8 arcoth sqrt(D - 1)), gives its period, the power of a field that is not smooth on the past light cone, the strength of the centrifugal wall and the fall of the part that ends a rest. At D 4 it is 2.92, 4.30, 5.70, 7.10 and 8.50 for solutions 2 to 6. The power is that of C. Ecker et al. (arXiv:2602.10185, Eq. (156)). | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1513"></a>F1513 | 2027-01-02 | The action from the zigzag to the singular point beside the center is taken at every solution at D = infinity with a stored state. Whether it gives the size of the closure's near part stays open: the sizes that it was tested on were at fault (F1509), and at a held shape 110 terms of the series give it only to 0.3. | numerical evidence | inner problem | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
