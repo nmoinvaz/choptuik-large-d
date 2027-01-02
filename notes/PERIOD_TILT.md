@@ -29,3 +29,12 @@ Numbered by the place in the list of roots of the constant rate at D 4 and by th
    step is longer than that of the constant rate by 3.7 to 5 % at D 3.4, 0.7 to 0.9 % at D 4, 0 at D 4.5, and shorter by
    0.1 % at D 5. I knew the solved steps before (message of 12:14 UTC): +1.9 and +3.3 % at D 3.4, +1.2, +0.9, +1.6 % at D
    4, -0.6 to +0.6 % at D 5. At D 6 and 7 the method has no root and says nothing.
+
+# Second forecast, for all stored solutions from number 4 on, D 3.4 to 5.5, before they are run
+
+Time: that of this commit. Known by now: D 4, 4.5 and 5, rms 0.78 % where the constant rate has 2.11 %, and -0.50 to +1.39 %.
+
+1. rms over all between 0.7 and 1.4 %, that of the constant rate about 2.3 %. In steps 0.03 to 0.07 against about 0.11.
+2. More than half, but not all, within 1 %. Every root that is found within 3 %.
+3. Some solutions 4 at D 5 and above have no root from the usual starts.
+4. h too long at D 3.4 to 3.8, by more with each step toward 3.
