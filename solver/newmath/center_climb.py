@@ -13,7 +13,8 @@ Run from the repository's root as `python3 solver/newmath/center_climb.py CMD`. 
   climb [--share=0.1]              only the climb and the reversal free, the rest of the course from solution 6 at D 4, started from a climb that is stretched both ways; rows `climb`
   planted [D,k] [--mutate=mass]    a course made up here, integrated outward, searched from a start 10 % off; rows `planted`. mass: the search with mass 2. Five minutes, like each search
   free D,k ... [--from=constant]   everything free, from the calculated fall of PERIOD_TILT.md and a crude reversal (rows `fall`); rows `free`.
-                                   --from=constant: from the constant rate of PERIOD_FROM_ENDS.md. --delta, --M: the first distance of the poles and the number of harmonics
+                                   --from=constant: from the constant rate of PERIOD_FROM_ENDS.md. --delta, --M: the first distance of the poles and the number of harmonics.
+                                   A wrong start: --long=1.03 its half period, --climb=1.2 the slope of its climb
   valley D,k                       the same search next to the solved course; rows `valley`"""
 import csv
 import math
@@ -431,9 +432,9 @@ def family(D, c, M):
     return rest(least_squares(rest, [0, 0.15 * (D - 3)]).x, True)
 
 
-def start(D, k, M, delta, flat=False):
+def start(D, k, M, delta, flat=False, long=1.0, steep=1.0):
     """flat: a constant rate, with its h and F from the closed form of PERIOD_FROM_ENDS.md and nothing of a slope. Else from the calculated fall of PERIOD_TILT.md alone: arcoth F = y0 + b t with its h, b, T and X, a crude reversal of the known strength at both ends, and the field's zero half way between
-    them. Then `placed`"""
+    them. Then `placed`. long scales the half period of the start, steep the slope of its climb"""
     from scipy.optimize import brentq
     s, V = math.sqrt(D - 1), {(r["case"], r["name"]): float(r["value"]) for r in rows() if (r["part"], r["D"], r["solution"]) == ("fall", f"{D:g}", str(k))}
     if flat:
@@ -442,12 +443,13 @@ def start(D, k, M, delta, flat=False):
     else:
         h, b, T, X = (V["period_tilt.csv", a] for a in "hbTX")
         y0 = math.atanh(1 / max(3 / s, 1.15 * math.sqrt(8 / (10 - D))))
+    h = long * h
     zero = (math.asinh(math.sinh(y0) * math.exp(b * (h * s / 2 - T))) - y0) / b
     x = np.linspace(0, h, 2001)
 
     def made(begin):
         fall = 1 / np.tanh(np.maximum(y0 + b * (x + begin), 0.3))
-        return np.tanh(x / delta) * np.tanh((h - x) / delta) * (fall + 1 / s / (h - x + delta) + 0.5 / s / (x + delta))
+        return np.tanh(x / delta) * np.tanh((h - x) / delta) * (fall + steep / s / (h - x + delta) + 0.5 / s / (x + delta))
 
     def half(begin):
         S = np.r_[0, np.cumsum(made(begin)[1:] + made(begin)[:-1]) * x[1] / 2]
@@ -489,12 +491,14 @@ def against(D, k, m):
 def free():
     """everything free"""
     M, delta, flat = int(KW.get("M", 3)), float(KW.get("delta", 0.2)), KW.get("from") == "constant"
+    long, steep = float(KW.get("long", 1)), float(KW.get("climb", 1))
+    wrong = "".join(f", {a} x {b:g}" for a, b in (("h", long), ("climb", steep)) if b != 1)
     source = "constant rate" if flat else "fall"
     for D, k in [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])]:
-        p = start(D, k, M, delta, flat)
-        print(f"D {D:g}, solution {k}: from the {source}, {len(p)} numbers, delta {delta:g}", flush=True)
+        p = start(D, k, M, delta, flat, long, steep)
+        print(f"D {D:g}, solution {k}: from the {source}, {len(p)} numbers, delta {delta:g}{wrong}", flush=True)
         out = search(D, search(D, p, FIRST, steps=7)["p"], CURVE)
-        against(D, k, record("free", D, k, f"from the {source}, delta {delta:g}, M {M}", out))
+        against(D, k, record("free", D, k, f"from the {source}, delta {delta:g}, M {M}{wrong}", out))
     return 0
 
 
