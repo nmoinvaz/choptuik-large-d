@@ -17,8 +17,8 @@ Fits use the k lowest states at least 0.033 above the known onset, degree 2 or 3
 | 2 | 3.0238 | 3.0575 | 3.0241 | 3.0236 | 3.0236 | 3.00 (or no zero) |
 | 3 | 3.0675 | 3.1 | 3.0676 | 3.0674 | 3.0675 | 3.02 to 3.04 |
 
-A fit in ln(D-3) reproduces both onsets to 0.0003 or better. A line in D is 0.02 to 0.05 low, so the notes' linear reading
-(3.117) is expected to fall short.
+A fit in ln(D-3) reproduces both onsets to 0.0003 or better. A line in D is 0.02 to 0.05 low, so the notes' linear
+reading (3.117) is expected to fall short.
 
 ## Forecast for solution 4
 
