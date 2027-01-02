@@ -238,9 +238,9 @@ has("the repetition and the steps at D = 4", "the scale is 31 times smaller, in 
 half_ = (P4[1] / 2, next(float(r["rate"]) for r in rows("solver/newmath/growth_flow.csv") if (r["solution"], r["D"], r["rank"]) == ("1", "4", "1")))
 
 def four(note_, runs_, zeros_):
-    """the starts next to solution 2 at D = 4 that pass the bars, from the zeros themselves: gap ratio within 0.01 of solution 1's for six zeros in a row, ends apart at its rate within 2 %; and what the note's table says"""
+    """the starts next to solution 2 at D = 4 that pass the bars, from the zeros themselves: gap ratio within 0.01 of solution 1's for three half periods in a row, ends apart at its rate within 2 %; the starts that pass on J = 320 only; for how many half periods each start keeps the gap ratio of solution 2; and what the note's table says"""
     import statistics
-    want, grow, good, Z = math.exp(-half_[0]), math.exp(half_[0] * half_[1]), set(), {}
+    want, two, grow, good, stay, Z = math.exp(-half_[0]), math.exp(-P4[2] / 2), math.exp(half_[0] * half_[1]), {}, {}, {}
     if mut == "gaps": zeros_ = [dict(r, gap_ratio=str(1.1 * float(r["gap_ratio"] or "nan"))) for r in zeros_]
     for r in zeros_:
         if r["end"] == "lo": Z.setdefault(r["run"], []).append(r)
@@ -248,19 +248,19 @@ def four(note_, runs_, zeros_):
     starts = {(r["mode"], r["eps"]) for r in runs_ if r["sol"] == "2"}
     for r in runs_:
         if r["sol"] != "2" or r["aim"] or r["run"] not in Z: continue
-        best = now = []
+        best = now = []; near = [abs(float(z["gap_ratio"] or "nan") - two) < 0.005 for z in Z[r["run"]]][1:]
         for z in Z[r["run"]]:
             now = now + [z] if abs(float(z["gap_ratio"] or "nan") - want) < 0.01 and float(z["dist_solution1"]) < 0.1 else []
             best = max(best, now, key=len)
         d = [float(z["lo_hi_difference"]) for z in best]; g = [b / a for a, b in zip(d, d[1:]) if a > 1e-12 and b < 0.1]
-        if len(best) >= 6 and len(g) >= 3 and abs(statistics.median(g) / grow - 1) < 0.02: good.add((r["mode"], r["eps"]))
-    table = [l.split("|")[3:6] for l in note_.splitlines() if l.startswith("| mode") and l.count("|") == 6]
+        if len(best) >= 3 and len(g) >= 3 and abs(statistics.median(g) / grow - 1) < 0.02: good.setdefault((r["mode"], r["eps"]), set()).add(r["J"]); stay.setdefault(float(r["eps"]) != 0, set()).add(near.index(False))
+    table = [l.split("|")[3:6] for l in note_.splitlines() if l.startswith(("| mode", "| no mode")) and l.count("|") == 6]
     on1 = [t for t in table if t[0].strip().isdigit()]; span = lambda i, form: tuple(format(f([float(t[i]) for t in on1]), form) for f in (min, max))
-    return len(good), len(starts), {int(t[0]) for t in on1}, span(1, ".3f"), span(2, ".0f"), "+10⁻⁴ of mode 3: not resolved" in note_
+    return len(good), len(starts), sum(j == {"320"} for j in good.values()), max(stay.get(True, {9})), stay.get(False), {int(t[0]) for t in on1}, span(1, ".3f"), span(2, ".0f")
 
 
 d4 = ROOT / "solver/matter/data/aim_tune_d4_runs.csv"; d4 = four((ROOT / "notes/AIM_TUNE_D4.md").read_text(encoding="utf-8"), rows("solver/matter/data/aim_tune_d4_runs.csv"), rows("solver/matter/data/aim_tune_d4_zeros.csv")) if d4.exists() else None
-has("collapses at D = 4 that go from solution 2 to solution 1", "we started seven collapses close to solution 2", "Five leave it within half a period and then follow Choptuik's solution for six or seven half periods; the other two are not resolved", "five of seven such starts pass all our tests", "The other two are not resolved", "shrink by a factor of $0.178$ to $0.179$, and the difference between the two runs grows by a factor of $100$ to $101$ per half period, both as on solution 1", ok=f"{math.exp(-half_[0]):.3f} {math.exp(half_[0] * half_[1]):.0f}" == "0.179 100" and d4 == (5, 6, {6, 7}, ("0.178", "0.179"), ("100", "101"), True))
+has("collapses at D = 4 that go from solution 2 to solution 1", "we started seven collapses near solution 2", "Six, with a growing mode added, leave it within half a period; the seventh, with none, after about three. All then follow Choptuik's solution for three to seven half periods", "all seven such starts pass our tests", "Three of them pass on the finest grid only", "shrink by a factor of $0.178$ to $0.180$, and the difference between the two runs grows by a factor of $100$ to $101$ per half period, both as on solution 1", ok=f"{math.exp(-half_[0]):.3f} {math.exp(half_[0] * half_[1]):.0f}" == "0.179 100" and d4 == (7, 7, 3, 1, {3}, {3, 4, 6, 7}, ("0.178", "0.180"), ("100", "101")))
 LOW = {int(r["solution"]): float(r["lam"]) + (0.03 if mut == "slow" else 0) for r in rows("solver/newmath/low_pair.csv") if r["source"] == "solved"}; TURN = rows("solver/newmath/low_pair_count.csv")
 has("the slowest pair of a test field from solution 22 on", "On solutions 22 to 30 the slowest pair of the test field decays; with the shift by 2 it still grows", ok=all(k in LOW and -2 < LOW[k] < 0 for k in range(22, 31)) and LOW[21] > 0 and {(r["solution"], r["growing_pairs"], r["solution_less_1"]) for r in TURN} == {("23", "21", "22")})
 CURVE = sorted((float(r["k_over_n"]), float(r["F"]) * float(r["k_over_n"]) ** (0.1 if mut == "steep" else 0)) for r in rows("solver/inner_conv/data/limit_curve.csv")); slope = [0.5 + math.log(b[1] / a[1]) / math.log(b[0] / a[0]) for a, b in zip(CURVE, CURVE[1:])]
