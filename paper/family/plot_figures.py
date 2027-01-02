@@ -3,7 +3,7 @@
   echo.svg       the field of Choptuik's solution inside the past light cone at D = 4, and at the center against -ln T    solver/newmath/cone_field.csv, family_fields.csv
   six.svg        the field at the center of solutions 1 to 6 at D = 4                                                family_fields.csv
   modesfour.svg  two copies that leave Choptuik's solution, and the growing rates of solutions 1 to 6, at D = 4      threshold_copies.csv, growth_flow.csv, growth_flow_forecast.csv
-  family.svg     the echoing period of solutions 1 to 11 against D, and at D = infinity                              hp/data/solutions_all_D.csv, ladder_law_solutions.csv, flow_period_walk6.csv (the line of solution 6)
+  family.svg     the echoing period of solutions 1 to 11 against D, and at D = infinity                              paper/family/solutions_all_D.csv, ladder_law_solutions.csv, flow_period_walk6.csv (the line of solution 6)
   separate.svg   the misfit against the period and the amplitude at D = infinity, as arrows on color                  miss_map.csv, ladder_law_solutions.csv
   steps.svg      the step of omega^2 from each solution solved at D = infinity to the next                           ladder_law_solutions.csv, ladder_inf_high.csv
   law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
@@ -127,7 +127,7 @@ def same(a, b):
 def solved():
     """solution -> its (D, period) at every solved dimension"""
     out = {}
-    for r in rows("hp/data/solutions_all_D.csv"):
+    for r in rows("paper/family/solutions_all_D.csv"):
         if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit": out.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["Delta"])))
     for v in out.values(): v.sort()
     return out
@@ -425,7 +425,7 @@ def spiral():
 
 def derived():
     keep = sys.argv; sys.argv = ["large_d_period.py"]; sys.path.insert(0, str(IC)); import large_d_period as LP; sys.argv = keep; series = rows(IN + "large_d_series.csv"); who = sorted({int(r["solution"]) for r in series}); test = {}
-    fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
+    fitted = {(r["solution"], r["D"]) for r in rows("paper/family/solutions_all_D.csv") if r["method"] == "fit"}
     for r in rows(IN + "large_d_period_test.csv"):
         if (r["solution"], r["D"]) not in fitted: test.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["solved"]), float(r["off"])))
     svg = sheet(COLUMN); x, y, w, h = 46, 10, 272, 190; X0, Y = span(1.02, 19.5, x, x + w, True), span(1.3, 13, y + h, y, True); X = lambda d: X0(d - 2); light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (3.2, 4, 5, 7, 10, 20), (2, 5, 10))

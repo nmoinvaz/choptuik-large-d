@@ -27,7 +27,7 @@ step = lambda a, b: (inf[b][1] ** 2 - inf[a][1] ** 2) / (b - a)
 ks = sorted(inf); mac("StepLow", f"{step(1, 2):.2f}"); mac("StepMid", f"{step(45, 50):.2f}"); mac("StepHigh", f"{step(ks[-2], ks[-1]):.2f}"); mac("StepHighFrom", ks[-2])
 
 # finite D
-best = [r for r in rows("hp/data/solutions_all_D.csv") if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit"]
+best = [r for r in rows("paper/family/solutions_all_D.csv") if r["best"] == "1" and r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit"]
 fin = {}
 for r in best: fin.setdefault(int(r["solution"]), []).append((float(r["D"]), r))
 for v in fin.values(): v.sort(key=lambda t: t[0])
@@ -55,7 +55,7 @@ four = {k: next(r["Delta"] for d, r in fin[k] if d == 4) for k in (1, 3)}
 
 # two programs at one point
 two = {}
-for r in rows("hp/data/solutions_all_D.csv"):
+for r in rows("paper/family/solutions_all_D.csv"):
     if r["grade"] == "solved" and r["D"] != "inf" and r["method"] != "fit": two.setdefault((r["solution"], float(r["D"])), {})[r["method"]] = float(r["Delta"])
 gap = {first: [abs(a / b - 1) for (s, _), v in two.items() if (s == "1") == first for x, a in v.items() for y, b in v.items() if x < y] for first in (True, False)}
 own = [d for (s, d), v in two.items() if s == "1" and "RT" in v and len(v) > 1]; forms = [d for (s, d), v in two.items() if s == "1" and {"Choptuik", "Gundlach"} <= set(v)];
@@ -83,7 +83,7 @@ for k, d in test:
 mac("tabblind", "%\n" + "\n".join(tab)); S_ = [f"${m:+.2f}" for _, m in sorted(same)]; mac("MissSame", "$, ".join(S_[:-1]) + "$ and " + S_[-1] + r"\%$"); mac("Nblind", WORDS[len(test)]); mac("WorstBlind", f"{worst:.2f}")
 
 # the derived function
-T = {}; fitted = {(r["solution"], float(r["D"])) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}  # rows filled in between solves are no solves
+T = {}; fitted = {(r["solution"], float(r["D"])) for r in rows("paper/family/solutions_all_D.csv") if r["method"] == "fit"}  # rows filled in between solves are no solves
 for r in rows("solver/inner_conv/data/large_d_period_test.csv"):
     if (r["solution"], float(r["D"])) not in fitted: T.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["off"]), r["within"]))
 last = max(T); mac("Nderived", WORDS[last]); mac("Ntested", sum(map(len, T.values()))); mac("Nopen", WORDS[sum(w == "no" for v in T.values() for _, _, w in v)])
