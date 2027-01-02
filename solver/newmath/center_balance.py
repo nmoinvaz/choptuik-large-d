@@ -440,7 +440,7 @@ def plot():
             line(X, Y, xs[m], np.abs(drift[m]), color[k])
         m = up > 10.0**lo
         line(X, Y, xs[m], up[m], color[k], ' stroke-dasharray="5 5"')
-        svg.text(float(np.interp(-9, np.log10(up), X(xs))) - 8, Y(1e-9), "solution 4" if k == 4 else str(k), size=14, fill=color[k], anchor="end", weight="bold")
+        svg.text(X(float(np.interp(-7, np.log10(up), xs))) - 8, Y(1e-7), "solution 4" if k == 4 else str(k), size=14, fill=color[k], anchor="end", weight="bold")
     low = G.footnote(svg, ["center_balance.py plot; notes/CENTER_BALANCE.md", "the courses on the right are those of the solved solutions, nothing is fitted"], None, [], top + h + 50)
     text = svg.finish(low)
     if "--check" in sys.argv:
