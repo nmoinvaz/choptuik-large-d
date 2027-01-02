@@ -14,6 +14,7 @@ Run from the repository's root as `python3 solver/newmath/flip_wave.py CMD`. A C
   check    [--mutate=mass|none|blunt]  solution 3 at D 4 and a held field again within 2e-3, and the bars of the note. mass: mass 2 in the weight. none: no reversals in the weight. blunt: a
                                    center that reverses less sharply. Half a minute
   sway                             how an error of the center's field or of its place moves the sum
+  older                            where the points of the older sums lie, and when their rays left the center
   held DIR                         flip_wave_course.csv, the center's field at held fields of D 4, from the states of rest_held.py (raw3 I1326-gainheld-mac)
   plot     [--check]               flip_wave.svg"""
 import csv
@@ -496,13 +497,36 @@ def sway():
     return 0
 
 
+def older():
+    """the points of the older sums, the same field as at the center at the share x of the rest and ln(r/T) = 1: when the ray through them left the center, and how far they are from the line of
+    the last reversal, s (f + A) + h x - v - ln(r/T). Below ln 2 there is no such point"""
+    for D, k in ((3.5, 4), (4.0, 3), (4.0, 4), (4.0, 6), (4.5, 4), (5.0, 4)):
+        c, out = center(D, k), []
+        grid = [Curve(c, v) for v in np.arange(1.0, 6.01, 0.25)]
+        for x in (0.05, 0.55, 0.7, 0.8):
+            f, t, got = c.at([c.t0 + x * c.h])[0], c.t0 + x * c.h, []
+            s = np.linspace(t - 2.5, t + 2.5, 501)
+            for q in grid:
+                sig, l, _ = q.read(s)[0].real
+                i = [j for j in range(500) if sig[j] <= f < sig[j + 1]]
+                if i:
+                    i = min(i, key=lambda j: abs(s[j] - t))  # noqa: B023
+                    w = (f - sig[i]) / (sig[i + 1] - sig[i])
+                    got.append((l[i] + w * (l[i + 1] - l[i]) + t, (s[i] + w * 0.01 - q.k / 2 - c.t0) / c.h))
+            got = np.array(got).T
+            far = c.sq * (f + c.A) + c.h * x - c.v - 1
+            out.append(f"{x}: {'ray left at %+.2f' % np.interp(1.0, *got) if far > math.log(2) else 'no such point'}, {far:.2f} from the line")
+        print(f"D {D:g}, solution {k}; share " + "; ".join(out), flush=True)
+    return 0
+
+
 def plot():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import data_graphs as G
     from solution_colors import ramp
     V = {(*key(r), r["name"]): value(r) for r in rows()}
     svg = G.Svg(980)
-    top = G.caption(svg, 16, 26, "With the wave of its reversals counted, the loop between center and light cone closes", "D = 4. Every sum is an arrow in the plane of complex numbers: its length is the size, its direction the phase.") + 20
+    top = G.caption(svg, 16, 26, "Counted through rest and reversal, the loop between center and light cone closes at the solutions, not beside them", "D = 4. Every sum is an arrow in the plane of complex numbers: its length is the size, its direction the phase.") + 20
     colors, high, y0 = ramp([3, 4, 5, 6]), 400, top + 62
     # left: the two parts
     x0, wide = 50, 400
@@ -510,7 +534,7 @@ def plot():
     X, Y = lambda v: x0 + wide * (v.real - lo) / (hi - lo), lambda v: y0 + high * (up - v.imag) / (up - low)
     svg.text(x0, top + 8, "What the center sends, solutions 3 to 6", size=14, weight="bold", fill=G.INK)
     svg.text(x0, top + 28, "pale: during the rest. Strong: within 0.4 of its reversal", size=13)
-    svg.text(x0, top + 46, "(in the logarithm of the time left). The two end near 1.", size=13)
+    svg.text(x0, top + 46, "(in the logarithm of the time left). Farther out the sum is 1.", size=13)
     for v in (0, 0.5, 1):
         svg.line(X(v), y0, X(v), y0 + high, G.GRID, 1)
         svg.text(X(v), y0 + high + 18, f"{v:g}", size=13, anchor="middle")
@@ -542,7 +566,7 @@ def plot():
         svg.text(X(v), y0 + high + 18, f"{v:g}", size=13, anchor="middle")
         svg.line(x0, Y(1j * v), x0 + wide, Y(1j * v), G.GRID, 1)
         svg.text(x0 - 6, Y(1j * v) + 4, f"{v:g}i" if v else "0", size=13, anchor="end")
-    for k, at, dx, dy, anchor in [(HELD[0], None, 16, 4, "start"), (HELD[1], None, 24, -2, "start"), (HELD[2], None, 0, 46, "middle"), (HELD[3], None, 0, -18, "middle"), ("4", 1 + 0j, 0, 36, "middle")]:
+    for k, at, dx, dy, anchor in [(HELD[0], None, 16, 4, "start"), (HELD[1], None, 24, -2, "start"), (HELD[2], None, 18, 2, "start"), (HELD[3], None, 0, -18, "middle"), ("4", 1 + 0j, 0, 36, "middle")]:
         m = measured(k) if at is None else at
         for name, c in (("whole, along the rays", G.SERIES[1]), ("whole", G.SERIES[0])):
             for v in (4.0, 5.0, 6.0):
@@ -560,5 +584,5 @@ def plot():
 
 
 if __name__ == "__main__":
-    named = {"equation": equation, "planted": planted, "table": table, "check": check, "sway": sway, "plot": plot}
+    named = {"equation": equation, "planted": planted, "table": table, "check": check, "sway": sway, "older": older, "plot": plot}
     sys.exit(held(ARGS[1]) if len(ARGS) == 2 and ARGS[0] == "held" else named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)

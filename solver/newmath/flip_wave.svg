@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="660" viewBox="0 0 980 660" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}[fill="#209d99"]{fill:#209d99}[stroke="#209d99"]{stroke:#209d99}[fill="#ec8e11"]{fill:#ca790d}[stroke="#ec8e11"]{stroke:#ca790d}[fill="#e34948"]{fill:#e34948}[stroke="#e34948"]{stroke:#e34948}}</style>
 <rect width="980" height="660" fill="#fcfcfb"/>
-<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">With the wave of its reversals counted, the loop between center and light cone closes</text>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Counted through rest and reversal, the loop between center and light cone closes at the solutions, not beside them</text>
 <text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D = 4. Every sum is an arrow in the plane of complex numbers: its length is the size, its direction the phase.</text>
 <text x="50.0" y="100.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">What the center sends, solutions 3 to 6</text>
 <text x="50.0" y="120.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">pale: during the rest. Strong: within 0.4 of its reversal</text>
-<text x="50.0" y="138.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">(in the logarithm of the time left). The two end near 1.</text>
+<text x="50.0" y="138.0" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">(in the logarithm of the time left). Farther out the sum is 1.</text>
 <line x1="66.7" y1="154.0" x2="66.7" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="66.7" y="572.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">0</text>
 <line x1="233.3" y1="154.0" x2="233.3" y2="554.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -69,7 +69,7 @@
 <circle cx="629.6" cy="448.4" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>4.505_4.811, curve 5: 0.885 at -0.402</title></circle>
 <circle cx="633.6" cy="462.7" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="1"><title>4.505_4.811, curve 6: 0.925 at -0.385</title></circle>
 <circle cx="645.2" cy="421.8" r="11" fill="none" stroke="#0b0b0b" stroke-width="2.5"/>
-<text x="645.2" y="467.8" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">half period 4.505</text>
+<text x="663.2" y="423.8" font-size="13" fill="#52514e" text-anchor="start" font-weight="normal">half period 4.505</text>
 <circle cx="612.3" cy="318.7" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>6.721_6.924, curve 4: 0.933 at +0.430</title></circle>
 <circle cx="606.2" cy="303.4" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>6.721_6.924, curve 5: 1.020 at +0.418</title></circle>
 <circle cx="602.8" cy="306.4" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="1"><title>6.721_6.924, curve 6: 1.031 at +0.422</title></circle>
