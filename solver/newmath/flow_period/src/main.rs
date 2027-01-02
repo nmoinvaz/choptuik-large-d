@@ -110,6 +110,7 @@ fn radius(g: &Grid, st: &Stage, z: &mut Vec<DV>, it: usize) -> f64 {
 }
 /// largest step x spectral radius: the explicit method's stability
 static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+static PINH: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
 /// adaptive steps over a time t: the end and the steps as fractions of t
 fn evolve(g: &Grid, u: &[DD], t: f64, rtol: f64) -> Option<(Vec<DD>, Vec<f64>)> {
@@ -415,14 +416,16 @@ impl Sol {
         }
         let p = p.unwrap();
         let (n, c) = (m0 + 1, self.phase());
+        let pin = *PINH.get().unwrap();
         let ld = n.next_multiple_of(8);
         let (mut hi, mut lo) = (vec![0.0; ld * n], vec![0.0; ld * n]);
         for a in 0..n {
             for b in 0..n {
                 let v = match (a < m0, b < m0) {
                     (true, true) => DD { hi: p.0[a * m0 + b], lo: p.1[a * m0 + b] } + if a == b { DD::ONE } else { DD::ZERO },
-                    (true, false) => q[a],
-                    (false, true) => c[b],
+                    (true, false) if !pin => q[a],
+                    (false, true) if !pin => c[b],
+                    (false, false) if pin => DD::ONE,
                     _ => DD::ZERO,
                 };
                 hi[b * ld + a] = v.hi;
@@ -684,6 +687,7 @@ fn main() {
     let num = |k: &str, d: f64| kw.get(k).map_or(d, |v| v.parse().unwrap());
     let int = |k: &str, d: usize| kw.get(k).map_or(d, |v| v.parse().unwrap());
     CFL.set(num("cfl", 5.0)).unwrap();
+    PINH.set(kw.contains_key("pinh")).unwrap();
     grid::MUTATE.set(kw.get("mutate").unwrap_or(&"").to_string()).unwrap();
     let spec = |s: Spec| Spec {
         n0: int("n0", s.n0),

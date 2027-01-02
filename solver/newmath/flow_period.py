@@ -245,11 +245,12 @@ def start(src, out):
     xs, K = float(spec[7]), int(spec[8])
     rows = ["flow 1", f"{s.D - 2!r} 0", f"{float(s.h)!r} 0 {S}", g[0]]
     deg = int(KW.get("deg", "10"))
-    y = -.2 - .2 * np.cos(np.pi * np.arange(6 * deg) / (6 * deg - 1))
+    w = float(KW.get("yw", ".2"))
+    y = -w - w * np.cos(np.pi * np.arange(6 * deg) / (6 * deg - 1))
     for j in range(S):
         f = s(j * s.h / S)
-        c = CHEB.chebfit(y / .2 + 1, f(np.exp(y)), deg)  # near the cone a polynomial in ln X, as Taylor coefficients
-        p = np.polynomial.Chebyshev(c, domain=[-.4, 0]).convert(kind=np.polynomial.Polynomial, domain=[-1, 1], window=[-1, 1]).coef
+        c = CHEB.chebfit(y / w + 1, f(np.exp(y)), deg)  # near the cone a polynomial in ln X, as Taylor coefficients
+        p = np.polynomial.Chebyshev(c, domain=[-2 * w, 0]).convert(kind=np.polynomial.Polynomial, domain=[-1, 1], window=[-1, 1]).coef
         b = np.zeros(K + 1)
         b[:len(p)] = p * xs**np.arange(len(p))
         rows += [g[1]] + [f"{float(v)!r} 0" for v in np.r_[f(X), b]]
