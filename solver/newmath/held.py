@@ -252,10 +252,10 @@ def table(path):
         left = [k for k in (*SHIFTS, "blind") if k in runs and runs[k]["converged"] != "1"]
         if left:
             print(f"{'':>15} not converged, mu only an upper bound: {', '.join(left)}")
-        if "ret" in runs:
-            back = runs.get("a2", runs["ret"])
-            moved = float(Fraction(back["period"]) - Fraction(runs["a"]["period"]))
-            print(f"{'':>15} from 1e-9 off: the period returns to (a)'s within {moved:+.1e}, mu {float(runs['ret']['mu']):.2e}")
+        for k, what in (("ret", "from 1e-9 off"), ("a2", "one more run")):
+            if k in runs:
+                moved = float(Fraction(runs[k]["period"]) - Fraction(runs["a"]["period"]))
+                print(f"{'':>15} {what}: the period returns to (a)'s within {moved:+.1e}, mu {float(runs[k]['mu']):.2e}")
 
 
 def svg_text(path):

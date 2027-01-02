@@ -232,8 +232,12 @@ it returns to its period within 10⁻¹⁸ and reaches μ = 6.6×10⁻²⁹.
 **Solution 6 is not settled by the size of the residual.** Its period can be off by 3×10⁻⁴ if all of the residual lies
 along the weakest direction, and by 2×10⁻⁵ on the second grid. The residual that Newton's method leaves does not lie
 there: to first order it moves the period by 2×10⁻¹⁶, and by 3×10⁻¹⁵ on the second grid. With h set free from a start
-10⁻⁹ off, two solves in a row bring it back within 3×10⁻¹⁶. The held solves do not converge, so this solution has the
-first-order value only.
+10⁻⁹ off it returns within 1.3×10⁻¹⁵, and one more run from there within 3×10⁻¹⁶. The held solves do not converge, so
+this solution has the first-order value only.
+
+That one more run raises μ from 2.4×10⁻²⁸ to 2.1×10⁻²², because it chooses its time steps afresh: on them the same state
+has a largest residual of 3×10⁻¹⁹ before any correction, against 10⁻²⁵ on the steps it was solved on. The 3×10⁻⁴ above
+is from the 5.1×10⁻²¹ of the table, and even 2.4×10⁻²⁸ would allow 1.2×10⁻¹¹ in the period, above the stated error.
 
 **The cone settings.** μ per unit h does not depend on the number of powers at the cone: 64 in place of the first grid's
 50 changes it by less than 6×10⁻⁵ of itself for solutions 3 and 6. It does depend on where the cone series is matched.
