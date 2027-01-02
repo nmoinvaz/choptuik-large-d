@@ -138,7 +138,7 @@ class FlowRest:
         first = (v[1] - v[0]) / 3 * (y[0] + y[-1] + 4 * y[1:-1:2].sum() + 2 * y[2:-1:2].sum()) / a
         u, wgt = np.polynomial.legendre.leggauss(24)
         lo = math.log(X[-1])
-        yy = lo / 2 * (u - 1)
+        yy = lo / 2 * (1 - u)
         ser = sum(bk * (yy / xs) ** k for k, bk in enumerate(b))
         second = (-lo / 2) * np.sum(wgt * ser * np.exp(a * yy))
         return a * (first + second)
