@@ -2,7 +2,8 @@
 
 Solution k has 2k − 1 growing spherical modes (R033), and the room for them in half turns of a wave is larger
 ([STORY_GRAVITY.md](STORY_GRAVITY.md) section 3). Computed for solutions 3 to 6: the offset (room less 2k − 1) **drifts
-and does not jump**. No mode leaves. Why there is not one more mode is not explained.
+and does not jump**. No mode leaves. [WHY_2K_MINUS_1.md](WHY_2K_MINUS_1.md) explains the count at D = ∞; why it holds
+at these D is not explained here.
 
 Method: flow states on two grids and the multipliers of their half-period map in double-double (`flow_period` with a
 command `rates`, kept with the raw output). A mode is a real growing rate, above the light cone's rate, that both grids
@@ -16,11 +17,12 @@ give. Room and the lag of a rate, in half turns from the rate 0, are those of `s
 | 6 | 1.89 | 2.17 | 2.34 | 2.51 | 2.82 | 3.27 | 3.79 | not solved | not solved |
 
 The grids differ by at most 6 × 10⁻⁷ half turns (a grid difference, not a bound). From D = 6 up each step of 0.5 adds
-0.17 to 0.55, and neighboring steps differ by at most 0.15. A mode that left would add 1 at once.
+0.17 to 0.55, and neighboring steps differ by at most 0.15. A mode that left would add 1 at once, a pair 2.
 
 ## Next to zero and next to the top
 
-- The slowest mode grows with D in every solution (0.35 to 0.90 over the table). No mode moves toward 0.
+- The slowest mode grows with D in every solution (0.35 to 0.90 over the table). Along a smooth branch only a pair could
+  leave (section 6 of that note); none does, and no growing mode of the opposite symmetry appears.
 - No real decaying rate is closer to 0 than −0.186. The two nearest give way to a complex pair between D = 6.5 and 7
   (solutions 3 to 5) or between 7 and 7.5 (solution 6).
 - The fastest mode stays between 3.04 and 3.63. The rate where the wave stops rises from 4.0 to 5.1, and in solutions 3
@@ -41,7 +43,6 @@ The grids differ by at most 6 × 10⁻⁷ half turns (a grid difference, not a b
 - From D = 6 up every mode's lag grows. At D = 9 the slowest lags j + 1.35 to 1.62 and the fastest j + 3.04 to 3.06.
 
 Two readings of the offset fail.
-
 - **The light cone's rate counted in.** The half-period map has 2k growing numbers, the modes and that rate. Counting
   2k only takes 1 off. Counting the phase from the cone's rate instead of 0 gives 1.29 to 1.38 at D = 4, 1.56 to 1.76
   at 6, 2.76 to 2.86 at 8 and 3.84 to 3.89 at 9.
@@ -55,8 +56,8 @@ step higher would lie inside the room, and there is none.
 ## Against other results, and limits
 
 - The three fastest modes agree with `growth_low_d.csv` within 8 × 10⁻⁴, the offsets with `story_gravity.csv` at 13
-  points within 4 × 10⁻⁶, and the periods at 10 states with other programs within 2 × 10⁻⁹.
-- The lowest rate is the light cone's rate read off the solution within 2 × 10⁻⁵.
+  points within 4 × 10⁻⁶, the periods at 10 states with other programs within 2 × 10⁻⁹, and the lowest rate with the
+  light cone's rate read off the solution within 2 × 10⁻⁵.
 - Each grid also gives up to 10 complex growing numbers that the other does not. As in `midcount_count.py` they are not
   counted. At solution 4, D = 6, a third grid gives the same seven modes and none of those numbers.
 - Not solved: solution 6 at D = 8.5 and 9 (Newton stalled from extrapolated states). Nothing outside D = 4 to 9.
