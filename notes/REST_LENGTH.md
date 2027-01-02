@@ -111,3 +111,14 @@ at D 4 the real number $`-8\,\Theta\,e^{-d}`$. Size and phase are two relations 
   the solution. Worse for 2 and 3, whose rests are too short.
 - Fails if the size is off by more than a factor 2 at solution 6, or if the phase misses by more than 0.1 of a turn.
 - Controls: the path of one solution with the h of its neighbor, a mass of 2, the rate 10 % too large.
+
+## Outcome of B5 (04:11 UTC)
+
+- **The phase missed as written,** by a steady -0.24 of a turn at solutions 4 to 6. The factor of the reversals in between had been
+  given to the tails only. At the complex rapidity of the core's tail the same product is 0.587 at +0.253 of a turn (F = 1.9).
+  It has no free number. It was put in after the miss was seen.
+- **With it, over the solved field of the states** (D 4, depths 0.3 to 0.5): I over its target is 0.72 to 0.78 at +0.02 to +0.05 of a
+  turn for solution 4 and 0.71 to 0.83 at +0.01 to +0.04 for solution 3. Nothing is fitted.
+- **From the steady tail,** so from F(T) alone: 0.53, 0.50, 0.48 at +0.03 of a turn for solution 6, 0.4 to 0.5 for solution 5.
+  The size is short by a factor of about 2, as REST_WAVE.md found in another way.
+- **A saddle point evaluated off the real path is not reliable** and is dropped: the path's fit does not carry that far.
