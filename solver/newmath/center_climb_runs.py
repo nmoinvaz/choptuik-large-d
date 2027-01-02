@@ -126,7 +126,11 @@ def collect():
         new = [r for r in read(os.path.join(d, "solver", "newmath", "center_climb.csv")) if (r["part"], r["D"], r["solution"], r["case"]) == (cmd, f"{D:g}", str(k), case(cmd, o))]
         log = open(os.path.join(d, "log.txt"), encoding="utf-8").read().splitlines()
         turns = [v.split(":", 1) for v in log if v.startswith("  ") and v.split(":")[0].strip().isdigit()]
-        new += [{"case": case(cmd, o), "name": a, "value": b} for a, b in (("exit", open(os.path.join(d, "exit.txt")).read().strip()), ("turns", str(len(turns))))]
+        ends = [i for i, v in enumerate(log) if v.startswith("  end:")]
+        last = [v for v in log[ends[-2] if len(ends) > 1 else 0:ends[-1]] if v.startswith("  ") and v.split(":")[0].strip().isdigit()] if ends else []
+        before = last[-1].split()[2].rstrip(";") if last else "nan"
+        new += [{"case": case(cmd, o), "name": a, "value": b} for a, b in (("exit", open(os.path.join(d, "exit.txt")).read().strip()), ("turns", str(len(turns))),
+                                                                          ("turns of the last stage", str(len(last))), ("left before the last turn", before))]
         if turns:
             t = turns[0][1].strip()
             new += [{"case": case(cmd, o), "name": "left at the start", "value": t.split()[1].rstrip(";")}, {"case": case(cmd, o), "name": "h at the start", "value": t.split("; h ")[1].split(",")[0]},
@@ -215,10 +219,15 @@ def loose():
 NAMES = "h", "v", "least", "F -1", "F -0.5", "L", "slope of arcoth F"
 
 
+def capped(m):
+    """the last stage used all its 12 turns"""
+    return m["turns of the last stage"] == "12"
+
+
 def table():
     R = runs()
     solved = {(r["D"], r["solution"], r["name"]): float(r["value"]) for r in read(OUT) if r["part"] == "solved"}
-    print("| run | D, k | " + " | ".join(NAMES) + " | left | turns |")
+    print("Against the solved course (v: difference, else in %)\n\n| run | D, k | " + " | ".join(NAMES) + " | left | turns |")
     print("|" + "---|" * (len(NAMES) + 4))
     done = set()
     for name, (cmd, D, k, o) in R.items():
@@ -228,9 +237,17 @@ def table():
             print(f"| solved | {D:g}, {k} | " + " | ".join(f"{solved[*key, a]:.3f}" for a in NAMES) + " | | |")
         if "h" in m:
             print(f"| {name} | {D:g}, {k} | " + " | ".join(f"{float(m[a]) - solved[*key, a]:+.3f}" if a == "v" else f"{100 * (float(m[a]) / solved[*key, a] - 1):+.1f} %" for a in NAMES)
-                  + f" | {m['left']} | {m['turns']} |")
+                  + f" | {m['left']} | {m['turns']}{', at the cap' if capped(m) else ''} |")
         else:
             print(f"| {name} | {D:g}, {k} | no result, exit {m.get('exit', 'none')} |")
+    print("\nWrong starts against the search from the unchanged start\n\n| run | start's h | start's L | " + " | ".join(NAMES) + " | left |")
+    print("|" + "---|" * (len(NAMES) + 4))
+    for name, (cmd, D, k, o) in R.items():
+        if name.startswith("e-"):
+            m, b = values(name), values(f"m3-free-4-{k}")
+            if "h" in m and "h" in b:
+                print(f"| {name} | {float(m['h at the start']):.4f} | {float(m['L at the start']):.3f} | " + " | ".join(
+                    f"{float(m[a]) - float(b[a]):+.3f}" if a == "v" else f"{100 * (float(m[a]) / float(b[a]) - 1):+.1f} %" for a in NAMES) + f" | {m['left']} |")
     for name, (cmd, D, k, o) in R.items():
         m = values(name)
         if "h" in m:
