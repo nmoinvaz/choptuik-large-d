@@ -91,7 +91,7 @@ it.
 
 ## 7. Open
 
-- **When the next reversal comes** is mostly one number, the size of the growing shape (section 4). This is open.
+- **When the next reversal comes** is mostly one number, the size of the growing shape (section 4). Its origin is open.
 - **The limit of T at the reversal.** The program cannot carry the common course to its end, since rounding grows too
   large. If the core of solution 6 kept the rate at which it shrinks at 4.5 to 5.8 l, it would end at 7.1 to
   7.2 l. So 6.88 l, from the law L − a·e^(−h/2), is not the end of a core of constant F, or not final.
