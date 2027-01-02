@@ -46,7 +46,7 @@ h less the solved one in %, in brackets that of the constant rate (below D 3.4 f
   on they are 0.3 to 4.5 % too long, no better than its −0.5 to −2.1 %.
 - **D 5 to 5.5: not valid,** though the numbers are good (10 of 12 roots, rms 0.7 %). I₁ reads the center after its
   reversal only if h > 12ν/R, that is 5.1, 6.4, 8.1, 11, 20 at D 3.4, 4, 4.5, 5, 5.5. Solutions 3, 4, 5 fail this from D
-  3.9, 4.3, 4.5 on. At D 6 and 7 there is no usable root.
+  3.9, 4.3, 4.5 on. At D 6 only 3 and 4 have a root, at D 7 none.
 
 ## 3. Limits
 
