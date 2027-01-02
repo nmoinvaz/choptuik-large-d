@@ -68,3 +68,15 @@ In brackets: the input itself. All seven within the bars. Constant h/k is closer
 of seven. Controls: mass 2 −6.7 %, ends exchanged no root, input 5 % too long in τ lands on another root (17.6 %). The first search for 6 from 4 fell to
 the root of 5; the list of all roots found it. Roots at D 4 from 5: 4.072, 5.765, 7.557, 9.390, 11.259, 13.201, and three more at 4.562, 8.094 and 8.100. In the first two
 of these F rises again in the middle, in the third it is 1.19. So *none between with F above 1.2* is **missed**.
+
+## 5. D 6 and 7: forecast, committed before the runs with solution 5 as input
+
+F falls below $`\sqrt{8/(10-D)}`$ there and the core's wave no longer oscillates. It is taken as the real first-order field from the field equations, with the
+weight of loop_second_round.py that has the later reversals in it. Without the two exponentials I find no stable finite part at the light cone, so the sum is
+left open. The gain of a solution is then **not 1**: 0.4 to 4.1 in size for solution 4 at D 6, by curve and stop. So the relation itself is not shown at D 6.
+What can be asked is less: has the calculated gain of the next solution the same value as that of the input? h and m₁ are solved for that.
+
+*Training* at D 6 from solution 4, on ln(r/T) = 0, 0.3, 0.6 and stops 0.55, 0.7: solution 5 −2.0 to +1.0 % (one of six without a root), solution 3 −1.6 to +0.4 %.
+
+*Forecast* from solution 5, the median over the same six settings: h of 4, 6 and 7 within 1 % at D 6 and within 2 % at D 7. Constant h/k is off by −2.3, +1.5,
++2.5 % and −4.1, +2.9, +5.0 %, and is beaten in all six.

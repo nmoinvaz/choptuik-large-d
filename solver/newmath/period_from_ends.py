@@ -15,6 +15,7 @@ sys.argv = argv
 # ln T of the center on the plane at a reversal, + s A - h/2
 PLACE = {(4.0, 3): 1.12991, (4.0, 4): 1.18247, (4.0, 5): 1.19986, (5.0, 3): 0.51767, (5.0, 4): 0.54876, (5.0, 5): 0.56542, (6.0, 3): 0.22659, (6.0, 4): 0.25726, (6.0, 5): 0.27642, (7.0, 3): 0.05418, (7.0, 5): 0.10692}
 DEPTHS = (0.6, 1.0)
+LINE = True                                                  # the finite part along the real line; False: by a loop, which loses digits at long rests
 MASS = None                                                  # 2.0 for the control
 
 
@@ -112,7 +113,7 @@ def condition(D, h, L, f, F, F1, z, q, ends=(0.6,), x=None, factor=True):
     out = []
     for e in ends:
         j = min(int(np.searchsorted(x, e)), len(x) - 2)
-        c, d = cap(D, h, L, f, F, F1, z, q, j)
+        c, d = (cap_line if LINE else cap)(D, h, L, f, F, F1, z, q, j)
         here = run[j] - (a[j] * k[j] + b[j] * k[j].conj()) / 2
         out.append((here / r, (here + c * k[j] + d * k[j].conj()) / r))
     return out, abs(run).max() / abs(r)
@@ -335,4 +336,115 @@ def branches(P, D, H, M):
                 m = brentq(lambda v: math.log(abs(gain(P, D, h, (v,))[0])), a, b, xtol=1e-7)  # noqa: B023
                 g, low = gain(P, D, h, (m,))
                 out.append((h, m, np.angle(g) / 2 / math.pi, low))
+    return out
+
+
+def cap_line(D, h, L, f, F, F1, z, q, j, K=20, near=1.0):
+    """`cap` along the real line: a power series next to the cone, whose finite part is known, then Gauss points up to the curve"""
+    n, s, _, m2 = rl.pc.patch(D)
+    m2, rn, lam = MASS or m2, math.sqrt(n), index(n, h, q)
+    T = rn * f + h * rn / 2 * s
+    P1, i = -rn * (L[j] + z) - T[j], np.array([j - 1, j, j + 1])
+    c0 = np.exp(-lam * math.log(math.sqrt(m2) / 2))
+
+    def smooth(v):
+        """v^(1 + lam) (Psi phi_T - phi Psi_T) for the wave and its conjugate"""
+        X = -v - T[j]
+        e, d = entire(-m2 / 4 * v * (v + 2 * T[j]), lam)
+        W = np.exp(rn * X / 2)[:, None] / 2 * wave(D, F[i][None], F1[i][None], X[:, None] / rn - L[i][None])[0]
+        return [c0 * (W_[:, 1] * (lam * e + v * d * m2 / 2 * T[j]) - v * e * (W_[:, 2] - W_[:, 0]) / (T[j + 1] - T[j - 1])) for W_ in (W, W.conj())]
+    v1 = min(near, P1)
+    x = (1 - np.cos(np.pi * (np.arange(K) + 0.5) / K)) / 2
+    V, out = np.vander(x, K, increasing=True), []
+    u, w = np.polynomial.legendre.leggauss(16)
+    edges = np.geomspace(v1, P1, max(2, int(2 * math.log(P1 / v1) / math.log(2)) + 2)) if P1 > v1 * 1.0001 else [v1]
+    rest = [(a + b) / 2 + (b - a) / 2 * u for a, b in zip(edges, edges[1:])]
+    far = [smooth(v) for v in rest]
+    for a, S in enumerate(smooth(x * v1)):
+        c = np.linalg.solve(V, S)
+        r = np.sum(c / (np.arange(K) - lam)) * v1 ** (-lam)
+        for v, g, (lo, hi) in zip(rest, far, zip(edges, edges[1:])):
+            r += (hi - lo) / 2 * np.sum(w * v ** (-lam - 1) * g[a])
+        out.append(-r)
+    return out
+
+
+WAVES, CORES, TERMS, NEAR = {}, {}, 16, 9.0
+
+
+def along(D, F, F1, lo, hi, order=22):
+    """y - 1 at one F and F' as a polynomial in z from lo to hi: smooth enough for a finite part at the cone"""
+    core = CORES[D]
+    k = np.arange(core.F.size)
+    w = np.where((k == 0) | (k == k[-1]), 0.5, 1.0) * (-1.0) ** k / (F - core.F + 1e-300)
+    i = (core.z > lo - 0.05) & (core.z < hi + 0.05)
+    y = (core.U[i, 2, :2] @ w) / w.sum()
+    return np.polynomial.Chebyshev.fit(core.z[i], y[:, 0] - 1 + F1 * y[:, 1], order)
+
+
+def real_wave(D, F, F1, z):
+    """y - 1 of the core and its slope in z to first order in the drift, real, from the field equations, for F from 1.16 to 6 and z from -0.2 to 6.4"""
+    from scipy.interpolate import BarycentricInterpolator, CubicSpline, RectBivariateSpline
+    if D not in WAVES:
+        core = CORES[D] = cc.Core(D - 2, lo=1.15, hi=6.0, N=44, z1=6.5, keep=2)
+        g, x = np.linspace(1.16, 5.95, 480), np.linspace(-0.2, 6.4, 331)
+        U = BarycentricInterpolator(core.F, CubicSpline(core.z, core.U[:, 2, :2])(x), axis=-1)(g)          # z, order, F
+        WAVES[D] = [RectBivariateSpline(g, x, (U[:, i] - (i == 0)).T) for i in (0, 1)]
+    a, b = WAVES[D]
+    F, z = np.broadcast_arrays(F, z)
+    return a.ev(F, z) + F1 * b.ev(F, z), a.ev(F, z, dy=1) + F1 * b.ev(F, z, dy=1)
+
+
+DUALS = {}
+
+
+def dual(D, h, top):
+    """the weight with every later reversal in it (loop_second_round.py), kept for each h"""
+    import loop_second_round as second
+    key = D, round(h, 9)
+    if key not in DUALS or DUALS[key][0] < top:
+        DUALS[key] = top, second.Dual(D - 2, h, top, **({"m2": MASS} if MASS else {}))
+    return DUALS[key][1]
+
+
+def gain_real(P, D, h, m, stop=0.65, points=300, first=0.04, close=True):
+    """I_0/T_0 on each curve without splitting the core's wave into two exponentials: real wave, weight with the reversals in it, cap along the real line"""
+    n, s, _, _ = rl.pc.patch(D)
+    t, I, F, F1, A = P.course(h, m)
+    x, rn = np.linspace(first, stop + 0.01, points), math.sqrt(n)
+    f, r, r1 = np.interp(x * h, t, I) - A, np.interp(x * h, t, F), np.interp(x * h, t, F1)
+    L, T, out = P.place(h) - s * A + h / 2 - x * h, rn * f + h * rn / 2 * s, []
+    q = dual(D, h, 1.02 * max(float(((rn * (L + z))**2 - T * T).max()) for z in DEPTHS))
+    u, w = np.polynomial.legendre.leggauss(16)
+    K = TERMS
+    c = (1 - np.cos(np.pi * (np.arange(K) + 0.5) / K)) / 2
+    V, j = np.vander(c, K, increasing=True), len(x) - 2
+    i = np.array([j - 1, j, j + 1])
+    for z in DEPTHS:
+        X = rn * (L + z)
+        y, yz = real_wave(D, r, r1, z)
+        E = np.exp(rn * X / 2)
+        Y, YX = y * E, E * (yz / rn + rn / 2 * y)
+        p, pX, pT = q.at(X, T)
+        dT, dX = np.gradient(T), np.gradient(X)
+        YT = (np.gradient(Y) - YX * dX) / dT
+        d = -((Y * pX - p * YX) * dT + (Y * pT - p * YT) * dX)
+        a = d[:j + 1].sum() - d[j] / 2
+        if close:
+            Q = [along(D, r[e], r1[e], min(z, -T[j] / rn - L[j]) - 0.1, max(z, -T[j] / rn - L[j]) + 0.1) for e in i]
+
+            def smooth(v):
+                W = np.exp(rn * (-v - T[j]) / 2)[:, None] * np.stack([a((-v - T[j]) / rn - L[e]) for a, e in zip(Q, i)], 1)  # noqa: B023
+                U = 2 * T[j] + v
+                G, H, Gz = q.parts(U, v)
+                return q.norm * (W[:, 1] * (v * (Gz + H + q.lam * G) / U - H) - v * G * (W[:, 2] - W[:, 0]) / (T[j + 1] - T[j - 1]))
+            P1 = float(-X[j] - T[j])
+            v1 = min(NEAR, P1)
+            b = np.sum(np.linalg.solve(V, smooth(c * v1)) / (np.arange(K) - q.lam)) * v1 ** (-q.lam)
+            e = np.geomspace(v1, P1, max(2, int(2 * math.log2(P1 / v1)) + 2)) if P1 > v1 * 1.0001 else [v1]
+            for lo, hi in zip(e, e[1:]):
+                v = (lo + hi) / 2 + (hi - lo) / 2 * u
+                b += (hi - lo) / 2 * np.sum(w * v ** (-q.lam - 1) * smooth(v))
+            a -= b
+        out.append(a / right(D, h, 0))
     return out
