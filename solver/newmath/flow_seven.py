@@ -184,7 +184,7 @@ def walk(folder):
             os.replace(log, f"{log[:-4]}_{last - D:g}.failed") if os.path.exists(log) else None
             step = (last - D) / 2
             print(f"D {D:g} failed ({said.stderr.strip()[-200:] if not guess else P}), step now {step:g}", flush=True)
-            if step < 0.005:
+            if step < float(KW.get("min-step", "0.005")):
                 sys.exit(f"stopped at D {last:g}")
 
 
