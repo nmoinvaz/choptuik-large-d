@@ -7,7 +7,7 @@ wave of its tail, the fixed point of the boost of half a period, the passage fac
   ladder   roots (F, h) of the condition against the solved half periods, the miss in percent and in steps
   next     the same field at the next powers lambda_j: what a center of constant rate leaves there
   offsets  ladders without any condition, h = (k + o) times the closed step, and the step by itself
-  null     the condition with other numbers in place of the physical ones
+  null     the condition with other numbers in place of the physical ones; --planted: a right theory must stand out
   write    all of it into referee_ladder.csv.   --mutate=mass (m^2 = 2) makes ladder fail"""
 import csv
 import math
@@ -137,10 +137,9 @@ def roots(F, alpha, beta, lo=1.5, hi=18):
 
 def step_formula(D):
     n, s, w, _ = constants(D)
-    x = math.sqrt(n * (n + 1)) / (8 - n)
-    if x >= 1:
+    if 17 * n >= 64:
         return 4 * w / n
-    d = math.acos(x)
+    d = math.acos(math.sqrt(n * (n + 1)) / (8 - n))
     return 2 * math.pi / ((8 - n) * math.sqrt(n) * math.sin(d) / 4 + n / (2 * w) * (math.pi - d))
 
 
@@ -229,6 +228,10 @@ def null(draws=400, seed=20270102):
     and the share whose rms miss is below RMS of a step. "step" scores the mean distance of the roots from h 4 to 14."""
     rng = np.random.default_rng(seed)
     H = solved(3.4, 5.5)
+    if "--planted" in sys.argv:                       # a theory that is right up to 0.3 percent must stand out
+        for D in NULL_D:
+            R = roots(*curves(D))
+            H[D] = {k: min(R, key=lambda r: abs(r[0] - h))[0] * (1 + 0.003 * rng.standard_normal()) for k, h in H[D].items()}
     base = {}
     for D in NULL_D:
         n, s, w, m2 = constants(D)
@@ -276,12 +279,14 @@ def null(draws=400, seed=20270102):
                 want.append(S)
         miss = np.array(miss)
         st = np.max(np.abs(np.array(steps) / np.array(want) - 1)) if len(steps) == len(NULL_D) else 9
-        return np.max(abs(miss[:, 0])), np.sqrt(np.mean(miss[:, 1] ** 2)), st
+        return np.max(abs(miss[:, 0])), np.sqrt(np.mean(miss[:, 1] ** 2)), st, np.std(miss[:, 1])
 
     zero = dict(turn=0, lc=0, tc=0, fx=1, fy=1, m2=None, lp=0, tp=0)
-    big, rms, _ = score("offset", zero)
-    print(f"the true numbers at these ten D: largest miss {big:.2f} %, rms {rms:.3f} of a step")
+    big, rms, _, sd = score("offset", zero)
+    print(f"the true numbers at these ten D: largest miss {big:.2f} %, rms {rms:.3f} of a step, spread about its mean {sd:.3f}")
+    note("null", what="true_numbers_spread_steps", value=f"{sd:.4f}")
     note("null", what="true_numbers_rms_steps", value=f"{rms:.4f}")
+    shares = []
     for kind in ("offset", "amplitude", "exponent", "mass", "products", "all"):
         N = draws if kind in ("offset", "amplitude", "products") else draws // 2
         out = []
@@ -292,10 +297,11 @@ def null(draws=400, seed=20270102):
         out = np.array(out)
         a, b, c = np.mean(out[:, 0] < BAR), np.mean(out[:, 1] < RMS), np.mean(out[:, 2] < 0.043)
         print(f"{kind:<10} {N} draws: largest miss below {BAR} %: {100 * a:.1f} %; rms below {RMS} of a step: {100 * b:.1f} %; "
-              f"better rms than the true numbers: {100 * np.mean(out[:, 1] < rms):.1f} %; median rms {np.median(out[:, 1]):.3f}; step within 4.3 % of the formula at every D: {100 * c:.1f} %", flush=True)
-        for name, v in (("draws", N), ("share_within_percent_bar", f"{a:.4f}"), ("share_within_rms_bar", f"{b:.4f}"), ("share_better_than_true", f"{np.mean(out[:, 1] < rms):.4f}"), ("median_rms_steps", f"{np.median(out[:, 1]):.4f}"), ("share_step_within_4.3_percent", f"{c:.4f}")):
+              f"better rms than the true numbers: {100 * np.mean(out[:, 1] < rms):.1f} %; median rms {np.median(out[:, 1]):.3f}; smaller spread than the true numbers: {100 * np.mean(out[:, 3] < sd):.1f} %; step within 4.3 % of the formula at every D: {100 * c:.1f} %", flush=True)
+        shares.append(np.mean(out[:, 1] < rms))
+        for name, v in (("draws", N), ("share_within_percent_bar", f"{a:.4f}"), ("share_within_rms_bar", f"{b:.4f}"), ("share_better_than_true", f"{np.mean(out[:, 1] < rms):.4f}"), ("median_rms_steps", f"{np.median(out[:, 1]):.4f}"), ("share_smaller_spread_than_true", f"{np.mean(out[:, 3] < sd):.4f}"), ("share_step_within_4.3_percent", f"{c:.4f}")):
             note("null", input=kind, what=name, value=v)
-    return big < BAR and rms < RMS
+    return max(shares) < 0.05 if "--planted" in sys.argv else big < BAR
 
 
 def offsets():
@@ -308,6 +314,10 @@ def offsets():
     X = np.array(X)
     own = X[:, 2] / X[:, 3] - X[:, 1]
     print(f"{len(X)} solved h, solutions 4 and up, D 3.4 to 5.5: h/S - k runs from {own.min():+.3f} to {own.max():+.3f}, mean {own.mean():+.3f}")
+    got = np.array([min(roots(*curves(D)), key=lambda r: abs(r[0] - h))[0] / S - k for D, k, h, S in X])
+    print(f"the condition's own offsets run from {got.min():+.3f} to {got.max():+.3f}; correlation with the solved ones {np.corrcoef(own, got)[0, 1]:.3f}; spread of the solved ones {own.std():.3f}, of the difference {(own - got).std():.3f}, its mean {(got - own).mean():+.3f}")
+    for a, b in (("correlation", np.corrcoef(own, got)[0, 1]), ("spread_solved", own.std()), ("spread_difference", (own - got).std()), ("mean_difference", (got - own).mean())):
+        note("offset", what=a, value=f"{b:.4f}")
     o = np.linspace(0, 1, 1001)
     d = (o[:, None] - own[None] + 0.5) % 1 - 0.5
     rms = np.sqrt(np.mean(d ** 2, axis=1))

@@ -1,0 +1,204 @@
+kind,name,value
+power,D=3.5 what=kappa,1.490994
+power,D=4 what=kappa,1.316956
+power,D=5 what=kappa,1.098611
+ladder,D=3.4 solution=3 what=miss_percent,6.508
+ladder,D=3.4 solution=3 what=miss_steps,0.1936
+ladder,D=3.4 solution=4 what=miss_percent,4.371
+ladder,D=3.4 solution=4 what=miss_steps,0.1746
+ladder,D=3.45 solution=3 what=miss_percent,6.293
+ladder,D=3.45 solution=3 what=miss_steps,0.1883
+ladder,D=3.45 solution=4 what=miss_percent,4.297
+ladder,D=3.45 solution=4 what=miss_steps,0.1723
+ladder,D=3.45 solution=5 what=miss_percent,2.803
+ladder,D=3.45 solution=5 what=miss_steps,0.1413
+ladder,D=3.5 solution=3 what=miss_percent,6.101
+ladder,D=3.5 solution=3 what=miss_steps,0.1835
+ladder,D=3.5 solution=4 what=miss_percent,4.219
+ladder,D=3.5 solution=4 what=miss_steps,0.1697
+ladder,D=3.5 solution=5 what=miss_percent,2.778
+ladder,D=3.5 solution=5 what=miss_steps,0.1403
+ladder,D=3.6 solution=3 what=miss_percent,5.772
+ladder,D=3.6 solution=3 what=miss_steps,0.1751
+ladder,D=3.6 solution=4 what=miss_percent,4.052
+ladder,D=3.6 solution=4 what=miss_steps,0.1639
+ladder,D=3.7 solution=3 what=miss_percent,5.493
+ladder,D=3.7 solution=3 what=miss_steps,0.1679
+ladder,D=3.7 solution=4 what=miss_percent,3.872
+ladder,D=3.7 solution=4 what=miss_steps,0.1575
+ladder,D=3.7 solution=5 what=miss_percent,2.678
+ladder,D=3.7 solution=5 what=miss_steps,0.1363
+ladder,D=3.8 solution=3 what=miss_percent,5.245
+ladder,D=3.8 solution=3 what=miss_steps,0.1613
+ladder,D=3.8 solution=4 what=miss_percent,3.687
+ladder,D=3.8 solution=4 what=miss_steps,0.1507
+ladder,D=3.9 solution=3 what=miss_percent,5.015
+ladder,D=3.9 solution=3 what=miss_steps,0.1551
+ladder,D=3.9 solution=4 what=miss_percent,3.506
+ladder,D=3.9 solution=4 what=miss_steps,0.1439
+ladder,D=3.9 solution=5 what=miss_percent,2.572
+ladder,D=3.9 solution=5 what=miss_steps,0.1316
+ladder,D=3.95 solution=3 what=miss_percent,4.903
+ladder,D=3.95 solution=3 what=miss_steps,0.1520
+ladder,D=3.95 solution=5 what=miss_percent,2.540
+ladder,D=3.95 solution=5 what=miss_steps,0.1301
+ladder,D=4.0 solution=3 what=miss_percent,4.793
+ladder,D=4.0 solution=3 what=miss_steps,0.1490
+ladder,D=4.0 solution=4 what=miss_percent,3.336
+ladder,D=4.0 solution=4 what=miss_steps,0.1374
+ladder,D=4.0 solution=5 what=miss_percent,2.507
+ladder,D=4.0 solution=5 what=miss_steps,0.1286
+ladder,D=4.0 solution=6 what=miss_percent,1.827
+ladder,D=4.0 solution=6 what=miss_steps,0.1123
+ladder,D=4.1 solution=3 what=miss_percent,4.576
+ladder,D=4.1 solution=3 what=miss_steps,0.1429
+ladder,D=4.1 solution=4 what=miss_percent,3.183
+ladder,D=4.1 solution=4 what=miss_steps,0.1316
+ladder,D=4.2 solution=4 what=miss_percent,3.050
+ladder,D=4.2 solution=4 what=miss_steps,0.1265
+ladder,D=4.3 solution=4 what=miss_percent,2.935
+ladder,D=4.3 solution=4 what=miss_steps,0.1220
+ladder,D=4.3 solution=5 what=miss_percent,2.259
+ladder,D=4.3 solution=5 what=miss_steps,0.1166
+ladder,D=4.4 solution=3 what=miss_percent,3.948
+ladder,D=4.4 solution=3 what=miss_steps,0.1249
+ladder,D=4.4 solution=4 what=miss_percent,2.836
+ladder,D=4.4 solution=4 what=miss_steps,0.1182
+ladder,D=4.5 solution=3 what=miss_percent,3.754
+ladder,D=4.5 solution=3 what=miss_steps,0.1191
+ladder,D=4.5 solution=4 what=miss_percent,2.749
+ladder,D=4.5 solution=4 what=miss_steps,0.1149
+ladder,D=4.5 solution=5 what=miss_percent,2.089
+ladder,D=4.5 solution=5 what=miss_steps,0.1083
+ladder,D=4.5 solution=6 what=miss_percent,1.666
+ladder,D=4.5 solution=6 what=miss_steps,0.1031
+ladder,D=4.6 solution=3 what=miss_percent,3.569
+ladder,D=4.6 solution=3 what=miss_steps,0.1137
+ladder,D=4.6 solution=4 what=miss_percent,2.668
+ladder,D=4.6 solution=4 what=miss_steps,0.1117
+ladder,D=4.7 solution=3 what=miss_percent,3.393
+ladder,D=4.7 solution=3 what=miss_steps,0.1085
+ladder,D=4.7 solution=4 what=miss_percent,2.590
+ladder,D=4.7 solution=4 what=miss_steps,0.1087
+ladder,D=4.8 solution=3 what=miss_percent,3.223
+ladder,D=4.8 solution=3 what=miss_steps,0.1034
+ladder,D=4.8 solution=4 what=miss_percent,2.512
+ladder,D=4.8 solution=4 what=miss_steps,0.1056
+ladder,D=4.8 solution=5 what=miss_percent,1.916
+ladder,D=4.8 solution=5 what=miss_steps,0.0998
+ladder,D=4.9 solution=3 what=miss_percent,3.054
+ladder,D=4.9 solution=3 what=miss_steps,0.0983
+ladder,D=4.9 solution=4 what=miss_percent,2.430
+ladder,D=4.9 solution=4 what=miss_steps,0.1024
+ladder,D=5.0 solution=3 what=miss_percent,2.878
+ladder,D=5.0 solution=3 what=miss_steps,0.0929
+ladder,D=5.0 solution=4 what=miss_percent,2.341
+ladder,D=5.0 solution=4 what=miss_steps,0.0989
+ladder,D=5.0 solution=5 what=miss_percent,1.846
+ladder,D=5.0 solution=5 what=miss_steps,0.0965
+ladder,D=5.0 solution=6 what=miss_percent,1.453
+ladder,D=5.0 solution=6 what=miss_steps,0.0905
+ladder,D=5.08 solution=4 what=miss_percent,2.264
+ladder,D=5.08 solution=4 what=miss_steps,0.0958
+ladder,D=5.18 solution=4 what=miss_percent,2.156
+ladder,D=5.18 solution=4 what=miss_steps,0.0914
+ladder,D=5.225 solution=5 what=miss_percent,1.752
+ladder,D=5.225 solution=5 what=miss_steps,0.0918
+ladder,D=5.28 solution=4 what=miss_percent,2.029
+ladder,D=5.28 solution=4 what=miss_steps,0.0862
+ladder,D=5.3 solution=4 what=miss_percent,2.000
+ladder,D=5.3 solution=4 what=miss_steps,0.0851
+ladder,D=5.35 solution=5 what=miss_percent,1.667
+ladder,D=5.35 solution=5 what=miss_steps,0.0876
+ladder,D=5.39 solution=4 what=miss_percent,1.857
+ladder,D=5.39 solution=4 what=miss_steps,0.0792
+ladder,D=5.45 solution=5 what=miss_percent,1.571
+ladder,D=5.45 solution=5 what=miss_steps,0.0827
+ladder,D=5.5 solution=4 what=miss_percent,1.639
+ladder,D=5.5 solution=4 what=miss_steps,0.0702
+next,D=3.5 j=0 what=center_over_tails,0.9996
+next,D=3.5 j=1 what=center_over_tails,2646
+next,D=3.5 j=2 what=center_over_tails,6.999e+06
+next,D=3.5 j=3 what=center_over_tails,1.852e+10
+next,D=3.5 j=-1 what=center_over_tails,0.9996
+next,D=3.5 j=-2 what=center_over_tails,2646
+next,D=4 j=0 what=center_over_tails,0.9999
+next,D=4 j=1 what=center_over_tails,1.282e+04
+next,D=4 j=2 what=center_over_tails,1.643e+08
+next,D=4 j=3 what=center_over_tails,2.105e+12
+next,D=4 j=-1 what=center_over_tails,0.9999
+next,D=4 j=-2 what=center_over_tails,1.282e+04
+next,D=4.5 j=0 what=center_over_tails,1
+next,D=4.5 j=1 what=center_over_tails,6.765e+04
+next,D=4.5 j=2 what=center_over_tails,4.577e+09
+next,D=4.5 j=3 what=center_over_tails,3.096e+14
+next,D=4.5 j=-1 what=center_over_tails,1
+next,D=4.5 j=-2 what=center_over_tails,6.765e+04
+next,D=5 j=0 what=center_over_tails,1
+next,D=5 j=1 what=center_over_tails,4.227e+05
+next,D=5 j=2 what=center_over_tails,1.786e+11
+next,D=5 j=3 what=center_over_tails,7.55e+16
+next,D=5 j=-1 what=center_over_tails,1
+next,D=5 j=-2 what=center_over_tails,4.227e+05
+offset,what=correlation,0.9946
+offset,what=spread_solved,0.0780
+offset,what=spread_difference,0.0271
+offset,what=mean_difference,0.1179
+offset,ladder=zero o=0.000 what=rms_steps,0.1788
+offset,ladder=zero o=0.000 what=largest_miss_percent,6.57
+offset,ladder=quarter o=0.250 what=rms_steps,0.1184
+offset,ladder=quarter o=0.250 what=largest_miss_percent,6.39
+offset,ladder=best o=0.161 what=rms_steps,0.0780
+offset,ladder=best o=0.161 what=largest_miss_percent,4.16
+offset,what=share_of_offsets_with_smaller_rms,0.185
+offset,what=share_of_offsets_with_smaller_largest_miss,0.078
+step,D_from=3.2 D_to=4.3 what=mean_miss_percent,-1.776
+step,D_from=3.2 D_to=4.3 what=positive,0/18
+step,D_from=4.3 D_to=5.3 what=mean_miss_percent,-0.227
+step,D_from=4.3 D_to=5.3 what=positive,4/13
+step,D_from=5.3 D_to=12.01 what=mean_miss_percent,2.269
+step,D_from=5.3 D_to=12.01 what=positive,35/35
+null,what=true_numbers_spread_steps,0.0241
+null,what=true_numbers_rms_steps,0.1256
+null,input=offset what=draws,400
+null,input=offset what=share_within_percent_bar,0.2950
+null,input=offset what=share_within_rms_bar,0.2650
+null,input=offset what=share_better_than_true,0.2650
+null,input=offset what=median_rms_steps,0.2385
+null,input=offset what=share_smaller_spread_than_true,0.5875
+null,input=offset what=share_step_within_4.3_percent,1.0000
+null,input=amplitude what=draws,400
+null,input=amplitude what=share_within_percent_bar,0.2050
+null,input=amplitude what=share_within_rms_bar,0.1825
+null,input=amplitude what=share_better_than_true,0.1825
+null,input=amplitude what=median_rms_steps,0.3038
+null,input=amplitude what=share_smaller_spread_than_true,0.3325
+null,input=amplitude what=share_step_within_4.3_percent,0.8125
+null,input=exponent what=draws,200
+null,input=exponent what=share_within_percent_bar,0.1400
+null,input=exponent what=share_within_rms_bar,0.1250
+null,input=exponent what=share_better_than_true,0.1250
+null,input=exponent what=median_rms_steps,0.3276
+null,input=exponent what=share_smaller_spread_than_true,0.0300
+null,input=exponent what=share_step_within_4.3_percent,0.1650
+null,input=mass what=draws,200
+null,input=mass what=share_within_percent_bar,0.1850
+null,input=mass what=share_within_rms_bar,0.0850
+null,input=mass what=share_better_than_true,0.0850
+null,input=mass what=median_rms_steps,0.3120
+null,input=mass what=share_smaller_spread_than_true,0.1950
+null,input=mass what=share_step_within_4.3_percent,0.2550
+null,input=products what=draws,400
+null,input=products what=share_within_percent_bar,0.1600
+null,input=products what=share_within_rms_bar,0.1800
+null,input=products what=share_better_than_true,0.1800
+null,input=products what=median_rms_steps,0.3016
+null,input=products what=share_smaller_spread_than_true,0.2725
+null,input=products what=share_step_within_4.3_percent,0.9400
+null,input=all what=draws,200
+null,input=all what=share_within_percent_bar,0.0600
+null,input=all what=share_within_rms_bar,0.0650
+null,input=all what=share_better_than_true,0.0700
+null,input=all what=median_rms_steps,0.2951
+null,input=all what=share_smaller_spread_than_true,0.0100
+null,input=all what=share_step_within_4.3_percent,0.0600
