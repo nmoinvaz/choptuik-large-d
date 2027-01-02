@@ -8,7 +8,8 @@ wave of its tail, the fixed point of the boost of half a period, the passage fac
   next     the same field at the next powers lambda_j: what a center of constant rate leaves there
   offsets  ladders without any condition, h = (k + o) times the closed step, and the step by itself
   null     the condition with other numbers in place of the physical ones; --planted: a right theory must stand out
-  write    all of it into referee_ladder.csv.   --mutate=mass (m^2 = 2) makes ladder fail"""
+  write    all of it into referee_ladder.csv;  plot [--check] draws referee_ladder.svg from it
+--mutate=mass (m^2 = 2) makes ladder fail"""
 import csv
 import math
 import os
@@ -316,6 +317,9 @@ def offsets():
     print(f"{len(X)} solved h, solutions 4 and up, D 3.4 to 5.5: h/S - k runs from {own.min():+.3f} to {own.max():+.3f}, mean {own.mean():+.3f}")
     got = np.array([min(roots(*curves(D)), key=lambda r: abs(r[0] - h))[0] / S - k for D, k, h, S in X])
     print(f"the condition's own offsets run from {got.min():+.3f} to {got.max():+.3f}; correlation with the solved ones {np.corrcoef(own, got)[0, 1]:.3f}; spread of the solved ones {own.std():.3f}, of the difference {(own - got).std():.3f}, its mean {(got - own).mean():+.3f}")
+    for (D, k, _, _), u, v in zip(X, own, got):
+        note("offset", D=f"{D:g}", solution=int(k), what="solved", value=f"{u:.4f}")
+        note("offset", D=f"{D:g}", solution=int(k), what="condition", value=f"{v:.4f}")
     for a, b in (("correlation", np.corrcoef(own, got)[0, 1]), ("spread_solved", own.std()), ("spread_difference", (own - got).std()), ("mean_difference", (got - own).mean())):
         note("offset", what=a, value=f"{b:.4f}")
     o = np.linspace(0, 1, 1001)
@@ -361,8 +365,61 @@ def write():
     return good
 
 
+def plot():
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    from solution_colors import ramp
+    R = [(r["kind"], dict(a.split("=", 1) for a in r["name"].split(" ") if "=" in a), r["value"]) for r in csv.DictReader(open(CSV))]
+    svg, color, tall, red = G.Svg(860), ramp([2, 3, 4, 5, 6, 7]), 320, "#b3261e"
+    top = G.caption(svg, 16, 26, "What a center of constant rate does and does not give",
+                    "Left: place of the half period h in the ladder h = (k + offset) x step. Right: what its wave leaves on the past light cone at D = 4.") + 46
+
+    def frame(x0, side, x, y, xt, yt, xname, yname, yfmt=str):
+        X, Y = (lambda v: x0 + side * (v - x[0]) / (x[1] - x[0])), (lambda v: top + tall * (y[1] - v) / (y[1] - y[0]))
+        for v in xt:
+            svg.text(X(v), top + tall + 20, f"{v:g}", size=13, anchor="middle")
+        for v in yt:
+            svg.line(x0, Y(v), x0 + side, Y(v), G.GRID, 1)
+            svg.text(x0 - 8, Y(v) + 4, yfmt(v), size=13, anchor="end")
+        svg.text(x0 + side / 2, top + tall + 44, xname, size=14, fill=G.INK, anchor="middle")
+        svg.text(x0 - 34, top - 14, yname, size=14, fill=G.INK)
+        return X, Y
+
+    X, Y = frame(56, 400, (3.3, 5.6), (-0.5, 0.8), (3.5, 4, 4.5, 5, 5.5), (-0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8), "dimension D", "offset, in steps", lambda v: f"{v:g}")
+    got = {w: {(float(a["D"]), int(a["solution"])): float(v) for k, a, v in R if k == "offset" and a.get("what") == w and "D" in a} for w in ("solved", "condition")}
+    Ds = sorted({d for d, k in got["solved"] if k == 4})
+    edge = [(d, max(-0.5, got["solved"][d, 4] - 0.5), min(0.8, got["solved"][d, 4] + 0.5)) for d in Ds]
+    svg.add('<polygon fill="#808890" fill-opacity="0.2" points="' + " ".join(f"{X(d):.1f},{Y(b):.1f}" for d, _, b in edge) + " " + " ".join(f"{X(d):.1f},{Y(a):.1f}" for d, a, _ in reversed(edge)) + '"/>')
+    for k in (4, 5, 6):
+        q = sorted((d, v) for (d, j), v in got["condition"].items() if j == k)
+        svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="2.5" points="' + " ".join(f"{X(d):.1f},{Y(v):.1f}" for d, v in q) + '"/>')
+        for (d, j), v in got["solved"].items():
+            if j == k:
+                svg.add(f'<circle cx="{X(d):.1f}" cy="{Y(v):.1f}" r="4.5" fill="{color[k]}" stroke="{G.SURFACE}" stroke-width="1"/>')
+        svg.text(150 + 100 * (k - 4), Y(-0.28), f"solution {k}", size=14, fill=color[k], weight="bold")
+    svg.text(150, Y(0.5), "gray: where a ladder with any offset lands", size=13, fill=G.INK)
+    svg.text(150, Y(0.33), "lines: from the condition", size=13, fill=G.INK)
+    svg.text(200, Y(-0.02), "dots: solved", size=13, fill=G.INK)
+
+    X, Y = frame(560, 270, (-0.5, 3.5), (-1, 13), (0, 1, 2, 3), (0, 3, 6, 9, 12), "number j of the power on the cone", "wave of the center over the tails", lambda v: "1" if v == 0 else f"1e{v}")
+    for k, a, v in R:
+        if k == "next" and float(a["D"]) == 4 and int(a["j"]) >= 0:
+            j, u = int(a["j"]), math.log10(float(v))
+            if j:
+                svg.add(f'<rect x="{X(j) - 24:.1f}" y="{Y(u):.1f}" width="48" height="{Y(0) - Y(u):.1f}" fill="{red}"/>')
+            svg.text(X(j), Y(max(u, 0)) - 8, f"{float(v):.0e}".replace("e+0", "e").replace("e+", "e") if j else "cancels", size=13, fill=red if j else G.INK, anchor="middle", weight="bold")
+    svg.line(560, Y(0), 830, Y(0), G.INK, 2)
+    svg.text(562, Y(0) + 16, "1: the tails alone", size=13, fill=G.INK)
+    low = G.footnote(svg, ["referee_ladder.csv; notes/LADDER_REFEREE.md"], None, ["right: solution 4 at the length the condition allows; a smooth field has to cancel at every j"], top + tall + 64)
+    text = svg.finish(low)
+    if "--check" in sys.argv:
+        return open(os.path.join(HERE, "referee_ladder.svg"), encoding="utf-8").read() == text
+    open(os.path.join(HERE, "referee_ladder.svg"), "w", encoding="utf-8").write(text)
+    return True
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "ladder"
-    good = {"power": power, "ladder": ladder, "next": next_power, "offsets": offsets, "null": null, "write": write}[what]()
+    good = {"power": power, "ladder": ladder, "next": next_power, "offsets": offsets, "null": null, "write": write, "plot": plot}[what]()
     print("OK" if good else "FAIL")
     sys.exit(not good)
