@@ -9,9 +9,11 @@ tails, over the sum of the absolute parts of that flux. `all` is the root of the
 Run from the repository's root as `python3 solver/newmath/center_climb.py CMD`. A CMD exits 1 when a bar is missed. One process, float64.
 
   measure [D,k ...]                the measure at solved solutions, at wrong climbs and with wrong ingredients; rows `measure` of center_climb.csv. About three minutes for each solution
+  check [--mutate=mass|none|speed]  the measure of solution 4 at D 4 again, and its bars. mass: mass 2 in the weight. none: no reversals in it. speed: a reversal 10 % too fast. One minute
   climb [--share=0.1]              only the climb and the reversal free, the rest of the course from solution 6 at D 4, started from a climb that is stretched both ways; rows `climb`
-  planted [D,k]                    a course made up here, integrated outward, searched from a start 10 % off; rows `planted`
-  free D,k ...                     everything free, from the calculated fall of PERIOD_TILT.md and a crude reversal (rows `start`); rows `free`
+  planted [D,k] [--mutate=mass]    a course made up here, integrated outward, searched from a start 10 % off; rows `planted`. mass: the search with mass 2. Five minutes, like each search
+  free D,k ... [--from=constant]   everything free, from the calculated fall of PERIOD_TILT.md and a crude reversal (rows `fall`); rows `free`.
+                                   --from=constant: from the constant rate of PERIOD_FROM_ENDS.md. --delta, --M: the first distance of the poles and the number of harmonics
   valley D,k                       the same search next to the solved course; rows `valley`"""
 import csv
 import math
@@ -34,7 +36,7 @@ sys.argv = argv
 ce, rl = fw.ce, fw.rl
 OUT = os.path.join(HERE, "center_climb.csv")
 HEAD = "part", "D", "solution", "curve", "case", "name", "value"
-POWERS = range(8)
+POWERS = tuple(int(v) for v in KW["powers"].split(",")) if "powers" in KW else range(8)
 
 
 # the weights on a table
@@ -243,6 +245,22 @@ def measure():
     return 0
 
 
+def check():
+    """solution 4 at D 4, curve 7, against center_climb.csv, and the bars of the note"""
+    c, V = ce.Center(4.0, 4), {(r["case"], r["name"]): float(r["value"]) for r in rows() if (r["part"], r["D"], r["solution"], r["curve"]) == ("measure", "4", "4", "7")}
+    kw = {"mass": dict(m2=2.0), "none": dict(on=0.0), "speed": dict(kind=Other)}.get(MUT, {})
+    I, L, t = sums(4.0, c, (7.0,), **kw)
+    size = lambda I: float(np.sqrt(np.sum(np.abs(I / L)**2)))                     # noqa: E731
+    here = size(I)
+    ok = ce.verdict(here < 0.01, f"the solved course leaves {here:.4f} (bar 0.01)")
+    ok &= ce.verdict(abs(here - V["solved", "all"]) < 1e-3, f"stored {V['solved', 'all']:.4f} (bar 0.001)")
+    far = {name: size(sums(4.0, Made(c, warped(c, shift)), (7.0,), t, **{a: b for a, b in kw.items() if a == "kind"})[0]) for name, shift in climbs().items()}
+    wide = min(v for a, v in far.items() if "near" not in a)
+    ok &= ce.verdict(wide > 8 * here, f"a climb stretched by 5 % or shifted by 0.1 leaves {wide:.3f} or more (bar 8 times the solved one)")
+    print("   " + ", ".join(f"{a}: {v:.3f}" for a, v in far.items()))
+    return 0 if ok else 1
+
+
 # the search
 
 def rate(D, p, x):
@@ -288,6 +306,7 @@ class Course:
         j = i + np.argmin(F[i:])
         slope = q.at([q.t0], 2)[0]
         out = dict(h=q.h, v=q.v, slope=slope, L=math.sqrt(slope), A=q.A, peak=F[i], least=F[j], when=q.t0 + q.h - x[j], last=F[j:].max())
+        out["slope of arcoth F"] = slopes(q)
         out.update({f"F {t:+g}": abs(q.at([q.t0 + t], 1)[0]) for t in BEFORE})
         return out
 
@@ -307,6 +326,12 @@ def solved(D, k):
     return Course.marks(S), c
 
 
+def slopes(c, lo=0.25, hi=0.6):
+    """the slope of arcoth F over this part of a rest"""
+    x = np.linspace(lo * c.h, hi * c.h, 200)
+    return np.polyfit(x, np.arctanh(1 / c.at(c.t0 + x, 1)), 1)[0]
+
+
 def told(m):
     return f"h {m['h']:.4f}, v {m['v']:.3f}, least rate {m['least']:.3f} at {m['when']:.2f} before, {m['F -1']:.3f} at 1, {m['F -0.5']:.3f} at 0.5, largest {m['last']:.2f} and {m['peak']:.2f}, L {m['L']:.3f}"
 
@@ -324,7 +349,7 @@ def units(D, p, rate=rate):
 
 def left(D, p, ks, powers, goal=None, t=None, rate=rate):
     c = Course(D, p, max(ks) + 0.1, rate)
-    I, L, t = sums(D, c, ks, t, powers, m2=2.0) if MUT == "mass" else sums(D, c, ks, t, powers)
+    I, L, t = sums(D, c, ks, t, powers, **({"m2": 2.0} if MUT == "mass" and goal is not None else {}))
     z = I / L
     d = ((z if goal is None else z - goal) / math.sqrt(len(ks))).ravel()
     return np.r_[d.real, d.imag], z, c, t
@@ -406,12 +431,16 @@ def family(D, c, M):
     return rest(least_squares(rest, [0, 0.15 * (D - 3)]).x, True)
 
 
-def start(D, k, M, delta):
-    """from the calculated fall of PERIOD_TILT.md alone: arcoth F = y0 + b t with its h, b, T and X, a crude reversal of the known strength at both ends, and the field's zero half way between them"""
+def start(D, k, M, delta, flat=False):
+    """flat: a constant rate, with its h and F from the closed form of PERIOD_FROM_ENDS.md and nothing of a slope. Else from the calculated fall of PERIOD_TILT.md alone: arcoth F = y0 + b t with its h, b, T and X, a crude reversal of the known strength at both ends, and the field's zero half way between them"""
     from scipy.optimize import brentq
-    h, b, T, X = (float(next(r["value"] for r in rows() if (r["part"], r["D"], r["solution"], r["name"]) == ("fall", f"{D:g}", str(k), a))) for a in "hbTX")
-    s = math.sqrt(D - 1)
-    y0 = math.atanh(1 / max(3 / s, 1.15 * math.sqrt(8 / (10 - D))))
+    s, V = math.sqrt(D - 1), {(r["case"], r["name"]): float(r["value"]) for r in rows() if (r["part"], r["D"], r["solution"]) == ("fall", f"{D:g}", str(k))}
+    if flat:
+        h, F0 = V["constant rate", "h"], V["constant rate", "F"]
+        b, T, X, y0 = 1e-6, h * s / 2, s * F0 * h / 2, math.atanh(1 / F0)
+    else:
+        h, b, T, X = (V["period_tilt.csv", a] for a in "hbTX")
+        y0 = math.atanh(1 / max(3 / s, 1.15 * math.sqrt(8 / (10 - D))))
     zero = (math.asinh(math.sinh(y0) * math.exp(b * (h * s / 2 - T))) - y0) / b
     x = np.linspace(0, h, 2001)
 
@@ -433,18 +462,20 @@ def start(D, k, M, delta):
 
 def against(D, k, m):
     o, _ = solved(D, k)
+    print(f"  slope of arcoth F from 0.25 to 0.6 of the rest: {m['slope of arcoth F']:.3f}, solved {o['slope of arcoth F']:.3f}", flush=True)
     names = "h", "least", "F -2", "F -1", "F -0.5", "F +1", "last", "L"
     print("  against the solved course, in %: " + ", ".join(f"{a} {100 * (m[a] / o[a] - 1):+.1f}" for a in names), flush=True)
 
 
 def free():
     """everything free"""
-    M, delta = int(KW.get("M", 3)), float(KW.get("delta", 0.2))
+    M, delta, flat = int(KW.get("M", 3)), float(KW.get("delta", 0.2)), KW.get("from") == "constant"
+    source = "constant rate" if flat else "fall"
     for D, k in [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])]:
-        p = start(D, k, M, delta)
-        print(f"D {D:g}, solution {k}: from the calculated fall, {len(p)} numbers, delta {delta:g}", flush=True)
+        p = start(D, k, M, delta, flat)
+        print(f"D {D:g}, solution {k}: from the {source}, {len(p)} numbers, delta {delta:g}", flush=True)
         out = search(D, p, CURVE)
-        against(D, k, record("free", D, k, f"from the fall, delta {delta:g}, M {M}", out))
+        against(D, k, record("free", D, k, f"from the {source}, delta {delta:g}, M {M}", out))
     return 0
 
 
@@ -515,5 +546,5 @@ def climb():
 
 
 if __name__ == "__main__":
-    named = {"measure": measure, "climb": climb, "planted": planted, "free": free, "valley": valley}
+    named = {"measure": measure, "check": check, "climb": climb, "planted": planted, "free": free, "valley": valley}
     sys.exit(named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)

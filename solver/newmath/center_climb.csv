@@ -173,18 +173,26 @@ fall,4,3,,period_tilt.csv,h,5.57374
 fall,4,3,,period_tilt.csv,b,0.18573
 fall,4,3,,period_tilt.csv,T,4.0909
 fall,4,3,,period_tilt.csv,X,8.2846
+fall,4,3,,constant rate,h,5.93389
+fall,4,3,,constant rate,F,1.76189
 fall,4,4,,period_tilt.csv,h,7.44650
 fall,4,4,,period_tilt.csv,b,0.14243
 fall,4,4,,period_tilt.csv,T,6.2352
 fall,4,4,,period_tilt.csv,X,11.2949
+fall,4,4,,constant rate,h,7.75616
+fall,4,4,,constant rate,F,1.75546
 fall,4,5,,period_tilt.csv,h,9.32312
 fall,4,5,,period_tilt.csv,b,0.11504
 fall,4,5,,period_tilt.csv,T,8.3569
 fall,4,5,,period_tilt.csv,X,14.2954
+fall,4,5,,constant rate,h,9.57832
+fall,4,5,,constant rate,F,1.75145
 fall,4,6,,period_tilt.csv,h,11.19724
 fall,4,6,,period_tilt.csv,b,0.09637
 fall,4,6,,period_tilt.csv,T,10.4447
 fall,4,6,,period_tilt.csv,X,17.2803
+fall,4,6,,constant rate,h,11.40041
+fall,4,6,,constant rate,F,1.74878
 fall,4.5,3,,period_tilt.csv,h,5.03040
 fall,4.5,3,,period_tilt.csv,b,0.15187
 fall,4.5,3,,period_tilt.csv,T,5.3180
@@ -205,14 +213,20 @@ fall,5,3,,period_tilt.csv,h,4.31747
 fall,5,3,,period_tilt.csv,b,0.13683
 fall,5,3,,period_tilt.csv,T,4.7466
 fall,5,3,,period_tilt.csv,X,7.0884
+fall,5,4,,constant rate,h,5.7155
+fall,5,4,,constant rate,F,1.57028
 fall,5,5,,period_tilt.csv,h,6.88288
 fall,5,5,,period_tilt.csv,b,0.10825
 fall,5,5,,period_tilt.csv,T,6.6903
 fall,5,5,,period_tilt.csv,X,10.6215
+fall,5,5,,constant rate,h,7.0375
+fall,5,5,,constant rate,F,1.55905
 fall,5,6,,period_tilt.csv,h,8.22741
 fall,5,6,,period_tilt.csv,b,0.08989
 fall,5,6,,period_tilt.csv,T,8.5298
 fall,5,6,,period_tilt.csv,X,12.9228
+fall,5,6,,constant rate,h,8.35956
+fall,5,6,,constant rate,F,1.55095
 free,4,4,,"from the fall, delta 0.2, M 3",h,7.4797
 free,4,4,,"from the fall, delta 0.2, M 3",v,1.0719
 free,4,4,,"from the fall, delta 0.2, M 3",slope,29.317
