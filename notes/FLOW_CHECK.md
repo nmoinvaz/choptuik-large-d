@@ -449,14 +449,28 @@ them gives the same failure as the smaller one, so a missed direction is not its
 resumed solve that used a smaller block than an unbroken one and missed a direction; `--resume` now starts from the
 last count.
 
+From `flow_period`'s stored state, not moved, grid A does not converge either. This start is outside the rule and was
+added to tell a hard path apart from a grid that cannot hold the solution. It does not tell them apart:
+
+| threshold of weak directions | steps | weak directions | residual after the steps | period from `flow_period`'s | how it ended |
+|---|---|---|---|---|---|
+| 1e-7 | 11 | 35 to 43 | 1e-15 to 7e-14 | up to 2.2e-6 | failed: no trust radius shrinks the next step |
+| 1e-5 | 5 | 44 to 51 | 5e-15 to 6e-13 | up to 9e-8 | stopped: the same crawl |
+
+The drift is 1e17 to 1e20 along both. These periods are no evidence for `flow_period`'s value: h stays near its start
+because the trust radius holds the weak directions. With the threshold 1e-5 the strong corrections fall by a factor of
+1000 or so each time, so an inaccurate strong solve is not what stops the iteration. The drift forecast of 1e23 to 1e24
+is not tested: no state reached the root.
+
 ### Run it
 
-The records of these runs are in the folder `I1326-secondfive-win2` of choptuik-large-d-raw2; the grid A ends of
+The records of these runs are in the folder `I1326-secondfive-win2` of choptuik-large-d-raw2 (`runs_tau` used
+`--tau=1e-5`); the grid A ends of
 solutions 4 and 5 are in `I1326-secondsix-win2`. The table reads both. `END` is the name of a finished grid A run.
 
 ```
 python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=0.001
 python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=-0.001
 python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --N=36 --Nc=40 --from=DIR/END.state.npz [--mutate=source]
-python3 solver/newmath/family_referee.py table SECONDSIX/runs SECONDSIX/runs_alone SECONDFIVE/runs5 [--mutate=target]
+python3 solver/newmath/family_referee.py table SECONDSIX/runs SECONDSIX/runs_alone SECONDFIVE/runs5 SECONDFIVE/runs_tau [--mutate=target]
 ```
