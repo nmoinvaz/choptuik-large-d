@@ -6,13 +6,15 @@
 <circle cx="33.5" cy="136.0" r="4" fill="#0b0b0b" stroke="#0b0b0b" stroke-width="1.5"/>
 <circle cx="56.8" cy="112.8" r="4" fill="#ffffff" stroke="#0b0b0b" stroke-width="1.5"/>
 <text x="28.5" y="74.5" font-size="12" fill="#0b0b0b" text-anchor="start">light cone</text>
-<text x="8.0" y="186.0" font-size="12" fill="#c2541b" text-anchor="start">minimum of 2m/r</text>
+<polyline fill="none" stroke="#c2541b" stroke-width="2.4" stroke-linejoin="round" points="8.00,182.00 21.00,182.00"/>
+<text x="25.0" y="186.0" font-size="12" fill="#c2541b" text-anchor="start">minimum of 2m/r</text>
 <text x="87.0" y="134.0" font-size="12" fill="#0b0b0b" text-anchor="start">τ = 0</text>
 <circle cx="80.0" cy="136.0" r="3.6" fill="#c2541b" stroke="#ffffff" stroke-width="1"/>
-<text x="8.0" y="200.0" font-size="12" fill="#6f6b63" text-anchor="start">light ray outward</text>
-<line x1="114.0" y1="192.0" x2="114.0" y2="162.0" stroke="#52514e" stroke-width="1.2"/>
-<polygon fill="#52514e" points="114,156 111,163 117,163"/>
-<text x="114.0" y="206.0" font-size="12" fill="#52514e" text-anchor="middle">time</text>
+<polyline fill="none" stroke="#6f6b63" stroke-width="1.3" stroke-linejoin="round" points="8.00,196.00 21.00,196.00"/>
+<text x="25.0" y="200.0" font-size="12" fill="#6f6b63" text-anchor="start">light ray</text>
+<line x1="124.0" y1="192.0" x2="124.0" y2="162.0" stroke="#52514e" stroke-width="1.2"/>
+<polygon fill="#52514e" points="124,156 121,163 127,163"/>
+<text x="124.0" y="206.0" font-size="12" fill="#52514e" text-anchor="middle">time</text>
 <line x1="176.0" y1="202.0" x2="318.0" y2="202.0" stroke="#eceae5" stroke-width="1"/>
 <text x="169.0" y="206.0" font-size="11.5" fill="#52514e" text-anchor="end">0</text>
 <line x1="176.0" y1="162.0" x2="318.0" y2="162.0" stroke="#eceae5" stroke-width="1"/>
@@ -59,7 +61,7 @@
 <text x="189.9" y="49.1" font-size="14" fill="#84a83d" text-anchor="end">6</text>
 <text x="8.0" y="12.0" font-size="12" fill="#0b0b0b" text-anchor="start">one reversal,</text>
 <text x="8.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start">seen on rays ever farther inside</text>
-<text x="318.0" y="39.0" font-size="12" fill="#0b0b0b" text-anchor="end">line: the exact path</text>
+<text x="318.0" y="36.0" font-size="12" fill="#0b0b0b" text-anchor="end">line: the exact path</text>
 <text x="180.0" y="177.0" font-size="12" fill="#0b0b0b" text-anchor="start">large dots: the last</text>
 <text x="180.0" y="191.0" font-size="12" fill="#0b0b0b" text-anchor="start">ray before the core</text>
 </svg>

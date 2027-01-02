@@ -113,7 +113,7 @@ def path():
     svg = P.sheet(P.COLUMN); y, h = 30, 176
     x, w = 8, 104; u = 15.5; cx, cy = x + w - 32, y + h / 2 + 18; A = lambda th, t: (cx + u * th, cy - u * t); P.line(svg, [A(-4.1, 4.1), A(1.9, -1.9)], INK, 2); P.line(svg, [A(0, 0), A(-4.4, 0)], "#c2541b", 2.4); P.line(svg, [A(-4.4, -1.4), A(-1.5, 1.5), A(1.4, 4.4)], "#6f6b63", 1.3)
     for (th, t), fill in (((-3, 0), INK), ((-1.5, 1.5), "#ffffff")): a, b = A(th, t); svg.add(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4" fill="{fill}" stroke="{INK}" stroke-width="1.5"/>')
-    a, b = A(-4.1, 4.1); P.text(svg, a + 12, b + 2, "light cone"); a, b = A(-4.4, 0); P.text(svg, x, b + 50, "minimum of 2m/r", "#c2541b"); a, b = A(0, 0); P.text(svg, a + 7, b - 2, "τ = 0"); P.dot(svg, a, b, "#c2541b", 3.6, 1); P.text(svg, x, b + 64, "light ray outward", "#6f6b63"); svg.line(x + w + 2, y + h - 14, x + w + 2, y + h - 44, SOFT, 1.2); svg.add(f'<polygon fill="{SOFT}" points="{x + w + 2},{y + h - 50} {x + w - 1},{y + h - 43} {x + w + 5},{y + h - 43}"/>'); P.text(svg, x + w + 2, y + h, "time", SOFT, "middle")
+    a, b = A(-4.1, 4.1); P.text(svg, a + 12, b + 2, "light cone"); a, b = A(-4.4, 0); P.line(svg, [(x, b + 46), (x + 13, b + 46)], "#c2541b", 2.4); P.text(svg, x + 17, b + 50, "minimum of 2m/r", "#c2541b"); a, b = A(0, 0); P.text(svg, a + 7, b - 2, "τ = 0"); P.dot(svg, a, b, "#c2541b", 3.6, 1); P.line(svg, [(x, b + 60), (x + 13, b + 60)], "#6f6b63", 1.3); P.text(svg, x + 17, b + 64, "light ray", "#6f6b63"); svg.line(x + w + 12, y + h - 14, x + w + 12, y + h - 44, SOFT, 1.2); svg.add(f'<polygon fill="{SOFT}" points="{x + w + 12},{y + h - 50} {x + w + 9},{y + h - 43} {x + w + 15},{y + h - 43}"/>'); P.text(svg, x + w + 12, y + h, "time", SOFT, "middle")
     x, w = 176, 142; d = {}
     for r in rows("flip_shell.csv"):
         if r["solution"] in "3456": d.setdefault(int(r["solution"]), []).append((float(r["X"]), float(r["clock"])))
@@ -125,7 +125,7 @@ def path():
             goal = 7.5 * (k - 3) + 30 * j; i = min(range(len(p)), key=lambda m: abs(far[m] - goal))
             if abs(far[i] - goal) < 4 and all(math.dist(p[i], e[-1]) >= 9 for e in at.values()): P.dot(svg, *p[i], P.COL[k], 3.1)
     for k, p in at.items(): P.dot(svg, *p[-1], P.COL[k], 4.4, 1); P.text(svg, p[-1][0] - 9, p[-1][1] + 4, str(k), P.COL[k], "end", 14)
-    P.text(svg, 8, 12, "one reversal,"); P.text(svg, 8, 26, "seen on rays ever farther inside"); P.text(svg, x + w, y + 9, "line: the exact path", INK, "end"); [P.text(svg, x + 4, Y(0.5) + 15 + 14 * i, t) for i, t in enumerate(("large dots: the last", "ray before the core"))]; return svg, y + h + 40
+    P.text(svg, 8, 12, "one reversal,"); P.text(svg, 8, 26, "seen on rays ever farther inside"); P.text(svg, x + w, y + 6, "line: the exact path", INK, "end"); [P.text(svg, x + 4, Y(0.5) + 15 + 14 * i, t) for i, t in enumerate(("large dots: the last", "ray before the core"))]; return svg, y + h + 40
 
 
 WARM = ((0.0, (0xff, 0xfd, 0xf7)), (0.3, (0xfb, 0xe3, 0xb8)), (0.55, (0xf2, 0xa9, 0x6b)), (0.8, (0xd6, 0x50, 0x4a)), (1.0, (0x8c, 0x1c, 0x4b)))
