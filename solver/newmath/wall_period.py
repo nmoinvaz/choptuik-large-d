@@ -3,9 +3,9 @@
 
 Compares twice the half period of every walked flow state DIR/sK_D_GRID.txt (K = 2 to 5, D from 8) with the best stored
 Delta(D) of solutions_all_D.csv of the same solution. A state whose solve in DIR's walk log did not reach FLOOR (env, default
-1e-22) is left out. Delta(D) at the state's D is the quadratic through the three nearest stored rows, and the spread is its
-difference from the straight line through the two nearest: it says how far the stored rows are apart, not how wrong the
-state is. The rows are written with --write to CSV. --check exits 1 unless every state is within 3 spreads and 1e-3 of
+1e-22) is left out. Delta(D) at the state's D is the
+polynomial in 1/(D - 2) through the eight nearest stored rows, and the spread is its difference from the one through seven: it says how
+far the stored rows are apart, not how wrong the state is. The rows are written with --write to CSV. --check exits 1 unless every state is within 5e-6 of
 the table. --mutate=scale multiplies the half periods by 1.01, so that --check must exit 1.
 wall_period.csv is, from the root of choptuik-large-d-raw2:
 `FLOOR=1e-19 python3 <code>/solver/newmath/wall_period.py --write <code>/solver/newmath/wall_period.csv I1326-wall-dh170/walk*/s*`
@@ -32,12 +32,17 @@ def stored(k):
 
 
 def delta_at(rows, d):
-    near = sorted(rows, key=lambda r: abs(r[0] - d))[:3]
-    (x0, y0), (x1, y1), (x2, y2) = near
-    quad = y0 * (d - x1) * (d - x2) / ((x0 - x1) * (x0 - x2)) + y1 * (d - x0) * (d - x2) / ((x1 - x0) * (x1 - x2)) \
-        + y2 * (d - x0) * (d - x1) / ((x2 - x0) * (x2 - x1))
-    line = y0 + (y1 - y0) * (d - x0) / (x1 - x0)
-    return quad, abs(quad - line)
+    def through(n):
+        near = sorted(rows, key=lambda r: abs(1 / (r[0] - 2) - 1 / (d - 2)))[:n]
+        x = [1 / (r[0] - 2) for r in near]
+        t, total = 1 / (d - 2), 0.0
+        for a, (_, y) in enumerate(near):
+            for b in range(n):
+                if b != a:
+                    y *= (t - x[b]) / (x[a] - x[b])
+            total += y
+        return total
+    return through(8), abs(through(8) - through(7))
 
 
 def failed(d):
@@ -73,7 +78,7 @@ def main():
             table, spread = delta_at(stored(k), D)
             rows.append([k, f"{D:g}", m[3], f"{two_h:.9f}", f"{table:.9f}", f"{two_h - table:.3e}", f"{spread:.3e}"])
     rows.sort(key=lambda r: (r[0], float(r[1]), r[2]))
-    bad = [r for r in rows if abs(float(r[5])) > max(3 * float(r[6]), 1e-9) and abs(float(r[5])) > 1e-3]
+    bad = [r for r in rows if abs(float(r[5])) > 5e-6]
     print(",".join(FIELDS))
     for r in rows:
         print(",".join(map(str, r)))
@@ -83,7 +88,7 @@ def main():
             w.writerow(FIELDS)
             w.writerows(rows)
     if "check" in KW:
-        print(f"{len(rows)} states, {len(bad)} beyond 3 spreads and 1e-3", file=sys.stderr)
+        print(f"{len(rows)} states, {len(bad)} beyond 5e-6", file=sys.stderr)
         return 1 if bad or not rows else 0
     return 0
 
