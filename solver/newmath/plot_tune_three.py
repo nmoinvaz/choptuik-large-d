@@ -2,12 +2,13 @@
 """plot_tune_three.py: the distance to solution 2 against time, with one to three tuned numbers, on the same data and from data farther
 and farther off (notes/TUNE_THREE.md).
 
-    python3 solver/newmath/plot_tune_three.py             writes tune_three_same.svg, tune_three.svg and tune_three_far.svg and prints the tables
+    python3 solver/newmath/plot_tune_three.py             writes the four figures tune_three*.svg and prints the tables
     python3 solver/newmath/plot_tune_three.py --check     compares fresh drawings with the stored ones
     python3 solver/newmath/plot_tune_three.py --check --mutate=drop    leaves out each curve's last row: must exit 1
 
-The rows are data/tune_three_same.csv, data/tune_three_distance.csv and data/tune_three_far.csv, written by `tune_three.py table`; how far off the data of the second
-start, and how far they were tuned, are in data/tune_three_runs.csv, written by `tune_three.py summary`.
+The rows are data/tune_three_same5.csv, data/tune_three_same.csv, data/tune_three_distance.csv and data/tune_three_far.csv, written
+by `tune_three.py table`. How far off each run's data start, and how far it was tuned, are in data/tune_three_runs.csv, written by
+`tune_three.py summary`.
 """
 import csv
 import math
@@ -45,7 +46,8 @@ def far_labels(rows):
 
 def same_labels(rows):
     runs = {r["case"]: r for r in csv.DictReader(open(os.path.join(DATA, "tune_three_runs.csv")))}
-    names = {"m1": "one tuned number", "m2": "two tuned numbers", "c1": "three tuned numbers", "tri": "three, other shapes"}
+    names = {"b1": "one tuned number", "b2": "two tuned numbers", "b3": "three tuned numbers", "m1": "one tuned number", "m2": "two tuned numbers",
+             "c1": "three tuned numbers", "tri": "three, other shapes"}
     return {k: f"{names[k]}: {100 * float(runs[k]['data_largest']):.2g} % off" for k in names if k in rows}
 
 
@@ -69,11 +71,14 @@ def draw(rows, labels, title, subtitle, sources):
 
 
 FIGURES = [
+    ("tune_three_same5.svg", "tune_three_same5.csv", same_labels, "The same data, about 4.8 % from solution 2: one, two and three numbers tuned",
+     "same smooth shape added to solution 2 in all; percent: how far the tuned starting data are off (the curves are field distances, smaller)",
+     "rows: data/tune_three_same5.csv, data/tune_three_runs.csv"),
     ("tune_three_same.svg", "tune_three_same.csv", same_labels, "The same data, about 2.5 % from solution 2: one, two and three numbers tuned",
      "same smooth shape added to solution 2 in all; percent: how far the tuned starting data are off (the curves are field distances, smaller)",
      "rows: data/tune_three_same.csv, data/tune_three_runs.csv"),
-    ("tune_three.svg", "tune_three_distance.csv", near_labels, "Collapse data 1 % away from solution 2: how long each stays near it",
-     "same smooth shape added to solution 2 in all; only the number of tuned numbers differs (each also tunes where the collapse ends)",
+    ("tune_three.svg", "tune_three_distance.csv", near_labels, "Collapse data near solution 2: how long each stays near it",
+     "same smooth shape added to solution 2, tuned data 2.5 to 8 % off; each also tunes where the collapse ends",
      "rows: data/tune_three_distance.csv"),
     ("tune_three_far.svg", "tune_three_far.csv", far_labels, "Data farther from solution 2, three numbers tuned",
      "percent: how far the starting data are off (the curves are field distances, smaller); tuning farther from farther off takes more work",

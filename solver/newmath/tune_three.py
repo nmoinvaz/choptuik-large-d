@@ -839,8 +839,25 @@ def cmd_table(args):
     return 0
 
 
+def cmd_join(args):
+    """one file from several of `full`'s, each LABEL:FILE given a first column saying which clock it was read at (data/tune_three_gauss.csv)"""
+    head = None
+    with open(opt(args, "csv"), "w") as f:
+        for a in (a for a in args if not a.startswith("--")):
+            label, path = a.split(":", 1)
+            lines = open(path).read().splitlines()
+            if head is None:
+                head = lines[0]
+                f.write("clock," + head + "\n")
+            if lines[0] != head:
+                print(f"{path}: other columns")
+                return 1
+            f.writelines(f"{label},{ln}\n" for ln in lines[1:])
+    return 0
+
+
 def main():
-    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table, summary=cmd_summary, leave=cmd_leave, best=cmd_best, full=cmd_full, shapes=cmd_shapes).get(sys.argv[1] if len(sys.argv) > 1 else "")
+    c = dict(prep=cmd_prep, solve=cmd_solve, ramp=cmd_ramp, curve=cmd_curve, rates=cmd_rates, precision=cmd_precision, spacing=cmd_spacing, table=cmd_table, summary=cmd_summary, leave=cmd_leave, best=cmd_best, full=cmd_full, shapes=cmd_shapes, join=cmd_join).get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not c:
         print(__doc__)
         return 2
