@@ -8,6 +8,7 @@
   steps.svg      the step of omega^2 from each solution solved at D = infinity to the next                           ladder_law_solutions.csv, ladder_inf_high.csv
   law.svg        period times sqrt(D - 2) against k/(D - 2), and the scaling law                                     solutions_all_D.csv, limit_walk_points.csv, limit_curve.csv
   passages.svg   rates of a test field: without an echo against the rate at which the field rises, and on solutions 1 to 11  why_count_lines.csv, no_echo_phase.csv, mode_field.csv
+  curves.svg     solutions 1 to 11 at D = infinity as curves in the Minkowski plane, at the center                   ladder_law_shapes.csv, ladder_law_solutions.csv
   derived.svg    the period from the expansion around D = infinity against the solved one                            large_d_series.csv (through large_d_period.py), large_d_period_test.csv
 
     python3 plot_figures.py [OUTDIR] [--check] [--only=NAME,NAME]     --check draws into a temporary folder and compares
@@ -382,6 +383,23 @@ def passages():
     text(svg, x + 6, Y(3) + 13, "two dots side by side:"); text(svg, x + 6, Y(3) + 27, "a pair of modes"); save(svg, "passages", y + h + 42)
 
 
+STRETCH = 2.1
+
+
+def curves():
+    """the field at the center is the rapidity of a curve's tangent, the proper time its length (notes/LADDER_LAW.md, "The problem"): kappa t / omega = sum c_m cos(m theta), so the rapidity is -sum c_m sin(m theta) / m"""
+    import numpy as np
+    I, C, at = infinite(), {}, {}
+    for r in rows(IN + "ladder_law_shapes.csv"): C.setdefault(int(r["solution"]), []).append((int(r["harmonic"]), float(r["kappa_t_over_omega_cosine_coefficient"])))
+    for k in range(1, 12):      # from 0.22 periods before a turning point over whole periods, the rest by similarity; the end is at (0, 0)
+        n = math.ceil(7.5 / I[k][0]); u = np.linspace(0, n * I[k][0], 3000 * n + 1); phi = -sum(c * np.sin(m * (I[k][1] * u - 0.44 * math.pi)) / m for m, c in C[k]); t = np.exp(-u)
+        far, high = (np.r_[0, np.cumsum((f[1:] + f[:-1]) / 2 * u[1])] for f in (np.cosh(phi) * t, np.sinh(phi) * t)); far, high = (v - v[-1] / (1 - t[-1]) for v in (far, high)); at[k] = far / -far[0], STRETCH * high / -far[0]
+    svg = sheet(COLUMN); x, w = 8, 306; up, down = (w * max((sign * v).max() for _, v in at.values()) for sign in (-1, 1)); y = 30 + up; rise = lambda k, v: next(x + w + w * a for a, b, c in zip(at[k][0], at[k][1], at[k][1][1:]) if y + w * c <= v < y + w * b)
+    for k in range(11, 0, -1): line(svg, [(x + w + w * a, y + w * b) for a, b in zip(*at[k])], COL[k], 2)
+    for k, v, side, where in ((11, y - 0.45 * up, -8, "end"), (1, y + 0.42 * down, 10, "start")): text(svg, rise(k, v) + side, v + 5, str(k), COL[k], where, 14)
+    dot(svg, x + w, y, INK, 3.4, 0); text(svg, x + w + 4, y - 0.5 * up, "singularity", INK, "end"); text(svg, x, 13, "Solutions 1 to 11: each bend mirrors the last, only smaller"); save(svg, "curves", round(y + down + 6))
+
+
 def derived():
     keep = sys.argv; sys.argv = ["large_d_period.py"]; sys.path.insert(0, str(IC)); import large_d_period as LP; sys.argv = keep; series = rows(IN + "large_d_series.csv"); who = sorted({int(r["solution"]) for r in series}); test = {}
     fitted = {(r["solution"], r["D"]) for r in rows("hp/data/solutions_all_D.csv") if r["method"] == "fit"}
@@ -400,7 +418,7 @@ def derived():
     text(svg, x + 6, Y(2) + 14, "lines: calculated from D = ∞"); text(svg, x + 6, Y(2) + 29, "rings: computed on their own"); save(svg, "derived", y + h + 40)
 
 
-DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, derived=derived)
+DRAW = dict(echo=echo, six=six, modesfour=modesfour, family=family, separate=separate, steps=steps, law=law, passages=passages, curves=curves, derived=derived)
 made = [n for n in DRAW if not ONLY or n in ONLY]
 for name in made: DRAW[name]()
 if CHECK:

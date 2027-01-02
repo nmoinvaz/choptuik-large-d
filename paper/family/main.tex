@@ -19,8 +19,8 @@
 \DeclareRobustCommand{\file}{\filename}
 % a page-wide figure at its place in the text; figures of one column are fixed there with [H]
 \newenvironment{across}[1][10pt]{\def\below{#1}\onecolumngrid\noindent\begin{minipage}[b]{\textwidth}}{\end{minipage}\par\vspace{\below}\twocolumngrid}
-% for a table at the head of a column: its caption stands level with the text beside it
-\newcommand{\levelhead}{\vspace*{-27pt}}
+% less space around the tables, for the appendix whose text and tables share one page
+\newcommand{\closetables}{\setlength{\intextsep}{6pt plus 2pt minus 2pt}\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}}
 \newcommand{\dth}{\partial_\theta}
 \input{values.tex}
 \raggedbottom
@@ -160,7 +160,7 @@ We computed \Ninf{} solutions at $D=\infty$, the first \Nallto{} and some up to 
  \omega_{k+1}^2-\omega_k^2\to1.895\qquad(k\to\infty) .
 \label{eq:limitstep}
 \end{equation}
-The argument is not a proof: it compares orders of magnitude and gives no error bounds. A fit to the computed steps alone is compatible with the limit (Appendix~\ref{app:law}).
+The argument is not a proof: it compares orders of magnitude and gives no error bounds. A fit to the computed steps alone is compatible with the limit. We assume that there is no third arrow: at large $k$ it would outweigh the second and make the limit $1.932$ (Appendix~\ref{app:law}).
 
 Selection by exponentially small terms is known from viscous fingering and crystal growth~\cite{KruskalSegur1991,Chapman1999} and from perfect fluids~\cite{ClarkPimentel2026a}. Conditions on amplitude and phase are known from a cubic wave equation~\cite{BizonEtAl2010}.
 
@@ -326,7 +326,13 @@ depend on $u$ and $2\pi$-periodically on $\theta$ only. We require that $\phi$ c
 where $P=\frac12(Y^2+\epsilon\,uZ^2)$. The remaining field equation then holds for solutions that are regular at the center.
 
 The equations also have a limit $\epsilon=0$~\cite{math}. Rozali and Way took this limit for oscillating
-scalar stars~\cite{RozaliWay2018}. Solutions in this limit are curves in the Minkowski plane that move along their normal with a speed equal to their curvature, with $r^2$ as the time, and a DSS solution is a curve that repeats itself on smaller scales~\cite{math}.
+scalar stars~\cite{RozaliWay2018}. Solutions in this limit are curves in the Minkowski plane that move along their normal with a speed equal to their curvature, with $r^2$ as the time, and a DSS solution is a curve that repeats itself on smaller scales~\cite{math}. Figure~\ref{fig:curves} shows solutions 1 to 11 as such curves at $r=0$.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{curves.pdf}
+\caption{Solutions at $D=\infty$ as curves in the Minkowski plane, at $r=0$. Minkowski length: proper time to the singularity. Tilt: the field; the rapidity of the tangent is $\sqrt{2(D-2)}\,\phi$. A bend is $e^{\Delta/2}$ times smaller than the last ($2.27$ for solution 1, $1.63$ for 11); after two the curve repeats. All start at one phase, each scaled to one width. Heights are stretched by 2.1.}
+\label{fig:curves}
+\end{figure}
 
 \emph{Counting conditions.} We require that a solution is analytic, that is, given by a power series, at the center and on the past light cone. This is a little more than the absence of kinks in every derivative. Near the center a solution is fixed by one periodic function, $Y$ at the center. Near the light cone it is fixed by two, the position of the cone and the field along it. The last unknown is $\omega$. The solutions that start from the two places must agree between them: three periodic functions have to match. The origin of $\theta$ is free and removes one number from the unknowns. So there are as many unknowns as conditions, as in Gundlach's count~\cite{Gundlach1995}.
 
@@ -340,7 +346,7 @@ The past light cone lies at $u=\epsilon$ for $D\to\infty$ and further out at low
 Up to $k=\Nallto$ we found no solution between the computed ones. Three checks support this.
 \begin{itemize}
 \item \emph{Phase count up to $k=\Nallto$.} We assume that each further turn of the phase gives one more solution (Sec.~\ref{sec:equations}). At the computed solutions this phase grows by about one turn from each to the next. A missing one would show as two turns. Above \Nallto{} we computed \NaboveAll{} solutions and none between them. From the same phase their numbers are integers within $0.004$.
-\item \emph{Zeros of the misfit.} The turns of the phase of the misfit along a closed curve in the plane of $A$ and $\omega$ count the solutions inside. Two zeros with opposite turns would cancel in this count. Away from the five solutions of Fig.~\ref{fig:separate} the misfit stays above $0.3$ of its median size, which leaves no room for such a pair. In a strip around the known solutions none is missing between 1 and 9. A coarser search away from them confirmed no other solution, but it left $14\%$ of its area undecided. All this holds for one choice of the higher harmonics, followed from point to point. A second choice for the same period and $A$ is not excluded.
+\item \emph{Zeros of the misfit.} The turns of the phase of the misfit along a closed curve in the plane of $A$ and $\omega$ count the solutions inside. Two zeros with opposite turns would cancel in this count. Away from the five solutions of Fig.~\ref{fig:separate} the misfit stays above $0.3$ of its median size, which leaves no room for such a pair. In a strip around the known solutions none is missing between 1 and 9. A coarser search away from them confirmed no other solution, but it left $14\%$ of its area undecided. All this holds for one choice of the higher harmonics, followed from point to point. In the region of Fig.~\ref{fig:separate} it is the one that starts from zero at $A=0$, and we found no fold of it, at which a second choice would branch off. Other choices exist: read over three of its periods, solution $k$ has $A=0$ and the frequency $\omega_k/3$, and another branch starts there (computed for solutions 1 to 3). Solutions on such branches are not excluded.
 \item \emph{A second program.} It computed solutions 1 to 11 again, from $A$ and $\omega$ rounded to four or five decimals for 2 to 11, and agrees in every digit of the periods and amplitudes listed in Appendix~\ref{app:tables}. It shares with the first the equations, the scale of $u$ and the rule for the number of powers, but no code.
 \end{itemize}
 
@@ -366,7 +372,7 @@ $\sin y=e^{-\sigma}\sin x$ at its time $\sigma$~\cite{Halldorsson2015}. At $S=-S
 \end{equation}
 It has a pole at the center $S=0$ and one at the light cone $S=\mu C^2$. At $D=\infty$ the two poles coincide.
 
-\emph{Matching conditions.} One perturbation originates at the zigzag, another at $S=\infty$. With $I$ the integral of $C^2/[4S(S-\mu C^2)]$ from $-S_0$ to infinity, along a path above both poles, they cancel if
+\emph{Matching conditions.} One perturbation originates at the zigzag at $S=-S_0$, another at $S=\infty$. With $I$ the integral of $C^2/[4S(S-\mu C^2)]$ from $-S_0$ to infinity, along a path above both poles, they cancel if
 \begin{equation}
  \mathrm{Re}\,I=0,\qquad \frac kn=-\frac\mu\pi\,\mathrm{Im}\,I .
 \end{equation}
@@ -378,7 +384,7 @@ Eq.~\eqref{eq:law}, with $F=2\pi/\sqrt{2\mu}$. The imaginary part of $I$ comes f
 \end{equation}
 For $n\to\infty$ the light cone joins the center, and $\omega^2$ grows by $8/(C^2)'(0)=1.89506$ per solution. A fit that does not use this limit extrapolates the computed steps to $1.97$. We tested it on two artificial sequences with the limit $1.895$: it gives $1.97$ and $2.02$. So the computed steps are compatible with the limit.
 
-\emph{Assumptions.} We assume that the center of solutions with large $k$ tends to this curve, that the path passes above both poles, and that the phase is $2\pi k$. The path below both poles gives the same condition with $-k$. A path between them gives $|k|/n\ge\frac12$, and the solutions at large $D$ do not lie there.
+\emph{Assumptions.} We assume that the center of solutions with large $k$ tends to this curve, that the path passes above both poles, and that the phase is $2\pi k$. The path below both poles gives the same condition with $-k$. A path between them gives $|k|/n\ge\frac12$, and the solutions at large $D$ do not lie there. We also assume that no perturbation comes from the complex $S_1=-S_0+i\pi/(2B)$, where the curve is a zigzag again. One from there would in the end outweigh the one from $S=\infty$, and the step of $\omega^2$ at $D=\infty$ would be $1.932$. The computed solutions do not decide this. Computations at given period and shape show no sign of it, for $\omega$ from 8 to 16 and shapes outside the range of the solutions.
 
 \emph{Next-to-leading order.} The first harmonic of the perturbation adds $i\omega/(S-\mu C^2)$ to the right side of Eq.~\eqref{eq:exponent}. Outside the light cone the perturbation is a hypergeometric function, whose connection formula gives Gamma functions. With $C_\infty=C(\infty)$ and
 \begin{equation}
@@ -420,11 +426,22 @@ Equations~\eqref{eq:Y}--\eqref{eq:c} are polynomial in $\epsilon$ and $\epsilon_
 \end{equation}
 We computed 42 to 60 orders for solutions 1 to 7. The sum agrees with the periods computed at finite $D$, although none of them enters it (Fig.~\ref{fig:derived}). Of \Ntested{} computed points all but \Nopen{} agree within the tolerance below.
 
-\begin{figure}[H]
+\begin{figure}[t]
 \includegraphics[width=\columnwidth]{derived.pdf}
 \caption{Periods of solutions 1 to 7. Lines: resummed expansion around $D=\infty$, drawn where its estimated error is below $1\%$ (6 and 7: down to the lowest $D$ compared). Rings: some of the computed periods; the lines run through them. Solutions 1 to 6 continue to lower $D$ (Fig.~\ref{fig:family}).}
 \label{fig:derived}
 \end{figure}
+
+\begin{table*}[t]
+\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals, and the critical exponent $\gamma=1/\lambda$ of solution 1.}
+\label{tab:whole}
+\begin{ruledtabular}
+\begin{tabular}{llllllll}
+$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $\gamma$ for $k=1$ \\ \hline
+\tabwhole
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
 
 Write every unknown as $X=\sum_jX_j\epsilon^j$. Order $j$ of Eqs.~\eqref{eq:Y}--\eqref{eq:c} reads $\mathcal LX_j=-R_j$, where $R_j$ contains lower orders only and $\mathcal L$ is the
 derivative of the equations at $D=\infty$. We expand the fields in $v=u/(u+h)$ with $h$ constant, so that the series converges at the light cone.
@@ -437,6 +454,7 @@ Then $\omega=\sum_i q_iz^i$. The $q_i$ follow from the $w_j$ by algebra. We form
 
 \emph{Checks.} Two truncations of the series agree at every order to $\AgreeOne$ for solution 1 and to $10^{-6}$ or better for the others. As the tolerance for a computed point we take the spread of the approximants from two truncations, three times the error of the numerical solution and its rounding. The \Nopen{} points outside it deviate by at most $1.1\times10^{-6}$. Inserted into the equations at finite $D$, the first six orders leave a residual that falls like $n^{-5.7}$ to $n^{-5.8}$, where $n^{-6}$ is expected.
 
+\closetables
 \section{Periods and growing rates}
 \label{app:tables}
 
@@ -447,17 +465,6 @@ Table~\ref{tab:whole} lists periods, Table~\ref{tab:family} the first \Nfin{} so
  \delta\phi=\mathcal Df+\kappa\chi
 \end{equation}
 solves the linearized equations. Each $\mathcal D$ raises the rate by 1, so the rate of $\delta\phi$ is that of $\psi$ plus 2. Reference~\cite{math} proves that every counted mode arises in this way. The field itself, $\psi=\phi$, has the rate 0 and gives $\lambda=2$. A coordinate of the curve in the Minkowski plane (Appendix~\ref{app:equations}) is a test field with the rate $-1$ and gives $\delta\phi=0$.
-
-\begin{table*}[t]
-\caption{Echoing periods $\Delta$ of solutions 1 to 6 at integer dimensions, rounded to six decimals, and the critical exponent $\gamma=1/\lambda$ of solution 1.}
-\label{tab:whole}
-\begin{ruledtabular}
-\begin{tabular}{llllllll}
-$D$ & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$ & $k=6$ & $\gamma$ for $k=1$ \\ \hline
-\tabwhole
-\end{tabular}
-\end{ruledtabular}
-\end{table*}
 
 \emph{Modes that are not counted.} A shift of the time of the singularity has the rate 1 but does not change the solution. A change of the unit of length has the rate 0 and does not grow. A constant is a test field with the rate 0 but no mode of the solution, and Fig.~\ref{fig:passages} leaves it out. In four dimensions program 5 holds the past light cone fixed at its boundary. The shift of time then does not appear, but the choice of that boundary does: the same solution, followed from a neighboring light ray, differs by an amount that grows at the rate $a$ at which light rays leave the cone. This is not a mode.
 
@@ -474,8 +481,6 @@ $k$ & $\Delta(\infty)$ & $A$ & modes & lowest $D$ & $\Delta$ there \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\newpage
-\levelhead
 \begin{table}[H]
 \caption{Rates $\lambda$ of the growing modes in four dimensions.}
 \label{tab:rates}
@@ -488,9 +493,7 @@ $k$ & \multicolumn{11}{l}{rates $\lambda$} \\ \hline
 \end{ruledtabular}
 \end{table}
 
-\emph{Complex and real rates.} At $D=\infty$ one growing rate is real, $\lambda=2$, and the others form complex pairs. In four dimensions all growing rates of solutions 2 to 6 are real. In between we followed the slowest pair. It meets on the real axis and splits, and the count stays the same (Table~\ref{tab:finite}).
-
-\begin{table}[H]
+\begin{table*}[t]
 \caption{Growing modes at finite $D$. Second column: the lowest $D$ at which the count $2k-1$ was made from the determinant. Third and fourth: the $D$ at which the pair with the smallest real part becomes real, and $k/(D-2)$ there. A dash: not counted. The counts for solutions 4 and 5 rest on one number of powers and harmonics. At lower $D$ the counts come from program 5 (Tables~\ref{tab:programs} and~\ref{tab:rates}).}
 \label{tab:finite}
 \begin{ruledtabular}
@@ -499,7 +502,9 @@ $k$ & lowest $D$ of the count & pair merges at $D$ & $k/(D-2)$ \\ \hline
 \tabfinite
 \end{tabular}
 \end{ruledtabular}
-\end{table}
+\end{table*}
+
+\emph{Complex and real rates.} At $D=\infty$ one growing rate is real, $\lambda=2$, and the others form complex pairs. In four dimensions all growing rates of solutions 2 to 6 are real. In between we followed the slowest pair. It meets on the real axis and splits, and the count stays the same (Table~\ref{tab:finite}).
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field,

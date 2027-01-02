@@ -3,7 +3,7 @@
 --selftest runs the checks and then every mutation, and exits 1 if the checks fail or a mutation passes (two minutes). Any other option is an error.
 The tables and most numbers come from values.tex (make_values.py --check) and the figures from plot_figures.py --check. Every other decimal number, and every whole one of two or more digits, must be covered by a check here or stand in FREE with its reason.
 What it does not see: a coefficient in a formula, words, an exchange of two macros. The formulas of App. A are computed again below.
-Mutations, each must fail: digit (a number of the text changed), steps (the largest step at D = 4 1% larger), waves (the fields of Fig. 1 with the wrong symmetry), eleven (the forecast for solution 6 1% larger), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), gaps (the gaps between the zeros at D = 4 10% larger), start (the run on the finest grid at D = 4 left out), copies (the two copies of Fig. 3 exchanged), pair (the sign of solution 5's leading complex pair on the finer grid turned), cite (an unused reference), edge (the misfit of Fig. 5 mirrored above number 4.5), lowest (the lowest pairs of Fig. 7 raised), below (the periods of Fig. 8 2% longer)"""
+Mutations, each must fail: digit (a number of the text changed), steps (the largest step at D = 4 1% larger), waves (the fields of Fig. 1 with the wrong symmetry), eleven (the forecast for solution 6 1% larger), extra (an uncovered number), values (a macro of values.tex changed), limit (the calculated step), blind (one forecast's miss), modes (one mode left out), meet (the derived meetings moved by 0.01), map (one zero of the phase map left out), gaps (the gaps between the zeros at D = 4 10% larger), start (the run on the finest grid at D = 4 left out), copies (the two copies of Fig. 3 exchanged), pair (the sign of solution 5's leading complex pair on the finer grid turned), cite (an unused reference), edge (the misfit of Fig. 5 mirrored above number 4.5), lowest (the lowest pairs of Fig. 7 raised), below (the periods of Fig. 8 2% longer), threads (the third harmonic of the curves of Fig. 9 left out), bend (their frequencies 1% larger), partner (the shape for the zigzag at S_1 1% off), fold (one determinant of the map turned), held (the misfit at held period and shape turns three times as far)"""
 import cmath
 import csv
 import math
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
-MUTATIONS = ("digit", "steps", "waves", "eleven", "extra", "values", "limit", "blind", "modes", "meet", "map", "gaps", "start", "copies", "pair", "polar", "cite", "edge", "lowest", "below")
+MUTATIONS = ("digit", "steps", "waves", "eleven", "extra", "values", "limit", "blind", "modes", "meet", "map", "gaps", "start", "copies", "pair", "polar", "cite", "edge", "lowest", "below", "threads", "bend", "partner", "fold", "held")
 if [a for a in sys.argv[1:] if a != "--selftest" and a not in [f"--mutate={m}" for m in MUTATIONS]] or len(sys.argv) > 2: sys.exit(f"usage: check_paper.py [--selftest | --mutate={'|'.join(MUTATIONS)}]")
 if sys.argv[1:] == ["--selftest"]:
     miss = []
@@ -70,6 +70,14 @@ g = 1.89506 if mut != "limit" else 1.93; t = note("LIMIT_CURVE_SECOND.md"); say(
 C, B = c2(0.0275233); say(abs(dC(mpf(0)) - 4.2214) < 2e-3, f"(C^2)'(0) = {float(dC(mpf(0))):.4f} at the limit shape")
 top_ = sorted((int(r["solution"]), float(r["omega"]) ** 2) for f in ("ladder_law_solutions.csv", "ladder_inf_high.csv") for r in rows(f"solver/inner_conv/data/{f}")); st_ = [(b - a) / (k - j) for (j, a), (k, b) in zip(top_, top_[1:])]
 has("the last computed step of omega^2", "The last step is still $10\\%$ above it", "The steps of $\\omega^2$ shrink slowly", ok=f"{st_[-1] / g - 1:.2f}" == "0.10" and all(a > b for a, b in zip(st_, st_[1:])))
+import ladder_law as ZZ  # noqa: E402
+from scipy.optimize import brentq  # noqa: E402
+k_ = brentq(lambda q: ZZ.action(q)[0].real, 0.0265, 0.0285, xtol=1e-9) * (1.01 if mut == "partner" else 1); far_zigzag = 2 * math.pi / abs(ZZ.action(k_)[0].imag)
+has("the step if the zigzag at S_1 sends a perturbation", "at large $k$ it would outweigh the second and make the limit $1.932$", "the step of $\\omega^2$ at $D=\\infty$ would be $1.932$", ok=abs(ZZ.action(k_)[0].real) < 1e-6 and f"{far_zigzag:.3f}" == "1.932")
+held_ = [(abs(float(r["turns_of_g_over_tail"])) * (3 if mut == "held" else 1), abs(float(r["turns_of_zigzag_over_tail"])), float(r["k"])) for r in rows("solver/inner_conv/data/ladder_law_partner.csv") if float(r["from_omega"]) >= 8 and float(r["to_omega"]) <= 16]
+has("no perturbation from S_1 with period and shape held: the misfit turns by at most 0.19, with one from there by at least 0.38", "Computations at given period and shape show no sign of it, for $\\omega$ from 8 to 16 and shapes outside the range of the solutions", ok=len(held_) == 17 and max(q[0] for q in held_) < 0.19 and min(q[1] for q in held_) > 0.38 and min(q[2] for q in held_) > max(float(r["k"]) for r in rows("solver/inner_conv/data/ladder_law_states.csv")))
+fold_ = [r["det"] for f in ("map", "grid") for r in rows(f"solver/inner_conv/data/miss_fold_{f}.csv") if f == "map" or 2.5 <= float(r["omega"]) <= 6]; fold_[0] = "-1" if mut == "fold" else fold_[0]; other_ = rows("solver/inner_conv/data/miss_fold_tongues.csv")
+has("the other choices of the higher harmonics", "we found no fold of it, at which a second choice would branch off", "has $A=0$ and the frequency $\\omega_k/3$, and another branch starts there (computed for solutions 1 to 3)", ok=len(fold_) > 2000 and set(fold_) == {"1"} and {r["solution"] for r in other_ if r["m"] == "3"} == set("123"))
 has("limit step in the text", "\\to1.895", "8/(C^2)'(0)=1.89506"); has("limits of F", "\\frac{4.564}{\\sqrt x}", "F\\to16x+4", ok="F − 16x → 4" in t and abs(math.pi * math.sqrt(4.2214 / 2) - 4.564) < 5e-4)
 last = R[-1]; say(abs(float(last["F"]) - 16 * float(last["x"]) - 4) < 0.5, f"F - 16x - 4 at x = {last['x']}")
 has("agreement of the two programs", "$1.3\\times10^{-5}$ at 20 arguments", ok="1.3×10⁻⁵ in F at 20 values" in t)
@@ -162,6 +170,32 @@ has("the step extrapolated without its limit", "extrapolates the computed steps 
 five_ = [[float(x.replace("−", "-")) for x in re.findall(r"^\| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| [−+]", l)[0]] for l in (ROOT / "notes/FLOW_PERIOD.md").read_text(encoding="utf-8").split("**Independent periods.**")[1].split("**A smooth curve.**")[0].splitlines() if re.match(r"\| [\d.]+ \|", l)]; six_ = [(float(r["D"]), abs(float(r["new_minus_stored"]))) for r in rows("solver/newmath/flow67_periods.csv") if r["solution"] == "6" and r["stored_method"] == "pieces" and float(r["D"]) <= 8]
 steps_ = [float(v) for v in re.search(r"^STEPS = \(([^)]*)\)", (HERE / "plot_figures.py").read_text(encoding="utf-8"), re.M)[1].split(",")]
 has("the steps of Fig. 1", "inside the past light cone, in steps of 0.25", ok=all(abs(b - a - 0.25) < 1e-12 for a, b in zip(steps_, steps_[1:])))
+CU, OM = {}, {int(r["solution"]): (float(r["omega"]), float(r["A"])) for r in rows("solver/inner_conv/data/ladder_law_solutions.csv") if int(r["solution"]) < 12}   # the curves of Fig. 9: harmonics at the center, omega and A
+for r in rows("solver/inner_conv/data/ladder_law_shapes.csv"):
+    if int(r["solution"]) < 12: CU.setdefault(int(r["solution"]), {})[int(r["harmonic"])] = float(r["kappa_t_over_omega_cosine_coefficient"])
+unit_ = max(abs(CU[k][1] * w / (math.sqrt(2) * a) - 1) for k, (w, a) in OM.items())
+if mut == "threads": [CU[k].pop(3) for k in CU]
+if mut == "bend": OM = {k: (1.01 * w, a) for k, (w, a) in OM.items()}
+
+
+def rest(k, v, n=200):
+    """the coordinates of the curve's end seen from the phase v, along and across: half a period by Simpson's rule, the others by similarity"""
+    w = OM[k][0]; h = math.pi / w / n; q = math.exp(-math.pi / w); f = [(math.exp(-i * h), -sum(c * math.sin(m * (v + w * i * h)) / m for m, c in CU[k].items())) for i in range(n + 1)]
+    return tuple(h / 3 * sum((1 if i in (0, n) else 4 if i % 2 else 2) * t * g(p) for i, (t, p) in enumerate(f)) / (1 + sign * q) for g, sign in ((math.cosh, -1), (math.sinh, 1)))
+
+
+def apart(p, line_): return min(math.hypot(p[0] - a - s * (c - a), p[1] - b - s * (d - b)) for (a, b), (c, d) in zip(line_, line_[1:]) for s in [min(1, max(0, ((p[0] - a) * (c - a) + (p[1] - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)))])
+
+
+pic = (HERE / "curves.svg").read_text(encoding="utf-8"); threads = dict(zip(range(11, 0, -1), [[tuple(map(float, q.split(","))) for q in t.split()] for t in re.findall(r'<polyline[^>]* points="([^"]*)"', pic)], strict=True)); cx_, cy_ = map(float, re.search(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="3.4"', pic).groups()); tall = float(re.search(r"^STRETCH = ([\d.]+)", (HERE / "plot_figures.py").read_text(encoding="utf-8"), re.M)[1]); far_ = 0
+for k, t in threads.items():
+    wide_ = (cx_ - t[0][0]) / rest(k, -0.44 * math.pi)[0]
+    for j in range(13): v = (j / 4 - 0.44) * math.pi; a, b = rest(k, v); s_ = wide_ * math.exp(-j * math.pi / 4 / OM[k][0]); far_ = max(far_, apart((cx_ - s_ * a, cy_ - tall * s_ * b), t))
+turn_ = {k: [b[1] for a, b, c in zip(threads[k], threads[k][1:], threads[k][2:]) if (b[1] - a[1]) * (c[1] - b[1]) < 0][:3] for k in (1, 11)}; bend_ = {k: f"{abs((a - b) / (b - c)):.2f} {math.exp(math.pi / OM[k][0]):.2f}" for k, (a, b, c) in turn_.items()}   # the height from one turning point to the next, two in a row
+say(far_ < 0.1, f"the curves of Fig. 9 are those of the stored harmonics, within {far_:.3f} of a pixel")
+has("from bend to bend of Fig. 9", "$e^{\\Delta/2}$ times smaller than the last ($2.27$ for solution 1, $1.63$ for 11)", ok=bend_ == {1: "2.27 2.27", 11: "1.63 1.63"})
+has("which solutions Fig. 9 shows", "shows solutions 1 to 11 as such curves at $r=0$", ok=sorted(threads) == list(range(1, 12)))
+has("what Fig. 9 shows of the field", "the rapidity of the tangent is $\\sqrt{2(D-2)}\\,\\phi$", f"Heights are stretched by {tall:g}", ok=unit_ < 1e-9)   # Y = 2 sqrt(n) |t| phi_t / c has the first harmonic 2 A, and kappa t / omega has sqrt(2) A / omega
 polar = {int(r["solution"]): float(r["period"]) for r in csv.DictReader(open(ROOT / "solver/newmath/polar_period/polar_period.csv")) if (r["solution"], r["M"]) in (("1", "128"), ("2", "288"))}; flow_ = {int(r["solution"]): float(r["period"]) for r in csv.DictReader(open(ROOT / "solver/newmath/flow_period.csv")) if float(r["D"]) == 4}
 if mut == "polar": polar[2] += 1e-12
 has("solutions 1 and 2 by the program in polar slices", "A sixth program, which uses polar slices, agrees with program 5 on solutions 1 and 2 within $10^{-13}$", ok=sorted(polar) == [1, 2] and all(abs(v - flow_[k]) < 1e-13 for k, v in polar.items()))
