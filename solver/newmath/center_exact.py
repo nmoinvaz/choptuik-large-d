@@ -29,7 +29,7 @@ class Field:
         self.iw = 2j * np.pi * m / P * np.exp(-36 * (m / (N / 2)) ** 24)
         self.iw[-1] = 0
         self.n2 = n / 2 * (1.01 if MUT == "source" else 1)
-        self.k = np.r_[k0, np.arange(out, top + out / 2, out), [far] if far else []]
+        self.k = np.r_[k0, np.arange(out, min(top, 6) + out / 2, out), np.arange(6.05, min(top, 14) + 0.01, 0.05), np.arange(14.1, top + 0.01, 0.1), [far] if far else []]
         from scipy.integrate import solve_ivp
         o = solve_ivp(self.rhs, (k0, self.k[-1]), self.start(w, k0), method="DOP853", t_eval=self.k, rtol=tol, atol=tol * 1e-2, first_step=k0 / 10)
         if not o.success:
@@ -298,23 +298,43 @@ def passed(D, q):
     return out
 
 
-def test_function(D, h, X, T, inside=True, lift=0.0):
-    """(1/2 pi i) int P(q) exp(lam q - m (T cosh q + X sinh q)) dq and its X- and T-derivative, P the factor, from +inf - i pi to +inf + i pi through q = -inf between the poles of P.
-    With P = 1 it is e^(lam eta) J_(-lam)(m rho)"""
-    w0, m, d = 2 * math.atanh(1 / math.sqrt(D - 1)), math.sqrt(2 - (D - 2) / 4), (D - 2) * h / 2
-    lam, out = complex(d / w0, math.pi / w0), []
-    rho, eta = np.sqrt(X * X - T * T), np.arctanh(-T / X)
-    t = np.linspace(-9, 6, 751)
-    for r, e in zip(rho, eta):
-        sad, total = np.arccos(-lam / (m * r)), np.zeros(3, complex)
+def poles(D):
+    """the real poles of the factor that count, where a wave only moves a later reversal"""
+    w0, m = 2 * math.atanh(1 / math.sqrt(D - 1)), math.sqrt(2 - (D - 2) / 4)
+    q = math.acosh(1.5 / m)
+    return [q - w0 / 2, -q - w0 / 2] + ([] if abs(2 * q - w0) < 1e-6 else [q - 1.5 * w0])
+
+
+def movers(D, h, X, T):
+    """what the poles add to the test function when its path crosses the real axis right of them: plane waves, smooth at the light cone"""
+    w0, d, m = 2 * math.atanh(1 / math.sqrt(D - 1)), (D - 2) * h / 2, math.sqrt(2 - (D - 2) / 4)
+    lam, out, e = complex(d / w0, math.pi / w0), np.zeros((3, len(X)), complex), 0.1 * np.exp(2j * np.pi * (np.arange(24) + 0.5) / 24)
+    for c in poles(D):
+        q = c + e
+        f = np.exp(lam * q - m * (np.outer(T, np.cosh(q)) + np.outer(X, np.sinh(q)))) * passed(D, q) * e / 24
+        out += np.array([f.sum(1), (-m * np.sinh(q) * f).sum(1), (-m * np.cosh(q) * f).sum(1)])
+    return out
+
+
+def test_function(D, h, X, T, inside=True, mass=None):
+    """(1/2 pi i) int P(q) exp(lam q - m (T cosh q + X sinh q)) dq and its X- and T-derivative, P the factor, from +inf - i pi to +inf + i pi, across the real axis right of the poles of P.
+    So it is P^(-lam) times a function without singular points, P = -X - T the distance from the light cone. Without the factor it is e^(lam eta) J_(-lam)(m rho)"""
+    w0, d = 2 * math.atanh(1 / math.sqrt(D - 1)), (D - 2) * h / 2
+    m = math.sqrt(mass or 2 - (D - 2) / 4)
+    lam, start, out = complex(d / w0, math.pi / w0), poles(D)[0] + 0.3, []
+    u, w = np.polynomial.legendre.leggauss(40)
+    for far, near_ in zip(-X - T, T - X):                            # the distances from the light cone and from the line X = T, which may be crossed
+        root = np.sqrt((lam / m) ** 2 - far * near_ + 0j)
+        sad, total = [np.log((-lam / m + v) / far) for v in (root, -root)], np.zeros(3, complex)
+        right = max([start] + [v.real for v in sad]) - start
+        edges = np.r_[0, 0.15, 0.5, 1.0, np.linspace(1.0, right + 7, 2 + math.ceil((right + 6) / 1.0))[1:]]
+        r = np.concatenate([(a + b) / 2 + (b - a) / 2 * u for a, b in zip(edges, edges[1:])])
+        W = np.concatenate([(b - a) / 2 * w for a, b in zip(edges, edges[1:])])
+        top = min(max([2.0] + [abs(v.imag) for v in sad]), 2.8)
         for side in (-1, 1):
-            top = min(max(abs(sad.real), 1.9), 2.75) + lift
-            at = max(e - side * sad.imag - 0.25, -w0 / 2 + 0.45)    # where the path climbs, right of the double poles of P
-            th = 1.0 + (top - 1.0) * (1 + np.tanh((t + e - at) / 0.3)) / 2
-            q = t + e + 1j * side * th
-            dq = (1 + 1j * side * (top - 1.0) / 0.6 / np.cosh((t + e - at) / 0.3) ** 2) * (t[1] - t[0])
-            a = lam * q + m * r * np.sinh(q - e)
-            f = np.exp(a) * dq * (passed(D, q) if inside else 1)
+            q = start + r + 1j * side * top * np.tanh(r / 0.35)
+            dq = (1 + 1j * side * top / 0.35 / np.cosh(r / 0.35) ** 2) * W
+            f = np.exp(lam * q + m / 2 * (far * np.exp(q) - near_ * np.exp(-q))) * dq * (passed(D, q) if inside else 1)
             total += side * np.array([f.sum(), (-m * np.sinh(q) * f).sum(), (-m * np.cosh(q) * f).sum()])
         out.append(total / 2j / np.pi)
     return np.array(out).T
@@ -326,6 +346,96 @@ def flux(wave, dwave, X, T, phi):
     dT, dX = np.gradient(T), np.gradient(X)
     PT = (np.gradient(wave) - dwave * dX) / dT
     return -np.cumsum((wave * JX - J * dwave) * dT + (wave * JT - J * PT) * dX)
+
+
+class Closed:
+    """C(a, b) + K(b) = K(a) for the wave of a center: C the sum on a curve, K the flux at fixed field from the curve to the light cone. Over the right side of the relation"""
+
+    def __init__(self, c, mass=None):
+        rl, = near("rest_length")
+        self.c, self.to, self.rn, self.mass = c, rl.target(c.D, c.h), math.sqrt(c.n), mass
+
+    def place(self, x, z):
+        c = self.c
+        return self.rn * (c.v - c.sq * c.A + c.h / 2 - c.h * np.asarray(x) + z), self.rn * (c.at(c.t0 + c.h * np.asarray(x)) + c.h * c.sq / 2)
+
+    def cone(self, x):
+        """ln(r/T) at the plane's light cone"""
+        X, T = self.place([x], 0.0)
+        return float(-(X + T)[0] / self.rn)
+
+    def psi(self, x, z, e=2e-3):
+        """Psi and its X- and T-derivative at points, from the exact wave less the tails of the two reversals"""
+        from scipy.interpolate import CubicHermiteSpline
+        c, x, z = self.c, np.asarray(x, float), np.asarray(z, float)
+        u, at = np.unique(x, return_inverse=True)
+        got = []
+        for s in (-e, 0, e):
+            cut, P = c.slices(u + s), np.empty((2, len(x)))
+            for i, q in enumerate(at):
+                a, b, g = (v[q] for v in cut)
+                j = np.argmax(a > z[i])
+                P[:, i] = [CubicHermiteSpline(a[j - 1:j + 1], b[j - 1:j + 1], g[j - 1:j + 1])(z[i], k) for k in (0, 1)] if j else np.nan
+            t = np.array([tails(c, np.array([a]), b) for a, b in zip(x + s, z)])[:, :, 0].T
+            X, T = self.place(x + s, z)
+            P, E = P - t, np.exp(self.rn * X / 2)
+            got.append((P[0] * E, (P[1] / self.rn + P[0] * self.rn / 2) * E, X, T))
+        a, b, d = got
+        return b[0], b[1], (d[0] - a[0] - b[1] * (d[2] - a[2])) / (d[3] - a[3])
+
+    def both(self, X, T):
+        phi = test_function(self.c.D, self.c.h, X, T, mass=self.mass)
+        return phi, movers(self.c.D, self.c.h, X, T)
+
+    def C(self, a, b, z, psi=None, n=48):
+        """the sum from share a to b: with the pure test function, and what its plane waves give"""
+        u, w = np.polynomial.legendre.leggauss(n)
+        x, w = (a + b) / 2 + (b - a) / 2 * u, (b - a) / 2 * w
+        X, T = self.place(x, z)
+        P, PX, PT = (psi or self.psi)(x, np.full(n, z))
+        dT, dX = self.rn * self.c.h * self.c.at(self.c.t0 + self.c.h * x, 1), -self.rn * self.c.h
+        return [-np.sum(((P * f[1] - f[0] * PX) * dT + (P * f[2] - f[0] * PT) * dX) * w) / self.to for f in self.both(X, T)]
+
+    def far_wave(self, x, z, psi=None, order=3):
+        """Psi, Psi_X, Psi_T at the share x as functions of the depth: e^(X sqrt n/2) Re[e^(gz) (polynomial in z)], g the tail's exponent at the momentary rate, fitted from z to the cone"""
+        c, n = self.c, self.c.n
+        F = max(c.at([c.t0 + c.h * x], 1)[0], math.sqrt(8 / (8 - n)) + 0.02)
+        g = [q for q in np.roots([F * F - 1, n * F * F, 2 * n * F * F]) if q.imag > 0][0]
+        end = self.cone(x)
+        u = np.cos(np.pi * (np.arange(36) + 0.5) / 36)
+        zs, xs = (z + end) / 2 + (end - z) / 2 * u * 0.98, np.full(36, x)
+        P, _, PT = (psi or self.psi)(xs, zs)
+        X0 = self.place([x], 0.0)[0][0]
+        E, M = np.exp(self.rn * (X0 + self.rn * zs) / 2), np.array([v for k in range(order + 1) for v in ((np.exp(g * zs) * (zs - z) ** k).real, -(np.exp(g * zs) * (zs - z) ** k).imag)]).T
+        w = np.exp(-g.real * zs)
+        A = [np.linalg.lstsq(M * w[:, None], q / E * w, rcond=None)[0] for q in (P, PT)]
+        self.off = [float(np.sqrt(np.mean((M @ a * w - q / E * w) ** 2) / np.mean((q / E * w) ** 2))) for a, q in zip(A, (P, PT))]
+        a, b = (v[::2] + 1j * v[1::2] for v in A)
+
+        def wave(t):
+            k = np.arange(order + 1)
+            T = (t - z)[:, None] ** k
+            D = k * np.where(k > 0, (t - z)[:, None] ** np.maximum(k - 1, 0), 0)
+            e, E = np.exp(g * t), np.exp(self.rn * (X0 + self.rn * t) / 2)
+            y, y1 = (e * (T @ a)).real, (e * (g * (T @ a) + D @ a)).real
+            return y * E, (y1 / self.rn + y * self.rn / 2) * E, (e * (T @ b)).real * E
+        return wave
+
+    def K(self, x, z, psi=None, part=0.6, deg=15, order=3):
+        """the flux at the share x from the curve to the light cone. Its nearest part is a finite part, term by term from a polynomial in the distance to the cone"""
+        V, lam = self.rn * (self.cone(x) - z), complex((self.c.D - 2) * self.c.h / 2, math.pi) / (2 * math.atanh(1 / math.sqrt(self.c.D - 1)))
+        u, w = np.polynomial.legendre.leggauss(30)
+        v1, wave = part * V, self.far_wave(x, z, psi, order)
+        v, w = np.r_[v1 * (1 + u) / 2, v1 + (V - v1) * (1 + u) / 2], np.r_[v1 / 2 * w, (V - v1) / 2 * w]
+        zs = self.cone(x) - v / self.rn
+        X, T = self.place(np.full(60, x), zs)
+        P, PX, PT = wave(zs)
+        g, m = (-(P * f[2] - f[0] * PT) / self.to for f in self.both(X, T))
+        W = (g * (v / v1) ** (lam + 1))[:30]
+        c = np.polynomial.legendre.legfit(u, W, deg)
+        self.fit = np.abs(np.polynomial.legendre.legval(u, c) - W).max() / np.abs(W).max()
+        q = np.polynomial.polynomial.Polynomial(np.polynomial.legendre.leg2poly(c))(np.polynomial.polynomial.Polynomial([-1, 2])).coef
+        return [v1 * np.sum(q / (np.arange(len(q)) - lam)) + np.sum((g * w)[30:]), np.sum(m * w)]
 
 
 def show(v):
