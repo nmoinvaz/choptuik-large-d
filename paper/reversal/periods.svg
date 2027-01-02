@@ -30,8 +30,8 @@
 <polyline fill="none" stroke="#4a3aa7" stroke-width="1.3" stroke-linejoin="round" points="218.00,92.33 220.83,92.53 223.67,92.77 226.50,93.02 229.33,93.27 232.17,93.51 235.00,93.74 237.83,93.96 240.67,94.16 243.50,94.35 246.33,94.53 249.17,94.70 250.58,94.78 252.00,94.86 254.83,95.01 257.67,95.15 258.34,95.18 260.50,95.28 261.95,95.35 263.33,95.41 264.01,95.44 264.89,95.48 265.60,95.51 266.17,95.53 269.00,95.64 271.83,95.75 274.67,95.85 277.50,95.95 280.33,96.04 283.17,96.13 286.00,96.21"/>
 <circle cx="218.0" cy="92.3" r="3.2" fill="#4a3aa7" stroke="#ffffff" stroke-width="0.7"/>
 <circle cx="99" cy="106.8" r="14.47" fill="none" stroke="#4a3aa7" stroke-width="6"/>
-<polyline fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" points="107.42,105.91 119.36,104.66"/>
-<polyline fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round" points="90.58,107.69 78.64,108.94"/>
+<polyline fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linejoin="round" points="107.42,105.91 119.36,104.66"/>
+<polyline fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linejoin="round" points="90.58,107.69 78.64,108.94"/>
 <text x="99.0" y="111.1" font-size="12" fill="#4a3aa7" text-anchor="middle">1</text>
 <polyline fill="none" stroke="#3a59be" stroke-width="1.3" stroke-linejoin="round" points="218.00,74.48 219.49,75.62 221.75,77.29 222.89,78.08 224.02,78.84 225.15,79.57 226.29,80.26 227.42,80.91 228.55,81.54 229.33,81.94 229.69,82.12 230.82,82.68 231.95,83.21 233.09,83.71 234.22,84.18 235.35,84.63 236.49,85.05 237.62,85.46 238.75,85.84 239.89,86.20 240.67,86.44 242.15,86.88 242.70,87.03 243.23,87.18 243.81,87.33 244.42,87.49 245.05,87.65 245.55,87.77 245.98,87.88 246.64,88.04 247.09,88.14 247.57,88.25 248.24,88.40 248.81,88.53 249.34,88.64 249.92,88.76 250.72,88.92 251.56,89.09 252.00,89.18 252.53,89.28 253.02,89.37 253.46,89.45 253.90,89.53 254.39,89.62 254.97,89.72 255.63,89.83 256.29,89.94 256.74,90.02 257.31,90.11 258.38,90.28 259.08,90.39 259.79,90.49 260.50,90.60 261.92,90.80 263.33,90.99 264.75,91.18 266.17,91.35 269.00,91.69 274.67,92.28 280.33,92.80 286.00,93.25"/>
 <circle cx="218.0" cy="74.5" r="3.2" fill="#3a59be" stroke="#ffffff" stroke-width="0.7"/>
@@ -80,10 +80,12 @@
 <text x="207.0" y="32.5" font-size="12" fill="#1baf7a" text-anchor="middle">5</text>
 <circle cx="207" cy="12.8" r="6" fill="#ffffff"/>
 <text x="207.0" y="17.0" font-size="12" fill="#84a83d" text-anchor="middle">6</text>
-<text x="241.0" y="162.8" font-size="12" fill="#0b0b0b" text-anchor="start">a reversal</text>
-<rect x="217" y="155.8" width="18" height="6" fill="#2294a8"/>
-<text x="241.0" y="179.8" font-size="12" fill="#0b0b0b" text-anchor="start">a rest</text>
-<rect x="217" y="172.8" width="18" height="6" fill="#ece8dd"/>
-<text x="241.0" y="196.8" font-size="12" fill="#4a3aa7" text-anchor="start">1 has no rest</text>
-<rect x="217" y="189.8" width="18" height="6" fill="#4a3aa7"/>
+<text x="241.0" y="158.8" font-size="12" fill="#0b0b0b" text-anchor="start">a reversal</text>
+<rect x="217" y="151.8" width="18" height="6" fill="#2294a8"/>
+<text x="241.0" y="174.8" font-size="12" fill="#0b0b0b" text-anchor="start">a rest</text>
+<rect x="217" y="167.8" width="18" height="6" fill="#ece8dd"/>
+<text x="241.0" y="190.8" font-size="12" fill="#4a3aa7" text-anchor="start">1: no rest, its</text>
+<rect x="217" y="183.8" width="18" height="6" fill="#4a3aa7"/>
+<line x1="226.0" y1="182.8" x2="226.0" y2="190.8" stroke="#ffffff" stroke-width="0.7"/>
+<text x="241.0" y="203.8" font-size="12" fill="#4a3aa7" text-anchor="start">reversals meet</text>
 </svg>

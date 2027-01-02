@@ -73,13 +73,14 @@ def periods():
         g, _ = rate(k, -total / 4, total / 4); g = [(t, abs(v)) for t, v in g]; turn = crossings(g, REST); svg.add(f'<circle cx="{cx}" cy="{cy:.1f}" r="{R:.2f}" fill="none" stroke="{SHADE if turn else c}" stroke-width="{thick}"/>')
         for noon in (-math.pi / 2, math.pi / 2) if turn else ():      # the two zeros of the rate stand at the top and at the bottom
             a, b = (noon + 2 * math.pi * t / total for t in (max(v for v in turn if v < 0), min(v for v in turn if v > 0))); svg.add(f'<path d="M{cx + R * math.cos(a):.2f} {cy + R * math.sin(a):.2f}A{R:.2f} {R:.2f} 0 0 1 {cx + R * math.cos(b):.2f} {cy + R * math.sin(b):.2f}" fill="none" stroke="{c}" stroke-width="{thick}"/>')
-        if not turn:      # no rest: a thin cut where |g| is largest, between its two reversals
+        if not turn:      # no rest: a thin cut where |g| is largest, where its two reversals meet
             a = -math.pi / 2 + 2 * math.pi * max((q for q in g if q[0] > 0), key=lambda q: q[1])[0] / total
-            for o in (a, a + math.pi): P.line(svg, [(cx + r * math.cos(o), cy + r * math.sin(o)) for r in (R - thick, R + thick)], "#ffffff", 1.6)
+            for o in (a, a + math.pi): P.line(svg, [(cx + r * math.cos(o), cy + r * math.sin(o)) for r in (R - thick, R + thick)], "#ffffff", 0.7)
         if k > 1: svg.add(f'<circle cx="{cx + R:.1f}" cy="{cy:.1f}" r="7" fill="#ffffff"/>')
         P.text(svg, cx + (R if k > 1 else 0), cy + 4.3, str(k), c, "middle", 12)
     for k in range(1, 7): v = Y(2 * WAVE[k][0][2]); svg.add(f'<circle cx="207" cy="{v:.1f}" r="6" fill="#ffffff"/>'); P.text(svg, 207, v + 4.2, str(k), P.COL[k], "middle", 12)
-    for low, c, t in ((56, P.COL[4], "a reversal"), (73, SHADE, "a rest"), (90, P.COL[1], "1 has no rest")): P.text(svg, 241, cy + low, t, INK if c != P.COL[1] else c); svg.add(f'<rect x="217" y="{cy + low - 7:.1f}" width="18" height="{thick}" fill="{c}"/>')
+    for low, c, t in ((52, P.COL[4], "a reversal"), (68, SHADE, "a rest"), (84, P.COL[1], "1: no rest, its")): P.text(svg, 241, cy + low, t, INK if c != P.COL[1] else c); svg.add(f'<rect x="217" y="{cy + low - 7:.1f}" width="18" height="{thick}" fill="{c}"/>')
+    svg.line(226, cy + 76, 226, cy + 84, "#ffffff", 0.7); P.text(svg, 241, cy + 97, "reversals meet", P.COL[1])      # the cut of ring 1 in the key too
     return svg, round(cy + u * 2 * WAVE[6][0][2] + thick / 2 + 3)
 
 
