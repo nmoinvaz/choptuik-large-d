@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """The number p = (D - 2) period/(4 w), w = 2 arcoth sqrt(D - 1), its growth with the solution number, and solution 3 near D = 3 (notes/STORY.md, #1326).
 
-  python3 solver/newmath/cone_number.py write RAWDIR          cone_number.csv; RAWDIR = I1326-lowd-mm5/rt/rtwalk/s3 of choptuik-large-d-raw
+  python3 solver/newmath/cone_number.py write RAWDIR RAWDIR2  cone_number.csv; RAWDIR = I1326-lowd-mm5/rt/rtwalk/s3 of choptuik-large-d-raw, RAWDIR2 = a clone of choptuik-large-d-raw2
   python3 solver/newmath/cone_number.py check [RAWDIR] [--mutate=NAME]     the CSV against a new computation, and the bars; exit 1 when one is missed
                                                               without RAWDIR the rows of `near3` are only held against their bars
   number  p of every solution at D 4; its period 2 w p against the stored one without the 2 (by definition), and the area of one reversal: p is also the
           power of a field that is not smooth on the past light cone.  Bar: the area is w within 1 % from solution 2 on       --mutate=area  (w from D - 2)
   law     p = a k + b at D 4 from D 3.5 to 5 without D 4, 15 fits; the same on synthetic data with a = sqrt 2, b = 0.  Bars: the synthetic data come
           back within 0.02 and 0.06; the real b is above 0.06 in every fit                                                    --mutate=root2  (synthetic for real)
-  near3   solution 3 on the cone and at the center, D 3.2 to 3.0017: least miss of two exact reversals, the spike on the cone and the arrival of the
+  room    the period less the time of two exact reversals (|g| < 0.9), and the largest rate, solutions 1 and 2.  Bars: at D 4 less than 0 for solution 1,
+          more than 3 for solution 2; above 0 for solution 1 from D 6 up, where its rate still stays below 0.9             --mutate=slow  (the exact one 20 % faster)
+  near3   solution 3 at D 3.2 to 3.0017 and solution 2 at D 3.005 to 3.00064631757, on the cone and at the center: largest miss of two exact reversals, the spike on the cone and the arrival of the
           center's second burst.  Bar: they lie within 0.02 of half a period                                                  --mutate=delay  (light takes no time)
 Numpy, float64."""
 import csv
@@ -22,6 +24,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(HERE, "cone_number.csv")
 MUT = next((a[9:] for a in sys.argv if a.startswith("--mutate=")), "")
+NEAR2 = ("I1326-rtlow192-dh610/s2_D3.005_M192", "I1326-rtlow192-dh610/s2_D3.002_M192", "I1326-rtlow192-dh610/s2_D3.001_M192", "I1326-rtlow192-dh610/s2_D3.00064631757_M192",
+         "I1326-rtlow-macm3/e192/D3.000300078589", "I1326-rtlow-macm3/f192/D3.0000889249")
 NEAR = ("M192/3.2", "M192/3.05", "M192/3.01", "M192/3.004", "M256/3.0017")
 R2 = math.sqrt(2)
 
@@ -62,6 +66,32 @@ def fit(data, kmin, lo, hi, ds, dc, decay):
     A, b = np.array([a for a, _ in q]), np.array([v for _, v in q])
     x = np.linalg.lstsq(A, b, rcond=None)[0]
     return x[0], x[ds + 1], np.abs(A @ x - b).max(), np.linalg.cond(A)
+
+
+def exact(D, c=0.9):
+    """the time of one exact reversal from -c to c: dg/dtau = (1 - g^2)(s + g)"""
+    s = math.sqrt(D - 1)
+    F = lambda g: math.log(s + g) / (1 - s * s) + math.log(1 + g) / (2 * (s - 1)) - math.log(1 - g) / (2 * (s + 1))
+    return (F(c) - F(-c)) * (0.8 if MUT == "slow" else 1)
+
+
+def room(P):
+    """reversal_switch_swing.csv and _high.csv have the largest rate"""
+    top = {}
+    for f in ("reversal_switch_swing.csv", "reversal_switch_high.csv"):
+        for r in read("solver/newmath/" + f):
+            top[float(r["D"]), int(r.get("solution") or 1)] = (float(r["largest_rate"]), 2 * float(r["half_period"]))
+    rows, left = [], {}
+    for (D, k), (g, period) in sorted(top.items(), key=lambda q: (q[0][1], q[0][0])):
+        if k > 2 or k == 1 and rows and rows[-1][2] == 1 and (D - 3) / (rows[-1][1] - 3) < 1.15:
+            continue
+        left[D, k] = period - 2 * exact(D)
+        rows += [("room", D, k, "room_for_a_rest", left[D, k]), ("room", D, k, "largest_rate", g)]
+    for D in (5.0, 6.0, 7.0):
+        left[D, 1] = P[D, 1] - 2 * exact(D)
+        rows.append(("room", D, 1, "room_for_a_rest", left[D, 1]))
+    bad = (left[4.0, 1] >= 0) + (left[4.0, 2] <= 3) + any(v <= 0 for (D, k), v in left.items() if k == 1 and D >= 6) + any(top[D, 1][0] >= 0.9 for D, k in top if k == 1 and D >= 4)
+    return rows, bad
 
 
 def law(P):
@@ -129,6 +159,50 @@ def near3(raw):
     return rows
 
 
+def near2(raw2):
+    """solution 2: the field's rate around a reversal on the cone, and the center's second burst in the time at which its light arrives"""
+    sys.path.insert(0, HERE)
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import reversal_switch as V
+    Q, rt = V.modules()
+    sys.argv = argv
+    N, rows = Q.NQ, []
+    ends = np.append(2 * np.pi * np.arange(N) / N, 2 * np.pi)
+    for name in NEAR2:
+        st = rt.load_state(os.path.join(raw2, name + ".rts"))
+        D, h, mu = float(st["D"]), st["Delta"] / 2, st["mu"]
+        g, tau, _ = V.cone(Q, st)
+        F = R2 * np.array(Q.center_rt(st).V)
+        x, y = np.append(tau, tau[0] + h) / h - tau[0] / h, np.append(g, -g[0])
+        over = lambda f, u, p: np.interp(np.mod(u, p), ends * p / (2 * np.pi), np.append(f, -f[0])) * (-1) ** np.floor(u / p)
+        X = np.linspace(0, 3, 30001)[:-1]
+        G = np.interp(np.mod(X, 1), x, y) * (-1) ** np.floor(X)
+        first = X[np.where(G[:-1] * G[1:] <= 0)[0][0]]
+        t = np.linspace(0, 6 * np.pi, 60001)[:-1]
+        late = t + (0 if MUT == "delay" else math.log(2) / mu)
+        A = np.floor(late / (2 * np.pi)) + np.interp(np.mod(late, 2 * np.pi), ends, x)
+        C = over(F, t, 2 * np.pi)
+        sign = np.sign(np.interp(first + 0.5, X, G))
+        cone = (X - first > 0.6) & (X - first < 1.2)
+        seen = (A - first > 0.7) & (A - first < 1.2)
+        u, v, a, f = X[cone] - first, sign * G[cone], A[seen] - first, sign * C[seen]
+        top = lambda q: [i for i in range(1, len(q) - 1) if q[i - 1] <= q[i] > q[i + 1]]
+        rows.append(("near2", D, 2, "zeros_on_cone", float((v[:-1] * v[1:] < 0).sum())))
+        b = max(top(f), key=lambda i: f[i], default=None)
+        if b is not None:
+            rows += [("near2", D, 2, "burst", f[b]), ("near2", D, 2, "burst_arrives", a[b])]
+        spike = top(v)
+        if spike:
+            rows.append(("near2", D, 2, "spike_at", u[spike[-1]]))
+    return rows
+
+
+def bars2(rows):
+    v = {(float(D), n): float(x) for t, D, _, n, x in rows if t == "near2"}
+    Ds = sorted({D for D, n in v if n == "spike_at"})
+    return sum(abs(v.get((D, "burst_arrives"), 9) - v[D, "spike_at"]) > 0.01 for D in Ds) + (len(Ds) != 5) + (v[min(D for D, _ in v), "zeros_on_cone"] != 3)
+
+
 def bars3(rows):
     v = {(D, n): float(x) for t, D, _, n, x in rows if t == "near3"}
     Ds = sorted({float(D) for D, n in v if n == "spike_at"})
@@ -137,26 +211,27 @@ def bars3(rows):
 
 if __name__ == "__main__":
     todo = sys.argv[1] if len(sys.argv) > 1 else ""
-    raw = next((a for a in sys.argv[2:] if not a.startswith("--")), None)
-    if todo not in ("write", "check") or todo == "write" and (MUT or not raw) or MUT == "delay" and not raw:
+    dirs = [a for a in sys.argv[2:] if not a.startswith("--")]
+    if todo not in ("write", "check") or len(dirs) not in (0, 2) or todo == "write" and (MUT or not dirs) or MUT == "delay" and not dirs:
         sys.exit(__doc__)
     P = periods()
-    (A, bad1), (B, bad2) = number(P), law(P)
+    (A, bad1), (B, bad2), (S, bad4) = number(P), law(P), room(P)
     old = [(r["table"], float(r["D"]), r["solution"], r["name"], float(r["value"])) for r in csv.DictReader(open(OUT))] if todo == "check" else []
-    C = near3(raw) if raw else [r for r in old if r[0] == "near3"]
-    rows = A + B + C
+    C = near3(dirs[0]) if dirs else [r for r in old if r[0] == "near3"]
+    E2 = near2(dirs[1]) if dirs else [r for r in old if r[0] == "near2"]
+    rows = A + B + S + C + E2
     for t, D, k, n, x in rows:
-        if t != "step":
-            print(f"{t:7s} D {D:<7g} {str(k):2s} {n:34s} {x:.6g}")
-    bad = [("number", bad1), ("law", bad2), ("near3", bars3(C))]
+        if t not in ("step", "room"):
+            print(f"{t:7s} D {D:<12.9g} {str(k):2s} {n:34s} {x:.6g}")
+    bad = [("number", bad1), ("law", bad2), ("room", bad4), ("near3", bars3(C)), ("near2", bars2(E2))]
     if todo == "check" and not MUT:
-        new = {(t, round(float(D), 6), str(k), n): x for t, D, k, n, x in rows}
-        bad.append(("csv", sum(abs(new.get((t, round(D, 6), k, n), 1e9) - x) > 1e-4 * max(1, abs(x)) for t, D, k, n, x in old) + (len(new) != len(old))))
+        new = {(t, round(float(D), 9), str(k), n): x for t, D, k, n, x in rows}
+        bad.append(("csv", sum(abs(new.get((t, round(D, 9), k, n), 1e9) - x) > 1e-4 * max(1, abs(x)) for t, D, k, n, x in old) + (len(new) != len(old))))
     if todo == "write":
         with open(OUT, "w", newline="") as o:
             out = csv.writer(o, lineterminator="\n")
             out.writerow(("table", "D", "solution", "name", "value"))
-            out.writerows((t, f"{D:.9g}", k, n, f"{x:.8g}") for t, D, k, n, x in rows)
+            out.writerows((t, f"{D:.12g}", k, n, f"{x:.8g}") for t, D, k, n, x in rows)
     for n, b in bad:
         print("FAIL" if b else "ok  ", n, int(b))
     sys.exit(any(b for _, b in bad))
