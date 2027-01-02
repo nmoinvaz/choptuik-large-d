@@ -24,7 +24,7 @@ class Field:
 
     def __init__(self, n, P, w, slope=0.0, top=12.0, far=None, out=0.025, tol=1e-10, k0=0.01):
         N = len(w)
-        self.n, self.P, self.N, self.slope, self.s = n, P, N, slope, P * np.arange(N) / N
+        self.n, self.P, self.N, self.slope, self.s, self.w = n, P, N, slope, P * np.arange(N) / N, w
         m = np.arange(N // 2 + 1)
         self.iw = 2j * np.pi * m / P * np.exp(-36 * (m / (N / 2)) ** 24)
         self.iw[-1] = 0
@@ -115,6 +115,29 @@ class Field:
         self.miss = (rbb - (h + Rk) * Lb + 2 * R * (self.d(p) / 2 + self.slope / 2 + pk) ** 2) / R
 
 
+def steady():
+    """a constant rate against phi_tail of rest_wave.py, and a slow drift against the second function of rest_gain_held.drifting_core"""
+    rw, rg = near("rest_wave", "rest_gain_held")
+    zs, far, off = np.array([-0.5, 0.0, 0.3, 0.6, 1.0, 1.5, 2.2]), 0.0, 0.0
+    for n, F in ((2.0, 2.0), (2.0, 1.5), (2.5, 1.6), (3.0, 1.45)):
+        y = curves(slices(Field(n, 1.0, np.zeros(8), slope=F / math.sqrt(2), top=10), [0.0]), zs)[0]
+        miss = np.abs(y - rw.phi_tail(n, np.full(len(zs), F), zs)).max()
+        P, size, N = 160.0, 0.2, 64
+        f = Field(n, P, -size * P / (2 * np.pi * math.sqrt(2)) * np.cos(2 * np.pi * np.arange(N) / N), slope=F / math.sqrt(2), top=14)
+        up, down = curves(slices(f, [0.0, P / 2]), zs)                       # the same rate with the drift +- 2 pi size/P
+        term = (up - down) / (4 * np.pi * size / P)
+        z, _, y1 = rg.drifting_core(n, np.array([F]))
+        want = np.interp(zs, z, y1[:, 0])
+        far, off = max(far, miss), max(off, np.abs(term - want).max() / np.abs(want).max())
+        print(f"D {n + 2:g}, F {F}: the steady tail off by {miss:.1e}; drift term {np.round(term, 4)}, known {np.round(want, 4)}")
+    return 0 if verdict(far < 1e-4 and off < 1e-3, f"steady tail within {far:.1e} (bar 1e-4), drift term within {100 * off:.2f} % of its size (bar 0.1 %)") else 1
+
+
+def verdict(ok, text):
+    print(("pass: " if ok else "FAIL: ") + text)
+    return bool(ok)
+
+
 # a center: its field over the period and one rest of it
 
 def near(*names):
@@ -199,25 +222,33 @@ class Center:
         self.v = -self.t0 - self.fixed + self.sq * self.A - h / 2
 
     def slices(self, x):
-        """along the surfaces of the field that the center has at the shares x of the rest: z = ln(r/T), y - 1 and dy/dz, rows by share"""
-        F, t = self.field, self.t0 + self.h * np.asarray(x)
-        want, s, m, slope = self.at(t), t.copy(), np.arange(F.N // 2), 0.0
-        norm, out = np.where(m > 0, 2, 1) / F.N, []
-        for j in range(len(F.k) - 1):
-            def read(s, V):
-                E = np.exp(2j * np.pi / F.P * np.outer(s, m))
-                return [(E @ (np.fft.rfft(v[j])[:-1] * norm)).real for v in V]
-            s = s - slope * (F.k[j] - F.k[max(j - 1, 0)])
-            for _ in range(8):
-                a, b = read(s, F.sig[:2])
-                step = (self.up * a - want) / (self.up * b)
-                s = s - step
-                if np.abs(step).max() < 1e-12:
-                    break
-            sk, ss, lg, ls, lk, y, ys, yk = read(s, (F.sig[2], F.sig[1], F.l[0] + F.s, F.l[1], F.l[2], *F.y))
-            slope = sk / ss
-            out.append((lg - s + t, y - 1, (yk - ys * slope) / (lk - ls * slope)))
-        return [np.array(v).T for v in zip(*out)]
+        """`slices` at the shares x of the rest"""
+        return slices(self.field, self.t0 + self.h * np.asarray(x))
+
+
+def slices(F, t):
+    """along the surfaces of the field that the center has at the times t: z = ln(r/T), y - 1 and dy/dz, rows by time"""
+    t = np.asarray(t, float)
+    s, m, slope, lin = t.copy(), np.arange(F.N // 2), 0.0, math.sqrt(2) * F.slope
+    norm, out, want = np.where(m > 0, 2, 1) / F.N, [], None
+    for j in range(len(F.k) - (F.k[-1] > 50)):
+        def read(s, V):
+            E = np.exp(2j * np.pi / F.P * np.outer(s, m))
+            return [(E @ (np.fft.rfft(v[j])[:-1] * norm)).real for v in V]
+        flat = F.sig[0] - lin * F.s, F.sig[1]
+        if want is None:
+            want = math.sqrt(2) * (np.exp(2j * np.pi / F.P * np.outer(t, m)) @ (np.fft.rfft(F.w)[:-1] * norm)).real + lin * t
+        s = s - slope * (F.k[j] - F.k[max(j - 1, 0)])
+        for _ in range(8):
+            a, b = read(s, flat)
+            step = (a + lin * s - want) / b
+            s = s - step
+            if np.abs(step).max() < 1e-12:
+                break
+        sk, ss, lg, ls, lk, y, ys, yk = read(s, (F.sig[2], F.sig[1], F.l[0] + F.s, F.l[1], F.l[2], *F.y))
+        slope = sk / ss
+        out.append((lg - s + t, y - 1, (yk - ys * slope) / (lk - ls * slope)))
+    return [np.array(v).T for v in zip(*out)]
 
 
 def far_turns(h, far):
@@ -225,14 +256,22 @@ def far_turns(h, far):
     return far / 2 + 6 * h
 
 
-def curve(cut, z):
-    """y - 1 and dy/dz at ln(r/T) = z on every slice"""
+def curves(cut, zs, slope=False):
+    """y - 1, or dy/dz, on every slice at the depths zs (one row per slice)"""
     from scipy.interpolate import CubicHermiteSpline
     got = []
     for a, b, c in zip(*cut):
-        j = np.argmax(a > z)
-        got.append([CubicHermiteSpline(a[j - 1:j + 1], b[j - 1:j + 1], c[j - 1:j + 1])(z, i) for i in (0, 1)] if j else (np.nan, np.nan))
-    return np.array(got).T
+        row = []
+        for z in np.atleast_1d(zs):
+            j = np.argmax(a > z)
+            row.append(CubicHermiteSpline(a[j - 1:j + 1], b[j - 1:j + 1], c[j - 1:j + 1])(z, int(slope)) if j else np.nan)
+        got.append(row)
+    return np.array(got, float)
+
+
+def curve(cut, z):
+    """y - 1 and dy/dz at ln(r/T) = z on every slice"""
+    return np.array([curves(cut, z)[:, 0], curves(cut, z, True)[:, 0]])
 
 
 # the relation of notes/REST_LENGTH.md section 1, with the factor of the later reversals at the momentary rate
@@ -440,3 +479,7 @@ class Closed:
 
 def show(v):
     return f"{abs(v):.3f} at {np.angle(v) / 2 / math.pi:+.3f}"
+
+
+if __name__ == "__main__":
+    sys.exit({"steady": steady}[ARGS[0]]())
