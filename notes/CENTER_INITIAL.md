@@ -69,13 +69,13 @@ n²/4)(F² − 1)), is 2.9 to 3.1. Which formula gives the rate is open.
 | 5 | 0.789 | 0.862 | 0.899 | 1.083 | 1.570 | 6.771 l | 0.713 l | 0.542 l |
 | 6 | 0.793 | 0.870 | 0.915 | 1.118 | 1.644 | 6.836 l | 0.706 l | 0.532 l |
 
-- **Mass** is that inside the radius where 2m/r reaches 1/2. At the reversal the light cone holds 15, 49, 153 and 472 l.
-- **The first peak of F** is 15 % higher in solution 6 than in 3. T at the reversal makes 10 % of that.
+- **Mass** is that inside the radius where 2m/r reaches 1/2. At the reversal the light cone holds 17, 58, 188 and 596 l.
+- **The first peak of F** is 15 % higher in solution 6 than in 3. The longer T at the reversal gives 10 % of it.
 - **Where they part:** slowly from the start, and solution 3 breaks away at 4.5 to 5 l, a quarter of its rest.
 - **The field around the center** agrees too, out to the light cone: at the reversal 2m/r within 0.008 and the rate
   along the ray within 0.014. At 3.75 l before it, 0.45 in τ for solution 4, the spreads are 0.004 and 0.019. They are
   largest at 2.5 to 3 l, where the shell crosses the core, which is 4 l in size. In units of T the rate differs by up to
-  0.044. What differs by much is the place of the light cone, ln(r/l) = 4.10, 5.27, 6.42 and 7.54.
+  0.044. What differs by much is the place of the light cone, ln(r/l) = 4.25, 5.45, 6.62 and 7.78.
 - **The small difference lies outside.** With solution 3 on the part of a ray whose light arrives before the reversal
   and 6 beyond it, the center leaves like 6: ω·l = 0.868 at 1.5 l (3: 0.846, 6: 0.863). The rests before and after are
   equally long here, so it cannot be given to either of them.
@@ -91,14 +91,13 @@ solutions 3 and 4 a horizon forms, 0.7 to 1.3 in τ before the center is due to 
 
 ## 7. Open
 
-- **When the next reversal comes** is decided by the size of the one growing shape. What sets it is open.
+- **When the next reversal comes** is mostly one number, the size of the growing shape (section 4). What sets it is
+  open.
 - **The limit of T at the reversal.** The program cannot carry the common course to its end, since rounding grows to
   order one before. If the core of solution 6 kept the rate at which it shrinks at 4.5 to 5.8 l, it would end at 7.1 to
-  7.2 l. So 6.88 l, from the law L − a·e^(−h/2), is not the end of a core of constant F, or the law is not
-  final.
+  7.2 l. So 6.88 l, from the law L − a·e^(−h/2), is not the end of a core of constant F, or not final.
 - **Why e^(−h/2)** is open. A shift of the end grows like e^τ in every D and would be of order one at mid-rest. But then
-  F at a fixed time after the reversal should converge by 0.40 per solution. It does by 0.48 at τ = 0.2, 0.77 at 1 and
-  0.9 at 2.
+  F at a fixed τ after the reversal should converge by 0.40 per solution. It does by 0.48 at 0.2 and by 0.77 at 1.
 
 ## 8. Forecasts (commit ee62d572c, before any run)
 

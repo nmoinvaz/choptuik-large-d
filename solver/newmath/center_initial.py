@@ -113,7 +113,7 @@ class Solved(Course):
             sys.exit("center_exact.py is missing: give its folder with --from=")
         N = min(v for q in range(4, 14) for v in (2**q, 3 * 2 ** (q - 1), 5 * 2 ** (q - 2)) if v >= 2.6 * o.m[-1])
         t = np.outer(2 * np.pi * np.arange(N) / N, o.m)
-        o.f = ce.Field(o.n, 2 * o.h, np.cos(t) @ o.wave[0] + np.sin(t) @ o.wave[1], top=2.6 * o.h, out=0.02, tol=1e-12)
+        o.f = ce.Field(o.n, 2 * o.h, np.cos(t) @ o.wave[0] + np.sin(t) @ o.wave[1], top=2.6 * o.h, far=100.0, out=0.02, tol=1e-12)   # the last layer is the light cone
         o.q, o.norm = np.arange(N // 2), np.where(np.arange(N // 2) > 0, 2, 1) / N
 
     def read(o, s, j, V):
@@ -130,15 +130,20 @@ class Solved(Course):
     def ray(o, t):
         """rows k, ln(r/T), field less that of the center, w+, w-, 2m/r^(n-1) on the outgoing ray that leaves the center at t. Light from k arrives at t + k"""
         mid, out = o.field(t), []
-        for j, k in enumerate(o.f.k):
+        for j, k in enumerate(o.f.k[:-1]):
             sg, _, lr, a, b, y, _, _ = o.point(o.tr + t + k / 2, j)
             out.append((k, lr + t, sg - mid, a, b, y / (o.n - 1 + y)))
         return np.array(out).T
 
+    def cone(o, t):
+        """ln(r/T) and 2m/r^(n-1) where the outgoing ray that leaves the center at t meets the light cone"""
+        _, _, lr, _, _, y, _, k = o.point(o.tr + t + o.f.k[-1] / 2, len(o.f.k) - 1)
+        return lr + t, y / (o.n - 1 + y)
+
     def surface(o, t):
         """rows k, ln(r/T), w+, w-, y, arrival on the surface of the field that the center has at t; only points whose light arrives before 0.98 of the rest"""
         want, s, prev, slope, out = o.field(t), o.tr + t, 0.0, 0.0, []
-        for j, k in enumerate(o.f.k):
+        for j, k in enumerate(o.f.k[:-1]):
             s, prev = s - slope * (k - prev), k
             for _ in range(12):
                 sg, ss = o.read(s, j, o.f.sig[:2])
@@ -304,7 +309,8 @@ def rays():
             t = when(o)
             r = o.ray(t)
             z = r[1] + math.log(unit(o, t))
-            ray.append((4, k, name, "ln r of the cone", f"{z[-1]:.4f}"))
+            far = o.cone(t)[0] + math.log(unit(o, t))
+            ray.append((4, k, name, "ln r of the cone", f"{far:.4f}"))
             sp = [make_interp_spline(z, v, k=5) for v in (r[5], r[2], r[3], -r[4])]
             g = np.arange(-3, z[-1], 0.1)
             G[name, k] = {round(float(a), 1): [float(s(a)) for s in sp] for a in g}
@@ -314,7 +320,7 @@ def rays():
                 i = np.argmax(r[5] >= 0.5)
                 edge = brentq(lambda v: float(sp[0](v)) - 0.5, z[i - 1], z[i])
                 m = lambda v: math.exp(v) * float(sp[0](v)) / 2  # noqa: E731
-                vals = (("radius where 2m/r = 1/2", math.exp(edge)), ("mass inside it", m(edge)), ("mass within r = l", m(0.0)), ("mass within 2 l", m(math.log(2))), ("mass inside the light cone", m(z[-1])))
+                vals = (("radius where 2m/r = 1/2", math.exp(edge)), ("mass inside it", m(edge)), ("mass within r = l", m(0.0)), ("mass within 2 l", m(math.log(2))), ("mass inside the light cone", math.exp(far) * o.cone(t)[1] / 2))
                 mass += [(4, k, name, nm, f"{v:.5g}") for nm, v in vals]
                 print(f"solution {k}, {name[:-5]}: " + ", ".join(f"{nm} {v:.4g}" for nm, v in vals))
     ok = True
@@ -505,7 +511,6 @@ def plot():
         svg.text(x, y, title, size=15, fill=G.INK, weight="bold")
         for i, v in enumerate(text):
             svg.text(x, y + 20 + 16 * i, v, size=12)
-    get = lambda t, k, name, what=None: [(float(r["value"] if what is None else r["at"]), r) for r in rows_of(t) if r["solution"] == str(k) and name(r)]  # noqa: E731
     svg, w, h = G.Svg(1240), 500, 300
     # A: one course
     o = Course(4.0, 4)

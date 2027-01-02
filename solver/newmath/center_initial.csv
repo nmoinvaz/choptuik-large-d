@@ -1231,7 +1231,7 @@ course,4,6,5.75,omega l,2.48733
 course,4,6,5.75,beta,0.28084
 course,4,6,,time left at the reversal over l,6.83565
 course,4,6,,h,11.195863
-ray,4,3,"0.45 before, r/T",ln r of the cone,2.4222
+ray,4,3,"0.45 before, r/T",ln r of the cone,2.5856
 ray,4,3,"0.45 before, r/T = e^-3.0",2m/r,0.00669
 ray,4,3,"0.45 before, r/T = e^-3.0",field less center,-0.13693
 ray,4,3,"0.45 before, r/T = e^-3.0",rate outward,-0.14713
@@ -1452,7 +1452,7 @@ ray,4,3,"0.45 before, r/T = e^2.4",2m/r,0.49747
 ray,4,3,"0.45 before, r/T = e^2.4",field less center,2.79818
 ray,4,3,"0.45 before, r/T = e^2.4",rate outward,0.99561
 ray,4,3,"0.45 before, r/T = e^2.4",rate inward,-0.98263
-ray,4,4,"0.45 before, r/T",ln r of the cone,3.5567
+ray,4,4,"0.45 before, r/T",ln r of the cone,3.7452
 ray,4,4,"0.45 before, r/T = e^-3.0",2m/r,0.00680
 ray,4,4,"0.45 before, r/T = e^-3.0",field less center,-0.13789
 ray,4,4,"0.45 before, r/T = e^-3.0",rate outward,-0.14862
@@ -1717,7 +1717,7 @@ ray,4,4,"0.45 before, r/T = e^3.5",2m/r,0.49943
 ray,4,4,"0.45 before, r/T = e^3.5",field less center,3.87434
 ray,4,4,"0.45 before, r/T = e^3.5",rate outward,0.99936
 ray,4,4,"0.45 before, r/T = e^3.5",rate inward,-0.99611
-ray,4,5,"0.45 before, r/T",ln r of the cone,4.6831
+ray,4,5,"0.45 before, r/T",ln r of the cone,4.8985
 ray,4,5,"0.45 before, r/T = e^-3.0",2m/r,0.00679
 ray,4,5,"0.45 before, r/T = e^-3.0",field less center,-0.13762
 ray,4,5,"0.45 before, r/T = e^-3.0",rate outward,-0.14854
@@ -2026,7 +2026,7 @@ ray,4,5,"0.45 before, r/T = e^4.6",2m/r,0.49991
 ray,4,5,"0.45 before, r/T = e^4.6",field less center,4.96948
 ray,4,5,"0.45 before, r/T = e^4.6",rate outward,0.99996
 ray,4,5,"0.45 before, r/T = e^4.6",rate inward,-0.99926
-ray,4,6,"0.45 before, r/T",ln r of the cone,5.8073
+ray,4,6,"0.45 before, r/T",ln r of the cone,6.0495
 ray,4,6,"0.45 before, r/T = e^-3.0",2m/r,0.00673
 ray,4,6,"0.45 before, r/T = e^-3.0",field less center,-0.13705
 ray,4,6,"0.45 before, r/T = e^-3.0",rate outward,-0.14802
@@ -2383,7 +2383,7 @@ ray,4,6,"0.45 before, r/T = e^5.8",2m/r,0.49998
 ray,4,6,"0.45 before, r/T = e^5.8",field less center,6.17138
 ray,4,6,"0.45 before, r/T = e^5.8",rate outward,0.99998
 ray,4,6,"0.45 before, r/T = e^5.8",rate inward,-0.99986
-ray,4,3,"3.75 l before, r/l",ln r of the cone,4.7137
+ray,4,3,"3.75 l before, r/l",ln r of the cone,4.8778
 ray,4,3,"3.75 l before, r/l = e^-3.0",2m/r,0.00006
 ray,4,3,"3.75 l before, r/l = e^-3.0",field less center,-0.01260
 ray,4,3,"3.75 l before, r/l = e^-3.0",rate outward,-0.01269
@@ -2696,7 +2696,7 @@ ray,4,3,"3.75 l before, r/l = e^4.7",2m/r,0.49723
 ray,4,3,"3.75 l before, r/l = e^4.7",field less center,2.72815
 ray,4,3,"3.75 l before, r/l = e^4.7",rate outward,0.99540
 ray,4,3,"3.75 l before, r/l = e^4.7",rate inward,-0.98083
-ray,4,4,"3.75 l before, r/l",ln r of the cone,5.8939
+ray,4,4,"3.75 l before, r/l",ln r of the cone,6.0823
 ray,4,4,"3.75 l before, r/l = e^-3.0",2m/r,0.00003
 ray,4,4,"3.75 l before, r/l = e^-3.0",field less center,-0.01241
 ray,4,4,"3.75 l before, r/l = e^-3.0",rate outward,-0.01246
@@ -3053,7 +3053,7 @@ ray,4,4,"3.75 l before, r/l = e^5.8",2m/r,0.49941
 ray,4,4,"3.75 l before, r/l = e^5.8",field less center,3.83720
 ray,4,4,"3.75 l before, r/l = e^5.8",rate outward,0.99938
 ray,4,4,"3.75 l before, r/l = e^5.8",rate inward,-0.99590
-ray,4,5,"3.75 l before, r/l",ln r of the cone,7.0386
+ray,4,5,"3.75 l before, r/l",ln r of the cone,7.2538
 ray,4,5,"3.75 l before, r/l = e^-3.0",2m/r,0.00001
 ray,4,5,"3.75 l before, r/l = e^-3.0",field less center,-0.01228
 ray,4,5,"3.75 l before, r/l = e^-3.0",rate outward,-0.01230
@@ -3458,7 +3458,7 @@ ray,4,5,"3.75 l before, r/l = e^7.0",2m/r,0.49992
 ray,4,5,"3.75 l before, r/l = e^7.0",field less center,5.04538
 ray,4,5,"3.75 l before, r/l = e^7.0",rate outward,0.99996
 ray,4,5,"3.75 l before, r/l = e^7.0",rate inward,-0.99933
-ray,4,6,"3.75 l before, r/l",ln r of the cone,8.1694
+ray,4,6,"3.75 l before, r/l",ln r of the cone,8.4114
 ray,4,6,"3.75 l before, r/l = e^-3.0",2m/r,0.00000
 ray,4,6,"3.75 l before, r/l = e^-3.0",field less center,-0.01218
 ray,4,6,"3.75 l before, r/l = e^-3.0",rate outward,-0.01220
@@ -3907,7 +3907,7 @@ ray,4,6,"3.75 l before, r/l = e^8.1",2m/r,0.49998
 ray,4,6,"3.75 l before, r/l = e^8.1",field less center,6.15194
 ray,4,6,"3.75 l before, r/l = e^8.1",rate outward,0.99998
 ray,4,6,"3.75 l before, r/l = e^8.1",rate inward,-0.99985
-ray,4,3,"at the reversal, r/T",ln r of the cone,2.2734
+ray,4,3,"at the reversal, r/T",ln r of the cone,2.4242
 ray,4,3,"at the reversal, r/T = e^-3.0",2m/r,0.00341
 ray,4,3,"at the reversal, r/T = e^-3.0",field less center,0.06576
 ray,4,3,"at the reversal, r/T = e^-3.0",rate outward,0.12840
@@ -4120,7 +4120,7 @@ ray,4,3,"at the reversal, r/T = e^2.2",2m/r,0.49901
 ray,4,3,"at the reversal, r/T = e^2.2",field less center,4.57950
 ray,4,3,"at the reversal, r/T = e^2.2",rate outward,0.99388
 ray,4,3,"at the reversal, r/T = e^2.2",rate inward,-0.99930
-ray,4,4,"at the reversal, r/T",ln r of the cone,3.3864
+ray,4,4,"at the reversal, r/T",ln r of the cone,3.5637
 ray,4,4,"at the reversal, r/T = e^-3.0",2m/r,0.00436
 ray,4,4,"at the reversal, r/T = e^-3.0",field less center,0.07457
 ray,4,4,"at the reversal, r/T = e^-3.0",rate outward,0.14470
@@ -4377,7 +4377,7 @@ ray,4,4,"at the reversal, r/T = e^3.3",2m/r,0.49987
 ray,4,4,"at the reversal, r/T = e^3.3",field less center,5.74749
 ray,4,4,"at the reversal, r/T = e^3.3",rate outward,0.99911
 ray,4,4,"at the reversal, r/T = e^3.3",rate inward,-0.99969
-ray,4,5,"at the reversal, r/T",ln r of the cone,4.5029
+ray,4,5,"at the reversal, r/T",ln r of the cone,4.7078
 ray,4,5,"at the reversal, r/T = e^-3.0",2m/r,0.00483
 ray,4,5,"at the reversal, r/T = e^-3.0",field less center,0.07853
 ray,4,5,"at the reversal, r/T = e^-3.0",rate outward,0.15209
@@ -4682,7 +4682,7 @@ ray,4,5,"at the reversal, r/T = e^4.5",2m/r,0.49998
 ray,4,5,"at the reversal, r/T = e^4.5",field less center,6.97765
 ray,4,5,"at the reversal, r/T = e^4.5",rate outward,0.99995
 ray,4,5,"at the reversal, r/T = e^4.5",rate inward,-1.00001
-ray,4,6,"at the reversal, r/T",ln r of the cone,5.6221
+ray,4,6,"at the reversal, r/T",ln r of the cone,5.8544
 ray,4,6,"at the reversal, r/T = e^-3.0",2m/r,0.00503
 ray,4,6,"at the reversal, r/T = e^-3.0",field less center,0.08014
 ray,4,6,"at the reversal, r/T = e^-3.0",rate outward,0.15517
@@ -5031,7 +5031,7 @@ ray,4,6,"at the reversal, r/T = e^5.6",2m/r,0.50000
 ray,4,6,"at the reversal, r/T = e^5.6",field less center,8.09128
 ray,4,6,"at the reversal, r/T = e^5.6",rate outward,0.99999
 ray,4,6,"at the reversal, r/T = e^5.6",rate inward,-1.00000
-ray,4,3,"at the reversal, r/l",ln r of the cone,4.0970
+ray,4,3,"at the reversal, r/l",ln r of the cone,4.2478
 ray,4,3,"at the reversal, r/l = e^-3.0",2m/r,0.00007
 ray,4,3,"at the reversal, r/l = e^-3.0",field less center,0.00180
 ray,4,3,"at the reversal, r/l = e^-3.0",rate outward,0.00347
@@ -5316,7 +5316,7 @@ ray,4,3,"at the reversal, r/l = e^4.0",2m/r,0.49910
 ray,4,3,"at the reversal, r/l = e^4.0",field less center,4.55601
 ray,4,3,"at the reversal, r/l = e^4.0",rate outward,0.99482
 ray,4,3,"at the reversal, r/l = e^4.0",rate inward,-0.99933
-ray,4,4,"at the reversal, r/l",ln r of the cone,5.2736
+ray,4,4,"at the reversal, r/l",ln r of the cone,5.4508
 ray,4,4,"at the reversal, r/l = e^-3.0",2m/r,0.00012
 ray,4,4,"at the reversal, r/l = e^-3.0",field less center,0.00185
 ray,4,4,"at the reversal, r/l = e^-3.0",rate outward,0.00345
@@ -5649,7 +5649,7 @@ ray,4,4,"at the reversal, r/l = e^5.2",2m/r,0.49986
 ray,4,4,"at the reversal, r/l = e^5.2",field less center,5.76031
 ray,4,4,"at the reversal, r/l = e^5.2",rate outward,0.99908
 ray,4,4,"at the reversal, r/l = e^5.2",rate inward,-0.99969
-ray,4,5,"at the reversal, r/l",ln r of the cone,6.4156
+ray,4,5,"at the reversal, r/l",ln r of the cone,6.6205
 ray,4,5,"at the reversal, r/l = e^-3.0",2m/r,0.00015
 ray,4,5,"at the reversal, r/l = e^-3.0",field less center,0.00187
 ray,4,5,"at the reversal, r/l = e^-3.0",rate outward,0.00344
@@ -6030,7 +6030,7 @@ ray,4,5,"at the reversal, r/l = e^6.4",2m/r,0.49998
 ray,4,5,"at the reversal, r/l = e^6.4",field less center,6.96494
 ray,4,5,"at the reversal, r/l = e^6.4",rate outward,0.99996
 ray,4,5,"at the reversal, r/l = e^6.4",rate inward,-1.00001
-ray,4,6,"at the reversal, r/l",ln r of the cone,7.5443
+ray,4,6,"at the reversal, r/l",ln r of the cone,7.7766
 ray,4,6,"at the reversal, r/l = e^-3.0",2m/r,0.00016
 ray,4,6,"at the reversal, r/l = e^-3.0",field less center,0.00188
 ray,4,6,"at the reversal, r/l = e^-3.0",rate outward,0.00343
@@ -6455,7 +6455,7 @@ ray,4,6,"at the reversal, r/l = e^7.5",2m/r,0.50000
 ray,4,6,"at the reversal, r/l = e^7.5",field less center,8.06913
 ray,4,6,"at the reversal, r/l = e^7.5",rate outward,0.99999
 ray,4,6,"at the reversal, r/l = e^7.5",rate inward,-1.00000
-ray,4,3,"2 l after, r/l",ln r of the cone,3.2627
+ray,4,3,"2 l after, r/l",ln r of the cone,3.4054
 ray,4,3,"2 l after, r/l = e^-3.0",2m/r,0.00059
 ray,4,3,"2 l after, r/l = e^-3.0",field less center,0.04222
 ray,4,3,"2 l after, r/l = e^-3.0",rate outward,0.04221
@@ -6708,7 +6708,7 @@ ray,4,3,"2 l after, r/l = e^3.2",2m/r,0.49603
 ray,4,3,"2 l after, r/l = e^3.2",field less center,4.14501
 ray,4,3,"2 l after, r/l = e^3.2",rate outward,0.97431
 ray,4,3,"2 l after, r/l = e^3.2",rate inward,-0.99815
-ray,4,4,"2 l after, r/l",ln r of the cone,4.4327
+ray,4,4,"2 l after, r/l",ln r of the cone,4.6020
 ray,4,4,"2 l after, r/l = e^-3.0",2m/r,0.00059
 ray,4,4,"2 l after, r/l = e^-3.0",field less center,0.04245
 ray,4,4,"2 l after, r/l = e^-3.0",rate outward,0.04243
@@ -7009,7 +7009,7 @@ ray,4,4,"2 l after, r/l = e^4.4",2m/r,0.49971
 ray,4,4,"2 l after, r/l = e^4.4",field less center,5.35253
 ray,4,4,"2 l after, r/l = e^4.4",rate outward,0.99674
 ray,4,4,"2 l after, r/l = e^4.4",rate inward,-0.99979
-ray,4,5,"2 l after, r/l",ln r of the cone,5.5650
+ray,4,5,"2 l after, r/l",ln r of the cone,5.7625
 ray,4,5,"2 l after, r/l = e^-3.0",2m/r,0.00061
 ray,4,5,"2 l after, r/l = e^-3.0",field less center,0.04289
 ray,4,5,"2 l after, r/l = e^-3.0",rate outward,0.04288
@@ -7354,7 +7354,7 @@ ray,4,5,"2 l after, r/l = e^5.5",2m/r,0.49993
 ray,4,5,"2 l after, r/l = e^5.5",field less center,6.46695
 ray,4,5,"2 l after, r/l = e^5.5",rate outward,0.99976
 ray,4,5,"2 l after, r/l = e^5.5",rate inward,-0.99991
-ray,4,6,"2 l after, r/l",ln r of the cone,6.6839
+ray,4,6,"2 l after, r/l",ln r of the cone,6.9091
 ray,4,6,"2 l after, r/l = e^-3.0",2m/r,0.00062
 ray,4,6,"2 l after, r/l = e^-3.0",field less center,0.04332
 ray,4,6,"2 l after, r/l = e^-3.0",rate outward,0.04333
@@ -7763,42 +7763,42 @@ mass,4,3,"at the reversal, r/l",radius where 2m/r = 1/2,2.8788
 mass,4,3,"at the reversal, r/l",mass inside it,0.7197
 mass,4,3,"at the reversal, r/l",mass within r = l,0.067442
 mass,4,3,"at the reversal, r/l",mass within 2 l,0.38974
-mass,4,3,"at the reversal, r/l",mass inside the light cone,14.998
+mass,4,3,"at the reversal, r/l",mass inside the light cone,17.382
 mass,4,4,"at the reversal, r/l",radius where 2m/r = 1/2,2.8792
 mass,4,4,"at the reversal, r/l",mass inside it,0.7198
 mass,4,4,"at the reversal, r/l",mass within r = l,0.067919
 mass,4,4,"at the reversal, r/l",mass within 2 l,0.39105
-mass,4,4,"at the reversal, r/l",mass inside the light cone,48.76
+mass,4,4,"at the reversal, r/l",mass inside the light cone,58.19
 mass,4,5,"at the reversal, r/l",radius where 2m/r = 1/2,2.8524
 mass,4,5,"at the reversal, r/l",mass inside it,0.71311
 mass,4,5,"at the reversal, r/l",mass within r = l,0.068593
 mass,4,5,"at the reversal, r/l",mass within 2 l,0.39413
-mass,4,5,"at the reversal, r/l",mass inside the light cone,152.83
+mass,4,5,"at the reversal, r/l",mass inside the light cone,187.57
 mass,4,6,"at the reversal, r/l",radius where 2m/r = 1/2,2.8234
 mass,4,6,"at the reversal, r/l",mass inside it,0.70586
 mass,4,6,"at the reversal, r/l",mass within r = l,0.069209
 mass,4,6,"at the reversal, r/l",mass within 2 l,0.39716
-mass,4,6,"at the reversal, r/l",mass inside the light cone,472.48
+mass,4,6,"at the reversal, r/l",mass inside the light cone,596.01
 mass,4,3,"2 l after, r/l",radius where 2m/r = 1/2,2.1534
 mass,4,3,"2 l after, r/l",mass inside it,0.53834
 mass,4,3,"2 l after, r/l",mass within r = l,0.099408
 mass,4,3,"2 l after, r/l",mass within 2 l,0.47814
-mass,4,3,"2 l after, r/l",mass inside the light cone,6.4609
+mass,4,3,"2 l after, r/l",mass inside the light cone,7.3548
 mass,4,4,"2 l after, r/l",radius where 2m/r = 1/2,2.1928
 mass,4,4,"2 l after, r/l",mass inside it,0.5482
 mass,4,4,"2 l after, r/l",mass within r = l,0.099695
 mass,4,4,"2 l after, r/l",mass within 2 l,0.47356
-mass,4,4,"2 l after, r/l",mass inside the light cone,21.024
+mass,4,4,"2 l after, r/l",mass inside the light cone,24.863
 mass,4,5,"2 l after, r/l",radius where 2m/r = 1/2,2.1669
 mass,4,5,"2 l after, r/l",mass inside it,0.54173
 mass,4,5,"2 l after, r/l",mass within r = l,0.1022
 mass,4,5,"2 l after, r/l",mass within 2 l,0.47775
-mass,4,5,"2 l after, r/l",mass inside the light cone,65.272
+mass,4,5,"2 l after, r/l",mass inside the light cone,79.508
 mass,4,6,"2 l after, r/l",radius where 2m/r = 1/2,2.1278
 mass,4,6,"2 l after, r/l",mass inside it,0.53195
 mass,4,6,"2 l after, r/l",mass within r = l,0.10496
 mass,4,6,"2 l after, r/l",mass within 2 l,0.48333
-mass,4,6,"2 l after, r/l",mass inside the light cone,199.86
+mass,4,6,"2 l after, r/l",mass inside the light cone,250.33
 thrown,4,4,0.17,w+ less 1 at r = 1.8 T,0.03799
 thrown,4,4,0.17,straight from the start,-0.00530
 thrown,4,4,0.2,w+ less 1 at r = 1.8 T,0.04698
@@ -7814,7 +7814,7 @@ thrown,4,4,0.4,straight from the start,0.00200
 thrown,4,4,0.45,w+ less 1 at r = 1.8 T,0.11804
 thrown,4,4,0.45,straight from the start,0.00420
 thrown,4,4,0.5,w+ less 1 at r = 1.8 T,0.12703
-thrown,4,4,0.5,straight from the start,0.00430
+thrown,4,4,0.5,straight from the start,0.00429
 thrown,4,6,0.17,w+ less 1 at r = 1.8 T,0.02764
 thrown,4,6,0.17,straight from the start,-0.02419
 thrown,4,6,0.2,w+ less 1 at r = 1.8 T,0.03845
@@ -8026,28 +8026,28 @@ pair curve,4,4,0.35,F,2.54073
 pair curve,4,4,0.36,F,2.78513
 pair curve,4,4,0.37,F,3.40477
 join,4,3,0.15,rms of the field left out,0.00285
-join,4,3,0.15,solved ray,reversal -0.0011 late
+join,4,3,0.15,solved ray,reversal -0.0026 late
 join,4,3,0.15,joined ray,"horizon, no reversal, 1.28 before it"
 join,4,3,0.3,rms of the field left out,0.00645
-join,4,3,0.3,solved ray,reversal -0.0032 late
+join,4,3,0.3,solved ray,reversal -0.0033 late
 join,4,3,0.3,joined ray,"horizon, no reversal, 1.00 before it"
 join,4,3,0.45,rms of the field left out,0.01136
-join,4,3,0.45,solved ray,reversal -0.0036 late
+join,4,3,0.45,solved ray,reversal -0.0007 late
 join,4,3,0.45,joined ray,"horizon, no reversal, 0.95 before it"
 join,4,3,0.6,rms of the field left out,0.03186
-join,4,3,0.6,solved ray,reversal -0.0021 late
+join,4,3,0.6,solved ray,reversal -0.0016 late
 join,4,3,0.6,joined ray,"horizon, no reversal, 0.68 before it"
 join,4,4,0.3,rms of the field left out,0.00282
-join,4,4,0.3,solved ray,reversal -0.0005 late
+join,4,4,0.3,solved ray,reversal -0.0011 late
 join,4,4,0.3,joined ray,"horizon, no reversal, 1.21 before it"
 join,4,4,0.45,rms of the field left out,0.00452
-join,4,4,0.45,solved ray,reversal -0.0002 late
+join,4,4,0.45,solved ray,reversal -0.0036 late
 join,4,4,0.45,joined ray,"horizon, no reversal, 1.16 before it"
 join,4,4,0.6,rms of the field left out,0.01088
-join,4,4,0.6,solved ray,reversal -0.0068 late
+join,4,4,0.6,solved ray,reversal -0.0026 late
 join,4,4,0.6,joined ray,"horizon, no reversal, 1.08 before it"
 join,4,4,0.7,rms of the field left out,0.02615
-join,4,4,0.7,solved ray,reversal -0.0011 late
+join,4,4,0.7,solved ray,reversal -0.0018 late
 join,4,4,0.7,joined ray,"horizon, no reversal, 0.75 before it"
 swap,4,3,"6 outside from 1.5 l before, x 1 l",omega l,0.7967
 swap,4,3,"6 outside from 1.5 l before, x 1 l",own,0.7807
