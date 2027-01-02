@@ -9,7 +9,7 @@ center's harmonics 3..M and the conditions are harmonics 3..M of Y_(J+1); the fi
   miss_branch.py acheck STATES EXE OUT.csv [--mutate=dead]  A moves the field; a second code gives the same g
   miss_branch.py pick OUT DIR [DIR]                          states n1 .. n22 for the higher lines
   miss_branch.py scan STATES EXE OUT.csv ROOTS.csv [--mutate=shift]    many starts at 30 points of the map
-  miss_branch.py bound STATES EXE OUT.csv [--points=x:r,..] [--mutate=far]    how far a contraction reaches
+  miss_branch.py bound STATES EXE OUT.csv [--points=x:r,..] [--bits=212] [--mutate=far]    how far a contraction reaches
   miss_branch.py zeros STATES EXE OUT.csv [--mutate=short]   zeros of g near solutions 8, 9, 10, and its winding round them
   miss_branch.py line STATES EXE OUT.csv [--size=1.8,..] [--x=2:5.5:0.05] [--J=44] [--M=13] [--top=5] [--procs=4]
   miss_branch.py fit LINE.csv [...] [--mutate=oneway]       turning and backward-turning parts of g along a line
@@ -23,6 +23,7 @@ The data:
   miss_branch.py plant STATES EXE WORK/target/release/ladder data/miss_branch_planted.csv
   miss_branch.py scan STATES EXE data/miss_branch.csv data/miss_branch_roots.csv
   miss_branch.py bound STATES EXE data/miss_branch_bound.csv --points=3.5:1.2,0.5:-2.4,5.5:2.4,0.5:2.4,5.5:-2.4,3.5:0
+  miss_branch.py bound STATES EXE data/miss_branch_bound_bits.csv --points=5.5:-2.4,5.5:2.4 --bits=320
   miss_branch.py line STATES EXE data/miss_line_J30.csv --J=30
   miss_branch.py line STATES EXE data/miss_line_J44.csv
   miss_branch.py line STATES EXE data/miss_line_J60.csv --J=60
@@ -755,9 +756,9 @@ def bound_at(job):
     import mpmath
 
     x, r, w, b, y0 = job
-    M, J, bits = m.M, m.J, 212
+    M, J, bits = m.M, m.J, int(OPT.get("bits", 212))
     mpmath.mp.prec = bits
-    y, _, last = polish(y0, b, w, M, J)
+    y, _, last = polish(y0, b, w, M, J, bits)
     with gmpy2.context(gmpy2.get_context(), precision=bits):
         y = [gmpy2.mpc(v) for v in y]
         for _ in range(3):
