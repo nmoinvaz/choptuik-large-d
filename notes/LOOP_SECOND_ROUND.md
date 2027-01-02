@@ -144,12 +144,107 @@ seen in the numbers and is **not derived**. It is not r^(−n/2).
 - **Two areas.** The closed form c_t takes the area w of a reversal from the solved field, the calculation takes w₀.
   In c_t that makes 5 % at h = 3.85, 2.5 % at 4.5 and 0.9 % at solution 3 (*by hand*, not in the program).
 
+## 7. The solved field along a closed curve: forecast, 2027-01-02 09:10 UTC
+
+Written before the first field was read. Known then: the texts of another session, that on ln(r/T) = 0.5 to 0.9 the
+wave is not small (rms of y − 1 is 0.14 at D 4), that an open end drops 0.1 to 0.2 of the gain, and sections 5 and 6.
+
+**What a closed curve says.** The region lies in one rest. Its sides are the curve ln(r/T) = z and two lines out to the
+light cone, at the distance 1.5 from the last and from the next reversal. I take these two lines and not lines of fixed
+field, since a line of fixed field from the start or the end of a rest crosses a reversal before it gets to the cone,
+and the field there is no small wave. W is the solved r^(n/2)(y − 1) less the exact tails of both reversals. If W is a
+linear wave between the curve and the cone, then
+
+```
+(curve + line at the end − line at the start) / closed form of the tails = S − c/c_t .
+```
+
+The ray on which a held field is pushed runs through this region, so c comes back. At a solution the left side is S
+alone. S is the one term of second order that is known, the potential of each reversal on the tail of the other. So
+**1 + left side − S is a second measurement of the gain 1 − c/c_t. It uses the field and not the push,** and no model of
+the core. Nothing is fitted.
+
+**Checked first** (`loop_closed_curve.py planted`): for plane waves without reversals and for a smooth wave that obeys
+the equation with the reversals in it, the left side vanishes within 3×10⁻³ of its largest side.
+
+**Forecast.**
+
+1. *Far out* (the curve ends at most 1.1 before the cone) it returns the measured gain within 0.03 at 24 or more of the
+   28 fields. At h = 3.85 up to 0.05, since c_t takes the area w and the weight w₀.
+2. *At z = 0.7* it does not: misses of 0.05 to 0.2, smaller for longer rests. At z = 1.5 something between.
+3. The three depths differ by the second order of W between them. If far out fails too, linear theory is not complete.
+
+## 8. The solved field along a closed curve: outcome
+
+`loop_closed_curve.py run` and `table`. 22 of the 28 fields can be read. For rests longer than h = 5.7 the finite part
+at the cone asks for more digits than the stored states have, so solution 4 and its neighbors stay open.
+
+| half period | fields | rms miss of the gain that comes back | of the gain calculated from the center |
+|---|---|---|---|
+| 3.85 | 5 | 0.168 | 0.283 |
+| 4.17 to 4.58 | 9 | 0.146 | 0.355 |
+| 4.81 to 5.08 | 6 | 0.069 | 0.182 |
+| 5.35 and 5.66 | 2 | 0.098 | 0.194 |
+| all | 22 | **0.132** | 0.287 |
+
+| field (h, A) | measured | comes back from the solved field |
+|---|---|---|
+| solution 2 | 1.00 at 0.00 | 1.23 at −0.02 |
+| 3.848, 4.496 | 0.31 at −0.09 | 0.33 at −0.13 |
+| 3.848, 4.676 | 0.13 at −0.03 | 0.13 at −0.16 |
+| 4.505, 4.811 | 0.69 at −0.42 | 0.76 at −0.43 |
+| 4.809, 5.049 | 0.92 at +0.44 | 0.91 at +0.44 |
+| 4.938, 5.750 | 0.43 at +0.12 | 0.36 at +0.13 |
+| 5.075, 6.005 | 0.34 at +0.03 | 0.30 at +0.03 |
+| solution 3 | 1.00 at 0.00 | 0.94 at +0.01 |
+
+- **The forecast of 0.03 is missed:** one field of 22 is within it. Linear theory is not complete at this level.
+- **But the solved field does know c.** The gain comes back round the whole turn without the push being told, and with
+  the values of the neighboring field in its place the miss is 0.67 (`table --mutate=swap`).
+- **The larger part of the gap is the model of the center,** 0.287 against 0.132: the tail of a drifting core, the cut
+  ends and the weight by passages. The other part is beyond linear theory. It falls with longer rests.
+- **Depth.** From ln(r/T) = 1.5 to the farthest curve, 0.5 inside the cone, the answer moves by 0.06 to 0.10 at seven
+  fields between h = 4.5 and 4.8 and at h = 5.35, and by 0.01 to 0.03 at the others. At the first ones a part of the
+  miss is thus made between these curves. The rest stays at every depth, so it is made still farther out or along the
+  two lines. Where exactly is not settled.
+- **Not read: the curve at 0.7.** The weight grows too fast inward there. At 1.1 a first run gave answers 0.07 to 0.1
+  away from those at 1.5. So point 2 of the forecast is open.
+- **The area w of each field in c_t** (one line, `table`): the rms goes from 0.132 to 0.114. It has the right sign and
+  is a small part of the miss.
+
+**What was changed after the forecast,** and after the first numbers of solutions 2 and 3 were seen. None of it is a
+fit.
+
+1. *The variable.* The answer hung on where the two lines stood, 1.26 to 0.96 at solution 2. The reason is that y near a
+   reversal, at given r and φ, is not the variable of the master equation of REST_WAVE.md. Instead
+
+```math
+\Phi = r^{n/2}\,\frac{(1+\mathrm{sech}^2\chi/n)^2}{\tanh|\chi|}\;\delta y\big|_{r,\phi},\qquad
+\Phi_{\mathcal T\mathcal T}=\Phi_{XX}+\Big[2-\frac n4+\frac2{\sinh^2\chi}-\frac3{4\cosh^2\chi}\Big]\Phi .
+```
+
+   It was found from numbers and then checked against the linearized field equations at n = 1.4, 2, 3, 4 and 6 and three
+   waves each, within 2×10⁻⁷ (`front`; another power or another coefficient fails). It is not proved. The potential does
+   not depend on n.
+
+2. *The cross term* of the two reversals follows from the same equation, 43.4 e^(−2χ₀−2χ₁) in leading order at n = 2. It
+   replaces S.
+3. *The lines* stand 2.0 to 2.2 after the last reversal and 1.15 to 2.2 before the next, so that the ray of the push
+   stays between them at the cone.
+
+**The solved field obeys this equation** (`obeys`). At solution 3, on lines 1.3 to 2 from a reversal, what is left of
+the equation is 0.9 to 1.4 % of its mass term, and 3 to 19 % of its potential term. Without the cross term it is 40 to
+90 % of the mass term after the last reversal. At solution 2 it is 6 to 55 %: there the two reversals are too close.
+
+Planted linear waves close within 2×10⁻³ (`planted`; the potential reversed or mass 2 fail). An answer of mine before
+these changes, 1.00 at solution 3, is withdrawn: it is 0.94.
+
 ## NEXT
 
-1. **The decisive test needs no model of the core.** Take y from the 28 states (raw3, folder I1326-gainheld-mac) along a
-   closed curve over a whole half period, subtract the tails of the two neighboring reversals, and integrate it against
-   `Dual` of loop_second_round.py. If that gives the measured 1 − c/c_t, linear theory is complete and the gap is the
-   drifting core and the cut ends. If not, the gap is of second order in the wave.
-2. Use the area w of each field in place of w₀ in λ, in `Dual` and in rest_length.target.
-3. Derive e^(−nh/(n + 1)) for the tails' part.
-4. `write` takes about 2 minutes per case on three processes. rest_gain_held_course.csv has all it needs.
+1. The part of second order in the wave, from the field itself: what `obeys` leaves over, integrated against the weight
+   over the region. It should be 0.07 at solution 3 and 0.2 at solution 2.
+2. k_all of section 3 again with the variable of section 8. Its curve begins 1 before the last reversal, where y − 1 is
+   not the variable of the potential used there.
+3. Solution 4 and the rests from h = 5.7 on need states with more digits near the cone.
+4. Derive e^(−nh/(n + 1)) for the tails' part, and the variable of section 8 by hand.
+5. `run` takes about 20 seconds per state, `write` of loop_second_round.py 2 minutes per case on three processes.

@@ -56,12 +56,14 @@ def rise(u):
 class Dual:
     """phi and its slopes inside the light cone up to U v = top"""
 
-    def __init__(q, n, h, top, on=1.0, m2=None, N=96, width=0.3, part=0.45, order=36, rtol=1e-11):
+    def __init__(q, n, h, top, on=1.0, m2=None, N=96, width=0.3, part=0.45, order=36, rtol=1e-11, lam=None, V=None):
+        """lam: another index; 0 gives a wave that is smooth at the cone. V: another potential"""
+        q.V = V or well
         import mpmath as mp
         from scipy.integrate import solve_ivp
         q.d, q.a, q.N, q.on, q.width = n * h / 2, math.atanh(1 / math.sqrt(n + 1)), N, on, width
         q.m2, w0 = 2 - n / 4 if m2 is None else m2, 2 * q.a
-        q.lam, q.z0 = complex(q.d, math.pi) / w0, math.log(2 * q.d) - q.a
+        q.lam, q.z0 = complex(q.d, math.pi) / w0 if lam is None else lam, math.log(2 * q.d) - q.a
         q.z, j = q.z0 + w0 * np.arange(N) / N, np.fft.fftfreq(N, 1 / N)
         q.ik, cut = 2j * np.pi * j / w0, np.abs(j) < N / 3
         far = math.exp(-2 * w0)
@@ -89,7 +91,7 @@ class Dual:
             return q.d - (np.exp(q.z) * c - R / np.exp(q.z) / c) / 2
         if not q.on:
             return q.m2 + 0 * q.z
-        return q.m2 + q.on * sum(well(to(j)) * rise(to(j + 1) / q.width) * rise(-to(j - 1) / q.width) for j in lines)
+        return q.m2 + q.on * sum(q.V(to(j)) * rise(to(j + 1) / q.width) * rise(-to(j - 1) / q.width) for j in lines)
 
     def parts(q, U, v):
         """G, H = R G_R - lam G, and the slope of G in ln U"""
@@ -106,7 +108,7 @@ class Dual:
         """phi, d phi/dX, d phi/dT"""
         U, v = T - X, -X - T
         G, H, Gz = q.parts(U, v)
-        p = q.norm * np.exp(-q.lam * np.log(v))
+        p = q.norm * np.exp(-q.lam * np.log(np.maximum(v, 1e-300)))
         dv, dU = p * H / v, p * (Gz + H + q.lam * G) / U
         return p * G, -dU - dv, dU - dv
 
