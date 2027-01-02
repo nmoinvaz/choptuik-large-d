@@ -289,6 +289,14 @@ def solve(state, items):
         assert src.count(a) == 1
         src = src.replace(a, b)
     exec(src, tail.__dict__)
+
+    def reading(Y, a, w, read=tail.reading):
+        J = len(Y) - 2
+        if any(abs(Y[j + 1, 0]) > np.exp(20) for j in range(J, max(J - 200, 0), -5)):
+            return read(Y, a, w)
+        print("no power above e^20, not read", flush=True)
+
+    tail.reading = reading
     lc.EXE = os.path.abspath(OPT.get("exe", f"{HERE}/ladder/target/release/ladder"))
     os.makedirs(keep, exist_ok=True)
     tail.OPT.update({"m": str(M), "path": f"{J},{M}", "threads": "1", "tol": "1e-14", "keep": keep})
