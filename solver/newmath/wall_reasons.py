@@ -8,8 +8,9 @@ start, the start's residual split into the cone series and the points, the itera
   killed by the walker    the walker stopped a solve that fell by under 20 % over three steps
   iteration cap           the solve used its iterations (10 unless the solve has it=), the residual ending above 1e-22
   newton stopped          fewer iterations than the cap: the line search found no decrease
---check compares the rows with the CSV and exits 1 on a difference; --mutate=floor counts 1e-18 as the floor, so that
---check must exit 1 on the logs that have a solve ending between 1e-22 and 1e-18.
+--floor=X sets the floor (default 1e-22).
+--check compares the rows with the CSV and exits 1 on a difference; --mutate=floor counts 1e-15 as the floor, so that
+--check must exit 1 on the logs that have a solve ending between the floor and 1e-15.
 """
 import os
 import re
@@ -18,7 +19,7 @@ import sys
 IT = re.compile(r"\s+it (\d+) residual (\S+) \(points (\S+) series (\S+)\) -> (\S+) step (\S+) of (\S+) dh")
 KW = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "1") for a in sys.argv[1:] if a.startswith("--"))
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
-FLOOR = 1e-18 if KW.get("mutate") == "floor" else 1e-22
+FLOOR = 1e-15 if KW.get("mutate") == "floor" else float(KW.get("floor", "1e-22"))
 HEAD = "log,D,step,states,R0,R0_series,R0_points,iters,final,last_lam,why"
 
 

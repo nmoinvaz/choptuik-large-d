@@ -8,8 +8,9 @@ OUTDIR/walk_s<SOL>_<GRID>.log. Environment:
   FLOW_BIN   the program              SOLVE    extra keys of the solve, e.g. "it=30 max=1.0"
   CMIN       the predict's cmin (-1.5)   KILL  1 (default) stops a solve whose first residual is above 1e3 or that falls
                                             by less than 20 % over three steps after the sixth; 0 lets it run
+  FLOOR      residual that counts as solved (1e-22)
   NSTATES    states in the start       SPACING  least gap in D between two states of the start (default 0)
-A solve counts as solved when it prints SOLVED or its residual reaches 1e-22, the floor of the arithmetic.
+A solve counts as solved when it prints SOLVED or its residual reaches FLOOR (1e-22), where the arithmetic stops.
 """
 import os
 import re
@@ -27,7 +28,7 @@ KILL = os.environ.get("KILL", "1") == "1"
 NSTATES = int(os.environ.get("NSTATES", "3"))
 SPACING = float(os.environ.get("SPACING", "0"))
 IT = re.compile(r"\s+it (\d+) residual (\S+)")
-FLOOR = 1e-22
+FLOOR = float(os.environ.get("FLOOR", "1e-22"))
 
 
 def dof(path):
