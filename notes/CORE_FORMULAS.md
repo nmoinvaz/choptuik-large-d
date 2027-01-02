@@ -280,7 +280,9 @@ Gauss's doubling of Γ turns the first into formula 10. In the second the reflec
 $`\sin^2(\frac\pi4+\frac{\pi\kappa}2)+\sin^2(\frac\pi4-\frac{\pi\kappa}2)=1`$, and $`\mathcal R=1/\sin\pi\kappa`$.
 
 **Checked:** against the Gamma functions within 10⁻¹², and by integration past χ = 0 on both sides within 10⁻⁹ at five
-κ, real and complex. With 3/5 in place of 3/4 formula 7 fails.
+κ, real and complex. With 3/5 in place of 3/4 formula 7 fails. A second session derived formulas 7 and 10 and the
+product Π from the field equations at the same time, without a look at this note or a program in common. It has the same
+potential, factor, reflected part and count of the factors (branch wip/i1326-second).
 
 ## What could be joined
 
@@ -357,7 +359,7 @@ was missing, for this path. Its other half is the phase relation R098.
 Each as one sentence, the most useful first.
 
 1. Given the course F(τ) of the center in a rest, the half periods would follow within about 0.5 %. It is asked for by
-   formula 12 at all powers λ_j.
+   formula 12 at all powers λ_j. (A test with a tilted course and the powers λ₀ and λ₁ is running on wip/i1326-tilt.)
 2. Given the wave that the center sends while it reverses, the sizes of both sides of formula 12 would be known to
    better than the 10 to 25 % by which they miss now.
 3. Given a closed form of the phase of A(1/F) at F = 3/s, the offset and so the whole ladder for a constant rate would
@@ -385,11 +387,12 @@ Each as one sentence, the most useful first.
   value where the field's rate is zero. The least value, 1/(D − 2)², comes where the rate is 1/√(D − 1) in size. Both
   follow from formula 4.
 
-## Two routes for the two formulas with the most weight
+## Two routes for the three formulas with the most weight
 
 | formula | first | second |
 |---|---|---|
 | 1 | symbolically from the double-null equations | Navarro's equation (*exact*); stored solutions 3 and 4, 3×10⁻⁹ to 4×10⁻⁷ |
+| 10 | this note: the hypergeometric solutions of formula 7 | the second session: the test field of formula 7 and one Darboux step; both integrated past χ = 0 |
 | 12 | this program: formula 3 integrated, formula 10, no code shared but the table of periods | the closed condition of PERIOD_FROM_ENDS.md, another program, within 10⁻⁴ in size and phase; its long-rest statements again with sympy |
 
 ## Prior work on formula 1
