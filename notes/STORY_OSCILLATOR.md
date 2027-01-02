@@ -43,9 +43,9 @@ Linear exponents have one point per turn by construction. Only the second row ca
 | both parts in: size | 1.047 | 1.028 | 1.036 | 1.025 | 1.029 | 1.12, 1.11, 1.10 | 1.19 to 1.24 |
 | phase, turns | +0.048 | +0.013 | −0.000 | −0.002 | −0.002 | +0.015, +0.006, +0.004 | +0.033 to +0.006 |
 
-- **At D 4 no constant is left,** while the tails fall by 250 from solution 3 to 6. Nothing was fitted. Curves and window are
-  those of REST_LENGTH.md. Others give 0.96 to 1.19 and up to 0.045 of a turn: that is how well L is known. Mass 2, the
-  change of F with the wrong sign, no factor, or h 5 % too long break it.
+- **At D 4 no constant is left,** while the tails fall by 250 from solution 3 to 6. Nothing was fitted. Curves and
+  window are those of REST_LENGTH.md. Others give 0.96 to 1.19 and up to 0.045 of a turn: that is how well L is known.
+  Mass 2, the change of F with the wrong sign, no factor, or h 5 % too long break it.
 - **At D 4.5 and 5 the gain misses.** The size is past the bar set beforehand, 0.1 at D 4.5 and 0.2 at D 5, at all
   three solutions of D 4.5 and at solutions 5 to 7 of D 5. The phase is within its bar. Why is not known.
 
@@ -96,11 +96,11 @@ were known to me. A pulse scatters on the static region by 4Ψ_UV = m²Ψ, nothi
 
 ## 4. Forecasts and commands
 
-Each was committed before its numbers. **Held:** the zeros, the count, the gain at D 4, h and A from the own
-course. **Failed:** the gain at D 4.5 and 5; the closed-form slopes give the step of h 8 to 9 % too long (bar 5 %, `loop`); the closest approach
-on the light cone falls by 15.5 and 4.7, not 8.5; the flip-flop's second order; the blind places (5 of 8). The course of
-solution 3 did better than I wrote. The center's part of `rest` was known to me.
+Each was committed before its numbers. **Held:** the zeros, the count, the gain at D 4, h and A from the own course.
+**Failed:** the gain at D 4.5 and 5; the closed-form slopes give the step of h 8 to 9 % too long (bar 5 %, `loop`); the
+closest approach on the light cone falls by 15.5 and 4.7, not 8.5; the flip-flop's second order; the blind places (5 of
+8). The course of solution 3 did better than I wrote. The center's part of `rest` was known to me.
 
 `python3 solver/newmath/story_oscillator.py CMD`, the commands and planted faults are in its docstring. `gain`, `loop`,
-`score` and `log` exit 1 for the misses above, the others 0, each planted fault 1. `score`, `log` and `write` need the tables of
-REST_KICK.md in `solver/matter/data`, or `--kick=DIR`.
+`score` and `log` exit 1 for the misses above, the others 0, each planted fault 1. `score`, `log` and `write` need the
+tables of REST_KICK.md in `solver/matter/data`, or `--kick=DIR`.

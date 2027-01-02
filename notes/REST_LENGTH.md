@@ -102,9 +102,9 @@ along ln(r/T) = 0.6 and 1, up to 0.7 of the rest. C is the mean of the two.
 | 4.5 | | 1.248 at −0.211 | 1.263 at −0.230 | 1.286 at −0.238 | |
 | 5 | | 1.608 at −0.130 | 1.701 at −0.164 | 1.788 at −0.189 | 1.862 at −0.205 |
 
-- **D 4.5 was kept back** until the rest was written down. Its path is rebuilt from the tabulated rate and from the place
-  of the center's clock, which is read from states (`readings`). That way gives C within 0.007 and 0.014 of a turn at
-  D 4. At D 5 C moves by 16 % over the solutions, over the bar of 5 %.
+- **D 4.5 was kept back** until the rest was written down. Its path is rebuilt from the tabulated rate and from the
+  place of the center's clock, which is read from states (`readings`). That way gives C within 0.007 and 0.014 of a turn
+  at D 4. At D 5 C moves by 16 % over the solutions, over the bar of 5 %.
 - **Where I comes from.** It is made between 0.1 and 0.5 of the rest, where the core is steady, and changes little after
   that.
 - **What was chosen:** the two curves, the end at 0.7 and the mean were set with D 4 in view. Ending at 0.5 gives 0.92
@@ -449,13 +449,12 @@ python3 $S respond ../core-states
 python3 $S readings ..
 ```
 
-`steps`, `sum`, `planted`, `power`, `plot --check`, `next`, `limit`, `respond` and `readings` exit 0. The others exit 1: each misses
-a bar that is told above. Planted faults that exit 1: `steps --mutate=tail`, `sum` and `flux`, `sum --mutate=mass` and
-`period`, `power --mutate=boost`, `next --mutate=mass`, `readings --mutate=edge` and `offset`. `sum --mutate=rate` exits 0, see section 2. `index` exits 1
-already without a fault, so `index --mutate=index` shows its effect in the numbers only. The numbers are in
-`rest_length.csv`.
-`readings ..` takes the folder that holds the clones of the raw-data repositories, and the `flow_period` program of
-`solver/newmath`, built or named by FLOW_PERIOD_BIN.
+`steps`, `sum`, `planted`, `power`, `plot --check`, `next`, `limit`, `respond` and `readings` exit 0. The others exit 1:
+each misses a bar that is told above. Planted faults that exit 1: `steps --mutate=tail`, `sum` and `flux`,
+`sum --mutate=mass` and `period`, `power --mutate=boost`, `next --mutate=mass`, `readings --mutate=edge` and `offset`.
+`sum --mutate=rate` exits 0, see section 2. `index` exits 1 already without a fault, so `index --mutate=index` shows its
+effect in the numbers only. The numbers are in `rest_length.csv`. `readings ..` takes the folder that holds the clones
+of the raw-data repositories, and the `flow_period` program of `solver/newmath`, built or named by FLOW_PERIOD_BIN.
 
 Section 7 is `solver/newmath/rest_held.py`:
 
