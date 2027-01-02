@@ -4,6 +4,11 @@ Notation as in [REST_LENGTH.md](REST_LENGTH.md) and [REST_GAIN_REVIEW.md](REST_G
 d = nh/2, a = w₀/2 = artanh(1/s), m² = 2 − n/4, λ = (d + iπ)/w₀. L is the length of the rest on the light cone (column
 `wait` of rest_gain_held.csv), k the calculated gain.
 
+**Verdict: no.** In linear theory all passages and reflections together give a = 0.69 at −0.40 and b = 0.33 at +0.31 of
+a turn, where the fit has 2.17 at −0.37 and 3.95 at +0.17. Only the angle of a fits. At the 20 fields between solutions
+2 and 3 the miss falls from 0.292 to 0.256, and from solution 3 on it grows from 0.071 to 0.125. What is left of the
+loop is not a wave that goes round once more.
+
 **The question.** loop_gaps.py fits calculated less measured gain as e^(−L)(a + b k), a = 2.17 at −0.37 and b = 3.95 at
 +0.17 of a turn. Is that a wave that is thrown back at a reversal and crosses the rest once more? Both numbers were
 known to me before I began. Nothing below is fitted to them.
@@ -78,7 +83,7 @@ gives the exact sum in place of Θ.
 is weakened by the reversals in between. If all potentials are added at full strength, far reversals pile up at the cone
 and φ does not settle. (2) The tails' part is the flux of (tail of the next reversal less tail of the last one) through
 a line between the two. Here the second order counts: a tail does not act on itself as the potential acts on another
-wave. With that term the part changes by at most 2 % when the line is moved by ±0.3, without it by 12 %.
+wave. With that term the part changes by at most 2 % when the line is moved by ±0.3, without it by 13 %.
 
 ## 4. Forecast from section 3, 2027-01-02 08:55 UTC, before `compare` was run
 
@@ -91,10 +96,60 @@ a 0.685 at -0.399, b 0.326 at +0.306 of a turn; k less the new gain: rms 0.065 o
 - **So I forecast: not found.** All rounds together change the gain by far less than the 0.29 that is needed.
 - **Not blind.** While I tested the march I saw k_all beside the measured gain at five fields.
 
+## 5. Outcome
+
+`loop_second_round.py compare`, run after the forecast was committed (0a0c2c98b):
+
+| | calculated, nothing fitted | fit of loop_gaps.py | size over the fit | within 30 % and 0.05 of a turn |
+|---|---|---|---|---|
+| a, the tails | 0.69 at −0.40 | 2.17 at −0.37 | 0.32 | no |
+| b, the core's wave | 0.33 at +0.31 | 3.95 at +0.17 | 0.08 | no |
+
+| weight of the wave | rms of gain less measured, 20 fields between 2 and 3 | 7 rows from solution 3 on | within 10 % and 0.05 of a turn, of 20 and of 7 |
+|---|---|---|---|
+| passages only (the calculated gain as it was) | 0.292 | 0.071 | 2 and 7 |
+| all passages and reflections | 0.256 | 0.125 | 6 and 4 |
+| *control:* mass 2 | 0.956 | 1.661 | 1 and 0 |
+| *control:* potential of the reversals reversed | 1.721 | 3.771 | 0 and 0 |
+| *control:* no reversals | 1.058 | 1.566 | 0 and 0 |
+
+- **Passages are what counts.** The gain with everything in it is 0.86 to 1.23 of the gain with passages only, at most
+  0.05 of a turn away. So the factor of REST_LENGTH_REVIEW.md, taken at the momentary rate, is a good stand-in for the
+  whole linear calculation.
+- **It helps where A is large for its h.** At h = 4.97, A = 5.84 the measured gain is 0.392 at +0.091, calculated was
+  0.285 at +0.099 and is now 0.360 at +0.091. At small A it changes little.
+- **How good k_all is.** Read once at seven fields, without a stored script: the two curves differ by up to 18 %. Ending
+  at 0.6 of the rest instead of 0.7 changes it by 1 to 9 %, starting at 0.1 instead of 0.04 by 1 to 12 %. So 0.07 more
+  or less at the solutions decides nothing.
+
+**The tails' part for other n** (`power`). κ depends on h and n alone. For five h each:
+
+| n | 1 − κ | n/(n + 1) in units of n/2 |
+|---|---|---|
+| 1.5 | 1.02 e^(−0.796 nh/2) | 0.800 |
+| 2 | 0.74 e^(−0.665 nh/2) | 0.667 |
+| 2.5 | 0.59 e^(−0.571 nh/2) | 0.571 |
+| 3 | 0.49 e^(−0.497 nh/2) | 0.500 |
+
+So 1 − κ falls like e^(−nh/(n + 1)) within 0.6 %, and κ − 1 stands near −1/3 of a turn (−0.308 to −0.335). This was
+seen in the numbers and is **not derived**. It is not r^(−n/2).
+
+## 6. What is left, and where it is not
+
+- **It is not a function of h alone.** If the whole miss sat in the tails' part, that part would have to be 1 − (1 −
+  c/c_t) + k_all over its closed form. At h = 4.5 to 4.6 this runs from 1.37 down to 0.85 as A goes up. So the core's
+  part is off too.
+- **The ends of the rest are not in the calculation.** It covers 0.04 to 0.7 of it. Near the core's own reversal the
+  field is not the tail of a drifting core.
+- **Two areas.** The closed form c_t takes the area w of a reversal from the solved field, the calculation takes w₀.
+  In c_t that makes 5 % at h = 3.85, 2.5 % at 4.5 and 0.9 % at solution 3 (*by hand*, not in the program).
+
 ## NEXT
 
-1. March φ (section 3) for the 28 fields of rest_gain_held.csv, D 4. Check it without potentials against J_(−λ).
-2. k_all from the center's courses in rest_gain_held_course.csv, along ln(r/T) = 0.6 and 1, as in rest_gain_held.py.
-3. The tails' part with the same φ.
-4. Write the forecast for a and b from 2 and 3, commit, then compare with loop_gaps.py and with the 28 fields.
-5. Controls: mass 2, no reflection, potentials with the wrong sign.
+1. **The decisive test needs no model of the core.** Take y from the 28 states (raw3, folder I1326-gainheld-mac) along a
+   closed curve over a whole half period, subtract the tails of the two neighboring reversals, and integrate it against
+   `Dual` of loop_second_round.py. If that gives the measured 1 − c/c_t, linear theory is complete and the gap is the
+   drifting core and the cut ends. If not, the gap is of second order in the wave.
+2. Use the area w of each field in place of w₀ in λ, in `Dual` and in rest_length.target.
+3. Derive e^(−nh/(n + 1)) for the tails' part.
+4. `write` takes about 2 minutes per case on three processes. rest_gain_held_course.csv has all it needs.
