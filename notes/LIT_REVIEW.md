@@ -4778,6 +4778,7 @@ Choptuik's spacetime), 25795301 (Mehennaoui), 25582424 and 25547669 (Gonçalves,
 **Not covered:** alphaXiv has no search that was usable, Google Scholar was not opened, theses were searched on the web
 only. Paid articles were read from their arXiv versions. No text addressed to an AI agent was seen.
 
+<<<<<<< ours
 ## Addendum (2027-01-01, issue #1326): families of self-similar solutions, the kink instability and nonspherical evolutions
 
 Read in their sources for the introduction of the paper on the family, after a review of the paper asked for them.
@@ -4800,3 +4801,150 @@ Not read: Ori and Piran (1990), Hunter (1977), Christodoulou (1994). The publish
 
 No work read has a second DSS solution of the Einstein equations with a real massless scalar field. Ecker, Ecker,
 Grumiller and Jechtl (2602.10185, section 4.1) state that for any D there is a unique one.
+=======
+## Addendum (2027-01-01, issue #1326): prior work for the paper on the reversals
+
+Read for a short paper on the reversals of the field ([REVERSAL_FORMULA.md](REVERSAL_FORMULA.md),
+[CENTER_POLE.md](CENTER_POLE.md)). It adds to the addendum of 2026-12-31. Page numbers are those of the PDF.
+
+### Christodoulou's type k
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| P1 | **D. Christodoulou**, CPAM 46, 1131 (1993) | **not read**: no free copy found (the publisher answers 403; OpenAlex and Semantic Scholar list it as closed). Crossref and zbMATH records (Zbl 0853.35122) | By Christodoulou's own later summary (Ann. of Math. 149, 183, p. 184), bounded variation solutions, which "at each point in the center of symmetry" are "locally scale invariant" | by the two rows below, its explicit solutions have k = 0, so they cannot hold the reversal (*inferred*: the paper was not seen) |
+| P2 | **I. Rodnianski, Y. Shlapentokh-Rothman**, arXiv:1912.08478 | Sec. 1.1 (pp. 6–9), pp. 19–22, text search of the rest | p. 7: "In Section 2 of [Chr93] Christodoulou analyzed a natural class of scale-invariant solutions and showed that it is possible to write them all down explicitly", scale-invariant being k = 0. Theorems 1.1 and 1.2 quote Chr94: "Let 0 < k² < 1/3". Its one comparison, p. 22: "the parameter κ as being (roughly) the analogue of k²/2" | the reversal, 1/(D − 1), that orbit, complex time. Vacuum, 3 + 1 |
+| P3 | **Y. Shlapentokh-Rothman**, arXiv:2204.09891 | pp. 3, 6, 7, text search of the rest | p. 3: Christodoulou's construction relies on "a certain 'k-self-similarity' to a two dimensional autonomous system"; p. 6: shared "qualitative features" | any value of k²; the reversal, 1/(D − 1), complex time. Vacuum, 3 + 1 |
+| P4 | **J. Singh**, arXiv:2210.11325 | Sec. 1.1, Theorem 3, App. A in part, text search of the rest | p. 5: "The case with k ≠ 0 does not lend itself to analytical expressions for the solution." p. 67: "we will work exclusively with k ∈ R+ satisfying k² ∈ (0, 1/3)". p. 67: "the so called scale-invariant solutions with k = 0 can be written down explicitly". p. 73: 2m/r near the past cone is k²/(1 + k²) + O(abs(z)^(1 − 3k²)), with "1 − 3k² > 0" used | the value k² = 1/3, the reversal, 1/(D − 1), complex time |
+
+At D = 4 the reversal has k² = 1/3 and a closed form, so P4's sentence on k ≠ 0 is about the range that paper uses.
+
+### Singularities at complex time of a computed solution
+
+[CENTER_POLE.md](CENTER_POLE.md) section 3 reads the pole twice: from the Fourier coefficients and from a rational fit.
+
+| Row | Work | Read | What it has | What it lacks |
+|---|---|---|---|---|
+| P5 | **C. Sulem, P.-L. Sulem, H. Frisch**, J. Comput. Phys. 50, 138 (1983) | **not read** (closed at the publisher, no repository copy by OpenAlex). Crossref record; P8 and P10 | The reading from the Fourier coefficients: "examination of the rate of decay of the Fourier coefficients" (P10, p. 6) gives the height and the power of the nearest singularity | not seen |
+| P6 | **Y. Nakatsukasa, O. Sète, L. N. Trefethen**, SIAM J. Sci. Comput. 40, A1494 (2018), arXiv:1612.00337 | Abstract, introduction | The AAA algorithm. p. 1: rational approximation extracts "information about poles" beyond the set where the function is known | relativity |
+| P7 | **P. M. Lushnikov, D. A. Silantyev, M. Siegel**, J. Nonlinear Sci. 31, 82 (2021), arXiv:2010.01201 | Abstract, pp. 24–25, 33–36 | AAA applied to computed blow-up solutions. p. 36: AAA "simply provides a set of poles" for a branch cut, which moves with the precision | relativity; the time variable |
+| P8 | **Y. Nakatsukasa, L. N. Trefethen**, *Applications of AAA rational approximation*, Acta Numerica 35, 459 (2026), arXiv:2510.16237 | Sec. 6 in part, Sec. 14 in part, text search | p. 58: "use numerical analytic continuation to move from real to complex variables"; lists Sulem, Sulem and Frisch among the studies of complex singularities. Sec. 6: a branch point shows as a line of interlacing zeros and poles | relativity |
+
+Two to cite: P5 for the reading from the Fourier coefficients and P6 for the rational fit. P8 is the third, if a
+sentence on computed solutions of differential equations is wanted.
+
+### The name of the point
+
+The point of [CENTER_POLE.md](CENTER_POLE.md) has the leading term c/(ln T − u₀) and, beside it, a cut
+x^((D−3)/(D−1)) (A + B ln x). For D > 3 the rest after the leading term goes to 0 there.
+
+| Row | Work | Read | Its words for such a point |
+|---|---|---|---|
+| P9 | **D. Viswanath, S. Şahutoğlu**, SIAM Review 52, 294 (2010), arXiv:0901.4968 | pp. 1–3 | Lorenz system in complex time, leading term P/(t − t₀). Title: "complex singularities". p. 2: "of none these types" (pole, algebraic or logarithmic branch point) "but are given by psi series representations". p. 3: such singularities "were called pseudopoles by Hille" |
+| P10 | **M. Fasondini, J. R. King, J. A. C. Weideman**, Nonlinearity 37, 105005 (2024), arXiv:2308.03452 | pp. 5–10, 25 | p. 8: the log term means "the singularity is actually a branch point. However, the double-pole nature of the dominant term in (9) significantly precedes this". p. 25: "movable logarithmic branch point singularities (which have the behaviour of second-order poles to leading order, however)". p. 9: "leading-order simple pole nature of the singularity" |
+
+- **So:** call it a branch point, or a singularity, whose leading term is a simple pole. "Pole" alone is wrong
+  for D > 3, since the point is not isolated. "Pseudopole" is used for integer powers with logarithms,
+  which is not this case.
+- **"Residue":** P10 uses it once for the coefficient of a 1/ζ term inside such an expansion (p. 8), which is not its
+  leading term. No text read uses it for the leading term. It is safe if defined, as the coefficient of 1/(ln T − u₀):
+  the rest vanishes at the point for D > 3, so that coefficient is the limit of the integral over a small circle.
+
+### The homogeneous collapse beside the leading term
+
+The leading term F → ∓1/√(D − 1) · 1/(ln T − u₀) is that of the isotropic Kasner solution with a massless scalar: in D
+spacetime dimensions and with R_μν = ∂_μφ ∂_νφ, a ∝ t^(1/(D − 1)) and φ = q ln t with q² = (D − 2)/(D − 1). The field of
+this repository is φ/√(2(D − 2)), which gives √2 dφ/d ln t = ±1/√(D − 1). The algebra is checked symbolically for
+D = 4 to 9.
+
+| Row | Work | Read | Has | Lacks |
+|---|---|---|---|---|
+| P11 | **T. Damour, M. Henneaux, A. D. Rendall, M. Weaver**, Ann. Henri Poincaré 3, 1049 (2002), [gr-qc/0202069](https://arxiv.org/abs/gr-qc/0202069) | Secs. 1, 2.2, 2.3, 4 | eq. (2.14), φ = A ln t + B, with Σp_a = 1 (2.17) and Σp_a² + A² = 1 (2.20), "the famous Kasner conditions when the dilaton is present" (PDF p.14); Sec. 4 takes them to any D ≥ 3 | the isotropic values are not written out (they follow); no self-similar solution, no complex time |
+| P12 | **T. Damour, M. Henneaux, H. Nicolai**, Class. Quantum Grav. 20, R145 (2003), [hep-th/0212256](https://arxiv.org/abs/hep-th/0212256) | Sec. 3.2 | the D-dimensional diagonal Kasner solution with a dilaton: eqs. (3.24), (3.25), (3.27), (3.28); a review | the same |
+| P13 | **V. A. Belinskii, I. M. Khalatnikov**, Sov. Phys. JETP 36, 591 (1973) | **not read**: the journal's archive did not answer; record on INSPIRE | by P11's reference [14], the D = 4 source for the scalar field | |
+
+**To cite.** P11 for the exponent and the field's coefficient in D dimensions, with P13 as the D = 4 origin.
+
+### Echoing solutions as long stays and passages
+
+**Since 2024: none found.** No work found since 2024 describes a DSS solution of gravity with a scalar field as long
+rests at a self-similar or static state with passages between them.
+
+**Before 2024: the picture is known, in another model.** In the self-gravitating SU(2) σ-model at D = 4, the DSS
+critical solution stays near the continuously self-similar (CSS) solution and near its negative in turn, and its period
+diverges as the coupling η falls to about 0.17. The repository has P14 elsewhere
+([matter/LITERATURE.md](../matter/LITERATURE.md), finding F1221 of [FINDINGS.md](../FINDINGS.md), and the paper in
+`paper/lowd`). This file and the notes on the reversal did not have it.
+
+| Row | Work | Read | Has | Lacks |
+|---|---|---|---|---|
+| P14 | **C. Lechner, J. Thornburg, S. Husa, P. C. Aichelburg**, PRD 65, 081501 (2002), [gr-qc/0112008](https://arxiv.org/abs/gr-qc/0112008) | in full | "episodic self-similarity": "φ ≈ +φ_CSS and φ ≈ −φ_CSS episodes always alternate". The period is Δ = 2T + T_turn, with T_turn "the time spent in the (nonlinear) turnover from one of ±φ_CSS to the other", and Δ = −(2/λ) ln(η − η_c) + const. A "global heteroclinic bifurcation" (pp. 2 to 4) | the massless scalar; D ≠ 4; a sequence of solutions at fixed coupling; the turnover in closed form |
+| P15 | **P. C. Aichelburg, P. Bizoń, Z. Tabor**, CQG 23, S299 (2006), [gr-qc/0512136](https://arxiv.org/abs/gr-qc/0512136) | pp. 1 to 6 | confirms the divergence of Δ; calls it a "homoclinic loop bifurcation" and conjectures a Shil'nikov bifurcation (p. 6) | the same |
+| P16 | **C. Gundlach, D. Hilditch, J. M. Martín-García**, [arXiv:2507.07636](https://arxiv.org/abs/2507.07636) | p. 16 | the review's account: "the overall DSS includes episodes of approximate CSS", of increasing length, and "the duration of the CSS epochs, and hence the overall DSS period Δ diverges" | nothing of it for the massless scalar |
+| P17 | **R. H. Price, J. Pullin**, PRD 54, 3792 (1996), [gr-qc/9601009](https://arxiv.org/abs/gr-qc/9601009) | abstract, Sec. 1 | Choptuik's solution split into a "quiescent" and an "oscillatory" region with a moving "transition edge", each close to a flat-space scalar field | these are regions of spacetime, not successive stays; no higher solutions |
+
+**So for the paper.** Do not present as new the picture of an echoing solution as two long stays, at a self-similar
+state and at its negative, joined by a turnover. Cite P14 and P15 for it. What P14 to P16 do not have is the massless
+scalar in any D, a sequence of solutions in one theory, and a turnover along an exact solution.
+
+**Opened, not closer:** H. Yang and L. Zou, arXiv:2207.04373 (DSS as a limit cycle of the renormalization group; the
+passage to CSS is in parameter space). F. Pretorius, arXiv:2612.21206 (vacuum: approximately DSS episodes between
+bifurcations). J. Thornburg and others, gr-qc/0012043 (a two-page form of P14). C. Ecker and others,
+arXiv:2611.07007, 2601.14358 and 2602.10185, searched for plateaus, static states and heteroclinic orbits, with no
+passage on any.
+
+### Searches of this addendum
+
+| Channel (2027-01-01 UTC) | What | Result |
+|---|---|---|
+| Wiley, OpenAlex, Semantic Scholar, INSPIRE, Crossref, zbMATH | Christodoulou 1993 by DOI and title | records only; the publisher answers 403 and no open copy is listed |
+| Web search, extended | the 1993 title with "pdf" | no copy |
+| Web search, standard | the 1993 paper's scale-invariant solutions; the 1994 paper's "type k" | no copy of 1993 |
+| Annals site, zbMATH | Christodoulou 1994 | record; read before (row R10) |
+| Web search, standard; Crossref; OpenAlex | Sulem, Sulem, Frisch, a free copy | none |
+| Crossref, arXiv API | records of the method and naming works | P5 to P10 |
+| INSPIRE; journal archive (jetp.ras.ru) | Belinskii and Khalatnikov 1973 | record on INSPIRE; the archive did not answer |
+| Web search, extended | DSS collapse as transitions between static or CSS states with long plateaus | nothing of that form |
+| Web search, extended | higher DSS solutions with quasi-static phases, heteroclinic cycles, large echoing period | nothing of that form |
+| arXiv API, since 2024 | "critical collapse", "discretely self-similar", "Choptuik" in abstracts (94 records), and with "static", "plateau", "limit cycle", "heteroclinic", "transition", "Kasner" | nothing of that form |
+| INSPIRE, since 2024 | the same words; all that cites Choptuik 1993 (294) and Gundlach 1995 or 1997 (43) | nothing of that form |
+| INSPIRE, since 2024 | all that cites P14 or P15 (5) | P16 and four others; none has such stays for the massless scalar |
+| arXiv API, all years | "episodic self-similarity", "Shilnikov", "heteroclinic loop" | P14, and Lechner's thesis, gr-qc/0507009 (not read) |
+| Web search, extended | "episodic self-similarity", heteroclinic loop in critical collapse | P14, P15, gr-qc/0012043; nothing newer |
+
+The arXiv and INSPIRE records were screened by title and abstract with a list of words, not read one by one. A work
+that describes the stays in other words could be missed. Google Scholar was not opened. No text addressed to an AI agent
+was seen.
+
+The queries behind the counts above, and the ids of their hits, are in folder `I1326-polelit-m3` of
+[choptuik-large-d-raw2](https://github.com/nmoinvaz/choptuik-large-d-raw2) (e9c09059).
+
+### Bibliography check
+
+Checked in the form of [REF_CHECK.md](REF_CHECK.md). An OK is about the record, not about the work having been read.
+
+| Key | Verdict | Finding and source |
+|---|---|---|
+| Christodoulou 1993 (CPAM 46, 1131–1220, doi:10.1002/cpa.3160460803) | OK, not read | Crossref |
+| Christodoulou 1994 (Ann. Math. 140, 607–653, doi:10.2307/2118619) | OK | Crossref, zbMATH 0822.53066 |
+| Brady 1995 (Phys. Rev. D 51, 4168–4176, doi:10.1103/PhysRevD.51.4168) | OK | Crossref, INSPIRE gr-qc/9409035 |
+| Hayward 2000 (Class. Quantum Grav. 17, 4021–4030, doi:10.1088/0264-9381/17/19/304) | OK | INSPIRE gr-qc/0004038 |
+| Shlapentokh-Rothman, arXiv:2204.09891 | OK as a preprint | arXiv API, INSPIRE: no journal reference in either |
+| Sulem, Sulem, Frisch 1983 (J. Comput. Phys. 50, 138–161, doi:10.1016/0021-9991(83)90045-1) | OK, not read | Crossref |
+| Nakatsukasa, Sète, Trefethen 2018 (SIAM J. Sci. Comput. 40, A1494–A1522, doi:10.1137/16M1106122) | OK | Crossref |
+| Lushnikov, Silantyev, Siegel 2021 (J. Nonlinear Sci. 31, 82, doi:10.1007/s00332-021-09737-x) | OK | Crossref, arXiv:2010.01201 |
+| Nakatsukasa, Trefethen 2026 (Acta Numerica 35, 459–601, doi:10.1017/S0962492925100263) | OK | Crossref, arXiv:2510.16237 |
+| Viswanath, Şahutoğlu 2010 (SIAM Review 52, 294–314, doi:10.1137/090753474) | OK | Crossref, arXiv:0901.4968 |
+| Fasondini, King, Weideman 2024 (Nonlinearity 37, 105005, doi:10.1088/1361-6544/ad700b) | OK | Crossref, arXiv:2308.03452 |
+| Belinskii, Khalatnikov 1973 (Sov. Phys. JETP 36, 591–597) | OK, not read | INSPIRE |
+| Damour, Henneaux, Rendall, Weaver 2002 (Ann. Henri Poincaré 3, 1049–1111, doi:10.1007/s000230200000) | OK | Crossref, INSPIRE gr-qc/0202069 |
+| Damour, Henneaux, Nicolai 2003 (Class. Quantum Grav. 20, R145–R200, doi:10.1088/0264-9381/20/9/201) | OK | Crossref, arXiv:hep-th/0212256 |
+| Lechner, Thornburg, Husa, Aichelburg 2002 (Phys. Rev. D 65, 081501, doi:10.1103/PhysRevD.65.081501) | OK | Crossref, INSPIRE gr-qc/0112008 |
+| Aichelburg, Bizoń, Tabor 2006 (Class. Quantum Grav. 23, S299–S306, doi:10.1088/0264-9381/23/16/S01) | OK | Crossref, INSPIRE gr-qc/0512136 |
+| Price, Pullin 1996 (Phys. Rev. D 54, 3792–3799, doi:10.1103/PhysRevD.54.3792) | OK | Crossref, arXiv:gr-qc/9601009 |
+
+Singh and Rodnianski, Shlapentokh-Rothman (exterior) are already in REF_CHECK.md.
+
+The footnote `[^brady]` of [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) and [REVERSAL_CORE.md](REVERSAL_CORE.md) gives
+another title. The records have *Self-similar scalar field collapse: naked singularities and critical behavior*, as the
+bibliographies in `paper/` do.
+>>>>>>> theirs
