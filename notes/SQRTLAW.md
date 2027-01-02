@@ -75,8 +75,8 @@ Readings are the mean of the l and n readings of the far part (`data/sqrtlaw_mod
   center (`data/sqrtlaw_turn.csv`), falls from 0.80 at S + S₀ = 0.5 S₀ to 0.05 at 0.012 S₀. The later terms grow there.
 - The count does not show that S₀ drops out of 𝒦 either, and it says nothing on 𝒦's dependence on the shape.
 
-**A relation that failed.** ln|K| = c + ln ω + the action to the center's singular point holds roughly and not as a law:
-see [ACTION_TO_CENTER.md](ACTION_TO_CENTER.md).
+**A relation still open.** ln|K| = c + ln ω + the action to the center's singular point misses on the ln|K| read so
+far, which is off above solution 20: see [ACTION_TO_CENTER.md](ACTION_TO_CENTER.md).
 
 ## The pure number
 

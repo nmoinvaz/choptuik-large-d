@@ -2,6 +2,7 @@
 
 ```
 ln|K| - ln ω - action, at each solution     o point steady (spread ≤ 0.04)     ? point unsteady (0.15 to 0.28)
+above solution 20 the ln|K| read here is off by up to about 0.2
 solution      8     12    16    20    28    36    50    75    100
    -0.07            ?
    -0.09                                          o
@@ -13,15 +14,16 @@ solution      8     12    16    20    28    36    50    75    100
    -0.25      o
 ```
 
-One row would have meant a law with one number. It is not one row.
+One row would mean a law with one number. With the ln|K| read here it is not one row, and that reading is at fault.
 
 ## Verdict
 
-1. **The relation ln|K| = c + ln ω + action is refuted** (*numerical evidence*). Between solutions 75 and 100 the right
-   side grows as ω^2.49 and ln|K| as ω^2.16. With the points used before it forecast 5.92 for solution 100 (5.67 in the
-   square root's convention), and 5.81 was read.
-2. **Solution 8 no longer stands far off.** Its point is the steadiest of all (spread 0.001), and it misses the others
-   by about 0.1, where the point used before missed by 1.0.
+1. **The relation ln|K| = c + ln ω + action is open** (*numerical evidence*). With the ln|K| read here it misses. The
+   rest runs from −0.086 to −0.188 over solutions 28 to 100, and the forecast of 5.92 for solution 100 met 5.81. But
+   that reading is off by up to about 0.2 in ln above solution 20, since it takes the late formula and A(S) at one real
+   S (the correction in `notes/ARMS_APART.md`). So these misses test nothing until ln|K| is read again.
+2. **Solution 8's point is the steadiest of all** (spread 0.001). Its rest is −0.251, where the point used before missed
+   the others by 1.0. The rows at 12 to 20 are too unsteady to compare with it.
 3. **No power ω^(3/2) and no term in 3π comes out.** One power of ω comes from the transfer, and the rest sits in the
    center's own correction in 1/ω² near S = −S₀.
 4. **The limit of that correction is not readable.** So the power it would add is not derived.
@@ -48,11 +50,11 @@ approximants of the Taylor series and continues C² to it (`data/sing_action.csv
 | 100 | 15.415 | −0.781 | 1.215 | 0.022 | 3.261 | 1.695 | 5.809 | −0.188 |
 
 - ln|K| is `ln_K_0` of `data/ladder_arms_zero.csv` of the tangent reading of the two parts of the misfit, with its
-  terms in ω. That file is not in this branch.
+  terms in ω, at commit 5c53fe35d. The action does not use it. Above solution 20 it is off (verdict 1).
 - With F = 3 or 12 in place of 6 in u = S/(S + F S₀), the action moves by at most 0.03 at 8 and at 28 to 100. This is a
   range over choices, not a bound.
 - At 12, 16 and 20 the orders' roots scatter, and those three rows carry little weight.
-- From 50 to 100 the rest falls from −0.086 to −0.188, three times that range.
+- The action does not depend on a reading of ln|K|, so it can be set against a new one as it stands.
 
 ## The growth near S = −S₀
 
@@ -69,8 +71,8 @@ Let η = 1 + S/S₀ and g(η) = ω²(C² − C₀²)η on the real line. If g ha
 - g → constant needs the inner problem's first correction, of relative order Y⁻², to vanish. Otherwise g grows like
   ln² η. That coefficient is not derived: `notes/SOURCE_INNER.md` drops the change of time along a segment,
   which enters at that order.
-- With g = 0.48 the power 1 + g/4S₀ would rise from 1.64 at solution 20 to 1.73 at 100. The local power read from ln|K|
-  falls, from 3.10 between 8 and 12 to 2.16 between 75 and 100.
+- With g = 0.48 the power 1 + g/4S₀ would rise from 1.64 at solution 20 to 1.73 at 100. The local power of ln|K| read
+  here falls, from 3.10 between 8 and 12 to 2.16 between 75 and 100, and above solution 20 that reading is off.
 
 ## A held shape
 
