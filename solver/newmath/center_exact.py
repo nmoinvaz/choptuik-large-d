@@ -7,8 +7,9 @@ notes/REST_GAIN_REVIEW.md: T the proper time left at the center, tau = -ln T, F 
 Run from the repository's root as `python3 solver/newmath/center_exact.py CMD`. A CMD exits 1 when a bar is missed.
 
   steady [--mutate=source]     a constant rate against phi_tail of rest_wave.py, a slow drift against the second function of rest_gain_held.py. source: n/2 of the wave equation 1 % too large
-  check  [--mutate=cone|drift|push]  from the stored courses: the gains and the two sides of center_exact.csv again, within 2e-3, and the verdicts of the note. cone: the center placed 0.05 off
-                               against the light cone. drift: the change of the rate left out. push: the size of each push 20 % too large. Two minutes
+  check  [--mutate=cone|drift|push|loop]  from the stored courses: the gains and the two sides of center_exact.csv again, within 2e-3, and the verdicts of the note. cone: the center placed 0.05 off
+                               against the light cone. drift: the change of the rate left out. push: the size of each push 20 % too large.
+                               loop: the finite part of the flux to the light cone with the wrong sign. Two minutes
   table                        center_exact.csv from the stored courses, and the note's tables as markdown. The rows `solved` are kept
   solved DIR                   y - 1 from the center against the solved field at ln(r/T) = 0.6, 1 and 1.5, and v from both; rows `solved`. DIR holds NAME.txt of flow_period with
                                NAME.trk and NAME.met, the outputs of its commands track and metric, NAME = s4_5 for solution 4 at D 5
@@ -423,7 +424,7 @@ class Reading:
         V, a = -X - T, (np.arange(N) + 0.5) * 2 * np.pi / N
         far = V * np.exp(1j * a)
         (P, _, PT), (J, _, JT) = self.psi(np.full(N, x), (-far - T) / self.rn - self.L(x)), self.test(far, math.log(V) + 1j * a, far + 2 * T)
-        return np.sum(-(P * JT - J * PT) * 1j * far) * 2 * np.pi / N / self.to / (np.exp(-2j * np.pi * self.lam) - 1)
+        return np.sum(-(P * JT - J * PT) * 1j * far) * 2 * np.pi / N / self.to / (np.exp(-2j * np.pi * self.lam) - (-1 if MUT == "loop" else 1))
 
     def closed(self, z=1.0, cut=0.55, start=0.05):
         return self.C(start, cut, z) + self.K(cut, z)
@@ -666,14 +667,14 @@ def gains():
         yield ("place", D, k, "v", f"{c['v']:.4f}"), ("gain", D, k, "factor of the later reversals fitted within", f"{r.miss:.0e}"), *(("gain", D, k, name, v) for name, v in q.items()), \
             *(("gain", D, k, f"now, cut {e:g}", as_now(c, e)) for e in (0.55, 0.65, 0.75, 0.8)), *(("gain", D, k, f"closed, cut {e:g}", r.closed(cut=e)) for e in x), \
             *(("gain", D, k, f"closed, start {e:g}", r.closed(start=e)) for e in (0.03, 0.08)), ("gain", D, k, "K at the cut", r.K(0.55, 1.0)), ("gain", D, k, "closed without K", r.C(0.05, 0.55, 1.0)), \
-            ("gain", D, k, "exact less first-order wave, z 1.5, 0.2 to 0.6", exact_less(D, k, c)), \
+            ("gain", D, k, "exact less first-order wave, z 1.5, 0.2 to 0.55", more := exact_less(D, k, c)), ("gain", D, k, "closed, z 1.5, with the exact wave from 0.2 to 0.55", q["closed, z 1.5"] + more), \
             *(("made", D, k, f"{e:.2f}", v) for e, v in zip(MADE, r.made(MADE, 1.0)) if k == 5)
 
 
 def exact_less(D, k, c, z=1.5):
-    """what the exact wave changes in the sum from 0.2 to 0.6 of the rest: both with the factor of each moment, the tails of the two reversals taken away"""
+    """what the exact wave changes in the sum from 0.2 to 0.55 of the rest: both with the factor of each moment, the tails of the two reversals taken away"""
     tail_y = near("rest_wave")[0].tail_y
-    x, rn = np.linspace(0.2, 0.6, 120), math.sqrt(c["n"])
+    x, rn = np.linspace(0.2, 0.55, 120), math.sqrt(c["n"])
     cut = CENTERS[D, k].slices(x)
     r = Reading(c)
     X, T = r.place(x, z)
@@ -726,8 +727,22 @@ def stored():
     return {(float(r["D"]), int(r["solution"]), r["name"]): value(r["value"]) if " at " in r["value"] else r["value"] for r in csv.DictReader(open(OUT))}
 
 
+def planted():
+    """C(a, b) = K(a) - K(b) on a core of a constant rate, whose tail is an exact linear wave: the largest miss over C"""
+    worst = 0.0
+    for D, h, F, v in ((3.7, 8.28, 2.2, 1.57), (4.0, 7.5, 2.05, 1.18), (5.0, 6.9, 1.7, 0.57)):
+        c = dict(name="planted", n=D - 2, h=h, f=F * h * (SHARE - 0.5), L=v - math.sqrt(D - 1) * F * h / 2 + h / 2 - h * SHARE, F=np.full(len(SHARE), F))
+        r = Reading(c)
+        for z in (0.5, 1.2):
+            C = r.C(0.35, 0.55, z)
+            worst = max(worst, abs(r.K(0.35, z) - r.K(0.55, z) - C) / abs(C))
+    return worst
+
+
 def check():
     old, far = stored(), 0.0
+    miss = planted()
+    ok = verdict(miss < 1e-3, f"planted tail of a constant rate: the sum is the difference of the two fluxes to the cone within {miss:.1e} (bar 1e-3)")
     for D, k in ((3.7, 5), (4.0, 4), (4.5, 4), (5.0, 5)):
         c = record(D, k)
         for name, read in READINGS.items():
@@ -737,7 +752,7 @@ def check():
         far = max(far, abs(v - old[D, k, name]))
         if "right" in name and not name.startswith("closed, z 1.5"):
             right.append(abs(v))
-    ok = verdict(far < 2e-3, f"the readings and the two sides come back within {far:.1e} (bar 2e-3)")
+    ok &= verdict(far < 2e-3, f"the readings and the two sides come back within {far:.1e} (bar 2e-3)")
     ok &= verdict(0.9 < min(right) and max(right) < 1.05, f"the right side is {min(right):.2f} to {max(right):.2f} of its closed form at every D and in every reading (bar 0.9 to 1.05)")
     return 0 if ok else 1
 
