@@ -110,6 +110,7 @@ fn radius(g: &Grid, st: &Stage, z: &mut Vec<DV>, it: usize) -> f64 {
 }
 /// largest step x spectral radius: the explicit method's stability
 static CFL: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+static FLOOR: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 static PINH: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
 /// adaptive steps over a time t: the end and the steps as fractions of t
@@ -659,6 +660,18 @@ impl Sol {
                     break;
                 }
             }
+            let floor = *FLOOR.get().unwrap();
+            if n0 < floor && nrm(&r) > 0.1 * n0 {
+                if nrm(&r) > n0 {
+                    self.u = u0;
+                    self.h = h0;
+                }
+                println!("  floor: a step cut the residual by less than 10x below {floor:.0e}, state kept at period {}", (self.h * f(2.0)).to_sci(20));
+                if let Some(p) = keep {
+                    self.save(p);
+                }
+                return true;
+            }
             if let Some(p) = keep {
                 self.save(p);
             }
@@ -687,6 +700,7 @@ fn main() {
     let num = |k: &str, d: f64| kw.get(k).map_or(d, |v| v.parse().unwrap());
     let int = |k: &str, d: usize| kw.get(k).map_or(d, |v| v.parse().unwrap());
     CFL.set(num("cfl", 5.0)).unwrap();
+    FLOOR.set(num("floor", 0.0)).unwrap();
     PINH.set(kw.contains_key("pinh")).unwrap();
     grid::MUTATE.set(kw.get("mutate").unwrap_or(&"").to_string()).unwrap();
     let spec = |s: Spec| Spec {
