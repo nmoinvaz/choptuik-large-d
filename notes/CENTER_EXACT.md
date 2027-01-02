@@ -56,3 +56,14 @@ The factor goes inside the integral of the test function, so that this function 
 - The gain, with the start 2.5 off the last reversal's line: 0.97 ± 0.05 at D 4 (solutions 3 to 6), 0.93 ± 0.07 at D 3.5, 1.00 ± 0.06 at D 4.5 and
   1.00 ± 0.12 at D 5. Within 0.04 of a turn. The reader forecasts 0.85 to 0.95 everywhere.
 - Moving the start from 2 to 3 changes it by 0.03 to 0.08, and this is then the error that no reading can remove.
+
+## Third forecast: which side carries the line in D (2027-01-02 09:13 UTC, before any of it is calculated)
+
+With both readers of v right, the gain as defined now is one function of D for solutions 4 to 6, from 0.885 at D 3.5 to 1.146 at D 5. To tell the two
+sides apart, put a small push (r/R)^p on the light cone of a solution, as in rest_length.py `respond`. The misfit it makes is known without the
+center and without the later reversals. The center answers with another course, and that changes the calculated core's wave. The ratio of the two is the
+error of the *left side alone*: the closed form of the later reversals cancels in it.
+
+- If the left side carries the line, the ratio is the gain itself: 1.0 at D 4 and 1.15 at D 5, within 0.05. If the right side carries it, the ratio is 1.
+- I expect the left side. Between solutions 3 and 4 at D 4 calculated over measured stays at 1.03 to 1.06 through the whole turn (REST_GAIN_REVIEW.md
+  section 6), which a wrong right side would not do.
