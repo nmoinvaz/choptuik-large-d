@@ -59,20 +59,8 @@ Readings are the mean of the l and n readings of the far part (`data/sqrtlaw_mod
   center (`data/sqrtlaw_turn.csv`), falls from 0.80 at S + S₀ = 0.5 S₀ to 0.05 at 0.012 S₀. The later terms grow there.
 - The count does not show that S₀ drops out of 𝒦 either, and it says nothing on 𝒦's dependence on the shape.
 
-**An observation, with one fitted number.** Let `size_added` be the action from −S₀ to the center's singular point
-([LADDER_LAW.md](LADDER_LAW.md), "The source is not at −S₀ but next to it"). At solutions 20, 28, 36, 50 and 75,
-
-```math
-\ln|\mathcal K|=c+\ln\omega+\texttt{size\_added},\qquad c=-0.39\ (\text{sd }0.024),
-```
-
-with 𝒦 in the square root's convention, and c = −0.15 (sd 0.025) with A. The sd is the spread over the five solutions.
-The exponent 2 in place of 1 gives sd 0.20, and a constant in place of `size_added` 0.27.
-
-- Two-parameter forms in ω alone fit the same numbers as well, with rms 0.010.
-- It fails at solution 8, by 1.0 in ln (the singular points are not reliable below solution 20).
-- Forecast made before any reading at solution 100 (ω = 15.415): ln|𝒦| = 5.67 in the square root's convention. The
-  forms in ω alone give 5.56.
+**A relation still open.** ln|K| = c + ln ω + the action to the center's singular point misses on the ln|K| read so
+far, which is off above solution 20: see [ACTION_TO_CENTER.md](ACTION_TO_CENTER.md).
 
 ## The pure number
 
