@@ -42,7 +42,7 @@ From the code's root, R = `../choptuik-large-d-raw2/I1326-s12-win2`.  A control 
 | the same, `--mutate=shift` | 1 | 1 differ |
 | `series_low.py table R/walk12 --write=...` | 0 | 35 points count, 0 fail |
 | the same, `--mutate=jump`, `step`, `state` | 1, 1, 1 | 5, 1, 35 fail |
-| `s12_walk.py low R` | 0 | 20 rows made, 20 stored, 0 differ |
+| `s12_walk.py low R` | 0 | 21 rows made, 21 stored, 0 differ |
 | the same, `--mutate=shift` | 1 | 1 differ |
 | `s12_walk.py refused R/walk12 <walk11>` | 0 | 3 refused roots are solution 11 within 2.1e-08 |
 | the same, `--mutate=D` | 1 | 6.3e-04 |
@@ -63,7 +63,8 @@ From the code's root, R = `../choptuik-large-d-raw2/I1326-s12-win2`.  A control 
 
 1. Known case: done, on the series at D 30 and on the chain at D 25.
 2. D = infinity to 26: 35 points, each with M and J steps below 1e-6 (`hp/data/points_series_s12.csv`).
-3. D = 25 to 20: done with the series (`solver/inner_conv/data/s12_low.csv`).
+3. D = 25 to 20: done with the series (`solver/inner_conv/data/s12_low.csv`).  D 21 too is below 1e-6: J 2700 and 3000
+   are 2.7e-8 apart, M 105 and 113 are 2.0e-8 apart.
 4. Identity: the branch is continuous from D = infinity.  The roots refused on the way, at D 32, 36 and 39, are
    solution 11.  D 20 sits between solution 11 (4.028353) and the forecast for 13 (4.4074).  The count of sign changes
    at the center does not tell solutions 9 to 12 apart, so it is no test here.
@@ -75,7 +76,7 @@ Section 6 of `notes/PHASE_LEFT.md`.
 
 ## Not done
 
-- D 20 at M 121: the moved start still runs.  D 21 at M 113 runs (M 97 to 105 moved it 1.5e-5).
+- D 20 at M 121: the moved start still runs.
 - D 22 has a step of 2.4e-6 from M 97 to 105, above 1e-6.  D 23 to 24.5 have no step in M.
 - The chain solver did not converge at D 25.5, 24.75, 24, 20.5 or 20.  The cause is not known.
 - Not checked: a root at D 24 with period 3.676033, near the forecast for solution 13 (state `s13cand` in R).
