@@ -2,7 +2,7 @@
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="800" height="516" fill="#fcfcfb"/>
 <text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The core alone gives no equation for the rate F of the center during a rest</text>
-<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Four dimensions. Left: the factor in front of F'^2 depends on where it is read. Right: the condition I = 0 on the light cone finds the shape.</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Four dimensions. Left: the factor in front of F'^2 depends on where it is read. Right: I = 0 on the light cone brings a cubic close to the solution.</text>
 <line x1="56.0" y1="108.0" x2="56.0" y2="408.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="56.0" y="428.0" font-size="13" fill="#52514e" text-anchor="middle" font-weight="normal">0</text>
 <line x1="162.7" y1="108.0" x2="162.7" y2="408.0" stroke="#e7e6e2" stroke-width="1"/>

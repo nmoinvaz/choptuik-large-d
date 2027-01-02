@@ -12,8 +12,8 @@ Run from the repository's root as `python3 solver/newmath/center_course.py CMD`.
   parts                        sizes of W1 F', W2 F'' and W3 F'^2 along the courses of solutions 3 to 6, D 4
   line      [--mutate=rate]    which k makes F'' = k F F'^2/(F^2 - 1) fit best, every solution of rest_shape.csv, and the same with -W3/W2 of the core in its place. rate: F 10 % too large
   powers    [--mutate=n|period]  the set I_q = T_q for q = 0, 1, 2 at solutions 3 to 6, D 4. n: the plane, the mass and the tail of n = 3 on the same course. period: h 5 % too long
-  shape     [--mutate=period|mass|steady|index] [--q=1] [--D=4|4.5|5] [--start=cubic|solved] [--lo=0.05] [--hi=0.7] [--k=5,6] [--points=120] [--write]
-                               the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. index: a power
+  shape     [--mutate=period|mass|steady|index] [--q=1] [--D=4|4.5|5] [--start=cubic|solved] [--lo=0.05] [--hi=0.7] [--end=0.7] [--k=5,6] [--points=120] [--write]
+                               the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. end: where the sum stops. index: a power
                                between two that a solution allows. Two processes
 
   plot      [--check]          center_course.svg from center_course.csv, which `shape --write` fills
@@ -351,8 +351,8 @@ def given(D, k, x):
 def solve(job):
     """the course between the shares lo and hi from I_q = 0, q in qs, with two shapes for each q. start: what stands there before, `solved` or `cubic`, the cubic through f and F at both ends"""
     from scipy.interpolate import CubicHermiteSpline
-    D, k, z, qs, start, lo, hi, N = job
-    x = np.linspace(min(lo, 0.05), hi, N)
+    D, k, z, qs, start, lo, hi, end, N = job
+    x = np.linspace(min(lo, 0.05), end, N)
     h, L, old = given(D, k, x)
     i, y = (x > lo) & (x < hi), old.copy()
     if start == "cubic":
@@ -381,7 +381,7 @@ def shape():
     val = lambda name, other: next((a.split("=")[1] for a in OPTIONS if a.startswith(f"--{name}=")), other)  # noqa: E731
     qs, lo, hi, D = tuple(int(v) + 0.5 * (MUT == "index") for v in val("q", "1").split(",")), float(val("lo", "0.05")), float(val("hi", "0.7")), float(val("D", "4"))
     ks = [int(v) for v in val("k", {4.0: "3,4,5,6", 4.5: "4,5,6", 5.0: "4,5,6,7"}[D]).split(",")]
-    jobs, ok = [(D, k, z, qs, val("start", "cubic"), lo, hi, int(val("points", "120"))) for k in ks for z in (0.6, 1.0)], True
+    jobs, ok = [(D, k, z, qs, val("start", "cubic"), lo, hi, float(val("end", hi)), int(val("points", "120"))) for k in ks for z in (0.6, 1.0)], True
     out = []
     with ProcessPoolExecutor(2) as pool:
         for r in pool.map(solve, jobs):
@@ -407,7 +407,7 @@ def plot():
     from scipy.interpolate import CubicHermiteSpline
     svg, core = G.Svg(800), Core(2.0, z1=3.2)
     top = G.caption(svg, 16, 26, "The core alone gives no equation for the rate F of the center during a rest",
-                    "Four dimensions. Left: the factor in front of F'^2 depends on where it is read. Right: the condition I = 0 on the light cone finds the shape.") + 36
+                    "Four dimensions. Left: the factor in front of F'^2 depends on where it is read. Right: I = 0 on the light cone brings a cubic close to the solution.") + 36
     side, tall = 320, 300
 
     def frame(x0, x, y, xt, yt, xname, yname):
