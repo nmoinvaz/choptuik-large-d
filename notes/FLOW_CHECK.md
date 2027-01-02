@@ -445,9 +445,9 @@ there is nothing to carry to grid B.
 | h down | 6 | -6.6e-5 | -5.4e-5 | stopped: the radius down to 1e-5, next step over this one 0.999 |
 
 Between 29 and 42 directions are weak along the way and the drift is between 1e13 and 1e19. A block of 64 for finding
-them gives the same failure as the smaller one, so a missed direction is not its cause. Both runs lost time to a
-resumed solve that used a smaller block than an unbroken one and missed a direction; `--resume` now starts from the
-last count.
+them gives the same failure as the smaller one, so a missed direction is not its cause. The lower start once failed
+for another reason: a resumed solve used a smaller block than an unbroken one and missed a direction. `--resume` now
+starts from the last count.
 
 From `flow_period`'s stored state, not moved, grid A does not converge either. This start is outside the rule and was
 added to tell a hard path apart from a grid that cannot hold the solution. It does not tell them apart:
@@ -458,15 +458,15 @@ added to tell a hard path apart from a grid that cannot hold the solution. It do
 | 1e-5 | 5 | 44 to 51 | 5e-15 to 6e-13 | up to 9e-8 | stopped: the same crawl |
 
 The drift is 1e17 to 1e20 along both. These periods are no evidence for `flow_period`'s value: h stays near its start
-because the trust radius holds the weak directions. With the threshold 1e-5 the strong corrections fall by a factor of
-1000 or so each time, so an inaccurate strong solve is not what stops the iteration. The drift forecast of 1e23 to 1e24
-is not tested: no state reached the root.
+because the trust radius holds the weak directions. With the threshold 1e-5 each strong correction is 50 or more times
+smaller than the one before, so an inaccurate strong solve is not what stops the iteration. The drift forecast of 1e23
+to 1e24 is not tested: no state reached the root.
 
 ### Run it
 
-The records of these runs are in the folder `I1326-secondfive-win2` of choptuik-large-d-raw2 (`runs_tau` used
-`--tau=1e-5`); the grid A ends of
-solutions 4 and 5 are in `I1326-secondsix-win2`. The table reads both. `END` is the name of a finished grid A run.
+The records of these runs are in the folder `I1326-secondfive-win2` of choptuik-large-d-raw2, and the grid A ends of
+solutions 4 and 5 in `I1326-secondsix-win2`. The table reads both. `runs_tau` was run with `--tau=1e-5 --block=64`.
+`END` is the name of a finished grid A run.
 
 ```
 python3 solver/newmath/family_referee.py solve SOLUTION.txt --out=DIR --move=0.001
