@@ -40,7 +40,7 @@ def solved():
     """(D, solution): half period and size at the center, without the states kept back"""
     S = {}
     for r in csv.DictReader(open(os.path.join(HERE, "center_size.csv"))):
-        if r["D"] != "inf" and float(r["miss"] or 0) < 1e-7 and float(r["tail"] or 0) < 1e-7 and float(r["off"] or 0) < 1e-6:
+        if r["D"] != "inf" and float(r["miss"] or 0) < 1e-7 and float(r["tail"] or 0) < 1e-7:
             S[float(r["D"]), int(r["solution"])] = float(r["h"]), float(r["A"])
     for r in csv.DictReader(open(os.path.join(HERE, "rest_least.csv"))):
         S.setdefault((float(r["D"]), int(r["solution"])), (float(r["half_period"]), float(r["half_period"]) * float(r["mean_rate"]) / 2))
@@ -89,5 +89,30 @@ def index():
     return 0 if ok else 1
 
 
+def power():
+    """ln G = -2(s-1) h + const on the exact reversal, ln X_c = -h (f-1)(s+1)/4 + const on the chain: the power is 8 (s-1)/((s+1)(f-1))"""
+    S, X = solved(), {}
+    for r in csv.DictReader(open(os.path.join(HERE, "flow_shell_states.csv"))):
+        D, k = float(r["D"]), int(r["solution"])
+        if D not in HELD or "held" in KW:
+            X[D, k] = float(r["h"]), math.log(float(r["X_core"]))
+    ok, far = True, []
+    print("   D  pair  core / cone  power, states  rate f  power, geometry   off")
+    for D, k in sorted(X):
+        if (D, k + 1) in X and (D, k) in S and (D, k + 1) in S:
+            s = math.sqrt(D - 1) * (1.05 if MUT == "boost" else 1)
+            solved_power = 2 * (math.sqrt(D - 1) - 1) * (X[D, k + 1][0] - X[D, k][0]) / (X[D, k][1] - X[D, k + 1][1])
+            f = 2 * (S[D, k + 1][1] - S[D, k][1]) / (S[D, k + 1][0] - S[D, k][0])
+            p = 8 * (s - 1) / (s + 1) / (f - 1)
+            off = p / solved_power - 1
+            far.append((D, off))
+            print(f"{D:5g}  {k}-{k + 1}   {math.exp(X[D, k + 1][1]):.4f}      {solved_power:7.3f}       {f:.4f}    {p:7.3f}        {100 * off:+.1f} %")
+    low = max(abs(o) for D, o in far if D <= 6)
+    ok &= verdict(low < 0.04, f"up to D 6 the power is that of the geometry within {100 * low:.1f} % (bar 4 %)")
+    high = [abs(o) for D, o in far if D >= 7]
+    ok &= verdict(high and min(high) > 0.2, f"at D 7, where the core fills the cone, it is not: off by {100 * min(high):.0f} % or more (bar 20 %)")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    sys.exit({"index": index}[sys.argv[1]]())
+    sys.exit({"index": index, "power": power}[sys.argv[1]]())
