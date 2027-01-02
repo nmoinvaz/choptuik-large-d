@@ -31,7 +31,7 @@ T(M) = \frac{M - 3/2}{M + 3/2}\;\frac{\Gamma(M)\,\Gamma(M+1)}{\Gamma(M+1/2)^2},
 ```
 
 for the reflected part R. At χ = 0 the exponents are −1 and 2 and the potential is even, so no logarithm arises and w is
-the same on both sides of the pole. The 30 factors of the table agree with this within 5×10⁻³⁰.
+the same on both sides of the pole. The 30 factors of the table agree with this within 6×10⁻³⁰.
 
 ## 2. Θ and f
 
@@ -48,7 +48,7 @@ rapidity q + w₀/2, and a reversal's own tail has q = θ₀ + w₀/2.
 ## 3. The flux of one plane wave
 
 With Ψ = e^(mρ sinh(η − q)), φ = e^(λη) J_(−λ)(mρ) and I = ∫₀^∞ (φ ∂_η Ψ − Ψ ∂_η φ) dρ/ρ, finite part at the cone,
-`flux` finds I = 2e^(λq) within 3×10⁻⁵⁰ for 10 random complex q and one reversal's tail at each D. **By hand:** both
+`flux` finds I = 2e^(λq) within 4×10⁻⁵⁰ for 10 random complex q and one reversal's tail at each D. **By hand:** both
 fields solve the wave equation and no term is left at either end, so I does not depend on η; taken at η = q it is e^(λq)
 times the integral of q = 0, which q → ∞ gives as 2 from the term x^(−λ) of the Bessel function. **It stops** at one
 plane wave on the whole ray (the continuation in q where no real ray converges): that the flux through one rest of a sum
