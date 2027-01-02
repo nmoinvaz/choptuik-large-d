@@ -27,9 +27,11 @@ is S.  No number of any solution enters.  One solve gives a reading at each powe
     series [--md=DIR]
         ln tau = alpha^2 rho + alpha^4 rho_2 + alpha^6 rho_3 from the shapes up to 0.25 (0.08 at omega 28), with rho also left free as the
         check: data/tailfac_series.csv
+    family STATES.csv ...  the center of every state named -> data/tailfac_family.csv; `table` leaves out those off
+        the family
     form [--md=DIR] [--mutate=conj]  the forms of rho_2(omega), fitted up to omega 20, the larger omega predicted ->
         data/tailfac_form.csv; exit 1 if the power law at the theory's speed misses a blind value
-    check [--md=DIR] [--mutate=alpha|near]
+    check [--md=DIR] [--mutate=alpha|near|family|agree]
         the series fit on a made-up series, and the near part's angle at three solutions
     ahead OMEGA A2 [--md=DIR]
         ln tau at a shape above the table's, carried there from its shapes from 0.8 on: data/tailfac_ahead.csv
@@ -302,11 +304,17 @@ def near_check(mutate):
 
 
 def table(paths):
-    G = {}
+    G, bad = {}, off_family()
     for path in paths:
+        H = {}
         for r in csv.DictReader(open(path)):
             key = float(r["omega"]), float(r["alpha2"]), int(r["J"]), int(r["M"]), float(r["a"])
-            G.setdefault(key, {})[int(r["power"])] = r
+            H.setdefault(key, {})[int(r["power"])] = r
+        for key, rows in H.items():
+            top = float(rows[max(rows)]["ln_abs_g"])
+            # the top power is g itself, so its size names the state the readings come from
+            if not any(key[:4] == q[:4] and abs(top - q[4]) < 0.02 for q in bad):
+                G.setdefault(key, {}).update(rows)
     out = []
     for key, rows in sorted(G.items()):
         omega, alpha2, J, M, a = key
@@ -331,15 +339,77 @@ def table(paths):
         writer.writerows(rows)
 
 
+FAMILY_FROM, FAMILY_RATIO, FAMILY_PHASE = 0.45, 0.03, 0.08  # alpha^2 checked, and how far a state may lie
+FAMILY_REF = 7.962646  # the omega whose states give |Y_(0,1) / Y_(0,0)| over the shapes
+
+
+def in_family(alpha2, ratio, phase, ref, tol=FAMILY_RATIO):
+    """whether the center of a state lies on the curve of the states at FAMILY_REF: its size of the second odd harmonic
+    at this shape, and the phase of Y_(0,1) / Y_(0,0)^3, which is -pi"""
+    a2, y = ref
+    turn = abs((phase + 2 * np.pi) % (2 * np.pi) - np.pi)
+    return alpha2 < FAMILY_FROM or (abs(ratio / np.interp(alpha2, a2, y) - 1) <= tol and turn <= FAMILY_PHASE)
+
+
+def family(paths):
+    """data/tailfac_family.csv: the center of each state the states*.csv files name.  At omega 11.4 and above a long
+    step in alpha^2 or omega converges to roots off this curve"""
+    rows = []
+    for path in paths:
+        folder = os.path.dirname(path)
+        for q in csv.DictReader(open(path)):
+            state = state_name(folder, float(q["omega"]), float(q["alpha2"]), int(q["J"]), int(q["M"]))
+            if not os.path.exists(state):
+                continue
+            with tempfile.TemporaryDirectory() as tmp:
+                with gzip.open(state, "rb") as f, open(f"{tmp}/s", "wb") as o:
+                    shutil.copyfileobj(f, o)
+                Y = lc.read(f"{tmp}/s")[4]
+            rows.append([float(q["omega"]), float(q["alpha2"]), int(q["J"]), int(q["M"]),
+                         np.log(np.hypot(float(q["re_g"]), float(q["im_g"]))), abs(Y[0, 1] / Y[0, 0]),
+                         np.angle(Y[0, 1] / Y[0, 0] ** 3)])
+    ref = sorted({(r[1], r[5]) for r in rows if r[0] == FAMILY_REF and r[1] >= FAMILY_FROM})
+    ref = [np.array(v) for v in zip(*ref)]
+    out = [[r[0], r[1], r[2], r[3], f"{r[4]:.3f}", f"{r[5]:.5f}", f"{r[6]:.4f}", int(in_family(r[1], r[5], r[6], ref))]
+           for r in sorted(rows)]
+    with open(f"{HERE}/data/tailfac_family.csv", "w", newline="") as f:
+        head = "omega alpha2 J M ln_abs_g ratio phase in_family".split()
+        csv.writer(f, lineterminator="\n").writerows([head] + out)
+    print(len(out), "states,", sum(not r[-1] for r in out), "off the family")
+
+
+def off_family():
+    """(omega, alpha2, J, M, ln|g|) of the states data/tailfac_family.csv marks"""
+    path = f"{HERE}/data/tailfac_family.csv"
+    return [(float(r["omega"]), float(r["alpha2"]), int(r["J"]), int(r["M"]), float(r["ln_abs_g"]))
+            for r in (csv.DictReader(open(path)) if os.path.exists(path) else []) if not int(r["in_family"])]
+
+
 def allowed(r):
     """whether a row of the table may stand for its shape: long enough, the near part small, harmonics enough"""
     return (float(r["periods"]) >= FEWEST and float(r["near_share"]) <= MOST_NEAR
             and (float(r["alpha2"]) <= HIGH[0] or int(r["M"]) >= HIGH[1]))
 
 
-def judge(rows):
+AGREE = 0.1  # how near in ln two runs must be for a value above alpha^2 HIGH[0]
+
+
+def agree_check(mutate):
+    """True unless two runs 1.1 apart at a high shape give no value and two 0.02 apart give one"""
+    def row(J, far):
+        return dict(omega=10, alpha2=0.9, J=J, M=21, periods=1.5, near_share=0, near_turn_effect=0, spread=0.001,
+                    re_ln_far=far, im_ln_far=-1.4)
+
+    apart = judge([row(340, -3.0), row(360, -1.9)], 10 if mutate == "agree" else AGREE)
+    near = judge([row(340, -3.86), row(360, -3.84)])
+    refused, taken = not any(r["best"] for r in apart), any(r["best"] for r in near)
+    print(f"agree: runs apart refused {refused}, runs near taken {taken}: {'PASS' if refused and taken else 'FAIL'}")
+    return not (refused and taken)
+
+
+def judge(rows, agree=AGREE):
     """marks the row that stands for each omega and shape (`best`, of the most harmonics and then powers among the
-    allowed) and gives each row an error in ln of the far part: the largest of its spread, what the other angle of K
+    allowed; above HIGH[0] only if another allowed run is within `agree` of it) and gives each row an error in ln of the far part: the largest of its spread, what the other angle of K
     moves it, a tenth of the near part's share (the size of K), and, for the best row, its distance from the other
     allowed runs at other J, M or scale.  None of these is a bound"""
     G = {}
@@ -350,6 +420,9 @@ def judge(rows):
     for group in G.values():
         good = [r for r in group if allowed(r)]
         top = max(good, key=lambda r: (int(r["M"]), int(r["J"]))) if good else None
+        if top and float(top["alpha2"]) > HIGH[0]:
+            if not any(abs(turn(far(q) - far(top))) <= agree for q in good if q is not top):
+                top = None
         for r in group:
             err = max(float(r["spread"]), float(r["near_turn_effect"]), 0.1 * float(r["near_share"]))
             if r is top:
@@ -411,6 +484,17 @@ def series(out, mutate):
                     f"{spread[1]:.2f}"])
         print(*out[-1])
     return failed
+
+
+def family_check(mutate):
+    """True unless a center a quarter off in its ratio is refused and the reference's own centers pass"""
+    ref = [np.array([0.5, 0.65, 0.8, 0.87]), np.array([0.042, 0.062, 0.092, 0.113])]
+    tol = 1.0 if mutate == "family" else FAMILY_RATIO
+    good = all(in_family(a2, y, -np.pi, ref, tol) for a2, y in zip(*ref))
+    refused = not in_family(0.8, 0.092 * 1.25, -np.pi, ref, tol)
+    print(f"family: own centers accepted {good}, one a quarter off refused {refused}: "
+          f"{'PASS' if good and refused else 'FAIL'}")
+    return not (good and refused)
 
 
 def planted(mutate):
@@ -755,8 +839,10 @@ if __name__ == "__main__":
     elif v[:1] == ["table"]:
         table(v[1:])
     elif v[:1] == ["check"]:
-        bad = planted(OPT.get("mutate", "")), near_check(OPT.get("mutate", ""))
+        bad = planted(OPT.get("mutate", "")), near_check(OPT.get("mutate", "")), family_check(OPT.get("mutate", "")), agree_check(OPT.get("mutate", ""))
         sys.exit(int(any(bad)))
+    elif v[:1] == ["family"]:
+        family(v[1:])
     elif v[:1] == ["form"]:
         bad = form(OPT.get("mutate", ""))
         print("FAIL" if bad else "PASS")
