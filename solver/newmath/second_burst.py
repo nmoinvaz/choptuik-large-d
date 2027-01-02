@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """second_burst.py: the second burst of the field at the center near D = 3 (#1326; notes/SECOND_BURST.md).
 
-    second_burst.py measure RAWDIR...             second_burst.csv (one row a state) and second_burst_lines.csv (profiles)
+    second_burst.py measure RAWDIR...             second_burst.csv (one row a state), second_burst_lines.csv (profiles) and
+                                                 second_burst_map.csv (the wave on a line through the center)
     second_burst.py law [--mutate=shuffle|other]  second_burst_law.csv: the height against D - 3, the delays, height x width
     second_burst.py planted [--mutate=width|ray]  two bursts of known time, height, width and area, and a pulse of known keep
     second_burst.py check [--mutate=NAME]         planted, and the law table against a new computation from second_burst.csv
-    second_burst.py plot [--check]                second_burst.svg
+    second_burst.py plot [--check] [--mutate=map] second_burst.svg (needs no states)
 
 RAWDIR holds the .rts states of I1326-rtlow-macm3, I1326-rtlow192-dh610, I1326-split-mm5, I1326-s4low-win2/walk,
 I1328-rt-low-grids (its states*.tar.xz unpacked) of choptuik-large-d-raw2 and I1326-lowd-mm5/rt/rtwalk of choptuik-large-d-raw.
@@ -28,12 +29,14 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-STATES, LINES, LAW, SVG = (os.path.join(HERE, f) for f in ("second_burst.csv", "second_burst_lines.csv", "second_burst_law.csv", "second_burst.svg"))
+STATES, LINES, LAW, MAP, SVG = (os.path.join(HERE, "second_burst" + f) for f in (".csv", "_lines.csv", "_law.csv", "_map.csv", ".svg"))
 MUT = next((a[9:] for a in sys.argv if a.startswith("--mutate=")), "")
 R2 = math.sqrt(2)
 BAR = 0.05
 NEAR = 3.0101                                   # the fits use D up to here
 SHOWN = ((1, 3.028), (2, 3.002), (3, 3.01), (3, 3.0017))
+MAPPED = (3, 3.0017)
+NX, NP = 85, 110                                # cells of the map
 BY_NAME = (("I1326-rtlow-macm3/e", 2), ("I1326-rtlow-macm3/n", 2), ("I1326-rtlow-macm3/f", 2), ("I1326-rtlow192-dh610/s2_", 2), ("rtwalk/s3/", 3), ("rtwalk/s4", 4), ("I1326-s4low-win2/walk", 4))
 SKIP = ("start", "pre", "control", "ctl", "chk", "probe", "kick", "refused")
 
@@ -169,6 +172,29 @@ def spikes(Q, st, c, m):
     return out
 
 
+def field_map(Q, st, m):
+    """sqrt|x| times the wave on a line through the center: omega4+ at x = xi > 0, -omega4- at x = -xi, against
+    p = mu (t - reversal) - ln(1 - x), which a free pulse keeps all the way from x = 1 to x = -1"""
+    mu, t1 = st["mu"], 2 * np.pi * (m["i0"] % Q.NQ) / Q.NQ
+    nodes = list(st["nodes"])
+    xs = np.array([-v for v in nodes[::-1]] + [0.0] + nodes)
+    series = ([-(st["f"]["s4"][v] - st["f"]["d4"][v]) / 2 for v in nodes[::-1]] + [st["f"]["d4"][0.0] / 2]
+              + [(st["f"]["s4"][v] + st["f"]["d4"][v]) / 2 for v in nodes])
+    x = xs[0] + (xs[-1] - xs[0]) * (np.arange(NX) + 0.5) / NX
+    p = -0.25 + 2 * np.pi * mu * (np.arange(NP) + 0.5) / NP
+    rows = []
+    for xx in x:
+        V = np.array([Q.trig(v, np.mod(t1 + (p + math.log1p(-xx)) / mu, 4 * np.pi), 2 * np.pi, anti=True) for v in series])
+        slope = np.gradient(V, xs, axis=0)
+        i = min(max(int(np.searchsorted(xs, xx)) - 1, 0), len(xs) - 2)
+        d = xs[i + 1] - xs[i]
+        u = (xx - xs[i]) / d
+        W = ((2 * u**3 - 3 * u**2 + 1) * V[i] + (u**3 - 2 * u**2 + u) * d * slope[i] + (-2 * u**3 + 3 * u**2) * V[i + 1]
+             + (u**3 - u**2) * d * slope[i + 1]) * math.sqrt(abs(xx))
+        rows += [dict(x=f"{xx:.4f}", p=f"{pp:.4f}", wave=f"{w:.3f}") for pp, w in zip(p, W)]
+    return rows
+
+
 def measure(dirs):
     Q, S = states(dirs)
     sys.path.insert(0, os.path.join(ROOT, "solver", "rt"))
@@ -207,6 +233,8 @@ def measure(dirs):
                 r.update(H2_diff=abs(m2["H2"] / m["H2"] - 1), keep_diff=abs(spikes(Q, by_M[M][0], c2, m2)["keep_second"] - r["keep_second"]))
             break
         rows.append(r)
+        if k == MAPPED[0] and abs(D - MAPPED[1]) < 1e-9:
+            write(MAP, field_map(Q, st, m))
         if any(k == kk and abs(D - d) < 1e-9 for kk, d in SHOWN):
             T = np.concatenate([tau, tau + h])
             F = np.concatenate([f, -f])
@@ -384,6 +412,95 @@ def law(save):
     return rows
 
 
+def plot(check_only):
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import data_graphs as G
+    states_ = list(csv.DictReader(open(STATES)))
+    lines = list(csv.DictReader(open(LINES)))
+    cells = list(csv.DictReader(open(MAP)))
+    law_ = {(int(r["solution"]), r["name"]): float(r["value"]) for r in csv.DictReader(open(LAW))}
+    mapped = next(r for r in states_ if int(r["solution"]) == MAPPED[0] and abs(float(r["D"]) - MAPPED[1]) < 1e-9)
+    svg = G.Svg(960)
+    svg.text(16, 26, "The second burst at the center near D = 3: it goes out to the cone, but did not come in from there", size=15, fill=G.INK, weight="bold")
+
+    top = G.caption(svg, 16, 52, f"The wave on a line through the center (solution {MAPPED[0]}, D = {MAPPED[1]})",
+                    "red positive, blue negative (times √ξ); a pulse nothing disturbs is a level band from edge to edge")
+    px, pw, py, ph = 70, 400, top + 14, 470
+    x = np.array(sorted({float(c["x"]) for c in cells}))
+    p = np.array(sorted({float(c["p"]) for c in cells}))
+    dx, dp = x[1] - x[0], p[1] - p[0]
+    xm, ym = G.Axis(1.0, -1.0, px, px + pw), G.Axis(p[0] - dp / 2, p[-1] + dp / 2, py + ph, py)
+    W = {(float(c["x"]), float(c["p"])): float(c["wave"]) * (-1 if MUT == "map" else 1) for c in cells}
+    scale = float(np.percentile(np.abs(list(W.values())), 99))
+    level = {k: int(round(max(-1.0, min(1.0, v / scale)) * 8)) for k, v in W.items()}
+    mix = lambda n: "#" + "".join(f"{int(255 + (c - 255) * abs(n) / 8):02x}" for c in ((200, 40, 30) if n > 0 else (30, 80, 200)))
+    svg.add(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" fill="#ffffff"/>')
+    for pp in p:
+        start = 0
+        order = x[::-1]
+        for j in range(1, len(order) + 1):
+            if j == len(order) or level[order[j], pp] != level[order[start], pp]:
+                n = level[order[start], pp]
+                if n:
+                    x0_, x1_ = xm(order[start] + dx / 2), xm(order[j - 1] - dx / 2)
+                    svg.add(f'<rect x="{x0_:.1f}" y="{ym(pp + dp / 2):.1f}" width="{x1_ - x0_ + 0.4:.1f}" height="{ym(pp - dp / 2) - ym(pp + dp / 2) + 0.4:.1f}" fill="{mix(n)}"/>')
+                start = j
+    black = "#000000"
+    second = float(mapped["delay"])
+    for at, name in ((0.0, "reversal"), (second, "second burst")):
+        svg.add(f'<line x1="{px}" y1="{ym(at):.1f}" x2="{px + pw}" y2="{ym(at):.1f}" stroke="{black}" stroke-width="1" stroke-dasharray="2 3"/>')
+        svg.text(px + pw - 4, ym(at) - 4, name, size=11, fill=black, anchor="end")
+    svg.add(f'<line x1="{xm(0):.1f}" y1="{py}" x2="{xm(0):.1f}" y2="{py + ph}" stroke="{black}" stroke-width="1"/>')
+    turn = float(mapped["keep_second"])
+    svg.add(f'<circle cx="{xm(turn):.1f}" cy="{ym(second):.1f}" r="6" fill="none" stroke="{black}" stroke-width="2"/>')
+    svg.text(xm(turn), ym(second) - 28, f"beyond ξ = {turn:.2f} the incoming", size=11, fill=black, anchor="middle")
+    svg.text(xm(turn), ym(second) - 14, "wave has the other sign", size=11, fill=black, anchor="middle")
+    for v in (0.9, 0.6, 0.3, 0.0, -0.3, -0.6, -0.9):
+        svg.text(xm(v), py + ph + 15, f"{abs(v):g}", size=11, anchor="middle", tabular=True)
+    for v in (0.0, 0.5, 1.0, 1.4):
+        svg.text(px - 6, ym(v) + 4, f"{v:g}", size=11, anchor="end", tabular=True)
+    svg.text(px + pw / 4, py + ph + 32, "← coming in", size=12, fill=G.INK, anchor="middle")
+    svg.text(px + pw / 2, py + ph + 32, "ξ", size=12, fill=G.INK, anchor="middle")
+    svg.text(px + 3 * pw / 4, py + ph + 32, "going out →", size=12, fill=G.INK, anchor="middle")
+    svg.add(f'<text x="28" y="{py + ph / 2}" font-size="12" fill="{G.INK}" text-anchor="middle" transform="rotate(-90 28 {py + ph / 2})">time the wave is at the center, μt after the reversal</text>')
+
+    rx, rw = 555, 385
+    G.caption(svg, 500, 52, "The field at the center over half a period", "|dφ/dln T| after the reversal; a rest is a low flat stretch")
+    xa, ya = G.axes(svg, rx, 90, rw, 200, (0.0, 1.0), (0.5, 2000.0, "log"), "part of the half period after the reversal", "|rate| (log)", lambda v: f"{v:g}", lambda v: f"{v:g}")
+    legend = []
+    for c, (k, D) in zip(G.SERIES, SHOWN):
+        q = [r for r in lines if int(r["solution"]) == k and abs(float(r["D"]) - D) < 1e-9]
+        pts = " ".join(f"{xa(float(r['part'])):.1f},{ya(min(max(float(r['rate']), 0.5), 2000)):.1f}" for r in q)
+        svg.add(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="1.8"/>')
+        legend.append((f"sol {k}, D {D}", c))
+    G.legend(svg, rx + rw, 106, legend[:2])
+    G.legend(svg, rx + rw, 122, legend[2:])
+
+    G.caption(svg, 500, 350, "How high the second burst is", "solutions 2 and 3; solutions 1 and 4 have none at the center")
+    xa, ya = G.axes(svg, rx, 388, rw, 200, (3e-5, 0.08, "log"), (4.0, 25.0, "log"), "D − 3 (log)", "height |rate| (log)", lambda v: f"{v:g}" if v in (1e-4, 1e-3, 1e-2) else "", lambda v: f"{v:g}")
+    legend = []
+    for c, k in zip(G.SERIES, (2, 3)):
+        q = sorted((float(r["D"]) - 3, float(r["H2"])) for r in states_ if int(r["solution"]) == k and r["H2"])
+        for d, H in q:
+            svg.add(f'<circle cx="{xa(d):.1f}" cy="{ya(H):.1f}" r="3" fill="{c}"><title>D-3 = {d:.4g}, height {H:.3f}</title></circle>')
+        near = [(d, H) for d, H in q if d <= NEAR - 3]
+        e = law_[k, "q_all"]
+        A = math.exp(np.mean([math.log(H) + e * math.log(d) for d, H in near]))
+        svg.add(f'<line x1="{xa(near[0][0]):.1f}" y1="{ya(A * near[0][0] ** -e):.1f}" x2="{xa(near[-1][0]):.1f}" y2="{ya(A * near[-1][0] ** -e):.1f}" stroke="{c}" stroke-width="1.5"/>')
+        legend.append((f"sol {k}: (D − 3)^−{e:.2f}", c))
+    G.legend(svg, rx + rw, 404, legend)
+    h = G.footnote(svg, ["solver/newmath/second_burst.py, its CSVs, #1326", "stored states, no new solves"], None, ["numerical evidence", "lines: power fits over D ≤ 3.01"], py + ph + 44)
+    text = svg.finish(h)
+    if check_only:
+        same = os.path.exists(SVG) and open(SVG).read() == text
+        print(f"{os.path.basename(SVG)}: {'matches' if same else 'DIFFERS'}")
+        return 0 if same else 1
+    if MUT:
+        sys.exit("a mutated plot is not written")
+    open(SVG, "w").write(text)
+    return 0
+
+
 def check():
     bad = planted()
     new = law(False)
@@ -403,6 +520,8 @@ def main():
         return 0
     if todo == "planted":
         return planted()
+    if todo == "plot":
+        return plot("--check" in sys.argv)
     if todo == "check":
         return check()
     sys.exit(__doc__)
