@@ -36,18 +36,16 @@ def verdict(ok, line):
     return bool(ok)
 
 
-# a state on a grid of n0 14: its F_least is 1.3691, and 1.4237 solved again on n0 26 (raw3 I1326-rpi5-leastrate)
-COARSE = {(2, 8.5)}
-
-
 def least(path=None, mutate=""):
     """{(solution, D): (least rate, its share of the half period, h)} of the rows the table uses, without its weak states
-    (center_size.weak) and the coarse one"""
+    (center_size.weak). mutate coarse: a point's unused second row of the used program, a coarser grid, replaces the
+    used one"""
     R = {}
-    for r in csv.DictReader(open(path or TABLE)):
-        if r["used"] != "1" and mutate != "unused" or not r["F_least"]:
-            continue
-        if CS.weak(r) or (int(r["solution"]), float(r["D"])) in COARSE and mutate != "coarse":
+    rows = list(csv.DictReader(open(path or TABLE)))
+    first = {(r["solution"], r["D"]): r["program"] for r in rows if r["used"] == "1"}
+    for r in rows:
+        second = mutate == "coarse" and first.get((r["solution"], r["D"])) == r["program"]
+        if r["used"] != "1" and mutate != "unused" and not second or not r["F_least"] or CS.weak(r):
             continue
         F = r["rate_500"] if mutate == "middle" else r["F_least"]
         R[int(r["solution"]), round(float(r["D"]), 4)] = (float(F), float(r["share_least"]), float(r["half_period"]))

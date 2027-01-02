@@ -274,7 +274,7 @@ def rate():
     R, ok = CL.least(TABLE, MUT), True
     of = lambda k, lo=3.3, hi=20: {D: v for (j, D), v in R.items() if j == k and lo <= D <= hi}
     n, mid = len(R), sum(len(of(k, 0)) for k in (4, 5, 6, 7))
-    ok &= verdict(n == 389 and mid == 258, f"5. {n} points with a least rate, {mid} of solutions 4 to 7 (bar 389 and 258)")
+    ok &= verdict(n == 390 and mid == 258, f"5. {n} points with a least rate, {mid} of solutions 4 to 7 (bar 390, 258)")
     for k, q in ((4, {3.4: 1.402, 3.5: 1.408, 4.0: 1.423, 4.5: 1.419, 5.0: 1.404, 6.0: 1.367, 7.0: 1.360}),):
         ok &= near(f"   solution {k} at D " + " ".join(f"{D:g}" for D in q), [R[k, D][0] for D in q], list(q.values()), 0.002)
     wide = lambda v: 100 * (max(x[0] for x in v) / min(x[0] for x in v) - 1)
