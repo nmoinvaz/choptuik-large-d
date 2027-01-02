@@ -129,14 +129,14 @@ def crossing(phi, lnr, g, q, s, lam):
 
 def depth(path):
     Q, rt_limit, rs = modules()
+    from reversal_core import mean_lnr
     st = rt_limit.load_state(path)
     D, mu, Delta = st["D"], st["mu"], st["Delta"]
     n, s, w = constants(D)
     lam, t = Delta / 4 / math.pi, 2 * np.pi * np.arange(NQ) / NQ
     xs = np.array(st["nodes"])
     means = [rs.fourier(st["f"]["s2"][x], t, False).mean() / x for x in xs] + [(st["p"] + st["m"]).mean()]
-    c = np.polynomial.polynomial.polyfit(np.append(xs, 1.0) ** 2, means, min(7, len(xs) - 1))
-    level = lambda x: math.log(x) - sum(a * x ** (2 * i + 2) / (2 * i + 2) for i, a in enumerate(c)) / 2 / mu       # mean of ln r at xi
+    level = mean_lnr(xs, means, mu)
     ph, lr, g = on_cone(Q, st)
     lr = lr + level(1.0)
     curves = {1.0: (ph, lr)}

@@ -248,6 +248,14 @@ def ends():
 
 # states
 
+def mean_lnr(nodes, means, mu, fit=None):
+    """x -> mean of ln r at depth x, from the mean of (ln r)_x / x at each node and on the light cone"""
+    from scipy.interpolate import CubicSpline
+    x2 = np.append(nodes, 1.0)**2
+    area = CubicSpline(x2, means).antiderivative() if fit is None else np.polynomial.Polynomial(fit(x2, means, min(7, len(nodes) - 1))[::-1]).integ()
+    return lambda x: math.log(x) - float(area(x * x) - area(0)) / 4 / mu
+
+
 def readers():
     sys.path[:0] = [os.path.join(ROOT, p) for p in ("solver/newmath", "solver/rt", "solver/proof", "hp")]
     argv, sys.argv = sys.argv, sys.argv[:1]
@@ -282,14 +290,10 @@ class State:
 
     def levels(s):
         """ln r(t, x), as solver/newmath/reversal_chain.py builds it."""
-        from scipy.interpolate import CubicSpline
         t = 2 * np.pi * np.arange(8192) / 8192
         xs = np.array(s.st["nodes"])
         means = [s.rs.fourier(s.st["f"]["s2"][x], t, False).mean() / x for x in xs] + [(s.st["p"] + s.st["m"]).mean()]
-        area = CubicSpline(np.append(xs, 1.0)**2, means).antiderivative()
-        if MUT == "poly":  # a degree-7 polynomial misses its own nodes
-            area = np.polynomial.Polynomial(s.la.polyfit(np.append(xs, 1.0)**2, means, min(7, len(xs) - 1))[::-1]).integ()
-        s.level = lambda x: math.log(x) - float(area(x * x) - area(0)) / 4 / s.mu  # mean of ln r at x
+        s.level = mean_lnr(xs, means, s.mu, s.la.polyfit if MUT == "poly" else None)  # poly misses its own nodes
         s.grid, s.waves = t, {}
 
     def lnr(s, t, x):
