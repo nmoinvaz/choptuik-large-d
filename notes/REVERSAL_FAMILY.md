@@ -39,6 +39,8 @@ The guess needs the member to join its mirror image, g → −g. It does not joi
   d²g/dτ² is +0.047 at the least rate and −0.229 at the greatest (e = 0.3).
 - Above D = 4 the member passes +G without turning, toward (D − 3)/√(D − 1).
 
+The forecast below says that it joins smoothly at D = 4. That was wrong.
+
 So "the half period of a member" means here the time from its least rate −G to the first later time where it reaches +G.
 
 ## Method
