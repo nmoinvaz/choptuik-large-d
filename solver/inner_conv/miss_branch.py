@@ -23,7 +23,6 @@ The data:
   miss_branch.py plant STATES EXE WORK/target/release/ladder data/miss_branch_planted.csv
   miss_branch.py scan STATES EXE data/miss_branch.csv data/miss_branch_roots.csv
   miss_branch.py bound STATES EXE data/miss_branch_bound.csv --points=3.5:1.2,0.5:-2.4,5.5:2.4,0.5:2.4,5.5:-2.4,3.5:0
-  miss_branch.py bound STATES EXE data/miss_branch_bound_bits.csv --points=5.5:-2.4,5.5:2.4 --bits=320
   miss_branch.py line STATES EXE data/miss_line_J30.csv --J=30
   miss_branch.py line STATES EXE data/miss_line_J44.csv
   miss_branch.py line STATES EXE data/miss_line_J60.csv --J=60

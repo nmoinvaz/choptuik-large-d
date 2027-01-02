@@ -12,10 +12,10 @@ Newton's method (M 13, J 44) gave 85 other roots of the truncated equations. Non
 J 60 and M 17: each moves by at least 11% of its harmonics in one of the three. The stored root moves by at most
 1.3×10⁻⁴ there. This is a search, not a proof.
 
-**What the search cannot see.** It had 13 harmonics at the center (17 in the check). A second choice does exist: solution
-k read over three of its periods, at frequency ω_k/3 (`MISS_BRANCH_THEORY.md`). The ones computed there lie below the
-map's frequencies. Those that could reach the map belong to k of 23 and up, and that note expects them to need more than
-120 harmonics. The search says nothing about them.
+**What the search cannot see.** It had 13 harmonics at the center (17 in the check). A second choice does exist:
+solution k read over three of its periods, at frequency ω_k/3 (`MISS_BRANCH_THEORY.md`). The ones computed there lie
+below the map's frequencies. Those that could reach the map belong to k of 23 and up, and that note expects them to need
+more than 120 harmonics. The search says nothing about them.
 
 ## 1. What could give the same solution again
 
@@ -56,17 +56,18 @@ itself, the fields of solutions 1 to 9 scaled to this A, sign patterns, and the 
 |---|---|---|---|---|---|
 | 8160 | 6672 | 142 | 1346 | 85 | 0 |
 
-- Every start with random changes of size up to 1 returns to the stored root, at all 30 points. At size 3 the worst point
-  keeps 70%.
+- Every start with random changes of size up to 1 returns to the stored root, at all 30 points. At size 3 the worst
+  point keeps 70%.
 - All 810 starts from other solutions' fields and all 150 sign and conjugate starts return to it.
 - The 1346 starts that do not converge say nothing either way.
 
-A does move the field: over A ± 1% harmonic 3 changes by 5% (`acheck`, `data/miss_branch_a.csv`). A second code gives the
-same g to 4.9×10⁻¹².
+A does move the field: over A ± 1% harmonic 3 changes by 5% (`acheck`, `data/miss_branch_a.csv`). A second code gives
+the same g to 4.9×10⁻¹².
 
 ## 4. The zeros near solutions 8, 9 and 10
 
-`zeros` solves g = 0 from numbers 8, 9 and 10 at ln size 0, and counts the turns of the phase of g round 7.5 ≤ number ≤ 10.5,
+`zeros` solves g = 0 from numbers 8, 9 and 10 at ln size 0, and counts the turns of the phase of g round 7.5 ≤ number ≤
+10.5,
 |ln size| ≤ 0.3. A place is given as number, ln size (`data/miss_zeros_*.csv`).
 
 | J, M | zero from 8 | zero from 9 | zero from 10 | net turns |
@@ -82,15 +83,15 @@ zeros of opposite sense would not show in the count.
 With more harmonics the zeros close on ln size 0, the solutions' own size: 0.04 to 0.19 off at M 13, 0.007 to 0.038 at
 M 17, at most 0.003 at M 21. The number at 10 is the one that J moves: 9.974 at J 100, 9.993 at J 140.
 
-The size of g itself is no measure of convergence. Its normalization depends on J: |g| at J 140 is 38 to 2300 times that at
-J 100 (`compare`). The zeros' places are what can be compared.
+The size of g itself is no measure of convergence. Its normalization depends on J: |g| at J 140 is 38 to 2300 times that
+at J 100 (`compare`). The zeros' places are what can be compared.
 
 Control: `zeros ... --mutate=short` ends the loop at number 9.5 and fails (exit 1).
 
 ## 5. Turning and backward turning along a line
 
-Near a solution g = E (z₀ + z + c z̄) with z = e^{2πin}, n the number and E smooth. `fit` takes E as a quadratic times an
-envelope and reads |c|, the backward part over the turning part. At ln size 0 (`data/miss_line_paper_*.csv`):
+Near a solution g = E (z₀ + z + c z̄) with z = e^{2πin}, n the number and E smooth. `fit` takes E as a quadratic times
+an envelope and reads |c|, the backward part over the turning part. At ln size 0 (`data/miss_line_paper_*.csv`):
 
 | number | J 100, M 13 | J 140, M 13 | J 100, M 17 | formula of section 6 |
 |---|---|---|---|---|
@@ -98,8 +99,8 @@ envelope and reads |c|, the backward part over the turning part. At ln size 0 (`
 | 9 | 0.619 | 0.623 | 0.619 | 0.609 |
 | 10 | 0.648 | 0.639 | 0.640 | 0.629 |
 
-At ln size −0.3 and +0.3 the values lie within 0.007 of these. The spread over envelopes of degree 1 to 3 reaches 0.07 at
-number 10.
+At ln size −0.3 and +0.3 the values lie within 0.007 of these. The spread over envelopes of degree 1 to 3 reaches 0.07
+at number 10.
 
 Farther out in size, at ln size +1.8, where g is all but periodic in form (`data/miss_line_late_*.csv`):
 
@@ -151,8 +152,8 @@ larger (`data/miss_share.csv`).
   with the number.
 - **1 to 5 are not settled.** The value moves by 0.04 to 0.18 over the orders.
 - **20 is not settled.** At M 21 it reads 0.768 to 0.774, but M 17 falls to 0.656 at the highest order.
-- **13, 14, 16 to 19 and 30 were not read**, for cost. At 30 the formula gives 0.801. A trial with M 13 gave 0.98 to 0.996
-  there, the same with 692 and 1000 bits, so 13 harmonics are too few (`logs/pilot30_13.log`, raw folder
+- **13, 14, 16 to 19 and 30 were not read**, for cost. At 30 the formula gives 0.801. A trial with M 13 gave 0.98 to
+  0.996 there, the same with 692 and 1000 bits, so 13 harmonics are too few (`logs/pilot30_13.log`, raw folder
   `I1326-branch-mm5`).
 - **The difference is not a short J in the line fits.** Section 5 reads 0.016 to 0.023 above the formula at 9 to 11 at
   J 150. This reading, by another route, is 0.016 to 0.021 above it there.
@@ -166,9 +167,10 @@ differences and stored rows again. `--mutate=conj`, `--mutate=order` and `--muta
 
 ## 7. How far a second one must be
 
-At the stored root take F = harmonics 3 to M of Y_{J+1} and its derivative D. Each unknown is measured in units of its own
-harmonic at the center. L comes from the second derivative of F at the root, and the ball tried has radius 1/(2L). The
-norm of I − D⁻¹ DF on it is below 1 if the map y → y − D⁻¹ F(y) is a contraction there, and then the ball holds one root.
+At the stored root take F = harmonics 3 to M of Y_{J+1} and its derivative D. Each unknown is measured in units of its
+own harmonic at the center. L comes from the second derivative of F at the root, and the ball tried has radius 1/(2L).
+The norm of I − D⁻¹ DF on it is below 1 if the map y → y − D⁻¹ F(y) is a contraction there, and then the ball holds one
+root.
 
 | number | ln size | radius of the ball | norm at it |
 |---|---|---|---|
@@ -180,7 +182,8 @@ norm of I − D⁻¹ DF on it is below 1 if the map y → y − D⁻¹ F(y) is a
 | 5.5 | −2.4 | 5.6×10⁻²¹ | 7.7 |
 
 These are at 212 bits (`data/miss_branch_bound.csv`). The last point fails the test: its Newton's last step, 9.5×10⁻²¹,
-is as large as the ball, so 212 bits do not place the root.
+is as large as the ball, so 212 bits probably do not place the root. A rerun at 320 bits was stopped before it gave a
+value.
 
 This is an estimate and not a proof. The norm is taken at eight points of the ball's surface, and L from the root alone.
 The balls are also far too small to help: they exclude nothing that a start of the search could land on.
@@ -189,9 +192,10 @@ Control: `bound --mutate=far` takes 30/L and fails (norm 13.9, exit 1).
 
 ## 8. The sentence for Appendix B
 
-The sentence to replace is "All this holds for one choice of the higher harmonics, followed from point to point. A second
-choice for the same period and A is not excluded." (`paper/family/main.tex`, Appendix B, *Zeros of the misfit*). Second
-choices exist, so the new sentence has to say which one the count is on. `MISS_BRANCH_THEORY.md` gives that wording.
+The sentence to replace is "All this holds for one choice of the higher harmonics, followed from point to point. A
+second choice for the same period and A is not excluded." (`paper/family/main.tex`, Appendix B, *Zeros of the misfit*).
+Second choices exist, so the new sentence has to say which one the count is on. `MISS_BRANCH_THEORY.md` gives that
+wording.
 
 What this search adds, if wanted beside it:
 
