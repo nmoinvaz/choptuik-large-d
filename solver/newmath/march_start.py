@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""march_start.py: a start file for solver/newmath/flow_period from paper/family/anc/solution_harmonics.csv alone (notes/ANC_README.md, #1326).
+"""march_start.py: a start file for solver/newmath/flow_period from paper/family/anc/solution_harmonics.csv alone
+(notes/ANC_README.md, #1326).
 
-    march_start.py K OUT [--bin=PROGRAM] [--pieces=20] [--points=M]     solution K's start; needs numpy, scipy and the built flow_period
-    then: flow_period solve OUT SOL.txt dh=...             dh moves the half period of the start, so that a solve cannot keep it
+    march_start.py K OUT [--bin=PROGRAM] [--pieces=20] [--points=M]   needs numpy, scipy and the built flow_period
+    then: flow_period solve OUT SOL.txt dh=...             dh moves the start's half period, so a solve cannot keep it
 
-flow_period's unknown is H = d(r phi)/dr on outgoing rays as a function of X = r/R, R the radius of the past light cone, at equal steps of -ln R over
-half a period. H comes from march_from_center.py's march of the center values up to l = 0.99, and on the cone (X = 1) from the radius and the field there,
-by the equations along the cone. Closer to the cone the march's dh/dr divides its error by 1 - l and no Newton step is accepted.
-Solutions 4, 5 and 6 are not solved from these starts."""
+flow_period's unknown is H = d(r phi)/dr on outgoing rays as a function of X = r/R, R the radius of the past light
+cone, at equal steps of -ln R over half a period. H comes from march_from_center.py's march of the center values up to
+l = 0.99, and on the cone (X = 1) from the radius and the field there, by the equations along the cone. Closer to the
+cone the march's dh/dr divides its error by 1 - l and no Newton step is accepted.
+Solution 4 needs more than the default 10 Newton steps: solve again from its output. 5 and 6 are not solved."""
 import math
 import sys
 from pathlib import Path
