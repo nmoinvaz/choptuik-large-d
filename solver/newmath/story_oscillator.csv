@@ -273,6 +273,15 @@ period,4,6,course_of_4_h_A_off_percent,-1.18 -1.69
 period,4,5,course_of_5_h_A_off_percent,-0.15 -0.04
 period,4,6,course_of_5_h_A_off_percent,-0.71 -0.77
 period,4,6,course_of_6_h_A_off_percent,-0.15 -0.04
+next,4,5,h_off_percent,+0.037
+next,4,5,A_off_percent,+0.642
+next,4,5,equal_step_h_off_percent,+0.053
+next,4,6,h_off_percent,+0.063
+next,4,6,A_off_percent,+0.294
+next,4,6,equal_step_h_off_percent,-0.120
+next,4,7,period,26.118
+next,4,7,A,13.033
+next,4,7,equal_step_period,26.095
 zeros,4,,far0.0_order1,2.0351 2.3178 3.8486 4.1036 5.6621 5.8893 7.4755 7.6751
 zeros,4,,far0.0_order2,3.8483 4.1034 5.6625 5.8894
 zeros,4,,far0.4_order1,2.1262 2.3492 3.8721 4.1085 5.6180 5.8678 7.3638 7.6270

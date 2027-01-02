@@ -6,6 +6,7 @@ Run from the repository's root as `python3 solver/newmath/story_oscillator.py CM
   steps  [--mutate=same]         step of half the period against half a turn of the static solution, D 3 to 9.7
   rest   [--mutate=level]        closest approach to the static solution at D 4, on the light cone and at the center
   gain   [--mutate=mass|sign|factor|period]  the gain L of the loop from the center's rate alone, no constant: size 1 and no turn at the solutions, D 4, 4.5 and 5
+  next   [--mutate=back]         solutions 5 and 6 at D 4 from L = 1 and the courses of the two solutions before, and solution 7
   core                           the answer of the core to a changing rate against two identities
   zeros                          the points with L = 1 of free fits to the held fields of rest_held.csv, without those near solutions 2 and 3
   count                          growing numbers of the return map at D 4, and where the calculated phase of the loop ends
@@ -260,6 +261,28 @@ def period_rows():
     return out
 
 
+def next_rows():
+    """h and A of solution k from L = 1 with the course of k - 2 and k - 1 carried on linearly, in percent off; h from an equal step; and solution 7. D 4"""
+    from scipy.optimize import fsolve
+    C, out = {k: rest_of(4.0, k) for k in (3, 4, 5, 6)}, []
+    for k in (5, 6, 7):
+        a, b = C[k - 2], C[k - 1]
+        t = -1 if MUT == "back" else 2
+        c = dict(D=4.0, x=a["x"], **{q: a[q] + t * (b[q] - a[q]) for q in ("g", "G", "v")})
+        step = 2 * b["h"] - a["h"], 2 * b["A"] - a["A"]
+        u = fsolve(lambda u, c=c: (lambda q: (q.real, q.imag))(np.log(gain_of(c, *u))), step, xtol=1e-6, epsfcn=1e-6)
+        out.append((k, *u, step[0]) if k == 7 else (k, 100 * (u[0] / C[k]["h"] - 1), 100 * (u[1] / C[k]["A"] - 1), 100 * (step[0] / C[k]["h"] - 1)))
+    return out
+
+
+def next_solution():
+    R = next_rows()
+    for k, h, A, step in R[:2]:
+        print(f"D 4, solution {k} from the two before: h {h:+.3f} %, A {A:+.3f} %; an equal step of h {step:+.3f} %")
+    print(f"D 4, solution 7, not solved: h {R[2][1]:.4f}, A {R[2][2]:.4f}, period {2 * R[2][1]:.3f}; an equal step gives the period {2 * R[2][3]:.3f}")
+    return verdict(all(abs(h) < 0.1 and abs(A) < 1 for _, h, A, _ in R[:2]), "h within 0.1 % and A within 1 %")
+
+
 def zero_rows():
     rh, = near("rest_held")
     from scipy.optimize import least_squares
@@ -493,6 +516,9 @@ def write():
         rows += [("gain", f"{D:g}", k, n, f"{abs(v):.4f} {np.angle(v) / 2 / math.pi:+.4f}") for n, v in (("steady", gain_of(c, change=0, factor=False)), ("factor", gain_of(c, change=0)), ("change", gain_of(c)))]
     rows += [("reading", 4, k, n, f"{abs(v):.4f} {np.angle(v) / 2 / math.pi:+.4f}") for k, n, v in reading_rows()]
     rows += [("period", 4, k, f"course_of_{j}_h_A_off_percent", f"{a:+.2f} {b:+.2f}") for j, k, a, b in period_rows()]
+    R = next_rows()
+    rows += [("next", 4, k, name, f"{v:+.3f}") for k, *u in R[:2] for name, v in zip(("h_off_percent", "A_off_percent", "equal_step_h_off_percent"), u)]
+    rows += [("next", 4, 7, name, f"{v:.3f}") for name, v in (("period", 2 * R[2][1]), ("A", R[2][2]), ("equal_step_period", 2 * R[2][3]))]
     rows += [("zeros", 4, "", f"far{far}_order{order}", " ".join(f"{h:.4f} {A:.4f}" for h, A in q)) for far, _, order, _, q in zero_rows()[0]]
     rows += [("count", f"{D:g}", k, name, v if name == "growing" else f"{v:.3f}") for name, D, k, v in count_rows()]
     if os.path.exists(os.path.join(KICK, "rest_kick.csv")):
@@ -539,4 +565,4 @@ def plot():
 
 
 if __name__ == "__main__":
-    sys.exit(0 if {"steps": steps, "rest": rest, "gain": gain, "core": core, "zeros": zeros, "count": count, "loop": loop, "pulse": pulse, "wave": wave, "carry": carry, "score": score, "log": log, "write": write, "plot": plot}[next(a for a in sys.argv[1:] if not a.startswith("--"))]() else 1)
+    sys.exit(0 if {"steps": steps, "rest": rest, "gain": gain, "core": core, "next": next_solution, "zeros": zeros, "count": count, "loop": loop, "pulse": pulse, "wave": wave, "carry": carry, "score": score, "log": log, "write": write, "plot": plot}[next(a for a in sys.argv[1:] if not a.startswith("--"))]() else 1)

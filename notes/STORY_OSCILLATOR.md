@@ -49,6 +49,9 @@ Linear exponents have one point per turn by construction. Only the second row ca
 
 - **h and A.** With the course of a solution's own rate, L = 1 gives h within 0.20 % and A within 0.36 %. With the
   course of solution 3, h of 4, 5 and 6 comes out −0.9, −1.2 and −1.4 % off (−2.0 to −2.9 % before).
+- **The next solution.** With the courses of two solutions carried on linearly (`next`), L = 1 gives h of solutions 5
+  and 6 within 0.04 and 0.06 %, A within 0.6 and 0.3 %. An equal step of h gives 0.05 and 0.12 %, so this does not show
+  that the loop knows more. For solution 7, not solved: period 26.118, an equal step 26.095.
 - **What it still takes from the solved solution:** the course of F over the rest, and one number that places the center
   against the light cone. So the period is not closed. An equation for the course of F is what is missing.
 
