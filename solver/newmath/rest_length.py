@@ -22,6 +22,8 @@ Run from the repository's root as `python3 solver/newmath/rest_length.py CMD`. A
   index   [--mutate=index]             turns added by one solution with a complex index, a repair that failed. Exits 1
   power   [--mutate=boost]             the growing part as a power of the core's size: states against the geometry of the chain
   pair                                 leading exponents only: the ratio of the two parts is not one number. Exits 1
+  readings DIR [--mutate=edge|offset]  OFFSET and EDGE read again from states. DIR holds the data clones, as in rest_gain.py, whose flow_period binary it
+                                       needs. A state missing from a clone is kept in /tmp/rest_length_states (--cache=)
   plot    [--check]                    rest_length.svg
 
 --held reads also what was kept unused. Float64, mpmath for the Bessel functions. `solved` and `respond` need the packages of the state readers."""
@@ -308,9 +310,44 @@ def periods():
 
 # the same from the tabulated rate
 
-OFFSET = {(4.0, 4): 1.1825, (4.0, 5): 1.1997, (4.0, 6): 1.2029, (4.5, 4): 0.760, (4.5, 5): 0.770, (4.5, 6): 0.772, (5.0, 4): 0.5255, (5.0, 5): 0.533, (5.0, 6): 0.535,
-          (5.0, 7): 0.536}      # ln(time left) on the plane at the start of the rest, + s A - h/2: states at D 4 and 5, between them (3.5: 1.998, 6: 0.236) at D 4.5
-EDGE = {3.5: (1.2419, 1.4225), 4.0: (0.939, 1.0051), 5.0: (0.6892, 0.7164), 6.0: (0.6457, 0.6613)}   # integral of F over the first and last 1/20 over its value there, states
+OFFSET = {(4.0, 4): 1.1825, (4.0, 5): 1.1997, (4.0, 6): 1.2029, (4.5, 4): 0.7894, (4.5, 5): 0.8089, (4.5, 6): 0.8130, (5.0, 4): 0.5488, (5.0, 5): 0.5655,
+          (5.0, 6): 0.5740, (5.0, 7): 0.5761}      # ln(time left) on the plane at the start of the rest, + s A - h/2: read at each D (`readings`)
+EDGE = {3.5: (1.2419, 1.4225), 4.0: (0.939, 1.0051), 5.0: (0.6892, 0.7164), 6.0: (0.6457, 0.6613)}   # integral of F over the first and last 1/20 over its value there:
+# states of solution 4 at D 3.5, 4 and 5 and of solution 5 at D 6 (`readings`); D 4.5 is interpolated in ln
+
+
+def readings(directory):
+    from scipy.interpolate import CubicSpline
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import rest_gain as rg
+    sys.argv = argv
+    low, quiet, fl, fl6 = rg.S4LOW, rg.QUIET, rg.FL, rg.FL6
+    place = {(4.0, 4): quiet + "s4_D4_M192.rts", (4.0, 5): fl + "s5_4_G2.txt", (4.0, 6): fl6 + "sol/s6_4_G2.txt",
+             (4.5, 4): fl + "w4_4.5.txt", (4.5, 5): fl + "s5_4.5_G2.txt", (4.5, 6): fl6 + "sol/s6_4.5_G2.txt",
+             (5.0, 4): "raw2:I1326-flow-mm5/sol/s4_5_G2.txt", (5.0, 5): fl + "s5_5_G2.txt", (5.0, 6): fl6 + "sol/s6_5_G2.txt",
+             (5.0, 7): "raw2:I1326-flow7-mm5/sol/s7_5_G2_up.txt"}
+    ends = {3.5: (4, low + "M160/3.5.rts"), 4.0: (4, quiet + "s4_D4_M192.rts"), 5.0: (4, rg.LOW4 + "M128/5.rts"), 6.0: (5, "I1326-low5-mm5/two128/6.a.rts")}
+
+    def state(k, D, path):
+        full = rg.resolve(directory, path, KW.get("cache", "/tmp/rest_length_states"))
+        return rg.FlowRest(full) if full.endswith(".txt") else rw.Rest(directory, (k, D), full)
+    ok, width = True, 0.1 if MUT == "edge" else 0.05
+    for (D, k), path in place.items():
+        R = state(k, D, path)
+        f, L, _ = R.path
+        v = L[0] + R.s * f[-1] - R.h * (1 if MUT == "offset" else 0.5)
+        good = abs(v - OFFSET[D, k]) < 0.003
+        ok &= good
+        print(f"OFFSET D {D:g}, solution {k}: read {v:.4f}, table {OFFSET[D, k]:.4f}" + ("" if good else "   MISSED"), flush=True)
+    for D, (k, path) in ends.items():
+        _, L, F = state(k, D, path).path
+        rate = CubicSpline((L[0] - L) / (L[0] - L[-1]), F)
+        whole = rate.antiderivative()
+        e = (whole(width) - whole(0)) / width / rate(width), (whole(1) - whole(1 - width)) / width / rate(1 - width)
+        good = max(abs(a - b) for a, b in zip(e, EDGE[D])) < 0.0005
+        ok &= good
+        print(f"EDGE D {D:g}, solution {k}: read {e[0]:.4f} {e[1]:.4f}, table {EDGE[D][0]:.4f} {EDGE[D][1]:.4f}" + ("" if good else "   MISSED"), flush=True)
+    return 0 if verdict(ok, "OFFSET within 0.003 and EDGE within 0.0005 of the states") else 1
 
 
 def table():
@@ -665,4 +702,4 @@ def plot():
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     sys.exit({"index": index, "power": power, "pair": pair, "sum": sum_rule, "periods": periods, "solved": solved_field, "steps": steps, "table": table, "modes": modes, "limit": limit,
-              "respond": respond, "next": next_one, "planted": planted, "plot": plot}[args[0]](*args[1:]))
+              "respond": respond, "next": next_one, "planted": planted, "readings": readings, "plot": plot}[args[0]](*args[1:]))
