@@ -11,16 +11,24 @@ late_j(k, X) the tail's part with e^X inside its integral, A(S) the mode factor 
 sqrtlaw.py, notes/SQRTLAW.md; no fitted number), z a shape with A_z = 1e-3 omega, where the equations are linear and A
 is S.  No number of any solution enters.  One solve gives a reading at each power, each at its own S.
 
-    chain OUT W J M A2,A2,... --exe=FILE [--a=SCALE | --size=75] [--tol=1e-10] [--threads=1]
+    chain OUT W J M A2,A2,... --exe=FILE [--a=SCALE | --size=75] [--tol=1e-10] [--threads=1] [--from=STATE] [--dw=1]
         solves up from small A to each alpha^2 in turn; appends every third power's reading to OUT/read_wW_JJ_MM.csv
         and keeps each converged state in OUT/wW_aA2_JJ_MM.txt.gz with its g in OUT/states.csv.  LADDER_NUM and
-        LADDER_WORDS choose the solver's words.  --sqrtlaw=DIR finds sqrtlaw.py when it is not beside this file.
-    read STATES
+        LADDER_WORDS choose the solver's words.  --from starts at the first alpha^2 from a kept state of another omega,
+        J, M or scale, moving there in steps of --dw in omega; g is far smaller at high shapes than at small A, so this
+        reaches shapes that a start from small A cannot pay for
+    read STATES [--name=read]
         the readings of the kept states once more from OUT/states.csv, with no solve
     table READ.csv ...
-        one value for each omega, alpha^2, J, M and scale: the mean of ln tau over the smallest S, across as many whole
-        periods pi/omega of ln S as the readings span (two at most); spread is the standard deviation over that window:
+        one value for each omega, alpha^2, J, M and scale: the mean of ln tau fitted with its swing of period
+        pi/omega in ln S over the two periods at the smallest S; spread is the largest change under the other forms of
+        the fit.  Beside it ln tau with the near part K e^size taken off, that part's share, and ln R = ln tau - ln F0:
         data/tailfac.csv
+    series [--md=DIR]
+        ln tau = alpha^2 rho + alpha^4 rho_2 + alpha^6 rho_3 from the shapes up to 0.25, with rho also left free as the
+        check: data/tailfac_series.csv
+    check [--md=DIR] [--mutate=alpha|near]
+        the series fit on a made-up series, and the near part's angle at three solutions
     balance [--n=10,15,24,33,45,60] [--tau=table|one] [--drop=OMEGA] [--mutate=label]
         the periods from the balance ln tau - ln K = size, cond/2 = n - 5/4 + arg tau / 2 pi (K a quarter turn back),
         with ln|K| = 1.5 ln omega + 2.10 - 9.98/omega or 2 ln omega + 0.19 - 23.3/omega^2, tau from data/tailfac.csv and no
@@ -77,9 +85,7 @@ def mode_of(path):
 
     from scipy.integrate import cumulative_simpson
 
-    if "sqrtlaw" in OPT:
-        sys.path.append(os.path.abspath(OPT["sqrtlaw"]))
-        sys.path.append(os.path.join(HERE, "..", "proof"))
+    sys.path.append(os.path.join(HERE, "..", "proof"))
     import sqrtlaw
 
     with tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False) as o, gzip.open(path, "rb") as f:
