@@ -508,7 +508,7 @@ def computed(w, rows, radius=0.06):
 
 # ---------------------------------------------------------------- commands
 
-FIRST = {24.0: "28.3+17.9i", 28.0: "-40.1+15.6i"}  # written down before these orders were computed
+FIRST = {24.0: "28.3+17.9i", 28.0: "-40.1+15.6i", 40.0: "-74.3-6.9i"}  # written down before these orders were computed
 parts = lambda z, d=4: [f"{z.real:.{d}f}", f"{z.imag:.{d}f}"]
 
 
