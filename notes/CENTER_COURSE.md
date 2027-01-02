@@ -98,3 +98,9 @@ from the solved course. **Third forecast, before its run:** start inside 0.1 to 
 two ends, and solve $`I_1 = 0`$ with the same two shapes, and $`I_1 = I_2 = 0`$ with four, $`\sin^2\pi u\cos j\pi u`$, j = 0 to 3. With two
 shapes F comes within 0.06 (rms) of the solved one for solutions 5 and 6 and is at least three times closer than the cubic. If the cubic
 is as close by itself, the test of 08:32 says nothing. With four shapes I expect it to be closer again for solution 6.
+
+*Outcome of the third, 08:36 UTC: missed.* The cubic alone is within 0.031 (solution 5) and 0.043 (6). $`I_1 = 0`$ gives 0.026 to
+0.032 and 0.021 to 0.022. So the ends did most of the work, and the numbers of 08:32 say little. **Fourth forecast, before its run:** the
+same from 0.05 to 0.7, where the cubic has to cover the steep start. If $`I_1 = 0`$ knows the shape, F stays within 0.05 (rms) for
+solutions 4 to 6 while the cubic is off by more than 0.1. If F is then off by about as much as the cubic, $`I_1 = 0`$ is no useful equation.
+Two shapes may be too few for the steep start; four shapes with $`I_1 = I_2 = 0`$ are run beside it and count as the same test.

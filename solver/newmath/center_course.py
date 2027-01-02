@@ -11,6 +11,8 @@ Run from the repository's root as `python3 solver/newmath/center_course.py CMD`.
   parts                        sizes of W1 F', W2 F'' and W3 F'^2 along the courses of solutions 3 to 6, D 4
   line      [--mutate=rate]    which k makes F'' = k F F'^2/(F^2 - 1) fit best, every solution of rest_shape.csv. rate: F 10 % too large
   powers    [--mutate=n|period]  the set I_q = T_q for q = 0, 1, 2 at solutions 3 to 6, D 4. n: the plane, the mass and the tail of n = 3 on the same course. period: h 5 % too long
+  shape     [--mutate=period|mass|steady] [--q=1] [--start=cubic|solved] [--lo=0.1] [--hi=0.7] [--k=3,4,5,6] [--points=160]
+                               the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. Two processes
 
 Float64, mpmath for the Bessel functions."""
 import csv
@@ -21,8 +23,9 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MUT = next((a[9:] for a in sys.argv if a.startswith("--mutate=")), "")
-ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+MUT = next((a[9:] for a in sys.argv if a.startswith("--mutate=")), os.environ.get("CENTER_COURSE_MUTATE", ""))
+os.environ["CENTER_COURSE_MUTATE"] = MUT                     # for the processes that `shape` starts
+ALL, ARGS = sys.argv[1:], [a for a in sys.argv[1:] if not a.startswith("--")]
 sys.argv = sys.argv[:1]
 sys.path.insert(0, HERE)
 
@@ -249,45 +252,114 @@ def line():
 
 # the smooth light cone, power by power
 
-def linear_tail(n, mutated=False):
-    """c, u0, alpha, beta of the linear tail Re c e^(g z) [1 + F' (u0 + alpha z + beta z^2)], as splines in F"""
-    from scipy.interpolate import CubicSpline
-    lo, hi = (7.0, 12.0) if n == 2 else (5.0, 8.0)
-    core, F = Core(n, lo=1.2, hi=6.0, N=44, z1=hi), np.linspace(1.25, 5.5, 60)
-    T = [tails(core, f, lo, hi) for f in F]
-    return CubicSpline(F, np.array([[t[0], *t[1]] for t in T]))
+GRID = np.linspace(1.25, 5.5, 60)
+TOOLS = {}
+
+
+def tools(D):
+    """c, u0, alpha, beta of the linear tail Re c e^(g z) [1 + F' (u0 + alpha z + beta z^2)] and the logarithm of the later reversals' factor, as splines in F"""
+    if D not in TOOLS:
+        import rest_length_review as review
+        from scipy.interpolate import CubicSpline
+        lo, hi = (7.0, 12.0) if D == 4 else (5.0, 8.0)
+        core = Core(D - 2, lo=1.2, hi=6.0, N=44, z1=hi)
+        T = [tails(core, f, lo, hi) for f in GRID]
+        f = np.array([review.core_factor(D, v) for v in GRID])
+        TOOLS[D] = CubicSpline(GRID, np.array([[t[0], *t[1]] for t in T])), CubicSpline(GRID, np.log(np.abs(f)) + 1j * np.unwrap(np.angle(f)))
+    return TOOLS[D]
+
+
+def running(D, h, L, f, F, F1, z, q):
+    """running sum of I_q along ln(r/T) = z for the course f, F, F' at the places L = ln T of the plane"""
+    import rest_length as rl
+    n, s, _, _ = rl.pc.patch(D)
+    tail, factor = tools(D)
+    X, T = math.sqrt(n) * (L + z), math.sqrt(n) * f + h * n * s / 2 / math.sqrt(n)
+    i = (X < 0) & (X * X > 1.02 * T * T + 1) & (F < 5.4) & (F > 1.25)
+    a, g, v = tail(F[i]), power(n, F[i]), F1[i] * (MUT != "steady")
+    u, E = 1 + v * (a[:, 1] + a[:, 2] * z + a[:, 3] * z * z), a[:, 0] * np.exp(g * z + n * X[i] / 2 / math.sqrt(n)) / 2
+    P, PX, w = E * u, E * ((g + n / 2) * u + v * (a[:, 2] + 2 * a[:, 3] * z)) / math.sqrt(n), factor(F[i])
+    return i, sum(np.cumsum(np.diff(np.r_[0, rl.flux(D, h, X[i], T[i], p, px, 2.0 if MUT == "mass" else None, q=q)]) * np.exp(c)) for p, px, c in ((P, PX, w), (P.conj(), PX.conj(), w.conj())))
 
 
 def powers():
     import rest_length as rl
-    import rest_length_review as review
-    from scipy.interpolate import CubicSpline
     D = 5.0 if MUT == "n" else 4.0
-    n, s, w0, m2 = rl.pc.patch(D)
-    tail, grid = linear_tail(D - 2), np.linspace(1.25, 5.5, 60)
-    f = np.array([review.core_factor(D, v) for v in grid])
-    factor, ok = CubicSpline(grid, np.log(np.abs(f)) + 1j * np.unwrap(np.angle(f))), True
+    n, s, w0, _ = rl.pc.patch(D)
+    th, ok = math.atanh(s / 3), True
     for k in (3, 4, 5, 6):
-        x, c, F, F1, _ = course(k, 400, 0.04, 0.9)
-        h = c["h"] * (1.05 if MUT == "period" else 1)
-        share = (c["L"][0] - c["L"]) / c["h"]
-        L, v = np.interp(x, share, c["L"]), np.interp(x, share, c["f"])
+        x, c, F, F1, _ = course(k, 400, 0.04, 0.7)
+        h, share = c["h"] * (1.05 if MUT == "period" else 1), (c["L"][0] - c["L"]) / c["h"]
         for q in (0, 1, 2):
-            lam = complex(n * h / 2, math.pi * (2 * q + 1)) / w0
-            right = 8 * rl.between(D, math.atanh(s / 3)).real * np.exp(-n * h + lam * (math.atanh(s / 3) + w0 / 2))
-            text = []
+            right, got = 8 * rl.between(D, th).real * np.exp(-n * h + complex(n * h / 2, math.pi * (2 * q + 1)) / w0 * (th + w0 / 2)), []
             for z in (0.6, 1.0):
-                X, T = math.sqrt(n) * (L + z), math.sqrt(n) * v + h * n * s / 2 / math.sqrt(n)
-                i = (X < 0) & (X * X > 1.02 * T * T + 1) & (F < 5.4) & (F > 1.25)
-                a, g = tail(F[i]), power(n, F[i])
-                u, E = 1 + F1[i] * (a[:, 1] + a[:, 2] * z + a[:, 3] * z * z), a[:, 0] * np.exp(g * z + n * X[i] / 2 / math.sqrt(n)) / 2
-                P, PX = E * u, E * ((g + n / 2) * u + F1[i] * (a[:, 2] + 2 * a[:, 3] * z)) / math.sqrt(n)
-                run = sum(np.cumsum(np.diff(np.r_[0, rl.flux(D, h, X[i], T[i], p, px, q=q)]) * np.exp(w)) for p, px, w in ((P, PX, factor(F[i])), (P.conj(), PX.conj(), factor(F[i]).conj())))
-                text.append([run[np.searchsorted(x[i], e)] / right for e in (0.3, 0.4, 0.5, 0.6, 0.7, 0.8)])
-            print(f"solution {k}, q {q}: " + "; ".join(f"to {e}: {rl.show(a)}, {rl.show(b)}" for e, a, b in zip((0.3, 0.4, 0.5, 0.6, 0.7, 0.8), *text)), flush=True)
-    return ok
+                run = running(D, h, np.interp(x, share, c["L"]), np.interp(x, share, c["f"]), F, F1, z, q)[1]
+                got.append((run[-1] / right, abs(run).max() / abs(right)))
+            print(f"solution {k}, q {q}: I_q over T_q {rl.show(got[0][0])} and {rl.show(got[1][0])} of a turn; largest running sum {got[0][1]:.3g} and {got[1][1]:.3g}", flush=True)
+            if q == 0:
+                ok &= all(abs(abs(a) - 1) < 0.1 and abs(np.angle(a)) < 0.1 * math.pi for a, _ in got)
+    return verdict(ok, "q 0: within 10 % and 0.05 of a turn")
 
 
+def bumps(x, h, lo, hi, M):
+    """sin^2(pi u) cos(j pi u), j < M, u from 0 to 1 between the shares lo and hi, and two slopes in time"""
+    u, w, out = (x - lo) / (hi - lo), (hi - lo) * h, []
+    on = (u > 0) & (u < 1)
+    for j in range(M):
+        parts = (0.5, j), (-0.25, j + 2), (-0.25, j - 2)
+        b = [(a, k * math.pi, k * math.pi * u) for a, k in parts]
+        out.append([on * sum(a * np.cos(v) for a, _, v in b), on * sum(-a * k * np.sin(v) for a, k, v in b) / w, on * sum(-a * k * k * np.cos(v) for a, k, v in b) / w**2])
+    return np.array(out).transpose(1, 0, 2)
+
+
+def solve(job):
+    """the course between the shares lo and hi from I_q = 0, q in qs, with two shapes for each q. start: what stands there before, `solved` or `cubic`, the cubic through f and F at both ends"""
+    from scipy.interpolate import CubicHermiteSpline, CubicSpline
+    import rest_length as rl
+    k, z, qs, start, lo, hi, N = job
+    c = rl.center(k)
+    h, share, x = c["h"], (c["L"][0] - c["L"]) / c["h"], np.linspace(0.04, hi, N)
+    f, F = CubicSpline(share[::20], c["f"][::20]), CubicSpline(share[::20], c["F"][::20])
+    L, old, i = np.interp(x, share, c["L"]), np.array([f(x), F(x), F(x, 1) / h]), (x > lo) & (x < hi)
+    y = old.copy()
+    if start == "cubic":
+        p = CubicHermiteSpline([lo, hi], f([lo, hi]), F([lo, hi]) * h)
+        y[:, i] = p(x[i]), p(x[i], 1) / h, p(x[i], 2) / h**2
+    B, e = bumps(x, h, lo, hi, 2 * len(qs)), np.zeros(2 * len(qs))
+
+    def left(e):
+        v = [running(4.0, h * (1.05 if MUT == "period" else 1), L, *(y + np.einsum("j,mjx->mx", e, B)), z, q)[1] for q in qs]
+        return np.array([p for r in v for p in ((r[-1] / abs(r).max()).real, (r[-1] / abs(r).max()).imag)])
+    first = left(e)
+    for _ in range(15):
+        J = np.array([left(e + d) - left(e - d) for d in 1e-4 * np.eye(e.size)]).T / 2e-4
+        step = np.linalg.solve(J, -left(e))
+        e = e + step * min(1, 0.25 / abs(step).max())
+        if abs(step).max() < 1e-6:
+            break
+    new = y[1] + e @ B[1]
+    rms = lambda v: math.sqrt(np.mean((v[i] - old[1][i]) ** 2))  # noqa: E731
+    return dict(solution=k, z=z, powers=" ".join(map(str, qs)), start=start, lo=lo, hi=hi, left=math.hypot(*first[:2]), end=abs(left(e)).max(), before=rms(y[1]), after=rms(new), x=x, old=old[1], guess=y[1], new=new)
+
+
+def shape():
+    from concurrent.futures import ProcessPoolExecutor
+    val = lambda name, other: next((a.split("=")[1] for a in OPTIONS if a.startswith(f"--{name}=")), other)  # noqa: E731
+    qs, lo, hi = tuple(int(v) for v in val("q", "1").split(",")), float(val("lo", "0.1")), float(val("hi", "0.7"))
+    ks = [int(v) for v in val("k", "3,4,5,6").split(",")]
+    jobs, ok = [(k, z, qs, val("start", "cubic"), lo, hi, int(val("points", "160"))) for k in ks for z in (0.6, 1.0)], True
+    with ProcessPoolExecutor(2) as pool:
+        for r in pool.map(solve, jobs):
+            at = [np.argmin(abs(r["x"] - v)) for v in (0.2, 0.3, 0.4, 0.5, 0.6)]
+            show = lambda v: " ".join(f"{u:.3f}" for u in v[at])  # noqa: B023, E731
+            print(f"solution {r['solution']}, ln(r/T) {r['z']}: left over at the start {r['left']:.3f}, at the end {r['end']:.0e}; F off by {r['before']:.3f} at the start, {r['after']:.3f} solved for; at 0.2 to 0.6 {show(r['new'])} for {show(r['old'])}, start {show(r['guess'])}", flush=True)
+            if r["solution"] in (5, 6):
+                ok &= r["end"] < 1e-6 and r["after"] < 0.06 and r["after"] < r["before"] / 3
+    return verdict(ok, "solutions 5 and 6: F within 0.06 (rms) and three times closer than the start")
+
+
+OPTIONS = []
 if __name__ == "__main__":
-    todo = {"drift": drift, "spectrum": spectrum, "parts": parts, "line": line, "powers": powers}.get(ARGS[0] if ARGS else "")
+    OPTIONS[:] = ALL
+    todo = {"drift": drift, "spectrum": spectrum, "parts": parts, "line": line, "powers": powers, "shape": shape}.get(ARGS[0] if ARGS else "")
     sys.exit(__doc__ if not todo else 0 if todo() else 1)
