@@ -256,3 +256,29 @@ a bar that is told above. Planted faults that exit 1: `steps --mutate=tail`, `su
 `period`, `power --mutate=boost`, `next --mutate=mass`. `sum --mutate=rate` exits 0, see section 2. `index` exits 1
 already without a fault, so `index --mutate=index` shows its effect in the numbers only. The numbers are in
 `rest_length.csv`.
+
+## 8. Fields that are not solutions: forecast
+
+Written 2027-01-02 05:37 UTC, before the first such field is computed. Known before: everything above and the review.
+
+**Method.** Hold h and the size A at the center. Two pushes $`\mu_i (r/R)^{p_i}`$ of H at the center's reversal close the half period. For
+sharp pushes $`c = \sum\mu_i\,g(p_i)`$, $`g(p) = p^{\lambda-1}(1 + a/p + b/p^2)`$, with a and b read at the same field from how the two
+$`\mu_i`$ answer to a third push. By hand, with signs: a field that repeats is smooth on the cone apart from the pushes if
+
+$`c = c_t + c_c`$, $`c_t = -q_0\,a_*\,p_*^{\lambda}/(\sqrt2\,n^2)`$, $`a_* = 4\Theta e^{-2\chi-(3-s)U/4}`$, $`p_* = mn\,e^{\vartheta}/(s-1)`$.
+
+Here $`c_t`$ is the part of the tails of the later reversals, $`c_c`$ that of the core, χ the distance of the next reversal on the cone from
+the ray of the push, U = 2(d − χ), and $`q_0 = \pm1`$ the sign of q_v on the cone there. $`c_t`$ is a complex number with no free constant, phase included.
+
+**Forecast, D 4, from solution 2 toward solution 3.** With $`u = 1 - c/c_t = -c_c/c_t`$, which is 1 at a solution:
+
+1. *The tails alone.* At a held h, A lowered until the core's part is small: c/c_t settles to one number of size 0.7 to 1.1 and phase
+   within 0.06 of a turn of 0. Fails if the size leaves 0.5 to 1.5, if the phase misses by 0.12, or if c does not settle.
+2. *Between the solutions.* On the straight line from solution 2 to 3 the phase of u runs through one turn without turning back, and
+   its size stays between 0.6 and 1.6. Fails if u passes near 0 or runs back: then c is no sum of these two parts.
+3. *The zero.* From held fields that stay away from solution 3 by more than 40 % of the way, ln u as a polynomial of second order in
+   h and A gives solution 3 within 2 % of the step in h and 3 % in A. The rival, c itself as such a polynomial, must miss by three
+   times as much. If not, the split adds nothing to a continuation.
+
+**Planted first.** (a) A third push of known size at a held field must come back in c within 3 %. (b) A made-up c with two known parts
+must give back its parts and its next zero. **Control:** c_t with the mass 2 must fail point 1.
