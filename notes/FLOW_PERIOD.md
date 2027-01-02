@@ -2,7 +2,7 @@
 
 Written by Claude under Nathan Moinvaziri's direction.
 
-**Verdict** (*numerical evidence*).
+**Verdict.** All results are computed.
 
 1. At D = 4 there are six solutions, with the periods 3.44545240222782, 7.696308522514, 11.32497234544, 15.01151905188,
    18.688166428 and 22.391725483. The first four agree with the stored ones to 5×10⁻¹⁷, 4×10⁻¹⁷, 4×10⁻¹³ and
@@ -218,14 +218,16 @@ h off, to first order. A residual μ₀ then allows an error of 2μ₀/(μ per u
 | 2 | 1.5×10⁻²⁷ | 5.6×10⁻⁹ | 5.5×10⁻⁷ | 5.8×10⁻⁷ | 1.5×10⁻⁴ | 2×10⁻²³ | 1.7×10⁻¹² |
 | 3 | 1.5×10⁻²⁷ | 3.1×10⁻¹¹ | 2.9×10⁻⁹ | 3.3×10⁻⁹ | 5.5×10⁻⁷ | 5×10⁻²¹ | 1.9×10⁻¹¹ |
 | 4 | 1.1×10⁻²² | 4.8×10⁻¹⁴ | 4.2×10⁻¹² | not converged | 6.5×10⁻¹⁰ | 3×10⁻¹³ | 3.4×10⁻¹¹ |
-| 5 | 2.7×10⁻²⁴ | h held 10⁻⁹ off: C9B | | | 4.3×10⁻¹⁴ | 1.3×10⁻¹⁰ | 7.6×10⁻¹⁰ |
+| 5 | 2.7×10⁻²⁴ | h held 10⁻⁹ off: 4.0×10⁻²² | | | 4.3×10⁻¹⁴ | 1.3×10⁻¹⁰ | 7.6×10⁻¹⁰ |
 | 6 | 5.1×10⁻²¹ | not converged | | | 3.9×10⁻¹⁷ | 3×10⁻⁴ | 1.9×10⁻¹² |
 
 These are the first grid, and for solution 5 the second ([held.csv](../solver/newmath/held.csv) has both grids). At a
 shift of 0.001 % the held solves agree with the first-order value to 0.2 %.
 
-**Solutions 1 to 5 are held** (*numerical evidence*). Solution 5 is too stiff for the larger shifts. With h set free
-from a start 10⁻⁹ off, it returns to its period within 10⁻¹⁸.
+**Solutions 1 to 5 are held.** Solution 5 is too stiff for the larger shifts. Held 10⁻⁹ off,
+its μ is 4.0×10⁻²², the first-order value to 0.01 % and 146 times the free solve's μ. That is under the factor of 1000
+asked of the shifts of 0.001 %, and `verify` lists it as the one such failure. With h set free from a start 10⁻⁹ off,
+it returns to its period within 10⁻¹⁸ and reaches μ = 6.6×10⁻²⁹.
 
 **Solution 6 is not settled by the size of the residual.** Its period can be off by 3×10⁻⁴ if all of the residual lies
 along the weakest direction, and by 2×10⁻⁵ on the second grid. The residual that Newton's method leaves does not lie

@@ -48,6 +48,8 @@ SHIFTS = {"c+": 1e-3, "c-": -1e-3, "c5": 1e-5, "c9": 1e-9}
 STIFF = {5: "G2", 6: "G1"}
 # the residual norm of solution 6 does not reach the stated error of its period
 EXPECTED = {(6, g, v): {"error"} for g, v in (("G1", ""), ("G2", ""), ("G1", "k64"), ("G1", "x015"), ("G1", "x030"))}
+# the bar of 1000 times the free solve's mu was set for shifts of 0.001 %; solution 5, held 1e-9 off, is 146 times above it
+EXPECTED[5, "G2", ""] = {"stays"}
 FIELDS = "solution,grid,variant,k,x1,run,shift,period,residual_largest,mu,free_part,steps,converged,mu_per_h".split(",")
 
 

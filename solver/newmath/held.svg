@@ -50,6 +50,9 @@
 <line x1="210.5" y1="538.0" x2="760.0" y2="228.7" stroke="#ec7627" stroke-width="1.6"/>
 <line x1="90.0" y1="411.8" x2="434.7" y2="411.8" stroke="#ec7627" stroke-width="1.2" stroke-dasharray="5 4"/>
 <path d="M 484.7 390.2 L 496.7 390.2 L 490.7 380.2 Z" fill="#ec7627"><title>solution 4: stated error 3.4e-11</title></path>
+<line x1="324.4" y1="538.0" x2="760.0" y2="292.8" stroke="#e34948" stroke-width="1.6"/>
+<line x1="90.0" y1="436.8" x2="504.1" y2="436.8" stroke="#e34948" stroke-width="1.2" stroke-dasharray="5 4"/>
+<path d="M 519.8 434.7 L 531.8 434.7 L 525.8 424.7 Z" fill="#e34948"><title>solution 5: stated error 7.6e-10</title></path>
 <line x1="407.0" y1="538.0" x2="760.0" y2="339.3" stroke="#e87ba4" stroke-width="1.6"/>
 <line x1="90.0" y1="385.4" x2="678.1" y2="385.4" stroke="#e87ba4" stroke-width="1.2" stroke-dasharray="5 4"/>
 <path d="M 444.9 523.3 L 456.9 523.3 L 450.9 513.3 Z" fill="#e87ba4"><title>solution 6: stated error 1.9e-12</title></path>
@@ -64,6 +67,7 @@
 <g><circle cx="676.2" cy="231.7" r="5.5" fill="#84a83d" stroke="#fcfcfb" stroke-width="2"/><title>solution 3, grid G1, c5: mu 3.113027e-11</title></g>
 <g><circle cx="732.1" cy="245.4" r="5.5" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, grid G1, c+: mu 4.166970e-12</title></g>
 <g><circle cx="676.2" cy="275.8" r="5.5" fill="#ec7627" stroke="#fcfcfb" stroke-width="2"/><title>solution 4, grid G1, c5: mu 4.837457e-14</title></g>
+<g><circle cx="564.6" cy="402.8" r="5.5" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>solution 5, grid G2, c9: mu 4.006617e-22</title></g>
 <text x="760.0" y="86.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 6</text>
 <circle cx="686.2" cy="82" r="4.5" fill="#e87ba4"/>
 <text x="670.2" y="86.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">solution 5</text>
