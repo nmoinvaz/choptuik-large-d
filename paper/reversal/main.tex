@@ -33,7 +33,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-At the threshold of black-hole formation a collapsing massless scalar field approaches a solution that repeats itself on ever smaller scales. In each period the field reverses twice. We study these reversals in Choptuik's critical solution and in five further solutions of the same kind, for real spacetime dimensions $D$ above three. In the further solutions the field on the past light cone rests most of the time, and between two rests it reverses along one exact solution of the field equations. We give this solution in closed form for every $D$. In four dimensions it is an orbit found by Christodoulou. At the center, each reversal has a pair of singularities beside it at complex time. There the collapse becomes homogeneous, which fixes the residue of the field's rate at $1/\sqrt{D-1}$, and all six solutions agree with it. What sets the length of the rests, and with it the period, remains open.
+(The abstract is written last.)
 \end{abstract}
 
 \maketitle
@@ -41,82 +41,102 @@ At the threshold of black-hole formation a collapsing massless scalar field appr
 \section{Introduction}
 \label{sec:intro}
 
-A massless scalar field that collapses under its own gravity disperses if it is weak and forms a black hole if it is strong. Exactly at the threshold between the two it approaches the critical solution that Choptuik found~\cite{Choptuik1993,GundlachReview2025}. This solution is discretely self-similar (DSS): after each period it is the same again on a smaller scale. In four dimensions one period makes it 31 times smaller. In that time the field moves to one side and back, and after half a period it is the same with the opposite sign.
+A massless scalar field that collapses under its own gravity disperses if it is weak and forms a black hole if it is strong. Exactly at the threshold it approaches the critical solution that Choptuik found~\cite{Choptuik1993,GundlachReview2025}. This solution is discretely self-similar (DSS): it repeats itself on ever smaller scales. In four spacetime dimensions ($D=4$) each repetition is 31 times smaller than the one before. The logarithm of this factor is the echoing period $\Delta$.
 
-Choptuik's solution is the first of a family of DSS solutions~\cite{family}, which differ above all in the length of their period. In four dimensions the periods of the first six are $3.45$, $7.70$, $11.32$, $15.01$, $18.69$ and $22.39$. From the second solution on they thus grow by nearly the same amount from one solution to the next. This suggests that something in a period stays the same while something else gets longer. We show what stays the same: it is the reversal of the field.
+Choptuik's solution is the first of a numbered family of DSS solutions~\cite{family}. In four dimensions we know six of them. Higher solutions have longer periods there, and from the second solution on the periods are nearly equally spaced. This paper shows what makes the periods longer.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{rest.pdf}
-\caption{Rests and reversals of solution 4 at $D=4$ on the past light cone of the singularity. Top: the field. It runs at a constant rate in one direction, reverses, and runs back. Bottom: its rate $g$ of Eq.~\eqref{eq:g}. It rests near $+1$ or $-1$ (shaded) and goes from one to the other at a reversal.}
+\caption{Rests and reversals of solution 4 in four dimensions, along the past light cone of the singularity. Top: the field. It runs at a nearly constant rate, reverses, and runs back. Bottom: its rate $g$, Eq.~\eqref{eq:g}. It rests near $+1$ or $-1$ (shaded: $|g|>0.9$) and changes sign at each reversal.}
 \label{fig:rest}
 \end{figure}
 
-We look at the reversals in two places. On the past light cone of the singularity the field of the further solutions spends most of the time at a constant rate, and reverses in between (Fig.~\ref{fig:rest}). There the following holds.
-\begin{itemize}
-\item \emph{One exact reversal.} The field equations have a solution that goes from one constant rate to the opposite one. We give it in closed form for every dimension (Sec.~\ref{sec:exact}).
-\item \emph{The DSS solutions follow it.} In four dimensions the second solution misses it by about $1\%$, and each further one by $5$ to $9$ times less. Nothing is fitted (Sec.~\ref{sec:follow}).
-\end{itemize}
-At the center the reversals of different solutions look different at first. They become alike when time is allowed to be complex:
-\begin{itemize}
-\item \emph{A pair of singularities.} Beside each reversal the rate of the field is singular at two complex times. The residue there is $1/\sqrt{D-1}$, which follows from the equations (Sec.~\ref{sec:center}).
-\item \emph{Their distance from real time} says how sharp the reversal is, and it can be read from the two largest rates beside it (Sec.~\ref{sec:distance}).
-\end{itemize}
+In each period the field reverses twice. Figure~\ref{fig:rest} shows this on the past light cone of the singularity. The field runs at a nearly constant rate, reverses within a short time, and runs back. We call the long stretches between two reversals \emph{rests}: the field keeps running, but its rate is steady.
 
-\emph{Previous work.} In four dimensions the static solution that corresponds to a rest is known~\cite{Brady1995,Hayward2000}, and the corresponding fixed points in any $D$ appear in Ref.~\cite{Zhao}. Christodoulou reduced the scale-similar solutions in four dimensions to an autonomous system, in which this static solution and its time reverse are critical points, and showed that for one value of his constant, $k^2=\frac13$, a straight line joins them~\cite{Christodoulou1994}. The exact reversal is that line at $D=4$. Long stays near a self-similar state and near its negative, joined by a turnover, are known in the self-gravitating $\mathrm{SU}(2)$ $\sigma$-model, where the period of the critical solution diverges at a critical coupling~\cite{LechnerEtAl2002,AichelburgBizonTabor2006}. Here they occur in a sequence of solutions of one theory. That the analytic continuation of Choptuik's solution may have singularities is noted in Ref.~\cite{ReitererTrubowitz2019}.
+From the third solution on, the reversals are nearly the same in all solutions. What differs is mostly the length of the rests. In detail:
+\begin{itemize}
+\item \emph{One exact reversal.} The field equations have a solution that rests, reverses once and rests again. Kol gives it for every dimension above three~\cite{Kol2006}. Apart from the overall scale it has no free number (Sec.~\ref{sec:exact}).
+\item \emph{The DSS solutions come close to it.} Nothing is fitted. In four dimensions the second solution misses it by about $1\%$, the sixth by less than a thousandth of a percent. In other dimensions the approach is less regular, and we do not know its limit (Sec.~\ref{sec:follow}).
+\item \emph{Two singularities at complex time.} At the center each reversal has a pair of singularities beside it, at complex values of the time. If the collapse is homogeneous and isotropic there, their strength is $1/\sqrt{D-1}$. All six solutions have this value (Sec.~\ref{sec:center}).
+\end{itemize}
+What sets the length of a rest, and with it the period, remains open (Sec.~\ref{sec:open}).
 
-Everything here is numerical evidence unless we say that it is derived. The family itself is described in Ref.~\cite{family}.
+\emph{Previous work.} A rest is close to a static solution that is known in four dimensions~\cite{Brady1995,Hayward2000} and in any dimension~\cite{Zhao}. In four dimensions Christodoulou showed that, for one value of his parameter, a straight line joins this solution to its time reverse~\cite{Christodoulou1994}. That line is the exact reversal. Kol gave it in every dimension, as an example of a collapse that is symmetric in time~\cite{Kol2006}. We compare it with the DSS solutions.
+
+A DSS solution that stays close to a self-similar solution, turns over, and stays close to its negative is known in the self-gravitating $\mathrm{SU}(2)$ $\sigma$-model~\cite{LechnerEtAl2002,AichelburgBizonTabor2006}. There the stays grow without limit as the coupling approaches a critical value. Here they grow from one solution to the next.
+
+As for complex time, Reiterer and Trubowitz note that the analytic continuation of Choptuik's solution may have singularities~\cite{ReitererTrubowitz2019}.
+
+Our results are computed (Sec.~\ref{sec:checks}) unless we call them derived, conditional or checked symbolically.
 
 \section{Rests and reversals on the light cone}
 \label{sec:rests}
 
-\emph{Light cone.} The collapse shrinks to a point, the singularity. Its past light cone consists of the light rays that arrive there exactly. Along such a ray the radius $r$ falls to zero, and we use
+\emph{Light cone.} The collapse ends in a singularity at the center. The light rays that arrive there form its past light cone. Along such a ray the radius $r$ falls to zero, and we use
 \begin{equation}
  \tau=-\ln r
 \end{equation}
-as the time. It grows by the same amount, the half period $\Delta/2$, each time the solution repeats itself with the opposite field.
+as the time. In this time a DSS solution repeats itself after the period $\Delta$. After half a period it is the same with the opposite field.
 
-\emph{Rate of the field.} With $\phi$ the scalar field, normalized by $R_{ab}=2(D-2)\,\partial_a\phi\,\partial_b\phi$, its rate along the ray is
+\emph{Rate of the field.} Let $\phi$ be the scalar field, normalized by $R_{ab}=2(D-2)\,\partial_a\phi\,\partial_b\phi$. Its rate along the ray is
 \begin{equation}
  g=\sqrt2\,\frac{d\phi}{d\ln r} .
 \label{eq:g}
 \end{equation}
-In four dimensions it stays between $-1$ and $1$. These two values are special. There is a static solution in which the rate is $-1$ on every ingoing ray, because its field changes by a constant each time the scale does~\cite{Brady1995,Hayward2000}, and in the time reverse of that solution the rate is $1$.
+The values $g=\pm1$ belong to a known solution~\cite{Brady1995,Hayward2000,Zhao}. Its metric is static, and its field changes at a constant rate in time. Every light ray that falls in meets the rate $-1$ there. In the time reverse of this solution it meets the rate $1$.
 
-\emph{Rests.} The further DSS solutions come close to both of these in each period. In solution 4 the rate stays near $1$ for a long time, falls to $-1$ and stays there just as long (Fig.~\ref{fig:rest}, bottom). We call these times \emph{rests} and the passage from one to the other a \emph{reversal}. Choptuik's solution has reversals too, but the next one begins before the rate has reached $1$, so it has no rests.
+\emph{Rests.} The higher DSS solutions come close to the static solution and to its time reverse in every period. We say that they rest while $|g|>0.9$. In four dimensions Choptuik's solution never rests. Solution 2 rests for $49\%$ of the time, solution 4 for $74\%$ and solution 6 for $82\%$.
+
+The share depends on the dimension as well. Solution 3 rests for more than half of the time from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$. In higher dimensions its share is smaller.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{same.pdf}
-\caption{One reversal of each of the six solutions at $D=4$, shifted so that the rate vanishes at $\tau=0$. Solutions 3 to 6 lie on top of each other and of the exact reversal of Sec.~\ref{sec:exact} (dashed). They differ only in how long they rest before and after.}
+\caption{One reversal of each of the six solutions in four dimensions, shifted so that the rate vanishes at $\tau=0$. By eye, solutions 3 to 6 lie on one curve, the exact reversal of Sec.~\ref{sec:exact} (dashed).}
 \label{fig:same}
 \end{figure}
 
-\emph{One reversal.} When the reversals of different solutions are laid on top of each other, those of solutions 3 to 6 cannot be told apart (Fig.~\ref{fig:same}). The solutions differ only in how long they rest, so it is the rests that make the period longer from one solution to the next. This leaves two questions: which curve the reversals follow, and what sets the length of the rests. We can answer the first.
+\emph{One reversal.} Between two rests the rate changes its sign. Figure~\ref{fig:same} lays one such reversal of each solution on top of the others. In four dimensions those of solutions 3 to 6 cannot be told apart by eye. In Choptuik's solution the next reversal begins before the rate has reached $1$.
 
-\section{An exact reversal}
+A longer period is thus mostly a longer rest. From the third solution on, the reversal itself is a curve that hardly depends on the solution. The next section gives this curve.
+
+\section{An exact solution that reverses once}
 \label{sec:exact}
 
 \begin{figure*}[t]
 \includegraphics[width=\textwidth]{exact.pdf}
-\caption{The exact reversal at $D=4$. Left: the spacetime of Eq.~\eqref{eq:metric}. Time runs upward and the gray lines are lines of constant radius. Toward the right the solution is static and its field runs in one direction, toward the left it is the time reverse of that, and the color shows the rate $g$ in between. A light ray that falls in (black) starts in one and ends in the other. Right: the rate along this ray, which is Eq.~\eqref{eq:rate}.}
+\caption{The exact reversal in four dimensions. Left: the spacetime of Eq.~\eqref{eq:metric}, with time upward and the outward direction to the right. Gray: lines of constant radius. Color: the rate $g$ that light rays meet when they fall in, from $-1$ at the bottom to $+1$ at the top. Black: one such ray. Right: the rate along this ray, in the time $-\chi$ of the metric, where the reversal is symmetric, and in the time $\tau=-\ln r$, where it is not.}
 \label{fig:exact}
 \end{figure*}
 
-The DSS solutions rest near a static solution, then near its time reverse, and in between always reverse in the same way. So one may expect an exact solution that does this once and rests forever before and after. It exists in every dimension. With $n=D-2$ and $s=\sqrt{D-1}$ it is
+\emph{The solution.} The higher DSS solutions pass from near the static solution to near its time reverse, always in nearly the same way. This suggests an exact solution that makes the passage once and rests forever before and after. Such a solution is known for every $D>3$~\cite{Kol2006}, and in four dimensions also from Ref.~\cite{Christodoulou1994}. With $n=D-2$ and $s=\sqrt{D-1}$ it is
 \begin{align}
  ds^2&=r^2\Bigl[\frac{d\theta^2-d\chi^2}{n-1}+d\Omega_n^2\Bigr],\qquad r^n=\cosh\chi\;e^{s\theta},\nonumber\\
- \phi&=-\frac{\theta+s\ln\cosh\chi}{\sqrt2\,n} ,
+ \phi&=-\frac{\theta+s\ln\cosh\chi}{\sqrt2\,n} .
 \label{eq:metric}
 \end{align}
-where $\theta$ is a time coordinate that decreases toward the singularity. That it solves the field equations is checked by substitution (Appendix~\ref{app:exact}). For large $\chi$ it becomes the static solution, and for large $-\chi$ the time reverse of that solution (Fig.~\ref{fig:exact}, left). It has no horizon, and it has no regular center, so it can describe a DSS solution only away from the center.
+Here $\theta$ is a space coordinate and $-\chi$ is a time. That the field equations hold is checked symbolically (Appendix~\ref{app:exact}).
 
-A light ray that falls in passes from the one region to the other. Along it the rate obeys
+Early, at large $\chi$, this is the static solution. Late, at large $-\chi$, it is the time reverse (Fig.~\ref{fig:exact}, left). It has no horizon. It also has no regular center, so it can describe a DSS solution only away from the center.
+
+\emph{Why the field turns.} Kol obtained the solution from an empty spacetime with one dimension more~\cite{Kol2006}. There the field is the logarithm of the length of the extra direction, up to a constant factor. At fixed $\theta$ this length shrinks with time and then grows again, in proportion to $\cosh\chi$.
+
+\emph{Along a light ray.} A ray that falls in meets the static solution first and its time reverse last. In the time $-\chi$ the rate along the ray is
+\begin{equation}
+ g=-\tanh\Bigl(\chi+\frac w2\Bigr),\qquad w=2\,\mathrm{arcoth}\sqrt{D-1} .
+\label{eq:tanh}
+\end{equation}
+This curve is symmetric about its zero at $\chi=-w/2$.
+
+In the time $\tau=-\ln r$ it is not. The two times are related by $d(-\chi)=(\sqrt{D-1}+g)\,d\tau$, and the rate obeys
 \begin{equation}
  \frac{dg}{d\tau}=(1-g^2)\bigl(\sqrt{D-1}+g\bigr) .
 \label{eq:rate}
 \end{equation}
-This equation contains the whole reversal. The factor $1-g^2$ makes the rate stay at $\pm1$ once it is there. The other factor makes the reversal lopsided: the rate leaves $-1$ slowly, like $e^{2(s-1)\tau}$, and reaches $1$ fast, like $e^{-2(s+1)\tau}$. Only the dimension enters.
+The first factor vanishes at $g=\pm1$, which are the two rests. The second factor is smaller near $-1$ than near $1$. So the rate leaves $-1$ slowly and reaches $1$ fast (Fig.~\ref{fig:exact}, right). Both equations are checked symbolically. In a DSS solution the next reversal runs from $1$ to $-1$ and is the mirror image, with $g$ replaced by $-g$.
 
-At $D=4$ Eq.~\eqref{eq:rate} holds on Christodoulou's straight line~\cite{Christodoulou1994}. He does not write the metric or this rate.
+\emph{The same equation elsewhere.} With another constant in place of $\sqrt{D-1}$, Eq.~\eqref{eq:rate} describes the Kasner inversion, a passage between two power-law regimes inside charged black holes with a scalar field~\cite{HartnollEtAl2021,LiVandeMoortel2025}. That constant is free, while here the dimension fixes it. The switching of a small magnet with one easy axis obeys the equation as well~\cite{Bazaliy2011}. Every cubic with three real zeros takes this form between two neighboring ones, so the shared equation alone shows no relation between these systems.
+
+% ======== Everything below is the draft of the first night. It is not rewritten yet and holds sentences that the review found false. ========
 
 \section{The solutions against the exact reversal}
 \label{sec:follow}
@@ -291,6 +311,14 @@ a Jacobi elliptic function with the modulus $a=0.97285$, which follows from the 
 \bibitem{AichelburgBizonTabor2006} P. C. Aichelburg, P. Bizo\'n and Z. Tabor, Bifurcation and fine structure phenomena in critical collapse of a self-gravitating $\sigma$-field, Class.\ Quantum Grav.\ \textbf{23}, S299 (2006), arXiv:gr-qc/0512136.
 
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
+
+\bibitem{Kol2006} B. Kol, Choptuik scaling and the merger transition, JHEP \textbf{10} (2006) 017, arXiv:hep-th/0502033.
+
+\bibitem{HartnollEtAl2021} S. A. Hartnoll, G. T. Horowitz, J. Kruthoff and J. E. Santos, Diving into a holographic superconductor, SciPost Phys.\ \textbf{10}, 009 (2021), arXiv:2008.12786.
+
+\bibitem{LiVandeMoortel2025} W. Li and M. Van de Moortel, Kasner bounces and fluctuating collapse inside hairy black holes with charged matter, Ann.\ PDE \textbf{11}, 3 (2025), arXiv:2302.00046.
+
+\bibitem{Bazaliy2011} Ya. B. Bazaliy, Analytic treatment of the precessional (ballistic) contribution to the conventional magnetic switching, arXiv:1106.4002 (2011).
 
 \bibitem{BelinskiiKhalatnikov1973} V. A. Belinskii and I. M. Khalatnikov, Effect of scalar and vector fields on the nature of the cosmological singularity, Sov.\ Phys.\ JETP \textbf{36}, 591 (1973).
 

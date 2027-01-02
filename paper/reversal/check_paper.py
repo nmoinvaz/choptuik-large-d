@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 Every decimal number, and every whole one of two or more digits, must be covered by a check here.  What it does not see: words.
-Mutations, each must fail: digit, extra, cite, period (solution 6), area (the exact area with D in place of D - 1), miss (solution 6's area), residue (1/sqrt(D - 2)), delta (solution 6's distance), peaks (the spread),
+Mutations, each must fail: digit, extra, cite, period (solution 6), rest (the bound of a rest, 0.8 for 0.9), area (the exact area with D in place of D - 1), miss (solution 6's area), residue (1/sqrt(D - 2)), delta (solution 6's distance), peaks (the spread),
 limit (the elliptic value), program (the two programs' distances), plane (the continuation to complex time)"""
 import csv
 import math
@@ -34,14 +34,23 @@ say(subprocess.run([sys.executable, "-B", "plot_figures.py", "--check"], capture
 run = subprocess.run([sys.executable, "-B", str(NEW / "reversal_plane.py"), "--check"] + (["--mutate=data"] if mut == "plane" else []), capture_output=True); has("the continuation to complex time", "at the distance $\\delta=0.169$", ok=run.returncode == 0)
 S = rows("hp/data/solutions_all_D.csv"); per = {int(r["solution"]): float(r["Delta"]) for r in S if float(r["D"]) == 4 and r["best"] == "1" and int(r["solution"]) < 7}
 if mut == "period": per[6] += 0.02
-has("the periods in four dimensions", "$3.45$, $7.70$, $11.32$, $15.01$, $18.69$ and $22.39$", "one period makes it 31 times smaller", ok=[f"{per[k]:.2f}" for k in range(1, 7)] == ["3.45", "7.70", "11.32", "15.01", "18.69", "22.39"] and round(math.exp(per[1])) == 31)
+gap = [per[k + 1] - per[k] for k in range(2, 6)]
+has("the periods in four dimensions", "each repetition is 31 times smaller", "from the second solution on the periods are nearly equally spaced", ok=round(math.exp(per[1])) == 31 and max(gap) - min(gap) < 0.09)
+WAVE, top, SH = defaultdict(list), 0.8 if mut == "rest" else 0.9, {}
+for r in rows("solver/newmath/cone_waves.csv"):
+    if r["D"] == "4": WAVE[int(r["solution"])].append((float(r["s"]), abs(math.sqrt(2) * float(r["rate"])), 2 * float(r["half_period"])))
+for k, q in WAVE.items():
+    q.sort(); q.append((q[0][0] + q[0][2] / (1 if q[-1][0] - q[0][0] > 0.75 * q[0][2] else 2), q[0][1], 0)); SH[k] = sum((c - a) * (1 if min(b, d) > top else 0 if max(b, d) <= top else (max(b, d) - top) / abs(d - b)) for (a, b, _), (c, d, _) in zip(q, q[1:])) / (q[-1][0] - q[0][0])
+three = sorted((float(r["D"]), float(r["share_at_rest"])) for r in rows("solver/newmath/reversal_switch_swing.csv") if r["solution"] == "3")
+has("the rests", "We say that they rest while $|g|>0.9$", "(shaded: $|g|>0.9$)", "Solution 2 rests for $49\\%$ of the time, solution 4 for $74\\%$ and solution 6 for $82\\%$", "from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$",
+    ok=SH[1] == 0 and [f"{100 * SH[k]:.0f}" for k in (2, 4, 6)] == ["49", "74", "82"] and f"{three[0][0]:.4f}" == "3.0017" and min(v for D, v in three if D <= 7) > 0.5 and max(v for D, v in three if D > 7.5) < 0.5)
 exact = lambda D: 2 * math.atanh(1 / math.sqrt(D - (0 if mut == "area" else 1))); AR = {}
 for r in rows("solver/newmath/reversal.csv"):
     if r["kind"] == "rt" and r["w"] and r["solution"] != "1": AR[int(r["solution"]), round(float(r["D"]), 4)] = float(r["w"])
 SIX = rows("solver/newmath/center_pole_sixth.csv"); AR |= {(int(r["solution"]), round(float(r["D"]), 4)): float(r["area"]) * (1.0001 if mut == "miss" and r["solution"] == "6" else 1) for r in SIX}
 m = [abs(AR[k, 4.0] - exact(4)) for k in range(2, 7)]; ratio = [a / b for a, b in zip(m, m[1:])]
-has("the area in four dimensions", "Here $w=1.31696$", "misses it by $1.2\\times10^{-2}$, solution 3 by $1.5\\times10^{-3}$", "to $7\\times10^{-6}$ for solution 6", "misses it by about $1\\%$, and each further one by $5$ to $9$ times less", "five to nine times closer",
-    ok=f"{exact(4):.5f}" == "1.31696" and [f"{v:.1e}" for v in (m[0], m[1])] == ["1.2e-02", "1.5e-03"] and f"{m[4]:.0e}" == "7e-06" and 5 <= min(ratio) + 0.05 and max(ratio) < 9 and round(100 * m[0] / exact(4)) == 1)
+has("the area in four dimensions", "Here $w=1.31696$", "misses it by $1.2\\times10^{-2}$, solution 3 by $1.5\\times10^{-3}$", "to $7\\times10^{-6}$ for solution 6", "the second solution misses it by about $1\\%$, the sixth by less than a thousandth of a percent", "five to nine times closer",
+    ok=f"{exact(4):.5f}" == "1.31696" and [f"{v:.1e}" for v in (m[0], m[1])] == ["1.2e-02", "1.5e-03"] and f"{m[4]:.0e}" == "7e-06" and 5 <= min(ratio) + 0.05 and max(ratio) < 9 and round(100 * m[0] / exact(4)) == 1 and m[4] / exact(4) < 1e-5)
 band = lambda k, a, b: max(abs(v - exact(D)) for (q, D), v in AR.items() if q == k and a <= D <= b)
 has("the area at other dimensions", "within $2.6\\times10^{-3}$ from $D=3.2$ to $5.4$", "within $1.5\\times10^{-3}$ from $3.35$ to $5.5$", "misses it by $9\\times10^{-3}$", ok=band(3, 3.2, 5.4) < 2.65e-3 and band(4, 3.35, 5.5) < 1.55e-3 and f"{abs(AR[6, 7.0] - exact(7)):.0e}" == "9e-03")
 P = [r for r in rows("solver/newmath/center_pole.csv")]; clean = [r for r in P if float(r["reach"]) >= 14 and float(r["strength_error"]) < 0.01]; to = lambda r: math.sqrt((float(r["D"]) - 1) / (float(r["D"]) - 2)) if mut == "residue" else 1; off = sorted(abs(float(r["strength"]) * to(r) - 1) for r in clean); med = off[len(off) // 2]
