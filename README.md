@@ -14,7 +14,7 @@ exponent γ are the same for all initial data and depend on D.
 - **Δ is solved from D = 3.0000056 to 10⁵**, and one fitted formula gives Δ and γ from D = 4 up.
 - **Δ and γ also follow from D = ∞ alone**, without a fit. At D = 4 this gives Δ to 4×10⁻⁹ and γ to 1.2×10⁻⁷.
 - **There are more DSS solutions.** Six are solved at D = 4, and at D = ∞ 62 are solved, up to number 125, and the
-  first eleven are followed to finite D. The second exists for every real D ≥ 10,002 and at D = ∞
+  first twelve are followed to finite D. The second exists for every real D ≥ 10,002 and at D = ∞
   (certified, computer-assisted).
 - **Below D = 4 the solution changes.** A nonspherical perturbation grows below D = 3.973, and below D = 3.4627 it
   has light rings.
@@ -375,7 +375,7 @@ A filled dot was solved on two grids that agree, a hollow one on one grid so far
 <a id="more-than-one-solution"></a>
 
 The equations have more than one DSS solution. Solution 1 is Choptuik's. At D = ∞ 62 are solved, and the first
-eleven are followed to finite D. Solution 2 is also certified,
+twelve are followed to finite D, solution 12 down to D = 20. Solution 2 is also certified,
 for every real D ≥ 10,002 and at D = ∞.
 
 **Six solutions are computed at D = 4**, with the echoing periods 3.4455, 7.6963, 11.3250, 15.0115, 18.6882 and 22.3917.
@@ -393,7 +393,7 @@ the D in the last column up to infinity (`python3 hp/delta_nodes.py 5 1000`):
 | 2 | 3.00009, with preliminary points to 3.00005 | 12 |
 | 3 | 3.0017 | 16 |
 | 4 | 3.15 | 22 |
-| 5 | 4 | 46 |
+| 5 | 3.45 | 46 |
 | 6 | 4 | 46 |
 | 7 | 9.3 | 56 |
 | 8 | 11.6 | 56 |
