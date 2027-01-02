@@ -439,7 +439,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 324 | Independent check of Appendix "Test fields at infinite dimension" (paper/math/main.tex, app:test). |
+| `solver/inner_conv/` | 326 | Independent check of Appendix "Test fields at infinite dimension" (paper/math/main.tex, app:test). |
 | `solver/inner_conv/center_map/src/` | 1 | At D = infinity the field equations are a recursion in the powers of u: the harmonics of Y at the center and omega fix every later coefficient. |
 | `solver/inner_conv/ladder/src/` | 8 | Newton's iteration for the convergent center series at finite D. |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
@@ -452,10 +452,11 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_form/` | 5 | Is the top band of two solves of one D the solution's? (notes/LOW_D_FORM_S.md, section 4) |
 | `solver/lowd_law/` | 11 | Float64 (numpy QR) against double-double (la.lstsq) on the pipeline's own fits, which fit_audit.py cannot see inside: it instruments numpy.linalg.lstsq, … |
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
-| `solver/matter/` | 182 | aim_three.py: where a collapse goes that starts next to solution 3 at D = 12, strength and aim tuned together (#1331; notes/AIM_THREE.md). |
+| `solver/matter/` | 185 | aim_three.py: where a collapse goes that starts next to solution 3 at D = 12, strength and aim tuned together (#1331; notes/AIM_THREE.md). |
 | `solver/matter/axi_collapse/src/` | 9 | Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D = n + 2. |
+| `solver/matter/border_second_dd/src/` | 1 | border_second_dd: the evolution of solver/newmath/family_referee.py in double-double, on the fixed schedule of solver/matter/border_second.py (Xe, core, dt … |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 260 | aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade. |
+| `solver/newmath/` | 261 | aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade. |
 | `solver/newmath/decay1/` | 3 | aim_fit.py: the approach of a tuned collapse at D 12 to solution 1, from the zeros of solver/matter/data/aim_tune_zeros.csv (#1331; notes/DECAY_SOLUTION1.md). |
 | `solver/newmath/family_referee_kernel/src/` | 1 | The evolution of family_referee.py `solve`, in f64 or double-double: h = d_r(r phi) on outgoing cones at D = 4 (Christodoulou 1986) in X = r/R, s = -ln R, on … |
 | `solver/newmath/flow_cascade/src/` | 4 | flow_cascade: a copy of flow_period (same solver) with commands that evolve a stored discretely self-similar solution plus modes along its frozen time steps, … |

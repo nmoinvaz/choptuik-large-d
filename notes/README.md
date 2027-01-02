@@ -7,6 +7,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 |---|---|
 | [AIM_FLOW.md](AIM_FLOW.md) | strength tuned near solution 2 with the frame refitted inside the run, in the flow program (D 12 and D 4, #1331) |
 | [AIM_THREE.md](AIM_THREE.md) | strength and aim tuned together, starting near solution 3 at D = 12 (#1331) |
+| [AIM_THREE_D4.md](AIM_THREE_D4.md) | strength and aim tuned together, starting near solution 3 at D = 4 (#1331) |
 | [AIM_TUNE.md](AIM_TUNE.md) | strength and aim tuned together, starting near solution 2 at D = 12 (#1331) |
 | [AIM_TUNE_D4.md](AIM_TUNE_D4.md) | strength tuned and end point refitted, starting near solution 2 at D = 4 (#1331) |
 | [ALL_HARMONICS_MAP.md](ALL_HARMONICS_MAP.md) | What the all-harmonics certificate settles in the old proof plan (#89, #361) |
@@ -18,6 +19,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [BEYOND_LIGHT_CONE.md](BEYOND_LIGHT_CONE.md) | A solver beyond the light cone: feasibility study |
 | [BIAS.md](BIAS.md) | The held harmonics' bias |
 | [BOOTLOOPS.md](BOOTLOOPS.md) | BootLoops: what it is, and what it offers this project |
+| [BORDER_SECOND.md](BORDER_SECOND.md) | Second tuned border at D = 4 |
 | [B_chain_review16.md](B_chain_review16.md) | Review of B_chain.md section 16, the exact-flow chain (#366) |
 | [CASCADE.md](CASCADE.md) | Perturbed solutions 2 and 3 in the cone frame: where they go, and whether solution 1 is on the threshold |
 | [CASCADE_DD.md](CASCADE_DD.md) | Collapse from solution 2 in double-double: no visit to solution 1 in the window the arithmetic allows (D 4, #1331) |
@@ -205,6 +207,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [PERIOD_SCAN_D4.md](PERIOD_SCAN_D4.md) | Is there another echoing solution in four dimensions? A scan over the period (#1326) |
 | [PHASE_CURVES.md](PHASE_CURVES.md) | The two curves of the half-turn rule: not derived |
 | [PHASE_LEFT.md](PHASE_LEFT.md) | The phase that the scaling law leaves over at low D (#1326) |
+| [PLANE_MAP_D4.md](PLANE_MAP_D4.md) | The (h, A0) plane map at finite D: step 1 at D = 12 stopped at a wall |
 | [PLANTED_SELECTION.md](PLANTED_SELECTION.md) | Planted-truth test of the D = ∞ selection estimators |
 | [POINTS_1326s3.md](POINTS_1326s3.md) | The third echoing solution below D 14 (#1326) |
 | [POINTS_1326s34.md](POINTS_1326s34.md) | Solutions 3 and 4 at 48 points, D 50 to 519 (#1326) |
@@ -285,11 +288,13 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SOLVER_HP.md](SOLVER_HP.md) | The double-double solver: how it works, benchmarks, spacing, a sample of points, error indicators |
 | [SOLVER_SURVEY.md](SOLVER_SURVEY.md) | Survey: the double-double solver (`hp/`) against existing tools, and whether to split it out |
 | [SOURCE_INNER.md](SOURCE_INNER.md) | The source at −S₀: its inner problem has no series to read it from (#1326) |
+| [SQRTLAW.md](SQRTLAW.md) | The square root in the late terms, and the power of ω in the source (#1326) |
 | [STATIC_BALL.md](STATIC_BALL.md) | The static ball as the core of the plateau (#1326) |
 | [STEP_FIXED_D.md](STEP_FIXED_D.md) | The step between echoing solutions at a fixed D (#1326) |
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
+| [TAIL_RESONANCES.md](TAIL_RESONANCES.md) | The tail's own factor is a known function times a sum of resonances (#1326) |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |
 | [TEN_ALL_D.md](TEN_ALL_D.md) | Solutions 10 and 11 at every D from 56 up: a polynomial in 1/(D - 2) each (#1326) |
 | [THIRD_SOLUTION_LOW.md](THIRD_SOLUTION_LOW.md) | The third echoing solution below D 45 (#1326, #1328) |
