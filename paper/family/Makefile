@@ -1,5 +1,5 @@
 # Build the paper on the family of discretely self-similar solutions: needs tectonic, and cairosvg for the figures.
-FIGS = echo.pdf six.pdf modesfour.pdf family.pdf separate.pdf steps.pdf law.pdf passages.pdf curves.pdf derived.pdf
+FIGS = echo.pdf six.pdf modesfour.pdf family.pdf separate.pdf steps.pdf law.pdf passages.pdf curves.pdf spiral.pdf derived.pdf
 dss_family.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_family.pdf
@@ -7,7 +7,7 @@ dss_family.pdf: main.tex values.tex $(FIGS)
 values.tex: make_values.py ../../hp/data/solutions_all_D.csv
 	python3 make_values.py
 
-$(FIGS:.pdf=.svg): plot_figures.py ../../hp/data/solutions_all_D.csv ../../solver/newmath/cone_field.csv ../../solver/inner_conv/data/ladder_law_shapes.csv
+$(FIGS:.pdf=.svg): plot_figures.py ../../hp/data/solutions_all_D.csv ../../solver/newmath/cone_field.csv ../../solver/inner_conv/data/ladder_law_shapes.csv ../../solver/inner_conv/data/tail_resonances.csv
 	python3 plot_figures.py
 
 %.pdf: %.svg
