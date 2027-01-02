@@ -239,12 +239,16 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [REPORT_1326n.md](REPORT_1326n.md) | #1326 third and fourth solutions, growing modes (dh610, 2026-12-24, stopped at the 13:00 UTC cap) |
 | [REPRODUCTION.md](REPRODUCTION.md) | Reproduction test of the README's commands |
 | [RESEED.md](RESEED.md) | Re-seeding the horizon data from the last node |
+| [REST_GAIN.md](REST_GAIN.md) | The gain of the loop: C of a rest over D |
+| [REST_GAIN_REVIEW.md](REST_GAIN_REVIEW.md) | A core whose rate drifts: the first-order term of its tail, derived blind (#1326) |
+| [REST_KICK.md](REST_KICK.md) | Does a pulse from the center move the reversal that ends a rest (#1326) |
 | [REST_LENGTH.md](REST_LENGTH.md) | What sets the length of a rest: the core's wave against the tails of the later reversals (#1326) |
 | [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md) | Review of REST_LENGTH.md: the relation for the length of a rest (#1326) |
 | [REST_PARTS.md](REST_PARTS.md) | What a period of a higher solution is made of, and what ends a rest (#1326) |
 | [REST_RETURN.md](REST_RETURN.md) | The return factor of a rest: its size is one number per D, and it is not a second relation (#1326) |
 | [REST_WAVE.md](REST_WAVE.md) | The small wave left on the light cone between two reversals comes from the core (#1326) |
 | [REVERSAL_CORE.md](REVERSAL_CORE.md) | The core of the higher echoing solutions (#1326) |
+| [REVERSAL_FAMILY.md](REVERSAL_FAMILY.md) | do the solutions follow another member of the exact family? (#1326) |
 | [REVERSAL_FORMULA.md](REVERSAL_FORMULA.md) | The reversal of the higher echoing solutions against a closed formula (#1326) |
 | [REVERSAL_PUSH.md](REVERSAL_PUSH.md) | The push behind the reversals, and the tilt left during a rest (#1326) |
 | [REVERSAL_SWITCH.md](REVERSAL_SWITCH.md) | The reversal as the switching of a magnet, and solution 1 toward D = 3 (#1326) |
@@ -271,6 +275,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [SCALAR_MODES_EQS.md](SCALAR_MODES_EQS.md) | Scalar-type perturbations on a time-dependent scalar-field background: the equations (#1335) |
 | [SCALAR_WAVES.md](SCALAR_WAVES.md) | Do gravity's waves of scalar type grow on solution 1 below D = 4? (#1335) |
 | [SECOND_BRANCH.md](SECOND_BRANCH.md) | Solution 1 at negative e: the square-root point, the resonances at e_k, and the second branch |
+| [SECOND_BURST.md](SECOND_BURST.md) | The second burst at the center near D = 3 (#1326) |
 | [SECOND_EXISTENCE_CHI.md](SECOND_EXISTENCE_CHI.md) | a certified profile of 1/χ, and L with it (#1326) |
 | [SECOND_EXISTENCE_D4.md](SECOND_EXISTENCE_D4.md) | what a proof that solution 2 exists at D = 4 would take (#1326) |
 | [SECOND_EXISTENCE_D4_matrix.md](SECOND_EXISTENCE_D4_matrix.md) | the matrix step for solution 2 at D = 4, 280 groups (#1326) |
@@ -302,6 +307,10 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [STEP_TEST.md](STEP_TEST.md) | How large a step in D Newton takes at D = 45–60 (T43) |
 | [STOKES_LINES.md](STOKES_LINES.md) | do the zeros of S₁ follow a two-endpoint law in the amplitude down to the physical one? (#357) |
 | [STORY.md](STORY.md) | The story of the higher solutions: reversals, rests and what sets the period (#1326, #1331) |
+| [STORY_GRAVITY.md](STORY_GRAVITY.md) | Gravity, mass and growth in the story of the reversals (#1326) |
+| [STORY_OSCILLATOR.md](STORY_OSCILLATOR.md) | Equations of electronic oscillators against the higher solutions (#1326) |
+| [STORY_REVIEW.md](STORY_REVIEW.md) | Referee's report on the story of reversals and rests, link by link (#1326) |
+| [STORY_WALL.md](STORY_WALL.md) | The center, the wall and the end of a rest: how far the picture of a decay goes (#1326) |
 | [SUPERCRITICAL.md](SUPERCRITICAL.md) | The supercritical branch of Ecker, Ecker & Grumiller at large D |
 | [TAIL_RESONANCES.md](TAIL_RESONANCES.md) | The tail's own factor is a known function times a sum of resonances (#1326) |
 | [TAYLOR_DISCS.md](TAYLOR_DISCS.md) | Taylor discs along the real axis, and a series in √(D − 3) for the dip (#1233) |

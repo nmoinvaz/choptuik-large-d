@@ -367,7 +367,7 @@ The tree above names the main files. The table below lists every folder that hol
 
 | folder | files | what it holds |
 |---|---|---|
-| `hp/` | 476 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
+| `hp/` | 477 | #784: replay a refusal rule at Newton iteration 1 over anm_run.py logs of the octo-double corrector's natural test. |
 | `hp/compare/` | 2 | Ecker et al. (CriticalSpacetimeCrystal repo, FortranData/dimX/{256,512}/Delta.out and DeltaList.dat) against our Delta(D) (README rational formula, fitted on … |
 | `hp/data/` | 1 | How close an ingoing ray comes to closing, against D (ingoing_ray.csv, written by hp/ingoing_ray.py table), and each solution's extrapolation to D = 3. |
 | `hp/data/loader_fix/` | 5 | Attribute the changes in the held-out table (dd_fits_mp.py 10 45 --clean --dmax=60.1) to (a) the values (exact vs decimal-parsed) and (b) the cleaning set (D … |
@@ -453,11 +453,11 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/lowd_form/` | 5 | Is the top band of two solves of one D the solution's? (notes/LOW_D_FORM_S.md, section 4) |
 | `solver/lowd_law/` | 11 | Float64 (numpy QR) against double-double (la.lstsq) on the pipeline's own fits, which fit_audit.py cannot see inside: it instruments numpy.linalg.lstsq, … |
 | `solver/lowd_sonic/` | 5 | Sideways marching on warped curves through the sonic valley of the low-D states (notes/LOW_D_SONIC.md). |
-| `solver/matter/` | 185 | aim_three.py: where a collapse goes that starts next to solution 3 at D = 12, strength and aim tuned together (#1331; notes/AIM_THREE.md). |
+| `solver/matter/` | 187 | aim_three.py: where a collapse goes that starts next to solution 3 at D = 12, strength and aim tuned together (#1331; notes/AIM_THREE.md). |
 | `solver/matter/axi_collapse/src/` | 9 | Twist-free axisymmetric collapse of a massless scalar field on outgoing null cones, for real D = n + 2. |
 | `solver/matter/border_second_dd/src/` | 1 | border_second_dd: the evolution of solver/newmath/family_referee.py in double-double, on the fixed schedule of solver/matter/border_second.py (Xe, core, dt … |
 | `solver/matter/ellrs/src/` | 7 | ellrs: block 12 (horizon) of the l = 1 mode matrix in double-double, ell_ddm.DDEll's discrete operator in Rust (#1102). |
-| `solver/newmath/` | 276 | aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade. |
+| `solver/newmath/` | 286 | aim_flow.py: the aim tuning in the flow program (notes/AIM_FLOW.md), built on cascade_dd.py and flow_cascade. |
 | `solver/newmath/decay1/` | 3 | aim_fit.py: the approach of a tuned collapse at D 12 to solution 1, from the zeros of solver/matter/data/aim_tune_zeros.csv (#1331; notes/DECAY_SOLUTION1.md). |
 | `solver/newmath/family_referee_kernel/src/` | 1 | The evolution of family_referee.py `solve`, in f64 or double-double: h = d_r(r phi) on outgoing cones at D = 4 (Christodoulou 1986) in X = r/R, s = -ln R, on … |
 | `solver/newmath/flow_cascade/src/` | 4 | flow_cascade: a copy of flow_period (same solver) with commands that evolve a stored discretely self-similar solution plus modes along its frozen time steps, … |
