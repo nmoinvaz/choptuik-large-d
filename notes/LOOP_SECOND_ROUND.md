@@ -74,6 +74,23 @@ gives the exact sum in place of Θ.
 
 **Bar,** from the task: found when size and angle of a and b come within 30 % and 0.05 of a turn of the fit.
 
+**Two points of the chain that this needs.** (1) On a point act the two reversals next to it. The tail of a farther one
+is weakened by the reversals in between. If all potentials are added at full strength, far reversals pile up at the cone
+and φ does not settle. (2) The tails' part is the flux of (tail of the next reversal less tail of the last one) through
+a line between the two. Here the second order counts: a tail does not act on itself as the potential acts on another
+wave. With that term the part changes by at most 2 % when the line is moved by ±0.3, without it by 12 %.
+
+## 4. Forecast from section 3, 2027-01-02 08:55 UTC, before `compare` was run
+
+`loop_second_round.py forecast`, from k_all and κ alone:
+
+```
+a 0.685 at -0.399, b 0.326 at +0.306 of a turn; k less the new gain: rms 0.065 on the 20 fields between solutions 2 and 3
+```
+
+- **So I forecast: not found.** All rounds together change the gain by far less than the 0.29 that is needed.
+- **Not blind.** While I tested the march I saw k_all beside the measured gain at five fields.
+
 ## NEXT
 
 1. March φ (section 3) for the 28 fields of rest_gain_held.csv, D 4. Check it without potentials against J_(−λ).
