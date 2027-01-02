@@ -102,7 +102,7 @@ rest (R271).
      solutions 2 and 3 the misfit on the light cone is the sum of the two, and the center's part makes one turn from one
      solution to the next ([P029](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P029-one-full-turn-between-solutions.svg)). [REST_LENGTH.md](REST_LENGTH.md), review:
      [REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md).
-- **The loss at the reversals.** The center's wave passes the later reversals and loses there. With that loss its size over the tails is nearly the same at every D from 3.5 to 4.7, without it the size doubles (R280, [P031](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P031-same-strength-in-every-dimension.svg)). Its angle still moves with D, so a part is missing.
+- **The loop is not closed by the calculation.** The center's wave passes the later reversals and loses there. With that loss taken at each moment, its size over the tails at D = 4 is 0.74, 0.82, 0.87 and 0.92 for solutions 3 to 6, where 1 is due, and its phase is within 0.016 of a turn (R280, [P032](https://github.com/nmoinvaz/choptuik-large-d-graphs/blob/main/periods/P032-strength-of-the-closed-loop.svg)). But 1 is no limit: solution 6 passes it at D = 4.5. So a part that depends on D and on the solution is missing. [REST_GAIN.md](REST_GAIN.md).
 - **Not closed:** both relations need the shape of the field at the center. So no formula gives the periods at D = 4.
 
 ## Gravity, mass and growth
@@ -176,7 +176,7 @@ Places are parts of the time from one reversal to the next.
 
 1. What closes the period at D = 4: the course of the field at the center during a rest.
 2. The constant of the second relation. Its value depends on the way of reading. With the loss at the later reversals
-   0.53 to 0.83 is left where 1 is due.
+   0.66 to 1.07 is left where 1 is due.
 3. Whether the limit of high solutions is exactly Kol's solution with one reversal.
 4. Why only solutions 2 and 3 have a second burst at the center near D = 3.
 5. What the reversal of solution 1 is above D ≈ 5, where it turns back far below the crossing of two exact ones.
