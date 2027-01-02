@@ -25,7 +25,7 @@ the numbers z_1, z_3, ... from the harmonics of one power by least squares.  z =
     solutions [--write]           K and tau at solutions 8 to 100 from the tangents, with the slopes of the five fits taken
         off, beside the held fits up to 36: data/near_part_solutions.csv
     forms [--write]               plain forms of K in omega and k fitted to the held rows, and their misses at the solutions,
-        which they have not seen: data/near_part_forms.csv
+        which they have not seen: data/near_part_forms.csv, with K at each held row in data/near_part_K.csv
     third [--mutate=plant]        the weight of a part from the zigzag at S1 = -S0 + i pi/(2B), with the amplitude K times
         one constant, beside both parts.  plant: a part of a third of tau is added, and must be found
     check NPZ [--mutate=swing|conj|real|leading]
@@ -559,6 +559,9 @@ def forms():
             print(*out[-1].values(), sep="  ")
     if "write" in OPT:
         write("near_part_forms", out)
+        ell = lambda w, k: np.log(2 * w / np.arctanh(k))
+        order = P[np.lexsort((P[:, 1], P[:, 0]))]
+        write("near_part_K", [dict(omega=f"{w:.6f}", l=f"{ell(w, k):.4f}", k=f"{k:.6f}", ln_K=f"{a:.4f}", turns_K=f"{b:.4f}") for w, k, a, b in order])
     return 0
 
 
