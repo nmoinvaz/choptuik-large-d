@@ -88,6 +88,8 @@ FIGURES = [
 
 def main():
     mutate = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
+    if mutate and "--check" not in sys.argv:
+        sys.exit("--mutate needs --check: it must not write a picture")
     ok = True
     for figure, name, labels, title, subtitle, sources in FIGURES:
         rows = load(name, mutate)
