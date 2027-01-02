@@ -143,61 +143,128 @@ def update_frame(F, V, iters=3):
     return Y, float(np.arccos(min(1.0, sv.min())))
 
 
+def plane_frame(F, p, a, Vprev):
+    """The plane that the bordered matrix needs to be nonsingular for every F that can be inverted: the forcing V must lie
+    outside F(C), C = ker p and ker a, and the left null space of F restricted to C is span(F^-T p, F^-T a). With that plane
+    [[F, V], [p, 0], [a, 0]] is nonsingular whenever F is invertible and p, a are independent: its Schur complement is the Gram
+    matrix of F^-T p, F^-T a. The basis inside the plane is moved from Vprev by projecting it and orthonormalizing it
+    symmetrically, so it does not turn by itself. Returns the basis, the angle between the two planes, and the
+    ratio of the two columns' independent parts."""
+    lu = sla.lu_factor(F)
+    Y = sla.lu_solve(lu, np.stack([p, a], axis=1), trans=1)
+    Y /= np.linalg.norm(Y, axis=0)
+    Q, R = np.linalg.qr(Y)
+    ratio = abs(R[1, 1]) / abs(R[0, 0])
+    if Vprev is None or Vprev.shape != Q.shape:
+        return Q, 0.0, ratio
+    U, sv, Wt = np.linalg.svd(Q.T @ Vprev)
+    return Q @ (U @ Wt), float(np.arccos(min(1.0, sv.min()))), ratio
+
+
 class Plane:
+    """A server and the frame V. newton() is a chord iteration on the bordered system that refreshes the Jacobian when the
+    steps stop shrinking; tangent() is the Euler predictor along a path of (h, A0)."""
+
     def __init__(self, state, keys, workdir, V, mutate=None):
         self.srv = Server(state, keys, workdir)
         self.V = V.copy()
         self.mutate = mutate
         self.lev = None
+        self.lu = None
+        self.rt = None
         self.sigref = None
+        self.verbose = False
         self.vmode = "never"
         self.vlag = 10.0
+        self.vrot = 0.0
+        self.vtilt = 0.05
+        self.pratio = float("nan")
+        self.h = None
+        self.jacs = 0
 
     def close(self):
         self.srv.close()
 
-    def jac(self):
-        a = parse(self.srv.cmd(f"jac {self.srv.dir}"))
+    def jac(self, newframe=False):
+        self.srv.cmd(f"jac {self.srv.dir}")
         self.lev = Lev(self.srv.dir)
-        return a
+        self.jacs += 1
+        if newframe and self.vmode in ("plane", "slow"):
+            Vn, self.vrot, self.pratio = plane_frame(self.lev.F, self.lev.p, self.lev.a, self.V)
+            if self.vmode == "slow" and self.vrot > self.vtilt:
+                mu = self.vtilt / self.vrot
+                Vn = lowdin((1 - mu) * self.V + mu * Vn)
+                self.vrot = float(np.arccos(min(1.0, np.linalg.svd(self.V.T @ Vn, compute_uv=False).min())))
+            self.V = Vn
+        self.lu = sla.lu_factor(self.lev.border(self.V))
+        self.rt = self.lev.rt
+        self.A = self.lev.A
+        self.h = self.lev.h
 
-    def newton(self, h, A0, maxit=8, tol=1e-12):
-        """Newton's method for the bordered system at (h, A0). Returns (s, iterations, status, relative size of the last step)."""
-        srv = self.srv
-        srv.cmd(f"h {h!r}")
-        s = np.zeros(2)
-        status, rel = "maxit", 1.0
+    def set_h(self, h):
+        self.srv.cmd(f"h {h!r}")
+        self.h = h
+
+    def resid(self, step):
+        """weighted residual and center amplitude at u + step (None when the orbit cannot be evolved); sets the trial"""
+        lev, srv = self.lev, self.srv
+        np.asarray(step, dtype="<f8").tofile(f"{srv.dir}/step.bin")
+        if srv.cmd(f"try {srv.dir}/step.bin 1.0 {srv.dir}/rtry.bin") == "fail":
+            return None
+        rt = lev.weighted_res(np.fromfile(f"{srv.dir}/rtry.bin"))
+        a = math.sqrt(np.mean((lev.H0 + np.array([step[lev.off[j]] for j in range(lev.S)])) ** 2))
+        return rt, a
+
+    def newton(self, h, A0, maxit=25, tol=1e-12):
+        """Returns (s, iterations, status, last relative step). The Jacobian is the one of the start of the point, and is
+        made again when a step is more than half the one before (self.jacs counts them)."""
+        self.set_h(h)
+        self.jac(newframe=True)
+        lev = self.lev
+        N = lev.N
+        rt, A = self.rt, self.A
+        prev, s, rel, status = None, np.zeros(2), 1.0, "maxit"
         for it in range(1, maxit + 1):
-            self.jac()
-            lev = self.lev
-            N = lev.N
-            K = lev.border(self.V)
-            lu = sla.lu_factor(K)
-            sol = sla.lu_solve(lu, np.concatenate([-lev.rt, [0.0, A0 - lev.A]]))
+            sol = sla.lu_solve(self.lu, np.concatenate([-rt, [0.0, A0 - A]]))
             dx, s = sol[:N], sol[N:]
             rel = float(np.linalg.norm(dx) / lev.xn)
-            m0 = math.hypot(np.linalg.norm(lev.rt + self.V @ s), lev.A - A0)
-            step = lev.raw(dx)
-            ok = False
-            lam = 1.0
-            for _ in range(8):
-                (lam * step).astype("<f8").tofile(f"{srv.dir}/step.bin")
-                t = srv.cmd(f"try {srv.dir}/step.bin 1.0 {srv.dir}/rtry.bin")
-                if t != "fail":
-                    rt = lev.weighted_res(np.fromfile(f"{srv.dir}/rtry.bin"))
-                    a_new = math.sqrt(np.mean((lev.H0 + lam * np.array([step[lev.off[j]] for j in range(lev.S)])) ** 2))
-                    m1 = math.hypot(np.linalg.norm(rt + self.V @ s), a_new - A0)
-                    if m1 <= m0 or rel < 1e-9:
-                        ok = True
-                        break
-                lam /= 2
-            if not ok:
-                return s, it, "linesearch", rel
-            srv.cmd("accept")
+            if self.verbose:
+                print(f"    it {it} |rt| {np.linalg.norm(rt):.3e} rel dx {rel:.3e} s ({s[0]:.3e}, {s[1]:.3e}) A-A0 {A - A0:.2e}", flush=True)
             if rel < tol:
                 status = "ok"
                 break
+            if rel > 5.0:
+                return s, it, "diverged", rel
+            r = self.resid(lev.raw(dx))
+            if r is None:
+                return s, it, "tryfail", rel
+            self.srv.cmd("accept")
+            rt, A = r
+            self.rt, self.A = rt, A
+            lev.H0 = lev.H0 + np.array([lev.raw(dx)[lev.off[j]] for j in range(lev.S)])
+            lev.u = lev.u + lev.raw(dx)
+            if prev is not None and rel > 0.5 * prev and rel > 1e-9:
+                self.jac()
+                lev = self.lev
+                rt, A = self.rt, self.A
+                prev = None
+            else:
+                prev = rel
         return s, it, status, rel
+
+    def tangent(self, dhdt, dAdt):
+        """d(raw unknowns)/dt and ds/dt along a path of (h, A0) from the converged point (self.lu is its bordered matrix)"""
+        lev = self.lev
+        h0 = self.h
+        zero = np.zeros(lev.N)
+        r0 = self.resid(zero)[0]
+        eps = 1e-6
+        self.set_h(h0 + eps)
+        r1 = self.resid(zero)[0]
+        self.set_h(h0)
+        drdh = (r1 - r0) / eps
+        sol = sla.lu_solve(self.lu, np.concatenate([-drdh * dhdt, [0.0, dAdt]]))
+        return lev.raw(sol[:lev.N]), sol[lev.N:]
 
 
 def stats(lev, s, h):
@@ -223,6 +290,12 @@ def cmd_frame(a):
     V = U[:, -2:][:, ::-1].copy()
     if a.mutate == "swapv":
         V = V[:, ::-1].copy()
+    Vp, _, ratio = plane_frame(lev.F, lev.p, lev.a, None)
+    print(f"plane frame: independent part of the second column {ratio:.3e}; angle between the plane and the two smallest singular "
+          f"vectors {float(np.arccos(min(1.0, np.linalg.svd(V.T @ Vp, compute_uv=False).min()))):.3e}", flush=True)
+    if a.mutate == "swapv":
+        Vp = Vp[:, ::-1].copy()
+    V = Vp
     np.savez(os.path.join(a.out, "frame.npz"), V=V, sv=sv, h=lev.h, A=lev.A)
     K = lev.border(V)
     lu = sla.lu_factor(K)
@@ -246,148 +319,125 @@ def append(path, r):
         wr.writerow({k: r.get(k, "") for k in FIELDS})
 
 
-def point(p, kind, label, idx, param, h, A0, csvp, statedir, update=True):
+def point(p, kind, label, idx, param, h, A0, csvp, statedir):
     t = time.time()
+    j0 = p.jacs
     s, its, st, rel = p.newton(h, A0)
     lev = p.lev
-    vrot = 0.0
-    sigK = sigma_min(sla.lu_factor(lev.border(p.V)))
+    vrot = p.vrot if p.vmode in ("plane", "slow") else 0.0
+    sigK = sigma_min(p.lu) if st == "ok" else float("nan")
     if p.sigref is None:
         p.sigref = sigK
     if st == "ok" and (p.vmode == "always" or (p.vmode == "lag" and sigK < p.sigref / p.vlag)):
         p.V, vrot = update_frame(lev.F, p.V)
-        sigK = sigma_min(sla.lu_factor(lev.border(p.V)))
+        p.lu = sla.lu_factor(lev.border(p.V))
+        sigK = sigma_min(p.lu)
         p.sigref = sigK
     os.makedirs(statedir, exist_ok=True)
     path = os.path.join(statedir, f"{label}_{idx:04d}.txt")
-    p.srv.cmd(f"save {path}")
-    r = dict(kind=kind, label=label, idx=idx, param=f"{param:.8f}", h=f"{h:.10f}", A0=f"{A0:.10f}", A=f"{lev.A:.10f}",
+    if st == "ok":
+        p.srv.cmd(f"save {path}")
+        np.save(os.path.join(statedir, f"{label}_{idx:04d}_V.npy"), p.V)
+    r = dict(kind=kind, label=label, idx=idx, param=f"{param:.8f}", h=f"{h:.10f}", A0=f"{A0:.10f}", A=f"{p.A:.10f}",
              s1=f"{s[0]:.6e}", s2=f"{s[1]:.6e}", smag=f"{np.linalg.norm(s):.6e}", g=f"{stats(lev, s, h):.4e}", iters=its,
-             sigK=f"{sigK:.4e}", vrot=f"{vrot:.3e}", step=f"{rel:.1e}", seconds=f"{time.time() - t:.0f}", status=st, state=path)
+             sigK=f"{sigK:.4e}", vrot=f"{vrot:.3e}", step=f"{rel:.1e}", seconds=f"{time.time() - t:.0f}", status=st,
+             state=path if st == "ok" else "")
     append(csvp, r)
     print(label, idx, f"param {param:.5f} h {h:.6f} A0 {A0:.6f} s ({s[0]:.3e}, {s[1]:.3e}) |s| {np.linalg.norm(s):.3e} "
-          f"it {its} sigK {sigK:.3e} vrot {vrot:.1e} {st} {time.time() - t:.0f} s", flush=True)
-    np.save(os.path.join(statedir, f"{label}_{idx:04d}_V.npy"), p.V)
-    return s, its, st, sigK, np.array(lev.u)
+          f"it {its} jacs {p.jacs - j0} sigK {sigK:.3e} vrot {vrot:.1e} {st} {time.time() - t:.0f} s", flush=True)
+    return s, its, st, sigK
+
+
+def follow(p, path, t0, t1, dt, dtmax, dtmin, label, csvp, sdir, idx, kind, sig0=None, stop_ratio=100.0):
+    """March the bordered solution along path(t) = (h, A0, dh/dt, dA/dt) from t0 to t1 in steps that the Euler predictor and the
+    chord iteration manage, halving the step on a failure. Returns (status, idx, [(t, s)], sig0)."""
+    from period_scan4 import set_u
+    t = t0
+    pts = []
+    while t < t1 - 1e-12:
+        t2 = min(t1, t + dt)
+        h, A0, _, _ = path(t2)
+        base = (p.lev, p.lu, p.rt, p.A, p.h, p.V.copy(), np.array(p.lev.u))
+        du, _ = p.tangent(*path(t)[2:])
+        ok = False
+        if p.resid((t2 - t) * du) is not None:
+            p.srv.cmd("accept")
+            s, its, st, sigK = point(p, kind, label, idx + 1, t2, h, A0, csvp, sdir)
+            ok = st == "ok"
+        if ok:
+            if sig0 is None:
+                sig0 = sigK
+            if sigK < sig0 / stop_ratio:
+                print(f"STOP: the bordered matrix's smallest singular value fell by more than {stop_ratio:g}: {sig0:.3e} -> {sigK:.3e}",
+                      flush=True)
+                return "sigma", idx, pts, sig0
+            idx += 1
+            t = t2
+            pts.append((t, s.copy()))
+            if its <= 8:
+                dt = min(dtmax, dt * 1.3)
+            continue
+        print("  retry with half the step", flush=True)
+        p.lev, p.lu, p.rt, p.A, p.h, p.V, u = base
+        set_u(p.srv, u)
+        p.set_h(p.h)
+        dt /= 2
+        if dt < dtmin:
+            print("STOP: step below", dtmin, flush=True)
+            return "step", idx, pts, sig0
+    return "ok", idx, pts, sig0
+
+
+def open_plane(a):
+    V = np.load(a.frame)["V"]
+    if a.mutate == "swapv":
+        V = V[:, ::-1].copy()
+    p = Plane(a.state, a.keys, a.out, V)
+    p.vmode, p.vlag, p.verbose, p.vtilt = a.vmode, a.vlag, a.verbose, a.vtilt
+    p.jac()
+    return p
 
 
 def cmd_walk(a):
     os.makedirs(a.out, exist_ok=True)
-    fr = np.load(a.frame)
-    V = fr["V"]
-    if a.mutate == "swapv":
-        V = V[:, ::-1].copy()
-    p = Plane(a.state, a.keys, a.out, V)
-    p.vmode, p.vlag = a.vmode, a.vlag
-    p.jac()
+    p = open_plane(a)
     h0, A0 = p.lev.h, p.lev.A
     h1, A1 = a.to
-    csvp = os.path.join(a.out, a.csv)
-    sdir = os.path.join(a.out, "states")
-    tau, dtau, idx = 0.0, a.dtau, 0
-    sig0 = None
-    prev = None
-    while tau < 1.0 - 1e-12:
-        t2 = min(1.0, tau + dtau)
-        hh, AA = h0 + (h1 - h0) * t2, A0 + (A1 - A0) * t2
-        keep_u, keep_V = np.array(p.lev.u), p.V.copy()
-        s, its, st, sigK, u = point(p, "walk", a.label, idx + 1, t2, hh, AA, csvp, sdir)
-        if sig0 is None:
-            sig0 = sigK
-        if st != "ok" or its > a.maxiter:
-            print("  retry with half the step", flush=True)
-            p.V = keep_V
-            from period_scan4 import set_u
-            set_u(p.srv, keep_u)
-            dtau /= 2
-            if dtau < a.dtau_min:
-                print("STOP: step below", a.dtau_min, flush=True)
-                return 1
-            continue
-        idx += 1
-        tau = t2
-        if sigK < sig0 / 100:
-            print(f"STOP: the bordered matrix's smallest singular value fell by more than 100: {sig0:.3e} -> {sigK:.3e}")
-            return 1
-        if its <= 3:
-            dtau = min(a.dtau_max, dtau * 1.5)
+    path = lambda t: (h0 + (h1 - h0) * t, A0 + (A1 - A0) * t, h1 - h0, A1 - A0)
+    st, idx, pts, _ = follow(p, path, 0.0, 1.0, a.dtau, a.dtau_max, a.dtau_min, a.label, os.path.join(a.out, a.csv),
+                             os.path.join(a.out, "states"), 0, "walk")
     p.close()
-    return 0
+    return 0 if st == "ok" else 1
 
 
 def cmd_loop(a):
     os.makedirs(a.out, exist_ok=True)
-    fr = np.load(a.frame)
-    V = fr["V"]
-    if a.mutate == "swapv":
-        V = V[:, ::-1].copy()
-    p = Plane(a.state, a.keys, a.out, V)
-    p.vmode, p.vlag = a.vmode, a.vlag
-    p.jac()
+    p = open_plane(a)
     hc, Ac = a.center
     rh, rA = a.radius
-    csvp = os.path.join(a.out, a.csv)
-    sdir = os.path.join(a.out, "states")
-    from period_scan4 import set_u
-    ang, idx, th, dth = [], 0, 0.0, 2 * math.pi / a.n
-    # approach: from the state's point to the loop's start along a straight line
-    s0 = None
-    first = True
-    targets = []
+    csvp, sdir = os.path.join(a.out, a.csv), os.path.join(a.out, "states")
     h0, A0 = p.lev.h, p.lev.A
     hs, As = hc + rh, Ac
-    dtau, tau = 0.25, 0.0
-    while tau < 1.0 - 1e-12:
-        t2 = min(1.0, tau + dtau)
-        keep_u, keep_V = np.array(p.lev.u), p.V.copy()
-        s, its, st, sigK, u = point(p, "approach", a.label, idx + 1, t2, h0 + (hs - h0) * t2, A0 + (As - A0) * t2, csvp, sdir)
-        if st != "ok" or its > a.maxiter:
-            p.V = keep_V
-            set_u(p.srv, keep_u)
-            dtau /= 2
-            if dtau < 1e-3:
-                return 1
-            continue
-        idx += 1
-        tau = t2
-        if its <= 4:
-            dtau = min(0.25, dtau * 1.5)
-    start_u, start_V, s_start = np.array(p.lev.u), p.V.copy(), s.copy()
-    hist = [(0.0, np.array(p.lev.u))]
-    angles = [math.atan2(s[1], s[0])]
-    k = 0
-    dth = 2 * math.pi / a.n
-    cur = 0.0
-    while cur < 2 * math.pi - 1e-12:
-        t2 = min(2 * math.pi, cur + dth)
-        keep_u, keep_V = np.array(p.lev.u), p.V.copy()
-        if len(hist) > 1:
-            (t0, u0), (t1, u1) = hist[-2], hist[-1]
-            set_u(p.srv, u1 + (u1 - u0) * (t2 - t1) / (t1 - t0))
-        s, its, st, sigK, u = point(p, "loop", a.label, idx + 1, t2, hc + rh * math.cos(t2), Ac + rA * math.sin(t2), csvp, sdir)
-        if st != "ok" or its > a.maxiter:
-            p.V = keep_V
-            set_u(p.srv, keep_u)
-            dth /= 2
-            if dth < 1e-3:
-                print("STOP: loop step too small")
-                return 1
-            continue
-        idx += 1
-        cur = t2
-        hist.append((cur, np.array(p.lev.u)))
-        angles.append(math.atan2(s[1], s[0]))
-        if its <= 5:
-            dth = min(2 * math.pi / a.n, dth * 1.5)
-    d = np.diff(angles)
-    d = (d + math.pi) % (2 * math.pi) - math.pi
+    path = lambda t: (h0 + (hs - h0) * t, A0 + (As - A0) * t, hs - h0, As - A0)
+    st, idx, pts, sig0 = follow(p, path, 0.0, 1.0, 0.25, 0.25, a.dtau_min, a.label, csvp, sdir, 0, "approach")
+    if st != "ok":
+        return 1
+    s_start, V_start = pts[-1][1], p.V.copy()
+    circ = lambda t: (hc + rh * math.cos(t), Ac + rA * math.sin(t), -rh * math.sin(t), rA * math.cos(t))
+    st, idx, lp, _ = follow(p, circ, 0.0, 2 * math.pi, 2 * math.pi / a.n, 2 * math.pi / a.n, a.dtau_min, a.label, csvp, sdir, idx,
+                            "loop", sig0=sig0)
+    if st != "ok":
+        return 1
+    angles = [math.atan2(s_start[1], s_start[0])] + [math.atan2(s[1], s[0]) for _, s in lp]
+    d = (np.diff(angles) + math.pi) % (2 * math.pi) - math.pi
     wind = d.sum() / (2 * math.pi)
-    sv = np.linalg.svd(start_V.T @ p.V, compute_uv=False)
-    close = float(np.linalg.norm(s - s_start))
-    print(f"WINDING {wind:+.4f} loop {a.label} points {len(angles) - 1} max angle step {np.abs(d).max():.3f} "
-          f"frame angle after the loop {math.acos(min(1.0, sv.min())):.2e} |s_end - s_start| {close:.2e}", flush=True)
-    append(os.path.join(a.out, "winding.csv") if False else csvp, dict(kind="winding", label=a.label, idx=idx, param=f"{wind:.6f}",
-           smag=f"{close:.3e}", vrot=f"{math.acos(min(1.0, sv.min())):.3e}", status="ok"))
+    sv = np.linalg.svd(V_start.T @ p.V, compute_uv=False)
+    fr = math.acos(min(1.0, sv.min()))
+    close = float(np.linalg.norm(lp[-1][1] - s_start))
+    print(f"WINDING {wind:+.4f} loop {a.label} points {len(lp)} max angle step {np.abs(d).max():.3f} frame angle after the loop "
+          f"{fr:.2e} |s_end - s_start| {close:.2e}", flush=True)
+    append(csvp, dict(kind="winding", label=a.label, idx=idx, param=f"{wind:.6f}", smag=f"{close:.3e}", vrot=f"{fr:.3e}",
+                      status="ok"))
     p.close()
     return 0
 
@@ -408,11 +458,13 @@ def main():
     ap.add_argument("--dtau", type=float, default=0.05)
     ap.add_argument("--dtau-max", dest="dtau_max", type=float, default=0.1)
     ap.add_argument("--dtau-min", dest="dtau_min", type=float, default=1e-3)
-    ap.add_argument("--maxiter", type=int, default=5)
-    ap.add_argument("--vmode", choices=["never", "lag", "always"], default="never",
+    ap.add_argument("--maxiter", type=int, default=7)
+    ap.add_argument("--vmode", choices=["never", "lag", "always", "plane", "slow"], default="slow",
                     help="when the frame V is moved toward the two smallest left singular vectors: never, when the bordered "
                          "matrix's smallest singular value has fallen by --vlag since the last move, or at every point")
     ap.add_argument("--vlag", type=float, default=10.0)
+    ap.add_argument("--vtilt", type=float, default=0.05, help="slow mode: the most the frame's plane may tilt at one point, radians")
+    ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--mutate")
     a = ap.parse_args()
     return {"frame": cmd_frame, "amp": cmd_amp, "walk": cmd_walk, "loop": cmd_loop}[a.cmd](a)
