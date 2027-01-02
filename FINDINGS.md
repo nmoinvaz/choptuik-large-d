@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-98 discovery · 958 result · 142 negative · 147 correction · 8 retraction · 91 superseded
+98 discovery · 959 result · 143 negative · 147 correction · 8 retraction · 91 superseded
 
 ## Discovery
 
@@ -111,6 +111,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1528"></a>F1528 | 2027-01-02 | At D 4 the misfit on the light cone of fields that are no solutions is a sum of two parts, the tails of the later reversals and the core's wave. Two free exponentials fit all 92 fields between solutions 2 and 3 within 0.6 %, one misses by 26 % or more. The tails' part is 0.79 to 1.05 of its closed form. The core's makes one turn between them. Solution 3 from far fields: 3.9 % of a step off. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1527"></a>F1527 | 2027-01-02 | At D 4 all seven collapses that start next to solution 2, tuned in their strength alone with an end point that follows the run, go over to solution 1. They stay on it for 3 to 7 half periods, with gap ratios from 0.178 to 0.180 (0.1786) and sides that part 100 to 101 times per half period (100.15). Completes F1472, where five of seven had passed; three pass only on the finest grid, J 320. | numerical evidence | near-critical collapse | [#1331](https://github.com/nmoinvaz/choptuik-large-d/issues/1331) |
 | <a id="f1526"></a>F1526 | 2027-01-02 | Solution 2 has a second burst at the center near D 3 too, 5.9 (in units of the rate in a rest) at D 3.005 and 12.4 at 3.00009. Its light meets the cone during a reversal, and a spike follows it by 0.006 of half a period at D 3.002 and by 0.002 at 3.00009. From D 3.0006 down the field on the cone reverses three times in half a period. The place was forecast, the growth of the burst was not. | numerical evidence | low D | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1525"></a>F1525 | 2027-01-02 | Why Choptuik's solution has no rest in four dimensions: its whole period, 3.445, is shorter than two exact reversals, 3.948 (\|g\| < 0.9), so its reversals meet and its largest rate is 0.82. This holds up to about D 5.3. Above there is room, 0.14 at D 6 and 0.47 at D 10, and it still has no rest, so its reversal there is another one than Kol's. Toward D 3, with 2.6 to 3.4 missing, the rate passes 1. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
@@ -1074,6 +1075,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f1529"></a>F1529 | 2027-01-02 | The rests of solutions 3 to 10 end at D 15 to 39, and not at one value of k/(D - 2), k the number of the solution: it goes from 0.23 to 0.27 (+-0.005 by method). A power through solutions 3 to 7, D - 2 = 3.7 k^0.92 for a rest of 0.5, is 1.9 to 4.9 % too high at solutions 8 to 11. No rule is known. | negative result | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1515"></a>F1515 | 2027-01-02 | The guess p = sqrt(2) k for solution k at D 4, a period of 3.725 k, is refuted. From D 3.5 to 5 without D 4, 15 fits give p = 1.40 k + 0.10 (slopes 1.397 to 1.402, offsets 0.086 to 0.114) and meet solutions 3 to 6 at D 4 within 0.1 %. Synthetic data with sqrt(2) k come back as such. The fit describes, it is no law. | negative result | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1501"></a>F1501 | 2027-01-02 | A walk from solution 2 toward solution 3 at D 12 with two numbers held (half period and size) stops at 6 to 9 % of the way under five choices of frame. Newton's method holds only within 1e-3 of the line, since five more directions are nearly as weak as the two held. So no search for further solutions at finite D has found a known one yet. | negative result | solutions | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
 | <a id="f1491"></a>F1491 | 2027-01-02 | Newton's method from 1540 random blends of stored solutions at D 4 finds solution 1 only, and 2374 starts at D 12 without solution 3 find nothing. So this search cannot say whether a seventh solution exists. | numerical evidence | echoing solution | [#1326](https://github.com/nmoinvaz/choptuik-large-d/issues/1326) |
