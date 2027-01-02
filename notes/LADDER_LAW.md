@@ -23,9 +23,10 @@ plain quadratic in √(n + 1) misses 100 by less than either.**
 - **What the comparison depends on:** the way the remainder is written. The derivation does not fix it.
 - **A reason for the failure, found after it:** both forms assume that the tail's own factor holds only logarithms and
   powers. A formal calculation at the first order in the size of the center gives a resonance of three waves instead.
-  The factor's logarithm grows like √ω and turns once per 21.8 in ω ("The tail's own factor, worked out"). Two
-  independent computations agree with it. At the solutions the higher orders count too, and they are not worked out. So
-  this is a reason and not yet a law.
+  The factor's logarithm grows like √ω at that order and turns once per 21.8 in ω ("The tail's own factor, worked out").
+  Two independent computations agree with it. At the solutions the higher orders count too. The second is derived in
+  [TAIL_RESONANCES.md](TAIL_RESONANCES.md), and their series does not reach the solutions. So this is a reason and not
+  yet a law.
 - **What is measured in the place of the two fitted remainders:** solves on both sides of a solution read the tail's own
   factor and the source's amplitude 𝒦 apart ("The two parts apart, next to the solutions"). At solutions 12, 16, 20 and
   28 the angle of 𝒦 is −1/4 of a turn to within 0.01 with the source taken out of the tail's side. So there the phase
@@ -819,8 +820,8 @@ h(t)=\frac{e^{t/2}}{16\,(e^{-t}-\frac34)^2}\sqrt{\frac t{1-e^{-t}}},\qquad H=1-\
   and more below. The first correction in H is 4.4/ω, and ρ₀ is near −0.9. So the ratio to it can reach 1 only as slowly
   as 0.5/√ω.
 - *With H the difference is smooth.* From ω 8 to 28 it goes from −0.82 − 0.24i to −0.93 − 0.10i, while ρ itself makes
-  almost one full turn with a size up to 9.5. It does not turn, as the derivation says. Its value, near −1 for large ω,
-  is not derived.
+  almost one full turn with a size up to 9.5. It does not turn, as the derivation says. Its value for large ω is
+  derived in [TAIL_RESONANCES.md](TAIL_RESONANCES.md): −1 + 1/24 = −0.958.
 - *Free fits* (`fits`, `data/ladder_law_resonance_fits.csv`). The first two rows fit abs(ρ) = c√ω + c₀ and arg ρ = rω +
   p. That fit does not come nearer to the formula in the upper half, but it is no test in this range: on the exact
   residue itself it gives c = 1.98 and 1.90 in the place of 1.727. The last kind fits ρ = c·(residue/1.7269) + c₀ with
@@ -839,9 +840,12 @@ h(t)=\frac{e^{t/2}}{16\,(e^{-t}-\frac34)^2}\sqrt{\frac t{1-e^{-t}}},\qquad H=1-\
 - `check` tests the three waves, and that the difference does not depend on ω. `--mutate=ratio` (3/2 for 4/3), `size`
   (the residue doubled) and `cubic` (a term left out of the recursion) fail it by a factor of 20 and more.
 
-*Not worked out.* The solutions have α² between 0.91 and 0.94, and there α²ρ has a size of 4 to 6. So the first order
-alone says nothing about the factor's value at a solution. The orders α⁴ and up count, and each has a resonance of its
-own, of five, seven, … waves.
+*The second order* is derived in [TAIL_RESONANCES.md](TAIL_RESONANCES.md). There it is the factor itself that keeps the
+size √ω at the orders α² to α⁶. Its logarithm does so at the first order only.
+
+*Not worked out here.* The solutions have α² between 0.91 and 0.94, and there α²ρ has a size of 4 to 6. So the first
+order alone says nothing about the factor's value at a solution. The orders α⁴ and up count, and each has a resonance of
+its own, of five, seven, … waves.
 
 - *For the law.* If the sum of all orders is of the size √ω, then k∞ and the mean step 1.895 of ω² stay. The O(ln^p ω)
   in the two conditions becomes O(√ω), with a part that turns once when ω grows by 2π/ln(4/3) = 21.8.
