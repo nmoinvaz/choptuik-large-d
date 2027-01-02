@@ -20,6 +20,7 @@ claim,what,told,calculated,bar,verdict
 6,"path inward against the exact one, solution 5 at D 4, median of ln",0,0.000686889,0.03,holds
 6,"path inward against the exact one, solution 6 at D 4, median of ln",0,0.000331356,0.03,holds
 6,"distance of the singular point of the exact reversal from real time, D 4 (told as pi/(4s))",0.453,0.574951,0.001,fails
+6,"the same by hand, pi/(2(s + 1))",,0.574951,,
 7,"time with |g| below 0.9 per period, solution 1 at D 4",,3.44545,,
 7,"time with |g| below 0.9 per period, solution 2 at D 4",3.948,3.91419,0.04,holds
 7,"time with |g| below 0.9 per period, solution 3 at D 4",3.948,3.96261,0.04,holds

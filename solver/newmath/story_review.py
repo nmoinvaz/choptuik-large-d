@@ -12,6 +12,7 @@ import os
 import sys
 
 import numpy as np
+from scipy.integrate import quad
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq, least_squares
 from scipy.special import hankel1
@@ -172,7 +173,8 @@ def cone(P, G):
         h, f = G[k]
         t = np.linspace(0, h, 100001)[:-1]
         put(12, f"power on the cone of solution {k} at D 4, from its own area", h / (h * np.mean(1 - f(t) ** 2)), told, 0.006)
-    put(6, "distance of the singular point of the exact reversal from real time, D 4 (told as pi/(4s))", math.pi / 2 / (s + 1), 0.453, 0.001)
+    put(6, "distance of the singular point of the exact reversal from real time, D 4 (told as pi/(4s))", quad(lambda u: s / (1 + u * u) / (s * s + u * u), 0, math.inf)[0], 0.453, 0.001)
+    put(6, "the same by hand, pi/(2(s + 1))", math.pi / 2 / (s + 1))
 
 
 def core(P):

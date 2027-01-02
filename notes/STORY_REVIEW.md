@@ -83,8 +83,9 @@ counted.
    1 the fast parts fall at 0.47, 0.34 and 0.34 at D 4, 10 and 60 (REVERSAL_PUSH.md), and π/(4s) is 0.45, 0.26 and 0.10.
 4. **Two notes contradict the story.** REST_WAVE.md, verdict 4, says that there is no second relation and that the
    reversal of the center is left to fix the period, as does PERIOD_CLOSURE.md. STORY.md lists that idea as failed.
-   Also, REST_WAVE.md finds that the steady center gives a third to a half of the wave at D 4 and a seventh at D 5, the
-   rest being sent just after the center's reversal. So "failed" holds at D 4 at most, and for one way of reading.
+   Also, REST_WAVE.md finds that the center's rate at each moment gives a third to a half of the wave at D 4 and a
+   seventh at D 5, and that higher up a part sent just after the center's reversal takes over. So "failed" holds at D 4
+   at most, and for one way of reading.
 5. **"Known up to one constant and the shape of the field"** hides the gap. The shape is a function. With the shape of
    solution 3 the second relation misses solutions 4 to 6 by −2.0, −2.6 and −2.9 %, and keeping the mean rate of
    solution 3 misses them by −1.0, −1.6 and −2.1 %. In its favor: with each solution's own field it ties size and period
