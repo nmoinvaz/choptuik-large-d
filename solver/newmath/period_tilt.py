@@ -11,7 +11,7 @@ The line begins where it enters the region between the two light cones of the po
   solve [--D=4,4.5] [--write] [--mutate=mass|power|slope]   h of every stored solution from number 3 on, D 3.15 to 5.5, against the solved one and the constant rate. mass: 2 in place of 2 - n/4.
                                     power: a power between two that a solution allows in place of lambda_1. slope: starts with a rising rate
   score                             h, b and the rate where the field is zero of period_tilt.csv against the solved ones, and the largest gap of the line to the solved course
-  choices [--D=4,4.5]               h and b for other beginnings, stops and curves
+  choices [--D=4,4.5]               h and b for other beginnings, stops, curves and families of the rate
   third [--D=4,4.5]                 how large I_2 is on the line that I_0 and I_1 give, and how well it is known
   check [--mutate=sign|half]        a constant rate against the closed form for both powers; planted numbers come back from the constant rate; where each power reads the center. sign: the closing
                                     part subtracted. half: half that time
@@ -96,6 +96,11 @@ class Line:
     def rate(self, b, t):
         return 1 / math.tanh(self.y0 + b * t)
 
+    def rates(self, b, t):
+        """F and its slope"""
+        F = 1 / np.tanh(self.y0 + b * t)
+        return F, -b * (F * F - 1)
+
     def times(self, u, stop, top, N):
         """N times up to the stop, closer where arcoth F is small, and one behind"""
         b, begin = u[1], self.enter(u, top)
@@ -113,13 +118,49 @@ class Line:
         return np.array([h, b, h * self.s / 2 - self.area(b, -t), self.s * F * h / 2 + t])
 
 
+class Bent(Line):
+    """another family: the slope of y = arcoth F goes like (sinh y)^p and is b at F0. p = 0 is the line"""
+    def __init__(self, D, p):
+        super().__init__(D)
+        y = np.geomspace(1e-3, 2.5, 20001)
+        g = np.sinh(y) ** -p * math.sinh(self.y0) ** p
+        add = lambda f: np.r_[0, np.cumsum((f[1:] + f[:-1]) / 2 * np.diff(y))]  # noqa: E731
+        G, A = add(g), add(g / np.tanh(y))
+        self.y, self.p, self.G, self.A = y, p, G - np.interp(self.y0, y, G), A - np.interp(self.y0, y, A)      # b t and b times the area
+
+    def area(self, b, t):
+        return np.interp(b * np.asarray(t), self.G, self.A) / b
+
+    def rates(self, b, t):
+        y = np.interp(b * np.asarray(t), self.G, self.y)
+        F = 1 / np.tanh(y)
+        return F, -b * (np.sinh(y) / math.sinh(self.y0)) ** self.p * (F * F - 1)
+
+    def rate(self, b, t):
+        return float(self.rates(b, t)[0])
+
+    def zero(self, u):
+        return float(np.interp(u[1] * (u[0] * self.s / 2 - u[2]), self.A, self.G)) / u[1]
+
+    def enter(self, u, top=None):
+        y = np.interp(0, (self.A + self.G) / u[1] + u[2] + u[3], self.y)
+        return float(np.interp(max(y, math.atanh(1 / highest(self.D) / 0.97)), self.y, self.G)) / u[1]
+
+    def times(self, u, stop, top, N):
+        b = u[1]
+        t = np.linspace(self.enter(u), stop, 4000)
+        v = t + np.log(np.interp(b * t, self.G, self.y)) / 2 / b
+        t = np.interp(np.linspace(v[0], v[-1], N), v, t)
+        return np.r_[t, 2 * t[-1] - t[-2]]
+
+
 def sums(line, u, powers=(0, 1), late=0.15, top=None, curves=pe.CURVES, N=400):
     """I_q/T_q as means over the curves, and the largest closing part, that of q = 0 over T_0 and that of q = 1 over its natural size"""
     D, (h, b, T0, X0) = line.D, u
     rn, j, (tail, factor) = math.sqrt(D - 2), N - 1, tools(D)
     t = line.times(u, line.zero(u) + late * h, top, N)
-    F = 1 / np.tanh(line.y0 + b * t)
-    F1, L, T, k, out, closing = -b * (F * F - 1), -X0 - t, rn * (T0 + line.area(b, t)), np.exp(factor(F)), [], 0
+    F, F1 = line.rates(b, t)
+    L, T, k, out, closing = -X0 - t, rn * (T0 + line.area(b, t)), np.exp(factor(F)), [], 0
     for q in powers:
         got = []
         for z in curves:
@@ -299,15 +340,18 @@ def score():
 
 
 def choices():
-    only = [float(v) for v in OPT.get("D", "4,4.5").split(",")]
+    """what was chosen, each changed alone from the values of `solve`"""
+    only = [float(v) for v in OPT.get("D", "3.5,4,4.5").split(",")]
     for D, k, line, u, stop, _, solved in stored():
         if D not in only or k < 4:
             continue
-        for name, kind in (("begun at F", [(f"{v}", dict(top=v)) for v in (4, 5, 6, 8)]), ("stop", [(f"{v}", dict(late=v)) for v in STOPS]), ("curve", [(f"{v}", dict(curves=(v,))) for v in (0.3, 0.6, 1.0, 1.5)]), ("steps", [("800", dict(N=800))])):
+        wide = (0.05, *STOPS, 0.4, 0.45)
+        for name, kind in (("begun at F", [(f"{v}", line, dict(top=v)) for v in (4, 5, 6, 8)]), ("stop", [(f"{v}", line, dict(late=v)) for v in wide]), ("curve", [(f"{v}", line, dict(curves=(v,))) for v in (0.3, 0.6, 1.0, 1.5)]),
+                           ("family p", [(f"{p}", Bent(D, p), {}) for p in (-0.5, -0.25, 0, 0.25, 0.5)]), ("times", [("800", line, dict(N=800))])):
             out = []
-            for text, c in kind:
-                v = root(line, u, **{"late": stop, **c})
-                out.append(f"{text}: " + ("no root" if v is None else f"{100 * (v[0] / solved - 1):+.2f} {v[1]:.4f}" + (f" ({sums(line, v, late=c['late'])[1]:.2f})" if name == "stop" else "")))
+            for text, a, c in kind:
+                v = root(a, u, **{"late": stop, **c})
+                out.append(f"{text}: " + ("no root" if v is None else f"{100 * (v[0] / solved - 1):+.2f} {v[1]:.4f}" + (f" ({sums(a, v, late=c['late'])[1]:.2f})" if name == "stop" else "")))
             print(f"D {D:g}, solution {k}, {name}: h off in % and b" + (" (closing part)" if name == "stop" else "") + ", " + "; ".join(out), flush=True)
     return True
 
