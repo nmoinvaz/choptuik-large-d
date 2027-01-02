@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """A falling rate at the center and the second condition on the past light cone (#1326).
 
-Note: notes/REST_SLOPE_SECOND.md. Table: rest_slope_second.csv, written by `python3 rest_slope_second.py write`.
+Note: notes/REST_SLOPE_SECOND.md. Table: rest_slope_second.csv, written by
+`python3 solver/newmath/rest_slope_second.py write --other=DIR`, where DIR holds the calculation it is compared with:
+`git archive 083b3c481 solver hp | tar -x -C DIR` (branch wip/i1326-tilt).
 
     equation  field equations -> one equation for f = |grad r|^2 in the (ln r, phi) plane (sympy), its linearization
     tails     what the tails leave at the powers q = 0, 1, 2, on the summed tails (mpmath)
     core      the tails of the steady core and their first order in the slope; residual of the full equation
     wave      the saddle formula for the core's wave against quadrature, on a planted spectrum
     scan      how far the second condition is from holding, by saddle and over one rest
-    write     recompute the scan and write the table
-    check     all of the above, and the scan against the table
+    against   the roots of the other calculation, on each of its two curves and by saddle (needs --other)
+    write     recompute the scan and the roots above, and write the table
+    check     all but against, and the scan against the table
 
 With --mutate=NAME a command must exit 1: coef (a coefficient of the equation) in equation, sign (the tails
 without (-1)^J) in tails, source (the slope's source dropped) in core, corr (a correction dropped) in wave,
-real (the core's wave given a real rapidity) in scan and check.
+real (the core's wave given a real rapidity) in scan and check, onecurve (one curve taken twice) in against.
 """
 import argparse
 import csv
@@ -29,7 +32,7 @@ from scipy.special import loggamma
 
 HERE = Path(__file__).resolve().parent
 TABLE = HERE / "rest_slope_second.csv"
-FIELDS = ("D", "method", "b", "F0", "c0", "h", "delta", "turn")
+FIELDS = ("D", "method", "solution", "b", "F0", "c0", "h", "delta", "turn", "inside")
 DS = (3.5, 4.0, 4.5, 5.0)
 SLOPES = (-0.06, -0.03, -0.012, 0.012, 0.03, 0.06)
 RING = np.exp(2j * np.pi * np.arange(16) / 16)
@@ -348,39 +351,63 @@ def derivs(values, r):
     return [c[k] / r**k * (1, 1, 2, 6, 24)[k] for k in range(5)]
 
 
-def law(d, t, y0, b, c0):
-    """F, g, q, Sigma and w = dT/dt for arcoth F = y0 + b t."""
+def course(d, t, y0, b, tau=False):
+    """y = arcoth F, dy/dt and T: y linear in t, or (tau) in the center's log proper time"""
+    rn = np.sqrt(d.n)
+    if tau:
+        y = np.arcsinh(np.sinh(y0) * np.exp(b * t / rn))
+        return y, b * np.tanh(y) / rn, (y - y0) / b
     y = y0 + b * t
+    return y, b + 0 * y, np.log(np.cosh(y) / np.cosh(y0)) / (b * rn)
+
+
+def law(d, t, y0, b, c0, tau=False):
+    """F, g, q, Sigma, w = dT/dt, dw/dt and dF/dt"""
+    y, dy, T = course(d, t, y0, b, tau)
     F = 1 / np.tanh(y)
     rn = np.sqrt(d.n)
-    T = np.log(np.cosh(y) / np.cosh(y0)) / (b * rn)
     w = np.tanh(y) / rn
     g = d.g(F)
-    return F, g, d.q(F, g), g * (c0 + T - t * w), w
+    return F, g, d.q(F, g), g * (c0 + T - t * w), w, dy / np.cosh(y) ** 2 / rn, -dy / np.sinh(y) ** 2
 
 
-def saddle(d, lam, y0, b, c0):
+def saddle(d, lam, y0, b, c0, tau=False, guess=None):
     """The zero of lam + sqrt(n) m cosh q (c0 + T) - t m sinh q, which is dPhi/dt over dq/dt."""
     rn = np.sqrt(d.n)
-    F = 1 / np.tanh(y0)
-    g = d.g(F)
-    ch, sh = g / (rn * F) / d.m, (rn / 2 + g / rn) / d.m
-    t = complex((lam + rn * d.m * ch * c0) / (d.m * sh - d.m * ch / F))
-    for _ in range(100):
-        y = y0 + b * t
-        F = 1 / np.tanh(y)
-        T = np.log(np.cosh(y) / np.cosh(y0)) / (b * rn)
+    if guess is None:
+        F = 1 / np.tanh(y0)
         g = d.g(F)
         ch, sh = g / (rn * F) / d.m, (rn / 2 + g / rn) / d.m
-        dq = dg_dF(F, g, d.n) * (-b / np.sinh(y) ** 2) / (rn * d.m * sh)
+        guess = (lam + rn * d.m * ch * c0) / (d.m * sh - d.m * ch / F)
+    t = complex(guess)
+    for _ in range(200):
+        y, dy, T = course(d, t, y0, b, tau)
+        F = 1 / np.tanh(y)
+        g = d.g(F)
+        ch, sh = g / (rn * F) / d.m, (rn / 2 + g / rn) / d.m
+        dq = dg_dF(F, g, d.n) * (-dy / np.sinh(y) ** 2) / (rn * d.m * sh)
         val = lam + rn * d.m * ch * (c0 + T) - t * d.m * sh
         der = rn * d.m * sh * dq * (c0 + T) + d.m * ch / F - d.m * sh - t * d.m * ch * dq
         step = -val / der
-        step *= min(1, 0.5 / max(abs(step), 1e-300))
+        step *= min(1, 0.3 / max(abs(step), 1e-300))
         t += step
         if abs(step) < 1e-11:
             return t
     raise ValueError("no saddle")
+
+
+def reversal(d, h, y0, b, c0, sign, tau=False):
+    """t where the path meets the line of the exact reversal that begins (sign -1) or ends (1) the rest"""
+    rn = np.sqrt(d.n)
+    t = 0.0 if sign < 0 else 15.0
+    for _ in range(300):
+        y, _, T = course(d, t, y0, b, tau) if b else (y0, 0, t * np.tanh(y0) / rn)
+        v = t * d.s - sign * rn * (c0 + T) - d.n * h / 2 * rn
+        step = v / (d.s - sign * np.tanh(y))
+        t -= step * min(1, 2 / max(abs(step), 1e-300))
+        if abs(v) < 1e-9:
+            return t
+    raise ValueError("no reversal line")
 
 
 def corrections(a, g, w, Phi, mutate=None):
@@ -401,27 +428,23 @@ def flux_correction(A, J, P):
     return A[2] / (2 * A[0] * J) + A[1] * P[3] / (2 * A[0] * J**2) + P[4] / (8 * J**2) + 5 * P[3] ** 2 / (24 * J**3)
 
 
-def condition(d, lam, h, y0, b, c0):
-    """ln(core side) - ln(tail side) at the power lam."""
-    n, rn = d.n, np.sqrt(d.n)
-    t = saddle(d, lam, y0, b, c0)
-    ts = t + RING
-    F, g, q, S, w = law(d, ts, y0, b, c0)
-    F0, g0, q0, S0, _ = law(d, np.array([t]), y0, b, c0)
+def condition(d, lam, h, y0, b, c0, tau=False, guess=None):
+    """ln(core side) - ln(tail side) at the power lam, and the saddle time"""
+    n = d.n
+    t = saddle(d, lam, y0, b, c0, tau, guess)
+    F, g, q, S, w, wd, _ = law(d, t + RING, y0, b, c0, tau)
+    F0, g0, q0, S0, _, wd0, dF0 = law(d, np.array([t]), y0, b, c0, tau)
     out = core_tails(np.concatenate([F0, F]), n)
     C, alpha = out[0]["C"], out[0]["alpha"][0]
-    wd = b / np.cosh(y0 + b * ts) ** 2 / rn
     a0 = C[1:] * np.sqrt(g * wd / (2 * np.pi))
     of_data, J, P = corrections(a0, g, w, lam * q + S)
     of_flux = flux_correction(a0 * d.f(q), J, P)
-    y = y0 + b * t
-    eps = np.sqrt(2 * n) * (-b / np.sinh(y) ** 2)
-    X = eps * alpha / C[0] - of_data + of_flux
-    H = g0[0] * b / np.cosh(y) ** 2 / rn
+    X = np.sqrt(2 * n) * dF0[0] * alpha / C[0] - of_data + of_flux
+    H = g0[0] * wd0[0]
     L = (np.log(d.amplitude() + 0j) + np.log(d.f(q0)[0]) + np.log(C[0]) + lam * q0[0] + S0[0]
          + 0.5 * np.log(H / J) + np.log(1 + X))
     E = L + n * h - lam * d.Q - np.log(4 * d.Theta)
-    return E.real + 1j * ((E.imag + np.pi) % (2 * np.pi) - np.pi)
+    return E.real + 1j * ((E.imag + np.pi) % (2 * np.pi) - np.pi), t
 
 
 def start(d, F):
@@ -445,14 +468,14 @@ def follow(d, v, b):
     """The nearest (h, y0, c0) with the first condition, by least steps."""
     v = np.array(v, float)
     for _ in range(40):
-        E = condition(d, d.lam(v[0], 0), v[0], v[1], b, v[2])
+        E = condition(d, d.lam(v[0], 0), v[0], v[1], b, v[2])[0]
         r = np.array([E.real, E.imag])
         if np.abs(r).max() < 1e-7:
             return v
         J = []
         for e in 1e-6 * np.eye(3):
             u = v + e
-            Eu = condition(d, d.lam(u[0], 0), u[0], u[1], b, u[2])
+            Eu = condition(d, d.lam(u[0], 0), u[0], u[1], b, u[2])[0]
             J.append((np.array([Eu.real, Eu.imag]) - r) / 1e-6)
         step = -np.linalg.pinv(np.array(J).T) @ r
         v = v + step * min(1, 0.3 / max(np.abs(step).max(), 1e-300))
@@ -468,9 +491,10 @@ def scan_saddle(d):
         v = first
         for b in sorted((b for b in SLOPES if b * side > 0), key=abs):
             v = follow(d, v, b)
-            E1 = condition(d, d.lam(v[0], 1), v[0], v[1], b, v[2])
-            rows.append(dict(D=d.D, method="saddle", b=b, F0=1 / np.tanh(v[1]), c0=v[2], h=v[0], delta=E1.real,
-                             turn=E1.imag / (2 * np.pi)))
+            E1, t1 = condition(d, d.lam(v[0], 1), v[0], v[1], b, v[2])
+            rows.append(dict(D=d.D, method="saddle", solution=0, b=b, F0=1 / np.tanh(v[1]), c0=v[2], h=v[0],
+                             delta=E1.real, turn=E1.imag / (2 * np.pi),
+                             inside=t1.real - reversal(d, v[0], v[1], b, v[2], -1)))
     return rows
 
 
@@ -494,14 +518,7 @@ class Stretch:
         yof = lambda t: y0 + b * t
         T = lambda t: np.log(np.cosh(yof(t)) / np.cosh(y0)) / (b * rn) if b else t * np.tanh(y0) / rn
         xof = lambda t: -rn * (c0 + T(t))
-        ends = []
-        for sign, t in ((-1, 0.0), (1, 15.0)):
-            for _ in range(80):
-                v = t * d.s + sign * xof(t) - d.n * h / 2 * rn
-                t -= v / (d.s - sign * np.tanh(yof(t)))
-                if abs(v) < 1e-12:
-                    break
-            ends.append(t)
+        ends = [reversal(d, h, y0, b, c0, sign) for sign in (-1, 1)]
         t = ends[0] + (ends[1] - ends[0]) * self.x
         y = yof(t)
         if y.min() < self.y[0] or y.max() > self.y[1]:
@@ -540,8 +557,8 @@ def scan_stretch(d, h, c0):
                 if I[0] is None:
                     continue
                 r = I[1] / I[0] * np.exp(-(d.lam(h, 1) - d.lam(h, 0)) * d.Q)
-                rows.append(dict(D=d.D, method="stretch", b=b, F0=F0, c0=c0 + shift, h=h, delta=np.log(abs(r)),
-                                 turn=np.angle(r) / (2 * np.pi)))
+                rows.append(dict(D=d.D, method="stretch", solution=0, b=b, F0=F0, c0=c0 + shift, h=h,
+                                 delta=np.log(abs(r)), turn=np.angle(r) / (2 * np.pi), inside=0))
     return rows
 
 
@@ -556,14 +573,18 @@ def scan(mutate=None):
         # how close to real the rapidity comes for rates near the real axis
         F = np.linspace(1.02, 4, 300)[None, :] + 1j * np.linspace(-0.6, 0.6, 121)[:, None]
         im = np.abs(d.q(F, d.g(F)).imag)
-        rows.append(dict(D=D, method="least 2 pi |Im q| / w0", b=0, F0=0, c0=0, h=0,
-                         delta=2 * np.pi * im.min() / d.w0, turn=0))
+        rows.append(dict(D=D, method="least 2 pi |Im q| / w0", solution=0, b=0, F0=0, c0=0, h=0,
+                         delta=2 * np.pi * im.min() / d.w0, turn=0, inside=0))
         print("D", D, "done", flush=True)
     return rows
 
 
 def scan_checks(rows):
     for D in DS:
+        inside = [float(r["inside"]) for r in rows if float(r["D"]) == D and r["method"] == "saddle"]
+        need(min(inside) > 0 if D < 4 else max(inside) < 0,
+             "D %.1f: the saddle at q = 1 is %s the start of the rest (Re t from it: %.2f to %.2f)"
+             % (D, "after" if D < 4 else "before", min(inside), max(inside)))
         for method in ("saddle", "stretch", "least 2 pi |Im q| / w0"):
             vals = [float(r["delta"]) for r in rows if float(r["D"]) == D and r["method"] == method]
             need(len(vals) > 0 and min(vals) > 5,
@@ -640,16 +661,73 @@ def wave_checks(mutate=None):
              "planted, q = %d: the formula misses by %.2e and %.2e at half the slope (second order or better)" % (j, m1, m2))
 
 
+# ---------------------------------------------------------------- the other calculation's roots
+
+
+def against(folder, mutate=None):
+    """Their h, b and place: their sum over the tails' T at q = 1 on each curve, and the saddle there."""
+    sys.path[:0] = [str(Path(folder) / "solver" / "newmath"), str(Path(folder) / "hp")]
+    argv, sys.argv = sys.argv, sys.argv[:1]
+    import period_tilt as other
+    sys.argv = argv
+    rows = []
+    with open(other.CSV, encoding="utf-8") as fh:
+        table = list(csv.DictReader(fh))
+    for row in table:
+        D, k = float(row["D"]), int(row["solution"])
+        if not row["stop"] or D not in (3.4, 4.0, 4.5) or k > 6:
+            continue
+        line, d, rn = other.Line(D), Dim(D), np.sqrt(D - 2)
+        h, b, T0, X0 = (float(row[c]) for c in ("h", "b", "T", "X"))
+        u, stop = np.array([h, b, T0, X0]), float(row["stop"])
+        curves = (0.6, 0.6) if mutate == "onecurve" else (0.6, 1.0)
+        got = [other.sums(line, u, (1,), late=stop, curves=(z,))[0][0] for z in curves]
+        base = dict(D=D, solution=k, b=b, F0=0, c0=0, h=h, inside=0)
+        for name, v in zip(("their curve 0.6", "their curve 1.0", "their mean"), (*got, sum(got) / 2)):
+            rows.append(dict(base, method=name, delta=np.log(abs(v)), turn=np.angle(v) / (2 * np.pi)))
+        # their line in this script's coordinates
+        yF = np.arctanh(1 / line.F0)
+        y0 = np.arcsinh(np.sinh(yF) * np.exp(-b * T0))
+        c0 = X0 + (y0 - yF) / b
+        mid = rn * (T0 + np.log(np.sinh(np.arctanh(1 / 1.8)) / np.sinh(yF)) / b)
+        for guess in (mid, 5, 10, 0):
+            try:
+                E, t = condition(d, d.lam(h, 1), h, y0, b, c0, tau=True, guess=guess)
+                break
+            except (ValueError, FloatingPointError):
+                continue
+        rows.append(dict(base, method="their root by saddle", c0=c0, F0=1 / np.tanh(y0), delta=E.real,
+                         turn=E.imag / (2 * np.pi), inside=t.real - reversal(d, h, y0, b, c0, -1, tau=True)))
+        print("D", D, "solution", k, "done", flush=True)
+    return rows
+
+
+def against_checks(rows):
+    of = lambda name: [r for r in rows if r["method"] == name]
+    low, mean = min(r["delta"] for r in of("their curve 0.6") + of("their curve 1.0")), max(
+        r["delta"] for r in of("their mean"))
+    need(low > np.log(10) and mean < np.log(10),
+         "at their roots I_1/T_1 is at least %.0f on each curve and at most %.1f in the mean of the two"
+         % (np.exp(low), np.exp(mean)))
+    inside = [r for r in of("their root by saddle") if r["inside"] > 0]
+    need(len(inside) > 0 and min(r["delta"] for r in inside) > 4,
+         "where its saddle is inside the rest (%d roots), the core there is over the tails by at least e^%.1f"
+         % (len(inside), min(r["delta"] for r in inside) if inside else 0))
+
+
 # ---------------------------------------------------------------- table
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=("equation", "tails", "core", "wave", "scan", "write", "check"))
-    ap.add_argument("--mutate", choices=("coef", "sign", "source", "corr", "real"))
+    ap.add_argument("command", choices=("equation", "tails", "core", "wave", "scan", "against", "write", "check"))
+    ap.add_argument("--mutate", choices=("coef", "sign", "source", "corr", "real", "onecurve"))
+    ap.add_argument("--other", help="folder with the branch wip/i1326-tilt")
     a = ap.parse_args()
     if a.mutate and a.command == "write":
         ap.error("the table is not written from mutated input")
+    if a.command in ("against", "write") and not a.other:
+        ap.error("give --other=DIR")
     if a.command in ("equation", "check"):
         equation_checks(a.mutate)
     if a.command in ("tails", "check"):
@@ -661,6 +739,10 @@ def main():
     if a.command in ("scan", "write", "check"):
         rows = scan(a.mutate)
         scan_checks(rows)
+    if a.command in ("against", "write"):
+        theirs = against(a.other, a.mutate)
+        against_checks(theirs)
+        rows = theirs if a.command == "against" else rows + theirs
     if a.command == "write":
         with open(TABLE, "w", encoding="utf-8", newline="") as fh:
             out = csv.DictWriter(fh, FIELDS, lineterminator="\n")
@@ -669,7 +751,7 @@ def main():
         print("wrote", len(rows), "rows to", TABLE.name)
     if a.command == "check":
         with open(TABLE, encoding="utf-8", newline="") as fh:
-            old = list(csv.DictReader(fh))
+            old = [r for r in csv.DictReader(fh) if not r["method"].startswith("their")]
         worst = max((abs(float(o["delta"]) - r["delta"]) for o, r in zip(old, rows)), default=1.0)
         need(len(old) == len(rows) and worst < 1e-3,
              "the table has %d rows, recomputed %d, largest difference in delta %.1e" % (len(old), len(rows), worst))
