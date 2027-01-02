@@ -16,6 +16,7 @@ Run from the repository's root as `python3 solver/newmath/flip_wave.py CMD`. A C
   sway                             how an error of the center's field or of its place moves the sum
   older                            where the points of the older sums lie, and when their rays left the center
   held DIR                         flip_wave_course.csv, the center's field at held fields of D 4, from the states of rest_held.py (raw3 I1326-gainheld-mac)
+  d5       DIR NAME... [--mutate=hs]  the rows of D 5 solutions 2 and 3 and held fields into flip_wave.csv, curves 5 and 6, from the states in DIR (raw3 I1326-held5-dh370, round2/allstates). Some minutes each. hs: the light cone's constant h S/2 of the center as h S sqrt(n/2)/2, right at n = 2 only; prints, writes nothing
   plot     [--check]               flip_wave.svg"""
 import csv
 import math
@@ -191,7 +192,11 @@ class Curve:
             sig, l, _ = q.read(q.c.t0 + q.h * np.array([x, x + 1]))[0]
             lev = (-q.c.sq * sig - l).real
             return lev[0] - lev[1]
-        return brentq(more, 0.1, 0.95)
+        if more(0.1) * more(0.95) < 0:
+            return brentq(more, 0.1, 0.95)
+        x = np.linspace(0.1, 1.5, 57)
+        i = next(i for i, (a, b) in enumerate(zip(x, x[1:])) if more(a) > 0 >= more(b))
+        return brentq(more, x[i], x[i + 1])
 
     def path(q, start, count=600, pass_at=0.6):
         """s and ds over half a period from the share `start` of the rest, on a path above the real axis. It passes the reversal's line at the imaginary distance pass_at in chi, or as far as
@@ -426,6 +431,13 @@ def key(r):
     return float(r["D"]), r["solution"], float(r["curve"] or 0)
 
 
+def save(old):
+    with open(OUT, "w", newline="") as f:
+        w = csv.DictWriter(f, HEAD, lineterminator="\n")
+        w.writeheader()
+        w.writerows(sorted(old, key=key))
+
+
 def table():
     named = [(float(a), b) for a, b in (v.split(",") for v in ARGS[1:])] or [(D, str(k)) for D, k in CASES] + [(4.0, k) for k in HELD]
     old = [r for r in rows() if key(r)[:2] not in named] if os.path.exists(OUT) else []
@@ -434,11 +446,38 @@ def table():
             old.append(dict(zip(HEAD, map(str, r))))
             if r[4] != "v":
                 print(f"D {D:g}, {k}, curve {r[2]}, ln(r/T) {r[3]}: {r[4]} {r[5]} at {r[6]} {r[7]}", flush=True)
-        old.sort(key=key)
-        with open(OUT, "w", newline="") as f:
-            w = csv.DictWriter(f, HEAD, lineterminator="\n")
-            w.writeheader()
-            w.writerows(old)
+        save(old)
+    return 0
+
+
+def d5():
+    """flip_wave.csv rows of solutions 2 and 3 and held fields at D 5, curves 5 and 6, from the states of rest_held.py in DIR (raw3 I1326-held5-dh370): d5 DIR NAME..., NAME as rest_gain_held.py names a field"""
+    import fcntl
+    import glob
+    import pickle
+    keep, sys.argv = sys.argv, sys.argv[:1] + ["--D=5"]
+    import rest_gain_held as hd
+    sys.argv = keep
+    rh, paths = hd.rh, {}
+    for path in sorted(glob.glob(os.path.join(ARGS[1], "*.pkl"))):
+        d = pickle.load(open(path, "rb"))
+        if isinstance(d, dict) and "P" in d and d.get("n") == 3:
+            paths.setdefault(hd.name(float(d["h"]), float(d["A"])), path)
+    for name in ARGS[2:]:
+        rh.Held.P = tuple(map(float, pickle.load(open(paths[name], "rb"))["P"]))
+        q = rh.load(paths[name])
+        q.solve()
+        c = CENTERS[5.0, name] = ce.Center(5.0, name, course=hd.harmonics(q))
+        c.fixed += c.h * c.sq * (math.sqrt(c.n / 2) - 1) / 2 if MUT == "hs" else 0.0
+        new = []
+        for r in solve(5.0, name, (5.0, 6.0), parts=False):
+            new.append(dict(zip(HEAD, map(str, r))))
+            if r[4] != "v":
+                print(f"D 5, {name}, curve {r[2]}, ln(r/T) {r[3]}: {r[4]} {r[5]} at {r[6]} {r[7]}", flush=True)
+        if not MUT:
+            with open(OUT) as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                save([r for r in rows() if key(r)[:2] != (5.0, name)] + new)
     return 0
 
 
@@ -584,5 +623,5 @@ def plot():
 
 
 if __name__ == "__main__":
-    named = {"equation": equation, "planted": planted, "table": table, "check": check, "sway": sway, "older": older, "plot": plot}
+    named = {"equation": equation, "planted": planted, "table": table, "check": check, "sway": sway, "older": older, "plot": plot, "d5": d5}
     sys.exit(held(ARGS[1]) if len(ARGS) == 2 and ARGS[0] == "held" else named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)
