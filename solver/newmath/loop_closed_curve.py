@@ -7,7 +7,8 @@ W = r^(n/2) (y - 1 - the tails of the two reversals) and the weight phi the flux
 when the wave between curve and cone is linear: the ray on which a held field is pushed runs through the region, and c is the misfit that the push makes up for. At a
 solution c = 0. The cone itself adds nothing: the integrals along the two lines are finite parts there.
 
-  loop_closed_curve.py run DIR [NAME ...] [--depths=0.7,1.5,2.5] [--cut=1.5] [--sub=24]   DIR/*.pkl, the states of rest_gain_held.csv; rows to loop_closed_curve.csv
+  loop_closed_curve.py run DIR [NAME ...] [--depths=0.7,1.5] [--cut=2.2] [--sub=24]   DIR/*.pkl, the states of rest_gain_held.csv; rows to loop_closed_curve.csv. The farthest curve
+                                     that fits is added
   loop_closed_curve.py planted [--mutate=mass|sign]   exact linear waves in place of the solved field: the flux must vanish. Exits 1 when it does not
 Float64, one process. One state takes about a minute."""
 import csv
@@ -94,7 +95,8 @@ def cross(R, g):
         v = g(X, T)
         i = np.flatnonzero(v[:-1] * v[1:] <= 0)
         for k in i[:1]:
-            m = slice(max(0, k - 3), k + 5)
+            a = min(max(0, k - 3), len(v) - 8)
+            m = slice(a, a + 8)
             if len(v[m]) == 8 and np.all(np.diff(v[m]) * np.sign(v[k + 1] - v[k]) > 0):
                 u = v[m] / abs(v[m]).max()
                 out.append(np.linalg.solve(np.vander(u, 8), np.c_[X[m], T[m], y[m], e[m]])[-1])
@@ -126,8 +128,8 @@ class Region:
         o.h, o.d, o.cut, o.wave, o.curve = h, h, cut, wave, curve
         o.q = loop.Dual(2.0, h, 1.01 * max((x * x - t * t).max() for x, t in curve), **kw)
 
-    def sides(o, degree=14):
-        d, cut, q, e = o.d, o.cut, o.q, 0.02
+    def sides(o, degree=18, near=3.0):
+        d, q, e = o.d, o.q, 0.02
         # the curve
         X, T, P = o.wave(2, 0.0)
         (Xa, Ta, Pa), (Xb, Tb, Pb) = o.wave(2, -e), o.wave(2, e)
@@ -139,8 +141,8 @@ class Region:
             return CubicSpline(t[i], np.c_[x, p][i])
         C, Ca, Cb = along(X, T, P), along(Xa, Ta, Pa), along(Xb, Tb, Pb)
         from scipy.optimize import brentq
-        ta = brentq(lambda t: t * CA - C(t)[0] * SA - d - cut, lo, hi)
-        tb = brentq(lambda t: d - t * CA - C(t)[0] * SA - cut, lo, hi)
+        ta = brentq(lambda t: t * CA - C(t)[0] * SA - d - o.cut[0], lo, hi)
+        tb = brentq(lambda t: d - t * CA - C(t)[0] * SA - o.cut[1], lo, hi)
         g, w = np.polynomial.legendre.leggauss(300)
         t = (ta + tb) / 2 + (tb - ta) / 2 * g
         x, dx, xa, xb = C(t), C(t, 1), Ca(t), Cb(t)
@@ -158,14 +160,14 @@ class Region:
                 X, T, P = o.wave(kind, off)
                 i = np.argsort(-X - T)
                 v, P = (-X - T)[i], P[i]
-                i, m = (v > -0.05) & (v < vc + 0.6), min(vc, 2.5)
-                j = i & (v < m + 0.3)
-                fits.append(Joined(np.polynomial.Chebyshev.fit(v[j], P[j], min(degree, max(4, j.sum() // 3)), domain=[0, m]), make_interp_spline(v[i], P[i], k=5), 0.8 * m))
+                i, m = (v > -0.05) & (v < vc + 0.6), min(vc, near)
+                j = i & (v < 1.1 * m)
+                fits.append(Joined(np.polynomial.Chebyshev.fit(v[j], P[j], min(degree, j.sum() // 2), domain=[0, m]), make_interp_spline(v[i], P[i], k=5), 0.8 * m))
             # at fixed place along the line, v changes across it: line 1: v = e^-a (tau' ...), see `place`
             slope = -1 if kind else 1
 
             def smooth(v, fits=fits, kind=kind, slope=slope):
-                tau = (d - cut) if kind else (d + cut)                             # T cosh a +- X sinh a on the line
+                tau = (d - o.cut[1]) if kind else (d + o.cut[0])                   # T cosh a +- X sinh a on the line
                 X, T = place(kind, tau, v)
                 E = np.exp(X / R2)
                 G, H, Gz = q.parts(T - X, v)
@@ -178,8 +180,8 @@ class Region:
                 across = (fits[2](v) - fits[0](v)) / (2 * e) - shift * fits[1](v, 1)
                 P_tau = E * (across + slope * SA / R2 * P)
                 return P * E * f_tau - phi * P_tau
-            U0 = place(kind, (d - cut) if kind else (d + cut), np.array([0.0]))
-            v1 = min(vc / 2, q.R0 / ((U0[1] - U0[0])[0] + 1) * 0.95)
+            U0 = place(kind, (d - o.cut[1]) if kind else (d + o.cut[0]), np.array([0.0]))
+            v1 = min(vc / 2, 0.7 * min(vc, near), q.R0 / ((U0[1] - U0[0])[0] + 1) * 0.95)
             # - int (P phi_tau - phi P_tau) dxi from the curve to the cone; dxi = -dv e^(-+a)... the line's own length
             ends.append(sign * loop.finite(q, smooth, v1, out=vc) * q.norm * length(kind))
         unit = loop.target(2.0, o.h)
@@ -189,7 +191,7 @@ class Region:
     def second(o, K=10):
         """the one term of second order that is known: each reversal's potential on the tail of the other, over the region, by lines from the curve to the cone"""
         d, q, out = o.d, o.q, 0
-        U = (place(0, d + o.cut, np.array([0.0])), place(1, d - o.cut, np.array([0.0])))
+        U = (place(0, d + o.cut[0], np.array([0.0])), place(1, d - o.cut[1], np.array([0.0])))
         U = [(t - x)[0] for x, t in U]
         for s, w in zip(*np.polynomial.legendre.leggauss(K)):
             s, w = (1 + s) / 2, w / 2
@@ -257,10 +259,10 @@ def planted():
                     return x, t, psi(x, t) * np.exp(-x / R2)
                 if KW.get("mutate") == "mass":
                     kw = dict(kw, m2=2.0)
-                g = Region(h, wave, [(X(T), T)], 1.5, **kw)
+                g = Region(h, wave, [(X(T), T)], (1.5, 1.5), **kw)
                 if KW.get("mutate") == "sign":
                     g.q.on = -1.0
-                    g = Region(h, wave, [(X(T), T)], 1.5, on=-1.0)
+                    g = Region(h, wave, [(X(T), T)], (1.5, 1.5), on=-1.0)
                 v = g.sides()
                 off = abs(sum(v)) / max(map(abs, v))
                 ok &= off < 3e-3
@@ -268,41 +270,57 @@ def planted():
     return 0 if rl.verdict(ok, "the flux round the curve vanishes within 3e-3 of its largest side") else 1
 
 
-def one(path, depths, cut, sub):
-    """a row per depth: the three sides, the known second order, and the gain that comes back"""
-    h, A, (f0, L0), R = solved(path, sub)
-    name, out = held.name(h, A), []
-    # the farthest curve: 0.8 in ln(r/T) inside the cone where it meets the line before the next reversal
-    line = globals()["path"]((f0, L0), h, 0.0)
-    X, T = (v[0] for v in place(1, h - cut, np.array([0.0])))
-    far = (X - line(T)) / R2 - 0.8
-    for z in [float(v) for v in depths] + [far]:
-        curve = globals()["path"]((f0, L0), h, z)
+DEGREES = (14, 18, 22, 26)
 
-        def wave(kind, off, curve=curve):
-            g = [lambda X, T: T * CA - X * SA - h - cut - off, lambda X, T: T * CA + X * SA - h + cut - off, lambda X, T: X - curve(T) - R2 * off][kind]
-            X, T, y, e = cross(R, g)
-            return X, T, y - e * tails(X, T, h)
-        t = np.linspace(-1, h * S / R2 + 2, 200)
-        t = t[-curve(t) - t > 0.05]
-        g = Region(h, wave, [(curve(t), t)], cut)
-        v, s = g.sides(), g.second()
-        x, tt, w = wave(2, 0.0)
-        i = (tt > g.ta) & (tt < g.tb)
-        out.append(dict(field=name, h=f"{h:.6f}", A=f"{A:.6f}", depth=f"{z:.3f}", curve=v[0], end=v[1], start=v[2], second=s, gain=1 + sum(v) - s, wave=f"{math.sqrt(np.mean(w[i]**2)):.4f}"))
-    return out
+
+def rows_of(name, h, A, course, R, cuts, depths):
+    """for every cut and depth the sides, the known second order, and the gain that comes back: the median over the degrees of the fit at the cone, and their spread"""
+    for cut in cuts:
+        line = path(course, h, 0.0)
+        X, T = (v[0] for v in place(1, h - cut[1], np.array([0.0])))
+        far = (X - line(T)) / R2 - 0.8                                            # 0.8 in ln(r/T) inside the cone where it meets the line before the next reversal
+        for z in [v for v in depths if v < far - 0.1] + [far]:
+            curve = path(course, h, z)
+
+            def wave(kind, off, curve=curve, cut=cut):
+                g = [lambda X, T: T * CA - X * SA - h - cut[0] - off, lambda X, T: T * CA + X * SA - h + cut[1] - off, lambda X, T: X - curve(T) - R2 * off][kind]
+                X, T, y, e = cross(R, g)
+                return X, T, y - e * tails(X, T, h)
+            t = np.linspace(-1, h * S / R2 + 2, 200)
+            t = t[-curve(t) - t > 0.05]
+            g = Region(h, wave, [(curve(t), t)], cut)
+            got = [g.sides(degree=k) for k in DEGREES]
+            second = g.second()
+            G = np.array([1 + sum(v) - second for v in got])
+            gain = complex(np.median(G.real), np.median(G.imag))
+            spread = np.sort(np.abs(G - gain))[2]                                  # three of the four degrees lie within it
+            x, tt, w = wave(2, 0.0)
+            i = (tt > g.ta) & (tt < g.tb)
+            yield dict(field=name, h=f"{h:.6f}", A=f"{A:.6f}", after=f"{cut[0]:.2f}", before=f"{cut[1]:.2f}", depth=f"{z:.3f}", far=int(z == far), wave=f"{math.sqrt(np.mean(w[i]**2)):.4f}", curve=got[2][0], end=got[2][1],
+                       start=got[2][2], second=second, gain=gain, spread=f"{spread:.4f}")
 
 
 def run(directory, names):
-    u = {r["field"]: held.value(r, "measured") for r in held.rows()}
-    for p in sorted(glob.glob(os.path.join(directory, "*.pkl"))):
+    u, out = {r["field"]: held.value(r, "measured") for r in held.rows()}, []
+    for p in sorted(glob.glob(os.path.join(directory, "*.pkl")), key=lambda p: float(pickle.load(open(p, "rb"))["h"])):
         d = pickle.load(open(p, "rb"))
-        name = held.name(float(d["h"]), float(d["A"]))
+        h, A = float(d["h"]), float(d["A"])
+        name = held.name(h, A)
         if names and name not in names:
             continue
-        for r in one(p, KW.get("depths", "0.7,1.5").split(","), float(KW.get("cut", 1.5)), int(KW.get("sub", 24))):
-            print(f"{name:12s} z {r['depth']}: curve {rl.show(r['curve'])}, end {rl.show(r['end'])}, start {rl.show(r['start'])}, second {rl.show(r['second'])}; rms of the wave {r['wave']};"
-                  f" gain {rl.show(r['gain'])}, measured {rl.show(u[name])}, off by {abs(r['gain'] - u[name]):.3f}", flush=True)
+        _, _, course, R = solved(p, int(KW.get("sub", 24)))
+        most = h / S - 0.22                                                         # at the cone the two reversals stand 2 h / S apart
+        cuts = [float(v) for v in KW["cut"].split(",")] if "cut" in KW else [min(2.2, most), min(1.9, most - 0.3)]
+        for r in rows_of(name, h, A, course, R, cuts, [float(v) for v in KW.get("depths", "0.7,1.5").split(",")]):
+            print(f"{name:12s} cut {r['cut']} z {r['depth']}: wave {r['wave']}; gain {rl.show(r['gain'])} +- {r['spread']}, measured {rl.show(u[name])}, off by {abs(r['gain'] - u[name]):.3f}", flush=True)
+            for k in ("curve", "end", "start", "second", "gain"):
+                r[k + "_size"], r[k + "_turns"] = held.parts(r.pop(k))
+            out.append(r)
+            if not names:
+                with open(CSV, "w", newline="") as f:
+                    w = csv.DictWriter(f, list(out[0]), lineterminator="\n")
+                    w.writeheader()
+                    w.writerows(out)
     return 0
 
 
