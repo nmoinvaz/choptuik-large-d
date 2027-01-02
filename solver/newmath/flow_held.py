@@ -17,7 +17,7 @@ import time
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 KW = dict(a[2:].partition("=")[::2] for a in sys.argv[1:] if a.startswith("--"))
 GRID = ["deeper=0", "n0=20", "nn=24", "nf=18", "k=50"]
-SOLVE = ["push=x20,x38", "it=8", "tol=1e-6", "drop=10", "full=1e-3"]
+SOLVE = ["push=x20,x38", "it=10", "tol=1e-6", "drop=10", "full=3e-2"]
 
 
 def read_h(path):
@@ -99,9 +99,9 @@ def walk(out, states):
             f.write(f"{h:.15f},{mu1},{mu2},{center},{res},{its},{first:.3e},{sec:.0f},{','.join(t)}\n")
         print(f"h {h:.5f} mu {mu1} {mu2} tangent {' '.join(t)} its {its} states {order} start {first:.2e} {sec:.0f} s", flush=True)
         solved.append((h, name + ".txt"))
-        if its <= 3:
+        if its <= 4:
             step = min(step * (1.6 if first < gate / 5 else 1.25), top)
-        elif its >= 6:
+        elif its >= 7:
             step *= 0.7
     print("reached", to)
 
