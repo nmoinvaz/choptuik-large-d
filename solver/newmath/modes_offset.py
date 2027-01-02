@@ -175,6 +175,21 @@ def show(R):
               + " ".join(f"{v[0]:+.6f}" if v else "none" for v in (r["decaying"], r["pairs"])))
 
 
+def ranges(R):
+    """smallest and largest over the solutions, at a few D"""
+    q = (("offset", lambda x: x["offset"]), ("offset less the cone's lag", lambda x: x["offset"] - x["cone_lag"]), ("room above the fastest mode", lambda x: x["head"]),
+         ("last step between modes", lambda x: x["top"] + 1), ("lag less j, below the fastest", lambda x: [v - j for j, v in enumerate(x["lags"][:-1], 1)]),
+         ("lag less j, the fastest", lambda x: x["lags"][-1] - len(x["lags"])))
+    print("\nsmallest to largest over the solutions, half turns, at D = 4, 6, 8, 9:")
+    for name, f in q:
+        cells = []
+        for D in (4.0, 6.0, 8.0, 9.0):
+            v = [f(r["grids"]["G1"]) for (k, d), r in R.items() if d == D]
+            v = [y for x in v for y in (x if isinstance(x, list) else [x])]
+            cells.append(f"{min(v):.3f} to {max(v):.3f}")
+        print(f"   {name:<32}" + "   ".join(cells))
+
+
 def series(R, k, f, over=DS):
     """[(D, value)] at the D that have a state"""
     return [(D, f(R[k, D]["grids"]["G1"])) for D in over if (k, D) in R]
@@ -200,6 +215,7 @@ def check():
     if not ok[-1]:
         return 1
     show(R)
+    ranges(R)
     print()
     short = [(k, D, len(r["modes"])) for (k, D), r in R.items() if len(r["modes"]) != 2 * k - 1]
     ok.append(verdict(not short, f"2k - 1 real growing modes above the cone's rate, on both grids, at every state; other: {short}"))

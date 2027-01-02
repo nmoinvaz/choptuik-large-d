@@ -158,6 +158,7 @@ One row per note, with its title. `python3 make_doc_index.py write` makes this f
 | [MODES_6_7.md](MODES_6_7.md) | Growing modes of echoing solutions 6 to 11 at D = ∞, counted on a test field (#1330) |
 | [MODES_FINITE_D.md](MODES_FINITE_D.md) | Growing modes of echoing solutions 2 to 5 at finite D (#1326) |
 | [MODES_FINITE_D_DD.md](MODES_FINITE_D_DD.md) | Solution 5's growing rates at D 35.5 to 49.8 in double-double, and where its first pair meets (#1326) |
+| [MODES_OFFSET.md](MODES_OFFSET.md) | The room above the growing modes, D = 4 to 9 |
 | [MODE_COUNT.md](MODE_COUNT.md) | Mode count: how many unstable modes does the DSS solution have? |
 | [MODE_COUNT_RULE.md](MODE_COUNT_RULE.md) | A counting rule for the pairs of growing modes at D = ∞ (#1326) |
 | [MODE_FIELD_DD.md](MODE_FIELD_DD.md) | The test field's growing rates in double-double (#1326) |
