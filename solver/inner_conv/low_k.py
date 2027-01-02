@@ -10,7 +10,7 @@ with A(S) the derived mode factor of the solve's own center (sqrtlaw.py, notes/S
 a line in alpha^2 through the three solves below the solution's l (ladder_law_tail.py's `parts`).  Far above it, and at a
 frequency without a solution, the source is hundreds of times the tail or more and tau is left out.
 
-    low_k.py solve STATE W:L[:J2] ... --keep=DIR [--m=17] [--J=150] [--exe=ladder/target/release/ladder]
+    low_k.py solve STATE W:L[:J2] ... --keep=DIR [--m=17] [--J=150] [--threads=1] [--exe=ladder/target/release/ladder]
         held solves at omega W and shape L, each from the one before it, starting at STATE; omega moves in steps of at
         most 0.3.  J powers, then J2 at the same L.  Each solve is kept in DIR, and the last state in DIR/path.txt
     low_k.py wide NPZ ... [--write]
@@ -285,7 +285,9 @@ def solve(state, items):
     src = inspect.getsource(tail.settle)
     # |Y00| is walked in 6% steps in place of 2%, and in fixed point, since the fields of these shapes are too large for
     # octo-double; the solve at the end is the same
-    for a, b in (("scale(j), 1.02\n", "scale(j), 1.06\n"), ('else "od"}', 'else "fixed"}')):
+    ran = "capture_output=True, text=True, env=env)\n"
+    echo = ran + '        print(*[x for x in t.stdout.splitlines() if x.startswith(("it ", "solved to"))], sep="\\n", flush=True)\n'
+    for a, b in (("scale(j), 1.02\n", "scale(j), 1.06\n"), ('else "od"}', 'else "fixed"}'), (ran, echo)):
         assert src.count(a) == 1
         src = src.replace(a, b)
     exec(src, tail.__dict__)
@@ -299,7 +301,7 @@ def solve(state, items):
     tail.reading = reading
     lc.EXE = os.path.abspath(OPT.get("exe", f"{HERE}/ladder/target/release/ladder"))
     os.makedirs(keep, exist_ok=True)
-    tail.OPT.update({"m": str(M), "path": f"{J},{M}", "threads": "1", "tol": "1e-14", "keep": keep})
+    tail.OPT.update({"m": str(M), "path": f"{J},{M}", "threads": OPT.get("threads", "1"), "tol": "1e-14", "keep": keep})
     tail.SETTLE = f"{keep}/settle.csv"  # read when the module is imported, so OPT's `table` would come too late
     a, w, Y, Z = lc.read(state)[2:]
     for item in items:
