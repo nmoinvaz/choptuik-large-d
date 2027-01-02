@@ -36,7 +36,7 @@ p = nΔ/(4w) stands in four places. At D = 4, p = Δ/(2w) is 1.31, 2.92, 4.30, 5
 | period | Δ = 4wp/n, at D = 4 Δ = 2 ln(2 + √3) p | p is defined by it; the exact statement is Δ = 2w(1 + 2J/n) with the solution's own w (*exact*, R012), which is that of the exact reversal within 1 % from solution 2 on and 0.02 % at solution 4 |
 | what ends a rest | its size at the last reversal goes like e^(−4wp/(s + 1)), at D = 4 about 0.641 e^(−1.93p) | *derived* from the exact reversal; its size in the solutions is not independent of h |
 | wall between center and light cone | a small wave meets the wall p²/ρ² | *derived* up to a gap in the argument (R269) |
-| smoothness on the light cone | a field that is not smooth there contains the distance to the power p | *derived* (R087, R241); real part of the exponent first in C. Ecker et al., arXiv:2602.10185, Eq. (156), constant case in Christodoulou's work |
+| smoothness on the light cone | a field that is not smooth there contains the distance to the power p | *derived* (R087, R241), with the solution's own area in place of w: 1.63, 2.95, 4.30, 5.70, 7.10 and 8.50 at D = 4; real part of the exponent first in C. Ecker et al., arXiv:2602.10185, Eq. (156), constant case in Christodoulou's work |
 
 How p grows with the number k of the solution:
 
