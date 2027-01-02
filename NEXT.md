@@ -11,7 +11,20 @@ of notes/CENTER_FLIP.md section 7, and the states of raw3 `I1326-restheld-mac` a
 - Use the push pair 14,27 from solution 3 up, and `--second=19,37 --keep=DIR`: every field is read twice and its state is kept.
 - A field takes 1 to 2 minutes up to h 6.5 and 2 to 4 above, if the machine is free.
 
+## The rest of the 92 fields
+
+52 of them have a path and a state (raw3 `I1326-restheld2-mac`, folder again). The others, most of them at h 3.848 and above the line, are made by
+
+    python3 $S again up2b.pkl again up2b up2c up2d     # up2b.pkl: raw3 I1326-restheld-mac/states
+    python3 $S paths again
+    python3 $S wave
+
+They will not change the picture: 34, 40 and 52 fields gave the same numbers.
+
 ## (c) Solutions 4 to 5 at D 4
+
+**Tried, no result:** steps of 0.13 gave one field (h 7.599) in 6 iterations, no second reading there, then only failures. So start with 0.06, and with more pieces
+(`--pieces=52` doubles the 26) if that fails too.
 
 The forecast is in the note (one turn, size 0.77 to 1.03, two readings within 5 %). No state of solution 5 was at hand, so the walk starts at 4 only.
 
@@ -37,6 +50,6 @@ Not possible with the code as it is: `tails_part`, `tails_size`, `rest_of`, `fac
 
 ## The constant 0.6
 
-It is real and the same over 47 fields at D 4. Two suspects, neither tested here: the steady tail against the solved field (0.58 against 0.67 to 0.83 at the solutions), and
+It is real and the same over 65 fields at D 4. Two suspects, neither tested here: the steady tail against the solved field (0.58 against 0.67 to 0.83 at the solutions), and
 what is left out at both ends of the rest. A test with the kept states: put the solved leftover field of each held field (rest_wave.Rest works on .rts states only, so the field has to be
 built from H) in place of the steady tail in `rest_length.both`, and see whether the constant goes to 1.
