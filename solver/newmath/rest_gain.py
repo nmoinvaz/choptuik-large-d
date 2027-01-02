@@ -5,7 +5,7 @@ Run from the repository's root as `python3 solver/newmath/rest_gain.py CMD`. A C
 
   list                                               the states read, one per line
   one  DIR K D PATH [--mutate=mass|quarter|period]   C of one state, both readings, one json line on stdout. PATH is relative to DIR
-  table ROWS                                         rest_gain.csv from the rows of `all` (ROWS holds the .jsonl files of the normal run), the table and the decision
+  table ROWS                                         rest_gain.csv from the rows of the normal run and the mass run in ROWS, and the tables and the score of the forecast
   check DIR ROWS [--mutate=plant]                    D 4 solution 4 against the stored values of rest_length.py, the planted case (plant: the scale not carried
                                                      into the slope), and the controls: ROWS also holds the runs with --mutate=mass, quarter and period
 
@@ -190,6 +190,10 @@ def one(directory, k, D, full, path):
 
 
 CONTROLS = ("mass", "quarter", "period")
+PREVIEW = (4.0, 4.5, 5.0)
+D4 = 0.602 * np.exp(2j * math.pi * 0.263)
+BAR = dict(size=(0.59, 0.03), turns=(0.04, 0.03))
+CSV_FIELDS = ["D", "solution", "state", "primary", "reading", "how", "window", "size", "turns", "spread", "h"]
 
 
 def read_rows(rows, mut=""):
@@ -200,79 +204,118 @@ def read_rows(rows, mut=""):
     return out
 
 
+def unit(r):
+    return r["size"] * np.exp(2j * math.pi * r["turns"])
+
+
+def variants(rows):
+    """every way C is taken, as dicts of the csv; `how`: none; factor (the review's factor at the mean F of the window, applied to C); d4 (the factor
+    of D 4 at F 2, 0.602 at +0.263 of a turn, at every D); mass2 (C and factor with m^2 = 2); otherF (the mean F of the other solution at the same D);
+    inside (the factor inside the integral at the F of each moment: reading A2 of `one`)"""
+    N = read_rows(rows)
+    M = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows, "mass")}
+    first = {}
+    for k, D, path in STATES:
+        first.setdefault((k, D), path)
+    Fof = {(r["solution"], r["D"]): r["F"] for r in N if r["state"] == first.get((r["solution"], r["D"]))}
+    out = []
+
+    def add(r, how, window, z):
+        out.append(dict(D=r["D"], solution=r["solution"], state=r["state"], primary=int(first[(r["solution"], r["D"])] == r["state"]), reading=r["reading"],
+                        how=how, window=window, size=abs(z), turns=float(np.angle(z) / 2 / math.pi), spread=r["spread"], h=r["h"]))
+
+    for r in sorted(N, key=lambda r: (r["D"], r["solution"], r["reading"], r["state"])):
+        if r["reading"] == "A2":
+            add(dict(r, reading="A"), "inside", "moment", unit(r))
+            continue
+        C, D = unit(r), r["D"]
+        add(r, "none", "", C)
+        for w, F in r["F"].items():
+            add(r, "factor", w, C * factor_at(D, F))
+        F0 = r["F"]["0.1-0.5"]
+        add(r, "d4", "", C * D4)
+        m = M.get((r["solution"], D, r["reading"], r["state"]))
+        if m:
+            add(r, "mass2", "0.1-0.5", unit(m) * factor_at(D, F0, 2.0))
+        other = Fof.get((7 - r["solution"], D))
+        if other and r["solution"] in (3, 4):
+            add(r, "otherF", "0.1-0.5", C * factor_at(D, other["0.1-0.5"]))
+    return out
+
+
 def table(rows):
-    R = sorted(read_rows(rows), key=lambda r: (r["D"], r["solution"], r["reading"], r["state"]))
+    V = variants(rows)
     with open(CSV, "w", newline="") as f:
-        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
+        w = csv.DictWriter(f, CSV_FIELDS, lineterminator="\n")
         w.writeheader()
-        for r in R:
-            w.writerow({k: (f"{r[k]:.5g}" if isinstance(r[k], float) and k != "h" else r[k]) for k in FIELDS})
-    print(f"{'D':>5} {'sol':>3} {'A size':>7} {'A turns':>8} {'A spread':>8} | {'S size':>7} {'S turns':>8} {'S spread':>8}  state")
-    by = {}
-    for r in R:
-        by.setdefault((r["D"], r["solution"], r["state"]), {})[r["reading"]] = r
-    for (D, k, st), v in by.items():
-        a, b = v.get("A"), v.get("S")
-        print(f"{D:5g} {k:3d} {a['size']:7.3f} {a['turns']:8.3f} {a['spread']:8.3f} | {b['size']:7.3f} {b['turns']:8.3f} {b['spread']:8.3f}  {st}")
-    return by
+        for r in V:
+            w.writerow({k: (f"{r[k]:.5g}" if isinstance(r[k], float) and k != "h" else r[k]) for k in CSV_FIELDS})
+    return V
 
 
-def decide(by):
-    """one column within 5 % of 1 over D 3.5 to 4.5? and ln|C| against D: the line through D 3.7 and 4.3, tested at the other D"""
-    bad = 0
-    for name in ("A", "S"):
-        for k in (3, 4):
-            pts = {}
-            for (D, kk, _), v in by.items():
-                if kk == k and name in v:
-                    pts.setdefault(D, []).append(v[name]["size"])
-            pts = {D: float(np.mean(v)) for D, v in pts.items()}
-            inside = {D: x for D, x in pts.items() if 3.5 <= D <= 4.5}
-            stay = all(abs(x - 1) < 0.05 for x in inside.values())
-            print(f"{name}0 solution {k}: |C| " + " ".join(f"{D:g}:{x:.3f}" for D, x in sorted(pts.items())) + f"   within 5 % of 1 over 3.5 to 4.5: {stay}")
-            if 3.7 in pts and 4.3 in pts:
-                sl = (math.log(pts[4.3]) - math.log(pts[3.7])) / 0.6
-                test = {D: math.exp(math.log(pts[3.7]) + sl * (D - 3.7)) / x - 1 for D, x in pts.items() if D not in (3.7, 4.3)}
-                print("    line through 3.7 and 4.3 (ln|C| = a + b D, b = %.3f) against the others: " % sl + " ".join(f"{D:g}:{100 * e:+.1f}%" for D, e in sorted(test.items())))
-            bad |= stay
-    return bad
+def pick(V, k, reading, how, window=""):
+    return {v["D"]: v for v in V if v["primary"] and v["solution"] == k and v["reading"] == reading and v["how"] == how and v["window"] == window}
+
+
+def report(V):
+    """the columns as tables, and the score of the forecast at the D that were not in the preview"""
+    for k in (4, 3):
+        for reading in ("A", "S"):
+            cols = [("C", pick(V, k, reading, "none")), ("x factor", pick(V, k, reading, "factor", "0.1-0.5")), ("D 4 factor", pick(V, k, reading, "d4")),
+                    ("mass 2", pick(V, k, reading, "mass2", "0.1-0.5")), ("other F", pick(V, k, reading, "otherF", "0.1-0.5"))]
+            if reading == "A":
+                cols.append(("inside", pick(V, k, reading, "inside", "moment")))
+            print(f"\nsolution {k}, reading {reading}: size at turns\n\n| D | " + " | ".join(c for c, _ in cols) + " |\n|" + "---|" * (len(cols) + 1))
+            for D in sorted(cols[0][1]):
+                print(f"| {D:g} | " + " | ".join(f"{d[D]['size']:.3f} at {d[D]['turns']:+.3f}" if D in d else "" for _, d in cols) + " |")
+    print("\nscore of the forecast 0.59 +- 0.03 at +0.04 +- 0.03 of a turn, D not in the preview, solution 4 reading A and S")
+    print("\n| reading | column | sizes hit | turns hit | size range over D | turns range over D |\n|---|---|---|---|---|---|")
+    for reading in ("A", "S"):
+        for name, how, window in (("x factor, window 0.1-0.5", "factor", "0.1-0.5"), ("none", "none", ""), ("D 4 factor", "d4", ""), ("mass 2", "mass2", "0.1-0.5"),
+                                  ("other F", "otherF", "0.1-0.5"), ("inside", "inside", "moment")) + tuple((f"x factor, window {w}", "factor", w) for w in ("0.05-0.3", "0.2-0.5", "0.3-0.6", "0.1-0.7")):
+            d = pick(V, 4, reading, how, window)
+            if not d or (reading == "S" and how == "inside"):
+                continue
+            test = [D for D in sorted(d) if D not in PREVIEW]
+            hit = lambda q: sum(abs(d[D][q] - BAR[q][0]) <= BAR[q][1] for D in test)  # noqa: E731
+            rng = lambda q: max(d[D][q] for D in d) - min(d[D][q] for D in d)  # noqa: E731
+            print(f"| {reading} | {name} | {hit('size')} of {len(test)} | {hit('turns')} of {len(test)} | {rng('size'):.3f} | {rng('turns'):.3f} |")
+    return V
 
 
 def check(directory, rows):
     bad = 0
-    want = {("A", 4.0): (0.958, -0.239), ("S", 4.0): (1.21, -0.226)}
-    R = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows)}
-    r = R[(4, 4.0, "A", "I1326-quiet-mm5/s4_D4_M192.rts")]
+    N = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows)}
+    r = N[(4, 4.0, "A", "I1326-quiet-mm5/s4_D4_M192.rts")]
     ok = abs(r["size"] / 0.958 - 1) < 0.02 and abs(r["turns"] + 0.239) < 0.01
-    print(f"D 4 solution 4, steady tail: {r['size']:.3f} at {r['turns']:+.3f}, stored 0.958 at -0.239 (bars 2 % and 0.01): {'pass' if ok else 'FAIL'}")
+    print(f"D 4 solution 4, steady tail: {r['size']:.3f} at {r['turns']:+.3f}, stored 0.958 at -0.239 (bars 2 % and 0.01 of a turn): {'pass' if ok else 'FAIL'}")
     bad |= not ok
+    for F, known in rr.KNOWN.items():
+        z = factor_at(4.0, F)
+        ok = abs(abs(z) - known[0]) < 1e-3 and abs(np.angle(z) / 2 / math.pi - known[1]) < 1e-3
+        print(f"factor at D 4 F {F:g}: {abs(z):.4f} at {np.angle(z) / 2 / math.pi:+.4f}, review {known[0]:.3f} at {known[1]:+.3f} (bar 1e-3): {'pass' if ok else 'FAIL'}")
+        bad |= not ok
     global PLANT
-    R4 = rw.Rest(directory, (4, 4.0), resolve(directory, STATES[3][2], "/tmp/rest_gain_states"))
+    R4 = rw.Rest("/", (4, 4.0), resolve(directory, STATES[3][2], "/tmp/rest_gain_states"))
     base = steady(R4, 0.6)[0]
     PLANT = 0.5 * np.exp(1j * math.pi / 5)
     got = steady(R4, 0.6)[0]
     PLANT = 1.0
     off = abs(got / (0.5 * np.exp(1j * math.pi / 5) * base) - 1)
     ok = off < 1e-9
-    print(f"planted: C of a leftover scaled by 0.5 e^(i pi/5) is that scale times C, off by {off:.1e} (bar 1e-9): {'pass' if ok else 'FAIL'}")
+    print(f"planted: a leftover scaled by 0.5 e^(i pi/5) gives that scale times C, off by {off:.1e} (bar 1e-9): {'pass' if ok else 'FAIL'}")
     bad |= not ok
-    for mut, text in (("mass", "size within 5 % of the normal one, phase moved"), ("quarter", "phase moved by 0.25 +- 0.05"), ("period", "size moved by more than 5 %")):
-        C = {(r["solution"], r["D"], r["reading"]): r for r in read_rows(rows, mut)}
-        N = {(r["solution"], r["D"], r["reading"]): r for r in read_rows(rows)}
-        line = []
-        for key in sorted(C):
-            if key[1] in (3.5, 4.0, 4.5) and key[0] in (3, 4) and key in N:
-                line.append((key, 100 * (C[key]["size"] / N[key]["size"] - 1), C[key]["turns"] - N[key]["turns"]))
-        print(f"control {mut} ({text}): " + "; ".join(f"{k[2]}{k[0]} D{k[1]:g} {ds:+.1f}% {dt:+.3f}" for k, ds, dt in line))
+    N = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows)}
+    for mut, text in (("mass", "phase moves by more than 0.05 of a turn"), ("quarter", "phase moves by 0.25 +- 0.05"), ("period", "size moves by more than 5 %")):
+        C = {(r["solution"], r["D"], r["reading"], r["state"]): r for r in read_rows(rows, mut)}
+        line = [(k, 100 * (C[k]["size"] / N[k]["size"] - 1), C[k]["turns"] - N[k]["turns"]) for k in sorted(C) if k in N and k[2] == "A" and k[0] in (3, 4) and k[1] in (3.5, 4.0, 4.5)]
         if not line:
-            print("   no rows"); bad = 1; continue
-        if mut == "mass":
-            fires = all(abs(dt) > 0.05 for _, _, dt in line)
-        elif mut == "quarter":
-            fires = all(abs(abs(dt) - 0.25) < 0.05 for _, _, dt in line)
-        else:
-            fires = all(abs(ds) > 5 for _, ds, _ in line)
-        print(f"   control fires as forecast: {fires}")
+            print(f"control {mut}: no rows"); bad = 1; continue
+        fires = {"mass": lambda ds, dt: abs(dt) > 0.05, "quarter": lambda ds, dt: abs(abs(dt) - 0.25) < 0.05, "period": lambda ds, dt: abs(ds) > 5}[mut]
+        ok = all(fires(ds, dt) for _, ds, dt in line)
+        print(f"control {mut} ({text}): " + "; ".join(f"s{k[0]} D{k[1]:g} {ds:+.1f}% {dt:+.3f}" for k, ds, dt in line) + f": {'fires' if ok else 'DOES NOT FIRE'}")
+        bad |= not ok
+    print("FAIL" if bad else "pass")
     return int(bad)
 
 
@@ -287,7 +330,8 @@ def main():
             print(json.dumps(r))
         return 0
     if ARGS[0] == "table":
-        return int(decide(table(ARGS[1])) and False)
+        report(table(ARGS[1]))
+        return 0
     if ARGS[0] == "check":
         return check(ARGS[1], ARGS[2])
     raise SystemExit("unknown command")
