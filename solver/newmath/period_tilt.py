@@ -180,6 +180,48 @@ def solve():
     return verdict(inside == len(v), f"{inside} of {len(v)} solutions within 1 %; the constant rate has {int(np.sum(np.abs(v[:, 1]) < 1))}")
 
 
+def stored():
+    return [{k: float(v) for k, v in r.items()} for r in csv.DictReader(open(CSV))]
+
+
+def shape():
+    """the calculated slope and rate against the solved course, both at the moment when the field at the center is zero, so that no place of a reversal goes in"""
+    import center_data as cd
+    S, far = cd.solved(), []
+    for r in stored():
+        if (r["D"], int(r["solution"])) not in S:
+            continue
+        R = S[r["D"], int(r["solution"])]
+        t = np.linspace(0, R.h, 40001)
+        F = np.abs(R(t))
+        I = np.r_[0, np.cumsum((F[1:] + F[:-1]) / 2 * np.diff(t))]
+        x, mid = np.interp(I[-1] / 2, I, t), (t > 0.25 * R.h) & (t < 0.6 * R.h)
+        b = np.polyfit(t[mid], np.arctanh(1 / F[mid]), 1)[0]
+        a, m, z = R.marks()
+        line, u = Line(r["D"]), (r["b"], r["T"], r["X"])
+        on = (t > x - 0.15 * R.h) & (t < x + 0.15 * R.h)
+        apart = np.sqrt(np.mean((F[on] - 1 / np.tanh(line.y0 + r["b"] * (t[on] - x + line.zero(r["h"], u))))**2))
+        far.append((r["b"] / b - 1, r["rate"] - np.interp(x, t, F), apart))
+        print(f"D {r['D']:g}, solution {r['solution']:g}: slope {r['b']:.4f}, solved {b:.4f} (0.25 to 0.6 of the rest); rate at the field's zero {r['rate']:.3f}, solved {np.interp(x, t, F):.3f} at {x / R.h:.3f} of the rest; rate apart by {apart:.3f} rms within 0.15 h; solved mean {I[-1] / R.h:.3f}, least {np.interp(m, t, F):.3f} at {m / R.h:.2f}", flush=True)
+    b, f, a = np.array(far).T
+    return verdict(np.median(abs(b)) < 0.15 and np.median(abs(f)) < 0.07, f"{len(b)} solutions: slope off by {100 * np.median(abs(b)):.0f} % in the median, from {100 * b.min():+.0f} to {100 * b.max():+.0f} %; rate at the field's zero by {np.median(abs(f)):.3f}, from {f.min():+.3f} to {f.max():+.3f}")
+
+
+def reading():
+    only, all_ = [float(v) for v in OPT.get("D", "4.5").split(",")], []
+    for r in stored():
+        if r["D"] not in only:
+            continue
+        u, out = np.array([r["h"], r["b"], r["T"], r["X"]]), []
+        for name, top, k in (("curve 0.3", TOP, dict(curves=(0.3,))), ("curve 0.6", TOP, dict(curves=(0.6,))), ("curve 1", TOP, dict(curves=(1.0,))), ("stop 0.1", TOP, dict(late=0.1)), ("stop 0.2", TOP, dict(late=0.2)),
+                             ("from F 4", 4.0, {}), ("600 points", TOP, dict(points=600))):
+            v = root(Line(r["D"], top), u, **k)
+            out.append((name, v))
+        print(f"D {r['D']:g}, solution {r['solution']:g}, h and b against those of `solve`: " + "; ".join(f"{a} " + ("no root" if v is None else f"{100 * (v[0] / u[0] - 1):+.2f} {100 * (v[1] / u[1] - 1):+.0f} %") for a, v in out), flush=True)
+        all_ += [100 * (v[0] / u[0] - 1) for _, v in out if v is not None]
+    return verdict(max(map(abs, all_)) < 1.5, f"h moves by {min(all_):+.2f} to {max(all_):+.2f} %")
+
+
 if __name__ == "__main__":
-    todo = {"ask": ask, "solve": solve}.get(pe.ARGS[0] if len(pe.ARGS) == 1 else "")
+    todo = {"ask": ask, "solve": solve, "shape": shape, "reading": reading}.get(pe.ARGS[0] if len(pe.ARGS) == 1 else "")
     sys.exit(__doc__ if not todo else 0 if todo() else 1)
