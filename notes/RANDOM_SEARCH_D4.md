@@ -201,6 +201,9 @@ The second command needs only the tracked CSV files: it draws every start again 
 (`--mutate=seeds`, `counts` and `class` must exit 1). With `--lib` it also rebuilds every 97th start and compares its
 hash, which holds on the machine and numpy build that made it.
 
+The states, logs and forecasts of the runs here are in the folder `I1326-rand4-win2` of the second raw-data repository
+(2971185c).
+
 A full run needs the stored solutions of the second raw-data repository
 (`git clone git@github.com:nmoinvaz/choptuik-large-d-raw2`), then `library`, `walk`, `known`, `near`, `basin`, `run`,
 `confirm` and `table` as the script's header gives them.
