@@ -7,11 +7,12 @@ I_0 = T_0 of notes/REST_LENGTH.md section 1: the core's wave has to cancel what 
     python3 solver/newmath/period_from_ends.py CMD       from the repository's root; exits 1 when a bar is missed
 
   check [--mutate=sign]             a planted rest of constant rate: the closed sum is the same for every stop. Two ways to take the finite part agree. sign: the cap subtracted
-  none [--mutate=mass] [--write]    no solved solution: constant F, unknown h and F, every stored D from 3.4 to 5.5
+  none [--D=4,4.5] [--mutate=mass] [--write]    no solved solution: constant F, unknown h and F, every stored D from 3.4 to 5.5
   one [--mutate=mass|swap] [--write]  the first 1.0 and the last 0.5 of tau from one solution, unknown h and one number of the middle, D 4 and 5
   two                               both ends carried on from solutions 4 and 5, with I_1 = 0 as a second condition. Exits 1: an equal step of h is closer
   ends                              h when the two ends are changed by 1, 3 and 10 %
   roots [--kind=none|one]           all h from 3 to 14 that the condition allows at D 4, and whether their gain is the same on other curves and at other stops
+  formula [--D=3.5,4] [--mutate=sign]  the condition of `none` in closed form, linear in h, and the step of h for long rests. sign: one exponent reversed
   plot [--check]                    period_from_ends.svg from period_from_ends.csv
 
 Float64, mpmath for the Gamma function. One process, some minutes for none, one, ends and roots each."""
@@ -303,6 +304,10 @@ def solve(rest, D, h, m, second=False, far=1.2, **k):
             g = np.mean([a / b for a, b in v])
             out += [g.real, g.imag]
         return np.array(out)
+    if second:
+        from scipy.optimize import least_squares
+        fit = least_squares(left, u, x_scale=np.r_[0.3, np.full(len(m), 0.1)], diff_step=1e-3, xtol=1e-7)
+        return fit.x if fit.status > 0 else lost
     with np.errstate(all="ignore"):
         for _ in range(40):
             try:
@@ -316,8 +321,8 @@ def solve(rest, D, h, m, second=False, far=1.2, **k):
             u = u + s * min(1, 0.15 / max(abs(s[0]), 1e-12), 0.08 / max(abs(s[1:]).max(), 1e-12))
             if abs(u[0] - start[0]) > far or abs(u[1:] - start[1:]).max() > 0.9:
                 return lost
-            if abs(s[0]) < 2e-4 and abs(s[1:]).max() < (1e-3 if second else 1e-4):
-                return u if second or abs(left(u)).max() < 0.01 else lost
+            if abs(s[0]) < 2e-4 and abs(s[1:]).max() < 1e-4:
+                return u if abs(left(u)).max() < 0.01 else lost
     return lost
 
 
@@ -356,7 +361,8 @@ BARS = {4: 5.5, 5: 3.5, 6: 2.5}
 def none():
     import story_oscillator as so
     H, rest, rows, bad, shown = so.halves(), Constant(), [], 0, []
-    for D in sorted(d for d in H if 3.4 <= d <= 5.5 and any(k > 3 for k in H[d])):
+    only = [float(v) for v in OPT["D"].split(",")] if "D" in OPT else None
+    for D in sorted(d for d in H if (d in only if only else 3.4 <= d <= 5.5) and any(k > 3 for k in H[d])):
         text, off = [], []
         for k, h0 in sorted((k, h) for k, h in H[D].items() if k > 2):
             F0 = 1.757 - 0.212 * (D - 4)
@@ -457,10 +463,93 @@ def roots():
     return ok
 
 
+def closed(D, F):
+    """alpha, beta of ln(I_0/T_0) = alpha h + beta for a core of the constant rate F, v = 0: its wave is one plane wave with the complex rapidity q (notes/PERIOD_FROM_ENDS.md section 2)"""
+    import rest_length_review as review
+    n, s, w0, _ = rl.pc.patch(D)
+    th, g, a = math.atanh(s / 3), cc.power(n, F), tools(D)
+    move = complex(review.core_rapidity(D, F)[1]) - th - w0 / 2
+    return (-1 if MUT == "sign" else 1) * g * s / 2 * (F - 1 / F) + n + n * move / 2 / w0, 1j * math.pi * move / w0 + np.log(complex(a[0](F)[0]) / 8 / rl.between(D, th).real) + complex(a[1](F))
+
+
+def formula():
+    """h of every solution from alpha h + beta = 2 pi i j, and the step 2 pi/|Im alpha| where Re alpha = 0, the limit of long rests"""
+    import story_oscillator as so
+    from scipy.optimize import brentq
+    H, rows, far = so.halves(), [], []
+    for D in [float(v) for v in OPT.get("D", "3.5,4,4.5,5,5.5").split(",")]:
+        x = np.linspace(tools(D)[0].x[0] + 0.02, 3.0, 400)
+        ab = np.array([closed(D, v) for v in x])
+        i = np.flatnonzero(np.diff(np.sign(ab[:, 0].real)))
+        if not len(i):
+            print(f"D {D:g}: no F with Re alpha = 0")
+            far.append(math.inf)
+            continue
+        F0 = brentq(lambda v: closed(D, v)[0].real, x[i[0]], x[i[0] + 1])  # noqa: B023
+        step, turn = 2 * math.pi / abs(closed(D, F0)[0].imag), np.unwrap(ab[:, 1].imag)
+        h = -ab[:, 1].real / ab[:, 0].real                                          # the size is right along this curve
+        t, text = (ab[:, 0].imag * h + turn) / 2 / math.pi, []
+        known = {k: v for k, v in H[D].items() if k > 2}
+        found = []
+        for a in range(len(x) - 1):
+            if 2 < h[a] < 16 and 2 < h[a + 1] < 16:
+                for j in range(math.ceil(min(t[a], t[a + 1])), math.floor(max(t[a], t[a + 1])) + 1):
+                    w = (j - t[a]) / (t[a + 1] - t[a])
+                    found.append((h[a] + w * (h[a + 1] - h[a]), x[a] + w * (x[a + 1] - x[a])))
+        for k, v in sorted(known.items()):
+            u = min(found, key=lambda q: abs(q[0] - v)) if found else (math.nan, math.nan)  # noqa: B023
+            text.append(f"{k}: {100 * (u[0] / v - 1):+.1f} %")
+            far.append(abs(u[0] / v - 1))
+        ks = sorted(known)
+        steps = [known[b] - known[a] for a, b in zip(ks, ks[1:]) if b == a + 1]
+        print(f"D {D:g}: {len(found)} roots for h from 2 to 16: " + " ".join(f"{u:.2f}" for u, _ in sorted(found)) + "; solution " + "  ".join(text) + f"; long rests: F {F0:.4f}, step {step:.4f}, solved steps " + " ".join(f"{v:.4f}" for v in steps), flush=True)
+    return verdict(max(far) < 0.1, f"every solved h within 10 %, the largest miss {100 * max(far):.1f} %")
+
+
 def plot():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    from solution_colors import ramp
+    R = [r for r in csv.DictReader(open(CSV)) if r["kind"] == "none"]
+    svg, color = G.Svg(800), ramp([2, 3, 4, 5, 6, 7])
+    top = G.caption(svg, 16, 26, "Half periods calculated from the dimension alone, with no solved solution put in",
+                    "One constant rate of the center, and the field smooth on the past light cone at one power. Dots: calculated. Lines: solved.") + 36
+    tall = 330
+
+    def frame(x0, side, x, y, xt, yt, xname, yname):
+        X, Y = (lambda v: x0 + side * (v - x[0]) / (x[1] - x[0])), (lambda v: top + tall * (y[1] - v) / (y[1] - y[0]))
+        for v in xt:
+            svg.line(X(v), top, X(v), top + tall, G.GRID, 1)
+            svg.text(X(v), top + tall + 20, f"{v:g}", size=13, anchor="middle")
+        for v in yt:
+            svg.line(x0, Y(v), x0 + side, Y(v), G.GRID, 1)
+            svg.text(x0 - 8, Y(v) + 4, f"{v:g}", size=13, anchor="end")
+        svg.text(x0 + side / 2, top + tall + 44, xname, size=14, fill=G.INK, anchor="middle")
+        svg.text(x0 - 30, top - 12, yname, size=14, fill=G.INK)
+        return X, Y
+    for x0, side, y, yt, name, value in ((56, 380, (2, 13), (2, 4, 6, 8, 10, 12), "half period h", lambda r: float(r["h"])),
+                                         (500, 250, (0, 6), (0, 1, 2, 3, 4, 5, 6), "calculated too long by, %", lambda r: 100 * (float(r["h"]) / float(r["solved_h"]) - 1))):
+        X, Y = frame(x0, side, (3.3, 5.6), y, (3.5, 4, 4.5, 5, 5.5), yt, "dimension D", name)
+        for k in (3, 4, 5, 6):
+            q = sorted((float(r["D"]), float(r["solved_h"]), value(r)) for r in R if r["solution"] == str(k))
+            if "period" in name:
+                pts = " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b, _ in q)
+                svg.add(f'<polyline fill="none" stroke="{color[k]}" stroke-width="2.5" points="{pts}"/>')
+            for a, _, c in q:
+                svg.add(f'<circle cx="{X(a):.1f}" cy="{Y(c):.1f}" r="4.5" fill="{color[k]}" stroke="{G.SURFACE}" stroke-width="1"/>')
+            a, b, c = q[0] if k < 6 else q[-1]
+            if "period" in name:
+                svg.text(X(a) + (4 if k < 6 else 12), Y(c) - 14, f"solution {k}", size=14, fill=color[k], weight="bold")
+            else:
+                svg.text(X(q[-1][0]) + 10, Y(q[-1][2]) + 5, str(k), size=14, fill=color[k], weight="bold")
+    low = G.footnote(svg, ["period_from_ends.csv; notes/PERIOD_FROM_ENDS.md"], None, ["solutions 4 and up outside D 4 and 5 were forecast; the size of the field is not reproduced, it is 12 to 14 % too small"], top + tall + 64)
+    text = svg.finish(low)
+    if "check" in OPT:
+        return verdict(open(PICTURE, encoding="utf-8").read() == text, "the picture is that of the table")
+    open(PICTURE, "w", encoding="utf-8").write(text)
     return True
 
 
 if __name__ == "__main__":
-    todo = {"check": check, "none": none, "one": one, "two": two, "ends": ends, "roots": roots, "plot": plot}.get(ARGS[0] if len(ARGS) == 1 else "")
+    todo = {"check": check, "none": none, "one": one, "two": two, "ends": ends, "roots": roots, "formula": formula, "plot": plot}.get(ARGS[0] if len(ARGS) == 1 else "")
     sys.exit(__doc__ if not todo else 0 if todo() else 1)
