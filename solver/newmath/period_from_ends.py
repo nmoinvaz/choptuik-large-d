@@ -306,3 +306,33 @@ def root(P, D, h, m=(0.0, 0.0), both=True, stop=(0.65, 0.7)):
     r = least_squares(left, np.r_[h, m], x_scale=np.r_[0.3, np.full(len(m), 0.1)], diff_step=1e-5, xtol=1e-9, ftol=1e-12, gtol=1e-12, max_nfev=60)
     a, b, c = equations(P, D, r.x, stop)
     return dict(h=r.x[0], m=r.x[1:], A=c[4], miss=abs(r.fun).max(), gain=a, second=b, course=c, ok=r.status > 0)
+
+
+def gain(P, D, h, m, stop=0.65, points=300):
+    """I_0 over T_0 alone, the mean of both curves, and the least rate between shares 0.1 and 0.9"""
+    t, I, F, F1, A = P.course(h, m)
+    x = np.linspace(0.04, stop + 0.01, points)
+    f, r, r1 = np.interp(x * h, t, I) - A, np.interp(x * h, t, F), np.interp(x * h, t, F1)
+    L = P.place(h) - math.sqrt(D - 1) * A + h / 2 - x * h
+    i = (t > 0.1 * h) & (t < 0.9 * h)
+    return np.mean([condition(D, h, L, f, r, r1, z, 0, (stop,), x)[0][0][1] for z in DEPTHS]), float(F[i].min())
+
+
+def branches(P, D, H, M):
+    """for every h in H the numbers m of the middle with |I_0| = |T_0|, and the turns of I_0/T_0 there"""
+    from scipy.optimize import brentq
+    out = []
+    for h in H:
+        size = []
+        for m in M:
+            try:
+                g, low = gain(P, D, h, (m,))
+                size.append(math.log(abs(g)) if np.isfinite(g) and low > 1.05 else np.nan)
+            except (ValueError, IndexError):
+                size.append(np.nan)
+        for a, b, x, y in zip(M, M[1:], size, size[1:]):
+            if np.isfinite(x) and np.isfinite(y) and x * y < 0:
+                m = brentq(lambda v: math.log(abs(gain(P, D, h, (v,))[0])), a, b, xtol=1e-7)  # noqa: B023
+                g, low = gain(P, D, h, (m,))
+                out.append((h, m, np.angle(g) / 2 / math.pi, low))
+    return out

@@ -55,3 +55,16 @@ ends hardly know their own period. Leaving $`I_1`$ out is form A itself. It does
 
 **Roots, D 4, input solution 5, form A,** h from 4 to 14 in steps of 0.25 with m₁ = −0.3, 0 and 0.3: one root within 2 % of each of solutions 3, 4, 5 and 6, one near 13.05,
 where the equal step puts solution 7, and none between that has F above 1.2 throughout the middle.
+
+*Outcome, run 10:10 UTC (roots 10:13 and 10:17), forecast d. 10:09.* Form A, h off in percent:
+
+| D | input | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|
+| 4 | 5 | +1.80 | +0.68 | (+0.49) | +0.56 | +1.2 against the equal step |
+| 4 | 4 | +1.60 | (+0.39) | +0.19 | +0.23 | +0.1 against the equal step |
+| 5 | 5 | +0.73 | −0.12 | (−0.23) | −0.19 | −0.09 |
+
+In brackets: the input itself. All seven within the bars. Constant h/k is closer for 4 and 6 from 5 at D 4 and farther in the other five. Form B is worse in five
+of seven. Controls: mass 2 −6.7 %, ends exchanged no root, input 5 % too long in τ lands on another root (17.6 %). The first search for 6 from 4 fell to
+the root of 5; the list of all roots found it. Roots at D 4 from 5: 4.072, 5.765, 7.557, 9.390, 11.259, 13.201, and three more at 4.562, 8.094 and 8.100. In the first two
+of these F rises again in the middle, in the third it is 1.19. So *none between with F above 1.2* is **missed**.
