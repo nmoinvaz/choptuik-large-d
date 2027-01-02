@@ -70,8 +70,11 @@ def linear_all(w, a, J):
 
 
 def mode_of(path):
-    """A(S) of the solved center in a kept state, from sqrtlaw.py: real S in, complex A out, nan where its series fails"""
+    """A(S) of the solved center in a kept state: real S in units of S0 and complex A, nan where its series fails.  This is
+    the loop of `mode_factor` of sqrtlaw.py, with its own functions, on a grid that reaches 3 S0 in place of 1.45 S0"""
     import warnings
+
+    from scipy.integrate import cumulative_simpson
 
     if "sqrtlaw" in OPT:
         sys.path.append(os.path.abspath(OPT["sqrtlaw"]))
@@ -82,9 +85,27 @@ def mode_of(path):
         shutil.copyfileobj(f, o)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        s, parts, angle = sqrtlaw.mode_factor(o.name, int(OPT.get("points", 181)))
-    os.remove(o.name)
-    A = sum(parts) + 1j * angle
+        a, w, Y, c = sqrtlaw.series(o.name)
+        os.remove(o.name)
+        k = law.brentq(lambda k: law.power(k) - (Y[0] ** 2).mean() / 4 / w**2, 1e-4, 0.99)
+        C0, S0 = sqrtlaw.closed(k)
+        flip = lambda f: f[(-np.arange(sqrtlaw.N)) % sqrtlaw.N]
+        exact = lambda S: flip((2 * S / w**2 / (2 * S / w**2 + a)) ** np.arange(len(c)) @ c)
+        length, rg, m1, h, I = sqrtlaw.transport(exact, S0 * 1e-3)
+        s = np.linspace(0.008, float(OPT.get("top", 3)), int(OPT.get("points", 375)))
+        C, C2, fac, Is, m1s = [], [], [], [], []
+        for S in s * S0:
+            hs = h(S)
+            C.append(length(S))
+            C2.append(C0(S).mean())
+            fac.append(np.exp(-w * flip(rg(S)) - tail.swing(k, w, S) - flip(hs)).mean())
+            Is.append(I(S))
+            m1s.append(m1(S))
+        C, C2, fac, Is, m1s = map(np.array, (C, C2, fac, Is, m1s))
+        S = s * S0
+        cum = lambda f: cumulative_simpson(f, x=S, initial=0) + f[0] * S[0]
+        real = 2 * np.log(C) + np.log(np.abs(fac)) - cum(Is.real) - w * cum(m1s.real) + w**2 * cum((C**2 - C2**2) / (4 * S**2))
+        A = real + 1j * (np.unwrap(np.angle(fac)) - cum(Is.imag))
     return s, A
 
 
@@ -105,14 +126,14 @@ def late_with(k, w, a, j, factor, N=6000):
 
 def readings(w, k, a, Y0_first, g, mode):
     """rows (power, S, S/S0, ln|g|, ln tau, the same with the linear equations' factor alone, A at S) at the powers
-    j + 1 = J + 1, J - 2, ... above e^20 that read S below S0.  Y0_first is the first harmonic of the powers 0..J,
+    j + 1 = J + 1, J - 2, ... above e^20 that read S below 2.5 S0.  Y0_first is the first harmonic of the powers 0..J,
     g that of the power J + 1."""
     J = len(Y0_first) - 1
     first = np.r_[Y0_first[:, 0], g]
     js = np.array([j for j in range(J, 40, -STEP) if abs(first[j + 1]) > np.exp(20)])
     S0 = tail.action(k)[1]
-    S = tail.late(k, w, a, js, at=True, top=S0)[1]
-    ok = S < 0.999 * S0
+    S = tail.late(k, w, a, js, at=True, top=3 * S0)[1]
+    ok = S < 2.5 * S0
     js, S = js[ok], S[ok]
     z = law.brentq(lambda k: law.power(k) - ZERO**2 / 2, 1e-4, 0.99999999999)
     own, linear_own = tail.late(k, w, a, js), tail.late(z, w, a, js)
@@ -205,6 +226,19 @@ def window(omega, S, t):
     return y.mean(), y.std(), n, float(np.exp(x[0])), float(np.exp(x[0] + n * period))
 
 
+def ln_F0(alpha2):
+    """the order-one amplitude of a disturbance on the closed form's center from S = 0 to infinity (`tailfac_f0.py`),
+    without the center's own 1/omega^2 change; ln R = ln tau - ln F0, and the imaginary parts are equal"""
+    import tailfac_f0 as f0
+
+    x, weight = np.polynomial.legendre.leggauss(60)
+    u = (x + 1) / 2
+    B = f0.Bx(alpha2)
+    S = -np.log(1 - u) / (4 * B) + 1e-9
+    m = f0.extra(alpha2, S)[0]
+    return float(1.5 * np.log(2 * B) + np.sum(weight / 2 / (1 - u) / (4 * B) * (m.real + 2 * B)))
+
+
 def table(paths):
     G = {}
     for path in paths:
@@ -220,10 +254,11 @@ def table(paths):
         t = t.real + 1j * np.unwrap(t.imag[np.argsort(S)])[np.argsort(np.argsort(S))]
         v, spread, n, lo, hi = window(omega, S, t)
         S0 = tail.action(shape_k(alpha2))[1]
+        F0 = ln_F0(alpha2)
         out.append([omega, alpha2, J, M, a, f"{lo:.5f}", f"{hi:.5f}", f"{lo / S0:.3f}", n, f"{v.real:.5f}",
-                    f"{v.imag:.5f}", f"{spread:.5f}", rows[0]["size_condition"]])
+                    f"{v.imag:.5f}", f"{spread:.5f}", f"{F0:.5f}", f"{v.real - F0:.5f}", rows[0]["size_condition"]])
         print(*out[-1])
-    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods re_ln_tau im_ln_tau spread size_condition"
+    head = "omega alpha2 J M a S_from S_to S_over_S0_from periods re_ln_tau im_ln_tau spread ln_F0 re_ln_R size_condition"
     with open(f"{HERE}/data/tailfac.csv", "w", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows([head.split()] + out)
 
