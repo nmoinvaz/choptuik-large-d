@@ -15,9 +15,12 @@ frequency without a solution, the source is hundreds of times the tail or more a
         most 0.3.  J powers, then J2 at the same L.  Each solve is kept in DIR, and the last state in DIR/path.txt
     low_k.py wide NPZ ... [--write]
         the readings of held solves at one omega: those below the solution's l give tau, the others are read.
-        --write: data/ladder_low_k_wide.csv, one row per solve and power, and data/ladder_low_k_shapes.csv, one per solve
+        --write: data/ladder_low_k_wide.csv, one row per solve and power, and data/ladder_low_k_shapes.csv, one per solve.
+        --write=near: data/ladder_low_k_near.csv, one row per solve
     low_k.py low NPZ ... [--write]
         the same without tau.  --write: data/ladder_low_k_low.csv and data/ladder_low_k_omega.csv
+    low_k.py forms [--write]
+        ln|K| at one l for each omega against forms with two numbers.  --write: data/ladder_low_k_forms.csv
     low_k.py check [--mutate=tau|mode|size]
         a planted K through the same reading; exit 1 when it is not recovered
 
@@ -59,6 +62,8 @@ TOP = 0.72
 TAU0 = 0.1  # the size tau is given in tau_over_source where it is not read
 SPAN = 0.6  # the fewest periods of the wave that a solve must reach
 LOWPOWERS, LOWSHAPES = f"{HERE}/data/ladder_low_k_low.csv", f"{HERE}/data/ladder_low_k_omega.csv"
+NEAR, FORMS = f"{HERE}/data/ladder_low_k_near.csv", f"{HERE}/data/ladder_low_k_forms.csv"
+SHAPE = 6.0  # forms: at each omega the solve nearest to this l
 FLOOR = math.exp(2)  # the fixed point's noise is near e^-6, so the error of a smaller coefficient passes 0.25%
 turn = lambda x: (x + 0.5) % 1 - 0.5
 
@@ -203,7 +208,9 @@ def wide(paths):
     if len(set(ls)) > 1:
         slope = float(la.polyfit(ls, v, 1)[0])
         print(f"ln|K| over l {min(ls):.2f} to {max(ls):.2f}: range {max(v) - min(v):.4f}, slope per 0.1 in l {slope / 10:+.4f}")
-    if "write" in OPT:
+    if OPT.get("write") == "near":
+        write(NEAR, ZHEAD, out)
+    elif "write" in OPT:
         write(WIDE, HEAD, rows)
         write(SHAPES, ZHEAD, out)
 
@@ -226,6 +233,51 @@ def low(paths):
         write(LOWSHAPES, ZHEAD, out)
 
 
+def forms():
+    """ln|K| at each omega, from the solve nearest l = SHAPE (then the most harmonics, then the most powers), against
+    forms with two fitted numbers; and the two formulas under test, which were fitted to readings with the square-root
+    factor in place of A(S), so they are moved by their miss at omega 7.9626"""
+    rows = list(csv.DictReader(open(LOWSHAPES))) + list(csv.DictReader(open(SHAPES)))
+    pick = {}
+    for r in rows:
+        w = round(float(r["omega"]), 4)
+        key = (abs(float(r["l"]) - SHAPE), -int(r["M"]), -int(r["J"]))
+        if key[0] < 0.25 and (w not in pick or key < pick[w][0]):
+            pick[w] = (key, r)
+    w = np.array([float(pick[x][1]["omega"]) for x in sorted(pick)])
+    y = np.array([float(pick[x][1]["ln_K"]) for x in sorted(pick)])
+    print("omega " + " ".join(f"{v:.4f}" for v in w))
+    print("l     " + " ".join(f"{float(pick[x][1]['l']):.2f}  " for x in sorted(pick)))
+    print("ln K  " + " ".join(f"{v:.3f} " for v in y))
+    out = []
+    ln, one = np.log(w), np.ones_like(w)
+    tried = {
+        "c + p ln w": (0, [one, ln]),
+        "c + q w": (0, [one, w]),
+        "c + q sqrt(w)": (0, [one, np.sqrt(w)]),
+        "c - q/w": (0, [one, -1 / w]),
+        "c - q/w^2": (0, [one, -1 / w**2]),
+        **{f"{p} ln w + c - q/w^{n}": (p * ln, [one, -1 / w**n]) for p in (1, 1.5, 2, 2.5, 3) for n in (1, 2, 3)},
+    }
+    for name, (known, basis) in tried.items():
+        B = np.array(basis).T
+        c = la.lstsq(B, y - known, cov=False).x
+        d = y - known - B @ c
+        out.append((float(np.sqrt((d**2).mean())), float(np.abs(d).max()), name, float(c[0]), float(c[1])))
+    for name, f in (("(a) 1.5 ln w + 2.103 - 9.98/w", 1.5 * ln + 2.103 - 9.98 / w),
+                    ("(b) 2 ln w + 0.186 - 23.30/w^2", 2 * ln + 0.186 - 23.30 / w**2)):
+        d = y - f
+        d = d - d[-1]
+        print(f"{name}, moved to the reading at omega {w[-1]:.4f}, is below it by " + " ".join(f"{v:.2f}" for v in d))
+    out.sort()
+    head = "form c q rms largest".split()
+    print(f"{len(out)} forms with two numbers; the five best:")
+    for rms, big, name, c, q in out[:5]:
+        print(f"  {name:22s} c {c:.3f} q {q:.3f} rms {rms:.3f} largest {big:.3f}")
+    if "write" in OPT:
+        write(FORMS, head, [dict(zip(head, [n, f"{c:.4f}", f"{q:.4f}", f"{r:.4f}", f"{b:.4f}"])) for r, b, n, c, q in out])
+
+
 def solve(state, items):
     import ladder_climb as lc
 
@@ -239,8 +291,8 @@ def solve(state, items):
     exec(src, tail.__dict__)
     lc.EXE = os.path.abspath(OPT.get("exe", f"{HERE}/ladder/target/release/ladder"))
     os.makedirs(keep, exist_ok=True)
-    tail.OPT.update({"m": str(M), "path": f"{J},{M}", "threads": "1", "tol": "1e-14", "keep": keep,
-                     "table": f"{keep}/settle.csv"})
+    tail.OPT.update({"m": str(M), "path": f"{J},{M}", "threads": "1", "tol": "1e-14", "keep": keep})
+    tail.SETTLE = f"{keep}/settle.csv"  # read when the module is imported, so OPT's `table` would come too late
     a, w, Y, Z = lc.read(state)[2:]
     for item in items:
         wt, l, *more = item.split(":")
@@ -302,6 +354,8 @@ def main():
     a = [x for x in ARGS if not x.startswith("--")]
     if a[:1] == ["solve"] and len(a) > 2 and "keep" in OPT:
         return solve(a[1], a[2:])
+    if a == ["forms"]:
+        return forms()
     if a[:1] == ["low"] and len(a) > 1:
         return low(a[1:])
     if a[:1] == ["wide"] and len(a) > 4:
