@@ -890,6 +890,57 @@ fn main() {
             let p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
             misfit::serve(p, rtol, fine);
         }
+        "resid" => {
+            // the residual of a start before any Newton step: largest per piece and where
+            let s = Sol::load(&a[1]);
+            let dim = kw.get("d").map_or(s.dim, |d| DD::parse(d).unwrap() - f(2.0));
+            let h = kw.get("h").map_or(s.h, |v| DD::parse(v).unwrap()) + f(num("dh", 0.0));
+            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
+            let p = s.turn(sp, dim, h, int("pieces", s.s()), fine, rtol);
+            let mut fr = Vec::new();
+            let maps = p.maps();
+            let e = p.ends(&mut fr, false, rtol).expect("the start cannot be evolved");
+            let r = p.residual(&maps, &e);
+            let sn = p.s();
+            let top = |v: &[DD], g: &Grid| {
+                let i = (0..v.len()).max_by(|a, b| v[*a].hi.abs().total_cmp(&v[*b].hi.abs())).unwrap();
+                if i < g.m - 1 { format!("{:.0e}@{:.2}", v[i].hi.abs(), g.x[i].hi.max(1e-9).ln()) } else { format!("{:.0e}@b{}", v[i].hi.abs(), i + 1 - g.m) }
+            };
+            println!("piece  largest residual @ ln X (or series index b)");
+            for k in 0..sn {
+                println!("{k:3} {}", top(&r[k], &p.g[(k + 1) % sn]));
+            }
+            let m = |k: usize| p.g[(k + 1) % sn].m - 1;
+            let pts = (0..sn).map(|k| big(&r[k][..m(k)])).fold(0.0, f64::max);
+            let ser = (0..sn).map(|k| big(&r[k][m(k)..])).fold(0.0, f64::max);
+            println!("D {} period {} residual {:.3e} (points {pts:.1e} series {ser:.1e})", (p.dim + f(2.0)).hi, (p.h * f(2.0)).to_sci(20), pts.max(ser));
+        }
+        "regrid" => {
+            // the same state on the grid of the keys
+            let s = Sol::load(&a[1]);
+            let (sp, fine, rtol) = (spec(s.sp), num("fine", 0.45), num("rtol", 1e-14));
+            let p = s.turn(sp, s.dim, s.h, int("pieces", s.s()), fine, rtol);
+            p.save(&a[2]);
+        }
+        "diff" => {
+            // where two states differ, per piece, both moved onto the finest grid of the first
+            let (x, y) = (Sol::load(&a[1]), Sol::load(&a[2]));
+            assert!(x.s() == y.s(), "different numbers of pieces");
+            println!("period {} {} difference {:+.6e}", (x.h * f(2.0)).to_sci(16), (y.h * f(2.0)).to_sci(16), ((x.h - y.h) * f(2.0)).hi);
+            let mut cache = Cache::default();
+            let c = cache.get(&x.sp, x.dim, 14);
+            let mut all = 0.0f64;
+            for k in 0..x.s() {
+                let (ux, uy) = (c.take(&x.g[k], &x.u[k]), c.take(&y.g[k], &y.u[k]));
+                let d: Vec<DD> = ux.iter().zip(&uy).map(|(p, q)| *p - *q).collect();
+                let i = (0..d.len()).max_by(|a, b| d[*a].hi.abs().total_cmp(&d[*b].hi.abs())).unwrap();
+                all = all.max(d[i].hi.abs());
+                let at = if i < c.m - 1 { format!("ln X {:.2}", c.x[i].hi.max(1e-9).ln()) } else { format!("series b{}", i + 1 - c.m) };
+                let (pts, ser) = (big(&d[..c.m - 1]), big(&d[c.m - 1..]));
+                println!("{k:3} largest |dU| {:.2e} at {at}; points {pts:.1e} series {ser:.1e}; largest |U| {:.2e}", d[i].hi.abs(), big(&ux));
+            }
+            println!("largest over all pieces {all:.3e}");
+        }
         "predict" => {
             // the polynomial in D through solved states (or, with d=, the line through two at a period p=)
             let s: Vec<Sol> = a[2..].iter().filter(|v| !v.contains('=')).map(|v| Sol::load(v)).collect();
