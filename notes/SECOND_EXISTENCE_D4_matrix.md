@@ -240,3 +240,128 @@ refined A (double-double) removes; it grows with c because P(c, 0) does, so the 
 Each needs the comparison flow (`cone_tail.py`, Statement 2) run along the groups, not around the cycle. Until it is,
 the closing test with these parts is a number of the degrees inside n_c, *numerical evidence*, and the proof of the
 inequality above is conditional on 1 to 3.
+
+## 9. The data class of S, its rows, and the degrees above n_c
+
+**The class.** The group maps act on the coefficients a_j = cosh(jη*) c_j of f = Σ c_j T_j, with η* = 0.215 (η_a = 0.22
+only fixes the basis e_m = T_m / cosh(mη_a)). The sweeps through the first run took data with |a_j| ≤ 1 + e^(−2η* j),
+that is sup ≤ 1 on E_η*. L's output class is sup ≤ 1 on E_η_m, η_m = η* + δ = 0.2156637 (δ = 6.637×10⁻⁴ at 280 groups,
+table of PROOF_STEPS step 6). E_η* lies inside E_η_m, so the class on E_η* is the larger one: S was conservative, but
+its weights have no decay above n_c. The ball's norm is the ℓ¹ sum Σ cosh(nη*)|c_n| (Lemma 21's ‖x̄_i‖_(ℓ¹_η*) ≤ ρ), not
+a sup. The defect ε is enclosed as a sup over the ellipse with η = 0.22 (`cone_defect.py verify`), which contains E_η_m.
+The sweeps now take the class η_m, |a_j| ≤ km_j = (1 + e^(−2η* j)) e^(−(η_m − η*) j), and `close` fails when the η_S
+recorded in S.json is above η_m (for K₂) or above 0.22 (for ε); `close --mutate=eta` plants 0.3 and adds that reason.
+
+**Two bounds of a row.** For f with sup ≤ 1 on E_η and a row K_i, |Σ_j K_ij a_j| ≤ Σ_j |K_ij| km_j (from |c_j| ≤
+2e^(−jη)) and ≤ (Σ_j (K_ij km_j)²)^(1/2) (from the mean of |f|² on the boundary, Parseval); the two components of a
+block are independent functions, and the bounds of the halves add. *Proved* by hand; `cone_rows.py --selftest` takes
+random K and random unit-sup f on E_η for η = 0.215, 0.2156637 and 0.3, and f = T_j / cosh(jη) for which the ℓ² bound is
+met; it exits 0 at 1.0000 of the bound, and `--mutate=shrink` (bound × 0.9) exits 1. The sweeps store Σ_i min(ℓ∞, ℓ²)
+beside the ℓ∞ sums (`S_rows`); the margin is unchanged since the ℓ² norm of an error is at most its weighted ℓ¹ norm.
+`cone_matrix.py stest` checks the stored sums against the definition (`--mutate=rows` exits 1).
+
+**Parseval on the output.** For f with sup ≤ 1 on E_η_m, Σ_j |a_j| ≤ (1 + Σ_{j≥1} km_j²)^(1/2) per component:
+`cone_rows.py --parseval` gives 27.537 over all degrees, 19.047 above 550 (1045.6 summed coefficient by coefficient). So
+the output tail above n_c of data of sup ≤ 1 costs about 19 per component, not 10³. *Proved* by hand (checked
+numerically here).
+
+**Measured on block c = 253, first-run matrices (`I1326-exmat-dh610/r8/`, float64, K = 400, n_c = 550).**
+
+| rows, class | S of the block | ratio to ℓ∞ on E_η* |
+|---|---|---|
+| ℓ∞, E_η* | 5.2159×10⁵ | 1 |
+| ℓ², E_η* | 2.0791×10⁵ | 0.399 |
+| ℓ∞, E_η_m | 5.1821×10⁵ | 0.994 |
+| ℓ², E_η_m | 2.0692×10⁵ | 0.397 |
+
+The ratio 0.397 is of one block; it is not quoted for the whole until the sweep has the worst block. The entries y_j of
+the table (S's column sums at degree j) fall as j^(−1.08) over 400 to 550, because the class has no decay there; 96.4%
+of y_j at degrees 500 to 551 comes from ages a < 10, none from a ≥ 30 (age a: the group c − a of the chain). The part of
+S from the degrees above n_c, extrapolated from that fit, is 3.7×10³ (0.72% of S). *Numerical evidence.*
+
+**Sup growth of the groups, degrees 300 to 550 (lower bounds, E_η_m to E_η_m).** Single-degree data (T_j/cosh(jη), j =
+400, 450, 500, 550, both components) and 8 random unit-sup data, chains of a groups ending at c = 30 to 279
+(`supgrowth2.py`): the largest growth over c is 0.769 (a = 1), 0.592 (2), 0.271 (5), 0.0752 (10), 0.00613 (20), 6.4×10⁻⁴
+(30). Only the degrees 0 and 1 grow (1.27 to 1.38 per group; 5.4 after 10 groups at c = 253). These are lower bounds
+from 24 inputs and cover the degrees ≤ 550 only. The comparison flow's own bound per group is L = 6569, so its a-group
+bound is of no use here. *Numerical evidence*; an upper bound of the growth is *not covered*.
+
+**What this gives for the degrees above n_c, if the growth g_a ≤ 1 held.** The part of the input above n_c, f_high, has
+sup ≤ 1 + Λ_n on E_η_m (Λ_n the Lebesgue constant of the Fourier partial sum of order n = 550, computed by quadrature in
+section 10: 3.828). After a groups its sup is at most g_a (1 + Λ_n), and Parseval (one use, at the end) gives at
+most 2 × 27.54 × g_a (1 + Λ_n) ≤ 270 in the ball's norm, rows above n_c included. Summed over ages 0 to 30, about 3×10³,
+under 1% of S. Not covered: a bound of g_a; the older ages (smoothing by e^(−n_c δ a), then the gain); the low inputs
+whose output lies above n_c at later groups (the matrices do not see that coupling; it belongs in S as an added column
+block); the Volterra terms and the T row on f_high; the columns of I − Aℳ and the rows of ℳ above n_c.
+
+## 10. Transport and integral terms of a group, and the source above n_c
+
+**Structure of a group's map (by reading `Tangent.DN` of cone_linear.py).** Every term of DN stands behind one of the
+integral operators A_k = (s d/ds + k + 1)⁻¹ (f ↦ ∫₀¹ x^k f(xs) dx, a mean of f on the segment from 0 to s, which lies
+inside every E_η), and the multiplication by s (`Basis.S`), except two: b̂ · δq in the q row, and −Z (1 + c) δW (inside
+δc′). With the derivative part of the basis, d/ds((1 − s) f), they make the transport U_T of a group: each component is
+carried along s ↦ 1 − (1 − s) e^(−τ) (τ = T/280) and multiplied by a weight. U − U_T is the integral part V. The weight
+of the q row is w_qq = exp ∫ (b̂ − 1), the weight of the W row e^(−τ), and the coupling w_qW comes from −Z (1 + c).
+`cone_transport.py weights` builds U_T as the window of cone_linear.py with DN replaced by those two terms.
+`cone_transport.py check` applies U_T to q = 1 and compares it with w_qq on the boundary of E_η_m: 5.2×10⁻⁹
+(`--mutate=weight`, w_qq × e^0.02, gives 2.0×10⁻² and exits 1). The coupling w_qW is not checked against a planted case.
+
+**Measured, float64, 4 steps per group (the window of cone_linear.py, not the certified propagator of cone_matrix.py;
+the two agree to 10⁻⁷ in `gcheck`).**
+
+| group | sup of the row sums of w | max η of the image of E_η_m | growth of U on degrees 300 to 550 | r = sup of (U − U_T) x |
+|---|---|---|---|---|
+| 0 | 1.0680 | 0.2149798 | 0.7650 | 1.4×10⁻³ |
+| 100 | 1.0695 | 0.2149798 | 0.7690 | 2.0×10⁻³ |
+| 180 | 1.0509 | 0.2149798 | 0.7632 | 6.3×10⁻³ |
+| 253 | 1.0596 | 0.2149798 | 0.7630 | 3.1×10⁻³ |
+| 279 | 1.0678 | 0.2149798 | 0.7649 | 1.5×10⁻³ |
+
+The sup of the weights is 1.045 to 1.072 over the 20 groups run, above 1. The map s ↦ 1 − (1 − s)e^(−τ) takes E_η_m into
+E_0.21498, a gap Δ₁ = 6.8×10⁻⁴ per group. U and U_T have the same growth on these inputs to three digits. The carried
+function stays high: its part of degree < 300 is below 6×10⁻¹¹ of the input's sup after 12 groups.
+
+**The composite weight W_a** (sup over the boundary of |w_qq| + |w_qW| of the product of a groups' U_T applied to
+constants, every start group, a ≤ 80) grows with a: 1.07, 1.14, 1.36, 1.73, 3.26 at a = 1, 2, 5, 10, 30 (start group
+48), from the coupling and from e^(0.011 a). So a bound by sup|w|^a alone does not decay. What decays is the
+contraction: a function with Fourier frequencies ≥ n and ℓ² norm at most 1 (Parseval, class sup ≤ 1 on E_η_m) has sup at
+most cb_a = e^(−nΔ_a) / (1 − e^(−2Δ_a))^(1/2) on the smaller ellipse E_(η_m − Δ_a) that the a groups map E_η_m into.
+With n = 551 this is 18.6, 9.0, 5.1, 1.87, 0.49, 0.21, 0.028, 0.0041 at a = 1, 2, 3, 5, 8, 10, 15, 20. Also sup ≤ 1 +
+Λ_550 on any ellipse inside E_η_m, with Λ_550 = 3.828 (the Lebesgue constant of the Fourier partial sum of order 550,
+`(1/π)∫₀^π |sin((n + 1/2)t) / sin(t/2)| dt` by a midpoint rule with 2×10⁶ points). G_a = W_a · min(1 + Λ_550, cb_a). The
+inequality L_n ≤ (4/π²) ln n + 1.2706 is not an upper bound: at n = 550 the left side is larger by 1.2×10⁻⁴, at n = 1 by
+0.165. The sequence L_n − (4/π²) ln n decreases from 1.4359 to 1.2703 (Cheney and Price, as cited in Rocky Mountain J.
+Math. 6 (1976) 435; found by a search, the paper itself not read). With 1.4359 one gets 1 + Λ_550 ≤ 4.99, which raises
+G_a at a ≤ 3 by at most 3.4%.
+
+**The source of the integral part.** V acting on a function h of ℓ² class norm ≤ 1 on degrees above n_c is a function of
+sup at most r on E_η_m, again in the class of S (scaled by r). `cone_transport.py tail` bounds r per group by the ℓ² row
+bound of section 9 over the columns of U − U_T: over degrees 300 to 539 of the matrix, and over degrees ≥ 551 by
+continuing the entries of each row as ρ / j, with ρ fitted over 480 to 539. The matrix has no column above 550, and its
+columns 541 to 550 are not those of the operator (sup of V on one degree of unit sup: degree 500, q input 1.4×10⁻⁴; 540,
+1.2×10⁻⁴; 548, 1.0×10⁻⁴ with W input 8.2×10⁻⁴; 550, W input 6.3×10⁻³, against a trend of 3.5×10⁻⁴; group 180), so they
+are left out of the fit. Test of the continuation: the bound over degrees 500 to 539 predicted from degrees 300 to 399
+is 1.00 to 1.2 times the matrix's (13 groups; `--mutate=power`, the entries as j⁻², predicts 0.68 times and exits 1).
+
+| group | 0 | 20 | 60 | 100 | 120 | 140 | 160 | 180 | 200 | 220 | 240 | 253 | 279 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r over degrees ≥ 551 (×10⁻³) | 2.27 | 2.33 | 2.40 | 4.25 | 5.78 | 7.07 | 7.66 | 7.26 | 6.73 | 7.05 | 7.53 | 6.39 | 2.39 |
+
+**Inequality.** Let S_matrix be the sum of the table's rows (the degrees ≤ n_c, section 9). The input above n_c reaches
+the degrees of the table through transport, and the integral part adds sources. With κ = r_max Σ_(a ≥ 1) G_a and
+S_transport = 2 × 27.54 × Σ_a G_a (Parseval at the end, 27.54 for all degrees): S_total ≤ (S_matrix + S_transport) / (1
+− κ). Proof, three lines: the part of the result carried by U_T alone has sup ≤ G_a after a groups, and Parseval turns
+that into a ball norm; what V makes of the carried function in the group a later is a function of sup ≤ r G_a, the same
+class as the input, so the total obeys S ≤ S_matrix + S_transport + κ S; κ < 1 closes it. *Conditional* on: the reading
+of DN above; the float64 W_a (not enclosed; U_T is a four-step window); r from 13 of 280 groups (the maximum is used for
+all; the profile is smooth, 2.3 to 7.7×10⁻³) and from the continuation of the entries above 550; Λ_550 by quadrature.
+
+With the run's values (`cone_transport.py kappa`, exit 0; `--mutate=shrink`, G_a × 0.01, exits 1 because G_a drops below
+the measured growth of section 9 at n = 300): Σ_a G_a ≤ 28.3 (ages 1 to 3 carry 16.6 of it, with the cap 1 + Λ_550),
+κ = 0.217, S_transport = 1.6×10³. S_total is then at most 1.277 × (S_matrix + 1.6×10³), and the closing number 4S²K₂ε
+scales by 1.63. *Numerical evidence* for the inputs, *conditional* for the bound.
+
+**Not covered.** A bound of V on degrees above 550 that does not continue the matrix's entries; r at the 267 groups not
+run; an enclosure of U_T and of W_a; the low inputs whose output lies above n_c at later groups (an added column block
+of S, not built); the T row and the columns of I − Aℳ above n_c; columns 541 to 550 of the truncated matrices differ
+from the operator's (above), which makes S larger, not smaller.
