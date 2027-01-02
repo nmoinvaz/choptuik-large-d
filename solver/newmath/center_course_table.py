@@ -18,7 +18,8 @@ Run from the repository's root as `python3 solver/newmath/center_course_table.py
             missing blobs are fetched in one request
   lines     per D and solution the line in artanh(1/F): slope, start, largest miss
   rivals    the five quantities at D 3.5, 4, 4.5, 5, 6, 8
-  one       the difference in F between solutions k and k+1 at every D, shares 0.15 to 0.85
+  one [--window=lo:hi]
+            the difference in F between solutions k and k+1 at every D, shares 0.15 to 0.85 or lo to hi
   limits [--mutate=planted]
             the line's slope against the solution's number and its limit by three forms; planted data first
   ends      near the reversals: agreement at the same time from the reversal against agreement at the same share
@@ -417,22 +418,23 @@ def rivals():
     return 0
 
 
-def apart(a, b):
-    """the largest difference of F between two rows over the shares of WINDOW"""
+def apart(a, b, window=WINDOW):
+    """the largest difference of F between two rows over the shares of window"""
     x = np.array(SHARES)
-    keep = (x >= WINDOW[0] - 1e-9) & (x <= WINDOW[1] + 1e-9)
+    keep = (x >= window[0] - 1e-9) & (x <= window[1] + 1e-9)
     return float(np.abs(a["rate"] - b["rate"])[keep].max())
 
 
 def one():
     """how far each solution is from the next one, at every D"""
     got = points(load())
-    print(f"largest difference in F between solutions k and k+1 over shares {WINDOW[0]:g} to {WINDOW[1]:g}; "
+    window = tuple(float(v) for v in KW["window"].split(":")) if "window" in KW else WINDOW
+    print(f"largest difference in F between solutions k and k+1 over shares {window[0]:g} to {window[1]:g}; "
           f"* is under {ONE_CURVE:g}")
     ks = range(2, 11)
     print("D        " + " ".join(f"{f'{k}-{k + 1}':>7}" for k in ks) + "   one curve from solution")
     for D, by in sorted(got.items()):
-        d = {k: apart(by[k], by[k + 1]) for k in ks if k in by and k + 1 in by}
+        d = {k: apart(by[k], by[k + 1], window) for k in ks if k in by and k + 1 in by}
         if not d:
             continue
         from_k = None
@@ -532,17 +534,17 @@ def ends():
             out.append((max(same_t), max(same_x), int(keep.sum())) if same_t else (math.nan, math.nan, 0))
         print(f"{D:<8g} {ks[-1]:>3} {len(ks) - 1:>5}  {out[0][0]:10.3f} {out[0][1]:6.3f}  |  {out[1][0]:11.3f} {out[1][1]:6.3f}"
               + ("" if min(out[0][2], out[1][2]) >= 3 else "   (few times)"))
-    for D in (4.0, 5.0):
+    times = (0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0)
+    for D in (4.0, 5.0, 6.0):
         by = got.get(D, {})
         ks = [k for k in sorted(by) if k >= 3]
-        print(f"D {D:g}, solutions {ks}: F at equal time, largest minus smallest")
-        print("  time    " + " ".join(f"{v:6.1f}" for v in (0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0)))
+        print(f"D {D:g}: |difference in F| at equal time between solutions k and k+1; last line: largest minus smallest of {ks}")
+        print(f"  {'time':<13} " + " ".join(f"{v:6.1f}" for v in times))
         for part in ("after", "before"):
-            row = []
-            for v in (0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0):
-                c = [by[k][part][TIMES.index(v)] for k in ks]
-                row.append(max(c) - min(c))
-            print(f"  {part:<7} " + " ".join(f"{v:6.3f}" for v in row))
+            got_at = {k: np.array([by[k][part][TIMES.index(v)] for v in times]) for k in ks}
+            for j, k in zip(ks, ks[1:]):
+                print(f"  {part:<7} {f'{j}-{k}':<5} " + " ".join(f"{v:6.3f}" for v in np.abs(got_at[k] - got_at[j])))
+            print(f"  {part:<7} range " + " ".join(f"{v:6.3f}" for v in np.ptp(np.array(list(got_at.values())), axis=0)))
     return 0
 
 
@@ -589,46 +591,53 @@ def picture():
     for i, (part, title, label) in enumerate((("before", "D = 4: against the time BEFORE the next reversal", "ln T left until the reversal"),
                                               ("after", "D = 4: against the time AFTER the reversal", "ln T passed since the reversal"))):
         head(i, 1, title, "the same states; no division by h")
-        X, Y = axes(svg, LEFT[i], top[1], W, H, (0, 4), (0, 4), label, "rate F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+        X, Y = axes(svg, LEFT[i], top[1], W, H, (0, 4), (0, 5), label, "rate F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
         for k, r in sorted(got[4.0].items()):
-            pts = [(X(0), Y(0))] + [(X(t), Y(F)) for t, F in zip(TIMES, r[part]) if F <= 4 and t < r["half_period"]]
+            pts = [(X(0), Y(0))] + [(X(t), Y(F)) for t, F in zip(TIMES, r[part]) if t < r["half_period"]]
             path(svg, pts, colour(k), title=f"D 4, solution {k}, {part} the reversal")
 
     head(0, 2, "How far each solution is from the next one", f"largest difference in F over shares {WINDOW[0]:g} to {WINDOW[1]:g}; color: the lower of the two")
-    X, Y = axes(svg, LEFT[0], top[2], W, H, (3, 14), (0.001, 3, "log"), "dimension D", "difference in F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    path(svg, [(X(3), Y(ONE_CURVE)), (X(14), Y(ONE_CURVE))], INK_SOFT, 1, "5 4")
-    svg.text(X(14), Y(ONE_CURVE) - 5, f"{ONE_CURVE:g}: one curve", size=11, anchor="end")
+    X, Y = axes(svg, LEFT[0], top[2], W, H, (3, 20), (0.01, 1, "log"), "dimension D", "largest difference in F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    path(svg, [(X(3), Y(ONE_CURVE)), (X(20), Y(ONE_CURVE))], INK_SOFT, 1, "5 4")
+    svg.text(X(3) + 6, Y(0.013), f"under the dashed line ({ONE_CURVE:g}): counted as one curve", size=11)
     for k in range(2, 10):
-        pts = [(D, apart(by[k], by[k + 1])) for D, by in sorted(got.items()) if k in by and k + 1 in by and 3 <= D <= 14]
+        pts = [(D, apart(by[k], by[k + 1])) for D, by in sorted(got.items()) if k in by and k + 1 in by]
         for D, v in pts:
-            marker(svg, "circle", X(D), Y(min(max(v, 0.001), 3)), colour(k), f"D {D:g}, solutions {k} and {k + 1}: {v:.4f}")
+            marker(svg, "circle", X(D), Y(min(max(v, 0.01), 1)), colour(k), f"D {D:g}, solutions {k} and {k + 1}: {v:.4f}")
 
-    head(1, 2, "Slope of the straight line in artanh(1/F)", "shares 0.15 to 0.60; one line per D, against 1 / solution number")
-    X, Y = axes(svg, LEFT[1], top[2], W, H, (0, 0.5), (-1.6, 0), "1 / solution number k", "slope per share", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    head(1, 2, "Slope of the straight line in artanh(1/F)", "shares 0.15 to 0.60, against 1 / number; positive: F falls")
+    X, Y = axes(svg, LEFT[1], top[2], W, H, (0, 0.5), (-0.5, 1.2), "1 / solution number k", "slope per share", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
+    labels = []
     for D in SHOWN:
         by = got.get(D, {})
-        ks = [k for k in sorted(by) if not math.isnan(by[k]["line_slope"]) and -1.6 <= by[k]["line_slope"] <= 0]
+        ks = [k for k in sorted(by) if not math.isnan(by[k]["line_slope"]) and -0.5 <= by[k]["line_slope"] <= 1.2]
         if len(ks) < 2:
             continue
         path(svg, [(X(1 / k), Y(by[k]["line_slope"])) for k in ks], INK_SOFT, 1)
         for k in ks:
             marker(svg, "circle", X(1 / k), Y(by[k]["line_slope"]), colour(k), f"D {D:g}, solution {k}: slope {by[k]['line_slope']:.4f}")
-        svg.text(X(1 / ks[-1]) - 8, Y(by[ks[-1]]["line_slope"]) + 4, f"D {D:g}", size=11, fill=INK, anchor="end")
+        labels.append((Y(by[ks[-1]]["line_slope"]), X(1 / ks[-1]), f"D {D:g}"))
+    y = 0
+    for at, x, name in sorted(labels):
+        y = max(at, y + 12)  # labels at least a line apart
+        svg.line(x - 6, at, x - 34, y, INK_SOFT)
+        svg.text(x - 36, y + 4, name, size=11, fill=INK, anchor="end")
 
-    head(0, 3, "Which quantity is straightest over shares 0.15 to 0.60", "largest miss in F of a straight line, median over solutions 3 and up at each D (lower is straighter)")
-    X, Y = axes(svg, LEFT[0], top[3], 900, H, (3, 12), (0.001, 1, "log"), "dimension D", "largest miss in F", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
-    x = LEFT[0] + 60
+    head(0, 3, "Which quantity is straightest over shares 0.15 to 0.60", "largest miss in F of a straight line, median over the solutions "
+         "3 and up stored at that D (lower is straighter)")
+    X, Y = axes(svg, LEFT[0], top[3], 900, H, (0, len(SHOWN)), (0.02, 1, "log"), "dimension D", "largest miss in F",
+                xfmt=lambda v: "", yfmt=lambda v: f"{v:g}")
+    x = LEFT[0] + 150
     shapes = ("circle", "square", "diamond", "triangle", "cross")
     inks = (SERIES[0], SERIES[1], SERIES[2], SERIES[6], SERIES[9])
+    for i, D in enumerate(SHOWN):
+        by = [r for k, r in got.get(D, {}).items() if k >= 3]
+        svg.text(X(i + 0.5), top[3] + H + 15, f"{D:g} ({len(by)} solutions)", size=11, anchor="middle")
+        for j, (m, shape, ink) in enumerate(zip(MISS, shapes, inks)):
+            v = float(np.median([math.inf if math.isnan(r[m]) else r[m] for r in by]))
+            if math.isfinite(v):
+                marker(svg, shape, X(i + 0.3 + 0.1 * j), Y(min(max(v, 0.02), 1)), ink, f"{NAME[m]}, D {D:g}: {v:.4f}")
     for m, shape, ink in zip(MISS, shapes, inks):
-        pts = []
-        for D, by in sorted(got.items()):
-            v = [math.inf if math.isnan(r[m]) else r[m] for k, r in by.items() if k >= 3]
-            if v and 3 <= D <= 12 and 0.001 <= np.median(v) <= 1:
-                pts.append((D, float(np.median(v))))
-        path(svg, [(X(D), Y(v)) for D, v in pts], ink, 1)
-        for D, v in pts:
-            marker(svg, shape, X(D), Y(v), ink, f"{NAME[m]}, D {D:g}: {v:.4f}")
         marker(svg, shape, x, top[3] + 14, ink, NAME[m])
         svg.text(x + 10, top[3] + 18, NAME[m], size=12, fill=INK)
         x += 120
