@@ -116,20 +116,23 @@ has("the length of a rest", "longer by $0.02$ than that of solution 3", "it beca
 TURN = {(float(r["D"]), int(r["solution"])): float(r["value"]) - (0.02 if mut == "turn" and r["solution"] == "6" else 0) for r in rows("solver/newmath/period_closure.csv") if r["table"] == "beyond" and r["name"] == "one_solution_adds"}; off_ = lambda a, b: max(abs(v - 1) for (D, _), v in TURN.items() if a <= D <= b)
 has("the relation on solutions 5 to 7", "From $D=4$ to $5$ the rule then held for solutions 5 to 7, which were new to it, within $0.017$ of a turn. At $D=6$ and $7$ it is off by up to $0.032$", ok={k for _, k in TURN} == {5, 6, 7} and f"{off_(4, 5):.3f}" == "0.017" and f"{off_(6, 7):.3f}" == "0.032" and abs(TURN[4.0, 5] - 1) > 0.005 < abs(TURN[4.0, 6] - 1))
 PER = {(float(r["D"]), int(r["solution"])): float(r["Delta"]) for r in S if r["best"] == "1"}; law = lambda D: 16 * math.atanh(1 / math.sqrt(D - (0 if mut == "step" else 1))) / (D - 2); less = lambda D, k: 100 * (1 - (PER[D, k + 1] - PER[D, k]) / law(D)); BEY = {(r["D"], r["solution"]): 100 * float(r["value"]) / law(float(r["D"])) for r in rows("solver/newmath/period_closure.csv") if r["table"] == "beyond" and r["name"] == "step_below_formula"}
-has("the step of the period", "comes within $1\\%$ of the amount by which the period grows from the fifth solution to the sixth", "From solution 6 to 7 they are $0.4\\%$ below it at $D=6$ and $0.5\\%$ at $D=7$", "In four dimensions the steps are about $30\\%$ below it, in five $9$ to $10\\%$", "From solution 5 to 6 they are $3\\%$ below it at $D=10$", "At $D=20$, where the rests are short, they settle $9\\%$ below it",
-    ok=all(0 < less(D, 5) < 1 and less(D, 2) > less(D, 3) > less(D, 5) for D in (6.0, 7.0)) and f"{BEY['6', '7']:.1f} {BEY['7', '7']:.1f}" == "0.4 0.5" and all(abs(less(4.0, k) - 30) < 1.2 for k in (2, 3, 4, 5)) and {round(less(5.0, k)) for k in (2, 3, 4, 5)} == {9, 10} and f"{less(10.0, 5):.0f}" == "3" and less(10.0, 2) < less(10.0, 3) < less(10.0, 4) < less(10.0, 5) and all(round(less(20.0, k)) == 9 for k in range(5, 11)))
+has("the step of the period", "comes within $1\\%$ of the amount by which the period grows from the fifth solution to the sixth", "From solution 6 to 7 they are $0.4\\%$ below it at $D=6$ and $0.5\\%$ at $D=7$", "In four dimensions the steps are about $30\\%$ below it, in five $9$ to $10\\%$", "From $D=10$ on they move away from it as the number grows. From solution 5 to 6 they are $3\\%$ below it at $D=10$", "At $D=20$, where the rests are short, they settle $9\\%$ below it",
+    ok=all(0 < less(D, 5) < 1 and less(D, 2) > less(D, 3) > less(D, 5) for D in (6.0, 7.0)) and f"{BEY['6', '7']:.1f} {BEY['7', '7']:.1f}" == "0.4 0.5" and all(abs(less(4.0, k) - 30) < 1.2 for k in (2, 3, 4, 5)) and {round(less(5.0, k)) for k in (2, 3, 4, 5)} == {9, 10} and f"{less(10.0, 5):.0f}" == "3" and all(a < b for D in {d for d, _ in PER if 10 <= d < 20} for v in [[less(D, k) for k in range(2, 11) if (D, k) in PER and (D, k + 1) in PER]] for a, b in zip(v, v[1:])) and all(round(less(20.0, k)) == 9 for k in range(5, 11)))
 
 
 def tails(k):
-    """the rates at which 1 - |g| falls after a reversal and rises before the next, in solution k at D = 4: straight lines through its logarithm where it is between 0.003 and 0.05"""
+    """the rates at which 1 - |g| falls after a reversal and rises before the next, in solution k at D = 4: straight lines through its logarithm where it is between 0.003 and 0.05.
+    Then 1 - |g| over the sum of the two parts, each from Eq. (5) with nothing fitted, at 0.25, 0.6, 0.7 and 0.8 of the half period"""
     Q = sorted((float(r["s"]), math.sqrt(2) * float(r["rate"]), float(r["half_period"])) for r in rows("solver/newmath/cone_waves.csv") if r["D"] == "4" and r["solution"] == str(k)); h = Q[0][2]; full = sorted({round(a + h * i, 7): b * (-1) ** i for i in range(-3, 4) for a, b, _ in Q}.items())
     z0 = min((a - b * (c - a) / (d - b) for (a, b), (c, d) in zip(full, full[1:]) if b < 0 <= d), key=abs); inside = [(a - z0, 1 - b) for a, b in full if 0.3 < a - z0 < h - 0.3]; low_ = min(inside, key=lambda v: v[1])[0]
     fit = lambda p: np.polyfit([x for x, _ in p], [math.log(y) for _, y in p], 1)[0]
-    return -fit([v for v in inside if 0.003 < v[1] < 0.05 and v[0] < low_]), fit([v for v in inside if 0.003 < v[1] < 0.05 and v[0] > low_])
+    A, B_, C_ = math.log(2) / 2 / (root + 1), math.log(2) / 2 / (root - 1), -1 / (root ** 2 - 1); old = lambda x: math.exp(-2 * (root + 1) * (x - B_ - C_ * math.log(1 + 1 / root))); new = lambda x: math.exp(2 * (root - 1) * (x + A - C_ * math.log(1 - 1 / root)))
+    over = [v[1] / (old(v[0]) + new(v[0] - h)) for part in (0.25, 0.6, 0.7, 0.8) for v in [min(inside, key=lambda q: abs(q[0] - part * h))]]
+    return -fit([v for v in inside if 0.003 < v[1] < 0.05 and v[0] < low_]), fit([v for v in inside if 0.003 < v[1] < 0.05 and v[0] > low_]), over
 
 
-two = [tails(k) for k in (3, 4, 5, 6)]; root = math.sqrt(4 if mut == "tail" else 3)
-has("the two parts within a rest", "In four dimensions they are $5.46$ and $1.46$. In solutions 3 to 6 we measured $5.4$ and $1.5$ to $1.6$", ok=f"{2 * (root + 1):.2f} {2 * (root - 1):.2f}" == "5.46 1.46" and {f"{a:.1f}" for a, _ in two} == {"5.4"} and {f"{b:.1f}" for _, b in two} == {"1.5", "1.6"})
+root = math.sqrt(4 if mut == "tail" else 3); two = [tails(k) for k in (3, 4, 5, 6)]
+has("the two parts within a rest", "In four dimensions they are $5.46$ and $1.46$. In solutions 3 to 6 we measured $5.4$ and $1.5$ to $1.6$", "Where both parts are smallest, a small wave is seen besides them", ok=f"{2 * (root + 1):.2f} {2 * (root - 1):.2f}" == "5.46 1.46" and {f"{a:.1f}" for a, _, _ in two} == {"5.4"} and {f"{b:.1f}" for _, b, _ in two} == {"1.5", "1.6"} and all(abs(q[0] - 1) > 0.2 and max(abs(v - 1) for v in q[1:]) < 0.08 for _, _, q in two[1:]))
 
 
 def kol(d, c, th):
