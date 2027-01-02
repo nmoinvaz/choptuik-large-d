@@ -71,10 +71,10 @@ def draw(rows, labels, title, subtitle, sources):
 
 
 FIGURES = [
-    ("tune_three_same5.svg", "tune_three_same5.csv", same_labels, "The same data, about 4.8 % from solution 2: one, two and three numbers tuned",
+    ("tune_three_same5.svg", "tune_three_same5.csv", same_labels, "The same data, larger shape: one, two and three numbers tuned",
      "same smooth shape added to solution 2 in all; percent: how far the tuned starting data are off (the curves are field distances, smaller)",
      "rows: data/tune_three_same5.csv, data/tune_three_runs.csv"),
-    ("tune_three_same.svg", "tune_three_same.csv", same_labels, "The same data, about 2.5 % from solution 2: one, two and three numbers tuned",
+    ("tune_three_same.svg", "tune_three_same.csv", same_labels, "The same data, smaller shape: one, two and three numbers tuned",
      "same smooth shape added to solution 2 in all; percent: how far the tuned starting data are off (the curves are field distances, smaller)",
      "rows: data/tune_three_same.csv, data/tune_three_runs.csv"),
     ("tune_three.svg", "tune_three_distance.csv", near_labels, "Collapse data near solution 2: how long each stays near it",

@@ -2,10 +2,10 @@
 
 Status: numerical evidence.
 
-From the same starting data, three tuned numbers hold a collapse near solution 2 far longer than one or two. With data
-2.5 % off, one number stays to s = 2.2, two to 4.3 and three to 19.7, with the end point tuned each time. At 4.8 % the
-values are 1.9, 3.5 and 12.2. Data 25 % off stay 4.4 half periods with three numbers. A single Gaussian was not
-reached.
+From the same starting data, three tuned numbers hold a collapse near solution 2 far longer than one or two. One number
+stays to s = 2.2, two to 4.3 and three to 19.7, with the end point tuned each time. The tuned data are 1.2, 2.2 and
+2.5 % off. At twice the size of the added shape the values are s = 1.9, 3.5 and 12.2, from 3.5, 4.5 and 4.8 % off.
+Data 25 % off stay 4.4 half periods with three numbers. A single Gaussian was not reached.
 
 ![the same data with one, two and three tuned numbers](../solver/newmath/tune_three_same5.svg)
 
@@ -31,7 +31,7 @@ give the two sets below (`data/tune_three_runs.csv`).
 - One and two numbers stop because a mode that is not tuned holds part of the data and grows. Three numbers leave only
   because the first number is known to a finite precision.
 
-![the same data at 2.5 %, with a second set of three shapes](../solver/newmath/tune_three_same.svg)
+![the smaller size, with a second set of three shapes](../solver/newmath/tune_three_same.svg)
 
 ### The rates at which one- and two-number runs leave
 
