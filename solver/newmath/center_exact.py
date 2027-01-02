@@ -9,7 +9,7 @@ Run from the repository's root as `python3 solver/newmath/center_exact.py CMD`. 
   steady [--mutate=source]     a constant rate against phi_tail of rest_wave.py, a slow drift against the second function of rest_gain_held.py. source: n/2 of the wave equation 1 % too large
   check  [--mutate=cone|drift|push|loop]  from the stored courses: the gains and the two sides of center_exact.csv again, within 2e-3, and the verdicts of the note. cone: the center placed 0.05 off
                                against the light cone. drift: the change of the rate left out. push: the size of each push 20 % too large.
-                               loop: the finite part of the flux to the light cone with the wrong sign. Two minutes
+                               loop: the loop around the light cone counted the other way round. Two minutes
   table                        center_exact.csv from the stored courses, and the note's tables as markdown. The rows `solved` are kept
   solved DIR                   y - 1 from the center against the solved field at ln(r/T) = 0.6, 1 and 1.5, and v from both; rows `solved`. DIR holds NAME.txt of flow_period with
                                NAME.trk and NAME.met, the outputs of its commands track and metric, NAME = s4_5 for solution 4 at D 5
@@ -424,7 +424,7 @@ class Reading:
         V, a = -X - T, (np.arange(N) + 0.5) * 2 * np.pi / N
         far = V * np.exp(1j * a)
         (P, _, PT), (J, _, JT) = self.psi(np.full(N, x), (-far - T) / self.rn - self.L(x)), self.test(far, math.log(V) + 1j * a, far + 2 * T)
-        return np.sum(-(P * JT - J * PT) * 1j * far) * 2 * np.pi / N / self.to / (np.exp(-2j * np.pi * self.lam) - (-1 if MUT == "loop" else 1))
+        return np.sum(-(P * JT - J * PT) * 1j * far) * 2 * np.pi / N / self.to / (np.exp(-2j * np.pi * self.lam * (-1 if MUT == "loop" else 1)) - 1)
 
     def closed(self, z=1.0, cut=0.55, start=0.05):
         return self.C(start, cut, z) + self.K(cut, z)
