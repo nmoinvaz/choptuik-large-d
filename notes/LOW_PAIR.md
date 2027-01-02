@@ -71,7 +71,21 @@ with 16 powers fewer the exact root 0 is off by 0.011 at solution 15, and those 
 
 ## Winding count
 
-The count is running.
+`mode_field_dd.py walk` counts the rates of solution 23 right of a line in one rectangle, with |Im| ≤ 1.0716 ω. It does
+not use the list of roots it is compared with, which came from the secant method. The table is `low_pair_count.csv`.
+
+| line, Re | counted | listed right of it | of these in one period | growing pairs |
+|---|---|---|---|---|
+| 0.003 | 44 | 44 | 42 | 21 |
+| −0.02 | 49 | 49 | 46 | 21 |
+
+One period is −ω < Im ≤ ω, which leaves out second copies of a rate. So solution 23 has 21 growing pairs, not 22.
+
+The line at −0.02 takes in four more rates in one period: the exact roots 0 and iω, and the slowest pair. So nothing
+else lies between −0.02 and 0.003. A walk against the list with one root taken out fails, 44 counted and 43 listed.
+
+The block of the count, J = 210 and M = 33, is coarser than the finest in the tables. The slowest pair is at −0.0049
+there and at −0.0057 on the finest, and the second pair at 0.5291 and 0.5279.
 
 ## Where it tends
 
