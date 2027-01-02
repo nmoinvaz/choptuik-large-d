@@ -4,7 +4,7 @@ Branch wip/i1326-held5, raw folder `I1326-held5-dh370` (raw3 1d6c84f). Machine d
 computed. Status words as in AGENTS.md. Started 2027-01-02 08:18 UTC. Round 2 (rebase, rewritten D 5 gain, far reading)
 12:12 to 13:40 UTC.
 
-## Round 3 (after t5's last step; 2027-01-02 13:37 to 14:50 UTC; branch rebased onto origin/main e03814547)
+## Round 3 (last step of the line; 2027-01-02 13:37 to 14:50 UTC; branch rebased onto origin/main e03814547)
 
 ```
 distance of the whole sum (flip_wave, curve 5) from the measured gain, complex plane, D 5; # = 0.1, the bar is 0.12 (one #)
