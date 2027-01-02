@@ -18,8 +18,8 @@ up/n30_M65.txt of states/n25_30.tar.xz (I1326-law2-mm5).  python-flint at 400 bi
   miss_share.py check STATES data/miss_share.csv [--mutate=conj|order|half]
 
 run writes one row per solution, M and order N, with N from the state's J + 1 to 1.2 times it (lower orders can read high: 0.07
-at solution 20 with 0.85 times).  With --keep=DIR several run processes share the work, and a last run writes the table from the parts
-that are there.
+at solution 20 with 0.85 times).  With --keep=DIR several run processes share the work, and --procs=0 computes nothing
+and writes the table from the parts that are there.
 share_plain is the same pair of derivatives read in coordinates that keep the size over the law and the rest of the phase at the
 solution's own values, instead of interpolating them between solutions.
 check needs the planted shares 0 and 0.5, the derivatives against finite differences of the recursion, stored rows again, and the
@@ -308,9 +308,13 @@ def job(j):
 
 def run(states, path):
     jobs = [(states, k, M) for k in SOLUTIONS for M in harmonics(k)]
-    jobs.sort(key=lambda j: (j[1], j[2]))  # cheapest first, so that a run that is stopped still leaves the lower solutions
-    with multiprocessing.get_context("fork").Pool(int(OPT.get("procs", 3))) as pool:
-        done = pool.map(job, jobs, chunksize=1)
+    # cheapest first, but 15 and 20 ahead of 7 to 14, so that a run that is stopped still has them
+    jobs.sort(key=lambda j: ({15: 6.3, 20: 6.6}.get(j[1], j[1]), j[2]))
+    procs = int(OPT.get("procs", 3))
+    done = []
+    if procs:
+        with multiprocessing.get_context("fork").Pool(procs) as pool:
+            done = pool.map(job, jobs, chunksize=1)
     if "keep" in OPT:
         parts = [f"{OPT['keep']}/k{k}_M{M}.csv" for _, k, M in jobs]
         missing = [p for p in parts if not os.path.exists(p)]

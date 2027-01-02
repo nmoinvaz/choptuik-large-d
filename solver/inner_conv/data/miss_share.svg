@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="518" viewBox="0 0 860 518" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="860" height="518" fill="#fcfcfb"/>
+<text x="16.0" y="26.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Backward wave over turning wave in the misfit, at each solution</text>
+<text x="16.0" y="42.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Blue: read at the solution, with the range over orders and harmonics (filled: range below 0.03; open: not settled). Orange: from the field at the center.</text>
+<line x1="70.0" y1="94.0" x2="70.0" y2="434.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="449.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="251.0" y1="94.0" x2="251.0" y2="434.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="251.0" y="449.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="431.9" y1="94.0" x2="431.9" y2="434.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="431.9" y="449.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="612.9" y1="94.0" x2="612.9" y2="434.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="612.9" y="449.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="793.8" y1="94.0" x2="793.8" y2="434.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="793.8" y="449.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="70.0" y1="434.0" x2="830.0" y2="434.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="438.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="366.0" x2="830.0" y2="366.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="370.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="70.0" y1="298.0" x2="830.0" y2="298.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="302.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.4</text>
+<line x1="70.0" y1="230.0" x2="830.0" y2="230.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="234.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.6</text>
+<line x1="70.0" y1="162.0" x2="830.0" y2="162.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="166.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.8</text>
+<line x1="70.0" y1="94.0" x2="830.0" y2="94.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="98.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
+<line x1="70.0" y1="434.0" x2="830.0" y2="434.0" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="94.0" x2="70.0" y2="434.0" stroke="#52514e" stroke-width="1"/>
+<text x="450.0" y="468.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">solution number</text>
+<text x="32.9" y="264.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.9 264.0)">backward wave over turning wave</text>
+<line x1="106.2" y1="362.6" x2="142.4" y2="325.3" stroke="#eb6834" stroke-width="2"/>
+<line x1="142.4" y1="325.3" x2="178.6" y2="300.2" stroke="#eb6834" stroke-width="2"/>
+<line x1="178.6" y1="300.2" x2="214.8" y2="281.2" stroke="#eb6834" stroke-width="2"/>
+<line x1="214.8" y1="281.2" x2="251.0" y2="266.2" stroke="#eb6834" stroke-width="2"/>
+<line x1="251.0" y1="266.2" x2="287.1" y2="253.9" stroke="#eb6834" stroke-width="2"/>
+<line x1="287.1" y1="253.9" x2="323.3" y2="243.5" stroke="#eb6834" stroke-width="2"/>
+<line x1="323.3" y1="243.5" x2="359.5" y2="234.6" stroke="#eb6834" stroke-width="2"/>
+<line x1="359.5" y1="234.6" x2="395.7" y2="226.8" stroke="#eb6834" stroke-width="2"/>
+<line x1="395.7" y1="226.8" x2="431.9" y2="220.0" stroke="#eb6834" stroke-width="2"/>
+<line x1="431.9" y1="220.0" x2="468.1" y2="214.0" stroke="#eb6834" stroke-width="2"/>
+<line x1="468.1" y1="214.0" x2="504.3" y2="208.6" stroke="#eb6834" stroke-width="2"/>
+<line x1="504.3" y1="208.6" x2="612.9" y2="195.5" stroke="#eb6834" stroke-width="2"/>
+<line x1="612.9" y1="195.5" x2="793.8" y2="180.0" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="100.7" y="357.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 1: from the center 0.210</title></g>
+<line x1="106.2" y1="289.6" x2="106.2" y2="322.9" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="106.2" cy="322.9" r="5.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>solution 1, omega 3.822: read 0.327, from 0.327 to 0.425</title></circle>
+<g><rect x="136.9" y="319.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 2: from the center 0.320</title></g>
+<line x1="142.4" y1="298.9" x2="142.4" y2="359.9" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="142.4" cy="298.9" r="5.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>solution 2, omega 4.200: read 0.397, from 0.218 to 0.397</title></circle>
+<g><rect x="173.1" y="294.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 3: from the center 0.394</title></g>
+<line x1="178.6" y1="286.9" x2="178.6" y2="317.2" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="178.6" cy="317.2" r="5.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>solution 3, omega 4.536: read 0.344, from 0.344 to 0.433</title></circle>
+<g><rect x="209.3" y="275.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 4: from the center 0.449</title></g>
+<line x1="214.8" y1="269.4" x2="214.8" y2="288.2" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="214.8" cy="269.5" r="5.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>solution 4, omega 4.838: read 0.484, from 0.429 to 0.484</title></circle>
+<g><rect x="245.5" y="260.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 5: from the center 0.494</title></g>
+<line x1="251.0" y1="257.0" x2="251.0" y2="270.1" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="251.0" cy="269.7" r="5.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>solution 5, omega 5.116: read 0.483, from 0.482 to 0.521</title></circle>
+<g><rect x="281.6" y="248.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 6: from the center 0.530</title></g>
+<line x1="287.1" y1="247.4" x2="287.1" y2="253.7" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="287.1" cy="253.7" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 6, omega 5.373: read 0.530, from 0.530 to 0.549</title></circle>
+<g><rect x="317.8" y="238.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 7: from the center 0.560</title></g>
+<line x1="323.3" y1="236.2" x2="323.3" y2="241.8" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="323.3" cy="240.9" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 7, omega 5.614: read 0.568, from 0.565 to 0.582</title></circle>
+<g><rect x="354.0" y="229.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 8: from the center 0.587</title></g>
+<line x1="359.5" y1="227.1" x2="359.5" y2="232.6" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="359.5" cy="231.8" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 8, omega 5.841: read 0.595, from 0.592 to 0.609</title></circle>
+<g><rect x="390.2" y="221.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 9: from the center 0.609</title></g>
+<line x1="395.7" y1="219.8" x2="395.7" y2="223.7" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="395.7" cy="219.8" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 9, omega 6.057: read 0.630, from 0.619 to 0.630</title></circle>
+<g><rect x="426.4" y="214.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 10: from the center 0.629</title></g>
+<line x1="431.9" y1="213.0" x2="431.9" y2="217.4" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="431.9" cy="213.4" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 10, omega 6.262: read 0.649, from 0.637 to 0.650</title></circle>
+<g><rect x="462.6" y="208.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 11: from the center 0.647</title></g>
+<line x1="468.1" y1="206.8" x2="468.1" y2="209.5" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="468.1" cy="208.4" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 11, omega 6.459: read 0.663, from 0.660 to 0.668</title></circle>
+<g><rect x="498.8" y="203.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 12: from the center 0.663</title></g>
+<line x1="504.3" y1="199.2" x2="504.3" y2="201.8" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="504.3" cy="201.3" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 12, omega 6.648: read 0.684, from 0.683 to 0.691</title></circle>
+<g><rect x="607.4" y="190.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 15: from the center 0.702</title></g>
+<line x1="612.9" y1="186.4" x2="612.9" y2="189.2" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="612.9" cy="189.2" r="5.5" fill="#2a78d6" stroke="#2a78d6" stroke-width="2"><title>solution 15, omega 7.178: read 0.720, from 0.720 to 0.728</title></circle>
+<g><rect x="788.3" y="174.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>solution 20: from the center 0.747</title></g>
+<line x1="793.8" y1="170.7" x2="793.8" y2="210.9" stroke="#2a78d6" stroke-width="2"/>
+<circle cx="793.8" cy="172.3" r="5.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="2"><title>solution 20, omega 7.963: read 0.770, from 0.656 to 0.774</title></circle>
+<text x="16.0" y="506.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Infinite D: miss_share.py; miss_share.csv</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="506" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
