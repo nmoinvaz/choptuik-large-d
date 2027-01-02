@@ -74,8 +74,10 @@ Raw: choptuik-large-d-raw3 `I1326-timing-rpi5/`.
 
 ## Not done
 
-- Solution 6 at D 5.5: still solving, detached, about 325 s per Newton step in half steps. It stops by itself after 8
-  steps and may end unconverged. The raw folder's NEXT.md says how to add it.
+- Solution 6 at D 5.5: left out. The solver ended NOT SOLVED after 7 steps, with residual 1.4×10⁻¹⁹ and a last
+  correction of 2.2×10⁻¹⁵ against its bar of 10⁻¹⁷. Reading it would mean loosening that bar after the fact, so it
+  was not read. The D 5.5 verdict does not depend on it: solutions 4 and 5 already differ by 1.9 %. The state is in the
+  raw folder under `unconverged/`.
 - Solution 3 at D 5.5: not run. Its core is too large to change the reading.
 - Solutions 2 at D other than 4, and solutions past 6, were not read.
 
