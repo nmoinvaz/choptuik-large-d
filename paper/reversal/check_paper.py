@@ -2,8 +2,9 @@
 """check_paper.py [--mutate=NAME]: the numbers printed in main.tex against the files of the repository, exit 1 on a miss.
 Every decimal number, and every whole one of two or more digits, must be covered by a check here.  What it does not see: words.
 Mutations, each must fail: digit, extra, cite, period (solution 6), rest (the bound of a rest, 0.8 for 0.9), area (the exact area with D in place of D - 1), miss (solution 6's area), residue (1/sqrt(D - 2)), delta (solution 6's distance),
-path (the way inward with D - 2), scaled (one curve 5 % higher), program (the two programs' distances), plane (the continuation to complex time), sign (the field of Fig. 1 upside down), length (the extra direction of Fig. 3 half as curved)"""
+path (the way inward with D - 2), scaled (one curve 5 % higher), program (the two programs' distances), plane (the continuation to complex time), sign (the field of Fig. 1 upside down), length (the extra direction of Fig. 3 half as curved), spots (the singularities of Fig. 5 one tenth farther from real time); rest, path and residue also reach Figs. 1, 4 and 6"""
 import csv
+import importlib.util
 import math
 import re
 import subprocess
@@ -36,7 +37,6 @@ at = lambda p, x: next(b + (x - a) / (c - a) * (d - b) for (a, b), (c, d) in zip
 field, speed_ = shape("rest.svg", "polyline"); field = [(x, -y if mut == "sign" else y) for x, y in field]; zero = (max(y for _, y in speed_) + min(y for _, y in speed_)) / 2; unit = zero - min(y for _, y in speed_)
 slopes = [((at(field, x + 2) - at(field, x - 2)) / 4, (zero - at(speed_, x)) / unit) for x in range(50, 314, 3)]; big = max(abs(a) for a, _ in slopes)      # y runs down: a falling field has a positive slope
 say(max(abs(a / big - b) for a, b in slopes) < 0.06, "Fig. 1: the field changes at the rate drawn below it, and falls where the rate is positive")
-wide = [tuple(map(float, q)) for q in re.findall(r'<rect x="([\d.]+)" y="18" width="([\d.]+)"[^>]*fill="#ece8dd"', (HERE / "rest.svg").read_text(encoding="utf-8"))]; say(len(wide) == 4 and abs((wide[1][1] + wide[2][1]) / (wide[3][0] - wide[1][0]) - 0.74) < 0.006 and "solution 4 for $74\\%$" in tex, "Fig. 1: the shaded part of a period is the share of rest in the text")
 glass = shape("exact.svg", "polygon")[1]; turn = next(p for p in shape("exact.svg", "polyline") if 360 < p[0][0] < 440 and len(p) > 50); right = glass[:len(glass) // 2]; mid = (max(x for x, _ in glass) + min(x for x, _ in glass)) / 2
 length = [(x - mid) ** (0.5 if mut == "length" else 1) for x, _ in right]; drawn = [at(sorted((b, a) for a, b in turn), y) for _, y in right[1:-1]]; top, px = max(a for a, _ in turn), 64 / 2.4      # field sqrt 2 phi = -(s/n) ln(length), zero at the shortest
 say(max(abs((top - a) / px - math.sqrt(3) / 2 * math.log(v / min(length))) for a, v in zip(drawn, length[1:-1])) < 0.03, "Fig. 3: the field is minus the logarithm of the extra direction's length, times sqrt(D - 1)/(D - 2)")
@@ -53,6 +53,7 @@ for k, q in WAVE.items():
 three = sorted((float(r["D"]), float(r["share_at_rest"])) for r in rows("solver/newmath/reversal_switch_swing.csv") if r["solution"] == "3")
 has("the rests", "We say that they rest while $|g|>0.9$", "(shaded: $|g|>0.9$)", "Solution 2 rests for $49\\%$ of the time, solution 4 for $74\\%$ and solution 6 for $82\\%$", "from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$",
     ok=SH[1] == 0 and [f"{100 * SH[k]:.0f}" for k in (2, 4, 6)] == ["49", "74", "82"] and f"{three[0][0]:.4f}" == "3.0017" and min(v for D, v in three if D <= 7) > 0.5 and max(v for D, v in three if D > 7.5) < 0.5)
+wide = [tuple(map(float, q)) for q in re.findall(r'<rect x="([\d.]+)" y="18" width="([\d.]+)"[^>]*fill="#ece8dd"', (HERE / "rest.svg").read_text(encoding="utf-8"))]; say(len(wide) == 4 and abs((wide[1][1] + wide[2][1]) / (wide[3][0] - wide[1][0]) - SH[4]) < 0.004, "Fig. 1: the shaded part of a period is solution 4's share of rest")
 exact = lambda D: 2 * math.atanh(1 / math.sqrt(D - (0 if mut == "area" else 1))); AR = {}
 for r in rows("solver/newmath/reversal.csv"):
     if r["kind"] == "rt" and r["w"] and r["solution"] != "1": AR[int(r["solution"]), round(float(r["D"]), 4)] = float(r["w"])
@@ -69,6 +70,22 @@ off_path = defaultdict(list); [off_path[r["solution"]].append(abs(math.log(float
 SS = [r for r in rows("solver/newmath/flow_shell_states.csv") if r["rays"] != "0"]; most = lambda lo, hi: max(float(r["max"]) for r in SS if lo <= float(r["D"]) <= hi and r["solution"] in "456"); gap = (lambda s, N=20000: sum(1 / ((1 - g * g) * (s + g)) for g in (-(i + 0.5) / N / s for i in range(N))) / N / s)(math.sqrt(3))
 has("the path inward", "in solutions 3 to 6 within $2\\%$ in radius, from the light cone to $1.5$ times the radius of the core", "Solution 2 misses the path by up to $3.5\\%$", "from $D=4$ to $6$. At $D=3.5$ and $3.7$ it fails near the core, by about $11\\%$ and $5\\%$", "its zero follows later by $0.47$ in $\\tau$", "The dots end at $1.5$ times the radius of the core",
     ok=max(max(off_path[k]) for k in "3456") < 0.02 and f"{100 * max(off_path['2']):.1f}" == "3.5" and most(4, 6) < 0.02 and f"{most(3.5, 3.5):.2f}" == "0.11" and f"{most(3.7, 3.7):.2f}" == "0.05" and f"{gap:.2f}" == "0.47")
+
+
+def scales(f, log=False):
+    """value of a pixel along and across, from the tick labels of a drawn figure"""
+    T = [(float(x), float(y), at_, float(s.replace("−", "-"))) for x, y, at_, s in re.findall(r'<text x="([\d.]+)" y="([\d.]+)" font-size="11.5" fill="[^"]*" text-anchor="(middle|end)">([−\d.]+)</text>', (HERE / f).read_text(encoding="utf-8"))]
+    X_, Y_ = sorted((x, v) for x, _, a, v in T if a == "middle"), sorted((y - 4, math.log(v) if log else v) for _, y, a, v in T if a == "end"); go = lambda p: lambda q: p[0][1] + (q - p[0][0]) * (p[-1][1] - p[0][1]) / (p[-1][0] - p[0][0]); return go(X_), go(Y_)
+
+
+spec = importlib.util.spec_from_file_location("figures", HERE / "plot_figures.py"); FIG = importlib.util.module_from_spec(spec); spec.loader.exec_module(FIG); WHO = {v: k for k, v in FIG.P.COL.items()}
+circles = lambda f: [(float(x), float(y), float(r), WHO[c]) for x, y, r, c in re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="(#\w+)"', (HERE / f).read_text(encoding="utf-8")) if c in WHO]
+go, up = scales("path.svg", log=True); drawn_ = [(go(x), up(y), r, k) for x, y, r, k in circles("path.svg")]; way = [(go(x), up(y)) for x, y in shape("path.svg", "polyline")[0]]; formula = lambda v: flip_shell.curve(v, s=math.sqrt(2 if mut == "path" else 3)); SHELL = defaultdict(list); [SHELL[int(r["solution"])].append((float(r["clock"]), math.log(float(r["X"])))) for r in rows("solver/newmath/flip_shell.csv")]
+say(len(drawn_) > 25 and all(min(math.hypot(a - u, b - v) for u, v in SHELL[k]) < 0.02 for a, b, _, k in drawn_) and all(abs(formula(a) - b) < 0.03 for a, b in way if a > 0) and sorted(k for *_, r, k in drawn_ if r > 4) == [3, 4, 5, 6] and all(abs(b - min(v for _, v in SHELL[k])) < 0.02 for _, b, r, k in drawn_ if r > 4), "Fig. 4: dots from the file, the large ones farthest in, and the line of the exact path")
+import numpy as np  # noqa: E402
+look = FIG.P.pixels(FIG.P.PICTURE.findall((HERE / "plane.svg").read_text(encoding="utf-8"))[0]).astype(int).sum(2); half_ = look.shape[0] // 2; low = [np.argwhere(q == q.min()).mean(0) for q in (look[:half_], look[half_:])]; apart = (low[1][0] + half_ - low[0][0]) * 1.2 / look.shape[1] / 2; dist_ = next(float(r["delta"]) for r in rows("solver/newmath/center_pole.csv") if r["solution"] == "4" and float(r["D"]) == 4) * (1.1 if mut == "spots" else 1)
+say(abs(apart - dist_) < 0.004 and abs(low[0][1] - low[1][1]) < 2, f"Fig. 5: the two darkest places lie {apart:.3f} from real time, one above the other")
+go, up = scales("residue.svg"); seen = [(go(x), up(y), k) for x, y, _, k in circles("residue.svg") if y > 50 or x < 150]; say(len(seen) > 20 and {k for *_, k in seen} == set(range(1, 7)) and all(abs(b * math.sqrt(a - (2 if mut == "residue" else 1)) - 1) < 0.035 for a, b, _ in seen), "Fig. 6: every dot within 3.5 % of 1/sqrt(D - 1), all six solutions")
 P = [r for r in rows("solver/newmath/center_pole.csv")]; clean = [r for r in P if float(r["reach"]) >= 14 and float(r["strength_error"]) < 0.01]; to = lambda r: math.sqrt((float(r["D"]) - 1) / (float(r["D"]) - 2)) if mut == "residue" else 1; off = sorted(abs(float(r["strength"]) * to(r) - 1) for r in clean); med = off[len(off) // 2]
 has("the residue", "in $250$ of $296$ computed cases, from $D=3.000006$ to $11$", "The median difference from Eq.~\\eqref{eq:residue} is $0.005\\%$ and the largest $3\\%$", "The other $46$ cases", "It agrees within $1.3\\%$", ok=len(clean) == 250 and len(P) == 296 and f"{100 * med:.3f}" == "0.005" and f"{100 * off[-1]:.0f}" == "3" and f"{100 * max(abs(float(r['strength_fraction']) - 1) for r in clean):.1f}" == "1.3" and min(float(r["D"]) for r in clean) < 3.0000065 and max(float(r["D"]) for r in clean) == 11)
 best = {}

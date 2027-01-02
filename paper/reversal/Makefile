@@ -1,5 +1,5 @@
 # Build the paper on the reversals of the field: needs tectonic, and cairosvg for the figures.
-FIGS = rest.pdf same.pdf exact.pdf speed.pdf area.pdf plane.pdf residue.pdf scaled.pdf peaks.pdf
+FIGS = rest.pdf same.pdf exact.pdf path.pdf plane.pdf residue.pdf
 dss_reversal.pdf: main.tex values.tex $(FIGS)
 	tectonic -X compile main.tex
 	cp main.pdf dss_reversal.pdf

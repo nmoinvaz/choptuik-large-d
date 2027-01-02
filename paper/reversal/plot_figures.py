@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""The figures of the paper, as SVG.  The exact reversal is black.  rest, same and exact use the helpers, the sizes and the solution colors of paper/family/plot_figures.py; the others are older, 360 px at column width with colors of their own.
-  rest.svg      the field of solution 4 on the past light cone at D = 4, and its rate; shaded: |g| > 0.9        solver/newmath/cone_waves.csv
-  same.svg      the rate of solutions 1 to 6 at D = 4, one reversal of each over half a period                   cone_waves.csv
-  exact.svg     the exact reversal: spacetime, extra direction and field at one place, rate along a ray          by formula
-  speed.svg     how fast the rate changes against the rate itself, D = 4                                         cone_waves.csv
-  area.svg      the area of one reversal against D, and its miss against the number of the solution              reversal.csv, center_pole_sixth.csv
-  plane.svg     the rate at the center beside a reversal, for real and for complex time                          reversal_plane_curve.csv, reversal_plane.csv
-  residue.svg   the residue against D                                                                            center_pole.csv, center_pole_sixth.csv
-  scaled.svg    the reversal at the center for solutions 1 to 4, as solved and in units of the distance          center_pole_shape.csv, center_pole.csv
-  peaks.svg     the distance times the two largest rates against D                                               center_pole.csv, center_pole_sixth.csv
+"""The figures of the paper, as SVG, with the helpers, the sizes and the solution colors of paper/family/plot_figures.py.  The exact reversal is black.
+  rest.svg      the field of solution 4 on the past light cone at D = 4, and its rate; shaded: |g| > 0.9          solver/newmath/cone_waves.csv
+  same.svg      the rate of solutions 1 to 6 at D = 4, one reversal of each over half a period                    cone_waves.csv
+  exact.svg     the exact reversal: spacetime, extra direction and field at one place, rate along a ray           by formula
+  path.svg      the minimum of 2m/r outside the core, solutions 3 to 6 at D = 4, and the exact path             flip_shell.csv
+  plane.svg     the rate at the center beside a reversal, for real and for complex time                           reversal_plane_curve.csv, reversal_plane.csv
+  residue.svg   the residue against D                                                                             center_pole.csv, center_pole_sixth.csv
 
     python3 plot_figures.py [OUTDIR] [--check]     --check draws into a temporary folder and compares"""
+import base64
 import contextlib
 import csv
 import importlib.util
@@ -20,26 +18,18 @@ import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; sys.path[:0] = [str(ROOT / "hp")]
-import data_graphs as G
-from solution_colors import ramp
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; NEW = ROOT / "solver/newmath"; sys.path[:0] = [str(ROOT / "hp")]
+rows = lambda f: list(csv.DictReader(x for x in open(NEW / f, newline="", encoding="utf-8") if x[0] != "#"))
 
-CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]; out = Path(tempfile.mkdtemp()) if CHECK else Path(args[0]) if args else HERE; NEW = "solver/newmath/"
-rows = lambda f: list(csv.DictReader(x for x in open(ROOT / NEW / f, newline="", encoding="utf-8") if x[0] != "#"))
-COL = ramp([1, 2, 3, 4, 5]) | {6: G.SERIES[4]}; INK, SOFT = G.INK, G.INK_SOFT; X, W = 54, 294; tick = lambda v: f"{v:g}".replace("-", "−"); NICE, NICELOG = G.nice_ticks, G.nice_log_ticks
-new = lambda w=360: G.Svg(w, surface="#ffffff")
-line = lambda s, p, c, w=1.6, dash="": s.add(f'<polyline fill="none" stroke="{c}" stroke-width="{w}"{dash} points="' + " ".join(f"{x:.2f},{y:.2f}" for x, y in p) + '"/>')
-DASH = ' stroke-dasharray="5 3"'
-def dots(s, p, c, r=2.8, hollow=False):
-    for x, y in p: s.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{"#ffffff" if hollow else c}" stroke="{c if hollow else "#ffffff"}" stroke-width="{1.3 if hollow else 0.6}"/>')
-def axes(s, x0, y0, w, h, xs, ys, xl, yl, xt=None, yt=None, **k):
-    """the shared axes with the ticks given"""
-    a = [xt, yt]; G.nice_ticks = lambda lo, hi, *q, **z: (xt if (lo, hi) == tuple(xs[:2]) and xt else yt if (lo, hi) == tuple(ys[:2]) and yt else NICE(lo, hi)); G.nice_log_ticks = lambda lo, hi: (xt if (lo, hi) == tuple(xs[:2]) and xt else yt if (lo, hi) == tuple(ys[:2]) and yt else NICELOG(lo, hi))
-    r = G.axes(s, x0, y0, w, h, xs, ys, xl, yl, **({"xfmt": tick, "yfmt": tick} | k)); G.nice_ticks, G.nice_log_ticks = NICE, NICELOG; return r
-def save(s, name, h): (out / name).write_text(s.finish(h), encoding="utf-8")
-def arrow(s, p, q, c, size=5):
-    w = math.atan2(q[1] - p[1], q[0] - p[0]); t = [(q[0] + size * math.cos(w + v), q[1] + size * math.sin(w + v)) for v in (0, 2.5, -2.5)]; s.add(f'<polygon points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in t)}" fill="{c}"/>')
 
+def _family():
+    """the helpers and the colors of the first paper's figures, so that both papers look alike"""
+    keep = sys.argv; sys.argv = ["plot_figures.py", "--only=none"]; spec = importlib.util.spec_from_file_location("family_figures", ROOT / "paper/family/plot_figures.py"); m = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()): spec.loader.exec_module(m)
+    sys.argv = keep; return m
+
+
+P = _family(); INK, SOFT = P.INK, P.SOFT; SQ3 = math.sqrt(3); REST = 0.9; SHADE = "#ece8dd"
 
 # the rate g on the light cone over one and more half periods: it repeats with the opposite sign
 WAVE = {}
@@ -57,15 +47,6 @@ def exact(n):
     s, p = math.sqrt(n + 1), []
     for i in range(2401): c = -16 + i * 32 / 2400; T = math.tanh(c); p.append((-((c - 0) * s + math.log(math.cosh(c))) / n, -(1 + s * T) / (s + T)))      # tau = -ln r along theta = chi
     p.sort(); i = next(i for i in range(len(p) - 1) if p[i][1] < 0 <= p[i + 1][1]); z = p[i][0] - p[i][1] * (p[i + 1][0] - p[i][0]) / (p[i + 1][1] - p[i][1]); return [(a - z, b) for a, b in p]
-
-def _family():
-    """the helpers and the colors of the first paper's figures, so that both papers look alike"""
-    keep = sys.argv; sys.argv = ["plot_figures.py", "--only=none"]; spec = importlib.util.spec_from_file_location("family_figures", ROOT / "paper/family/plot_figures.py"); m = importlib.util.module_from_spec(spec)
-    with contextlib.redirect_stdout(io.StringIO()): spec.loader.exec_module(m)
-    sys.argv = keep; return m
-
-
-P = _family(); SQ3 = math.sqrt(3); REST = 0.9; SHADE = "#ece8dd"
 
 
 def crossings(p, v):
@@ -125,59 +106,67 @@ def reversal():
     P.text(svg, x, 12, "along the black ray"); return svg, 34 + 196 + 40
 
 
-for name, draw in (("rest", rest), ("same", same), ("exact", reversal)): s, high = draw(); save(s, f"{name}.svg", high)
-sq = SQ3
+def exact_path(n):
+    """the shell chi = 0 inside the light cone: time since the crossing and r/R (notes/REVERSAL_FORMULA.md, section 5)"""
+    s, ln = math.sqrt(n + 1), lambda d: math.log(math.cosh(d / 2)) / n; return [(s * d / (2 * n) - ln(d), math.exp(-s * d / (2 * n) - ln(d))) for d in (i / 50 for i in range(700))]
 
-# 4 speed against rate
-s = new(); xm, ym = axes(s, X, 12, W, 176, (-1.05, 1.05), (-0.15, 2.9), "rate g", "its change dg/dτ", [-1, 0, 1], [0, 1, 2])
-line(s, [(xm(-1 + i / 100), ym((1 - (-1 + i / 100) ** 2) * (sq - 1 + i / 100))) for i in range(201)], INK, 1.6)
-for k in (1, 2, 3, 4, 6):
-    q, h = rate(k, -min(2.5, 0.49 * WAVE[k][0][2]), min(2.5, 0.49 * WAVE[k][0][2])); sp = [(b, (d - a_) / (c - a)) for (a, a_), (_, b), (c, d) in zip(q, q[1:], q[2:])]; keep, last = [], (9, 9)
-    for b, v in sp:
-        if math.hypot((b - last[0]) * 140, (v - last[1]) * 73) > (9 if k < 6 else 13) and v > -0.1: keep.append((xm(b), ym(v))); last = (b, v)
-    dots(s, keep, COL[k], 2.6 if k < 6 else 3.2)
-for i, k in enumerate((1, 2, 3, 4, 6)): dots(s, [(X + 12 + 92 * (i % 3), 26 + 15 * (i // 3))], COL[k], 3.2); s.text(X + 20 + 92 * (i % 3), 30 + 15 * (i // 3), f"solution {k}", 11, INK)
-line(s, [(X + 190, 41), (X + 206, 41)], INK, 1.6); s.text(X + 212, 45, "exact", 11, INK); save(s, "speed.svg", 12 + 176 + 42)
 
-# 5 area
-area = lambda D: 2 * math.atanh(1 / math.sqrt(D - 1)); AR = {}
-for r in rows("reversal.csv"):
-    if r["kind"] == "rt" and r["w"] and r["solution"] != "1": AR[int(r["solution"]), round(float(r["D"]), 4)] = float(r["w"])
-for r in rows("center_pole_sixth.csv"): AR[int(r["solution"]), round(float(r["D"]), 4)] = float(r["area"])
-s = new(); xm, ym = axes(s, X, 12, W, 150, (3, 8.2), (0.7, 2.1), "dimension D", "area w of one reversal", [3, 4, 5, 6, 7, 8], [1, 1.5, 2]); line(s, [(xm(3.06 + i / 50), ym(area(3.06 + i / 50))) for i in range(258) if area(3.06 + i / 50) < 2.1], INK, 1.4)
-for k in (2, 3, 4, 5, 6): dots(s, [(xm(D), ym(v)) for (a, D), v in sorted(AR.items()) if a == k and D <= 8.2 and v < 2.1], COL[k], 3)
-for i, k in enumerate((2, 3, 4, 5, 6)): dots(s, [(X + W - 74, 24 + 15 * i)], COL[k], 3.2); s.text(X + W - 66, 28 + 15 * i, f"solution {k}", 11, INK)
-Y2 = 12 + 150 + 58; xm, ym = axes(s, X, Y2, W, 120, (1.6, 6.4), (2e-6, 4e-2, "log"), "number k of the solution", "distance from the exact area", [2, 3, 4, 5, 6], [1e-5, 1e-4, 1e-3, 1e-2], yfmt=lambda v: {1e-5: "10⁻⁵", 1e-4: "10⁻⁴", 1e-3: "10⁻³", 1e-2: "10⁻²"}.get(v, ""))
-q = [(k, abs(AR[k, 4.0] - area(4))) for k in (2, 3, 4, 5, 6)]; line(s, [(xm(a), ym(b)) for a, b in q], SOFT, 1); [dots(s, [(xm(a), ym(b))], COL[a], 4) for a, b in q]; s.text(xm(4.3), ym(6e-3), "D = 4", 11, INK); save(s, "area.svg", Y2 + 120 + 42)
+def path():
+    """the place of the minimum of 2m/r outside the core on the rays that run outward, D = 4: dots as solved, line exact"""
+    d = {}
+    for r in rows("flip_shell.csv"):
+        if r["solution"] in "3456": d.setdefault(int(r["solution"]), []).append((float(r["clock"]), float(r["X"])))
+    svg = P.sheet(P.COLUMN); x, y, w, h = 66, 12, 250, 208; X, Y = P.span(-0.06, 2.12, x, x + w), P.span(0.0017, 1.6, y + h, y, True); P.light(svg, x, y, w, h, X, Y, "time after it crossed the light cone", "place of the minimum of 2m/r", (0, 0.5, 1, 1.5, 2), (0.01, 0.1, 1), left=55); P.text(svg, x - 40, y + h / 2, "outside the core", INK, "middle", turn=-90)
+    P.line(svg, [(X(a), Y(b)) for a, b in exact_path(2) if a <= 2.12], INK, 1.5)
+    at = {k: [(X(a), Y(b)) for a, b in sorted(v)] for k, v in d.items()}
+    for k, p in sorted(at.items()):      # the dots of the four solutions take turns along the line
+        far = [0.0]
+        for u, v in zip(p, p[1:]): far.append(far[-1] + math.dist(u, v))
+        for j in range(40):
+            goal = 7.5 * (k - 3) + 30 * j; i = min(range(len(p)), key=lambda m: abs(far[m] - goal))
+            if abs(far[i] - goal) < 4 and all(math.dist(p[i], e[-1]) >= 9 for e in at.values()): P.dot(svg, *p[i], P.COL[k], 3.2)
+    for k, p in at.items(): P.dot(svg, *p[-1], P.COL[k], 4.6, 1); P.text(svg, p[-1][0] - 8, p[-1][1] + 13, str(k), P.COL[k], "end", 14)
+    P.text(svg, X(0.07), Y(1) - 6, "on the light cone"); P.text(svg, X(1.24), Y(0.13), "line: the exact path"); P.text(svg, X(-0.02), Y(0.0046), "toward the center ↓", SOFT); return svg, y + h + 40
 
-# 6 complex time
-C = [(float(r["x"]), float(r["rate"])) for r in rows("reversal_plane_curve.csv")]; s = new(); xm, ym = axes(s, X, 12, W, 88, (-0.6, 0.6), (-5.5, 5.5), "real time, ln T", "rate F", [-0.5, 0, 0.5], [-4, 0, 4]); s.line(X, ym(0), X + W, ym(0), SOFT, 0.8); line(s, [(xm(a), ym(b)) for a, b in C if abs(a) <= 0.6], COL[4], 2); dots(s, [(xm(0), ym(0))], INK, 3.4)
-Y2 = 12 + 88 + 56; xm, ym = axes(s, X, Y2, W, 147, (-0.6, 0.6), (-0.3, 0.3), "real part of ln T", "imaginary part", [-0.5, 0, 0.5], [-0.2, 0, 0.2]); stops = ((0.0, (0x24, 0x1f, 0x4d)), (0.35, (0x7b, 0x2f, 0x6e)), (0.65, (0xd9, 0x5f, 0x45)), (0.85, (0xf3, 0xb1, 0x5a)), (1.0, (0xfd, 0xf3, 0xc8)))
-def heat(v):
-    v = min(max((v + 0.4) / 2.0, 0), 1); (a, p0), (b, p1) = next((u, w) for u, w in zip(stops, stops[1:]) if v <= w[0]); t = (v - a) / (b - a); return "#" + "".join(f"{round(i + (j - i) * t):02x}" for i, j in zip(p0, p1))
-for r in rows("reversal_plane.csv"):
-    a, b = float(r["x"]), float(r["y"]); x0, x1, y0, y1 = max(xm(a - 0.0075), X), min(xm(a + 0.0075), X + W), max(ym(b + 0.005), Y2), min(ym(b - 0.005), Y2 + 147); s.add(f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{x1 - x0 + 0.7:.1f}" height="{y1 - y0 + 0.7:.1f}" fill="{heat(float(r["log10_rate"]))}"/>')
-s.line(X, ym(0), X + W, ym(0), "#ffffff", 1.4); dots(s, [(xm(0), ym(0))], INK, 3.4); s.text(X + 6, ym(0) - 5, "real time", 11, "#ffffff"); s.text(xm(0.07), ym(0.165) + 4, "singularity", 11, "#ffffff"); s.text(xm(0.07), ym(-0.165) + 4, "its mirror image", 11, "#ffffff"); save(s, "plane.svg", Y2 + 147 + 42)
 
-# 7 residue, 8 shapes, 9 peaks
-PO = [(int(r["solution"]), float(r["D"]), float(r["strength"]), float(r["K_s"]), float(r["delta"]), float(r["reach"]) if float(r["strength_error"]) < 0.01 else 0.0) for r in rows("center_pole.csv") + rows("center_pole_sixth.csv")]
-s = new(); xm, ym = axes(s, X, 12, W, 160, (3, 11.3), (0.28, 0.74), "dimension D", "residue of the rate F", [3, 5, 7, 9, 11], [0.3, 0.5, 0.7]); line(s, [(xm(3 + i / 20), ym(1 / math.sqrt(2 + i / 20))) for i in range(167)], INK, 1.4)
-for k in (1, 2, 3, 4, 5, 6): dots(s, [(xm(D), ym(v / math.sqrt(D - 1))) for a, D, v, _, _, t in PO if a == k and t >= 14], COL[k], 3)
-for i, k in enumerate((1, 2, 3, 4, 5, 6)): dots(s, [(X + W - 74, 24 + 15 * i)], COL[k], 3.2); s.text(X + W - 66, 28 + 15 * i, f"solution {k}", 11, INK)
-s.text(xm(3.2), ym(0.33), "line: 1/√(D − 1), derived", 11, INK); save(s, "residue.svg", 12 + 160 + 42)
-SH = {}
-for r in rows("center_pole_shape.csv"):
-    if r["kind"] == "scaled" and r["D"] == "4.0": SH.setdefault(int(r["solution"]), []).append((float(r["x"]), float(r["y"])))
-DE = {a: d for a, D, _, _, d, _ in PO if D == 4 and a < 5}; s = new(); Wh = 124
-xm, ym = axes(s, X, 24, Wh, 150, (-0.8, 0.8), (-5.2, 5.2), "ln T", "rate F", [-0.5, 0, 0.5], [-4, 0, 4]); s.text(X + Wh / 2, 15, "as solved", 11, INK, anchor="middle")
-for k in (1, 2, 3, 4): line(s, [(xm(a * DE[k]), ym(b / DE[k] / math.sqrt(3))) for a, b in SH[k] if abs(a * DE[k]) <= 0.8], COL[k], 1.5)
-xm, ym = axes(s, X + Wh + 46, 24, Wh, 150, (-5, 5), (-1.6, 1.6), "ln T / δ", "√(D − 1) δ F", [-4, 0, 4], [-1, 0, 1]); s.text(X + Wh + 46 + Wh / 2, 15, "in units of δ", 11, INK, anchor="middle")
-for k in (1, 2, 3, 4): line(s, [(xm(a), ym(b)) for a, b in SH[k] if abs(a) <= 5], COL[k], 1.5)
-save(s, "scaled.svg", 24 + 150 + 42)
-s = new(); xm, ym = axes(s, X, 12, W, 150, (3, 10.3), (0.95, 1.4), "dimension D", "√(D − 1) δ √(F₊F₋)", [3, 4, 6, 8, 10], [1, 1.2, 1.4])
-for k in (1, 2, 3, 4, 5, 6): dots(s, [(xm(D), ym(v)) for a, D, _, v, _, t in PO if a == k and D <= 10.3], COL[k], 3)
-for i, k in enumerate((1, 2, 3, 4, 5, 6)): dots(s, [(X + W - 74, 70 + 15 * i)], COL[k], 3.2); s.text(X + W - 66, 74 + 15 * i, f"solution {k}", 11, INK)
-save(s, "peaks.svg", 12 + 150 + 42)
-if CHECK:
-    bad = [f.name for f in out.glob("*.svg") if f.read_text(encoding="utf-8") != (HERE / f.name).read_text(encoding="utf-8")]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
-print("wrote", *sorted(f.name for f in out.glob("*.svg")))
+WARM = ((0.0, (0xff, 0xfd, 0xf7)), (0.3, (0xfb, 0xe3, 0xb8)), (0.55, (0xf2, 0xa9, 0x6b)), (0.8, (0xd6, 0x50, 0x4a)), (1.0, (0x8c, 0x1c, 0x4b)))
+
+
+def plane():
+    """the rate at the center of solution 4 at D = 4, for real time and for complex ln T, both directions on one scale; from |Im| = 0.21 on the values belong to the row of poles that replaces the cut (reversal_plane.py)"""
+    import numpy as np
+    curve = [(float(r["x"]), float(r["rate"])) for r in rows("reversal_plane_curve.csv")]; cells = {(float(r["x"]), float(r["y"])): float(r["log10_rate"]) for r in rows("reversal_plane.csv")}; xs, ys = (sorted({c[i] for c in cells}) for i in (0, 1)); Z = np.array([[cells[a, b] for a in xs] for b in ys])
+    svg = P.sheet(P.COLUMN); x, w = 48, 228; X = P.span(-0.6, 0.6, x, x + w); y, h = 10, 78; Y = P.span(-5.6, 5.6, y + h, y); P.light(svg, x, y, w, h, X, Y, "real time, ln T", "rate F", (-0.5, 0, 0.5), (-4, 0, 4)); P.line(svg, [(X(a), Y(b)) for a, b in curve if abs(a) <= 0.6], P.COL[4], 2.2); P.dot(svg, X(0), Y(0), INK, 3.8, 1)
+    top = 0.21; y, h = 142, 80; Y = P.span(-top, top, y + h, y); lo, hi = 0.25, 1.5; gx, gy = np.meshgrid(-0.6 + (np.arange(3 * w) + 0.5) / (3 * w) * 1.2, top - (np.arange(3 * h) + 0.5) / (3 * h) * 2 * top); i, j = np.clip((gy + 0.3) / 0.01, 0, 59.999), np.clip((gx + 0.6) / 0.015, 0, 79.999); a, b = i.astype(int), j.astype(int); u, v = i - a, j - b
+    z = np.clip(((1 - u) * (1 - v) * Z[a, b] + u * (1 - v) * Z[a + 1, b] + (1 - u) * v * Z[a, b + 1] + u * v * Z[a + 1, b + 1] - lo) / (hi - lo), 0, 1); tone = lambda t: np.stack([np.interp(t, [q for q, _ in WARM], [c[m] for _, c in WARM]) for m in range(3)], -1).round().astype("uint8")
+    image = lambda A, x, y, w, h: svg.add(f'<image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/png;base64,{base64.b64encode(P.png(A)).decode()}"/>')
+    image(tone(z), x, y, w, h); P.light(svg, x, y, w, h, X, Y, "real part of ln T", "imaginary part", (-0.5, 0, 0.5), ()); [P.text(svg, x - 7, Y(t) + 4, P.plain(t), SOFT, "end", 11.5) for t in (-0.2, 0, 0.2)]; delta = next(float(r["delta"]) for r in rows("center_pole.csv") if r["solution"] == "4" and float(r["D"]) == 4)
+    svg.line(x, Y(0), x + w, Y(0), INK, 1.4); P.dot(svg, X(0), Y(0), INK, 3.8, 1); P.text(svg, x + 6, Y(0) - 6, "real time"); P.text(svg, X(0.07), Y(delta) + 4, "the rate is infinite"); P.text(svg, X(0.07), Y(-delta) + 4, "its mirror image")
+    bar = x + w + 12; image(tone(np.linspace(1, 0, 3 * h)[:, None] * np.ones((1, 12))), bar, y, 9, h); P.text(svg, bar + 14, y - 10, "size of F", INK, "middle")
+    for t in (3, 10, 30): v_ = y + h * (1 - (math.log10(t) - lo) / (hi - lo)); svg.line(bar + 9, v_, bar + 12, v_, P.PALE); P.text(svg, bar + 15, v_ + 4, str(t), SOFT, size=11.5)
+    return svg, y + h + 40
+
+
+def residue():
+    """the residue against D at every state that can be read"""
+    d = {}
+    for r in rows("center_pole.csv") + rows("center_pole_sixth.csv"):
+        if float(r["reach"]) >= 14 and float(r["strength_error"]) < 0.01: d.setdefault(int(r["solution"]), []).append((float(r["D"]), float(r["strength"]) / math.sqrt(float(r["D"]) - 1)))
+    svg = P.sheet(P.COLUMN); x, y, w, h = 48, 10, 270, 170; X, Y = P.span(2.85, 11.3, x, x + w), P.span(0.28, 0.75, y + h, y); P.light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "size of the residue", (3, 5, 7, 9, 11), (0.3, 0.5, 0.7)); P.line(svg, [(X(3 + i / 20), Y(1 / math.sqrt(2 + i / 20))) for i in range(164)], INK, 1.5)
+    near = [(X(a), Y(b), k) for k in d for a, b in d[k]]; worst = [(X(a), Y(b), k) for k in d for a, b in [max(d[k], key=lambda q: abs(q[1] * math.sqrt(q[0] - 1) - 1))]]; shown = []
+    for q in worst + sorted(near):      # the largest miss of each solution, then the solutions in turn where a place is free
+        if q in worst[:6] and len(shown) < 6: shown.append(q); continue
+        free = [p for p in near if abs(p[0] - q[0]) < 1.5 and abs(p[1] - q[1]) < 3]; p = min(free, key=lambda p: sum(u[2] == p[2] for u in shown))
+        if all(math.dist(p[:2], u[:2]) >= 7.5 for u in shown): shown.append(p)
+    for a, b, k in sorted(shown): P.dot(svg, a, b, P.COL[k], 3.4)
+    P.text(svg, X(6.1), Y(0.45) - 4, "line: 1/√(D − 1)"); P.text(svg, x + w - 112, y + 14, "solution", SOFT)
+    for k in range(1, 7): a, b = x + w - 106 + 19 * (k - 1), y + 30; P.dot(svg, a, b, P.COL[k], 3.6); P.text(svg, a, b + 17, str(k), P.COL[k], "middle", 13)
+    return svg, y + h + 40
+
+
+if __name__ == "__main__":
+    CHECK = "--check" in sys.argv; args = [a for a in sys.argv[1:] if not a.startswith("--")]; out = Path(tempfile.mkdtemp()) if CHECK else Path(args[0]) if args else HERE; DRAW = dict(rest=rest, same=same, exact=reversal, path=path, plane=plane, residue=residue)
+    for name, draw in DRAW.items(): svg, high = draw(); (out / f"{name}.svg").write_text(svg.finish(high), encoding="utf-8")
+    if CHECK:
+        bad = [n for n in DRAW if not (HERE / f"{n}.svg").exists() or not P.same((out / f"{n}.svg").read_text(encoding="utf-8"), (HERE / f"{n}.svg").read_text(encoding="utf-8"))]; print("figures are current" if not bad else f"FAIL  not what the files give: {bad}"); sys.exit(bool(bad))
+    print("wrote", *DRAW)
