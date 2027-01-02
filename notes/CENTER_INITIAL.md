@@ -44,3 +44,12 @@ Against ln(r/T) they agree within 1 % out to about r = 0.8 T, where the light is
 most at the shell of the reversal, which sits up to 0.1 farther out in ln(r/T) in solution 6 than in 3, because T at the reversal is 10 % longer against l.
 So they part at the shell and not at the core, and most of it is a shift. In units of l, and at the same time before the reversal in units of l, I expect
 what is left to be below 2 % out to the far side of the shell. The same for the ray at the reversal itself.
+
+## First outcomes (raw, before the write-up)
+
+- (a) holds: F from one ray at 15 % within 3×10⁻⁹ to 1.2×10⁻⁴ at 60 % (D 4, solutions 3 to 6; D 5, solutions 5 and 6).
+- (b) holds: with a steady core and the next reversal alone F is off by 3 % at 16 to 22 % of the rest.
+- (c) holds, the pair fails: 3 % at 17 to 25 % of the rest (linear wave), 20 to 28 % (full equations outside the edge), the same on two grids. The straight line
+  does better. W₁ changes sign near r = 2.7 T, so the relation exists only inside.
+- (d) 2×10², 2×10³ and 3×10⁴ for solutions 3, 4 and 5 at 60 %. Nearly all of it is one shape.
+- The slices: the forecast failed. In units of l the fields of solutions 3 to 6 agree within 1 % out to the cone, and what differs sits at the core.
