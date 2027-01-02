@@ -14,7 +14,8 @@ Run from the repository's root as `python3 solver/newmath/rest_length.py CMD`. A
   periods                              h at D 4 from the relation with shape and C of one solution. Exits 1: the bar of 1 % is missed
   modes                                the next two modes of the same sum. Exits 1: they are not steady-core quantities
   solved  DIR                          C over the solved leftover field of states, D 3.5 to 6. DIR as in rest_wave.py. Exits 1: D 5 and 6 depend on the curve
-  respond DIR                          h and A against one push (r/R)^p at the center's reversal, rows `respond` of rest_length.csv. Minutes per state
+  respond DIR [--points=20]            h and A against one push (r/R)^p at the center's reversal, rows `respond` of rest_length.csv. Minutes per state.
+                                       With --points another grid, printed only
   next    [--mutate=mass]              the misfit at one solution: size of the tails' part, and the next solution from that one alone. Exits 1: D 6 misses
   planted                              the reading of `next` on planted misfits
   index   [--mutate=index]             turns added by one solution with a complex index, a repair that failed. Exits 1
@@ -445,6 +446,154 @@ def steps():
 
 
 
+# the misfit at one solution
+
+SHARP = [4, 6, 8, 11, 15, 20, 27, 36, 48, 64, 85, 113, 150, 200]
+AT = ((2, 4.0, 14), (3, 4.0, 20), (3, 5.0, 20), (3, 6.0, 20))
+
+
+def respond(directory):
+    """dh and dA per unit of a push mu (r/R)^p of H at the center's reversal, for a field that closes after half a period; and the time on the light cone from the
+    ray of the center's reversal to the middle (chi = 0) of the next reversal"""
+    import center_flip as cf
+    from center_flow import flow
+    from scipy.interpolate import CubicSpline
+    rows = []
+    for k, D, S in AT:
+        o = cf.solution(directory, (k, D), pieces=max(8, 6 * k - 6))
+        p = cf.Pushed(o, S, N=int(KW.get("points", 24)), rtol=1e-10)
+        for turn in range(4):                       # Newton's method for the pieces and h, without a push
+            A, b, T, dh = p.matrix()
+            A[:T, T], A[T, T] = dh[:T], 0
+            left = abs(b[:T]).max()
+            if turn == 3:
+                break
+            x, at = np.linalg.solve(A, b), 0
+            for j, H in enumerate(p.H):
+                p.H[j] = H + x[at:at + len(H)]
+                at += len(H)
+            p.h += x[T]
+            print(f"   misfit {left:.1e}, step in h {x[T]:+.1e}", flush=True)
+        R, X = np.zeros((T + 1, len(SHARP))), p.f[0].g.X
+        for i, q in enumerate(SHARP):
+            R[:p.f[0].M, i] = X**q
+        x = np.linalg.solve(A, R)
+        sign, size = np.sign(p.H[0][0]), abs(p.H[0][0]) * math.sqrt(2)
+        t, g = [], []
+        for j, f in enumerate(p.f):
+            for i in range(4):
+                H = f.evolve(p.H[j], p.h / S * i / 4, 1e-9)[0] if i else p.H[j]
+                t.append((j + i / 4) * p.h / S)
+                g.append(-math.sqrt(2) * (f.g.P[-1] @ f.rhs(H)))
+        t, g = np.array(t), np.array(g)
+        u = np.linspace(0, 1.6 * p.h, 20001)
+        v = CubicSpline(np.r_[t, t + p.h, t + 2 * p.h], np.r_[g, -g, g])(u) * np.sign(g[0])
+        wait = u[np.argmax((v < 1 / math.sqrt(D - 1)) & (u > 0.05 * p.h))]
+        rows += [(f"{D:g}", k, "", "h_A_wait", f"{p.h:.9f} {size:.9f} {wait:.5f}")] + [(f"{D:g}", k, q, "dh_dA", f"{a:.6e} {b:.6e}") for q, a, b in zip(SHARP, x[T], x[0] * sign * math.sqrt(2))]
+        print(f"solution {k} D {D:g}: h {p.h:.6f}, A {size:.6f}, misfit {left:.1e}, wait {wait:.4f}", flush=True)
+    if "points" in KW:
+        print("\n".join(" ".join(map(str, r)) for r in rows))
+        return 0
+    save("respond", rows)
+    return 0
+
+
+def read_misfit(D, h, p, Kh, KA):
+    """c_h and c_A of the misfit c = sum mu_i p_i^(lam-1), from K = Re[kappa g(p)], g = p^(lam-1) (1 + a/p + b/p^2) the same for h and A; and the fit's rms"""
+    from scipy.optimize import least_squares
+    n, _, w0, _ = pc.patch(D)
+    N, nu, i = n * h / 2 / w0, math.pi / w0, (p >= 11) & (p <= 90)
+    p, Y = p[i], (np.stack([Kh, KA])[:, i] / p[i]**(N - 1)).T
+
+    def parts(x):
+        g = p**(1j * nu) * (1 + 10 * complex(x[0], x[1]) / p + 100 * complex(x[2], x[3]) / p**2)
+        M = np.stack([g.real, -g.imag], 1)
+        c = np.linalg.lstsq(M, Y, rcond=None)[0]
+        return c, ((M @ c - Y) / np.abs(Y).max(0)).ravel()
+    best = min((least_squares(lambda x: parts(x)[1], np.random.default_rng(j).normal(0, 0.5, 4)) for j in range(12)), key=lambda o: o.cost)
+    c, off = parts(best.x)
+    kh, kA = c[0] + 1j * c[1]
+    return 1j / kA * (-1 / (kh * 1j / kA).real), 1j / kh * (-1 / (kA * 1j / kh).real), math.sqrt(np.mean(off**2))
+
+
+def parts_ratio(D, h, A, mass=None):
+    """ln of the core's part over the tails' part, leading order, up to a constant: the core's field turns over at the rapidity artanh(d/x), x = sqrt(b^2 + d^2)"""
+    import mpmath as mp
+    n, s, w0, m2 = pc.patch(D)
+    d, nu, mu, z = n * h / 2, math.pi / w0, n * h / 2 / w0, math.sqrt(mass or m2) * chain.distance(A, 2 * h, D)
+    x = math.hypot(z / math.sqrt(mass or m2), d)
+    a = pc.argument(mu, z)
+    for t in np.linspace(0, nu, 13)[1:]:
+        v = float(mp.arg(mp.hankel1(mp.mpc(mu, -t), z)))
+        a = v + 2 * math.pi * round((a - v) / 2 / math.pi)
+    e = math.atanh(d / x) - math.atanh(s / 3)
+    return complex(float(mp.log(abs(mp.hankel2(mp.mpc(mu, nu), z)))) + mu * e - s * x / 2 + 1.5 * d + math.log(z), nu * e - math.pi * mu - a)
+
+
+def slopes(D, h, A, mass=None, e=1e-3):
+    g = lambda u, v: parts_ratio(D, u, v, mass)  # noqa: E731
+    return (g(h + e, A) - g(h - e, A)) / 2 / e, (g(h, A + e) - g(h, A - e)) / 2 / e
+
+
+def tails_size(D, h, wait, mass=None):
+    """size of the tails' part of c = sum mu_i p_i^(lam-1), closed form"""
+    n, s, w0, m2 = pc.patch(D)
+    d, th = n * h / 2, math.atanh(s / 3)
+    ray = 2 * d - 2 * (n * wait + math.log(2)) / (s + 1)              # T - X of the ray where the push stands on the light cone
+    return 4 * between(D, th).real / math.sqrt(2) / n**2 * math.exp(-2 * d + (s + 1) * ray / 4 + d / w0 * math.log(math.sqrt(mass or m2) * n * math.exp(th) / (s - 1)))
+
+
+def following(D, h, A, ch, cA, mass=None):
+    """the next zero of c = P (1 - e^G), where the phase of G has the slopes of the closed form and c_h/c_A gives those of its size"""
+    Gh, GA = slopes(D, h, A, mass)
+    r, bh, bA = ch / cA, -Gh.imag, -GA.imag
+    aA = (bh - r.real * bA) / r.imag
+    ah = r.real * aA - r.imag * bA
+    return (*np.linalg.solve([[ah, aA], [bh, bA]], [0, 2 * math.pi]), abs(cA / complex(aA, bA)))
+
+
+def next_one():
+    rows, data, ok, S = [], {}, True, solved()
+    for r in csv.DictReader(open(CSV)):
+        if r["table"] == "respond":
+            data.setdefault((float(r["D"]), int(r["solution"])), []).append((r["at"], r["value"].split()))
+    mass = 2.0 if MUT == "mass" else None
+    for (D, k), v in data.items():
+        h, A, wait = map(float, v[0][1])
+        p, Kh, KA = np.array([(float(a), float(b[0]), float(b[1])) for a, b in v[1:]]).T
+        ch, cA, rms = read_misfit(D, h, p, Kh, KA)
+        dh, dA, _ = following(D, h, A, ch, cA, mass)
+        Gh, GA = slopes(D, h, A, mass)
+        size = abs(cA / GA) / tails_size(D, h, wait, mass)
+        want = S[D, k + 1][0] - h, S[D, k + 1][1] - A
+        good = 0.7 < size < 1.3 and abs(dh / want[0] - 1) < 0.06 and abs(dA / dh / (want[1] / want[0]) - 1) < 0.1
+        ok &= good
+        rows.append((f"{D:g}", k, "", "size_step_h_rate", f"{size:.3f} {dh:.4f} {2 * dA / dh:.4f}"))
+        print(f"D {D:g}, from solution {k} alone (fit {rms:.1e}): c_h/c_A {ch / cA:.3f}, closed form {Gh / GA:.3f}; size over closed form {size:.3f}; step of h to {k + 1}"
+              f" {dh:.4f}, solved {want[0]:.4f} ({100 * (dh / want[0] - 1):+.1f} %); rate {2 * dA / dh:.3f}, solved {2 * want[1] / want[0]:.3f}" + ("" if good else "   MISSED"))
+    save("next", rows)
+    return 0 if verdict(ok, "size within 30 %, step of h within 6 %, rate within 10 %") else 1
+
+
+def planted():
+    rng, worst, p = np.random.default_rng(1), 0.0, np.array(SHARP, float)
+    for D, h, A, aA in ((4.0, 5.6, 5.8, 1.9), (5.0, 5.5, 4.7, 1.8), (3.5, 6.6, 8.1, 2.1)):
+        n, _, w0, _ = pc.patch(D)
+        Gh, GA = slopes(D, h, A)
+        f = (1.95, 1.6, 2.2)[(4.0, 5.0, 3.5).index(D)]
+        gh, gA = complex(-aA * f / 2, -Gh.imag), complex(aA, -GA.imag)
+        ch, cA = 2.5 * np.exp(0.7j) * gh, 2.5 * np.exp(0.7j) * gA
+        g = p**complex(n * h / 2 / w0 - 1, math.pi / w0) * (1 + complex(1.5, -2) / p + complex(-6, 4) / p**2)
+        K = np.array([np.linalg.solve([[ch.real, cA.real], [ch.imag, cA.imag]], [-v.real, -v.imag]) for v in g]).T * (1 + 2e-3 * rng.normal(size=(2, p.size)))
+        a, b, rms = read_misfit(D, h, p, *K)
+        dh, dA, size = following(D, h, A, a, b)
+        step = 2 * math.pi / (gh.imag + gA.imag * f / 2)
+        worst = max(worst, abs(size / 2.5 - 1), abs(2 * dA / dh / f - 1), abs(dh / step - 1))
+        print(f"D {D:g}: planted size 2.5, rate {f}, step {step:.3f}; read {size:.3f}, {2 * dA / dh:.3f}, {dh:.3f} (fit {rms:.1e})")
+    return 0 if verdict(worst < 0.03, f"planted misfits come back within {100 * worst:.1f} % (bar 3 %)") else 1
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    sys.exit({"index": index, "power": power, "pair": pair, "sum": sum_rule, "periods": periods, "solved": solved_field, "steps": steps}[args[0]](*args[1:]))
+    sys.exit({"index": index, "power": power, "pair": pair, "sum": sum_rule, "periods": periods, "solved": solved_field, "steps": steps, "table": table, "modes": modes,
+              "respond": respond, "next": next_one, "planted": planted}[args[0]](*args[1:]))

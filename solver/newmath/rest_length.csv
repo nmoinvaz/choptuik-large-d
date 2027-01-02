@@ -4,3 +4,126 @@ sum,4,3,,C,0.972 at -0.217
 sum,4,4,,C,0.958 at -0.239
 sum,4,5,,C,0.955 at -0.244
 sum,4,6,,C,0.952 at -0.245
+table,4,5,4,h_off_percent,-1.22
+table,4,6,4,h_off_percent,-1.88
+table,4,4,,C,0.965 at -0.236
+table,4,5,,C,0.960 at -0.238
+table,4,6,,C,0.955 at -0.231
+table,4.5,5,4,h_off_percent,-1.04
+table,4.5,6,4,h_off_percent,-1.48
+table,4.5,4,,C,1.184 at -0.224
+table,4.5,5,,C,1.181 at -0.246
+table,4.5,6,,C,1.200 at -0.255
+table,5,5,4,h_off_percent,-1.20
+table,5,6,4,h_off_percent,-1.73
+table,5,7,4,h_off_percent,-1.93
+table,5,4,,C,1.509 at -0.143
+table,5,5,,C,1.563 at -0.181
+table,5,6,,C,1.620 at -0.207
+table,5,7,,C,1.685 at -0.224
+periods,4,4,3,h_off_percent,-1.98
+periods,4,5,3,h_off_percent,-2.60
+periods,4,6,3,h_off_percent,-2.89
+periods,4,3,4,h_off_percent,+3.39
+periods,4,5,4,h_off_percent,-1.24
+periods,4,6,4,h_off_percent,-1.90
+periods,4,3,5,h_off_percent,+6.93
+periods,4,4,5,h_off_percent,+1.86
+periods,4,6,5,h_off_percent,-0.99
+modes,4,3,0,C_to_half_and_0.7,0.919 0.915
+modes,4,4,0,C_to_half_and_0.7,0.975 0.928
+modes,4,5,0,C_to_half_and_0.7,1.03 0.933
+modes,4,6,0,C_to_half_and_0.7,1.07 0.933
+modes,4,3,1,C_to_half_and_0.7,1.01e+03 2.33e+03
+modes,4,4,1,C_to_half_and_0.7,971 2.77e+03
+modes,4,5,1,C_to_half_and_0.7,1.5e+03 2.82e+03
+modes,4,6,1,C_to_half_and_0.7,2.04e+03 2.98e+03
+modes,4,3,2,C_to_half_and_0.7,1.32e+07 4.64e+06
+modes,4,4,2,C_to_half_and_0.7,1.86e+07 3.17e+06
+modes,4,5,2,C_to_half_and_0.7,2.26e+07 3.19e+06
+modes,4,6,2,C_to_half_and_0.7,2.49e+07 5.62e+06
+solved,4,3,0.3,C,1.109 at -0.214
+solved,4,3,0.4,C,1.182 at -0.248
+solved,4,3,0.5,C,1.383 at -0.225
+solved,4,4,0.3,C,1.189 at -0.240
+solved,4,4,0.4,C,1.205 at -0.226
+solved,4,4,0.5,C,1.302 at -0.210
+solved,3.5,3,0.3,C,0.846 at -0.266
+solved,3.5,3,0.4,C,0.950 at -0.278
+solved,3.5,3,0.5,C,1.062 at -0.246
+solved,3.5,4,0.3,C,1.064 at -0.218
+solved,3.5,4,0.4,C,0.966 at -0.218
+solved,3.5,4,0.5,C,1.137 at -0.207
+solved,5,3,0.3,C,1.860 at -0.202
+solved,5,3,0.4,C,1.543 at -0.118
+solved,5,3,0.5,C,0.379 at -0.488
+solved,5,4,0.3,C,1.782 at -0.181
+solved,5,4,0.4,C,0.302 at -0.281
+solved,5,4,0.5,C,7.299 at -0.433
+solved,6,5,0.3,C,4.433 at -0.123
+solved,6,5,0.4,C,28.643 at +0.108
+solved,6,5,0.5,C,368.013 at +0.301
+respond,4,2,,h_A_wait,3.848154261 4.103448328 2.11864
+respond,4,2,4,dh_dA,1.579002e+00 -1.180471e+00
+respond,4,2,6,dh_dA,3.397793e-01 -3.159868e+00
+respond,4,2,8,dh_dA,-3.864717e+00 -5.791914e+00
+respond,4,2,11,dh_dA,-1.580298e+01 -8.575304e+00
+respond,4,2,15,dh_dA,-3.581360e+01 -5.526021e+00
+respond,4,2,20,dh_dA,-5.140485e+01 1.232433e+01
+respond,4,2,27,dh_dA,-3.079655e+01 5.685265e+01
+respond,4,2,36,dh_dA,7.879529e+01 1.190991e+02
+respond,4,2,48,dh_dA,3.209989e+02 1.545358e+02
+respond,4,2,64,dh_dA,6.463319e+02 5.435741e+01
+respond,4,2,85,dh_dA,7.807210e+02 -3.280235e+02
+respond,4,2,113,dh_dA,1.504389e+02 -1.072165e+03
+respond,4,2,150,dh_dA,-1.991165e+03 -1.921675e+03
+respond,4,2,200,dh_dA,-6.133627e+03 -1.987049e+03
+respond,4,3,,h_A_wait,5.662486173 5.889468369 3.57461
+respond,4,3,4,dh_dA,7.663811e+00 -2.567275e+00
+respond,4,3,6,dh_dA,1.740100e+01 -1.775020e+01
+respond,4,3,8,dh_dA,-4.170093e+00 -6.628655e+01
+respond,4,3,11,dh_dA,-2.225406e+02 -2.066066e+02
+respond,4,3,15,dh_dA,-1.065487e+03 -3.709179e+02
+respond,4,3,20,dh_dA,-2.835024e+03 4.639977e+01
+respond,4,3,27,dh_dA,-4.374432e+03 3.258350e+03
+respond,4,3,36,dh_dA,2.778796e+03 1.322498e+04
+respond,4,3,48,dh_dA,4.315845e+04 3.227061e+04
+respond,4,3,64,dh_dA,1.598512e+05 4.077316e+04
+respond,4,3,85,dh_dA,3.546889e+05 -5.446624e+04
+respond,4,3,113,dh_dA,3.651141e+05 -5.013110e+05
+respond,4,3,150,dh_dA,-8.963008e+05 -1.698692e+06
+respond,4,3,200,dh_dA,-6.265100e+06 -3.976701e+06
+respond,5,3,,h_A_wait,4.270734796 3.668045091 2.59797
+respond,5,3,4,dh_dA,-1.924899e+01 -8.750629e+00
+respond,5,3,6,dh_dA,-1.870841e+01 -8.876985e+00
+respond,5,3,8,dh_dA,-1.566572e+01 -6.797254e+00
+respond,5,3,11,dh_dA,-2.910951e+01 -1.388327e+01
+respond,5,3,15,dh_dA,-2.154619e+02 -1.348086e+02
+respond,5,3,20,dh_dA,-1.063193e+03 -7.213994e+02
+respond,5,3,27,dh_dA,-3.205783e+03 -2.353575e+03
+respond,5,3,36,dh_dA,-5.352507e+02 -1.357515e+03
+respond,5,3,48,dh_dA,4.910611e+04 3.055003e+04
+respond,5,3,64,dh_dA,2.870461e+05 1.952647e+05
+respond,5,3,85,dh_dA,8.068395e+05 5.940415e+05
+respond,5,3,113,dh_dA,-3.367105e+04 2.334237e+05
+respond,5,3,150,dh_dA,-1.292613e+07 -8.016069e+06
+respond,5,3,200,dh_dA,-7.685977e+07 -5.114811e+07
+respond,6,3,,h_A_wait,3.347385186 2.595949249 1.88873
+respond,6,3,4,dh_dA,4.186158e+00 6.169341e+00
+respond,6,3,6,dh_dA,2.115493e+00 4.731600e+00
+respond,6,3,8,dh_dA,-1.225451e+00 2.542726e+00
+respond,6,3,11,dh_dA,-1.215007e+01 -7.517495e+00
+respond,6,3,15,dh_dA,-1.949036e+01 -4.947320e+01
+respond,6,3,20,dh_dA,2.116990e+02 -9.575224e+01
+respond,6,3,27,dh_dA,2.231015e+03 7.246597e+02
+respond,6,3,36,dh_dA,9.251407e+03 7.573628e+03
+respond,6,3,48,dh_dA,2.686914e+03 3.208596e+04
+respond,6,3,64,dh_dA,-2.377687e+05 6.227776e+03
+respond,6,3,85,dh_dA,-1.641958e+06 -8.453538e+05
+respond,6,3,113,dh_dA,-4.849780e+06 -6.201204e+06
+respond,6,3,150,dh_dA,5.976224e+06 -2.472277e+07
+respond,6,3,200,dh_dA,1.281802e+08 -6.174796e+07
+next,4,2,,size_step_h_rate,0.745 1.7202 2.1321
+next,4,3,,size_step_h_rate,0.942 1.8436 1.9661
+next,5,3,,size_step_h_rate,64.449 1.5098 1.3546
+next,6,3,,size_step_h_rate,17.380 1.0018 1.4200
