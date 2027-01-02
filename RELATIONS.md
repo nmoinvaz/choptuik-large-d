@@ -5,9 +5,9 @@ How one quantity, object or law of this project is tied to another: one row per 
 `python3 relations.py write`; edit the table, not this file. Status words as in [AGENTS.md](AGENTS.md), names as in
 [TERMS.md](TERMS.md).
 
-264 relations. 201 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 149 numerical evidence, 7
-conjecture). 42 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
-12 are open. *Asked* marks the 119 rows that answer, or leave open, a question the work set out from.
+271 relations. 206 hold (17 proved, 4 certified, 18 checked symbolically, 6 conditional, 154 numerical evidence, 7
+conjecture). 44 ideas were tested and refuted and 9 matches are chance: they stand here so that nobody tries them again.
+12 are open. *Asked* marks the 126 rows that answer, or leave open, a question the work set out from.
 
 **Letters.** n = D − 2. k is the number of a DSS solution, 1 being Choptuik's, the critical one. Δ is the echoing
 period, ω = 2π/Δ, half a period is Δ/2. φ is the field, r the radius, T the proper time left at the center, s = √(D −
@@ -21,13 +21,13 @@ in this repository.
 | [Critical exponent](#critical-exponent) | 6 |
 | [Growing modes](#growing-modes) | 23 |
 | [Nonspherical modes](#nonspherical-modes) | 8 |
-| [Reversals and rests](#reversals-and-rests) | 25 |
+| [Reversals and rests](#reversals-and-rests) | 29 |
 | [Center](#center) | 19 |
 | [Light rings](#light-rings) | 19 |
 | [Waves and light rings](#waves-and-light-rings) | 8 |
 | [CSS solutions](#css-solutions) | 9 |
 | [Light cones and horizons](#light-cones-and-horizons) | 10 |
-| [Structure of the problem](#structure-of-the-problem) | 16 |
+| [Structure of the problem](#structure-of-the-problem) | 17 |
 | [Near-critical collapse](#near-critical-collapse) | 14 |
 | [Other fields](#other-fields) | 8 |
 | [Other models](#other-models) | 8 |
@@ -36,7 +36,7 @@ in this repository.
 | list | rows |
 |---|---|
 | [Relations that disagree with each other](#relations-that-disagree-with-each-other) | 7 |
-| [Refuted](#refuted) | 42 |
+| [Refuted](#refuted) | 44 |
 | [Coincidences](#coincidences) | 9 |
 | [Asked, not yet answered](#asked-not-yet-answered) | 9 |
 | [Also open](#also-open) | 3 |
@@ -147,6 +147,10 @@ in this repository.
 | <a id="r237"></a>R237 | place of the reversal inside the light cone ↔ time since the reversal on the cone | The reversal is a shell that runs inward. The exact reversal gives its path with no free number. Far inside, r/R falls like the power (s + 1)/(s − 1) of the cone's radius, s = √(D − 1). | *solutions 3 to 6 at D 4, solutions 4 to 6 from D 4 to 6.* exact for the exact reversal; within 2 % in r/R down to 1.5 core sizes, at D 6 within 0.2 %; fails near the core at D 3.5 and 3.7 by 0.11 and 0.05 in ln r/R ([source](notes/REVERSAL_FORMULA.md)) | law, numerical evidence | [F1441](FINDINGS.md#f1441) [F1442](FINDINGS.md#f1442), F025 |
 | <a id="r238"></a>R238 | delay of the strongest gravity in the core ↔ arrival of the reversal at the core | The largest 2m/r in the core comes a fixed time after the shell of the reversal has reached that radius, the same for every solution at one D. The time depends on D only. Four derivations of it fail. | *solutions 3 to 6, D 3.5 to 6.* 1.29 in −ln R at D 3.5 to 4, 1.22 to 1.24 at D 5 to 5.5, 1.25 at D 6; solutions differ by at most 1.4 %; fails at D 7 ([source](notes/DELAY_FORMULA.md)) | equality, numerical evidence | [F1442](FINDINGS.md#f1442) [F1458](FINDINGS.md#f1458) |
 | <a id="r251"></a>R251 | rate of the center in the middle of a rest ↔ share of the half period that is over | Stretched to the length of their half periods, the curves of solutions 4, 5 and 6 agree in the middle of the rest. The rate is not a function of itself alone. | *solutions 4 to 7 at D 4 to 6, shares 0.3 to 0.5.* within 0.029, 0.051, 0.037, 0.015 of rates near 1.35 to 2 at D 4, 4.5, 5, 6; solution 7 was forecast, its least rate to 0.0003 at D 5 ([source](notes/CORE_RINGS.md)) | law, numerical evidence | [F1464](FINDINGS.md#f1464) [F1469](FINDINGS.md#f1469), C019 C020 |
+| <a id="r266"></a>R266 | time outside the rests in one period ↔ two exact reversals | In solutions 2 to 6 it is nearly the same, so from one solution to the next almost only the rests grow. Solution 1 turns back before it comes to rest. | *solutions 2 to 6, D 4.* 3.914 to 3.963 against 3.948 with the bound \|g\| = 0.9, nothing fitted; the number depends on the bound ([source](notes/REST_PARTS.md)) | law, numerical evidence (asked) | [F1510](FINDINGS.md#f1510), P026 |
+| <a id="r267"></a>R267 | part that grows until the next reversal ↔ solution number k | Its size at the last reversal falls by about 15 from one solution to the next near D 4, and by less at other D. The constancy is a flat top, no law. | *solutions 3 to 7, D 3.2 to 10.* 12.9 at D 3.2, 15.0 at 4.1, 7.2 at 7; by hand exp(16 arcoth(s)/(s + 1)) where the step is 4w₀/n: 10.69 of 10.80 at D 6 ([source](notes/REST_PARTS.md)) | law, numerical evidence (asked) | [F1510](FINDINGS.md#f1510), F027 |
+| <a id="r268"></a>R268 | part that grows until the next reversal ↔ waves that arrive along the light rays early in the rest | It is the small remainder of contributions up to 25 times larger that nearly cancel, and has its final size about one unit of time after the light of the center's reversal has reached the light cone. | *solutions 3 to 6, D 4.* within 11 % one unit later; not separated from a fixed share of the rest; one table ([source](notes/REST_PARTS.md)) | order, numerical evidence (asked) | [F1511](FINDINGS.md#f1511), F028 |
+| <a id="r269"></a>R269 | small wave between the center and the light cone ↔ a particle with a centrifugal wall, as in alpha decay | Both obey the radial equation with the wall μ²/ρ². The center stands outside the wall at D 4 and 5 and inside from D 6.5 on, where its size no longer matters for the step of the period. | *solutions 2 to 7, D 3.5 to 8.* 2.8 to 3.0 times the wall's edge at D 4, 1.08 to 1.14 at D 6, 0.75 to 0.79 at D 7; the wave equation's derivation has a gap ([source](notes/REST_PARTS.md)) | analogy, numerical evidence (asked) | [F1512](FINDINGS.md#f1512), F029 |
 
 ## Center
 
@@ -257,7 +261,8 @@ in this repository.
 | <a id="r257"></a>R257 | higher harmonics at the center at given period and amplitude ↔ solution k read over m of its periods, m odd | At ω_k/m and amplitude 0 the harmonics of solution k are a second choice. For amplitude A > 0 they fill a strip of width ∝ A^m. | *D = ∞, k = 1 to 3, m = 3; proved at amplitude 0 given solution k.* rest of the fit at most 1.4×10⁻³ A² ([source](notes/MISS_BRANCH_THEORY.md)) | law, numerical evidence | [F1486](FINDINGS.md#f1486) |
 | <a id="r258"></a>R258 | size of the source at the zigzag S = −S₀ ↔ inner problem at −S₀ without ω and S₀ | The inner problem does not fix the size: it has no series in 1/Y and ln Y, and with the leftover waves kept it has free constants. | *D = ∞.* misses by 1.21167 without logarithms; heat polynomials up to degree 4 ([source](notes/SOURCE_INNER.md)) | numerical evidence | [F1482](FINDINGS.md#f1482) |
 | <a id="r262"></a>R262 | far part of the closure at D = ∞ ↔ resonances of three, five and seven waves on the exact center | It is a known real factor of the shape times 1 plus the resonances, one order in α² for each. The five-wave one gives the second order, size and phase, with no fitted number. | *D = ∞, ω 8 to 40, small α².* misses 0.7 to 2.2 of up to 75, inside the error of the derived value; ω 24, 28 and 40 derived first; the series ends near α² = 1/2, the solutions lie at 0.87 to 0.94 ([source](notes/TAIL_RESONANCES.md)) | equality, numerical evidence (asked) | [F1497](FINDINGS.md#f1497), S034 |
-| <a id="r263"></a>R263 | near part of the closure at D = ∞ ↔ frequency ω and shape of the solution | At held ω from 3 to 5.84 its size rises with the shape by 0.10 to 0.15 in ln, so ω alone does not give it. At the solutions 8 to 100 it looked like a function of ω alone, from a reading that is at fault above solution 20. | *D = ∞, ω 3 to 15.5.* the rise holds in a second reading without the fault; the forms in ω alone are withdrawn until the eleven solutions are read again ([source](notes/LOW_K.md)) | law, numerical evidence (asked) | [F1504](FINDINGS.md#f1504) [F1506](FINDINGS.md#f1506), S032 |
+| <a id="r263"></a>R263 | near part of the closure at D = ∞ ↔ frequency ω and shape of the solution | It depends on both. At held ω its size rises with the shape, and a form in ω alone misses the periods by up to 0.17 of a step. | *D = ∞, ω 3 to 10.* no formula: the plainest form in both is good to 0.02 in ln up to ω 10 and off by 0.09 at solution 100; its angle stays near −1/4 turn, −0.23 to −0.26 ([source](notes/NEAR_PART.md)) | law, numerical evidence (asked) | [F1504](FINDINGS.md#f1504) [F1508](FINDINGS.md#f1508) [F1509](FINDINGS.md#f1509) |
+| <a id="r265"></a>R265 | near and far part of the closure at D = ∞ ↔ periods of solutions 6 to 33 | Read away from every solution, the two parts alone place the solutions: they lie where both cancel. | *D = ∞, solutions 6 to 33.* 14 solutions within 0.0093 of a step, periods within 0.024 %, forecast before the comparison; two measured functions, no formula; a small third part is not excluded ([source](notes/NEAR_PART.md)) | law, numerical evidence (asked) | [F1508](FINDINGS.md#f1508) |
 
 ## Near-critical collapse
 
@@ -380,6 +385,8 @@ Tested, and not so.
 | <a id="r231"></a>R231 | growing scalar-type modes per ℓ ↔ number k of the solution | The forecast of 2(k − 1) per ℓ fails on solution 3: two are found at ℓ = 3 and two at ℓ = 4, as on solution 2. | *solution 3 at D 4.1, solution 2 at D 4.13.* found by search with 14 and 28 vectors, no winding count ([source](notes/NONSPHERICAL_THIRD.md)) | refuted | [F1428](FINDINGS.md#f1428), N010 |
 | <a id="r245"></a>R245 | D where the last pair of light rings ends ↔ slope of the steady core of the mean rate times half a period | The last pair ends where this product has fallen to about 2 for solutions 1 to 4. It does not for 5 and 6, where it is about 2.9 and 3.4. So the steady core explains the climb of the ends and not why it stops. | *solutions 1 to 6.* held at 2.41 it puts the ends of 5 and 6 at D 4.03 and 4.12; they are at 3.940 and 3.936 ([source](notes/CORE_RINGS.md)) | refuted | [F1457](FINDINGS.md#f1457), L033 |
 | <a id="r246"></a>R246 | D where the last pair of light rings ends ↔ least rate of the center between two reversals | The center of a higher solution does not get slower than the critical rate below which a steady core has no endless light rings. So this is not why the last rings of solution 6 end early. | *solutions 1 to 6, D 4.* 2.38 1.65 1.52 1.42 1.37 1.32 against 1.155 ([source](notes/CORE_RINGS.md)) | refuted | [F1457](FINDINGS.md#f1457), C017 |
+| <a id="r270"></a>R270 | turns of light on the ring at complex radius ↔ solution number k | They do not count the solutions: the steps are neither equal nor a simple fraction of a turn. | *solutions 1 to 6, D 4.* 0.641 1.211 1.814 2.442 3.079 3.728 turns in half a period, steps 0.57 to 0.65 ([source](notes/REST_PARTS.md)) | refuted (asked) | [F1511](FINDINGS.md#f1511) |
+| <a id="r271"></a>R271 | part that grows until the next reversal ↔ distance of the pole at complex time beside a reversal | The pole does not set its size, as it would in tunneling: its distance hardly changes from solution to solution, and in the wrong direction. | *solutions 1 to 4, D 4.* by hand: changes of 0.01 to 0.02 against a factor of 15 ([source](notes/REST_PARTS.md)) | refuted (asked) | [F1512](FINDINGS.md#f1512) |
 
 ## Coincidences
 
