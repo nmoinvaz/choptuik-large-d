@@ -8,16 +8,19 @@ further solution adds. The derivation is *formal*. The numbers are computed.
 
 **Verdict.**
 
-1. **A second relation is found at D 3.5 to 4.5, up to one complex constant per D.** The growing tails of all later
-   reversals add up to a part that is not smooth on the past light cone. Its size is in closed form. The wave of the
-   core has to cancel it. The phase of this equation is the relation of PERIOD_CLOSURE.md. Its size is the second one,
-   between h and A.
-2. **It is an equation with the center's field alone** (D 4). Left over right side is 0.97, 0.96, 0.96, 0.95 at −0.22,
-   −0.24, −0.24, −0.245 of a turn for solutions 3 to 6, while the right side falls by 250. The constant is not derived.
-3. **The misfit is a sum of two parts at D 4 and 5.** It is a complex number, as at D = ∞. One part has the size of
-   those tails, with nothing fitted: 0.94 (solution 3, D 4) and 0.99 (solution 3, D 5) of the closed form.
-4. **From solution 3 alone the next one follows:** the step of h within 0.4 % at D 4 and 0.8 % at D 5, the rate f within
-   1.2 % and 0.2 %. This uses the whole solved field of solution 3, and no number from solution 4.
+1. **A second relation is found at D 4 and 4.5,** up to one complex constant per D that is not derived. At D 3.5 two
+   solutions do not contradict it. The growing tails of all later reversals add up to a part that is not smooth on the
+   past light cone. Its size is in closed form. The wave of the core has to cancel it. The phase of this equation is the
+   relation of PERIOD_CLOSURE.md. Its size is the second one, between h and A.
+2. **With one way of reading, left over right side is one number** for solutions 3 to 6 within 2 % and 0.03 of a turn (D
+   4), while the right side falls by 250. Only the center's field enters. The value of this number is no result: it
+   depends on the reading (0.9 to 1.3), and a known factor of 0.60 at a quarter of a turn is left out of it.
+3. **The misfit is a complex number,** as at D = ∞, and behaves at the solutions like a sum of two parts. One part has
+   the size of those tails, with nothing fitted: 0.75 (solution 2) and 0.94 (solution 3) of the closed form at D 4, 0.99
+   (solution 3) at D 5. Each is good to about 0.1.
+4. **From solution 3 alone the rate f follows within about 1 %** at D 4 and 5, where its own mean rate is 5 to 7 % off.
+   With the known phase relation the step of h follows within about 1 %. These are two cases, and 5 % in the measured
+   ratio would move the step by as much. The whole solved field of solution 3 is used, and no number from solution 4.
 5. **The periods are not closed.** The two equations need the shape of the center's field over a rest. With the shape of
    solution 3, h of solutions 4 to 6 is off by −2.0 to −2.9 %. Further equations for the shape exist, one per further
    mode, but the steady core does not give them: **this is the step that fails.**
@@ -65,12 +68,15 @@ I \equiv \int_{\rm rest}(\Psi\,\partial_n\varphi - \varphi\,\partial_n\Psi)\,ds 
 
 At D 4 the right side is $`-8\,C\,\Theta\,e^{-h}`$.
 
-**The constant C.** It would be 1 if φ were a solution also where the reversals act. It is not: *neglected* are their
-potentials in φ, and what is missing at both ends of the rest. We did not find C by theory. Two attempts:
+**The constant C. Its value is no result.** It would be 1 if φ were a solution also where the reversals act. It is not:
+*neglected* are their potentials in φ, and what is missing at both ends of the rest. We did not find C by theory. Two
+attempts:
 
-- The product Θ taken at the complex rapidity of the core's tail is 0.60 at +0.26 of a turn. That explains the turn of C
-  at D 4. It was put in **after** the turn was seen, and it makes the size worse, 0.57 to 0.59 instead of 0.95 to 0.97.
-  So it is not used.
+- **A second reading.** The core's wave passes the later reversals too, like the tails in step 2, at its own complex
+  rapidity. That factor is 0.60 at +0.26 of a turn for the rate F = 2 at D 4. It takes the quarter turn of C away. What
+  is left is 0.57 to 0.59 for the steady tail and 0.67 to 0.83 for the solved field, where 1 is due. I put it in
+  **after** the turn was seen. The review ([REST_LENGTH_REVIEW.md](REST_LENGTH_REVIEW.md)) finds that it belongs there.
+  The numbers of section 2 are without it.
 - φ with the potentials in, by the march of REST_WAVE.md: the result depends on the curve, since further modes are mixed
   in and the ends of the rest are left out. This was done without a script here.
 
@@ -94,8 +100,10 @@ along ln(r/T) = 0.6 and 1, up to 0.7 of the rest. C is the mean of the two.
 - **Where I comes from.** It is made between 0.1 and 0.5 of the rest, where the core is steady, and changes little after
   that.
 - **What was chosen:** the two curves, the end at 0.7 and the mean were set with D 4 in view. Ending at 0.5 gives 0.92
-  to 1.21.
-- **Controls.** h 5 % too long: 1.9 to 3.6. Mass 2: the phase runs over 0.3 of a turn. Solution k's path with the h of
+  to 1.21. On single curves from ln(r/T) = 0.3 to 1.5 that end between 0.5 and 0.8 of the rest the size runs from 0.9 to
+  1.3 and its spread over the solutions from 1 to 19 % (from the review).
+- **Controls.** h 5 % too long: 1.9 to 3.6. Mass 2: the phase runs over 0.3 of a turn, but the **size still
+  passes its bar,** 4.4 % against 5 %. So the size does not know the mass. Solution k's path with the h of
   solution k − 1: 1/50.
 - **A control that does not fire:** a rate F that is 10 % too large on the same path changes C by 4 %. The relation does
   not feel the momentary rate. It feels h (+1 % gives +23 %) and the size A (+1 % gives −20 % and −0.06 of a turn). So
@@ -132,23 +140,38 @@ which the core's field turns over. It was found with solutions 2 and 3 at D 4 in
 | 4, 3 | 0.94 | 1.835 | 1.843 | 1.98 | 1.95 |
 | 5, 3 | 0.99 | 1.324 | 1.314 | 1.63 | 1.63 |
 
-- **D 5 was forecast** before its response was computed, with 30 %, 5 % and 10 % as bars. It holds. Solution 2 at D 4
-  was in view when the theory was made, and misses the 5 % of the step by 0.2.
+**The bars were too wide.** They were 30 %, 5 % and 10 %. A rival that only takes the mean rate of solution 3, with the
+known phase relation, meets the last two as well. What the test adds is the rate f:
+
+| from solution 3 | step of h, D 4 | rate f, D 4 | step, D 5 | rate, D 5 |
+|---|---|---|---|---|
+| this test | −0.4 % | +1.2 % | +0.8 % | +0.1 % |
+| its own mean rate | −4.6 % | +6.5 % | −2.8 % | +5.3 % |
+| rate from 2 to 3 carried over (needs solution 2) | −0.1 % | +0.8 % | −0.5 % | +1.9 % |
+
+- **D 5 was forecast** before its response was computed. Solution 2 at D 4 was in view when the theory was made, and
+  misses the 5 % of the step by 0.2.
+- **Partly luck.** 5 % in the size of c_h/c_A moves the step by about 5 % and the rate by about 7 %. At D 5 the measured
+  ratio is 10.7 % off the closed form of the same theory.
 - **Grids and starts.** With 20 points per domain in place of 24 the steps are 1.719, 1.834 and 1.312. The start must be
   polished by Newton's method first: from the stored state at D 5 the step came out as 1.51, with a fit that missed by
-  1.2 % instead of 0.16 %.
+  1.2 % instead of 0.16 %. With 28 points D 4 comes out the same. At D 5 Newton's method does not settle there, so D 5
+  stands at the edge of double precision.
 - **D 6 is not determined** in double precision: three starts gave 1.37, 1.05 and 1.00, and Newton's method does not
   settle.
-- **The size has no fitted number.** With a mass of 2 in the closed forms the three are 0.45, 0.46 and 0.23,
-  and the steps 20 to 24 % off.
+- **The size has no fitted number.** With a mass of 2 in the closed forms the three are 0.45, 0.46 and 0.23, and the
+  steps 20 to 24 % off. With tanh ϑ = 1/s, the other control of the forecast, D 5 gives 3.08. At D 4 the two angles are
+  the same. Without Θ the three are 1.77, 2.24 and 3.07 (both from the review).
+- **A second program** confirms the responses of solution 2 at D 4 within 0.1 %. At solution 3 it does not settle
+  (review).
 - **Planted misfits** come back within 0.4 % (`planted`).
 - **Solution 4** was not settled: in double precision its field does not close well enough on a finer grid.
 
 ## 4. What is still missing
 
 - **The shape.** Modes q = 1 and 2 of the same sum would bind it. With the steady core their left sides are 10³ and 10⁷
-  times the right ones and depend on where the rest is cut (`modes`). They are made at the two ends, while the core
-  reverses, where it is not steady. A solution of the core's own reversal is needed for them.
+  times the right ones and depend on where the rest is cut (`modes`). They need the wave over a whole period, the
+  reversals of the core included, to 4 and 8 digits. That it is made at the two ends is not shown.
 - **The constant C(D),** and why it drifts at D 5.
 - **Periods from the two relations** (`periods`, `table`), with shape and C of one solution:
 
@@ -209,11 +232,12 @@ Each was committed on the branch before it was computed.
 | B2, circle of c at fixed h | not done: it needs solution 4 on the finer grid |
 | B3, next solution with the real index and the exponent −λ | failed: wrong exponent, and a term of the phase missing |
 | B4, size within 30 %, next step within 5 %, D 5 | held: 0.99 and 0.8 %. $`c_h/c_A`$ off by 10.7 %, bar 10 % |
-| B4, the same at D 6, and for solution 4 | not determined in double precision |
+| B4, the same at D 6 for solution 3, and for solution 4 at D 4 and 5 | not determined in double precision |
+| B4, solutions 3 and 4 at D 3.5 and solution 4 at D 6 | not computed |
 | B5, size within 30 % and phase within 0.05 of a turn from F(T) | size held at C = 1, phase failed by a quarter turn |
 | B6, D 3.5, 5, 6 over the solved field | held at D 3.5, failed at 5 and 6 |
 | B6, periods within 1 % | failed: −2.0 to −2.9 % |
-| B7, one C at D 4.5 within 5 % and 0.03 of a turn | 1.6 % and 0.031 |
+| B7, one C at D 4.5 within 5 % and 0.03 of a turn | size held, 1.6 %. Phase **missed**, 0.031 |
 | B7, the next mode within a factor 2 | failed by 10³ |
 
 ## 7. Reproduce
