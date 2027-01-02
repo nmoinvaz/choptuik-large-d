@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="512" viewBox="0 0 900 512" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="532" viewBox="0 0 900 532" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="900" height="512" fill="#fcfcfb"/>
+<rect width="900" height="532" fill="#fcfcfb"/>
 <text x="16.0" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">How far a small pulse moves the next reversal: a wave that scatters on the static field gives it, one growth rate does not</text>
 <text x="16.0" y="40.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Four dimensions. Pulse half way between center and light cone. Dots: measured. Lines: calculated, nothing fitted.</text>
 <line x1="78.0" y1="104.0" x2="78.0" y2="404.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -103,8 +103,9 @@
 <circle cx="706.3" cy="224.8" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
 <circle cx="763.0" cy="258.1" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
 <circle cx="819.7" cy="293.8" r="6" fill="#eb6834" stroke="#fcfcfb" stroke-width="1.5"/>
-<text x="78.0" y="460.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">gray, through the dot at 0.25: one growth rate. Dotted: 1.46, that of the part that ends a rest. Dashed: that of the solution's fastest growing mode</text>
-<text x="16.0" y="500.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">story_oscillator.csv, rest_kick.csv; notes/STORY_OSCILLATOR.md</text>
-<text x="16.0" y="484.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="484.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the calculated size depends on where it is read, by up to a factor 2</text>
+<text x="78.0" y="462.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">Gray lines go through the dot at 0.25 and have one growth rate.</text>
+<text x="78.0" y="480.0" font-size="12" fill="#52514e" text-anchor="start" font-weight="normal">Dotted: 1.46, that of the part that ends a rest. Dashed: that of the solution's fastest growing mode.</text>
+<text x="16.0" y="520.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">story_oscillator.csv, rest_kick.csv; notes/STORY_OSCILLATOR.md</text>
+<text x="16.0" y="504.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="504.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the calculated size depends on where it is read, by up to a factor 2</text>
 </svg>

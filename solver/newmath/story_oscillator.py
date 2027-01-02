@@ -110,7 +110,8 @@ def loop_rows():
 
 
 def loop():
-    R = loop_rows()
+    R, H = loop_rows(), halves()[4.0]
+    print("D 4, steps of h: " + " ".join(f"{H[k + 1] - H[k]:.3f}" for k in range(2, 6)) + "; of 1/h, equal for a fixed delay: " + " ".join(f"{1 / H[k] - 1 / H[k + 1]:.3f}" for k in range(2, 6)))
     for D, k, dh, h, dA, A, g, t in R:
         print(f"D {D:g}, {k} to {k + 1}: step of h {dh:.4f}, solved {h:.4f} ({100 * (dh / h - 1):+.1f} %); of A {dA:.4f}, solved {A:.4f} ({100 * (dA / A - 1):+.1f} %); ln gain moves by {g:+.3f}, phase by {t:.3f} of a turn")
     return verdict(all(abs(r[2] / r[3] - 1) < 0.05 and abs(r[4] / r[5] - 1) < 0.05 for r in R if r[0] == 4 and r[1] > 3), "both steps within 5 % at D 4 from solution 4 on")
@@ -231,6 +232,8 @@ def carry():
     for k in (2, 3):
         r += [carried(solved_h(k), p, 0.5) / M[k, 0.5][p] for p in TIMES[1:]]
         print(f"solution {k}, pulse half way: carried over measured " + " ".join(f"{v:.3f}" for v in r[-5:]))
+    mean = sum(r) / len(r)
+    print(f"solution 4, pulse half way, carried over {mean:.3f}: " + "  ".join(f"{p:.2f}: {carried(solved_h(4), p, 0.5) / mean:.0f}" for p in TIMES[1:]))
     return verdict(abs(back - 1) < 1e-3 and max(r) / min(r) < 1.2, "planted within 0.1 %, one factor for both solutions within 20 %")
 
 
@@ -313,8 +316,9 @@ def plot():
         svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="2.5" points="' + " ".join(f"{x(p):.1f},{y(shift(h, p, 0.5)):.1f}" for p in np.linspace(0.05, 0.55, 41)) + '"/>')
         for p, (_, seen) in v.items():
             svg.add(f'<circle cx="{x(p):.1f}" cy="{y(seen):.1f}" r="6" fill="{color}" stroke="{G.SURFACE}" stroke-width="1.5"/>')
-    svg.text(78, top + 378, "gray, through the dot at 0.25: one growth rate. Dotted: 1.46, that of the part that ends a rest. Dashed: that of the solution's fastest growing mode", size=12)
-    low = G.footnote(svg, ["story_oscillator.csv, rest_kick.csv; notes/STORY_OSCILLATOR.md"], None, ["the calculated size depends on where it is read, by up to a factor 2"], top + 386)
+    svg.text(78, top + 380, "Gray lines go through the dot at 0.25 and have one growth rate.", size=12)
+    svg.text(78, top + 398, "Dotted: 1.46, that of the part that ends a rest. Dashed: that of the solution's fastest growing mode.", size=12)
+    low = G.footnote(svg, ["story_oscillator.csv, rest_kick.csv; notes/STORY_OSCILLATOR.md"], None, ["the calculated size depends on where it is read, by up to a factor 2"], top + 406)
     out, path = svg.finish(low), os.path.join(HERE, "story_oscillator.svg")
     if "check" in KW:
         return verdict(open(path, encoding="utf-8").read() == out, "the picture is that of the table")
