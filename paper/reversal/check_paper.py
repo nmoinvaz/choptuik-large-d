@@ -48,7 +48,7 @@ for r in rows("solver/newmath/cone_waves.csv"):
 for k, q in WAVE.items():
     q.sort(); q.append((q[0][0] + q[0][2] / (1 if q[-1][0] - q[0][0] > 0.75 * q[0][2] else 2), q[0][1], 0)); SH[k] = sum((c - a) * (1 if min(b, d) > top else 0 if max(b, d) <= top else (max(b, d) - top) / abs(d - b)) for (a, b, _), (c, d, _) in zip(q, q[1:])) / (q[-1][0] - q[0][0])
 three = sorted((float(r["D"]), float(r["share_at_rest"])) for r in rows("solver/newmath/reversal_switch_swing.csv") if r["solution"] == "3")
-has("the rests", "We say that they rest while $|g|>0.9$", "(shaded: $|g|>0.9$)", "Dots: $g=-0.9$, $0$ and $0.9$", "Solution 2 rests for $49\\%$ of the time and solution 6 for $82\\%$", "from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$",
+has("the rests", "We say that they rest while $|g|>0.9$", "(shaded: $|g|>0.9$)", "Solution 2 rests for $49\\%$ of the time and solution 6 for $82\\%$", "from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$",
     ok=SH[1] == 0 and [f"{100 * SH[k]:.0f}" for k in (2, 4, 6)] == ["49", "74", "82"] and f"{three[0][0]:.4f}" == "3.0017" and min(v for D, v in three if D <= 7) > 0.5 and max(v for D, v in three if D > 7.5) < 0.5)
 wide = [tuple(map(float, q)) for q in re.findall(r'<rect x="([\d.]+)" y="18" width="([\d.]+)"[^>]*fill="#ece8dd"', (HERE / "rest.svg").read_text(encoding="utf-8"))]; say(len(wide) == 4 and abs((wide[1][1] + wide[2][1]) / (wide[3][0] - wide[1][0]) - SH[4]) < 0.004, "Fig. 1: the shaded part of a period is solution 4's share of rest")
 
@@ -58,17 +58,18 @@ def lasts(g, s):
     return -math.log(1 - g) / 2 / (s + 1) + math.log(1 + g) / 2 / (s - 1) - math.log((s + g) / s) / (s * s - 1)
 
 
-def outside(k):
-    """period and time per period with |g| < 0.9 of solution k at D = 4; the crossings by interpolation in artanh g"""
+def outside(k, top_=0.9):
+    """period and time per period with |g| below the bound of solution k at D = 4; the crossings by interpolation in artanh g"""
     Q = sorted((float(r["s"]), math.sqrt(2) * float(r["rate"]), float(r["half_period"])) for r in rows("solver/newmath/cone_waves.csv") if r["D"] == "4" and r["solution"] == str(k)); h = Q[0][2]; full = sorted({round(a + h * i, 7): b * (-1) ** i for i in range(-3, 4) for a, b, _ in Q}.items())
-    if max(abs(b) for _, b in full) < 0.9: return 2 * h, 2 * h
-    cross = lambda v: [a + (math.atanh(v) - math.atanh(b)) * (c - a) / (math.atanh(d) - math.atanh(b)) for (a, b), (c, d) in zip(full, full[1:]) if b < v <= d]; up_ = min(cross(-0.9), key=abs)
-    return 2 * h, 2 * (min(x for x in cross(0.9) if x > up_) - up_)
+    if max(abs(b) for _, b in full) < top_: return 2 * h, 2 * h
+    cross = lambda v: [a + (math.atanh(v) - math.atanh(b)) * (c - a) / (math.atanh(d) - math.atanh(b)) for (a, b), (c, d) in zip(full, full[1:]) if b < v <= d]; up_ = min(cross(-top_), key=abs)
+    return 2 * h, 2 * (min(x for x in cross(top_) if x > up_) - up_)
 
 
 one_ = (lambda s: lasts(0.9, s) - lasts(-0.9, s))(math.sqrt(4 if mut == "span" else 3)); OUT = {k: outside(k) for k in range(1, 7)}
-has("the time outside the rests", *(f"{k} & {p_:.2f} & {f'{p_ - o:.2f}' if p_ > o else '0'} & {o:.2f}\\\\" for k, (p_, o) in OUT.items()), f"exact & & & {2 * one_:.2f}\\\\", "divided into the time at rest ($|g|>0.9$)", "Solutions 2 to 6 all spend $3.91$ to $3.96$ of each period outside their rests", "while their periods grow from $7.7$ to $22.4$. Two exact reversals take $3.95$", "leads from $g=-0.9$ to $0.9$ in the time $1.974$. Two reversals take $3.95$",
-    ok=f"{one_:.3f} {2 * one_:.2f}" == "1.974 3.95" and [f"{f(OUT[k][1] for k in range(2, 7)):.2f}" for f in (min, max)] == ["3.91", "3.96"] and f"{OUT[2][0]:.1f} {OUT[6][0]:.1f}" == "7.7 22.4" and OUT[1][0] < 2 * one_)
+other = {v: [outside(k, v)[1] for k in range(2, 7)] for v in (0.8, 0.95)}
+has("the time outside the rests", "A rest is the time with $|g|>0.9$", "the periods of solutions 2 to 6 grow from $7.7$ to $22.4$", "Almost only the rests grow, by $3.6$ to $3.7$ from one solution to the next", "two such reversals take the time $3.95$, and those of solutions 2 to 6 take $3.91$ to $3.96$", "take nearly the same time, $3.91$ to $3.96$ per period, and two exact reversals take $3.95$", "leads from $g=-0.9$ to $0.9$ in the time $1.974$. Two reversals take $3.95$", "It depends on the bound $0.9$. With $0.8$ or $0.95$ it is another time",
+    ok=f"{one_:.3f} {2 * one_:.2f}" == "1.974 3.95" and [f"{f(OUT[k][1] for k in range(2, 7)):.2f}" for f in (min, max)] == ["3.91", "3.96"] and f"{OUT[2][0]:.1f} {OUT[6][0]:.1f}" == "7.7 22.4" and OUT[1][0] < 2 * one_ and all(max(v) / min(v) < 1.04 for v in other.values()) and {f"{OUT[k + 1][0] - OUT[k + 1][1] - OUT[k][0] + OUT[k][1]:.1f}" for k in range(2, 6)} == {"3.6", "3.7"})
 exact = lambda D: 2 * math.atanh(1 / math.sqrt(D - (0 if mut == "area" else 1))); AR = {}
 for r in rows("solver/newmath/reversal.csv"):
     if r["kind"] == "rt" and r["w"] and r["solution"] != "1": AR[int(r["solution"]), round(float(r["D"]), 4)] = float(r["w"])
@@ -141,8 +142,8 @@ has("the length of a rest", "longer by $0.02$ than that of solution 3", "it beca
 TURN = {(float(r["D"]), int(r["solution"])): float(r["value"]) - (0.02 if mut == "turn" and r["solution"] == "6" else 0) for r in rows("solver/newmath/period_closure.csv") if r["table"] == "beyond" and r["name"] == "one_solution_adds"}; off_ = lambda a, b: max(abs(v - 1) for (D, _), v in TURN.items() if a <= D <= b)
 has("the relation on solutions 5 to 7", "At $D=4$, $4.5$ and $5$ the rule then held for solutions 5 and 6, and at $D=5$ for solution 7, within $0.017$ of a turn", "At $D=6$ and $7$ the steps are off by up to $0.044$, those of the lower solutions included", ok={k for k in TURN if k[0] <= 5} == {(4.0, 5), (4.0, 6), (4.5, 5), (4.5, 6), (5.0, 5), (5.0, 6), (5.0, 7)} and f"{off_(4, 5):.3f}" == "0.017" and off_(6, 7) < 0.0335 and abs(TURN[4.0, 5] - 1) > 0.005 < abs(TURN[4.0, 6] - 1))
 PER = {(float(r["D"]), int(r["solution"])): float(r["Delta"]) for r in S if r["best"] == "1"}; law = lambda D: 16 * math.atanh(1 / math.sqrt(D - (0 if mut == "step" else 1))) / (D - 2); less = lambda D, k: 100 * (1 - (PER[D, k + 1] - PER[D, k]) / law(D)); BEY = {(r["D"], r["solution"]): 100 * float(r["value"]) / law(float(r["D"])) for r in rows("solver/newmath/period_closure.csv") if r["table"] == "beyond" and r["name"] == "step_below_formula"}
-has("the step of the period", "comes within $1\\%$ of the amount by which the period grows from the fifth solution to the sixth", "From solution 6 to 7 they are $0.4\\%$ below it at $D=6$ and $0.5\\%$ at $D=7$", "the steps are about $30\\%$ and $10\\%$ below the formula. From $D=10$ on the first term is constant", "The steps move away from the formula as the number grows, and at $D=20$, where the rests are short, they settle $9\\%$ below it",
-    ok=all(0 < less(D, 5) < 1 and less(D, 2) > less(D, 3) > less(D, 5) for D in (6.0, 7.0)) and f"{BEY['6', '7']:.1f} {BEY['7', '7']:.1f}" == "0.4 0.5" and all(abs(less(4.0, k) - 30) < 1.2 for k in (2, 3, 4, 5)) and {round(less(5.0, k)) for k in (2, 3, 4, 5)} == {9, 10} and f"{less(10.0, 5):.0f}" == "3" and all(a < b for D in {d for d, _ in PER if 10 <= d < 20} for v in [[less(D, k) for k in range(2, 11) if (D, k) in PER and (D, k + 1) in PER]] for a, b in zip(v, v[1:])) and all(round(less(20.0, k)) == 9 for k in range(5, 11)))
+has("the step of the period", "comes within $1\\%$ of the amount by which the period grows from the fifth solution to the sixth", "From solution 6 to 7 they are $0.4\\%$ below it at $D=6$ and $0.5\\%$ at $D=7$", "the steps are about $30\\%$ and $10\\%$ below the formula. From $D=8.5$ to $10$ it is constant, and there the relation itself is off, by $1$ to $3\\%$. Above $D=10$ $m^2$ is negative", "From $D=10$ on the steps move away from the formula as the number grows, and at $D=20$, where the rests are short, they settle $9\\%$ below it",
+    ok=all(0 < less(D, 5) < 1 and less(D, 2) > less(D, 3) > less(D, 5) for D in (6.0, 7.0)) and f"{BEY['6', '7']:.1f} {BEY['7', '7']:.1f}" == "0.4 0.5" and all(abs(less(4.0, k) - 30) < 1.2 for k in (2, 3, 4, 5)) and {round(less(5.0, k)) for k in (2, 3, 4, 5)} == {9, 10} and all(1 < less(D, k) < 3.1 for D in (8.5, 10.0) for k in (2, 3, 4, 5)) and all(a < b for D in {d for d, _ in PER if 10 <= d < 20} for v in [[less(D, k) for k in range(2, 11) if (D, k) in PER and (D, k + 1) in PER]] for a, b in zip(v, v[1:])) and all(round(less(20.0, k)) == 9 for k in range(5, 11)))
 
 
 def tails(k):
