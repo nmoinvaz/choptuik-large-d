@@ -247,17 +247,17 @@ over their mean.
 | 6 |  | 1.444 | 1.342 | 1.285 | 1.262 | 13.7 % |
 
 - **At D = 4 it is one number**, 1.096 for solutions 3 to 6.
-- **At other D the late solutions agree and the earlier ones sit higher, the more the larger their core.** With a core
-  below 0.1 of the cone's radius a solution is within 0.1 % of the highest-numbered one at its D. From 0.17 to
-  0.18 it is off by 0.8 to 1.3 %, and from 0.23 to 0.62 by 1.8 to 14 %. For solution 3 at D = 6, 1.6 core
-  radii is 0.99 of the cone's radius, so its shell has hardly left the cone. At D = 5.5 and 6 no solution read has a
-  core below 0.1, so the late value there is not reached.
-- **It rises with D**: 1.05 at D = 3.5, 1.10 at D = 4, 1.12 at D = 4.5, 1.15 at D = 5. The forecast, written before a center time at any other D
-  was read, was one time at each D from the third solution on, falling with D like 3/(s + 1). The time rises, and at
-  D = 4.5 to 6 the solutions differ by more than 1 %.
+- **At other D the solutions with small cores agree, and those with larger cores sit higher.** With a core below 0.1
+  of the cone's radius a solution is within 0.1 % of the highest-numbered one at its D. From 0.17 to 0.18 it is off by
+  0.8 to 1.3 %, and from 0.23 to 0.62 by 1.8 to 14 %. For solution 3 at D = 6, 1.6 core radii is 0.99 of the cone's
+  radius, so its shell has hardly left the cone. At D = 5.5 and 6 no solution read has a core below 0.1, so the late
+  value there is not reached.
+- **It rises with D**: 1.05 at D = 3.5, 1.10 at D = 4, 1.12 at D = 4.5, 1.15 at D = 5. The forecast, written before a
+  center time at any other D was read, was one time at each D from the third solution on, falling with D like
+  3/(s + 1). The time rises, and at D = 4.5 to 6 the solutions differ by more than 1 %.
 - **The guess √3 s/(s + 1)**, made from D = 4 and 5 alone, does not stand. At D = 3.5, where the late solutions agree,
-  it is 1.1 % too high. At D = 4.5 it is within 0.4 %. At D = 5.5 and 6 the highest solution read lies
-  2.2 and 5.5 % above it, but the times there still fall with the solution number, so they test nothing.
+  it is 1.1 % too high. At D = 4.5 it is within 0.4 %. At D = 5.5 and 6 the highest solution read lies 2.2 and 5.5 %
+  above it, but the times there still fall with the solution number, so they test nothing.
 
 The two solutions read on two grids agree to the five decimals of the table. Reading the rays with straight lines
 instead of cubics moves a time by 1×10⁻⁴ at most. Both are spreads between choices of method, not error bounds.
