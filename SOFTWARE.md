@@ -439,7 +439,7 @@ The tree above names the main files. The table below lists every folder that hol
 | `solver/inner_amp/` | 72 | Inner Stokes multipliers to high order in the amplitude, in ball arithmetic (python-flint), all harmonics exact. |
 | `solver/inner_analytic/` | 5 | Two equivalent forms of the D = infinity inner problem (math paper Prop. |
 | `solver/inner_borel/` | 8 | inner_Mconv.py with the late orders of each mode normalized by its exact linear (2F0) form, as agent C suggests: basis_{k,m}(j) = 2^j Gamma(j + a_k - delta/2 … |
-| `solver/inner_conv/` | 325 | Independent check of Appendix "Test fields at infinite dimension" (paper/math/main.tex, app:test). |
+| `solver/inner_conv/` | 326 | Independent check of Appendix "Test fields at infinite dimension" (paper/math/main.tex, app:test). |
 | `solver/inner_conv/center_map/src/` | 1 | At D = infinity the field equations are a recursion in the powers of u: the harmonics of Y at the center and omega fix every later coefficient. |
 | `solver/inner_conv/ladder/src/` | 8 | Newton's iteration for the convergent center series at finite D. |
 | `solver/inner_large_d/` | 23 | Where the affine horizon series loses its digits: float64 against double-double, order by order (#1090). |
