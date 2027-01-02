@@ -14,7 +14,7 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
     arms_apart.py N STATE [--exe=FILE] [--log=FILE] [--threads=1] [--write] [--slope=1.54] [--slope_tau=0]
         one solution N from its state file: runs the tangent (or reads --log) and prints and, with --write, updates its
         row in data/ladder_arms_apart.csv
-    arms_apart.py zero [--slope=0.911]
+    arms_apart.py zero [--slope=0.9055] [--write]
         ln|tau| of the apart columns and of the tangent readings taken to S/S0 = 0, and the single tail solves corrected
     arms_apart.py reach STATE --Js=90,120,...
         S/S0 at each top power J for the state's shape
@@ -286,6 +286,9 @@ def zero(slope):
     for r in rows_of("ladder_arms_apart.csv"):
         arms.setdefault(int(r["solution"]), []).append(r)
     mid = lambda n: np.mean([(float(r["S_over_S0_from"]) + float(r["to"])) / 2 for r in parts if int(r["solution"]) == n] or [np.nan])
+    ZHEAD = ("solution omega ell alpha2 J S_over_S0 slope ln_tau_read ln_tau_0 ln_K_0 turns_tau turns_K spread_ln ln_tau_apart_0 "
+             "ln_K_apart_0 turns_tau_apart turns_K_apart").split()
+    table = []
     print(f"slope {slope} per sqrt(S/S0); apart = ln_factor_apart, read at the middle of its S/S0 range")
     print("solution  x_apart  apart  apart_to_0  x_tangent  J   tangent  tangent_to_0  spread_l_n  tangent_to_0 - apart_to_0  turns_apart  turns_tangent  difference")
     for n in sorted(arms):
@@ -294,9 +297,20 @@ def zero(slope):
         ap, ta = (apart.get(n, {}).get(c) for c in ("ln_factor_apart", "turns_of_factor_apart"))
         a0 = float(ap) - slope * x**0.5 if ap else float("nan")
         t0 = float(r["ln_factor"]) - slope * xt**0.5
+        f = lambda v: f"{v:.6f}"
+        ak = apart.get(n, {}).get("ln_K_apart")
+        table.append(dict(zip(ZHEAD, [n, r["omega"], r["l"], r["alpha2"], r["J"], r["S_over_S0"], slope, r["ln_factor"], f(t0),
+                                     f(t0 - float(r["size_condition"])), r["turns_of_factor"], r["turns_of_K"], r["spread_ln"],
+                                     f(a0) if ap else "", f(float(ak) - slope * x**0.5) if ak else "", ta or "",
+                                     apart.get(n, {}).get("turns_of_K_apart", "")])))
         print(f"{n:>5} {x:9.3f} {float(ap or 'nan'):8.3f} {a0:9.3f} {xt:9.3f} {r['J']:>5} {float(r['ln_factor']):8.3f} {t0:9.3f} "
               f"{float(r['spread_ln']):9.3f} {t0 - a0:9.3f}  "
               + (f"{float(ta):9.4f} {float(r['turns_of_factor']):9.4f} {float(r['turns_of_factor']) - float(ta):9.4f}" if ta else ""))
+    if "write" in OPT:
+        with open(f"{HERE}/data/ladder_arms_zero.csv", "w", newline="") as fh:
+            o = csv.DictWriter(fh, ZHEAD, lineterminator="\n")
+            o.writeheader()
+            o.writerows(table)
     print("\nsingle tail solves of ladder_law_parts.csv, each taken to zero at the middle of its own S/S0 range;"
           " the line in alpha^2 is taken to the solution's alpha^2")
     print("solution rows  at_solution_raw  at_solution_zero  slope_raw  slope_zero  (per unit alpha^2)")
@@ -368,7 +382,7 @@ def main():
     if a[:1] == ["reach"]:
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
     if a[:1] == ["zero"]:
-        return zero(float(OPT.get("slope", 0.911)))
+        return zero(float(OPT.get("slope", 0.9055)))
     if a[:1] == ["agree"]:
         r = [reading(int(a[1]), st, OPT.get(f"log{i}"), int(OPT.get("threads", 1)), floor=float(OPT.get("floor", 5))) for i, st in ((1, a[2]), (2, a[3]))]
         d = abs(r[0]["ln_factor"] - r[1]["ln_factor"])
