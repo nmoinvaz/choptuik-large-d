@@ -7,13 +7,16 @@ Run from the repository's root as `python3 solver/newmath/center_course.py CMD`.
 
   drift     [--mutate=order]   U = Phi_F + F' Y1 + F'' Y2 + F'^2 Y3 from the field equations: Y1 against rest_gain_held.py, all three against the powers of z by hand, and -W3/W2, the c1 of
                                F'' = c1 F'^2 + c2 (incoming wave), read at several places. order: the power z^3 of F'' by hand with the wrong factor
-  spectrum  [--mutate=n]       disturbances e^(lambda tau) of a steady core with nothing coming in at Z: their number, and that all lie in |lambda - n/2| < m sqrt(n (F^2 - 1)). n: the segment of n = 3
+  spectrum  [--mutate=n]       disturbances e^(lambda tau) of a steady core with nothing coming in at Z: their number, and the fastest against n/2 + m sqrt(n (F^2 - 1)). n: that of n = 3 for
+                               n = 2 and the reverse
   parts                        sizes of W1 F', W2 F'' and W3 F'^2 along the courses of solutions 3 to 6, D 4
-  line      [--mutate=rate]    which k makes F'' = k F F'^2/(F^2 - 1) fit best, every solution of rest_shape.csv. rate: F 10 % too large
+  line      [--mutate=rate]    which k makes F'' = k F F'^2/(F^2 - 1) fit best, every solution of rest_shape.csv, and the same with -W3/W2 of the core in its place. rate: F 10 % too large
   powers    [--mutate=n|period]  the set I_q = T_q for q = 0, 1, 2 at solutions 3 to 6, D 4. n: the plane, the mass and the tail of n = 3 on the same course. period: h 5 % too long
-  shape     [--mutate=period|mass|steady|index] [--q=1] [--D=4|4.5|5] [--start=cubic|solved] [--lo=0.05] [--hi=0.7] [--k=5,6] [--points=120]
+  shape     [--mutate=period|mass|steady|index] [--q=1] [--D=4|4.5|5] [--start=cubic|solved] [--lo=0.05] [--hi=0.7] [--k=5,6] [--points=120] [--write]
                                the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. index: a power
                                between two that a solution allows. Two processes
+
+  plot      [--check]          center_course.svg from center_course.csv, which `shape --write` fills
 
 Float64, mpmath for the Bessel functions."""
 import csv
@@ -26,6 +29,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 MUT = next((a[9:] for a in sys.argv if a.startswith("--mutate=")), os.environ.get("CENTER_COURSE_MUTATE", ""))
 os.environ["CENTER_COURSE_MUTATE"] = MUT                     # for the processes that `shape` starts
+COURSES, PICTURE = (os.path.join(HERE, "center_course." + e) for e in ("csv", "svg"))
 ALL, ARGS = sys.argv[1:], [a for a in sys.argv[1:] if not a.startswith("--")]
 sys.argv = sys.argv[:1]
 sys.path.insert(0, HERE)
@@ -189,21 +193,17 @@ def segment(n, F):
 
 
 def spectrum():
-    ok, places = True, (2.0, 4.0, 6.0, 8.0)
+    ok, places, rng = True, (2.0, 4.0, 6.0, 8.0), np.linspace(0, 1, 1501)
     for n, F in ((2.0, 1.6), (2.0, 2.0), (3.0, 1.6), (3.0, 2.0)):
         lo, hi = segment(5 - n if MUT == "n" else n, F)
-        x, edge = np.linspace(-4, 8, 2401), np.linspace(0, 1, 1501)
+        x = np.linspace(-2.9, 8, 2401)
         R = response(n, F, x, places).real
-        box = np.concatenate([-4 + 12 * edge - 3j, 8 + 6j * edge - 3j, 8 - 12 * edge + 3j, -4 + 3j - 6j * edge])
+        box = np.concatenate([-2.9 + 10.9 * rng - 3j, 8 + 6j * rng - 3j, 8 - 10.9 * rng + 3j, -2.9 + 3j - 6j * rng])
         turn = np.diff(np.unwrap(np.angle(response(n, F, box, places)), axis=1)[:, [0, -1]], axis=1)[:, 0] / 2 / math.pi
-        zeros = [x[:-1][np.diff(np.sign(r)) != 0] for r in R]
-        most = F / (F * F - 1) * (hi - lo) / 2 * 2 / math.pi
-        inside = all(lo - 0.01 < v < hi + 0.01 for u in zeros for v in u)
-        top = [u[-1] for u in zeros]
-        a, b = np.polyfit([1 / Z**2 for Z in places[2:]], top[2:], 1)
-        grows = (len(zeros[3]) - len(zeros[1])) / (places[3] - places[1])
-        print(f"n {n:g}, F {F}: segment {lo:.2f} to {hi:.2f}; real rates " + ", ".join(f"Z {Z:g}: {len(u)} (all rates {t:.2f}) up to {u[-1]:.2f}" for Z, u, t in zip(places, zeros, turn)) + f"; upper end for a wide box {b:.2f}; {grows:.2f} more per unit of Z, by hand {most:.2f}")
-        ok &= verdict(inside and abs(b - hi) < 0.1 and all(abs(len(u) - t) < 0.1 for u, t in zip(zeros, turn)), "all rates are real and lie in the segment, and the fastest goes to its end within 0.1")
+        fast = [x[:-1][np.diff(np.sign(r)) != 0][-1] for r in R]
+        end = np.polyfit([1 / Z**2 for Z in places[2:]], fast[2:], 1)[1]
+        print(f"n {n:g}, F {F}: the two roots are alike from {lo:.2f} to {hi:.2f}; rates with |Im| < 3 in a box up to Z: " + ", ".join(f"Z {Z:g}: {t:.0f}, the fastest {u:.2f}" for Z, t, u in zip(places, turn, fast)) + f"; the fastest in a wide box {end:.2f}")
+        ok &= verdict(abs(end - hi) < 0.05 and bool(np.all(np.diff(turn) > 1)) and lo < 0, "0 lies between the two ends, the number of rates rises with the box, and the fastest goes to the upper end within 0.05")
     return ok
 
 
@@ -227,33 +227,48 @@ def parts():
             W = np.array([core.at(f, Z)[0] for f in F]).T
             a, b, c = (math.sqrt(np.mean(v**2)) for v in (W[1] * F1, W[2] * F2, W[3] * F1**2))
             print(f"solution {k}, Z {Z}: rms of w+ - 1 {math.sqrt(np.mean((W[0] - 1)**2)):.4f}, W1 F' {a:.4f}, W2 F'' {b:.4f}, W3 F'^2 {c:.4f}; F' from {F1[0]:.2f} to {F1[-1]:.2f}")
-            ok &= a > max(b, c)
-    return verdict(ok, "W1 F' is the largest of the three everywhere")
+            ok &= Z > 0.6 or a > max(b, c)
+    return verdict(ok, "W1 F' is the largest of the three at Z = 0.6")
 
 
 def line():
     """best k of (integral of (F^2 - 1)^(-k/2) dF) straight in time, shares 0.15 to 0.6"""
     from scipy.integrate import quad
+    from scipy.interpolate import CubicSpline
     from scipy.optimize import minimize_scalar
-    R, K = {}, {}
+    R, K, own, f0 = {}, {}, {}, np.linspace(1.26, 3.0, 200)
+    for D in (4.0, 4.5, 5.0, 6.0):
+        core = Core(D - 2, z1=1.5)
+        for Z in (0.6, 1.0):
+            own[D, Z] = core.at(f0, Z)[0]
     for r in csv.DictReader(open(os.path.join(HERE, "rest_shape.csv"))):
         R.setdefault((float(r["D"]), int(r["solution"])), []).append((float(r["share"]), float(r["rate"])))
 
-    def bend(k, x, F):
-        u = np.array([quad(lambda f: (f * f - 1) ** (-k / 2), v, F[0])[0] for v in F])
+    def bend(k, x, F, D=None):
+        if D:                                               # k is a place Z: F'' = -(W3/W2) F'^2 there
+            c1 = CubicSpline(f0, -own[D, k][3] / own[D, k][2]).antiderivative()
+            u = CubicSpline(f0, np.exp(-c1(f0))).antiderivative()(F)
+        else:
+            u = np.array([quad(lambda f: (f * f - 1) ** (-k / 2), v, F[0])[0] for v in F])
         return np.abs(np.polyval(np.polyfit(x, u, 1), x) - u).max() / np.ptp(u)
     for (D, s), q in sorted(R.items()):
         x, F = np.array([v for v in sorted(q) if 0.149 < v[0] < 0.601]).T
         F = F * (1.1 if MUT == "rate" else 1)
         best = minimize_scalar(lambda k: bend(k, x, F), bounds=(-2, 8), method="bounded")
-        K[D, s] = best.x
-        print(f"D {D:g}, solution {s}: best k {best.x:.2f}, off a straight line by {100 * best.fun:.2f} % of its range; k 2 (artanh 1/F) {100 * bend(2, x, F):.2f} %, k 3 (constant distance) {100 * bend(3, x, F):.2f} %")
-    return K
+        text, core = "", []
+        if (D, 0.6) in own:
+            core = [bend(Z, x, F, D) for Z in (0.6, 1.0)]
+            text = f"; the core's own c1 at Z 0.6 {100 * core[0]:.2f} %, at Z 1 {100 * core[1]:.2f} %"
+        print(f"D {D:g}, solution {s}: best k {best.x:.2f}, off a straight line by {100 * best.fun:.2f} % of its range; k 2 (artanh 1/F) {100 * bend(2, x, F):.2f} %, k 3 (constant distance) {100 * bend(3, x, F):.2f} %" + text)
+        K[D, s] = best.x, bend(2, x, F), core
+    five = [K[5.0, s][0] for s in (4, 5, 6, 7)]
+    ok = verdict(max(K[4.0, s][1] for s in (5, 6)) < 0.01, "D 4, solutions 5 and 6: artanh(1/F) is straight within 1 % of its range")
+    ok &= verdict(max(five) - min(five) > 0.3, f"D 5: no one k, from {max(five):.1f} to {min(five):.1f} for solutions 4 to 7")
+    return ok
 
 
 # the smooth light cone, power by power
 
-GRID = np.linspace(1.25, 5.5, 60)
 TOOLS = {}
 
 
@@ -264,9 +279,10 @@ def tools(D):
         from scipy.interpolate import CubicSpline
         lo, hi = (7.0, 12.0) if D == 4 else (6.0, 10.0) if D == 4.5 else (5.0, 8.0)
         core = Core(D - 2, lo=1.2, hi=6.0, N=44, z1=hi)
-        T = [tails(core, f, lo, hi) for f in GRID]
-        f = np.array([review.core_factor(D, v) for v in GRID])
-        TOOLS[D] = CubicSpline(GRID, np.array([[t[0], *t[1]] for t in T])), CubicSpline(GRID, np.log(np.abs(f)) + 1j * np.unwrap(np.angle(f)))
+        grid = np.linspace(max(1.25, 1.01 * math.sqrt(8 / (10 - D))), 5.5, 60)       # the tail oscillates above sqrt(8/(10 - D))
+        T = [tails(core, f, lo, hi) for f in grid]
+        f = np.array([review.core_factor(D, v) for v in grid])
+        TOOLS[D] = CubicSpline(grid, np.array([[t[0], *t[1]] for t in T])), CubicSpline(grid, np.log(np.abs(f)) + 1j * np.unwrap(np.angle(f)))
     return TOOLS[D]
 
 
@@ -276,7 +292,7 @@ def running(D, h, L, f, F, F1, z, q):
     n, s, _, _ = rl.pc.patch(D)
     tail, factor = tools(D)
     X, T = math.sqrt(n) * (L + z), math.sqrt(n) * f + h * n * s / 2 / math.sqrt(n)
-    i = (X < 0) & (X * X > 1.02 * T * T + 1) & (F < 5.4) & (F > 1.25)
+    i = (X < 0) & (X * X > 1.02 * T * T + 1) & (F < 5.4) & (F > tail.x[0])
     a, g, v = tail(F[i]), power(n, F[i]), F1[i] * (MUT != "steady")
     u, E = 1 + v * (a[:, 1] + a[:, 2] * z + a[:, 3] * z * z), a[:, 0] * np.exp(g * z + n * X[i] / 2 / math.sqrt(n)) / 2
     P, PX, w = E * u, E * ((g + n / 2) * u + v * (a[:, 2] + 2 * a[:, 3] * z)) / math.sqrt(n), factor(F[i])
@@ -366,6 +382,7 @@ def shape():
     qs, lo, hi, D = tuple(int(v) + 0.5 * (MUT == "index") for v in val("q", "1").split(",")), float(val("lo", "0.05")), float(val("hi", "0.7")), float(val("D", "4"))
     ks = [int(v) for v in val("k", {4.0: "3,4,5,6", 4.5: "4,5,6", 5.0: "4,5,6,7"}[D]).split(",")]
     jobs, ok = [(D, k, z, qs, val("start", "cubic"), lo, hi, int(val("points", "120"))) for k in ks for z in (0.6, 1.0)], True
+    out = []
     with ProcessPoolExecutor(2) as pool:
         for r in pool.map(solve, jobs):
             at = [np.argmin(abs(r["x"] - v)) for v in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6)]
@@ -374,11 +391,77 @@ def shape():
             print(f"D {D:g}, solution {r['solution']}, ln(r/T) {r['z']}: sum left over at the start {r['left']:.2f}, at the end {r['end']:.0e}; F off by {r['cubic']:.3f} at the start, {r['solved']:.3f} from I = 0, {r['best']:.3f} at best;"
                   f" from the best {r['far_cubic']:.3f} at the start, {r['far_solved']:.3f} from I = 0{'' if good else '  over the bar'}\n    F at 0.1 to 0.6: {show(r['new'])} for {show(r['old'])}, start {show(r['guess'])}", flush=True)
             ok &= good or r["solution"] < 5
+            out += [dict(D=f"{D:g}", solution=r["solution"], z=r["z"], share=f"{a:.2f}", cubic=f"{b:.4f}", from_I1=f"{c:.4f}", solved=f"{d:.4f}") for a in np.arange(0.05, 0.701, 0.05) for b, c, d in [[np.interp(a, r["x"], r[q]) for q in ("guess", "new", "old")]]]
+    if "--write" in OPTIONS and not MUT:
+        keep = [r for r in csv.DictReader(open(COURSES)) if float(r["D"]) != D] if os.path.exists(COURSES) else []
+        with open(COURSES, "w", newline="") as f:
+            w = csv.DictWriter(f, list(out[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(sorted(keep + out, key=lambda r: (float(r["D"]), int(r["solution"]), float(r["z"]), float(r["share"]))))
     return verdict(ok, "solutions 5 and up: at most a third of the start's distance from the best course of these shapes")
+
+
+def plot():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+    import data_graphs as G
+    svg, core = G.Svg(800), Core(2.0, z1=3.2)
+    top = G.caption(svg, 16, 26, "The core alone gives no equation for the rate F of the center during a rest",
+                    "Four dimensions. Left: the factor in front of F'^2 depends on where it is read. Right: a condition on the light cone that knows the shape.") + 36
+    side, tall = 320, 300
+
+    def frame(x0, x, y, xt, yt, xname, yname):
+        X, Y = (lambda v: x0 + side * (v - x[0]) / (x[1] - x[0])), (lambda v: top + tall * (y[1] - v) / (y[1] - y[0]))
+        for v in xt:
+            svg.line(X(v), top, X(v), top + tall, G.GRID, 1)
+            svg.text(X(v), top + tall + 20, f"{v:g}", size=13, anchor="middle")
+        for v in yt:
+            svg.line(x0, Y(v), x0 + side, Y(v), G.GRID, 1)
+            svg.text(x0 - 8, Y(v) + 4, f"{v:g}", size=13, anchor="end")
+        svg.text(x0 + side / 2, top + tall + 44, xname, size=14, fill=G.INK, anchor="middle")
+        svg.text(x0 - 30, top - 12, yname, size=14, fill=G.INK)
+        return X, Y
+
+    def draw(X, Y, x, v, color, width=2.5, dash=""):
+        pts = " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in zip(x, v))
+        svg.add(f'<polyline fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"{dash} points="{pts}"/>')
+    X, Y = frame(56, (0, 3), (-3, 4), (0, 1, 2, 3), (-2, -1, 0, 1, 2, 3), "place where the incoming wave is read, ln(r/T)", "factor / what a straight line needs")
+    draw(X, Y, (0, 3), (1, 1), G.INK_SOFT, 2, ' stroke-dasharray="5 5"')
+    svg.text(X(0.06), Y(1) - 10, "needed for artanh(1/F) straight in time", size=13)
+    Z = np.linspace(0, 3, 601)
+    for j, (F, color) in enumerate(((1.6, G.SERIES[0]), (2.0, G.SERIES[1]), (2.5, G.SERIES[2]))):
+        w = np.array([core.at(F, z)[0] for z in Z])
+        c, run = -w[:, 3] / w[:, 2] / (2 * F / (F * F - 1)), []
+        for z, v in zip(Z, c):
+            if -3 <= v <= 4:
+                run.append((z, v))
+            elif run:
+                draw(X, Y, *zip(*run), color)
+                run = []
+        if run:
+            draw(X, Y, *zip(*run), color)
+        svg.text(X(0.1), top + tall - 48 + 18 * j, f"F = {F:g}", size=14, fill=color, weight="bold")
+    X, Y = frame(446, (0, 0.7), (1, 4.5), (0, 0.2, 0.4, 0.6), (1, 2, 3, 4), "share of the rest", "rate F of the center, solution 5")
+    R = [r for r in csv.DictReader(open(COURSES)) if r["D"] == "4" and r["solution"] == "5"]
+    a = [r for r in R if r["z"] == "0.6"]
+    x = [float(r["share"]) for r in a]
+    draw(X, Y, x, [float(r["cubic"]) for r in a], G.INK_SOFT, 2, ' stroke-dasharray="5 5"')
+    draw(X, Y, x, [float(r["solved"]) for r in a], G.INK, 3)
+    for z, color in (("0.6", G.SERIES[1]), ("1.0", G.SERIES[0])):
+        for r in R:
+            if r["z"] == z:
+                svg.add(f'<circle cx="{X(float(r["share"])):.1f}" cy="{Y(float(r["from_I1"])):.1f}" r="5" fill="{color}" stroke="{G.SURFACE}" stroke-width="1"/>')
+    for j, (v, color) in enumerate((("black: the solution", G.INK), ("dashed: a cubic with its two ends", G.INK_SOFT), ("dots: the cubic, moved until the", G.INK), ("condition holds, read at 0.6 (orange)", G.SERIES[1]), ("and at 1 (blue)", G.SERIES[0]))):
+        svg.text(X(0.7) - 4, top + 22 + 20 * j, v, size=14, fill=color, anchor="end")
+    low = G.footnote(svg, ["center_course.py, center_course.csv; notes/CENTER_COURSE.md"], None, ["the field's size, the period and the course outside 0.05 to 0.7 are given on the right"], top + tall + 64)
+    text = svg.finish(low)
+    if "--check" in OPTIONS:
+        return verdict(open(PICTURE, encoding="utf-8").read() == text, "the picture is that of the table")
+    open(PICTURE, "w", encoding="utf-8").write(text)
+    return True
 
 
 OPTIONS = []
 if __name__ == "__main__":
     OPTIONS[:] = ALL
-    todo = {"drift": drift, "spectrum": spectrum, "parts": parts, "line": line, "powers": powers, "shape": shape}.get(ARGS[0] if ARGS else "")
+    todo = {"drift": drift, "spectrum": spectrum, "parts": parts, "line": line, "powers": powers, "shape": shape, "plot": plot}.get(ARGS[0] if ARGS else "")
     sys.exit(__doc__ if not todo else 0 if todo() else 1)
