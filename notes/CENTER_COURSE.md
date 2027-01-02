@@ -111,3 +111,11 @@ Two shapes may be too few for the steep start; four shapes with $`I_1 = I_2 = 0`
 ln(r/T) = 0.6 and at 1, and leave the wave and $`W_1F'`$ out. Then $`\int\exp(-\int c_1)\,dF`$ would be straight in time. The numbers
 already seen are like k = 1.2 to 1.8 at 0.6. I expect it to fit D 4 worse than artanh(1/F) in solutions 4 to 6, and not to fit D 5
 better in all of solutions 4 to 7.
+
+*Seen at 08:47 UTC, not forecast:* the two shapes cannot do better than 0.072 (solution 5) and 0.034 (6) from 0.05 to 0.7, and $`I_1 = 0`$
+gives 0.074 to 0.077 and 0.036 to 0.039. So within the two shapes it finds nearly the best course. What counts is the distance
+from the best course of the two shapes: 0.01 to 0.03 for $`I_1 = 0`$, 0.07 to 0.13 for the cubic, 0.07 to 0.12 with a power that no solution
+allows (half way between two). **Sixth forecast, before its run, on courses not used so far:** D 4.5 (solutions 4 to 6) and D 5 (4 to
+7), from the tabulated rate of rest_shape.csv, same stretch, same two curves, same shapes. Bar: for solutions 5 and up this distance
+is at most a third of the cubic's. I expect D 4.5 to pass. D 5 is open, since the center comes close to the turning point of the
+wave there and $`I_0`$ already drifts. The wrong power must miss the bar at both.

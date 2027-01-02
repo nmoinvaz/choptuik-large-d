@@ -11,8 +11,9 @@ Run from the repository's root as `python3 solver/newmath/center_course.py CMD`.
   parts                        sizes of W1 F', W2 F'' and W3 F'^2 along the courses of solutions 3 to 6, D 4
   line      [--mutate=rate]    which k makes F'' = k F F'^2/(F^2 - 1) fit best, every solution of rest_shape.csv. rate: F 10 % too large
   powers    [--mutate=n|period]  the set I_q = T_q for q = 0, 1, 2 at solutions 3 to 6, D 4. n: the plane, the mass and the tail of n = 3 on the same course. period: h 5 % too long
-  shape     [--mutate=period|mass|steady] [--q=1] [--start=cubic|solved] [--lo=0.1] [--hi=0.7] [--k=3,4,5,6] [--points=160]
-                               the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. Two processes
+  shape     [--mutate=period|mass|steady|index] [--q=1] [--D=4|4.5|5] [--start=cubic|solved] [--lo=0.05] [--hi=0.7] [--k=5,6] [--points=120]
+                               the course between the shares lo and hi from I_q = 0 alone, with h, A, the place of the center and the course outside given. index: a power
+                               between two that a solution allows. Two processes
 
 Float64, mpmath for the Bessel functions."""
 import csv
@@ -261,7 +262,7 @@ def tools(D):
     if D not in TOOLS:
         import rest_length_review as review
         from scipy.interpolate import CubicSpline
-        lo, hi = (7.0, 12.0) if D == 4 else (5.0, 8.0)
+        lo, hi = (7.0, 12.0) if D == 4 else (6.0, 10.0) if D == 4.5 else (5.0, 8.0)
         core = Core(D - 2, lo=1.2, hi=6.0, N=44, z1=hi)
         T = [tails(core, f, lo, hi) for f in GRID]
         f = np.array([review.core_factor(D, v) for v in GRID])
@@ -312,23 +313,39 @@ def bumps(x, h, lo, hi, M):
     return np.array(out).transpose(1, 0, 2)
 
 
+def given(D, k, x):
+    """h and, at the shares x, ln T on the plane, f, F and F' of solution k: at D 4 from solution_harmonics.csv, else from the tabulated rate as in `table` of rest_length.py (x from 0.05)"""
+    from scipy.interpolate import CubicSpline
+    import rest_length as rl
+    if D == 4:
+        c = rl.center(k)
+        h, share = c["h"], (c["L"][0] - c["L"]) / c["h"]
+        f, F = CubicSpline(share[::20], c["f"][::20]), CubicSpline(share[::20], c["F"][::20])
+        return h, np.interp(x, share, c["L"]), np.array([f(x), F(x), F(x, 1) / h])
+    R = [r for r in csv.DictReader(open(os.path.join(HERE, "rest_shape.csv"))) if (float(r["D"]), int(r["solution"])) == (D, k)]
+    low = next(r for r in csv.DictReader(open(os.path.join(HERE, "rest_least.csv"))) if (float(r["D"]), int(r["solution"])) == (D, k))
+    h, share, F = float(low["half_period"]), *np.array([(float(r["share"]), float(r["rate"])) for r in R]).T
+    A, rate, D0 = h * float(low["mean_rate"]) / 2, CubicSpline(share, F), sorted(rl.EDGE)
+    e = [0.05 * h * F[i] * math.exp(np.interp(D, D0, [math.log(rl.EDGE[q][i]) for q in D0])) for i in (0, -1)]
+    whole = rate.antiderivative()
+    start = (2 * A - h * (whole(0.95) - whole(0.05))) / sum(e) * e[0] - A
+    return h, rl.OFFSET[D, k] - math.sqrt(D - 1) * A + h / 2 - h * x, np.array([start + h * (whole(x) - whole(0.05)), rate(x), rate(x, 1) / h])
+
+
 def solve(job):
     """the course between the shares lo and hi from I_q = 0, q in qs, with two shapes for each q. start: what stands there before, `solved` or `cubic`, the cubic through f and F at both ends"""
-    from scipy.interpolate import CubicHermiteSpline, CubicSpline
-    import rest_length as rl
-    k, z, qs, start, lo, hi, N = job
-    c = rl.center(k)
-    h, share, x = c["h"], (c["L"][0] - c["L"]) / c["h"], np.linspace(0.04, hi, N)
-    f, F = CubicSpline(share[::20], c["f"][::20]), CubicSpline(share[::20], c["F"][::20])
-    L, old, i = np.interp(x, share, c["L"]), np.array([f(x), F(x), F(x, 1) / h]), (x > lo) & (x < hi)
-    y = old.copy()
+    from scipy.interpolate import CubicHermiteSpline
+    D, k, z, qs, start, lo, hi, N = job
+    x = np.linspace(min(lo, 0.05), hi, N)
+    h, L, old = given(D, k, x)
+    i, y = (x > lo) & (x < hi), old.copy()
     if start == "cubic":
-        p = CubicHermiteSpline([lo, hi], f([lo, hi]), F([lo, hi]) * h)
+        p = CubicHermiteSpline([lo, hi], *[np.interp([lo, hi], x, v) * a for v, a in ((old[0], 1), (old[1], h))])
         y[:, i] = p(x[i]), p(x[i], 1) / h, p(x[i], 2) / h**2
     B, e = bumps(x, h, lo, hi, 2 * len(qs)), np.zeros(2 * len(qs))
 
     def left(e):
-        v = [running(4.0, h * (1.05 if MUT == "period" else 1), L, *(y + np.einsum("j,mjx->mx", e, B)), z, q)[1] for q in qs]
+        v = [running(D, h * (1.05 if MUT == "period" else 1), L, *(y + np.einsum("j,mjx->mx", e, B)), z, q)[1] for q in qs]
         return np.array([p for r in v for p in ((r[-1] / abs(r).max()).real, (r[-1] / abs(r).max()).imag)])
     first = left(e)
     for _ in range(15):
@@ -337,25 +354,27 @@ def solve(job):
         e = e + step * min(1, 0.25 / abs(step).max())
         if abs(step).max() < 1e-6:
             break
-    new = y[1] + e @ B[1]
     rms = lambda v: math.sqrt(np.mean((v[i] - old[1][i]) ** 2))  # noqa: E731
-    return dict(solution=k, z=z, powers=" ".join(map(str, qs)), start=start, lo=lo, hi=hi, left=math.hypot(*first[:2]), end=abs(left(e)).max(), before=rms(y[1]), after=rms(new), x=x, old=old[1], guess=y[1], new=new)
+    best, _, _, _ = np.linalg.lstsq(B[1][:, i].T, (old[1] - y[1])[i], rcond=None)
+    off = [math.sqrt(np.mean(((v - best) @ B[1][:, i]) ** 2)) for v in (0 * e, e)]
+    return dict(D=D, solution=k, z=z, left=math.hypot(*first[:2]), end=abs(left(e)).max(), cubic=rms(y[1]), solved=rms(y[1] + e @ B[1]), best=rms(y[1] + best @ B[1]), far_cubic=off[0], far_solved=off[1], x=x, old=old[1], guess=y[1], new=y[1] + e @ B[1])
 
 
 def shape():
     from concurrent.futures import ProcessPoolExecutor
     val = lambda name, other: next((a.split("=")[1] for a in OPTIONS if a.startswith(f"--{name}=")), other)  # noqa: E731
-    qs, lo, hi = tuple(int(v) for v in val("q", "1").split(",")), float(val("lo", "0.1")), float(val("hi", "0.7"))
-    ks = [int(v) for v in val("k", "3,4,5,6").split(",")]
-    jobs, ok = [(k, z, qs, val("start", "cubic"), lo, hi, int(val("points", "160"))) for k in ks for z in (0.6, 1.0)], True
+    qs, lo, hi, D = tuple(int(v) + 0.5 * (MUT == "index") for v in val("q", "1").split(",")), float(val("lo", "0.05")), float(val("hi", "0.7")), float(val("D", "4"))
+    ks = [int(v) for v in val("k", {4.0: "3,4,5,6", 4.5: "4,5,6", 5.0: "4,5,6,7"}[D]).split(",")]
+    jobs, ok = [(D, k, z, qs, val("start", "cubic"), lo, hi, int(val("points", "120"))) for k in ks for z in (0.6, 1.0)], True
     with ProcessPoolExecutor(2) as pool:
         for r in pool.map(solve, jobs):
-            at = [np.argmin(abs(r["x"] - v)) for v in (0.2, 0.3, 0.4, 0.5, 0.6)]
+            at = [np.argmin(abs(r["x"] - v)) for v in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6)]
             show = lambda v: " ".join(f"{u:.3f}" for u in v[at])  # noqa: B023, E731
-            print(f"solution {r['solution']}, ln(r/T) {r['z']}: left over at the start {r['left']:.3f}, at the end {r['end']:.0e}; F off by {r['before']:.3f} at the start, {r['after']:.3f} solved for; at 0.2 to 0.6 {show(r['new'])} for {show(r['old'])}, start {show(r['guess'])}", flush=True)
-            if r["solution"] in (5, 6):
-                ok &= r["end"] < 1e-6 and r["after"] < 0.06 and r["after"] < r["before"] / 3
-    return verdict(ok, "solutions 5 and 6: F within 0.06 (rms) and three times closer than the start")
+            good = r["end"] < 1e-6 and r["far_solved"] < r["far_cubic"] / 3
+            print(f"D {D:g}, solution {r['solution']}, ln(r/T) {r['z']}: sum left over at the start {r['left']:.2f}, at the end {r['end']:.0e}; F off by {r['cubic']:.3f} at the start, {r['solved']:.3f} from I = 0, {r['best']:.3f} at best;"
+                  f" from the best {r['far_cubic']:.3f} at the start, {r['far_solved']:.3f} from I = 0{'' if good else '  over the bar'}\n    F at 0.1 to 0.6: {show(r['new'])} for {show(r['old'])}, start {show(r['guess'])}", flush=True)
+            ok &= good or r["solution"] < 5
+    return verdict(ok, "solutions 5 and up: at most a third of the start's distance from the best course of these shapes")
 
 
 OPTIONS = []
