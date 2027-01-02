@@ -23,9 +23,7 @@ Notation: F = √2 |dφ/d ln T| at the center, T the time left, τ = −ln T cou
 ## Statement by statement
 
 1. **One curve.** x is the time since the reversal in units of l, and the rate is |F|/T times l, with T the time left
-   over the time left at the reversal. Solutions 3 to 6 differ by 1.3 to 5.9 % from 4 lengths before to 4 after. The
-   time left at the reversal over l is 5.635, 6.194, 6.601, 6.771, 6.836 for solutions 2 to 6: it grows with k and
-   levels off.
+   over the time left at the reversal. Solutions 3 to 6 differ by 1.3 to 5.9 % from 4 lengths before to 4 after.
 2. **Time left.** With the rate 1/2 held, solutions 4 and 5 forecast solutions 6 and 7 within 0.0042 at D 4, 0.018 at
    D 4.5 (solution 6) and 0.0034 at D 5 to 7. With the rate free, it is c = 0.4855, 0.4466, 0.4779, 0.4786, 0.4834 at
    D 4, 4.5, 5, 6, 7: near 1/2 but not equal, and lowest at D 4.5. Counted to a common end L after the reversal,
@@ -43,27 +41,40 @@ Notation: F = √2 |dφ/d ln T| at the center, T the time left, τ = −ln T cou
    4, 4.5, 5, 6, 7: 1.402, 1.408, 1.423, 1.419, 1.404, 1.367, 1.360. Solution 7 stays at 1.281 to 1.312 from D 4.69 to
    9.3. Off the D 4 value, D 3.3 to 7: solution 4 −4.5 to 0 %, solution 5 −3.0 to +0.5 %, solution 6 −1.8 to +1.1 %.
 
+## Beat and damping against D (`beat`, not in `check`)
+
+Forecast first. Between neighboring turns, q = (π/s)²/(F² − 1) is the squared frequency of a wave of half period s (the
+spacing), over F² − 1, F in the middle of the pair. Test: q at n(8 − n) = 7, 12, 15 or 16 (D 3.4 to 5, 36 pairs).
+
+- **Formula refuted.** No pair is within 5 % of those values, and q runs from 0.56 to 7.91 (forecast: refuted).
+- **Damping held.** First damping ratio of the top solution at D 3.8, 4, 4.5, 5, 3.4: 0.399, 0.331, 0.211, 0.151, 0.380
+  (forecast 0.35, 0.35, 0.2, 0.15, 0.35, bar 0.07).
+- **Equal beat in the top two solutions** holds at D 4.5, 5 (4.1, 1.1 %) and misses at D 4 (+5.1 %, bar 5 %).
+- **First pair.** q is 1.70 to 1.94 at D 3.8 to 5 (2.37 at D 3.4): about 1.8, not 7 to 16. Over 8/(10 − D) it is 1.34,
+  1.27 to 1.39, 1.30 to 1.33, 1.09 to 1.17 at D 3.8, 4, 4.5, 5, so it does not follow the threshold. This is
+  after the fact.
+
+Nothing fits a frequency √(n(8 − n)(F² − 1)). `beat --mutate=fm` exits 1 on a planted wave; the forecast's sign flip
+cannot fire, as it leaves spacings and absolute ratios unchanged.
+
 ## Differences from the numbers quoted before
 
 | Where | Quoted | Here | Cause |
 |---|---|---|---|
 | L at D 4.5 | 5.27 | 5.257 | the quoted L is from solutions 4 and 5 alone (5.274); the fit over 4 to 6 gives 5.257 |
-| α at D 4 | 2.47 | 2.426 | α moves by 1.7 % when the common end moves by 0.003 (6.884 against 6.881); the common end is fixed at 6.884, 4.494, 3.815, 3.546 |
+| α at D 4 | 2.47 | 2.426 | α moves 1.7 % when the common end moves 0.003; the end is fixed at 6.884, 4.494, 3.815, 3.546 |
 | 10 % apart, D 6 | 1.6 | 1.65 | the quoted times were read between the rows x = 0.2, 0.5, 1, 1.5, …; read so, 1.607 |
-| beat at D 5 | 1.36 | 1.36 to 1.38 | the beat is the time between the first two turns; a third turn makes the mean larger |
-| points in statement 5 | 264 | 251 | the table now leaves out flow states whose solve did not converge |
-| least rate, solution 5 at D 3.4 and solution 6 at D 3.8 | 1.336, 1.315 | no row | both states were among those left out |
+| points in statement 5 | 264 | 251 | the table leaves out unconverged states, among them solution 5 at D 3.4 (1.336) and solution 6 at D 3.8 (1.315) |
 
-The count 264 was made with an earlier table, which is not kept, so that the 13 missing points are those left out is
-read from the table's commit message and is not checked point by point.
+The 264 came from an earlier table, not kept; that the 13 missing points are the left-out states is read from the
+table's commit message, not checked point by point.
 
 ## What has no derivation
 
 - The value of L(D), its rate 1/2 (the free rate is 0.447 to 0.486), and why solutions 4 and 5 forecast the rest.
 - β/α near 1/2 is a measured ratio, 0.479 to 0.542 over D 4 to 7, with no reason why it sits there.
-- The beat and the damping of statement 4 have no formula, and the turn count is a definition of ringing, not a model.
+- The beat and the damping of statement 4 have no formula (section above); the turn count is a definition, not a model.
 - The least rate of statement 5 has no law. It belongs to the solution's number within 5 %, and it is flatter for higher
   solutions.
 
-Related rows of `relations.csv`: R251 (rate in the middle of a rest; statements 1, 2 and 5 sharpen it by giving the
-course in units of l and the least rates), R209 (one number per solution; statement 5 is another such number), R080.
+Related rows of `relations.csv`: R251 (rate in a rest; statements 1, 2 and 5 sharpen it), R209, R080.

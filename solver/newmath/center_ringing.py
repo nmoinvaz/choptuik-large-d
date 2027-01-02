@@ -11,6 +11,7 @@ center_data.solved(), and for statement 5 the table of the center's course, name
     center_ringing.py part [--mutate=beta]     3. neighbors part like C e^(alpha x - beta h); a planted fit first
     center_ringing.py ring [--mutate=sign]     4. d artanh(1/F)/dtau after a reversal rings in even beats and dies, D 3.8 to 5
     center_ringing.py rate [--mutate=unused]   5. the least rate in a rest, from solution 4 on, against D (--table=PATH)
+    center_ringing.py beat [--mutate=fm]       after 4: the turns' spacing against a wave of frequency sqrt(n(8 - n)(F^2 - 1)), and the damping
     center_ringing.py check                    the five commands and the planted fit; `check --mutate=X` is that command's control
     center_ringing.py write                    center_ringing.csv (every number of the notes, and the graph's curves)
     center_ringing.py plot [--check]           center_ringing.svg, from center_ringing.csv
@@ -313,6 +314,57 @@ def rate():
 
 # the numbers of the notes, and the graph
 
+# 6. beat and damping against D
+
+BEAT_N = (7, 12, 15, 16)  # n(8 - n) for n = 1, 2, 3, 4
+
+
+def qpair(s, Fm):
+    """(pi/s)^2/(Fm^2 - 1): the square of the frequency of a wave whose half period is s, over F^2 - 1, F taken at the middle of the pair"""
+    return (math.pi / s) ** 2 / ((1 + (Fm - 1) / 2 if MUT == "fm" else Fm) ** 2 - 1)
+
+
+def pairs(R, floor=0.002):
+    """[(spacing, F in the middle, swing after, swing before)] of neighboring turns, until a swing is under floor"""
+    z, T = start(R)[0], turns(R)
+    t, e = [T[0][0]], [T[0][1]]
+    for a, b in T[1:]:
+        if abs(b - e[-1]) < floor:
+            break
+        t.append(a)
+        e.append(b)
+    sw = np.diff(e)
+    return [(t[i + 1] - t[i], abs(R(z + (t[i] + t[i + 1]) / 2)[0]), abs(sw[i + 1] / sw[i]) if i + 1 < len(sw) else None, sw[i]) for i in range(len(t) - 1)]
+
+
+def beat():
+    ok, rows = True, {(D, k): pairs(S[D, k]) for D, k in sorted(S) if D <= 5.01 and k >= 3}
+    rows = {key: v for key, v in rows.items() if len(v) >= 2}
+    q = {key: [qpair(s, f) for s, f, _, _ in v] for key, v in rows.items()}
+    allq = np.array([x for v in q.values() for x in v])
+    plant = [qpair(math.pi / math.sqrt(12 * (f * f - 1)), f) for f in (1.3, 2.0, 3.0)]
+    ok &= near("6. planted: a wave of n(8 - n) = 12 gives q", plant, [12, 12, 12], 1e-9)
+    print("   D    solution  spacings                  q = (pi/s)^2/(Fm^2 - 1)     swing ratios")
+    for (D, k), v in rows.items():
+        print(f"   {D:<4g} {k:<8d}  {' '.join(f'{s:.3f}' for s, _, _, _ in v):<25} {' '.join(f'{x:.2f}' for x in q[D, k]):<27} {' '.join(f'{r:.3f}' for _, _, r, _ in v if r is not None)}")
+    near_n = np.mean([min(abs(x / n - 1) for n in BEAT_N) <= 0.05 for x in allq])
+    ok &= verdict(near_n < 0.8, f"   H1 q within 5 % of n(8 - n) = 7, 12, 15 or 16 for {100 * near_n:.0f} % of {len(allq)} pairs (bar: under 80 %, forecast: refuted)")
+    spread = allq.max() / allq.min() - 1
+    ok &= verdict(spread > 0.15, f"   H2 q from {allq.min():.2f} to {allq.max():.2f}, spread {100 * spread:.0f} % (bar: over 15 %, forecast: refuted)")
+    want = {3.8: 0.35, 4.0: 0.35, 4.5: 0.2, 5.0: 0.15, 3.4: 0.35}
+    top = {D: max(k for d, k in rows if d == D) for D in want}
+    got = [rows[D, top[D]][0][2] for D in want]
+    ok &= near("   H3 first damping ratio of the top solution at D " + " ".join(f"{D:g}" for D in want), got, list(want.values()), 0.07)
+    for D in (4.0, 4.5, 5.0):
+        two = sorted(k for d, k in rows if d == D)[-2:]
+        a, b = (rows[D, k][0][0] for k in two)
+        ok &= verdict(abs(a / b - 1) <= 0.05, f"   H4 D {D:g} first spacing of solutions {two[0]} and {two[1]}: {a:.3f} {b:.3f}, {100 * (a / b - 1):+.1f} % (bar 5 %)")
+    first = {D: [q[D, k][0] for d, k in q if d == D] for D in sorted({d for d, _ in q})}
+    print("   first pair's q by D (after the fact, not forecast): " + "; ".join(f"{D:g}: {min(v):.2f} to {max(v):.2f}" for D, v in first.items()))
+    print("   the same over 8/(10 - D), the light-ring threshold (after the fact): " + "; ".join(f"{D:g}: {min(v) * (10 - D) / 8:.2f} to {max(v) * (10 - D) / 8:.2f}" for D, v in first.items()))
+    return ok
+
+
 def table():
     """rows (statement, quantity, D, solution, x, value) of every number and curve the notes and the graph use"""
     out = []
@@ -348,6 +400,13 @@ def table():
             add(4, "eta_rate", D, k, x, v)
         for x, v in turns(R):
             add(4, "turn", D, k, x, v)
+    for D, k in sorted(S):
+        if D <= 5.01 and k >= 3 and len(pairs(S[D, k])) >= 2:
+            for i, (s_, f, r, _) in enumerate(pairs(S[D, k])):
+                add(6, "spacing", D, k, i, s_)
+                add(6, "q", D, k, i, qpair(s_, f))
+                if r is not None:
+                    add(6, "swing_ratio", D, k, i, r)
     if os.path.exists(TABLE):
         for (k, D), (v, sh, h) in sorted(least_rates()[0].items()):
             if k >= 4:
@@ -444,6 +503,6 @@ def main_check():
 
 
 if __name__ == "__main__":
-    todo = {"course": course, "left": left, "part": part, "ring": ring, "rate": rate, "check": main_check, "write": write, "plot": plot}.get(ARGS[0] if ARGS else "")
+    todo = {"course": course, "left": left, "part": part, "ring": ring, "rate": rate, "beat": beat, "check": main_check, "write": write, "plot": plot}.get(ARGS[0] if ARGS else "")
     good = todo() if todo else sys.exit(__doc__)
     sys.exit(good is not None and not good)
