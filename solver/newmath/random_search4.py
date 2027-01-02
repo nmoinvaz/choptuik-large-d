@@ -11,7 +11,8 @@ solutions of the flow program, drawn from its seed alone. Run from the repositor
                                                  [--procs=8] [--until=YYYY-MM-DDTHH:MM] (UTC)
                                                                                 one line per start in OUT/NAME/results.csv;
                                                  -amp in NAME scales each stored field by h over its own h;
-                                                 -fine in NAME drops Levenberg-Marquardt's coarser grid
+                                                 -fine in NAME drops Levenberg-Marquardt's coarser grid, -k30 gives
+                                                 that grid 30 terms of the series in place of 20
   python3 solver/newmath/random_search4.py confirm LIB OUT [--procs=8]         converged states again, h moved both ways,
                                                                                 on two finer grids
   python3 solver/newmath/random_search4.py known LIB OUT [--coarse] each known solution, its half period moved by 0.1 %
@@ -86,10 +87,11 @@ ENTRIES = (
     + [(7, d, "I1326-flow7-mm5/sol/s7_%s_G1.txt" % d) for d in (6, 7, 8.0496)]
 )
 SAMPLES = 384
-# Levenberg-Marquardt ahead of Newton on the search grid. COARSE first runs it on a coarser grid, which fails at D 12: the
-# series at the cone is larger than the field there, and 20 of its terms lose part of it
+# Levenberg-Marquardt ahead of Newton on the search grid. COARSE first runs it on a coarser grid. Its 20 terms of the series
+# at the cone are too few at D 12; K30 is the same grid with the search grid's 30
 LM = ["lm=200"]
 COARSE = LM + ["lmn0=10", "lmnn=12", "lmnf=10", "lmk=20"]
+K30 = COARSE[:-1] + ["lmk=30"]
 DEGREES = 3  # the change of a start: polynomials in X of degree 0 to 2. Degrees 3 and 4 collapse half of the starts at once
 
 
@@ -352,7 +354,7 @@ def run(lib_dir, out):
     os.makedirs(os.path.join(folder, "start"), exist_ok=True)
     table = os.path.join(folder, "results.csv")
     amp = "amp" in name.split("-")
-    stages = LM if "fine" in name.split("-") else COARSE
+    stages = LM if "fine" in name.split("-") else K30 if "k30" in name.split("-") else COARSE
     done = set()
     if os.path.exists(table):
         with open(table, encoding="utf-8") as f:
@@ -526,7 +528,7 @@ def near(out):
     """the walked solutions at D 12, h moved by 0.1 %, through each chain of the search and through Newton alone"""
     folder = os.path.join(out, "near_12")
     os.makedirs(folder, exist_ok=True)
-    chains = {"newton": [], "lm": LM, "coarse": COARSE}
+    chains = {"newton": [], "lm": LM, "coarse": COARSE, "k30": K30}
     jobs = [(n, c) for n in (1, 2, 3, 5) for c in chains]
 
     def one(job):
