@@ -158,6 +158,8 @@ step,D_from=4.3 D_to=5.3 what=mean_miss_percent,-0.227
 step,D_from=4.3 D_to=5.3 what=positive,4/13
 step,D_from=5.3 D_to=12.01 what=mean_miss_percent,2.269
 step,D_from=5.3 D_to=12.01 what=positive,35/35
+step,what=steps_at_or_above_98/17,32/66
+step,what=rank_correlation_of_miss_with_D,0.937
 null,what=true_numbers_spread_steps,0.0241
 null,what=true_numbers_rms_steps,0.1256
 null,input=offset what=draws,400

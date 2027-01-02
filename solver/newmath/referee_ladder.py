@@ -344,6 +344,11 @@ def offsets():
         print(f"  D {lo:g} to {hi:g}: {len(q)} steps, mean {q[:, 2].mean():+.2f} %, {np.sum(q[:, 2] > 0)} of them positive")
         note("step", D_from=lo, D_to=hi, what="mean_miss_percent", value=f"{q[:, 2].mean():.3f}")
         note("step", D_from=lo, D_to=hi, what="positive", value=f"{np.sum(q[:, 2] > 0)}/{len(q)}")
+    above = np.sum(r[:, 0] >= 98 / 17)
+    rank = np.corrcoef(np.argsort(np.argsort(r[:, 0])), np.argsort(np.argsort(r[:, 2])))[0, 1]
+    print(f"  {above} of the {len(r)} steps lie at D >= 98/17, where the tail of the center no longer swings; rank correlation of the miss with D {rank:.2f}")
+    note("step", what="steps_at_or_above_98/17", value=f"{above}/{len(r)}")
+    note("step", what="rank_correlation_of_miss_with_D", value=f"{rank:.3f}")
     return len(r) >= 60
 
 
