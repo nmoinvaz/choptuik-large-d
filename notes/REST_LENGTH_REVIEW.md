@@ -89,7 +89,11 @@ stored state gives the first guess).
   3 the map over half a period magnifies rough errors on the light cone by 77.
 - **What speaks for the first program at solution 3:** its responses follow p^(λ−1) with the exponent of the closed
   form, to 0.07% at D 4 and 0.23% at D 5 for p from 11 to 90, and that exponent is not put into the program.
-
+- **A third grid of the first program,** 28 points per domain in place of 24 or 20. At D 5 Newton's method does not
+  settle: its last step in h is −2×10⁻³, over the program's own limit of 10⁻⁴. The responses still agree within about
+  3%, and they give a size of 1.00, a step 0.1% and a rate 0.8% off. So D 5 stands at the edge of double precision, and
+  its numbers are good to about 1%. At D 4 it settles (last step 10⁻⁵) and gives the note's numbers again: size 0.941,
+  step 1.835, rate 1.977.
 
 ## 3. The size of the tails' part
 
@@ -162,6 +166,8 @@ withdrawn factor. The forecasts are committed before their results, as the histo
 from 0.85 to 1.14 over the curves.
 
 ## 7. Sentences to change
+
+Verdict 4's "0.8 % at D 5" needs the remark that Newton's method does not settle there on 28 points.
 
 | verdict | proposed |
 |---|---|
