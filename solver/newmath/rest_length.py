@@ -114,5 +114,34 @@ def power():
     return 0 if ok else 1
 
 
+def pair():
+    """(1) ln of the size of the later reversals' tails over that of the core's wave, both as parts that are not smooth at the light cone (by hand, leading order):
+    s sqrt(b^2+d^2)/2 - 3 d/2 - (d/w0)(artanh(d/sqrt(b^2+d^2)) - artanh(s/3)). One number per D would be a second relation. (2) equal sizes for long rests are f = 3/s"""
+    S, ok, rise, over = solved(), True, [], []
+    print("   D  pair   ln(tails/core)   rise    rate f   3/s")
+    for D in sorted({d for d, _ in S}):
+        n, s, w0, _ = pc.patch(D)
+        if (D not in SHOWN and "held" not in KW) or s >= 3:
+            continue
+        E = {}
+        for k in sorted(k for d, k in S if d == D and k >= 2):
+            h, A = S[D, k]
+            d = n * h / 2
+            x = math.hypot(chain.distance(A, 2 * h, D), d)
+            E[k] = s * x / 2 - 1.5 * d - d / w0 * (math.atanh(d / x) - math.atanh(s / 3))
+        for k in E:
+            if k + 1 in E:
+                f = 2 * (S[D, k + 1][1] - S[D, k][1]) / (S[D, k + 1][0] - S[D, k][0])
+                over.append((D, k, f - 3 / s))
+                if k >= 3:
+                    rise.append(E[k + 1] - E[k])
+                print(f"{D:5g}  {k}-{k + 1}  {E[k]:6.2f} {E[k + 1]:6.2f}   {E[k + 1] - E[k]:+.3f}   {f:.4f}  {3 / s:.4f}")
+    ok &= verdict(max(abs(r) for r in rise) < 0.3, f"the ratio is one number per D: it moves by {min(rise):+.2f} to {max(rise):+.2f} per solution (bar 0.3)")
+    ok &= verdict(min(v for _, _, v in over) > 0, f"every rate lies above 3/s, the nearest by {min(v for _, _, v in over):.3f}")
+    fall = all(b < a for (D, k, a), (E_, j, b) in zip(over, over[1:]) if D == E_ and j == k + 1)
+    ok &= verdict(fall, "and it falls toward it with the solution's number at every D")
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
-    sys.exit({"index": index, "power": power}[sys.argv[1]]())
+    sys.exit({"index": index, "power": power, "pair": pair}[sys.argv[1]]())
