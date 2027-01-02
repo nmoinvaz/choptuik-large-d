@@ -479,7 +479,7 @@ def plot(check_only):
     G.caption(svg, 500, 350, "How high the second burst is", "solutions 2 and 3; solutions 1 and 4 have none at the center")
     xa, ya = G.axes(svg, rx, 388, rw, 200, (3e-5, 0.08, "log"), (4.0, 25.0, "log"), "D − 3 (log)", "height |rate| (log)", lambda v: f"{v:g}" if v in (1e-4, 1e-3, 1e-2) else "", lambda v: f"{v:g}")
     legend = []
-    for c, k in zip(G.SERIES, (2, 3)):
+    for c, k in zip(G.SERIES[1:3], (2, 3)):
         q = sorted((float(r["D"]) - 3, float(r["H2"])) for r in states_ if int(r["solution"]) == k and r["H2"])
         for d, H in q:
             svg.add(f'<circle cx="{xa(d):.1f}" cy="{ya(H):.1f}" r="3" fill="{c}"><title>D-3 = {d:.4g}, height {H:.3f}</title></circle>')
