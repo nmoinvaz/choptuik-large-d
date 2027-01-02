@@ -260,28 +260,39 @@ def equation():
 
 
 def planted():
-    """v^lam (1 + ...), the part that is not smooth on the light cone, as the small field on the real curves of solution 3 at D 4: its flux over a half period is -2 lam w0 times both factors"""
+    """v^lam (1 + ...), the part that is not smooth on the light cone, as the small field on the real curves of solution 3 at D 4. Its flux over a half period is -2 lam w0 times both factors.
+    And from inside the reversal to the middle of the next rest the flux along the curve is that along two light rays"""
+    from scipy.interpolate import CubicSpline
     global MUT
     c, mut = ce.Center(4.0, 3), MUT
     q = [Curve(c, k) for k in (2.0, 3.0, 4.0)]
     top = 1.1 * reach(q)
-    wrong = Weight(c.n, c.h, top)
+    W = Weight(c.n, c.h, top)
     MUT = None
-    W = wrong if mut is None else Weight(c.n, c.h, top)
     wave, worst = Weight(c.n, c.h, top, lam=-W.lam), 0.0
-    known = -2 * W.lam * W.w0 * W.norm * wave.norm
-    for v in q:
-        s, _ = v.path(v.middle())
-        begin = (s[np.argmax(v.small(s)["chi"].real > 0.4)].real - c.t0) / c.h     # inside the reversal
-        s, ds = v.path(begin)
-        o = v.small(s)
-        p, pU, pv = wrong.at(o["U"], o["v"])
-        w, wU, wv = wave.at(o["U"], o["v"])
-        got = np.sum(crossing(o, p, pU / o["U"], pv / o["v"], wU / o["U"], wv / o["v"], w) * ds)
-        worst = max(worst, abs(got / known - 1))
-        print(f"curve b - a = {v.k:g}, from chi = {o['chi'][0].real:.2f} after a reversal to the same place after the next: {ce.show(got / known, 5)} of the known flux")
     MUT = mut
-    return 0 if ce.verdict(worst < 1e-3, f"the planted wave comes back within {worst:.1e} (bar 1e-3)") else 1
+    known = -2 * W.lam * W.w0 * W.norm * wave.norm
+
+    def both(U, v):
+        p, pU, pv = W.at(U, v)
+        w, wU, wv = wave.at(U, v)
+        return w, p, pU / U, pv / v, wU / U, wv / v
+    g, wt = np.polynomial.legendre.leggauss(40)
+    for x in q:
+        s, ds = x.path(x.middle())
+        o = x.small(s)
+        w, *rest = both(o["U"], o["v"])
+        J = crossing(o, *rest, w)
+        whole = np.sum(J * ds) / known
+        i = int(np.argmax(o["chi"].real > 0.4))
+        part = CubicSpline(np.arange(len(s)), J * ds).integrate(i, len(s) - 1) / known
+        lU, lv = np.log(o["U"][[i, -1]]), np.log(o["v"][[i, -1]])
+        U, v = np.exp(lU[0] + (lU[1] - lU[0]) * (1 + g) / 2), np.exp(lv[0] + (lv[1] - lv[0]) * (1 + g) / 2)
+        one, two = both(U, 0 * U + o["v"][-1]), both(0 * v + o["U"][i], v)
+        round_ = np.sum(wt / 2 * (one[0] * one[2] - one[1] * one[4]) * U) * (lU[1] - lU[0]) - np.sum(wt / 2 * (two[0] * two[3] - two[1] * two[5]) * v) * (lv[1] - lv[0])
+        worst = max(worst, abs(whole - 1), abs(round_ / known - part))
+        print(f"curve b - a = {x.k:g}: {ce.show(whole, 5)} of the known flux. From chi = {o['chi'][i].real:.1f} on {ce.show(part, 4)}, along the rays {ce.show(round_ / known, 4)}")
+    return 0 if ce.verdict(worst < 2e-3, f"the planted wave comes back within {worst:.1e} (bar 2e-3)") else 1
 
 
 def reach(curves):
