@@ -31,6 +31,19 @@ make it smallest. g is the rate on the past light cone and G its largest size.
   is then 0.83 and 0.54 of solution 1's at D = 10 and 20. It crosses 1 between D = 4.75 and 8, where the curve still
   misses by 4.6 to 9.5 %.
 
+## c against D
+
+c = c* (1 + e). Two values of e per state are in the CSV: `e`, the member closest to the curve, and `e_of_G`, the member
+with the solution's largest rate. They do not agree.
+
+| solution 1, D | 3.05 | 4 | 5 | 10 | 20 | 47 | 74 | 200 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| `e` | 2 × 10⁻²⁴ | 8 × 10⁻⁴ | 0.011 | 7 × 10⁻²⁴ | 4 × 10⁻²³ | 10⁻²³ | 10⁸ | 10⁸ |
+| `e_of_G` | 0.015 | 0.018 | 0.013 | 0.034 | 0.15 | 0.98 | 3.0 | 240 |
+
+An `e` of 10⁻²³ is Kol's reversal. From D = 74 on it sits at the end of the search. In solutions 2 to 11 `e` stays below
+2 × 10⁻⁴.
+
 ## Why a member cannot be a whole period
 
 The guess needs the member to join its mirror image, g → −g. It does not join smoothly at any D tried.
