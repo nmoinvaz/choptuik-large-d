@@ -187,3 +187,9 @@ against 0.11 for solution 5, 0.14 against 0.05 for 6), at 0.65 hardly better, at
 run:** keep the stretch 0.05 to 0.7 and stop the sum at 0.65, 0.7, 0.75, 0.8 and 0.85, with the solved course after 0.7, solutions 5 and 6, D 4.
 If $`I_1 = 0`$ is an equation for the course, the distance settles as the sum gets longer and stays under a third of the cubic's from 0.7 to
 0.8 on both curves. If it jumps about, the agreement at 0.7 was the choice of the end, and the third point of the verdict goes.
+
+*Seen at 09:16 UTC:* it settles. Solution 5: 0.036, 0.023, 0.023 on z = 0.6 and 0.016, 0.030, 0.034 on z = 1 for ends 0.7, 0.75, 0.8, the
+cubic 0.125. Solution 6: 0.024, 0.008, 0.010 and 0.007, 0.016, 0.020, the cubic 0.072. (The run at 0.65 had a wrong cubic and does not count.)
+**Eighth forecast, before its run:** D 4.5 and 5 with the sum up to 0.8. At D 4.5 solutions 5 and 6 are under a third of the cubic's distance on
+both curves. At D 5 solutions 5, 6 and 7 are on z = 0.6, and z = 1 stays bad there. With four shapes and $`I_1 = I_2 = 0`$, D 4, the sum up to 0.8, I
+expect no gain over two shapes.
