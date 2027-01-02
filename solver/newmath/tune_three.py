@@ -21,14 +21,16 @@ is then moved out stage by stage.
   --clock=motion reads the amplitudes where the difference has no part along the motion, not at the nearest point (the earlier runs did)
   curve  NAME [--smax=S]                        one run of the last solved data, writes OUT/NAME.curve.csv (distance against clock)
   rates  NAME --csv=FILE [--sets=..]            the three rates at which small changes of a tuned run's data grow;
-                                                (data/tune_three_rates.csv); --mutate=mode compares each with another mode's rate
+                                                (data/tune_three_rates.csv,
+                                                data/tune_three_rates_tri.csv); --mutate=mode compares each with another mode's rate
   precision NAME --d=D1,D2 --csv=FILE           the clock of leaving with the first number moved off by each D
                                                 (data/tune_three_precision.csv)
   spacing --csv=FILE --out=DIR [--mutate=mode]  checks the precision table against the fastest mode's rate
   leave  NAME ... --csv=FILE                    the three growing modes along each tuned run, and the rate at which it leaves
                                                 (data/tune_three_leave.csv); --mutate=mode compares with another mode's rate
   best   NAME --csv=FILE [--offsets=..]         whether some other value of one or two numbers stays longer than the tuned one
-                                                (data/tune_three_best_one.csv, data/tune_three_best_two.csv)
+                                                (data/tune_three_best_one.csv, data/tune_three_best_two.csv,
+                                                data/tune_three_best5_one.csv, data/tune_three_best5_two.csv)
   full   NAME --shape=S --eps=E1,.. --p=E:p;E:p --csv=FILE
                                                 Newton on all numbers with the response measured at every step, and its singular
                                                 values (data/tune_three_gauss.csv)
