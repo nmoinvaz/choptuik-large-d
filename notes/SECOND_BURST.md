@@ -141,7 +141,8 @@ At the center the rate splits exactly into two factors:
 ```
 
 with N the lapse at the center, so that N = −dT/dt. In all 79 states with a burst, the clock gives 96 % or more of the
-rise into the burst. The wave's logarithm rises by 0.04 at most, and mostly falls.
+rise into the burst. The wave's logarithm rises by 0.04 at most, and mostly falls. The two factors are read in the
+time t of this gauge. Another time would share the rate out differently, though the rate itself would not change.
 
 **No term of the split is too small.** The split of the last section, taken at the same time in every solution: the line
 that reaches the center at μt = 0.5 after the reversal, from ξ = 0.45. Values are in units of μ, positive with the sign
@@ -171,8 +172,8 @@ hit rate of 95 % on those two, and 95 % of the states of solutions 1 and 4 on th
 9 % of solution 1 on the right side. Shuffled labels score 62 %.
 
 **The pause.** Before a burst exists, the fall of the rate after the reversal already pauses: the slope of ln|rate|
-has a maximum, still negative. Where the slope at the pause is above zero the rate turns up. That is so in exactly the
-states with a burst, 79 of 284. The slope runs smoothly through zero with D.
+has a maximum, still negative. A slope above zero there is the rate turning up, so it agrees with the bursts almost by
+definition (no state of 284 differs). What the pause adds is that its slope runs smoothly through zero with D.
 
 | solution | states with a pause | zero, read linearly | from D | onset seen |
 |---|---|---|---|---|
