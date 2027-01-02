@@ -10,10 +10,14 @@ power --zero=CSV --apart=CSV --state=STATE
     ln|K| - ln omega - size_added at the solutions: data/sqrtlaw_power.csv.  The CSVs are data/ladder_arms_zero.csv and
     data/ladder_arms_apart.csv, size_added is from data/ladder_law_source.csv.  ln_K takes 0.9055 sqrt(S/S0) off the
     readings; ln_K_mode takes the reading of the largest J less A(S) of the state (one solution's A for all)
+table STATE... --readings=CSV --zero=CSV [--log=FILE] [--points=181]
+    ln_factor less A(S) of each state's own center, over the readings at its omega: data/sqrtlaw_table.csv.  shift is
+    that less ln_tau_0 of data/ladder_arms_zero.csv, which takes 0.9055 sqrt(S/S0) off
 turn [--points=400]
     the slope of the mode factor's terms in ln(S + S0), near S = -S0, on the closed form's center: data/sqrtlaw_turn.csv
-check [--mutate=length|factor|power|added]
-    A(S) takes solution 8's readings to one number, and what is left of ln|K| after omega and size_added is one number;
+check [--mutate=length|factor|power|added|place]
+    A(S) takes solution 8's readings to one number, what is left of ln|K| after omega and size_added is one number, and
+    the shift from the square root is the same at solutions 12 and up (place takes solution 8's A for all of them);
     exit 1 when one fails, and each mutation must fail
 """
 
@@ -35,13 +39,13 @@ import numpy as np  # noqa: E402
 import la  # noqa: E402
 import ladder_law as law  # noqa: E402
 
-MODE, POWER, TURN = (f"{HERE}/data/{n}" for n in ("sqrtlaw_mode.csv", "sqrtlaw_power.csv", "sqrtlaw_turn.csv"))
+MODE, POWER, TURN, TABLE = (f"{HERE}/data/sqrtlaw_{n}.csv" for n in ("mode", "power", "turn", "table"))
 SOURCE = f"{HERE}/data/ladder_law_source.csv"
 N = 256
 TH, MU = 2 * np.pi * np.arange(N) / N, np.fft.fftfreq(N, 1 / N)
 INV = np.where(MU == 0, 0, 1 / (1j * np.where(MU == 0, 1, MU)))
 PARTS = ("two_ln_C", "ln_curvature", "minus_I", "minus_m1", "C2")
-SPREAD_MODE, SPREAD_POWER = 0.025, 0.05
+SPREAD_MODE, SPREAD_POWER, SPREAD_SHIFT = 0.025, 0.05, 0.025
 
 
 def rows(path):
@@ -144,27 +148,27 @@ def mode_factor(path, points):
     return S / S0, parts, np.unwrap(np.angle(q["fac"])) - cum(q["I"].imag)
 
 
-def readings(n):
-    out = {}
-    if "readings" in OPT:
-        for r in rows(OPT["readings"]):
-            if int(r["solution"]) == n:
-                out[int(r["J"])] = (float(r["S_over_S0"]), float(r["ln_factor"]), "arms_apart")
+def readings(n=None, omega=0.0):
+    """the readings of ln_factor at solution n, or at omega, by J: the last one given of each J counts"""
+    found = rows(OPT["readings"]) if "readings" in OPT else []
+    for r in found:
+        r["read_by"] = "arms_apart"
     if "log" in OPT:
         with open(OPT["log"]) as f:
             for line in f:
                 if line.startswith("solution="):
                     r = dict(x.split("=", 1) for x in line.split())
-                    if int(r["solution"]) == n and math.isfinite(float(r["ln_factor"])):
-                        out[int(r["J"])] = (float(r["S_over_S0"]), float(r["ln_factor"]), "here")
-    return out
+                    found.append(r | {"read_by": "here"})
+    near = lambda r: int(r["solution"]) == n if n else abs(float(r["omega"]) - omega) < 1e-3
+    return {int(r["J"]): r for r in found if near(r) and math.isfinite(float(r["ln_factor"]))}
 
 
 def mode(n, state):
     s, parts, _ = mode_factor(state, int(OPT.get("points", 181)))
     old = [list(r.values()) for r in rows(MODE) if int(r["solution"]) != n] if os.path.exists(MODE) else []
     new, last = [], None
-    for J, (x, lnf, who) in sorted(readings(n).items()):
+    for J, r in sorted(readings(n).items()):
+        x, lnf, who = float(r["S_over_S0"]), float(r["ln_factor"]), r["read_by"]
         p = [float(np.interp(x, s, v)) for v in parts]
         A, root = sum(p), math.sqrt(x)
         coefficient = f"{(A - last[0]) / (root - last[1]):.4f}" if last else ""
@@ -173,6 +177,50 @@ def mode(n, state):
         new[-1] += [f"{lnf - A:.5f}", f"{lnf - 0.9055 * root:.5f}", coefficient]
         print(f"{n} J={J} S/S0={x:.4f} ln_factor={lnf:.4f} A={A:.4f} left={lnf - A:.4f} dA/dsqrt={coefficient}")
     save(MODE, ["solution", "J", "read_by", "S_over_S0", "ln_factor", *PARTS, "left", "left_sqrt", "coefficient"], old + new)
+
+
+def omega_alone(ws, y):
+    """ln|K| as a form in omega alone with two constants, at two leading powers"""
+    for lead, power_ in ((1.5, 1), (2.0, 2)):
+        x = np.array([np.ones_like(ws), ws**-power_]).T
+        c = np.array(la.lstsq(x, y - lead * np.log(ws))[0])
+        res = x @ c - y + lead * np.log(ws)
+        print(f"omega alone: ln_K = {lead} ln omega + {c[0]:.4f} + ({c[1]:.3f})/omega^{power_}, "
+              f"rms {np.sqrt(np.mean(res**2)):.4f} over {len(ws)}, largest {abs(res).max():.4f}")
+
+
+def table(states):
+    """each state's readings less the mode factor of its own center: ln|tau|, ln|K| and the angle of K at S to 0"""
+    out, old = [], {int(r["solution"]): float(r["ln_tau_0"]) for r in rows(OPT["zero"])}
+    for path in states:
+        with open(path) as f:
+            w = float(f.read().split()[3])
+        got = [r for _, r in sorted(readings(omega=w).items())]
+        if not got:
+            sys.exit(f"{path}: no reading at omega {w}")
+        s, parts, phase = mode_factor(path, int(OPT.get("points", 181)))
+        x, lnf, size, turns = (
+            np.array([float(r[c]) for r in got]) for c in ("S_over_S0", "ln_factor", "size_condition", "turns_of_K")
+        )
+        if x.max() > s[-1]:
+            sys.exit(f"{path}: a reading at S/S0 {x.max()} is beyond {s[-1]}")
+        A, ph = np.interp(x, s, sum(parts)), np.interp(x, s, phase) / 2 / np.pi
+        tau = lnf - A
+        spread = np.ptp(tau) if len(got) > 1 else float(got[0]["spread_ln"])
+        row = [int(got[0]["solution"]), f"{w:.6f}", f"{float(got[0]['l']):.6f}", path.rsplit("/", 1)[-1], len(got)]
+        row += [f"{v:.4f}" for v in (x.min(), x.max(), A[0], tau.mean(), spread, (tau - size).mean())]
+        row += [f"{(turns - ph).mean():.5f}", f"{ph[np.argmax(abs(ph))]:.5f}"]
+        n = int(got[0]["solution"])
+        row += [f"{old[n]:.4f}", f"{tau.mean() - old[n]:.4f}"] if n in old else ["", ""]
+        out.append(row)
+        print(*row)
+    head = "solution,omega,l,state,readings,S_over_S0_min,S_over_S0_max,A,ln_tau_0,spread,ln_K_0,turns_K_0,turns_mode,ln_tau_0_sqrt,shift"
+    out.sort(key=lambda r: r[0])
+    save(TABLE, head.split(","), out)
+    for name, i in (("shift", 14), ("turns_K_0", 11)):
+        v = [float(r[i]) for r in out if r[i]]
+        print(f"{name}: {min(v):.4f} to {max(v):.4f}")
+    omega_alone(*(np.array([float(r[i]) for r in out]) for i in (1, 10)))
 
 
 def power():
@@ -202,12 +250,7 @@ def power():
     for name, i in (("ln_rest", 5), ("ln_rest_mode", 8)):
         v = [float(r[i]) for r in out if r[i]]
         print(f"{name}: mean {np.mean(v):.4f} sd {np.std(v):.4f} over {len(v)} solutions")
-    ws, y = (np.array([float(r[i]) for r in out if r[5]]) for i in (1, 2))
-    for lead, power_ in ((1.5, 1), (2.0, 2)):
-        x = np.array([np.ones_like(ws), ws**-power_]).T
-        c = np.array(la.lstsq(x, y - lead * np.log(ws))[0])
-        rms = np.sqrt(np.mean((x @ c - y + lead * np.log(ws))**2))
-        print(f"omega alone: ln_K = {lead} ln omega + {c[0]:.4f} + ({c[1]:.3f})/omega^{power_}, rms {rms:.4f}")
+    omega_alone(*(np.array([float(r[i]) for r in out if r[5]]) for i in (1, 2)))
     shift = [float(r[7]) - float(r[2]) for r in out]
     print(f"ln_K_mode - ln_K: {min(shift):.4f} to {max(shift):.4f}")
     for n in (90, 100):
@@ -261,17 +304,24 @@ def check():
     sd = float(np.std(rest))
     print(f"power: {len(rest)} solutions, mean {np.mean(rest):.4f} sd {sd:.4f} (bound {SPREAD_POWER})")
     ok &= len(rest) >= 4 and sd < SPREAD_POWER
+    t = rows(TABLE)
+    one = float(t[0]["A"])
+    shift = [float(r["shift"]) + (float(r["A"]) - one if mut == "place" else 0) for r in t[1:] if r["shift"]]
+    print(f"table: {len(shift)} solutions, shift {min(shift):.4f} to {max(shift):.4f} (bound {SPREAD_SHIFT})")
+    ok &= len(shift) >= 6 and max(shift) - min(shift) < SPREAD_SHIFT
     sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
     if V[:1] == ["mode"] and len(V) == 3:
         mode(int(V[1]), V[2])
+    elif V[:1] == ["table"] and len(V) > 1:
+        table(V[1:])
     elif V == ["power"] and {"zero", "apart", "state"} <= OPT.keys():
         power()
     elif V == ["turn"]:
         turn()
-    elif V == ["check"] and OPT.get("mutate", "power") in ("length", "factor", "power", "added"):
+    elif V == ["check"] and OPT.get("mutate", "power") in ("length", "factor", "power", "added", "place"):
         check()
     else:
         print(__doc__)
