@@ -2929,6 +2929,8 @@ modes,4,1,rate_at_turning_point,5.9358327
 modes,4,1,airy,2.2913641
 modes,4,1,gap_times_h_two_thirds,4.6873658
 modes,4,1,slowest_times_h,4.6067037
+modes,4,1,slowest_lag_half_turns,1.673041
+modes,4,1,mean_step_half_turns,nan
 modes,6,1,count,1
 modes,6,1,own_phase_half_turns,3.2677515
 modes,6,1,p,3.1269839
@@ -2939,6 +2941,8 @@ modes,6,1,rate_at_turning_point,5.3393264
 modes,6,1,airy,2.7165179
 modes,6,1,gap_times_h_two_thirds,3.9580054
 modes,6,1,slowest_times_h,3.4987524
+modes,6,1,slowest_lag_half_turns,2.1097854
+modes,6,1,mean_step_half_turns,nan
 modes,8,1,count,1
 modes,8,1,own_phase_half_turns,4.635666
 modes,8,1,p,5.1142308
@@ -2949,6 +2953,8 @@ modes,8,1,rate_at_turning_point,5.1008402
 modes,8,1,airy,3.1892435
 modes,8,1,gap_times_h_two_thirds,3.5064138
 modes,8,1,slowest_times_h,3.0352461
+modes,8,1,slowest_lag_half_turns,3.0345972
+modes,8,1,mean_step_half_turns,nan
 modes,10,1,count,1
 modes,4,2,count,3
 modes,4,2,own_phase_half_turns,4.6630051
@@ -2960,6 +2966,8 @@ modes,4,2,rate_at_turning_point,4.5754694
 modes,4,2,airy,2.2696568
 modes,4,2,gap_times_h_two_thirds,4.1698375
 modes,4,2,slowest_times_h,4.2828029
+modes,4,2,slowest_lag_half_turns,1.7546121
+modes,4,2,mean_step_half_turns,0.87369391
 modes,5,2,count,3
 modes,5,2,own_phase_half_turns,4.873035
 modes,5,2,p,4.0402101
@@ -2970,6 +2978,8 @@ modes,5,2,rate_at_turning_point,4.7778019
 modes,5,2,airy,2.5567144
 modes,5,2,gap_times_h_two_thirds,4.0436425
 modes,5,2,slowest_times_h,3.2830047
+modes,5,2,slowest_lag_half_turns,1.7714792
+modes,5,2,mean_step_half_turns,0.8863777
 modes,6,2,count,3
 modes,6,2,own_phase_half_turns,5.2223008
 modes,6,2,p,5.0364809
@@ -2980,6 +2990,8 @@ modes,6,2,rate_at_turning_point,5.0100054
 modes,6,2,airy,2.7675389
 modes,6,2,gap_times_h_two_thirds,3.8951754
 modes,6,2,slowest_times_h,2.7565847
+modes,6,2,slowest_lag_half_turns,1.8798115
+modes,6,2,mean_step_half_turns,0.94921692
 modes,8,2,count,3
 modes,8,2,own_phase_half_turns,6.6132214
 modes,8,2,p,7.0987964
@@ -2990,6 +3002,8 @@ modes,8,2,rate_at_turning_point,5.1659771
 modes,8,2,airy,3.132577
 modes,8,2,gap_times_h_two_thirds,3.4793452
 modes,8,2,slowest_times_h,2.28338
+modes,8,2,slowest_lag_half_turns,2.5552649
+modes,8,2,mean_step_half_turns,1.2040034
 modes,9,2,count,3
 modes,10,2,count,3
 modes,12,2,count,3
@@ -3008,6 +3022,8 @@ modes,4,3,rate_at_turning_point,4.3090308
 modes,4,3,airy,2.1585898
 modes,4,3,gap_times_h_two_thirds,3.8647224
 modes,4,3,slowest_times_h,4.0352047
+modes,4,3,slowest_lag_half_turns,1.7227784
+modes,4,3,mean_step_half_turns,0.96632981
 modes,6,3,count,5
 modes,6,3,own_phase_half_turns,7.1574505
 modes,6,3,p,6.9561574
@@ -3018,6 +3034,8 @@ modes,6,3,rate_at_turning_point,4.8153045
 modes,6,3,airy,2.7881114
 modes,6,3,gap_times_h_two_thirds,3.8376271
 modes,6,3,slowest_times_h,2.5238248
+modes,6,3,slowest_lag_half_turns,1.8193472
+modes,6,3,mean_step_half_turns,0.97917971
 modes,10,3,count,5
 modes,12,3,count,5
 modes,14,3,count,5
@@ -3032,6 +3050,8 @@ modes,4,4,rate_at_turning_point,4.1626508
 modes,4,4,airy,2.0649488
 modes,4,4,gap_times_h_two_thirds,3.641729
 modes,4,4,slowest_times_h,3.9621889
+modes,4,4,slowest_lag_half_turns,1.7290883
+modes,4,4,mean_step_half_turns,0.98253317
 modes,4.5,4,count,7
 modes,4.5,4,own_phase_half_turns,8.746773
 modes,4.5,4,p,6.7531315
@@ -3042,6 +3062,8 @@ modes,4.5,4,rate_at_turning_point,4.2564721
 modes,4.5,4,airy,2.3000504
 modes,4.5,4,gap_times_h_two_thirds,3.7338916
 modes,4.5,4,slowest_times_h,3.4411402
+modes,4.5,4,slowest_lag_half_turns,1.7478162
+modes,4.5,4,mean_step_half_turns,0.98203794
 modes,5,4,count,7
 modes,5,4,own_phase_half_turns,8.8607664
 modes,5,4,p,7.6252229
@@ -3052,6 +3074,8 @@ modes,5,4,rate_at_turning_point,4.3766272
 modes,5,4,airy,2.491104
 modes,5,4,gap_times_h_two_thirds,3.7720956
 modes,5,4,slowest_times_h,3.015212
+modes,5,4,slowest_lag_half_turns,1.7574189
+modes,5,4,mean_step_half_turns,0.97947614
 modes,8,4,count,7
 modes,8,4,own_phase_half_turns,10.522431
 modes,8,4,p,11.020021
@@ -3062,6 +3086,8 @@ modes,8,4,rate_at_turning_point,5.0851216
 modes,8,4,airy,3.1387134
 modes,8,4,gap_times_h_two_thirds,3.4422304
 modes,8,4,slowest_times_h,1.920944
+modes,8,4,slowest_lag_half_turns,2.3458814
+modes,8,4,mean_step_half_turns,1.100816
 modes,9.5,4,count,7
 modes,9.5,4,own_phase_half_turns,12.172915
 modes,9.5,4,p,12.672915
@@ -3072,6 +3098,8 @@ modes,9.5,4,rate_at_turning_point,4.8413614
 modes,9.5,4,airy,3.1062146
 modes,9.5,4,gap_times_h_two_thirds,2.5570929
 modes,9.5,4,slowest_times_h,1.7730559
+modes,9.5,4,slowest_lag_half_turns,2.4798998
+modes,9.5,4,mean_step_half_turns,1.3694927
 modes,10,4,count,7
 modes,11,4,count,7
 modes,4,5,count,9
@@ -3084,6 +3112,8 @@ modes,4,5,rate_at_turning_point,4.0653032
 modes,4,5,airy,1.9760376
 modes,4,5,gap_times_h_two_thirds,3.4487969
 modes,4,5,slowest_times_h,3.9033647
+modes,4,5,slowest_lag_half_turns,1.72812
+modes,4,5,mean_step_half_turns,0.98877907
 modes,4.3,5,count,9
 modes,4.3,5,own_phase_half_turns,10.677608
 modes,4.3,5,p,7.8902013
@@ -3094,6 +3124,8 @@ modes,4.3,5,rate_at_turning_point,4.1231415
 modes,4.3,5,airy,2.1378934
 modes,4.3,5,gap_times_h_two_thirds,3.5446407
 modes,4.3,5,slowest_times_h,3.5874906
+modes,4.3,5,slowest_lag_half_turns,1.7448303
+modes,4.3,5,mean_step_half_turns,0.98946093
 modes,4.5,5,count,9
 modes,4.5,5,own_phase_half_turns,10.733704
 modes,4.5,5,p,8.3798585
@@ -3104,6 +3136,8 @@ modes,4.5,5,rate_at_turning_point,4.162562
 modes,4.5,5,airy,2.2326809
 modes,4.5,5,gap_times_h_two_thirds,3.5863859
 modes,4.5,5,slowest_times_h,3.3969114
+modes,4.5,5,slowest_lag_half_turns,1.7536525
+modes,4.5,5,mean_step_half_turns,0.98916876
 modes,5,5,count,9
 modes,5,5,own_phase_half_turns,10.84817
 modes,5,5,p,9.4344799
@@ -3114,6 +3148,8 @@ modes,5,5,rate_at_turning_point,4.2728145
 modes,5,5,airy,2.4411619
 modes,5,5,gap_times_h_two_thirds,3.6514596
 modes,5,5,slowest_times_h,2.9653667
+modes,5,5,slowest_lag_half_turns,1.7629879
+modes,5,5,mean_step_half_turns,0.98601
 modes,6.25,5,count,9
 modes,6.25,5,own_phase_half_turns,11.12656
 modes,6.25,5,p,11.149916
@@ -3124,6 +3160,8 @@ modes,6.25,5,rate_at_turning_point,4.6446152
 modes,6.25,5,airy,2.8390197
 modes,6.25,5,gap_times_h_two_thirds,3.6956031
 modes,6.25,5,slowest_times_h,2.2230685
+modes,6.25,5,slowest_lag_half_turns,1.8237155
+modes,6.25,5,mean_step_half_turns,0.97915768
 modes,8,5,count,9
 modes,8,5,own_phase_half_turns,12.485051
 modes,8,5,p,12.984323
@@ -3134,6 +3172,8 @@ modes,8,5,rate_at_turning_point,5.0324833
 modes,8,5,airy,3.14571
 modes,8,5,gap_times_h_two_thirds,3.4206252
 modes,8,5,slowest_times_h,1.845269
+modes,8,5,slowest_lag_half_turns,2.2934826
+modes,8,5,mean_step_half_turns,1.0770724
 modes,8.75,5,count,9
 modes,9,5,count,9
 modes,9,5,own_phase_half_turns,13.567207
@@ -3145,6 +3185,8 @@ modes,9,5,rate_at_turning_point,5.0002927
 modes,9,5,airy,3.1656334
 modes,9,5,gap_times_h_two_thirds,2.9622027
 modes,9,5,slowest_times_h,1.7382207
+modes,9,5,slowest_lag_half_turns,2.3521248
+modes,9,5,mean_step_half_turns,1.2172811
 modes,9.125,5,count,9
 modes,9.375,5,count,9
 modes,4,6,count,11
@@ -3157,6 +3199,8 @@ modes,4,6,rate_at_turning_point,3.9941245
 modes,4,6,airy,1.8978015
 modes,4,6,gap_times_h_two_thirds,3.286412
 modes,4,6,slowest_times_h,3.8689393
+modes,4,6,slowest_lag_half_turns,1.7305483
+modes,4,6,mean_step_half_turns,0.99185079
 modes,5,6,count,11
 modes,5,6,own_phase_half_turns,12.836545
 modes,5,6,p,11.250154
@@ -3167,6 +3211,8 @@ modes,5,6,rate_at_turning_point,4.1982868
 modes,5,6,airy,2.3904743
 modes,5,6,gap_times_h_two_thirds,3.5433149
 modes,5,6,slowest_times_h,2.9367097
+modes,5,6,slowest_lag_half_turns,1.7714775
+modes,5,6,mean_step_half_turns,0.99000087
 modes,6,6,count,11
 modes,6,6,own_phase_half_turns,13.004552
 modes,6,6,p,12.858229
@@ -3177,6 +3223,8 @@ modes,6,6,rate_at_turning_point,4.4796392
 modes,6,6,airy,2.7540898
 modes,6,6,gap_times_h_two_thirds,3.6337227
 modes,6,6,slowest_times_h,2.2765395
+modes,6,6,slowest_lag_half_turns,1.7955895
+modes,6,6,mean_step_half_turns,0.97876555
 modes,7,6,count,11
 modes,7,6,own_phase_half_turns,13.485899
 modes,7,6,p,13.918191
@@ -3187,6 +3235,8 @@ modes,7,6,rate_at_turning_point,4.7870659
 modes,7,6,airy,3.0010269
 modes,7,6,gap_times_h_two_thirds,3.5951231
 modes,7,6,slowest_times_h,1.9586831
+modes,7,6,slowest_lag_half_turns,2.0191212
+modes,7,6,mean_step_half_turns,0.99053982
 modes,5,7,count,13
 modes,5,7,own_phase_half_turns,14.818489
 modes,5,7,p,13.064359
@@ -3197,6 +3247,8 @@ modes,5,7,rate_at_turning_point,4.1418628
 modes,5,7,airy,2.3390054
 modes,5,7,gap_times_h_two_thirds,3.4426876
 modes,5,7,slowest_times_h,2.9170553
+modes,5,7,slowest_lag_half_turns,1.7794277
+modes,5,7,mean_step_half_turns,0.99241016
 modes,6,7,count,13
 modes,6,7,own_phase_half_turns,14.966553
 modes,6,7,p,14.849853
@@ -3207,6 +3259,8 @@ modes,6,7,rate_at_turning_point,4.4116217
 modes,6,7,airy,2.7305598
 modes,6,7,gap_times_h_two_thirds,3.5694307
 modes,6,7,slowest_times_h,2.2391887
+modes,6,7,slowest_lag_half_turns,1.801278
+modes,6,7,mean_step_half_turns,0.9796588
 period,4,,const_odd,0.76905124
 period,4,,const_even,0.69323572
 period,4,,fit_largest_miss,0.0076778592

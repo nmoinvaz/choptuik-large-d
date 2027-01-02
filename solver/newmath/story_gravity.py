@@ -209,6 +209,8 @@ def mode_table():
         put("modes", D, k, "airy", (limit - lam[-1]) * h / o.w0 / o.z**(1 / 3))
         put("modes", D, k, "gap_times_h_two_thirds", (limit - lam[-1]) * h**(2 / 3))
         put("modes", D, k, "slowest_times_h", lam[0] * h)
+        put("modes", D, k, "slowest_lag_half_turns", o.turns(lam[0]))
+        put("modes", D, k, "mean_step_half_turns", (o.turns(lam[-2]) - o.turns(lam[0])) / (len(lam) - 2) if k > 1 else math.nan)
 
 
 def one_function(D, refs, tests, cut=0.0):
@@ -298,8 +300,8 @@ def plot():
     V = {(r["table"], float(r["D"]), int(r["solution"] or 0), r["name"]): float(r["value"]) for r in read(OUT)}
     color, R = ramp([1, 2, 3, 4, 5, 6]), rates()
     svg = Svg(1080)
-    top = caption(svg, 16, 26, "Gravity, growth and mass of the echoing solutions: three readings of the period, and one that is not",
-                  "Dots are computed states. Left and middle: one color per solution.")
+    top = caption(svg, 16, 26, "Gravity and growth rates of a solution go with its period; how much mass leaves says nothing about how fast an error grows",
+                  "Every dot is a computed state. Left and middle: one color per solution. Right: solution 1 alone, two colors for two quantities.")
     for i in range(1, 7):
         svg.add(f'<circle cx="{26 + 104 * (i - 1)}" cy="{top + 6}" r="6" fill="{color[i]}" stroke="{SURFACE}"/>')
         svg.text(38 + 104 * (i - 1), top + 10, f"solution {i}", size=12, fill=INK)
