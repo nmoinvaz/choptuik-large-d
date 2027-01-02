@@ -19,3 +19,14 @@ the solved steps at D 3 to 9.7: ratio 1.38 at D 3.005, 1 near D 4.1, 0.81 at 5, 
    like exp(m√(ΔUΔV)) and not like one exponential. By hand, with the center at a fixed distance from O: between the
    arrivals 0.8 and 3 before the next reversal the response grows at the rate 2.5 to 3.2 per unit of arrival time, not
    1.46. One sign, no maximum inside the rest.
+
+**Point 4 changed before it was computed** (07:20 UTC; seen since: points 1 and 2 only). In a rest the static solution
+keeps r/r_cone constant along every ingoing ray. So the way through the center is not the only one, and for a pulse at
+0.5 or 0.9 the part that scatters on the static region arrives first. On an outgoing cone a pulse δφ makes (D = 4, by
+hand) δy = 4√2 [δφ − 2∫e^(−2(a − a'))δφ da'], a = ln r, and Ψ = r δy obeys 4Ψ_UV = m²Ψ with the kernel I₀. Nothing is
+fitted. Forecast:
+
+- the three values seen at φ₀ = 0.25 come out with the right ratios of size within a factor 2 and the right relative
+  signs; x₀ = 0.1 is the least sure, since it stands at the edge of the core;
+- from them the curve over φ₀ follows for each place. It is written below as soon as the integral is done, for the
+  experiment to refute.
