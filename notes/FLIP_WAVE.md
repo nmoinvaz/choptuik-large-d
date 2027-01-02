@@ -20,7 +20,7 @@ they are the plane of the rest, X = θ cosh(w₀/2) − (d + χ) sinh(w₀/2), T
    where κ is the tails' part over its closed form (LOOP_SECOND_ROUND.md section 3), 1 − 0.74 e^(−0.665 h) at D 4. So in linear theory the gain of the whole loop is 1 at every depth, and what
    misses is of second order in Φ.
 
-## 2. Forecast, 2027-01-02 10:42 UTC, before the first number
+## 2. Forecast, 2027-01-02 10:37 UTC, before the first number
 
 Curves b − a = const, the center's field exact. The share of the rest is that of the time a at which a ray leaves the center; the center reverses at 0 and 1. "Reversal" is the piece from 0.8 to
 1.05. The forecast is 1 less what the stored rows of center_exact.csv give for 0.05 to 0.8 (sum to 0.8 plus the change by the exact wave), so it assumes that linear theory closes.
@@ -43,7 +43,7 @@ Bars are distances in the complex plane.
    Solution 3 lies farther off.
 3. Mass 2 moves the phase of the whole loop by more than 0.1 of a turn. Without the reversal's potential in φ the loop misses 1 by more than 0.2.
 
-## 3. Second forecast, 2027-01-02 11:56 UTC: fields that are no solutions
+## 3. Second forecast, 2027-01-02 11:49 UTC: fields that are no solutions
 
 Written after the whole loop was seen at the solutions, before it is calculated at any other field. At a solution the sum has to be 1 in linear theory, since the field is smooth on the cone. So
 it must be something else where the field is not smooth. Four of the held fields of REST_GAIN_REVIEW.md section 6 (D 4) are taken, chosen by their measured value alone: small, large, and two near

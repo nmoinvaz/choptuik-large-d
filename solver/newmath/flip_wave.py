@@ -312,7 +312,8 @@ def reach(curves):
 
 
 OUT, SVG = (os.path.join(HERE, f) for f in ("flip_wave.csv", "flip_wave.svg"))
-HEAD = "D", "solution", "curve", "ln_r_over_T", "name", "size", "turns"
+HEAD = "D", "solution", "curve", "ln_r_over_T", "name", "size", "turns", "error"
+HELD, HELD_COURSE = ("4.938_5.750", "5.352_5.433", "4.505_4.811", "6.721_6.924"), os.path.join(HERE, "flip_wave_course.csv")
 CENTERS, CASES, CURVES, NEAR = {}, ce.STATES, (1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0), 0.4
 
 
@@ -324,9 +325,55 @@ def blunt(D, k, n0=40):
 
 
 def center(D, k):
+    """k: a solution, or the name of a held field at D 4"""
     if (D, k) not in CENTERS:
-        CENTERS[D, k] = ce.Center(D, k, course=blunt(D, k) if MUT == "blunt" else None)
+        CENTERS[D, k] = ce.Center(D, k, course=held_course(k) if isinstance(k, str) else blunt(D, k) if MUT == "blunt" else None)
     return CENTERS[D, k]
+
+
+def held_course(field):
+    R = [r for r in csv.DictReader(open(HELD_COURSE)) if r["field"] == field]
+    return float(R[0]["h"]), np.array([(int(r["n"]), float(r["cos_part"]), float(r["sin_part"])) for r in R]).T
+
+
+def held(directory):
+    """flip_wave_course.csv: the center's field over a whole period at four held fields and, as a control, at solution 3, from the states of rest_held.py"""
+    import glob
+    import pickle
+    from scipy.interpolate import make_interp_spline
+    from scipy.optimize import brentq
+    hd, rh = ce.near("rest_gain_held", "rest_held")
+    rows = []
+    for path in sorted(glob.glob(os.path.join(directory, "*.pkl"))):
+        d = pickle.load(open(path, "rb"))
+        field = hd.name(float(d["h"]), float(d["A"]))
+        if field not in (*HELD, "solution 3") or field in {r[0] for r in rows}:
+            continue
+        rh.Held.P = tuple(map(float, d["P"]))
+        q, sub = rh.load(path), 24
+        h, S = q.h, []
+        for j, f in enumerate(q.f):
+            for i in range(sub):
+                H = f.evolve(q.H[j], h / q.S * i / sub, 1e-11)[0] if i else q.H[j]
+                S.append(((j + i / sub) * h / q.S, H[0], f.g.terms(H)[2][-1]))
+        s, p, g = np.array(S).T
+        N = 8192
+        x, w = np.arange(2 * N) * h / N, np.fft.fftfreq(2 * N, 1 / (2 * N)) * math.pi / h
+        wide = lambda v, sign: make_interp_spline(np.concatenate([s + j * h for j in range(-1, 4)]), np.concatenate([sign ** abs(j) * v for j in range(-1, 4)]), k=7)  # noqa: B023, E731
+        tau = x - np.log(np.fft.ifft(np.fft.fft(wide(2 / g, 1)(x)) / (1 - 1j * w)).real)                                              # -ln(time left)
+        phi = make_interp_spline(np.concatenate([tau + 2 * j * h for j in (-1, 0, 1)]), np.tile(wide(p, -1)(x), 3), k=7)
+        t = np.linspace(tau[0], tau[0] + 2 * h, 4001)
+        i = next(i for i in range(4000) if phi(t[i]) < 0 <= phi(t[i + 1]))
+        zero = brentq(phi, t[i], t[i + 1])
+        c = np.fft.rfft(phi((zero + x - tau[0]) % (2 * h) + tau[0])) / N
+        n = np.arange(1, 1200, 2)
+        size = np.abs(c[n])
+        n = n[:np.argmax(size < max(1e-11, 20 * np.median(size[-60:])))]
+        print(f"{field}: {len(n)} harmonics, the last {abs(c[n[-1]]):.0e}", flush=True)
+        rows += [(field, f"{h:.12g}", k, f"{c[k].real:.13f}", f"{-c[k].imag:.13f}") for k in n]
+    with open(HELD_COURSE, "w", newline="") as f:
+        csv.writer(f, lineterminator="\n").writerows([("field", "h", "n", "cos_part", "sin_part"), *rows])
+    return 0
 
 
 def swapped(q, W, other):
@@ -337,30 +384,35 @@ def swapped(q, W, other):
     return NEAR * np.sum(w * q.flux(W, s, False, other)[0]), math.sqrt(np.sum(w * np.abs(theirs - mine)**2) / np.sum(w * np.abs(mine)**2))
 
 
-def solve(D, k, curves=CURVES, parts=True):
-    """rows of the table. whole: the loop over one half period. reversal: the rays that leave the center within NEAR of its reversal, in -ln(time left). rest: the others"""
+def solve(D, k, curves=CURVES, parts=True, second=True):
+    """rows of the table. whole: the loop over one half period, on the plane of r and phi; error: what another weight, closer to the real axis, changes. reversal: the rays that leave the center
+    within NEAR of its reversal, in -ln(time left). rest: the others"""
     c = center(D, k)
-    unit, q = rl.target(D, c.h), [Curve(c, v) for v in curves]
-    W = Weight(c.n, c.h, 1.06 * reach(q), m2=2.0 if MUT == "mass" else None, on=0.0 if MUT == "none" else 1.0)
-    yield D, k, "", "", "v", f"{c.v:.5f}", ""
-    for v in q:
-        whole, at, o, J, s = v.running(W)
-        depth, i = float(np.mean((v.read(s.real)[0][1] + s.real).real)), np.abs(o["chi"].real) < 2
-        put = lambda name, z: (D, k, f"{v.k:g}", f"{depth:.3f}", name, f"{abs(z):.5f}", f"{np.angle(z) / 2 / math.pi:+.5f}")  # noqa: B023, E731
-        yield put("whole", whole / unit)
-        yield put("whole, along the rays", o["rays"] / unit)
-        yield put("largest per half period", float(np.abs(J).max() * c.h / abs(unit)))
-        yield put("small field at the reversal, rms", float(np.sqrt(np.mean(np.abs(o["dy"][i])**2))))
-        if parts and v.k <= 3:
-            part = at(1 + NEAR / c.h)[0] - at(1 - NEAR / c.h)[0]
-            yield put("reversal", part / unit)
-            yield put("rest", (whole - part) / unit)
-            if v.k == 2:
-                yield put("from 0.8 to 1.05 of the rest", (at(1.05)[0] - at(0.8)[0]) / unit)
-            if D == 4 and k < 6:
-                there, off = swapped(v, W, Curve(center(4.0, 6), v.k))
-                yield put("reversal, with the small field of solution 6", there / unit)
-                yield put("small field of solution 6 less the own, rms over rms", off)
+    unit = rl.target(D, c.h)
+    yield D, k, "", "", "v", f"{c.v:.5f}", "", ""
+    for group in ([v for v in curves if v <= 3], [v for v in curves if v > 3]):   # the weight loses digits toward the center
+        q = [Curve(c, v) for v in group]
+        make = lambda **kw: Weight(c.n, c.h, 1.06 * reach(q), m2=2.0 if MUT == "mass" else None, on=0.0 if MUT == "none" else 1.0, **kw)  # noqa: B023, E731
+        W, other = make() if q else None, make(beside=0.5) if q and second else None
+        for v in q:
+            whole, at, o, J, s = v.running(W)
+            depth, i = float(np.mean((v.read(s.real)[0][1] + s.real).real)), np.abs(o["chi"].real) < 2
+            put = lambda name, z, e="": (D, k, f"{v.k:g}", f"{depth:.3f}", name, f"{abs(z):.5f}", f"{np.angle(z) / 2 / math.pi:+.5f}", e)  # noqa: B023, E731
+            error = f"{abs(v.running(other)[0] - whole) / abs(unit):.4f}" if second else ""
+            yield put("whole", whole / unit, error)
+            yield put("whole, along the rays", o["rays"] / unit, error)
+            yield put("largest per half period", float(np.abs(J).max() * c.h / abs(unit)))
+            yield put("small field at the reversal, rms", float(np.sqrt(np.mean(np.abs(o["dy"][i])**2))))
+            if parts and v.k <= 3:
+                part = at(1 + NEAR / c.h)[0] - at(1 - NEAR / c.h)[0]
+                yield put("reversal", part / unit)
+                yield put("rest", (whole - part) / unit)
+                if v.k == 2:
+                    yield put("from 0.8 to 1.05 of the rest", (at(1.05)[0] - at(0.8)[0]) / unit)
+                if D == 4 and k in (3, 4, 5):
+                    there, off = swapped(v, W, Curve(center(4.0, 6), v.k))
+                    yield put("reversal, with the small field of solution 6", there / unit)
+                    yield put("small field of solution 6 less the own, rms over rms", off)
 
 
 def rows(path=OUT):
@@ -368,17 +420,17 @@ def rows(path=OUT):
 
 
 def key(r):
-    return float(r["D"]), int(r["solution"]), float(r["curve"] or 0)
+    return float(r["D"]), r["solution"], float(r["curve"] or 0)
 
 
 def table():
-    named = [(float(a), int(b)) for a, b in (v.split(",") for v in ARGS[1:])] or CASES
+    named = [(float(a), b) for a, b in (v.split(",") for v in ARGS[1:])] or [(D, str(k)) for D, k in CASES] + [(4.0, k) for k in HELD]
     old = [r for r in rows() if key(r)[:2] not in named] if os.path.exists(OUT) else []
     for D, k in named:
-        for r in solve(D, k):
+        for r in solve(D, int(k) if k.isdigit() else k):
             old.append(dict(zip(HEAD, map(str, r))))
             if r[4] != "v":
-                print(f"D {D:g}, solution {k}, curve {r[2]}, ln(r/T) {r[3]}: {r[4]} {r[5]} at {r[6]}", flush=True)
+                print(f"D {D:g}, {k}, curve {r[2]}, ln(r/T) {r[3]}: {r[4]} {r[5]} at {r[6]} {r[7]}", flush=True)
         old.sort(key=key)
         with open(OUT, "w", newline="") as f:
             w = csv.DictWriter(f, HEAD, lineterminator="\n")
@@ -393,4 +445,4 @@ def value(r):
 
 if __name__ == "__main__":
     named = {"equation": equation, "planted": planted, "table": table}
-    sys.exit(named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)
+    sys.exit(held(ARGS[1]) if len(ARGS) == 2 and ARGS[0] == "held" else named[ARGS[0]]() if ARGS and ARGS[0] in named else __doc__)
