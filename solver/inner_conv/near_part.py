@@ -7,7 +7,8 @@ leading form (`jump` of ladder_law_tail.py) times one complex number z_nu and th
 solved center, exp(LA(S) + G(S, theta)) (`mode`).  This program does that integral with both factors inside it and takes
 the numbers z_1, z_3, ... from the harmonics of one power by least squares.  z = z_1 = tau + K exp(size + 2 pi i phase).
 
-    held NPZ ... [--write]        z of each held solve: data/near_part_held.csv
+    held FILE ... [--write] [--add]   z of each held solve: data/near_part_held.csv.  FILE is an NPZ of ladder_law_tail.py settle
+        or a state of tailfac.py with its states.csv.  --add keeps the rows that are in the table
     tangent STATES LOGS [--write] the same for the tangents at the solutions, -dz/dl and -dz/dn / (2 pi i), both tau up
         to the slopes of K and tau: data/near_part_tangent.csv.  STATES is a folder with nN.txt, LOGS one with
         nN_J<J>.log, the logs of I1326-arms-dh370 in the second raw-data repository
@@ -222,9 +223,28 @@ def powers(Y, a, center, floor=6.0, top=1.1, most=16):
     return js[np.unique(np.linspace(0, len(js) - 1, most).astype(int))] if len(js) else js
 
 
+def solve_of(path):
+    """Y at the powers 0..J + 1, the scale a and omega: from an NPZ of ladder_law_tail.py, or from a state
+    w<omega>_a<alpha2>_J<J>_M<M>.txt.gz of tailfac.py with the last power's first harmonic in states.csv beside it"""
+    if path.endswith(".npz"):
+        z = np.load(path)
+        return z["Y"], float(z["a"]), float(z["w"])
+    import gzip
+
+    with gzip.open(path, "rt") as f:
+        t = f.read().split()
+    M, J, a, w = int(t[0]), int(t[1]), float(t[2]), float(t[3])
+    x = np.array(t[4:], float).reshape(J + 1, 2, (M + 1) // 2, 2)[:, 0]
+    name = re.match(r"w(.+)_a(.+)_J(\d+)_M(\d+)\.txt\.gz", os.path.basename(path)).groups()
+    with open(os.path.join(os.path.dirname(path), "states.csv")) as f:
+        g = [r for r in csv.DictReader(f) if (r["omega"], r["alpha2"], r["J"], r["M"]) == name][-1]
+    last = np.zeros(x.shape[1], complex)
+    last[0] = complex(float(g["re_g"]), float(g["im_g"]))
+    return np.vstack([x[:, :, 0] + 1j * x[:, :, 1], last]), a, w
+
+
 def held_row(path):
-    z = np.load(path)
-    Y, a, w = z["Y"], float(z["a"]), float(z["w"])
+    Y, a, w = solve_of(path)
     center = Center(Y[:-1], a, w)
     js = powers(Y, a, center)
     if len(js) < 5:
@@ -248,7 +268,10 @@ def held(paths):
 
     with Pool(int(OPT.get("jobs", 2))) as pool:
         rows = [r for r in pool.imap(held_row, paths) if r]
-    rows.sort(key=lambda r: (float(r["omega"]), float(r["l"]), r["M"], r["J"]))
+    if "add" in OPT:
+        name = lambda r: tuple(str(r[c]) for c in ("omega", "l", "J", "M"))
+        rows += [r for r in table("near_part_held") if name(r) not in set(map(name, rows))]
+    rows.sort(key=lambda r: (float(r["omega"]), float(r["l"]), int(r["M"]), int(r["J"])))
     for r in rows:
         print(*r.values())
     if "write" in OPT:
@@ -390,7 +413,7 @@ def chosen():
     best = {}
     for r in table("near_part_held"):
         w, l, M = float(r["omega"]), float(r["l"]), int(r["M"])
-        if (w > 5 and M < 25) or (l > 6.3 and M < 33) or float(r["alpha2"]) < 0.8:
+        if (w > 5 and M < 21) or (l > 6.3 and M < 29) or float(r["alpha2"]) < 0.8:
             continue
         if any(abs(w - float(x)) < 0.02 for x in OPT.get("drop", "").split(",") if x):
             continue
