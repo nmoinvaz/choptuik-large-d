@@ -1014,7 +1014,11 @@ fn main() {
             let sp = s.s();
             let mut v: Vec<DD> = { let mut y = unit.clone(); l.lu.solve_t(&mut y); y.truncate(l.ps); y };
             let mut per = vec![(0.0f64, 0.0f64); sp];
+            let (mut dual, mut size) = (DD::ZERO, 0.0);
             for k in (0..sp).rev() {
+                let w = misfit::norm(&s.g[(k + 1) % sp]);
+                dual = unweigh(&w, &v).iter().zip(&v).fold(dual, |acc, (a, b)| acc + *a * *b);
+                size += misfit::norm(&s.g[k]).sq(&s.u[k]);
                 per[k] = (2.0 * v.iter().map(|x| x.hi * x.hi).sum::<f64>().sqrt(), 2.0 * v.iter().map(|x| x.hi.abs()).sum::<f64>());
                 if k > 0 {
                     let (mm, m2) = (s.g[k].mm, s.g[(k + 1) % sp].mm);
@@ -1023,6 +1027,8 @@ fn main() {
                 }
             }
             println!("period per unit residual in piece k (2-norm, max-norm): {}", per.iter().enumerate().map(|(k, p)| format!("{k}:{:.1e},{:.1e}", p.0, p.1)).collect::<Vec<_>>().join(" "));
+            // the least mu with h held, per unit of h: the smallest closing error, over all pieces, that moves h by one
+            println!("held, first order: mu per unit h {:.6e}", sp as f64 / (s.h.hi * (dual.hi * size).sqrt()));
             println!("drift of this residual: {:+.3e} in the period, largest residual {:.2e}", 2.0 * dh.hi, nrm_all(&r));
         }
         "multicheck" => std::process::exit(!multi::check(&Sol::load(&a[1]), num("cfl", 5.0), num("rtol", 1e-14)) as i32),
