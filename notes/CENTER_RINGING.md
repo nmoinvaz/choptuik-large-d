@@ -108,7 +108,7 @@ Score. 1: one crossing each and the unreadable pairs held; the steps in D are 1.
 1" missed at one step. 2 and 3 held. 4: 1.259 misses the range by 0.001; the spread and the D = ∞ part held.
 
 One row of the table is left out. Solution 2 at D 8.5 is a state on a grid of n0 = 14 with F_least 1.3691; solved again
-on n0 = 26 it is 1.4237 (raw3 `I1326-rpi5-leastrate`). With the coarse row, 2 and 3 cross three times.
+on n0 = 26 it is 1.4237 (raw3 `I1326-rpi5-leastrate` 02bf2be). With the coarse row, 2 and 3 cross three times.
 `check --mutate=middle|coarse|log` must exit 1 (each does).
 
 ## Differences from the numbers quoted before
