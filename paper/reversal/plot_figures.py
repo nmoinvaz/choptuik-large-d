@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The figures of the paper, as SVG, with the helpers, the sizes and the solution colors of paper/family/plot_figures.py.  The exact reversal is black.
-  periods.svg   the periods of solutions 1 to 6 against D, and the reversals and rests of one period at D = 4     hp/data/solutions_all_D.csv, flow_period.csv, flow_period_walk6.csv, cone_waves.csv
+  periods.svg   the periods of solutions 1 to 6 against D, and one period of each at D = 4 as a ring               hp/data/solutions_all_D.csv, flow_period.csv, flow_period_walk6.csv, cone_waves.csv
   rest.svg      the field of solution 4 on the past light cone at D = 4, and its rate; shaded: |g| > 0.9          solver/newmath/cone_waves.csv
   same.svg      the rate of solutions 1 to 6 at D = 4, one reversal of each over half a period; shaded: rests   cone_waves.csv
   path.svg      the minimum of 2m/r outside the core, solutions 3 to 6 at D = 4, and the exact path             flip_shell.csv
@@ -57,20 +57,24 @@ def crossings(p, v):
 
 
 def periods():
-    """left: the echoing periods against D from 3.2 on; right, on the same scale: one period of each solution at D = 4, made of reversals (|g| < 0.9) and rests"""
+    """left: the echoing periods against D, from 10 down to 3.2; right: one period of each solution at D = 4 as a ring, clockwise, its radius the period on the scale of the left graph, so that a length along any ring is a time on one scale; colored: |g| < 0.9"""
     d = {}
     for r in csv.DictReader(open(ROOT / "hp/data/solutions_all_D.csv", encoding="utf-8")):
         if r["grade"] == "solved" and r["best"] == "1" and r["D"] != "inf" and int(r["solution"]) <= 6: d.setdefault(int(r["solution"]), {})[float(r["D"])] = float(r["Delta"])
     for r in rows("flow_period.csv") + rows("flow_period_walk6.csv"):
         if int(r["solution"]) <= 6: d[int(r["solution"])].setdefault(float(r["D"]), float(r["period"]))
-    svg = P.sheet(P.PAGE); x, y, w, h = 44, 22, 236, 228; X, Y = P.span(3.2, 10, x, x + w), P.span(0, 24, y + h, y); P.light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (4, 6, 8, 10), (0, 4, 8, 12, 16, 20, 24)); svg.line(X(4), y, X(4), y + h, INK, 1.3); P.text(svg, X(4), y - 7, "D = 4", INK, "middle"); left, wide, step = 318, 53, 59; took = []
+    svg = P.sheet(P.PAGE); u, thick = 9.6, 8.4; x, y, w, h = 44, 20, 168, 24 * u; X, Y = lambda D: x + w * (10 - D) / 6.8, P.span(0, 24, y + h, y); cx, cy = 444, y + h; P.light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (10, 8, 6, 4), (0, 4, 8, 12, 16, 20, 24)); svg.line(X(4), y, X(4), y + h, INK, 1.3); P.text(svg, X(4), y - 7, "D = 4", INK, "middle")
+    for k in range(6, 0, -1): P.line(svg, [(X(4), Y(2 * WAVE[k][0][2])), (cx, Y(2 * WAVE[k][0][2]))], P.COL[k], 1, "1.5 3.5")
     for k in range(1, 7):
-        c = P.COL[k]; p = [(X(a), Y(b)) for a, b in sorted(d[k].items()) if 3.2 <= a <= 10]; P.line(svg, p, c, 1.2 if k == 6 else 1.8); P.dots(svg, p, c, 2.6, 13); total = 2 * WAVE[k][0][2]; bar = left + step * (k - 1); P.line(svg, [(X(4), Y(total)), (bar, Y(total))], c, 1, "1.5 3.5")
-        g, _ = rate(k, 0, total / 2); turn = crossings([(t, abs(v)) for t, v in g], REST); out = total / 2 - (turn[-1] - turn[0]) if turn else None; took += [out] if turn else []; foot = 0      # the rest lies between the first and the last |g| = 0.9
-        for long, word in ((total, "no rest"),) if out is None else ((out, "reversal"), (total / 2 - out, "rest")) * 2:
-            fill, ink, edge = {"reversal": (c, "#ffffff", 0), "rest": (SHADE, INK, 0), "no rest": ("#ffffff", c, 1.4)}[word]; svg.add(f'<rect x="{bar + edge / 2:.1f}" y="{Y(foot + long) + 0.6 + edge / 2:.2f}" width="{wide - edge:.1f}" height="{Y(foot) - Y(foot + long) - 1.2 - edge:.2f}" rx="2.5" fill="{fill}"' + (f' stroke="{c}" stroke-width="{edge}"' if edge else "") + "/>"); P.text(svg, bar + wide / 2, Y(foot + long / 2) + 4, word, ink, "middle"); foot += long
-        P.text(svg, bar + wide / 2, Y(total) - 6, f"{total:.2f}", c, "middle"); P.text(svg, bar + wide / 2, y + h + 17, str(k), c, "middle", 14); svg.add(f'<circle cx="{X(4):.1f}" cy="{Y(total):.1f}" r="7.5" fill="{c}" stroke="#ffffff" stroke-width="1"/>'); P.text(svg, X(4), Y(total) + 4, str(k), "#ffffff", "middle", 11.5)
-    svg.line(left - 6, y + h, left + 6 * step, y + h, P.PALE); P.text(svg, left + 3 * step - 3, y + h + 34, "solution", INK, "middle"); [P.text(svg, left, Y(v) + 14 * i, t, c) for v, c, lines in ((20.8, INK, ("one period at D = 4,", "time upward")), (17.1, INK, ("each reversal of 2 to 6", f"takes {min(took):.2f} to {max(took):.2f}")), (13.45, P.COL[1], ("solution 1 turns back", "before it rests"))) for i, t in enumerate(lines)]; return svg, y + h + 40
+        c = P.COL[k]; p = [(X(a), Y(b)) for a, b in sorted(d[k].items()) if 3.2 <= a <= 10]; P.line(svg, p, c, 1.2 if k == 6 else 1.8); P.dots(svg, p, c, 2.6, 13); total = 2 * WAVE[k][0][2]; R = u * total; svg.add(f'<circle cx="{X(4):.1f}" cy="{Y(total):.1f}" r="7.5" fill="{c}" stroke="#ffffff" stroke-width="1"/>'); P.text(svg, X(4), Y(total) + 4, str(k), "#ffffff", "middle", 11.5)
+        g, _ = rate(k, -total / 4, total / 4); g = [(t, abs(v)) for t, v in g]; turn = crossings(g, REST); svg.add(f'<circle cx="{cx}" cy="{cy:.1f}" r="{R:.2f}" fill="none" stroke="{SHADE if turn else c}" stroke-width="{thick}"/>')
+        for noon in (-math.pi / 2, math.pi / 2) if turn else ():      # the two zeros of the rate stand at the top and at the bottom
+            a, b = (noon + 2 * math.pi * t / total for t in (max(v for v in turn if v < 0), min(v for v in turn if v > 0))); svg.add(f'<path d="M{cx + R * math.cos(a):.2f} {cy + R * math.sin(a):.2f}A{R:.2f} {R:.2f} 0 0 1 {cx + R * math.cos(b):.2f} {cy + R * math.sin(b):.2f}" fill="none" stroke="{c}" stroke-width="{thick}"/>')
+        if k > 1: P.ring(svg, cx + R, cy, c, 8.5, 1.6)
+        P.text(svg, cx + (R if k > 1 else 0), cy + 4.5, str(k), c, "middle", 13)
+    P.text(svg, cx, cy + u * 2 * WAVE[1][0][2] + 18, "no rest", P.COL[1], "middle")
+    for low, c, t in ((74, None, "once around, clockwise:"), (90, None, "one period at D = 4"), (116, P.COL[4], "a reversal, nearly equally"), (132, None, "long in solutions 2 to 6"), (154, SHADE, "a rest")): P.text(svg, 14 if low < 100 else 46, cy + low, t); svg.add(f'<rect x="14" y="{cy + low - 8:.1f}" width="25" height="{thick}" fill="{c}"/>') if c else None
+    return svg, round(cy + u * 2 * WAVE[6][0][2] + thick)
 
 
 def rest():
