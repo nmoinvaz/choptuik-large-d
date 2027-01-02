@@ -38,3 +38,22 @@ Time: that of this commit. Known by now: D 4, 4.5 and 5, rms 0.78 % where the co
 2. More than half, but not all, within 1 %. Every root that is found within 3 %.
 3. Some solutions 4 at D 5 and above have no root from the usual starts.
 4. h too long at D 3.4 to 3.8, by more with each step toward 3.
+
+# Outcome of both forecasts, and a third, before the third is run
+
+Time: that of this commit.
+
+**First.** At D 3.4 I called the roots solutions 4 and 5. They are 3 and 4, +11 and +7.6 % off: **failed**, worse than
+the constant rate. D 4 and 5: held, -0.55 to +1.4 %, but the root of solution 4 at D 5 is not found from the usual start.
+**Second.** Two roots missing, rms 2.3 % where the constant rate has 2.8 %: **failed** through D 3.4 to 3.7 and 5.5.
+
+**Cause below D 4.** The line was begun at F = 5, the end of a table. At D 3.4, solution 4, h is off by +7.6, +4.0, +1.7,
++0.6, +0.4 % for beginnings at F = 5, 6, 8, 12, 20. The sum has a natural beginning: the line enters there the region
+between the two light cones of the point O. That lies at F = 6 to 12, where the integrand is 10^-4 of its largest
+value. The stop was the second choice. Now it is the one of six at which the closing part is least.
+
+**Third forecast.** The program was changed after the misses were seen. D 4 and 4.5 were used (rms 0.69 %, constant rate
+1.99 %), and three readings at D 3.4 and 3.7 were seen. For all other D from 3.4 to 4.9, solutions 4 and up: rms below 1.2 %,
+each within 2 %, and better than the constant rate in nine of ten. Solution 3 within 4 %. Above D 5.2 it fails: the
+rate falls below that at which the core's tail stops to oscillate soon after the field's zero, so the closing part is not
+small.
