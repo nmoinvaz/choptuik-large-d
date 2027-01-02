@@ -427,7 +427,7 @@ def steps():
         def gap(v):
             """the sum over all whole J of (-1)^J e^(-J d) (e^(-v e^(J w0)) less its Taylor part that diverges): the part that is not smooth"""
             K, out = math.floor(mu) + 1, mp.mpf(0)
-            for J in range(-400, 60):
+            for J in range(-400, 160):
                 x = v * mp.exp(J * w0)
                 small = x < 0.1
                 part = sum((-x)**i / mp.factorial(i) for i in (range(K, K + 30) if small else range(K)))
