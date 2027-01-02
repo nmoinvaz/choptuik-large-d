@@ -20,6 +20,8 @@ swing of the field's exponent is taken out (`unmixed`); the part that turns with
         the angles of tau and K of data/ladder_arms_zero.csv per unit omega between neighbouring solutions
     arms_apart.py shift
         the tail factor's angle, tangent minus apart, at solutions 8 to 28 against omega, ln(k/k8), ln omega, ell and k
+    arms_apart.py plainline
+        the stored solves' value at each solution against the plain line in alpha^2 through the nearest two, three and four tail rows
     arms_apart.py wcompare
         the readings with the omega terms against those with --slope times d ell (data/ladder_arms_slope_terms.csv, made by
         the same command without --wterms and with --csv=ladder_arms_slope_terms.csv)
@@ -407,6 +409,32 @@ def wcompare():
             print(f"{name}: fit of ln|K| = {p} ln w + c + d/w^{e} over 8..75 misses 100 by {y[-1] - (p * np.log(w[-1]) + c + b * w[-1] ** -e):+.4f}")
 
 
+def plainline():
+    """the stored solves' value at each solution (ln_factor_apart of ladder_law_parts_at_solutions.csv, a line in alpha^2 with the
+    source taken out) against the plain line in alpha^2 through the nearest two tail rows of ladder_law_parts.csv at the
+    solution's alpha^2, with the error that the rows' spread_ln gives it, and the lines through three and four rows"""
+    rows = rows_of("ladder_law_parts.csv")
+    print("solution  rows  stored_apart  plain_2  stored - plain_2  error_2  plain_3  plain_4")
+    for q in rows_of("ladder_law_parts_at_solutions.csv"):
+        n, x = int(q["solution"]), float(q["alpha2"])
+        if not q["ln_factor_apart"]:
+            continue
+        t = sorted((r for r in rows if int(r["solution"]) == n and r["part"] == "tail"), key=lambda r: abs(float(r["alpha2"]) - x))
+        out = []
+        for k in (2, 3, 4):
+            if len(t) < k:
+                out.append(None)
+                continue
+            u = np.array([float(r["alpha2"]) for r in t[:k]]); y = np.array([float(r["ln_size"]) for r in t[:k]])
+            b, c, _ = line(u, y)
+            out.append(c + b * x)
+        u = [float(r["alpha2"]) for r in t[:2]]; e = [float(r["spread_ln"]) for r in t[:2]]
+        w = [(u[1] - x) / (u[1] - u[0]), (x - u[0]) / (u[1] - u[0])]
+        err = math.hypot(w[0] * e[0], w[1] * e[1])
+        fmt = lambda v: f"{v:8.4f}" if v is not None else "       -"
+        print(f"{n:>5} {len(t):>5} {float(q['ln_factor_apart']):12.4f} {out[0]:9.4f} {float(q['ln_factor_apart']) - out[0]:+11.4f} {err:10.3f} {fmt(out[1])} {fmt(out[2])}")
+
+
 def again(n):
     """the stored readings of solution n (two or more J or M) less their mode factor A: one number within 0.03 in ln and 0.01
     in turns, exit 1 when not; --mutate=noA leaves A out and must exit 1 where the J differ"""
@@ -578,6 +606,8 @@ def main():
     a = [x for x in ARGS if not x.startswith("--")]
     if a[:1] == ["reach"]:
         return reach(a[1], [int(x) for x in OPT["Js"].split(",")])
+    if a[:1] == ["plainline"]:
+        return plainline()
     if a[:1] == ["wcompare"]:
         return wcompare()
     if a[:1] == ["again"]:
