@@ -1,79 +1,104 @@
-# Oscillators of electronics against the higher solutions (#1326)
+# Equations of electronic oscillators against the higher solutions (#1326)
 
-Forecasts, written 2027-01-02 before the script of this note was run. Notation as in [REST_LENGTH.md](REST_LENGTH.md).
+Notation as in [REST_LENGTH.md](REST_LENGTH.md): h half the period, A the size at the center, F the center's rate, D = 4
+unless said. All numbers are computed, in [story_oscillator.csv](../solver/newmath/story_oscillator.csv). No field
+equation was solved anew. The derivations are *formal*.
 
-**Known to me before:** STORY.md and the notes it links, REST_KICK.md on its branch (forecasts and one place in time:
-φ₀ = 0.25, shift per unit amp −919, +71, +8.0 at x₀ = 0.1, 0.5, 0.9), and by hand the step π/√(2n − n²/4) of h against
-the solved steps at D 3 to 9.7: ratio 1.38 at D 3.005, 1 near D 4.1, 0.81 at 5, 0.42 at 7.
+| Candidate | Verdict |
+|---|---|
+| A loop that closes with the gain 1 and whole turns | **same equation,** and its gain now follows from the center without a constant |
+| Oscillator with a fixed delay | refuted: it has equal steps in 1/h. Here h has them (1.814 to 1.852), 1/h falls from 0.083 to 0.018 |
+| Periodic orbits beside an orbit that joins saddles (Shil'nikov) | a picture only. Its step, its count and its limit fail |
+| Flip-flop at its metastable point | the law of the waiting time, known. Its nonlinear part holds only away from the center |
+| Sensitivity to a pulse at each moment | defined here as there. The curve is that of a wave on the static region, no oscillator's |
 
-1. *Shil'nikov.* If the closest approach to the static solution were that of a saddle, it would shrink by one factor per
-   solution everywhere. Forecast: on the light cone it does, by 15^(5.46/6.93) = 8.5 within 15 %. At the center (least
-   rate less 1) it does not: the factor is below 1.3.
-2. *Loop.* Gain 1 and one turn more, with the closed-form slopes of ln(core/tails) at the middle of two solutions, give
-   both the step of h and the step of A. Forecast at D 4: within 5 % from solution 4 to 5 and 5 to 6; by hand it is 9 %
-   off from 2 to 3.
-3. *Flip-flop.* A pulse e moves the next reversal by −ln(1 + Ke)/1.464. So the second-order part is 0.732 times the
-   square of the first-order one, and at e = −1/K the rest no longer ends with a reversal: −7.4e-4 at x₀ = 0.1,
-   φ₀ = 0.25 of solution 2.
-4. *Pulse response.* A pulse from the center spreads as a wave with the equation of REST_WAVE.md, whose kernel grows
-   like exp(m√(ΔUΔV)) and not like one exponential. By hand, with the center at a fixed distance from O: between the
-   arrivals 0.8 and 3 before the next reversal the response grows at the rate 2.5 to 3.2 per unit of arrival time, not
-   1.46. One sign, no maximum inside the rest.
+![Gain of the loop in the complex plane at D 4 and 4.5](../solver/newmath/story_oscillator.svg)
 
-**Point 4 changed before it was computed** (07:20 UTC; seen since: points 1 and 2 only). In a rest the static solution
-keeps r/r_cone constant along every ingoing ray. So the way through the center is not the only one, and for a pulse at
-0.5 or 0.9 the part that scatters on the static region arrives first. On an outgoing cone a pulse δφ makes (D = 4, by
-hand) δy = 4√2 [δφ − 2∫e^(−2(a − a'))δφ da'], a = ln r, and Ψ = r δy obeys 4Ψ_UV = m²Ψ with the kernel I₀. Nothing is
-fitted. Forecast:
+## 1. The loop
 
-- the three values seen at φ₀ = 0.25 come out with the right ratios of size within a factor 2 and the right relative
-  signs; x₀ = 0.1 is the least sure, since it stands at the edge of the core;
-- from them the curve over φ₀ follows for each place. It is written below as soon as the integral is done, for the
-  experiment to refute.
+**What is definition.** Cut the loop at the light cone. The misfit is c, the calculated part of the tails c_t, and L = 1
+− c/c_t. A solution has c = 0, so L = 1 there by definition, whatever c_t is. P029 is the polar plot of L, Nyquist's.
+Not definition: L is a single exponential over 92 held fields (rms 0.6 %), and what follows.
 
-**Forecast of the pulse response,** computed 07:15 UTC, before any value but the three above is known to me. Shift of
-the next reversal per unit amp at D 4, sign as in the three values, each within a factor 2 (`pulse`):
+**Its points of gain 1** (`zeros`). Two real conditions, size and phase, for two unknowns, h and A. The fit is free, no
+closed form, and leaves out all fields within 0.4 of solutions 2 and 3 (61 stay). Misses in percent of a step:
 
-| φ₀ | 0.05 | 0.15 | 0.25 | 0.35 | 0.45 | 0.55 |
-|---|---|---|---|---|---|---|
-| solution 2, x₀ = 0.5 | 290 | 135 | 61 (seen 71) | 26 | 10.6 | 3.9 |
-| solution 2, x₀ = 0.9 | 47 | 27 | 15 (seen 8.0) | 7.8 | 4.0 | 1.9 |
-| solution 3, x₀ = 0.5 | 6750 | 2490 | 890 | 300 | 98 | 29 |
-| solution 3, x₀ = 0.9 | 530 | 240 | 110 | 49 | 21 | 8.5 |
-
-- From φ₀ = 0.05 to 0.45 in solution 2 the response at 0.5 falls by 27 to 38. One exponential of rate 1.464 gives 9.5
-  at every place. This decides.
-- The mean of the shifts of a pulse and its opposite is always later, by at least 0.7 times the square of the
-  first-order shift.
-
-**Blind forecast for further places,** written after the pulses at 0.1, 0.5 and 0.9 were compared (half way: 12 of 12
-within a factor 2; 0.1 in solution 2: wrong sign) and before `rest_kick_places.csv` was opened. Known from the text of
-that note: x₀ = 0.2 at φ₀ = 0.05 gives 9.6 times less per amp·x₀ than 0.1 at 0.25, or 9.6 times more. Solution 2, sign
-plus, within a factor 2 of
-
-| φ₀ | 0.15 | 0.25 | 0.35 | 0.45 |
+| exponents | solution 2, h and A | 3 | 4 | other points |
 |---|---|---|---|---|
-| x₀ = 0.2 | 860 | 316 | 108 | 34 |
-| x₀ = 0.3 | 400 | 160 | 60 | 21 |
+| linear | +1.3, +0.3 | −2.5, −1.2 | −7.7, −3.5 | one near solution 1, 0.40 too long |
+| quadratic, looked at inside the fields | +2.1, +0.2 | +0.5, +0.6 | | none |
 
-0.3 is expected to hold, 0.2 with a chance of one half, since the core is near.
+Linear exponents have one point per turn by construction. Only the second row can show others.
 
-**Forecasts for the loop,** 07:25 UTC, before the numbers. Known: section 7 of REST_LENGTH.md, REST_GAIN.md, sections 4 and
-5 of GROWTH_LOW_D.md, the gravity note.
+**The gain from the center alone** (`gain`). REST_LENGTH.md section 1 has a constant C, and
+[the review](REST_LENGTH_REVIEW.md) asks for 1 and finds 0.6. Two parts were missing:
 
-5. *Zeros.* Two free exponentials fitted to the fields farther than 0.4 from solutions 2 and 3, with no closed form, have
-   L = 1 at both within 10 % of a step and at 4 within 25 %. Linear exponents give one point per turn by construction. So
-   "the only ones" can be tested only with quadratic exponents, and only inside the fields: none besides 2 and 3.
-6. *Count.* The return map has 2k growing multipliers at D 4, the modes and the rate λ_g of the light cone. λ_g is the
-   exact root with index μ − 1, a shift of the light cone. So the loop's count is 2k, and one of them is a choice of the
-   ray. The calculated phase of the core misses the lag at λ_g by less than 0.2 of a half turn.
-7. *Gain.* The factor taken at each moment and the solved field in place of the steady one both raise the size. Their
-   product is within 15 % of 1 at D 3.5 to 4.1 for solutions 3 and 4. By hand it is 1.0 to 1.1 for solution 4 at D 4.
-8. *Gain from the center alone* (07:30 UTC, before the sum). The steady tail leaves out that the center's rate F falls
-   during a rest. To first order in the change y = Φ_F(z) − (dF/dτ) E₂(z), E₂ from the perturbation equations of
-   growth_low_d.py. Two identities tested, E₀ = 0 and E₁ = −∂Φ/∂F. With it and the factor at each moment L at D 4 is
-   1.05 ± 0.10 in size and within 0.04 of a turn of 0 for solutions 3 to 6. By hand the term adds a third at F = 2.
-9. *The same at other dimensions, and the period* (07:33 UTC; point 8 came out 1.025 to 1.035 within 0.013 of a turn).
-   D 4.5, solutions 4 to 6, from the tabulated rate: 1.0 ± 0.1 and 0.05 of a turn. D 5: ± 0.2 and 0.1, less sure, since
-   C drifted there. With L = 1 in place of a constant that was read, the course of a solution's own rate gives its h and
-   A within 0.5 %. The course of solution 3 gives h of 4 to 6 no better than before, 2 to 3 % too small.
+1. The factor of the later reversals belongs to each moment, not to the mean rate: 0.79 to 0.86 in place of 0.6.
+2. The tail was that of a *steady* core. But F falls during a rest. To first order y = Φ_F(z) − (dF/dτ) E₂(z), with E₂
+   from the perturbation equations of `growth_low_d.py`. It adds 20 to 32 % at D 4. Two identities test E (`core`).
+
+| solution | 2 | 3 | 4 | 5 | 6 | D 4.5: 4, 5, 6 | D 5: 4 to 7 |
+|---|---|---|---|---|---|---|---|
+| steady tail, as known | 0.988 | 0.972 | 0.958 | 0.955 | 0.952 | 1.18, 1.18, 1.20 | 1.51 to 1.69 |
+| both parts in: size | 1.047 | 1.028 | 1.036 | 1.025 | 1.029 | 1.05, 1.03, 1.02 | 1.11 to 1.12 |
+| phase, turns | +0.048 | +0.013 | −0.000 | −0.002 | −0.002 | +0.004 to −0.012 | +0.023 to −0.010 |
+
+- **No constant is left,** while the tails fall by 250 from solution 3 to 6. Nothing was fitted. Curves and window are
+  those of REST_LENGTH.md. Others give 0.96 to 1.19 and up to 0.045 of a turn: that is how well L is known. Mass 2, the
+  change of F with the wrong sign, no factor, or h 5 % too long break it.
+
+- **h and A.** With the course of a solution's own rate, L = 1 gives h within 0.20 % and A within 0.36 %. With the
+  course of solution 3, h of 4, 5 and 6 comes out −0.9, −1.2 and −1.4 % off (−2.0 to −2.9 % before).
+- **What it still takes from the solved solution:** the course of F over the rest, and one number that places the center
+  against the light cone. So the period is not closed. An equation for the course of F is what is missing.
+
+**The count by Nyquist's criterion** (`count`). For a real growth rate the loop has size 1, and only its phase turns.
+
+- The map over half a period has exactly **2k growing numbers** for solutions 2 to 4, all of the solution's own
+  symmetry: the 2k − 1 modes and the rate of the light cone. So the loop's count is 2k, two for each turn. The odd
+  number comes from one of them being a choice of the light ray, no mode.
+- This moves the question, it does not answer it. The calculated phase misses that extra root by 0.10 to 0.13 of a half
+  turn. It ends at 2k less 0.45 to 0.58 at D 3.5 and less 0.01 to 0.10 at D 4, but 2k plus 0.09 to 0.23 from D 4.5 on,
+  one root too many. The fastest mode decides, and its phase is not derived ([GROWTH_LOW_D.md](GROWTH_LOW_D.md)).
+
+## 2. Saddles
+
+Half a turn of the static solution's own oscillation is π/√(2n − n²/4), n = D − 2. Beside such a saddle each further
+orbit has half a turn more per passage (*by hand*). At D 4 this is 1.814, the step from solution 2 to 3 (`steps`,
+`rest`).
+
+- **The step fits at D 4.0 to 4.1 only.** Solved over static is 1.38 at D 3.005, 1.11 at 3.5, 0.81 at 5 and 0.42 at 7.
+  From D 10 on the static solution does not oscillate, and the solutions are there. The agreement at D 4 is a crossing.
+- **No orbit to converge to.** The center's least rate less 1 falls only by 1.22, 1.16 and 1.13 per solution, and A
+  grows by 1.8. Kol's solution is not regular at the center, so it is no point of the same space.
+- **The count grows,** 2k − 1. Beside a saddle with finitely many directions it cannot. A long wave has room for more
+  the longer it is (Sandstede and Scheel, Physica D, 2000, known to me from a summary).
+
+## 3. A pulse during a rest
+
+REST_KICK.md (branch wip/i1326-kick-surface) was committed 43 seconds before my forecast and read after. Three values
+were known to me. A pulse scatters on the static region by 4Ψ_UV = m²Ψ, nothing fitted (`pulse`, `score`).
+
+- **Half way to the light cone** it gives all 12 shifts of solutions 2 and 3 within a factor 2 (0.57 to 0.86), over a
+  range of 1900. From 0.15 to 0.55 of the rest the shift falls 30 and 76 times. Calculated: 35 and 86. The rate 1.464
+  gives 10 and 28, the fastest mode 84 and 1100. So no mode is needed to explain these shifts.
+- **Elsewhere it is poorer:** near the cone 9 of 12. At 0.1 in solution 2 the sign is wrong. Blind, at 0.2 and 0.3: all
+  8 signs, 5 of 8 sizes.
+- **The second-order part** (`log`) is 0.73 of the square of the first for a flip-flop. Half way in solution 3: 0.76,
+  0.75 and 0.85. In solution 2 0.30 to 1.53. Near the center it is negative, −1.2 to −11: the law fails there.
+- **Forecast, solution 4, half way** (`carry`), per unit pulse at 0.15, 0.25, 0.35, 0.45, 0.55 of the rest: 47965,
+  13282, 3522, 883, 205, each ± 20 %. The common factor 0.567 is read from solutions 2 and 3.
+- The phase response of an oscillator can diverge near such orbits (Shaw et al., arXiv:1103.5647, abstract).
+
+## 4. Forecasts
+
+Each was committed before its numbers. **Held:** the zeros, the count, the gain at D 4, 4.5 and 5, h and A from the own
+course. **Failed:** the closed-form slopes give the step of h 8 to 9 % too long (bar 5 %, `loop`); the closest approach
+on the light cone falls by 15.5 and 4.7, not 8.5; the flip-flop's second order; the blind places (5 of 8). The course of
+solution 3 did better than I wrote. The center's part of `rest` was known to me.
+
+## 5. Reproduce
+
+`python3 solver/newmath/story_oscillator.py CMD`, the commands and planted faults are in its docstring. `loop`, `score`
+and `log` exit 1 for the misses above, the others 0, each planted fault 1. `score`, `log` and `write` need the tables of
+REST_KICK.md in `solver/matter/data`, or `--kick=DIR`.
