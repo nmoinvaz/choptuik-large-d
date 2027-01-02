@@ -9,18 +9,18 @@ table,4,6,4,h_off_percent,-1.88
 table,4,4,,C,0.965 at -0.236
 table,4,5,,C,0.960 at -0.238
 table,4,6,,C,0.955 at -0.231
-table,4.5,5,4,h_off_percent,-1.04
-table,4.5,6,4,h_off_percent,-1.48
-table,4.5,4,,C,1.184 at -0.224
-table,4.5,5,,C,1.181 at -0.246
-table,4.5,6,,C,1.200 at -0.255
-table,5,5,4,h_off_percent,-1.20
-table,5,6,4,h_off_percent,-1.73
-table,5,7,4,h_off_percent,-1.93
-table,5,4,,C,1.509 at -0.143
-table,5,5,,C,1.563 at -0.181
-table,5,6,,C,1.620 at -0.207
-table,5,7,,C,1.685 at -0.224
+table,4.5,5,4,h_off_percent,-1.06
+table,4.5,6,4,h_off_percent,-1.51
+table,4.5,4,,C,1.248 at -0.211
+table,4.5,5,,C,1.263 at -0.230
+table,4.5,6,,C,1.286 at -0.238
+table,5,5,4,h_off_percent,-1.24
+table,5,6,4,h_off_percent,-1.77
+table,5,7,4,h_off_percent,-1.98
+table,5,4,,C,1.608 at -0.130
+table,5,5,,C,1.701 at -0.164
+table,5,6,,C,1.788 at -0.189
+table,5,7,,C,1.862 at -0.205
 periods,4,4,3,h_off_percent,-1.98
 periods,4,5,3,h_off_percent,-2.60
 periods,4,6,3,h_off_percent,-2.89
@@ -51,27 +51,27 @@ limit,4,5,37.38,step_p_rate,1.3772 1.8732
 limit,4,6,11.20,step_p_rate,1.3237 1.9420
 limit,4,6,22.39,step_p_rate,1.3631 1.8975
 limit,4,6,44.78,step_p_rate,1.3769 1.8832
-solved,4,3,0.3,C,1.109 at -0.214
-solved,4,3,0.4,C,1.182 at -0.248
-solved,4,3,0.5,C,1.383 at -0.225
-solved,4,4,0.3,C,1.189 at -0.240
-solved,4,4,0.4,C,1.205 at -0.226
-solved,4,4,0.5,C,1.302 at -0.210
-solved,3.5,3,0.3,C,0.846 at -0.266
-solved,3.5,3,0.4,C,0.950 at -0.278
-solved,3.5,3,0.5,C,1.062 at -0.246
-solved,3.5,4,0.3,C,1.064 at -0.218
-solved,3.5,4,0.4,C,0.966 at -0.218
-solved,3.5,4,0.5,C,1.137 at -0.207
-solved,5,3,0.3,C,1.860 at -0.202
-solved,5,3,0.4,C,1.543 at -0.118
-solved,5,3,0.5,C,0.379 at -0.488
-solved,5,4,0.3,C,1.782 at -0.181
-solved,5,4,0.4,C,0.302 at -0.281
-solved,5,4,0.5,C,7.299 at -0.433
-solved,6,5,0.3,C,4.433 at -0.123
-solved,6,5,0.4,C,28.643 at +0.108
-solved,6,5,0.5,C,368.013 at +0.301
+solved,4,3,0.3,C,1.189 at -0.198
+solved,4,3,0.4,C,1.262 at -0.222
+solved,4,3,0.5,C,1.300 at -0.192
+solved,4,4,0.3,C,1.184 at -0.238
+solved,4,4,0.4,C,1.227 at -0.226
+solved,4,4,0.5,C,1.345 at -0.205
+solved,3.5,3,0.3,C,0.957 at -0.212
+solved,3.5,3,0.4,C,1.035 at -0.215
+solved,3.5,3,0.5,C,0.998 at -0.205
+solved,3.5,4,0.3,C,0.985 at -0.231
+solved,3.5,4,0.4,C,0.948 at -0.224
+solved,3.5,4,0.5,C,0.962 at -0.203
+solved,5,3,0.3,C,1.930 at -0.198
+solved,5,3,0.4,C,1.702 at -0.119
+solved,5,3,0.5,C,0.263 at -0.185
+solved,5,4,0.3,C,1.960 at -0.175
+solved,5,4,0.4,C,0.808 at -0.161
+solved,5,4,0.5,C,4.278 at -0.415
+solved,6,5,0.3,C,4.840 at -0.123
+solved,6,5,0.4,C,25.036 at +0.091
+solved,6,5,0.5,C,271.342 at +0.296
 respond,4,2,,h_A_wait_laststep,3.848154261 4.103448333 2.11864 2.2e-10
 respond,4,2,4,dh_dA,1.579042e+00 -1.180479e+00
 respond,4,2,6,dh_dA,3.398111e-01 -3.159879e+00
