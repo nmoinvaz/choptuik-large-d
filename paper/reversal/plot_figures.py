@@ -57,24 +57,31 @@ def crossings(p, v):
 
 
 def periods():
-    """left: the echoing periods against D, from 10 down to 3.2; right: one period of each solution at D = 4 as a ring, clockwise, its radius the period on the scale of the left graph, so that a length along any ring is a time on one scale; colored: |g| < 0.9"""
+    """left: one period of each solution at D = 4 as a ring, clockwise, its radius the period on the scale of the graph; right: the echoing periods against D, from 4 to 10, a length along any ring is a time on one scale; colored: |g| < 0.9"""
     d = {}
     for r in csv.DictReader(open(ROOT / "hp/data/solutions_all_D.csv", encoding="utf-8")):
         if r["grade"] == "solved" and r["best"] == "1" and r["D"] != "inf" and int(r["solution"]) <= 6: d.setdefault(int(r["solution"]), {})[float(r["D"])] = float(r["Delta"])
     for r in rows("flow_period.csv") + rows("flow_period_walk6.csv"):
         if int(r["solution"]) <= 6: d[int(r["solution"])].setdefault(float(r["D"]), float(r["period"]))
-    svg = P.sheet(P.PAGE); u, thick = 9.6, 8.4; x, y, w, h = 44, 20, 168, 24 * u; X, Y = lambda D: x + w * (10 - D) / 6.8, P.span(0, 24, y + h, y); cx, cy = 444, y + h; P.light(svg, x, y, w, h, X, Y, "dimension D of spacetime", "echoing period Δ", (10, 8, 6, 4), (0, 4, 8, 12, 16, 20, 24)); svg.line(X(4), y, X(4), y + h, INK, 1.3); P.text(svg, X(4), y - 7, "D = 4", INK, "middle")
-    for k in range(6, 0, -1): P.line(svg, [(X(4), Y(2 * WAVE[k][0][2])), (cx, Y(2 * WAVE[k][0][2]))], P.COL[k], 1, "1.5 3.5")
+    svg = P.sheet(P.COLUMN); u, thick = 4.2, 6; x, y, w, h = 218, 6, 68, 24 * u; X, Y = P.span(4, 10, x, x + w), P.span(0, 24, y + h, y); cx, cy = 99, y + h
+    for v in (0, 8, 16, 24): svg.line(x, Y(v), x + w, Y(v), "#eceae5"); P.text(svg, x + w + 21, Y(v) + 4, str(v), P.SOFT, "end", 11.5)
+    for v in (4, 6, 8, 10): svg.line(X(v), y + h, X(v), y + h + 4, P.PALE); P.text(svg, X(v), y + h + 17, str(v), P.SOFT, "middle", 11.5)
+    svg.line(x, y + h, x + w, y + h, P.PALE); P.text(svg, x + w / 2, y + h + 34, "dimension D", INK, "middle"); P.text(svg, 321, y + h / 2, "echoing period Δ", INK, "middle", turn=-90); svg.line(x, y, x, y + h, INK, 1.2); P.text(svg, x + 9, y + 10, "D = 4")
+    for k in range(6, 0, -1): P.line(svg, [(X(4), Y(2 * WAVE[k][0][2])), (cx, Y(2 * WAVE[k][0][2]))], P.COL[k], 1, "1.5 3")
     for k in range(1, 7):
-        c = P.COL[k]; p = [(X(a), Y(b)) for a, b in sorted(d[k].items()) if 3.2 <= a <= 10]; P.line(svg, p, c, 1.2 if k == 6 else 1.8); P.dots(svg, p, c, 2.6, 13); total = 2 * WAVE[k][0][2]; R = u * total; svg.add(f'<circle cx="{X(4):.1f}" cy="{Y(total):.1f}" r="7.5" fill="{c}" stroke="#ffffff" stroke-width="1"/>'); P.text(svg, X(4), Y(total) + 4, str(k), "#ffffff", "middle", 11.5)
+        c = P.COL[k]; P.line(svg, [(X(a), Y(b)) for a, b in sorted(d[k].items()) if 4 <= a <= 10], c, 1.3); total = 2 * WAVE[k][0][2]; R = u * total; P.dot(svg, X(4), Y(total), c, 3.2)
         g, _ = rate(k, -total / 4, total / 4); g = [(t, abs(v)) for t, v in g]; turn = crossings(g, REST); svg.add(f'<circle cx="{cx}" cy="{cy:.1f}" r="{R:.2f}" fill="none" stroke="{SHADE if turn else c}" stroke-width="{thick}"/>')
         for noon in (-math.pi / 2, math.pi / 2) if turn else ():      # the two zeros of the rate stand at the top and at the bottom
             a, b = (noon + 2 * math.pi * t / total for t in (max(v for v in turn if v < 0), min(v for v in turn if v > 0))); svg.add(f'<path d="M{cx + R * math.cos(a):.2f} {cy + R * math.sin(a):.2f}A{R:.2f} {R:.2f} 0 0 1 {cx + R * math.cos(b):.2f} {cy + R * math.sin(b):.2f}" fill="none" stroke="{c}" stroke-width="{thick}"/>')
-        if k > 1: P.ring(svg, cx + R, cy, c, 8.5, 1.6)
-        P.text(svg, cx + (R if k > 1 else 0), cy + 4.5, str(k), c, "middle", 13)
-    P.text(svg, cx, cy + u * 2 * WAVE[1][0][2] + 18, "no rest", P.COL[1], "middle")
-    for low, c, t in ((74, None, "once around, clockwise:"), (90, None, "one period at D = 4"), (116, P.COL[4], "a reversal, nearly equally"), (132, None, "long in solutions 2 to 6"), (154, SHADE, "a rest")): P.text(svg, 14 if low < 100 else 46, cy + low, t); svg.add(f'<rect x="14" y="{cy + low - 8:.1f}" width="25" height="{thick}" fill="{c}"/>') if c else None
-    return svg, round(cy + u * 2 * WAVE[6][0][2] + thick)
+        if not turn:      # no rest: a thin cut where |g| is largest, where its two reversals meet
+            a = -math.pi / 2 + 2 * math.pi * max((q for q in g if q[0] > 0), key=lambda q: q[1])[0] / total
+            for o in (a, a + math.pi): P.line(svg, [(cx + r * math.cos(o), cy + r * math.sin(o)) for r in (R - thick, R + thick)], "#ffffff", 0.7)
+        if k > 1: svg.add(f'<circle cx="{cx + R:.1f}" cy="{cy:.1f}" r="7" fill="#ffffff"/>')
+        P.text(svg, cx + (R if k > 1 else 0), cy + 4.3, str(k), c, "middle", 12)
+    for k in range(1, 7): v = Y(2 * WAVE[k][0][2]); svg.add(f'<circle cx="207" cy="{v:.1f}" r="6" fill="#ffffff"/>'); P.text(svg, 207, v + 4.2, str(k), P.COL[k], "middle", 12)
+    for low, c, t in ((52, P.COL[4], "a reversal"), (68, SHADE, "a rest"), (84, P.COL[1], "1: no rest, its")): P.text(svg, 241, cy + low, t, INK if c != P.COL[1] else c); svg.add(f'<rect x="217" y="{cy + low - 7:.1f}" width="18" height="{thick}" fill="{c}"/>')
+    svg.line(226, cy + 76, 226, cy + 84, "#ffffff", 0.7); P.text(svg, 241, cy + 97, "reversals meet", P.COL[1])      # the cut of ring 1 in the key too
+    return svg, round(cy + u * 2 * WAVE[6][0][2] + thick / 2 + 3)
 
 
 def rest():
@@ -90,17 +97,18 @@ def rest():
         for a, b in rests:
             if b - a > 4: P.text(svg, X((a + b) / 2), y + hh / 2 + 4 if y > 50 else y + hh - 7, "rest", INK, "middle")
     for k in range(3): P.text(svg, X(k * h), 12, "reversal", INK, "middle")
+    P.arrow(svg, X(0), X(2 * h), 23.5); P.text(svg, X(h), 38, "one period", INK, "middle")
     return svg, 18 + 2 * hh + 54 + 40
 
 
 def same():
     """one reversal of each solution, over half a period; shaded: |g| > 0.9 on the exact curve, and the time between"""
     svg = P.sheet(P.COLUMN); x, y, w, h = 44, 10, 274, 190; X, Y = P.span(-5.9, 5.9, x, x + w), P.span(-1.24, 1.24, y + h, y); q = exact(2); lo, hi = crossings(q, -REST)[0], crossings(q, REST)[0]
-    for a, b in ((-5.9, lo), (hi, 5.9)): svg.add(f'<rect x="{X(a):.1f}" y="{y}" width="{X(b) - X(a):.1f}" height="{h}" fill="{SHADE}"/>')
+    for a, b, t, v in ((-5.9, lo, -REST, -1.24), (hi, 5.9, 1.24, REST)): svg.add(f'<rect x="{X(a):.1f}" y="{Y(t):.1f}" width="{X(b) - X(a):.1f}" height="{Y(v) - Y(t):.1f}" fill="{SHADE}"/>')
     P.light(svg, x, y, w, h, X, Y, "time τ from the reversal", "rate g", (-4, -2, 0, 2, 4), (-1, 0, 1))
     for k in (6, 5, 4, 3, 2, 1):
         half = WAVE[k][0][2] / 2; p, _ = rate(k, -half - 0.1, half + 0.1); ends = [next(b + (t - a) / (c - a) * (d - b) for (a, b), (c, d) in zip(p, p[1:]) if a <= t < c) for t in (-half, half)]; p = [(X(a), Y(b)) for a, b in [(-half, ends[0])] + [q for q in p if -half < q[0] < half] + [(half, ends[1])]]; P.line(svg, p, P.COL[k], 2.4); [P.dot(svg, *e, P.COL[k], 3.4) for e in (p[0], p[-1])]; P.text(svg, p[-1][0], p[-1][1] + (-9 if k > 2 else 19), str(k), P.COL[k], "middle", 14); P.text(svg, p[0][0] - 5 * (k == 1), p[0][1] - 10, str(k), P.COL[k], "middle", 14)
-    P.line(svg, [(X(a), Y(b)) for a, b in q if -2.2 <= a <= 2.2], INK, 1.3, "5 3"); P.text(svg, X(-3.6), Y(0.1), "rest", INK, "middle"); P.text(svg, X(3.3), Y(0.1), "rest", INK, "middle"); P.arrow(svg, X(lo), X(hi), Y(1.02)); P.text(svg, (X(lo) + X(hi)) / 2 - 4, Y(1.02) + 17, f"{hi - lo:.2f}", INK, "middle"); return svg, y + h + 40
+    P.line(svg, [(X(a), Y(b)) for a, b in q if -2.2 <= a <= 2.2], INK, 1.3, "5 3"); P.text(svg, X(-3.6), Y(-0.5), "rest: |g| > 0.9", INK, "middle"); P.text(svg, X(3.9), Y(0.5), "rest: |g| > 0.9", INK, "middle"); P.text(svg, X(1), Y(-0.3), "dashed: exact"); P.arrow(svg, X(lo), X(hi), Y(1.02)); P.text(svg, (X(lo) + X(hi)) / 2 - 4, Y(1.02) + 17, f"{hi - lo:.2f}", INK, "middle"); return svg, y + h + 40
 
 
 def exact_path(n):
@@ -125,7 +133,7 @@ def path():
             goal = 7.5 * (k - 3) + 30 * j; i = min(range(len(p)), key=lambda m: abs(far[m] - goal))
             if abs(far[i] - goal) < 4 and all(math.dist(p[i], e[-1]) >= 9 for e in at.values()): P.dot(svg, *p[i], P.COL[k], 3.1)
     for k, p in at.items(): P.dot(svg, *p[-1], P.COL[k], 4.4, 1); P.text(svg, p[-1][0] - 9, p[-1][1] + 4, str(k), P.COL[k], "end", 14)
-    P.text(svg, 8, 12, "one reversal,"); P.text(svg, 8, 26, "seen on rays ever farther inside"); P.text(svg, x + w, y + 6, "line: the exact path", INK, "end"); [P.text(svg, x + 4, Y(0.5) + 15 + 14 * i, t) for i, t in enumerate(("large dots: the last", "ray before the core"))]; return svg, y + h + 40
+    P.text(svg, 8, 12, "one reversal,"); P.text(svg, 8, 26, "seen on rays ever farther inside"); P.text(svg, x + w, y + 6, "line: the exact path", INK, "end"); [P.text(svg, x + 4, Y(0.5) + 15 + 14 * i, t) for i, t in enumerate(("large dots: at 1.5", "radii of the core"))]; return svg, y + h + 40
 
 
 WARM = ((0.0, (0xff, 0xfd, 0xf7)), (0.3, (0xfb, 0xe3, 0xb8)), (0.55, (0xf2, 0xa9, 0x6b)), (0.8, (0xd6, 0x50, 0x4a)), (1.0, (0x8c, 0x1c, 0x4b)))
@@ -183,14 +191,14 @@ def growing(k):
 
 def growth():
     """how far the rate is from a rest, D = 4, from one reversal to the next; dashed: the growing part carried back to the last reversal"""
-    svg = P.sheet(P.COLUMN); x, y, w, h = 50, 34, 268, 196; X, Y = P.span(-0.15, 11.6, x, x + w), P.span(2e-8, 1, y + h, y, True); P.light(svg, x, y, w, h, X, Y, "time τ after the last reversal", "distance from a rest, 1 − |g|", (0, 2, 4, 6, 8, 10), (1, 1e-2, 1e-4, 1e-6), yfmt=lambda v: {1: "1", 1e-2: "10⁻²", 1e-4: "10⁻⁴", 1e-6: "10⁻⁶"}[v], left=38)
+    svg = P.sheet(P.COLUMN); x, y, w, h = 50, 34, 268, 150; X, Y = P.span(-0.15, 11.6, x, x + w), P.span(2e-8, 1, y + h, y, True); svg.add(f'<rect x="{x}" y="{Y(1 - REST):.1f}" width="{w}" height="{y + h - Y(1 - REST):.1f}" fill="{SHADE}"/>'); P.light(svg, x, y, w, h, X, Y, "time τ after the last reversal", "1 − |g|", (0, 2, 4, 6, 8, 10), (1, 1e-2, 1e-4, 1e-6), yfmt=lambda v: {1: "1", 1e-2: "10⁻²", 1e-4: "10⁻⁴", 1e-6: "10⁻⁶"}[v], left=38)
     for k in (2, 3, 4, 5, 6):
         half, p = resting(k); c = P.COL[k]; size = growing(k); P.line(svg, [(X(0), Y(size)), (X(half - 1.3), Y(size * math.exp(GROW * (half - 1.3))))], c, 1.5, "2 3"); part = []
         for t, d in p + [(half, 1)]:
             if d >= LEAST: part.append((X(t), Y(d)))
             elif part: P.line(svg, part, c, 2.4); part = []
         P.line(svg, part, c, 2.4); P.dot(svg, X(0), Y(size), c, 4.2, 1); P.text(svg, X(half), y - 7, str(k), c, "middle", 14)
-    P.text(svg, x, 12, "next reversal of solution"); P.text(svg, x + w, y + h - 24, "dots: size of the growing part", INK, "end"); P.text(svg, x + w, y + h - 9, "at the last reversal", INK, "end"); return svg, y + h + 40
+    P.text(svg, x, 12, "next reversal of solution"); P.text(svg, x + w - 5, Y(1.1e-5), "rest: |g| > 0.9", INK, "end"); P.text(svg, x + w - 5, y + h - 20, "dots: size of the growing part", INK, "end"); P.text(svg, x + w - 5, y + h - 6, "at the last reversal", INK, "end"); return svg, y + h + 40
 
 
 if __name__ == "__main__":

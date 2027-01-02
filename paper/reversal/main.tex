@@ -29,7 +29,8 @@
 \def\fnum@table{\textbf{\tablename~\thetable}}
 \makeatother
 
-\AtBeginDocument{\addtolength{\dbltextfloatsep}{-4pt}}
+\AtBeginDocument{\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}\setlength{\floatsep}{10pt plus 2pt minus 2pt}}
+\AtBeginDocument{\def\bibsection{\par\addvspace{14pt plus 4pt}\centerline{\rule{120pt}{0.5pt}}\nobreak\vskip 8pt\relax}}
 \begin{document}
 
 \title{Field reversals and singularities at complex time in discretely self-similar collapse}
@@ -38,7 +39,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-At the threshold of black-hole formation a collapsing massless scalar field approaches a discretely self-similar solution, which repeats itself on ever smaller scales. We study how the field reverses in six such solutions, Choptuik's and five higher ones. In four dimensions, from the third solution on, the reversals on the past light cone are nearly the same and close to an exact solution given by Kol. Between them the field changes at a steady rate. Almost only these rests become longer from one solution to the next, and what sets their length remains open. Each higher solution is held by a condition on higher derivatives of the field at the light cone. At the center each reversal has two singularities beside it at complex time. If the collapse is homogeneous and isotropic there, the field's rate has the residue $\pm1/\sqrt{D-1}$ in $D$ dimensions. All six solutions agree wherever it could be read.
+At the threshold of black-hole formation a collapsing massless scalar field approaches a discretely self-similar solution, which repeats itself on ever smaller scales. We study how the field reverses in six such solutions, Choptuik's and five higher ones. In four dimensions the field of a higher solution on the past light cone runs at a steady rate for a long time, which we call a rest, and then reverses. From the third solution on the reversals are nearly the same and close to an exact solution given by Kol. Almost only the rests become longer from one solution to the next. Each higher solution is held by a condition on higher derivatives of the field at the light cone, but what sets the length of the rests remains open. At the center each reversal has two singularities beside it at complex time. If the time derivatives dominate near them, the field's rate has the residue $\pm1/\sqrt{D-1}$ in $D$ dimensions. All six solutions agree wherever it could be read.
 \end{abstract}
 
 \maketitle
@@ -48,7 +49,9 @@ At the threshold of black-hole formation a collapsing massless scalar field appr
 
 A massless scalar field that collapses under its own gravity disperses if it is weak and forms a black hole if it is strong. Exactly at the threshold it approaches the critical solution that Choptuik found~\cite{Choptuik1993,GundlachReview2025}. This solution is discretely self-similar (DSS): it repeats itself on ever smaller scales. In four spacetime dimensions ($D=4$) each repetition is 31 times smaller than the one before. The logarithm of this factor is the echoing period $\Delta$.
 
-Choptuik's solution is the first of a numbered family of DSS solutions~\cite{family}. It has been followed in continuous dimensions and to large ones~\cite{EckerEtAl2026,EckerLarge2026}, and according to Ref.~\cite{EckerEtAl2026} it is unique at each $D$. Solutions 2 to 6 are others, with more growing modes (Table~\ref{tab:six}). In four dimensions higher solutions have longer periods, and from the second solution on the periods are nearly equally spaced. We show which part of a period grows.
+Choptuik's solution is the first of a numbered family of DSS solutions~\cite{family}. It has been followed in continuous dimensions and to large ones~\cite{EckerEtAl2026,EckerLarge2026}. Ref.~\cite{EckerEtAl2026} finds one solution at each $D$. Ref.~\cite{family} finds further ones, solutions 2 to 6, in four dimensions with longer periods (Table~\ref{tab:six}). From the second solution on the periods are nearly equally spaced in four dimensions. We know of no solution between these, but in four dimensions we made no systematic search.
+
+A growing mode is a small change that drives the collapse away from a solution. Choptuik's solution has one, so tuning one parameter of the initial data leads to it. In four dimensions solution $k$ has $2k-1$ spherical ones, so at least $2k-1$ parameters would have to be tuned. We do not expect to meet the higher solutions in an ordinary collapse. We study them because they show the reversal almost alone.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{rest.pdf}
@@ -56,24 +59,41 @@ Choptuik's solution is the first of a numbered family of DSS solutions~\cite{fam
 \label{fig:rest}
 \end{figure}
 
-\begin{figure*}[t]
-\includegraphics[width=\textwidth]{periods.pdf}
-\caption{What a period is made of. Left: the echoing period $\Delta$ of solutions 1 to 6 against the dimension, down to $D=3.2$. The axis runs to the left, unlike in Ref.~\cite{family}. Curves 5 and 6 end earlier, where our computation ends. Right: one period of each solution in four dimensions, as a ring. One turn is one period, and the length along a ring is time, clockwise and on the same scale in all rings. Colored: reversals. Pale: rests, the time with $|g|>0.9$ (Sec.~\ref{sec:rests}). The radius of a ring is the period on the scale of the left graph, so the dotted lines lead to the top of the rings. In solutions 2 to 6 the two reversals take nearly the same time, $3.91$ to $3.96$ per period, and two exact reversals take $3.95$. Almost only the rests grow. Solution 1 turns back before it comes to rest.\oneless{}}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{periods.pdf}
+\caption{What a period is made of. Left: one period of each solution in four dimensions, as a ring. Time runs clockwise, and equal lengths are equal times. The radius is the period on the scale of the right graph (dotted lines). Colored: reversals. Pale: rests. Right: the period $\Delta$ of solutions 1 to 6 against the dimension.}
 \label{fig:periods}
-\end{figure*}
+\end{figure}
 
-In each period the field reverses twice. Figure~\ref{fig:rest} shows this on the past light cone of the singularity. The field runs at a nearly constant rate, reverses within a short time, and runs back. We call the long stretches between two reversals \emph{rests}: the field keeps running, but its rate is steady.
+\begin{table}[t]
+\caption{The six solutions in four dimensions~\cite{family}. $\Delta$: echoing period; the digits printed agree between the grids, and between the programs where there are several. Modes: number of growing modes that are spherical. Programs: how many of ours found the solution, the further one of Sec.~\ref{sec:checks} not counted.}
+\label{tab:six}
+\begin{ruledtabular}
+\begin{tabular}{cccc}
+solution & $\Delta$ & modes & programs \\
+\colrule
+1 & 3.445452402 & 1 & 5\\
+2 & 7.696308523 & 3 & 4\\
+3 & 11.324972345 & 5 & 3\\
+4 & 15.011519052 & 7 & 3\\
+5 & 18.688166428 & 9 & 2\\
+6 & 22.391725483 & 11 & 1\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
 
-In four dimensions the periods of solutions 2 to 6 grow from $7.7$ to $22.4$. But their two reversals take nearly the same time in all of them (Fig.~\ref{fig:periods}, right). Almost only the rests grow, by $3.6$ to $3.7$ from one solution to the next. From the third solution on, the reversals also have nearly the same shape. In detail:
+In each period the field reverses twice. Figure~\ref{fig:rest} shows this on the past light cone of the singularity. The field runs at a nearly constant rate, reverses within a short time, and runs back. We call the long stretches between two reversals \emph{rests}: the field keeps running, but its rate is steady. In four dimensions only Choptuik's solution has no rest: its two reversals meet.
+
+In four dimensions the periods of solutions 2 to 6 grow from $7.7$ to $22.4$ (Fig.~\ref{fig:periods}, right). But their two reversals take nearly the same time in all of them (left). Almost only the rests grow, by $3.6$ to $3.7$ from one solution to the next. From the third solution on, the reversals also have nearly the same shape. Four claims build on this:
 \begin{itemize}
-\item \emph{One exact reversal.} The field equations have a solution that rests, reverses once and rests again. Kol gives it for every dimension above three~\cite{Kol2006}. He obtains it from empty space with one dimension more: the field measures the length of the extra direction, which shrinks and then grows again. In four dimensions two such reversals take the time $3.95$, and those of solutions 2 to 6 take $3.91$ to $3.96$ (Sec.~\ref{sec:exact}).
+\item \emph{One exact reversal.} The field equations have a solution that rests, reverses once and rests again. Kol gives it for every dimension above three~\cite{Kol2006}. He obtains it from empty space with one dimension more: the field measures the length of the extra direction, which shrinks and then grows again. In four dimensions two such reversals take nearly the time that solutions 2 to 6 need for theirs (Sec.~\ref{sec:exact}).
 \item \emph{The DSS solutions come close to it.} In four dimensions the area of a reversal, defined below, misses the exact one by about $1\%$ in the second solution and by less than a thousandth of a percent in the sixth. Nothing is fitted. The numbers speak for the exact reversal as the limit of high solutions, but we have not shown this (Sec.~\ref{sec:follow}).
-\item \emph{Two singularities at complex time.} At the center each reversal has a pair of singularities beside it, at complex values of the time. If the collapse is homogeneous and isotropic there, the rate of the field has the residue $\pm1/\sqrt{D-1}$. All six solutions have this value wherever we could read it (Sec.~\ref{sec:center}).
-\item \emph{Smoothness at the light cone.} A field that repeats itself need not be analytic on the light cone. If it is not, it contains a power $p$ of the distance from the cone, and a solution is a field in which this part is absent. The power grows with the period, in four dimensions from $1.6$ in Choptuik's solution to $8.5$ in the sixth. So each higher solution is held by a condition on higher derivatives (Sec.~\ref{sec:open}).
+\item \emph{The light cone sets a condition.} A field that repeats itself need not be smooth to all orders on the light cone. If it is not, it contains a power $p$ of the distance from the cone, and a solution is a field in which this part is absent. The power grows with the period, in four dimensions from $1.6$ in Choptuik's solution to $8.5$ in the sixth. So each higher solution is held by a condition on higher derivatives (Sec.~\ref{sec:open}).
+\item \emph{Two singularities at complex time.} At the center each reversal has a pair of singularities beside it, at complex values of the time. If the time derivatives dominate near them, the rate of the field has the residue $\pm1/\sqrt{D-1}$. All six solutions have this value wherever we could read it (Sec.~\ref{sec:center}).
 \end{itemize}
-What sets the length of the rests, and with it the period, remains open.
+What sets the length of the rests, and with it the period, remains open (Sec.~\ref{sec:end}).
 
-\emph{Previous work.} A rest is close to a static solution that is known in four dimensions~\cite{Wyman1981,BanijamaliEtAl2019,Brady1995,Hayward2000} and in any dimension~\cite{Zhao}. Christodoulou reduced the self-similar solutions in four dimensions to curves in a plane. For one value of his parameter a straight line joins the two points that stand for the static solution and its time reverse~\cite{Christodoulou1994}. The spacetime of that line is the exact reversal. Kol gave it in every dimension, as an example of a time-symmetric variant of Choptuik's solution~\cite{Kol2006}. For two scalar fields with exponential potentials, Coley and He describe self-similar solutions that expand away from a static or a massless model, recollapse and approach such a model again~\cite{ColeyHe2002}.
+\emph{Previous work.} A rest is close to a static solution that is known in four dimensions~\cite{Wyman1981,BanijamaliEtAl2019,Brady1995,Hayward2000} and in any dimension~\cite{Zhao}. Christodoulou reduced the self-similar solutions in four dimensions to curves in a plane. For one value of his parameter a straight line joins the two points that stand for the static solution and its time reverse~\cite{Christodoulou1994}. The spacetime of that line is the exact reversal. Kol gave it in every dimension, as an example of a time-symmetric variant of Choptuik's solution~\cite{Kol2006}. After a linear change of variables its equation also describes, to leading order, the Kasner inversion inside charged black holes with a scalar field~\cite{HartnollEtAl2021,LiVandeMoortel2025}. For two scalar fields with exponential potentials, Coley and He describe self-similar solutions that expand away from a static or a massless model, recollapse and approach such a model again~\cite{ColeyHe2002}.
 
 A DSS solution that stays close to a self-similar solution, turns over, and stays close to its negative is known in the self-gravitating $\mathrm{SU}(2)$ $\sigma$-model~\cite{LechnerEtAl2002,AichelburgBizonTabor2006}. Computations there indicate that the stays grow without limit as the coupling approaches a critical value. Here they grow from one solution to the next.
 
@@ -81,11 +101,11 @@ At leading order in $1/D$ every periodic function gives a DSS solution~\cite{Eck
 
 As for complex time, Reiterer and Trubowitz note that the analytic continuation of Choptuik's solution may have singularities~\cite{ReitererTrubowitz2019}.
 
-Our results are computed (Sec.~\ref{sec:checks}) unless we call them derived, conditional or checked symbolically.
+Our results are computed (Sec.~\ref{sec:checks}) unless we call them derived, formal, conditional or checked symbolically.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{same.pdf}
-\caption{One reversal of each of the six solutions in four dimensions, drawn over half a period and shifted so that the rate vanishes at $\tau=0$. By eye, solutions 3 to 6 lie on one curve, the exact reversal of Sec.~\ref{sec:exact} (dashed). They differ mostly in how long they rest before and after it. Numbers: the two ends of each solution's half period. Shaded: where the exact curve rests. Between its rests it needs the time $1.97$.}
+\caption{One reversal of each of the six solutions in four dimensions, drawn over half a period and shifted so that the rate vanishes at $\tau=0$. By eye, solutions 3 to 6 lie on one curve, the exact reversal of Sec.~\ref{sec:exact} (dashed). They differ mostly in how long they rest before and after it. Numbers: the two ends of each solution's half period. Shaded: rests, $|g|>0.9$. Between them the exact curve needs the time $1.97$.}
 \label{fig:same}
 \end{figure}
 
@@ -105,35 +125,18 @@ as the time. In this time a DSS solution repeats itself after the period $\Delta
 \end{equation}
 The values $g=\pm1$ belong to a known solution~\cite{Brady1995,Hayward2000,Zhao}. Its metric is static, and its field changes at a constant rate in time. Every light ray that falls in meets the rate $-1$ there. In the time reverse, the same metric with the field running the other way, it meets the rate $1$.
 
-\emph{Rests.} The higher DSS solutions come close to the static solution and to its time reverse in every period. We say that they rest while $|g|>0.9$. In four dimensions Choptuik's solution never rests. Solution 2 rests for $49\%$ of the time and solution 6 for $82\%$ (Fig.~\ref{fig:periods}, right).
+\emph{Rests.} The higher DSS solutions come close to the static solution and to its time reverse in every period. We say that they rest while $|g|>0.9$. Gravity shows it too. With $m$ the mass inside the radius $r$, the quantity $2m/r^{D-3}$ measures its strength and is $1$ at a horizon. In four dimensions it is $1/2$ in the static solution, and on the cone it comes up to $0.48$ in solution 2 and to $0.498$ or more from solution 3 on.
 
-Solution 3 rests for more than half of the time from $D=3.0017$, the lowest dimension in which we computed it, to $D=7$, and for less above.
+In four dimensions solution 2 rests for $49\%$ of the time and solution 6 for $82\%$ (Fig.~\ref{fig:periods}, left). Choptuik's solution is the exception. Its rate turns back at $0.82$ and never reaches the bound of a rest. At higher $D$ the other rests become shorter and end.
 
-\emph{One reversal.} Between two rests the rate changes its sign. Figure~\ref{fig:same} lays one such reversal of each solution on top of the others. In four dimensions those of solutions 3 to 6 cannot be told apart by eye. In Choptuik's solution the next reversal begins before the rate has reached $1$.
+\emph{One reversal.} Figure~\ref{fig:same} lays one reversal of each solution on top of the others. In four dimensions those of solutions 3 to 6 cannot be told apart by eye. There the two reversals of a period also take nearly the same time from the second solution on, $3.91$ to $3.96$. Choptuik's whole period is only $3.45$, so there is no time left for a rest. In the others a longer period is mostly a longer rest.
 
-The time outside the rests is nearly the same too, from the second solution on. It depends on the bound $0.9$. With $0.8$ or $0.95$ it is another time, but again nearly the same in all of them. A longer period is thus mostly a longer rest. Choptuik's whole period is shorter than two exact reversals.
-
-\begin{table}[t]
-\caption{The six solutions in four dimensions~\cite{family}. $\Delta$: echoing period; the digits printed agree between the grids, and between the programs where there are several. Modes: number of growing spherical modes. Programs: how many of ours found the solution, the further one of Sec.~\ref{sec:checks} not counted. $p$: the power of Eq.~\eqref{eq:power}.}
-\label{tab:six}
-\begin{ruledtabular}
-\begin{tabular}{ccccc}
-solution & $\Delta$ & modes & programs & $p$\\
-\colrule
-1 & 3.445452402 & 1 & 3 & 1.63\\
-2 & 7.696308523 & 3 & 2 & 2.95\\
-3 & 11.324972345 & 5 & 2 & 4.30\\
-4 & 15.011519052 & 7 & 2 & 5.70\\
-5 & 18.688166428 & 9 & 1 & 7.10\\
-6 & 22.391725483 & 11 & 1 & 8.50\\
-\end{tabular}
-\end{ruledtabular}
-\end{table}
+So from the third solution on they share, to the eye, one reversal, however long they rest. Which curve is it?
 
 \section{An exact solution that reverses once}
 \label{sec:exact}
 
-\emph{The solution.} In four dimensions the higher DSS solutions pass from near the static solution to near its time reverse, always in nearly the same way. This suggests an exact solution that makes the passage once and rests forever before and after. Such a solution is known for every $D>3$~\cite{Kol2006}, and in four dimensions also from Ref.~\cite{Christodoulou1994}. There his constant is $k^2=1/3$, the edge of the range in which Christodoulou finds naked singularities. With $n=D-2$ and $s=\sqrt{D-1}$ it is
+\emph{The solution.} The shared reversal leads from near the static solution to near its time reverse. This suggests an exact solution that makes the passage once and rests forever before and after. Such a solution is known for every $D>3$~\cite{Kol2006}, and in four dimensions also from Ref.~\cite{Christodoulou1994}. There his constant is $k^2=1/3$, the edge of the range in which Christodoulou finds naked singularities. With $n=D-2$ and $s=\sqrt{D-1}$ it is
 \begin{align}
  ds^2&=r^2\Bigl[\frac{d\theta^2-d\chi^2}{n-1}+d\Omega_n^2\Bigr],\qquad r^n=\cosh\chi\;e^{s\theta},\nonumber\\
  \phi&=-\frac{\theta+s\ln\cosh\chi}{\sqrt2\,n} .
@@ -159,71 +162,109 @@ In the time $\tau=-\ln r$ the reversal is not symmetric. The two times are relat
 \end{equation}
 The first factor vanishes at $g=\pm1$, which are the two rests. The second factor is smaller near $-1$ than near $1$. So the rate leaves $-1$ slowly and reaches $1$ fast (Fig.~\ref{fig:same}, dashed). Both equations are checked symbolically. In a DSS solution the next reversal runs from $1$ to $-1$ and is the mirror image, with $g$ replaced by $-g$.
 
-\emph{How long it takes.} In four dimensions Eq.~\eqref{eq:rate} leads from $g=-0.9$ to $0.9$ in the time $1.974$. Two reversals take $3.95$, and this is nearly the time that solutions 2 to 6 spend outside their rests in each period (Fig.~\ref{fig:periods}, right).
-
-\emph{The same equation elsewhere.} After a linear change of its variables, Eq.~\eqref{eq:rate} also describes, to leading order, the Kasner inversion, a passage between two power-law regimes inside charged black holes with a scalar field~\cite{HartnollEtAl2021,LiVandeMoortel2025}. There the constant in place of $\sqrt{D-1}$ is free.
+\emph{How long it takes.} In four dimensions Eq.~\eqref{eq:rate} leads from $g=-0.9$ to $0.9$ in the time $1.974$. Two reversals take $3.95$. So the time fits that of solutions 2 to 6. How well does the curve?
 
 \section{The solutions against the exact reversal}
 \label{sec:follow}
 
-\emph{Two measures.} By eye the higher solutions lie on the exact reversal (Fig.~\ref{fig:same}). To see how close they are, we use two numbers. One is the largest difference between the rate $g$ and the exact one within a quarter of a period of the reversal. The other is the area
+\emph{Two measures.} By eye solutions 3 to 6 lie on the exact curve (Fig.~\ref{fig:same}). To see how close they are, we use two numbers. One is the largest difference between the rate $g$ and the exact one within a quarter of a period of the reversal. The other is the area
 \begin{equation}
  W=\int(1-g^2)\,d\tau
 \label{eq:area}
 \end{equation}
-over half a period, which holds one reversal and one rest. During a rest $1-g^2$ is nearly zero, so the area comes almost only from the reversal. For the exact reversal it is the number $w$ of Eq.~\eqref{eq:tanh}. The area alone is no distance. Choptuik's area passes through $w$ between $D=6$ and $8$, although its rate never rests there.
+over half a period, which holds one reversal and one rest. During a rest $1-g^2$ is nearly zero, so the area comes almost only from the reversal. For the exact reversal it is the number $w$ of Eq.~\eqref{eq:tanh}. The area alone is no distance: Choptuik's passes through $w$ between $D=6$ and $8$, although its rate never rests there. We use it because it has an exact meaning as well (Sec.~\ref{sec:open}).
 
 \begin{table}[b]
-\caption{The solutions $k=1$ to $6$ against the exact reversal. Above: the area $W$ less the exact value $w$, in percent of $w$. Below: the largest difference between the rate and the exact one within a quarter of a period of the reversal, in units of $10^{-3}$. A dash: no value read.}
+\caption{The solutions $k=1$ to $6$ against the exact reversal. Area: $W$ less the exact value $w$, in percent of $w$. Rate: the largest difference from the exact one within a quarter of a period of the reversal, in units of $10^{-3}$. A dash: no value read. Last row: the real part of the power $p$ of Eq.~\eqref{eq:power} at $D=4$.}
 \label{tab:area}
 \begin{ruledtabular}
-\begin{tabular}{ccccccc}
-$D$ & $k=1$ & 2 & 3 & 4 & 5 & 6\\
+\begin{tabular}{@{}c@{\hspace{-4pt}}ccccccc}
+ & $D$ & $k=1$ & 2 & 3 & 4 & 5 & 6\\
 \colrule
-4 & $-19.70$ & $-0.948$ & $-0.111$ & $0.0198$ & $0.0026$ & $-0.0005$\\
-4.5 & -- & -- & $-0.16$ & $-0.036$ & $0.001$ & $0.003$\\
-5 & $-9.69$ & $-0.70$ & $-0.08$ & $-0.056$ & $-0.030$ & $-0.010$\\
-6 & $-2.00$ & $1.73$ & $1.20$ & $0.65$ & $0.33$ & $0.17$\\
-7 & -- & $5.32$ & $3.68$ & $2.44$ & $1.62$ & $1.08$\\
+ & 4 & $-19.70$ & $-0.948$ & $-0.111$ & $0.0198$ & $0.0026$ & $-0.0005$\\
+ & 4.5 & -- & -- & $-0.16$ & $-0.036$ & $0.001$ & $0.003$\\
+\smash{\rotatebox[origin=c]{90}{area}} & 5 & $-9.69$ & $-0.70$ & $-0.08$ & $-0.056$ & $-0.030$ & $-0.010$\\
+ & 6 & $-2.00$ & $1.73$ & $1.20$ & $0.65$ & $0.33$ & $0.17$\\
+ & 7 & -- & $5.32$ & $3.68$ & $2.44$ & $1.62$ & $1.08$\\
 \colrule
-4 & 152 & 45 & 10 & 2.3 & 0.7 & 0.2\\
-5 & 145 & 36 & 11 & 3.1 & -- & --\\
-6 & 156 & 43 & 13 & 5.9 & 2.6 & --\\
-7 & -- & 55 & 22 & 13 & 8.1 & --\\
+ & 4 & 152 & 45 & 10 & 2.3 & 0.7 & 0.2\\
+\smash{\raisebox{-6pt}{\rotatebox[origin=c]{90}{rate}}} & 5 & 145 & 36 & 11 & 3.1 & -- & --\\
+ & 6 & 156 & 43 & 13 & 5.9 & 2.6 & --\\
+ & 7 & -- & 55 & 22 & 13 & 8.1 & --\\
+\colrule
+ & $p$ & 1.63 & 2.95 & 4.30 & 5.70 & 7.10 & 8.50\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
 
-\emph{Four dimensions.} Solution 2 misses the exact area by about $1\%$, and each further solution comes five to nine times closer (Table~\ref{tab:area}). The rate itself comes closer in the same way. As a test of Eq.~\eqref{eq:rate} we left the number $\sqrt3$ in it free. Fitted between $g=-0.9$ and $0.9$ it comes out as $1.73$ in solutions 3 and 4 and as $1.732$ in solutions 5 and 6, where $\sqrt3=1.732$.
+\emph{Four dimensions.} Solution 2 misses the exact area by about $1\%$. Each further solution comes five to nine times closer in the area and three to five times closer in the rate (Table~\ref{tab:area}). As a test of Eq.~\eqref{eq:rate} we left the number $\sqrt3$ in it free. Fitted between $g=-0.9$ and $0.9$ it comes out as $1.73$ in solutions 3 and 4 and as $1.732$ in solutions 5 and 6, where $\sqrt3=1.732$.
 
-\emph{Other dimensions.} From $D=3.2$ to $5.4$ solutions 3 and higher stay within $0.3\%$ of the exact area wherever we computed them. Above that they come closer more slowly. At $D=6$ each further solution halves the error, and at $D=7$ it takes off a third. Below $D=3.2$ we have only solution 3 of these, and toward $D=3$ it misses by up to $1\%$.
+\emph{Other dimensions.} From $D=3.2$ to $5.4$ solutions 3 and higher stay within $0.3\%$ of the exact area wherever we computed them. Above that they come closer more slowly. At $D=6$ each solution from the fourth on halves the error, and at $D=7$ it takes off a third. Below $D=3.2$ we have only solution 3 of these, and toward $D=3$ it misses by up to $1\%$.
 
-\emph{Limit.} The errors suggest that the solutions tend to the exact reversal as their number grows. In four dimensions the signs come in pairs, and each error is $-0.021$ to $-0.026$ times the one two solutions before it. So we take each error from the two before it. With $w$ as the limit, solutions 2 to 5 then forecast $-0.0004\%$ for solution 6, and $-0.0005\%$ is computed. At $D=6$ and $7$ the forecasts are within $2\%$ of the error of solution 6. With the limit left free, it lies within $0.04\%$ of $w$ at these three dimensions.
+\emph{Limit.} The errors suggest that the solutions tend to the exact reversal as their number grows. In four dimensions the signs come in pairs from solution 2 on, and each error from solution 4 on is $-0.021$ to $-0.026$ times the one two solutions before it. So we take each error from the two before it. With $w$ as the limit, solutions 2 to 5 then forecast $-0.0004\%$ for solution 6, and $-0.0005\%$ is computed. At $D=6$ and $7$ the forecasts are within $2\%$ of the error of solution 6. With the limit left free, it lies within $0.04\%$ of $w$ at these three dimensions.
 
-At $D=4.5$ and $5$ this rule does not forecast solution 6, although its error is below $0.01\%$. Above $D=8$ our solutions do not decide the limit. We have not proved that it is the exact reversal.
+At $D=4.5$ and $5$ this rule does not forecast solution 6, although its error is at most $0.01\%$. Above $D=8$ our solutions do not decide the limit. We have not proved that it is the exact reversal.
 
-\emph{Inside the light cone.} The exact solution also says how the reversal moves inward: along the line $\chi=0$. On each light ray that runs outward, $2m/r^{D-3}$ has a minimum there, with $m$ the mass inside the radius $r$. This quantity measures the strength of gravity and is $1$ at a horizon. In four dimensions it is $1/2$ at rest and $1/4$ in the middle of the exact reversal.
+If the reversals are nearly the same, what tells the higher solutions apart is how long they rest. What ends a rest?
+
+\section{The length of a rest}
+\label{sec:open}
+
+The exact solution rests forever after its reversal. A DSS solution does not, and the small difference between the two ends its rest.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{growth.pdf}
+\caption{How a rest ends, solutions 2 to 6 in four dimensions. Upward: $1-|g|$, the distance from the static solution, on a logarithmic scale, from one reversal to the next. What is left of the last reversal decays in the same way in solutions 3 to 6. Then a small part grows, at nearly the same rate, and becomes the next reversal. Dotted: this part carried back to the last reversal; large dots: its size there. The number above a line stands at the next reversal of that solution. Values below $4\times10^{-6}$ are not drawn; in solution 6 $|g|$ exceeds $1$ there, by $1.4\times10^{-6}$.}
+\label{fig:growth}
+\end{figure}
+
+\emph{How a rest ends.} During a rest the small difference between $|g|$ and $1$ has two main parts. One is left over from the last reversal and decays like $e^{-2(\sqrt{D-1}+1)\tau}$. The other grows like $e^{2(\sqrt{D-1}-1)\tau}$ and becomes the next reversal. Both rates follow from Eq.~\eqref{eq:rate} and its mirror image. In four dimensions they are $5.46$ and $1.46$ for very small differences. Where we can read them, between $0.003$ and $0.05$, solutions 5 and 6 agree with the exact reversal, and solutions 3 and 4 come within $7\%$. Where both parts are smallest, a small wave is seen besides them. Hayward found such waves on the static solution~\cite{Hayward2000}.
+
+In the exact solution the growing part is absent after the reversal, so the field rests forever. In a DSS solution it is there, and the smaller it is, the longer is the rest. Figure~\ref{fig:growth} shows both parts. In four dimensions we carried the growing part back to the last reversal. There it is about $2\times10^{-3}$ in solution 2, and about 15 times smaller in each further solution, down to $5\times10^{-8}$ in solution 6.
+
+A part that is 15 times smaller needs the time $1.85$ more to grow back, and by nearly this time each rest is longer. So the size of the growing part and the length of the rest are one fact, and neither explains the other.
+
+During the rest itself a growing part of any size is allowed. What fixes its size must come from the two places where a solution has to be smooth, the center and the light cone. We ask what the light cone demands.
+
+\emph{Smoothness at the light cone.} Here the area $W$ has its exact meaning. After half a period a DSS solution is the same on a smaller scale, with the opposite field. Radii shrink by the factor $e^{-\Delta/2}$, but the distance from the past light cone, in a coordinate that is smooth there, only by $e^{-W}$ (Appendix~\ref{app:cone}). This factor is $e^{-2\pi\mu}$ in Refs.~\mbox{\cite{EckerLarge2026,ReitererTrubowitz2019}}. Consider then a field that repeats itself in this way without being analytic on the cone. Its part that is not analytic behaves like a power $p$ of the distance from the cone, with
+\begin{equation}
+ \mathrm{Re}\,p=\frac{(D-2)\,\Delta}{4W},\qquad \mathrm{Im}\,p=\frac{(2j+1)\,\pi}{W},
+\label{eq:power}
+\end{equation}
+where $j$ is an integer. Ecker et al.\ found this power~\cite{EckerEtAl2026}; the change of sign of the field leaves the odd multiples in $\mathrm{Im}\,p$. For a constant rate $g$ in four dimensions it is the exponent of Christodoulou's solutions~\cite{Christodoulou1994}.
+
+A DSS solution is analytic on its past light cone, that is, equal to its power series there, so this part has to be absent. Together with a regular center this leaves only separate periods~\cite{Gundlach1995,Gundlach1997}.
+
+In four dimensions $W$ is nearly the same in all higher solutions, so the real part of $p$ grows in proportion to the period, to $8.50$ in solution 6 (Table~\ref{tab:area}). The part that must be absent then shows only in ever higher derivatives: in solution 6 eight continuous derivatives do not exclude it. In four dimensions the steps of about $3.7$ in the period and of about $1.4$ in $p$, and the factor of about 15 in the growing part, are one and the same fact.
+
+One test agrees with this. In four dimensions we asked for a field whose half period is longer by $0.02$ than that of solution 3. It exists if we change the derivative of the field across the cone a little, once in each half period. The more sharply this change is concentrated at the cone, the smaller it can be. For a derivative, Eq.~\eqref{eq:power} lets its size fall like the power $p-1=3.3$ of its width. In two steps, each narrower by the factor $e^W$, we find $3.7$ and $3.4$. The change alternates in sign, as $\mathrm{Im}\,p$ requires.
+
+\emph{Where such a part comes from.} A formal argument~\cite{repo} gives an answer. It takes the reversals as exact and lets their small effects add. Each later reversal leaves a growing tail in the rest. Each tail is smooth at the cone, but the endless sum of them is not: its part that is not smooth consists of the powers of Eq.~\eqref{eq:power}. Something has to cancel this part, and a wave from the center can.
+
+So the light cone sets a condition, and what has to meet it comes from farther in.
+
+\section{Toward the center: singularities at complex time}
+\label{sec:center}
+
+\emph{Inside the light cone.} So far we stayed on the light cone. Now we follow one reversal inward. The exact reversal moves along the line $\chi=0$. On each light ray that runs outward, $2m/r^{D-3}$ has a minimum there. In four dimensions it falls from $1/2$ at rest to $1/4$ on this line.
 
 In a DSS solution it rises from zero at the center to its largest value. The radius at which it is largest is the radius of the core. Farther out it has a minimum like that of the exact solution. In four dimensions this minimum follows the exact path in solutions 3 to 6 within $2\%$ in radius, from the light cone to $1.5$ times the radius of the core (Fig.~\ref{fig:path}). Shallow minima, above $0.3$, are left out: they belong to small waves between two reversals. Solution 2 misses the path by up to $3.5\%$, and Choptuik's solution does not follow it.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{path.pdf}
-\caption{One reversal on its way inward, in four dimensions. Left: a light ray that runs outward (gray) meets the reversal at $\bullet$ and the past light cone at $\circ$. By the reversal we mean here the minimum of $2m/r$ outside the core, not the zero of the rate. At $\tau=0$ it crosses the light cone. Right: the radius at $\bullet$ divided by that at $\circ$, on some of the rays, for solutions 3 to 6. Line: the exact path. No number is fitted. The dots end at $1.5$ times the radius of the core (large dots, with the number of the solution).}
+\caption{One reversal on its way inward, in four dimensions. Left: a light ray that runs outward (gray) meets the reversal at $\bullet$ and the past light cone at $\circ$. By the reversal we mean here the minimum of $2m/r$ outside the core, not the zero of the rate. At $\tau=0$ it crosses the light cone; the rate vanishes $0.47$ later. Right: the radius at $\bullet$ divided by that at $\circ$, on some of the rays, for solutions 3 to 6. Line: the exact path. No number is fitted. The dots end at $1.5$ times the radius of the core (large dots, with the number of the solution).}
 \label{fig:path}
 \end{figure}
 
-In other dimensions the path holds as well for solutions 4 to 6, from $D=4.5$ to $6$. At $D=3.5$ and $3.7$ it fails near the core, by about $11\%$ and $5\%$. At $D=7$ the core is so large that no ray is left to test.
+Solutions 4 to 6 follow the path from $D=4.5$ to $6$ as well. At $D=3.5$ and $3.7$ solutions 4 and 5 miss it near the core, by about $11\%$ and $5\%$.
 
-The exact reversal thus leads from the light cone to the edge of the core. Between there and the center we know no exact description.
+The exact reversal thus leads from the light cone to the edge of the core. Between there and the center we know no exact description. In four dimensions the same reversal then reaches the center. With the time read at $\circ$, as in Fig.~\ref{fig:path}, solutions 3 to 6 take the same time for the way from the core, and solution 2 nearly so. What is it like there?
 
-\section{The center: singularities at complex time}
-\label{sec:center}
-
-\emph{Rate at the center.} At the center we use the proper time $T$ that an observer there has left before the singularity. The rate of the field at the center is
+\emph{Rate at the center.} On the light cone Choptuik's solution stands apart: it never rests, and its reversal is not the exact one. At the center all six solutions share something, and it shows only when time is allowed to be complex. We use the proper time $T$ that an observer at the center has left before the singularity. The rate of the field there is
 \begin{equation}
  F=\sqrt2\,\frac{d\phi}{d\ln T} .
 \end{equation}
-Here a reversal is a moment at which $F$ vanishes. Between two reversals $F$ is not steady, and it differs from solution to solution. What the reversals at the center have in common shows when time is allowed to be complex.\oneless{}
+The light ray that leaves the center at $T$ meets the light cone at a radius $r$, and $r/T$ repeats itself after half a period. So $-\ln T$ and $\tau$ differ by a periodic function, and both grow by $\Delta$ in each period. A reversal at the center is a moment at which $F$ vanishes. Between two reversals $F$ is not steady, and it differs from solution to solution.
 
 \emph{An example.} A function can be smooth at every real value of its argument and still be infinite at a complex value close by. The simplest example is $x/(1+x^2)$. For real $x$ it passes through zero between a minimum at \mbox{$x=-1$} and a maximum at $x=1$. It is infinite at $x=\pm i$. The closer two such points lie to the real line, the sharper is the change between the minimum and the maximum.\oneless{}
 
@@ -233,11 +274,11 @@ Here a reversal is a moment at which $F$ vanishes. Between two reversals $F$ is 
 \label{fig:plane}
 \end{figure}
 
-\emph{Two singularities.} The rate $F$ behaves in this way at each reversal. A rational function that agrees with $F$ in real time continues it to complex values of $\ln T$~\cite{NakatsukasaSeteTrefethen2018}. Beside the reversal we find two points at which the rate is infinite, mirror images of each other (Fig.~\ref{fig:plane}). In real time the field only slows down, stops and turns.
+\emph{Two singularities.} The rate $F$ behaves in this way at each reversal. A rational function that agrees with $F$ in real time continues it to complex values of $\ln T$~\cite{NakatsukasaSeteTrefethen2018}. Beside the reversal we find two points at which the rate is infinite, mirror images of each other (Fig.~\ref{fig:plane}). In real time nothing is infinite: the field stops and turns.
 
 \emph{Residue.} Near such a point, at $\ln T=u_0$, the rate behaves like $q/(\ln T-u_0)$. The number $q$ is the residue.\footnote{For $D>3$ the point is a branch point, since a power of the distance times a logarithm follows after this term (Appendix~\ref{app:cut}). That term vanishes at the point, so $q$ is well defined.}
 
-Its value is conditional. We assume that near the center the field becomes singular on a spacelike surface, and that the time derivatives dominate there. At a regular center the collapse is then homogeneous and isotropic to leading order, and the length scale $a$ and the field obey
+Its value is conditional. We assume that near such a point the time derivatives dominate. In real time this is how a massless scalar field behaves near a spacelike singularity, with an expansion that may differ from one direction to another~\cite{BelinskiiKhalatnikov1973,DamourHenneauxRendallWeaver2002}. At a regular center the collapse is then homogeneous and isotropic to leading order, and the length scale $a$ and the field obey
 \begin{equation}
  a\propto t^{1/(D-1)},\qquad \sqrt2\,\frac{d\phi}{dt}=\pm\frac1{\sqrt{D-1}\;t} ,
 \label{eq:kasner}
@@ -248,64 +289,37 @@ with $t$ the proper time from the singular point. This gives
 \label{eq:residue}
 \end{equation}
 
-Near a spacelike singularity a massless scalar field is known to behave in this way, with an expansion that may differ from one direction to another~\cite{BelinskiiKhalatnikov1973,DamourHenneauxRendallWeaver2002}. But a singularity can also reach a center along a light ray, and then another power is possible. So whether the DSS solutions meet the condition has to be read from them.
+But a singularity can also reach a center along a light ray. There the space derivatives are as large, and another power is possible. So whether the DSS solutions meet the condition has to be read from them.
 
 \begin{figure}[t]
 \includegraphics[width=\columnwidth]{residue.pdf}
-\caption{The size of the residue of the rate $F$ beside a reversal, against the dimension. Line: $1/\sqrt{D-1}$, Eq.~\eqref{eq:residue}. Dots: solutions 1 to 6, at those dimensions where the solution is computed finely enough to read it. Where they lie close, only some are drawn; the largest difference of each solution is among them.}
+\caption{The size of the residue of the rate $F$ beside a reversal, against the dimension. Line: $1/\sqrt{D-1}$, Eq.~\eqref{eq:residue}. Dots: solutions 1 to 6, at those dimensions where the solution is computed finely enough to read it, solution 1 up to $D=4$. Where they lie close, only some are drawn; the largest difference of each solution is among them.}
 \label{fig:residue}
 \end{figure}
 
 \emph{The solutions.} They have this residue (Fig.~\ref{fig:residue}). We read it from the Fourier coefficients of $F$, which fall like $e^{-K\delta}$ with the frequency $K$~\cite{SulemSulemFrisch1983}. The fit begins at $K\delta=4$ and ends at the noise, which begins at $K\delta=14$ or later. For solutions 1 to 5 we could do so in $250$ of $296$ computed cases, from $D=3.000006$ to $11$. The median difference from Eq.~\eqref{eq:residue} is $0.005\%$ and the largest $3\%$. The other $46$ cases are not computed finely enough. Solution 6 agrees within $0.13\%$ at five dimensions from $4$ to $7$.
 
-The exact reversal on the light cone is not met by Choptuik's solution. The residue at the center is.
+\emph{One family for both places.} The center and the light cone draw on one family of exact solutions, Eq.~\eqref{eq:family}. On the light cone the reversals follow its member $c=c^*$. Beside the center the field becomes singular, to leading order, like its member $c=0$, the homogeneous collapse of Eq.~\eqref{eq:kasner}. Every member shifts $\sqrt2\,\phi$ by the same amount, $1/\sqrt{D-1}$ up to its sign, when the scale changes by the factor $e$. For $c=0$ this amount is the residue of Eq.~\eqref{eq:residue}.
 
-\emph{Distance.} What differs at the center is mostly how far the two points are from real time. In four dimensions this distance $\delta$ falls from $0.218$ in Choptuik's solution to $0.163$ in solution 6, and the reversal becomes faster.
+\emph{Distance.} The residue is the same in all six solutions, so it cannot tell their periods apart. What differs at the center is mostly how far the two points are from real time. In four dimensions this distance $\delta$ falls from $0.218$ in Choptuik's solution to $0.163$ in solution 6, by less from each solution to the next, and the reversal becomes faster.
 
-In units of $\delta$ the reversals of solutions 1 to 4 nearly coincide: up to one $\delta$ from the reversal they differ by less than a tenth of the largest rate.
+\section{What is known and what is open}
+\label{sec:end}
 
-\section{The length of a rest}
-\label{sec:open}
+In four dimensions, from the third solution on, the solutions share one reversal on the light cone, close to Kol's. What grows from one solution to the next is the rest. It ends when a small part of the field has grown, and smoothness at the light cone and at the center allows only separate lengths. At the center each reversal has two singularities beside it, with one residue for all six solutions.
 
-The reversal is known, but not when the next one comes. What sets the length of the rests is the main open question of this paper.
-
-\begin{figure}[t]
-\includegraphics[width=\columnwidth]{growth.pdf}
-\caption{How a rest ends, in four dimensions. Upward: the difference between $|g|$ and $1$, on a logarithmic scale, from one reversal to the next. What is left of the last reversal decays in the same way in all solutions. Then a small part grows, at the same rate in all, and becomes the next reversal. Dotted: this part carried back to the last reversal; large dots: its size there. The number above a line stands at the next reversal of that solution. Values below $4\times10^{-6}$ are not drawn; in solution 6 $|g|$ exceeds $1$ there, by $1.4\times10^{-6}$.}
-\label{fig:growth}
-\end{figure}
-
-\emph{How a rest ends.} During a rest the small difference between $|g|$ and $1$ has two main parts. One is left over from the last reversal and decays like $e^{-2(\sqrt{D-1}+1)\tau}$. The other grows like $e^{2(\sqrt{D-1}-1)\tau}$ and becomes the next reversal. Both rates follow from Eq.~\eqref{eq:rate} and its mirror image. In four dimensions they are $5.46$ and $1.46$ for very small differences. Between $0.003$ and $0.05$, where we can read them, the exact reversal itself has $5.39$ and $1.48$. Solutions 5 and 6 have the same two values, and solutions 3 and 4 come within $7\%$ of them. Where both parts are smallest, a small wave is seen besides them. Hayward found such waves on the static solution~\cite{Hayward2000}.
-
-In the exact solution the growing part is absent after the reversal, so the field rests forever. In a DSS solution it is there, and the smaller it is, the longer is the rest. Figure~\ref{fig:growth} shows both parts. In four dimensions we carried the growing part back to the last reversal. There it is about $2\times10^{-3}$ in solution 2, and about 15 times smaller in each further solution, down to $5\times10^{-8}$ in solution 6.
-
-This does not yet explain the longer rests, since the size of the growing part and the length of the rest determine each other.
-
-\emph{Smoothness at the light cone.} The area $W$ has an exact meaning. After half a period a DSS solution is the same on a smaller scale, with the opposite field. Radii shrink by the factor $e^{-\Delta/2}$, but the distance from the past light cone, in a coordinate that is smooth there, only by $e^{-W}$ (Appendix~\ref{app:cone}). This factor is $e^{-2\pi\mu}$ in Refs.~\cite{EckerLarge2026,ReitererTrubowitz2019}. Consider then a field that repeats itself in this way without being analytic on the cone. Its part that is not analytic behaves like a power $p$ of the distance from the cone, with
-\begin{equation}
- \mathrm{Re}\,p=\frac{(D-2)\,\Delta}{4W},\qquad \mathrm{Im}\,p=\frac{(2j+1)\,\pi}{W},
-\label{eq:power}
-\end{equation}
-where $j$ is an integer. Ecker et al.\ found this power~\cite{EckerEtAl2026}; the change of sign of the field leaves the odd multiples in $\mathrm{Im}\,p$. For a constant rate $g$ in four dimensions it is the exponent of Christodoulou's solutions~\cite{Christodoulou1994}.
-
-A DSS solution is analytic on its past light cone, so this part has to be absent. Together with a regular center this leaves only separate periods~\cite{Gundlach1995,Gundlach1997}.
-
-In four dimensions $W$ is nearly the same in all higher solutions, and $p$ grows with the period, from $1.63$ in Choptuik's solution to $8.50$ in solution 6 (Table~\ref{tab:six}). So each higher solution has to be smooth to a higher order. At solution 6 eight continuous derivatives at the cone do not exclude this part.
-
-One test agrees with this. In four dimensions we asked for a field whose half period is longer by $0.02$ than that of solution 3. It exists if we change the derivative of the field across the cone a little, once in each half period. The more sharply this change is concentrated at the cone, the smaller it can be. For a derivative, Eq.~\eqref{eq:power} lets its size fall like the power $p-1=3.3$ of its width. In two steps, each narrower by the factor $e^W$, we find $3.7$ and $3.4$. The change alternates in sign, as $\mathrm{Im}\,p$ requires.
-
-\emph{Open question.} The period is thus known as a condition, but not as a number. In four dimensions the question can be asked in two ways. What sets the size of the growing part of a rest? And for which periods does the part that is not analytic vanish? One answer would give both, and with them the length of the rests.
+The question is why each solution adds nearly the same $3.7$ to the period. The period is fixed by a condition. We can compute it to ten digits, but we have no formula for it. One can ask in two ways. What sets the size of the growing part of a rest? And for which periods is the part that is not analytic absent at the light cone? An answer to either would give the length of the rests.
 
 \section{Computations and checks}
 \label{sec:checks}
 
 The code, the derivations and this text were written by Claude, running as agents on the author's machines. The results were then checked by separate programs and separate agents, as follows. No expert has reviewed the work yet.
 \begin{itemize}
-\item \emph{DSS solutions.} They are those of Ref.~\cite{family}, in the coordinates of Ref.~\cite{ReitererTrubowitz2019}. Solutions 5 and 6 at low $D$ come from a program of another kind, which evolves the field over half a period and requires that it returns with the opposite sign. In four dimensions they rest on this program alone. Ref.~\cite{family} counts the growing modes by linearizing this evolution around each solution. The distance $\delta$ agrees between the two programs within $2.2\times10^{-5}$ in four cases, and within $7\times10^{-4}$ in a fifth, on a coarse grid.
-\item \emph{Smoothness at the light cone.} A solution that is not analytic there contains the power $p$ of Eq.~\eqref{eq:power}. Two of our programs use a power series at the cone. In the one that has all six solutions, the series covers the last $d=0.18$ of the cone's radius in four dimensions. There $d^p$ falls from $6\times10^{-4}$ in solution 3 to $5\times10^{-7}$ in solution 6, and the pieces into which the half period is divided join within $4\times10^{-14}$. This does not prove that the part is absent, since a truncated series can imitate it~\cite{EckerEtAl2026}. But such a part would allow any period nearby, and starts whose period is $0.05$ to $0.1\%$ off return to the same one, within $10^{-9}$.
+\item \emph{DSS solutions.} They are those of Ref.~\cite{family}, in the coordinates of Ref.~\cite{ReitererTrubowitz2019}. Solutions 5 and 6 at low $D$ come from a program of another kind, which evolves the field over half a period and requires that it returns with the opposite sign. In four dimensions solution 6 rests on this program alone. A second solver, with a code of its own, started from these states with the period moved. On its finer grid it returns to the periods of solutions 1 to 5 within $2\times10^{-10}$, to that of solution 5 by way of the coarser grid. Ref.~\cite{family} counts the growing modes by linearizing this evolution around each solution. The distance $\delta$ agrees between the two programs within $2.2\times10^{-5}$ in four cases, and within $7\times10^{-4}$ in a fifth, on a coarse grid.
+\item \emph{Smoothness at the light cone.} A solution that is not analytic there contains the power $p$ of Eq.~\eqref{eq:power}. Two of our programs use a power series at the cone. In the one that has all six solutions, the series covers the last $d=0.18$ of the cone's radius in four dimensions. There $d^p$ falls from $6\times10^{-4}$ in solution 3 to $5\times10^{-7}$ in solution 6, and the pieces into which the half period is divided join within $4\times10^{-14}$. This does not prove that the part is absent, since a truncated series can let it in~\cite{EckerEtAl2026}. A free part would leave the period open (Sec.~\ref{sec:open}), but starts whose period is $0.05$ to $0.1\%$ off return to the same one, within $10^{-9}$. A part that the truncation fixes would change with the number of powers. With $60$ powers instead of $50$, on a finer grid, the periods of all six solutions change by at most $2.2\times10^{-8}$.
 
 A third program uses a grid that reaches $10$ to $14\%$ past the cone. Where its own test at the cone passes, its periods agree with the others: within $10^{-11}$ for solution 3 at $D=4.7$, $5$ and $5.2$ and for solution 6 at $D=8$, and within $3\times10^{-8}$ for solution 4 at $D=6.6$, $7$, $7.5$ and $8$ and for solution 5 at $D=7$ and $7.5$. In four dimensions solutions 3 to 6 have not been computed on such a grid.
-\item \emph{A further program.} Another agent of this project, which had seen of our work an earlier version of this paper and titles of notes, wrote a program without sight of ours. On grids that end at the cone it found several false solutions. On grids that reach $10$ to $15\%$ past the cone it finds solutions 1 and 2 in four dimensions with our periods, within $5\times10^{-9}$ and $10^{-5}$, and for solution 2 the areas of Table~\ref{tab:area} at $D=4$, $5$, $6$ and $7$. Its solution 2 was started from the curve in Fig.~\ref{fig:same}, so this is a check and not an independent discovery.
+\item \emph{A further program.} Another agent of this project, which had seen of our work an earlier version of this paper and titles of notes, wrote a program without sight of ours. On grids that end at the cone it found several false solutions. On grids that reach $10$ to $15\%$ past the cone it finds solutions 1 and 2 in four dimensions with our periods, within $5\times10^{-9}$ and $10^{-5}$, and for solution 2 the areas of Table~\ref{tab:area} at $D=4$, $5$, $6$ and $7$. Its solution 2 was started from the curve in Fig.~\ref{fig:same}, so this is a check and not an independent discovery. With the period held $0.1\%$ off, the residual of solution 2 becomes several hundred times larger. That of solution 3 stays the same, so double precision does not decide it.
 \item \emph{Exact reversal.} Equation~\eqref{eq:metric} was substituted into the field equations with computer algebra, and a second program computed the Ricci tensor from the metric. The solution was compared with Eq.~(3.10) of Ref.~\cite{Kol2006} at $D=4$, $5$ and $7$: up to a constant factor they are the same.
 \item \emph{Area.} Solutions computed on two or more grids give $W$ within $1.4\times10^{-6}$ of each other.
 \item \emph{Singularities.} The residue was also read from the rational function of Sec.~\ref{sec:center}, which uses nothing of the derivation. It agrees within $1.3\%$. Both readings were first tested on functions with known singularities. Choptuik's solution at $D=4$ from a third program, with other coordinates, gives the same distance $\delta=0.2177424$ to $10^{-7}$.
@@ -320,17 +334,21 @@ A third program uses a grid that reaches $10$ to $14\%$ past the cone. Where its
 Equation~\eqref{eq:metric} is one member of a family. For a function $y(\chi)$,
 \begin{align}
  ds^2&=r^2\Bigl[\frac{d\theta^2-d\chi^2}{(n-1)\,y^2}+d\Omega_n^2\Bigr],\quad r^n=y^ny'\,e^{s\theta},\nonumber\\
- \phi&=-\frac{\theta+s\ln y'}{\sqrt2\,n},\quad y'^2=\frac{y^2}{n+1}-\frac1{n-1}-\frac c{y^{n-1}}
+ \phi&=-\frac{\theta+s\ln y'}{\sqrt2\,n},\;\; y'^2=\frac{y^2}{n+1}\!-\!\frac1{n-1}\!-\!\frac c{y^{n-1}}
+\label{eq:family}
 \end{align}
 solves the field equations for every $n$ and every constant $c$, as is checked symbolically. These are the self-similar solutions whose field shifts under a change of scale by as much as that of the static solution. In four dimensions the family is contained in the systems of Refs.~\cite{Christodoulou1994,Brady1995}, and in any dimension in that of Ref.~\cite{Zhao}.
 
-At $c^*=-2/[(n-1)(n+1)]$ the right-hand side of the last equation has a double zero at $y=1$. There lie the static solution and its time reverse. In the limit $c\to c^*$ from below the solution becomes the exact reversal.
+The value $c=0$ gives a homogeneous collapse with flat spatial sections. At $c^*=-2/[(n-1)(n+1)]$ the right-hand side of the last equation has a double zero at $y=1$. There lie the static solution and its time reverse. In the limit $c\to c^*$ from below the solution becomes the exact reversal.
 
-The solution has no horizon, because
-\begin{equation*}
-|\nabla r|^2=(n-1)(s^2-\tanh^2\chi)/n^2
-\end{equation*}
-is positive.
+The exact reversal has no horizon, because $|\nabla r|^2$ is $(n-1)(s^2-\tanh^2\chi)/n^2$ and so positive.
+
+\section{The power at the light cone}
+\label{app:cone}
+
+Write the metric as $ds^2=-2f\,du\,dv+r^2d\Omega_n^2$ with the past light cone at $v=0$, and choose $u=-r$ on it. There the field equations give $d\ln f/d\ln r=g^2$. Over half a period $f$ thus changes by the factor $e^{W-\Delta/2}$. The solution is the same after half a period if the metric is multiplied by $e^{-\Delta}$. Since $u$ is multiplied by $e^{-\Delta/2}$, $v$ is multiplied by $e^{-W}$. It is a smooth coordinate, not a proper distance.
+
+Let the leading part of $\phi$ that is not analytic at the cone be $\psi(u)|v|^p$. The wave equation gives $\psi\propto r^{-n/2}$, which grows by $e^{n\Delta/4}$ in half a period, while $|v|^p$ changes by $e^{-pW}$. The field changes its sign, so $n\Delta/4-pW=(2j+1)\pi i$ with an integer $j$. This is Eq.~\eqref{eq:power}.
 
 \section{The singularity beyond its residue}
 \label{app:cut}
@@ -347,13 +365,6 @@ Equation~\eqref{eq:kasner} solves them where the last term is small. Small depar
 The singularity is therefore a branch point whose leading term is that of a simple pole, and a cut starts at it.
 
 The fit of the Fourier coefficients includes the cut. Without it the residue comes out too large, by up to $1.4\%$ on functions with a known residue.
-
-\section{The power at the light cone}
-\label{app:cone}
-
-Write the metric as $ds^2=-2f\,du\,dv+r^2d\Omega_n^2$ with the past light cone at $v=0$, and choose $u=-r$ on it. There the field equations give $d\ln f/d\ln r=g^2$. Over half a period $f$ thus changes by the factor $e^{W-\Delta/2}$. The solution is the same after half a period if the metric is multiplied by $e^{-\Delta}$. Since $u$ is multiplied by $e^{-\Delta/2}$, $v$ is multiplied by $e^{-W}$. It is a smooth coordinate, not a proper distance.
-
-Let the leading part of $\phi$ that is not analytic at the cone be $\psi(u)|v|^p$. The wave equation gives $\psi\propto r^{-n/2}$, which grows by $e^{n\Delta/4}$ in half a period, while $|v|^p$ changes by $e^{-pW}$. The field changes its sign, so $n\Delta/4-pW=(2j+1)\pi i$ with an integer $j$. This is Eq.~\eqref{eq:power}.
 
 \begin{thebibliography}{99}
 \bibitem{Choptuik1993} M. W. Choptuik, Universality and scaling in gravitational collapse of a massless scalar field, Phys.\ Rev.\ Lett.\ \textbf{70}, 9 (1993).
@@ -380,6 +391,10 @@ Let the leading part of $\phi$ that is not analytic at the cone be $\psi(u)|v|^p
 
 \bibitem{Christodoulou1994} D. Christodoulou, Examples of naked singularity formation in the gravitational collapse of a scalar field, Ann.\ of Math.\ \textbf{140}, 607 (1994).
 
+\bibitem{HartnollEtAl2021} S. A. Hartnoll, G. T. Horowitz, J. Kruthoff and J. E. Santos, Diving into a holographic superconductor, SciPost Phys.\ \textbf{10}, 009 (2021), arXiv:2008.12786.
+
+\bibitem{LiVandeMoortel2025} W. Li and M. Van de Moortel, Kasner bounces and fluctuating collapse inside hairy black holes with charged matter, Ann.\ PDE \textbf{11}, 3 (2025), arXiv:2302.00046.
+
 \bibitem{ColeyHe2002} A. Coley and Y. He, Timelike self-similar spherically symmetric models with two scalar fields, Class.\ Quantum Grav.\ \textbf{19}, 3901 (2002).
 
 \bibitem{LechnerEtAl2002} C. Lechner, J. Thornburg, S. Husa and P. C. Aichelburg, A new transition between discrete and continuous self-similarity in critical gravitational collapse, Phys.\ Rev.\ D \textbf{65}, 081501 (2002), arXiv:gr-qc/0112008.
@@ -390,9 +405,11 @@ Let the leading part of $\phi$ that is not analytic at the cone be $\psi(u)|v|^p
 
 \bibitem{ReitererTrubowitz2019} M. Reiterer and E. Trubowitz, Choptuik's critical spacetime exists, Commun.\ Math.\ Phys.\ \textbf{368}, 143 (2019), arXiv:1203.3766.
 
-\bibitem{HartnollEtAl2021} S. A. Hartnoll, G. T. Horowitz, J. Kruthoff and J. E. Santos, Diving into a holographic superconductor, SciPost Phys.\ \textbf{10}, 009 (2021), arXiv:2008.12786.
+\bibitem{Gundlach1995} C. Gundlach, The Choptuik spacetime as an eigenvalue problem, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214 (1995), arXiv:gr-qc/9507054.
 
-\bibitem{LiVandeMoortel2025} W. Li and M. Van de Moortel, Kasner bounces and fluctuating collapse inside hairy black holes with charged matter, Ann.\ PDE \textbf{11}, 3 (2025), arXiv:2302.00046.
+\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695 (1997), arXiv:gr-qc/9604019.
+
+\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 
 \bibitem{NakatsukasaSeteTrefethen2018} Y. Nakatsukasa, O. S\`ete and L. N. Trefethen, The AAA algorithm for rational approximation, SIAM J.\ Sci.\ Comput.\ \textbf{40}, A1494 (2018), arXiv:1612.00337.
 
@@ -401,12 +418,6 @@ Let the leading part of $\phi$ that is not analytic at the cone be $\psi(u)|v|^p
 \bibitem{DamourHenneauxRendallWeaver2002} T. Damour, M. Henneaux, A. D. Rendall and M. Weaver, Kasner-like behaviour for subcritical Einstein-matter systems, Ann.\ Henri Poincar\'e \textbf{3}, 1049 (2002), arXiv:gr-qc/0202069.
 
 \bibitem{SulemSulemFrisch1983} C. Sulem, P.-L. Sulem and H. Frisch, Tracing complex singularities with spectral methods, J.\ Comput.\ Phys.\ \textbf{50}, 138 (1983).
-
-\bibitem{Gundlach1995} C. Gundlach, The Choptuik spacetime as an eigenvalue problem, Phys.\ Rev.\ Lett.\ \textbf{75}, 3214 (1995), arXiv:gr-qc/9507054.
-
-\bibitem{Gundlach1997} C. Gundlach, Understanding critical collapse of a scalar field, Phys.\ Rev.\ D \textbf{55}, 695 (1997), arXiv:gr-qc/9604019.
-
-\bibitem{repo} N. Moinvaziri, choptuik-large-d: data, code and proofs, \url{https://github.com/nmoinvaz/choptuik-large-d}.
 
 \end{thebibliography}
 \end{document}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """reversal_plane.py: the rate of the field at the center beside one reversal, continued to complex time (notes/CENTER_POLE.md, #1326).
 
-    reversal_plane.py table STATE.txt [--bin=FILE]  reversal_plane_curve.csv: F on the real axis, and reversal_plane.csv: log10 |F| on a grid of complex ln T around a reversal of solution 4 at D = 4, F = sqrt2 dphi/dln T
+    reversal_plane.py table STATE.txt [--bin=FILE]  reversal_plane_curve.csv: F on the real axis, and reversal_plane.csv: log10 |F| on a grid of complex x = -ln T, x = 0 at a reversal of solution 4 at D = 4, F = sqrt2 dphi/dln T
     reversal_plane.py --check [--mutate=data|half]   the singularity nearest to real time: its distance against center_pole.csv (1e-3) and its residue against 1/sqrt(D - 1) (2 %); and the same code on
                                                   tanh, whose singularities are known; exit 1 on a miss
 
